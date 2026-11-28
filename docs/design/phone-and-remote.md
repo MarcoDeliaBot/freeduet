@@ -213,6 +213,7 @@ The table gives every route family the app registers, in `createApp` and `http-s
 | `build` | `GET /api/freeduet/build` | partly | Which build is running (version, commit, start time, D162): read-only, signed in, no secret, so a phone session sees it too. Nothing else under that path is served. |
 | `work-status` | `GET /api/freeduet/work-status` | partly | Who is working and on what (D168): the person's own hand-offs, a state, times and a plain step label made from a tool name (never an argument). Read-only, signed in, no secret, so a phone session sees it too. Nothing else under that path is served. |
 | `handoff-files` | `/api/freeduet/handoff-files` | refused | The files a colleague offered while working on a hand-off (D177), drawn as a card whose Download goes through the computer route, which a remote session is refused. The list is refused with it. |
+| `team-dashboard` | `/api/freeduet/team-dashboard` | refused | The Team dashboard (D191): a clip of every hand-off task for up to 90 days, with approval counts. Seen at this computer, not from a paired phone. |
 | `team-file` | `/api/freeduet/team-file/*` | refused | A team file is the administrator's team written out as a download, so it leaves the installation. A remote session, which is a browser not paired with the computer, never asks for one. |
 | `team` | `/api/team-bots/*` | refused | Publishing a Bot to a team is sharing. |
 | `voice` | `POST /api/audio/transcriptions`, `/api/voice/*` | refused | Not one of the three powers. Decision G. |

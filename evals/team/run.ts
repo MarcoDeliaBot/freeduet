@@ -1192,6 +1192,23 @@ async function pool<T, R>(
   return out;
 }
 
+/**
+ * One line of the run log for one run of a case (`PASS`, `FAIL`, `SKIP` or `UNGRADED`). The detached
+ * script keeps this output in `evals/team/reports/run-<UTC>-<pid>.log`, and `record-live.ts` reads it
+ * back (D216), so the format changes in one place.
+ */
+export function runLogLine(
+  id: string,
+  which: string,
+  result: Pick<CaseResult, "skipped" | "ungraded" | "pass" | "failures">,
+): string {
+  return result.skipped
+    ? `SKIP ${id}${which}: ${result.skipped}`
+    : result.ungraded
+      ? `UNGRADED ${id}${which}: ${result.ungraded}`
+      : `${result.pass ? "PASS" : "FAIL"} ${id}${which}${result.pass ? "" : `: ${result.failures.join("; ")}`}`;
+}
+
 /** The report's JSON, as every mode writes it (the Markdown report is built from the same parts). */
 export function reportOf(input: {
   date: string;
@@ -1552,13 +1569,7 @@ async function main() {
         }
         const result = await scoreCase(c, transcript, grader, meaningOptions);
         const which = repeat > 1 ? ` (run ${run}/${repeat})` : "";
-        console.log(
-          result.skipped
-            ? `SKIP ${c.id}${which}: ${result.skipped}`
-            : result.ungraded
-              ? `UNGRADED ${c.id}${which}: ${result.ungraded}`
-              : `${result.pass ? "PASS" : "FAIL"} ${c.id}${which}${result.pass ? "" : `: ${result.failures.join("; ")}`}`,
-        );
+        console.log(runLogLine(c.id, which, result));
         return result;
       },
     );

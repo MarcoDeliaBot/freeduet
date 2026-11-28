@@ -1,0 +1,420 @@
+/* The Team dashboard (D191). Colours are the app's own `--duet-*` tokens, so the light and the dark theme both hold. */
+.fd-td {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--duet-ink);
+  font-size: 14px;
+  padding: 4px 0 32px;
+}
+.fd-td * {
+  box-sizing: border-box;
+}
+.fd-td h2,
+.fd-td h3 {
+  margin: 0;
+}
+.fd-td-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fd-td-title {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.fd-td-sub,
+.fd-td-note {
+  margin: 4px 0 0;
+  color: var(--duet-ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.fd-td-seg {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--duet-tile);
+}
+.fd-td-seg button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--duet-ink-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fd-td-seg button[aria-pressed="true"] {
+  background: var(--duet-card);
+  color: var(--duet-ink);
+  box-shadow: 0 0 0 1px var(--duet-hair);
+}
+.fd-td-card {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--duet-card);
+  box-shadow: 0 0 0 1px var(--duet-hair);
+}
+.fd-td-card h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.fd-td-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.fd-td-kpirow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.fd-td-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fd-td-kpi-label {
+  color: var(--duet-ink-3);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.fd-td-kpi-value {
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.fd-td-kpi[data-tone="done"] .fd-td-kpi-value {
+  color: var(--duet-status-done);
+}
+.fd-td-kpi[data-tone="problem"] .fd-td-kpi-value {
+  color: var(--duet-status-problem);
+}
+.fd-td-kpi[data-tone="working"] .fd-td-kpi-value {
+  color: var(--duet-status-working);
+}
+.fd-td-kpi[data-tone="needs"] .fd-td-kpi-value {
+  color: var(--duet-status-needs);
+}
+.fd-td-two {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.fd-td-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-td-bars li {
+  display: grid;
+  grid-template-columns: 28px 84px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+}
+.fd-td-face {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.fd-td-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-td-bar {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--duet-tile);
+}
+.fd-td-bar i {
+  display: block;
+  height: 100%;
+}
+.fd-td-bar i[data-part="didNotFinish"] {
+  background: var(--duet-status-problem);
+}
+.fd-td-bar-num {
+  color: var(--duet-ink-2);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fd-td-legend {
+  display: flex;
+  gap: 14px;
+  margin: 12px 0 0;
+  color: var(--duet-ink-2);
+  font-size: 12px;
+}
+.fd-td-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--duet-ink-3);
+}
+.fd-td-legend span[data-k="didNotFinish"]::before {
+  background: var(--duet-status-problem);
+}
+.fd-td-donut {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.fd-td-donut svg {
+  width: 150px;
+  height: 150px;
+  flex: none;
+  transform: none;
+}
+.fd-td-donut svg circle[data-slice] {
+  transform-origin: 21px 21px;
+}
+.fd-td-donut-n {
+  fill: var(--duet-ink);
+  font-size: 7px;
+  font-weight: 700;
+}
+.fd-td-donut ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.fd-td-donut li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fd-td-donut li i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+.fd-td-donut li b {
+  margin-left: auto;
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.fd-td-tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.fd-td-tasks-head h3 {
+  margin: 0 auto 0 0;
+}
+.fd-td select,
+.fd-td-pager button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--duet-tile);
+  color: var(--duet-ink);
+  font: inherit;
+  box-shadow: 0 0 0 1px var(--duet-hair);
+}
+.fd-td-pager button:disabled {
+  opacity: 0.45;
+}
+.fd-td-count {
+  color: var(--duet-ink-2);
+  font-size: 12px;
+}
+.fd-td-tr {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 130px 160px 90px 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--duet-hair-2);
+}
+.fd-td-th {
+  border-top: 0;
+  color: var(--duet-ink-3);
+  font-size: 12px;
+}
+.fd-td-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fd-td-task {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-td-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.fd-td-pill[data-state="finished"] {
+  background: var(--duet-status-done-soft);
+  color: var(--duet-status-done);
+}
+.fd-td-pill[data-state="didNotFinish"] {
+  background: var(--duet-status-problem-soft);
+  color: var(--duet-status-problem);
+}
+.fd-td-pill[data-state="open"] {
+  background: var(--duet-status-working-soft);
+  color: var(--duet-status-working);
+}
+.fd-td-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+  color: var(--duet-ink-2);
+}
+.fd-td-feed,
+.fd-td-evals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-td-feed li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--duet-hair-2);
+}
+.fd-td-feed time {
+  flex: none;
+  color: var(--duet-ink-3);
+  font-size: 12px;
+}
+.fd-td-evals li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+}
+.fd-td-evals-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--duet-tile);
+}
+.fd-td-evals-bar i {
+  display: block;
+  height: 100%;
+  background: var(--duet-status-done);
+}
+.fd-td-evals li[data-meets="false"] .fd-td-evals-bar i {
+  background: var(--duet-status-problem);
+}
+.fd-td-evals li b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+  .fd-td-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fd-td-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fd-td-tr {
+    grid-template-columns: 130px minmax(0, 1fr) 120px 140px 80px 90px;
+  }
+}
+@media (max-width: 720px) {
+  .fd-td-title {
+    font-size: 22px;
+  }
+  .fd-td-kpi-value {
+    font-size: 22px;
+  }
+  .fd-td-bars li {
+    grid-template-columns: 28px minmax(0, 1fr) 52px;
+  }
+  .fd-td-bars .fd-td-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .fd-td-donut {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fd-td-donut svg {
+    align-self: center;
+  }
+  .fd-td-th {
+    display: none;
+  }
+  .fd-td-tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .fd-td-tr > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+  }
+  .fd-td-tr > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .fd-td-tr > :nth-child(4),
+  .fd-td-tr > :nth-child(5),
+  .fd-td-tr > :nth-child(6) {
+    grid-row: 3;
+    color: var(--duet-ink-2);
+    font-size: 12px;
+  }
+  .fd-td-tr > :nth-child(4) {
+    grid-column: 1;
+  }
+  .fd-td-tr > :nth-child(5) {
+    grid-column: 2;
+  }
+  .fd-td-tr > :nth-child(6) {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .fd-td-evals li {
+    grid-template-columns: 70px minmax(0, 1fr) 44px;
+  }
+}

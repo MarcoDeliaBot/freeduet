@@ -105,6 +105,8 @@ import {
   createHandoffFileRoutes,
   type HandoffFileStore,
 } from "./freeduet/handoff-files";
+import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
+import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
@@ -485,6 +487,8 @@ export function createApp(
     settingChanges?: SettingChanges;
     /** D177: the files a colleague offered during a hand-off, drawn under the hand-off line. */
     handoffFiles?: Pick<HandoffFileStore, "list">;
+    /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
+    teamDashboard?: TeamSources;
     /** The person's engine choices, changed from the Engines page (docs/design/engines-dashboard.md). */
     engineChoices?: EngineChoices;
     /** D60: programs on the person's own computer (docs/design/programs-on-your-computer.md). Absent: no routes. */
@@ -1838,6 +1842,12 @@ export function createApp(
         hops: coworker.lifecycle.activity.workStatusRows,
         attention: coworker.lifecycle.activity.attention,
       }),
+    );
+  // D191: the Team dashboard, read-only, the signed-in person's own rows.
+  if (coworker?.teamDashboard)
+    app.route(
+      "/api/freeduet/team-dashboard",
+      createTeamDashboardRoutes(requireUser, coworker.teamDashboard),
     );
   // D177: a colleague's offered files, narrowed to the signed-in person; the Download itself is the computer route.
   if (coworker?.handoffFiles)
