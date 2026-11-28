@@ -3502,3 +3502,29 @@ Dockerfile step, skill text and tests. Verified: the new Dockerfile test fails w
 
 ### Built so far
 Dockerfile line, four prompt lines, test. Verified: the new test fails without the change (2 of 2) and passes with it; `test_local_light_turn.py`, `test_members.py`, `test_context_fit.py` pass (111); `freeduet-package`, `tenant-package-agent-files` and `freeduet-person-language` server tests pass. Not verified: the image was not built here (no Docker), so the apt install and the build check have not run; the prompts are not yet run live (re-run Lumi's sprite job and the designer, gamedev, webdev and video team eval cases once the image is rebuilt). `tenant-package.test.ts` needs a Postgres that this sandbox lacks.
+
+## 171. The team learns its lesson (D225)
+
+**Decided by the maintainer on 28 November 2026** ("metti una regola che deve imparare la lezione, APPROVO"). Until now a lesson (D16) was for one member, proposed by Iris only when she chose, and active only after the person's reply.
+
+**What changed.**
+
+1. **A lesson for the whole team.** The reserved member id `team` (`TEAM` in `openbot/agent-freeduet/freeduet/lessons.py`) names it. It is stored once, in `<FREEDUET_DATA_DIR>/lessons/team.json`, in the same shape as a member's file. `lessons.active_for(member)` returns the team's active lessons (at most 20, newest last) and then the member's own (at most 20), so the team's lessons are added to every member's system text, Iris's too, the same way as a member's own. `propose` accepts `team` without checking it against the member list; `list_lessons`, `remove_lesson` and the approval rule already worked on any file in the folder and are unchanged. No member may be given the id `team`.
+2. **A rule in Iris's prompt.** Whenever a colleague was blocked or failed and a fix was then found (a tool, a path, a step or a corrected instruction, found by the colleague, by Leo or by the person), she calls `propose_lesson` at once, without being asked, with the evidence: for that colleague, or with member "team" when it applies to others too. The tool's text says the same.
+3. **Activation is unchanged.** Only the person's own reply activates a lesson (`approve L-XXXX` or `approvo L-XXXX`, a line that starts with the word); a Bot's message, a hand-off turn, an assistant message or a quoted sentence never does. Every guard and test of D16 stays; the new tests run them on a team lesson.
+
+**Live example.** On 28 November 2026 Lumi could not turn an SVG into a PNG because her prompt named Chromium, which her computer does not have. The fix, `rsvg-convert` (D223), is the kind of fix that becomes a team lesson: "Turn an SVG into a PNG with rsvg-convert, not Chromium", approved once, then in every colleague's instructions.
+
+**Built so far.** The code, the tool text, Iris's rule, tests (`tests/test_lessons.py`, `server/tests/freeduet-package.test.ts`) and the case iris-41. **Verified:** the agent-freeduet tests, the light-turn budget and the server package test. **Not verified:** a live run; iris-41 has not run live, and neither has Iris's rule in a real turn.
+
+**Limits.** A team lesson reaches the prompt of every member, so the prompt of each grows by up to 20 lines when 20 are active; the person removes one by its code.
+
+## 172. Vera's corrections stay open until fixed (D226)
+
+**Decided by the maintainer on 28 November 2026.** The idea is the one of a review tool that tracks suggestions not yet applied and closes them when a later change fixes them.
+
+**The whiteboard could not be written by Iris.** `update_whiteboard` (D190, `openbot/server/src/freeduet/whiteboard.ts`) is built inside one delivery of a hand-off, for the colleague who receives it, with his own hop key; Iris has no such tool and a model cannot name another board. Its parts already have states (to do, doing, tested, failed), so no code is needed: "failed" is an open correction and "tested" is a fixed one.
+
+**What was built (prompts only).** When Vera answers TO FIX with her numbered table, Iris sends the colleague every row with its number and tells him to put each as a part on his whiteboard, failed while open and tested only with evidence (Vera's new check or his own proof). Every later round carries the full list with each row's state, because each message_bot hop has its own board. A row is fixed only with that evidence, and Iris never reports the task done while one row is open. Vera numbers her rows 1, 2, 3 and keeps the order when she checks again, marking each row fixed or still open with what she checked. The limits of the whiteboard (12 parts, 120 characters each) apply; a longer list is a reason to stop and tell the person, as the three-round rule already says.
+
+**Built so far.** Prompt rules in Iris and Vera, a pin in `server/tests/freeduet-package.test.ts` and the case iris-42. **Not verified:** a live run; iris-42 and the rules have not run live, and whether a colleague keeps the rows on his board is not yet seen.

@@ -2613,6 +2613,8 @@ describe("D225, D226: Iris's lesson rule and open corrections", () => {
     const vera = String(
       rows.find((row) => row.id === "reviewer")?.system_prompt,
     ).replace(/\s+/g, " ");
-    expect(vera).toContain("kept in the same order when you check the work again");
+    expect(vera).toContain(
+      "kept in the same order when you check the work again",
+    );
   });
 });
