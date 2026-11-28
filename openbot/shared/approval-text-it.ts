@@ -1,6 +1,6 @@
 /**
  * Italian for `approval-text.ts` (docs/M1_PLAN.md D50). Plain, short, the "tu" form, no jargon.
- * Product and tool names stay as they are (FreeDuet, Gmail, Full access, Spam, Bot).
+ * Product and tool names stay as they are (FreeDuet, Gmail, Full access, Spam).
  *
  * Typed as a COMPLETE table: an id added to English alone stops `tsc` here.
  */
@@ -135,7 +135,7 @@ export const APPROVAL_TEXT_IT: CompleteApprovalTextTable = {
   "reason.automation":
     "Le routine e i trigger agiscono più tardi senza di te, quindi crearne uno, cambiarlo o eliminarlo te lo chiede sempre prima.",
   "reason.setting":
-    "Quando un Bot cambia una tua impostazione dalla chat, te lo chiede sempre prima, con Full access attivo o no.",
+    "Quando un membro cambia una tua impostazione dalla chat, te lo chiede sempre prima, con Full access attivo o no.",
   "reason.remoteWrite":
     "Questo l'hai inviato da un browser non abbinato al computer su cui gira FreeDuet, quindi te lo chiede sempre prima, qualunque cosa dicano Full access o le tue regole salvate. Un browser abbinato al computer funziona come prima.",
   "reason.newEmail":

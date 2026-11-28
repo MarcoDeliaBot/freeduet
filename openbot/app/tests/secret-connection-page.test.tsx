@@ -174,7 +174,9 @@ test("saving sends the three values once to the app's own address and then keeps
   await user.click(view.getByRole("button", { name: "Connect" }));
 
   expect(
-    await view.findByText(/Connected\. Bots you allow can now read your mail/),
+    await view.findByText(
+      /Connected\. Members you allow can now read your mail/,
+    ),
   ).toBeTruthy();
 
   expect(posts).toHaveLength(1);
@@ -204,7 +206,7 @@ test("the request's variables are erased once it has been sent, and no secret is
   const user = userEvent.setup({ document });
   await fill(view, user);
   await user.click(view.getByRole("button", { name: "Connect" }));
-  await view.findByText(/Connected\. Bots you allow can now read your mail/);
+  await view.findByText(/Connected\. Members you allow can now read your mail/);
 
   // `gcTime: 0` drops the mutation itself; whatever is still held must not carry a secret.
   const held = JSON.stringify(

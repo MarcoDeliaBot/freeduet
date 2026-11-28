@@ -494,10 +494,10 @@ test("a request that wants a send says it cannot be approved here, links to wher
   expect(note).toContain(
     "Approving gives Expenses exactly these tools and nothing else: notion-fetch (read-only). notion-create-comment can send on the person's behalf. Approving never gives a tool like that: allow it in settings, on ",
   );
-  // The link is to the Bot's page under the app, which is where the person allows it.
+  // The link is to the member's page under the app, which is where the person allows it.
   expect(
     row
-      .getByRole("link", { name: "the Bot's page under Notion" })
+      .getByRole("link", { name: "the member's page under Notion" })
       .getAttribute("href"),
   ).toBe("/admin/plugins/notion/bots/expenses");
 
@@ -529,7 +529,7 @@ test("a request that wants only sends has no Approve, says why with the link, an
   );
   expect(
     row
-      .getByRole("link", { name: "the Bot's page under Notion" })
+      .getByRole("link", { name: "the member's page under Notion" })
       .getAttribute("href"),
   ).toBe("/admin/plugins/notion/bots/expenses");
 
