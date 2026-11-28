@@ -3480,7 +3480,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.list.label": "",
   "engines.list.settingsLabel": "",
   "engines.list.ownBadge": "",
-  "engines.list.paidBadge": "",
+  "engines.list.apiBadge": "",
   "engines.list.hint": "",
   "engines.list.chainAria": "",
   "engines.list.applyTo": "",
@@ -3490,7 +3490,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.list.bulkConfirm": "",
   "engines.list.bulkDone": "",
   "engines.list.bulkNothing": "",
-  "engines.list.bulkFailed": "",
+  "engines.list.bulkPartial": "",
   "engines.apply.title": "",
   "engines.apply.note": "",
   "engines.apply.all": "",
@@ -3499,6 +3499,6 @@ export const ja: Catalog<typeof EN> = {
   "engines.apply.confirmFor": "",
   "engines.apply.done": "",
   "engines.apply.nothing": "",
-  "engines.apply.failed": "",
+  "engines.apply.partial": "",
   // engines-list-end
 };

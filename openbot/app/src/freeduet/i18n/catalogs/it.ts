@@ -2435,7 +2435,7 @@ export const it: Catalog<typeof EN> = {
   "engines.list.label": "Motori di ogni membro",
   "engines.list.settingsLabel": "Impostazioni di {name}",
   "engines.list.ownBadge": "Ordine tuo",
-  "engines.list.paidBadge": "Motore a pagamento attivo",
+  "engines.list.apiBadge": "Anthropic API attiva",
   "engines.list.hint":
     "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Apri un membro per cambiare l'ordine, il modello o cosa succede quando un motore si esaurisce.",
   "engines.list.chainAria": "Motori di {name}, in ordine",
@@ -2448,7 +2448,8 @@ export const it: Catalog<typeof EN> = {
   "engines.list.bulkDone":
     "{count} membri sono tornati all'ordine consigliato.",
   "engines.list.bulkNothing": "Tutti i membri hanno già l'ordine consigliato.",
-  "engines.list.bulkFailed": "Non è stato possibile cambiare: {names}.",
+  "engines.list.bulkPartial":
+    "{count} cambiati, {failed} non riusciti: {names}.",
   "engines.apply.title": "Applica l'ordine di {name} a",
   "engines.apply.note":
     "Ogni membro tiene i suoi motori: uno che non ha viene saltato, e uno che ha solo lui resta in fondo.",
@@ -2458,7 +2459,7 @@ export const it: Catalog<typeof EN> = {
   "engines.apply.confirmFor": "Serve la tua conferma: {names}",
   "engines.apply.done": "{count} membri cambiati.",
   "engines.apply.nothing": "Niente da cambiare: hanno già questo ordine.",
-  "engines.apply.failed": "Non è stato possibile cambiare: {names}.",
+  "engines.apply.partial": "{count} cambiati, {failed} non riusciti: {names}.",
   "engines.mode.groupLabel": "Quando un motore si esaurisce, per {name}",
   "engines.mode.controlLabel": "{label} per {name}",
   "engines.mode.undoLabel": "Annulla la modifica per {name}",

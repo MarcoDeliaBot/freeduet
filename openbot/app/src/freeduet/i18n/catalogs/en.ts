@@ -2331,7 +2331,7 @@ export const EN = {
   "engines.list.label": "Engines of every member",
   "engines.list.settingsLabel": "Settings for {name}",
   "engines.list.ownBadge": "Own order",
-  "engines.list.paidBadge": "Paid engine on",
+  "engines.list.apiBadge": "Anthropic API on",
   "engines.list.hint":
     "Every member and its engines, in the order they are tried. Open a member to change its order, model or what happens when an engine runs out.",
   "engines.list.chainAria": "Engines of {name}, in order",
@@ -2344,7 +2344,7 @@ export const EN = {
   "engines.list.bulkDone": "{count} members are back on the recommended order.",
   "engines.list.bulkNothing":
     "Every member is already on the recommended order.",
-  "engines.list.bulkFailed": "These could not be changed: {names}.",
+  "engines.list.bulkPartial": "{count} changed, {failed} failed: {names}.",
   "engines.apply.title": "Apply the order of {name} to",
   "engines.apply.note":
     "Each member keeps its own engines: one it does not have is skipped, and one only it has stays at the end.",
@@ -2354,7 +2354,7 @@ export const EN = {
   "engines.apply.confirmFor": "Needs your confirmation: {names}",
   "engines.apply.done": "{count} members changed.",
   "engines.apply.nothing": "Nothing to change: they already have this order.",
-  "engines.apply.failed": "These could not be changed: {names}.",
+  "engines.apply.partial": "{count} changed, {failed} failed: {names}.",
   "engines.mode.groupLabel": "When an engine runs out, for {name}",
   "engines.mode.controlLabel": "{label} for {name}",
   "engines.mode.undoLabel": "Undo the change for {name}",

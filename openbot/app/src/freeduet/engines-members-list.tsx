@@ -107,7 +107,12 @@ export function EngineMembersList({
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNoticeState] = useState<{
+    text: string;
+    bad: boolean;
+  } | null>(null);
+  const setNotice = (text: string | null, bad = false) =>
+    setNoticeState(text === null ? null : { text, bad });
   const [said, setSaid] = useState<Record<string, string>>({});
   const [undoable, setUndoable] = useState<Record<string, string>>({});
   const [orderBefore, setOrderBefore] = useState<Record<string, string[]>>({});
@@ -278,8 +283,13 @@ export function EngineMembersList({
       }
       setNotice(
         failed.length
-          ? t("engines.list.bulkFailed", { names: failed.join(", ") })
+          ? t("engines.list.bulkPartial", {
+              count: String(done),
+              failed: String(failed.length),
+              names: failed.join(", "),
+            })
           : t("engines.list.bulkDone", { count: String(done) }),
+        failed.length > 0,
       );
     });
   };
@@ -327,12 +337,17 @@ export function EngineMembersList({
       else setSheet(null);
       setNotice(
         failed.length
-          ? t("engines.apply.failed", { names: failed.join(", ") })
+          ? t("engines.apply.partial", {
+              count: String(done),
+              failed: String(failed.length),
+              names: failed.join(", "),
+            })
           : done === 0 && waiting.length === 0 && same > 0
             ? t("engines.apply.nothing")
             : done > 0
               ? t("engines.apply.done", { count: String(done) })
               : null,
+        failed.length > 0,
       );
     });
   };
@@ -354,8 +369,13 @@ export function EngineMembersList({
       setSheet(null);
       setNotice(
         failed.length
-          ? t("engines.apply.failed", { names: failed.join(", ") })
+          ? t("engines.apply.partial", {
+              count: String(done),
+              failed: String(failed.length),
+              names: failed.join(", "),
+            })
           : t("engines.apply.done", { count: String(done) }),
+        failed.length > 0,
       );
     });
   };
@@ -392,8 +412,15 @@ export function EngineMembersList({
         </p>
       ) : null}
       {notice ? (
-        <p className="mt-3 mb-2 text-sm" role="status">
-          {notice}
+        <p
+          className={
+            notice.bad
+              ? "mt-3 mb-2 text-destructive text-sm"
+              : "mt-3 mb-2 text-sm"
+          }
+          role={notice.bad ? "alert" : "status"}
+        >
+          {notice.text}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -723,7 +750,7 @@ function MemberRow({
           ) : null}
           {paid ? (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs">
-              {t("engines.list.paidBadge")}
+              {t("engines.list.apiBadge")}
             </span>
           ) : null}
           <Button

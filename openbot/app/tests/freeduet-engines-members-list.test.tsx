@@ -268,9 +268,9 @@ test("the list shows all sixteen members with their engines in order, with no Bo
   ).toBeTruthy();
   // The badges: Iris's order is her own; Leo has a paid engine on.
   expect(rowOf(view, "freeduet").getByText("Own order")).toBeTruthy();
-  expect(rowOf(view, "creator").getByText("Paid engine on")).toBeTruthy();
+  expect(rowOf(view, "creator").getByText("Anthropic API on")).toBeTruthy();
   expect(rowOf(view, "writer").queryByText("Own order")).toBeNull();
-  expect(rowOf(view, "writer").queryByText("Paid engine on")).toBeNull();
+  expect(rowOf(view, "writer").queryByText("Anthropic API on")).toBeNull();
   // Nothing was sent: seeing is zero clicks and zero requests.
   expect(sent).toEqual([]);
 });
