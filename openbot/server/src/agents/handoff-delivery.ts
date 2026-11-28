@@ -44,7 +44,15 @@ export const OFFER_FILE_NAMES: ReadonlySet<string> = new Set([
 /** D177: the most `offer_file` results one hop records. A run that offers more is not a delivery. */
 export const MAX_OFFERS_PER_HOP = 10;
 
-/** Whatever runs an agent against a thread and records what it did. */
+/**
+ * D207. A message that ends inside a code block it never closed (the reply was cut) gets its fence
+ * closed, so that the messages joined after it, a report among them, are not read as part of the
+ * script when the answer goes back to the asking Bot (handoff-runner.ts, leaveOutCode).
+ */
+function closeOpenFence(text: string): string {
+  const fences = text.match(/^[ \t]*```/gm)?.length ?? 0;
+  return fences % 2 === 1 ? `${text}\n\`\`\`` : text;
+}
 
 /**
  * The conversation an answer belongs in has a run going. Usually the Bot that asked, still finishing
@@ -57,6 +65,7 @@ export class ThreadBusyError extends Error {
   }
 }
 
+/** Whatever runs an agent against a thread and records what it did. */
 export type ThreadRunner = {
   run: (request: {
     threadId: string;
@@ -358,7 +367,7 @@ export function createHandoffDelivery(options: {
                 if (type === "TEXT_MESSAGE_CONTENT")
                   saying += String(emitted?.event?.delta ?? "");
                 if (type === "TEXT_MESSAGE_END" && saying.trim().length > 0) {
-                  said.push(saying.trim());
+                  said.push(closeOpenFence(saying.trim()));
                   // D189: the same message, filtered and clipped, for the one-way mirror (forward hops only).
                   if (!work.answerIn)
                     workNotes.say(handoffNoteKey(work), saying);
