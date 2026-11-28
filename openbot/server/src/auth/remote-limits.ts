@@ -318,6 +318,12 @@ export const LEDGER: readonly LedgerEntry[] = [
   // D168: who is working and on what is read-only, narrowed to the person, with no argument or secret.
   ...allowed("work-status", "GET /api/freeduet/work-status"),
   ...refused("work-status", "ALL /api/freeduet/work-status/*"),
+  // D191: the Team dashboard holds a clip of every task for weeks: seen at this computer, not from a paired phone.
+  ...refused(
+    "team-dashboard",
+    "ALL /api/freeduet/team-dashboard",
+    "ALL /api/freeduet/team-dashboard/*",
+  ),
   // D177: a colleague's offered files are drawn next to a Download that the computer route refuses remotely.
   ...refused(
     "handoff-files",

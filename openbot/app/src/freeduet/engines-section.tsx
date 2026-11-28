@@ -5,6 +5,7 @@ import { PageEmpty } from "@/components/layout/page-shell";
 import { StaggerItem } from "@/components/layout/stagger";
 import { client } from "@/lib/client";
 import { EngineMembers } from "./engines-members";
+import { EngineMembersList } from "./engines-members-list";
 import { EngineProviders } from "./engines-providers";
 import {
   type EngineSummary,
@@ -173,8 +174,13 @@ export function EngineSections({
       browse={workspace}
     />
   );
+  // D204: the workspace's tab is a list of every member (three clicks at most for each job); the classic page keeps its table.
   const members = reading.members?.length ? (
-    <EngineMembers reading={reading} onChanged={onChanged} browse={workspace} />
+    workspace ? (
+      <EngineMembersList reading={reading} onChanged={onChanged} />
+    ) : (
+      <EngineMembers reading={reading} onChanged={onChanged} />
+    )
   ) : null;
   const usage = <EngineTokens reading={reading} />;
   if (workspace) {

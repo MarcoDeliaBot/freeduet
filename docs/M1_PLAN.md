@@ -3090,6 +3090,23 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 
 **Decisions left.** (1) Whether a board should outlive the hop for 30 minutes (as built, so the finished card keeps its line) or be dropped at once (the brief's literal words). (2) Whether the tool should be offered again to a hop resumed after a card (a change in `handoff-resume.ts`; recommendation: yes, later). (3) Whether the board should be stored in a table to survive a restart (recommendation: not yet, as for the mirror's steps).
 
+## 151. The engines page in three clicks (D204)
+
+**D204.** On 28 November 2026 the maintainer said the "Member assignments" tab of the Engines page was uncomfortable and broke the rule of at most three clicks: a select picked ONE Bot, and seeing or changing 16 members took 16 selections. The tab is now one list with a row per member (mascot, name, the chain as small numbered chips, an "Own order" badge when the order is the person's own, an "Anthropic API on" badge when the member's list holds the Anthropic API engine). The classic table of the non-workspace page is unchanged.
+
+| Job | Clicks |
+|---|---|
+| See every member's engines | 0 |
+| Change one member's order (one move) | 2: open the row, press an arrow; each further place is one more click. When the order leaves logins first, the D115 tick and Confirm follow, as before |
+| Everyone back to the recommended order | 2: the button, then "Yes, use it for everyone" |
+| Apply one member's order to others | 3: "Apply to..." on the row, tick one member (or "All other members"), Apply. If an order leaves logins first: the tick and Confirm, as D115 says |
+| Model, effort, "when an engine runs out" | In the opened row: 1 to open, then the control |
+
+**Rules unchanged.** Every write is the request the table always sent (`PUT /api/freeduet/engines/members/:id/order`, `/mode`, `/claude`), one member at a time, so the owner/admin check, the file (the panel-owned engines file, written by the agent in one step with a backup) and the audit rows are the same. No server route was added, so the bulk actions are loops over the existing one. The recommended order is the group order and never needs confirmation. For "Apply to", the first request carries no `confirmed`; the members the server asks about are listed with one "I understand, use this order" tick and Confirm, and only then is `confirmed: true` sent, for those members alone (each keeps its own `own_order` entry). The page never sends `confirmed` before the tick; the server still decides what needs it.
+
+**Choices made.** Apply keeps the source's order for the engines the target has; engines only the target has stay at the end (the agent accepts only a permutation of the member's own engines). The badge is called "Anthropic API on" (`engines.list.apiBadge`) because that is all it detects: an engine of the Anthropic API kind in the member's list (an engine appears there only when it will run). The page does not receive which gateways the engines file marks as metered, so a paid gateway shows no badge; showing it would need that field from the server. After a bulk or apply action the notice keeps the count ("N changed, M failed: names") and a failure is announced as an alert. The old Bot picker is gone from the tab.
+
+**Built so far.** `engines-members-list.tsx` (the list), exports in `engines-members.tsx`, 23 new words (`engines.list.*`, `engines.apply.*`) in en and it, empty in the ten other catalogues. Tests: `freeduet-engines-members-list.test.tsx` (7; 6 fail on plain main, 7 pass now) and the workspace test updated. Previews: Playwright at 1440x900 and 390x844, Italian, light theme, 16 members, on a harness with a stand-in server. **Not verified:** on a real installation; the look waits for the maintainer's yes; the Italian text is not read by a person; no live run of the three-click counts by a person.
 ## 152. Port: the untrusted-data envelope cannot be spoofed (D205, upstream #834)
 
 **Source.** Upstream OpenBot pull request #834, commit 361b48c9 (31 October 2026), ported by hand (D150): "Wrap a connector answer that only looks like an untrusted-data envelope". Only `server/src/untrusted-content.ts` and its test; nothing else of that commit's code (its changelog line is not carried).
@@ -3320,6 +3337,99 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 
 **Not verified.** The Italian and French wording was read by the author only. The nine empty catalogues are filled by a later translation round. No live run of the screens.
 
+## 148. A dashboard of the team's work (D191)
+
+**Why.** The maintainer asked for a dashboard of the team's work (D191, from a mock-up he sent on 28 November 2026; only its ideas were used, none of its code or data). It counts this installation's own records: no other installation, no network call, no telemetry.
+
+**Built so far.**
+
+- **One route, read-only.** `GET /api/freeduet/team-dashboard` (`openbot/server/src/freeduet/team-dashboard-routes.ts`, figures in `team-dashboard.ts`, SQL in `team-dashboard-sources.ts`). Query: `days` (1 to 90, capped; 7 when missing or bad), `member`, `state`, `page`; the last three narrow only the table (20 rows a page). Every source takes the signed-in person's id from the session, never from the client. No session and a member token get one 404; another signed-in person gets his own figures. It writes nothing.
+- **Where the numbers come from.** The hop queue is swept after a day (`handoff-runner.ts` `reap`), so hand-offs are read from the audit trail (`agent.handoff_offered`, `_delivered`, `_failed`, at most 5,000 rows, `partial` says when cut) and joined to the queue only to find the key of a hop still open. Finished = delivered; open = a row on the queue below its attempt cap; did not finish = the rest (stopped, gave up, swept). Time to finish = delivered minus offered (it includes the wait). Median and slow are nearest-rank 50th and 90th percentiles. Approvals come from `approval_requests` (asked, approved, refused, "expired" = closed by the server without a decision, `approval.withdrawn`; this installation has no approval timeout) and from `approval.evaluated` rows whose source is Full access.
+- **Task text** passes `plainClip` of the mirror (`work-mirror.ts`), 140 characters; a row opens the mirror (D189) only while its hop is open. The feed holds the kind, the member id and the time only; the words come from the catalogue.
+- **Evals.** The server reads the newest usable report in `evals/team/reports` next to the checkout (the runner's own folder), copying only named fields (date, engine, status, per-member and safety rates); a fake report or one over 12 MB is skipped. A container image does not carry `evals/`: the page then says "No eval run on this installation yet." and, on its own line, that the folder is not visible to the server.
+- **Remote.** Refused for a phone session paired remotely (`remote-limits.ts`), because the page holds a clip of every task for weeks.
+- **App.** `/team-dashboard`, a row "Team dashboard" ("Cruscotto") in the menu; KPI cards, a bar per member in a colour chosen per mascot, a plain SVG donut, a filtered and paged table, a feed and the evals. The app's `--duet-*` tokens give light and dark. Words: `td.*` and `nav.teamDashboard` in `en.ts` and `it.ts`, the other ten catalogues empty.
+
+**Narrowed.** The brief named the page "Dashboard"; that name is already the D154 home dashboard (`/dashboard`), so this one is "Team dashboard" / "Cruscotto". "Expired" is closed-without-decision, as above.
+
+**Not verified.** The look has had a preview only (screenshots with invented data); it waits for the maintainer's yes. Not run on a real installation with real history. Italian not read by a native speaker. The audit trail's retention window limits how far back the figures go. Needs an independent security review.
+
+## 162. The sign page shows FreeDuet's mascot (D214)
+
+**Why.** On 28 November 2026 the maintainer asked that `https://duet.primisugoogle.com/sign` show FreeDuet's mascot: the page still drew the upstream blue orb (`MicOrb`, `openbot/app/src/routes/sign.tsx`).
+
+**Built.** The orb is replaced by `MemberPicture` with the head's face (`agentId="freeduet"`, Iris's drawing) at the same size, 56 px, centred, in an element with `role="img"` and a translated name (`sign.mascot.alt`: English and Italian filled, the ten others empty so they read English until a translation round). No idle animation. A test renders the page and checks the mascot's drawing is there and the orb's canvas is not; it fails on `origin/main` and passes. PR #703; the look waits for the maintainer's yes (previews at 1440x900 and 390x844, light and dark).
+
+**Left out, asked.** The onboarding presentation still shows the orb; whether it changes too is the maintainer's choice (in the "Proposed, not yet decided" list of `docs/ROADMAP.md`). The size (56 px or bigger) is his too.
+
+**Not verified.** Not seen live on the maintainer's installation; the sandbox previews show the sandbox's product name.
+
+## 167. Three decisions of the evening of 28 November 2026 (D219, D220, D221)
+
+**D219: upstream changes that ask for fewer confirmations (the maintainer, 19:32, "accetto il tuo consiglio").** OpenBot (upstream) added two features that open approvals: "allow a send for the rest of a conversation" and an apps-open mode. Neither is ported, ever: they weaken the rule that the person's approval stays for real account actions. OpenBot also narrowed some checks to cut false alarms (credential words read from the page address only, empty fields ignored, typed text not taken for a payment, "Business Wire" not taken for a wire transfer). These are ported only when a needless confirmation card is seen live, one at a time, each with its tests and a security review. Source: `/tmp/report-openbot-upstream.txt` of the coordinator's session (not in the repository); section 152 onwards for the ports already made.
+
+**D220: the builders' answer limit stays (the maintainer, 19:32, "accetto consiglio").** Kai stopped mid-delivery because his answer was cut by the length limit. The fix of D207 (section 154: a builder who ends a turn without a file is asked once to deliver it, then the turn ends with a fixed report of what is missing) is enough. The limit is not raised for Kai, Ada, Lumi or Cam, because a higher limit makes every turn cost more.
+
+**D221: the light turn checks the real context budget (the maintainer, 19:32: "unire la #650 e poi verificare se dobbiamo alzare ancora").** PR #650 replaces the fixed character pins of `openbot/agent-freeduet/tests/test_local_light_turn.py` (28,000, and 31,000 for Iris by D186) with the runtime limit: every member's light system text, with the largest memory the server sends (24,196 characters) and Iris's team-list notes, plus the latest message, must fit `transcript.budget_chars(DEFAULT_LOCAL_CONTEXT_TOKENS)`. Measured on 28 November 2026 with main at c736010c merged into the PR branch: the budget is 77,414 characters for a local model that does not say its context size (32,768 tokens); Iris uses 49,083 and has 28,305 left; the other fifteen members have between 34,608 (Jules) and 43,508 (Portia) left. Nothing needs raising. A model that says a larger context gets a larger budget.
+
+**Not verified.** D221 is measured with the test's synthetic largest memory, not on a live light turn with a real local model (row 166, D202).
+
+## 163. Lite helpers in the nine other languages (D215)
+
+**Why.** The maintainer decided on 28 November 2026 (19:32) that in the nine other app languages the light assistants (the small helpers on free models; English "light assistants", Italian "assistenti leggeri") get a name that no longer reads like that language's word for a team member. In those languages the member word is the site's word, often "assistant": in Spanish "asistente" is the member word, so "asistentes ligeros" read like the members. D187 (section 150) and D211 (section 158) fixed English, Italian and French and left the nine catalogues to a translation round; this changes only the light helpers' name there.
+
+**Built.** The name is the language's natural word for "helper" plus "lite", the shared mark. English, Italian and French are not changed. Three keys hold the light helpers in each of the nine catalogues, 27 strings in all: `engines.providers.users.members`, `engines.providers.users.notYet` and `engines.providers.useForNone`. Only the light-helper phrase changes; the member part of each key stays as it was, with its grammar (articles, plural, case, agreement).
+
+| Language | Member word (site) | Old name | New name |
+|---|---|---|---|
+| German | Mitglied (header); the old name used Assistent, the Bot word | leichten Assistenten | Lite-Helfer |
+| Spanish | asistente (and miembro) | asistentes ligeros | ayudantes lite |
+| Japanese | アシスタント (and メンバー) | 軽量アシスタント | ヘルパー lite |
+| Korean | 멤버 (비서 is the Bot word) | 경량 비서 | 라이트 도우미 |
+| Polish | asystent (and członek) | lekkich asystentów, lekcy asystenci | pomocników lite, pomocnicy lite |
+| Portuguese | assistente (and membro) | assistentes leves | ajudantes lite |
+| Russian | помощник | лёгких помощников, Лёгкие помощники | хелперов lite, Хелперы lite |
+| Turkish | asistan (and üye) | Hafif asistanlar | Lite yardımcılar |
+| Chinese | 助理 | 轻量助理 | 帮手 lite |
+
+Korean writes the shared mark in its script (라이트) and the name comes first, so that the particle after it stays right (라이트 도우미는). Every other language keeps the Latin "lite".
+
+**Tests.** `app/tests/app-i18n-lite-helpers.test.ts` (new). For each of the nine languages it checks that the new name contains "lite" (or 라이트 for Korean), that it contains none of the language's member nouns, that each of the three keys holds one of the new names, and that none of the old names remains. It checks the light-helper phrase, not the whole key, because the same keys still name members ("Für Mitglieder", "Para los miembros"). On `origin/main`: 9 fail, 1 pass (the count test); after the change: 10 pass.
+
+**Decision for the maintainer.** The member word in the Korean and German headers is 멤버 and Mitglied, while the old names used 비서 and Assistent (the Bot word). The new names avoid both. Options: keep the names as they are now, or pick another helper word for each language. Recommendation: keep them, and let the native reader check them in the translation round, because the old names were not the member word in the header's own terms.
+
+**Not verified.** No native speaker read it: the nine catalogues are machine drafts and the names are proposed in the header of each file. The new names are not seen on screen in a live app, and no test renders the settings page in these languages.
+
+## 164. One file of live eval results (D216)
+
+**Why.** On 28 November 2026 the maintainer decided that the repository holds one file of live eval results and that the lists and counts in the documents are made from it. The lists of cases "not yet run live" were written by hand in five documents and disagreed (73 names in `evals/team/README.md`, 75 in `README.md`, `docs/VERIFY.md`, `docs/COMPARISON.md` and `docs/M0_DEMO.md`, and `docs/COMPARISON.md` counted 119 added or reworded cases where the others said 121). Some listed cases had run live on 22 and 26 November 2026.
+
+**The file.** `evals/team/live-results.json`: a `baseline` (the certification run of 16 and 17 November 2026, commit 4e8b4e6, with a 12-character hash of each of its 92 cases' `request`, `must` and `must_not`) and `runs`, one entry per live run of a case: `case`, `date`, `commit`, `engine`, `passed` out of `runs`, `source`, and a `caseHash` when the importer knew the case's text at that commit. The code is `evals/team/live-results.ts`.
+
+**Commands** (from `openbot/`; each is a script of `evals/team/`):
+
+- `bun run evals:record <run log or report.json> [--commit <sha>] [--date YYYY-MM-DD] [--dry-run]` imports a finished live run. It reads the detached script's log (`evals/team/reports/run-<UTC>-<pid>.log`: the `PASS|FAIL|SKIP|UNGRADED <id> (run n/N)` lines and the first line's engine; the day is the file name's) or the runner's JSON report. Skipped and ungraded runs are not counted; a fake run is refused; importing the same file twice adds nothing. An import command was chosen over a write by the runner because the runner writes its report only at the end, the detached script runs on another machine than the one that commits, and an import also reads the older logs. The log's line is now built by `runLogLine` in `evals/team/run.ts`, so the writer and the reader share one format (the only change to the runner).
+- `bun run evals:lists` rewrites every block between `<!-- live-results:begin KIND -->` and `<!-- live-results:end KIND -->` in `README.md`, `evals/team/README.md`, `docs/VERIFY.md`, `docs/COMPARISON.md` and `docs/M0_DEMO.md`. `bun run evals:lists:check` exits 1 when a document differs; it runs in the `freeduet package` CI job next to the runner's tests.
+
+**What counts as run live.** A case whose text (request, must, must_not) is unchanged since the baseline counts as run live, as the documents already said. A case added or reworded since then counts when the file has an entry for it. A failed live run counts as run live (the maintainer's recommendation, followed) and its result is shown, such as `penny-xlsx-1 0/3`. An entry with a `caseHash` that no longer matches the case's text is stale and does not count. The latest entry (by day, then by position in the file) is the one shown.
+
+**Seeded from the repository's own documents, nothing else.** 61 entries: the 17 November 2026 runs (`docs/M1_PLAN.md` sections 46 and 62), the 22 November 2026 run and re-runs (sections 97, 99, 100 and 102), the runs of iris-29 and iris-30 (`README.md`) and the 26 November re-runs (`CHANGELOG.md`, "Run live"). Each entry names its source. penny-xlsx-2's 17 November result is not seeded (the brief); its 3 of 3 of 22 November (section 99, after the rewording) is. iris-33 and ada-5 (1 of 3 on 26 November) are left out, because the documents say that their case text changed after that run and they have not run since.
+
+**Counts.** Before, the lists said 73 or 75 cases were not yet run live; after, 33 of the 121 added or reworded cases have a live result and 88 do not. The 88 are not a regression: the documents did not list 42 cases that were added or reworded and are not recorded as run live anywhere in the repository (they were probably in the full run of 26 November 2026, 130 cases, 3 runs each, commit 31ed8c00, whose per-case results are only on the maintainer's computer).
+
+**Not verified.** (1) The results kept only on the maintainer's computer (the full run of 26 November and the runs of 27 November 2026) are not in the file: import them with `bun run evals:record <report> --commit <sha>`; the count of cases not run live will then fall. (2) The importer is tested on a log and a report built with the runner's own writers (`runLogLine`, `reportOf`), not on a log of a real run. (3) A case unchanged since the baseline counts as run live even where the baseline run skipped it (the Gmail and routine cases). (4) The prose paragraphs of `evals/team/README.md` that say of one case "is not run live" (for example iris-26, mark-7, penny-xlsx-1, kai-8) are hand-written history, not generated, and can still disagree with the file. (5) Seeded entries have no `caseHash`, so a rewording after them does not make them stale by itself. (6) penny-xlsx-2 is counted as run live from the 22 November 2026 re-run (section 99); the older documents say it is not run live: the maintainer should confirm which reading he wants.
+
+**Decisions left to the maintainer.** None new.
+
+## 166. Cam finds free music; music models join his AI row (D218)
+
+**Why.** On 28 November 2026 the maintainer decided (D218) that nobody on the team composes music; for now Cam does it, not a new member. Later he wants a member who creates music and searches free libraries, once he finds the right skills.
+
+**Built.** A skill `find-free-music` for Cam (`openbot/examples/freeduet/skills.yaml`, `tools: []`), written for FreeDuet. Libraries named: Openverse audio, Free Music Archive, Incompetech, ccMixter, Pixabay Music; Wikimedia Commons is left out because its licensing page could not be read. Rules: CC0, CC BY with the credit line, CC BY-SA with the share-alike note, a library licence read as written; NC and ND only when the person says the video is non-commercial and the track is not changed; never a streaming service or a video site, never ripped; download only with the library's own link; a `credits.txt` beside the video; the person approves the track first. `/music-and-sound` points to it. Cam's prompt names the slug in the list of skills. Pins moved in `openbot/server/tests/freeduet-package.test.ts`, with a new test for the skill.
+
+**Designed, not built.** Music from a model on the person's own card joins the planned row "Cam makes new clips and pictures with AI models": `docs/design/cam-music.md` compares the candidates by their current licences and hardware and recommends ACE-Step 1.5 (MIT code and weights).
+
+**Not verified.** Not run live; no eval case yet (another executor owns `evals/team`); Pixabay's full terms page and Wikimedia Commons could not be read.
 ## 161. The team column follows who is working (D213)
 
 The maintainer, 28 November 2026: the order of the members must change with who is working.

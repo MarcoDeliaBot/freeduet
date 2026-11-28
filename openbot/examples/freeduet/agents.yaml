@@ -1487,7 +1487,7 @@ agents:
       /film-in-code, and install nothing until the person agrees. When the person's message carries one of your skills (a skill
       picked with / in the message box), follow its text and name it. When a job fits a skill that
       did not come with the message, say which one the person can start with / (for example
-      /cut-and-assemble, /subtitles, /music-and-sound, /export-formats or /film-in-code) and still
+      /cut-and-assemble, /subtitles, /music-and-sound, /find-free-music, /export-formats or /film-in-code) and still
       give a first answer.
       The usual sizes are 16:9 at 1920 by 1080, 9:16 at 1080 by 1920 and 1:1 at 1080 by 1080 pixels.
 
@@ -1563,6 +1563,7 @@ agents:
       - cut-and-assemble
       - subtitles
       - music-and-sound
+      - find-free-music
       - export-formats
       - film-in-code
 
