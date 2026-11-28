@@ -21,6 +21,14 @@ import { createWorkNotes, handoffNoteKey } from "../src/freeduet/work-status";
 import { createWorkStatusRoutes } from "../src/freeduet/work-status-routes";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
+type Mirror = {
+  state: string;
+  toName: string;
+  task: string;
+  more: boolean;
+  steps: Array<{ role: string; text?: string; tool?: string; label?: string }>;
+};
+
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const hex = () => randomUUID().replaceAll("-", "");
 const prefix = `wm-${randomUUID().slice(0, 8)}`;
@@ -130,9 +138,9 @@ describe("GET /api/freeduet/work-status/:id (the mirror)", () => {
     const response = await ask(encodeURIComponent(aliceHop), as(alice));
     expect(response.status).toBe(200);
     const text = await response.text();
-    const body = (JSON.parse(text) as { "work-mirror": Record<string, any> })[
+    const body = (JSON.parse(text) as { "work-mirror": Mirror })[
       "work-mirror"
-    ] as Record<string, any>;
+    ] as Mirror;
     expect(body.state).toBe("working");
     expect(body.toName).toBe("Kai");
     expect(body.task).toContain("Build the game");
@@ -192,19 +200,19 @@ describe("GET /api/freeduet/work-status/:id (the mirror)", () => {
     for (let index = 0; index < STEPS_KEPT + 20; index += 1)
       notes.say(key, `step number ${index}`);
     const response = await ask(encodeURIComponent(aliceHop), as(alice));
-    const body = ((await response.json()) as { "work-mirror": any })[
+    const body = ((await response.json()) as { "work-mirror": Mirror })[
       "work-mirror"
     ];
     expect(body.steps).toHaveLength(STEPS_SERVED);
     expect(body.more).toBe(true);
-    expect(body.steps.at(-1).text).toBe(`step number ${STEPS_KEPT + 19}`);
+    expect(body.steps.at(-1)?.text).toBe(`step number ${STEPS_KEPT + 19}`);
   });
 
   test("a hop with no steps yet says so, and `more` is false", async () => {
     notes.begin(keyOf(alice, aliceBot));
     const body = (
       (await (await ask(encodeURIComponent(aliceHop), as(alice))).json()) as {
-        "work-mirror": any;
+        "work-mirror": Mirror;
       }
     )["work-mirror"];
     expect(body.steps).toEqual([]);
