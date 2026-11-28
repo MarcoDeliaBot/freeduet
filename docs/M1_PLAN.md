@@ -3353,3 +3353,13 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 **Narrowed.** The brief named the page "Dashboard"; that name is already the D154 home dashboard (`/dashboard`), so this one is "Team dashboard" / "Cruscotto". "Expired" is closed-without-decision, as above.
 
 **Not verified.** The look has had a preview only (screenshots with invented data); it waits for the maintainer's yes. Not run on a real installation with real history. Italian not read by a native speaker. The audit trail's retention window limits how far back the figures go. Needs an independent security review.
+
+## 162. The sign page shows FreeDuet's mascot (D214)
+
+**Why.** On 28 November 2026 the maintainer asked that `https://duet.primisugoogle.com/sign` show FreeDuet's mascot: the page still drew the upstream blue orb (`MicOrb`, `openbot/app/src/routes/sign.tsx`).
+
+**Built.** The orb is replaced by `MemberPicture` with the head's face (`agentId="freeduet"`, Iris's drawing) at the same size, 56 px, centred, in an element with `role="img"` and a translated name (`sign.mascot.alt`: English and Italian filled, the ten others empty so they read English until a translation round). No idle animation. A test renders the page and checks the mascot's drawing is there and the orb's canvas is not; it fails on `origin/main` and passes. PR #703; the look waits for the maintainer's yes (previews at 1440x900 and 390x844, light and dark).
+
+**Left out, asked.** The onboarding presentation still shows the orb; whether it changes too is the maintainer's choice (in the "Proposed, not yet decided" list of `docs/ROADMAP.md`). The size (56 px or bigger) is his too.
+
+**Not verified.** Not seen live on the maintainer's installation; the sandbox previews show the sandbox's product name.
