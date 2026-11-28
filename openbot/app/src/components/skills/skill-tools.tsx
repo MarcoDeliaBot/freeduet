@@ -1,8 +1,9 @@
+import { RESEARCH_ROLES } from "@openbot/shared/research";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { useT } from "@/freeduet/i18n/provider";
 import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
-import { RESEARCH_ROLES } from "@openbot/shared/research";
 import { undeclaredElsewhere } from "@/lib/skills/form";
 
 /**
@@ -32,6 +33,7 @@ export function SkillTools({
   selected: string[];
   onChange: (refs: string[]) => void;
 }) {
+  const t = useT();
   const plugins = useQuery(pluginsPageQueryOptions());
   const held = new Set(selected);
 
@@ -143,7 +145,7 @@ export function SkillTools({
                 key={role.ref}
                 onClick={() => toggle(role.ref)}
                 size="sm"
-                title={`${role.ref}: uses whichever research app the Bot has`}
+                title={t("member.skill.researchTitle", { ref: role.ref })}
                 type="button"
                 variant={held.has(role.ref) ? "default" : "outline"}
               >
@@ -183,8 +185,7 @@ export function SkillTools({
       ) : null}
 
       <p className="text-muted-foreground text-xs">
-        Using this skill loads these tools for that reply. It doesn't give
-        access. A Bot can only use tools it already has.
+        {t("member.skill.loadsTools")}
       </p>
     </Field>
   );

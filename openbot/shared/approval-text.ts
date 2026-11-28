@@ -169,7 +169,7 @@ const EN = {
   "reason.automation":
     "Routines and triggers act later without you, so setting one up, changing it or deleting it always asks you first.",
   "reason.setting":
-    "A Bot changing one of your settings from chat always asks you first, with Full access on or off.",
+    "A member changing one of your settings from chat always asks you first, with Full access on or off.",
   "reason.remoteWrite":
     "You sent this from a browser that is not paired with the computer FreeDuet runs on, so it always asks you first, whatever Full access or your saved rules say. A browser paired at the computer works as before.",
   "reason.newEmail":

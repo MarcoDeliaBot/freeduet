@@ -20,6 +20,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import {
   addGroupMemberMutationOptions,
@@ -33,6 +34,7 @@ import {
  * here. Everyone added sees the whole conversation.
  */
 export function GroupPeopleButton({ channelId }: { channelId: string }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const group = useQuery(groupQueryOptions(channelId));
   const me = useQuery(currentUserQueryOptions()).data;
@@ -67,8 +69,7 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
           <DialogHeader>
             <DialogTitle>People in this group</DialogTitle>
             <DialogDescription>
-              Everyone here sees the whole conversation. Every Bot in it answers
-              them.
+              {t("member.group.peopleNote")}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="mt-4 grid gap-4 overflow-y-auto">

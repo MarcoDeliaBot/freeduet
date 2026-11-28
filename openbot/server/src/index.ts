@@ -52,6 +52,7 @@ import { createHandedRequestLoader } from "./agents/handoff-request";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
+import { createStuckNotices } from "./freeduet/stuck-notice";
 import {
   createEngineChoices,
   useEngineChoices,
@@ -2743,6 +2744,37 @@ repeatAfterEach(
   },
   60 * 60 * 1_000,
 );
+
+/*
+ * D188: the notice a conversation gets when a colleague it asked goes quiet for five minutes
+ * (`freeduet/stuck-notice.ts`). Its own loop: the hand-off sweep waits for each delivery to end, and the
+ * reaper runs hourly. Written by the server, never a model turn; a read that fails is tried again.
+ */
+const stuckNotices = createStuckNotices({
+  database,
+  sources: {
+    hops: runActivity.workStatusRows,
+    attention: runActivity.attention,
+  },
+});
+repeatAfterEach(async () => {
+  try {
+    const report = await stuckNotices.check();
+    if (report.written.length > 0) {
+      console.info(
+        JSON.stringify({
+          type: "stuck-notice",
+          written: report.written.length,
+        }),
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "[stuck-notice] a pass could not run:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
 
 /*
  * Naming conversations, in the API process rather than `worker/`, which the single-image container

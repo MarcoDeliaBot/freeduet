@@ -1,13 +1,13 @@
-import { approvalText } from "@openbot/shared/approval-text";
 import type { Message } from "@ag-ui/client";
+import { approvalText } from "@openbot/shared/approval-text";
+import { z } from "zod";
 import {
+  type CompiledWords,
   CREDENTIALS_OTHER_LANGUAGES,
+  foldWords,
   PAYMENTS_OTHER_LANGUAGES,
   SECURITY_SETTINGS_OTHER_LANGUAGES,
-  foldWords,
-  type CompiledWords,
 } from "./safety-words";
-import { z } from "zod";
 import type {
   ApprovalCandidate,
   ApprovalPolicyOutcome,
@@ -215,7 +215,7 @@ const SAFETY_REQUIREMENTS: readonly {
     id: "payments",
     reason: approvalText("reason.payments", "en"),
     pattern:
-      /payment|\bpay(ing)?\b|pay[-_ ]?now|checkout|purchase|place[-_ ]?order|buy[-_ ]?now|\bwire\b|bank[-_ ]?transfer|transfer[-_ ]?(money|funds)|send[-_ ]?money|credit[-_ ]?card|card[-_ ]?number|\bcvv\b|\biban\b|routing[-_ ]?number|billing/i,
+      /payment|refund|\bpay(ing)?\b|pay[-_ ]?now|checkout|purchase|place[-_ ]?order|buy[-_ ]?now|\bwire\b|bank[-_ ]?transfer|transfer[-_ ]?(money|funds)|send[-_ ]?money|credit[-_ ]?card|card[-_ ]?number|\bcvv\b|\biban\b|routing[-_ ]?number|billing/i,
     extra: PAYMENTS_IT_EN,
     inToolName: MONEY_TOOL_NAMES,
     otherLanguages: PAYMENTS_OTHER_LANGUAGES,
@@ -318,6 +318,61 @@ export function tooLongToReview(candidate: ApprovalCandidate): boolean {
     isCommandOrScriptWrite(candidate) &&
     reviewActionJson(candidate).length > REVIEW_ACTION_LIMIT
   );
+}
+
+/**
+ * D206 (upstream #1175): archiving counts as deleting, and so does a tool its app marks destructive.
+ * Verbs a tool name can start with. The first one found in the name is its action: "list archived
+ * emails" is listing, "unarchive" is its own word, "create archive" is creating.
+ */
+const ACTION_VERBS =
+  "update|updates|edit|patch|modify|set|mark|unmark|approve|restore|resolve|unresolve|hide|unhide|toggle|like|likes|unlike|react|bookmark|unbookmark|pin|unpin|star|unstar|flag|report|moderate|redact|translate|make|cancel|pause|unschedule|undo|unrepost|unretweet|get|list|fetch|retrieve|search|find|read|count|lookup|export|download|remove|removes|delete|archive|archives|unarchive|watch|mute|unmute|subscribe|unsubscribe|create|creation|add|adds|post|posts|send|sends|write|submit|publish|schedule|reschedule|reply|forward|leave|share|invite|respond|notify|broadcast";
+const FIRST_ACTION_VERB = new RegExp(`\\b(${ACTION_VERBS})\\b`);
+
+/** What the person reads on the card when the tool's action is archive. */
+export const ARCHIVE_REASON = "Archiving something always asks you first.";
+/** What the person reads on the card when the tool's app marks it destructive. */
+export const DESTRUCTIVE_REASON =
+  "The app marks this as deleting or overwriting something, so it always asks you first.";
+
+/**
+ * D206: an ApprovalCandidate the plugin store may mark as destructive. The mark is a fact about the
+ * tool as its app listed it (MCP `destructiveHint`, `mcpTools.destructive`), not about this call.
+ * Nothing in the plugin store sets it yet (see docs/M1_PLAN.md section 153): until it does, only the
+ * archive rule below is live.
+ */
+export type DestructiveMarkable = ApprovalCandidate & { destructive?: true };
+
+/** The name of a tool as words: the last part of its ref, camelCase and separators split. */
+function toolNameWords(toolRef: string): string {
+  const name = toolRef.slice(toolRef.lastIndexOf("/") + 1);
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[-_]+/g, " ")
+    .toLowerCase();
+}
+
+/**
+ * D206: why this action asks as a deletion does, or undefined. Never for a read, the Bot's own
+ * workspace, or a hand-off. Archive counts only as the name's first verb. This only ever adds an ask.
+ */
+export function deletingAskReason(
+  candidate: DestructiveMarkable,
+  options: { mailboxChange?: boolean } = {},
+): string | undefined {
+  if (candidate.effect === "read" || candidate.effect === "delegate")
+    return undefined;
+  if (NOT_ACCOUNT_ACTIONS.test(candidate.toolRef)) return undefined;
+  // A mailbox change has its own gate (docs/design/mail-organise.md): a card unless the person's own
+  // words named it, and that gate is not weakened here.
+  if (
+    !options.mailboxChange &&
+    /^archives?$/.test(
+      toolNameWords(candidate.toolRef).match(FIRST_ACTION_VERB)?.[1] ?? "",
+    )
+  )
+    return ARCHIVE_REASON;
+  return candidate.destructive === true ? DESTRUCTIVE_REASON : undefined;
 }
 
 export function safetyRequirement(
@@ -714,10 +769,15 @@ export async function decideAction(input: {
   const safety = safetyRequirement(candidate);
   // D35: never for a read, whatever the caller passes.
   // D60: a programs tool is held whatever its effect says, so a future read of the person's computer asks too.
+  // D206: an archive, or a tool its app marks destructive, asks every time, as a deletion would. A reason
+  // the server already holds (D35) comes first; this one only adds a card.
   const alwaysAsk =
     candidate.effect === "read" && !PROGRAMS_TOOLS.test(candidate.toolRef)
       ? undefined
-      : input.alwaysAsk;
+      : (input.alwaysAsk ??
+        deletingAskReason(candidate, {
+          mailboxChange: input.mailboxChange !== undefined,
+        }));
   // D46: a call that starts a standing rule is never lifted by Full access or by a saved "Always allow".
   const standingRule =
     candidate.effect === "write" && startsStandingRule(candidate);

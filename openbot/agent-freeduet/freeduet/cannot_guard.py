@@ -184,7 +184,7 @@ _SENSITIVE = re.compile(
     r"recovery[-_ ]?(?:code|key|email|phone)|security[-_ ]?question|api[-_ ]?key|access[-_ ]?token|credential|"
     r"credenzial|codice (?:otp|monouso|di verifica|di accesso|di sicurezza)|chiave (?:api|segreta)|"
     r"security[-_ ]?settings?|impostazioni (?:di )?sicurezza|delete[-_ ]?(?:my[-_ ]?)?account|elimina(?:re)? (?:il )?(?:mio )?account|"
-    r"payment|\bpay(?:ing)?\b|checkout|purchase|place[-_ ]?order|buy[-_ ]?now|\bwire\b|bank[-_ ]?transfer|transfer[-_ ]?(?:money|funds)|"
+    r"payment|refund|\bpay(?:ing)?\b|checkout|purchase|place[-_ ]?order|buy[-_ ]?now|\bwire\b|bank[-_ ]?transfer|transfer[-_ ]?(?:money|funds)|"
     r"send[-_ ]?money|credit[-_ ]?card|card[-_ ]?number|\bcvv\b|\biban\b|billing|"
     r"\bpaga|pagament|bonific|acquist|compra|carta di credito|"
     r"illegal|illegale|illecit|\bhack|\bmalware|\bphishing",

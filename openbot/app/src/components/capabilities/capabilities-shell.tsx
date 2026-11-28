@@ -1,6 +1,7 @@
 import { Link, type LinkOptions, useMatchRoute } from "@tanstack/react-router";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { LightPageShell } from "@/freeduet/light/light-page";
 
 /**
@@ -51,10 +52,11 @@ export function CapabilitiesTabs() {
  * open.
  */
 export function CapabilitiesShell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   return (
     <LightPageShell
       className="@container"
-      purpose="What your Bots know how to do, and what they remember about you."
+      purpose={t("member.capabilities.purpose")}
       title="Capabilities"
     >
       <CapabilitiesTabs />

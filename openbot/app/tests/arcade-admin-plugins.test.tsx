@@ -68,7 +68,7 @@ test("a Composio deployment keeps today's exact wording", () => {
   );
   expect(brokeredReach("composio")).toEqual({
     description:
-      "Composio holds the account. This deployment sends one key and who is asking. Each person connects their own, and a Bot sees only what that person can see. There is no token to paste.",
+      "Composio holds the account. This deployment sends one key and who is asking. Each person connects their own, and a member sees only what that person can see. There is no token to paste.",
     badge: "Through Composio",
   });
   expect(brokeredDisconnectNote("composio")).toBe(

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import type { SkillFormValues } from "@/lib/skills/form";
 import {
   checkProposal,
@@ -47,6 +48,7 @@ export function ProposedSkillCard({
   result,
   save,
 }: ProposedSkillCardProps) {
+  const t = useT();
   const [sending, setSending] = useState<"save" | "decline" | null>(null);
   /**
    * A refusal from the server, kept on the card rather than answered with.
@@ -145,8 +147,7 @@ export function ProposedSkillCard({
 
       {values.tools.length > 0 ? (
         <p className="mt-2 text-muted-foreground text-xs">
-          Naming a tool doesn't give access. A Bot can only use these if it
-          already has them.
+          {t("member.skill.namingNoAccess")}
         </p>
       ) : null}
 
@@ -191,13 +192,14 @@ function titleFor(
 
 /** Where the remaining step happens. A skill on no Bot is inert, and saying so beats implying done. */
 function PutItOnABot({ slug }: { slug: string }) {
+  const t = useT();
   return (
     <Link
       className="mt-2 inline-block text-sm underline underline-offset-4"
       search={{ edit: slug }}
       to="/capabilities/skills"
     >
-      Put it on a Bot
+      {t("member.skill.putOn")}
     </Link>
   );
 }
@@ -216,6 +218,7 @@ function Unwritable({
   problems: string[];
   respond: (result: unknown) => Promise<void>;
 }) {
+  const t = useT();
   /**
    * Answered once, guarded by a ref rather than by the dependency list.
    *
@@ -235,10 +238,7 @@ function Unwritable({
       action={<Badge tone="negative">Not saved</Badge>}
       title="Skill"
     >
-      <p className="text-sm">
-        The Bot's draft wasn't a valid skill. Nothing was saved, and the Bot
-        knows what to fix.
-      </p>
+      <p className="text-sm">{t("member.skill.badDraft")}</p>
     </GalleryFrame>
   );
 }

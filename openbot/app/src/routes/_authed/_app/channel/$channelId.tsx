@@ -25,6 +25,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   conversationTitle,
   firstMessageQueryOptions,
@@ -199,6 +200,7 @@ function PageNotice({ children, alert }: { children: string; alert: boolean }) {
  * conversation used to hold. The computer opens in a sheet over the conversation.
  */
 function ConversationMore({ agentId }: { agentId: string }) {
+  const t = useT();
   const [watching, setWatching] = useState(false);
   return (
     <>
@@ -209,7 +211,7 @@ function ConversationMore({ agentId }: { agentId: string }) {
             className="type-sub min-h-11"
             render={<Link params={{ agentId }} to="/bots/$agentId" />}
           >
-            Bot settings
+            {t("member.route.settings")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="type-sub min-h-11"

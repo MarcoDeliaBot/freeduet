@@ -1,5 +1,6 @@
 import { useAgent } from "@copilotkit/react-core/v2";
 import { useEffect, useState } from "react";
+import { englishT } from "@/freeduet/i18n/provider";
 import { sayableReason } from "@/lib/channels/run-lifecycle";
 
 /**
@@ -30,7 +31,7 @@ export function stoppedReason(reported: unknown): string {
       : typeof reported === "string"
         ? reported
         : "";
-  return said.trim() || "The Bot stopped without saying why.";
+  return said.trim() || englishT("member.lib.stopped");
 }
 
 /**

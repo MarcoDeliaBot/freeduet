@@ -1,4 +1,5 @@
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { channelKeys } from "@/lib/channels/queries";
 import { client } from "@/lib/client";
 import {
@@ -11,7 +12,7 @@ import {
   type UpdateTransport,
 } from "./queries";
 
-const FALLBACK = "Bot operation failed";
+const FALLBACK = englishT("member.lib.opFailed");
 
 /** Everything here moves badges, Activity and state together, so all of it is refetched. */
 function invalidateLifecycle(queryClient: QueryClient) {
@@ -54,7 +55,7 @@ export function resetBotMutationOptions(queryClient: QueryClient) {
       client(`${botPath(agentId)}/reset`, "deleted", {
         method: "POST",
         body: { confirm: true },
-        fallback: "Could not reset this Bot",
+        fallback: englishT("member.lib.resetFailed"),
       }),
     onSuccess: async () => {
       await invalidateLifecycle(queryClient);

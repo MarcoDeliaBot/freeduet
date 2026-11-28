@@ -166,6 +166,14 @@ const TEXT = {
     en: "I tried to send this email a moment ago in this same request, but I could not confirm that it went out, so I did not try again. Check your sent mail, and ask me again if it is not there.",
     it: "Poco fa, in questa stessa richiesta, ho provato a inviare questa email ma non ho potuto confermare che sia partita, quindi non ho riprovato. Controlla la posta inviata e chiedimelo di nuovo se non c'è.",
   },
+  /*
+   * D188: the line the server writes into the conversation that asked, once, when a hand-off shows no
+   * sign of life (`stuck-notice.ts`). Not a model's sentence. `{name}` is the colleague, `{minutes}` how long.
+   */
+  "stuck.notice": {
+    en: "{name} has shown no sign of life for {minutes} min. You can open the mirror (Watch) to see what {name} is doing, ask Iris to check on {name}, or wait a little longer.",
+    it: "{name} non dà segni di vita da {minutes} min. Puoi aprire lo specchio (Guarda) per vedere cosa sta facendo {name}, chiedere a Iris di controllare {name}, oppure aspettare ancora un po'.",
+  },
 } as const;
 
 export type PersonTextKey = keyof typeof TEXT;

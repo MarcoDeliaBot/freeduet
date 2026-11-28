@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import type { AuditInitiator } from "../audit";
+import type { AuditEventInput, AuditInitiator } from "../audit";
 import {
   type ApprovalContinuation,
   currentApprovalContext,
@@ -135,6 +135,13 @@ export type ApprovalCandidate = {
    * through; it never throws into the gate, and it is never stored. Not part of the digest.
    */
   describe?: () => Promise<ApprovalDetails | undefined>;
+  /**
+   * The row the trail records for this action if the person denies it, built by the code that would
+   * have carried it out, so a denial reads like that surface's other refusals and lands in the
+   * Blocked view. Written once, with the decision, in the transaction that saves it. Not part of what
+   * the person approves, so not in the action's digest.
+   */
+  declined?: AuditEventInput;
 };
 export type ApprovalAction = ApprovalCandidate & {
   runId: string;
@@ -263,6 +270,8 @@ export type ApprovalPolicyStore = {
     scope: string;
     outcome: ApprovalPolicyOutcome;
     initiator?: AuditInitiator;
+    /** What the action was aimed at, so the row can name the file or page it was about. */
+    target?: unknown;
   }): Promise<void>;
 };
 export type ApprovalPermit = {
@@ -302,11 +311,54 @@ export class ApprovalRefusedError extends Error {
     this.name = "ApprovalRefusedError";
   }
 }
+/**
+ * The call needs a person's answer and came with no conversation to ask in (the signed callback, a
+ * routine). Nothing was turned away that a person could have decided, and the same call made again
+ * from a chat is asked there, so the action's code records no refusal for it. Still an
+ * `ApprovalRefusedError`, with the same sentence as before.
+ */
+export class ApprovalNeedsConversationError extends ApprovalRefusedError {
+  constructor() {
+    super(
+      "This action needs your approval, but it was not started from a conversation that can ask you. Nothing was done. Ask for it in a chat with this Bot, or change your rules in Settings → Approvals.",
+    );
+    this.name = "ApprovalNeedsConversationError";
+  }
+}
+/**
+ * This same call was answered already: it was denied, it failed, or its approval was used. What it
+ * got then is what it gets now. Nothing new was turned away, so the action's code records nothing new.
+ * Still an `ApprovalRefusedError`: every caller that refuses on that class refuses on this one too.
+ */
+export class ApprovalAlreadyAnsweredError extends ApprovalRefusedError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ApprovalAlreadyAnsweredError";
+  }
+}
 export class ApprovalNotFoundError extends Error {
   constructor() {
     super("This approval could not be found.");
     this.name = "ApprovalNotFoundError";
   }
+}
+/**
+ * The file or page an action was aimed at, for its approval rows on the trail: without it a decision
+ * names a tool and a folder, and nobody can tell which of the actions beside it it was about.
+ */
+export function targetSubject(target: unknown): {
+  file?: string;
+  page?: string;
+} {
+  if (!target || typeof target !== "object") return {};
+  const { filePath, pageUrl } = target as {
+    filePath?: unknown;
+    pageUrl?: unknown;
+  };
+  return {
+    ...(typeof filePath === "string" && filePath ? { file: filePath } : {}),
+    ...(typeof pageUrl === "string" && pageUrl ? { page: pageUrl } : {}),
+  };
 }
 export function parseApprovalResult(value: unknown): {
   content: string;
@@ -383,9 +435,7 @@ export function approvalAction(candidate: ApprovalCandidate): ApprovalAction {
     !continuation.threadId ||
     !continuation.toolCallId
   )
-    throw new ApprovalRefusedError(
-      "This action needs your approval, but it was not started from a conversation that can ask you. Nothing was done. Ask for it in a chat with this Bot, or change your rules in Settings → Approvals.",
-    );
+    throw new ApprovalNeedsConversationError();
   if (
     ![
       candidate.actorId,

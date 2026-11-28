@@ -2,6 +2,8 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { PillButton } from "@/components/approvals/approval-card";
+import { useT } from "@/freeduet/i18n/provider";
+import { useSheetPresence } from "@/hooks/use-sheet-presence";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { clockTime } from "@/lib/approval-view";
 import {
@@ -9,7 +11,6 @@ import {
   approvalInboxOptions,
   waitingOnYou,
 } from "@/lib/approvals";
-import { useSheetPresence } from "@/hooks/use-sheet-presence";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
 import { DuetIcon } from "./icons";
@@ -30,6 +31,7 @@ export function QuestionSheet({
   questionId: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const inbox = useQuery(approvalInboxOptions());
   const agents = useQuery(agentListQueryOptions());
   const answer = useMutation(answerPersonQuestionMutationOptions(queryClient));
@@ -120,7 +122,9 @@ export function QuestionSheet({
                       className="type-sub mt-2 min-h-28 w-full resize-none rounded-[22px] bg-duet-tile px-4 py-3 text-duet-ink outline-none placeholder:text-duet-ink-3 focus-visible:ring-3 focus-visible:ring-duet-violet/25"
                       disabled={answer.isPending}
                       onChange={(event) => setDraft(event.target.value)}
-                      placeholder={`Reply to ${botName ?? "the Bot"}`}
+                      placeholder={t("member.question.reply", {
+                        name: botName ?? t("member.question.theMember"),
+                      })}
                       value={draft}
                     />
                     {answer.error ? (

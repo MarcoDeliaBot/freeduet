@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell } from "@/components/layout/page-shell";
 import { SignInForm } from "@/components/passwords/sign-in-form";
+import { useT } from "@/freeduet/i18n/provider";
 import { signInRequestQueryOptions } from "@/lib/passwords/queries";
 
 /**
@@ -16,15 +17,13 @@ export const Route = createFileRoute("/_authed/sign-in/$requestId")({
 });
 
 function SignInPage() {
+  const t = useT();
   const { requestId } = Route.useParams();
   const request = useQuery(signInRequestQueryOptions(requestId));
   return (
     <PageShell
       title={request.data ? `Sign in to ${request.data.origin}` : "Sign in"}
-      description={
-        request.data?.reason ??
-        "Your Bot needs to sign in to continue. What you type here goes to its browser, not the conversation."
-      }
+      description={request.data?.reason ?? t("member.route.signIn")}
     >
       <SignInForm requestId={requestId} />
     </PageShell>

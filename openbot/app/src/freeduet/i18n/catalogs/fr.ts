@@ -2,8 +2,11 @@ import type { Catalog } from "../translate";
 import type { EN } from "./en";
 
 /*
- * French (D181, stage 2): natural and short, "tu", with the words the site's French page and the
- * French approval cards already use ("Bot", "Full access", "moteurs", "passation", "approbation").
+ * French (D181, stage 2): natural and short, "tu", with the words the site's French page uses ("Full
+ * access", "moteurs", "passation", "approbation"). A member of the team (the old "Bot") is "membre" /
+ * "membres" (D187), masculine ("le membre", "ce membre", "du membre", "les membres"); where the app also
+ * means a person of the organisation, the text says "personne" so the two never read alike. The French
+ * approval cards (shared/approval-text-fr.ts) still say "Bot": they wait for a native reader (issue #668).
  * Plurals take one, many (for exact millions, "de" before the noun) and other, as French rules have
  * them. Not yet checked by a person who reads French.
  */
@@ -40,7 +43,7 @@ export const fr: Catalog<typeof EN> = {
   "shell.earlier": "Conversations précédentes",
   "shell.manage": "Gérer",
   "shell.signOut": "Se déconnecter",
-  "nav.bots": "Bots",
+  "nav.bots": "Membres",
   "nav.connections": "Comptes et applis",
   "nav.capabilities": "Compétences",
   "nav.routines": "Routines",
@@ -61,10 +64,10 @@ export const fr: Catalog<typeof EN> = {
   "composer.message": "Message",
   "composer.queue": "Mettre en file d'attente",
   "composer.send": "Envoyer le message",
-  "composer.stop": "Arrêter le Bot",
+  "composer.stop": "Arrêter le membre",
   "composer.showCall": "Afficher l'appel vocal",
   "composer.startCall": "Démarrer l'appel vocal",
-  "composer.callBot": "Appeler ce Bot",
+  "composer.callBot": "Appeler ce membre",
   "composer.callUnsupported":
     "Les appels vocaux demandent un micro et une connexion sécurisée (HTTPS)",
   "composer.speak": "Dicter un message",
@@ -72,8 +75,8 @@ export const fr: Catalog<typeof EN> = {
   "composer.attach": "Joindre un fichier",
   "composer.moreUnavailable": "Autres options de message indisponibles",
   "composer.messageNamed": "Message à {name}",
-  "chat.botsError": "Impossible de charger tes Bots. Recharge la page.",
-  "chat.noBots": "Il n'y a pas encore de Bot.",
+  "chat.botsError": "Impossible de charger tes membres. Recharge la page.",
+  "chat.noBots": "Il n'y a pas encore de membre.",
   "chat.conversationError":
     "Impossible de charger ta conversation. Recharge la page.",
   "chat.stillStarting":
@@ -104,27 +107,28 @@ export const fr: Catalog<typeof EN> = {
     other: "{count} choses ont besoin de toi",
     many: "{count} de choses ont besoin de toi",
   },
-  "attention.open": "{summary}. Ouvre Bots pour les traiter.",
+  "attention.open": "{summary}. Ouvre Membres pour les traiter.",
   "attention.unreadMessages": "Messages non lus",
-  "bots.new": "Nouveau Bot",
+  "bots.new": "Nouveau membre",
   "bots.purpose":
-    "Tes Bots et ceux partagés avec toi. Vois ce que fait chacun et ce qu'il attend de toi.",
-  "bots.loadError": "Impossible de charger tes Bots. Recharge la page.",
+    "Tes membres et ceux partagés avec toi. Vois ce que fait chacun et ce qu'il attend de toi.",
+  "bots.loadError": "Impossible de charger tes membres. Recharge la page.",
   "bots.needsYou": "Attend ta réponse",
   "bots.pinned": "Épinglés",
   "bots.yours": "Les tiens",
   "bots.shared": "Partagés avec toi",
-  "bots.allPinned": "Tous tes Bots sont épinglés plus haut.",
-  "bots.allNeedYou": "Tous tes Bots sont sous « Attend ta réponse ».",
-  "bots.none": "Tu n'as pas encore de Bot. Crées-en un avec « Nouveau Bot ».",
-  "bots.nobodyShared": "Personne ne t'a encore partagé de Bot.",
+  "bots.allPinned": "Tous tes membres sont épinglés plus haut.",
+  "bots.allNeedYou": "Tous tes membres sont sous « Attend ta réponse ».",
+  "bots.none":
+    "Tu n'as pas encore de membre. Crées-en un avec « Nouveau membre ».",
+  "bots.nobodyShared": "Personne ne t'a encore partagé de membre.",
   "bots.hide": "Masquer",
   "bots.show": "Afficher",
   "bots.hidden": "Masqués",
   "bots.hiddenDescription": {
-    one: "{count} Bot masqué. Seule ta liste change.",
-    other: "{count} Bots masqués. Seule ta liste change.",
-    many: "{count} de Bots masqués. Seule ta liste change.",
+    one: "{count} membre masqué. Seule ta liste change.",
+    other: "{count} membres masqués. Seule ta liste change.",
+    many: "{count} de membres masqués. Seule ta liste change.",
   },
   "bots.paused": "En pause",
   "bots.message": "Message",
@@ -136,13 +140,14 @@ export const fr: Catalog<typeof EN> = {
   "bots.readNewest": "Lire le plus récent",
   "bots.resuming": "Reprise en cours…",
   "bots.pausedResume": "En pause. Reprendre",
-  "botPage.purpose": "Ce que ce Bot fait pour toi et comment il est configuré.",
-  "botPage.fallbackTitle": "Bot",
+  "botPage.purpose":
+    "Ce que ce membre fait pour toi et comment il est configuré.",
+  "botPage.fallbackTitle": "Membre",
   "botPage.openError":
-    "Impossible d'ouvrir ce Bot. Il n'est peut-être pas partagé avec toi.",
+    "Impossible d'ouvrir ce membre. Il n'est peut-être pas partagé avec toi.",
   "profile.forYou": "Pour toi",
   "profile.settingsError":
-    "Impossible de charger les réglages de ce Bot. Recharge la page.",
+    "Impossible de charger les réglages de ce membre. Recharge la page.",
   "profile.active": "Actif",
   "profile.pausedDescription":
     "En pause. Rien ne tourne pour toi tant que tu ne le réactives pas.",
@@ -156,7 +161,7 @@ export const fr: Catalog<typeof EN> = {
   "profile.notify.none": "Rien (badges seulement)",
   "profile.browserNotifications": "Notifications du navigateur",
   "profile.browserOff":
-    "Désactivées dans ce navigateur. Active-les pour être prévenu quand un Bot a besoin de toi.",
+    "Désactivées dans ce navigateur. Active-les pour être prévenu quand un membre a besoin de toi.",
   "profile.turnOn": "Activer",
   "profile.startConversation": "Lance une conversation.",
   "stalled.what": "{name} n'a pas terminé : {task}",
@@ -254,7 +259,8 @@ export const fr: Catalog<typeof EN> = {
   "voice.widget.youNamed": "{name} (toi)",
   "voice.widget.mute": "Couper ton micro",
   "voice.widget.unmute": "Réactiver ton micro",
-  "voice.widget.muteTitle": "Couper ton micro · tu entendras toujours le Bot",
+  "voice.widget.muteTitle":
+    "Couper ton micro · tu entendras toujours le membre",
   "voice.session.slow":
     "L'appel a mis trop de temps à se connecter. Vérifie l'autorisation du micro et réessaie.",
   "voice.session.timeLimit":
@@ -342,14 +348,14 @@ export const fr: Catalog<typeof EN> = {
     "Impossible de terminer l'enregistrement. Enregistre à nouveau, s'il te plaît.",
   "dictation.session.transcribeFailed":
     "La transcription a échoué. Réessaie, s'il te plaît.",
-  "home.bots": "Fais connaissance avec ton équipe et gère chaque Bot.",
+  "home.bots": "Fais connaissance avec ton équipe et gère chaque membre.",
   "home.capabilities": "Compétences et mémoire.",
   "home.connectionsLabel": "Comptes, applis et règles de messagerie",
   "home.connections": "Connecte un compte, une appli ou ta messagerie.",
   "home.setupLabel": "Liste de mise en place",
   "home.setup": "Vois ce qui est en place et ce qui reste à faire.",
   "home.approvalsLabel": "Règles d'approbation et Full access",
-  "home.approvals": "Ce qu'un Bot peut faire sans te le demander.",
+  "home.approvals": "Ce qu'un membre peut faire sans te le demander.",
   "home.passwordsLabel": "Mots de passe",
   "home.passwords": "Les mots de passe que ton équipe peut utiliser.",
   "home.routines":
@@ -358,7 +364,7 @@ export const fr: Catalog<typeof EN> = {
   "home.admin":
     "Ordinateurs, identifiants, limites, personnes et journal d'audit.",
   "home.engines":
-    "Qui répond pour chaque Bot, dans quel ordre, et combien il a utilisé aujourd'hui. Ton abonnement reste en premier tant que tu ne changes pas l'ordre.",
+    "Qui répond pour chaque membre, dans quel ordre, et combien il a utilisé aujourd'hui. Ton abonnement reste en premier tant que tu ne changes pas l'ordre.",
   "home.safety": "Sécurité",
   "home.jobs": "Travaux",
   "home.system": "Système",
@@ -409,7 +415,7 @@ export const fr: Catalog<typeof EN> = {
   "chat.unavailable": "Cette pièce jointe n'est pas disponible.",
   "chat.openNamed": "Ouvrir {name}",
   "chat.close": "Fermer",
-  "chat.generatedInterface": "L'interface générée par ce Bot",
+  "chat.generatedInterface": "L'interface générée par ce membre",
   "chat.usedBrowser": "Navigateur utilisé",
   "chat.hostAndMore": "{host} et {amount} de plus",
   "chat.searchedWeb": "recherche sur le web",
@@ -449,7 +455,8 @@ export const fr: Catalog<typeof EN> = {
   },
   "settings.addRepository": "Ajouter un dépôt",
   "settings.approvals": "Approbations",
-  "settings.appsSharedBots": "Applis que tu laisses utiliser aux Bots partagés",
+  "settings.appsSharedBots":
+    "Applis que tu laisses utiliser aux membres partagés",
   "settings.backToApp": "Retour à l'appli",
   "settings.cancel": "Annuler",
   "settings.cannotMakeCode":
@@ -457,7 +464,7 @@ export const fr: Catalog<typeof EN> = {
   "settings.cantLink":
     "Tu ne peux pas encore lier un compte {provider}. Un administrateur doit d'abord le configurer.",
   "settings.changesDescription":
-    "Réglages qu'un Bot a modifiés depuis le chat. Annuler remet l'ancienne valeur pendant sept jours, tant que le réglage garde celle que la modification a fixée.",
+    "Réglages qu'un membre a modifiés depuis le chat. Annuler remet l'ancienne valeur pendant sept jours, tant que le réglage garde celle que la modification a fixée.",
   "settings.changesEmpty":
     "Aucune modification faite dans le chat pour l'instant.",
   "settings.changesLoading": "Chargement des modifications…",
@@ -489,7 +496,7 @@ export const fr: Catalog<typeof EN> = {
   "settings.disconnectError": "Impossible de déconnecter {name} : {error}",
   "settings.disconnectNamed": "Déconnecter {name}",
   "settings.done": "Terminé",
-  "settings.emphasisBot": "Nom du Bot",
+  "settings.emphasisBot": "Nom du membre",
   "settings.emphasisConversation": "Titre de la conversation",
   "settings.emphasisDescription":
     "Choisis la ligne qui ressort dans la barre latérale.",
@@ -504,13 +511,13 @@ export const fr: Catalog<typeof EN> = {
     "Ce compte GitHub est lié à une autre personne dans {product}. Connecte-toi à GitHub avec un autre compte et réessaie, ou demande à un administrateur.",
   "settings.kindDecision": "Décisions",
   "settings.kindDecisionDescription":
-    "Approbations dont un Bot a besoin avant d'agir.",
+    "Approbations dont un membre a besoin avant d'agir.",
   "settings.kindProgress": "Avancement",
   "settings.kindProgressDescription":
     "Réponses et résultats de travaux que tu ne suivais pas.",
   "settings.kindQuestion": "Questions",
   "settings.kindQuestionDescription":
-    "Ce qu'un Bot t'a demandé et qu'il attend.",
+    "Ce qu'un membre t'a demandé et qu'il attend.",
   "settings.languageChanged":
     "Ta langue pour l'équipe est passée de {from} à {to}",
   "settings.lastSeen": "vu pour la dernière fois {when}",
@@ -549,7 +556,7 @@ export const fr: Catalog<typeof EN> = {
   "settings.phoneOrBrowser": "Téléphone ou autre navigateur",
   "settings.qrLabel": "Code QR avec le lien d'association",
   "settings.readAloudDescription":
-    "Ajoute un bouton Lire à voix haute sous chaque réponse d'un Bot. Il utilise une voix de cet ordinateur seulement, et rien n'est envoyé ailleurs.",
+    "Ajoute un bouton Lire à voix haute sous chaque réponse d'un membre. Il utilise une voix de cet ordinateur seulement, et rien n'est envoyé ailleurs.",
   "settings.readAloudTitle": "Lire les réponses à voix haute",
   "settings.rename": "Renommer",
   "settings.repositories": "Dépôts",
@@ -560,8 +567,8 @@ export const fr: Catalog<typeof EN> = {
   "settings.repository": "Dépôt",
   "settings.reset": "Réinitialiser",
   "settings.resetDescription":
-    "Oublie chaque réponse, pour que chaque Bot partagé repose la question.",
-  "settings.resetDone": "Réinitialisé. Chaque Bot partagé te redemandera.",
+    "Oublie chaque réponse, pour que chaque membre partagé repose la question.",
+  "settings.resetDone": "Réinitialisé. Chaque membre partagé te redemandera.",
   "settings.revoke": "Révoquer",
   "settings.routingDescription":
     "Où va chaque type de mise à jour quand tu es absent. {product} sur le web affiche toujours tout.",
@@ -578,12 +585,12 @@ export const fr: Catalog<typeof EN> = {
   "settings.saved": "Enregistré",
   "settings.saving": "Enregistrement…",
   "settings.setup": "Configuration",
-  "settings.sharedBots": "Bots partagés",
+  "settings.sharedBots": "Membres partagés",
   "settings.sharedBotsDescription":
-    "Un Bot partagé avec toi utilise les applis de son propriétaire. Il utilise les tiennes seulement là où tu as dit oui dans une conversation.",
+    "Un membre partagé avec toi utilise les applis de son propriétaire. Il utilise les tiennes seulement là où tu as dit oui dans une conversation.",
   "settings.slackCodeError": "Impossible de créer un code Slack : {error}",
   "settings.standingDescription":
-    "S'applique à chaque Bot dans chaque conversation. Le rôle d'un Bot dit ce qu'il fait. Ceci indique comment tu veux qu'il le fasse, comme ton style d'écriture.",
+    "S'applique à chaque membre dans chaque conversation. Le rôle d'un membre dit ce qu'il fait. Ceci indique comment tu veux qu'il le fasse, comme ton style d'écriture.",
   "settings.standingTitle": "Consignes permanentes",
   "settings.switchLabel": "{kind} par {transport}",
   "settings.thisBrowserTag": "(ce navigateur)",
@@ -613,8 +620,8 @@ export const fr: Catalog<typeof EN> = {
   "bot.activity.emptyScheduled": "Rien n'est prévu.",
   "bot.activity.emptyCompleted": "Rien n'est encore terminé.",
   "bot.activity.loadError":
-    "Impossible de charger l'activité de ce Bot. Recharge la page.",
-  "bot.settings.heading": "Réglages de ce Bot",
+    "Impossible de charger l'activité de ce membre. Recharge la page.",
+  "bot.settings.heading": "Réglages de ce membre",
   "bot.area.responsibilities": "Responsabilités",
   "bot.area.reaching": "Comment il te contacte",
   "bot.area.memory": "Mémoire",
@@ -639,7 +646,7 @@ export const fr: Catalog<typeof EN> = {
   },
   "bot.settings.noRoutines": "Aucune routine",
   "bot.access.skillsDescription":
-    "Active une compétence pour l'utiliser avec ce Bot. Tape / dans une conversation pour la lancer.",
+    "Active une compétence pour l'utiliser avec ce membre. Tape / dans une conversation pour la lancer.",
   "bot.access.yourSkills": "Tes compétences",
   "bot.access.skillsError":
     "Impossible de charger tes compétences. Recharge la page.",
@@ -647,13 +654,13 @@ export const fr: Catalog<typeof EN> = {
   "bot.access.writeOne": "Écris-en une",
   "bot.access.title": "Ce qu'il peut utiliser",
   "bot.access.grantedDescription":
-    "Les applis et les compétences que ce Bot peut utiliser, et si chaque appli est prête pour toi. Il ne peut rien utiliser d'autre.",
+    "Les applis et les compétences que ce membre peut utiliser, et si chaque appli est prête pour toi. Il ne peut rien utiliser d'autre.",
   "bot.access.grantedError":
-    "Impossible de charger ce que ce Bot peut utiliser. Recharge la page.",
+    "Impossible de charger ce que ce membre peut utiliser. Recharge la page.",
   "bot.access.readyError":
     "Impossible de vérifier si chaque appli est prête pour toi. Recharge la page.",
   "bot.access.noApps":
-    "Aucune appli pour l'instant. Un administrateur doit les ajouter. D'ici là, ce Bot ne peut que discuter avec toi.",
+    "Aucune appli pour l'instant. Un administrateur doit les ajouter. D'ici là, ce membre ne peut que discuter avec toi.",
   "bot.access.toolsAndMore": "{list} et {count} de plus",
   "bot.access.toolCount": {
     one: "{count} outil",
@@ -661,7 +668,7 @@ export const fr: Catalog<typeof EN> = {
     many: "{count} d'outils",
   },
   "bot.access.skillLabel": "Compétence",
-  "bot.access.manageNamed": "Gérer {title} sur ce Bot",
+  "bot.access.manageNamed": "Gérer {title} sur ce membre",
   "bot.reset.conversations": {
     one: "{count} conversation",
     other: "{count} conversations",
@@ -693,9 +700,9 @@ export const fr: Catalog<typeof EN> = {
     many: "{count} de relances programmées",
   },
   "bot.reset.formedMemories": {
-    one: "{count} mémoire créée par le Bot",
-    other: "{count} mémoires créées par le Bot",
-    many: "{count} de mémoires créées par le Bot",
+    one: "{count} mémoire créée par le membre",
+    other: "{count} mémoires créées par le membre",
+    many: "{count} de mémoires créées par le membre",
   },
   "bot.reset.research": {
     one: "{count} recherche en arrière-plan",
@@ -716,26 +723,27 @@ export const fr: Catalog<typeof EN> = {
   "bot.reset.nothing": "Il n'y a rien à supprimer qui soit à toi.",
   "bot.reset.willDelete": "Cela supprimera :",
   "bot.reset.sharedKept": {
-    one: "{count} conversation est partagée avec d'autres personnes ou Bots et sera conservée.",
+    one: "{count} conversation est partagée avec d'autres personnes ou membres et sera conservée.",
     other:
-      "{count} conversations sont partagées avec d'autres personnes ou Bots et seront conservées.",
-    many: "{count} de conversations sont partagées avec d'autres personnes ou Bots et seront conservées.",
+      "{count} conversations sont partagées avec d'autres personnes ou membres et seront conservées.",
+    many: "{count} de conversations sont partagées avec d'autres personnes ou membres et seront conservées.",
   },
   "bot.reset.memoriesKept":
-    "Les mémoires que tu as données toi-même à un Bot sont conservées.",
+    "Les mémoires que tu as données toi-même à un membre sont conservées.",
   "bot.reset.resetting": "Réinitialisation…",
   "bot.reset.submit": "Supprimer et réinitialiser",
   "bot.manage.pinnedAssigned":
-    "Un administrateur te l'a attribué. Il reste en haut de ta liste de Bots.",
-  "bot.manage.pinnedOn": "En haut de ta liste de Bots. Seule ta liste change.",
+    "Un administrateur te l'a attribué. Il reste en haut de ta liste de membres.",
+  "bot.manage.pinnedOn":
+    "En haut de ta liste de membres. Seule ta liste change.",
   "bot.manage.pinnedOff":
-    "Garde-le en haut de ta liste de Bots. Seule ta liste change.",
+    "Garde-le en haut de ta liste de membres. Seule ta liste change.",
   "bot.manage.hiddenAssigned":
     "Un administrateur te l'a attribué. Tu ne peux pas le masquer.",
   "bot.manage.hiddenOn":
-    "Dans Masqués, sur ta liste de Bots. Seule ta liste change.",
+    "Dans Masqués, sur ta liste de membres. Seule ta liste change.",
   "bot.manage.hiddenOff":
-    "Retire-le de ta liste de Bots. Seule ta liste change.",
+    "Retire-le de ta liste de membres. Seule ta liste change.",
   "bot.manage.duplicate": "Dupliquer",
   "bot.manage.duplicateDescription":
     "Crée ta propre copie. Ses conversations et ses clés ne sont pas copiées.",
@@ -804,7 +812,7 @@ export const fr: Catalog<typeof EN> = {
   },
   "bot.sharing.assignToGroups": "Attribuer à des groupes",
   "bot.sharing.assignDescription":
-    "Épingle ce Bot en haut de la liste des Bots de chaque membre du groupe. Utilise * pour toute l'équipe.",
+    "Épingle ce membre en haut de la liste des membres de chaque personne du groupe. Utilise * pour toute l'équipe.",
   "bot.sharing.publishedTo": "Publié à",
   "bot.sharing.peopleByEmail": "Personnes, par e-mail",
   "bot.sharing.commaSeparated": "Séparés par des virgules",
@@ -813,7 +821,7 @@ export const fr: Catalog<typeof EN> = {
   "bot.sharing.publishToTeam": "Publier pour l'équipe",
   "bot.sharing.assignNamed": "Attribuer {name} à un groupe",
   "bot.sharing.assignNote":
-    "Il est épinglé en haut de la liste des Bots de chaque membre.",
+    "Il est épinglé en haut de la liste des membres de chaque personne.",
   "bot.sharing.groupOrStar": "Groupe, ou *",
   "bot.sharing.wholeTeamPlaceholder": "* pour toute l'équipe",
   "bot.sharing.assign": "Attribuer",
@@ -822,30 +830,31 @@ export const fr: Catalog<typeof EN> = {
   "bot.sharing.notAssigned": "Non attribué à un groupe.",
   "bot.sharing.assignRow": "Attribuer à un groupe",
   "bot.page.accessPurpose":
-    "Les compétences, applis et autres Bots que ce Bot peut utiliser.",
+    "Les compétences, applis et autres membres que ce membre peut utiliser.",
   "bot.page.approvalsPurpose":
-    "Ce que ce Bot peut faire sans te demander d'abord.",
+    "Ce que ce membre peut faire sans te demander d'abord.",
   "bot.page.memoryPurpose":
-    "Les applis dont ce Bot apprend, et les recherches qu'il fait pour toi en arrière-plan.",
-  "bot.page.memoryPointer": "Ce que tes Bots retiennent de toi se trouve dans",
+    "Les applis dont ce membre apprend, et les recherches qu'il fait pour toi en arrière-plan.",
+  "bot.page.memoryPointer":
+    "Ce que tes membres retiennent de toi se trouve dans",
   "bot.page.reachPurpose":
-    "Continue une conversation avec ce Bot dans Slack, Microsoft Teams ou par SMS.",
+    "Continue une conversation avec ce membre dans Slack, Microsoft Teams ou par SMS.",
   "bot.page.responsibilitiesPurpose":
-    "Objectifs continus sur lesquels ce Bot travaille pour toi. Vois ce qui a lancé chaque exécution et ce qu'il a trouvé.",
+    "Objectifs continus sur lesquels ce membre travaille pour toi. Vois ce qui a lancé chaque exécution et ce qu'il a trouvé.",
   "bot.page.routinesPurpose":
-    "Ce que ce Bot fait pour toi selon un calendrier. Désactive-en une, lance-la maintenant ou supprime-la.",
+    "Ce que ce membre fait pour toi selon un calendrier. Désactive-en une, lance-la maintenant ou supprime-la.",
   "bot.page.setupPurpose":
-    "Qui est ce Bot, qui peut le trouver, et où il tourne.",
+    "Qui est ce membre, qui peut le trouver, et où il tourne.",
   "bot.page.sharingPurpose":
-    "Qui d'autre peut utiliser ce Bot. Les conversations de chacun avec lui sont privées.",
+    "Qui d'autre peut utiliser ce membre. Les conversations de chacun avec lui sont privées.",
   // The Bot sub-pages' contents (D181 stage 2e): memory sources, suggestions, reaching you, responsibilities
   // and routines, the summaries of lib/agents/bot-summaries.ts and the time phrases of lib/relative-time.ts.
   // Shared words reuse their existing keys (`botPage.fallbackTitle` is "Bot"); `bot.choose` is "Choose a Bot".
-  "bot.choose": "Choisis un Bot",
+  "bot.choose": "Choisis un membre",
   "memory.addSource": "Ajouter une source",
   "memory.title": "Sources des applis",
   "memory.description":
-    "Les applis que tu as connectées et que ce Bot peut lire apparaissent ici, et tu peux en ajouter. Les sources se mettent à jour toutes les 15 minutes. Seul ce Bot voit ce qu'elles contiennent.",
+    "Les applis que tu as connectées et que ce membre peut lire apparaissent ici, et tu peux en ajouter. Les sources se mettent à jour toutes les 15 minutes. Seul ce membre voit ce qu'elles contiennent.",
   "memory.empty":
     "Aucune source pour l'instant. Ajoutes-en une avec « Ajouter une source ».",
   "memory.upToDate": "À jour",
@@ -875,17 +884,17 @@ export const fr: Catalog<typeof EN> = {
     other: "Toutes les {count} minutes",
     many: "Toutes les {count} de minutes",
   },
-  "suggestions.yourBot": "Ton Bot",
+  "suggestions.yourBot": "Ton membre",
   "suggestions.title": "Prochaines étapes suggérées",
   "suggestions.from": "Depuis {app}",
   "suggestions.connectedApp": "une appli connectée",
   "suggestions.openRecord": "Ouvrir l'enregistrement",
   "suggestions.startTask": "Lancer comme tâche",
   "suggestions.empty":
-    "Aucune suggestion pour l'instant. Les Bots avec la recherche en arrière-plan activée proposeront ici leurs prochaines étapes.",
+    "Aucune suggestion pour l'instant. Les membres avec la recherche en arrière-plan activée proposeront ici leurs prochaines étapes.",
   "suggestions.turnOnResearch": "Activer la recherche",
   "suggestions.researchDescription":
-    "Désactivée tant que tu ne l'actives pas pour ce Bot, sauf si ton administrateur l'a activée pour tout le monde. Quand elle est active, elle parcourt toutes les quatre heures les applis qu'elle peut déjà lire, crée des mémoires pour que tu les relises et suggère des prochaines étapes. Elle ne peut que lire : elle ne peut ni envoyer de messages, ni modifier quoi que ce soit dans une appli, ni utiliser de navigateur ni d'ordinateur. Désactive-la ou supprime-la, et elle reste ainsi.",
+    "Désactivée tant que tu ne l'actives pas pour ce membre, sauf si ton administrateur l'a activée pour tout le monde. Quand elle est active, elle parcourt toutes les quatre heures les applis qu'elle peut déjà lire, crée des mémoires pour que tu les relises et suggère des prochaines étapes. Elle ne peut que lire : elle ne peut ni envoyer de messages, ni modifier quoi que ce soit dans une appli, ni utiliser de navigateur ni d'ordinateur. Désactive-la ou supprime-la, et elle reste ainsi.",
   "suggestions.researchTitle": "Recherche en arrière-plan",
   "suggestions.researchOff": "La recherche en arrière-plan est désactivée.",
   "suggestions.turnOnDialog": "Activer la recherche en arrière-plan",
@@ -920,7 +929,7 @@ export const fr: Catalog<typeof EN> = {
   "reaching.optedOut": "Tu as envoyé STOP. Envoie START pour reprendre.",
   "reaching.disconnect": "Déconnecter",
   "reaching.channelNote":
-    "Dans un canal Slack ou Teams que d'autres peuvent lire, le Bot te répond en message privé.",
+    "Dans un canal Slack ou Teams que d'autres peuvent lire, le membre te répond en message privé.",
   "reaching.connectTitle": "Connecter une conversation",
   "reaching.oneAtATime":
     "Chaque compte ou numéro de téléphone ne fonctionne qu'avec une conversation à la fois. Le lier ici le retire de celle à laquelle il est lié actuellement.",
@@ -932,17 +941,17 @@ export const fr: Catalog<typeof EN> = {
   "reaching.verificationCode": "Code de vérification",
   "reaching.confirmPhone": "Confirmer le numéro",
   "reaching.linkExpires": {
-    one: "Envoie ce message à l'appli {product} sur {platform} dans {count} minute. Il lie ce compte à cette conversation et à ce Bot.",
+    one: "Envoie ce message à l'appli {product} sur {platform} dans {count} minute. Il lie ce compte à cette conversation et à ce membre.",
     other:
-      "Envoie ce message à l'appli {product} sur {platform} dans {count} minutes. Il lie ce compte à cette conversation et à ce Bot.",
-    many: "Envoie ce message à l'appli {product} sur {platform} dans {count} de minutes. Il lie ce compte à cette conversation et à ce Bot.",
+      "Envoie ce message à l'appli {product} sur {platform} dans {count} minutes. Il lie ce compte à cette conversation et à ce membre.",
+    many: "Envoie ce message à l'appli {product} sur {platform} dans {count} de minutes. Il lie ce compte à cette conversation et à ce membre.",
   },
   "responsibilities.new": "Nouvelle responsabilité",
   "responsibilities.title": "Objectifs",
   "responsibilities.empty":
     "Aucune responsabilité pour l'instant. Ajoutes-en une avec « Nouvelle responsabilité ».",
   "responsibilities.emptyBot":
-    "Aucune responsabilité pour ce Bot pour l'instant. Ajoutes-en une avec « Nouvelle responsabilité ».",
+    "Aucune responsabilité pour ce membre pour l'instant. Ajoutes-en une avec « Nouvelle responsabilité ».",
   "routines.neverRun": "Pas encore exécutée",
   "routines.running": "En cours…",
   "routines.missed": "Manquée {when}",
@@ -961,16 +970,16 @@ export const fr: Catalog<typeof EN> = {
   "routines.notRunning": "Les routines ne tournent pas.",
   "routines.loadError": "Impossible de charger tes routines. Recharge la page.",
   "routines.emptyBot":
-    "Aucune routine pour ce Bot pour l'instant. Demande-lui quelque chose comme « chaque jour ouvrable à 9 h, envoie-moi… » et elle apparaît ici.",
+    "Aucune routine pour ce membre pour l'instant. Demande-lui quelque chose comme « chaque jour ouvrable à 9 h, envoie-moi… » et elle apparaît ici.",
   "routines.empty":
-    "Aucune routine pour l'instant. Demande à un Bot quelque chose comme « chaque jour ouvrable à 9 h, envoie-moi… » et elle apparaît ici.",
+    "Aucune routine pour l'instant. Demande à un membre quelque chose comme « chaque jour ouvrable à 9 h, envoie-moi… » et elle apparaît ici.",
   "routines.enableAria": "Activer la routine planifiée {schedule}",
   "routines.channelGone": "Conversation supprimée",
   "routines.untitledChannel": "Conversation sans titre",
   "routines.due": "À lancer",
   "routines.next": "Prochaine : {when}",
   "routines.runNowTitle":
-    "Lance la routine maintenant, pour de vrai. Le Bot fait le travail et publie dans la conversation.",
+    "Lance la routine maintenant, pour de vrai. Le membre fait le travail et publie dans la conversation.",
   "routines.pausedTurnOn": "Cette routine est en pause. Active-la d'abord.",
   "routines.runNowAria": "Lancer maintenant la routine planifiée {schedule}",
   "routines.historyAria":
@@ -1044,71 +1053,71 @@ export const fr: Catalog<typeof EN> = {
   "approvals.locked": "Verrouillée",
   "approvals.behaviourFor": "Comportement pour {tool}",
   "approvals.formLead":
-    "Un outil ou une appli, et ce qu'un Bot fait avant de l'utiliser.",
+    "Un outil ou une appli, et ce qu'un membre fait avant de l'utiliser.",
   "approvals.formHelp":
     "Utilise * pour correspondre à tout. mcp/gmail/* désigne chaque outil Gmail. Une cible *.example.com désigne chaque page de ce site.",
   "approvals.field.tool": "Outil ou appli",
   "approvals.field.effect": "Type d'action",
   "approvals.field.scope": "Cible",
-  "approvals.field.scopeHint": "*, un site, un dossier, le nom d'un Bot",
-  "approvals.field.bot": "Bot",
-  "approvals.field.botHint": "* pour tous les Bots",
+  "approvals.field.scopeHint": "*, un site, un dossier, le nom d'un membre",
+  "approvals.field.bot": "Membre",
+  "approvals.field.botHint": "* pour tous les membres",
   "approvals.field.behaviour": "Comportement",
   "approvals.saveRule": "Enregistrer la règle",
   "approvals.addRule": "Ajouter une règle",
   "approvals.rulesOff":
     "Un administrateur a désactivé les règles personnelles. Les tiennes sont conservées, mais ne s'appliquent pas.",
   "approvals.bot.lead":
-    "La règle la plus stricte qui correspond l'emporte. Une règle « demander » l'emporte sur une règle « autoriser ». Les règles de tous les Bots sont dans",
+    "La règle la plus stricte qui correspond l'emporte. Une règle « demander » l'emporte sur une règle « autoriser ». Les règles de tous les membres sont dans",
   "approvals.bot.settingsLink": "Réglages → Approbations",
   "approvals.bot.title": "Règles",
-  "approvals.bot.empty": "Aucune règle pour ce Bot.",
+  "approvals.bot.empty": "Aucune règle pour ce membre.",
   "approvals.adminLead":
     "Les réglages de l'équipe et les demandes de comptes partagés sont dans",
   "approvals.adminLink": "Administration → Approbations",
-  "approvals.before.title": "Avant qu'un Bot agisse",
+  "approvals.before.title": "Avant qu'un membre agisse",
   "approvals.before.askTitle": "Demander avant d'apporter des modifications",
   "approvals.before.askLine":
-    "Vérifie les modifications qu'un Bot apporte aux sites web, aux applis connectées et aux fichiers.",
+    "Vérifie les modifications qu'un membre apporte aux sites web, aux applis connectées et aux fichiers.",
   "approvals.before.autoTitle": "Vérification automatique",
   "approvals.before.autoEnforced": "Un administrateur l'impose.",
   "approvals.before.autoLine":
-    "Avant qu'un Bot fasse quelque chose qui pourrait toucher à tes comptes ou partager des informations, {product} le vérifie par rapport à ta demande et à tes règles. Si ce n'est pas clair, {product} te le demande.",
+    "Avant qu'un membre fasse quelque chose qui pourrait toucher à tes comptes ou partager des informations, {product} le vérifie par rapport à ta demande et à tes règles. Si ce n'est pas clair, {product} te le demande.",
   "approvals.before.hostTitle": "Commandes sur ton ordinateur",
   "approvals.before.hostLimited":
     "Un administrateur limite cela à « {limit} ».",
   "approvals.before.hostLine":
     "L'appli de bureau {product} te montre quand même chaque commande avant qu'elle s'exécute.",
   "approvals.every.lead":
-    "La règle la plus stricte qui correspond l'emporte. Une règle « demander » l'emporte sur une règle « autoriser ». Les règles d'équipe sont verrouillées. Les mots de passe et les réglages de sécurité te reviennent toujours. Les paiements aussi, sauf si tu actives Full access pour un Bot ci-dessous. Les règles d'un Bot sont sur",
-  "approvals.every.botPage": "la page de ce Bot",
-  "approvals.every.title": "Règles de tous les Bots",
+    "La règle la plus stricte qui correspond l'emporte. Une règle « demander » l'emporte sur une règle « autoriser ». Les règles d'équipe sont verrouillées. Les mots de passe et les réglages de sécurité te reviennent toujours. Les paiements aussi, sauf si tu actives Full access pour un membre ci-dessous. Les règles d'un membre sont sur",
+  "approvals.every.botPage": "la page de ce membre",
+  "approvals.every.title": "Règles de tous les membres",
   "approvals.every.empty": "Pas encore de règle.",
   "approvals.other.lead":
-    "Elles ne correspondent à aucun Bot que tu peux ouvrir. Elles s'appliquent quand même à tout Bot qui leur correspond. Supprime celles que tu ne veux pas.",
-  "approvals.other.title": "Règles pour d'autres Bots",
+    "Elles ne correspondent à aucun membre que tu peux ouvrir. Elles s'appliquent quand même à tout membre qui leur correspond. Supprime celles que tu ne veux pas.",
+  "approvals.other.title": "Règles pour d'autres membres",
   "approvals.page.description":
-    "Choisis quand tes Bots demandent avant de changer quoi que ce soit. Les règles ici s'appliquent à tous.",
+    "Choisis quand tes membres demandent avant de changer quoi que ce soit. Les règles ici s'appliquent à tous.",
   "approvals.admin.description":
-    "Ce que les Bots des membres doivent demander avant d'agir, les règles pour tout le monde et les demandes d'utilisation de comptes partagés.",
+    "Ce que les membres de chaque personne doivent demander avant d'agir, les règles pour tout le monde et les demandes d'utilisation de comptes partagés.",
   "approvals.team.title": "Réglages de l'équipe",
   "approvals.team.enforce":
     "Exiger la vérification automatique pour tout le monde",
   "approvals.team.custom":
-    "Laisser les membres définir leurs règles personnelles",
+    "Laisser les personnes définir leurs règles personnelles",
   "approvals.team.hostTitle":
     "Commandes sur les ordinateurs des membres, au maximum",
   "approvals.team.hostLine":
-    "Le réglage plus strict d'un membre s'applique toujours.",
+    "Le réglage plus strict d'une personne s'applique toujours.",
   "approvals.team.rulesLead":
-    "Elles s'appliquent aux Bots de chaque membre. Les membres ne peuvent pas les modifier.",
+    "Elles s'appliquent aux membres de chaque personne. Les personnes ne peuvent pas les modifier.",
   "approvals.team.rulesTitle": "Règles d'équipe",
   "approvals.team.empty": "Aucune règle d'équipe.",
   "approvals.team.addRule": "Ajouter une règle d'équipe",
   "approvals.shared.title": "Demandes de comptes partagés",
   "approvals.shared.wants": "{bot} veut le compte partagé {account}",
   "approvals.shared.why.refusedCall":
-    "Une action a été bloquée. Ce Bot joint plus de personnes que ce qui a été approuvé.",
+    "Une action a été bloquée. Ce membre joint plus de personnes que ce qui a été approuvé.",
   "approvals.shared.why.publish":
     "Son propriétaire a élargi qui peut le joindre.",
   "approvals.shared.why.trigger":
@@ -1128,7 +1137,7 @@ export const fr: Catalog<typeof EN> = {
   "routines.status.missed": "Manquée",
   "routines.history.empty":
     "Aucune exécution pour l'instant. Une exécution apparaît ici dès qu'une routine s'est déclenchée, ou après que tu as appuyé sur « Lancer maintenant ».",
-  "routines.history.aBot": "Un Bot",
+  "routines.history.aBot": "Un membre",
   "routines.history.latest": {
     one: "Affichage de la dernière exécution.",
     other: "Affichage des {count} dernières exécutions.",
@@ -1152,7 +1161,7 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.activeOff":
     "En pause. Ses déclencheurs ne la lanceront pas.",
   "responsibilities.runNowLine":
-    "Lance la responsabilité maintenant, pour de vrai. Le Bot fait le travail et peut publier et agir.",
+    "Lance la responsabilité maintenant, pour de vrai. Le membre fait le travail et peut publier et agir.",
   "responsibilities.complete": "Terminer",
   "responsibilities.completeLine":
     "Marque-la comme terminée. Rien ne la lance après cela.",
@@ -1163,32 +1172,32 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.saving": "Enregistrement…",
   "responsibilities.run.queued": "En file d'attente",
   "responsibilities.run.waiting":
-    "En attente de {kind}. Réponds en haut de la page de ce Bot ou dans la conversation.",
+    "En attente de {kind}. Réponds en haut de la page de ce membre ou dans la conversation.",
   "responsibilities.runs": "Exécutions",
   "responsibilities.viewRuns": "Voir les exécutions",
   "responsibilities.hideRuns": "Masquer les exécutions",
   "passwords.description":
-    "Identifiants que tu as enregistrés quand tu connectes un Bot à un site web. Les Bots ne les voient jamais, et tu confirmes chaque utilisation.",
+    "Identifiants que tu as enregistrés quand tu connectes un membre à un site web. Les membres ne les voient jamais, et tu confirmes chaque utilisation.",
   "passwords.saved": "Identifiants enregistrés",
   "passwords.loadError":
     "Impossible de charger tes mots de passe. Recharge la page.",
   "passwords.off":
     "Un administrateur a désactivé les mots de passe enregistrés. Tes identifiants sont conservés, mais ne seront pas proposés.",
   "passwords.empty":
-    "Aucun identifiant enregistré. Choisis « Enregistrer dans Mots de passe » quand tu connectes un Bot à un site web.",
+    "Aucun identifiant enregistré. Choisis « Enregistrer dans Mots de passe » quand tu connectes un membre à un site web.",
   "passwords.lastUsed": "utilisé pour la dernière fois {date}",
   "passwords.neverUsed": "jamais utilisé",
   "passwords.deleteAria": "Supprimer l'identifiant pour {origin}",
   "settings.notificationsPage":
-    "Où les mises à jour de tes Bots t'arrivent quand tu es absent. Règle ce que chaque Bot envoie sur sa propre page.",
+    "Où les mises à jour de tes membres t'arrivent quand tu es absent. Règle ce que chaque membre envoie sur sa propre page.",
   "fullaccess.label.noPayments": "Full access sans paiements",
   "fullaccess.label.full": "Full access",
   "fullaccess.off": "Désactivé",
   "fullaccess.description":
-    "Sûr par défaut : tes Bots demandent avant d'envoyer, de payer, de signer, de réserver ou de supprimer. Pour chaque Bot, tu peux choisir de le laisser faire cela sans demander.",
+    "Sûr par défaut : tes membres demandent avant d'envoyer, de payer, de signer, de réserver ou de supprimer. Pour chaque membre, tu peux choisir de le laisser faire cela sans demander.",
   "fullaccess.offTerm": "Désactivé :",
   "fullaccess.offText":
-    "le Bot demande avant d'envoyer, de payer, de signer, de réserver ou de supprimer.",
+    "le membre demande avant d'envoyer, de payer, de signer, de réserver ou de supprimer.",
   "fullaccess.noPaymentsTerm": "Full access sans paiements :",
   "fullaccess.noPaymentsText":
     "il envoie, signe, réserve et supprime sans demander. Les paiements et les achats te sont toujours demandés.",
@@ -1207,7 +1216,7 @@ export const fr: Catalog<typeof EN> = {
     "{name} enverra, signera, réservera et supprimera sans te demander d'abord. Les paiements et les achats te sont toujours demandés. Il peut agir d'après ce qu'il lit, comme un e-mail ou une page web : n'active cette option que si tu lui fais confiance pour cela.",
   "fullaccess.noPayments.p2":
     "L'app reconnaît un paiement grâce à ses contrôles intégrés : un message qui ne fait que mentionner un paiement peut donc aussi demander, et un paiement formulé de manière inhabituelle pourrait ne pas être repéré. Les mots de passe et les réglages de sécurité te concernent toujours. Quand un relecteur automatique est configuré, il lit aussi, une fois, chaque commande et chaque script que le membre exécute sur son ordinateur pour un mot de passe, un réglage de sécurité ou un paiement fait ainsi, même si tu as désactivé le relecteur ; quand aucun n'est configuré, une commande n'est pas lue. Cela s'applique à ce que tu demandes dans tes propres chats, pas aux routines ni aux check-ins. Tu peux le désactiver à tout moment, et cela s'arrête aussitôt.",
-  "fullaccess.noBots": "Aucun Bot pour l'instant.",
+  "fullaccess.noBots": "Aucun membre pour l'instant.",
   "fullaccess.legend": "Accès pour {name}",
   "fullaccess.radioAria": "{label} pour {name}",
   "fullaccess.summary.off":
@@ -1218,7 +1227,7 @@ export const fr: Catalog<typeof EN> = {
     "Agit sans demander, paiements compris, sans limite de montant. Depuis {since}.",
   "fullaccess.doneTitle": "Fait sans demander",
   "fullaccess.doneDescription":
-    "Ce qu'un Bot avec Full access a fait sans te demander, du plus récent au plus ancien.",
+    "Ce qu'un membre avec Full access a fait sans te demander, du plus récent au plus ancien.",
   "fullaccess.nothingYet": "Rien pour l'instant.",
   "approvals.audience.owner": "Seulement son propriétaire",
   "approvals.audience.team": "Tout le monde",
@@ -1241,9 +1250,9 @@ export const fr: Catalog<typeof EN> = {
   "access.req.descApp":
     "Des personnes demandent cette app. Approuver fait aussitôt ce qu'elles ont demandé.",
   "access.req.descAll":
-    "Des personnes demandent qu'une app soit activée, donnée à un Bot ou connectée. Approuver fait aussitôt ce qu'elles ont demandé.",
-  "access.req.aBot": "un Bot",
-  "access.req.theBot": "le Bot",
+    "Des personnes demandent qu'une app soit activée, donnée à un membre ou connectée. Approuver fait aussitôt ce qu'elles ont demandé.",
+  "access.req.aBot": "un membre",
+  "access.req.theBot": "le membre",
   "access.req.somebody": "Quelqu'un",
   "access.req.enable": "Activer {app} pour {bot}",
   "access.req.grantMore": "Donner à {bot} plus de {app} : {list}",
@@ -1252,7 +1261,7 @@ export const fr: Catalog<typeof EN> = {
   "access.req.asked": "{who} l'a demandé {when}{forBot}.",
   "access.req.forBot": ", pour {bot}",
   "access.req.approving": "Approbation…",
-  "access.req.botPage": "la page du Bot sous {app}",
+  "access.req.botPage": "la page du membre sous {app}",
   "access.req.toolRead": "{name} (lecture seule)",
   "access.req.toolWrite": "{name} (modifie quelque chose)",
   "access.req.gives":
@@ -1284,7 +1293,7 @@ export const fr: Catalog<typeof EN> = {
   "responsibilities.run.waitKind.signIn": "ta connexion",
   "responsibilities.run.waitKind.other": "toi",
   "responsibilities.new.description":
-    "Un objectif continu. Le Bot y travaille dans la conversation que tu choisis.",
+    "Un objectif continu. Le membre y travaille dans la conversation que tu choisis.",
   "responsibilities.new.chooseConversation": "Choisis une conversation",
   "responsibilities.new.loadMore": "Charger plus de conversations",
   "responsibilities.new.titleExample": "Tenir à jour le rapport client",
@@ -1311,14 +1320,14 @@ export const fr: Catalog<typeof EN> = {
   "triggers.help.email":
     "Envoie ou transfère un e-mail à cette adresse pour lancer une exécution.",
   "triggers.help.slack":
-    "Se lance sur les événements Slack que ce Bot reçoit. Les messages envoyés avant l'ajout du déclencheur sont ignorés.",
-  "triggers.slack.mention": "Le Bot est mentionné",
+    "Se lance sur les événements Slack que ce membre reçoit. Les messages envoyés avant l'ajout du déclencheur sont ignorés.",
+  "triggers.slack.mention": "Le membre est mentionné",
   "triggers.slack.phrase": "Un message contient une expression",
   "triggers.slack.reaction": "Une réaction est ajoutée",
   "triggers.slack.message": "N'importe quel message",
   "triggers.f.inChannels": "dans {channels}",
-  "triggers.f.everyChannel": "dans chaque canal où se trouve le Bot",
-  "triggers.f.mention": "quand le Bot est mentionné",
+  "triggers.f.everyChannel": "dans chaque canal où se trouve le membre",
+  "triggers.f.mention": "quand le membre est mentionné",
   "triggers.f.anyMessage": "sur n'importe quel message",
   "triggers.f.phrases": "sur les messages contenant {phrases}",
   "triggers.f.or": " ou ",
@@ -1362,7 +1371,8 @@ export const fr: Catalog<typeof EN> = {
   "triggers.fireOn": "Déclencher sur",
   "triggers.phrases": "Expressions (séparées par des virgules)",
   "triggers.reactions": "Réactions (vide : toutes)",
-  "triggers.channelIds": "ID de canaux (vide : tous ceux où se trouve le Bot)",
+  "triggers.channelIds":
+    "ID de canaux (vide : tous ceux où se trouve le membre)",
   "triggers.eventTypes": "Types d'événements",
   "triggers.onlyWhen": "Seulement quand le champ",
   "triggers.equals": "est égal à",
@@ -1423,7 +1433,7 @@ export const fr: Catalog<typeof EN> = {
   "routines.card.close": "Fermer",
   "admin.boundaries.title": "Limites",
   "admin.boundaries.descLead":
-    "Ce qu'un Bot peut et ne peut pas faire avec son ordinateur. Chaque action est vérifiée avant d'avoir lieu. Les refus apparaissent dans",
+    "Ce qu'un membre peut et ne peut pas faire avec son ordinateur. Chaque action est vérifiée avant d'avoir lieu. Les refus apparaissent dans",
   "admin.boundaries.descAudit": "Audit",
   "admin.boundaries.descTail": "avec la règle qui les a refusés.",
   "admin.boundaries.whenTitle": "Quand une règle correspond",
@@ -1432,12 +1442,12 @@ export const fr: Catalog<typeof EN> = {
   "admin.boundaries.modeEnforce": "Arrêter l'action",
   "admin.boundaries.modeRecord": "L'enregistrer et l'autoriser",
   "admin.boundaries.modeEnforceNote":
-    "Le Bot est arrêté et on lui dit quelle règle l'a refusé.",
+    "Le membre est arrêté et on lui dit quelle règle l'a refusé.",
   "admin.boundaries.modeRecordNote":
     "Rien n'est arrêté. Chaque correspondance est enregistrée comme si elle avait été refusée.",
-  "admin.boundaries.neverTitle": "Les Bots ne peuvent jamais",
+  "admin.boundaries.neverTitle": "Les membres ne peuvent jamais",
   "admin.boundaries.neverLead":
-    "Vérifiées en premier. Une correspondance arrête l'action, et on dit au Bot quelle règle l'a refusée. Les règles sont en CEL. Elles peuvent vérifier",
+    "Vérifiées en premier. Une correspondance arrête l'action, et on dit au membre quelle règle l'a refusée. Les règles sont en CEL. Elles peuvent vérifier",
   "admin.boundaries.neverMid1": ", l'élément, la touche",
   "admin.boundaries.neverMid2": "pressée, le fichier, la",
   "admin.boundaries.neverMid3": "exécutée, et",
@@ -1457,7 +1467,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.boundaries.addRule": "Ajouter une règle",
   "admin.boundaries.preset.form": "Ne jamais envoyer un formulaire",
   "admin.boundaries.preset.formCost":
-    "Empêche aussi le Bot d'appuyer sur Entrée ailleurs. Un formulaire peut s'envoyer avec Entrée dans n'importe quel champ. Cela ne couvre pas un choix dans un menu ou un champ de date, dont le changement peut envoyer un formulaire tout seul.",
+    "Empêche aussi le membre d'appuyer sur Entrée ailleurs. Un formulaire peut s'envoyer avec Entrée dans n'importe quel champ. Cela ne couvre pas un choix dans un menu ou un champ de date, dont le changement peut envoyer un formulaire tout seul.",
   "admin.boundaries.preset.password":
     "Ne jamais taper dans un champ de mot de passe",
   "admin.boundaries.preset.passwordCost":
@@ -1470,11 +1480,11 @@ export const fr: Catalog<typeof EN> = {
     "S'applique à tout ce que la liste ci-dessus n'a pas retenu. Une liste vide ici n'autorise rien, et chaque action est refusée.",
   "admin.boundaries.allowAll": "true, tout ce qui n'est pas refusé ci-dessus",
   "admin.boundaries.saved":
-    "Enregistré. S'applique à la prochaine action de n'importe quel Bot.",
+    "Enregistré. S'applique à la prochaine action de n'importe quel membre.",
   "admin.boundaries.footer":
-    "Les changements s'appliquent à la prochaine action de n'importe quel Bot. Ils restent après un redémarrage.",
+    "Les changements s'appliquent à la prochaine action de n'importe quel membre. Ils restent après un redémarrage.",
   "admin.boundaries.dry.none":
-    "Aucune action d'ordinateur enregistrée pour tester pour l'instant. La règle est valide. Tu verras ce qu'elle retient une fois que les Bots auront agi.",
+    "Aucune action d'ordinateur enregistrée pour tester pour l'instant. La règle est valide. Tu verras ce qu'elle retient une fois que les membres auront agi.",
   "admin.boundaries.dry.zero":
     "Testée sur les {scanned} dernières actions enregistrées. Cette règle n'en aurait refusé aucune. Elle peut quand même correspondre à des actions futures.",
   "admin.boundaries.dry.some":
@@ -1488,7 +1498,7 @@ export const fr: Catalog<typeof EN> = {
     "Affichage des {shown} premières. Le total ci-dessus couvre tout ce qui a été vérifié.",
   "admin.people.title": "Personnes",
   "admin.people.desc":
-    "Toutes les personnes qui se sont connectées. Les admins peuvent ouvrir ces écrans. Tous les autres parlent aux Bots.",
+    "Toutes les personnes qui se sont connectées. Les admins peuvent ouvrir ces écrans. Tous les autres parlent aux membres.",
   "admin.people.whoTitle": "Qui est ici",
   "admin.people.whoDesc":
     "Les adresses de INITIAL_ADMIN_EMAILS sont toujours admins. Tu ne peux pas les changer ici.",
@@ -1572,27 +1582,28 @@ export const fr: Catalog<typeof EN> = {
   "admin.idp.cancel": "Annuler",
   "admin.idp.adding": "Ajout…",
   "admin.idp.addShort": "Ajouter",
-  "admin.audit.decision.bot.declined": "Le Bot a refusé",
-  "admin.audit.decision.agent.stream_stalled": "Le Bot a cessé de répondre",
+  "admin.audit.decision.bot.declined": "Le membre a refusé",
+  "admin.audit.decision.agent.stream_stalled": "Le membre a cessé de répondre",
   "admin.audit.decision.computer.policy_loaded": "Limite au démarrage",
   "admin.audit.decision.computer.isolation_loaded": "Isolation au démarrage",
   "admin.audit.decision.computer.control_taken": "Une personne a pris la main",
   "admin.audit.decision.computer.control_released":
-    "La main est revenue au Bot",
-  "admin.audit.decision.computer.help_requested": "Le Bot a demandé de l'aide",
+    "La main est revenue au membre",
+  "admin.audit.decision.computer.help_requested":
+    "Le membre a demandé de l'aide",
   "admin.audit.decision.computer.secret_requested":
-    "Le Bot a demandé un secret",
+    "Le membre a demandé un secret",
   "admin.audit.decision.computer.secret_supplied":
     "Une personne a fourni un secret",
   "admin.audit.decision.computer.reset": "L'ordinateur a été réinitialisé",
   "admin.audit.decision.computer.updated": "L'ordinateur a été mis à jour",
   "admin.audit.decision.computer.stopped": "Une personne a appuyé sur arrêt",
-  "admin.audit.decision.component.granted": "Accordé à ce Bot",
-  "admin.audit.decision.component.revoked": "Retiré à ce Bot",
+  "admin.audit.decision.component.granted": "Accordé à ce membre",
+  "admin.audit.decision.component.revoked": "Retiré à ce membre",
   "admin.audit.decision.component.published":
-    "Publié. Tous les Bots peuvent l'utiliser",
+    "Publié. Tous les membres peuvent l'utiliser",
   "admin.audit.decision.component.unpublished":
-    "Dépublié. Aucun Bot ne peut l'utiliser",
+    "Dépublié. Aucun membre ne peut l'utiliser",
   "admin.audit.decision.component.draft_saved":
     "Brouillon enregistré, pas encore publié",
   "admin.audit.decision.component.refused": "Refusé",
@@ -1603,11 +1614,11 @@ export const fr: Catalog<typeof EN> = {
   "admin.audit.decision.component.function_failed": "N'a pas pu le lire",
   "admin.audit.decision.mcp.tools_discovered":
     "Outils proposés pour une exécution",
-  "admin.audit.decision.mcp.call_succeeded": "Appelé au nom de ce Bot",
+  "admin.audit.decision.mcp.call_succeeded": "Appelé au nom de ce membre",
   "admin.audit.decision.mcp.call_rejected": "Bloqué",
   "admin.audit.decision.mcp.call_failed": "Le serveur n'a pas répondu",
   "admin.audit.decision.mcp.callback_refused":
-    "N'a pas pu confirmer de quel Bot il s'agissait",
+    "N'a pas pu confirmer de quel membre il s'agissait",
   "admin.audit.decision.configuration.changed": "Configuration modifiée",
   "admin.audit.decision.credential.created": "Identifiant enregistré",
   "admin.audit.discovery.under-floor":
@@ -1621,7 +1632,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.audit.discovery.selected": "Choisis par compétence",
   "admin.audit.title": "Audit",
   "admin.audit.desc":
-    "Chaque action d'un Bot, et chacune que la politique de ce déploiement a refusée.",
+    "Chaque action d'un membre, et chacune que la politique de ce déploiement a refusée.",
   "admin.audit.export": "Exporter en CSV",
   "admin.audit.exporting": "Export en cours…",
   "admin.audit.refresh": "Actualiser",
@@ -1640,7 +1651,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.audit.col.when": "Quand",
   "admin.audit.col.what": "Quoi",
   "admin.audit.col.on": "Sur",
-  "admin.audit.col.bot": "Bot",
+  "admin.audit.col.bot": "Membre",
   "admin.audit.col.startedBy": "Lancé par",
   "admin.audit.col.decision": "Décision",
   "admin.audit.by.routine": "Une routine",
@@ -1651,19 +1662,19 @@ export const fr: Catalog<typeof EN> = {
   "admin.audit.by.deployment": "Ce déploiement",
   "admin.audit.by.remote": "Un navigateur non associé à l'ordinateur",
   "admin.audit.by.person": "Une personne",
-  "admin.audit.routed.mention": "La personne a choisi ce Bot",
-  "admin.audit.routed.default": "Envoyé au Bot par défaut",
-  "admin.audit.routed.meant": "Envoyé au Bot auquel il était destiné",
+  "admin.audit.routed.mention": "La personne a choisi ce membre",
+  "admin.audit.routed.default": "Envoyé au membre par défaut",
+  "admin.audit.routed.meant": "Envoyé au membre auquel il était destiné",
   "admin.audit.toolsOf": "{offered} outils sur {granted}",
   "admin.audit.blocked": "Bloqué",
   "admin.audit.didNot": "N'a pas eu lieu",
   "admin.audit.allowed": "Autorisé",
-  "admin.audit.reportedByBot": ", signalé par le Bot lui-même",
+  "admin.audit.reportedByBot": ", signalé par le membre lui-même",
   "admin.audit.dryRun": "essai à blanc : enregistré, non appliqué",
   "admin.nav.back": "Retour à l'app",
   "admin.nav.overview": "Vue d'ensemble",
-  "admin.nav.reach": "Ce que les Bots peuvent atteindre",
-  "admin.nav.do": "Ce que les Bots peuvent faire",
+  "admin.nav.reach": "Ce que les membres peuvent atteindre",
+  "admin.nav.do": "Ce que les membres peuvent faire",
   "admin.nav.in": "Qui peut entrer",
   "admin.nav.happened": "Ce qui s'est passé",
   "admin.nav.credentials": "Identifiants",
@@ -1684,13 +1695,13 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.mode.allowlist_only":
     "Liste autorisée de l'équipe uniquement",
   "admin.enterprise.noPolicy":
-    "Aucune politique. Les ordinateurs des Bots peuvent atteindre tout ce que le cluster autorise",
+    "Aucune politique. Les ordinateurs des membres peuvent atteindre tout ce que le cluster autorise",
   "admin.enterprise.locked": " · verrouillé",
   "admin.enterprise.loadError":
     "Impossible de charger les contrôles d'entreprise. Recharge la page.",
   "admin.enterprise.title": "Contrôles d'entreprise",
   "admin.enterprise.description":
-    "Ce que les membres peuvent utiliser, comment les ordinateurs des Bots accèdent au réseau et ce qui est enregistré. Chaque modification apparaît dans l'Audit.",
+    "Ce que les personnes peuvent utiliser, comment les ordinateurs des membres accèdent au réseau et ce qui est enregistré. Chaque modification apparaît dans l'Audit.",
   "admin.enterprise.signin.description":
     "Les adresses de {env} peuvent toujours utiliser la connexion via un réseau social, comme accès de secours. Chacune de ces connexions apparaît dans l'Audit.",
   "admin.enterprise.signin.title": "Connexion",
@@ -1717,28 +1728,28 @@ export const fr: Catalog<typeof EN> = {
     "Aucune. Tout le monde reçoit les interrupteurs ci-dessus",
   "admin.enterprise.over.set": "{count} définies",
   "admin.enterprise.net.description":
-    "Où les ordinateurs des Bots peuvent se connecter. Les modifications atteignent les ordinateurs en marche en quelques secondes, sans redémarrage. La politique d'un groupe remplace celle de l'organisation, sauf si elle est verrouillée.",
+    "Où les ordinateurs des membres peuvent se connecter. Les modifications atteignent les ordinateurs en marche en quelques secondes, sans redémarrage. La politique d'un groupe remplace celle de l'organisation, sauf si elle est verrouillée.",
   "admin.enterprise.net.title": "Réseau",
   "admin.enterprise.net.org": "Organisation",
   "admin.enterprise.net.group": "Groupe : {name}",
   "admin.enterprise.net.addGroup": "Ajouter une politique de groupe",
   "admin.enterprise.mcp.description":
-    "Avec la liste autorisée activée, les Bots ne peuvent appeler que les outils des serveurs MCP approuvés ici. Les appels vers tout autre serveur sont refusés.",
+    "Avec la liste autorisée activée, les membres ne peuvent appeler que les outils des serveurs MCP approuvés ici. Les appels vers tout autre serveur sont refusés.",
   "admin.enterprise.mcp.title": "Serveurs MCP",
   "admin.enterprise.mcp.only": "Serveurs approuvés uniquement",
   "admin.enterprise.mcp.approved": "{count} approuvés",
   "admin.enterprise.mcp.offDesc":
-    "Désactivé. Les Bots peuvent utiliser tout serveur enregistré auquel ils ont accès.",
+    "Désactivé. Les membres peuvent utiliser tout serveur enregistré auquel ils ont accès.",
   "admin.enterprise.mcp.onlyAria": "Serveurs MCP approuvés uniquement",
   "admin.enterprise.mcp.approveAria": "Approuver {name}",
   "admin.enterprise.models.description":
-    "Le Bot intégré fonctionne avec {model}. Un Bot distant choisit le sien, et le modèle qu'il indique est enregistré.",
+    "Le membre intégré fonctionne avec {model}. Un membre distant choisit le sien, et le modèle qu'il indique est enregistré.",
   "admin.enterprise.models.configured":
     "le modèle configuré pour ce déploiement",
   "admin.enterprise.models.title": "Modèles",
   "admin.enterprise.models.allowlist": "Liste de modèles autorisés",
   "admin.enterprise.models.allowlistOn":
-    "Un Bot intégré qui utilise un modèle absent de la liste est refusé avant de s'exécuter.",
+    "Un membre intégré qui utilise un modèle absent de la liste est refusé avant de s'exécuter.",
   "admin.enterprise.models.allowlistOff":
     "Désactivée. N'importe quel modèle peut être utilisé.",
   "admin.enterprise.models.allowed": "Modèles autorisés",
@@ -1746,11 +1757,11 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.models.listDesc":
     "Un modèle par ligne, sous la forme fournisseur/modèle, par exemple {example}.",
   "admin.enterprise.rec.description":
-    "Définis {env} pour envoyer en continu les événements d'audit et les actions des Bots vers ton collecteur OpenTelemetry ou ton SIEM. Ils portent l'étiquette {tag}.",
+    "Définis {env} pour envoyer en continu les événements d'audit et les actions des membres vers ton collecteur OpenTelemetry ou ton SIEM. Ils portent l'étiquette {tag}.",
   "admin.enterprise.rec.title": "Enregistrement et export",
   "admin.enterprise.rec.action": "Action Recording",
   "admin.enterprise.rec.actionOn":
-    "Les commandes shell exécutées par les Bots sont enregistrées sans leurs secrets et conservées {days} jours.",
+    "Les commandes shell exécutées par les membres sont enregistrées sans leurs secrets et conservées {days} jours.",
   "admin.enterprise.rec.actionOff":
     "Désactivé. Les commandes n'apparaissent que dans l'Audit.",
   "admin.enterprise.rec.otel": "Export OpenTelemetry",
@@ -1758,14 +1769,14 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.rec.otelOff":
     "Non configuré. Définis {env} sur le serveur.",
   "admin.enterprise.comp.description":
-    "Arrêter un ordinateur met fin aux Bots qui y tournent et garde son disque. Le Bot reçoit un ordinateur neuf à la session suivante. Pour arrêter les ordinateurs d'une seule personne, va dans Personnes.",
+    "Arrêter un ordinateur met fin aux membres qui y tournent et garde son disque. Le membre reçoit un ordinateur neuf à la session suivante. Pour arrêter les ordinateurs d'une seule personne, va dans Personnes.",
   "admin.enterprise.comp.title": "Ordinateurs",
   "admin.enterprise.comp.stopInactive": "Arrêter les ordinateurs inactifs",
   "admin.enterprise.comp.afterDays": "Après {days} jours sans utilisation",
   "admin.enterprise.usage.error":
     "Impossible de charger l'utilisation des modèles. Recharge la page.",
   "admin.enterprise.usage.empty":
-    "Aucune exécution de Bot ces 30 derniers jours.",
+    "Aucune exécution de membre ces 30 derniers jours.",
   "admin.enterprise.usage.runs":
     "{runs} exécutions par {people} {who} en 30 jours",
   "admin.enterprise.usage.person": "personne",
@@ -1776,7 +1787,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.recorded.empty":
     "Aucune commande enregistrée pour l'instant.",
   "admin.enterprise.recorded.local": "Machine du membre",
-  "admin.enterprise.recorded.bot": "Bot {id}",
+  "admin.enterprise.recorded.bot": "Membre {id}",
   "admin.enterprise.sweep.stopping": "Arrêt en cours…",
   "admin.enterprise.sweep.now": "Arrêter les ordinateurs inactifs maintenant",
   "admin.enterprise.sweep.stopped": "{count} arrêtés.",
@@ -1785,7 +1796,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.ov.group": "Groupe : {name}",
   "admin.enterprise.ov.scope": "Portée",
   "admin.enterprise.ov.groupNote":
-    "Un groupe ne peut qu'ajouter. Accorder donne la capacité à ses membres même si l'organisation l'a désactivée.",
+    "Un groupe ne peut qu'ajouter. Accorder donne la capacité aux personnes du groupe même si l'organisation l'a désactivée.",
   "admin.enterprise.ov.roleNote":
     "Le réglage d'un rôle remplace l'interrupteur de l'organisation pour toutes les personnes qui ont ce rôle.",
   "admin.enterprise.ov.forScope": "{title} pour {scope}",
@@ -1805,11 +1816,11 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.days.help": "0 le désactive. Vérifié toutes les heures.",
   "admin.plugins.title": "Plugins",
   "admin.plugins.description":
-    "Ce que ce déploiement peut atteindre, et quels Bots peuvent l'utiliser. Un plugin que tu ajoutes est pour tout le monde. Choisis sur sa page quels Bots reçoivent ses outils.",
+    "Ce que ce déploiement peut atteindre, et quels membres peuvent l'utiliser. Un plugin que tu ajoutes est pour tout le monde. Choisis sur sa page quels membres reçoivent ses outils.",
   "admin.plugins.loadError":
     "Impossible de charger les plugins. Recharge la page.",
   "admin.plugins.connected.description":
-    "Ajoutés pour tout le monde. Ouvres-en un pour le configurer et choisir quels Bots reçoivent ses outils.",
+    "Ajoutés pour tout le monde. Ouvres-en un pour le configurer et choisir quels membres reçoivent ses outils.",
   "admin.plugins.connected.title": "Connectés",
   "admin.plugins.connected.empty":
     "Rien n'est connecté pour l'instant. Choisis-en un dans la liste ci-dessous.",
@@ -1827,21 +1838,21 @@ export const fr: Catalog<typeof EN> = {
     other: "{count} outils",
     many: "{count} d'outils",
   },
-  "admin.plugins.sum.toolsNoBots": "{tools} · aucun Bot",
+  "admin.plugins.sum.toolsNoBots": "{tools} · aucun membre",
   "admin.plugins.sum.bots": {
-    one: "{count} Bot",
-    other: "{count} Bots",
-    many: "{count} de Bots",
+    one: "{count} membre",
+    other: "{count} membres",
+    many: "{count} de membres",
   },
   "admin.plugins.requests": {
     one: "{count} demande",
     other: "{count} demandes",
     many: "{count} de demandes",
   },
-  "admin.plugins.key.grant.none": "Aucun Bot",
-  "admin.plugins.key.grant.one": "1 Bot",
-  "admin.plugins.key.grant.all": "Tous les Bots",
-  "admin.plugins.key.grant.some": "{held} Bots sur {total}",
+  "admin.plugins.key.grant.none": "Aucun membre",
+  "admin.plugins.key.grant.one": "1 membre",
+  "admin.plugins.key.grant.all": "Tous les membres",
+  "admin.plugins.key.grant.some": "{held} membres sur {total}",
   "admin.plugins.key.held.none": "Aucun outil",
   "admin.plugins.key.held.one": "1 outil",
   "admin.plugins.key.held.all": "Tous les outils",
@@ -1860,9 +1871,9 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.key.notPlugin.empty": "Rien à configurer.",
   "admin.plugins.key.enable.title": "Activer pour ce déploiement",
   "admin.plugins.key.enable.on":
-    "Les Bots peuvent recevoir ses outils. Le désactiver le retire et supprime l'accès de chaque Bot à ses outils.",
+    "Les membres peuvent recevoir ses outils. Le désactiver le retire et supprime l'accès de chaque membre à ses outils.",
   "admin.plugins.key.enable.off":
-    "Aucun Bot ne peut atteindre ce fournisseur. Active-le pour le configurer et donner ses outils aux Bots.",
+    "Aucun membre ne peut atteindre ce fournisseur. Active-le pour le configurer et donner ses outils aux membres.",
   "admin.plugins.key.enable.aria": "Activer {title} pour ce déploiement",
   "admin.plugins.key.whose.title": "À qui est le compte",
   "admin.plugins.key.whose.shared":
@@ -1871,7 +1882,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.key.whose.makePersonal": "Rendre personnel",
   "admin.plugins.key.whose.makeShared": "Rendre partagé",
   "admin.plugins.key.conn.oauth":
-    "Ce fournisseur répond comme la personne qui le sollicite. Le déploiement enregistre un client OAuth, et chaque personne connecte son propre compte. Un Bot ne voit que ce que cette personne peut voir.",
+    "Ce fournisseur répond comme la personne qui le sollicite. Le déploiement enregistre un client OAuth, et chaque personne connecte son propre compte. Un membre ne voit que ce que cette personne peut voir.",
   "admin.plugins.key.conn.secret":
     "Ce fournisseur répond comme la personne qui le sollicite. Chaque personne colle son propre mot de passe d'application sur sa page Comptes et applis. Il n'y a rien à enregistrer ici, et le déploiement ne garde aucun mot de passe à lui.",
   "admin.plugins.key.conn.builtin":
@@ -1884,7 +1895,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.key.builtin.badge": "Intégré",
   "admin.plugins.key.secret.title": "Mot de passe d'application",
   "admin.plugins.key.secret.desc":
-    "Chaque personne crée le sien chez Google et le colle sur sa page Comptes et applis. Il donne accès à toute la boîte mail, donc ce que les Bots peuvent faire est décidé par les outils que tu accordes ci-dessous.",
+    "Chaque personne crée le sien chez Google et le colle sur sa page Comptes et applis. Il donne accès à toute la boîte mail, donc ce que les membres peuvent faire est décidé par les outils que tu accordes ci-dessous.",
   "admin.plugins.key.secret.badge": "Par personne",
   "admin.plugins.key.reach.title": "Comment on y accède",
   "admin.plugins.key.token.title": "Jeton d'accès",
@@ -1900,20 +1911,20 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.key.client.registered": "Enregistré",
   "admin.plugins.key.client.notRegistered": "Non enregistré",
   "admin.plugins.key.team.connected":
-    "Connecté{who}. Chaque Bot qui a ces outils agit avec ce compte.",
+    "Connecté{who}. Chaque membre qui a ces outils agit avec ce compte.",
   "admin.plugins.key.team.as": " en tant que {name}",
   "admin.plugins.key.team.by": " par {name}",
   "admin.plugins.key.team.disconnected":
-    "Aucun compte d'équipe n'est connecté. Les Bots qui ont ces outils sont refusés.",
+    "Aucun compte d'équipe n'est connecté. Les membres qui ont ces outils sont refusés.",
   "admin.plugins.key.team.heading": "Compte d'équipe",
   "admin.plugins.key.team.notice":
     "Connecte-toi avec le compte d'équipe, pas avec le tien.",
   "admin.plugins.key.mine.connected":
-    "Connecté. Un Bot qui a ces outils utilise ton {title} comme toi. {note}",
+    "Connecté. Un membre qui a ces outils utilise ton {title} comme toi. {note}",
   "admin.plugins.key.mine.tryConnect":
     "Connecte ton propre compte pour essayer ce connecteur. {note}",
   "admin.plugins.key.oauthAcct.connected":
-    "Connecté. Un Bot qui a ces outils utilise ton {title} comme toi. Tous les autres connectent le leur.",
+    "Connecté. Un membre qui a ces outils utilise ton {title} comme toi. Tous les autres connectent le leur.",
   "admin.plugins.key.oauthAcct.connect":
     "Connecte ton propre compte pour essayer ce connecteur. La configuration est terminée sans lui, et il n'atteint que tes documents.",
   "admin.plugins.key.connected": "Connecté",
@@ -1936,19 +1947,19 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.key.tools.refresh": "Actualiser les outils",
   "admin.plugins.key.tools.grant": "Accorder des outils…",
   "admin.plugins.key.tools.description":
-    "Un Bot ne voit que les outils qu'on lui a donnés. Chaque appel est vérifié au moment où il a lieu, donc retirer un accès s'applique dès l'appel suivant.",
+    "Un membre ne voit que les outils qu'on lui a donnés. Chaque appel est vérifié au moment où il a lieu, donc retirer un accès s'applique dès l'appel suivant.",
   "admin.plugins.key.tools.title": "Outils",
   "admin.plugins.key.tools.empty":
     "Aucun outil listé. Actualise les outils pour vérifier à nouveau.",
   "admin.plugins.key.tools.writes": "modifie des choses",
   "admin.plugins.key.tools.reads": "lit",
-  "admin.plugins.key.byBot": "Par Bot",
+  "admin.plugins.key.byBot": "Par membre",
   "admin.plugins.key.byBot.hidden":
     "Masquée dans ta liste. Active ou désactive les actions de cette appli une par une.",
   "admin.plugins.key.byBot.shown":
     "Active ou désactive les actions de cette appli une par une.",
   "admin.plugins.key.gone.description":
-    "Ce fournisseur ne les liste plus. Aucun Bot ne les voit, et aucun ne peut les appeler. L'accès est toujours enregistré et revient si le fournisseur liste de nouveau l'outil. Pour le retirer, utilise la page du Bot lui-même.",
+    "Ce fournisseur ne les liste plus. Aucun membre ne les voit, et aucun ne peut les appeler. L'accès est toujours enregistré et revient si le fournisseur liste de nouveau l'outil. Pour le retirer, utilise la page du membre lui-même.",
   "admin.plugins.key.gone.title": "Accordés mais plus listés",
   "admin.plugins.key.gone.row": "Non listé par {title}{asOf}.",
   "admin.plugins.key.gone.asOf": " à la dernière actualisation",
@@ -1983,23 +1994,23 @@ export const fr: Catalog<typeof EN> = {
     many: "{count} d'entre eux modifient des choses.",
   },
   "admin.home.reach.desc":
-    "Ce qu'un Bot peut toucher en dehors de {product}, et les limites qui s'y appliquent.",
+    "Ce qu'un membre peut toucher en dehors de {product}, et les limites qui s'y appliquent.",
   "admin.home.credentials.desc": "Clés et jetons de ce déploiement.",
-  "admin.home.boundaries.desc": "Ce qu'aucun Bot ne doit jamais faire.",
+  "admin.home.boundaries.desc": "Ce qu'aucun membre ne doit jamais faire.",
   "admin.home.approvals.desc":
-    "Ce que les Bots des membres doivent demander avant d'agir.",
+    "Ce que les membres de chaque personne doivent demander avant d'agir.",
   "admin.home.computers.desc":
-    "Les machines sur lesquelles les Bots exécutent des outils.",
+    "Les machines sur lesquelles les membres exécutent des outils.",
   "admin.home.do.desc":
-    "Applis, compétences et éléments d'interface que tout Bot peut utiliser.",
+    "Applis, compétences et éléments d'interface que tout membre peut utiliser.",
   "admin.home.plugins.desc":
-    "Les services que {product} peut atteindre, et quels Bots peuvent les utiliser.",
+    "Les services que {product} peut atteindre, et quels membres peuvent les utiliser.",
   "admin.home.skills.desc":
     "Des instructions nommées que n'importe qui peut lancer avec /.",
   "admin.home.learning.desc":
     "Apprendre des conversations terminées et examiner les compétences qu'il propose.",
   "admin.home.components.desc":
-    "Des éléments personnalisés qu'un Bot peut dessiner dans une conversation.",
+    "Des éléments personnalisés qu'un membre peut dessiner dans une conversation.",
   "admin.home.playground.desc":
     "Écris un composant et regarde-le s'afficher pendant que tu tapes.",
   "admin.home.engines.desc":
@@ -2013,16 +2024,16 @@ export const fr: Catalog<typeof EN> = {
   "admin.home.audit.desc":
     "Chaque action effectuée dans {product}, et qui l'a effectuée.",
   "admin.home.description":
-    "Réglages pour tout le monde dans ce déploiement. Une modification ici touche chaque personne et chaque Bot.",
+    "Réglages pour tout le monde dans ce déploiement. Une modification ici touche chaque personne et chaque membre.",
   "admin.plugins.directoryError":
     "Impossible de charger les réglages des plugins. Recharge la page.",
   "admin.components.description":
-    "Ce que chaque Bot peut utiliser pour répondre. Chaque composant publié est activé pour tous les Bots. Désactive-en un et ce Bot ne le voit jamais. Les modifications et les refus apparaissent dans l'Audit.",
+    "Ce que chaque membre peut utiliser pour répondre. Chaque composant publié est activé pour tous les membres. Désactive-en un et ce membre ne le voit jamais. Les modifications et les refus apparaissent dans l'Audit.",
   "admin.components.loadError":
     "Impossible de charger les composants. Recharge la page.",
   "admin.components.emptyTitle": "Pas encore de composants",
   "admin.components.emptyDesc":
-    "Les composants que tes Bots peuvent utiliser apparaîtront ici.",
+    "Les composants que tes membres peuvent utiliser apparaîtront ici.",
   "admin.audit.silence.quiet": "Silencieux pendant {seconds} s",
   "admin.audit.silence.nothing": "{quiet}, sans rien avoir dit du tout",
   "admin.audit.silence.after": {
@@ -2036,27 +2047,27 @@ export const fr: Catalog<typeof EN> = {
   "admin.compDetail.noSuch.hint":
     "Il a peut-être été renommé, ou ce déploiement ne le fournit plus.",
   "admin.compDetail.back": "Retour aux composants",
-  "admin.compDetail.grant.noBots": "Aucun Bot pour l'instant",
+  "admin.compDetail.grant.noBots": "Aucun membre pour l'instant",
   "admin.compDetail.grant.all": {
-    one: "Les {count} Bots",
-    many: "Les {count} de Bots",
-    other: "Les {count} Bots",
+    one: "Les {count} membres",
+    many: "Les {count} de membres",
+    other: "Les {count} membres",
   },
-  "admin.compDetail.grant.none": "Aucun Bot",
-  "admin.compDetail.grant.some": "{granted} Bots sur {total}",
+  "admin.compDetail.grant.none": "Aucun membre",
+  "admin.compDetail.grant.some": "{granted} membres sur {total}",
   "admin.compDetail.fn.none": "Ce déploiement n'a aucune fonction de données",
   "admin.compDetail.fn.nothing":
-    "Rien. Il n'affiche que ce que le Bot lui transmet.",
-  "admin.compDetail.notPublished": "Non publié. Aucun Bot ne peut le voir.",
+    "Rien. Il n'affiche que ce que le membre lui transmet.",
+  "admin.compDetail.notPublished": "Non publié. Aucun membre ne peut le voir.",
   "admin.compDetail.config.title": "Configuration",
   "admin.compDetail.config.description":
-    "À quoi sert ce composant, et quels Bots peuvent répondre avec.",
+    "À quoi sert ce composant, et quels membres peuvent répondre avec.",
   "admin.compDetail.notInBuild.title": "Absent de cette version",
   "admin.compDetail.notInBuild.description":
     "{product} ne peut pas l'afficher. Les réglages ci-dessous n'ont aucun effet.",
   "admin.compDetail.published": "Publié",
-  "admin.compDetail.published.on": "Les Bots peuvent répondre avec.",
-  "admin.compDetail.published.off": "Aucun Bot ne peut l'utiliser.",
+  "admin.compDetail.published.on": "Les membres peuvent répondre avec.",
+  "admin.compDetail.published.off": "Aucun membre ne peut l'utiliser.",
   "admin.compDetail.published.changes":
     "La description a des modifications non publiées.",
   "admin.compDetail.description": "Description",
@@ -2071,29 +2082,30 @@ export const fr: Catalog<typeof EN> = {
   "admin.compDetail.descDlg.description":
     "Ce que le modèle lit quand il décide de l'utiliser. Cela n'a aucun effet tant que le composant n'est pas publié.",
   "admin.compDetail.grantsDlg.description":
-    "Désactive un Bot et il ne saura jamais que ce composant existe. Les changements s'appliquent tout de suite.",
-  "admin.compDetail.grantsDlg.empty": "Aucun Bot pour l'instant.",
+    "Désactive un membre et il ne saura jamais que ce composant existe. Les changements s'appliquent tout de suite.",
+  "admin.compDetail.grantsDlg.empty": "Aucun membre pour l'instant.",
   "admin.compDetail.fnDlg.description":
-    "Les données que ce composant peut aller chercher pour s'afficher. C'est distinct de « Disponible pour ». Si tout est désactivé, il n'affiche que ce que le Bot lui transmet. Chaque lecture apparaît dans l'Audit. Les changements s'appliquent tout de suite.",
+    "Les données que ce composant peut aller chercher pour s'afficher. C'est distinct de « Disponible pour ». Si tout est désactivé, il n'affiche que ce que le membre lui transmet. Chaque lecture apparaît dans l'Audit. Les changements s'appliquent tout de suite.",
   "admin.compDetail.fnDlg.empty":
     "Ce déploiement n'a aucune fonction de données.",
   "admin.computers.description":
-    "Le navigateur de chaque Bot et le profil qu'il garde. Le profil garde un Bot connecté. Le réinitialiser déconnecte le Bot de tout.",
+    "Le navigateur de chaque membre et le profil qu'il garde. Le profil garde un membre connecté. Le réinitialiser déconnecte le membre de tout.",
   "admin.computers.loadError":
     "Impossible de charger les ordinateurs. Recharge la page.",
-  "admin.computers.shared.lead": "Tous les Bots partagent un seul ordinateur.",
+  "admin.computers.shared.lead":
+    "Tous les membres partagent un seul ordinateur.",
   "admin.computers.shared.before":
-    "Ils en partagent les connexions, les fichiers et la session. Un Bot peut atteindre ce à quoi un autre s'est connecté. Règle",
-  "admin.computers.shared.after": "pour donner à chaque Bot le sien.",
+    "Ils en partagent les connexions, les fichiers et la session. Un membre peut atteindre ce à quoi un autre s'est connecté. Règle",
+  "admin.computers.shared.after": "pour donner à chaque membre le sien.",
   "admin.computers.perBot":
-    "Chaque Bot a son propre ordinateur, avec son propre conteneur, ses propres fichiers et son propre profil de navigateur.",
+    "Chaque membre a son propre ordinateur, avec son propre conteneur, ses propres fichiers et son propre profil de navigateur.",
   "admin.computers.list.title": "Ordinateurs de ce déploiement",
   "admin.computers.list.error": "Impossible de charger la liste.",
   "admin.computers.list.empty":
-    "Aucun ordinateur pour l'instant. Il en apparaît un la première fois qu'un Bot ouvre une page.",
+    "Aucun ordinateur pour l'instant. Il en apparaît un la première fois qu'un membre ouvre une page.",
   "admin.computers.running": "Navigateur en marche depuis {time}",
   "admin.computers.notRunning":
-    "Aucun navigateur en marche. Il démarre quand le Bot en a de nouveau besoin.",
+    "Aucun navigateur en marche. Il démarre quand le membre en a de nouveau besoin.",
   "admin.computers.egress.unknown": "Sortie non indiquée",
   "admin.computers.egress.direct": "Sort directement",
   "admin.computers.egress.via": "Sort par {egress}",
@@ -2104,7 +2116,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.computers.reset": "Réinitialiser",
   "admin.computers.resetTitle": "Réinitialiser l'ordinateur de {name} ?",
   "admin.computers.resetDesc":
-    "Son profil est supprimé. Le Bot est déconnecté de tous les services et repart de zéro. Tu ne peux pas annuler.",
+    "Son profil est supprimé. Le membre est déconnecté de tous les services et repart de zéro. Tu ne peux pas annuler.",
   "admin.computers.resetting": "Réinitialisation…",
   "admin.computers.resetIt": "Réinitialiser",
   "admin.computers.updateTitle": "Mettre à jour l'ordinateur de {name} ?",
@@ -2114,25 +2126,25 @@ export const fr: Catalog<typeof EN> = {
   "admin.computers.updateIt": "Mettre à jour",
   "admin.computers.foot.stopLead": "Arrêter",
   "admin.computers.foot.stopRest":
-    "ferme le navigateur et garde ses connexions. Il redémarre la prochaine fois que le Bot en a besoin.",
+    "ferme le navigateur et garde ses connexions. Il redémarre la prochaine fois que le membre en a besoin.",
   "admin.computers.foot.resetLead": "Réinitialiser",
   "admin.computers.foot.resetRest":
-    "supprime le profil et déconnecte le Bot de tout.",
+    "supprime le profil et déconnecte le membre de tout.",
   "admin.computers.foot.updateLead": "Mettre à jour l'ordinateur",
   "admin.computers.foot.updateRest":
     "apparaît quand un ordinateur tourne sur une image plus ancienne. Il passe l'ordinateur à la nouvelle et garde ses fichiers et ses connexions.",
   "admin.computers.foot.audit": "Les trois apparaissent dans",
   "admin.computers.host.description":
-    "Choisis les dossiers qu'un Bot peut lire sur cet ordinateur. L'appli de bureau demande avant chaque modification ou commande. L'accès prend fin quand tu arrêtes {product}.",
+    "Choisis les dossiers qu'un membre peut lire sur cet ordinateur. L'appli de bureau demande avant chaque modification ou commande. L'accès prend fin quand tu arrêtes {product}.",
   "admin.computers.host.title": "Dossiers de cet ordinateur",
   "admin.computers.host.offline":
     "L'appli de bureau est hors ligne. Ouvre-la pour approuver des dossiers ou lancer des commandes.",
   "admin.computers.host.noBots":
-    "Aucun Bot pour l'instant. Crées-en un, puis choisis ses dossiers.",
+    "Aucun membre pour l'instant. Crées-en un, puis choisis ses dossiers.",
   "admin.computers.host.choose": "Choisir un dossier",
   "admin.computers.host.waiting": "En attente…",
   "admin.computers.host.readOnlyNote":
-    "Les dossiers sont en lecture seule. Quand un Bot doit écrire, l'appli de bureau te demande d'abord.",
+    "Les dossiers sont en lecture seule. Quand un membre doit écrire, l'appli de bureau te demande d'abord.",
   "admin.computers.host.stopAccess": "Arrêter l'accès aux dossiers",
   "admin.computers.host.stopping": "Arrêt…",
   "admin.computers.host.viewAudit": "Voir l'audit",
@@ -2162,7 +2174,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.computers.host.p.default":
     "L'accès aux dossiers attend une approbation",
   "admin.learning.description":
-    "Apprendre des conversations terminées, passer en revue les compétences proposées par Intelligence et donner les compétences publiées aux Bots.",
+    "Apprendre des conversations terminées, passer en revue les compétences proposées par Intelligence et donner les compétences publiées aux membres.",
   "admin.learning.auto.assigned":
     "{product} a attribué automatiquement le conteneur « {container} » à ce projet Intelligence. Tu peux le changer ici.",
   "admin.learning.auto.absent":
@@ -2188,10 +2200,10 @@ export const fr: Catalog<typeof EN> = {
     "Activer l'apprentissage automatique et la livraison des compétences",
   "admin.learning.part.default": "Par défaut",
   "admin.learning.part.hint":
-    "Sans valeur par défaut, les Bots sans conteneur propre sont laissés de côté. Les ID font de 1 à 64 lettres minuscules, chiffres et tirets simples. Laisse la révision vide pour utiliser les dernières compétences publiées.",
-  "admin.learning.part.perBot": "Participation par Bot",
+    "Sans valeur par défaut, les membres sans conteneur propre sont laissés de côté. Les ID font de 1 à 64 lettres minuscules, chiffres et tirets simples. Laisse la révision vide pour utiliser les dernières compétences publiées.",
+  "admin.learning.part.perBot": "Participation par membre",
   "admin.learning.part.botListError":
-    "Impossible de charger la liste des Bots. Les réglages enregistrés pour chaque Bot sont ci-dessous.",
+    "Impossible de charger la liste des membres. Les réglages enregistrés pour chaque membre sont ci-dessous.",
   "admin.learning.part.botAria": "Participation de {name}",
   "admin.learning.part.inherit": "Utiliser la valeur par défaut du déploiement",
   "admin.learning.part.exclude": "Exclure de Learning",
@@ -2201,14 +2213,14 @@ export const fr: Catalog<typeof EN> = {
   "admin.learning.part.saved": "Réglages enregistrés.",
   "admin.learning.rev.title": "Relire et publier",
   "admin.learning.rev.description":
-    "Intelligence étudie les conversations terminées et propose des compétences. Relis-les et publie-les dans Intelligence. Les Bots n'utilisent que les compétences publiées.",
+    "Intelligence étudie les conversations terminées et propose des compétences. Relis-les et publie-les dans Intelligence. Les membres n'utilisent que les compétences publiées.",
   "admin.learning.rev.showFor": "Afficher le conteneur de",
   "admin.learning.rev.default": "Valeur par défaut du déploiement",
   "admin.learning.rev.checking": "Vérification d'Intelligence…",
   "admin.learning.rev.invalid":
     "Le conteneur choisi ou son instrumentation n'est pas disponible.",
   "admin.learning.rev.selection":
-    "Choisis un Bot, ou définis un conteneur par défaut.",
+    "Choisis un membre, ou définis un conteneur par défaut.",
   "admin.learning.rev.none": "Aucun conteneur Learning n'est attribué.",
   "admin.learning.rev.threads": "Fils prêts",
   "admin.learning.rev.candidates": "Candidats à relire",
@@ -2222,7 +2234,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.learning.rev.viewRuns": "Voir les analyses lancées",
   "admin.learning.del.title": "Livraison des compétences",
   "admin.learning.del.checking": "Vérification de la livraison…",
-  "admin.learning.del.off": "La livraison est désactivée pour ce Bot.",
+  "admin.learning.del.off": "La livraison est désactivée pour ce membre.",
   "admin.learning.del.waiting":
     "En attente du premier instantané de compétences vérifié.",
   "admin.learning.del.stale":
@@ -2260,15 +2272,15 @@ export const fr: Catalog<typeof EN> = {
     "Rien d'enregistré pour l'instant. Enregistre un brouillon pour le voir ici.",
   "admin.playground.saved.published": "publié, révision {revision}",
   "admin.playground.saved.draftOnly":
-    "brouillon seulement, aucun Bot ne peut l'afficher",
+    "brouillon seulement, aucun membre ne peut l'afficher",
   "admin.playground.saved.edited": "modifié depuis la publication",
   "admin.playground.open": "Ouvrir",
   "admin.playground.delete": "Supprimer",
   "admin.playground.saved.note":
-    "Publier le rend disponible à tous les Bots. Pour un seul Bot, désactive-le sur la page Composants d'interface.",
+    "Publier le rend disponible à tous les membres. Pour un seul membre, désactive-le sur la page Composants d'interface.",
   "admin.playground.del.title": "Supprimer {name} ?",
   "admin.playground.del.description":
-    "Il est retiré de ce déploiement, et aucun Bot ne peut l'afficher. Tu ne peux pas annuler.",
+    "Il est retiré de ce déploiement, et aucun membre ne peut l'afficher. Tu ne peux pas annuler.",
   "admin.playground.del.confirm": "Supprimer",
   "admin.plugins.tool.title": "Outil",
   "admin.plugins.tool.noTool": "Ce connecteur n'a aucun outil de ce nom.",
@@ -2284,24 +2296,24 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.tool.effect": "Effet",
   "admin.plugins.tool.effectDesc":
     "Défini par le connecteur, pas par le nom de l'outil. Tout ce qui est inconnu compte comme une écriture.",
-  "admin.plugins.tool.bots.title": "Bots",
+  "admin.plugins.tool.bots.title": "Membres",
   "admin.plugins.tool.bots.description":
-    "Un Bot ne peut appeler cet outil que tant que son interrupteur est activé. Le désactiver s'applique dès l'appel suivant.",
+    "Un membre ne peut appeler cet outil que tant que son interrupteur est activé. Le désactiver s'applique dès l'appel suivant.",
   "admin.plugins.tool.bots.empty":
-    "Aucun Bot pour l'instant. Crées-en un pour lui donner cet outil.",
+    "Aucun membre pour l'instant. Crées-en un pour lui donner cet outil.",
   "admin.plugins.tool.hidden": "Masqué de ta liste.",
   "admin.plugins.tool.canCall":
     "Peut appeler cet outil. Chaque appel est toujours vérifié selon les limites et journalisé dans l'Audit.",
   "admin.plugins.tool.noToken":
-    "Autorisé, mais ce Bot n'a pas de jeton de rappel. Chaque appel est refusé. Génères-en un sur sa page, ou définis AGENT_TOOL_TOKEN.",
+    "Autorisé, mais ce membre n'a pas de jeton de rappel. Chaque appel est refusé. Génères-en un sur sa page, ou définis AGENT_TOOL_TOKEN.",
   "admin.plugins.tool.cantCall":
-    "Ne peut pas appeler cet outil. Le Bot ne le voit jamais.",
+    "Ne peut pas appeler cet outil. Le membre ne le voit jamais.",
   "admin.plugins.tool.aria": "Laisser {bot} appeler {tool}",
-  "admin.plugins.bot.title": "Bot",
+  "admin.plugins.bot.title": "Membre",
   "admin.plugins.bot.notOn": "Aucune appli de ce nom n'est activée.",
-  "admin.plugins.bot.nothing": "Rien à donner à un Bot ici.",
-  "admin.plugins.bot.notBot.title": "Pas un Bot",
-  "admin.plugins.bot.notBot.description": "Aucun Bot ne porte ce nom.",
+  "admin.plugins.bot.nothing": "Rien à donner à un membre ici.",
+  "admin.plugins.bot.notBot.title": "Pas un membre",
+  "admin.plugins.bot.notBot.description": "Aucun membre ne porte ce nom.",
   "admin.plugins.bot.notBot.hint":
     "Il a peut-être été supprimé après l'ouverture de cette page.",
   "admin.plugins.bot.noDesc": "Cette action n'a pas de description.",
@@ -2314,9 +2326,9 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.bot.searchAria": "Rechercher dans les actions de {app}",
   "admin.plugins.bot.searchPlaceholder": "Rechercher par nom d'action",
   "admin.plugins.bot.wouldHold": {
-    one: "Ce Bot aurait alors {count} outil de cette appli.",
-    many: "Ce Bot aurait alors {count} d'outils de cette appli.",
-    other: "Ce Bot aurait alors {count} outils de cette appli.",
+    one: "Ce membre aurait alors {count} outil de cette appli.",
+    many: "Ce membre aurait alors {count} d'outils de cette appli.",
+    other: "Ce membre aurait alors {count} outils de cette appli.",
   },
   "admin.plugins.bot.turnOnReads":
     "Activer toutes les actions en lecture seule",
@@ -2338,13 +2350,13 @@ export const fr: Catalog<typeof EN> = {
   "admin.plugins.bot.allowing": "Autorisation…",
   "admin.plugins.bot.allow": "Autoriser",
   "admin.shared.sentence.write":
-    "Toute personne qui peut utiliser ce Bot peut le faire avec le compte partagé.",
+    "Toute personne qui peut utiliser ce membre peut le faire avec le compte partagé.",
   "admin.shared.sentence.read":
-    "Toute personne qui peut utiliser ce Bot peut lire ce que ce compte peut lire.",
+    "Toute personne qui peut utiliser ce membre peut lire ce que ce compte peut lire.",
   "admin.shared.owner": "Seulement son propriétaire",
   "admin.shared.named": "Nommément : {who}",
   "admin.shared.team": "Tout le monde",
-  "admin.shared.legend": "Qui peut utiliser le compte partagé via ce Bot",
+  "admin.shared.legend": "Qui peut utiliser le compte partagé via ce membre",
   "admin.shared.outside":
     "Les messages venus de l'extérieur (e-mail, Slack, webhooks) peuvent l'utiliser",
   "admin.shared.skipped": {
@@ -2367,7 +2379,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.vocab.connection":
     "Atteint via {name}, qui garde le compte propre de chaque personne.",
   "admin.vocab.reach.description":
-    "{name} garde le compte. Ce déploiement envoie une clé et qui demande. Chaque personne connecte le sien, et un Bot ne voit que ce que cette personne peut voir. Il n'y a aucun jeton à coller.",
+    "{name} garde le compte. Ce déploiement envoie une clé et qui demande. Chaque personne connecte le sien, et un membre ne voit que ce que cette personne peut voir. Il n'y a aucun jeton à coller.",
   "admin.vocab.reach.badge": "Via {name}",
   "admin.vocab.disconnect": "Déconnecter met aussi fin au compte chez {name}.",
   "admin.vocab.trip.stem":
@@ -2398,7 +2410,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.vocab.joinMany": "{list} et {last}",
   "admin.skills.write": "Écrire une compétence",
   "admin.skills.description":
-    "Des instructions nommées que tout le monde peut lancer avec /. Une compétence n'ajoute aucun accès. Elle peut seulement demander à un Bot d'utiliser ce qu'il a déjà.",
+    "Des instructions nommées que tout le monde peut lancer avec /. Une compétence n'ajoute aucun accès. Elle peut seulement demander à un membre d'utiliser ce qu'il a déjà.",
   "admin.skills.installed.title": "Installées",
   "admin.skills.installed.description":
     "Pour tout le monde dans ce déploiement. Chacun écrit les siennes sur sa page Compétences.",
@@ -2408,14 +2420,14 @@ export const fr: Catalog<typeof EN> = {
     "Aucune compétence pour l'instant. Écris-en une avec Écrire une compétence.",
   "admin.skills.dlg.title": "Écrire une compétence pour tout le monde",
   "admin.skills.dlg.description":
-    "Les gens tapent le slug après /. Le Bot suit alors les instructions. Tout le monde peut l'utiliser, et tu choisis quels Bots l'ont.",
+    "Les gens tapent le slug après /. Le membre suit alors les instructions. Tout le monde peut l'utiliser, et tu choisis quels membres l'ont.",
   "admin.skills.slug": "Slug",
   "admin.skills.title": "Titre",
   "admin.skills.summary": "Résumé",
   "admin.skills.summaryPlaceholder": "Une ligne",
   "admin.skills.instructions": "Instructions",
   "admin.skills.instructionsPlaceholder":
-    "Ce que le Bot doit faire quand cette compétence est utilisée.",
+    "Ce que le membre doit faire quand cette compétence est utilisée.",
   "admin.skills.install": "Installer la compétence",
   "engines.intro":
     "Le moteur est ce qui réfléchit pour chaque membre. Tes propres connexions répondent en premier, sauf si tu choisis un autre ordre ; tout ce qui est payant reste désactivé tant que tu ne le demandes pas.",
@@ -2426,7 +2438,7 @@ export const fr: Catalog<typeof EN> = {
   "engines.sectionsLabel": "Sections des moteurs",
   "engines.tab.overview": "Vue d'ensemble",
   "engines.tab.providers": "Fournisseurs",
-  "engines.tab.members": "Attributions des Bots",
+  "engines.tab.members": "Attributions des membres",
   "engines.tab.usage": "Utilisation",
   "engines.asideLabel": "Clés et dépenses",
   "engines.keys.title": "Clés",
@@ -2755,7 +2767,7 @@ export const fr: Catalog<typeof EN> = {
   "connections.list.auth.not-recorded":
     "Impossible d'enregistrer cette autorisation, rien n'a donc été sauvegardé. Recommence depuis la page de l'appli, ou demande à un administrateur si cela continue.",
   "connections.list.description":
-    "Les applis et les comptes que tes Bots utilisent en ton nom. Ouvres-en un pour le connecter ou le modifier.",
+    "Les applis et les comptes que tes membres utilisent en ton nom. Ouvres-en un pour le connecter ou le modifier.",
   "connections.list.connectFailed":
     "Impossible de connecter ce compte. Rien n'a été sauvegardé. Réessaie.",
   "connections.list.title": "Tes connexions",
@@ -2780,27 +2792,27 @@ export const fr: Catalog<typeof EN> = {
   "connections.app.notSetUp":
     "{title} n'est pas encore configuré. Un administrateur doit l'activer avant que quiconque puisse le connecter.",
   "connections.app.sharedDesc":
-    "Partagé par ton organisation. Les Bots agissent avec le compte d'équipe.",
+    "Partagé par ton organisation. Les membres agissent avec le compte d'équipe.",
   "connections.app.brokeredDesc":
-    "Les Bots l'utilisent en ton nom et ne voient que ce que tu peux voir.",
-  "connections.app.reassurance": "Aucun Bot ne peut l'utiliser en ton nom.",
+    "Les membres l'utilisent en ton nom et ne voient que ce que tu peux voir.",
+  "connections.app.reassurance": "Aucun membre ne peut l'utiliser en ton nom.",
   "connections.app.tripPerAction":
     "Autorise ci-dessous les actions que tu veux.",
   "connections.app.tripConnect":
     "En connectant, tu vas sur {title} pour approuver l'accès.",
   "connections.app.connectedDesc":
-    "Les Bots que tu autorises utilisent ton {title} en ton nom. En déconnectant, leur accès est retiré partout.",
+    "Les membres que tu autorises utilisent ton {title} en ton nom. En déconnectant, leur accès est retiré partout.",
   "connections.app.notYours": "Tu ne connectes pas cette appli toi-même.",
   "connections.app.oneShared":
-    "Les Bots utilisent un seul compte partagé pour cette appli, le même pour tout le monde.",
+    "Les membres utilisent un seul compte partagé pour cette appli, le même pour tout le monde.",
   "connections.app.noApp": "{product} n'a aucune appli de ce nom.",
   "connections.app.yourAccount": "Ton compte",
   "connections.app.notAvailable":
     "Pas encore disponible. Un administrateur doit d'abord l'activer.",
   "connections.app.connectedAsYou":
-    "Les Bots que tu autorises l'utilisent en ton nom et ne voient que ce que tu peux voir.",
+    "Les membres que tu autorises l'utilisent en ton nom et ne voient que ce que tu peux voir.",
   "connections.app.notConnected":
-    "Aucun Bot ne peut l'utiliser en ton nom. En connectant, tu vas sur {vendor} pour approuver l'accès.",
+    "Aucun membre ne peut l'utiliser en ton nom. En connectant, tu vas sur {vendor} pour approuver l'accès.",
   "connections.app.disconnectedDone":
     "Déconnecté. {product} ne peut plus utiliser ton compte {vendor}.",
   "connections.app.disconnectedUnconfirmed":
@@ -2811,7 +2823,7 @@ export const fr: Catalog<typeof EN> = {
   "connections.app.allowed": "Autorisé",
   "connections.app.vendorDidntSay": "{vendor} ne l'a pas dit.",
   "connections.identity.toolsDesc":
-    "Permet à tes Bots de lire et de modifier tes dépôts en ton nom. Tu le connectes séparément de ton compte ci-dessus.",
+    "Permet à tes membres de lire et de modifier tes dépôts en ton nom. Tu le connectes séparément de ton compte ci-dessus.",
   "connections.identity.tools": "Outils",
   "connections.identity.githubTools": "Outils GitHub",
   "connections.identity.notConnected": "Non connecté",
@@ -2828,7 +2840,7 @@ export const fr: Catalog<typeof EN> = {
   "connections.mail.delete": "Supprimer",
   "connections.mail.lastProblem": "Dernier problème : {error}",
   "connections.mail.description":
-    "Des règles permanentes que tu as demandées dans le chat. Tes Bots les conservent et les appliquent au nouveau courrier toutes les quelques minutes ; ce ne sont pas des filtres Gmail. Supprimer une règle n'annule pas ce qu'elle a déjà fait.",
+    "Des règles permanentes que tu as demandées dans le chat. Tes membres les conservent et les appliquent au nouveau courrier toutes les quelques minutes ; ce ne sont pas des filtres Gmail. Supprimer une règle n'annule pas ce qu'elle a déjà fait.",
   "connections.mail.title": "Règles de courrier",
   "connections.mail.search": "Rechercher des règles de courrier",
   "connections.mail.statusLabel": "État de la règle",
@@ -2851,20 +2863,20 @@ export const fr: Catalog<typeof EN> = {
   "connections.secret.doneMember":
     "Connecté. {name} peut maintenant lire ton courrier en ton nom.",
   "connections.secret.doneBotsCal":
-    "Connecté. Les Bots que tu autorises peuvent maintenant lire ton courrier et ton agenda en ton nom.",
+    "Connecté. Les membres que tu autorises peuvent maintenant lire ton courrier et ton agenda en ton nom.",
   "connections.secret.doneBots":
-    "Connecté. Les Bots que tu autorises peuvent maintenant lire ton courrier en ton nom.",
+    "Connecté. Les membres que tu autorises peuvent maintenant lire ton courrier en ton nom.",
   "connections.secret.notAvailable":
     "Pas encore disponible. Un administrateur doit d'abord l'activer.",
   "connections.secret.statusError":
     "Impossible de charger si tu l'as déjà connecté. Recharge la page, ou demande à un administrateur si cela continue.",
   "connections.secret.yourAccount": "Ton compte",
   "connections.secret.connectedCal":
-    "Connecté en tant que {address}. Ton agenda est connecté aussi. Les Bots que tu autorises l'utilisent en ton nom.",
+    "Connecté en tant que {address}. Ton agenda est connecté aussi. Les membres que tu autorises l'utilisent en ton nom.",
   "connections.secret.connectedNoCal":
-    "Connecté en tant que {address}. Aucun agenda n'est connecté. Les Bots que tu autorises l'utilisent en ton nom.",
+    "Connecté en tant que {address}. Aucun agenda n'est connecté. Les membres que tu autorises l'utilisent en ton nom.",
   "connections.secret.notConnected":
-    "Aucun Bot ne peut l'utiliser en ton nom. Colle ci-dessous un mot de passe d'application pour connecter ton Gmail.",
+    "Aucun membre ne peut l'utiliser en ton nom. Colle ci-dessous un mot de passe d'application pour connecter ton Gmail.",
   "connections.secret.useDifferent":
     "Utiliser un autre mot de passe d'application",
   "connections.secret.disconnected":
@@ -2878,7 +2890,7 @@ export const fr: Catalog<typeof EN> = {
   "connections.secret.step1Tail":
     ". Nomme-le {product} et copie les seize lettres.",
   "connections.secret.step2Lead":
-    "Pour que tes Bots voient aussi ton agenda : dans Google Agenda, ouvre les Paramètres, choisis ton agenda et copie son",
+    "Pour que tes membres voient aussi ton agenda : dans Google Agenda, ouvre les Paramètres, choisis ton agenda et copie son",
   "connections.secret.step2Link": "Adresse secrète au format iCal",
   "connections.secret.step2Tail": ". Cette étape est facultative.",
   "connections.secret.address": "Ton adresse Gmail",
@@ -2889,11 +2901,11 @@ export const fr: Catalog<typeof EN> = {
   "connections.secret.calendarHint":
     "Toute personne qui a cette adresse peut lire ton agenda, elle est donc conservée avec le même soin que le mot de passe.",
   "connections.secret.checking": "Vérification auprès de Gmail…",
-  "connections.secret.canDoTitle": "Ce que cela permet à tes Bots de faire",
+  "connections.secret.canDoTitle": "Ce que cela permet à tes membres de faire",
   "connections.secret.canDoDesc":
     "Un mot de passe d'application ouvre toute ta boîte mail, il vaut donc la peine de savoir ce que cela fait.",
   "connections.secret.canDo":
-    "Tes Bots peuvent chercher et lire ton courrier et consulter ton agenda. Ils ne peuvent rien supprimer, déplacer ni étiqueter. Une réponse ne part qu'après ton approbation, et seulement vers des personnes déjà présentes dans le message. Tu peux te déconnecter à tout moment, et tu peux supprimer le mot de passe d'application chez Google quand tu veux.",
+    "Tes membres peuvent chercher et lire ton courrier et consulter ton agenda. Ils ne peuvent rien supprimer, déplacer ni étiqueter. Une réponse ne part qu'après ton approbation, et seulement vers des personnes déjà présentes dans le message. Tu peux te déconnecter à tout moment, et tu peux supprimer le mot de passe d'application chez Google quand tu veux.",
   "connections.mode.goesShared": "Le compte partagé sera déconnecté.",
   "connections.mode.goesNoShared": "Aucun compte partagé n'est connecté.",
   "connections.mode.goesPersonal": {
@@ -2908,10 +2920,10 @@ export const fr: Catalog<typeof EN> = {
     "Donner à chacun son propre compte {title} ?",
   "connections.mode.checking": "Vérification de ce que cela changerait…",
   "connections.mode.everyone":
-    "Toute personne qui utilise un Bot avec cette appli agira avec ce seul compte.",
+    "Toute personne qui utilise un membre avec cette appli agira avec ce seul compte.",
   "connections.cancel": "Annuler",
   "connections.dir.description":
-    "Le répertoire d'applis de {name}. Ajoute une appli pour rendre ses outils disponibles aux Bots. Chaque personne connecte tout de même son propre compte avant qu'elle ne lise quoi que ce soit.",
+    "Le répertoire d'applis de {name}. Ajoute une appli pour rendre ses outils disponibles aux membres. Chaque personne connecte tout de même son propre compte avant qu'elle ne lise quoi que ce soit.",
   "connections.dir.appsTitle": "Applis",
   "connections.dir.appsDesc":
     "Cherche par nom. Personne ici n'a examiné ces applis.",
@@ -2965,7 +2977,7 @@ export const fr: Catalog<typeof EN> = {
   "connections.row.connectKey":
     "Cette appli se connecte avec une clé, pas avec une page de connexion, rien n'a donc été connecté. Recharge la page et appuie de nouveau sur Connecter.",
   "connections.row.noAuth":
-    "{title} n'a pas besoin de compte. Les Bots qui l'ont peuvent l'utiliser tel quel.",
+    "{title} n'a pas besoin de compte. Les membres qui l'ont peuvent l'utiliser tel quel.",
   "connections.row.verified":
     "Connecté avec ta clé. Dernière vérification : {date}.",
   "connections.row.failedCheck":
@@ -3018,7 +3030,7 @@ export const fr: Catalog<typeof EN> = {
   "computer.signIn.open": "Ouvrir la connexion privée",
   "computer.signIn.dialogTitle": "Se connecter à {site}",
   "computer.signIn.dialogBody":
-    "Va dans le navigateur de ton Bot, pas dans cette conversation.",
+    "Va dans le navigateur de ton membre, pas dans cette conversation.",
   "computer.output.truncated": "La sortie était trop longue. Voici la fin.",
   "computer.output.nothing": "Rien n'a été affiché.",
   "computer.output.timedOut": "Ça a tourné trop longtemps et a été arrêté.",
@@ -3030,7 +3042,7 @@ export const fr: Catalog<typeof EN> = {
   "computer.activity.workspace": "l'espace de travail",
   "computer.activity.refused": "Une limite l'a refusé.",
   "computer.activity.empty":
-    "Rien pour l'instant. Les commandes que le Bot exécute et les fichiers qu'il lit apparaissent ici.",
+    "Rien pour l'instant. Les commandes que le membre exécute et les fichiers qu'il lit apparaissent ici.",
   "computer.control.handBack": "Rendre la main",
   "computer.control.take": "Prendre la main",
   "computer.control.finishing": "Fin de l'action en cours…",
@@ -3039,33 +3051,33 @@ export const fr: Catalog<typeof EN> = {
   "computer.panel.sidebar": "Barre latérale de l'ordinateur",
   "computer.live.cantShow": "Impossible d'afficher l'écran.",
   "computer.live.drivingLabel":
-    "L'écran du Bot. Tu as la main. Clique et tape ici.",
-  "computer.live.label": "L'écran du Bot, en direct",
+    "L'écran du membre. Tu as la main. Clique et tape ici.",
+  "computer.live.label": "L'écran du membre, en direct",
   "computer.view.aPage": "Une page",
   "computer.view.openedDuring":
     "Ouverte pendant ce tour. L'écran a évolué depuis.",
   "computer.view.noPage": "Ce tour n'a ouvert aucune page.",
   "computer.view.cantShow": "Impossible d'afficher l'écran pour le moment",
   "computer.view.cantShowHelp":
-    "Le Bot est peut-être encore en train de travailler. Si cela continue, demande à un admin de vérifier son ordinateur.",
-  "computer.view.blank": "Le Bot n'a pas encore ouvert de page.",
-  "computer.view.waiting": "En attente de l'écran du Bot…",
+    "Le membre est peut-être encore en train de travailler. Si cela continue, demande à un admin de vérifier son ordinateur.",
+  "computer.view.blank": "Le membre n'a pas encore ouvert de page.",
+  "computer.view.waiting": "En attente de l'écran du membre…",
   "computer.view.unavailable": "L'écran n'est pas disponible pour le moment.",
-  "computer.view.alt": "Ce que regarde le Bot",
-  "computer.view.open": "Ouvrir l'écran du Bot en taille réelle",
+  "computer.view.alt": "Ce que regarde le membre",
+  "computer.view.open": "Ouvrir l'écran du membre en taille réelle",
   "computer.view.youHaveControl": "Tu as la main",
-  "computer.view.botNeedsYou": "Le Bot a besoin de toi.",
+  "computer.view.botNeedsYou": "Le membre a besoin de toi.",
   "computer.view.cancelRequest": "Annuler la demande",
   "computer.view.finishingBot":
-    "Fin de l'action en cours du Bot avant de te donner la main…",
+    "Fin de l'action en cours du membre avant de te donner la main…",
   "computer.view.recovery":
-    "L'ordinateur s'est arrêté pendant que tu avais la main. Prends la main pour vérifier la page, puis rends-la au Bot.",
+    "L'ordinateur s'est arrêté pendant que tu avais la main. Prends la main pour vérifier la page, puis rends-la au membre.",
   "computer.view.interrupted":
-    "L'ordinateur s'est arrêté avant que quelqu'un prenne la main. Le Bot te le redemandera s'il a encore besoin de toi.",
+    "L'ordinateur s'est arrêté avant que quelqu'un prenne la main. Le membre te le redemandera s'il a encore besoin de toi.",
   "computer.view.secretNeedsHost": "{host} a besoin de {what}",
   "computer.view.secretNeedsPage": "La page a besoin de {what}",
   "computer.view.secretType": "Saisis-le ici et il va dans la page.",
-  "computer.view.secretPlaceholder": "Jamais montré au Bot",
+  "computer.view.secretPlaceholder": "Jamais montré au membre",
   "computer.view.secretGoesHost":
     "Va directement à {host}. {product} ne le voit jamais.",
   "computer.view.secretGoesPage":
@@ -3075,9 +3087,9 @@ export const fr: Catalog<typeof EN> = {
   "computer.view.checking": "Vérification de qui a la main…",
   "computer.view.drivingOpen":
     "Tu as la main. Ouvre l'écran pour cliquer et taper.",
-  "computer.view.botHas": "Le Bot a la main.",
-  "computer.view.dialog": "L'écran du Bot",
-  "computer.view.close": "Fermer l'écran du Bot",
+  "computer.view.botHas": "Le membre a la main.",
+  "computer.view.dialog": "L'écran du membre",
+  "computer.view.close": "Fermer l'écran du membre",
   "computer.view.turnAlt": "Ce que ce tour avait d'ouvert",
   "computer.view.finishingYou":
     "Fin de l'action en cours avant de te donner la main…",
@@ -3105,7 +3117,7 @@ export const fr: Catalog<typeof EN> = {
   "computer.demo.custom": "Expression cron personnalisée",
   "computer.demo.cron": "Cron (minute heure jour mois jour de la semaine)",
   "computer.demo.reportIn": "Rapport dans",
-  "computer.demo.onlyConversation": "La seule conversation de ce Bot",
+  "computer.demo.onlyConversation": "La seule conversation de ce membre",
   "computer.demo.inputs": "Entrées pour chaque exécution (facultatif)",
   "computer.demo.title": "Apprendre un flux de travail du navigateur",
   "computer.demo.intro":
@@ -3135,39 +3147,39 @@ export const fr: Catalog<typeof EN> = {
   "computer.demo.reviewTitle": "Relire et modifier la compétence",
   "computer.demo.reviewHelp":
     "Renomme les entrées et indique quel doit être le résultat.",
-  "computer.demo.saveUse": "Enregistrer et utiliser avec ce Bot",
+  "computer.demo.saveUse": "Enregistrer et utiliser avec ce membre",
   "computer.demo.couldntSave": "Impossible d'enregistrer la compétence.",
   "computer.demo.ready":
-    "/{slug} est prêt sur ce Bot. Tape-le dans la conversation avec tes entrées, ou choisis Exécuter selon un calendrier pour en faire une routine.",
+    "/{slug} est prêt sur ce membre. Tape-le dans la conversation avec tes entrées, ou choisis Exécuter selon un calendrier pour en faire une routine.",
   // computer-end
   // onboarding-begin (D181 stage 2o)
   "onboarding.welcome": "Bienvenue dans {product}",
   "onboarding.welcomeLabel":
-    "Une zone de message où tu confies des tâches à tes Bots",
-  "onboarding.welcomeHandOff": "Confie des tâches à ton équipe de Bots",
-  "onboarding.computerTitle": "Chaque Bot a son propre ordinateur",
-  "onboarding.rosterTitle": "Choisis un Bot ou crée le tien",
-  "onboarding.rosterLabel": "Liste des Bots : {list}, et un des tiens",
+    "Une zone de message où tu confies des tâches à tes membres",
+  "onboarding.welcomeHandOff": "Confie des tâches à ton équipe de membres",
+  "onboarding.computerTitle": "Chaque membre a son propre ordinateur",
+  "onboarding.rosterTitle": "Choisis un membre ou crée le tien",
+  "onboarding.rosterLabel": "Liste des membres : {list}, et un des tiens",
   "onboarding.rosterExample": "exemple",
   "onboarding.rosterAvailable": "disponible",
   "onboarding.exampleTag": "Exemple",
-  "onboarding.ownBot": "Ton propre Bot",
+  "onboarding.ownBot": "Ton propre membre",
   "onboarding.localTitle": "Où se trouvent tes données",
   "onboarding.localKeptIntelligence":
     "Les conversations et la mémoire sont conservées dans CopilotKit Intelligence, dans le cloud de CopilotKit sauf si tu l'héberges toi-même.",
   "onboarding.localKeptDatabase":
     "Les conversations et la mémoire restent dans cette même base de données. Rien n'est envoyé à un service de mémoire hébergé.",
   "onboarding.localBody":
-    "Tes Bots et tes réglages restent dans la base de données de cette installation. {kept} Ce que tu demandes va à ton modèle d'IA.",
+    "Tes membres et tes réglages restent dans la base de données de cette installation. {kept} Ce que tu demandes va à ton modèle d'IA.",
   "onboarding.telemetryOff":
     "CopilotKit ne reçoit aucun événement d'usage de cette installation, car la télémétrie y est désactivée.",
   "onboarding.telemetryOn":
     "CopilotKit reçoit aussi des événements d'usage. Définis DO_NOT_TRACK=1 pour les désactiver.",
   "onboarding.agentsTitle": "Apporte les agents que tu as déjà",
   "onboarding.agentsBody":
-    "Tout agent AG-UI peut rejoindre l'équipe comme Bot. Ajoutes-en un depuis Bots, puis Nouveau Bot.",
+    "Tout agent AG-UI peut rejoindre l'équipe comme membre. Ajoutes-en un depuis Membres, puis Nouveau membre.",
   "onboarding.frameworksLabel":
-    "Frameworks qui fonctionnent comme Bots : {list}",
+    "Frameworks qui fonctionnent comme membres : {list}",
   "onboarding.moreOpenBot":
     "L'assistant auto-hébergé sur lequel {product} est construit.",
   "onboarding.moreOpenMuse":
@@ -3243,7 +3255,7 @@ export const fr: Catalog<typeof EN> = {
   "onboarding.checklist.setNames": "Définis {names}, puis redémarre {product}.",
   "onboarding.checklist.orAdd": "Ou ajoutes-en un dans {link}.",
   "onboarding.checklist.and": " et ",
-  "newbot.title": "Nouveau Bot",
+  "newbot.title": "Nouveau membre",
   "newbot.addressMissing": "Saisis l'adresse de ton agent.",
   "newbot.cancel": "Annuler",
   "newbot.back": "Retour",
@@ -3273,13 +3285,13 @@ export const fr: Catalog<typeof EN> = {
   "newbot.instructionsHelpOther":
     "Ajouté aux instructions propres de ton agent.",
   "newbot.whoCanSee": "Qui peut le voir",
-  "newbot.whereRun": "Où ton Bot va-t-il tourner ?",
+  "newbot.whereRun": "Où ton membre va-t-il tourner ?",
   "newbot.runHere": "Le faire tourner ici",
   "newbot.runHereLine":
     "{product} le fait tourner pour toi. Rien à configurer, et il peut démarrer tout de suite.",
   "newbot.runHereOff":
     "Pas encore disponible. Un admin doit d'abord l'activer.",
-  "newbot.orConnect": "ou connecter un Bot que tu fais tourner toi-même",
+  "newbot.orConnect": "ou connecter un membre que tu fais tourner toi-même",
   "newbot.whereReached": "Où peut-on le joindre ?",
   "newbot.address": "Adresse de l'agent",
   "newbot.addressHelp":
@@ -3307,14 +3319,14 @@ export const fr: Catalog<typeof EN> = {
   "make.starter.page": "Crée une page web sur …",
   "make.all": "Tout",
   "make.byName": "Ce que {name} a créé pour toi.",
-  "make.byBots": "Ce que tes Bots ont créé pour toi.",
+  "make.byBots": "Ce que tes membres ont créé pour toi.",
   "make.savedUpNext": "Enregistré dans Prochainement, sous Tâches.",
   "make.loadError":
     "Impossible de charger ce qui a été créé. Recharge la page.",
   "make.empty": "Rien de créé pour l'instant.",
   "make.emptyHelp":
     "Touche + pour choisir quoi créer. Ce que {name} crée apparaît ici.",
-  "make.yourBot": "ton Bot",
+  "make.yourBot": "ton membre",
   "make.noneOfKind":
     "Aucun élément de type {kind} pour l'instant. Touche + pour en créer un.",
   "make.listAria": "Créé pour toi",
@@ -3326,7 +3338,7 @@ export const fr: Catalog<typeof EN> = {
   "make.whatToMake": "Quoi créer",
   "make.makeKind": "Créer : {kind}",
   "make.something": "Créer quelque chose",
-  "upnext.yourBot": "Ton Bot",
+  "upnext.yourBot": "Ton membre",
   "upnext.cancel": "Annuler",
   "upnext.cancelNamed": "Annuler {title}",
   "upnext.aria": "Prochainement",
@@ -3369,13 +3381,13 @@ export const fr: Catalog<typeof EN> = {
   "memory.err.addSource": "Impossible d'ajouter cette source",
   "memory.err.changeSource": "Impossible de modifier cette source",
   "memory.fact.button": "Retenir un fait",
-  "memory.fact.help": "Tous tes Bots le sauront.",
-  "memory.fact.label": "Quelque chose que tu veux que tes Bots sachent",
+  "memory.fact.help": "Tous tes membres le sauront.",
+  "memory.fact.label": "Quelque chose que tu veux que tes membres sachent",
   "memory.fact.placeholder": "Je préfère les réunions le matin.",
   "memory.fact.cancel": "Annuler",
   "memory.fact.remember": "Retenir",
   "memory.list.title": "Tes souvenirs",
-  "memory.list.yourBot": "ton Bot",
+  "memory.list.yourBot": "ton membre",
   "memory.list.empty":
     "Aucun souvenir pour l'instant. Ajoutes-en un avec Retenir un fait.",
   "memory.list.inIntelligence": "Conservé dans Intelligence",
@@ -3570,6 +3582,206 @@ export const fr: Catalog<typeof EN> = {
   "whiteboard.state.failed": "",
   "whiteboard.progress": "",
   // mirror-end
+  // member-word-rest (D211): app strings that still said Bot
+  "member.skill.instructionsHint":
+    "Ce qui est dit au membre quand tu utilises la commande. Écris-le comme des instructions pour le membre.",
+  "member.skill.listTitle": "Membres",
+  "member.skill.noneOwned": "Tu n'as pas encore de membre à toi.",
+  "member.skill.pickLead": "Les membres que tu choisis ici proposent",
+  "member.skill.pickTail": "quand tu tapes",
+  "member.skill.keepIt": "Les membres qui l'ont la gardent.",
+  "member.skill.namingNoAccess":
+    "Nommer un outil ne donne pas l'accès. Un membre ne peut les utiliser que s'il les a déjà.",
+  "member.skill.putOn": "Donne-la à un membre",
+  "member.skill.badDraft":
+    "Le brouillon du membre n'était pas une compétence valide. Rien n'a été enregistré et le membre sait quoi corriger.",
+  "member.skill.onlyYou":
+    "Toi seul la vois, et elle fonctionne sur les membres que tu possèdes.",
+  "member.skill.researchTitle":
+    "{ref} : utilise l'app de recherche que le membre a",
+  "member.skill.loadsTools":
+    "Utiliser cette compétence charge ces outils pour cette réponse. Elle ne donne pas l'accès. Un membre ne peut utiliser que les outils qu'il a déjà.",
+  "member.skill.typeSlash":
+    "et le nom d'une compétence pour donner cette instruction à un membre. Toi seul vois les tiennes, et elles fonctionnent sur les membres que tu possèdes.",
+  "member.skill.workspaceDesc":
+    "Un admin les écrit pour tout le monde et choisit quels membres les utilisent.",
+  "member.handoff.desc":
+    "Les membres que celui-ci peut appeler à l'aide. Cela ne change pas qui peut lui demander. Leurs réponses reviennent dans la même conversation, sous leur nom.",
+  "member.handoff.title": "Membres qu'il peut appeler",
+  "member.handoff.off":
+    "Le passage de travail entre membres est désactivé. Ces réglages sont conservés et s'appliquent de nouveau quand un admin le réactive.",
+  "member.handoff.notGrantable":
+    "Ce membre ne peut pas passer de travail à d'autres membres. Les autres membres peuvent toujours lui en passer.",
+  "member.handoff.none":
+    "Pas encore d'autres membres. Quand il y en aura, tu pourras laisser ce membre les appeler ici.",
+  "member.handoff.hidden": "{title} · masqué de ta liste de membres",
+  "member.handoff.letAsk": "Laisser ce membre appeler {name}",
+  "member.handoff.adminDecides":
+    "Un admin décide quels membres celui-ci peut appeler.",
+  "member.key.has":
+    "Ce membre a une clé, il peut donc utiliser ses outils. Si tu en crées une nouvelle, l'ancienne cesse de fonctionner tout de suite.",
+  "member.key.none":
+    "Ce membre n'a pas encore de clé. Il peut parler mais ne peut pas utiliser d'outils. Génère une clé et ajoute-la à la configuration de ton agent.",
+  "member.proposed.writing": "Rédaction du membre…",
+  "member.proposed.notCreated": "Le membre n'a pas été créé.",
+  "member.proposed.clash":
+    "Il y a déjà un {title}, et il est {owner}. Deux membres avec le même nom sont difficiles à distinguer.",
+  "member.proposed.newOne": "un nouveau membre",
+  "member.proposed.open": "Ouvrir {name}",
+  "member.proposed.theMember": "le membre",
+  "member.proposed.create": "Créer un membre",
+  "member.proposed.cantCreate":
+    "Ce membre n'a pas pu être créé tel qu'il est écrit. Il est en cours de réécriture.",
+  "member.profile.loadError": "Impossible de charger ce membre.",
+  "member.connect.ready":
+    "{title} est connectée. Redemande et le membre pourra l'utiliser.",
+  "member.voice.speaker": "Membre",
+  "member.group.everyAnswers":
+    "Chaque membre répond à tour de rôle ; commence par @Nom pour n'en interroger qu'un.",
+  "member.group.goneName": "Un membre qui n'est plus là",
+  "member.group.another": "un autre membre",
+  "member.group.noAnswer": "Ce membre n'a pas pu répondre.",
+  "member.group.peopleNote":
+    "Tout le monde ici voit toute la conversation. Chaque membre présent leur répond.",
+  "member.appAccess.ready":
+    "{name} est prêt maintenant. Redemande et le membre pourra l'utiliser.",
+  "member.chat.turnStarted":
+    "Le membre n'a pas pu continuer parce qu'un autre tour a commencé. Vérifie ce qu'il a déjà fait avant de réessayer.",
+  "member.chat.stillWorking":
+    "Ce membre est encore en train de travailler. Attends, ou arrête-le d'abord.",
+  "member.chat.deleted":
+    "Ce membre a été supprimé. Tu peux encore lire cette conversation, mais le membre ne peut pas répondre.",
+  "member.composer.truncates":
+    "Le membre ne lit que les 120 000 premiers caractères de ce fichier.",
+  "member.composer.triggerLabel": "Membre",
+  "member.composer.triggerEmpty": "Aucun membre dans cette conversation",
+  "member.recipient.choose": "Choisis un membre",
+  "member.recipient.choosePlaceholder": "Choisis un membre…",
+  "member.recipient.noMatch": "Aucun membre de ce nom.",
+  "member.consent.once": "Autorisé une fois. Demande au membre de réessayer.",
+  "member.consent.always":
+    "Toujours autorisé pour ce membre. Demande-lui de réessayer.",
+  "member.consent.alwaysThis": "Toujours autoriser pour ce membre",
+  "member.tasks.loadError":
+    "Impossible de charger tes membres. Recharge la page.",
+  "member.capabilities.purpose":
+    "Ce que tes membres savent faire, et ce qu'ils retiennent de toi.",
+  "member.task.yourMember": "ton membre",
+  "member.question.reply": "Répondre à {name}",
+  "member.question.theMember": "le membre",
+  "member.gallery.puttingTogether": "Le membre prépare les questions.",
+  "member.gallery.invalidReturned":
+    "Le formulaire avait des questions invalides. Le membre peut envoyer un formulaire corrigé.",
+  "member.gallery.returnTo": "Retourner au membre",
+  "member.gallery.shared":
+    "Les champs marqués * sont obligatoires. Tes réponses seront partagées avec le membre.",
+  "member.gallery.waiting": "En attente du membre…",
+  "member.gallery.activityTitle": "Activité des membres",
+  "member.gallery.activityNone":
+    "Aucun membre n'a rien fait ces {days} derniers jours.",
+  "member.gallery.noComponents":
+    "Ce membre ne peut pas encore utiliser de composants. Il répond par du texte.",
+  "member.gallery.showsRecords":
+    "Affiche les propres registres de {product}. Il n'y a rien à afficher tant qu'un membre ne le demande pas.",
+  "member.roster.empty":
+    "Lance une conversation avec un membre et elle apparaîtra ici.",
+  "member.demo.approval":
+    "Exemple : le membre demande avant d'envoyer un e-mail, avec Refuser et Autoriser une fois",
+  "member.apps.noticeSave":
+    "En enregistrant, tous ceux qui peuvent utiliser ce membre pourront aussi utiliser le compte {title} partagé.",
+  "member.apps.noticeNoUse":
+    "Ce membre ne peut pas utiliser le compte {title} partagé tant qu'un admin n'a pas approuvé qui peut utiliser le membre.",
+  "member.apps.wants":
+    "Prêt à l'emploi, mais ce membre n'a pas reçu tout ce dont ses compétences ont besoin : {list}. Seul un admin peut le lui donner.",
+  "member.apps.owners":
+    "Prêt à l'emploi. Ce membre utilise le compte {name} de son propriétaire.",
+  "member.apps.reconnectOwner":
+    "Ce membre utilise le compte {name} de son propriétaire, qui doit être reconnecté. Seul le propriétaire du membre peut le reconnecter.",
+  "member.apps.notApproved":
+    "Ce membre touche plus de personnes que ce qu'un admin a approuvé pour le compte {name} de ton organisation. Seul un admin peut l'approuver.",
+  "member.apps.notGranted":
+    "Ce membre n'a pas reçu {name}. Seul un admin peut le lui donner.",
+  "member.route.loadRoster":
+    "Impossible de charger tes membres. Recharge la page.",
+  "member.route.notAvailable":
+    "Ce membre n'est pas disponible pour toi. Il est peut-être non publié ou non partagé avec toi.",
+  "member.route.loadOne": "Impossible de charger ce membre. Recharge la page.",
+  "member.route.addPlaceholder": "Ajouter un membre…",
+  "member.route.choosePlaceholder": "Choisis un membre…",
+  "member.route.noneFound": "Aucun membre trouvé.",
+  "member.route.loadThis": "Impossible de charger ce membre.",
+  "member.route.loadThisReload":
+    "Impossible de charger ce membre. Recharge la page.",
+  "member.route.noneCalled": "Il n'y a aucun membre appelé « {name} ».",
+  "member.route.noneYet": "Il n'y a pas encore de membres.",
+  "member.route.earlierFailed":
+    "Impossible de charger les messages précédents. Le membre répond sans eux.",
+  "member.start.picks": "{product} choisit le bon membre. Tape",
+  "member.start.toChoose": "pour en choisir un.",
+  "member.start.loadFailed":
+    "Impossible de charger tes membres, il n'y a donc personne à qui l'envoyer. Recharge la page.",
+  "member.start.explore": "Découvre les membres",
+  "member.start.sharedFailed":
+    "Impossible de charger les membres partagés avec toi.",
+  "member.start.nobody": "Personne n'a encore partagé de membre avec toi.",
+  "member.route.routines":
+    "Ce qu'un membre fait selon un horaire, sans qu'on le lui demande à chaque fois. Créées et modifiées en parlant à un membre : cette page montre seulement ce qui est en place et te laisse en arrêter une.",
+  "member.route.memory":
+    "Ce que tes membres savent de toi. Les faits que tu ajoutes arrivent à chaque membre. Ce qu'un membre apprend seul reste avec ce membre.",
+  "member.route.settings": "Réglages du membre",
+  "member.route.signIn":
+    "Ton membre doit se connecter pour continuer. Ce que tu tapes ici va dans son navigateur, pas dans la conversation.",
+  "member.route.galleryDesc":
+    "Ce qu'un membre peut dessiner dans une conversation. Un admin choisit lesquels chaque membre peut utiliser.",
+  "member.pw.byHand":
+    "Ouvre le navigateur du membre et connecte-toi toi-même. Choisis ensuite Je me suis connecté et le membre continue.",
+  "member.pw.openBrowser": "Ouvrir le navigateur du membre",
+  "member.pw.goesIn":
+    "Cela va directement dans le navigateur du membre. Le membre apprend seulement si cela a fonctionné.",
+  "member.about.team":
+    "Une équipe gratuite et open source de membres. Elle fonctionne avec les offres d'IA que tu as déjà.",
+  "member.lib.reachComputer":
+    "Impossible d'atteindre l'ordinateur du membre. Réessaie.",
+  "member.lib.loadRoster": "Impossible de charger tes membres.",
+  "member.lib.loadThis": "Impossible de charger ce membre.",
+  "member.lib.loadHandoff":
+    "Impossible de charger les membres que celui-ci peut appeler",
+  "member.lib.separately":
+    "Quels membres peuvent appeler une action se règle toujours à part, et approuver ne le change pas.",
+  "member.lib.cantChange": "Impossible de modifier ce membre.",
+  "member.lib.loadApps": "Impossible de charger les apps de ce membre.",
+  "member.lib.loadSharedApps":
+    "Impossible de charger les apps partagées de ce membre.",
+  "member.lib.publishFailed": "Le membre n'a pas pu être publié.",
+  "member.lib.unpublishFailed": "Le membre n'a pas pu être dépublié.",
+  "member.lib.loadComponents":
+    "Les composants de ce membre n'ont pas pu être chargés.",
+  "member.lib.instructionsRequired":
+    "Les instructions sont obligatoires. C'est ce que le membre suit.",
+  "member.lib.saveFailed":
+    "Impossible d'enregistrer cette modification du membre.",
+  "member.lib.appsNotLoaded":
+    "Les apps de ce membre n'ont pas pu être chargées.",
+  "member.lib.appForNotLoaded":
+    "Ce que {app} est pour ce membre n'a pas pu être chargé.",
+  "member.lib.pick": "Impossible de choisir un membre.",
+  "member.lib.reach": "Impossible de joindre le membre. Réessaie.",
+  "member.lib.github":
+    "Permet à {product} de te reconnaître sur GitHub, pour que les événements d'un dépôt puissent lancer le travail de tes membres.",
+  "member.lib.orgAccount":
+    "Le compte de ton organisation. Ici les membres agissent comme l'équipe.",
+  "member.lib.opFailed": "L'opération sur le membre a échoué",
+  "member.lib.resetFailed": "Impossible de réinitialiser ce membre",
+  "member.lib.needsFailed":
+    "Impossible de charger ce dont tes membres ont besoin",
+  "member.lib.stateFailed": "Impossible de charger l'état de ce membre",
+  "member.lib.activityFailed": "Impossible de charger l'activité de ce membre",
+  "member.lib.askedAnother": "A appelé un autre membre",
+  "member.lib.notAvailable":
+    "{name} n'est pas disponible pour ce membre pour le moment. Un administrateur accorde les composants par membre.",
+  "member.lib.notAvailableAll":
+    "{name} n'est pas disponible pour ce membre pour le moment. Un administrateur accorde les composants par membre et peut en dépublier un pour tous les membres à la fois.",
+  "member.lib.stopped": "Le membre s'est arrêté sans dire pourquoi.",
   // td-start
   "nav.teamDashboard": "",
   "td.title": "",

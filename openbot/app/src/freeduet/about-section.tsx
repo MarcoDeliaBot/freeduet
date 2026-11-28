@@ -7,6 +7,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { englishT } from "@/freeduet/i18n/provider";
 import { useBuildLabel } from "./build-label";
 
 /**
@@ -17,8 +18,7 @@ import { useBuildLabel } from "./build-label";
 const ABOUT: readonly { title: string; description: string }[] = [
   {
     title: "FreeDuet",
-    description:
-      "A free, open-source team of Bots. It runs on the AI plans you already have.",
+    description: englishT("member.about.team"),
   },
   {
     title: "Built on",

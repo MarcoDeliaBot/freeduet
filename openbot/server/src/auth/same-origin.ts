@@ -6,8 +6,9 @@ import type { DeploymentConfig } from "../config";
  * Only this deployment's own pages may change anything through `/api`.
  *
  * THE HOLE. A browser sends a "simple" request to any site without asking it first: a POST whose
- * body is text/plain, a form, or nothing. This server has no CORS, so a page on another site can
- * never READ an answer, but it never needed to: a page at evil.example posted `{"behaviour":
+ * body is text/plain, a form, or nothing. Outside the CopilotKit runtime this server has no CORS, so a page
+ * on another site can never READ an answer (the runtime's own CORS is {@link corsOrigin}, D208: until
+ * then it answered `*`), but it never needed to: a page at evil.example posted `{"behaviour":
  * "allow"}` to `/api/approvals/rules` as text/plain, got its 201, and the Bot then sent email with
  * nobody asked. In single-user mode the session is the network position, so every page the person
  * opens could do that; with sign-in, the cookie rides along all the same wherever SameSite does not
@@ -117,6 +118,24 @@ export function appOrigins(config: OriginConfig): AppOrigins {
     ports.add(portOf(url));
   }
   return { origins, ports };
+}
+
+/**
+ * The runtime's `cors.origin` (D208, upstream OpenBot #984): the request's origin echoed back when it
+ * is one of this deployment's own ({@link appOrigins}), and null otherwise, so the runtime sets no
+ * CORS headers and the browser keeps the answer from the page.
+ *
+ * Left unset, the runtime answers `Access-Control-Allow-Origin: *`, so any site the person visits
+ * could READ their threads and messages (the guard above stops writes, never reads). The app calls
+ * the runtime on its own origin and needs no CORS at all; an origin that only
+ * {@link ownAddress} would admit (an address no configuration names) is not echoed here, because
+ * this function sees the origin and not the request. `Origin: null` is nobody's and gets null.
+ */
+export function corsOrigin(
+  config: OriginConfig,
+): (origin: string) => string | null {
+  const own = appOrigins(config);
+  return (origin) => (own.origins.has(origin) ? origin : null);
 }
 
 const portOf = (url: URL) =>

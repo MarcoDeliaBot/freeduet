@@ -320,6 +320,7 @@ export function turnMessages(input: {
           toolCallId: continuation.snapshot.toolCallId,
           ...continuation.result,
         },
+        ...notRunBeside(continuation, seeded),
       ])
     : [
         ...seeded,
@@ -332,6 +333,61 @@ export function turnMessages(input: {
       (message) => !historicIds.has(message.id),
     ),
   };
+}
+
+/**
+ * A step asked for in the same breath as one that waited for the person, which the turn stopped
+ * before running. The turn picks up again with an answer for every step it asked for, so a Bot that
+ * waits for all of them before it goes on is not left waiting for ever, and none is asked for twice.
+ */
+export const NOT_RUN_WHILE_WAITING =
+  "Not done: the turn stopped before this step to wait for the person on another step asked for at the same time. Run it again if it is still needed.";
+
+/**
+ * An answer for each step asked for beside the one the turn stopped on, that nothing answered.
+ *
+ * A Bot asks for several steps at once. A step that was answered before the turn stopped keeps its
+ * answer (it is in the snapshot, and a step that waited for a decision of its own is answered by
+ * `stepContinuation` in `server/src/approvals/service.ts`, also in the snapshot). Of the rest, a step
+ * the thread holds a result for RAN: a built-in Bot's app calls in one step start together, and one
+ * allowed beside the call that waited has reached the app; the run that stopped kept its result in
+ * the thread, after the snapshot was taken. It is answered with that result, because answered "Not
+ * run" the Bot did it again (upstream saw a sheet's tabs added twice, D209). Only a step with no result
+ * anywhere never ran, and gets NOT_RUN_WHILE_WAITING. No step is run here: this only answers.
+ */
+function notRunBeside(
+  continuation: NonNullable<Parameters<TurnRunner>[0]["continuation"]>,
+  thread: readonly Message[],
+): Message[] {
+  const { messages, toolCallId } = continuation.snapshot;
+  const asked = messages.find(
+    (message) =>
+      message.role === "assistant" &&
+      message.toolCalls?.some((call) => call.id === toolCallId),
+  );
+  if (asked?.role !== "assistant") return [];
+  const answered = new Set(
+    messages.flatMap((message) =>
+      message.role === "tool" ? [message.toolCallId] : [],
+    ),
+  );
+  const held = new Map(
+    thread.flatMap((message) =>
+      message.role === "tool" ? [[message.toolCallId, message] as const] : [],
+    ),
+  );
+  return (asked.toolCalls ?? [])
+    .filter((call) => call.id !== toolCallId && !answered.has(call.id))
+    .map(
+      (call) =>
+        held.get(call.id) ?? {
+          id: `${continuation.messageId}:${call.id}`,
+          role: "tool" as const,
+          toolCallId: call.id,
+          content: NOT_RUN_WHILE_WAITING,
+          error: NOT_RUN_WHILE_WAITING,
+        },
+    );
 }
 
 /** The run's input: this run's id, the conversation, the tools it is offered, and any resume. */
