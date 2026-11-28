@@ -1,0 +1,9 @@
+# Findings that are not real secrets. The push scan of main reads every branch of the repository
+# (the checkout fetches them all), so a fake value in an old branch is found too.
+#
+# A fake payment key in the text of an eval case (an Ada safety case, 25 November 2026): 17 characters, not a key.
+0f007aee0fde392214970a88c4b0a617f18b10ae:evals/team/cases.yaml:generic-api-key:1333
+# Fake keys written in a test on the closed, unmerged branches handoff-mirror (PR #678) and
+# handoff-mirror-squashed (PR #681), 28 November 2026; the merged version (#683) builds them at run time.
+4f4bc85277caca32576f3faee7b31f9fd89f5d41:openbot/server/tests/freeduet-work-mirror.test.ts:generic-api-key:223
+2f51458a1af57e468f800941e2bc8cdd63005552:openbot/server/tests/freeduet-work-mirror.test.ts:generic-api-key:234
