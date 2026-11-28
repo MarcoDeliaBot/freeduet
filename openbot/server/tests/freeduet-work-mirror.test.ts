@@ -29,6 +29,9 @@ type Mirror = {
   steps: Array<{ role: string; text?: string; tool?: string; label?: string }>;
 };
 
+// Built at run time so the source holds no key-shaped literal.
+const FAKE_KEY = ["sk", "a".repeat(32)].join("-");
+
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const hex = () => randomUUID().replaceAll("-", "");
 const prefix = `wm-${randomUUID().slice(0, 8)}`;
@@ -133,7 +136,7 @@ describe("GET /api/freeduet/work-status/:id (the mirror)", () => {
     );
     notes.say(
       keyOf(alice, aliceBot),
-      "I saved it to /workspace/out/game.html and checked https://example.com/x.\n$ rm -rf /workspace\nThe key is sk-abcdefghijklmnopqrstuvwxyz123456 done.",
+      `I saved it to /workspace/out/game.html and checked https://example.com/x.\n$ rm -rf /workspace\nThe key is ${FAKE_KEY} done.`,
     );
     const response = await ask(encodeURIComponent(aliceHop), as(alice));
     expect(response.status).toBe(200);
@@ -158,7 +161,7 @@ describe("GET /api/freeduet/work-status/:id (the mirror)", () => {
       "example.com",
       "https://",
       "rm -rf",
-      "sk-abc",
+      FAKE_KEY.slice(0, 6),
       "abc123",
       "mcp__freeduet",
     ])
