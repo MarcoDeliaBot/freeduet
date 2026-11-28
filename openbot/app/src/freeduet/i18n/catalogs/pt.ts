@@ -2610,9 +2610,9 @@ export const pt: Catalog<typeof EN> = {
   "engines.providers.users.trial":
     "O plano gratuito dele é um teste que exige cartão, então o FreeDuet não o oferece como gratuito. Continua desligado.",
   "engines.providers.users.members":
-    "Para os membros: sim, depois do login deles no Claude. Para os assistentes leves: sim.",
+    "Para os membros: sim, depois do login deles no Claude. Para os ajudantes lite: sim.",
   "engines.providers.users.notYet":
-    "Para os membros: ainda não. Para os assistentes leves: sim.",
+    "Para os membros: ainda não. Para os ajudantes lite: sim.",
   "engines.providers.check.ok": "Respondeu. Funciona.",
   "engines.providers.check.key_rejected":
     "A chave não foi aceita. Confira-a e salve-a de novo.",
@@ -2626,7 +2626,7 @@ export const pt: Catalog<typeof EN> = {
     "“Gratuito” é o rótulo do FreeDuet, tirado dos termos do provedor. Alguns provedores (o Google, por exemplo) cobram de você se o faturamento estiver ligado no seu projeto.",
   "engines.providers.useFor": "Usar para",
   "engines.providers.useForNone":
-    "Nenhum membro o usa ainda. Os assistentes leves usam. Marque os membros que podem enviar o trabalho deles a este serviço.",
+    "Nenhum membro o usa ainda. Os ajudantes lite usam. Marque os membros que podem enviar o trabalho deles a este serviço.",
   "engines.providers.warn.inbox": "Envia seus e-mails a este serviço.",
   "engines.providers.warn.concierge": "Envia suas reservas a este serviço.",
   "engines.providers.modelsEmpty":
