@@ -30,6 +30,8 @@ import { createFakeThreadsModule } from "./support/fake-local-threads";
 /** What the agent saw on itself when a run reached it: its own headers after the runtime's merge. */
 const seen: Record<string, string>[] = [];
 class RecordingAgent extends AbstractAgent {
+  /** The runtime merges the request's forwardable headers into this, as it does on a remote Bot. */
+  headers: Record<string, string> = {};
   /** The runtime runs a clone; this keeps the Bot's own headers on it, as a remote Bot's clone does. */
   clone(): RecordingAgent {
     const copy = new RecordingAgent({ agentId: this.agentId });
@@ -37,7 +39,7 @@ class RecordingAgent extends AbstractAgent {
     return copy;
   }
   run(input: RunAgentInput): Observable<BaseEvent> {
-    seen.push({ ...(this.headers as Record<string, string>) });
+    seen.push({ ...this.headers });
     return new Observable<BaseEvent>((observer) => {
       observer.next({
         type: EventType.RUN_STARTED,
