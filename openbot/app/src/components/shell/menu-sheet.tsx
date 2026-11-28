@@ -436,6 +436,18 @@ export function MenuSheet({
                 {t("nav.dashboard")}
               </Link>
             )}
+            {/* D191: the team's work counted (hand-offs, approvals, evals), next to the dashboard. */}
+            {showsManageGroup() ? null : (
+              <Link
+                activeProps={{ className: "bg-duet-tile" }}
+                className={ROW}
+                onClick={close}
+                to="/team-dashboard"
+              >
+                <RowIcon name="activity" />
+                {t("nav.teamDashboard")}
+              </Link>
+            )}
             <Link
               activeProps={{ className: "bg-duet-tile" }}
               className={ROW}
