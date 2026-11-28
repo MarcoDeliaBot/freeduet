@@ -312,6 +312,35 @@ test("a read that fails is one attempt and its failure, tied together", async ()
   expect(failure).toBe(attempt);
 });
 
+test("a write with no conversation to ask in is refused as before and leaves no refusal row of its own", async () => {
+  const bot = `${prefix}-routine`;
+  written.length = 0;
+  // No approval context: a routine or a callback. Not one more person's answer was turned away.
+  const tool = createHeadlessComputerTools({
+    gateway,
+    botId: bot,
+    actor: { id: owner, userId: owner, initiator: { kind: "person" } },
+  }).find((candidate) => candidate.definition.name === "computer_write_file");
+  if (!tool) throw new Error("no tool");
+  const outcome = await tool
+    .execute(
+      { path: "routine.txt", contents: "no" },
+      { toolCallId: randomUUID(), signal: new AbortController().signal },
+    )
+    .then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+  expect(outcome).toBeInstanceOf(ApprovalRefusedError);
+  expect(written).toEqual([]);
+  // Nothing says it was allowed, and nothing says a person declined it.
+  expect(
+    (await trailFor(bot)).filter((row) =>
+      row.eventType.startsWith("computer.action_"),
+    ),
+  ).toEqual([]);
+});
+
 test("a person's denial is not replayed as a refusal the policy made", async () => {
   const bot = `${prefix}-deny`;
   const rows = (await trailFor(bot)).filter((row) =>
