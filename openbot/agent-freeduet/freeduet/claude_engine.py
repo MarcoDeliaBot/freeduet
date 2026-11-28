@@ -173,7 +173,7 @@ class ClaudeEngine(EngineAdapter):
                         for item in parser.feed(line):
                             if isinstance(item, Final):
                                 note_result(health, parser, pictures)
-                                item = Finished(item.text, lambda: claude_cli.failure_event(parser, pictures=pictures))
+                                item = Finished(item.text, lambda: claude_cli.failure_event(parser, pictures=pictures), parser.cut_off)
                             else:
                                 health.answered = True  # a message started, text came, or a tool was called
                             await sink.put(item)
