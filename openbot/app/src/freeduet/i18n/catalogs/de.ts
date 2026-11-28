@@ -3162,8 +3162,8 @@ export const de: Catalog<typeof EN> = {
   },
   "onboarding.checklist.gapsRequired": "{gaps}, und {required}.",
   "onboarding.checklist.optional": {
-    one: "{gaps}. {product} funktioniert auch ohne ihn.",
-    other: "{gaps}. {product} funktioniert auch ohne sie.",
+    one: "{gaps}. {product} funktioniert auch ohne dies.",
+    other: "{gaps}. {product} funktioniert auch ohne diese.",
   },
   "onboarding.checklist.notifTitle": "Benachrichtigungen",
   "onboarding.checklist.notifBrowser":
@@ -3312,7 +3312,7 @@ export const de: Catalog<typeof EN> = {
   "memory.err.sources": "Die Gedächtnisquellen konnten nicht geladen werden",
   "memory.err.actions":
     "Die Aktionen der verbundenen Apps konnten nicht geladen werden",
-  "memory.err.create": "Dieser Fakt konnte nicht gemerkt werden",
+  "memory.err.create": "Dieser Fakt konnte nicht behalten werden",
   "memory.err.update": "Das Gedächtnis konnte nicht aktualisiert werden",
   "memory.err.delete": "Diese Erinnerung konnte nicht vergessen werden",
   "memory.err.addSource": "Diese Quelle konnte nicht hinzugefügt werden",

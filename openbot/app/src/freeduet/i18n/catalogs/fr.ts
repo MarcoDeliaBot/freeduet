@@ -3115,7 +3115,7 @@ export const fr: Catalog<typeof EN> = {
     many: "Enregistrement de {title} · {count} d'étapes",
     other: "Enregistrement de {title} · {count} étapes",
   },
-  "computer.demo.left": "{time} restantes",
+  "computer.demo.left": "{time} restant",
   "computer.demo.limitReached": "Limite de temps atteinte. Arrêt…",
   "computer.demo.stop": "Arrêter l'enregistrement",
   "computer.demo.name": "Nom du flux de travail",
@@ -3197,24 +3197,24 @@ export const fr: Catalog<typeof EN> = {
     "Impossible de vérifier ta configuration. Vérifie à nouveau, ou continue et regarde plus tard dans les Réglages.",
   "onboarding.checklist.aria": "Configuration",
   "onboarding.checklist.unchecked": {
-    one: "1 élément n'est pas encore vérifié.",
+    one: "{count} élément n'est pas encore vérifié.",
     many: "{count} d'éléments ne sont pas encore vérifiés.",
     other: "{count} éléments ne sont pas encore vérifiés.",
   },
   "onboarding.checklist.allSet": "Tout est configuré.",
   "onboarding.checklist.gaps": {
-    one: "1 élément est à configurer",
+    one: "{count} élément est à configurer",
     many: "{count} d'éléments sont à configurer",
     other: "{count} éléments sont à configurer",
   },
   "onboarding.checklist.required": {
-    one: "1 est obligatoire",
+    one: "{count} est obligatoire",
     many: "{count} sont obligatoires",
     other: "{count} sont obligatoires",
   },
   "onboarding.checklist.gapsRequired": "{gaps}, et {required}.",
   "onboarding.checklist.optional": {
-    one: "{gaps}. {product} fonctionne sans lui.",
+    one: "{gaps}. {product} fonctionne sans cela.",
     many: "{gaps}. {product} fonctionne sans eux.",
     other: "{gaps}. {product} fonctionne sans eux.",
   },
@@ -3345,7 +3345,7 @@ export const fr: Catalog<typeof EN> = {
   "upnext.start": "Démarrer",
   "upnext.conversationsError":
     "Impossible de charger tes conversations. Recharge la page.",
-  "upnext.plateTitle": "Qu'est-ce que je peux te retirer de ton assiette ?",
+  "upnext.plateTitle": "Qu'est-ce que je peux faire à ta place ?",
   "upnext.plateBody":
     "Je regarde dans ta messagerie et ton agenda ce dont je peux m'occuper.",
   "upnext.checks": "Ce qu'il vérifie",
