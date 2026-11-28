@@ -51,7 +51,7 @@ test("tabs open on demand, support the keyboard and keep an unsaved field", asyn
   expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("Draft");
 });
 
-test("the engine browser shows one provider or member at a time and keeps the server's read-only state", async () => {
+test("the engine browser shows one provider at a time and every member at once and keeps the server's read-only state", async () => {
   const provider = (id: ProviderView["id"]): ProviderView => ({
     id,
     tag: "local",
@@ -148,11 +148,11 @@ test("the engine browser shows one provider or member at a time and keeps the se
       .getByRole("switch", { name: "Switch on LM Studio" })
       .hasAttribute("data-disabled"),
   ).toBe(true);
-  await user.click(view.getByRole("tab", { name: "Bot assignments" }));
-  expect(view.getByRole("rowheader", { name: "Iris" })).toBeTruthy();
-  await user.selectOptions(view.getByLabelText("Bot"), "writer");
-  expect(view.getByRole("rowheader", { name: "Wren" })).toBeTruthy();
-  expect(view.queryByRole("rowheader", { name: "Iris" })).toBeNull();
+  await user.click(view.getByRole("tab", { name: "Member assignments" }));
+  // D204: every member is listed at once, with no member to pick first.
+  expect(view.queryByLabelText("Member")).toBeNull();
+  expect(view.getByRole("button", { name: "Settings for Iris" })).toBeTruthy();
+  expect(view.getByRole("button", { name: "Settings for Wren" })).toBeTruthy();
   await user.click(view.getByRole("tab", { name: "Providers" }));
   expect(view.getByRole("heading", { name: "LM Studio" })).toBeTruthy();
 });

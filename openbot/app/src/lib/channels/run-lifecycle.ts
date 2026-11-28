@@ -1,4 +1,5 @@
 import type { Message } from "@ag-ui/core";
+import { englishT } from "@/freeduet/i18n/provider";
 import { appConfig } from "@/lib/generated/application-config";
 import { readFirstDay } from "./first-day";
 
@@ -394,5 +395,5 @@ export function sayableReason(reason: string): string {
     /Is the computer able to access the url|\b(ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN)\b|socket hang up|^fetch failed$/i.test(
       reason,
     );
-  return raw ? "Couldn't reach the Bot. Try again." : reason;
+  return raw ? englishT("member.lib.reach") : reason;
 }

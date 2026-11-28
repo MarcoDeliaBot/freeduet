@@ -2,11 +2,13 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type RefObject, useState } from "react";
+import { DuetIcon } from "@/components/duet/icons";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { useAppLanguage, useT } from "@/freeduet/i18n/provider";
 import {
   type ChannelSummary,
   channelListQueryOptions,
@@ -17,7 +19,6 @@ import {
   type MessageListEmphasis,
   useMessageListEmphasis,
 } from "@/lib/settings/message-list";
-import { DuetIcon } from "@/components/duet/icons";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 import { Channel } from "./channel";
 import { ChannelPagination } from "./channel-pagination";
@@ -126,6 +127,7 @@ function ChannelRow({
   emphasis: MessageListEmphasis;
 }) {
   const shouldReduceMotion = useReducedMotion();
+  const { language } = useAppLanguage();
   // Whether this row is unread, as a boolean, for the same reason `Channel` computes `isOpen`
   // that way: navigating re-renders the rows whose answer changed, not the whole roster.
   const unread = useParams({
@@ -155,7 +157,7 @@ function ChannelRow({
         said={channel.lastMessageAt !== null}
         lastMessageAt={
           channel.lastMessageAt
-            ? relativeTime(channel.lastMessageAt)
+            ? relativeTime(channel.lastMessageAt, language)
             : undefined
         }
         pinned={channel.pinned}
@@ -179,6 +181,7 @@ export function ConversationRoster({
 }: {
   scrollRoot: RefObject<HTMLDivElement | null>;
 }) {
+  const t = useT();
   const emphasis = useMessageListEmphasis();
   const channels = useInfiniteQuery(channelListQueryOptions());
   const conversations = withoutTasks(channels.data);
@@ -242,7 +245,7 @@ export function ConversationRoster({
             <EmptyHeader>
               <EmptyTitle>No conversations yet</EmptyTitle>
               <EmptyDescription className="text-pretty">
-                Start a conversation with a Bot and it shows up here.
+                {t("member.roster.empty")}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

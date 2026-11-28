@@ -9,6 +9,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { useT } from "@/freeduet/i18n/provider";
 import { componentListQueryOptions } from "@/lib/components/queries";
 
 /**
@@ -24,12 +25,13 @@ export const Route = createFileRoute("/_authed/settings/components-gallery/")({
 });
 
 function RouteComponent() {
+  const t = useT();
   const components = useQuery(componentListQueryOptions());
   const published = components.data?.filter((component) => component.published);
 
   return (
     <PageShell
-      description="What a Bot can draw in a conversation. An admin chooses which ones each Bot can use."
+      description={t("member.route.galleryDesc")}
       title="Components gallery"
     >
       {components.isPending ? null : components.error ? (

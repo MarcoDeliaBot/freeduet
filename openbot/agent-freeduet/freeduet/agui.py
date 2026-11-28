@@ -18,6 +18,9 @@ from dataclasses import dataclass, field
 from .engine_choices import PROP as ENGINE_CHOICES_PROP
 from .engine_choices import Choices
 from .engine_choices import from_props as engine_choices_from_props
+from .open_handoffs import PROP as OPEN_HANDOFFS_PROP
+from .open_handoffs import OpenHandoffs
+from .open_handoffs import from_props as open_handoffs_from_props
 from .person_language import PROP as PERSON_LANGUAGE_PROP
 from .person_language import from_props as person_language_from_props
 from .person_tone import PROP as PERSON_TONE_PROP
@@ -25,6 +28,21 @@ from .person_tone import from_props as person_tone_from_props
 
 KEEPALIVE_SECONDS = 15.0
 KEEPALIVE = b": keepalive\n\n"
+
+
+# D203: tools the browser offers every Bot that most members are never offered. Iris coordinates and never builds: the browser's
+# interface-drawing tool (generateSandboxedUi, whose handler answers "UI generated") and the A2UI tool let her draw a game in the
+# chat herself instead of handing it to Kai (28 November 2026). Only the builders Kai, Ada and Lumi keep them, to show their own work.
+# The member id is the trusted one from forwardedProps.
+UI_TOOLS = frozenset({"generateSandboxedUi", "render_a2ui"})
+UI_TOOL_HOLDERS = frozenset({"gamedev", "webdev", "designer"})
+TOOLS_NEVER_OFFERED = {
+    member: UI_TOOLS
+    for member in (
+        "freeduet", "creator", "inbox", "counsel", "bookkeeper", "concierge", "writer", "fixer", "chef", "reviewer",
+        "marketer", "video", "trainer",
+    )
+}
 
 
 class InvalidRunInput(ValueError):
@@ -48,6 +66,8 @@ class RunInput:
     person_tone: str | None = None
     # What the person chose for this member on the Engines page, when they chose anything (engine_choices.py).
     engine_choices: Choices | None = None
+    # The hand-offs this conversation has open, from the server's hop queue, on Iris's runs; None is unknown (open_handoffs.py, D185).
+    open_handoffs: OpenHandoffs | None = None
 
 
 def _strings(value) -> list[str]:
@@ -79,7 +99,13 @@ def parse_run_input(body) -> RunInput:
         thread_id=thread_id,
         run_id=run_id,
         messages=messages,
-        tools=[tool for tool in tools if isinstance(tool.get("name"), str) and tool["name"]],
+        tools=[
+            tool
+            for tool in tools
+            if isinstance(tool.get("name"), str)
+            and tool["name"]
+            and tool["name"] not in TOOLS_NEVER_OFFERED.get(bot_id if isinstance(bot_id, str) else "", frozenset())
+        ],
         context=[entry for entry in context if isinstance(entry, dict)],
         bot_id=bot_id if isinstance(bot_id, str) else "",
         deployment_tools=frozenset(_strings(props.get("openbotDeploymentTools"))),
@@ -87,6 +113,7 @@ def parse_run_input(body) -> RunInput:
         person_language=person_language_from_props(props.get(PERSON_LANGUAGE_PROP)),
         person_tone=person_tone_from_props(props.get(PERSON_TONE_PROP)),
         engine_choices=engine_choices_from_props(props.get(ENGINE_CHOICES_PROP)),
+        open_handoffs=open_handoffs_from_props(props.get(OPEN_HANDOFFS_PROP)),
     )
 
 

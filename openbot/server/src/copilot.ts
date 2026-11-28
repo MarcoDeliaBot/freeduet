@@ -37,6 +37,7 @@ import {
 } from "./agents/plan-model";
 import type { AgentActor } from "./agents/profile-types";
 import { type AuditInitiator, REMOTE_INITIATOR } from "./audit";
+import { corsOrigin } from "./auth/same-origin";
 import {
   attachmentIdsIn,
   newInlineBudget,
@@ -61,6 +62,10 @@ import {
   type LoadPersonTone,
   PersonToneMiddleware,
 } from "./freeduet/person-tone";
+import {
+  type LoadOpenHandoffs,
+  OpenHandoffsMiddleware,
+} from "./freeduet/open-handoffs";
 import { observeIntelligenceAuthentication } from "./intelligence-client";
 import { RemoteLearnedSkillsMiddleware } from "./learning/remote";
 import {
@@ -593,6 +598,8 @@ export async function buildAgents(
   loadPersonTone?: LoadPersonTone,
   /** The language this person chose, over the deployment's (freeduet/person-language-choice.ts). */
   loadPersonLanguage?: LoadPersonLanguage,
+  /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
+  loadOpenHandoffs?: LoadOpenHandoffs,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -657,6 +664,8 @@ export async function buildAgents(
           built.use(new PersonToneMiddleware(agent.id, loadPersonTone));
         if (loadPersonLanguage)
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
+        // Always: with no loader it only drops a forged key (D185).
+        built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
         return [agent.id, built];
       }),
     ),
@@ -1668,6 +1677,7 @@ export async function resolveRuntimeAgents(
   loadPersonalMemory?: LoadPersonalMemory,
   loadPersonTone?: LoadPersonTone,
   loadPersonLanguage?: LoadPersonLanguage,
+  loadOpenHandoffs?: LoadOpenHandoffs,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1706,6 +1716,7 @@ export async function resolveRuntimeAgents(
     loadPersonalMemory,
     loadPersonTone,
     loadPersonLanguage,
+    loadOpenHandoffs,
   );
 }
 
@@ -1934,6 +1945,16 @@ export function mountCopilotRuntime(
     // A browser catalog enables the public A2UI middleware/tool. Explicitly disable it on the
     // server too, so stale clients cannot reactivate a deployment's generative UI opt-out.
     a2ui: { enabled: config.generativeUi },
+    /*
+     * Nothing the person's request carried is passed on to a Bot (D208, upstream OpenBot #984).
+     *
+     * Left unset, the runtime copies `authorization` and every `x-*` header from the request that
+     * started a run onto the agent it runs, and a remote Bot's agent is a POST to whatever address
+     * its author registered. A Bot's own key and the server-set agent token are the Bot's own
+     * headers, set when it is loaded, and win over a forwarded one, so they still go. This is a
+     * denylist because `allow: []` is read as no allowlist at all.
+     */
+    forwardHeaders: { deny: ["authorization"], denyPrefixes: ["x-"] },
     // `identifyUser` is the Intelligence projection of the same person `identifyActor` returns:
     // one resolver decides both whose threads these are and whose coworkers exist.
     agents: createRequestAgents(
@@ -1944,7 +1965,19 @@ export function mountCopilotRuntime(
   });
 
   return {
-    handler: createCopilotHonoHandler({ runtime, basePath }),
+    handler: createCopilotHonoHandler({
+      runtime,
+      basePath,
+      /*
+       * This deployment's own origins, and nobody else (D208, upstream OpenBot #984).
+       *
+       * Left out, the runtime answers `Access-Control-Allow-Origin: *` on every response and 204 to
+       * every preflight, so any website the person visited could READ their threads and messages
+       * here. The app calls the runtime on its own origin and needs no CORS. An origin this does
+       * not name gets no CORS headers and the browser keeps the answer from the page.
+       */
+      cors: { origin: corsOrigin(config) },
+    }),
     learning,
     /**
      * How to reach the platform's runner, exactly as the runtime reaches it.

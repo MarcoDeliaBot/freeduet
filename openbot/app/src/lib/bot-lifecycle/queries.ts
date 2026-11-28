@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /** How loudly one Bot may reach the signed-in person. Badges on the web always show. */
@@ -14,6 +15,15 @@ export type BotLifecycle = {
   notify: BotNotify;
 };
 
+/** D171: one hand-off that gave up: who did not finish what, and why in plain words. */
+export type StalledHandoff = {
+  id: string;
+  toName: string;
+  task: string;
+  reason: string;
+  channelId: string | null;
+};
+
 /** What waits on the signed-in person from one Bot, as the sidebar draws it. */
 export type BotAttention = {
   agentId: string;
@@ -22,6 +32,10 @@ export type BotAttention = {
   approvals: number;
   handoffs: number;
   unread: number;
+  /** D171: the stalled hand-offs behind `handoffs`, with a plain reason each. */
+  stalled?: StalledHandoff[];
+  /** D171: the conversation with the newest unread reply. */
+  unreadChannelId?: string | null;
   paused: boolean;
   notify: BotNotify;
 };
@@ -47,6 +61,8 @@ export type ActivityItem = {
   stoppable: boolean;
   /** A follow-up the server says can still be cancelled. */
   cancellable: boolean;
+  /** D171: set on a hand-off that gave up. */
+  stalled?: { toName: string; reason: string; retryable: boolean } | null;
 };
 
 export type BotActivity = {
@@ -91,7 +107,7 @@ export function botAttentionQueryOptions() {
     queryKey: botLifecycleKeys.attention,
     queryFn: (): Promise<BotAttention[]> =>
       client("/api/bots/attention", "bots", {
-        fallback: "Could not load what your Bots need",
+        fallback: englishT("member.lib.needsFailed"),
       }),
     // Questions and approvals arrive from headless work nobody is watching, so this polls.
     refetchInterval: 15_000,
@@ -103,7 +119,7 @@ export function botLifecycleQueryOptions(agentId: string) {
     queryKey: botLifecycleKeys.lifecycle(agentId),
     queryFn: (): Promise<BotLifecycle> =>
       client(`${botPath(agentId)}/lifecycle`, "lifecycle", {
-        fallback: "Could not load this Bot's state",
+        fallback: englishT("member.lib.stateFailed"),
       }),
   });
 }
@@ -113,7 +129,7 @@ export function botActivityQueryOptions(agentId: string) {
     queryKey: botLifecycleKeys.activity(agentId),
     queryFn: (): Promise<BotActivity> =>
       client(`${botPath(agentId)}/activity`, "activity", {
-        fallback: "Could not load this Bot's activity",
+        fallback: englishT("member.lib.activityFailed"),
       }),
     refetchInterval: 10_000,
   });

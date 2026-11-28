@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { callComponentFunction } from "@/lib/components/queries";
 import { useActiveBotId } from "@/lib/copilot/active-bot";
 import { useConversation } from "@/lib/copilot/conversation";
@@ -153,12 +154,13 @@ function ActivityChart({
   title?: string;
   ask?: (text: string) => void;
 }) {
+  const t = useT();
   const rows = data?.rows ?? [];
   if (rows.length === 0) {
     return (
-      <GalleryFrame title={title ?? "Bot activity"}>
+      <GalleryFrame title={title ?? t("member.gallery.activityTitle")}>
         <p className="text-sm text-muted-foreground">
-          No Bot has done anything in the last {data?.days ?? 7} days.
+          {t("member.gallery.activityNone", { days: data?.days ?? 7 })}
         </p>
       </GalleryFrame>
     );
@@ -185,7 +187,7 @@ function ActivityChart({
         ) : undefined
       }
       caption={`Counted from ${appConfig.brand.productName}'s audit trail, last ${data.days} days`}
-      title={title ?? "Bot activity"}
+      title={title ?? t("member.gallery.activityTitle")}
     >
       <ul className="flex flex-col gap-2">
         {rows.map((row, index) => (

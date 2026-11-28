@@ -26,6 +26,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { removeSkillMutationOptions } from "@/lib/plugins/mutations";
 import { pluginsPageQueryOptions } from "@/lib/plugins/queries";
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/_authed/_app/capabilities/skills")({
 });
 
 function SkillsPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const { new: isCreating, edit: editingSlug } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -129,8 +131,7 @@ function SkillsPage() {
           }
           description={
             <>
-              Type <code>/</code> and a skill's name to give a Bot that
-              instruction. Only you see yours, and they work on Bots you own.
+              Type <code>/</code> {t("member.skill.typeSlash")}
             </>
           }
           title="Your skills"
@@ -235,7 +236,7 @@ function SkillsPage() {
          */}
         {deployment.length > 0 ? (
           <PageSection
-            description="An admin writes these for everyone and picks which Bots use them."
+            description={t("member.skill.workspaceDesc")}
             title="Workspace skills"
           >
             <PageRows>

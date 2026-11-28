@@ -141,7 +141,14 @@ export type ReadPageResult = {
   notRead?: string;
   elapsedMs?: number;
 };
-export type ReadPagesInput = { urls: string[] };
+/**
+ * The engines `computer_read_pages` may read in (D156). Chromium is the member's own browser and the
+ * default; Firefox and WebKit (Safari's engine) are read-only checks in a private browser of their own.
+ * The computer keeps the same list (`agent-computer/src/browser-engine.ts`), and a test pins the two.
+ */
+export const READ_PAGES_ENGINES = ["chromium", "firefox", "webkit"] as const;
+export type ReadPagesEngine = (typeof READ_PAGES_ENGINES)[number];
+export type ReadPagesInput = { urls: string[]; engine?: ReadPagesEngine };
 export type ReadPagesPage = {
   /** The address that was asked for, as given. */
   url: string;
@@ -325,6 +332,21 @@ export type ListFilesResult = {
   path: string;
   entries: WorkspaceEntry[];
   /** True when there was more in the workspace than the listing describes. */
+  truncated: boolean;
+};
+
+/** One finished file in the member's out folder (D194): the computer's `/files/finished`. */
+export type FinishedFile = {
+  /** Relative to the workspace and starting with `out/`; the download route takes it as it is. */
+  path: string;
+  name: string;
+  bytes: number;
+  modifiedMs: number;
+};
+
+export type FinishedFilesResult = {
+  files: FinishedFile[];
+  /** True when there were more files than the listing shows. */
   truncated: boolean;
 };
 

@@ -1,7 +1,8 @@
 import { Link, type LinkOptions, useMatchRoute } from "@tanstack/react-router";
 import type * as React from "react";
-import { PageShell } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
+import { LightPageShell } from "@/freeduet/light/light-page";
 
 /**
  * What a person gives their own Bots beyond the apps they connect: the skills they write and what
@@ -51,10 +52,15 @@ export function CapabilitiesTabs() {
  * open.
  */
 export function CapabilitiesShell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   return (
-    <PageShell className="@container" title="Capabilities">
+    <LightPageShell
+      className="@container"
+      purpose={t("member.capabilities.purpose")}
+      title="Capabilities"
+    >
       <CapabilitiesTabs />
       {children}
-    </PageShell>
+    </LightPageShell>
   );
 }

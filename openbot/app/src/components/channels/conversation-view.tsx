@@ -34,11 +34,14 @@ import {
 } from "@/components/shell/chat-presence";
 import { ChatSuggestionCard } from "@/components/shell/chat-suggestion";
 import { useCardLanguage } from "@/freeduet/person-language/use-card-text";
-import type { ApprovalRequest } from "@/lib/approvals";
 import { useWideBand } from "@/freeduet/wide/band";
 import { PinnedApprovalsSlot } from "@/freeduet/wide/pinned";
+import { WorkingOnTaskLine } from "@/freeduet/work-status/work-mirror";
+import { WorkingNowStrip } from "@/freeduet/work-status/work-strip";
+import type { ApprovalRequest } from "@/lib/approvals";
 import { attachmentUrl } from "@/lib/channels/attachments";
 import { isThreadBusyError } from "@/lib/channels/run-lifecycle";
+import { useActiveBotId } from "@/lib/copilot/active-bot";
 import { useFocusMessage } from "@/lib/tasks/focus-message";
 import { newId } from "../../lib/new-id";
 
@@ -144,6 +147,7 @@ export function ConversationView({
   folded?: boolean;
 }) {
   // D55: the width of the conversation on a wide screen; `off` below 1024 px and outside the frame.
+  const activeBotId = useActiveBotId();
   const wide = useWideBand() !== "off";
   /*
    * THE QUEUE LIVES HERE BECAUSE BOTH HALVES OF IT DO.
@@ -657,6 +661,10 @@ export function ConversationView({
           </p>
         ) : null}
         {notice}
+        {/* D188: who is working now, fixed above the message box. */}
+        <WorkingNowStrip botId={activeBotId} />
+        {/* D189: in the colleague's own chat, "Working on a task for ...: Watch" while he has an open hand-off. */}
+        <WorkingOnTaskLine botId={activeBotId} />
         <Composer
           agents={agents}
           autoFocus={autoFocus}

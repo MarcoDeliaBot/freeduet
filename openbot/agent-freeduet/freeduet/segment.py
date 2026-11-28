@@ -48,6 +48,11 @@ and a colleague has the capability, the cannot guard (cannot_guard.py, D128) ask
 same segment: a second turn of the same engine on the same bridge, with a reminder that names the colleague.
 `SegmentNotes.cannot_guard` tells the team log.
 
+When the final answer says a named colleague has the work and no message_bot call was made and no hand-off to that
+colleague is open, the hand-off claim guard (handoff_claim_guard.py, D184) asks once more in the same way, with a
+reminder that says nothing was handed over. The two guards share the one retry; `SegmentNotes.handoff_claim_guard`
+tells the team log.
+
 A turn never ends with no text for the person. When the final result comes with no words at all (the
 CLI ended its turn on a tool's error result and said nothing) and the guard adds nothing either, the
 segment streams report_guard.no_answer_text: one fixed sentence that says the member stopped and names
@@ -71,10 +76,14 @@ from . import (
     iris_tools,
     lessons,
     origin,
+    open_handoffs,
     person_language,
     person_tone,
     cannot_guard,
+    delivery_guard,
+    handoff_claim_guard,
     report_guard,
+    team_list,
     team_log,
     tool_notes,
     transcript,
@@ -103,6 +112,7 @@ class SegmentNotes:
 
     report_guard: str | None = None  # report_guard.ADDED or FAILED once the guard asked
     cannot_guard: str | None = None  # cannot_guard.UNCHANGED, RETRIED or FAILED once the cannot guard asked again
+    handoff_claim_guard: str | None = None  # the same three values once the hand-off claim guard (D184) asked again
 
 
 def _same(a: dict, b: dict) -> bool:
@@ -254,7 +264,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     if light:
         run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") in transcript.LIGHT_TOOLS])
     # Written after the light filter, so no note describes a tool this turn does not offer.
-    run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *extra_notes]
+    run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *open_handoffs.notes_for(run, member), *team_list.notes_for(member), *extra_notes]
     if light:
         run_notes.append(transcript.LIGHT_NOTE)
     offered = {tool["name"] for tool in run.tools}
@@ -282,7 +292,23 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     async def on_call(call: ipc.BridgeCall) -> None:
         await inbox.put(("call", call))
 
-    cannot_asked = False  # the cannot guard started its one second turn
+    cannot_asked = False  # the cannot guard or the hand-off claim guard started its one second turn (only one does)
+    asked_by = ""  # "cannot" or "claim": which of the two asked
+
+    def undelivered_kind(story: report_guard.Story) -> str | None:
+        """D207 (delivery_guard.py): "cut" or "pasted" when a builder's turn ends with no file, else None."""
+        if not delivery_guard.enabled():
+            return None
+        try:
+            return delivery_guard.applies(member.id, story.reply(), story.cut, run.messages, story.messages)
+        except Exception:  # noqa: BLE001 - the guard never fails a turn
+            log.warning("delivery guard failed", exc_info=True)
+            return None
+
+    def undelivered(story: report_guard.Story) -> tuple[str, str] | None:
+        """The fixed report, with its separator, for a builder's turn that still ends with no file."""
+        kind = undelivered_kind(story)
+        return delivery_guard.fixed_report(kind, story.last_text(), story.reply()) if kind else None
 
     async def guard(story: report_guard.Story) -> tuple[str, str] | None:
         """The report lines to add to a turn that ends without a complete one, with the separator to
@@ -336,26 +362,50 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
 
             def mark_called() -> None:
                 """The second turn made a call (a hand-off, even one that then paused for the person)."""
-                if notes.cannot_guard == cannot_guard.UNCHANGED:
+                if asked_by == "delivery":
+                    return
+                if asked_by == "claim":
+                    if notes.handoff_claim_guard == handoff_claim_guard.UNCHANGED:
+                        notes.handoff_claim_guard = handoff_claim_guard.RETRIED
+                elif notes.cannot_guard == cannot_guard.UNCHANGED:
                     notes.cannot_guard = cannot_guard.RETRIED
 
             def mark_failed() -> None:
-                notes.cannot_guard = cannot_guard.FAILED
+                if asked_by == "delivery":
+                    return
+                if asked_by == "claim":
+                    notes.handoff_claim_guard = handoff_claim_guard.FAILED
+                else:
+                    notes.cannot_guard = cannot_guard.FAILED
 
             async def retry(story: report_guard.Story, generation: int) -> bool:
                 """The cannot guard (cannot_guard.py): start the one second turn when it applies. Never raises."""
-                nonlocal engine_task, cannot_asked
-                if cannot_asked or not cannot_guard.enabled():
+                nonlocal engine_task, cannot_asked, asked_by
+                if cannot_asked:
                     return False
                 try:
-                    found = cannot_guard.applies(
-                        run.messages, story.reply(), story.called, run.assertion, offered, member.id
+                    kind, closing, who = "cannot", None, None
+                    lacking = undelivered_kind(story)
+                    found = (
+                        cannot_guard.applies(run.messages, story.reply(), story.called, run.assertion, offered, member.id)
+                        if lacking is None and cannot_guard.enabled() else None
                     )
-                    if found is None:
+                    if lacking is not None:
+                        kind, closing, who = "delivery", delivery_guard.reminder(lacking), member.id
+                    elif found is not None:
+                        closing, who = cannot_guard.reminder(*found), found[1]
+                    elif handoff_claim_guard.enabled():
+                        claimed = handoff_claim_guard.applies(
+                            run.messages, story.messages, story.reply(), run.assertion, offered, member.id,
+                            server_open=run.open_handoffs.members() if run.open_handoffs is not None else None,
+                        )
+                        if claimed is not None:
+                            kind, closing, who = "claim", handoff_claim_guard.reminder(*claimed), claimed[1]
+                    if closing is None:
                         return False
                     again = transcript.render(
                         member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
-                        closing=cannot_guard.reminder(*found), served=served, light=light, context_tokens=context_tokens,
+                        closing=closing, served=served, light=light, context_tokens=context_tokens,
                     )
                     previous = engine_task
                     if previous is not None:  # it has given its result: let it end, never hold the turn for it
@@ -377,25 +427,40 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                         except asyncio.CancelledError:
                             raise
                         except Exception:  # noqa: BLE001 - the first answer stands
-                            log.warning("cannot guard: the second turn crashed", exc_info=True)
+                            log.warning(f"{kind} guard: the second turn crashed", exc_info=True)
                             failed = True
                         if failed:
-                            notes.cannot_guard = cannot_guard.FAILED
+                            mark_failed()
                             await inbox.put(("retry_failed", generation))
 
                     cannot_asked = True
-                    notes.cannot_guard = cannot_guard.UNCHANGED
-                    log.info(
-                        "cannot guard: asked %s again for a refusal and named %s (thread %s, run %s)",
-                        member.id, found[1], run.thread_id, run.run_id,
-                    )
+                    asked_by = kind
+                    if kind == "claim":
+                        notes.handoff_claim_guard = handoff_claim_guard.UNCHANGED
+                    elif kind == "cannot":
+                        notes.cannot_guard = cannot_guard.UNCHANGED
+                    if kind == "delivery":
+                        log.info(
+                            "delivery guard: asked %s again for a turn with no file (%s; thread %s, run %s)",
+                            member.id, lacking, run.thread_id, run.run_id,
+                        )
+                    elif kind == "claim":
+                        log.info(
+                            "hand-off claim guard: asked %s again for a claim and named %s (thread %s, run %s)",
+                            member.id, who, run.thread_id, run.run_id,
+                        )
+                    else:
+                        log.info(
+                            "cannot guard: asked %s again for a refusal and named %s (thread %s, run %s)",
+                            member.id, who, run.thread_id, run.run_id,
+                        )
                     engine_task = asyncio.create_task(run_again())
                     return True
                 except Exception:  # noqa: BLE001 - the guard never fails a turn
                     log.warning("cannot guard failed", exc_info=True)
                     return False
 
-            async for event in _drive(run, offered, inbox, spawn, failed_exit, local, guard, handed_over, retry, mark_failed, mark_called):
+            async for event in _drive(run, offered, inbox, spawn, failed_exit, local, guard, handed_over, retry, mark_failed, mark_called, undelivered):
                 yield event
         finally:
             if engine_task is not None:
@@ -419,7 +484,8 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
                  handed_over: list[str] | None = None,
                  retry: Callable[[report_guard.Story, int], Awaitable[bool]] | None = None,
                  cannot_failed: Callable[[], None] = lambda: None,
-                 cannot_called: Callable[[], None] = lambda: None):
+                 cannot_called: Callable[[], None] = lambda: None,
+                 undelivered: Callable[[report_guard.Story], tuple[str, str] | None] | None = None):
     """The segment's state machine. Ends with exactly one RUN_FINISHED or RUN_ERROR."""
     handed_over = handed_over if handed_over is not None else []
     local_names = local.names if local is not None else frozenset()
@@ -449,6 +515,11 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
         """What closes a turn that ends in text: the report guard's lines, else the fixed sentence for a turn
         with no text at all (report_guard.py)."""
         events: list[dict] = []
+        # D207: a builder's turn that delivered no file ends with the fixed report, never with a cut or pasted script alone.
+        lacks = undelivered(story) if undelivered is not None else None
+        if lacks:
+            events.extend(text.append(*lacks))
+            return events
         added = await guard(story) if guard is not None else None
         if added:
             events.extend(text.append(*added))
@@ -544,6 +615,7 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
                         yield event
                     yield agui.run_finished(run)
                     return
+                story.cut = payload.cut
                 if failure is None and not handed:
                     # The turn ends here. The CLI's result text can carry what no delta did: all of the
                     # answer, or the end of it. Only text that is not on the person's screen is sent,

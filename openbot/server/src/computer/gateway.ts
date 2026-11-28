@@ -19,8 +19,16 @@
  */
 
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
-import { type ApprovalGate, currentApprovalContext } from "../approvals/types";
+import { DECLINED_BY_PERSON } from "../approvals/service";
 import {
+  ApprovalAlreadyAnsweredError,
+  type ApprovalGate,
+  ApprovalNeedsConversationError,
+  ApprovalRefusedError,
+  currentApprovalContext,
+} from "../approvals/types";
+import {
+  type AuditEventInput,
   type AuditInitiator,
   type AuditStore,
   recordAuditEvent,
@@ -69,6 +77,7 @@ import type {
   ComputerStatus,
   ControlState,
   DownloadFileInput,
+  FinishedFilesResult,
   HumanInput,
   HumanInputResult,
   KeyInput,
@@ -101,6 +110,7 @@ import type {
 import {
   READ_PAGES_BUDGET_MS,
   READ_PAGES_MAX_URLS,
+  READ_PAGES_ENGINES,
   readPagesLimit,
 } from "./schema";
 import {
@@ -242,6 +252,11 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: ListFilesInput,
   ): Promise<ListFilesResult>;
+  listFinishedFiles(
+    botId: string,
+    actor: ActionActor,
+    signal?: AbortSignal,
+  ): Promise<FinishedFilesResult>;
   runCommand(
     botId: string,
     actor: ActionActor,
@@ -559,11 +574,58 @@ export function createComputerGateway(
   }
 
   /**
-   * Decide, record, then act.
+   * The context a rule is evaluated against, one shape for every call (see the comments in `govern`:
+   * every field is bound, present or not). Shared so the finished-work listing can ask what a
+   * download of each listed file would be told (D194) with exactly the context a download builds.
+   */
+  function policyContextOf(
+    toolName: string,
+    botId: string,
+    actor: ActionActor,
+    subject: { key?: string; command?: string },
+    filePath: string | undefined,
+    intent: ReturnType<typeof intentOf>,
+    element:
+      | { ref: string; role: string; name: string; type?: string }
+      | undefined,
+    pageUrl: string,
+  ): PolicyContext {
+    return {
+      tool: { name: toolName },
+      bot: { id: botId },
+      actor: { id: actor.id },
+      page: { url: pageUrl, host: hostOf(pageUrl) },
+      ...(intent ? { intent } : {}),
+      key: subject.key ?? "",
+      element: element
+        ? {
+            ref: element.ref,
+            role: element.role,
+            name: element.name,
+            type: element.type ?? "",
+          }
+        : { ref: "", role: "", name: "", type: "" },
+      file: filePath
+        ? describeFile(filePath)
+        : { path: "", name: "", extension: "" },
+      command: subject.command ?? "",
+      initiator: policyInitiator(actor.initiator),
+      // Neutral, like the fields above: this is not an MCP call, but a `deny: mcp.effect == "write"`
+      // names `mcp`, and cel-js throws on an unbound identifier — which fails closed and would refuse
+      // every browser action the moment an operator wrote a rule about their tools. Empty server and
+      // tool and an empty effect match no MCP rule, so a boundary drawn around MCP leaves the browser
+      // alone. The MCP context carries the browser fields empty for the mirror of this reason.
+      mcp: { server: "", tool: "", effect: "" },
+    };
+  }
+
+  /**
+   * Decide, ask, record, then act.
    *
    * The audit row is written before the action runs, not after it succeeds. An allowed action that
    * later fails is still part of the audit sequence, and a trail that only contains successes cannot
-   * show that sequence.
+   * show that sequence. It is written after the person is asked, where they are: until they answer,
+   * the action has not been attempted (D212).
    */
   async function govern<T>(
     toolName: string,
@@ -631,36 +693,20 @@ export function createComputerGateway(
      * "is this click running rm -rf". The audit row below still omits what did not happen, because a
      * trail should not claim a click had a command.
      */
-    const context: PolicyContext = {
-      tool: { name: toolName },
-      bot: { id: botId },
-      actor: { id: actor.id },
-      page: { url: pageUrl, host: hostOf(pageUrl) },
-      ...(intent ? { intent } : {}),
-      key: subject.key ?? "",
-      element: element
-        ? {
-            ref: element.ref,
-            role: element.role,
-            name: element.name,
-            type: element.type ?? "",
-          }
-        : { ref: "", role: "", name: "", type: "" },
-      file: filePath
-        ? describeFile(filePath)
-        : { path: "", name: "", extension: "" },
-      command: subject.command ?? "",
-      initiator: policyInitiator(actor.initiator),
-      // Neutral, like the fields above: this is not an MCP call, but a `deny: mcp.effect == "write"`
-      // names `mcp`, and cel-js throws on an unbound identifier — which fails closed and would refuse
-      // every browser action the moment an operator wrote a rule about their tools. Empty server and
-      // tool and an empty effect match no MCP rule, so a boundary drawn around MCP leaves the browser
-      // alone. The MCP context carries the browser fields empty for the mirror of this reason.
-      mcp: { server: "", tool: "", effect: "" },
-    };
+    const context = policyContextOf(
+      toolName,
+      botId,
+      actor,
+      subject,
+      filePath,
+      intent,
+      element,
+      pageUrl,
+    );
 
     const decision = evaluateActionPolicy(options.policy(), context);
-    await write(auditStore, {
+    /** What every row about this action carries: its subject, and the policy's decision on it. */
+    const subjectOf = {
       toolName,
       botId,
       actor,
@@ -671,12 +717,32 @@ export function createComputerGateway(
       filePath,
       pageUrl,
       decision,
-    });
+    };
     if (!decision.forward) {
+      await write(auditStore, subjectOf);
       throw new ActionRefusedError(decision.reason, decision.matched);
     }
 
-    let result: T;
+    /*
+     * ASK BEFORE RECORDING THE ATTEMPT (D212, upstream #1106). The row below says the action was sent
+     * to the computer, so it is written only once nothing stands between the action and the computer.
+     * It used to be written before the approval gate, and an action the person then denied stayed on
+     * the trail as allowed and carried out. Now an action that waits for the person has no row of its
+     * own until it is answered: the gate's `approval.evaluated` row says it was asked, a denial writes
+     * the refusal the gate was handed below (`declined`), and an approval writes this row when the
+     * action runs.
+     *
+     * The decision of the policy above is unchanged, and so is the gate: the same call, with the same
+     * arguments, is put to the same approval gate in the same place. Only the row moved.
+     */
+    // The element's label, attached on the way out, so the transcript can say what was acted on
+    // instead of quoting a ref. The computer cannot supply this: it knows the ref, and the resolved
+    // snapshot lives here. File calls carry their own path already, so there is nothing to add.
+    const withElement = (output: T): T =>
+      element && output && typeof output === "object"
+        ? { ...output, element: { role: element.role, name: element.name } }
+        : output;
+    let approval: Awaited<ReturnType<ApprovalGate>>;
     try {
       /*
        * A citation that was made and could not be honoured is refused, not carried out.
@@ -701,10 +767,9 @@ export function createComputerGateway(
        * party that can, and refusing locally would take its answer away, including the one that says
        * a person has taken the wheel. What is refused here is a citation this server can see is stale.
        *
-       * Thrown from inside the attempt, after the decision row, on purpose: an action whose ref
-       * resolves to nothing is still an action somebody tried to take, and refusing it before the row
-       * was written would be a way to act without appearing on the trail. The failure row beside it is
-       * what stops the trail claiming a permitted action was carried out when nothing was sent.
+       * Thrown before the approval gate and the attempt row, on purpose: an action whose ref resolves
+       * to nothing is still an action somebody tried to take, and it is on the trail as one that did
+       * not happen (the failure row below). Nothing was sent, so no row says it was.
        */
       if (ref && stored && !element) {
         throw new StaleSnapshotError(
@@ -712,7 +777,7 @@ export function createComputerGateway(
         );
       }
       const continuation = currentApprovalContext();
-      const approval = await options.approvalGate?.({
+      approval = await options.approvalGate?.({
         actorId: actor.id,
         botId,
         toolRef: toolName,
@@ -733,11 +798,54 @@ export function createComputerGateway(
           ...(filePath ? { filePath } : {}),
         },
         continuation,
+        declined: auditRow({
+          ...subjectOf,
+          refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
+        }),
       });
-      result =
-        approval && "replay" in approval
-          ? (approval.replay as T)
-          : await run(address);
+    } catch (error) {
+      // Waiting for the person, or the re-check before an approved action runs: nothing was attempted
+      // and nothing was refused, so there is nothing to record yet.
+      if (error instanceof HeadlessToolSuspension) throw error;
+      if (error instanceof ApprovalRefusedError) {
+        /*
+         * Turned away at the gate: the person already denied an equivalent action in this
+         * conversation, or one is already waiting for them. A refusal like a boundary's, though the
+         * policy allowed it. Two answers are not refusals of anything new and leave no row: a call
+         * that has to come again through the conversation that can ask, and the same call answered
+         * already, whose answer was recorded when it was given.
+         */
+        if (
+          !(error instanceof ApprovalNeedsConversationError) &&
+          !(error instanceof ApprovalAlreadyAnsweredError)
+        )
+          await write(auditStore, {
+            ...subjectOf,
+            refusal: { kind: "approval", reason: error.message },
+          });
+        throw error;
+      }
+      await write(auditStore, {
+        ...subjectOf,
+        failure: error instanceof Error ? error.message : "The action failed.",
+      });
+      throw error;
+    }
+    // Carried out (or done by the person) when it was first answered, and recorded then.
+    if (approval && "replay" in approval)
+      return withElement(approval.replay as T);
+
+    /*
+     * The attempt, written before acting: there is no path that acts without this row. An allowed
+     * action that then fails gets a second row saying so, carrying the same `attempt` id, because an
+     * allowed action may have partial effects before failing and the trail has to say both that it
+     * was sent and that it did not succeed.
+     */
+    const attempt = crypto.randomUUID();
+    await write(auditStore, { ...subjectOf, attempt });
+    let result: T;
+    try {
+      result = await run(address);
       await approval?.complete(result);
     } catch (error) {
       if (error instanceof HeadlessToolSuspension) throw error;
@@ -747,10 +855,6 @@ export function createComputerGateway(
        * Without this the trail lies by omission. The row above says the policy allowed the call, and
        * a reader takes "allowed" to mean "it happened".
        *
-       * Writing the decision before acting is still right, because an allowed action may have partial
-       * effects before failing. The failure row records the outcome separately from the policy
-       * decision.
-       *
        * It carries the same subject the decision row did, and for the same reasons: a shell call
        * that failed part-way is the row somebody most needs to name the command from, and a keypress
        * that failed is still the difference between a submitted form and a typed letter. Leaving
@@ -759,16 +863,8 @@ export function createComputerGateway(
        * snapshot lookup that never happened.
        */
       await write(auditStore, {
-        toolName,
-        botId,
-        actor,
-        element,
-        ref,
-        ...(subject.key ? { key: subject.key } : {}),
-        ...(subject.command ? { command: subject.command } : {}),
-        filePath,
-        pageUrl,
-        decision,
+        ...subjectOf,
+        attempt,
         failure: error instanceof Error ? error.message : "The action failed.",
         // A person pressing Stop mid-action is not the computer failing. The message still says so;
         // this keeps the row's type a stop, so a count of failed actions does not read every Stop as
@@ -777,12 +873,7 @@ export function createComputerGateway(
       });
       throw error;
     }
-    // The element's label, attached on the way out, so the transcript can say what was acted on
-    // instead of quoting a ref. The computer cannot supply this: it knows the ref, and the resolved
-    // snapshot lives here. File calls carry their own path already, so there is nothing to add.
-    return element && result && typeof result === "object"
-      ? { ...result, element: { role: element.role, name: element.name } }
-      : result;
+    return withElement(result);
   }
 
   return {
@@ -1105,6 +1196,12 @@ export function createComputerGateway(
           "Give a list of web addresses to read, each one a non-empty string.",
         );
       }
+      const engine = input?.engine === undefined ? "chromium" : input.engine;
+      if (!(READ_PAGES_ENGINES as readonly string[]).includes(engine)) {
+        throw new WorkspaceRequestError(
+          `The engine is one of ${READ_PAGES_ENGINES.join(", ")}.`,
+        );
+      }
       if (urls.length > READ_PAGES_MAX_URLS) {
         throw new WorkspaceRequestError(
           `At most ${READ_PAGES_MAX_URLS} pages can be read in one call, and ${urls.length} were given. Read them in groups, or open one with computer_navigate.`,
@@ -1137,7 +1234,14 @@ export function createComputerGateway(
             actor,
             { targetUrl: url, ...(signal ? { signal } : {}) },
             async () =>
-              transport.readPage(await locate(botId), botId, url, room, signal),
+              transport.readPage(
+                await locate(botId),
+                botId,
+                url,
+                room,
+                signal,
+                engine,
+              ),
           );
           if (page.notRead) {
             pages.push({ url, finalUrl: page.url, error: page.notRead });
@@ -1352,6 +1456,48 @@ export function createComputerGateway(
     },
 
     /**
+     * The member's folder of finished work, for the person's Files panel (D194).
+     *
+     * One decision and one audit row for the listing, as `computer_download_file` / `download_file` on
+     * the path `out`. Then every listed file is judged again as the download of that path would be, with
+     * the same context (`policyContextOf`), and a file the download would refuse is left out of the
+     * answer: a rule on a path (`out/secret/`) or an extension (`.pdf`) hides the name, size and time as
+     * well as the bytes. No row per file: the single row is the listing's. Names, sizes and times only.
+     */
+    async listFinishedFiles(
+      botId: string,
+      actor: ActionActor,
+      signal?: AbortSignal,
+    ) {
+      const listed = await govern(
+        "computer_download_file",
+        botId,
+        actor,
+        { filePath: "out", ...(signal ? { signal } : {}) },
+        () => post<FinishedFilesResult>(botId, "/files/finished", {}, signal),
+      );
+      const pageUrl = (await snapshots.load(botId))?.url ?? "";
+      const intent = intentOf("computer_download_file", undefined);
+      const files = (listed.files ?? []).filter(
+        (file) =>
+          evaluateActionPolicy(
+            options.policy(),
+            policyContextOf(
+              "computer_download_file",
+              botId,
+              actor,
+              {},
+              file.path,
+              intent,
+              undefined,
+              pageUrl,
+            ),
+          ).forward,
+      );
+      return { ...listed, files };
+    },
+
+    /**
      * Listing is governed too, and for the same reason the read is: what a Bot has accumulated over
      * every task it has run is worth being able to restrict. A rule denying a folder hides it from the
      * listing as well as from reads, which is the consistent answer.
@@ -1498,28 +1644,39 @@ export function intentOf(
   }
 }
 
-async function write(
-  auditStore: AuditStore,
-  entry: {
-    toolName: string;
-    botId: string;
-    actor: ActionActor;
-    element: SnapshotElement | undefined;
-    ref: string | undefined;
-    /** Which key, for a keypress. Recorded because a keypress can act without naming a button. */
-    key?: string | undefined;
-    filePath: string | undefined;
-    pageUrl: string;
-    decision: PolicyDecision;
-    /** The command a shell call ran, so the trail says what was run and not merely that something was. */
-    command?: string;
-    /** Set only when a permitted action was attempted and did not succeed. */
-    failure?: string;
-    /** Set when that non-success was a person pressing Stop, so the row is typed a stop, not a failure. */
-    stopped?: boolean;
-  },
-) {
-  await recordAuditEvent(auditStore, {
+type ActionRow = {
+  toolName: string;
+  botId: string;
+  actor: ActionActor;
+  element: SnapshotElement | undefined;
+  ref: string | undefined;
+  /** Which key, for a keypress. Recorded because a keypress can act without naming a button. */
+  key?: string | undefined;
+  filePath: string | undefined;
+  pageUrl: string;
+  decision: PolicyDecision;
+  /** The command a shell call ran, so the trail says what was run and not merely that something was. */
+  command?: string;
+  /** Set only when a permitted action was attempted and did not succeed. */
+  failure?: string;
+  /** Set when that non-success was a person pressing Stop, so the row is typed a stop, not a failure. */
+  stopped?: boolean;
+  /**
+   * Set when the policy allowed the action and it was refused anyway: by the person, who denied it
+   * when asked, or by the approval gate (an equivalent action denied earlier, or one already
+   * waiting). `reason` is the sentence the Bot was told.
+   */
+  refusal?: { kind: "person_declined" | "approval"; reason: string };
+  /** One id for the attempt row and the failure or stop row that follows it, so the two read as one action. */
+  attempt?: string;
+};
+
+async function write(auditStore: AuditStore, entry: ActionRow) {
+  await recordAuditEvent(auditStore, auditRow(entry));
+}
+
+function auditRow(entry: ActionRow): AuditEventInput {
+  return {
     // A failure is its own kind of event, not a variant of "allowed": the whole point of the extra row
     // is that a reader can tell an action that happened from one that was permitted and then did not.
     // A stop is a third kind again: the action did not happen, but nothing broke, so it is neither a
@@ -1528,9 +1685,9 @@ async function write(
       ? "computer.action_stopped"
       : entry.failure
         ? "computer.action_failed"
-        : entry.decision.allowed
-          ? "computer.action_allowed"
-          : "computer.action_refused",
+        : entry.refusal || !entry.decision.allowed
+          ? "computer.action_refused"
+          : "computer.action_allowed",
     targetType: "computer",
     targetId: entry.botId,
     initiator: entry.actor.initiator,
@@ -1582,16 +1739,25 @@ async function write(
           ? "not in the current snapshot"
           : undefined,
       ...(entry.failure ? { failure: entry.failure } : {}),
+      ...(entry.attempt ? { attempt: entry.attempt } : {}),
+      ...(entry.refusal
+        ? { refusal: entry.refusal.kind, reason: entry.refusal.reason }
+        : {}),
+      /*
+       * The policy's decision, as it was made. A refusal by the person or the gate leaves `allowed`
+       * as the policy said, which is what a replay of the policy over this row compares against, and
+       * `carriedOut` false: it was not.
+       */
       decision: {
         allowed: entry.decision.allowed,
         mode: entry.decision.mode,
         source: entry.decision.source,
         rule: entry.decision.matched,
         /** Present so the trail explains a dry-run row that was recorded as refused but still ran. */
-        carriedOut: entry.decision.forward,
+        carriedOut: entry.refusal ? false : entry.decision.forward,
       },
     },
-  });
+  };
 }
 
 /**

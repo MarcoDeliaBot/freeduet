@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { PageEmpty, PageRows } from "@/components/layout/page-shell";
+import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { Separator } from "@/components/ui/separator";
 import type { RoutineRecord } from "@/lib/routines/queries";
 import { routineCalendarQueryOptions } from "@/lib/routines/schedule-queries";
@@ -12,7 +13,6 @@ import {
   calendarRange,
   calendarRows,
   clockOf,
-  countRoutines,
   groupByDay,
   ownClockNote,
 } from "@/lib/routines/schedule-view";
@@ -31,10 +31,13 @@ export function RoutineCalendar({
   agentId?: string;
   routines: RoutineRecord[];
 }) {
+  const { t, language } = useAppLanguage();
   const names = useBotNames();
   // Fixed when the view opens: a window that moved on every render would refetch on every render.
   const [range] = useState(() => calendarRange(new Date()));
-  const calendar = useQuery(routineCalendarQueryOptions({ ...range, agentId }));
+  const calendar = useQuery(
+    routineCalendarQueryOptions({ ...range, agentId }, t),
+  );
   if (calendar.isPending) return null;
   if (calendar.error) {
     return (
@@ -47,21 +50,20 @@ export function RoutineCalendar({
   const rows = calendarRows(calendar.data.runs, routines);
   const paused = routines.filter((routine) => !routine.enabled).length;
   const switchedOn = routines.length - paused;
-  const groups = groupByDay(rows, (row) => row.at, now);
+  const groups = groupByDay(rows, (row) => row.at, now, t, language);
 
   return (
     <>
       <p className="mt-4 text-muted-foreground text-sm">
-        The next {CALENDAR_DAYS} days, for the routines that are switched on.
-        Times are in your time zone.
+        {t("routines.cal.intro", { days: CALENDAR_DAYS })}
       </p>
       {rows.length === 0 ? (
         <PageEmpty>
           {routines.length === 0
-            ? "No routines yet, so nothing is scheduled."
+            ? t("routines.cal.none")
             : switchedOn === 0
-              ? "None of these routines is switched on, so none will run."
-              : `Nothing is scheduled in the next ${CALENDAR_DAYS} days.`}
+              ? t("routines.cal.noneOn")
+              : t("routines.cal.nothing", { days: CALENDAR_DAYS })}
         </PageEmpty>
       ) : (
         groups.map((group) => (
@@ -74,7 +76,9 @@ export function RoutineCalendar({
                 <Fragment key={`${row.routineId}-${row.at.getTime()}`}>
                   {index > 0 ? <Separator /> : null}
                   <CalendarItem
-                    memberName={names.get(row.agentId) ?? "A Bot"}
+                    memberName={
+                      names.get(row.agentId) ?? t("routines.history.aBot")
+                    }
                     row={row}
                   />
                 </Fragment>
@@ -85,14 +89,15 @@ export function RoutineCalendar({
       )}
       {calendar.data.truncated ? (
         <p className="mt-4 text-muted-foreground text-xs">
-          Only the first {CALENDAR_MAX_RUNS} runs in these {CALENDAR_DAYS} days
-          are listed.
+          {t("routines.cal.truncated", {
+            max: CALENDAR_MAX_RUNS,
+            days: CALENDAR_DAYS,
+          })}
         </p>
       ) : null}
       {paused > 0 ? (
         <p className="mt-4 text-muted-foreground text-xs">
-          {countRoutines(paused)} paused, so not listed here. Switch one on to
-          see when it runs.
+          {t("routines.cal.paused", { count: paused })}
         </p>
       ) : null}
     </>
@@ -106,12 +111,20 @@ function CalendarItem({
   row: CalendarRow;
   memberName: string;
 }) {
+  const { t, language } = useAppLanguage();
   // The routine's own clock, written out only where it differs from the person's.
-  const ownClock = ownClockNote(row.at, row.routine.timezone);
+  const ownClock = ownClockNote(
+    row.at,
+    row.routine.timezone,
+    undefined,
+    language,
+  );
   return (
     <div className="flex items-start gap-4 py-3">
       <div className="w-20 shrink-0 text-right">
-        <p className="font-medium text-sm tabular-nums">{clockOf(row.at)}</p>
+        <p className="font-medium text-sm tabular-nums">
+          {clockOf(row.at, language)}
+        </p>
         {ownClock ? (
           <p className="text-muted-foreground text-xs">{ownClock}</p>
         ) : null}
@@ -134,7 +147,7 @@ function CalendarItem({
           params={{ channelId: row.routine.channel.id }}
           to="/channel/$channelId"
         >
-          Open conversation
+          {t("stalled.open")}
         </Link>
       )}
     </div>

@@ -20,6 +20,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   cancelSignInMutationOptions,
   confirmSavedLoginMutationOptions,
@@ -49,6 +50,7 @@ import { queryClient } from "@/query-client";
  * its own, cleared from state the same way.
  */
 export function SignInForm({ requestId }: { requestId: string }) {
+  const t = useT();
   const request = useQuery({
     ...signInRequestQueryOptions(requestId),
     // Polled so a takeover finishing elsewhere, or the request expiring, shows here.
@@ -172,10 +174,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
 
   if (data.status === "taken_over")
     return (
-      <PageSection
-        title="Sign in by hand"
-        description="Open the Bot's browser and sign in yourself. Then choose I've signed in and the Bot carries on."
-      >
+      <PageSection title="Sign in by hand" description={t("member.pw.byHand")}>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -184,7 +183,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
               <Link to="/bot" search={{ agent: data.botId, watch: true }} />
             }
           >
-            Open the Bot's browser
+            {t("member.pw.openBrowser")}
           </Button>
           <Button
             size="sm"
@@ -254,10 +253,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
           </PageRows>
         </PageSection>
       ) : null}
-      <PageSection
-        title="Enter your login"
-        description="This goes straight into the Bot's browser. The Bot only learns whether it worked."
-      >
+      <PageSection title="Enter your login" description={t("member.pw.goesIn")}>
         <form
           className="flex flex-col gap-3"
           autoComplete="off"
@@ -318,7 +314,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
                 checked={save}
                 onCheckedChange={(checked) => setSave(checked === true)}
               />
-              Save to Passwords
+              {t("passwords.saveTo")}
             </label>
           ) : null}
           {failure ? (

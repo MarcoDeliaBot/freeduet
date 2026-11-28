@@ -1,0 +1,165 @@
+/**
+ * `GET /api/freeduet/work-status` (D168): who is working and on what, read-only, in a `work-status` envelope. Behind `requireUser`,
+ * and every row is narrowed to the signed-in person's own hand-offs. The answer holds member ids and
+ * names, a clip of the task the person's own Bot wrote, times, a state and a plain step label made from a
+ * tool NAME (`work-status.ts`); no tool argument, no page content, no address, no secret.
+ */
+import { Hono, type MiddlewareHandler } from "hono";
+import type { AppVariables } from "../auth/guards";
+import { DEFAULT_MAX_ATTEMPTS } from "../work/queue";
+import { boardView, type Whiteboards, whiteboards } from "./whiteboard";
+import { plainClip, STEPS_SERVED, TASK_TEXT_MAX } from "./work-mirror";
+import {
+  buildWorkStatus,
+  DONE_VISIBLE_MS,
+  type HopRow,
+  handoffNoteKey,
+  type WorkNotes,
+  workNotes,
+} from "./work-status";
+
+/** What a hop's id looks like on the wire: the queue's own keys are `hop:<hex>:<hex>`; anything else is not looked up. */
+const HOP_ID = /^[A-Za-z0-9:_.-]{1,128}$/;
+
+export type WorkStatusSources = {
+  hops: (
+    ownerUserId: string,
+    sinceMs: number,
+    threadId?: string,
+  ) => Promise<readonly HopRow[]>;
+  attention: (
+    ownerUserId: string,
+  ) => Promise<
+    ReadonlyArray<{ agentId: string; questions: number; approvals: number }>
+  >;
+};
+
+export function createWorkStatusRoutes(
+  requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
+  sources: WorkStatusSources,
+  notes: Pick<WorkNotes, "get"> = workNotes,
+  now: () => number = Date.now,
+  boards: Pick<Whiteboards, "get"> = whiteboards,
+) {
+  const routes = new Hono<{ Variables: AppVariables }>();
+  // The list asks for sign-in as before. The mirror (`/:id`) wraps it itself, below, so that a refused sign-in answers 404.
+  routes.use("/", requireUser);
+  routes.get("/", async (context) => {
+    const ownerUserId = context.var.actor.id;
+    const [hops, attention] = await Promise.all([
+      sources.hops(ownerUserId, DONE_VISIBLE_MS),
+      sources.attention(ownerUserId),
+    ]);
+    const needsYou = new Map(
+      attention.map((row) => [row.agentId, row.questions + row.approvals]),
+    );
+    context.header("Cache-Control", "private, no-store");
+    // The app unwraps the key it names (`client(path, "work-status")`), as the other FreeDuet reads do.
+    return context.json({
+      "work-status": {
+        ...buildWorkStatus({
+          hops,
+          notes,
+          boards,
+          needsYou,
+          names: new Map(),
+          now: now(),
+          maxAttempts: DEFAULT_MAX_ATTEMPTS,
+        }),
+        at: new Date(now()).toISOString(),
+      },
+    });
+  });
+  /**
+   * D189, the one-way mirror: `GET /api/freeduet/work-status/:id`, one hand-off's view. READ-ONLY: it reads the
+   * person's own hop rows (the same query the strip uses, `sources.hops`, so nothing outside the owner's rows is
+   * read) and the in-memory note; it sends nothing to the colleague, writes nothing and starts nothing.
+   *
+   * ONE 404 FOR EVERY REFUSAL OF THIS ROUTE'S OWN GUARD: no sign-in, a member's token (it is not a session), another person's hop, a hop that
+   * does not exist, a malformed id, a hop the strip no longer shows (stopped, or finished over 30 minutes ago). The
+   * answer does not say which, so a hop id cannot be probed through this route. An EARLIER layer (the app's own session or
+   * remote-access middleware) may still answer 401 or 403 for a caller with no session before this guard runs.
+   *
+   * WHAT LEAVES (see `work-mirror.ts` for why): the hop's id, the colleague's id and name, the asking member's id,
+   * the asking conversation's id, the state and its times, the task text run through `plainClip` (a filter that tries to hide paths, links, commands and keys; not a proof) (at most 1,500
+   * characters), the plain reason a hop gave up, and the newest 40 steps (at most): a message the colleague said
+   * (filtered, at most 400 characters) or a tool's NAME and its plain label. `more` is true when older steps exist
+   * that this answer does not hold (more than 40 were made, or a restart lost the older ones).
+   */
+  routes.get(
+    "/:id",
+    async (context, next) => {
+      let signedIn = false;
+      const refused = await requireUser(context, async () => {
+        signedIn = true;
+        await next();
+      });
+      return signedIn ? refused : context.json({ error: "Not found." }, 404);
+    },
+    async (context) => {
+      const notFound = () => context.json({ error: "Not found." }, 404);
+      const id = context.req.param("id");
+      if (!HOP_ID.test(id)) return notFound();
+      const ownerUserId = context.var.actor.id;
+      const hops = await sources.hops(ownerUserId, DONE_VISIBLE_MS);
+      const row = hops.find((hop) => hop.key === id);
+      if (!row) return notFound();
+      const attention = await sources.attention(ownerUserId);
+      const needsYou = new Map(
+        attention.map((each) => [
+          each.agentId,
+          each.questions + each.approvals,
+        ]),
+      );
+      const seen = buildWorkStatus({
+        hops: [row],
+        notes,
+        boards,
+        needsYou,
+        names: new Map(),
+        now: now(),
+        maxAttempts: DEFAULT_MAX_ATTEMPTS,
+      }).handoffs[0];
+      if (!seen) return notFound();
+      const task = (row.payload as { task?: unknown }).task;
+      const note = notes.get(
+        handoffNoteKey(row.payload as Parameters<typeof handoffNoteKey>[0]),
+      );
+      const kept = note?.steps ?? [];
+      const steps = kept.slice(-STEPS_SERVED).map((step) => ({
+        at: new Date(step.at).toISOString(),
+        role: step.role,
+        ...(step.text !== undefined ? { text: step.text } : {}),
+        ...(step.tool !== undefined ? { tool: step.tool } : {}),
+        ...(step.label !== undefined ? { label: step.label } : {}),
+      }));
+      const made = note?.stepsTotal ?? 0;
+      // D190: the colleague's whiteboard, for the person the hop row belongs to (the rows came from their own query).
+      const board = boards.get(
+        handoffNoteKey(row.payload as Parameters<typeof handoffNoteKey>[0]),
+        ownerUserId,
+      );
+      context.header("Cache-Control", "private, no-store");
+      return context.json({
+        "work-mirror": {
+          id: seen.id,
+          fromBotId: seen.fromBotId,
+          toBotId: seen.toBotId,
+          toName: seen.toName,
+          threadId: seen.threadId,
+          state: seen.state,
+          since: seen.since,
+          lastEventAt: seen.lastEventAt,
+          stalled: seen.stalled,
+          task: plainClip(task, TASK_TEXT_MAX),
+          steps,
+          more: made > steps.length,
+          whiteboard: board ? boardView(board) : null,
+          plan: seen.plan,
+          at: new Date(now()).toISOString(),
+        },
+      });
+    },
+  );
+  return routes;
+}

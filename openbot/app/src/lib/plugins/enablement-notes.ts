@@ -1,3 +1,4 @@
+import { englishT } from "@/freeduet/i18n/provider";
 import type { ComposioApp } from "./queries";
 
 /**
@@ -132,8 +133,7 @@ export function consentCopy(
 ): ConsentCopy {
   const asked = actions.find((action) => action.name === requested);
   const scopes = asked ? [...new Set(asked.scopes)].sort() : [];
-  const grants =
-    "Which Bots may call an action is still set separately, and approving does not change it.";
+  const grants = englishT("member.lib.separately");
   if (!actions.some((action) => action.scopes.length > 0)) {
     const all = actions.length;
     return {

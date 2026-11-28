@@ -3,6 +3,7 @@ import {
   type QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { agentKeys } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
 import { sharedUseKeys } from "@/lib/plugins/shared-use";
@@ -71,7 +72,7 @@ export function publishTeamBotMutationOptions(queryClient: QueryClient) {
       await client(path(botId, "/publication"), {
         method: "PUT",
         body,
-        fallback: "The Bot could not be published.",
+        fallback: englishT("member.lib.publishFailed"),
       });
     },
     /* Publishing can widen who reaches a shared app, so the request inbox may now hold a
@@ -89,7 +90,7 @@ export function unpublishTeamBotMutationOptions(queryClient: QueryClient) {
     mutationFn: async (botId: string) => {
       await client(path(botId, "/publication"), {
         method: "DELETE",
-        fallback: "The Bot could not be unpublished.",
+        fallback: englishT("member.lib.unpublishFailed"),
       });
     },
     onSettled: () => refresh(queryClient),

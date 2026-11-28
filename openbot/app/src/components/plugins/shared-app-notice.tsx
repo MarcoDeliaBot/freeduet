@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import {
   botSharedAppsQueryOptions,
@@ -21,6 +22,7 @@ export function SharedAppNotice({
   botId: string;
   reason: "publish" | "trigger";
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const me = useQuery(currentUserQueryOptions()).data;
   const shared = useQuery(botSharedAppsQueryOptions(botId));
@@ -33,8 +35,7 @@ export function SharedAppNotice({
       <div className="space-y-1 text-sm">
         {apps.map((app) => (
           <p key={app.serverId}>
-            Saving also lets everyone who can use this Bot use the shared{" "}
-            {app.title} account.
+            {t("member.apps.noticeSave", { title: app.title })}
           </p>
         ))}
       </div>
@@ -54,8 +55,7 @@ export function SharedAppNotice({
         ) : app.covered ? null : (
           <div className="flex flex-wrap items-center gap-2" key={app.serverId}>
             <p className="text-amber-700 dark:text-amber-400">
-              This Bot can't use the shared {app.title} account until an admin
-              approves who can use the Bot.
+              {t("member.apps.noticeNoUse", { title: app.title })}
             </p>
             <Button
               aria-label={`Request approval for ${app.title}`}

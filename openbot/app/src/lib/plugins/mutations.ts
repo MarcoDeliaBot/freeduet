@@ -1,4 +1,5 @@
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 import { pluginKeys } from "./queries";
 import type { SharedUseApproval } from "./shared-use";
@@ -123,7 +124,7 @@ export function grantPlugin(variables: {
       agentId: variables.agentId,
       ...(variables.approval ? { approval: variables.approval } : {}),
     },
-    fallback: "Couldn't change that Bot.",
+    fallback: englishT("member.lib.cantChange"),
   });
 }
 
@@ -214,7 +215,7 @@ export function setPluginGrantMutationOptions(queryClient: QueryClient) {
       }
       await client(
         `/api/plugins/grants?kind=${variables.kind}&ref=${encodeURIComponent(variables.ref)}&agentId=${encodeURIComponent(variables.agentId)}`,
-        { method: "DELETE", fallback: "Couldn't change that Bot." },
+        { method: "DELETE", fallback: englishT("member.lib.cantChange") },
       );
     },
     onSettled: () => invalidatePlugins(queryClient),

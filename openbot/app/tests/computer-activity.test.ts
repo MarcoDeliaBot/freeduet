@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   activityFor,
   clearActivity,
@@ -77,6 +77,13 @@ describe("reading what a call printed", () => {
 
 describe("the activity a pane shows", () => {
   beforeEach(() => {
+    clearActivity("bot-1");
+    clearActivity("bot-2");
+  });
+
+  // The store is module state shared by every test file in the process: leave it empty, or the
+  // computer panel test (which reads "bot-1") finds an "ls" here instead of its empty state.
+  afterEach(() => {
     clearActivity("bot-1");
     clearActivity("bot-2");
   });

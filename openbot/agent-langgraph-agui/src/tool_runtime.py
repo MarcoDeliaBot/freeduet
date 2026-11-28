@@ -59,19 +59,12 @@ class ToolAwareAgent(ParallelToolAgent):
         # tools must not resurrect an offer removed by the caller.
         token = _current.set(context)
         try:
-            clean_props = {
-                key: value
-                for key, value in props.items()
-                if key
-                not in {
-                    "openbotRun",
-                    "openbotDeploymentTools",
-                    "openbot_run",
-                    "openbot_deployment_tools",
-                }
-            }
+            # None of the props goes on. The server's are read above; the rest are whatever the
+            # browser sent, and the integration takes some as orders: `nodeName` starts the graph
+            # past the model, running a call left in the thread with the arguments it carries, and
+            # `command` resumes the graph instead of starting it from the thread.
             async with aclosing(
-                super().run(input.model_copy(update={"forwarded_props": clean_props}))
+                super().run(input.model_copy(update={"forwarded_props": {}}))
             ) as stream:
                 async for event in stream:
                     if event.type == EventType.RUN_ERROR and context.connection.get(

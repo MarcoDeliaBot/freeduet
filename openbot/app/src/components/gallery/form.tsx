@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/freeduet/i18n/provider";
 import type { GalleryComponent } from "@/lib/copilot/gallery-registry";
 import { Badge, GalleryFrame } from "./frame";
 
@@ -75,12 +76,13 @@ function readAnswer(result: unknown): FormAnswer | null {
 
 /** Decision render props remain wrapped, just like askApproval and askChoice. */
 export function FormCard(props: Record<string, unknown>) {
+  const t = useT();
   const parsed = FormCardArgs.safeParse(props.args);
   if (props.status === "inProgress") {
     return (
       <GalleryFrame title="Preparing your form…">
         <p className="text-sm text-muted-foreground">
-          The Bot is putting the questions together.
+          {t("member.gallery.puttingTogether")}
         </p>
       </GalleryFrame>
     );
@@ -111,6 +113,7 @@ function InvalidForm({
   complete: boolean;
   respond?: Respond;
 }) {
+  const t = useT();
   const attempted = useRef(false);
   const [failed, setFailed] = useState(false);
   const [returned, setReturned] = useState(complete);
@@ -137,12 +140,12 @@ function InvalidForm({
     <GalleryFrame title="Form unavailable">
       <p role="alert" className="text-sm text-muted-foreground">
         {returned
-          ? "The form had invalid questions. The Bot can send a corrected form."
+          ? t("member.gallery.invalidReturned")
           : "The form has invalid questions, so it can't be shown."}
       </p>
       {failed && (
         <Button className="mt-3" size="sm" onClick={() => void returnToBot()}>
-          Return to the Bot
+          {t("member.gallery.returnTo")}
         </Button>
       )}
     </GalleryFrame>
@@ -160,6 +163,7 @@ function FormEntry({
   result: FormAnswer | null;
   respond?: Respond;
 }) {
+  const t = useT();
   const prefix = useId();
   const [values, setValues] = useState(new Map<string, string>());
   const [errors, setErrors] = useState(new Map<string, string>());
@@ -273,8 +277,7 @@ function FormEntry({
           className="space-y-4"
         >
           <p className="text-xs text-muted-foreground">
-            Fields marked * are required. Your answers will be shared with the
-            Bot.
+            {t("member.gallery.shared")}
           </p>
           {args.fields.map((field) => {
             const id = `${prefix}-${field.id}`;

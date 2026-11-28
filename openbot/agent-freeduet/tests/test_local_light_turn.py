@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from freeduet import compatible_engine as ce
-from freeduet import engine_router, transcript
+from freeduet import engine_router, team_list, transcript
 from freeduet.app import app
 from freeduet.engines import (
     DEFAULT_LOCAL_CONTEXT_TOKENS,
@@ -162,6 +162,11 @@ def context_of(rows):
     ]
 
 
+def members_of_file():
+    data = yaml.safe_load(AGENTS.read_text(encoding="utf-8"))
+    return [type("Row", (), {"id": row["id"], "name": row["name"]}) for row in data["agents"]]
+
+
 def members():
     data = yaml.safe_load(AGENTS.read_text(encoding="utf-8"))
     return [Member(row["id"], row["system_prompt"].strip()) for row in data["agents"]]
@@ -222,12 +227,18 @@ def test_every_members_light_prompt_keeps_its_whole_own_prompt_and_fits_the_real
     # catalog and holdings far larger than a normal turn's, which the light turn leaves out.
     rows = system_rows(member.id, member.system_prompt, memory=SERVER_MEMORY_CHARS - len(MEMORY_PREFIX))
     assert len(rows[2]["content"]) == SERVER_MEMORY_CHARS
-    light = transcript.render(member, rows, context_of(rows), notes=[transcript.LIGHT_NOTE], light=True).system
+    # Iris's run notes hold her team list (team_list.py, D186), built from the team file; it is part of what she is sent in a light turn.
+    notes = [transcript.LIGHT_NOTE, *team_list.notes_for(member, AGENTS)]
+    light = transcript.render(member, rows, context_of(rows), notes=notes, light=True).system
     assert member.system_prompt in light  # the shared rules and every other rule of the member, word for word
+    if member.id == "freeduet":
+        assert all(f"- {other.name} (" in light for other in members_of_file() if other.id != "freeduet")  # her whole team, light turn included
     assert rows[2]["content"] in light  # the largest memory arrives whole, so the budget check below is about the real text
     # The runtime limit (transcript.budget_chars, D121) for a local model that does not say its context size: the
     # DEFAULT_LOCAL_CONTEXT_TOKENS of engines.py. The light system text and the latest message must fit it together. The
     # tool list is not counted here: it sits in the margin that budget_chars keeps (CONTEXT_USE, ANSWER_RESERVE_TOKENS).
+    # This replaces the fixed character pins (28,000, and 31,000 for Iris by D186): the maintainer chose the real budget
+    # on 28 November 2026 at 19:32.
     latest_message = ASK[1]["content"]
     assert len(light) + len(latest_message) <= transcript.budget_chars(DEFAULT_LOCAL_CONTEXT_TOKENS)
     full = transcript.render(member, rows, context_of(rows)).system

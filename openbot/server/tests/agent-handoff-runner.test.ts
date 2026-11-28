@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readRunAssertion } from "../src/agents/callback-token";
-import { ThreadBusyError } from "../src/agents/handoff-delivery";
+import { HopCapError, ThreadBusyError } from "../src/agents/handoff-delivery";
 import {
   createHandoffRunner,
   type HandoffWork,
+  RETRY_NOTE,
 } from "../src/agents/handoff-runner";
 import { signHandoffDeliveryRun } from "../src/agents/handoff-signing";
 import type { AuditStore } from "../src/audit";
@@ -48,6 +49,7 @@ function runner(options?: {
   const delivered: Array<{ message: string; assertion: string }> = [];
   const offered: HandoffWork[] = [];
   const delays: number[] = [];
+  const releases: Array<{ giveUpAt: number; reason?: string }> = [];
 
   const queue = {
     claim: async () =>
@@ -63,11 +65,16 @@ function runner(options?: {
       key,
       owner,
       delayMs,
+      reason,
+      giveUpAt,
     }: {
       key: string;
       owner: string;
       delayMs: number;
+      reason?: string;
+      giveUpAt?: number;
     }) => {
+      if (giveUpAt !== undefined) releases.push({ giveUpAt, reason });
       calls.push({ verb: "release", key, owner });
       delays.push(delayMs);
       return true;
@@ -96,6 +103,7 @@ function runner(options?: {
 
   return {
     calls,
+    releases,
     events,
     written,
     delivered,
@@ -374,6 +382,44 @@ describe("a hop that failed for good", () => {
     expect(offered[0]?.task).toContain("did not finish within 300s");
   });
 
+  test("a hop that hit the absolute cap is kept at the attempt limit for the person, not finished or retried (D170, D172)", async () => {
+    const {
+      runner: sweeper,
+      offered,
+      calls,
+      releases,
+    } = runner({
+      claimed: [
+        {
+          kind: "bot.message",
+          key: "run-1:abc",
+          payload: { ...WORK },
+          attempts: 1,
+        },
+      ] as unknown as WorkItem[],
+      deliver: async () => {
+        throw new HopCapError(
+          "researcher was still working after 25 minutes and was stopped at the limit for one hand-off",
+        );
+      },
+    });
+
+    await sweeper.sweep();
+
+    expect(offered[0]?.task).toContain("limit for one hand-off");
+    // D172: released at the attempt limit (the queue never offers it again) with its reason, not finished,
+    // so it stays on the person's "Needs you" until they retry or dismiss it.
+    expect(calls.filter((c) => c.verb === "finish")).toHaveLength(0);
+    expect(calls.filter((c) => c.verb === "release")).toHaveLength(1);
+    expect(releases).toEqual([
+      {
+        giveUpAt: 5,
+        reason:
+          "researcher was still working after 25 minutes and was stopped at the limit for one hand-off",
+      },
+    ]);
+  });
+
   test("a hop the deployment's controls refuse ends on its first try, and the person is told", async () => {
     const {
       runner: sweeper,
@@ -588,6 +634,78 @@ describe("relaying the answer home", () => {
     expect((offered[0]?.task ?? "").length).toBeLessThan(14_000);
   });
 
+  /*
+   * D207. A builder that pasted a whole script into its reply used up the 12,000 characters, and the
+   * report at the end of the reply was the part the cap cut off: the asking Bot saw half a script.
+   */
+  const REPORT = "- Outcome: failed\n- Not done and why: no file was delivered";
+
+  test("a script pasted in the answer is left out, and the report after it arrives whole", async () => {
+    const script = `<script>\n${"let a = 1;\n".repeat(3_000)}</script>`;
+    const { runner: sweeper, offered } = runner({
+      answer: `Here is the game.\n\n\`\`\`html\n${script}\n\`\`\`\n\n${REPORT}`,
+    });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Here is the game.");
+    expect(task).toContain("a code block of");
+    expect(task).toContain("was left out here");
+    expect(task).toContain(REPORT);
+    expect(task).not.toContain("let a = 1;");
+    expect(task).not.toContain("cut here for length");
+  });
+
+  test("a script that was cut before its closing fence is left out too", async () => {
+    const script = `<script>\n${"let a = 1;\n".repeat(3_000)}`;
+    const { runner: sweeper, offered } = runner({
+      answer: `Writing it now.\n\n\`\`\`html\n${script}`,
+    });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Writing it now.");
+    expect(task).toContain("was left out here");
+    expect(task).not.toContain("let a = 1;");
+  });
+
+  test("an inline fence in prose is kept, and the text after it is not swallowed", async () => {
+    const answer = `Use \`\`\` to open a block. ${"word ".repeat(1_000)}\n\n${REPORT}`;
+    const { runner: sweeper, offered } = runner({ answer });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Use ``` to open a block.");
+    expect(task).not.toContain("left out");
+  });
+
+  test("an unclosed long block is left out up to the end of the text", async () => {
+    const answer = `Start.\n\n  \`\`\`js\n${"let a = 1;\n".repeat(1_000)}`;
+    const { runner: sweeper, offered } = runner({ answer });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Start.");
+    expect(task).toContain("was left out here");
+    expect(task).not.toContain("let a = 1;");
+  });
+
+  test("a short code block in an answer arrives as written", async () => {
+    const block = "```sh\nbun test\n```";
+    const { runner: sweeper, offered } = runner({
+      answer: `Run this:\n\n${block}\n\n${REPORT}`,
+    });
+
+    await sweeper.sweep();
+
+    expect(offered[0]?.task).toContain(block);
+    expect(offered[0]?.task).not.toContain("left out");
+  });
+
   test("an answer cut inside a character loses the whole character, not half of it", async () => {
     // 12,000 code units are kept, and an emoji is two: its high half on the last kept unit would
     // reach the relaying run's prompt as a lone surrogate.
@@ -652,5 +770,44 @@ describe("what a notice shows", () => {
     expect(shownTexts[0]).toBe(
       "Assistant asked Researcher for this on your behalf: find the outage window",
     );
+  });
+});
+
+describe("a retried hop is told so by the server (D172)", () => {
+  test("the sentence is in the hop's own framing only when the person retried, and the task text is untouched", async () => {
+    const first = runner({
+      claimed: [
+        {
+          kind: "bot.message",
+          key: "run-1:abc",
+          payload: { ...WORK },
+          attempts: 1,
+        },
+      ] as unknown as WorkItem[],
+    });
+    await first.runner.sweep();
+    const retried = runner({
+      claimed: [
+        {
+          kind: "bot.message",
+          key: "run-1:abc",
+          payload: { ...WORK, retries: 1 },
+          attempts: 1,
+        },
+      ] as unknown as WorkItem[],
+    });
+    await retried.runner.sweep();
+
+    expect(first.delivered[0]?.message).not.toContain("another try");
+    const message = retried.delivered[0]?.message ?? "";
+    expect(message).toContain(RETRY_NOTE);
+    expect(message).toContain("Task: find the outage window");
+    // Outside the task line, after the hop's own framing.
+    expect(message.indexOf(RETRY_NOTE)).toBeGreaterThan(
+      message.indexOf("Task: find the outage window"),
+    );
+    expect(
+      message.split("\n").filter((line) => line.startsWith("Task:")),
+    ).toEqual(["Task: find the outage window"]);
   });
 });

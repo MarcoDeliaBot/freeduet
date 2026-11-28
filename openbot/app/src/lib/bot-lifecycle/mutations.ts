@@ -1,4 +1,5 @@
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { channelKeys } from "@/lib/channels/queries";
 import { client } from "@/lib/client";
 import {
@@ -11,7 +12,7 @@ import {
   type UpdateTransport,
 } from "./queries";
 
-const FALLBACK = "Bot operation failed";
+const FALLBACK = englishT("member.lib.opFailed");
 
 /** Everything here moves badges, Activity and state together, so all of it is refetched. */
 function invalidateLifecycle(queryClient: QueryClient) {
@@ -54,7 +55,7 @@ export function resetBotMutationOptions(queryClient: QueryClient) {
       client(`${botPath(agentId)}/reset`, "deleted", {
         method: "POST",
         body: { confirm: true },
-        fallback: "Could not reset this Bot",
+        fallback: englishT("member.lib.resetFailed"),
       }),
     onSuccess: async () => {
       await invalidateLifecycle(queryClient);
@@ -71,6 +72,34 @@ export function stopHandoffMutationOptions(queryClient: QueryClient) {
         method: "POST",
         body: { id: variables.id },
         fallback: "Could not stop the delegated task",
+      });
+    },
+    onSuccess: () => invalidateLifecycle(queryClient),
+  });
+}
+
+/** D171: "Try again" on a stalled hand-off: the server puts that same hop back on the queue once. */
+export function retryHandoffMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationFn: async (variables: { agentId: string; id: string }) => {
+      await client(`${botPath(variables.agentId)}/activity/handoffs/retry`, {
+        method: "POST",
+        body: { id: variables.id },
+        fallback: "Could not try that again",
+      });
+    },
+    onSuccess: () => invalidateLifecycle(queryClient),
+  });
+}
+
+/** D172: "Dismiss" on a stalled hand-off: the server finishes it for the person, so it leaves every list. */
+export function dismissHandoffMutationOptions(queryClient: QueryClient) {
+  return mutationOptions({
+    mutationFn: async (variables: { agentId: string; id: string }) => {
+      await client(`${botPath(variables.agentId)}/activity/handoffs/dismiss`, {
+        method: "POST",
+        body: { id: variables.id },
+        fallback: "Could not dismiss that",
       });
     },
     onSuccess: () => invalidateLifecycle(queryClient),

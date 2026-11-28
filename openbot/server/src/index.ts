@@ -7,11 +7,13 @@ import "./freeduet/plan-token";
 // FreeDuet: the team's hub grants and each person's conversations (docs/UPSTREAM_TOUCHES.md).
 import { applyAutomaticGrants } from "./freeduet/automatic-grants";
 import { applyIrisRoutines } from "./freeduet/iris-routines";
+import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
 import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
 import { selfHostBannerOptions } from "./freeduet/no-promotions";
 import { pinModelBaseToRouter } from "./freeduet/model-base";
 import { withFreeDuetTeam } from "./freeduet/person-team";
 import { personLanguageReaderFor } from "./freeduet/person-language-choice";
+import { openHandoffsReaderFor } from "./freeduet/open-handoffs";
 import { personToneReaderFor } from "./freeduet/person-tone";
 // FreeDuet: CopilotKit Intelligence optional (#42, docs/UPSTREAM_TOUCHES.md).
 import { createThreadBackend } from "./freeduet/backend";
@@ -19,6 +21,7 @@ import { guardThreadRoutes } from "./freeduet/thread-routes";
 import type { AbstractAgent } from "@ag-ui/client";
 import { COMPUTER_GUIDANCE } from "@openbot/shared/bot-prompt";
 import { LISTEN_HOST_VARIABLE } from "@openbot/shared/listen-host";
+import type { OfferedFile } from "@openbot/shared/member-file";
 import { workOwner } from "@openbot/shared/work-owner";
 import { createTurnRunner } from "@openbot/toolkit/run-turn";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
@@ -46,15 +49,21 @@ import { wireCoordination } from "./agents/coordination-wiring";
 import { createAgentFetch } from "./agents/endpoint";
 import { createHandoffDesk } from "./agents/handoff";
 import { createHandedRequestLoader } from "./agents/handoff-request";
-import { createHopRelay } from "./agents/handoff-resume";
-import { createHandoffRunner } from "./agents/handoff-runner";
+import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
+import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
+import { createStuckNotices } from "./freeduet/stuck-notice";
 import {
   createEngineChoices,
   useEngineChoices,
 } from "./freeduet/engine-choices";
 import { useTeamFile } from "./freeduet/team-file-routes";
 import { createFullAccess, withFullAccess } from "./freeduet/full-access";
+import {
+  createHandoffFileStore,
+  handoffFileRecorder,
+  offeredNote,
+} from "./freeduet/handoff-files";
 import { memberFileTools } from "./freeduet/member-files";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
@@ -1634,6 +1643,33 @@ const memberFiles = memberFileTools({
   capabilitiesOf,
 });
 
+// FreeDuet (D177): a file a colleague offered during a hand-off reaches the person's conversation and the asker.
+const handoffFileStore = createHandoffFileStore(database);
+const recordHandoffFile = handoffFileRecorder({
+  computerGateway,
+  agentProfileStore,
+  actorFor,
+  capabilitiesOf,
+  store: handoffFileStore,
+});
+// D177, and D178 for a hop resumed after a card: the same recorder, and the note for the asker.
+const recordOfferedFiles = async ({
+  work,
+  files,
+}: {
+  work: HandoffWork;
+  files: readonly OfferedFile[];
+}) => {
+  const recorded = [];
+  for (const file of files) {
+    const done = await recordHandoffFile({ work, file });
+    if (done) recorded.push(done);
+  }
+  return recorded.length > 0
+    ? offeredNote(work.toName ?? work.toBotId, recorded)
+    : null;
+};
+
 const loadToolsForActor =
   (actorId: string, initiator: AuditInitiator = PERSON_INITIATOR) =>
   async (botId: string) => [
@@ -1971,6 +2007,7 @@ const routineRunner = createRoutineRunner({
  * invisible: it runs, and quietly holds different tools or a different role from the one the person
  * is talking to.
  */
+const runActivity = createActivityStore(database);
 const baseAgentResolver = createActorAgentResolver({
   loadAgents: loadAgentsForActor,
   model: runtimeModel,
@@ -2006,6 +2043,15 @@ const baseAgentResolver = createActorAgentResolver({
   // And the language this person chose for the team, over the deployment's (8.10.3).
   loadPersonLanguageForActor: (ownerUserId) =>
     personLanguageReaderFor(database, ownerUserId),
+  // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
+  loadOpenHandoffsForActor: (ownerUserId) =>
+    openHandoffsReaderFor(
+      {
+        hops: runActivity.workStatusRows,
+        attention: runActivity.attention,
+      },
+      ownerUserId,
+    ),
 });
 // Every Bot a person runs learns which OpenDuet channel its run is in. See openduet/run-channel.ts.
 const actorAgentResolver = withRunChannels(baseAgentResolver, (owner, thread) =>
@@ -2288,6 +2334,12 @@ const approvalSweep = repeatAfterEach(
         readApprovedRunAssertion(value, config.keyEncryptionKey),
       askerOf: async (run) =>
         (await sourceForCoordinationRun(run))?.botId ?? null,
+      offeredFiles: recordOfferedFiles,
+    }),
+    forwardHop: createForwardHopCheck({
+      database,
+      readRun: (value) =>
+        readApprovedRunAssertion(value, config.keyEncryptionKey),
     }),
     // Assigned further down, once delivery is wired.
     notify: (scope, input) => deliveryNotifications(scope, input),
@@ -2648,6 +2700,7 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     channelStore,
     // FreeDuet (D22): a relay turn gets the computer an ordinary turn of that Bot would.
     toolsForTurn: serverRunComputerTools,
+    offeredFiles: recordOfferedFiles,
   });
 }
 
@@ -2691,6 +2744,37 @@ repeatAfterEach(
   },
   60 * 60 * 1_000,
 );
+
+/*
+ * D188: the notice a conversation gets when a colleague it asked goes quiet for five minutes
+ * (`freeduet/stuck-notice.ts`). Its own loop: the hand-off sweep waits for each delivery to end, and the
+ * reaper runs hourly. Written by the server, never a model turn; a read that fails is tried again.
+ */
+const stuckNotices = createStuckNotices({
+  database,
+  sources: {
+    hops: runActivity.workStatusRows,
+    attention: runActivity.attention,
+  },
+});
+repeatAfterEach(async () => {
+  try {
+    const report = await stuckNotices.check();
+    if (report.written.length > 0) {
+      console.info(
+        JSON.stringify({
+          type: "stuck-notice",
+          written: report.written.length,
+        }),
+      );
+    }
+  } catch (error) {
+    console.warn(
+      "[stuck-notice] a pass could not run:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
 
 /*
  * Naming conversations, in the API process rather than `worker/`, which the single-image container
@@ -3004,6 +3088,8 @@ const app = createApp(
     },
     groups: groupConversations,
     teamBots,
+    handoffFiles: handoffFileStore,
+    teamDashboard: createTeamDashboardSources(database),
     lifecycle: {
       lifecycle: createBotLifecycleStore(database),
       reset: createBotReset({

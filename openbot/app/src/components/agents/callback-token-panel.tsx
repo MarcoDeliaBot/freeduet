@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   issueCallbackTokenMutationOptions,
   revokeCallbackTokenMutationOptions,
@@ -26,6 +27,7 @@ export function CallbackTokenPanel({
   agentId: string;
   hasToken: boolean;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const issue = useMutation(issueCallbackTokenMutationOptions(queryClient));
   const revoke = useMutation(revokeCallbackTokenMutationOptions(queryClient));
@@ -41,9 +43,7 @@ export function CallbackTokenPanel({
       </h2>
 
       <p className="text-muted-foreground text-sm">
-        {hasToken
-          ? "This Bot has a key, so it can use its tools. If you make a new key, the old one stops working right away."
-          : "This Bot has no key yet. It can talk but can't use tools. Generate a key and add it to your agent's configuration."}
+        {hasToken ? t("member.key.has") : t("member.key.none")}
       </p>
 
       {token ? (

@@ -2,7 +2,7 @@
 
 FreeDuet's website is written in English and translated into twelve languages: English (en), Italian (it), Spanish (es), French (fr), German (de), Portuguese (pt), Polish (pl), Turkish (tr), Russian (ru), Chinese (zh), Japanese (ja) and Korean (ko).
 
-**No translation has been read by a native speaker yet.** We would like volunteers who are native speakers to read them and suggest better wording. Every reviewer is credited by name or GitHub handle, if you agree.
+**No translation has been read by a native speaker yet.** On 28 November 2026 every translation had two AI reviews (a first that listed problems, and a second that checked each one and applied the right ones; PRs #655, #658 and #659), and one GitHub issue per language now asks for a native speaker: [Italian](https://github.com/MarcoDeliaBot/freeduet/issues/666), [Spanish](https://github.com/MarcoDeliaBot/freeduet/issues/667), [French](https://github.com/MarcoDeliaBot/freeduet/issues/668), [German](https://github.com/MarcoDeliaBot/freeduet/issues/669), [Portuguese](https://github.com/MarcoDeliaBot/freeduet/issues/670), [Polish](https://github.com/MarcoDeliaBot/freeduet/issues/671), [Turkish](https://github.com/MarcoDeliaBot/freeduet/issues/672), [Russian](https://github.com/MarcoDeliaBot/freeduet/issues/673), [Chinese](https://github.com/MarcoDeliaBot/freeduet/issues/674), [Japanese](https://github.com/MarcoDeliaBot/freeduet/issues/675) and [Korean](https://github.com/MarcoDeliaBot/freeduet/issues/676). We would like volunteers who are native speakers to read them and suggest better wording. Every reviewer is credited by name or GitHub handle, if you agree.
 
 ## Where the text is
 

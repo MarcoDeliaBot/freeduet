@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { DECLINED_BY_PERSON } from "../approvals/service";
 import type { Database } from "../db/client";
 
 /**
@@ -99,7 +100,14 @@ export const DATA_FUNCTIONS: DataFunction[] = [
             order by created_at desc
             limit ${limit}`,
       );
-      return { rows: [...rows] };
+      // A person's denial carries the sentence the Bot was told; a component shows it to a person.
+      return {
+        rows: [...rows].map((row) => ({
+          ...row,
+          reason:
+            row.reason === DECLINED_BY_PERSON ? "You declined it." : row.reason,
+        })),
+      };
     },
   },
 ];

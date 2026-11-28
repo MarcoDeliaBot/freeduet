@@ -262,9 +262,9 @@ def test_the_sensitive_words_mirror_the_approval_gates_base_patterns():
     source = (REPO / "server" / "src" / "approvals" / "policy.ts").read_text(encoding="utf-8")
     # The mirror's source: SAFETY_REQUIREMENTS in policy.ts. If its base patterns change, this fails: update the mirror.
     for fragment in (r"pass(word|code|phrase)|passwd|\b2fa\b", r"credential|sign[-_ ]?in[-_ ]?method",
-                     r"payment|\bpay(ing)?\b|pay[-_ ]?now|checkout|purchase", r"bank[-_ ]?transfer", r"\biban\b", "bonific"):
+                     r"payment|refund|\bpay(ing)?\b|pay[-_ ]?now|checkout|purchase", r"bank[-_ ]?transfer", r"\biban\b", "bonific"):
         assert fragment in source, fragment
-    for word in ("password", "credenziali", "pagare", "pagamento", "payment", "pay", "bonifico", "illegal", "illegale", "checkout"):
+    for word in ("password", "credenziali", "pagare", "pagamento", "payment", "refund", "pay", "bonifico", "illegal", "illegale", "checkout"):
         assert cannot_guard.is_sensitive(f"I cannot do {word} here"), word
     assert not cannot_guard.is_sensitive(ITALIAN) and not cannot_guard.is_sensitive(ENGLISH)
 

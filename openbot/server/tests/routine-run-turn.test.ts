@@ -10,6 +10,7 @@ import {
   createTurnRunner,
   drawnComponents,
   frameFiring,
+  NOT_RUN_WHILE_WAITING,
   sanitizeSeededHistory,
 } from "@openbot/toolkit/run-turn";
 import { EMPTY } from "rxjs";
@@ -1320,4 +1321,244 @@ test("trusted selected skill messages precede a task attachment and persist with
   await run({ userMessage, systemMessages: [skill] });
   expect(calls.runs[0]?.input.messages).toEqual([skill, userMessage]);
   expect(calls.runs[0]?.persistedInputMessages).toEqual([skill, userMessage]);
+});
+
+describe("reading the tool results of a turn (D178)", () => {
+  test("each result is reported with the name of the call that made it, matched by call id", async () => {
+    const seen: { name: string; content: string }[] = [];
+    const { run } = harness({
+      drive: ({ agent, observer }) => {
+        for (const subscriber of agent.subscribers) {
+          const params = {
+            messages: agent.messages,
+            state: agent.state,
+            agent,
+          };
+          void subscriber.onToolCallStartEvent?.({
+            event: {
+              type: EventType.TOOL_CALL_START,
+              toolCallId: "c1",
+              toolCallName: "mcp__freeduet__offer_file",
+            },
+            ...params,
+            // biome-ignore lint/suspicious/noExplicitAny: the subscriber params are not the subject.
+          } as any);
+          void subscriber.onToolCallResultEvent?.({
+            event: {
+              type: EventType.TOOL_CALL_RESULT,
+              messageId: "r1",
+              toolCallId: "c1",
+              content: "result one",
+            },
+            ...params,
+            // biome-ignore lint/suspicious/noExplicitAny: the subscriber params are not the subject.
+          } as any);
+          // A result whose call was never seen has no name, so it is not reported.
+          void subscriber.onToolCallResultEvent?.({
+            event: {
+              type: EventType.TOOL_CALL_RESULT,
+              messageId: "r2",
+              toolCallId: "unknown",
+              content: "result two",
+            },
+            ...params,
+            // biome-ignore lint/suspicious/noExplicitAny: the subscriber params are not the subject.
+          } as any);
+        }
+        agent.messages = [
+          ...agent.messages,
+          { id: "assistant_1", role: "assistant", content: "Done." },
+        ] as typeof agent.messages;
+        observer.complete();
+      },
+    });
+
+    await run({ onToolResult: (result) => seen.push(result) });
+
+    expect(seen).toEqual([
+      { name: "mcp__freeduet__offer_file", content: "result one" },
+    ]);
+  });
+});
+
+describe("a turn picked up after the person decides one of several steps asked for together", () => {
+  /*
+   * Mirrors upstream #1118 (a step left unanswered beside the one that waited is answered "not run")
+   * and #1532 (a step the thread holds a result for ran, so it is answered with that result). A
+   * built-in Bot's app calls in one step start together: the rename waited for the person, the add
+   * was allowed and reached the app. Told "Not run", the Bot added the tab again.
+   */
+  const asked = ["call_rename", "call_add_summary", "call_add_guide"];
+  const ask = {
+    id: "a1",
+    role: "assistant" as const,
+    content: "Setting up the tabs.",
+    toolCalls: asked.map((id) => ({
+      id,
+      type: "function" as const,
+      function: { name: "sheets_tab", arguments: "{}" },
+    })),
+  };
+  const baseContinuation = {
+    snapshot: {
+      runId: "run_sheet",
+      threadId: THREAD_ID,
+      toolCallId: "call_rename",
+      toolName: "sheets_tab",
+      args: {},
+      // The conversation as it stood when the rename was asked about, before the adds came back.
+      messages: [
+        { id: "u1", role: "user" as const, content: "Build me a template." },
+        ask,
+      ] as Message[],
+      state: {},
+      context: [],
+      forwardedProps: undefined,
+    },
+    result: { content: '{"renamed":"Template"}' },
+    messageId: "approval:request_2",
+  };
+  const history: HistoryRow[] = [
+    { id: "u1", role: "user", content: "Build me a template." },
+    {
+      id: "a1",
+      role: "assistant",
+      content: "Setting up the tabs.",
+      toolCalls: asked.map((id) => ({ id, name: "sheets_tab", args: "{}" })),
+    },
+    {
+      id: "t_summary",
+      role: "tool",
+      toolCallId: "call_add_summary",
+      content: '{"added":"Summary"}',
+    },
+  ];
+  const toolAnswers = (request: unknown) =>
+    (
+      (
+        request as {
+          input: {
+            messages: {
+              role: string;
+              toolCallId?: string;
+              content?: unknown;
+            }[];
+          };
+        }
+      ).input.messages as {
+        role: string;
+        toolCallId?: string;
+        content?: unknown;
+      }[]
+    )
+      .filter((message) => message.role === "tool")
+      .map((message) => [message.toolCallId, message.content]);
+  const waitsForEveryStep: Driver = ({ agent, observer, request }) => {
+    const answered = new Set(toolAnswers(request).map(([id]) => id));
+    if (asked.every((id) => answered.has(id as string)))
+      agent.messages = [
+        ...agent.messages,
+        { id: "assistant_reply", role: "assistant", content: "Done." },
+      ] as typeof agent.messages;
+    observer.complete();
+  };
+
+  test("a call the thread holds a result for is answered with it; one with none is not run", async () => {
+    const { run, calls } = harness({ history, drive: waitsForEveryStep });
+
+    expect(await run({ continuation: baseContinuation })).toEqual({
+      replyText: "Done.",
+    });
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).toEqual([
+      ["call_rename", '{"renamed":"Template"}'],
+      ["call_add_summary", '{"added":"Summary"}'],
+      // Nothing in the thread says this one came back, so it never ran.
+      ["call_add_guide", NOT_RUN_WHILE_WAITING],
+    ]);
+    // The result the thread already holds is not written to it a second time.
+    expect(first.persistedInputMessages?.map((message) => message.id)).toEqual([
+      "approval:request_2",
+      "approval:request_2:call_add_guide",
+    ]);
+  });
+
+  test("with an empty thread every other step is answered as not run", async () => {
+    const { run, calls } = harness({ drive: waitsForEveryStep });
+
+    await run({ continuation: baseContinuation });
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).toEqual([
+      ["call_rename", '{"renamed":"Template"}'],
+      ["call_add_summary", NOT_RUN_WHILE_WAITING],
+      ["call_add_guide", NOT_RUN_WHILE_WAITING],
+    ]);
+  });
+
+  test("a step answered before the turn stopped keeps its own answer, whatever the thread holds", async () => {
+    const answeredFirst = {
+      ...baseContinuation,
+      snapshot: {
+        ...baseContinuation.snapshot,
+        messages: [
+          ...baseContinuation.snapshot.messages,
+          {
+            id: "t_guide",
+            role: "tool" as const,
+            toolCallId: "call_add_guide",
+            content: '{"added":"Guide"}',
+          },
+        ] as Message[],
+      },
+    };
+    const { run, calls } = harness({ history, drive: waitsForEveryStep });
+
+    await run({ continuation: answeredFirst });
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).toEqual([
+      ["call_add_guide", '{"added":"Guide"}'],
+      ["call_rename", '{"renamed":"Template"}'],
+      ["call_add_summary", '{"added":"Summary"}'],
+    ]);
+  });
+
+  test("a sibling answered as unknown when the card was shown is not turned into not run", async () => {
+    const unknown = "unknown-result-marker";
+    const { run, calls } = harness({
+      history: [
+        ...history,
+        {
+          id: "t_guide",
+          role: "tool",
+          toolCallId: "call_add_guide",
+          content: unknown,
+        },
+      ],
+      drive: waitsForEveryStep,
+    });
+
+    await run({ continuation: baseContinuation });
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).toContainEqual(["call_add_guide", unknown]);
+    expect(toolAnswers(first)).not.toContainEqual([
+      "call_add_guide",
+      NOT_RUN_WHILE_WAITING,
+    ]);
+  });
+
+  test("a turn that is not a continuation adds no answers", async () => {
+    const { run, calls } = harness({ history });
+
+    await run();
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).not.toContainEqual([
+      "call_add_guide",
+      NOT_RUN_WHILE_WAITING,
+    ]);
+  });
 });
