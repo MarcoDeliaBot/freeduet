@@ -473,7 +473,7 @@ test("the drawer reads Everything, the channels, New channel, Archived folded, t
     within(dialog).queryByRole("link", { name: "New conversation" }),
   ).toBeNull();
   expect(manageToggle(dialog).getAttribute("aria-expanded")).toBe("false");
-  expect(within(dialog).queryByRole("link", { name: "Bots" })).toBeNull();
+  expect(within(dialog).queryByRole("link", { name: "Members" })).toBeNull();
 });
 
 test("Everything's own conversation is never a channel row", async () => {
@@ -812,7 +812,7 @@ test("the menu has one heading level", async () => {
 });
 
 const MANAGE = [
-  ["Bots", "/bots"],
+  ["Members", "/bots"],
   ["Connections", "/connections"],
   ["Capabilities", "/capabilities"],
   ["Routines", "/routines"],
@@ -852,7 +852,7 @@ test("Manage opens on a click, lists the pages that set things up, and is rememb
   expect(manageToggle(reopened).getAttribute("aria-expanded")).toBe("true");
   await user.click(manageToggle(reopened));
   expect(manageToggle(reopened).getAttribute("aria-expanded")).toBe("false");
-  expect(within(reopened).queryByRole("link", { name: "Bots" })).toBeNull();
+  expect(within(reopened).queryByRole("link", { name: "Members" })).toBeNull();
   expect(window.localStorage.getItem(MANAGE_STORAGE_KEY)).toBe("closed");
 });
 
@@ -865,7 +865,7 @@ test("a member sees no Admin under Manage, and a single-person install has no Si
   );
   const dialog = await view.findByRole("dialog");
   await user.click(manageToggle(dialog));
-  expect(within(dialog).getByRole("link", { name: "Bots" })).toBeTruthy();
+  expect(within(dialog).getByRole("link", { name: "Members" })).toBeTruthy();
   expect(within(dialog).queryByRole("link", { name: "Admin" })).toBeNull();
   expect(within(dialog).queryByRole("button", { name: "Sign out" })).toBeNull();
 });

@@ -3,6 +3,7 @@
 import hmac
 import os
 import sys
+from contextlib import aclosing
 from pathlib import Path
 
 # The spec file every language in the box reads: one level above this Bot in the repository, and
@@ -10,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
 from model_providers import bot_settings
 
+from ag_ui.core import RunAgentInput
 from ag_ui_strands import StrandsAgent, add_strands_fastapi_endpoint
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -55,8 +57,28 @@ async def health():
     return {"ok": True, "harness": "strands"}
 
 
+class WithoutForwardedProps(StrandsAgent):
+    """None of a run's forwarded props goes on to the integration.
+
+    The one this Bot uses, its model route, was read from the environment; the rest are the server's,
+    which nothing here reads, and whatever the browser sent. The integration takes `injectA2UITool`
+    as an order: it adds a tool that calls the model again and, given a tool's name, takes that
+    granted tool away from the run.
+    """
+
+    async def run(self, input_data: RunAgentInput, *, invocation_state=None):
+        async with aclosing(
+            super().run(
+                input_data.model_copy(update={"forwarded_props": {}}),
+                invocation_state=invocation_state,
+            )
+        ) as events:
+            async for event in events:
+                yield event
+
+
 add_strands_fastapi_endpoint(
     app,
-    StrandsAgent(name="openbot", agent=Agent(model=LiteLLMModel(model_id=_model_id()))),
+    WithoutForwardedProps(name="openbot", agent=Agent(model=LiteLLMModel(model_id=_model_id()))),
     "/",
 )
