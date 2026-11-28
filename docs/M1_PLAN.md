@@ -3319,3 +3319,22 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 **Decision for the maintainer.** "Team Bot" is a product name for a member that belongs to the whole team. It is left as it is here. Options: keep it, or rename it (for example "shared member"; the catalogue already says "Shared members" in settings). Recommendation: rename together with the translation round, because the English sentence next to it now says member.
 
 **Not verified.** The Italian and French wording was read by the author only. The nine empty catalogues are filled by a later translation round. No live run of the screens.
+
+## 161. The team column follows who is working (D213)
+
+The maintainer, 28 November 2026: the order of the members must change with who is working.
+
+**D213.** The team column (`openbot/app/src/freeduet/wide/team-column.tsx`, the only place the app lists the members in a column) orders members as: Iris first; then every member with open work (a hop that is not done, so running, queued, waiting for the person or stuck, or a member the work-status read does not call idle, the same data as the dots, D168 and D188), the earliest start first; then everyone else in the usual order. While any work is open a member who has just finished keeps his place, and a new worker goes below the others. When no hop is open for anyone, everyone returns to the usual order. The rows glide to their new places in 250 ms, and not at all under `prefers-reduced-motion`. The dots, rings, badges and links are unchanged.
+
+### Built so far
+
+- `app/src/freeduet/wide/team-work-order.ts`: `openWorkers`, `nextWorkingGroup` and `orderByWork`, pure. The component holds the previous group in state between renders.
+- Tests: `app/tests/team-work-order.test.ts` (nobody working, Kai, Kai and Lumi, Kai finished while Lumi works, all finished, no reading yet) and one render test in `app/tests/wide-layout.test.tsx` (the sidebar shows the order from the work-status data; it fails on main).
+- Preview screenshots at 1440x900 of the five states were made from a throwaway harness.
+
+### Not verified
+
+- The glide is not covered by a test (happy-dom has no layout); seen only in the harness as a static result.
+- The order after a reload while work is open uses the start times only: a member who finished before the reload is not in the group.
+- The look waits for the maintainer's yes before the merge.
+
