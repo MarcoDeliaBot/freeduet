@@ -10,6 +10,7 @@ import type { Entries } from "../translate";
  */
 export const EN = {
   "sign.title": "Sign in to {product}",
+  "sign.mascot.alt": "Iris, the mascot of {product}",
   "sign.continueWith": "Continue with {provider}",
   "sign.opening": "Opening {provider}…",
   "sign.openError": "Couldn't open {provider} sign-in. Try again.",

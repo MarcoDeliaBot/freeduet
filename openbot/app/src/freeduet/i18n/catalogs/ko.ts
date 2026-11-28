@@ -12,6 +12,7 @@ import type { EN } from "./en";
  */
 export const ko: Catalog<typeof EN> = {
   "sign.title": "{product}에 로그인",
+  "sign.mascot.alt": "",
   "sign.continueWith": "{provider} 계정으로 계속하기",
   "sign.opening": "{provider} 여는 중…",
   "sign.openError": "{provider} 로그인을 열 수 없습니다. 다시 시도하세요.",

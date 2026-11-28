@@ -12,6 +12,7 @@ import type { EN } from "./en";
  */
 export const fr: Catalog<typeof EN> = {
   "sign.title": "Se connecter à {product}",
+  "sign.mascot.alt": "",
   "sign.continueWith": "Continuer avec {provider}",
   "sign.opening": "Ouverture de {provider}…",
   "sign.openError":
