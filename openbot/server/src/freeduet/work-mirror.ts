@@ -12,7 +12,7 @@
  * restart (then the view shows the state and the task and no steps, and says so), bounded, and filtered here
  * ONCE, when a step is written, so no later reader can forget to.
  *
- * WHAT NEVER LEAVES, AND WHY. A step is `{ at, role, text?, tool?, label? }` and nothing else:
+ * WHAT IS KEPT OUT, AND WHY. A step is `{ at, role, text?, tool?, label? }` and nothing else:
  *  - a tool step holds the tool's NAME (reduced to letters, digits, `_`, `-`, `.`, at most 48 characters, the
  *    `mcp__server__` prefix dropped) and the plain label `stepLabel` makes from it. Never the tool's arguments or
  *    its result: the delivery hook never hands them over, so they cannot be here;
@@ -20,7 +20,8 @@
  *    domains, addresses, file paths and anything that looks like a key or a token are replaced by a short
  *    placeholder, then clipped. The D168 card never shows these either, and the page is a window for watching
  *    progress, not for reading a file name, a command or a secret off the screen.
- * `plainClip` is a filter, not a proof: a secret written as ordinary words passes. That is why the route only
+ * `plainClip` is a filter that TRIES to hide these, not a proof: a secret written as ordinary words passes, and a bare host
+ * with a rare ending (`bank.example`) is left as it is, because hiding every dotted word would hide ordinary sentences. That is why the route only
  * answers the person who owns the conversation, and why the steps are clipped and capped.
  */
 
@@ -71,7 +72,7 @@ export function plainClip(text: unknown, max: number): string {
     .join("\n");
   out = out
     .replace(
-      /\b(?:key|token|secret|password|passwd|pwd|authorization|bearer|api[_-]?key)\b\s*[:=]?\s*\S+/gi,
+      /\b(?:password|passcode|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)\b(?:\s+(?:is|was|are)\b)?\s*[:=]?\s*(?:bearer\s+)?\S+/gi,
       "[hidden]",
     )
     .replace(/\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/gi, "[link]")

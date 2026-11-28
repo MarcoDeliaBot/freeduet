@@ -232,6 +232,14 @@ describe("plainClip", () => {
     ];
     for (const [input, leak] of cases)
       expect(plainClip(input, 200)).not.toContain(leak);
+    for (const [input, leak] of [
+      ["the password is hunter2", "hunter2"],
+      ["Authorization: Bearer abc", "abc"],
+      ["pw hunter2", "hunter2"],
+      ["my pin = 4821", "4821"],
+      ["passcode was 998877", "998877"],
+    ] as const)
+      expect(plainClip(input, 200)).not.toContain(leak);
     expect(plainClip("and/or fine", 200)).toBe("and/or fine");
     expect(plainClip("x".repeat(50), 10)).toHaveLength(10);
   });

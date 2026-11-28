@@ -72,12 +72,13 @@ export function createWorkStatusRoutes(
    * person's own hop rows (the same query the strip uses, `sources.hops`, so nothing outside the owner's rows is
    * read) and the in-memory note; it sends nothing to the colleague, writes nothing and starts nothing.
    *
-   * ONE 404 FOR EVERY REFUSAL: no sign-in, a member's token (it is not a session), another person's hop, a hop that
+   * ONE 404 FOR EVERY REFUSAL OF THIS ROUTE'S OWN GUARD: no sign-in, a member's token (it is not a session), another person's hop, a hop that
    * does not exist, a malformed id, a hop the strip no longer shows (stopped, or finished over 30 minutes ago). The
-   * answer never says which, so a hop id cannot be probed.
+   * answer does not say which, so a hop id cannot be probed through this route. An EARLIER layer (the app's own session or
+   * remote-access middleware) may still answer 401 or 403 for a caller with no session before this guard runs.
    *
    * WHAT LEAVES (see `work-mirror.ts` for why): the hop's id, the colleague's id and name, the asking member's id,
-   * the asking conversation's id, the state and its times, the task text filtered by `plainClip` (at most 1,500
+   * the asking conversation's id, the state and its times, the task text run through `plainClip` (a filter that tries to hide paths, links, commands and keys; not a proof) (at most 1,500
    * characters), the plain reason a hop gave up, and the newest 40 steps (at most): a message the colleague said
    * (filtered, at most 400 characters) or a tool's NAME and its plain label. `more` is true when older steps exist
    * that this answer does not hold (more than 40 were made, or a restart lost the older ones).
