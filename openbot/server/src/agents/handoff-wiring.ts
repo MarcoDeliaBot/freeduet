@@ -9,6 +9,7 @@ import type { DeploymentConfig } from "../config";
 import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
+import { whiteboards } from "../freeduet/whiteboard";
 import { repeatAfterEach } from "../work/loop";
 import {
   createWorkQueue,
@@ -69,6 +70,8 @@ export async function startHandoffDelivery(deps: {
       admission: serverTurnAdmission,
       ...(toolsForTurn ? { toolsForTurn } : {}),
       ...(offeredFiles ? { offeredFiles } : {}),
+      // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
+      whiteboards,
       /*
        * Built as the person, WITH THEIR ROLE. The desk resolved it to decide the hop was allowed; a
        * delivery that then rebuilt them as an ordinary user could not find the Bot the desk had just

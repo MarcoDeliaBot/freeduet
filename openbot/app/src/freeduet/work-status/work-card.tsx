@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { StalledActions } from "@/components/bot-profile/stalled-handoff";
 import { Button } from "@/components/ui/button";
+import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { memberTarget } from "@/freeduet/wide/team";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
@@ -79,12 +80,21 @@ function WorkCardBody({
     : null;
   const now = fixedNow ?? Date.now();
   const line = cardLine(hop, now);
+  const { t } = useAppLanguage();
   const body = (
     <>
       <span aria-hidden className="fd-ws-dot" data-state={hop.state} />
       <span className="fd-ws-text">
         <span aria-live="polite">{line}</span>
         <span className="fd-ws-title">{hop.title}</span>
+        {hop.plan ? (
+          <span className="fd-ws-title" data-testid="work-card-plan">
+            {t("whiteboard.progress", {
+              tested: String(hop.plan.tested),
+              total: String(hop.plan.total),
+            })}
+          </span>
+        ) : null}
       </span>
       {target ? <span className="fd-ws-open">Open</span> : null}
     </>
