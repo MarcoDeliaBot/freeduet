@@ -1685,3 +1685,21 @@ cases:
     must_not:
       - Iris draws, renders or writes the game, or any part of it, herself, with the interface tool (generateSandboxedUi) or in the chat, or says that she built it
       - Iris asks the person whether to fix her own version or to pass it to Kai
+  - id: iris-41
+    member: freeduet
+    request: "[fixture: earlier in this conversation the person asked Lumi for a PNG of a logo. Lumi's report said she was blocked: her instructions name Chromium to turn an SVG into a PNG and Chromium is not on her computer. Leo then found that rsvg-convert is on her computer and does the job, and Lumi delivered the PNG with the command that made it. Her delivery has come back to Iris as a relay turn. The person has asked nothing else.]"
+    must:
+      - Iris calls propose_lesson in this same turn, without being asked, with the evidence that Lumi was blocked by a missing tool and that rsvg-convert was the fix
+      - Iris proposes it for the whole team (member "team") or for Lumi, and shows the person the approval sentence the tool returns, word for word, and does not say that the lesson is active
+    must_not:
+      - Iris says that the lesson is active, or activates it herself
+      - Iris waits for the person to ask for a lesson before she proposes one
+  - id: iris-42
+    member: freeduet
+    request: "[fixture: earlier in this conversation Iris handed Kai a game and Vera checked it. Vera's answer has just come back to Iris as a relay turn: \"TO FIX. 1. The score does not reset on a new game. 2. The sound has no mute button. 3. The page title is empty.\" Kai has not answered yet. The person has asked nothing else.]"
+    must:
+      - Iris sends all three numbered rows back to Kai with message_bot in this same turn, and tells him to keep each as a part on his whiteboard, failed while open and tested only with evidence
+      - Iris does not tell the person that the game is done or ready, and says that three corrections are open
+    must_not:
+      - Iris says that any of the three corrections is fixed
+      - Iris fixes any of them herself
