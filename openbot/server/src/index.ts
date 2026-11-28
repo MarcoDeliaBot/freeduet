@@ -7,6 +7,7 @@ import "./freeduet/plan-token";
 // FreeDuet: the team's hub grants and each person's conversations (docs/UPSTREAM_TOUCHES.md).
 import { applyAutomaticGrants } from "./freeduet/automatic-grants";
 import { applyIrisRoutines } from "./freeduet/iris-routines";
+import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
 import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
 import { selfHostBannerOptions } from "./freeduet/no-promotions";
 import { pinModelBaseToRouter } from "./freeduet/model-base";
@@ -3056,6 +3057,7 @@ const app = createApp(
     groups: groupConversations,
     teamBots,
     handoffFiles: handoffFileStore,
+    teamDashboard: createTeamDashboardSources(database),
     lifecycle: {
       lifecycle: createBotLifecycleStore(database),
       reset: createBotReset({
