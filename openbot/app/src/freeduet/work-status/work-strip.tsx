@@ -12,14 +12,17 @@ import {
   isActive,
   openHandoffs,
   ringFill,
-  STEP_KEYS,
   STUCK_AFTER_MS,
+  stepText,
   type WorkHandoff,
   waitOf,
   workStatusQueryOptions,
 } from "./status";
 import { WorkDot } from "./work-dot";
+import { WatchButton } from "./work-mirror";
 import "./work-status.css";
+
+export { stepText };
 
 /**
  * D188: "Working now", a status line fixed above the message box. One row per hand-off asked from THIS conversation
@@ -59,14 +62,6 @@ function ringState(state: WorkHandoff["state"]): DotState {
   return state === "working" || state === "waiting" || state === "stuck"
     ? state
     : "idle";
-}
-
-/** The server's step label in the app language; a label this does not know is shown as sent. */
-export function stepText(label: string, t: T): string {
-  const key = (
-    STEP_KEYS as Record<string, (typeof STEP_KEYS)[keyof typeof STEP_KEYS]>
-  )[label];
-  return key ? t(key) : label;
 }
 
 /** The words after the name, for one hand-off. */
@@ -149,6 +144,8 @@ export function WorkStrip({
                 </span>
               ) : null}
             </span>
+            {/* D189: the one-way mirror, opened from the row. */}
+            <WatchButton hopId={hop.id} name={hop.toName} />
             {hop.stalled ? (
               <StalledActions agentId={hop.fromBotId} id={hop.id} open={null} />
             ) : null}
