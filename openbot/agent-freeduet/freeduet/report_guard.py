@@ -212,6 +212,7 @@ class Story:
     def __init__(self):
         self.messages: list[dict] = []
         self.called = False
+        self.cut = False  # D207: the last engine turn ended at the model's output limit (delivery_guard.py)
         self._turn = 0  # the cannot guard's second turn must not merge into the first one's message ids
 
     def text(self, message_id: str | None, chunk: str) -> None:
