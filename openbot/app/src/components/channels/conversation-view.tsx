@@ -10,8 +10,6 @@ import {
   useState,
 } from "react";
 import { ChatTranscript } from "@/components/channels/chat-transcript";
-import { WorkingNowStrip } from "@/freeduet/work-status/work-strip";
-import { useActiveBotId } from "@/lib/copilot/active-bot";
 import {
   type AgentOption,
   type CommandOption,
@@ -36,11 +34,14 @@ import {
 } from "@/components/shell/chat-presence";
 import { ChatSuggestionCard } from "@/components/shell/chat-suggestion";
 import { useCardLanguage } from "@/freeduet/person-language/use-card-text";
-import type { ApprovalRequest } from "@/lib/approvals";
 import { useWideBand } from "@/freeduet/wide/band";
 import { PinnedApprovalsSlot } from "@/freeduet/wide/pinned";
+import { WorkingOnTaskLine } from "@/freeduet/work-status/work-mirror";
+import { WorkingNowStrip } from "@/freeduet/work-status/work-strip";
+import type { ApprovalRequest } from "@/lib/approvals";
 import { attachmentUrl } from "@/lib/channels/attachments";
 import { isThreadBusyError } from "@/lib/channels/run-lifecycle";
+import { useActiveBotId } from "@/lib/copilot/active-bot";
 import { useFocusMessage } from "@/lib/tasks/focus-message";
 import { newId } from "../../lib/new-id";
 
@@ -662,6 +663,8 @@ export function ConversationView({
         {notice}
         {/* D188: who is working now, fixed above the message box. */}
         <WorkingNowStrip botId={activeBotId} />
+        {/* D189: in the colleague's own chat, "Working on a task for ...: Watch" while he has an open hand-off. */}
+        <WorkingOnTaskLine botId={activeBotId} />
         <Composer
           agents={agents}
           autoFocus={autoFocus}

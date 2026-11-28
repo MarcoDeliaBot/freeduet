@@ -16,6 +16,7 @@ import {
   type WorkHandoff,
   workStatusQueryOptions,
 } from "./status";
+import { WatchButton } from "./work-mirror";
 import "./work-status.css";
 
 /**
@@ -36,8 +37,26 @@ export function HandoffWorkCard({ bot }: { bot: string | undefined }) {
   return <WorkCard hop={hop} active={isActive(status.data)} />;
 }
 
-/** The card itself, drawn from one hand-off; exported for its tests. */
-export function WorkCard({
+/**
+ * The card itself, drawn from one hand-off; exported for its tests. D189: under it, a Watch button for the one-way
+ * mirror. It sits beside the card, not inside it, because the card is a link to the colleague's conversation.
+ */
+export function WorkCard(props: {
+  hop: WorkHandoff;
+  active: boolean;
+  now?: number;
+}) {
+  return (
+    <>
+      <WorkCardBody {...props} />
+      <div className="mt-1">
+        <WatchButton hopId={props.hop.id} name={props.hop.toName} />
+      </div>
+    </>
+  );
+}
+
+function WorkCardBody({
   hop,
   active,
   now: fixedNow,

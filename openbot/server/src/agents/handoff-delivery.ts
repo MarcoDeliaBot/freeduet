@@ -353,8 +353,12 @@ export function createHandoffDelivery(options: {
                 if (type === "TEXT_MESSAGE_START") saying = "";
                 if (type === "TEXT_MESSAGE_CONTENT")
                   saying += String(emitted?.event?.delta ?? "");
-                if (type === "TEXT_MESSAGE_END" && saying.trim().length > 0)
+                if (type === "TEXT_MESSAGE_END" && saying.trim().length > 0) {
                   said.push(saying.trim());
+                  // D189: the same message, filtered and clipped, for the one-way mirror (forward hops only).
+                  if (!work.answerIn)
+                    workNotes.say(handoffNoteKey(work), saying);
+                }
                 if (
                   type === "CUSTOM" &&
                   emitted?.event?.name === "openbot.headless.waiting" &&

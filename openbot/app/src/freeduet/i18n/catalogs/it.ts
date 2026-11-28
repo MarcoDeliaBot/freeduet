@@ -3442,4 +3442,33 @@ export const it: Catalog<typeof EN> = {
   "files.purpose":
     "Sola lettura: il lavoro finito che questo collega ha salvato.",
   // files-end
+  // mirror-start
+  "mirror.title": "Stai guardando {name}",
+  "mirror.purpose":
+    "Sola lettura. Guardare non invia nulla a {name}: nessun messaggio, nessuna esecuzione, nessuna approvazione.",
+  "mirror.watch": "Guarda",
+  "mirror.watchLabel": "Guarda {name} al lavoro",
+  "mirror.close": "Chiudi",
+  "mirror.task": "Il compito",
+  "mirror.steps": "Cosa ha fatto {name} finora",
+  "mirror.noSteps":
+    "Ancora nessun passaggio da mostrare. Compaiono qui mentre {name} lavora.",
+  "mirror.more": "I passaggi più vecchi non sono mostrati.",
+  "mirror.said": "{name} ha detto",
+  "mirror.usedTool": "{step} · {tool}",
+  "mirror.state.queued": "In attesa di iniziare",
+  "mirror.state.working": "Al lavoro",
+  "mirror.state.waiting": "Aspetta te",
+  "mirror.state.stuck": "Bloccato: nessun segno di vita",
+  "mirror.state.done": "Finito",
+  "mirror.state.didNotFinish": "Non ha finito",
+  "mirror.why": "Perché: {reason}.",
+  "mirror.screen": "Lo schermo di {name}",
+  "mirror.noScreen": "Nessuno schermo da mostrare in questo momento.",
+  "mirror.loading": "Caricamento…",
+  "mirror.loadError":
+    "Non riesco a caricare questa vista. Il compito potrebbe essere finito.",
+  "mirror.ended": "Questo compito è finito.",
+  "mirror.chatLine": "Al lavoro su un compito per {asker}:",
+  // mirror-end
 };
