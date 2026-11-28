@@ -192,7 +192,11 @@ export function decideFromSnapshot(
    * decided without DNS: an IP-range rule needs the resolved address, which the computer's filter has
    * and this server does not.
    */
-  if (context.intent === "navigate" && context.page.host) {
+  const destination =
+    context.intent === "navigate" && context.page.host
+      ? destinationOf(context.page.url, context.page.host)
+      : null;
+  if (destination) {
     const policy = effectiveNetworkPolicy(
       snapshot.network,
       member,
@@ -200,9 +204,12 @@ export function decideFromSnapshot(
       resolveCapability(snapshot.rows, member, "cloudPrivateNetwork").allowed,
     );
     const hasRanges = policy.rules.some((rule) => rule.type === "cidr");
-    if (!hasRanges || /^[\d.:[\]]+$/.test(context.page.host)) {
-      const port = portOf(context.page.url);
-      const decision = egressDecision(policy, context.page.host, port);
+    if (!hasRanges || /^[\d.:[\]]+$/.test(destination.host)) {
+      const decision = egressDecision(
+        policy,
+        destination.host,
+        destination.port,
+      );
       if (!decision.allowed) {
         // The home and office network is the person's own switch, not an allowlist an admin adds to.
         return decision.privateNetwork
@@ -217,13 +224,30 @@ export function decideFromSnapshot(
   return null;
 }
 
-function portOf(url: string): number {
+/**
+ * The host and port a navigation opens, as the egress matcher wants them: apart (D210, upstream #934).
+ *
+ * Not `page.host`: that is `URL.host`, which keeps a non-default port (`erp.internal:8080`), so as the
+ * matcher's host it matched no domain rule and every allowed destination on such a port was refused
+ * here. A page address that cannot be read is judged as before (`page.host`, port 443), so the check
+ * never gets looser than it was.
+ */
+function destinationOf(
+  url: string,
+  pageHost: string,
+): { host: string; port: number } {
   try {
     const parsed = new URL(url);
-    return Number(parsed.port || (parsed.protocol === "http:" ? 80 : 443));
+    if (parsed.hostname) {
+      return {
+        host: parsed.hostname,
+        port: Number(parsed.port || (parsed.protocol === "http:" ? 80 : 443)),
+      };
+    }
   } catch {
-    return 443;
+    // Falls through to the page's own host.
   }
+  return { host: pageHost, port: 443 };
 }
 
 async function loadSnapshot(store: EnterpriseStore): Promise<Snapshot> {

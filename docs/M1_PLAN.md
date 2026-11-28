@@ -3118,6 +3118,20 @@ In the other nine languages the light assistants still use the same noun as the 
 
 **Not verified.** The Italian and French wording was read by the author only; no native reader has checked it. Needs an independent review.
 
+## 157. Port: navigation is checked by host and port (D210, upstream #934)
+
+**Source.** OpenBot commit 5e39e7af, "check a navigation against the allowlist by host and port, not host:port" (#934), ported by hand (D150).
+
+**What was wrong in FreeDuet.** `decideFromSnapshot` (`openbot/server/src/admin/controls.ts`) gave `egressDecision` the page's `host`, which is `URL.host` and keeps a non-default port (`erp.internal:8080`), together with the port. The matcher compared `erp.internal:8080` with the domain rules, matched none, and refused an allowed destination with a sentence reading `erp.internal:8080:8080 is not on this deployment's network allowlist`. It failed closed, so it was a bug and not a hole: a member could not open an allowed site on a non-default port, and an address rule's port list could not match a host given with a port.
+
+**What changed.** The navigation check reads the host and the port apart from the page address (`destinationOf`, replacing `portOf`), as the computer's own filter already does, and hands those to `egressDecision`. A page address that cannot be read is judged as before (`page.host`, port 443), so the check does not get looser. Nothing else in the file, and nothing in `egress.ts` or `private-network.ts`, changed.
+
+**Effect on approvals and on the network rules.** None is lifted. In FreeDuet a domain rule has no port list (only an address rule has `ports`), so an allowed domain is allowed on every port both before this change on the computer's filter and now on the server's check: the server now agrees with the computer, it does not widen it. The private-network, loopback and metadata rules run first in `egressDecision` and are unchanged; with the host given apart they see the bare address, so a loopback or LAN address with a port is refused here as it is on the computer. No approval, Full access or capability code is touched.
+
+**Tests.** `server/tests/enterprise-controls.test.ts`, three cases in a block of their own. Before the change (with the old `controls.ts`) they fail: an allowed domain on 8080 and 8443 is refused; an address rule with `ports: "8080"` refuses its own port; the last case's allowed `10.0.0.5:3000` is refused. After, they pass (51 of 51 in the file). They mirror upstream's single case (allowed host on a non-default port allowed; an unlisted host on that port, and a port outside an address rule's list, still refused). FreeDuet's own additions: a look-alike name (`erp.internal.evil.test`), and loopback, LAN, IPv6 loopback and metadata addresses with a port stay refused.
+
+**Not ported, and why.** Upstream's changelog entry (not kept for ports). Upstream's test gives a domain rule a `ports` field; FreeDuet's domain rules have none, so that part is mirrored with an address rule. Not changed: an IPv6 host with hexadecimal digits under a policy that has address rules is not decided by the server (its pattern accepts only digits, dots, colons and brackets), and the computer's filter judges it, as before. Not run live; needs an independent security review.
+
 ## 155. Port: the runtime answers only FreeDuet's own origins (D208, upstream #984)
 
 **Source.** Upstream OpenBot commit `a366e0ee` (3 November 2026, PR #984), parts (a) and (b). Ported by hand (D150); nothing was copied from its tests or from `request-trust.ts`.
