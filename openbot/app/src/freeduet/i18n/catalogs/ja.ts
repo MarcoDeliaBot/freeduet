@@ -2552,9 +2552,9 @@ export const ja: Catalog<typeof EN> = {
   "engines.providers.users.trial":
     "無料枠はカードが必要なお試しのため、FreeDuet は無料のものとしては提供しません。オフのままです。",
   "engines.providers.users.members":
-    "メンバー：はい、Claude のログインの後に使います。軽量アシスタント：はい。",
+    "メンバー：はい、Claude のログインの後に使います。ヘルパー lite：はい。",
   "engines.providers.users.notYet":
-    "メンバー：まだ使いません。軽量アシスタント：はい。",
+    "メンバー：まだ使いません。ヘルパー lite：はい。",
   "engines.providers.check.ok": "応答しました。動作しています。",
   "engines.providers.check.key_rejected":
     "キーが受け付けられませんでした。確認して、もう一度保存してください。",
@@ -2568,7 +2568,7 @@ export const ja: Catalog<typeof EN> = {
     "「無料」は FreeDuet の表示で、プロバイダーの規約に基づいています。一部のプロバイダー（たとえば Google）は、プロジェクトで課金がオンになっていると料金を請求します。",
   "engines.providers.useFor": "使用するメンバー",
   "engines.providers.useForNone":
-    "これを使っているメンバーはまだいません。軽量アシスタントは使っています。作業をこのサービスに送ってよいメンバーにチェックを入れてください。",
+    "これを使っているメンバーはまだいません。ヘルパー lite は使っています。作業をこのサービスに送ってよいメンバーにチェックを入れてください。",
   "engines.providers.warn.inbox": "あなたのメールをこのサービスに送ります。",
   "engines.providers.warn.concierge": "あなたの予約をこのサービスに送ります。",
   "engines.providers.modelsEmpty":
