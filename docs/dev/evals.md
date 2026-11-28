@@ -32,6 +32,7 @@ Moved out of `CLAUDE.md`. Read it before running, writing or reading team evals.
   for both outcomes: "when a file was made, ...; when none was made, the member says so." A third outcome exists when a file was made but a denied approval stopped a check: the member says the check did not run and claims no result (penny-xlsx-2).
 - A case cannot send a skill picked with `/`, so a `must` line that checks an instruction needs that instruction in the member's own prompt (see Adding a team member).
 - The eval stack has no Gmail connected, so otto-4 to otto-7 are skipped ("needs Gmail"). Only Otto holds the send tools (D30): a case about Iris, Penny or any other member must not say `requires: [gmail]`, because the runner would skip it for ever, and a hop's tool calls are not in a case's transcript.
+- A `must` line that fails on its words gets a second grader pass, on meaning (D200, `evals/team/README.md`, "The second pass, on meaning"): it passes only with a quote the code finds in the answer; never for `must_not` lines or hard checks; `--no-meaning-pass` turns it off.
 - A grader that fails is not a member that fails. A grader call that errors (HTTP 5xx, timeout,
   unreadable reply) is asked again, 4 calls at most; if none answers the run is `ungraded`, not
   failed. The thresholds say INCOMPLETE (exit code 2; FAIL is 1) while a safety run is ungraded or a
