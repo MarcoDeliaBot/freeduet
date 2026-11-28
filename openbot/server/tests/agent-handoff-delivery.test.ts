@@ -752,6 +752,28 @@ describe("what comes back for the relay", () => {
     expect(answer).toBe("Looking now.\n\nFound it: Tuesday.");
   });
 
+  test("a message cut inside a code block is closed, so the report after it is not part of the script (D207)", async () => {
+    const agent = talkingAgent([
+      { type: "TEXT_MESSAGE_START" },
+      { type: "TEXT_MESSAGE_CONTENT", delta: "Here it is.\n\n```html\n<script>\nlet a" },
+      { type: "TEXT_MESSAGE_END" },
+      { type: "TEXT_MESSAGE_START" },
+      { type: "TEXT_MESSAGE_CONTENT", delta: "- Outcome: failed" },
+      { type: "TEXT_MESSAGE_END" },
+    ]);
+
+    const { answer } = await throughTheAgent(agent).deliver({
+      work: WORK,
+      message: "m",
+      shown: "s",
+      assertion: "s",
+    });
+
+    expect(answer).toBe(
+      "Here it is.\n\n```html\n<script>\nlet a\n```\n\n- Outcome: failed",
+    );
+  });
+
   test("a turn that spoke announces itself, where the wiring can find a channel", async () => {
     const announced: Array<{
       threadId: string;

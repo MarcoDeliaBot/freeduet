@@ -157,9 +157,8 @@ def test_kais_half_script_is_asked_again_and_ends_with_the_report_when_no_file_c
 def test_a_half_script_with_no_second_answer_gets_the_report_after_a_closed_fence(client, team):
     team.plan([{"text": HALF_GAME}], [{"result": {"is_error": False, "result": ""}}])
     events, _ = post_run(client, body(ask()))
-    joined = "\n\n".join(texts(events))
-    assert "\n```\n\n- Outcome: failed" in joined or "- Outcome: failed" in texts(events)[-1]
-    assert joined.count("```") % 2 == 0 or "- Outcome: failed" in texts(events)[-1]
+    last = texts(events)[-1]
+    assert "- Outcome: failed" in last and last.count("```") % 2 == 0  # the report is never inside an open fence
 
 
 def test_a_script_pasted_whole_is_also_not_a_delivery(client, team):
@@ -242,3 +241,10 @@ def test_a_cut_answer_that_the_second_turn_finishes_in_words_is_left_as_it_is(cl
     )
     events, _ = post_run(client, body(ask()))
     assert runs(team) == 2 and "Outcome: failed" not in texts(events)[-1]
+
+
+def test_a_second_turn_cut_again_gets_its_fence_closed_before_the_report(client, team):
+    team.plan([{"text": HALF_GAME}], [{"text": HALF_GAME}])
+    events, _ = post_run(client, body(ask()))
+    last = texts(events)[-1]
+    assert runs(team) == 2 and "\n```\n\n- Outcome: failed" in last and last.count("```") % 2 == 0
