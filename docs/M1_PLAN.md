@@ -3090,6 +3090,23 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 
 **Decisions left.** (1) Whether a board should outlive the hop for 30 minutes (as built, so the finished card keeps its line) or be dropped at once (the brief's literal words). (2) Whether the tool should be offered again to a hop resumed after a card (a change in `handoff-resume.ts`; recommendation: yes, later). (3) Whether the board should be stored in a table to survive a restart (recommendation: not yet, as for the mirror's steps).
 
+## 151. The engines page in three clicks (D204)
+
+**D204.** On 28 November 2026 the maintainer said the "Member assignments" tab of the Engines page was uncomfortable and broke the rule of at most three clicks: a select picked ONE Bot, and seeing or changing 16 members took 16 selections. The tab is now one list with a row per member (mascot, name, the chain as small numbered chips, an "Own order" badge when the order is the person's own, an "Anthropic API on" badge when the member's list holds the Anthropic API engine). The classic table of the non-workspace page is unchanged.
+
+| Job | Clicks |
+|---|---|
+| See every member's engines | 0 |
+| Change one member's order (one move) | 2: open the row, press an arrow; each further place is one more click. When the order leaves logins first, the D115 tick and Confirm follow, as before |
+| Everyone back to the recommended order | 2: the button, then "Yes, use it for everyone" |
+| Apply one member's order to others | 3: "Apply to..." on the row, tick one member (or "All other members"), Apply. If an order leaves logins first: the tick and Confirm, as D115 says |
+| Model, effort, "when an engine runs out" | In the opened row: 1 to open, then the control |
+
+**Rules unchanged.** Every write is the request the table always sent (`PUT /api/freeduet/engines/members/:id/order`, `/mode`, `/claude`), one member at a time, so the owner/admin check, the file (the panel-owned engines file, written by the agent in one step with a backup) and the audit rows are the same. No server route was added, so the bulk actions are loops over the existing one. The recommended order is the group order and never needs confirmation. For "Apply to", the first request carries no `confirmed`; the members the server asks about are listed with one "I understand, use this order" tick and Confirm, and only then is `confirmed: true` sent, for those members alone (each keeps its own `own_order` entry). The page never sends `confirmed` before the tick; the server still decides what needs it.
+
+**Choices made.** Apply keeps the source's order for the engines the target has; engines only the target has stay at the end (the agent accepts only a permutation of the member's own engines). The badge is called "Anthropic API on" (`engines.list.apiBadge`) because that is all it detects: an engine of the Anthropic API kind in the member's list (an engine appears there only when it will run). The page does not receive which gateways the engines file marks as metered, so a paid gateway shows no badge; showing it would need that field from the server. After a bulk or apply action the notice keeps the count ("N changed, M failed: names") and a failure is announced as an alert. The old Bot picker is gone from the tab.
+
+**Built so far.** `engines-members-list.tsx` (the list), exports in `engines-members.tsx`, 23 new words (`engines.list.*`, `engines.apply.*`) in en and it, empty in the ten other catalogues. Tests: `freeduet-engines-members-list.test.tsx` (7; 6 fail on plain main, 7 pass now) and the workspace test updated. Previews: Playwright at 1440x900 and 390x844, Italian, light theme, 16 members, on a harness with a stand-in server. **Not verified:** on a real installation; the look waits for the maintainer's yes; the Italian text is not read by a person; no live run of the three-click counts by a person.
 ## 152. Port: the untrusted-data envelope cannot be spoofed (D205, upstream #834)
 
 **Source.** Upstream OpenBot pull request #834, commit 361b48c9 (31 October 2026), ported by hand (D150): "Wrap a connector answer that only looks like an untrusted-data envelope". Only `server/src/untrusted-content.ts` and its test; nothing else of that commit's code (its changelog line is not carried).

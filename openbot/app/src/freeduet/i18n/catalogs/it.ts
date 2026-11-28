@@ -2438,6 +2438,34 @@ export const it: Catalog<typeof EN> = {
   "engines.members.saveFailed": "Non è stato possibile salvare la tua scelta.",
   "engines.members.undoFailed":
     "Non è stato possibile annullare quella modifica.",
+  "engines.list.label": "Motori di ogni membro",
+  "engines.list.settingsLabel": "Impostazioni di {name}",
+  "engines.list.ownBadge": "Ordine tuo",
+  "engines.list.apiBadge": "Anthropic API attiva",
+  "engines.list.hint":
+    "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Apri un membro per cambiare l'ordine, il modello o cosa succede quando un motore si esaurisce.",
+  "engines.list.chainAria": "Motori di {name}, in ordine",
+  "engines.list.applyTo": "Applica a…",
+  "engines.list.applyToLabel": "Applica l'ordine di {name} ad altri membri",
+  "engines.list.bulk": "Ordine consigliato per tutti",
+  "engines.list.bulkAsk":
+    "Rimettere tutti i membri sull'ordine consigliato, con i tuoi accessi per primi? Gli ordini che hai scelto a mano vengono sostituiti.",
+  "engines.list.bulkConfirm": "Sì, usalo per tutti",
+  "engines.list.bulkDone":
+    "{count} membri sono tornati all'ordine consigliato.",
+  "engines.list.bulkNothing": "Tutti i membri hanno già l'ordine consigliato.",
+  "engines.list.bulkPartial":
+    "{count} cambiati, {failed} non riusciti: {names}.",
+  "engines.apply.title": "Applica l'ordine di {name} a",
+  "engines.apply.note":
+    "Ogni membro tiene i suoi motori: uno che non ha viene saltato, e uno che ha solo lui resta in fondo.",
+  "engines.apply.all": "Tutti gli altri membri",
+  "engines.apply.tickLabel": "Applica a {name}",
+  "engines.apply.go": "Applica",
+  "engines.apply.confirmFor": "Serve la tua conferma: {names}",
+  "engines.apply.done": "{count} membri cambiati.",
+  "engines.apply.nothing": "Niente da cambiare: hanno già questo ordine.",
+  "engines.apply.partial": "{count} cambiati, {failed} non riusciti: {names}.",
   "engines.mode.groupLabel": "Quando un motore si esaurisce, per {name}",
   "engines.mode.controlLabel": "{label} per {name}",
   "engines.mode.undoLabel": "Annulla la modifica per {name}",
