@@ -34,6 +34,79 @@ export type MirrorStep = {
   label?: string;
 };
 
+/** D190: the colleague's whiteboard as the server filtered it. Drawn read-only. */
+export type WhiteboardState = "to do" | "doing" | "tested" | "failed";
+export type Whiteboard = {
+  understand: string;
+  plan: string;
+  parts: Array<{ text: string; state: WhiteboardState }>;
+  join: WhiteboardState;
+  retest: WhiteboardState;
+  deliver: string;
+  updatedAt: string;
+};
+
+const BOARD_STATE_KEYS = {
+  "to do": "whiteboard.state.todo",
+  doing: "whiteboard.state.doing",
+  tested: "whiteboard.state.tested",
+  failed: "whiteboard.state.failed",
+} as const;
+
+/** The whiteboard section of the mirror: plain text only, no input of any kind. */
+export function WhiteboardView({ board }: { board: Whiteboard }) {
+  const { t } = useAppLanguage();
+  const state = (value: WhiteboardState) => t(BOARD_STATE_KEYS[value]);
+  return (
+    <section data-testid="mirror-whiteboard">
+      <h3 className="font-medium text-sm">{t("whiteboard.title")}</h3>
+      <dl>
+        {board.understand ? (
+          <>
+            <dt className="fd-ws-title">{t("whiteboard.understand")}</dt>
+            <dd data-testid="whiteboard-understand">{board.understand}</dd>
+          </>
+        ) : null}
+        {board.plan ? (
+          <>
+            <dt className="fd-ws-title">{t("whiteboard.plan")}</dt>
+            <dd data-testid="whiteboard-plan">{board.plan}</dd>
+          </>
+        ) : null}
+        {board.parts.length > 0 ? (
+          <>
+            <dt className="fd-ws-title">{t("whiteboard.parts")}</dt>
+            <dd>
+              <ul>
+                {board.parts.map((part, index) => (
+                  <li
+                    data-state={part.state}
+                    data-testid="whiteboard-part"
+                    // biome-ignore lint/suspicious/noArrayIndexKey: parts have no id; the list is replaced whole on each write.
+                    key={`${index}-${part.text}`}
+                  >
+                    {part.text} · {state(part.state)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        ) : null}
+        <dt className="fd-ws-title">{t("whiteboard.join")}</dt>
+        <dd data-testid="whiteboard-join">{state(board.join)}</dd>
+        <dt className="fd-ws-title">{t("whiteboard.retest")}</dt>
+        <dd data-testid="whiteboard-retest">{state(board.retest)}</dd>
+        {board.deliver ? (
+          <>
+            <dt className="fd-ws-title">{t("whiteboard.deliver")}</dt>
+            <dd data-testid="whiteboard-deliver">{board.deliver}</dd>
+          </>
+        ) : null}
+      </dl>
+    </section>
+  );
+}
+
 export type Mirror = {
   id: string;
   fromBotId: string;
@@ -47,6 +120,9 @@ export type Mirror = {
   task: string;
   steps: MirrorStep[];
   more: boolean;
+  /** D190: absent or null when the colleague wrote no whiteboard. */
+  whiteboard?: Whiteboard | null;
+  plan?: { tested: number; total: number } | null;
   at: string;
 };
 
@@ -153,6 +229,7 @@ export function MirrorBody({ mirror }: { mirror: Mirror }) {
         <h3 className="font-medium text-sm">{t("mirror.task")}</h3>
         <p data-testid="mirror-task">{mirror.task}</p>
       </section>
+      {mirror.whiteboard ? <WhiteboardView board={mirror.whiteboard} /> : null}
       <section>
         <h3 className="font-medium text-sm">{t("mirror.steps", { name })}</h3>
         {mirror.steps.length === 0 ? (

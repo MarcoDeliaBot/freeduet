@@ -13,6 +13,7 @@
  * page address, not a command, not a word of the task.
  */
 import { plainStalledReason } from "../activity/stalled-reason";
+import { boardProgress, type Whiteboards } from "./whiteboard";
 import {
   type MirrorStep,
   plainClip,
@@ -178,6 +179,8 @@ export type WorkStatusHandoff = {
    * "Open conversation" from it.
    */
   stalled: { reason: string } | null;
+  /** D190: the whiteboard's progress as numbers only ("3 of 5 parts tested"); null when the colleague wrote no parts. */
+  plan: { tested: number; total: number } | null;
 };
 
 export type WorkStatusMemberState = "working" | "waiting" | "stuck" | "idle";
@@ -209,6 +212,7 @@ type Payload = {
   toName?: string;
   threadId?: string;
   runId?: string;
+  actorId?: string;
   task?: string;
 };
 
@@ -223,6 +227,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 export function buildWorkStatus(input: {
   hops: readonly HopRow[];
   notes: Pick<WorkNotes, "get">;
+  /** D190: the whiteboards; absent, no hop has a plan line. */
+  boards?: Pick<Whiteboards, "get">;
   /** Per member id: how many cards or questions wait on the person. */
   needsYou: ReadonlyMap<string, number>;
   names: ReadonlyMap<string, string>;
@@ -276,6 +282,10 @@ export function buildWorkStatus(input: {
           : null,
       lastEventAt: finished ? null : iso(alive),
       stalled: gaveUp ? { reason: plainStalledReason(hop.lastError) } : null,
+      plan:
+        work.actorId && input.boards
+          ? boardProgress(input.boards.get(handoffNoteKey(work), work.actorId))
+          : null,
     });
   }
 
