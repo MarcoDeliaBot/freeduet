@@ -208,7 +208,7 @@ export const tr: Catalog<typeof EN> = {
   "voice.widget.working": "İsteğin üzerinde çalışıyor",
   "voice.widget.muted": "Mikrofonun sessize alındı",
   "voice.widget.listening": "Seni dinliyor",
-  "voice.widget.ready": "Sen hazır olunca hazır",
+  "voice.widget.ready": "Sen hazır olunca ben de hazırım",
   "voice.widget.label": "{name} ile sesli arama",
   "voice.widget.duration": "Arama süresi",
   "voice.widget.expand": "Sesli aramayı genişlet",
@@ -225,7 +225,7 @@ export const tr: Catalog<typeof EN> = {
   "voice.widget.youMuted": "Sen · mikrofon sessizde",
   "voice.widget.youNamed": "{name} (sen)",
   "voice.widget.mute": "Mikrofonunu sessize al",
-  "voice.widget.unmute": "Mikrofonunun sesini aç",
+  "voice.widget.unmute": "Mikrofonunu aç",
   "voice.widget.muteTitle": "Mikrofonunu sessize al · asistanı yine duyarsın",
   "voice.session.slow":
     "Aramanın bağlanması çok uzun sürdü. Mikrofon iznini kontrol et ve tekrar dene.",
@@ -280,7 +280,7 @@ export const tr: Catalog<typeof EN> = {
   "voice.connection.transport":
     "Bu kurulum desteklenmeyen bir ses bağlantısı kullanıyor.",
   "dictation.controls.dictate": "Mesajı dikte et",
-  "dictation.controls.cancel": "Diktesini iptal et",
+  "dictation.controls.cancel": "Dikteyi iptal et",
   "dictation.controls.transcribing": "Yazıya dökülüyor…",
   "dictation.controls.listening": "Dinliyor",
   "dictation.controls.duration": "Kayıt süresi",
@@ -3001,7 +3001,7 @@ export const tr: Catalog<typeof EN> = {
   "onboarding.localKeptDatabase":
     "Konuşmalar ve bellek aynı veritabanında kalır. Barındırılan bir bellek hizmetine hiçbir şey gönderilmez.",
   "onboarding.localBody":
-    "Asistanların ve ayarların bu kurulumun veritabanında kalır. {kept} Sorduklarını yapay zekâ modeline gider.",
+    "Asistanların ve ayarların bu kurulumun veritabanında kalır. {kept} Sorduğun şeyler yapay zekâ modeline gider.",
   "onboarding.telemetryOff":
     "Telemetri burada kapalı olduğu için CopilotKit bu kurulumdan hiçbir kullanım olayı almaz.",
   "onboarding.telemetryOn":
@@ -3049,7 +3049,7 @@ export const tr: Catalog<typeof EN> = {
     one: "1 tanesi zorunlu",
     other: "{count} tanesi zorunlu",
   },
-  "onboarding.checklist.gapsRequired": "{gaps}, ve {required}.",
+  "onboarding.checklist.gapsRequired": "{gaps} ve {required}.",
   "onboarding.checklist.optional": {
     one: "{gaps}. {product} bu olmadan da çalışır.",
     other: "{gaps}. {product} bunlar olmadan da çalışır.",
@@ -3116,7 +3116,7 @@ export const tr: Catalog<typeof EN> = {
   "newbot.whereReached": "Ona nereden ulaşılabilir?",
   "newbot.address": "Ajan adresi",
   "newbot.addressHelp":
-    "AG-UI konuşan her ajan olur. {product} ona bağlanır, bu yüzden {product} sunucusundan erişilebilir olmalı.",
+    "AG-UI protokolünü destekleyen her ajan çalışır. {product} ona bağlanır, bu yüzden {product} sunucusundan erişilebilir olmalı.",
   "newbot.key": "Anahtar",
   "newbot.keyHelp":
     "Her istekle birlikte bir {header} başlığı olarak gönderilir ve şifrelenmiş olarak saklanır.",
@@ -3194,7 +3194,7 @@ export const tr: Catalog<typeof EN> = {
   "memory.err.actions": "Bağlı uygulama eylemleri yüklenemedi",
   "memory.err.create": "Bu bilgi hatırlanamadı",
   "memory.err.update": "Bellek güncellenemedi",
-  "memory.err.delete": "Bu anı unutulamadı",
+  "memory.err.delete": "Bu bellek kaydı unutulamadı",
   "memory.err.addSource": "Bu kaynak eklenemedi",
   "memory.err.changeSource": "Bu kaynak değiştirilemedi",
   "memory.fact.button": "Bir bilgiyi hatırla",
@@ -3203,10 +3203,10 @@ export const tr: Catalog<typeof EN> = {
   "memory.fact.placeholder": "Toplantıları sabah yapmayı tercih ederim.",
   "memory.fact.cancel": "İptal",
   "memory.fact.remember": "Hatırla",
-  "memory.list.title": "Anıların",
+  "memory.list.title": "Bellek kayıtların",
   "memory.list.yourBot": "asistanın",
   "memory.list.empty":
-    "Henüz anı yok. Bir tane eklemek için Bir bilgiyi hatırla'yı kullan.",
+    "Henüz bellek kaydı yok. Bir tane eklemek için Bir bilgiyi hatırla'yı kullan.",
   "memory.list.inIntelligence": "Intelligence'ta tutuluyor",
   "memory.list.off": "Kapalı",
   "memory.list.formedBy": "{name} oluşturdu",
@@ -3220,9 +3220,9 @@ export const tr: Catalog<typeof EN> = {
   "memory.list.edit": "Düzenle",
   "memory.list.confirm": "Onayla",
   "memory.list.forget": "Unut",
-  "memory.list.useAria": "Bu anıyı kullan: {text}",
-  "memory.list.editTitle": "Anıyı düzenle",
-  "memory.list.memory": "Anı",
+  "memory.list.useAria": "Bu bellek kaydını kullan: {text}",
+  "memory.list.editTitle": "Bellek kaydını düzenle",
+  "memory.list.memory": "Bellek kaydı",
   "memory.list.save": "Kaydet",
   "routines.day.today": "Bugün",
   "routines.day.tomorrow": "Yarın",

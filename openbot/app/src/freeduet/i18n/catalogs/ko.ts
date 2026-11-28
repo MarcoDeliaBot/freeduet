@@ -222,7 +222,7 @@ export const ko: Catalog<typeof EN> = {
   "voice.widget.working": "요청을 처리하는 중",
   "voice.widget.muted": "마이크가 음소거되었습니다",
   "voice.widget.listening": "듣고 있습니다",
-  "voice.widget.ready": "준비되면 말씀하세요",
+  "voice.widget.ready": "말씀하시면 바로 시작합니다",
   "voice.widget.label": "{name}과(와)의 음성 통화",
   "voice.widget.duration": "통화 시간",
   "voice.widget.expand": "음성 통화 확장",
@@ -3182,7 +3182,7 @@ export const ko: Catalog<typeof EN> = {
   "upnext.slow": "시간이 좀 걸리고 있습니다. 새 작업은 여기에 표시됩니다.",
   "upnext.suggestTitle": "{name}이(가) 작업을 제안하게 하기",
   "upnext.suggestBody":
-    "연결된 앱을 매시간 확인하고, 내가 필요한 일이 생기면 알려 줍니다. 읽기만 할 수 있습니다.",
+    "연결된 앱을 매시간 확인하고, 확인이 필요한 일이 생기면 알려 줍니다. 읽기만 할 수 있습니다.",
   "upnext.turnOn": "켜기",
   "memory.err.load": "기억을 불러오지 못했습니다",
   "memory.err.sources": "기억 출처를 불러오지 못했습니다",
