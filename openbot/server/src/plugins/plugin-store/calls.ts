@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import { connectAppRefusal } from "@openbot/shared/connect-prompt";
 import { and, eq } from "drizzle-orm";
-import { currentApprovalContext } from "../../approvals/types";
+import { DECLINED_BY_PERSON } from "../../approvals/service";
+import {
+  ApprovalAlreadyAnsweredError,
+  ApprovalNeedsConversationError,
+  ApprovalRefusedError,
+  currentApprovalContext,
+} from "../../approvals/types";
 import { type AuditInitiator, recordAuditEvent } from "../../audit";
 import {
   evaluateActionPolicy,
@@ -806,65 +812,99 @@ export function callMethods(context: StoreContext) {
           );
         }
       }
-      const approval = await options.approvalGate?.({
-        actorId: input.actorId,
-        botId: input.botId,
-        toolRef: gateApp ? `${gateApp.id}/${toolName}` : input.ref,
-        effect,
-        scope: gateApp ? gateApp.id : serverId,
-        args: vendorArgs,
-        target: { serverId, toolName, url: row.url, effect },
-        continuation: currentApprovalContext(),
-        // Asked once: the share check just put this exact send in front of the person.
-        ...(personAnswered ? { personAnswered } : {}),
-        /*
-         * D35 (freeduet/always-ask.ts): what the gate cannot read from the call. The signed run's
-         * initiator, for a call made with no approval context (the callback door); whether this is a
-         * write on the Routines connector, which is read off the transport the row resolved to and
-         * never off a name or an argument; and whether the person just answered this send's own card.
-         */
+      /** A call the approval gate or the person turned away, as this surface's other refusals read. */
+      const refusedRow = (refusal: string, reason: string) => ({
+        eventType: "mcp.call_rejected" as const,
+        targetType: "mcp_tool",
+        targetId: input.ref,
         ...(input.initiator ? { initiator: input.initiator } : {}),
-        ...(effect === "write" && access.transport === "builtin-routines"
-          ? { configuresAutomation: true as const }
-          : {}),
-        // settings-in-chat (slice 1): a write on the Settings connector changes a setting from chat.
-        ...(effect === "write" && access.transport === "builtin-settings"
-          ? { changesSetting: true as const }
-          : {}),
-        // mail-organise: a write that changes a mailbox, judged against the person's typed words only.
-        ...(organisesNow
-          ? {
-              organisesMailbox: { request: typedRequest },
-            }
-          : {}),
-        ...(answeredByCard ? { answeredByCard: true as const } : {}),
-        // Which messages the call names, as this server reads them, run only if the person is to be asked.
-        ...(describeVendor && isOrganiseMessageTool(toolName)
-          ? {
-              describe: async () => {
-                const { token, vendorUserId } = await connectionTokenFor(
-                  row,
-                  entry,
-                  input.credentialActorId ?? input.actorId,
-                  access,
-                  gatedMode,
-                );
-                return describeVendor(
-                  {
-                    url: effectiveUrl(row, entry),
-                    token,
-                    tokenHeader: tokenHeaderFor(entry),
-                    actorId:
-                      vendorUserId ?? input.credentialActorId ?? input.actorId,
-                    botId: input.botId,
-                  },
-                  advertised[0]?.vendorName ?? toolName,
-                  vendorArgs,
-                );
-              },
-            }
-          : {}),
+        payload: {
+          ...decided,
+          decision: { ...decided.decision, carriedOut: false },
+          refusal,
+          reason,
+        },
       });
+      const approval = await options
+        .approvalGate?.({
+          actorId: input.actorId,
+          botId: input.botId,
+          toolRef: gateApp ? `${gateApp.id}/${toolName}` : input.ref,
+          effect,
+          scope: gateApp ? gateApp.id : serverId,
+          args: vendorArgs,
+          target: { serverId, toolName, url: row.url, effect },
+          continuation: currentApprovalContext(),
+          // Asked once: the share check just put this exact send in front of the person.
+          ...(personAnswered ? { personAnswered } : {}),
+          /*
+           * D35 (freeduet/always-ask.ts): what the gate cannot read from the call. The signed run's
+           * initiator, for a call made with no approval context (the callback door); whether this is a
+           * write on the Routines connector, which is read off the transport the row resolved to and
+           * never off a name or an argument; and whether the person just answered this send's own card.
+           */
+          ...(input.initiator ? { initiator: input.initiator } : {}),
+          ...(effect === "write" && access.transport === "builtin-routines"
+            ? { configuresAutomation: true as const }
+            : {}),
+          // settings-in-chat (slice 1): a write on the Settings connector changes a setting from chat.
+          ...(effect === "write" && access.transport === "builtin-settings"
+            ? { changesSetting: true as const }
+            : {}),
+          // mail-organise: a write that changes a mailbox, judged against the person's typed words only.
+          ...(organisesNow
+            ? {
+                organisesMailbox: { request: typedRequest },
+              }
+            : {}),
+          ...(answeredByCard ? { answeredByCard: true as const } : {}),
+          // Which messages the call names, as this server reads them, run only if the person is to be asked.
+          ...(describeVendor && isOrganiseMessageTool(toolName)
+            ? {
+                describe: async () => {
+                  const { token, vendorUserId } = await connectionTokenFor(
+                    row,
+                    entry,
+                    input.credentialActorId ?? input.actorId,
+                    access,
+                    gatedMode,
+                  );
+                  return describeVendor(
+                    {
+                      url: effectiveUrl(row, entry),
+                      token,
+                      tokenHeader: tokenHeaderFor(entry),
+                      actorId:
+                        vendorUserId ??
+                        input.credentialActorId ??
+                        input.actorId,
+                      botId: input.botId,
+                    },
+                    advertised[0]?.vendorName ?? toolName,
+                    vendorArgs,
+                  );
+                },
+              }
+            : {}),
+          declined: refusedRow("person_declined", DECLINED_BY_PERSON),
+        })
+        ?.catch(async (error: unknown) => {
+          /*
+           * Turned away at the gate: an equivalent call the person denied earlier in this conversation,
+           * or one already waiting for them. On the trail like any other refusal (D212). A call that has
+           * to come again through a conversation, and the same call answered already, refuse nothing new.
+           */
+          if (
+            error instanceof ApprovalRefusedError &&
+            !(error instanceof ApprovalNeedsConversationError) &&
+            !(error instanceof ApprovalAlreadyAnsweredError)
+          )
+            await recordAuditEvent(
+              auditStore,
+              refusedRow("approval", withoutStatement(error)),
+            );
+          throw error;
+        });
       if (approval && "replay" in approval)
         return approval.replay as { text: string; isError: boolean };
 
