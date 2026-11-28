@@ -124,7 +124,7 @@ test("it is off for every member, and says the default is the safe one", async (
   const view = draw();
   await view.findByText("Jules");
   expect(
-    view.getByText(/Safe by default: your Bots ask before they send, pay/),
+    view.getByText(/Safe by default: your members ask before they send, pay/),
   ).toBeTruthy();
   for (const name of ["Jules", "Otto"])
     expect(selected(view, name)).toEqual(["Off"]);

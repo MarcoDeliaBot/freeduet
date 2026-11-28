@@ -203,7 +203,7 @@ test("a member adds a rule with one of the four behaviours", async () => {
     "mcp/slack/*",
   );
   // Rules here apply to every Bot, so there is no Bot to name.
-  expect(view.queryByRole("textbox", { name: "Bot" })).toBeNull();
+  expect(view.queryByRole("textbox", { name: "Member" })).toBeNull();
   await user.click(view.getByRole("combobox", { name: "Behaviour" }));
   await user.click(
     await view.findByRole("option", { name: "Take action if pre-approved" }),
@@ -306,7 +306,7 @@ test("an administrator is told where team settings are", async () => {
 
 test("a member is not pointed at Admin", async () => {
   const view = draw(<ApprovalSettings />);
-  await view.findByText("Rules for every Bot");
+  await view.findByText("Rules for every member");
   expect(view.queryByRole("link", { name: "Admin → Approvals" })).toBeNull();
 });
 
@@ -325,9 +325,9 @@ test("rules for every Bot point to where rules for a single Bot are", async () =
     ],
   };
   const view = draw(<ApprovalSettings />);
-  const link = await view.findByRole("link", { name: "that Bot's page" });
+  const link = await view.findByRole("link", { name: "that member's page" });
   expect(link.getAttribute("href")).toBe("/bots");
-  // A rule naming one Bot lives on that Bot's page, not here.
+  // A rule naming one Bot lives on that member's page, not here.
   expect(
     view.queryByRole("combobox", { name: "Behaviour for computer_click" }),
   ).toBeNull();
@@ -348,7 +348,7 @@ test("a rule naming no Bot this person can open is listed so it can be removed",
     ],
   };
   const view = draw(<ApprovalSettings />);
-  expect(await view.findByText("Rules for other Bots")).toBeTruthy();
+  expect(await view.findByText("Rules for other members")).toBeTruthy();
   expect(
     view.getByRole("combobox", { name: "Behaviour for computer_click" }),
   ).toBeTruthy();
