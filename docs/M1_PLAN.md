@@ -3247,3 +3247,24 @@ So moving the list out did not shrink the light turn: the list still reaches her
 
 **Not verified.** Not run live in the desktop app or with a real remote Bot; the header test uses a recording agent through the real runtime mount. Needs an independent security review.
 
+## 156. Port: an app call that already ran is not run again after an approval (D209, upstream #1532, #1118)
+
+Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026) on top of #1118 (`feb0f5d5`, 7 November 2026), the toolkit part only.
+
+**What was wrong in FreeDuet.** A built-in Bot's calls in one step start together. When one waits for the person and another needs no approval, the other reaches the app. FreeDuet's `NativeApprovalMiddleware.suspend` stopped the run at once: it did not wait for the calls already started, and the result of the one that ran never reached the conversation. When the person decided, the picked-up turn (`turnMessages`) had no answer for that call, the history sanitizer dropped it, and the Bot asked for it again: an account action done twice. The test `a call that finishes after another in its step stops the run still answers with its own result` (`server/tests/approvals-native.test.ts`) fails on plain main: the add never finished before the run stopped (`added` was empty, not `["Summary"]`).
+
+**What changed.**
+- `toolkit/src/native-approval.ts`: each call runs as a tracked promise (`run.pending`), and its result is kept (`run.results`). `suspend` is now async: it stops the provider, lets every call already started settle (the call that threw does not wait for it, because the reply chips wait for a send beside them to reach its approval, and waiting on each other hung `openduet-reply-step.test.ts` in a first try), sends a `TOOL_CALL_RESULT` for each call that finished and was not yet answered, then ends the run with the same waiting event and interrupt as before. The first decision still ends the run; a later one does not replace it.
+- `toolkit/src/run-turn.ts`: `NOT_RUN_WHILE_WAITING` and `notRunBeside` (#1118): a continuation answers every other call of the stopped step that nothing answered. A call the thread holds a result for is answered with that result (#1532); only a call with none is answered "not done". A call already answered in the snapshot, including a sibling decided by its own card and carried in by `stepContinuation` in `approvals/service.ts`, keeps its answer.
+
+**Approvals.** Nothing is run by this change and no card is skipped: it only adds answers for calls that already ran or never ran. It makes FreeDuet ask no less and does not touch Full access.
+
+**Tests.** Mirrored: upstream's `a call that finishes after another in its step stops the run still answers with its own result` (made independent of timing: the held call waits until the other has reached the app) and `a turn picked up after the person decides ... several app calls that ran together`; the #1118 cases (every other step answered as not run, a step answered before keeps its answer). Added: a thread with no results, and a turn that is not a continuation.
+
+**Not ported, and why.**
+- #1118's Claude Agent SDK harness changes (`agent-claude-sdk`: a fresh query that replays the thread, the idle bound) and the transcript wording of a not-run browser step in the app: FreeDuet's members run through `agent-freeduet`, a different service, and those changes are not the double execution. Left for a separate port.
+- `shared/approval-outcomes.ts` and the upstream wording of `NOT_RUN_WHILE_WAITING` for the person: FreeDuet has no such file; the constant lives in `run-turn.ts`, because the toolkit cannot import the server.
+- Not fixed: if the provider's stream is cut between a call's start and its end by the stop itself (a held call decides faster than the stream delivers the next call), the run ends with an AG-UI error as it did before; unchanged behaviour.
+- The wait for calls already started is bounded (`SIBLING_SETTLE_LIMIT`, 30 s): a call still running at the limit is answered as unknown (`STILL_RUNNING_WHEN_ASKED`), never as not run, so the card always reaches the person.
+- Two residual windows (review): a cancel or a server restart while a sibling settles loses its in-memory result, so the resumed turn answers it as not done; and a sibling that threw a non-suspension error is reported as not done, not as a result.
+- Not run live: the fix is verified by tests only.
