@@ -152,6 +152,8 @@ type Timer = ReturnType<typeof setTimeout>;
 type ActiveRun = {
   threadId: string;
   runId: string;
+  /** Whose thread this is, known once the thread row has been read (`admit`). */
+  ownerUserId?: string;
   request: AgentRunnerRunRequest;
   /** What `run()` returned to its caller. */
   runSubject: ReplaySubject<BaseEvent>;
@@ -328,6 +330,31 @@ export class PgAgentRunner
     return true;
   }
 
+  /**
+   * D227 "Take back control": stops, through the same `stop` the Stop button uses, every run this process is
+   * streaming on a thread of this person (a chat turn, a routine's turn, a hand-off's turn). A run on another
+   * person's thread is never touched; a run whose thread cannot be read is left running. Returns how many
+   * were stopped.
+   */
+  async stopRunsOf(ownerUserId: string): Promise<number> {
+    const stops = [...this.active.values()].map(async (run) => {
+      if (run.ended || run.stopRequested) return false;
+      let owner = run.ownerUserId;
+      if (owner === undefined) {
+        try {
+          owner = (await this.store.getThread(run.threadId))?.userId;
+        } catch {
+          return false;
+        }
+      }
+      if (owner !== ownerUserId) return false;
+      return (
+        (await this.stop({ threadId: run.threadId, runId: run.runId })) === true
+      );
+    });
+    return (await Promise.all(stops)).filter(Boolean).length;
+  }
+
   async sweepInterruptedRuns(): Promise<number> {
     return interruptRuns(this.database, { notRunner: this.runnerId });
   }
@@ -371,6 +398,7 @@ export class PgAgentRunner
     const { threadId, runId, request } = run;
     const thread = await this.store.getThread(threadId);
     if (!thread) throw new UnknownThreadError(threadId);
+    run.ownerUserId = thread.userId;
     const agentId = request.agent.agentId ?? thread.agentId;
 
     run.ownsLock = (await this.store.activeRunId(threadId)) !== runId;

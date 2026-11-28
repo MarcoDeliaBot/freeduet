@@ -324,6 +324,12 @@ export const LEDGER: readonly LedgerEntry[] = [
     "ALL /api/freeduet/team-dashboard",
     "ALL /api/freeduet/team-dashboard/*",
   ),
+  // D227: stopping and resuming the whole team is done at this computer, not from a paired phone.
+  ...refused(
+    "take-back-control",
+    "ALL /api/freeduet/take-back-control",
+    "ALL /api/freeduet/take-back-control/*",
+  ),
   // D177: a colleague's offered files are drawn next to a Download that the computer route refuses remotely.
   ...refused(
     "handoff-files",

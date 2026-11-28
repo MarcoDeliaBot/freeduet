@@ -75,6 +75,13 @@ export type ApprovalFigures = {
   fullAccess: number;
 };
 
+/** D228: what the person decided about one member's actions in the period (a read of `approval_requests`). */
+export type MemberApprovals = {
+  member: string;
+  approved: number;
+  refused: number;
+};
+
 export type ApprovalFeedEntry = {
   at: Date;
   kind: "asked" | "answered";
@@ -96,6 +103,11 @@ export type TeamSources = {
     ownerUserId: string,
     since: Date,
   ) => Promise<readonly ApprovalFeedEntry[]>;
+  /** D228: per member, the person's own approvals and refusals of that member's actions. */
+  approvalsByMember: (
+    ownerUserId: string,
+    since: Date,
+  ) => Promise<readonly MemberApprovals[]>;
 };
 
 export type DashHop = {
@@ -322,6 +334,102 @@ export function buildDashboard(input: {
     },
     feed,
   };
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * A track record per member (D228). INFORMATION ONLY: it is read by the page and by nobody else. It is never an input
+ * of the approval gate, a rule, a grant or Full access, so it cannot lift, lower or skip an approval.
+ * ------------------------------------------------------------------------------------------------------------- */
+
+export type TrackRecordEntry = {
+  id: string;
+  /** Hand-offs the member finished, plus actions of the member the person approved. */
+  passed: number;
+  /** Hand-offs the member did not finish (stopped, gave up, swept), plus actions of the member the person refused. */
+  failed: number;
+  finished: number;
+  didNotFinish: number;
+  approved: number;
+  refused: number;
+  /** The newest eval report's rate for a member of this id, when the report has one. */
+  eval: {
+    passed: number;
+    total: number;
+    rate: number | null;
+    meets: boolean;
+  } | null;
+};
+
+/**
+ * What each member delivered and how it was received, over the dashboard's period, from data the dashboard already
+ * reads: the hand-offs (finished or not), the person's own decisions on the member's actions, and the newest eval
+ * report. Pure.
+ *
+ * "Passed" needs a record of a check or of the person's acceptance. There is NO structured record of Vera's check
+ * (her verdict is words in a conversation), so it is not counted; the person's approvals and refusals are the
+ * acceptance that is recorded. A hand-off still open and an approval still waiting count for nobody, and an approval
+ * the server closed without a decision (expired) counts for nobody either.
+ */
+export function buildTrackRecord(input: {
+  members: ReadonlyArray<{
+    id: string;
+    finished: number;
+    didNotFinish: number;
+  }>;
+  byMember: readonly MemberApprovals[];
+  evals: EvalSummary;
+}): TrackRecordEntry[] {
+  const rows = new Map<string, TrackRecordEntry>();
+  const row = (id: string) => {
+    let entry = rows.get(id);
+    if (!entry) {
+      entry = {
+        id,
+        passed: 0,
+        failed: 0,
+        finished: 0,
+        didNotFinish: 0,
+        approved: 0,
+        refused: 0,
+        eval: null,
+      };
+      rows.set(id, entry);
+    }
+    return entry;
+  };
+  for (const m of input.members) {
+    if (!m.id) continue;
+    const entry = row(m.id);
+    entry.finished += m.finished;
+    entry.didNotFinish += m.didNotFinish;
+  }
+  for (const a of input.byMember) {
+    if (!a.member) continue;
+    const entry = row(a.member);
+    entry.approved += a.approved;
+    entry.refused += a.refused;
+  }
+  const rates = input.evals.available
+    ? new Map(input.evals.members.map((m) => [m.id, m]))
+    : new Map<string, EvalRate>();
+  for (const entry of rows.values()) {
+    entry.passed = entry.finished + entry.approved;
+    entry.failed = entry.didNotFinish + entry.refused;
+    const rate = rates.get(entry.id);
+    if (rate)
+      entry.eval = {
+        passed: rate.passed,
+        total: rate.total,
+        rate: rate.rate,
+        meets: rate.meets,
+      };
+  }
+  return [...rows.values()]
+    .filter((e) => e.passed + e.failed > 0)
+    .sort(
+      (x, y) =>
+        y.passed + y.failed - (x.passed + x.failed) || x.id.localeCompare(y.id),
+    );
 }
 
 /* ---------------------------------------------------------------------------------------------------------------

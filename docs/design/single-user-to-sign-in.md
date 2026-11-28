@@ -39,7 +39,7 @@ All of it is still in the database, attached to `dev-local-user`, a person nobod
 ### 2.1 How a person is named
 
 - By `users.id`, a text column. For this person it is the literal `dev-local-user`. [code: server/src/auth/dev-actor.ts:30]
-- By a foreign key to `users.id` in 56 columns [proved: `server/tests/single-user-adoption-registry.test.ts` reads them from the live schema].
+- By a foreign key to `users.id` in 57 columns [proved: `server/tests/single-user-adoption-registry.test.ts` reads them from the live schema].
 - By a plain text column with no foreign key, such as `composio_connections.user_id` or `learning_thread_bindings.user_id`.
 - Inside `jsonb`: the payload of a work item (`actorId`, `ownerUserId`, a nested `question.actorId`) and the member list of a shared-use request.
 - In a derived key. Two exist:
@@ -72,7 +72,7 @@ Every column below, written as its table and its column joined by a dot, is a li
 | Approvals | `approval_preferences.owner_user_id`, `approval_rules.owner_user_id`, `approval_requests.owner_user_id` | Only finished requests move. A request still waiting stops the tool (section 6.1). Full access lives in `users.preferences`. |
 | Saved logins | `saved_logins.owner_user_id`, `sign_in_requests.owner_user_id` | Only finished requests move. |
 | Connected apps | `composio_connections.user_id`, `brokered_connections.user_id`, `mcp_user_credentials.user_id`, `pending_authorizations.actor_id`, `pending_authorizations.user_id`, `identity_links.user_id`, `identity_link_challenges.user_id`, `delivery_bindings.owner_user_id`, `delivery_challenges.owner_user_id`, `delivery_inbox.owner_user_id`, `delivery_outbox.owner_user_id` | `brokered_connections.user_id` moves for `holder = 'person'` rows only. A connection still being made stops the tool. Section 2.4 says what the vendor sees. |
-| Bots the person made | `agent_profiles.owner_user_id`, `agent_preferences.user_id`, `bot_lifecycle.owner_user_id`, `skills.owner_user_id`, `demonstrations.owner_user_id` | |
+| Bots the person made | `agent_profiles.owner_user_id`, `agent_preferences.user_id`, `bot_lifecycle.owner_user_id`, `person_work_pause.owner_user_id`, `skills.owner_user_id`, `demonstrations.owner_user_id` | |
 | Team Bots | `team_bot_consents.user_id`, `team_bot_consent_defaults.user_id`, `team_bot_assignments.assigned_by`, `team_bot_publications.published_by`, `team_bot_audience.value`, `shared_use_approval_members.value` | The last two move only where `kind = 'user'`. The two `*_by` columns are foreign keys that cascade: left on a user who is later removed, they would take the assignments with them. |
 | Authored configuration | `approval_team_rules.created_by`, `approval_team_settings.updated_by`, `sso_providers.user_id`, `app_access_requests.requested_by` | Foreign keys the administrator owns. Moved for the reason above. |
 | Approvals, inside the request | `approval_requests.action` | Special handler: every JSON string equal to the id, at any depth. The request is stored whole, and its `actorId` names who it was asked of; the column that owns the row moves, and this keeps the two saying the same person. A request that was started and not finished is moved the same way. [code: server/src/approvals/service.ts, `resume`] |

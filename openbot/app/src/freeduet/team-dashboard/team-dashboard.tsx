@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
 import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { MemberPicture } from "@/freeduet/wide/mascot";
+import { TakeBackControl } from "@/freeduet/take-back-control/take-back-control";
 import { WatchButton } from "@/freeduet/work-status/work-mirror";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import {
@@ -74,6 +75,7 @@ export function TeamDashboardPage() {
             <h2 className="fd-td-title">{t("td.title")}</h2>
             <p className="fd-td-sub">{t("td.purpose")}</p>
           </div>
+          <TakeBackControl variant="header" />
           <fieldset aria-label={t("td.period")} className="fd-td-seg">
             {PERIODS.map((days) => (
               <button
@@ -129,6 +131,7 @@ function Body({
         <MemberBars dash={dash} nameOf={nameOf} />
         <Donut dash={dash} />
       </div>
+      <TrackRecord dash={dash} nameOf={nameOf} />
       <Tasks
         dash={dash}
         filters={filters}
@@ -311,6 +314,81 @@ function MemberBars({
       <p className="fd-td-legend">
         <span data-k="finished">{t("td.state.finished")}</span>
         <span data-k="didNotFinish">{t("td.state.didNotFinish")}</span>
+      </p>
+    </section>
+  );
+}
+
+/** D228: per member, what passed and what failed or was refused. Information only: nothing here changes an approval. */
+function TrackRecord({
+  dash,
+  nameOf,
+}: {
+  dash: TeamDashboard;
+  nameOf: (id: string) => string;
+}) {
+  const { t, number } = useAppLanguage();
+  const rows = dash.trackRecord ?? [];
+  return (
+    <section
+      aria-label={t("td.track")}
+      className="fd-td-card"
+      data-testid="track-record"
+    >
+      <h3>{t("td.track")}</h3>
+      {rows.length === 0 ? (
+        <p className="fd-td-note">{t("td.track.empty")}</p>
+      ) : (
+        <ul className="fd-td-track">
+          {rows.map((m) => (
+            <li
+              aria-label={t("td.track.row", {
+                name: nameOf(m.id),
+                passed: m.passed,
+                failed: m.failed,
+              })}
+              data-testid={`track-${m.id}`}
+              key={m.id}
+            >
+              <span className="fd-td-face">
+                <MemberPicture agentId={m.id} size={28} />
+              </span>
+              <span className="fd-td-bar-name">{nameOf(m.id)}</span>
+              <span
+                className="fd-td-track-num"
+                data-tone="done"
+                title={t("td.track.passed")}
+              >
+                {number(m.passed)}
+              </span>
+              <span
+                className="fd-td-track-num"
+                data-tone="problem"
+                title={t("td.track.failed")}
+              >
+                {number(m.failed)}
+              </span>
+              <span className="fd-td-track-detail">
+                {t("td.track.detail", {
+                  finished: m.finished,
+                  approved: m.approved,
+                  didNotFinish: m.didNotFinish,
+                  refused: m.refused,
+                })}
+                {m.eval
+                  ? ` · ${t("td.track.eval", { passed: m.eval.passed, total: m.eval.total })}`
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="fd-td-legend">
+        <span data-k="finished">{t("td.track.passed")}</span>
+        <span data-k="didNotFinish">{t("td.track.failed")}</span>
+      </p>
+      <p className="fd-td-note" data-testid="track-note">
+        {t("td.track.note")}
       </p>
     </section>
   );

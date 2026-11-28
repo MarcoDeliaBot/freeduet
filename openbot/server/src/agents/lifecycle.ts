@@ -16,7 +16,11 @@
  */
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
-import { botLifecycle, updateRoutingPreferences } from "../db/schema/lifecycle";
+import {
+  botLifecycle,
+  personWorkPause,
+  updateRoutingPreferences,
+} from "../db/schema/lifecycle";
 
 /** The sentence every skipped dispatch records, so the trail and the run rows say the same thing. */
 export const BOT_PAUSED_REASON = "The Bot is paused, so it did not run.";
@@ -90,7 +94,10 @@ export function resetBotLifecycleForTests() {
   state.watcher = undefined;
 }
 
-/** Whether this person has paused this Bot, or `undefined` when the read failed (and is logged). */
+/**
+ * Whether this person has paused this Bot (one Bot, or the whole team with "Take back control", D227), or
+ * `undefined` when the read failed (and is logged).
+ */
 async function readPause(
   database: Database,
   ownerUserId: string,
@@ -107,7 +114,13 @@ async function readPause(
         ),
       )
       .limit(1);
-    return Boolean(row?.pausedAt);
+    if (row?.pausedAt) return true;
+    const [whole] = await database
+      .select({ pausedAt: personWorkPause.pausedAt })
+      .from(personWorkPause)
+      .where(eq(personWorkPause.ownerUserId, ownerUserId))
+      .limit(1);
+    return Boolean(whole?.pausedAt);
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -132,6 +145,26 @@ export async function isBotPaused(
   const database = state.database;
   if (!database) return false;
   return (await readPause(database, ownerUserId, agentId)) ?? true;
+}
+
+/**
+ * D227: whether this person paused ALL work ("Take back control"), as opposed to one Bot. Used only to choose the words
+ * of a refusal; it never decides whether anything runs (that is {@link isBotPaused}, which fails closed). A read that
+ * fails answers false.
+ */
+export async function isAllWorkPaused(ownerUserId: string): Promise<boolean> {
+  const database = state.database;
+  if (!database) return false;
+  try {
+    const [row] = await database
+      .select({ pausedAt: personWorkPause.pausedAt })
+      .from(personWorkPause)
+      .where(eq(personWorkPause.ownerUserId, ownerUserId))
+      .limit(1);
+    return Boolean(row?.pausedAt);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -170,6 +203,19 @@ function stopRunningTurns(key: string): number {
   }
   state.running.delete(key);
   state.unreadable.delete(key);
+  return stopped;
+}
+
+/**
+ * D227: stop every turn this replica is running for this person, whichever Bot. Only the keys whose owner is
+ * this person are touched. Returns how many were stopped here.
+ */
+export function stopAllRunningTurnsFor(ownerUserId: string): number {
+  let stopped = 0;
+  for (const key of [...state.running.keys()]) {
+    const [owner] = JSON.parse(key) as [string, string];
+    if (owner === ownerUserId) stopped += stopRunningTurns(key);
+  }
   return stopped;
 }
 
@@ -307,6 +353,43 @@ export function createBotLifecycleStore(database: Database) {
 
     async resume(ownerUserId: string, agentId: string): Promise<void> {
       await upsert(ownerUserId, agentId, { pausedAt: null });
+    },
+
+    /**
+     * D227, "Take back control": pause every Bot for this person at once, in one row of their own, and stop
+     * what this replica is running for them. Their single-Bot pauses are not touched, so resuming the whole
+     * team later does not wake a Bot they paused by itself. Other replicas stop their turns on the next check.
+     */
+    async pauseAll(ownerUserId: string): Promise<{ stoppedTurns: number }> {
+      await database
+        .insert(personWorkPause)
+        .values({ ownerUserId, pausedAt: new Date() })
+        .onConflictDoUpdate({
+          target: personWorkPause.ownerUserId,
+          set: { pausedAt: new Date(), updatedAt: sql`now()` },
+        });
+      return { stoppedTurns: stopAllRunningTurnsFor(ownerUserId) };
+    },
+
+    /** D227: lift the whole-team pause. Single-Bot pauses stay as they were. */
+    async resumeAll(ownerUserId: string): Promise<void> {
+      await database
+        .insert(personWorkPause)
+        .values({ ownerUserId, pausedAt: null })
+        .onConflictDoUpdate({
+          target: personWorkPause.ownerUserId,
+          set: { pausedAt: null, updatedAt: sql`now()` },
+        });
+    },
+
+    /** D227: when this person paused the whole team, or null. */
+    async allPausedAt(ownerUserId: string): Promise<Date | null> {
+      const [row] = await database
+        .select({ pausedAt: personWorkPause.pausedAt })
+        .from(personWorkPause)
+        .where(eq(personWorkPause.ownerUserId, ownerUserId))
+        .limit(1);
+      return row?.pausedAt ?? null;
     },
 
     async setNotify(

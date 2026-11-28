@@ -3867,4 +3867,37 @@ export const fr: Catalog<typeof EN> = {
   "td.evals.safety": "",
   "td.evals.thresholds": "",
   // td-end
+  // d227-start
+  "tbc.button": "Reprendre le contrôle",
+  "tbc.hint":
+    "Arrête tout de suite le travail de tous les membres pour vous. Rien n'est supprimé.",
+  "tbc.confirm": "J'arrête tout le travail des membres ?",
+  "tbc.confirm.detail":
+    "Le travail en cours est annulé, les transmissions en attente ne démarrent pas et vos routines attendent que vous repreniez. Rien n'est supprimé et l'ordinateur d'aucun membre n'est réinitialisé.",
+  "tbc.confirm.yes": "Tout arrêter",
+  "tbc.confirm.no": "Annuler",
+  "tbc.working": "J'arrête…",
+  "tbc.result": {
+    one: "{count} travail arrêté",
+    other: "{count} travaux arrêtés",
+  },
+  "tbc.result.none":
+    "Rien n'était en cours. Les membres restent en pause jusqu'à ce que vous repreniez.",
+  "tbc.paused": "Le travail des membres est en pause.",
+  "tbc.resume": "Reprendre",
+  "tbc.resuming": "Je reprends…",
+  "tbc.resumed": "Travail repris.",
+  "tbc.error": "Impossible de le faire. Réessayez dans un instant.",
+  "td.track": "Bilan par membre",
+  "td.track.note":
+    "Réussis : transmissions terminées et actions que vous avez approuvées. Échoués ou refusés : transmissions non terminées et actions que vous avez refusées. Une vérification de Vera n'est pas enregistrée comme donnée, elle n'est donc pas comptée. Information seulement : cela ne change jamais ce qui demande votre approbation.",
+  "td.track.empty":
+    "Aucune livraison ni décision sur cette période pour l'instant.",
+  "td.track.passed": "Réussis",
+  "td.track.failed": "Échoués ou refusés",
+  "td.track.detail":
+    "Terminés {finished} · approuvées {approved} · non terminés {didNotFinish} · refusées {refused}",
+  "td.track.eval": "Test {passed} sur {total}",
+  "td.track.row": "{name} : {passed} réussis, {failed} échoués ou refusés",
+  // d227-end
 };

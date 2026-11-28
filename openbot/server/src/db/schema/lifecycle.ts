@@ -62,3 +62,19 @@ export const updateRoutingPreferences = pgTable(
   },
   (table) => [primaryKey({ columns: [table.ownerUserId, table.kind] })],
 );
+
+/**
+ * "Take back control" (D227): one person's whole-team pause. A row with `pausedAt` set means every Bot
+ * is paused for THIS person, on top of any pause they made on a single Bot (`bot_lifecycle`, which this
+ * never touches). Keyed by the person alone; nothing here is read for anyone else.
+ */
+export const personWorkPause = pgTable("person_work_pause", {
+  ownerUserId: text("owner_user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** When the person pressed the control, or null once they resumed. */
+  pausedAt: timestamp("paused_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

@@ -10,6 +10,7 @@ import {
   OFFER_FILE_NAMES,
 } from "../agents/handoff-delivery";
 import type { AgentActor } from "../agents/profile-types";
+import { isBotPaused } from "../agents/lifecycle";
 import { PERSON_INITIATOR } from "../audit";
 import type { GroupConversations } from "../channels/group";
 import type { ChannelStore } from "../channels/routes";
@@ -26,6 +27,29 @@ import type { ResponsibilityStore } from "../responsibilities/types";
 import { DEFAULT_MAX_ATTEMPTS, type WorkQueue } from "../work/queue";
 import { guardedSnapshot } from "./resume-input-guard";
 import type { ApprovalResumeDependencies, ApprovalService } from "./service";
+
+/** D227: what an approved action's request is answered with when the person paused the work before it ran. */
+export const PAUSED_BEFORE_RUN_REFUSAL =
+  "Not done: the person paused the work before this ran. Ask the person again if it is still needed.";
+
+/**
+ * Asked before an approved action is carried out: with Use Bots off, or the Bot's model off the allowlist, or (D227) with
+ * the person's work paused (all of it with "Take back control", or this Bot alone), nothing is carried out. The refusal is
+ * final: the request is finished, so lifting the pause later does not run it silently; the person asks again.
+ */
+export async function approvalResumeRefusal(action: {
+  actorId: string;
+  botId: string;
+}): Promise<string | null> {
+  const controls = await headlessTurnRefusal({
+    ownerUserId: action.actorId,
+    agentId: action.botId,
+  });
+  if (controls) return controls;
+  return (await isBotPaused(action.actorId, action.botId))
+    ? PAUSED_BEFORE_RUN_REFUSAL
+    : null;
+}
 
 /**
  * One pass of the approval resume loop: claim a decided approval, carry it out, and pick the waiting
@@ -96,11 +120,7 @@ export function createApprovalResumeTick(deps: {
         const resumeDependencies: ApprovalResumeDependencies = {
           // Asked before the action runs: with Use Bots off, or the Bot's model off the allowlist,
           // nothing is carried out and the refusal is final rather than retried.
-          refusal: (action) =>
-            headlessTurnRefusal({
-              ownerUserId: action.actorId,
-              agentId: action.botId,
-            }),
+          refusal: approvalResumeRefusal,
           validate: (action) =>
             approvalService.validateReentry(action, () =>
               executeApprovedAction(action),

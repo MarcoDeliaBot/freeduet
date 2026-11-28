@@ -1,0 +1,64 @@
+/* "Take back control" (D227). The app's `--duet-*` tokens where they exist (the dashboard), the work strip's own light colours elsewhere. */
+.fd-tbc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--duet-ink, #1e293b);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fd-tbc[data-variant="strip"] {
+  padding-top: 6px;
+  border-top: 1px solid var(--w-line, #e2e8f0);
+}
+.fd-tbc-ask {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--duet-tile, #f1f5f9);
+  box-shadow: 0 0 0 1px var(--duet-hair, #e2e8f0);
+}
+.fd-tbc-question {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.fd-tbc-text {
+  color: var(--duet-ink-2, #475569);
+  flex: 1 1 260px;
+}
+.fd-tbc-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.fd-tbc-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--duet-hair, #cbd5e1);
+  border-radius: 999px;
+  background: var(--duet-card, #fff);
+  color: var(--duet-ink, #1e293b);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fd-tbc-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fd-tbc-danger {
+  border-color: var(--duet-status-problem, #c8402a);
+  color: var(--duet-status-problem, #c8402a);
+}
+.fd-tbc-error {
+  flex-basis: 100%;
+  color: var(--duet-status-problem, #c8402a);
+}
+/* In the Team dashboard's header the control sits on the right, with the period buttons after it. */
+.fd-td-head > .fd-tbc[data-variant="header"] {
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+.fd-tbc-ask[data-variant="header"] {
+  flex-basis: 100%;
+  order: 3;
+}

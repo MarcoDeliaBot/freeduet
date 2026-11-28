@@ -2870,6 +2870,9 @@ const identityGithubCallback =
       })
     : undefined;
 
+// D227: the same stores the Bot profile routes use, shared with "Take back control".
+const takeBackLifecycle = createBotLifecycleStore(database);
+const takeBackActivity = runActivity;
 const app = createApp(
   config,
   auth,
@@ -3090,14 +3093,25 @@ const app = createApp(
     teamBots,
     handoffFiles: handoffFileStore,
     teamDashboard: createTeamDashboardSources(database),
+    takeBackControl: {
+      lifecycle: takeBackLifecycle,
+      activity: takeBackActivity,
+      // The local thread runner's own stop; with Intelligence on there is no such runner here, so only the
+      // pause guard's abort of headless turns and the queue rows apply.
+      stopRunsOf: (ownerUserId) =>
+        threadBackend.mode === "local"
+          ? threadBackend.runner.stopRunsOf(ownerUserId)
+          : Promise.resolve(0),
+      auditStore: bootAuditStore,
+    },
     lifecycle: {
-      lifecycle: createBotLifecycleStore(database),
+      lifecycle: takeBackLifecycle,
       reset: createBotReset({
         database,
         softDeleteChannel: (actor, channelId) =>
           channelStore.softDelete(actor, channelId),
       }),
-      activity: createActivityStore(database),
+      activity: takeBackActivity,
       wakeUps: wakeUpStore,
       profiles: agentProfileStore,
       auditStore: bootAuditStore,

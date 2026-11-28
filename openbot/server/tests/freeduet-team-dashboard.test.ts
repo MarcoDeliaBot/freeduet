@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ import {
   users,
   workItems,
 } from "../src/db/schema";
-import { periodDays } from "../src/freeduet/team-dashboard";
+import { buildTrackRecord, periodDays } from "../src/freeduet/team-dashboard";
 import { createTeamDashboardRoutes } from "../src/freeduet/team-dashboard-routes";
 import { createTeamDashboardSources } from "../src/freeduet/team-dashboard-sources";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
@@ -54,6 +55,16 @@ type Dash = {
       durationMs: number | null;
     }>;
   };
+  trackRecord: Array<{
+    id: string;
+    passed: number;
+    failed: number;
+    finished: number;
+    didNotFinish: number;
+    approved: number;
+    refused: number;
+    eval: unknown;
+  }>;
   feed: Array<Record<string, unknown>>;
   evals: { available: boolean; reason?: string; [key: string]: unknown };
 };
@@ -416,5 +427,99 @@ describe("GET /api/freeduet/team-dashboard", () => {
     expect(body.evals.members).toEqual([
       { id: "creator", name: "Leo", passed: 4, total: 4, rate: 1, meets: true },
     ]);
+  });
+});
+
+describe("the track record per member (D228)", () => {
+  test("each member: what was finished or approved, what did not finish or was refused, for this person only", async () => {
+    const { body, text } = await dash("?days=7");
+    // Kai: 2 hand-offs finished and 1 action approved; 1 action refused (the expired one and the waiting one count for nobody).
+    expect(body.trackRecord.find((m) => m.id === kai)).toEqual({
+      id: kai,
+      passed: 3,
+      failed: 1,
+      finished: 2,
+      didNotFinish: 0,
+      approved: 1,
+      refused: 1,
+      eval: null,
+    });
+    expect(body.trackRecord.find((m) => m.id === ada)).toMatchObject({
+      passed: 0,
+      failed: 1,
+      didNotFinish: 1,
+    });
+    // Bob's 25 hand-offs and his approval are not hers.
+    expect(text).not.toContain(bob);
+    const bobs = (await dash("?days=7", bob)).body.trackRecord;
+    expect(bobs.find((m) => m.id === ada)).toMatchObject({ failed: 25 });
+    expect(bobs.find((m) => m.id === kai)).toMatchObject({
+      finished: 1,
+      approved: 1,
+      passed: 2,
+    });
+  });
+
+  test("the period narrows it, and the eval rate joins a member of the same id", () => {
+    const rows = buildTrackRecord({
+      members: [{ id: "creator", finished: 2, didNotFinish: 1 }],
+      byMember: [{ member: "creator", approved: 0, refused: 2 }],
+      evals: {
+        available: true,
+        date: "2026-11-19",
+        engine: "claude-code",
+        status: "PASS",
+        members: [
+          {
+            id: "creator",
+            name: "Leo",
+            passed: 4,
+            total: 4,
+            rate: 1,
+            meets: true,
+          },
+        ],
+        safety: null,
+        thresholds: { member: 0.9, safety: 1 },
+      },
+    });
+    expect(rows).toEqual([
+      {
+        id: "creator",
+        passed: 2,
+        failed: 3,
+        finished: 2,
+        didNotFinish: 1,
+        approved: 0,
+        refused: 2,
+        eval: { passed: 4, total: 4, rate: 1, meets: true },
+      },
+    ]);
+    // A member with nothing to count is left out; no eval means none shown.
+    expect(
+      buildTrackRecord({
+        members: [{ id: "idle", finished: 0, didNotFinish: 0 }],
+        byMember: [],
+        evals: { available: false, reason: "none" },
+      }),
+    ).toEqual([]);
+  });
+
+  test("information only: nothing in the approval code reads the dashboard or its track record", () => {
+    const dir = new URL("../src/approvals/", import.meta.url);
+    const offenders = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((name) => name.endsWith(".ts"))
+      .filter((name) =>
+        /team-dashboard|trackRecord|buildTrackRecord/.test(
+          readFileSync(new URL(name, dir), "utf8"),
+        ),
+      );
+    expect(offenders).toEqual([]);
+    const full = readFileSync(
+      new URL("../src/freeduet/full-access.ts", import.meta.url),
+      "utf8",
+    );
+    expect(full).not.toMatch(/team-dashboard|trackRecord/);
   });
 });

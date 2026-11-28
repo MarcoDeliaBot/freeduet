@@ -20,6 +20,8 @@ import {
 
 /** Most rows read of the queue for one person. */
 const OPEN_ROWS_MAX = 200;
+/** Most members the per-member approval read returns. */
+const MEMBER_ROWS_MAX = 200;
 /** Most Full access rows counted; a larger count is shown as this. */
 const FULL_ACCESS_COUNT_MAX = 100_000;
 
@@ -137,6 +139,32 @@ export function createTeamDashboardSources(database: Database): TeamSources {
           (full as unknown as Array<{ n: number }>)[0]?.n ?? 0,
         ),
       };
+    },
+
+    async approvalsByMember(ownerUserId, since) {
+      const member = sql<string>`coalesce(${approvalRequests.action}->>'botId', '')`;
+      const rows = await database
+        .select({
+          member,
+          approved: sql<number>`(count(*) filter (where ${approvalRequests.decision} in ('allow_once', 'allow_always')))::int`,
+          refused: sql<number>`(count(*) filter (where ${approvalRequests.decision} = 'deny'))::int`,
+        })
+        .from(approvalRequests)
+        .where(
+          and(
+            eq(approvalRequests.ownerUserId, ownerUserId),
+            gte(approvalRequests.createdAt, since),
+          ),
+        )
+        .groupBy(member)
+        .limit(MEMBER_ROWS_MAX);
+      return rows
+        .filter((row) => row.member !== "")
+        .map((row) => ({
+          member: text(row.member, 80),
+          approved: row.approved,
+          refused: row.refused,
+        }));
     },
 
     async approvalFeed(ownerUserId, since) {

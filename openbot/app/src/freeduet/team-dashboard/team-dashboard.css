@@ -418,3 +418,42 @@
     grid-template-columns: 70px minmax(0, 1fr) 44px;
   }
 }
+
+/* D228: the track record, one row per member. */
+.fd-td-track {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-td-track li {
+  display: grid;
+  grid-template-columns: 28px minmax(80px, 140px) 44px 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.fd-td-track-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.fd-td-track-num[data-tone="done"] {
+  color: var(--duet-status-done);
+}
+.fd-td-track-num[data-tone="problem"] {
+  color: var(--duet-status-problem);
+}
+.fd-td-track-detail {
+  min-width: 0;
+  color: var(--duet-ink-2);
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .fd-td-track li {
+    grid-template-columns: 28px minmax(0, 1fr) 40px 40px;
+  }
+  .fd-td-track-detail {
+    grid-column: 1 / -1;
+  }
+}

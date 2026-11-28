@@ -3352,4 +3352,28 @@ export const zh: Catalog<typeof EN> = {
   "td.evals.safety": "",
   "td.evals.thresholds": "",
   // td-end
+  // d227-start
+  "tbc.button": "",
+  "tbc.hint": "",
+  "tbc.confirm": "",
+  "tbc.confirm.detail": "",
+  "tbc.confirm.yes": "",
+  "tbc.confirm.no": "",
+  "tbc.working": "",
+  "tbc.result": { one: "", other: "" },
+  "tbc.result.none": "",
+  "tbc.paused": "",
+  "tbc.resume": "",
+  "tbc.resuming": "",
+  "tbc.resumed": "",
+  "tbc.error": "",
+  "td.track": "",
+  "td.track.note": "",
+  "td.track.empty": "",
+  "td.track.passed": "",
+  "td.track.failed": "",
+  "td.track.detail": "",
+  "td.track.eval": "",
+  "td.track.row": "",
+  // d227-end
 };

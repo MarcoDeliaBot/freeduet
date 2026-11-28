@@ -590,6 +590,46 @@ describe("one run at a time", () => {
     ).toEqual(["u-1", "a-1", "u-2", "a-2"]);
   });
 
+  test("stopRunsOf stops one person's runs through stop and leaves another person's running (D227)", async () => {
+    const { store, runner } = boot();
+    const mine = await newThread(store, "ada");
+    const mineToo = await newThread(store, "ada");
+    const theirs = await newThread(store, "bob");
+    const asks = [mine, mineToo, theirs].map((threadId, index) =>
+      request(
+        threadId,
+        [user(`u-${index}`, "Long task")],
+        startsAndHangs(`a-${index}`, "Working"),
+      ),
+    );
+    const streams = asks.map((ask) => drain(runner.run(ask)));
+    await until(
+      async () =>
+        (
+          await Promise.all(
+            [mine, mineToo, theirs].map((id) => store.activeRunId(id)),
+          )
+        ).every((id) => id !== null),
+      "three runs hold their locks",
+    );
+
+    expect(await runner.stopRunsOf("ada")).toBe(2);
+    await streams[0];
+    await streams[1];
+    expect(asks[0]?.agent.aborted).toBe(1);
+    expect(asks[1]?.agent.aborted).toBe(1);
+    expect((await runRow(asks[0]?.input.runId ?? ""))?.status).toBe("stopped");
+    // Bob's run is untouched, and a second press finds nothing of Ada's.
+    expect(asks[2]?.agent.aborted).toBe(0);
+    expect(await runner.isRunning({ threadId: theirs })).toBe(true);
+    expect(await store.activeRunId(theirs)).toBe(asks[2]?.input.runId ?? null);
+    expect(await runner.stopRunsOf("ada")).toBe(0);
+
+    expect(await runner.stopRunsOf("bob")).toBe(1);
+    await streams[2];
+    expect(await runner.stopRunsOf("nobody")).toBe(0);
+  });
+
   test("a lock a headless turn took for this run is re-entered, and left for it to release", async () => {
     const { store, runner } = boot();
     const threadId = await newThread(store);

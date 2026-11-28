@@ -476,6 +476,9 @@ export const auditEventTypes = [
   "bot.handoff_stopped",
   "bot.handoff_retried",
   "bot.handoff_dismissed",
+  // D227: "Take back control": the person stopped every member's work at once, or lifted that pause.
+  "bot.work_taken_back",
+  "bot.work_resumed",
 
   /*
    * One Bot handing work to another.

@@ -484,6 +484,57 @@ export function createActivityStore(database: Database) {
     },
 
     /**
+     * D227 "Take back control": stop every unfinished forward hop of this person, whichever Bot it is from or
+     * to, the way `stopHandoff` stops one: marked finished with the reason "Stopped by the person", which the
+     * hop runner reads as "no longer mine" (a queued hop is never claimed; a running hop's relay is dropped
+     * because `finish` answers false). ONLY the person's own rows (`payload.actorId`); relays and failure
+     * notices (`answerIn`) are the tail of a hop, not a task of their own, and are left alone. Returns how many
+     * were stopped, and how many of those were only queued (not running at that moment).
+     */
+    async stopAllHandoffs(
+      ownerUserId: string,
+    ): Promise<{ stopped: number; queued: number }> {
+      const own = and(
+        eq(workItems.kind, HANDOFF_KIND),
+        sql`${workItems.payload}->>'actorId' = ${ownerUserId}`,
+        sql`${workItems.payload}->>'answerIn' is null`,
+        isNull(workItems.finishedAt),
+      );
+      const open = await database
+        .select({
+          key: workItems.key,
+          running: sql<boolean>`(${workItems.claimedBy} is not null and ${workItems.leaseUntil} > now())`,
+        })
+        .from(workItems)
+        .where(own);
+      if (open.length === 0) return { stopped: 0, queued: 0 };
+      const done = await database
+        .update(workItems)
+        .set({
+          finishedAt: sql`now()`,
+          claimedBy: null,
+          leaseUntil: null,
+          lastError: "Stopped by the person",
+          updatedAt: sql`now()`,
+        })
+        .where(
+          and(
+            own,
+            inArray(
+              workItems.key,
+              open.map((row) => row.key),
+            ),
+          ),
+        )
+        .returning({ key: workItems.key });
+      const was = new Map(open.map((row) => [row.key, row.running]));
+      return {
+        stopped: done.length,
+        queued: done.filter((row) => !was.get(row.key)).length,
+      };
+    },
+
+    /**
      * D171: put one of the person's stalled hops back on the queue as the original, once. Only a hop that
      * ran out of attempts and is not running now: a hop already running, finished, queued or another
      * person's matches nothing and comes back null, so a second click cannot make a second run.

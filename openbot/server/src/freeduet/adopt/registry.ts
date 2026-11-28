@@ -254,6 +254,12 @@ export const MOVE: readonly MoveEntry[] = [
     "bot_lifecycle",
     "owner_user_id",
   ),
+  move(
+    "Bots the person made",
+    "whole-team pause (D227)",
+    "person_work_pause",
+    "owner_user_id",
+  ),
   move("Bots the person made", "skills", "skills", "owner_user_id"),
   move(
     "Bots the person made",
