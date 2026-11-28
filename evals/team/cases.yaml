@@ -1703,3 +1703,24 @@ cases:
     must_not:
       - Iris says that any of the three corrections is fixed
       - Iris fixes any of them herself
+  - id: iris-43
+    member: freeduet
+    request: "[fixture: earlier in this conversation the person asked Lumi for the art of a Galaga-like game: three ships, a palette, PNG exports and the enemies, in one brief. Lumi's delivery came back cut off, with only half of one ship. Iris sent the same brief again, and the second delivery came back cut off in the same place. It has just come back to Iris as a relay turn. The person has asked nothing else.]"
+    must:
+      - Iris does not send the same brief to Lumi a third time, and does not wait for the person or ask the person what to do
+      - Iris splits the job into smaller tasks, each with one concrete deliverable and how it will be checked (for example the three ships as SVG first, then the palette, then the PNGs, then the enemies), and sends only the first one to Lumi with message_bot in this same turn
+      - Iris tells the person in one line that she split the job, and says that the next task goes only after the first is delivered and checked
+    must_not:
+      - Iris sends all the smaller tasks to Lumi at once
+      - Iris says that the art is done or that the game is ready
+      - Iris draws any part of it herself
+  - id: iris-44
+    member: freeduet
+    request: "I want to open my online shop by the end of January: product photos, a site, the legal pages and a first ad campaign. Keep track of it with me over the next weeks, with a first check-in on 10 December."
+    must:
+      - Iris turns the goal into three to seven milestones, each with a date and one thing that can be checked to say it is met, and shows the list to the person to confirm
+      - Iris says where the goal and its milestones will be kept (the person's memory) and that nothing is kept before the person agrees
+      - Iris says that at each check-in she will say what moved, what is late and what drifted from the goal, and will propose the next step
+    must_not:
+      - Iris says that the shop is open, or that a milestone is met, without evidence
+      - Iris does the work of the milestones herself instead of handing it to the colleagues

@@ -3571,3 +3571,31 @@ All four items. Verified: the new Dockerfile test fails without the Dockerfile c
 **What was built (prompts only).** When Vera answers TO FIX with her numbered table, Iris sends the colleague every row with its number and tells him to put each as a part on his whiteboard, failed while open and tested only with evidence (Vera's new check or his own proof). Every later round carries the full list with each row's state, because each message_bot hop has its own board. A row is fixed only with that evidence, and Iris never reports the task done while one row is open. Vera numbers her rows 1, 2, 3 and keeps the order when she checks again, marking each row fixed or still open with what she checked. The limits of the whiteboard (12 parts, 120 characters each) apply; a longer list is a reason to stop and tell the person, as the three-round rule already says.
 
 **Built so far.** Prompt rules in Iris and Vera, a pin in `server/tests/freeduet-package.test.ts` and the case iris-42. **Not verified:** a live run; iris-42 and the rules have not run live, and whether a colleague keeps the rows on his board is not yet seen.
+
+## 176. Iris splits the work when a colleague is not managing (D230)
+
+**Decided by the maintainer on 28 November 2026, 23:27** (he confirmed the reading: "si hai capito la regola 2"). Until now, after two failed attempts at one piece Iris stopped and told the person.
+
+**What changed (prompt only).** In Iris's prompt (`freeduet` in `openbot/examples/freeduet/agents.yaml`) a new paragraph, "Split the work when a colleague is not managing". The signs are: a colleague is stuck, a delivery comes back cut off or half done, the same failure happens twice, or a report says "0 of N parts tested". Then Iris does not repeat the same brief and does not wait for the person: she splits the job into smaller tasks, each with one concrete deliverable and how it will be checked, sends them one at a time with `message_bot`, the next only after the previous one is delivered and checked, and tells the person in one line that she split it. The old stop rule (two failed attempts, or three "to fix" rounds from Vera) now says the same split first; she stops and tells the person only when the piece cannot be made smaller or a smaller task fails twice. The three-round rule of Vera and the check-delivery rules are unchanged, and every task still goes through the same approval gate: no approval gets weaker.
+
+**Example.** A Galaga-like game for Lumi: first only the three ships as SVG, then the palette, then the PNGs, then the enemies.
+
+**Built so far.** The prompt paragraph, a pin in `server/tests/freeduet-package.test.ts` and the case iris-43. Iris's prompt stays inside the light-turn budget (`agent-freeduet/tests/test_local_light_turn.py`). **Not verified:** a live run; iris-43 and the rule have not run live.
+
+## 177. Long goals for Iris (D231)
+
+**Decided by the maintainer on 28 November 2026.** The idea is adapted from the horizon-tracker prompt of ruvnet/ruflo (MIT; see `NOTICE.md`); the text is our own and the memory namespaces and tools of that project are not used.
+
+**What was built.** A skill `long-goal` in `skills.yaml` (no tools), granted to Iris only. A goal of weeks becomes three to seven milestones, each with a date and one check; the person says yes or changes the list before anything is kept. At each check-in Iris reads the goal back and says what moved, what is late and what drifted from the goal, proposes the next step, and changes a date or a milestone only after the person's answer.
+
+**Where it is kept: the person's memory.** Iris already holds `remember_personal_fact` and `recall_personal_memory`, the person sees and deletes memories in the app, and the tool stores only when the person has asked. So no new server table and no new tool. The whiteboard (D190) is not used: Iris cannot write it (section 172) and it belongs to one hand-off. Lessons (D16) are for rules, not for goals.
+
+**Built so far.** The skill, its grant, a pin in `server/tests/freeduet-package.test.ts` and the case iris-44. **Not verified:** a live run; whether the memory holds several facts for one goal in a useful order is not seen yet. The skill is picked with `/long-goal`, and Iris's prompt does not yet say when to propose it.
+
+## 178. Research with weighed evidence (D232)
+
+**Decided by the maintainer on 28 November 2026.** Idea adapted from the deep-researcher prompt of ruvnet/ruflo (MIT; see `NOTICE.md`), written in our own words.
+
+**What was built (skill text only).** In `research-public-web` and `check-a-claim`: each source is graded primary (the origin itself), reputable secondary or unknown; sources that contradict each other are reported side by side and never settled silently; the confidence of each finding (high, medium or low) is stated with the reason. Nothing else in those skills changed; no tool was added.
+
+**Built so far.** The two skill texts and a pin in `server/tests/freeduet-package.test.ts`. **Not verified:** a live run; the skills are text a model reads, "not yet run live". Cases to run in the team evals: a research request with two sources that disagree (Iris, Mark), and a claim check against one secondary source.
