@@ -1525,6 +1525,31 @@ describe("a turn picked up after the person decides one of several steps asked f
     ]);
   });
 
+  test("a sibling answered as unknown when the card was shown is not turned into not run", async () => {
+    const unknown = "unknown-result-marker";
+    const { run, calls } = harness({
+      history: [
+        ...history,
+        {
+          id: "t_guide",
+          role: "tool",
+          toolCallId: "call_add_guide",
+          content: unknown,
+        },
+      ],
+      drive: waitsForEveryStep,
+    });
+
+    await run({ continuation: baseContinuation });
+    const [first] = calls.runs;
+    if (!first) throw new Error("The turn never ran.");
+    expect(toolAnswers(first)).toContainEqual(["call_add_guide", unknown]);
+    expect(toolAnswers(first)).not.toContainEqual([
+      "call_add_guide",
+      NOT_RUN_WHILE_WAITING,
+    ]);
+  });
+
   test("a turn that is not a continuation adds no answers", async () => {
     const { run, calls } = harness({ history });
 

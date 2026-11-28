@@ -24,6 +24,8 @@ type NativeRun = {
   waiting?: HeadlessToolSuspension;
   /** The calls started and not yet settled, so the run stops only once each has. */
   pending: Set<Promise<unknown>>;
+  /** The call ids behind `pending`, so a call still running at the stop can be named. */
+  running: Map<Promise<unknown>, string>;
   /**
    * What each call that ran came back with, by its id. A call in the step of one that waits is
    * started beside it and finishes while the run is stopping, after the provider's stream that would
@@ -33,6 +35,14 @@ type NativeRun = {
   waitForCall(id: string): Promise<void>;
   suspend(error: HeadlessToolSuspension): Promise<void>;
 };
+/**
+ * How long the run's stop waits for the calls it already started. A call that never settles must not
+ * keep the approval card from the person. An object so a test can shorten it.
+ */
+export const SIBLING_SETTLE_LIMIT = { ms: 30_000 };
+/** What the Bot is told of a call still running when the card was shown. */
+export const STILL_RUNNING_WHEN_ASKED =
+  "This action was still running when the person was asked about another action, so its result is unknown. It was not repeated. Check whether it happened before running it again.";
 const nativeRuns = new AsyncLocalStorage<NativeRun>();
 
 /**
@@ -83,6 +93,7 @@ export async function executeNativeApprovalTool<T>(
     withApprovalContext(continuation, execute),
   );
   run.pending.add(pending);
+  run.running.set(pending, toolCallId);
   try {
     const result = await pending;
     run.results.set(toolCallId, result);
@@ -108,6 +119,7 @@ export async function executeNativeApprovalTool<T>(
     throw error;
   } finally {
     run.pending.delete(pending);
+    run.running.delete(pending);
   }
 }
 
@@ -142,6 +154,7 @@ class NativeApprovalMiddleware extends Middleware {
         messages: input.messages,
         state: input.state,
         pending: new Set(),
+        running: new Map(),
         results: new Map(),
         waitForCall(id) {
           if (captured.has(id)) return Promise.resolve();
@@ -161,8 +174,18 @@ class NativeApprovalMiddleware extends Middleware {
           // Stop the provider, then let every call it already started settle before ending the run:
           // one allowed beside the call that waits is already on its way to the app.
           subscription?.unsubscribe();
-          await Promise.allSettled(run.pending);
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const limit = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, SIBLING_SETTLE_LIMIT.ms);
+          });
+          await Promise.race([Promise.allSettled(run.pending), limit]);
+          clearTimeout(timer);
           if (subscriber.closed) return;
+          // A call still running at the limit is answered as unknown, never as not run: it may
+          // already have reached the app, and the Bot must check before it does it again.
+          const stillRunning = [...run.running.values()].filter(
+            (id) => !run.results.has(id),
+          );
           try {
             /*
              * A CALL THAT RAN IS ANSWERED WITH WHAT IT DID. The AI SDK starts a step's calls together,
@@ -181,6 +204,17 @@ class NativeApprovalMiddleware extends Middleware {
                 messageId: crypto.randomUUID(),
                 toolCallId,
                 content: serializedResult(result),
+              } as BaseEvent);
+            }
+            for (const toolCallId of stillRunning) {
+              if (answered.has(toolCallId)) continue;
+              answered.add(toolCallId);
+              subscriber.next({
+                type: EventType.TOOL_CALL_RESULT,
+                role: "tool",
+                messageId: crypto.randomUUID(),
+                toolCallId,
+                content: serializedResult(STILL_RUNNING_WHEN_ASKED),
               } as BaseEvent);
             }
             subscriber.next({
