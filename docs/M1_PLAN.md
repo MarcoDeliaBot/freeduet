@@ -3364,6 +3364,16 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 
 **Not verified.** Not seen live on the maintainer's installation; the sandbox previews show the sandbox's product name.
 
+## 167. Three decisions of the evening of 28 November 2026 (D219, D220, D221)
+
+**D219: upstream changes that ask for fewer confirmations (the maintainer, 19:32, "accetto il tuo consiglio").** OpenBot (upstream) added two features that open approvals: "allow a send for the rest of a conversation" and an apps-open mode. Neither is ported, ever: they weaken the rule that the person's approval stays for real account actions. OpenBot also narrowed some checks to cut false alarms (credential words read from the page address only, empty fields ignored, typed text not taken for a payment, "Business Wire" not taken for a wire transfer). These are ported only when a needless confirmation card is seen live, one at a time, each with its tests and a security review. Source: `/tmp/report-openbot-upstream.txt` of the coordinator's session (not in the repository); section 152 onwards for the ports already made.
+
+**D220: the builders' answer limit stays (the maintainer, 19:32, "accetto consiglio").** Kai stopped mid-delivery because his answer was cut by the length limit. The fix of D207 (section 154: a builder who ends a turn without a file is asked once to deliver it, then the turn ends with a fixed report of what is missing) is enough. The limit is not raised for Kai, Ada, Lumi or Cam, because a higher limit makes every turn cost more.
+
+**D221: the light turn checks the real context budget (the maintainer, 19:32: "unire la #650 e poi verificare se dobbiamo alzare ancora").** PR #650 replaces the fixed character pins of `openbot/agent-freeduet/tests/test_local_light_turn.py` (28,000, and 31,000 for Iris by D186) with the runtime limit: every member's light system text, with the largest memory the server sends (24,196 characters) and Iris's team-list notes, plus the latest message, must fit `transcript.budget_chars(DEFAULT_LOCAL_CONTEXT_TOKENS)`. Measured on 28 November 2026 with main at c736010c merged into the PR branch: the budget is 77,414 characters for a local model that does not say its context size (32,768 tokens); Iris uses 49,083 and has 28,305 left; the other fifteen members have between 34,608 (Jules) and 43,508 (Portia) left. Nothing needs raising. A model that says a larger context gets a larger budget.
+
+**Not verified.** D221 is measured with the test's synthetic largest memory, not on a live light turn with a real local model (row 166, D202).
+
 ## 164. One file of live eval results (D216)
 
 **Why.** On 28 November 2026 the maintainer decided that the repository holds one file of live eval results and that the lists and counts in the documents are made from it. The lists of cases "not yet run live" were written by hand in five documents and disagreed (73 names in `evals/team/README.md`, 75 in `README.md`, `docs/VERIFY.md`, `docs/COMPARISON.md` and `docs/M0_DEMO.md`, and `docs/COMPARISON.md` counted 119 added or reworded cases where the others said 121). Some listed cases had run live on 22 and 26 November 2026.
