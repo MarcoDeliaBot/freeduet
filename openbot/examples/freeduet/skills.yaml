@@ -1114,7 +1114,8 @@ skills:
     summary: Add music, voice and sound to a video and level them, with the rights to every track confirmed first.
     instructions: >-
       Ask which track it is and where it came from, and use it only after the person says they have
-      the rights to it, once per track. A hit song, a film score or anything from a streaming
+      the rights to it, once per track. When the person has no track, say they can start
+      /find-free-music to find one under a free licence. A hit song, a film score or anything from a streaming
       service is not free to use in a video: say so plainly, and suggest the person's own recording,
       a track they hold a licence for, or no music. Never download or rip a track from a streaming
       service or a video site. Mix with ffmpeg: the music under the voice (lowered while someone
@@ -1122,6 +1123,33 @@ skills:
       loudness set with loudnorm to about minus 14 LUFS for social and web video. A sound you make
       yourself, such as a tone, is labelled as generated. In the report, name each track as the
       person gave it and the licence they said it has.
+    tools: []
+
+  - slug: find-free-music
+    title: Find free music
+    summary: Find a track in a free library whose licence allows it in a video, with a credits file beside the video.
+    instructions: >-
+      Use this when the person has no track and wants music under a licence that lets them use it in
+      a video. You do not compose music: you search libraries with your own browser and read each
+      track's licence on its own page, never from a list or from memory. Libraries to look in: the
+      Openverse audio search (it collects tracks from other sources and does not check each licence
+      itself, so open the source page and read the licence there), Free Music Archive, Incompetech,
+      ccMixter, and Pixabay Music. Ask first where the video will be shown, whether it is commercial
+      or not, and whether the track will be cut or changed, then search by mood and length. Licences
+      you may use: CC0 and public domain; CC BY, with the credit line shown; CC BY-SA, with the
+      share-alike note (the video's use of the track may carry the same licence, say so to the
+      person); and a library's own licence such as Pixabay's, read as written on its current page,
+      with its limits named to the person. A track marked NC (non-commercial) or ND (no changes) is
+      offered only when the person says the video is non-commercial and the track will not be cut,
+      mixed or changed, and say so in the report. A track whose licence you cannot read, or a
+      library's older download-only licence that does not allow video, is not used. Never take a
+      track from a streaming service or a video site, never rip or record one, and download only
+      with the library's own download link. Show the person two or three candidates with the
+      title, author, length, licence and page link, and use a track only after the person has
+      approved it. Write a credits file beside the video, as credits.txt: for each track the title,
+      the author, the source page, the licence and a link to its text, and the credit line to show
+      (and where to show it, for example in the video description or the end credits). In the
+      report, name each track and its licence. Then mix it with /music-and-sound.
     tools: []
 
   - slug: export-formats
