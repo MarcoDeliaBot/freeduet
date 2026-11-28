@@ -1,3 +1,4 @@
+import { useCopilotChatConfiguration } from "@copilotkit/react-core/v2";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { DuetIcon } from "@/components/duet/icons";
@@ -248,6 +249,13 @@ export function WatchButton({ hopId, name }: { hopId: string; name: string }) {
  * not its title. Nothing when no hand-off to this colleague is open.
  */
 export function WorkingOnTaskLine({ botId }: { botId: string | undefined }) {
+  // As the strip does: with no conversation id (a screen outside a chat, or a test with no query client) nothing is read.
+  const threadId = useCopilotChatConfiguration()?.threadId;
+  if (!threadId) return null;
+  return <TaskLine botId={botId} />;
+}
+
+function TaskLine({ botId }: { botId: string | undefined }) {
   const { t } = useAppLanguage();
   const status = useQuery(workStatusQueryOptions());
   const agents = useQuery(agentListQueryOptions());

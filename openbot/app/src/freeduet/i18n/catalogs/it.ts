@@ -3455,7 +3455,7 @@ export const it: Catalog<typeof EN> = {
     "Ancora nessun passaggio da mostrare. Compaiono qui mentre {name} lavora.",
   "mirror.more": "I passaggi più vecchi non sono mostrati.",
   "mirror.said": "{name} ha detto",
-  "mirror.usedTool": "{step} ({tool})",
+  "mirror.usedTool": "{step} · {tool}",
   "mirror.state.queued": "In attesa di iniziare",
   "mirror.state.working": "Al lavoro",
   "mirror.state.waiting": "Aspetta te",

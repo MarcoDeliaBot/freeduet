@@ -6,6 +6,7 @@ import {
   expect,
   test,
 } from "bun:test";
+import { CopilotChatConfigurationProvider } from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -227,7 +228,11 @@ test("the work card has a Watch button that opens the mirror", async () => {
 });
 
 test("the colleague's own chat has the line 'Working on a task for Iris: Watch' while a hand-off is open", async () => {
-  const page = inApp(<WorkingOnTaskLine botId="gamedev" />);
+  const page = inApp(
+    <CopilotChatConfigurationProvider threadId="t9">
+      <WorkingOnTaskLine botId="gamedev" />
+    </CopilotChatConfigurationProvider>,
+  );
   await waitFor(() => expect(page.getByTestId("working-on-task")).toBeTruthy());
   await waitFor(() =>
     expect(page.getByTestId("working-on-task").textContent).toContain(
@@ -243,7 +248,11 @@ test("the colleague's own chat has the line 'Working on a task for Iris: Watch' 
     ).toBe(true),
   );
   cleanup();
-  const other = inApp(<WorkingOnTaskLine botId="designer" />);
+  const other = inApp(
+    <CopilotChatConfigurationProvider threadId="t9">
+      <WorkingOnTaskLine botId="designer" />
+    </CopilotChatConfigurationProvider>,
+  );
   await waitFor(() => expect(calls.length).toBeGreaterThan(2));
   expect(other.queryByTestId("working-on-task")).toBeNull();
 });
