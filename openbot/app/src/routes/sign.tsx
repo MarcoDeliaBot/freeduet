@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
-import { MicOrb } from "@/components/duet/mic-orb";
 import { ProviderLogo } from "@/components/auth/provider-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +12,7 @@ import {
   useT,
 } from "@/freeduet/i18n/provider";
 import { readStoredChoice } from "@/freeduet/i18n/stored-choice";
+import { MemberPicture } from "@/freeduet/wide/mascot";
 import {
   providerName,
   signInWith,
@@ -213,7 +213,15 @@ function SignPage() {
           variants={{ hidden, shown }}
           className="flex items-center justify-center"
         >
-          <MicOrb size={56} />
+          <span
+            aria-label={t("sign.mascot.alt", {
+              product: appConfig.brand.productName,
+            })}
+            className="inline-flex"
+            role="img"
+          >
+            <MemberPicture agentId="freeduet" size={56} />
+          </span>
         </motion.div>
         <motion.h1
           className="text-2xl font-medium tracking-tight text-center mt-8"
