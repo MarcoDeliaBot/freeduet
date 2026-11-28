@@ -158,10 +158,7 @@ async function windowsLock(path: string): Promise<() => Promise<void>> {
     },
   );
   const reader = child.stdout.getReader();
-  const timeout = setTimeout(
-    () => child.kill(),
-    WINDOWS_LOCK_HELPER_ANSWER_MS,
-  );
+  const timeout = setTimeout(() => child.kill(), WINDOWS_LOCK_HELPER_ANSWER_MS);
   try {
     let message = "";
     while (!message.includes("\n")) {
