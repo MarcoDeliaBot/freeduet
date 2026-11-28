@@ -175,7 +175,7 @@
   height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-  background: var(--duet-accent);
+  background: var(--duet-ink-3);
 }
 .fd-td-legend span[data-k="didNotFinish"]::before {
   background: var(--duet-status-problem);
