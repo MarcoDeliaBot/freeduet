@@ -525,6 +525,27 @@ export function Places({ onNewChannel }: { onNewChannel: () => void }) {
             </div>
           </>
         ) : null}
+        {/* D154, D191: the dashboards, the same two rows as the menu sheet, above Settings. */}
+        {showsManageGroup() ? null : (
+          <Link
+            activeProps={{ className: "bg-duet-tile" }}
+            className={cn(ROW, FOCUS)}
+            to="/dashboard"
+          >
+            <RowIcon name="layout" />
+            {t("nav.dashboard")}
+          </Link>
+        )}
+        {showsManageGroup() ? null : (
+          <Link
+            activeProps={{ className: "bg-duet-tile" }}
+            className={cn(ROW, FOCUS)}
+            to="/team-dashboard"
+          >
+            <RowIcon name="activity" />
+            {t("nav.teamDashboard")}
+          </Link>
+        )}
         <Link
           activeProps={{ className: "bg-duet-tile" }}
           className={cn(ROW, FOCUS)}
