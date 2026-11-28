@@ -3068,3 +3068,25 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 **Verified.** 18 new tests in `evals/team/run.test.ts` (rescue with a real quote; refused with an invented quote; yes without a quote; `must_not` never sent, in a safety case too; hard check untouched; grader errors keep the line failed; off switch; summary and report counts; fake replay). The `evals/team` suite went from 255 to 273 passing, 0 failing; on plain main the new test file cannot load (the exports do not exist).
 
 **Not verified.** Not run live: how often a real grader quotes correctly, and whether it is too generous, is unknown. Needs an independent review. Suggested live check: a `--regrade` of the 22 November 2026 report with and without `--no-meaning-pass`, reading every rescued line by hand.
+
+## 153. Port: refund, archive and destructive tools ask first (D206, upstream #904, #1175)
+
+Ported by hand, as D150 says: upstream commits `c0fa0f78` (PR #904, "treat refunds as money-moving in the safety policy") and `d0d476c7` (PR #1175, "Ask before an archive or a tool its app marks destructive"). Reasoned from `openbot/server/src/approvals/policy.ts`; FreeDuet's file is built differently from upstream's, so nothing was pasted.
+
+**What was wrong in FreeDuet.** (1) The payments pattern of the safety floor had no "refund": a `SHOPIFY_CREATE_REFUND` call was not handed to the person. (2) Nothing treated an archive as a deletion: `HUBSPOT_ARCHIVE_CONTACT` under a saved "Always allow" rule or under Full access ran with no card. Nothing read a tool's destructive mark either. Both are shown by tests that fail on plain main (refund: expected `payments`, got `undefined`; archive under an allow-all rule: expected `ask`, got `allow`).
+
+**What changed (`approvals/policy.ts` only).**
+- `refund` is in the English payments pattern. It is a hand-off like every payment, so Full access (plain) still lifts it as it lifts payments, and Full access without payments (D29) does not.
+- `deletingAskReason(candidate, { mailboxChange })`: an action that is not a read, not a hand-off and not the Bot's own workspace asks when the first action verb of the tool's name is archive (`archive`, `archives`; "list archived emails", "get archive settings", `unarchive`, "download ... archive" do not), or when the candidate carries `destructive: true`. `decideAction` feeds that reason into the existing D35 `alwaysAsk` path, after any reason the server already holds. So the answer is an `ask` with `source: "always_ask"`: Full access is not looked at, a saved or team allow rule does not answer it, the reviewer cannot turn it into an allow, "Always allow" is not offered, and every hand-off (safety floor, hand-off rule, reviewer's safety category) still comes first. It only adds a card; no path asks less.
+- A mailbox change keeps its own gate (docs/design/mail-organise.md): the archive rule is not applied to a call that carries `mailboxChange`, so mail-organise's reviewer-plus-typed-request flow is unchanged. The destructive mark is applied to those too.
+
+**Tests.** New `server/tests/approvals-policy-words.test.ts` (8 tests, 32 expectations). Mirrored from upstream: the refund/order-note pair of #904's test, and #1175's archive list, "archive elsewhere does not" list, destructive-marked tool, marked tool vs allow rules, unmarked and read cases. Added for FreeDuet: the real `decideAction` gate under Full access and "without payments", a hand-off winning over the archive card, a D35 reason kept, and the mailbox exemption.
+
+**Not ported, and why.**
+- The plugin-store wiring of the destructive mark (`ApprovalCandidate.destructive` in `approvals/types.ts`, and two spreads in `plugins/plugin-store/calls.ts` that read `advertised[0]?.destructive`). It is outside this pull request's files. Until a follow-up adds it, nothing sets the mark in production: only the archive rule and the refund word are live, and the destructive rule is built and tested at the gate but not run live. The mark is typed here as `DestructiveMarkable`.
+- Upstream's delete words (delete, trash, destroy, erase, purge, wipe, discard, remove as a first verb) as an always-ask rule: FreeDuet has no such rule today (a delete under a saved allow rule or Full access still runs), so "archive counts like delete" is implemented as "archive asks", not as a change to deletes. Whether deletes should always ask too is a decision for the maintainer.
+- Italian and other-language words for a refund ("rimborso"): the other-language lists already read Japanese 払い戻し; Italian was not added (it would be a separate list change).
+- The card text is English only, a constant like `PROGRAMS_REASON`, not yet in the per-language catalogue.
+- Upstream's changelog and `docs/approvals.md` edits (FreeDuet has no such file for this).
+
+**Built so far / verified.** Targeted tests: 8 pass, and the same gate cases fail on main. Not run live; the reviewer prompts are untouched. Full server suite, typecheck, lint and format: see the pull request.
