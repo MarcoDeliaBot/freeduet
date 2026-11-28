@@ -3490,3 +3490,15 @@ Korean writes the shared mark in its script (라이트) and the name comes first
 
 ### Built so far
 Dockerfile step, skill text and tests. Verified: the new Dockerfile test fails without the Dockerfile change (1 of 2 fail) and passes with it; the skill test fails without the skill change and `freeduet-package.test.ts` is 93 pass with it. Not verified: the image was not built here (CI builds it); Mark has not run the new text live. Takes effect after the computer image is rebuilt. Case to run in the team evals: Mark's "/agent-reach-readonly installa agent-reach" on a rebuilt image (three cards, no refusal).
+
+## 169. The builders' computers can turn SVG into PNG (D223)
+
+**Evidence (live, 28 November 2026, 22:1x, the maintainer's installation).** Asked to make sprites for a game, Lumi (`designer`) stopped: "No module named pip", playwright and chromium not found, no rasterizer. She produced no SVG, PNG or palette. In her computer: python3 yes; system pip no (by design); `python3 -m venv` works and gives pip inside the venv; node yes; `/opt/office/bin/python` has Pillow 13.0.0; no rsvg-convert, ImageMagick, inkscape or cairosvg.
+
+**D223 (the coordinator, going with the recommendation).**
+1. `openbot/agent-computer/Dockerfile` installs `librsvg2-bin` (`rsvg-convert`) from the distribution, in its own `apt-get` line, `--no-install-recommends`, and nothing else. The file pins no apt package to a version, so none is pinned here; the build runs `rsvg-convert` once.
+2. The prompts of Lumi, Kai, Ada and Cam each gain one short paragraph naming the tools that are there: `rsvg-convert`; `/opt/office/bin/python` with Pillow; a venv in the workspace for any other Python package; node; and that a missing tool is reported with what was tried, not worked around in a loop. Lumi's prompt no longer says she rasterizes with Chromium through Playwright.
+3. Tests: `openbot/agent-computer/tests/svg-to-png.test.ts` (the Dockerfile line and the four prompts).
+
+### Built so far
+Dockerfile line, four prompt lines, test. Verified: the new test fails without the change (2 of 2) and passes with it; `test_local_light_turn.py`, `test_members.py`, `test_context_fit.py` pass (111); `freeduet-package`, `tenant-package-agent-files` and `freeduet-person-language` server tests pass. Not verified: the image was not built here (no Docker), so the apt install and the build check have not run; the prompts are not yet run live (re-run Lumi's sprite job and the designer, gamedev, webdev and video team eval cases once the image is rebuilt). `tenant-package.test.ts` needs a Postgres that this sandbox lacks.
