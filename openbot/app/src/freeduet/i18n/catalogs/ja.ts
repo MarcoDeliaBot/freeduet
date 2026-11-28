@@ -3553,7 +3553,6 @@ export const ja: Catalog<typeof EN> = {
   "member.apps.reconnectOwner": "",
   "member.apps.notApproved": "",
   "member.apps.notGranted": "",
-  "member.route.notFound": "",
   "member.route.loadRoster": "",
   "member.route.notAvailable": "",
   "member.route.loadOne": "",

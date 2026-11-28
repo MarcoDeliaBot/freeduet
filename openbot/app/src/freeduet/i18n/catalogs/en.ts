@@ -3459,7 +3459,6 @@ export const EN = {
     "This member reaches more people than an admin approved for your organisation's {name} account. Only an admin can approve it.",
   "member.apps.notGranted":
     "This member hasn't been given {name}. Only an admin can give it.",
-  "member.route.notFound": "Couldn't find that member.",
   "member.route.loadRoster": "Couldn't load your members. Reload the page.",
   "member.route.notAvailable":
     "This member isn't available to you. It may be unpublished or not shared with you.",

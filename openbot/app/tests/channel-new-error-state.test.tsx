@@ -182,6 +182,19 @@ test("/channel/new reports a failed URL-selected hidden detail load", async () =
   await expectMessageComposerDisabled(view, true);
 });
 
+test("/channel/new says a hidden member is not available when the server answers its own 404 sentence", async () => {
+  const view = renderChannelNew(
+    queryClientWithHiddenDetail([GENERAL_ASSISTANT], "hidden-bot", async () => {
+      throw new Error("Couldn't find that Bot.");
+    }),
+    "/channel/new?agent=hidden-bot",
+  );
+
+  expect((await view.findByRole("alert")).textContent).toBe(
+    "This member isn't available to you. It may be unpublished or not shared with you.",
+  );
+});
+
 test("/channel/new keeps a successful empty roster as an empty picker", async () => {
   const view = renderChannelNew(queryClientWithAgents([]));
 

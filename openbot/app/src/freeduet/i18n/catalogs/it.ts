@@ -3606,7 +3606,6 @@ export const it: Catalog<typeof EN> = {
     "Questo membro raggiunge più persone di quante un amministratore abbia approvato per l'account {name} della tua organizzazione. Solo un amministratore può approvarlo.",
   "member.apps.notGranted":
     "A questo membro non è stato dato {name}. Solo un amministratore può darglielo.",
-  "member.route.notFound": "Non è stato possibile trovare quel membro.",
   "member.route.loadRoster":
     "Non è stato possibile caricare i tuoi membri. Ricarica la pagina.",
   "member.route.notAvailable":

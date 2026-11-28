@@ -23,7 +23,7 @@ import {
   ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { englishT, useT } from "@/freeduet/i18n/provider";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   type AgentProfile,
   agentListQueryOptions,
@@ -39,8 +39,11 @@ import { newId } from "../../../../lib/new-id";
  * more are a group, answering in the order they were picked. The first Bot stays in the URL so
  * profile links and reloads preserve the pending recipient without creating an empty channel.
  */
-/** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
-const AGENT_NOT_FOUND = englishT("member.route.notFound");
+/**
+ * What `GET /api/agents/:id` answers for a Bot this person cannot see. It is the server's own
+ * sentence, compared as it is; the person is shown the translated member text instead.
+ */
+const AGENT_NOT_FOUND = "Couldn't find that Bot.";
 
 export const Route = createFileRoute("/_authed/_app/channel/new")({
   /*
