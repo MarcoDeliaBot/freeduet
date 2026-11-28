@@ -68,20 +68,23 @@ const gateway = createComputerGateway({
   auditStore: createAuditStore(database),
   policy: () => ({ mode: "enforce", allow: ["true"], deny: [] }),
   approvalGate: (candidate) => service.gate(candidate),
-  fetchImpl: async (url, init) => {
-    const path = new URL(String(url)).pathname;
-    const body = JSON.parse(String(init?.body)) as { path: string };
-    if (path === "/files/write") {
-      written.push(body.path);
-      return Response.json({ path: body.path, bytes: 2, appended: false });
-    }
-    if (path === "/files/read")
-      return Response.json(
-        { error: `${body.path} does not exist in the workspace.` },
-        { status: 404 },
-      );
-    throw new Error(`Unexpected ${path}`);
-  },
+  fetchImpl: Object.assign(
+    async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const path = new URL(String(url)).pathname;
+      const body = JSON.parse(String(init?.body)) as { path: string };
+      if (path === "/files/write") {
+        written.push(body.path);
+        return Response.json({ path: body.path, bytes: 2, appended: false });
+      }
+      if (path === "/files/read")
+        return Response.json(
+          { error: `${body.path} does not exist in the workspace.` },
+          { status: 404 },
+        );
+      throw new Error(`Unexpected ${path}`);
+    },
+    { preconnect: fetch.preconnect },
+  ),
 });
 const run = (snapshot: ApprovalContinuation, botId: string) => {
   const tool = createHeadlessComputerTools({
