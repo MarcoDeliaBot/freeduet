@@ -3320,6 +3320,23 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 
 **Not verified.** The Italian and French wording was read by the author only. The nine empty catalogues are filled by a later translation round. No live run of the screens.
 
+## 148. A dashboard of the team's work (D191)
+
+**Why.** The maintainer asked for a dashboard of the team's work (D191, from a mock-up he sent on 28 November 2026; only its ideas were used, none of its code or data). It counts this installation's own records: no other installation, no network call, no telemetry.
+
+**Built so far.**
+
+- **One route, read-only.** `GET /api/freeduet/team-dashboard` (`openbot/server/src/freeduet/team-dashboard-routes.ts`, figures in `team-dashboard.ts`, SQL in `team-dashboard-sources.ts`). Query: `days` (1 to 90, capped; 7 when missing or bad), `member`, `state`, `page`; the last three narrow only the table (20 rows a page). Every source takes the signed-in person's id from the session, never from the client. No session and a member token get one 404; another signed-in person gets his own figures. It writes nothing.
+- **Where the numbers come from.** The hop queue is swept after a day (`handoff-runner.ts` `reap`), so hand-offs are read from the audit trail (`agent.handoff_offered`, `_delivered`, `_failed`, at most 5,000 rows, `partial` says when cut) and joined to the queue only to find the key of a hop still open. Finished = delivered; open = a row on the queue below its attempt cap; did not finish = the rest (stopped, gave up, swept). Time to finish = delivered minus offered (it includes the wait). Median and slow are nearest-rank 50th and 90th percentiles. Approvals come from `approval_requests` (asked, approved, refused, "expired" = closed by the server without a decision, `approval.withdrawn`; this installation has no approval timeout) and from `approval.evaluated` rows whose source is Full access.
+- **Task text** passes `plainClip` of the mirror (`work-mirror.ts`), 140 characters; a row opens the mirror (D189) only while its hop is open. The feed holds the kind, the member id and the time only; the words come from the catalogue.
+- **Evals.** The server reads the newest usable report in `evals/team/reports` next to the checkout (the runner's own folder), copying only named fields (date, engine, status, per-member and safety rates); a fake report or one over 12 MB is skipped. A container image does not carry `evals/`: the page then says "No eval run on this installation yet." and, on its own line, that the folder is not visible to the server.
+- **Remote.** Refused for a phone session paired remotely (`remote-limits.ts`), because the page holds a clip of every task for weeks.
+- **App.** `/team-dashboard`, a row "Team dashboard" ("Cruscotto") in the menu; KPI cards, a bar per member in a colour chosen per mascot, a plain SVG donut, a filtered and paged table, a feed and the evals. The app's `--duet-*` tokens give light and dark. Words: `td.*` and `nav.teamDashboard` in `en.ts` and `it.ts`, the other ten catalogues empty.
+
+**Narrowed.** The brief named the page "Dashboard"; that name is already the D154 home dashboard (`/dashboard`), so this one is "Team dashboard" / "Cruscotto". "Expired" is closed-without-decision, as above.
+
+**Not verified.** The look has had a preview only (screenshots with invented data); it waits for the maintainer's yes. Not run on a real installation with real history. Italian not read by a native speaker. The audit trail's retention window limits how far back the figures go. Needs an independent security review.
+
 ## 162. The sign page shows FreeDuet's mascot (D214)
 
 **Why.** On 28 November 2026 the maintainer asked that `https://duet.primisugoogle.com/sign` show FreeDuet's mascot: the page still drew the upstream blue orb (`MicOrb`, `openbot/app/src/routes/sign.tsx`).
