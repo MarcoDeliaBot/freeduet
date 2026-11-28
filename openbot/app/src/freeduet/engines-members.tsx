@@ -39,7 +39,6 @@ import {
   undoLabel,
 } from "./engines-text";
 import { englishT, type T, useAppLanguage } from "./i18n/provider";
-import { WorkspacePicker } from "./workspace";
 
 /**
  * Each member's engines, and what happens when one runs out (docs/design/engines-dashboard.md, slices 7a and the
@@ -56,7 +55,7 @@ import { WorkspacePicker } from "./workspace";
 
 const ENGINES_PATH = "/api/freeduet/engines";
 
-type ModeChange =
+export type ModeChange =
   | {
       status: "changed";
       changeId: string;
@@ -66,7 +65,7 @@ type ModeChange =
     }
   | { status: "unchanged"; memberId: string; mode: EngineMode };
 
-async function setMode(
+export async function setMode(
   memberId: string,
   mode: EngineMode,
   t: T,
@@ -85,7 +84,7 @@ async function setMode(
 type OrderChange = { memberId: string; chain: string[]; changed: boolean };
 
 /** D115: the server did not refuse the order, it asks the person to confirm it, and says which kind of break it is. */
-class OrderNeedsConfirmation extends Error {
+export class OrderNeedsConfirmation extends Error {
   constructor(readonly kind: OrderBreakKind) {
     super("The order needs the person's confirmation.");
   }
@@ -96,7 +95,7 @@ class OrderNeedsConfirmation extends Error {
  * the boolean true, and only after the person ticked the box; an order that leaves the group order (logins, then free,
  * then paid) comes back as `OrderNeedsConfirmation` when it is not.
  */
-async function setOrder(
+export async function setOrder(
   memberId: string,
   order: string[],
   confirmed: boolean,
@@ -130,7 +129,7 @@ async function setOrder(
 type ClaudeChange = { memberId: string; changed: boolean } & ClaudeChoice;
 
 /** D139: one member's Claude model and effort. `null` is the subscription's default. The server checks both against its closed lists. */
-async function setClaude(
+export async function setClaude(
   memberId: string,
   choice: ClaudeChoice,
   t: T,
@@ -156,7 +155,11 @@ type PendingOrder = {
 };
 
 /** `chain` with the engine at `at` moved one place, or null when there is no such place. */
-function moved(chain: string[], at: number, by: -1 | 1): string[] | null {
+export function moved(
+  chain: string[],
+  at: number,
+  by: -1 | 1,
+): string[] | null {
   const to = at + by;
   if (to < 0 || to >= chain.length) return null;
   const next = [...chain];
@@ -164,7 +167,10 @@ function moved(chain: string[], at: number, by: -1 | 1): string[] | null {
   return next;
 }
 
-async function undoChange(changeId: string, t: T = englishT): Promise<void> {
+export async function undoChange(
+  changeId: string,
+  t: T = englishT,
+): Promise<void> {
   await client(`${ENGINES_PATH}/changes/${encodeURIComponent(changeId)}/undo`, {
     method: "POST",
     fallback: t("engines.members.undoFailed"),
@@ -174,15 +180,12 @@ async function undoChange(changeId: string, t: T = englishT): Promise<void> {
 export function EngineMembers({
   reading,
   onChanged,
-  browse = false,
 }: {
   reading: EnginesReading;
-  browse?: boolean;
   /** Called after a change or an Undo went through, so the page reads the list again. */
   onChanged: () => unknown;
 }) {
   const { t } = useAppLanguage();
-  const [picked, setPicked] = useState("");
   const agents = useQuery(agentListQueryOptions());
   /** The latest change of each member made on this page, which is the one an Undo can still take back. */
   const [undoable, setUndoable] = useState<Record<string, string>>({});
@@ -293,10 +296,6 @@ export function EngineMembers({
   const members = reading.members ?? [];
   if (reading.reason || members.length === 0) return null;
 
-  const selected =
-    members.find((member) => member.id === picked) ??
-    members.find((member) => member.id === "freeduet") ??
-    members[0];
   const block = reading.cannotChange ?? null;
   const usable = reading.canChange === true;
   const busy =
@@ -384,18 +383,7 @@ export function EngineMembers({
           {failure.message}
         </p>
       ) : null}
-      {browse && selected && (
-        <WorkspacePicker
-          label={t("admin.audit.col.bot")}
-          value={selected.id}
-          onChange={setPicked}
-          options={members.map((member) => ({
-            id: member.id,
-            label: memberName(member.id),
-          }))}
-        />
-      )}
-      <DuetCard className={browse ? "fd-members mt-4" : "mt-4"}>
+      <DuetCard className="mt-4">
         <section
           aria-label={t("engines.members.title")}
           className="overflow-x-auto px-4 py-2"
@@ -416,7 +404,7 @@ export function EngineMembers({
               </tr>
             </thead>
             <tbody>
-              {(browse && selected ? [selected] : members).map((member) => {
+              {members.map((member) => {
                 const name = memberName(member.id);
                 const alone = aloneText(member.chain, engineName, t);
                 const undoId = undoable[member.id];
