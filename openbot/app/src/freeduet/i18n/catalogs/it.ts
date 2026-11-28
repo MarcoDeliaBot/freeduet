@@ -130,7 +130,8 @@ export const it: Catalog<typeof EN> = {
   "bots.readNewest": "Leggi la più recente",
   "bots.resuming": "Riattivo…",
   "bots.pausedResume": "In pausa. Riattiva",
-  "botPage.purpose": "Cosa sta facendo questo membro per te e come è configurato.",
+  "botPage.purpose":
+    "Cosa sta facendo questo membro per te e come è configurato.",
   "botPage.fallbackTitle": "Membro",
   "botPage.openError":
     "Non sono riuscito ad aprire questo membro. Forse non è condiviso con te.",
@@ -1511,7 +1512,8 @@ export const it: Catalog<typeof EN> = {
   "admin.idp.adding": "Aggiunta in corso…",
   "admin.idp.addShort": "Aggiungi",
   "admin.audit.decision.bot.declined": "Il membro ha rifiutato",
-  "admin.audit.decision.agent.stream_stalled": "Il membro ha smesso di rispondere",
+  "admin.audit.decision.agent.stream_stalled":
+    "Il membro ha smesso di rispondere",
   "admin.audit.decision.computer.policy_loaded": "Limiti all'avvio",
   "admin.audit.decision.computer.isolation_loaded": "Isolamento all'avvio",
   "admin.audit.decision.computer.control_taken":
@@ -1528,7 +1530,8 @@ export const it: Catalog<typeof EN> = {
   "admin.audit.decision.computer.stopped": "Una persona ha premuto stop",
   "admin.audit.decision.component.granted": "Concesso a questo membro",
   "admin.audit.decision.component.revoked": "Tolto a questo membro",
-  "admin.audit.decision.component.published": "Pubblicato. Ogni membro può usarlo",
+  "admin.audit.decision.component.published":
+    "Pubblicato. Ogni membro può usarlo",
   "admin.audit.decision.component.unpublished":
     "Ritirato. Nessun membro può usarlo",
   "admin.audit.decision.component.draft_saved":
@@ -1541,7 +1544,8 @@ export const it: Catalog<typeof EN> = {
   "admin.audit.decision.component.function_failed": "Non è riuscito a leggerlo",
   "admin.audit.decision.mcp.tools_discovered":
     "Strumenti offerti per un'esecuzione",
-  "admin.audit.decision.mcp.call_succeeded": "Chiamato per conto di questo membro",
+  "admin.audit.decision.mcp.call_succeeded":
+    "Chiamato per conto di questo membro",
   "admin.audit.decision.mcp.call_rejected": "Bloccato",
   "admin.audit.decision.mcp.call_failed": "Il server non ha risposto",
   "admin.audit.decision.mcp.callback_refused":

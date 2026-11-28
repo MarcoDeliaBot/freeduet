@@ -119,7 +119,8 @@ export const fr: Catalog<typeof EN> = {
   "bots.shared": "Partagés avec toi",
   "bots.allPinned": "Tous tes membres sont épinglés plus haut.",
   "bots.allNeedYou": "Tous tes membres sont sous « Attend ta réponse ».",
-  "bots.none": "Tu n'as pas encore de membre. Crées-en un avec « Nouveau membre ».",
+  "bots.none":
+    "Tu n'as pas encore de membre. Crées-en un avec « Nouveau membre ».",
   "bots.nobodyShared": "Personne ne t'a encore partagé de membre.",
   "bots.hide": "Masquer",
   "bots.show": "Afficher",
@@ -139,7 +140,8 @@ export const fr: Catalog<typeof EN> = {
   "bots.readNewest": "Lire le plus récent",
   "bots.resuming": "Reprise en cours…",
   "bots.pausedResume": "En pause. Reprendre",
-  "botPage.purpose": "Ce que ce membre fait pour toi et comment il est configuré.",
+  "botPage.purpose":
+    "Ce que ce membre fait pour toi et comment il est configuré.",
   "botPage.fallbackTitle": "Membre",
   "botPage.openError":
     "Impossible d'ouvrir ce membre. Il n'est peut-être pas partagé avec toi.",
@@ -257,7 +259,8 @@ export const fr: Catalog<typeof EN> = {
   "voice.widget.youNamed": "{name} (toi)",
   "voice.widget.mute": "Couper ton micro",
   "voice.widget.unmute": "Réactiver ton micro",
-  "voice.widget.muteTitle": "Couper ton micro · tu entendras toujours le membre",
+  "voice.widget.muteTitle":
+    "Couper ton micro · tu entendras toujours le membre",
   "voice.session.slow":
     "L'appel a mis trop de temps à se connecter. Vérifie l'autorisation du micro et réessaie.",
   "voice.session.timeLimit":
@@ -452,7 +455,8 @@ export const fr: Catalog<typeof EN> = {
   },
   "settings.addRepository": "Ajouter un dépôt",
   "settings.approvals": "Approbations",
-  "settings.appsSharedBots": "Applis que tu laisses utiliser aux membres partagés",
+  "settings.appsSharedBots":
+    "Applis que tu laisses utiliser aux membres partagés",
   "settings.backToApp": "Retour à l'appli",
   "settings.cancel": "Annuler",
   "settings.cannotMakeCode":
@@ -730,7 +734,8 @@ export const fr: Catalog<typeof EN> = {
   "bot.reset.submit": "Supprimer et réinitialiser",
   "bot.manage.pinnedAssigned":
     "Un administrateur te l'a attribué. Il reste en haut de ta liste de membres.",
-  "bot.manage.pinnedOn": "En haut de ta liste de membres. Seule ta liste change.",
+  "bot.manage.pinnedOn":
+    "En haut de ta liste de membres. Seule ta liste change.",
   "bot.manage.pinnedOff":
     "Garde-le en haut de ta liste de membres. Seule ta liste change.",
   "bot.manage.hiddenAssigned":
@@ -830,7 +835,8 @@ export const fr: Catalog<typeof EN> = {
     "Ce que ce membre peut faire sans te demander d'abord.",
   "bot.page.memoryPurpose":
     "Les applis dont ce membre apprend, et les recherches qu'il fait pour toi en arrière-plan.",
-  "bot.page.memoryPointer": "Ce que tes membres retiennent de toi se trouve dans",
+  "bot.page.memoryPointer":
+    "Ce que tes membres retiennent de toi se trouve dans",
   "bot.page.reachPurpose":
     "Continue une conversation avec ce membre dans Slack, Microsoft Teams ou par SMS.",
   "bot.page.responsibilitiesPurpose":
@@ -1365,7 +1371,8 @@ export const fr: Catalog<typeof EN> = {
   "triggers.fireOn": "Déclencher sur",
   "triggers.phrases": "Expressions (séparées par des virgules)",
   "triggers.reactions": "Réactions (vide : toutes)",
-  "triggers.channelIds": "ID de canaux (vide : tous ceux où se trouve le membre)",
+  "triggers.channelIds":
+    "ID de canaux (vide : tous ceux où se trouve le membre)",
   "triggers.eventTypes": "Types d'événements",
   "triggers.onlyWhen": "Seulement quand le champ",
   "triggers.equals": "est égal à",
@@ -1582,7 +1589,8 @@ export const fr: Catalog<typeof EN> = {
   "admin.audit.decision.computer.control_taken": "Une personne a pris la main",
   "admin.audit.decision.computer.control_released":
     "La main est revenue au membre",
-  "admin.audit.decision.computer.help_requested": "Le membre a demandé de l'aide",
+  "admin.audit.decision.computer.help_requested":
+    "Le membre a demandé de l'aide",
   "admin.audit.decision.computer.secret_requested":
     "Le membre a demandé un secret",
   "admin.audit.decision.computer.secret_supplied":
@@ -2084,7 +2092,8 @@ export const fr: Catalog<typeof EN> = {
     "Le navigateur de chaque membre et le profil qu'il garde. Le profil garde un membre connecté. Le réinitialiser déconnecte le membre de tout.",
   "admin.computers.loadError":
     "Impossible de charger les ordinateurs. Recharge la page.",
-  "admin.computers.shared.lead": "Tous les membres partagent un seul ordinateur.",
+  "admin.computers.shared.lead":
+    "Tous les membres partagent un seul ordinateur.",
   "admin.computers.shared.before":
     "Ils en partagent les connexions, les fichiers et la session. Un membre peut atteindre ce à quoi un autre s'est connecté. Règle",
   "admin.computers.shared.after": "pour donner à chaque membre le sien.",

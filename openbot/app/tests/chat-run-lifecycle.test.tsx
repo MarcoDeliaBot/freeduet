@@ -403,7 +403,9 @@ test.each([
       await type(view, `Hello ${turn}`);
       expect(await view.findByText(`Reply ${turn}`)).toBeTruthy();
       await waitFor(() =>
-        expect(view.queryByRole("button", { name: "Stop the member" })).toBeNull(),
+        expect(
+          view.queryByRole("button", { name: "Stop the member" }),
+        ).toBeNull(),
       );
       await waitFor(() => expect(busyRequests).toHaveLength(turn * 2));
       const start = busyRequests[(turn - 1) * 2]!;

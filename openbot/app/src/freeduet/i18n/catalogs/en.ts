@@ -128,7 +128,8 @@ export const EN = {
   "bots.pausedResume": "Paused. Resume",
   "botPage.purpose": "What this member is doing for you and how it's set up.",
   "botPage.fallbackTitle": "Member",
-  "botPage.openError": "Couldn't open this member. It may not be shared with you.",
+  "botPage.openError":
+    "Couldn't open this member. It may not be shared with you.",
   "profile.forYou": "For you",
   "profile.settingsError":
     "Couldn't load this member's settings. Reload the page.",
@@ -230,7 +231,8 @@ export const EN = {
   "voice.widget.youNamed": "{name} (you)",
   "voice.widget.mute": "Mute your microphone",
   "voice.widget.unmute": "Unmute your microphone",
-  "voice.widget.muteTitle": "Mute your microphone · you’ll still hear the member",
+  "voice.widget.muteTitle":
+    "Mute your microphone · you’ll still hear the member",
   "voice.session.slow":
     "The call took too long to connect. Check microphone permission and try again.",
   "voice.session.timeLimit":
@@ -517,7 +519,8 @@ export const EN = {
   "settings.kindProgressDescription":
     "Replies and results from work you weren't watching.",
   "settings.kindDecision": "Decisions",
-  "settings.kindDecisionDescription": "Approvals a member needs before it acts.",
+  "settings.kindDecisionDescription":
+    "Approvals a member needs before it acts.",
   "settings.kindQuestion": "Questions",
   "settings.kindQuestionDescription":
     "Things a member asked you and is waiting on.",
@@ -672,7 +675,8 @@ export const EN = {
     "An admin assigned it to you. You can't hide it.",
   "bot.manage.hiddenOn":
     "Under Hidden on your members list. Only your list changes.",
-  "bot.manage.hiddenOff": "Take it off your members list. Only your list changes.",
+  "bot.manage.hiddenOff":
+    "Take it off your members list. Only your list changes.",
   "bot.manage.duplicate": "Duplicate",
   "bot.manage.duplicateDescription":
     "Make your own copy. Its conversations and keys aren't copied.",
@@ -747,8 +751,10 @@ export const EN = {
   "bot.sharing.wholeTeam": "Whole team",
   "bot.sharing.notAssigned": "Not assigned to any group.",
   "bot.sharing.assignRow": "Assign to a group",
-  "bot.page.accessPurpose": "The skills, apps and other members this member can use.",
-  "bot.page.approvalsPurpose": "What this member can do without asking you first.",
+  "bot.page.accessPurpose":
+    "The skills, apps and other members this member can use.",
+  "bot.page.approvalsPurpose":
+    "What this member can do without asking you first.",
   "bot.page.memoryPurpose":
     "The apps this member learns from, and the research it does for you in the background.",
   "bot.page.memoryPointer": "What your members remember about you is in",
@@ -955,7 +961,8 @@ export const EN = {
   "approvals.matchFor": "for {bot}",
   "approvals.locked": "Locked",
   "approvals.behaviourFor": "Behaviour for {tool}",
-  "approvals.formLead": "A tool or app, and what a member does before using it.",
+  "approvals.formLead":
+    "A tool or app, and what a member does before using it.",
   "approvals.formHelp":
     "Use * to match anything. mcp/gmail/* means every Gmail tool. A target of *.example.com means every page on that site.",
   "approvals.field.tool": "Tool or app",
@@ -1467,7 +1474,8 @@ export const EN = {
   "admin.audit.decision.computer.stopped": "A person pressed stop",
   "admin.audit.decision.component.granted": "Granted to this member",
   "admin.audit.decision.component.revoked": "Taken away from this member",
-  "admin.audit.decision.component.published": "Published. Every member can use it",
+  "admin.audit.decision.component.published":
+    "Published. Every member can use it",
   "admin.audit.decision.component.unpublished":
     "Unpublished. No member can use it",
   "admin.audit.decision.component.draft_saved":
@@ -1832,9 +1840,11 @@ export const EN = {
     "What a member can touch outside {product}, and the limits on it.",
   "admin.home.credentials.desc": "Keys and tokens for this deployment.",
   "admin.home.boundaries.desc": "Things no member may ever do.",
-  "admin.home.approvals.desc": "What each person's members must ask before they act.",
+  "admin.home.approvals.desc":
+    "What each person's members must ask before they act.",
   "admin.home.computers.desc": "The machines members run tools on.",
-  "admin.home.do.desc": "Apps, skills and interface pieces every member can use.",
+  "admin.home.do.desc":
+    "Apps, skills and interface pieces every member can use.",
   "admin.home.plugins.desc":
     "The services {product} can reach, and which members can use them.",
   "admin.home.skills.desc": "Named instructions anybody can run with /.",
@@ -1861,7 +1871,8 @@ export const EN = {
     "What each member can answer with. Every published component is on for every member. Turn one off and that member never sees it. Changes and refusals show in Audit.",
   "admin.components.loadError": "Couldn't load components. Reload the page.",
   "admin.components.emptyTitle": "No components yet",
-  "admin.components.emptyDesc": "Components your members can use will show here.",
+  "admin.components.emptyDesc":
+    "Components your members can use will show here.",
   "admin.audit.silence.quiet": "Silent for {seconds}s",
   "admin.audit.silence.nothing": "{quiet}, having said nothing at all",
   "admin.audit.silence.after": {
@@ -2039,7 +2050,8 @@ export const EN = {
   "admin.learning.rev.checking": "Checking Intelligence…",
   "admin.learning.rev.invalid":
     "The selected container or its instrumentation isn't available.",
-  "admin.learning.rev.selection": "Choose a member, or set a default container.",
+  "admin.learning.rev.selection":
+    "Choose a member, or set a default container.",
   "admin.learning.rev.none": "No Learning container is assigned.",
   "admin.learning.rev.threads": "Threads ready",
   "admin.learning.rev.candidates": "Candidates to review",
@@ -2122,7 +2134,8 @@ export const EN = {
     "Can call this tool. Every call is still checked against boundaries and logged in Audit.",
   "admin.plugins.tool.noToken":
     "Allowed, but this member has no callback token. Every call is refused. Issue one on its page, or set AGENT_TOOL_TOKEN.",
-  "admin.plugins.tool.cantCall": "Can't call this tool. The member never sees it.",
+  "admin.plugins.tool.cantCall":
+    "Can't call this tool. The member never sees it.",
   "admin.plugins.tool.aria": "Let {bot} call {tool}",
   "admin.plugins.bot.title": "Member",
   "admin.plugins.bot.notOn": "No app with that name is turned on.",

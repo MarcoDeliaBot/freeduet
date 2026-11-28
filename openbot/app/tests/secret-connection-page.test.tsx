@@ -174,7 +174,9 @@ test("saving sends the three values once to the app's own address and then keeps
   await user.click(view.getByRole("button", { name: "Connect" }));
 
   expect(
-    await view.findByText(/Connected\. Members you allow can now read your mail/),
+    await view.findByText(
+      /Connected\. Members you allow can now read your mail/,
+    ),
   ).toBeTruthy();
 
   expect(posts).toHaveLength(1);

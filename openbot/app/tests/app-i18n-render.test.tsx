@@ -89,7 +89,9 @@ function drawHome(language: "it" | "en") {
 test("Settings home reads Italian with the language set to it, English otherwise", async () => {
   const it = drawHome("it");
   await it.findByTestId("settings-engines");
-  expect(it.getByText("Conosci il tuo team e gestisci ogni membro.")).toBeTruthy();
+  expect(
+    it.getByText("Conosci il tuo team e gestisci ogni membro."),
+  ).toBeTruthy();
   expect(it.getByText("Sicurezza")).toBeTruthy();
   expect(it.getByRole("navigation").getAttribute("aria-label")).toBe(
     "Impostazioni",
