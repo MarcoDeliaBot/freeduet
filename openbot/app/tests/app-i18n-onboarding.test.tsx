@@ -131,11 +131,11 @@ function openOnboarding(language: "it" | "en") {
 
 test("the onboarding page reads the app language", async () => {
   const it = openOnboarding("it");
-  await it.findByRole("heading", { name: "Scegli un Bot o creane uno tuo" });
-  expect(it.queryByText("Pick a Bot or make your own")).toBeNull();
+  await it.findByRole("heading", { name: "Scegli un membro o creane uno tuo" });
+  expect(it.queryByText("Pick a member or make your own")).toBeNull();
   cleanup();
   const en = openOnboarding("en");
-  await en.findByRole("heading", { name: "Pick a Bot or make your own" });
+  await en.findByRole("heading", { name: "Pick a member or make your own" });
 });
 
 function inRouter(language: "it" | "en", screen: ReactNode, path = "/") {
@@ -162,11 +162,11 @@ function inRouter(language: "it" | "en", screen: ReactNode, path = "/") {
 test("the new Bot sheet reads the app language", async () => {
   const sheet = <NewBotSheet onClose={() => {}} onCreated={() => {}} open />;
   const it = inRouter("it", sheet);
-  await it.findByText("Dove girerà il tuo Bot?");
+  await it.findByText("Dove girerà il tuo membro?");
   expect(it.getByRole("button", { name: "Continua" })).toBeTruthy();
   cleanup();
   const en = inRouter("en", sheet);
-  await en.findByText("Where will your Bot run?");
+  await en.findByText("Where will your member run?");
   expect(en.getByRole("button", { name: "Continue" })).toBeTruthy();
 });
 

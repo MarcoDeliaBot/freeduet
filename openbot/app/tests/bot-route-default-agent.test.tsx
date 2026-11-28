@@ -360,7 +360,7 @@ test("/bot opens a live Computer sidebar with ownership controls and preserves t
   ).toBe(false);
   expect(
     sidebar.getByRole("button", {
-      name: "Open the Bot's screen full size",
+      name: "Open the member's screen full size",
     }),
   ).toBeTruthy();
   expect(sidebar.getByRole("heading", { name: "Activity" })).toBeTruthy();

@@ -90,24 +90,24 @@ function draw(language: "it" | "en", page: "settings" | "bot") {
 test("the approval rules page reads Italian with the language set to it", async () => {
   serving();
   const view = draw("it", "settings");
-  expect(await view.findByText("Prima che un Bot agisca")).toBeTruthy();
-  expect(view.getByText("Regole per ogni Bot")).toBeTruthy();
+  expect(await view.findByText("Prima che un membro agisca")).toBeTruthy();
+  expect(view.getByText("Regole per ogni membro")).toBeTruthy();
   expect(view.getByText("Chiedi prima di fare modifiche")).toBeTruthy();
   // A team rule says it is the team's, and what it does, in Italian.
   expect(
     view.getByText("Agisci senza chiedere (regola del team)"),
   ).toBeTruthy();
   expect(view.getByText("Bloccata")).toBeTruthy();
-  expect(view.queryByText("Before a Bot acts")).toBeNull();
+  expect(view.queryByText("Before a member acts")).toBeNull();
 });
 
 test("the same page reads English with the language set to en", async () => {
   serving();
   const view = draw("en", "settings");
-  expect(await view.findByText("Before a Bot acts")).toBeTruthy();
-  expect(view.getByText("Rules for every Bot")).toBeTruthy();
+  expect(await view.findByText("Before a member acts")).toBeTruthy();
+  expect(view.getByText("Rules for every member")).toBeTruthy();
   expect(view.getByText("Take action without asking (team rule)")).toBeTruthy();
-  expect(view.queryByText("Prima che un Bot agisca")).toBeNull();
+  expect(view.queryByText("Prima che un membro agisca")).toBeNull();
 });
 
 test("a Bot's rules page reads Italian, with the add-rule row", async () => {

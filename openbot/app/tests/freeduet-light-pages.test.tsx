@@ -259,7 +259,7 @@ for (const page of ["bots", "skills", "engines"] as const) {
 }
 
 for (const [page, title] of [
-  ["bots", "Bots"],
+  ["bots", "Members"],
   ["skills", "Capabilities"],
   ["engines", "Engines"],
 ] as const) {

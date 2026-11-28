@@ -135,9 +135,13 @@ test("a row opens the Bot's own page", async () => {
 test("with every Bot of yours pinned, Yours says so instead of claiming none", async () => {
   serving([bot({ id: "favourite", name: "Favourite", pinned: true })], []);
   const view = draw();
-  expect(await view.findByText("Your Bots are all pinned above.")).toBeTruthy();
   expect(
-    view.queryByText("You don't have any Bots yet. Create one with New Bot."),
+    await view.findByText("Your members are all pinned above."),
+  ).toBeTruthy();
+  expect(
+    view.queryByText(
+      "You don't have any members yet. Create one with New member.",
+    ),
   ).toBeNull();
 });
 
@@ -172,7 +176,9 @@ test("a roster that never loaded says so, not that you have no Bots", async () =
   const view = draw();
   expect(await view.findByRole("alert")).toBeTruthy();
   expect(
-    view.queryByText("You don't have any Bots yet. Create one with New Bot."),
+    view.queryByText(
+      "You don't have any members yet. Create one with New member.",
+    ),
   ).toBeNull();
 });
 

@@ -128,7 +128,7 @@ test("without a member the request carries no member", async () => {
   );
   await user.type(view.getByLabelText("App password"), "qwertyuiopasdfgh");
   await user.click(view.getByRole("button", { name: "Connect" }));
-  await view.findByText(/Connected\. Bots you allow/);
+  await view.findByText(/Connected\. Members you allow/);
   expect(posts[0]).not.toHaveProperty("botId");
 });
 
@@ -142,6 +142,6 @@ test("a member the server does not accept is not named and not sent", async () =
   expect(document.querySelector("[data-connect-member]")).toBeNull();
   await user.type(view.getByLabelText("App password"), "qwertyuiopasdfgh");
   await user.click(view.getByRole("button", { name: "Connect" }));
-  await view.findByText(/Connected\. Bots you allow/);
+  await view.findByText(/Connected\. Members you allow/);
   expect(posts[0]).not.toHaveProperty("botId");
 });
