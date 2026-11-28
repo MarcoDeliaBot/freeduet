@@ -2490,9 +2490,9 @@ export const tr: Catalog<typeof EN> = {
   "engines.providers.users.trial":
     "Ücretsiz katmanı kart gerektiren bir deneme olduğu için FreeDuet onu ücretsiz olarak sunmaz. Kapalı kalır.",
   "engines.providers.users.members":
-    "Üyeler için: evet, Claude girişlerinden sonra. Hafif asistanlar için: evet.",
+    "Üyeler için: evet, Claude girişlerinden sonra. Lite yardımcılar için: evet.",
   "engines.providers.users.notYet":
-    "Üyeler için: henüz değil. Hafif asistanlar için: evet.",
+    "Üyeler için: henüz değil. Lite yardımcılar için: evet.",
   "engines.providers.check.ok": "Yanıt verdi. Çalışıyor.",
   "engines.providers.check.key_rejected":
     "Anahtar kabul edilmedi. Kontrol et ve yeniden kaydet.",
@@ -2506,7 +2506,7 @@ export const tr: Catalog<typeof EN> = {
     "“Ücretsiz”, FreeDuet'in sağlayıcının koşullarından aldığı etikettir. Bazı sağlayıcılar (örneğin Google), projen için faturalandırma açıksa sana fatura keser.",
   "engines.providers.useFor": "Kullanım alanı",
   "engines.providers.useForNone":
-    "Henüz hiçbir üye kullanmıyor. Hafif asistanlar kullanıyor. Çalışmalarını bu hizmete göndermesine izin vereceğin üyeleri işaretle.",
+    "Henüz hiçbir üye kullanmıyor. Lite yardımcılar kullanıyor. Çalışmalarını bu hizmete göndermesine izin vereceğin üyeleri işaretle.",
   "engines.providers.warn.inbox": "Postanı bu hizmete gönderir.",
   "engines.providers.warn.concierge": "Rezervasyonlarını bu hizmete gönderir.",
   "engines.providers.modelsEmpty": "Liste boş. Model adını yaz.",

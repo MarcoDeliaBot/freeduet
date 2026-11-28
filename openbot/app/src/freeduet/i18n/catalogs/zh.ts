@@ -2284,8 +2284,8 @@ export const zh: Catalog<typeof EN> = {
   "engines.providers.users.trial":
     "它的免费额度是需要银行卡的试用，所以 FreeDuet 不把它当作免费引擎提供。它保持关闭。",
   "engines.providers.users.members":
-    "对成员：可以，在他们的 Claude 登录之后。对轻量助理：可以。",
-  "engines.providers.users.notYet": "对成员：暂时不行。对轻量助理：可以。",
+    "对成员：可以，在他们的 Claude 登录之后。对帮手 lite：可以。",
+  "engines.providers.users.notYet": "对成员：暂时不行。对帮手 lite：可以。",
   "engines.providers.check.ok": "它已应答。可以正常使用。",
   "engines.providers.check.key_rejected": "密钥未被接受。请检查后重新保存。",
   "engines.providers.check.model_missing":
@@ -2296,7 +2296,7 @@ export const zh: Catalog<typeof EN> = {
     "“免费”是 FreeDuet 的标注，依据提供商的条款而定。有些提供商（例如 Google）在你的项目开启计费时会向你收费。",
   "engines.providers.useFor": "用于",
   "engines.providers.useForNone":
-    "还没有成员使用它。轻量助理在使用。请勾选可以把工作发送到此服务的成员。",
+    "还没有成员使用它。帮手 lite 在使用。请勾选可以把工作发送到此服务的成员。",
   "engines.providers.warn.inbox": "会把你的邮件发送到此服务。",
   "engines.providers.warn.concierge": "会把你的预订发送到此服务。",
   "engines.providers.modelsEmpty": "列表为空。请输入模型名称。",
