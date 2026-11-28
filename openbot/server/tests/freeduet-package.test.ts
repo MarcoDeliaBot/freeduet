@@ -2594,3 +2594,25 @@ describe("D192: builders hand files over, never a path in their computer", () =>
     }
   });
 });
+
+/* D225, D226 (28 November 2026): the team learns its lesson; Vera's corrections stay open until fixed. */
+describe("D225, D226: Iris's lesson rule and open corrections", () => {
+  test("Iris proposes a lesson at once after a fix, for the team when it applies to others, and keeps Vera's rows open", async () => {
+    const rows = await memberRows();
+    const iris = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(iris).toContain(
+      "whenever a colleague was blocked or failed and a fix was then found",
+    );
+    expect(iris).toContain("call propose_lesson at once, without being asked");
+    expect(iris).toContain('with member "team"');
+    expect(iris).toContain("only the person's own reply activates it");
+    expect(iris).toContain("Corrections from Vera stay open until fixed");
+    expect(iris).toContain("Never report the task done while one row is open");
+    const vera = String(
+      rows.find((row) => row.id === "reviewer")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(vera).toContain("kept in the same order when you check the work again");
+  });
+});

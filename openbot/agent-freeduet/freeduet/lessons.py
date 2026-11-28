@@ -5,6 +5,11 @@ becomes `active` only when agent-freeduet itself, never a model, finds the perso
 from then on it is added to that member's system text on every run (transcript.py). Removal needs no
 approval and stays on record in the file, with its time and run.
 
+TEAM LESSONS (D225). The reserved id `team` (TEAM) names a lesson for the whole team: it is stored once
+in `<FREEDUET_DATA_DIR>/lessons/team.json`, like a member's file, and `active_for` adds the active ones
+to EVERY member's system text, before that member's own. Proposal, approval (the rule below, unchanged:
+only the person's own reply), listing and removal work for them exactly as for a member's.
+
 Files: `<FREEDUET_DATA_DIR>/lessons/<member>.json`, written whole (temporary file, then rename) under
 one lock for the folder. Lesson text and evidence are redacted with the checkpoint writer's rules.
 
@@ -50,6 +55,7 @@ MAX_EVIDENCE = 1000
 MAX_PENDING = 20
 MAX_ACTIVE_IN_PROMPT = 20
 MAX_REMOVED_KEPT = 100
+TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
 
 _CODE = r"L-[A-Z0-9]{4}"
@@ -140,7 +146,7 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now:
     """Store a pending lesson. Returns its public record, with `existing` true when the same text
     was already pending or active for that member (no second copy is made)."""
     member = _member(member)
-    if known is not None and member not in known:
+    if known is not None and member != TEAM and member not in known:
         raise LessonError(f"There is no team member with the id {member}.")
     lesson = _text(lesson, "lesson", MAX_LESSON)
     evidence = _text(evidence, "evidence", MAX_EVIDENCE)
@@ -248,9 +254,7 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
     return activated
 
 
-def active_for(member: str, root=None) -> list[str]:
-    """The member's active lessons for its prompt: at most 20, newest last."""
-    folder = _folder(root)
+def _active_rows(member: str, folder: Path) -> list[str]:
     try:
         rows = _load(_file(folder, member))
     except LessonError:
@@ -259,3 +263,11 @@ def active_for(member: str, root=None) -> list[str]:
     active = [row for row in rows if row.get("status") == "active" and isinstance(row.get("lesson"), str)]
     active.sort(key=lambda row: str(row.get("approved_at") or ""))
     return [f"{row['lesson']} ({row.get('code')})" for row in active[-MAX_ACTIVE_IN_PROMPT:]]
+
+
+def active_for(member: str, root=None) -> list[str]:
+    """The lessons for the member's prompt: the team's active lessons (at most 20), then the member's
+    own (at most 20), each newest last."""
+    folder = _folder(root)
+    own = [] if member == TEAM else _active_rows(member, folder)
+    return [*_active_rows(TEAM, folder), *own]
