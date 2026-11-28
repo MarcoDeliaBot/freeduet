@@ -120,34 +120,46 @@ test("the sign-in line in chat reads Italian, English, and English with no provi
   await none.findByText("Waiting for you to sign in");
 });
 
-test("the computer panel reads the app language", async () => {
-  offline();
-  const it = render(
-    <AppLanguageValue language="it">
-      <ComputerViewPanel agentId="bot-1" name="Leo" />
-    </AppLanguageValue>,
-  );
-  await it.findByLabelText("Barra laterale del Computer", undefined, LONG_WAIT);
-  await it.findByText(
-    /Ancora niente\. Qui compaiono i comandi/,
-    undefined,
-    LONG_WAIT,
-  );
-  await it.findByText("In attesa dello schermo del Bot…", undefined, LONG_WAIT);
-  cleanup();
+test(
+  "the computer panel reads the app language",
+  async () => {
+    offline();
+    const it = render(
+      <AppLanguageValue language="it">
+        <ComputerViewPanel agentId="bot-1" name="Leo" />
+      </AppLanguageValue>,
+    );
+    await it.findByLabelText(
+      "Barra laterale del Computer",
+      undefined,
+      LONG_WAIT,
+    );
+    await it.findByText(
+      /Ancora niente\. Qui compaiono i comandi/,
+      undefined,
+      LONG_WAIT,
+    );
+    await it.findByText(
+      "In attesa dello schermo del Bot…",
+      undefined,
+      LONG_WAIT,
+    );
+    cleanup();
 
-  const en = render(
-    <AppLanguageValue language="en">
-      <ComputerViewPanel agentId="bot-1" name="Leo" />
-    </AppLanguageValue>,
-  );
-  await en.findByLabelText("Computer sidebar", undefined, LONG_WAIT);
-  await en.findByText(
-    /Nothing yet\. Commands the Bot runs/,
-    undefined,
-    LONG_WAIT,
-  );
-}, PANEL_TEST_TIMEOUT);
+    const en = render(
+      <AppLanguageValue language="en">
+        <ComputerViewPanel agentId="bot-1" name="Leo" />
+      </AppLanguageValue>,
+    );
+    await en.findByLabelText("Computer sidebar", undefined, LONG_WAIT);
+    await en.findByText(
+      /Nothing yet\. Commands the Bot runs/,
+      undefined,
+      LONG_WAIT,
+    );
+  },
+  PANEL_TEST_TIMEOUT,
+);
 
 test("a command's output notes read the app language, and keep the exit code", () => {
   const view = render(
