@@ -3510,6 +3510,7 @@ export const ru: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "Сейчас работают",
   "working.nobody": "Сейчас работают: никто",
+  "working.ownTurn": "отвечает вам",
   "working.for": "работает уже {duration}",
   "working.underMinute": "меньше минуты",
   "working.minutes": {

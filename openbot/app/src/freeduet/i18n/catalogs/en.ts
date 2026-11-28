@@ -3275,6 +3275,7 @@ export const EN = {
   // working-start (D188)
   "working.region": "Working now",
   "working.nobody": "Working now: nobody",
+  "working.ownTurn": "answering you",
   "working.for": "working for {duration}",
   "working.underMinute": "under a minute",
   "working.minutes": { one: "{count} min", other: "{count} min" },

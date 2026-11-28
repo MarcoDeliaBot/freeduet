@@ -3523,6 +3523,7 @@ export const pl: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "Teraz pracują",
   "working.nobody": "Teraz pracują: nikt",
+  "working.ownTurn": "odpowiada tobie",
   "working.for": "pracuje od {duration}",
   "working.underMinute": "mniej niż minuta",
   "working.minutes": {
