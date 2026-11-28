@@ -120,6 +120,12 @@ RUN git init -q /tmp/gamedev-src \
   && chmod -R a-w /opt/gamedev-skills \
   && cd / && rm -rf /tmp/gamedev-src /root/.cache
 
+# D222: Agent Reach's two pinned requirement files (hashes included), copied from the one source in the repository
+# (examples/freeduet/agent-reach/) to a fixed read-only path, so Mark's install skill finds them in every computer.
+# Nothing is installed here: the install is three commands the person approves one by one.
+COPY examples/freeduet/agent-reach/build-requirements.txt examples/freeduet/agent-reach/requirements.txt /opt/agent-reach/
+RUN chmod 0444 /opt/agent-reach/*.txt && chmod 0555 /opt/agent-reach
+
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
 # and exits 0, so the file has to be here for the flag to mean anything.

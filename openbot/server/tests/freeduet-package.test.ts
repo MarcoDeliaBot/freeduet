@@ -775,9 +775,10 @@ describe("Mark, the marketer", () => {
     });
     for (const sentence of [
       "/workspace/ar/bin/agent-reach",
-      "--require-hashes -r",
-      "--require-hashes --no-build-isolation -r",
-      "build-requirements.txt",
+      "--require-hashes -r /opt/agent-reach/build-requirements.txt",
+      "--require-hashes --no-build-isolation -r /opt/agent-reach/requirements.txt",
+      "Installing with these three commands, after the person approves each card, is allowed",
+      "older image",
       "web search",
       "web read",
       "github search",
