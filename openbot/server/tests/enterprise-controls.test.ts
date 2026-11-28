@@ -211,6 +211,77 @@ describe("the computer boundary overlay", () => {
     ).toBe("network:organization");
   });
 
+  describe("a navigation is checked by host and port, not by the string host:port (D210, upstream #934)", () => {
+    const net = (
+      mode: "allowlist_only" | "allow_all",
+      rules: Array<Record<string, string>>,
+    ) =>
+      snapshot({
+        network: [
+          {
+            scopeKind: "organization",
+            scopeId: "",
+            mode,
+            rules,
+            locked: false,
+            updatedBy: null,
+            updatedAt: new Date().toISOString(),
+          },
+        ] as never,
+      });
+    const at = (current: ReturnType<typeof snapshot>, url: string) =>
+      decideFromSnapshot(
+        current,
+        context({ page: { url, host: new URL(url).host } }),
+      );
+
+    test("an allowed domain on a non-default port is allowed, an unlisted one is still refused", () => {
+      const current = net("allowlist_only", [
+        { type: "domain", value: "erp.internal" },
+        { type: "domain", value: "example.com" },
+      ]);
+      expect(at(current, "http://erp.internal:8080/invoices")).toBeNull();
+      expect(at(current, "https://example.com:8443/")).toBeNull();
+      expect(at(current, "http://evil.test:8080/")?.matched).toBe(
+        "network:organization",
+      );
+      expect(at(current, "http://erp.internal.evil.test:8080/")?.matched).toBe(
+        "network:organization",
+      );
+    });
+
+    test("an address rule's ports still bind: the port is checked apart from the host", () => {
+      const current = net("allowlist_only", [
+        { type: "cidr", value: "203.0.113.0/24", ports: "8080" },
+      ]);
+      expect(at(current, "http://203.0.113.5:8080/")).toBeNull();
+      expect(at(current, "http://203.0.113.5:9090/")?.matched).toBe(
+        "network:organization",
+      );
+      expect(at(current, "http://203.0.113.5/")?.matched).toBe(
+        "network:organization",
+      );
+    });
+
+    test("a port never lifts the private-network or metadata rules", () => {
+      const open = net("allow_all", []);
+      for (const url of [
+        "http://127.0.0.1:8080/",
+        "http://192.168.1.10:8080/",
+        "http://10.0.0.5:3000/",
+        "http://[::1]:8080/",
+        "http://169.254.169.254:80/",
+      ]) {
+        expect(at(open, url), url).not.toBeNull();
+      }
+      const listed = net("allowlist_only", [
+        { type: "cidr", value: "10.0.0.0/8", ports: "3000" },
+      ]);
+      expect(at(listed, "http://169.254.169.254:3000/")).not.toBeNull();
+      expect(at(listed, "http://10.0.0.5:3000/")).toBeNull();
+    });
+  });
+
   test("installed, it is final even over a permissive dry-run boundary", () => {
     const current = snapshot({
       rows: [row("organization", "", "cloudBrowser", false)],
