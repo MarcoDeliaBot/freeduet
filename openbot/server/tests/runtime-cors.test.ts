@@ -23,12 +23,9 @@ import {
   createThreadBackend,
   localThreadBackend,
 } from "../src/freeduet/backend";
-import {
-  guardThreadRoutes,
-} from "../src/freeduet/thread-routes";
+import { guardThreadRoutes } from "../src/freeduet/thread-routes";
 import { testEnvironment } from "./support/environment";
 import { createFakeThreadsModule } from "./support/fake-local-threads";
-
 
 /** What the agent saw on itself when a run reached it: its own headers after the runtime's merge. */
 const seen: Record<string, string>[] = [];
