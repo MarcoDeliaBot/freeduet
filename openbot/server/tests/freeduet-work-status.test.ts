@@ -223,6 +223,7 @@ describe("GET /api/freeduet/work-status", () => {
       "id",
       "lastEventAt",
       "lastStep",
+      "plan",
       "since",
       "stalled",
       "state",
