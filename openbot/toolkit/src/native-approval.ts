@@ -97,7 +97,13 @@ export async function executeNativeApprovalTool<T>(
      */
     if (error instanceof HeadlessToolSuspension && !run.waiting) {
       run.waiting = error;
-      await run.suspend(error);
+      /*
+       * Not waited for here. The run ends once every call it started has settled, and a call that
+       * waits on this one's own outcome (the reply chips wait for a send beside them to reach its
+       * approval) is among them: waiting here for it would wait on each other for ever. `waiting` is
+       * set above, so that call sees the run is waiting and answers at once.
+       */
+      void run.suspend(error);
     }
     throw error;
   } finally {
@@ -157,61 +163,65 @@ class NativeApprovalMiddleware extends Middleware {
           subscription?.unsubscribe();
           await Promise.allSettled(run.pending);
           if (subscriber.closed) return;
-          /*
-           * A CALL THAT RAN IS ANSWERED WITH WHAT IT DID. The AI SDK starts a step's calls together,
-           * so one allowed beside the call that waits has reached the app by now, and its result
-           * would have come back on the stream this stopped. Left out, the turn picked up after the
-           * person decides answered it "Not run", and the Bot did it a second time. Sent as the
-           * provider's stream sends a result, so the thread keeps it and the picked-up turn answers
-           * with it (`notRunBeside` in run-turn.ts).
-           */
-          for (const [toolCallId, result] of run.results) {
-            if (answered.has(toolCallId)) continue;
-            answered.add(toolCallId);
+          try {
+            /*
+             * A CALL THAT RAN IS ANSWERED WITH WHAT IT DID. The AI SDK starts a step's calls together,
+             * so one allowed beside the call that waits has reached the app by now, and its result
+             * would have come back on the stream this stopped. Left out, the turn picked up after the
+             * person decides answered it "Not run", and the Bot did it a second time. Sent as the
+             * provider's stream sends a result, so the thread keeps it and the picked-up turn answers
+             * with it (`notRunBeside` in run-turn.ts).
+             */
+            for (const [toolCallId, result] of run.results) {
+              if (answered.has(toolCallId)) continue;
+              answered.add(toolCallId);
+              subscriber.next({
+                type: EventType.TOOL_CALL_RESULT,
+                role: "tool",
+                messageId: crypto.randomUUID(),
+                toolCallId,
+                content: serializedResult(result),
+              } as BaseEvent);
+            }
             subscriber.next({
-              type: EventType.TOOL_CALL_RESULT,
-              role: "tool",
-              messageId: crypto.randomUUID(),
-              toolCallId,
-              content: serializedResult(result),
-            } as BaseEvent);
-          }
-          subscriber.next({
-            type: EventType.CUSTOM,
-            name: "openbot.headless.waiting",
-            value: { ...error.waiting, message: error.message },
-          });
-          subscriber.next({
-            type: EventType.RUN_FINISHED,
-            runId: input.runId,
-            threadId: input.threadId,
-            outcome: {
-              type: "interrupt",
-              interrupts: [
-                {
-                  id: String(
-                    error.waiting.continuation &&
-                      typeof error.waiting.continuation === "object" &&
-                      "toolCallId" in error.waiting.continuation
-                      ? error.waiting.continuation.toolCallId
-                      : (error.waiting.requestId ?? "approval"),
-                  ),
-                  reason: "human_input",
-                  message: error.message,
-                  // Also on the interrupt: a run relayed through Intelligence arrives without the
-                  // CUSTOM event above, and the interrupt is what a headless turn still sees.
-                  metadata: {
-                    [OPENBOT_WAITING_METADATA]: {
-                      ...error.waiting,
-                      message: error.message,
+              type: EventType.CUSTOM,
+              name: "openbot.headless.waiting",
+              value: { ...error.waiting, message: error.message },
+            });
+            subscriber.next({
+              type: EventType.RUN_FINISHED,
+              runId: input.runId,
+              threadId: input.threadId,
+              outcome: {
+                type: "interrupt",
+                interrupts: [
+                  {
+                    id: String(
+                      error.waiting.continuation &&
+                        typeof error.waiting.continuation === "object" &&
+                        "toolCallId" in error.waiting.continuation
+                        ? error.waiting.continuation.toolCallId
+                        : (error.waiting.requestId ?? "approval"),
+                    ),
+                    reason: "human_input",
+                    message: error.message,
+                    // Also on the interrupt: a run relayed through Intelligence arrives without the
+                    // CUSTOM event above, and the interrupt is what a headless turn still sees.
+                    metadata: {
+                      [OPENBOT_WAITING_METADATA]: {
+                        ...error.waiting,
+                        message: error.message,
+                      },
                     },
                   },
-                },
-              ],
-            },
-          });
-          subscriber.complete();
-          subscription?.unsubscribe();
+                ],
+              },
+            });
+            subscriber.complete();
+            subscription?.unsubscribe();
+          } catch (failure) {
+            subscriber.error(failure);
+          }
         },
       };
       subscription = nativeRuns.run(run, () =>
