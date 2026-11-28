@@ -49,6 +49,7 @@ import { wireCoordination } from "./agents/coordination-wiring";
 import { createAgentFetch } from "./agents/endpoint";
 import { createHandoffDesk } from "./agents/handoff";
 import { createHandedRequestLoader } from "./agents/handoff-request";
+import { createContinuation } from "./agents/handoff-continue";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
@@ -2330,6 +2331,10 @@ const approvalSweep = repeatAfterEach(
     relayHop: createHopRelay({
       queue: approvalQueue,
       database,
+      // D234: the answer after a card decision may also let the asking member go on (the same rule as a direct one).
+      continuation: createContinuation({
+        history: (input) => copilotRuntime.history(input),
+      }),
       readRun: (value) =>
         readApprovedRunAssertion(value, config.keyEncryptionKey),
       askerOf: async (run) =>
