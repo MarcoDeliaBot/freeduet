@@ -215,7 +215,7 @@ test("an admin keeps the way to this Bot's grants on each app, beside the action
   serving({ role: "admin", apps: [appAccess({ state: "not_connected" })] });
   const gmail = await row(draw(), "composio-gmail");
   const manage = gmail.getByRole("button", {
-    name: "Manage Gmail on this Bot",
+    name: "Manage Gmail on this member",
   });
   expect(manage.getAttribute("href")).toBe(
     "/admin/plugins/composio-gmail/bots/expenses",

@@ -156,7 +156,7 @@ test("the waiting card offers the private sign-in once the request exists", asyn
   focusManager.setFocused(undefined);
   fireEvent.click(open);
   await tree.findByText(`Sign in to ${SITE}`);
-  await tree.findByText(/Goes to your Bot's browser/);
+  await tree.findByText(/Goes to your member's browser/);
 
   stop.abort();
   await answered;

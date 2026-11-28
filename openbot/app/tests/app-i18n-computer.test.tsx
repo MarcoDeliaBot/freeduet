@@ -140,7 +140,7 @@ test(
       LONG_WAIT,
     );
     await it.findByText(
-      "In attesa dello schermo del Bot…",
+      "In attesa dello schermo del membro…",
       undefined,
       LONG_WAIT,
     );
@@ -153,7 +153,7 @@ test(
     );
     await en.findByLabelText("Computer sidebar", undefined, LONG_WAIT);
     await en.findByText(
-      /Nothing yet\. Commands the Bot runs/,
+      /Nothing yet\. Commands the member runs/,
       undefined,
       LONG_WAIT,
     );

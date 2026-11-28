@@ -23,10 +23,10 @@ afterAll(() => GlobalRegistrator.unregister());
 describe("sharedSectionSentence", () => {
   test("says what a shared write and a shared read let people do", () => {
     expect(sharedSectionSentence("write", true)).toBe(
-      "Anyone who can use this Bot can do this as the shared account.",
+      "Anyone who can use this member can do this as the shared account.",
     );
     expect(sharedSectionSentence("read", true)).toBe(
-      "Anyone who can use this Bot can read what this account can read.",
+      "Anyone who can use this member can read what this account can read.",
     );
     expect(sharedSectionSentence("write", false)).toBeNull();
   });

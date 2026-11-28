@@ -168,12 +168,12 @@ test("the Connections list and its mail rules read Italian with it, English with
 test("an app's connection page, with its secret form, reads Italian with it, English with en", async () => {
   const it = draw("it", "app");
   expect(await it.findByText("Il tuo indirizzo Gmail")).toBeTruthy();
-  expect(it.getByText("Cosa permette ai tuoi Bot di fare")).toBeTruthy();
+  expect(it.getByText("Cosa permette ai tuoi membri di fare")).toBeTruthy();
   expect(it.queryByText("Your Gmail address")).toBeNull();
   cleanup();
   const en = draw("en", "app");
   expect(await en.findByText("Your Gmail address")).toBeTruthy();
-  expect(en.getByText("What this lets your Bots do")).toBeTruthy();
+  expect(en.getByText("What this lets your members do")).toBeTruthy();
 });
 
 test("the plain functions take a translator and read English without one", () => {

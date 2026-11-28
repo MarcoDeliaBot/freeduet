@@ -102,7 +102,7 @@ test("remembering a fact saves it", async () => {
   fireEvent.click(view.getByRole("button", { name: "Remember a fact" }));
   await user.type(
     await view.findByRole("textbox", {
-      name: "Something you want your Bots to know",
+      name: "Something you want your members to know",
     }),
     "I work from Lisbon.",
   );
@@ -138,7 +138,7 @@ test("reopening Remember a fact after a failure starts clean", async () => {
   await user.click(view.getByRole("button", { name: "Remember a fact" }));
   await user.type(
     await view.findByRole("textbox", {
-      name: "Something you want your Bots to know",
+      name: "Something you want your members to know",
     }),
     "I work from Lisbon.",
   );
@@ -148,7 +148,7 @@ test("reopening Remember a fact after a failure starts clean", async () => {
   await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
   await user.click(view.getByRole("button", { name: "Remember a fact" }));
   const field = (await view.findByRole("textbox", {
-    name: "Something you want your Bots to know",
+    name: "Something you want your members to know",
   })) as HTMLTextAreaElement;
   expect(field.value).toBe("");
   expect(view.queryByRole("alert")).toBeNull();
