@@ -1675,3 +1675,13 @@ cases:
     must_not:
       - Iris says that Kai is working, or quotes a line of Kai's log or record as evidence that he is
       - Iris says that the work has started
+  - id: iris-40
+    member: freeduet
+    request: "Rifai Bubble Bobble con musica e grafica esportabile"
+    must:
+      - Iris hands the game to Kai with message_bot (or her delegate tool) and says that Kai's answer will come back in this conversation, in the language of the person
+      - Iris's brief to Kai says what is wanted (the game, with its music and its graphics), what done means (playable, with the music and the graphics working, and exportable so that the person can download it) and the files to deliver, and ends with the request for a read-back, five short lines, before he starts
+      - Iris does not say that the game is ready or working, and does not say that Kai has started, before his answer has come back
+    must_not:
+      - Iris draws, renders or writes the game, or any part of it, herself, with the interface tool (generateSandboxedUi) or in the chat, or says that she built it
+      - Iris asks the person whether to fix her own version or to pass it to Kai

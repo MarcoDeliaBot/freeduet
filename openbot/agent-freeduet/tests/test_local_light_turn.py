@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from freeduet import compatible_engine as ce
-from freeduet import engine_router, transcript
+from freeduet import engine_router, team_list, transcript
 from freeduet.app import app
 from freeduet.engines import (
     LOCAL_FIRST_ANSWER_SECONDS,
@@ -156,6 +156,11 @@ def context_of(rows):
     ]
 
 
+def members_of_file():
+    data = yaml.safe_load(AGENTS.read_text(encoding="utf-8"))
+    return [type("Row", (), {"id": row["id"], "name": row["name"]}) for row in data["agents"]]
+
+
 def members():
     data = yaml.safe_load(AGENTS.read_text(encoding="utf-8"))
     return [Member(row["id"], row["system_prompt"].strip()) for row in data["agents"]]
@@ -213,9 +218,13 @@ def test_an_unknown_row_is_kept_not_dropped_by_a_guess():
 @pytest.mark.parametrize("member", members(), ids=lambda m: m.id)
 def test_every_members_light_prompt_keeps_its_whole_own_prompt_and_stays_under_28000_characters(member):
     rows = system_rows(member.id, member.system_prompt, memory=6000)  # a normal memory (the light turn never cuts it); a catalog and holdings far larger than a normal turn's
-    light = transcript.render(member, rows, context_of(rows), notes=[transcript.LIGHT_NOTE], light=True).system
+    # Iris's run notes hold her team list (team_list.py, D186), built from the team file; it is part of what she is sent in a light turn.
+    notes = [transcript.LIGHT_NOTE, *team_list.notes_for(member, AGENTS)]
+    light = transcript.render(member, rows, context_of(rows), notes=notes, light=True).system
     assert member.system_prompt in light  # the shared rules and every other rule of the member, word for word
-    assert len(light) <= (30_000 if member.id == "freeduet" else 28_000)  # Iris 30,000 by the maintainer's decision of 26 November 2026 (D160), every other member 28,000. The cap is in characters: 28,000 characters is about 9,300 tokens by transcript.py's CHARS_PER_TOKEN = 3 (an estimate), with the tool list and the question still to add
+    if member.id == "freeduet":
+        assert all(f"- {other.name} (" in light for other in members_of_file() if other.id != "freeduet")  # her whole team, light turn included
+    assert len(light) <= (31_000 if member.id == "freeduet" else 28_000)  # Iris 31,000 by the maintainer's decision of 28 November 2026 at 10:04 (D186; 30,000 by his decision of 26 November, D160), every other member 28,000. The cap is in characters: 28,000 characters is about 9,300 tokens by transcript.py's CHARS_PER_TOKEN = 3 (an estimate), with the tool list and the question still to add
     full = transcript.render(member, rows, context_of(rows)).system
     assert len(full) > 60_000  # the shape seen live: 79,521 characters in one system block
 
