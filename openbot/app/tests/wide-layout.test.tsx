@@ -23,6 +23,10 @@ import {
   mascotKeyOf,
 } from "@/freeduet/wide/mascot";
 import drawn from "@/freeduet/wide/mascot-drawn.json";
+import {
+  type WorkStatus,
+  workStatusQueryOptions,
+} from "@/freeduet/work-status/status";
 import { memberStates, memberTarget, orderTeam } from "@/freeduet/wide/team";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { approvalInboxOptions } from "@/lib/approvals";
@@ -125,12 +129,17 @@ const waitingMail = {
   },
 };
 
-function draw(width: number, children: ReactNode = <p>Right side</p>) {
+function draw(
+  width: number,
+  children: ReactNode = <p>Right side</p>,
+  work?: WorkStatus,
+) {
   windowOf(width);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(agentKeys.list(false), roster);
+  if (work) client.setQueryData(workStatusQueryOptions().queryKey, work);
   client.setQueryData(approvalInboxOptions().queryKey, {
     enabled: true,
     requests: [waitingMail],
@@ -373,3 +382,35 @@ test("the order, the states and where a row goes", () => {
   ).toEqual({ to: "/channel/new", agent: "inbox" });
 });
 void act;
+
+const hop = (to: string, state: string, since: string) => ({
+  id: `h-${to}`,
+  fromBotId: "freeduet",
+  toBotId: to,
+  toName: to,
+  threadId: null,
+  state,
+  since,
+  title: "A task",
+  lastStep: null,
+  lastEventAt: null,
+});
+
+test("D213: the sidebar shows Iris, then who is working in the order the work started, then the rest", async () => {
+  const work = {
+    handoffs: [
+      hop("designer", "working", "2026-11-28T10:05:00Z"),
+      hop("gamedev", "working", "2026-11-28T10:01:00Z"),
+      hop("webdev", "done", "2026-11-28T09:00:00Z"),
+    ],
+    members: [],
+    at: "2026-11-28T10:06:00Z",
+  } as unknown as WorkStatus;
+  const view = draw(1440, <p>Right side</p>, work);
+  const list = await view.findByTestId("team-list");
+  const names = within(list)
+    .getAllByRole("link")
+    .map((row) => row.getAttribute("aria-label")?.split(",")[0]);
+  expect(names.slice(0, 5)).toEqual(["Iris", "Kai", "Lumi", "Otto", "Portia"]);
+  expect(names).toHaveLength(17);
+});
