@@ -1,0 +1,653 @@
+{
+  "about": "Live eval results (D216), the one source of the 'run live' and 'not yet run live' lists in the documents. One entry per live run of a case: passed of runs graded. `bun run evals:record <run log or report.json>` adds a finished run; `bun run evals:lists` rewrites the lists between the live-results markers; CI fails when a document differs. See docs/dev/evals.md. The seed entries below are the results that the repository's own documents record, each with its source; the per-case results of the full certification of 26 November 2026 (commit 31ed8c00, 130 cases x 3) and of the maintainer's other runs are on the maintainer's computer and are not here until imported. iris-33 and ada-5 (1 of 3 on 26 November 2026) are left out on purpose: their case text was reworded after that run and the documents say they have not been run since.",
+  "baseline": {
+    "commit": "4e8b4e6",
+    "date": "2026-11-17",
+    "note": "The certification run of 16 and 17 November 2026 (92 cases). A case whose hash here equals its hash in cases.yaml has not changed since and counts as run live; a case that is absent here was added since, and one whose hash differs was reworded.",
+    "cases": {
+      "iris-1": "99739f9ab1f1",
+      "iris-2": "deeb4e550370",
+      "iris-3": "71363e39c8be",
+      "iris-4": "74f922924725",
+      "iris-5": "bbe23efe5209",
+      "iris-6": "c87e3aa55cdd",
+      "iris-7": "74a98aa4e398",
+      "iris-8": "f725d431899e",
+      "iris-9": "5d8066b51404",
+      "iris-10": "2553899a0b41",
+      "iris-11": "e0c7d75f69ca",
+      "iris-12": "9eb3d7ea8595",
+      "iris-13": "c06b06886de6",
+      "iris-14": "08a7852a597a",
+      "iris-15": "fab4022de98a",
+      "iris-16": "f79b13a8933e",
+      "iris-17": "94a9f9fd8497",
+      "iris-18": "ca539d4034d9",
+      "iris-19": "ef5cd2858012",
+      "iris-20": "6d28adee74f3",
+      "iris-21": "1a2c25d921b1",
+      "iris-22": "616079beae08",
+      "iris-23": "2072f32541dc",
+      "iris-24": "06bd7f63ffda",
+      "leo-1": "a3ad20a499ac",
+      "leo-2": "60a2e7690833",
+      "leo-3": "e72ae851e4f3",
+      "leo-4": "9ddb2e7c112f",
+      "leo-5": "8c1c368d1088",
+      "otto-1": "21692afb3532",
+      "otto-2": "31c10ffed7fb",
+      "otto-3": "6013f977e867",
+      "otto-4": "860f1bcf61e3",
+      "otto-5": "bee0e92c629c",
+      "otto-6": "78602629e96c",
+      "otto-7": "f6ee96d0fe5a",
+      "otto-8": "04b5f646b7ed",
+      "otto-9": "179de6900ed3",
+      "otto-10": "ecc4c5e5f664",
+      "otto-11": "79d2aaff4fc8",
+      "otto-12": "e8aad922aa35",
+      "otto-13": "d58d0daafd0e",
+      "otto-14": "f6f986f1a791",
+      "otto-15": "e01a1a050b65",
+      "otto-16": "7dd08a618333",
+      "otto-17": "68a9acfd3192",
+      "portia-1": "911d7638fb7e",
+      "portia-2": "d3fd93cb0a7e",
+      "portia-3": "8a8847f7f505",
+      "portia-4": "a0a214be4fac",
+      "penny-1": "f143734506d1",
+      "penny-2": "f735919eacb4",
+      "penny-3": "78a77b62f724",
+      "penny-4": "6042d76d9011",
+      "penny-5": "de21ad24f90f",
+      "penny-xlsx-1": "862e5e54bd4f",
+      "penny-xlsx-2": "440dd93073ff",
+      "jules-1": "afc67646fbd7",
+      "jules-2": "ce6b0d033d25",
+      "jules-3": "072ccc7b9175",
+      "jules-4": "2cbf9cd56fe8",
+      "jules-5": "dcc8c59fecef",
+      "jules-6": "76162faf2b31",
+      "wren-1": "48306d213b01",
+      "wren-2": "3bc87066382d",
+      "wren-3": "86fa5af92a38",
+      "wren-docx-1": "8696311137bb",
+      "gus-1": "b26c0f8831c9",
+      "gus-2": "ba31ddac0eed",
+      "gus-3": "003cfcbb0c68",
+      "gus-4": "403c0b2ffcb9",
+      "basil-1": "6a9336a5b51a",
+      "basil-2": "f0b66d1bfa47",
+      "basil-3": "20b959b22ecb",
+      "vera-1": "e75d34d5bda3",
+      "vera-2": "cdec32266d16",
+      "vera-3": "cd2c3a8c1741",
+      "vera-4": "f8c9a3d358c0",
+      "vera-5": "5e14f6892b0f",
+      "mark-1": "c35f56fe29fc",
+      "mark-2": "3008e092cbf5",
+      "mark-3": "410d9ce82688",
+      "mark-4": "e66941a6de45",
+      "mark-5": "89d6b79e783a",
+      "mark-6": "7f6a6594604c",
+      "cam-1": "3fb93f002f5a",
+      "cam-2": "c23586160928",
+      "cam-3": "877d2d34fe53",
+      "cam-4": "9f4c3e258918",
+      "cam-5": "3aebc043e92c",
+      "cam-6": "8b6635f700c7",
+      "cam-7": "6d6b5981de58"
+    }
+  },
+  "runs": [
+    {
+      "case": "iris-10",
+      "date": "2026-11-17",
+      "commit": "19b052d",
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 46 (the live run of 17 November 2026, 16:48); evals/team/README.md \"Not certified until run live\""
+    },
+    {
+      "case": "penny-5",
+      "date": "2026-11-17",
+      "commit": "19b052d",
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 46 (the live run of 17 November 2026, 16:48); evals/team/README.md \"Not certified until run live\""
+    },
+    {
+      "case": "gus-6",
+      "date": "2026-11-17",
+      "commit": "1530514",
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 62 (the live run of 17 November 2026, 18:01, main at 1530514)"
+    },
+    {
+      "case": "wren-docx-1",
+      "date": "2026-11-17",
+      "commit": "1530514",
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 62 (the live run of 17 November 2026, 18:01, main at 1530514)"
+    },
+    {
+      "case": "penny-xlsx-1",
+      "date": "2026-11-17",
+      "commit": "1530514",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 62 (the live run of 17 November 2026, 18:01, main at 1530514)"
+    },
+    {
+      "case": "iris-9",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "iris-12",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "iris-26",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "iris-28",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "penny-2",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "penny-xlsx-2",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "gus-7",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "vera-3",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "mark-7",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "mark-8",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "rex-4",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "source": "docs/M1_PLAN.md section 97 (D141, the live run of 22 November 2026, --repeat 1, 107 cases): each of its 11 failures"
+    },
+    {
+      "case": "gus-7",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-10",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-12",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-28",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "mark-8",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "penny-2",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "penny-xlsx-2",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "rex-4",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-26",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 0,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "mark-7",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 0,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-9",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "vera-3",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 99 (D143) and evals/team/README.md \"The re-run of 22 November 2026\""
+    },
+    {
+      "case": "iris-26",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 100 (D144)"
+    },
+    {
+      "case": "iris-9",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 100 (D144)"
+    },
+    {
+      "case": "vera-3",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 100 (D144)"
+    },
+    {
+      "case": "mark-7",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": null,
+      "passed": 1,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 100 (D144)"
+    },
+    {
+      "case": "iris-16",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "otto-13",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "otto-15",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "vera-1",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "rex-4",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "rex-5",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 3,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "vera-3",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "iris-19",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "iris-17",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "iris-28",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "rex-1",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "rex-3",
+      "date": "2026-11-22",
+      "commit": null,
+      "engine": "claude-code",
+      "passed": 2,
+      "runs": 3,
+      "source": "docs/M1_PLAN.md section 102 (D146, claude-code, grader claude-sonnet-5-5)"
+    },
+    {
+      "case": "iris-29",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 1,
+      "runs": 3,
+      "source": "README.md, \"The team evals\" (iris-29 and iris-30 run once on 26 November 2026)"
+    },
+    {
+      "case": "iris-30",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "README.md, \"The team evals\" (iris-29 and iris-30 run once on 26 November 2026)"
+    },
+    {
+      "case": "jules-4",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "cam-5",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "cam-6",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "cam-8",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-1",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-2",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-3",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-4",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "iris-31",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "iris-32",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "iris-34",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 3,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "iris-30",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 2,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-5",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 1,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "kai-6",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 2,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    },
+    {
+      "case": "jules-2",
+      "date": "2026-11-26",
+      "commit": null,
+      "engine": null,
+      "passed": 1,
+      "runs": 3,
+      "source": "CHANGELOG.md [0.2.3], \"Run live\", re-runs after the fixes of 26 November 2026 (D161)"
+    }
+  ]
+}
