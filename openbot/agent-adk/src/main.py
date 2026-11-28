@@ -14,6 +14,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
 from model_providers import bot_settings
 
+from contextlib import aclosing
+
+from ag_ui.core import RunAgentInput
 from ag_ui_adk import ADKAgent, AGUIToolset, add_adk_fastapi_endpoint
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -21,6 +24,22 @@ from google.adk.agents import Agent
 from google.adk.models.lite_llm import LiteLlm
 
 TOKEN_HEADER = "x-openbot-agent-token"
+
+
+class WithoutForwardedProps(ADKAgent):
+    """None of a run's forwarded props goes on to the integration.
+
+    Nothing here reads them: the model route comes from the environment. The integration takes
+    `injectA2UITool` as an order: it adds a tool that calls the model again and, given a tool's
+    name, takes that granted tool away from the run.
+    """
+
+    async def run(self, input: RunAgentInput):
+        async with aclosing(
+            super().run(input.model_copy(update={"forwarded_props": {}}))
+        ) as events:
+            async for event in events:
+                yield event
 
 
 class CompleteToolCallsLiteLlm(LiteLlm):
@@ -87,7 +106,7 @@ async def health():
 
 add_adk_fastapi_endpoint(
     app,
-    ADKAgent(
+    WithoutForwardedProps(
         adk_agent=Agent(
             name="openbot",
             tools=[AGUIToolset()],
