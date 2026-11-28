@@ -3490,3 +3490,20 @@ Korean writes the shared mark in its script (라이트) and the name comes first
 
 ### Built so far
 Dockerfile step, skill text and tests. Verified: the new Dockerfile test fails without the Dockerfile change (1 of 2 fail) and passes with it; the skill test fails without the skill change and `freeduet-package.test.ts` is 93 pass with it. Not verified: the image was not built here (CI builds it); Mark has not run the new text live. Takes effect after the computer image is rebuilt. Case to run in the team evals: Mark's "/agent-reach-readonly installa agent-reach" on a rebuilt image (three cards, no refusal).
+
+## 170. The dashboards in the wide column (D224)
+
+**Evidence (the maintainer, 28 November 2026, 22:18).** He asked how to reach the team dashboard at `/team-dashboard` and with which button. On the computer, with the full left column, there was none: the Dashboard (`/dashboard`, D154) and the Team dashboard (`/team-dashboard`, D191) rows existed only in the menu sheet, and the bottom section of the column (`Places` in `openbot/app/src/freeduet/wide/team-column.tsx`) showed Settings alone.
+
+**D224 (the coordinator; a look change, so the maintainer's yes comes before the merge).**
+1. In `Places`, the same two rows as the menu sheet, in the same order, right above Settings, with the same icons (`layout`, `activity`), labels (`nav.dashboard`, `nav.teamDashboard`), active style and the `showsManageGroup()` condition. Nothing else changes.
+2. Test: `openbot/app/tests/wide-layout.test.tsx`, the two `D224` tests. The first (the rows, in order, above Settings) runs only where `showsManageGroup()` is false, which is FreeDuet's package; the second (no rows where the Manage group is shown) runs in every other package.
+
+### Built so far
+The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKAGE_DIR=../examples/freeduet bun run generate:app-config`: the first D224 test fails on origin/main (`Expected length: 1, Received length: 0`) and passes after the change; `wide-layout.test.tsx` is 11 pass, 1 skip, 0 fail after. With the default config (`examples/openduet`, which CI uses) it is 11 pass, 1 skip, 0 fail. The full app suite under the default config is 3429 pass, 0 fail. `bun test app/tests/app-i18n` is 71 pass, 0 fail under the default config. `tsc -p app --noEmit`, `biome lint --error-on-warnings`, `format:check` pass. Preview: `/tmp/d224-preview-1440.png` (1440x900, Italian, light, the bottom of the left column; the team list is empty because the preview mocks the API).
+
+### Not verified
+- The look on the live site: this is a preview only, and it goes online after the maintainer's yes.
+- Under the FreeDuet package config, three tests in `app-i18n-engines` and `app-i18n-connections` fail on origin/main as well (not touched here).
+- CI builds the default config, so the first D224 test is skipped there.
+- The secret scan is run on the commits of this branch (`gitleaks git --log-opts="origin/main..HEAD"`).
