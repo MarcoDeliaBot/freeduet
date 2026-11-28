@@ -15,9 +15,9 @@
  */
 import { Hono, type MiddlewareHandler } from "hono";
 import type { ActivityStore } from "../activity/activity";
+import type { BotLifecycleStore } from "../agents/lifecycle";
 import type { AuditStore } from "../audit";
 import { recordAuditEvent } from "../audit";
-import type { BotLifecycleStore } from "../agents/lifecycle";
 import type { AppVariables } from "../auth/guards";
 
 /** The single-user developer's placeholder account, which has no users row to reference. */
