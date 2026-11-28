@@ -750,6 +750,6 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/components/channels/conversation-view.tsx` | Mounts `WorkingOnTaskLine` next to `WorkingNowStrip`: "Working on a task for ...: Watch" in the colleague's own chat. +3 lines | One of the three ways to open the mirror | D189 | No |
 | `openbot/server/src/app.ts` | D191: one optional `teamDashboard` source on the coworker object and one `app.route("/api/freeduet/team-dashboard", ...)` behind `requireUser`. +10 lines | The Team dashboard's read-only route needs the same wiring as the other FreeDuet routes. |
 | `openbot/server/src/index.ts` | D191: one import and `teamDashboard: createTeamDashboardSources(database)` in the coworker object. +2 lines | Gives the route its reads of the person's own rows. |
-| `openbot/server/src/auth/remote-limits.ts` | D191: `team-dashboard` is refused for a remote session (one `refused(...)` entry). +6 lines | Every route must be in the deny-by-default list. |
+| `openbot/server/src/auth/remote-limits.ts`, `docs/design/phone-and-remote.md` | D191: `team-dashboard` is refused for a remote session (one `refused(...)` entry and its row). +6 lines | Every route must be in the deny-by-default list. |
 | `openbot/app/src/components/shell/menu-sheet.tsx` | D191: one menu row to `/team-dashboard`, beside the D154 dashboard row. +12 lines | The page must be reachable from the main navigation. |
 | `openbot/app/src/routeTree.gen.ts` | D191: regenerated for the new route `team-dashboard`. +21 lines | Generated file. |
