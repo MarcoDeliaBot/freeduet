@@ -31,7 +31,12 @@ import { sql } from "drizzle-orm";
 import { HANDOFF_KIND } from "../agents/handoff";
 import type { Database } from "../db/client";
 import { DEFAULT_MAX_ATTEMPTS } from "../work/queue";
-import { personLanguageFrom, personText } from "./person-language";
+import {
+  englishName,
+  type PersonLanguage,
+  personLanguageFrom,
+  personText,
+} from "./person-language";
 import { readLanguageChoice } from "./person-language-choice";
 import { storedEvents } from "./threads/events";
 import { latestRunId, rowsOf, touchThread } from "./threads/runs";
@@ -79,9 +84,9 @@ export function createStuckNotices(deps: {
     return rows.flatMap((row) => (row.actor ? [row.actor] : []));
   }
 
-  async function languageOf(owner: string): Promise<{ code: string } | null> {
+  async function languageOf(owner: string): Promise<PersonLanguage | null> {
     const chosen = await readLanguageChoice(database, owner).catch(() => null);
-    if (chosen) return { code: chosen };
+    if (chosen) return { code: chosen, name: englishName(chosen) };
     try {
       return personLanguageFrom();
     } catch {

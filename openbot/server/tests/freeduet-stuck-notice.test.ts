@@ -14,8 +14,8 @@ import {
   createStuckNotices,
   NOTICE_RUN_PREFIX,
 } from "../src/freeduet/stuck-notice";
-import { createLocalThreadStore } from "../src/freeduet/threads/store";
 import { applyFreeDuetThreadMigrations } from "../src/freeduet/threads/migrate";
+import { createLocalThreadStore } from "../src/freeduet/threads/store";
 import {
   createWorkNotes,
   handoffNoteKey,
