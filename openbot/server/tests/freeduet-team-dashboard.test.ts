@@ -18,9 +18,9 @@ import {
   users,
   workItems,
 } from "../src/db/schema";
+import { periodDays } from "../src/freeduet/team-dashboard";
 import { createTeamDashboardRoutes } from "../src/freeduet/team-dashboard-routes";
 import { createTeamDashboardSources } from "../src/freeduet/team-dashboard-sources";
-import { periodDays } from "../src/freeduet/team-dashboard";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 type Dash = {

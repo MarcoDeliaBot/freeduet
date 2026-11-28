@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
-import { agentListQueryOptions } from "@/lib/agents/queries";
 import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { MemberPicture } from "@/freeduet/wide/mascot";
 import { WatchButton } from "@/freeduet/work-status/work-mirror";
+import { agentListQueryOptions } from "@/lib/agents/queries";
 import {
   type DashboardFilters,
   donutSlices,
