@@ -12,6 +12,7 @@ import type { EN } from "./en";
  */
 export const ja: Catalog<typeof EN> = {
   "sign.title": "{product} にログイン",
+  "sign.mascot.alt": "",
   "sign.continueWith": "{provider}で続行",
   "sign.opening": "{provider}を開いています…",
   "sign.openError":

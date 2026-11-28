@@ -12,6 +12,7 @@ import type { EN } from "./en";
  */
 export const zh: Catalog<typeof EN> = {
   "sign.title": "登录 {product}",
+  "sign.mascot.alt": "",
   "sign.continueWith": "使用 {provider} 继续",
   "sign.opening": "正在打开 {provider}…",
   "sign.openError": "无法打开 {provider} 登录，请重试。",
