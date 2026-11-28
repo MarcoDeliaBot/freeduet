@@ -66,7 +66,10 @@ const kai = `${prefix}-kai`;
 const ada = `${prefix}-ada`;
 const iris = `${prefix}-iris`;
 const hex = () => randomUUID().replaceAll("-", "");
-const ago = (ms: number) => new Date(Date.now() - ms);
+// One clock for the whole file: two separate Date.now() calls a millisecond apart made a 10-minute hop
+// read 600,001 ms in CI (28 November 2026), so every seeded time is measured from the same instant.
+const NOW = Date.now();
+const ago = (ms: number) => new Date(NOW - ms);
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
