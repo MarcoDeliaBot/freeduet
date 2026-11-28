@@ -3072,7 +3072,7 @@ export const pl: Catalog<typeof EN> = {
   "computer.activity.saved": "Zapisał",
   "computer.activity.listed": "Wyświetlił listę",
   "computer.activity.workspace": "przestrzeni roboczej",
-  "computer.activity.refused": "Granica to odrzuciła.",
+  "computer.activity.refused": "To zostało zablokowane przez ograniczenie.",
   "computer.activity.empty":
     "Na razie nic. Polecenia uruchamiane przez asystenta i pliki, które odczytuje, pojawią się tutaj.",
   "computer.control.handBack": "Oddaj z powrotem",
@@ -3149,7 +3149,7 @@ export const pl: Catalog<typeof EN> = {
   "computer.demo.when": "Kiedy się uruchamia ({timezone})",
   "computer.demo.custom": "Własne wyrażenie cron",
   "computer.demo.cron": "Cron (minuta godzina dzień miesiąc dzień tygodnia)",
-  "computer.demo.reportIn": "Zgłoś w",
+  "computer.demo.reportIn": "Raportuj w",
   "computer.demo.onlyConversation": "Jedyna rozmowa tego asystenta",
   "computer.demo.inputs":
     "Dane wejściowe przy każdym uruchomieniu (opcjonalnie)",
@@ -3186,7 +3186,7 @@ export const pl: Catalog<typeof EN> = {
   "computer.demo.saveUse": "Zapisz i używaj z tym asystentem",
   "computer.demo.couldntSave": "Nie udało się zapisać umiejętności.",
   "computer.demo.ready":
-    "/{slug} jest gotowe u tego asystenta. Wpisz je w rozmowie wraz z danymi wejściowymi albo wybierz „Uruchamiaj według harmonogramu”, aby zrobić z tego rutynę.",
+    "Polecenie /{slug} jest gotowe u tego asystenta. Wpisz je w rozmowie wraz z danymi wejściowymi albo wybierz „Uruchamiaj według harmonogramu”, aby zrobić z tego rutynę.",
   // computer-end
   // onboarding-begin (D181 stage 2o)
   "onboarding.welcome": "Witaj w {product}",
@@ -3211,7 +3211,7 @@ export const pl: Catalog<typeof EN> = {
     "CopilotKit nie dostaje z tej instalacji żadnych zdarzeń użycia, ponieważ telemetria jest tu wyłączona.",
   "onboarding.telemetryOn":
     "CopilotKit otrzymuje też zdarzenia użycia. Ustaw DO_NOT_TRACK=1, aby je wyłączyć.",
-  "onboarding.agentsTitle": "Przynieś agentów, których już masz",
+  "onboarding.agentsTitle": "Podłącz agentów, których już masz",
   "onboarding.agentsBody":
     "Każdy agent AG-UI może dołączyć jako asystent. Dodaj go w sekcji Asystenci, przez Nowy asystent.",
   "onboarding.frameworksLabel":
@@ -3279,7 +3279,7 @@ export const pl: Catalog<typeof EN> = {
   "onboarding.checklist.notifUnsupported":
     "Ta przeglądarka nie może pokazywać powiadomień.",
   "onboarding.checklist.notifWithout":
-    "Bez nich zobaczysz, co Cię potrzebuje, dopiero gdy zajrzysz.",
+    "Bez nich zobaczysz, co wymaga Twojej uwagi, dopiero gdy zajrzysz.",
   "onboarding.checklist.requiredTag": "Wymagane",
   "onboarding.checklist.ready": "Gotowe",
   "onboarding.checklist.notChecked": "Nie sprawdzono",
@@ -3292,7 +3292,7 @@ export const pl: Catalog<typeof EN> = {
   "onboarding.checklist.openPage": "Otwórz {link}.",
   "onboarding.checklist.setNames":
     "Ustaw {names}, a potem uruchom {product} ponownie.",
-  "onboarding.checklist.orAdd": "Albo dodaj jedno w {link}.",
+  "onboarding.checklist.orAdd": "Lub dodaj nowy w {link}.",
   "onboarding.checklist.and": " i ",
   "newbot.title": "Nowy asystent",
   "newbot.addressMissing": "Wpisz adres swojego agenta.",
@@ -3331,7 +3331,7 @@ export const pl: Catalog<typeof EN> = {
   "newbot.runHereOff":
     "Jeszcze niedostępne. Najpierw administrator musi to włączyć.",
   "newbot.orConnect": "albo połącz własnego, który sam uruchamiasz",
-  "newbot.whereReached": "Gdzie można go osiągnąć?",
+  "newbot.whereReached": "Pod jakim adresem można się z nim połączyć?",
   "newbot.address": "Adres agenta",
   "newbot.addressHelp":
     "Działa każdy agent, który mówi AG-UI. {product} łączy się z nim, więc musi być osiągalny z serwera {product}.",
@@ -3406,7 +3406,7 @@ export const pl: Catalog<typeof EN> = {
   "upnext.slow": "To trwa dłużej. Nowe zadania pojawią się tutaj.",
   "upnext.suggestTitle": "Pozwól, by {name} proponował zadania",
   "upnext.suggestBody":
-    "Co godzinę sprawdza Twoje połączone aplikacje i pisze do Ciebie, gdy coś Cię potrzebuje. Może tylko czytać.",
+    "Co godzinę sprawdza Twoje połączone aplikacje i pisze do Ciebie, gdy coś wymaga Twojej uwagi. Może tylko czytać.",
   "upnext.turnOn": "Włącz",
   "memory.err.load": "Nie udało się wczytać pamięci",
   "memory.err.sources": "Nie udało się wczytać źródeł pamięci",
@@ -3452,7 +3452,7 @@ export const pl: Catalog<typeof EN> = {
   "routines.blk.pending": "do wykonania, jeszcze nie zapisane",
   "routines.blk.missed": "pominięte",
   "routines.blk.summary":
-    "{count} uruchomień w dniu {day}, mniej więcej co {minutes} minut",
+    "{count} uruchomień: {day}, mniej więcej co {minutes} minut",
   "routines.blk.doneOf": "{done} z {count} zrobionych",
   "routines.nextRun": "Następne uruchomienie: {when} ({zone}).",
   "routines.nextRunHere":

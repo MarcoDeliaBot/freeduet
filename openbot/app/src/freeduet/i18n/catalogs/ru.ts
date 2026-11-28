@@ -3066,7 +3066,7 @@ export const ru: Catalog<typeof EN> = {
   "computer.activity.saved": "Сохранил",
   "computer.activity.listed": "Показал список",
   "computer.activity.workspace": "рабочего пространства",
-  "computer.activity.refused": "Граница это отклонила.",
+  "computer.activity.refused": "Это отклонено ограничением.",
   "computer.activity.empty":
     "Пока ничего. Команды, которые выполняет помощник, и файлы, которые он читает, появятся здесь.",
   "computer.control.handBack": "Вернуть управление",
@@ -3204,7 +3204,7 @@ export const ru: Catalog<typeof EN> = {
     "CopilotKit не получает из этой установки событий об использовании, потому что телеметрия здесь выключена.",
   "onboarding.telemetryOn":
     "CopilotKit также получает события об использовании. Задай DO_NOT_TRACK=1, чтобы их выключить.",
-  "onboarding.agentsTitle": "Приведи агентов, которые у тебя уже есть",
+  "onboarding.agentsTitle": "Подключи агентов, которые у тебя уже есть",
   "onboarding.agentsBody":
     "Любой агент AG-UI может присоединиться как помощник. Добавь его в разделе «Помощники» через «Новый помощник».",
   "onboarding.frameworksLabel":
@@ -3271,7 +3271,7 @@ export const ru: Catalog<typeof EN> = {
   "onboarding.checklist.notifUnsupported":
     "Этот браузер не может показывать уведомления.",
   "onboarding.checklist.notifWithout":
-    "Без них ты увидишь, что тебя ждёт, только когда сам заглянешь.",
+    "Без них ты увидишь, что требует твоего внимания, только когда сам заглянешь.",
   "onboarding.checklist.requiredTag": "Обязательно",
   "onboarding.checklist.ready": "Готово",
   "onboarding.checklist.notChecked": "Не проверено",
@@ -3397,7 +3397,7 @@ export const ru: Catalog<typeof EN> = {
   "upnext.slow": "Это занимает время. Новые задачи появятся здесь.",
   "upnext.suggestTitle": "Пусть {name} предлагает задачи",
   "upnext.suggestBody":
-    "Каждый час он проверяет твои подключённые приложения и пишет тебе, когда что-то требует тебя. Он может только читать.",
+    "Каждый час он проверяет твои подключённые приложения и пишет тебе, когда что-то требует твоего внимания. Он может только читать.",
   "upnext.turnOn": "Включить",
   "memory.err.load": "Не удалось загрузить память",
   "memory.err.sources": "Не удалось загрузить источники памяти",
@@ -3443,7 +3443,7 @@ export const ru: Catalog<typeof EN> = {
   "routines.blk.pending": "пора, ещё не записано",
   "routines.blk.missed": "пропущено",
   "routines.blk.summary":
-    "{count} запусков в день {day}, примерно каждые {minutes} минут",
+    "{count} запусков: {day}, примерно каждые {minutes} минут",
   "routines.blk.doneOf": "выполнено {done} из {count}",
   "routines.nextRun": "Следующий запуск: {when} ({zone}).",
   "routines.nextRunHere": "{line} В твоём часовом поясе ({zone}) это {when}.",
@@ -3530,7 +3530,7 @@ export const ru: Catalog<typeof EN> = {
   "working.lastStep": "последний шаг: {step}",
   "working.queued": "ждёт начала",
   "working.waiting": "ждёт тебя",
-  "working.stuck": "застрял: нет признаков жизни {duration}",
+  "working.stuck": "застрял: нет признаков жизни уже {duration}",
   "working.didNotFinish": "не закончил",
   "working.tryAgain": "Попробовать ещё раз",
   "working.ringWaiting": "{name} ждёт коллегу: {minutes} мин",
