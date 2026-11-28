@@ -3342,6 +3342,18 @@ export const EN = {
   "mirror.loadError": "Couldn't load this view. The task may have ended.",
   "mirror.ended": "This task has ended.",
   "mirror.chatLine": "Working on a task for {asker}:",
+  "whiteboard.title": "Whiteboard",
+  "whiteboard.understand": "What is asked, and what done means",
+  "whiteboard.plan": "Plan",
+  "whiteboard.parts": "Parts",
+  "whiteboard.join": "Join",
+  "whiteboard.retest": "Test again",
+  "whiteboard.deliver": "Delivery and evidence",
+  "whiteboard.state.todo": "To do",
+  "whiteboard.state.doing": "Doing",
+  "whiteboard.state.tested": "Tested",
+  "whiteboard.state.failed": "Failed",
+  "whiteboard.progress": "plan: {tested} of {total} parts tested",
   // mirror-end
 } satisfies Entries;
 
