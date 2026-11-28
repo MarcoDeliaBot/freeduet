@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   ARCHIVE_REASON,
-  type DestructiveMarkable,
   DESTRUCTIVE_REASON,
+  type DestructiveMarkable,
   decideAction,
   deletingAskReason,
   safetyRequirement,

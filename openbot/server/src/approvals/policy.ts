@@ -1,13 +1,13 @@
-import { approvalText } from "@openbot/shared/approval-text";
 import type { Message } from "@ag-ui/client";
+import { approvalText } from "@openbot/shared/approval-text";
+import { z } from "zod";
 import {
+  type CompiledWords,
   CREDENTIALS_OTHER_LANGUAGES,
+  foldWords,
   PAYMENTS_OTHER_LANGUAGES,
   SECURITY_SETTINGS_OTHER_LANGUAGES,
-  foldWords,
-  type CompiledWords,
 } from "./safety-words";
-import { z } from "zod";
 import type {
   ApprovalCandidate,
   ApprovalPolicyOutcome,
