@@ -3237,7 +3237,7 @@ export const es: Catalog<typeof EN> = {
   "newbot.create": "Crear",
   "newbot.continue": "Continuar",
   "newbot.ready": "{name} está listo",
-  "newbot.takingYou": "Te llevamos allí…",
+  "newbot.takingYou": "Llevándote allí…",
   "newbot.private": "Privado",
   "newbot.privateLine": "Solo tú puedes verlo y hablar con él.",
   "newbot.public": "Público",
@@ -3315,7 +3315,7 @@ export const es: Catalog<typeof EN> = {
   "upnext.comingUp": "Próximamente",
   "upnext.loadError": "No se pudo cargar «Siguientes». Recarga la página.",
   "upnext.noMatch": "Nada coincide con «{query}».",
-  "upnext.started": "Iniciada. {name} se está ocupando.",
+  "upnext.started": "Iniciada. {name} se encarga de ello.",
   "upnext.activityError":
     "No se pudo cargar lo que {name} tiene preparado. Recarga la página.",
   "upnext.fromApp": "De {app}",

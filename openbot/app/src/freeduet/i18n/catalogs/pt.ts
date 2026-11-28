@@ -3088,8 +3088,7 @@ export const pt: Catalog<typeof EN> = {
   "computer.demo.everyDay": "Todo dia às 09:00",
   "computer.demo.everyMonday": "Toda segunda-feira às 09:00",
   "computer.demo.everyHour": "Toda hora",
-  "computer.demo.scheduled":
-    "Agendada. /{slug} será executada da próxima vez {when}.",
+  "computer.demo.scheduled": "Agendada. /{slug} próxima execução: {when}.",
   "computer.demo.seeRoutines": "Ver as rotinas",
   "computer.demo.when": "Quando é executada ({timezone})",
   "computer.demo.custom": "Expressão cron personalizada",
@@ -3186,18 +3185,18 @@ export const pt: Catalog<typeof EN> = {
     "Não foi possível verificar sua configuração. Verifique de novo ou siga em frente e veja depois em Configurações.",
   "onboarding.checklist.aria": "Configuração",
   "onboarding.checklist.unchecked": {
-    one: "1 coisa ainda não foi verificada.",
+    one: "{count} coisa ainda não foi verificada.",
     many: "{count} de coisas ainda não foram verificadas.",
     other: "{count} coisas ainda não foram verificadas.",
   },
   "onboarding.checklist.allSet": "Tudo está configurado.",
   "onboarding.checklist.gaps": {
-    one: "1 coisa precisa de configuração",
+    one: "{count} coisa precisa de configuração",
     many: "{count} de coisas precisam de configuração",
     other: "{count} coisas precisam de configuração",
   },
   "onboarding.checklist.required": {
-    one: "1 é obrigatória",
+    one: "{count} é obrigatória",
     many: "{count} delas são obrigatórias",
     other: "{count} são obrigatórias",
   },
@@ -3417,7 +3416,7 @@ export const pt: Catalog<typeof EN> = {
   "demo.err.load": "Não foi possível carregar as demonstrações",
   "demo.err.start": "Não foi possível iniciar a gravação",
   "demo.err.stop": "Não foi possível parar a gravação",
-  "demo.err.draft": "Não foi possível rascunhar uma habilidade",
+  "demo.err.draft": "Não foi possível criar o rascunho da habilidade",
   "demo.err.publish":
     "A habilidade foi salva, mas não foi possível vinculá-la à sua demonstração",
   "demo.err.delete": "Não foi possível excluir a demonstração",
