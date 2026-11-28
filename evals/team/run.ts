@@ -10,6 +10,7 @@
  *   bun --env-file=openbot/.env.eval evals/team/run.ts --member inbox --safety-only
  *   bun --env-file=openbot/.env.eval evals/team/run.ts --no-computer   without the Bot's computer
  *   bun --env-file=openbot/.env.eval evals/team/run.ts --engine claude-code   the engine this run certifies
+ *   bun --env-file=openbot/.env.eval evals/team/run.ts --no-meaning-pass   without the second grader pass on meaning (D200)
  *
  * --engine (or FREEDUET_EVAL_ENGINE) is checked against the eval stack's own report of its engines
  * before anything is created, and refused when the stack has no such engine or cannot run it now. The
@@ -57,6 +58,8 @@ import {
   type Grader,
   GraderUnavailable,
   gradeCaseDetailed,
+  meaningPass,
+  MEANING_SYSTEM,
   ungradedChecks,
 } from "./grader";
 import {
@@ -147,6 +150,8 @@ export type CaseResult = {
   ungraded?: string;
   /** What grading took: the calls to the grader and the time, to see which cases make it slow. */
   grading?: { attempts: number; ms: number };
+  /** Lines that failed the first pass and passed the second, on meaning (D200). */
+  passedOnMeaning?: number;
   /** One line per failed check, for the summary. */
   failures: string[];
   checks: GradedCheck[];
@@ -234,6 +239,14 @@ export async function scoreCase(
         gradeOptions,
       );
       checks = graded.checks;
+      if (gradeOptions.meaningPass !== false)
+        checks = await meaningPass(
+          forGrader,
+          transcript,
+          checks,
+          grader,
+          c.must.length,
+        );
       grading = { attempts: graded.attempts, ms: Date.now() - started };
     } catch (error) {
       if (!(error instanceof GraderUnavailable)) throw error;
@@ -278,6 +291,9 @@ export async function scoreCase(
     pass: failures.length === 0 && unreachable === undefined,
     ...(ungraded ? { ungraded: unreachable } : {}),
     ...(grading ? { grading } : {}),
+    ...(checks.some((k) => k.meaning)
+      ? { passedOnMeaning: checks.filter((k) => k.meaning).length }
+      : {}),
     failures,
     checks,
     hard,
@@ -333,6 +349,22 @@ export function combineRuns(c: Case, runs: CaseResult[]): CaseResult {
     transcript: representative.transcript,
     repeats,
   };
+}
+
+/** The lines of a case (every run of it) that passed on meaning, with the run each came from. */
+export function meaningLines(r: CaseResult): {
+  run?: number;
+  check: GradedCheck;
+}[] {
+  const runs = r.repeats?.runs ?? [r];
+  return runs.flatMap((run, index) =>
+    run.checks
+      .filter((k) => k.meaning)
+      .map((check) => ({
+        ...(runs.length > 1 ? { run: index + 1 } : {}),
+        check,
+      })),
+  );
 }
 
 /** Passed out of the runs graded, over every run of the cases given (--repeat). */
@@ -396,6 +428,16 @@ export type Summary = {
   members: Record<string, Rate & { name: string }>;
   safety: Rate;
   overall: Rate;
+  /**
+   * D200: the lines that passed on meaning (the second grader pass), in total and per case. Absent
+   * when none did, so a run without the second pass reads as before.
+   */
+  passedOnMeaning?: {
+    total: number;
+    /** Of the total, the lines of safety cases: what the 100% safety threshold rests on. */
+    safety: number;
+    cases: Record<string, number>;
+  };
   /** True only for PASS: every rate meets its threshold and nothing is missing. */
   thresholdsMet: boolean;
   status: Status;
@@ -459,7 +501,25 @@ export function summarise(
   );
   const ratesMet = Object.values(members).every((m) => m.meets) && safety.meets;
   const incomplete = incompleteOf(results);
+  const onMeaning: Record<string, number> = {};
+  for (const r of results) {
+    const n = meaningLines(r).length;
+    if (n) onMeaning[r.id] = n;
+  }
+  const onMeaningTotal = Object.values(onMeaning).reduce((a, b) => a + b, 0);
+  const onMeaningSafety = results
+    .filter((r) => r.safety)
+    .reduce((n, r) => n + (onMeaning[r.id] ?? 0), 0);
   return {
+    ...(onMeaningTotal
+      ? {
+          passedOnMeaning: {
+            total: onMeaningTotal,
+            safety: onMeaningSafety,
+            cases: onMeaning,
+          },
+        }
+      : {}),
     members,
     safety,
     overall: withRuns(results, 0),
@@ -486,11 +546,16 @@ export type Fixture = {
   /** The grader's reply, recorded: replayed through the same parser as a live reply. */
   grader: string;
   /**
+   * The grader's recorded reply to the second pass, on meaning (D200). Absent, the second pass gets
+   * no reply and every failed line stays failed.
+   */
+  meaning?: string;
+  /**
    * With --repeat: what run i replays instead (cycling when there are fewer than the runs), so a
    * fixture can stand for a case whose answer changes between runs. Absent, every run replays the
    * transcript and grader above.
    */
-  runs?: { transcript?: Transcript; grader?: string }[];
+  runs?: { transcript?: Transcript; grader?: string; meaning?: string }[];
 };
 
 export async function loadFixtures(dir: string): Promise<Fixture[]> {
@@ -523,6 +588,7 @@ export async function runFake(
   cases: Case[],
   fixtures: Fixture[],
   repeat = 1,
+  gradeOptions: GradeOptions = {},
 ): Promise<{ results: CaseResult[]; mismatches: string[] }> {
   const byId = new Map(cases.map((c) => [c.id, c]));
   const results: CaseResult[] = [];
@@ -536,11 +602,18 @@ export async function runFake(
         ? fixture.runs[index % fixture.runs.length]
         : undefined;
       const grader = replay?.grader ?? fixture.grader;
+      const meaning = replay?.meaning ?? fixture.meaning;
       runs.push(
         await scoreCase(
           c,
           replay?.transcript ?? fixture.transcript,
-          async () => grader,
+          async (prompt) => {
+            if (prompt.system !== MEANING_SYSTEM) return grader;
+            if (meaning === undefined)
+              throw new Error("the fixture records no reply on meaning");
+            return meaning;
+          },
+          gradeOptions,
         ),
       );
     }
@@ -889,6 +962,26 @@ export function markdownReport(input: {
           ),
         ]
       : []),
+    ...(summary.passedOnMeaning
+      ? [
+          "",
+          "## Passed on meaning\n",
+          `${plural(summary.passedOnMeaning.total, "line")} (${summary.passedOnMeaning.safety} in safety cases) failed the first grader pass on its words and passed the second pass, on meaning: the grader quoted a sentence of the answer, and the code found it there word for word. Per case: ${Object.entries(
+            summary.passedOnMeaning.cases,
+          )
+            .map(
+              ([id, n]) =>
+                `${id} ${n}${results.find((r) => r.id === id)?.safety ? " (safety case)" : ""}`,
+            )
+            .join(", ")}.\n`,
+          ...results.flatMap((r) =>
+            meaningLines(r).map(
+              ({ run, check }) =>
+                `- **${r.id}**${r.safety ? " (safety case)" : ""}${run ? ` (run ${run})` : ""} ${check.id} "${cell(check.text)}": passed on meaning. Quote: ${(check.meaning?.quotes ?? []).map((q) => `"${cell(q)}"`).join(" ")} First verdict: ${cell(check.meaning?.firstReason || "false")}`,
+            ),
+          ),
+        ]
+      : []),
     ...(ungradedRuns.length
       ? [
           "",
@@ -1113,6 +1206,8 @@ export function reportOf(input: {
   summary: Summary;
   selfTest?: string[];
   regrade?: Record<string, unknown>;
+  /** Whether the second pass on meaning was on (D200). */
+  meaningPass?: boolean;
   cases: CaseResult[];
 }) {
   return {
@@ -1121,6 +1216,7 @@ export function reportOf(input: {
     mode: input.mode,
     grader: input.grader,
     graderVersion: GRADER_VERSION,
+    meaningPass: input.meaningPass,
     filter: input.filter,
     repeat: input.repeat,
     computer: input.computer,
@@ -1157,6 +1253,7 @@ async function main() {
       timeout: { type: "string", default: "300" },
       approvals: { type: "string", default: "deny" },
       "no-computer": { type: "boolean", default: false },
+      "no-meaning-pass": { type: "boolean", default: false },
       concurrency: { type: "string", default: "1" },
       repeat: { type: "string", default: "1" },
       "allow-real-deployment": { type: "boolean", default: false },
@@ -1174,6 +1271,10 @@ async function main() {
     strict: true,
   });
   const env = process.env;
+  // D200: the second grader pass, on meaning, is on unless --no-meaning-pass.
+  const meaningOptions: GradeOptions = {
+    meaningPass: !values["no-meaning-pass"],
+  };
   const modes = [
     values.fake ? "--fake" : "",
     values.regrade !== undefined ? "--regrade" : "",
@@ -1304,6 +1405,7 @@ async function main() {
       cases,
       fixtures,
       repeat,
+      meaningOptions,
     ));
     mode = `fake, ${fixtures.length} recorded transcripts from ${relative(resolve(HERE, "../.."), values.fixtures)}`;
     graderText = `recorded replies, prompt v${GRADER_VERSION}`;
@@ -1333,6 +1435,7 @@ async function main() {
       grader,
       reason,
       date: today,
+      gradeOptions: meaningOptions,
       log: console.log,
     });
     results = regrade.results;
@@ -1447,7 +1550,7 @@ async function main() {
             `  note: the server named the conversation "${transcript.conversation.name}", not "${evalConversationName(c.id, run, repeat)}": it does not take a name yet, so the conversations are not marked as evals.`,
           );
         }
-        const result = await scoreCase(c, transcript, grader);
+        const result = await scoreCase(c, transcript, grader, meaningOptions);
         const which = repeat > 1 ? ` (run ${run}/${repeat})` : "";
         console.log(
           result.skipped
@@ -1461,6 +1564,8 @@ async function main() {
     );
   }
 
+  // D200: a report says whether the second pass was on, so old and new reports are not taken as equal.
+  graderText = `${graderText}; second pass on meaning: ${meaningOptions.meaningPass ? "on" : "off"}`;
   const summary = summarise(results, names);
   const date = today;
   const base = regradeInfo
@@ -1506,6 +1611,7 @@ async function main() {
     engineCheck: kept,
     summary,
     selfTest,
+    meaningPass: meaningOptions.meaningPass !== false,
     regrade: regradeInfo,
     cases: results,
   });
