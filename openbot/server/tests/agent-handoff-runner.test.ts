@@ -671,6 +671,29 @@ describe("relaying the answer home", () => {
     expect(task).not.toContain("let a = 1;");
   });
 
+  test("an inline fence in prose is kept, and the text after it is not swallowed", async () => {
+    const answer = `Use \`\`\` to open a block. ${"word ".repeat(1_000)}\n\n${REPORT}`;
+    const { runner: sweeper, offered } = runner({ answer });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Use ``` to open a block.");
+    expect(task).not.toContain("left out");
+  });
+
+  test("an unclosed long block is left out up to the end of the text", async () => {
+    const answer = `Start.\n\n  \`\`\`js\n${"let a = 1;\n".repeat(1_000)}`;
+    const { runner: sweeper, offered } = runner({ answer });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Start.");
+    expect(task).toContain("was left out here");
+    expect(task).not.toContain("let a = 1;");
+  });
+
   test("a short code block in an answer arrives as written", async () => {
     const block = "```sh\nbun test\n```";
     const { runner: sweeper, offered } = runner({

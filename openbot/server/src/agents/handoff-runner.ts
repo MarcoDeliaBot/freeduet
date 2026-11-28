@@ -571,7 +571,7 @@ const RELAY_ANSWER_LIMIT = 12_000;
  * was cut) runs to the end of the text.
  */
 const MAX_CODE_IN_RELAY = 3_000;
-const CODE_BLOCK = /```[^\n`]*\n([\s\S]*?)(?:```|$)/g;
+const CODE_BLOCK = /^[ \t]*```[^\n`]*\n([\s\S]*?)(?:^[ \t]*```|(?![\s\S]))/gm;
 
 export function leaveOutCode(answer: string): string {
   return answer.replace(CODE_BLOCK, (block: string, code: string) =>
