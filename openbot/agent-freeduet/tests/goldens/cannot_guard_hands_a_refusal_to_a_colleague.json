@@ -368,7 +368,7 @@
      "remove_lesson",
      "team_log"
     ],
-    "sha256": "df4288e3212820981121949fa621bbb4bf59af137c7f6051112c4cf3be170a8c"
+    "sha256": "a1e87feafc9931fe83cfdf8a06a9c401808d50b43444939e4c2f167e88f6c7d4"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -439,7 +439,7 @@
      "remove_lesson",
      "team_log"
     ],
-    "sha256": "df4288e3212820981121949fa621bbb4bf59af137c7f6051112c4cf3be170a8c"
+    "sha256": "a1e87feafc9931fe83cfdf8a06a9c401808d50b43444939e4c2f167e88f6c7d4"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
