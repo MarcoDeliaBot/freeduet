@@ -65,10 +65,14 @@ export function createStuckNotices(deps: {
   sources: WorkStatusSources;
   notes?: Pick<WorkNotes, "get">;
   now?: () => number;
+  /** How many people one pass reads; the next pass carries on after them, so everyone is reached. */
+  ownersPerPass?: number;
 }) {
   const { database, sources } = deps;
   const notes = deps.notes ?? workNotes;
   const now = deps.now ?? Date.now;
+  const perPass = deps.ownersPerPass ?? OWNERS_CAP;
+  let cursor = "";
 
   /** The people who have a hand-off running right now (any thread); the state is decided per person below. */
   async function owners(): Promise<string[]> {
@@ -78,10 +82,18 @@ export function createStuckNotices(deps: {
         select distinct payload->>'actorId' as actor from work_items
         where kind = ${HANDOFF_KIND} and finished_at is null and claimed_by is not null
           and lease_until > now() and payload->>'answerIn' is null
-        limit ${OWNERS_CAP}
+        order by 1
       `,
     );
-    return rows.flatMap((row) => (row.actor ? [row.actor] : []));
+    const all = rows.flatMap((row) => (row.actor ? [row.actor] : []));
+    // A rotating window in id order: the next pass starts after the last person read, wrapping round.
+    const after = all.filter((id) => id > cursor);
+    const batch = [...after, ...all.filter((id) => id <= cursor)].slice(
+      0,
+      perPass,
+    );
+    cursor = after.length > perPass ? (batch.at(-1) ?? "") : "";
+    return batch;
   }
 
   async function languageOf(owner: string): Promise<PersonLanguage | null> {

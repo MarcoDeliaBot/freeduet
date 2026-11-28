@@ -235,4 +235,33 @@ describe("D188: a notice when a colleague goes quiet", () => {
     expect(await noticeRuns(own.thread)).toHaveLength(1);
     expect(await noticeRuns(`${prefix}-thread-en`)).toHaveLength(1);
   });
+
+  test("with more people than one pass reads, every one is reached in turn", async () => {
+    const limited = createStuckNotices({
+      database,
+      sources: { hops: activity.workStatusRows, attention: activity.attention },
+      notes,
+      now: () => clock,
+      ownersPerPass: 1,
+    });
+    const hops = [];
+    for (const name of ["rot-a", "rot-b", "rot-c"]) {
+      const who = `${prefix}-${name}`;
+      await database
+        .insert(users)
+        .values({ id: who, email: `${who}@example.test` });
+      const hop = await seed({ name, owner: who });
+      notes.event(handoffNoteKey(hop.payload), "TEXT_MESSAGE_CONTENT");
+      hops.push(hop);
+    }
+    clock += 10 * MIN;
+    const seen = new Set<string>();
+    for (
+      let pass = 0;
+      pass < 40 && !hops.every((h) => seen.has(h.key));
+      pass += 1
+    )
+      for (const key of (await limited.check()).written) seen.add(key);
+    expect(hops.every((h) => seen.has(h.key))).toBe(true);
+  });
 });
