@@ -755,7 +755,10 @@ describe("what comes back for the relay", () => {
   test("a message cut inside a code block is closed, so the report after it is not part of the script (D207)", async () => {
     const agent = talkingAgent([
       { type: "TEXT_MESSAGE_START" },
-      { type: "TEXT_MESSAGE_CONTENT", delta: "Here it is.\n\n```html\n<script>\nlet a" },
+      {
+        type: "TEXT_MESSAGE_CONTENT",
+        delta: "Here it is.\n\n```html\n<script>\nlet a",
+      },
       { type: "TEXT_MESSAGE_END" },
       { type: "TEXT_MESSAGE_START" },
       { type: "TEXT_MESSAGE_CONTENT", delta: "- Outcome: failed" },
