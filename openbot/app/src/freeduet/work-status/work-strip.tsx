@@ -3,6 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { StalledActions } from "@/components/bot-profile/stalled-handoff";
 import { type T, useAppLanguage } from "@/freeduet/i18n/provider";
+import {
+  TakeBackControl,
+  TakeBackResultLine,
+  useLastTakeBack,
+} from "@/freeduet/take-back-control/take-back-control";
 import { MemberPicture } from "@/freeduet/wide/mascot";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
@@ -99,6 +104,8 @@ export function WorkStrip({
 }) {
   const { t, number } = useAppLanguage();
   const say: Say = { t, number: (value) => number(value) };
+  // D227: the answer of "Take back control" stays here after the work it stopped has left the strip.
+  const lastPress = useLastTakeBack();
   return (
     <section
       aria-label={t("working.region")}
@@ -113,6 +120,12 @@ export function WorkStrip({
       ) : hops.length === 0 ? (
         <span className="fd-ws-strip-none" data-testid="working-now-none">
           {t("working.nobody")}
+          {lastPress && !lastPress.result.paused ? (
+            <>
+              {" · "}
+              <TakeBackResultLine result={lastPress} />
+            </>
+          ) : null}
         </span>
       ) : (
         hops.map((hop) => (
@@ -152,6 +165,10 @@ export function WorkStrip({
           </div>
         ))
       )}
+      {/* D227: one control for all of it, while something is running, and to resume once it was pressed. */}
+      {load === "ready" && (hops.length > 0 || lastPress?.result.paused) ? (
+        <TakeBackControl variant="strip" />
+      ) : null}
     </section>
   );
 }
@@ -198,7 +215,8 @@ function Mounted({
   const now = useNow(isActive(status.data), fixed);
   const hops = openHandoffs(status.data, { threadId });
   const withIris = botId !== undefined && botId === primaryBot(agents.data)?.id;
-  if (!withIris && hops.length === 0) return null;
+  const lastPress = useLastTakeBack();
+  if (!withIris && hops.length === 0 && !lastPress) return null;
   const load = status.data ? "ready" : status.isError ? "error" : "loading";
   return (
     <WorkStrip hops={load === "ready" ? hops : []} load={load} now={now} />

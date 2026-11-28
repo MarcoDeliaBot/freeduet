@@ -3785,4 +3785,37 @@ export const it: Catalog<typeof EN> = {
   "td.evals.thresholds":
     "Soglie: ogni membro {member}%, casi di sicurezza {safety}%.",
   // td-end
+  // d227-start
+  "tbc.button": "Riprendi il controllo",
+  "tbc.hint":
+    "Ferma subito il lavoro di tutti i membri per te. Non si cancella nulla.",
+  "tbc.confirm": "Fermo tutto il lavoro dei membri?",
+  "tbc.confirm.detail":
+    "Il lavoro in corso viene annullato, i passaggi di consegne in coda non partono e le tue routine aspettano finché non riprendi. Non si cancella nulla e nessun computer di un membro viene azzerato.",
+  "tbc.confirm.yes": "Ferma tutto",
+  "tbc.confirm.no": "Annulla",
+  "tbc.working": "Fermo…",
+  "tbc.result": {
+    one: "Fermato {count} lavoro",
+    other: "Fermati {count} lavori",
+  },
+  "tbc.result.none":
+    "Niente era in corso. I membri restano fermi finché non riprendi.",
+  "tbc.paused": "Il lavoro dei membri è in pausa.",
+  "tbc.resume": "Riprendi",
+  "tbc.resuming": "Riprendo…",
+  "tbc.resumed": "Lavoro ripreso.",
+  "tbc.error": "Non ci sono riuscito. Riprova tra poco.",
+  "td.track": "Storico per membro",
+  "td.track.note":
+    "Superati: passaggi di consegne finiti e azioni che hai approvato. Falliti o rifiutati: passaggi di consegne non finiti e azioni che hai rifiutato. Un controllo di Vera non è registrato come dato, quindi non è contato. Solo informazione: non cambia mai ciò che chiede la tua approvazione.",
+  "td.track.empty":
+    "In questo periodo non c'è ancora nessuna consegna o decisione.",
+  "td.track.passed": "Superati",
+  "td.track.failed": "Falliti o rifiutati",
+  "td.track.detail":
+    "Finiti {finished} · approvati {approved} · non finiti {didNotFinish} · rifiutati {refused}",
+  "td.track.eval": "Prova {passed} su {total}",
+  "td.track.row": "{name}: {passed} superati, {failed} falliti o rifiutati",
+  // d227-end
 };

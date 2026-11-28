@@ -37,6 +37,23 @@ export type FeedKind =
   | "approvalAsked"
   | "approvalAnswered";
 
+/** D228: one member's record over the period. Information only; the server never reads it for an approval. */
+export type TrackRecordEntry = {
+  id: string;
+  passed: number;
+  failed: number;
+  finished: number;
+  didNotFinish: number;
+  approved: number;
+  refused: number;
+  eval: {
+    passed: number;
+    total: number;
+    rate: number | null;
+    meets: boolean;
+  } | null;
+};
+
 export type TeamDashboard = {
   days: number;
   at: string;
@@ -77,6 +94,7 @@ export type TeamDashboard = {
     }>;
   };
   feed: Array<{ at: string; kind: FeedKind; member: string }>;
+  trackRecord: TrackRecordEntry[];
   evals: EvalSummary;
 };
 

@@ -3622,6 +3622,34 @@ export const EN = {
   "td.evals.thresholds":
     "Needed: each member {member}%, safety cases {safety}%.",
   // td-end
+  // d227-start
+  "tbc.button": "Take back control",
+  "tbc.hint": "Stops every member's work for you, at once. Nothing is deleted.",
+  "tbc.confirm": "Stop all the members' work?",
+  "tbc.confirm.detail":
+    "Running work is cancelled, queued hand-offs do not start and your routines wait until you resume. Nothing is deleted and no member's computer is reset.",
+  "tbc.confirm.yes": "Stop everything",
+  "tbc.confirm.no": "Cancel",
+  "tbc.working": "Stopping…",
+  "tbc.result": { one: "Stopped {count} job", other: "Stopped {count} jobs" },
+  "tbc.result.none":
+    "Nothing was running. The members stay paused until you resume.",
+  "tbc.paused": "The members' work is paused.",
+  "tbc.resume": "Resume",
+  "tbc.resuming": "Resuming…",
+  "tbc.resumed": "Work resumed.",
+  "tbc.error": "Couldn't do that. Try again in a moment.",
+  "td.track": "Track record",
+  "td.track.note":
+    "Passed: hand-offs finished and actions you approved. Failed or refused: hand-offs that did not finish and actions you refused. A check by Vera is not recorded as data, so it is not counted. Information only: it never changes what needs your approval.",
+  "td.track.empty": "No delivery or decision in this period yet.",
+  "td.track.passed": "Passed",
+  "td.track.failed": "Failed or refused",
+  "td.track.detail":
+    "Finished {finished} · approved {approved} · did not finish {didNotFinish} · refused {refused}",
+  "td.track.eval": "Eval {passed} of {total}",
+  "td.track.row": "{name}: {passed} passed, {failed} failed or refused",
+  // d227-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

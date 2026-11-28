@@ -94,6 +94,28 @@ const dashboard = (over: Partial<TeamDashboard> = {}): TeamDashboard => ({
     { at: iso(60), kind: "handoffAsked", member: "gamedev" },
     { at: iso(120), kind: "approvalAnswered", member: "webdev" },
   ],
+  trackRecord: [
+    {
+      id: "gamedev",
+      passed: 10,
+      failed: 2,
+      finished: 8,
+      didNotFinish: 1,
+      approved: 2,
+      refused: 1,
+      eval: { passed: 4, total: 4, rate: 1, meets: true },
+    },
+    {
+      id: "webdev",
+      passed: 4,
+      failed: 3,
+      finished: 4,
+      didNotFinish: 2,
+      approved: 0,
+      refused: 1,
+      eval: null,
+    },
+  ],
   evals: { available: false, reason: "none" },
   ...over,
 });
@@ -384,4 +406,35 @@ test("the sums behind the pictures", () => {
   expect(slices.map((s) => s.key)).toEqual(["approved", "refused"]);
   expect(slices[0]?.share).toBeCloseTo(0.75);
   expect(slices[1]?.from).toBeCloseTo(0.75);
+});
+
+test("the track record shows, per member, what passed and what failed or was refused, and says it is information only (D228)", async () => {
+  const page = draw();
+  await waitFor(() => expect(page.getByTestId("track-record")).toBeTruthy());
+  const kai = page.getByTestId("track-gamedev");
+  expect(kai.getAttribute("aria-label")).toBe(
+    "Kai: 10 passed, 2 failed or refused",
+  );
+  expect(kai.textContent).toContain("Finished 8 · approved 2");
+  expect(kai.textContent).toContain("did not finish 1 · refused 1");
+  expect(kai.textContent).toContain("Eval 4 of 4");
+  const ada = page.getByTestId("track-webdev");
+  expect(ada.getAttribute("aria-label")).toBe(
+    "Ada: 4 passed, 3 failed or refused",
+  );
+  expect(ada.textContent).not.toContain("Eval");
+  const note = page.getByTestId("track-note").textContent ?? "";
+  expect(note).toContain("never changes what needs your approval");
+  expect(note).toContain("A check by Vera is not recorded as data");
+  cleanup();
+
+  answer = () => dashboard({ trackRecord: [] });
+  const empty = draw("it");
+  await waitFor(() => expect(empty.getByTestId("track-record")).toBeTruthy());
+  expect(empty.getByTestId("track-record").textContent).toContain(
+    "In questo periodo non c'è ancora nessuna consegna o decisione.",
+  );
+  expect(empty.getByTestId("track-record").textContent).toContain(
+    "non cambia mai ciò che chiede la tua approvazione",
+  );
 });
