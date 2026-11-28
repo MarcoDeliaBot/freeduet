@@ -3363,3 +3363,29 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 **Left out, asked.** The onboarding presentation still shows the orb; whether it changes too is the maintainer's choice (in the "Proposed, not yet decided" list of `docs/ROADMAP.md`). The size (56 px or bigger) is his too.
 
 **Not verified.** Not seen live on the maintainer's installation; the sandbox previews show the sandbox's product name.
+
+## 163. Lite helpers in the nine other languages (D215)
+
+**Why.** The maintainer decided on 28 November 2026 (19:32) that in the nine other app languages the light assistants (the small helpers on free models; English "light assistants", Italian "assistenti leggeri") get a name that no longer reads like that language's word for a team member. In those languages the member word is the site's word, often "assistant": in Spanish "asistente" is the member word, so "asistentes ligeros" read like the members. D187 (section 150) and D211 (section 158) fixed English, Italian and French and left the nine catalogues to a translation round; this changes only the light helpers' name there.
+
+**Built.** The name is the language's natural word for "helper" plus "lite", the shared mark. English, Italian and French are not changed. Three keys hold the light helpers in each of the nine catalogues, 27 strings in all: `engines.providers.users.members`, `engines.providers.users.notYet` and `engines.providers.useForNone`. Only the light-helper phrase changes; the member part of each key stays as it was, with its grammar (articles, plural, case, agreement).
+
+| Language | Member word (site) | Old name | New name |
+|---|---|---|---|
+| German | Mitglied (header); the old name used Assistent, the Bot word | leichten Assistenten | Lite-Helfer |
+| Spanish | asistente (and miembro) | asistentes ligeros | ayudantes lite |
+| Japanese | アシスタント (and メンバー) | 軽量アシスタント | ヘルパー lite |
+| Korean | 멤버 (비서 is the Bot word) | 경량 비서 | 라이트 도우미 |
+| Polish | asystent (and członek) | lekkich asystentów, lekcy asystenci | pomocników lite, pomocnicy lite |
+| Portuguese | assistente (and membro) | assistentes leves | ajudantes lite |
+| Russian | помощник | лёгких помощников, Лёгкие помощники | хелперов lite, Хелперы lite |
+| Turkish | asistan (and üye) | Hafif asistanlar | Lite yardımcılar |
+| Chinese | 助理 | 轻量助理 | 帮手 lite |
+
+Korean writes the shared mark in its script (라이트) and the name comes first, so that the particle after it stays right (라이트 도우미는). Every other language keeps the Latin "lite".
+
+**Tests.** `app/tests/app-i18n-lite-helpers.test.ts` (new). For each of the nine languages it checks that the new name contains "lite" (or 라이트 for Korean), that it contains none of the language's member nouns, that each of the three keys holds one of the new names, and that none of the old names remains. It checks the light-helper phrase, not the whole key, because the same keys still name members ("Für Mitglieder", "Para los miembros"). On `origin/main`: 9 fail, 1 pass (the count test); after the change: 10 pass.
+
+**Decision for the maintainer.** The member word in the Korean and German headers is 멤버 and Mitglied, while the old names used 비서 and Assistent (the Bot word). The new names avoid both. Options: keep the names as they are now, or pick another helper word for each language. Recommendation: keep them, and let the native reader check them in the translation round, because the old names were not the member word in the header's own terms.
+
+**Not verified.** No native speaker read it: the nine catalogues are machine drafts and the names are proposed in the header of each file. The new names are not seen on screen in a live app, and no test renders the settings page in these languages.
