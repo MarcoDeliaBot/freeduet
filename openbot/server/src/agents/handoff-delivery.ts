@@ -26,11 +26,7 @@ import { keepLease } from "@openbot/toolkit/lease";
 import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
 import type { Observable } from "rxjs";
 import { type AuditInitiator, handoffInitiator } from "../audit";
-import {
-  type Whiteboards,
-  whiteboards as processWhiteboards,
-  whiteboardTool,
-} from "../freeduet/whiteboard";
+import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
 import { handoffNoteKey, workNotes } from "../freeduet/work-status";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";
 import { textOf } from "./message-text";
@@ -209,7 +205,7 @@ export function createHandoffDelivery(options: {
     work: HandoffWork;
     files: readonly OfferedFile[];
   }) => Promise<string | null>;
-  /** D190: where a FORWARD hop's whiteboard is kept; the process-wide store unless a test passes its own. */
+  /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
 }): HandoffDelivery {
   const {
@@ -229,7 +225,7 @@ export function createHandoffDelivery(options: {
     toolsForTurn,
     offeredFiles,
   } = options;
-  const boards = options.whiteboards ?? processWhiteboards;
+  const boards = options.whiteboards;
 
   return {
     async deliver({ work, message, shown, assertion }) {
@@ -447,7 +443,7 @@ export function createHandoffDelivery(options: {
          * are the row's own and the model names none of them (`freeduet/whiteboard.ts`). It is closed in the
          * `finally` below, after which it refuses every write.
          */
-        if (lightsAskingChannel) {
+        if (lightsAskingChannel && boards) {
           boards.open(handoffNoteKey(work), work.actorId, work.toBotId);
           computer.push(
             whiteboardTool({
@@ -639,7 +635,7 @@ export function createHandoffDelivery(options: {
       } finally {
         if (lightsAskingChannel) {
           workNotes.end(handoffNoteKey(work));
-          boards.close(handoffNoteKey(work));
+          boards?.close(handoffNoteKey(work));
           await setBusy?.({
             threadId: work.threadId,
             runId: busyOwner,

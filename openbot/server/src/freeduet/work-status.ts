@@ -284,9 +284,7 @@ export function buildWorkStatus(input: {
       stalled: gaveUp ? { reason: plainStalledReason(hop.lastError) } : null,
       plan:
         work.actorId && input.boards
-          ? boardProgress(
-              input.boards.get(handoffNoteKey(work), work.actorId),
-            )
+          ? boardProgress(input.boards.get(handoffNoteKey(work), work.actorId))
           : null,
     });
   }

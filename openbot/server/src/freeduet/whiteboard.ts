@@ -273,7 +273,8 @@ export function whiteboardTool(input: {
     },
     async execute(args) {
       const done = boards.write(input.key, input.ownerId, input.botId, args);
-      if (!done.ok) return `${REFUSAL_MARKER} ${done.reason} Nothing was saved.`;
+      if (!done.ok)
+        return `${REFUSAL_MARKER} ${done.reason} Nothing was saved.`;
       const progress = boardProgress(done.board);
       return progress
         ? `Whiteboard saved: ${progress.tested} of ${progress.total} parts tested.`
