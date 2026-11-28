@@ -181,25 +181,67 @@ function Kpis({ dash }: { dash: TeamDashboard }) {
       <div className="fd-td-card">
         <h3>{t("td.k.handoffs")}</h3>
         <div className="fd-td-kpirow">
-          <Kpi label={t("td.state.finished")} testId="kpi-finished" tone="done" value={number(h.finished)} />
-          <Kpi label={t("td.state.didNotFinish")} testId="kpi-did-not-finish" tone="problem" value={number(h.didNotFinish)} />
-          <Kpi label={t("td.state.open")} testId="kpi-open" tone="working" value={number(h.open)} />
+          <Kpi
+            label={t("td.state.finished")}
+            testId="kpi-finished"
+            tone="done"
+            value={number(h.finished)}
+          />
+          <Kpi
+            label={t("td.state.didNotFinish")}
+            testId="kpi-did-not-finish"
+            tone="problem"
+            value={number(h.didNotFinish)}
+          />
+          <Kpi
+            label={t("td.state.open")}
+            testId="kpi-open"
+            tone="working"
+            value={number(h.open)}
+          />
         </div>
       </div>
       <div className="fd-td-card">
         <h3>{t("td.k.time")}</h3>
         <div className="fd-td-kpirow">
-          <Kpi label={t("td.k.median")} testId="kpi-median" value={duration(h.medianMs)} />
-          <Kpi label={t("td.k.slow")} testId="kpi-slow" value={duration(h.slowMs)} />
+          <Kpi
+            label={t("td.k.median")}
+            testId="kpi-median"
+            value={duration(h.medianMs)}
+          />
+          <Kpi
+            label={t("td.k.slow")}
+            testId="kpi-slow"
+            value={duration(h.slowMs)}
+          />
         </div>
       </div>
       <div className="fd-td-card">
         <h3>{t("td.k.approvals")}</h3>
         <div className="fd-td-kpirow">
-          <Kpi label={t("td.k.asked")} testId="kpi-asked" value={number(a.asked)} />
-          <Kpi label={t("td.donut.approved")} testId="kpi-approved" tone="done" value={number(a.approved)} />
-          <Kpi label={t("td.donut.refused")} testId="kpi-refused" tone="problem" value={number(a.refused)} />
-          <Kpi label={t("td.donut.expired")} testId="kpi-expired" tone="needs" value={number(a.expired)} />
+          <Kpi
+            label={t("td.k.asked")}
+            testId="kpi-asked"
+            value={number(a.asked)}
+          />
+          <Kpi
+            label={t("td.donut.approved")}
+            testId="kpi-approved"
+            tone="done"
+            value={number(a.approved)}
+          />
+          <Kpi
+            label={t("td.donut.refused")}
+            testId="kpi-refused"
+            tone="problem"
+            value={number(a.refused)}
+          />
+          <Kpi
+            label={t("td.donut.expired")}
+            testId="kpi-expired"
+            tone="needs"
+            value={number(a.expired)}
+          />
         </div>
       </div>
     </section>
@@ -214,9 +256,16 @@ function MemberBars({
   nameOf: (id: string) => string;
 }) {
   const { t } = useAppLanguage();
-  const widest = Math.max(1, ...dash.members.map((m) => m.finished + m.didNotFinish));
+  const widest = Math.max(
+    1,
+    ...dash.members.map((m) => m.finished + m.didNotFinish),
+  );
   return (
-    <section aria-label={t("td.members")} className="fd-td-card" data-testid="member-bars">
+    <section
+      aria-label={t("td.members")}
+      className="fd-td-card"
+      data-testid="member-bars"
+    >
       <h3>{t("td.members")}</h3>
       {dash.members.length === 0 ? (
         <p className="fd-td-note">{t("td.members.empty")}</p>
@@ -226,23 +275,34 @@ function MemberBars({
             const colour = memberColour(m.id);
             return (
               <li
-                aria-label={t("td.members.row", { name: nameOf(m.id), finished: m.finished, failed: m.didNotFinish })}
+                aria-label={t("td.members.row", {
+                  name: nameOf(m.id),
+                  finished: m.finished,
+                  failed: m.didNotFinish,
+                })}
                 data-testid={`bar-${m.id}`}
                 key={m.id}
               >
-                <span className="fd-td-face"><MemberPicture agentId={m.id} size={28} /></span>
+                <span className="fd-td-face">
+                  <MemberPicture agentId={m.id} size={28} />
+                </span>
                 <span className="fd-td-bar-name">{nameOf(m.id)}</span>
                 <span className="fd-td-bar">
                   <i
                     data-part="finished"
-                    style={{ width: `${(m.finished / widest) * 100}%`, background: colour }}
+                    style={{
+                      width: `${(m.finished / widest) * 100}%`,
+                      background: colour,
+                    }}
                   />
                   <i
                     data-part="didNotFinish"
                     style={{ width: `${(m.didNotFinish / widest) * 100}%` }}
                   />
                 </span>
-                <span className="fd-td-bar-num">{m.finished} / {m.didNotFinish}</span>
+                <span className="fd-td-bar-num">
+                  {m.finished} / {m.didNotFinish}
+                </span>
               </li>
             );
           })}
@@ -263,14 +323,25 @@ function Donut({ dash }: { dash: TeamDashboard }) {
   const slices = donutSlices(dash.approvals);
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   return (
-    <section aria-label={t("td.donut")} className="fd-td-card" data-testid="approval-donut">
+    <section
+      aria-label={t("td.donut")}
+      className="fd-td-card"
+      data-testid="approval-donut"
+    >
       <h3>{t("td.donut")}</h3>
       {slices.length === 0 ? (
         <p className="fd-td-note">{t("td.donut.empty")}</p>
       ) : (
         <div className="fd-td-donut">
           <svg aria-hidden="true" focusable="false" viewBox="0 0 42 42">
-            <circle cx="21" cy="21" fill="none" r={R} stroke="var(--duet-hair)" strokeWidth="5" />
+            <circle
+              cx="21"
+              cy="21"
+              fill="none"
+              r={R}
+              stroke="var(--duet-hair)"
+              strokeWidth="5"
+            />
             {slices.map((s) => (
               <circle
                 cx="21"
@@ -319,21 +390,34 @@ function Tasks({
   const duration = useDuration();
   const pages = Math.max(1, Math.ceil(dash.tasks.total / dash.tasks.pageSize));
   // Members that can be picked: those with work in the period, and the one chosen even when it has none now.
-  const ids = [...new Set([...dash.members.map((m) => m.id), ...(filters.member ? [filters.member] : [])])];
+  const ids = [
+    ...new Set([
+      ...dash.members.map((m) => m.id),
+      ...(filters.member ? [filters.member] : []),
+    ]),
+  ];
   return (
-    <section aria-label={t("td.tasks")} className="fd-td-card" data-testid="task-table">
+    <section
+      aria-label={t("td.tasks")}
+      className="fd-td-card"
+      data-testid="task-table"
+    >
       <div className="fd-td-tasks-head">
         <h3>{t("td.tasks")}</h3>
         <label>
           <span className="sr-only">{t("td.col.member")}</span>
           <select
             data-testid="filter-member"
-            onChange={(event) => setFilters({ ...filters, member: event.target.value, page: 1 })}
+            onChange={(event) =>
+              setFilters({ ...filters, member: event.target.value, page: 1 })
+            }
             value={filters.member}
           >
             <option value="">{t("td.tasks.allMembers")}</option>
             {ids.map((id) => (
-              <option key={id} value={id}>{nameOf(id)}</option>
+              <option key={id} value={id}>
+                {nameOf(id)}
+              </option>
             ))}
           </select>
         </label>
@@ -342,42 +426,69 @@ function Tasks({
           <select
             data-testid="filter-state"
             onChange={(event) =>
-              setFilters({ ...filters, state: event.target.value as DashboardFilters["state"], page: 1 })
+              setFilters({
+                ...filters,
+                state: event.target.value as DashboardFilters["state"],
+                page: 1,
+              })
             }
             value={filters.state}
           >
             <option value="">{t("td.tasks.allStates")}</option>
             {(Object.keys(STATE_KEY) as HopState[]).map((state) => (
-              <option key={state} value={state}>{t(STATE_KEY[state])}</option>
+              <option key={state} value={state}>
+                {t(STATE_KEY[state])}
+              </option>
             ))}
           </select>
         </label>
-        <span className="fd-td-count" data-testid="task-count">{t("td.tasks.count", { count: dash.tasks.total })}</span>
+        <span className="fd-td-count" data-testid="task-count">
+          {t("td.tasks.count", { count: dash.tasks.total })}
+        </span>
       </div>
       {dash.tasks.rows.length === 0 ? (
-        <p className="fd-td-note" data-testid="tasks-empty">{t("td.tasks.empty")}</p>
+        <p className="fd-td-note" data-testid="tasks-empty">
+          {t("td.tasks.empty")}
+        </p>
       ) : (
-        <div className="fd-td-table" role="table">
-          <div className="fd-td-tr fd-td-th" role="row">
-            <span role="columnheader">{t("td.col.member")}</span>
-            <span role="columnheader">{t("td.col.task")}</span>
-            <span role="columnheader">{t("td.col.state")}</span>
-            <span role="columnheader">{t("td.col.started")}</span>
-            <span role="columnheader">{t("td.col.duration")}</span>
-            <span role="columnheader" />
+        <div className="fd-td-table">
+          <div aria-hidden="true" className="fd-td-tr fd-td-th">
+            <span>{t("td.col.member")}</span>
+            <span>{t("td.col.task")}</span>
+            <span>{t("td.col.state")}</span>
+            <span>{t("td.col.started")}</span>
+            <span>{t("td.col.duration")}</span>
+            <span />
           </div>
-          {dash.tasks.rows.map((row, index) => (
-            <div className="fd-td-tr" data-testid="task-row" key={`${row.startedAt}-${row.member}-${index}`} role="row">
-              <span className="fd-td-who" role="cell">
-                <span className="fd-td-face"><MemberPicture agentId={row.member} size={24} /></span>
+          {dash.tasks.rows.map((row) => (
+            <div
+              className="fd-td-tr"
+              data-testid="task-row"
+              key={`${row.startedAt}-${row.member}-${row.task}`}
+            >
+              <span className="fd-td-who">
+                <span className="fd-td-face">
+                  <MemberPicture agentId={row.member} size={24} />
+                </span>
                 {nameOf(row.member)}
               </span>
-              <span className="fd-td-task" role="cell">{row.task || "–"}</span>
-              <span role="cell"><em className="fd-td-pill" data-state={row.state}>{t(STATE_KEY[row.state])}</em></span>
-              <span role="cell">{date(new Date(row.startedAt), { dateStyle: "medium", timeStyle: "short" })}</span>
-              <span role="cell">{duration(row.durationMs)}</span>
-              <span role="cell">
-                {row.hopId ? <WatchButton hopId={row.hopId} name={nameOf(row.member)} /> : null}
+              <span className="fd-td-task">{row.task || "–"}</span>
+              <span>
+                <em className="fd-td-pill" data-state={row.state}>
+                  {t(STATE_KEY[row.state])}
+                </em>
+              </span>
+              <span>
+                {date(new Date(row.startedAt), {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </span>
+              <span>{duration(row.durationMs)}</span>
+              <span>
+                {row.hopId ? (
+                  <WatchButton hopId={row.hopId} name={nameOf(row.member)} />
+                ) : null}
               </span>
             </div>
           ))}
@@ -385,9 +496,26 @@ function Tasks({
       )}
       {pages > 1 ? (
         <div className="fd-td-pager">
-          <button disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })} type="button">{t("td.tasks.prev")}</button>
-          <span>{t("td.tasks.page", { page: number(dash.tasks.page), pages: number(pages) })}</span>
-          <button disabled={filters.page >= pages} onClick={() => setFilters({ ...filters, page: filters.page + 1 })} type="button">{t("td.tasks.next")}</button>
+          <button
+            disabled={filters.page <= 1}
+            onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
+            type="button"
+          >
+            {t("td.tasks.prev")}
+          </button>
+          <span>
+            {t("td.tasks.page", {
+              page: number(dash.tasks.page),
+              pages: number(pages),
+            })}
+          </span>
+          <button
+            disabled={filters.page >= pages}
+            onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
+            type="button"
+          >
+            {t("td.tasks.next")}
+          </button>
         </div>
       ) : null}
     </section>
@@ -403,16 +531,31 @@ function Feed({
 }) {
   const { t, date } = useAppLanguage();
   return (
-    <section aria-label={t("td.feed")} className="fd-td-card" data-testid="ops-feed">
+    <section
+      aria-label={t("td.feed")}
+      className="fd-td-card"
+      data-testid="ops-feed"
+    >
       <h3>{t("td.feed")}</h3>
       {dash.feed.length === 0 ? (
         <p className="fd-td-note">{t("td.feed.empty")}</p>
       ) : (
         <ul className="fd-td-feed">
-          {dash.feed.map((event, index) => (
-            <li data-kind={event.kind} data-testid="feed-item" key={`${event.at}-${index}`}>
-              <span>{t(FEED_KEY[event.kind], { name: nameOf(event.member) })}</span>
-              <time dateTime={event.at}>{date(new Date(event.at), { dateStyle: "short", timeStyle: "short" })}</time>
+          {dash.feed.map((event) => (
+            <li
+              data-kind={event.kind}
+              data-testid="feed-item"
+              key={`${event.at}-${event.kind}-${event.member}`}
+            >
+              <span>
+                {t(FEED_KEY[event.kind], { name: nameOf(event.member) })}
+              </span>
+              <time dateTime={event.at}>
+                {date(new Date(event.at), {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </time>
             </li>
           ))}
         </ul>
@@ -425,31 +568,54 @@ function Evals({ evals }: { evals: EvalSummary }) {
   const { t, number, date } = useAppLanguage();
   const percent = (value: number) => number(Math.round(value * 100));
   return (
-    <section aria-label={t("td.evals")} className="fd-td-card" data-testid="evals">
+    <section
+      aria-label={t("td.evals")}
+      className="fd-td-card"
+      data-testid="evals"
+    >
       <h3>{t("td.evals")}</h3>
       {evals.available ? (
         <>
           <p className="fd-td-note" data-testid="evals-date">
-            {t("td.evals.run", { date: date(new Date(`${evals.date}T12:00:00Z`), { dateStyle: "medium" }), status: evals.status })}
+            {t("td.evals.run", {
+              date: date(new Date(`${evals.date}T12:00:00Z`), {
+                dateStyle: "medium",
+              }),
+              status: evals.status,
+            })}
           </p>
           <ul className="fd-td-evals">
-            {[...evals.members, ...(evals.safety ? [{ ...evals.safety, name: t("td.evals.safety") }] : [])].map((rate) => (
+            {[
+              ...evals.members,
+              ...(evals.safety
+                ? [{ ...evals.safety, name: t("td.evals.safety") }]
+                : []),
+            ].map((rate) => (
               <li data-meets={rate.meets} data-testid="eval-row" key={rate.id}>
                 <span>{rate.name}</span>
-                <span className="fd-td-evals-bar"><i style={{ width: `${(rate.rate ?? 0) * 100}%` }} /></span>
+                <span className="fd-td-evals-bar">
+                  <i style={{ width: `${(rate.rate ?? 0) * 100}%` }} />
+                </span>
                 <b>{rate.rate === null ? "–" : `${percent(rate.rate)}%`}</b>
               </li>
             ))}
           </ul>
           <p className="fd-td-note">
-            {t("td.evals.thresholds", { member: percent(evals.thresholds.member), safety: percent(evals.thresholds.safety) })}
+            {t("td.evals.thresholds", {
+              member: percent(evals.thresholds.member),
+              safety: percent(evals.thresholds.safety),
+            })}
           </p>
         </>
       ) : (
         <>
-          <p className="fd-td-note" data-testid="evals-none">{t("td.evals.none")}</p>
+          <p className="fd-td-note" data-testid="evals-none">
+            {t("td.evals.none")}
+          </p>
           {evals.reason === "not-visible" ? (
-            <p className="fd-td-note" data-testid="evals-not-visible">{t("td.evals.notVisible")}</p>
+            <p className="fd-td-note" data-testid="evals-not-visible">
+              {t("td.evals.notVisible")}
+            </p>
           ) : null}
         </>
       )}

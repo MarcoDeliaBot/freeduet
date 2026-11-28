@@ -3474,12 +3474,14 @@ export const it: Catalog<typeof EN> = {
   // td-start
   "nav.teamDashboard": "Cruscotto",
   "td.title": "Cruscotto del team",
-  "td.purpose": "Contato dai dati di questa installazione. Niente arriva da altre installazioni e niente esce da questa.",
+  "td.purpose":
+    "Contato dai dati di questa installazione. Niente arriva da altre installazioni e niente esce da questa.",
   "td.period": "Periodo",
   "td.days": { one: "{count} giorno", other: "{count} giorni" },
   "td.loading": "Conto il lavoro del team…",
   "td.loadError": "Non riesco a leggere il lavoro del team. Riprova tra poco.",
-  "td.partial": "In questo periodo ci sono più registrazioni di quante se ne leggano in una volta: le più vecchie sono escluse.",
+  "td.partial":
+    "In questo periodo ci sono più registrazioni di quante se ne leggano in una volta: le più vecchie sono escluse.",
   "td.kpis": "Numeri principali",
   "td.k.handoffs": "Passaggi di consegne",
   "td.k.time": "Tempo per finire",
@@ -3524,10 +3526,13 @@ export const it: Catalog<typeof EN> = {
   "td.feed.approvalAsked": "È comparsa una scheda per {name}",
   "td.feed.approvalAnswered": "Hai risposto a una scheda di {name}",
   "td.evals": "Prove di comportamento",
-  "td.evals.none": "Su questa installazione non è ancora stata fatta nessuna prova.",
-  "td.evals.notVisible": "Questo server non vede la cartella dove il programma di prova scrive i rapporti (un'installazione in contenitore non la contiene).",
+  "td.evals.none":
+    "Su questa installazione non è ancora stata fatta nessuna prova.",
+  "td.evals.notVisible":
+    "Questo server non vede la cartella dove il programma di prova scrive i rapporti (un'installazione in contenitore non la contiene).",
   "td.evals.run": "Prova del {date}, esito {status}",
   "td.evals.safety": "Sicurezza",
-  "td.evals.thresholds": "Soglie: ogni membro {member}%, casi di sicurezza {safety}%.",
+  "td.evals.thresholds":
+    "Soglie: ogni membro {member}%, casi di sicurezza {safety}%.",
   // td-end
 };

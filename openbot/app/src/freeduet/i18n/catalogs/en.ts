@@ -3319,12 +3319,14 @@ export const EN = {
   // td-start
   "nav.teamDashboard": "Team dashboard",
   "td.title": "Team dashboard",
-  "td.purpose": "Counted from this installation's own records. Nothing here comes from another installation, and nothing leaves this one.",
+  "td.purpose":
+    "Counted from this installation's own records. Nothing here comes from another installation, and nothing leaves this one.",
   "td.period": "Period",
   "td.days": { one: "{count} day", other: "{count} days" },
   "td.loading": "Counting the team's work…",
   "td.loadError": "Couldn't read the team's work. Try again in a moment.",
-  "td.partial": "This period holds more records than one read can take, so the oldest are left out.",
+  "td.partial":
+    "This period holds more records than one read can take, so the oldest are left out.",
   "td.kpis": "Key figures",
   "td.k.handoffs": "Hand-offs",
   "td.k.time": "Time to finish",
@@ -3370,10 +3372,12 @@ export const EN = {
   "td.feed.approvalAnswered": "You answered a card from {name}",
   "td.evals": "Behaviour evals",
   "td.evals.none": "No eval run on this installation yet.",
-  "td.evals.notVisible": "This server cannot see the folder where the eval runner writes its reports (a container install does not carry it).",
+  "td.evals.notVisible":
+    "This server cannot see the folder where the eval runner writes its reports (a container install does not carry it).",
   "td.evals.run": "Run of {date}, result {status}",
   "td.evals.safety": "Safety",
-  "td.evals.thresholds": "Needed: each member {member}%, safety cases {safety}%.",
+  "td.evals.thresholds":
+    "Needed: each member {member}%, safety cases {safety}%.",
   // td-end
 } satisfies Entries;
 

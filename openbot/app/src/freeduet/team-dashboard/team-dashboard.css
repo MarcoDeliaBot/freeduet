@@ -345,7 +345,7 @@
 .fd-td-evals li[data-meets="false"] .fd-td-evals-bar i {
   background: var(--duet-status-problem);
 }
-.fd-td-evals b {
+.fd-td-evals li b {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

@@ -134,9 +134,10 @@ export function memberColour(agentId: string): string {
 }
 
 /** The word-free parts of a duration: the catalogue says the units. */
-export function durationParts(
-  ms: number,
-): { unit: "s" | "m" | "h" | "d"; count: number } {
+export function durationParts(ms: number): {
+  unit: "s" | "m" | "h" | "d";
+  count: number;
+} {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (seconds < 60) return { unit: "s", count: seconds };
   const minutes = Math.round(seconds / 60);

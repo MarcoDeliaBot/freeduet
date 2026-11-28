@@ -184,27 +184,25 @@ beforeAll(async () => {
       task: "Still going",
     },
   });
-  await database
-    .insert(approvalRequests)
-    .values([
-      request(alice, "a1", {
-        status: "completed",
-        decision: "allow_once",
-        decidedAt: ago(HOUR),
-      }),
-      request(alice, "a2", {
-        status: "denied",
-        decision: "deny",
-        decidedAt: ago(HOUR),
-      }),
-      request(alice, "a3", { status: "denied", decision: null }),
-      request(alice, "a4", { status: "pending" }),
-      request(bob, "b1", {
-        status: "completed",
-        decision: "allow_always",
-        decidedAt: ago(HOUR),
-      }),
-    ]);
+  await database.insert(approvalRequests).values([
+    request(alice, "a1", {
+      status: "completed",
+      decision: "allow_once",
+      decidedAt: ago(HOUR),
+    }),
+    request(alice, "a2", {
+      status: "denied",
+      decision: "deny",
+      decidedAt: ago(HOUR),
+    }),
+    request(alice, "a3", { status: "denied", decision: null }),
+    request(alice, "a4", { status: "pending" }),
+    request(bob, "b1", {
+      status: "completed",
+      decision: "allow_always",
+      decidedAt: ago(HOUR),
+    }),
+  ]);
   reportsDir = await mkdtemp(join(tmpdir(), "td-reports-"));
 });
 
@@ -341,7 +339,7 @@ describe("GET /api/freeduet/team-dashboard", () => {
   });
 
   test("the table filters by member and state, and is paged", async () => {
-    const mine = await dash("?days=7&member=" + kai + "&state=finished");
+    const mine = await dash(`?days=7&member=${kai}&state=finished`);
     expect(mine.body.tasks.total).toBe(2);
     expect(
       mine.body.tasks.rows.every(
