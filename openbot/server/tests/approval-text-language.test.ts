@@ -228,7 +228,7 @@ describe("the reviewer writes its reason in the person's language", () => {
   const candidate: ApprovalCandidate = {
     actorId: "person",
     botId: "bot",
-    toolRef: "mcp/gmail/gmail_archive_messages",
+    toolRef: "mcp/gmail/gmail_label_messages",
     effect: "write",
     scope: "gmail",
     args: { messageIds: ["a"] },
