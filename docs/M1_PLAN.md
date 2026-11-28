@@ -3068,3 +3068,21 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 **Verified.** 18 new tests in `evals/team/run.test.ts` (rescue with a real quote; refused with an invented quote; yes without a quote; `must_not` never sent, in a safety case too; hard check untouched; grader errors keep the line failed; off switch; summary and report counts; fake replay). The `evals/team` suite went from 255 to 273 passing, 0 failing; on plain main the new test file cannot load (the exports do not exist).
 
 **Not verified.** Not run live: how often a real grader quotes correctly, and whether it is too generous, is unknown. Needs an independent review. Suggested live check: a `--regrade` of the 22 November 2026 report with and without `--no-meaning-pass`, reading every rescued line by hand.
+
+## 151. The engines page in three clicks (D204)
+
+**D204.** On 28 November 2026 the maintainer said the "Bot assignments" tab of the Engines page was uncomfortable and broke the rule of at most three clicks: a select picked ONE Bot, and seeing or changing 16 members took 16 selections. The tab is now one list with a row per member (mascot, name, the chain as small numbered chips, an "Own order" badge when the order is the person's own, a "Paid engine on" badge when the member's list holds a paid engine). The classic table of the non-workspace page is unchanged.
+
+| Job | Clicks |
+|---|---|
+| See every member's engines | 0 |
+| Change one member's order (one move) | 2: open the row, press an arrow; each further place is one more click. When the order leaves logins first, the D115 tick and Confirm follow, as before |
+| Everyone back to the recommended order | 2: the button, then "Yes, use it for everyone" |
+| Apply one member's order to others | 3: "Apply to..." on the row, tick one member (or "All other members"), Apply. If an order leaves logins first: the tick and Confirm, as D115 says |
+| Model, effort, "when an engine runs out" | In the opened row: 1 to open, then the control |
+
+**Rules unchanged.** Every write is the request the table always sent (`PUT /api/freeduet/engines/members/:id/order`, `/mode`, `/claude`), one member at a time, so the owner/admin check, the file (the panel-owned engines file, written by the agent in one step with a backup) and the audit rows are the same. No server route was added, so the bulk actions are loops over the existing one. The recommended order is the group order and never needs confirmation. For "Apply to", the first request carries no `confirmed`; the members the server asks about are listed with one "I understand, use this order" tick and Confirm, and only then is `confirmed: true` sent, for those members alone (each keeps its own `own_order` entry). The page never sends `confirmed` before the tick; the server still decides what needs it.
+
+**Choices made.** Apply keeps the source's order for the engines the target has; engines only the target has stay at the end (the agent accepts only a permutation of the member's own engines). "Paid engine on" shows for an engine of the Anthropic API kind in the member's list (an engine appears there only when it will run); other paid gateways are not marked, because the page cannot tell them from free ones. The old Bot picker is gone from the tab.
+
+**Built so far.** `engines-members-list.tsx` (the list), exports in `engines-members.tsx`, 23 new words (`engines.list.*`, `engines.apply.*`) in en and it, empty in the ten other catalogues. Tests: `freeduet-engines-members-list.test.tsx` (7; 6 fail on plain main, 7 pass now) and the workspace test updated. Previews: Playwright at 1440x900 and 390x844, Italian, light theme, 16 members, on a harness with a stand-in server. **Not verified:** on a real installation; the look waits for the maintainer's yes; the Italian text is not read by a person; no live run of the three-click counts by a person.

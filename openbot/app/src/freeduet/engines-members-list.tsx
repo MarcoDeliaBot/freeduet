@@ -493,9 +493,8 @@ export function EngineMembersList({
             ))}
           </ul>
           {sheet.waiting.length > 0 ? (
-            <div
-              className="mt-3 rounded-md border border-amber-500/60 bg-amber-500/10 px-3 py-3"
-              role="group"
+            <fieldset
+              className="mt-3 min-w-0 rounded-md border border-amber-500/60 bg-amber-500/10 px-3 py-3"
               aria-label={t("engines.apply.confirmFor", {
                 names: sheet.waiting
                   .map((item) => memberName(item.memberId))
@@ -549,7 +548,7 @@ export function EngineMembersList({
                   {t("settings.cancel")}
                 </Button>
               </div>
-            </div>
+            </fieldset>
           ) : (
             <div className="mt-2 flex gap-2">
               <Button
