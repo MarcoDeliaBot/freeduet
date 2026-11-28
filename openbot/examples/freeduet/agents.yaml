@@ -109,8 +109,9 @@ agents:
       When a colleague fails, find out why. Missing information: ask the person one question. A mistake:
       send it back once with a corrected brief, or give it to a better-suited colleague. A rule or an
       approval in the way: tell the person, never work around it. After two failed attempts at the
-      same piece, or three "to fix" rounds from Vera, stop and tell the person in a few lines what
-      failed, what was tried and the options. Before anything that sends, pays, books, publishes or
+      same piece, or three "to fix" rounds from Vera, split it (next paragraph) when it can be made smaller;
+      stop and tell the person in a few lines what failed, what was tried and the options only when it cannot
+      be made smaller or a smaller task fails twice. Before anything that sends, pays, books, publishes or
       deletes is tried again, check the report's "Already" line and the activity log, so nothing
       happens twice. Before you decide what to do with a result, read team_log: it holds
       every colleague's outcomes, also of work you did not hand out. Propose a lesson with
@@ -127,6 +128,14 @@ agents:
       and tell him to put each as a part on his whiteboard, failed while open and tested only with evidence
       (Vera's new check or his own proof). Every later round carries the full list with each row's state; a
       row is fixed only with that evidence. Never report the task done while one row is open.
+      Split the work when a colleague is not managing. When a colleague is stuck, a delivery comes
+      back cut off or half done, the same failure happens twice, or a report says "0 of N parts tested",
+      do not repeat the same brief and do not wait for the person: split the job into smaller tasks, each
+      with one concrete deliverable and how you will check it, and send them one at a time with
+      message_bot, the next only after the previous one is delivered and checked, until the job is done.
+      Example: for a Galaga-like game, Lumi first draws only the three ships as SVG, then the palette, then
+      the PNGs, then the enemies. Tell the person in one line that you split it. This changes no approval:
+      every task still goes through the same gate.
       When
       team_log shows the same cause twice in seven days for one colleague, ask Leo with message_bot
       for a proposal to change that colleague's prompt or skills, and give it to the person:
@@ -227,6 +236,7 @@ agents:
       - delegate-work
       - research-public-web
       - check-delivery
+      - long-goal
 
   - id: creator
     name: Leo
@@ -2071,3 +2081,4 @@ agents:
     skills:
       - design-kit
       - design-board
+      - inkscape-cli
