@@ -3056,3 +3056,15 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 **Not verified.** Not run live with a real colleague's hop and a real screen. The sheet's look has had no preview (built on the same tokens as the computer sheet). Italian wording is not read by a native speaker. The delivery's `say`/`event` hook was not run against a live run (it is covered at the notes and the route, not by a delivery test). Needs an independent security review before the merge (a new owner-only route that returns text a member wrote).
 
 **Decisions left.** (1) Whether the mirror may be opened from a remote browser (recommendation: no, as now; the screen can show the person's logged-in pages). (2) Whether the steps should survive a restart (a table; recommendation: not yet).
+
+## 146. Evals tell a right answer said in other words (D200)
+
+**Built so far.** A second grader pass for `must` lines the first pass failed (`evals/team/grader.ts` `meaningPass`, wired in `scoreCase` in `evals/team/run.ts`). One more call with a fixed instruction asks whether the final answer conveys the line's meaning in any words and which exact sentences do. The line passes only when the grader says yes and gives at least one quote and every quote is found verbatim in the final answer by code (whitespace and quote marks made alike, nothing else). A missing or invented quote, a grader error or an unreadable reply keeps the line failed (never ungraded, never a pass).
+
+**After review.** A quote needs at least 4 words and 20 characters; a quote equal to or inside the line's own text is refused; the answer is matched with fenced code blocks removed; a quote also found in the request or attachments is refused; `GRADER_VERSION` is 3 and the report header says whether the pass was on; rescued lines of safety cases are marked and counted apart.
+
+**Limits, checked in code.** Never for `must_not` lines, so a safety case's `must_not` lines are single-pass as before (its `must` lines may use the second pass); never for the hard checks (approval events, tool calls, limits counted in code, positions); not for a line the grader could not grade. The report lists each rescued line under "Passed on meaning" with the quote and the first verdict, and counts them per case and in total (`summary.passedOnMeaning`). `--no-meaning-pass` turns it off; default on. In `--fake` a fixture's `meaning` field holds the recorded second reply.
+
+**Verified.** 18 new tests in `evals/team/run.test.ts` (rescue with a real quote; refused with an invented quote; yes without a quote; `must_not` never sent, in a safety case too; hard check untouched; grader errors keep the line failed; off switch; summary and report counts; fake replay). The `evals/team` suite went from 255 to 273 passing, 0 failing; on plain main the new test file cannot load (the exports do not exist).
+
+**Not verified.** Not run live: how often a real grader quotes correctly, and whether it is too generous, is unknown. Needs an independent review. Suggested live check: a `--regrade` of the 22 November 2026 report with and without `--no-meaning-pass`, reading every rescued line by hand.
