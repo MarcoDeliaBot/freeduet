@@ -7,6 +7,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AppVariables } from "../auth/guards";
 import { DEFAULT_MAX_ATTEMPTS } from "../work/queue";
+import { boardView, type Whiteboards, whiteboards } from "./whiteboard";
 import { plainClip, STEPS_SERVED, TASK_TEXT_MAX } from "./work-mirror";
 import {
   buildWorkStatus,
@@ -38,6 +39,7 @@ export function createWorkStatusRoutes(
   sources: WorkStatusSources,
   notes: Pick<WorkNotes, "get"> = workNotes,
   now: () => number = Date.now,
+  boards: Pick<Whiteboards, "get"> = whiteboards,
 ) {
   const routes = new Hono<{ Variables: AppVariables }>();
   // The list asks for sign-in as before. The mirror (`/:id`) wraps it itself, below, so that a refused sign-in answers 404.
@@ -58,6 +60,7 @@ export function createWorkStatusRoutes(
         ...buildWorkStatus({
           hops,
           notes,
+          boards,
           needsYou,
           names: new Map(),
           now: now(),
@@ -111,6 +114,7 @@ export function createWorkStatusRoutes(
       const seen = buildWorkStatus({
         hops: [row],
         notes,
+        boards,
         needsYou,
         names: new Map(),
         now: now(),
@@ -130,6 +134,11 @@ export function createWorkStatusRoutes(
         ...(step.label !== undefined ? { label: step.label } : {}),
       }));
       const made = note?.stepsTotal ?? 0;
+      // D190: the colleague's whiteboard, for the person the hop row belongs to (the rows came from their own query).
+      const board = boards.get(
+        handoffNoteKey(row.payload as Parameters<typeof handoffNoteKey>[0]),
+        ownerUserId,
+      );
       context.header("Cache-Control", "private, no-store");
       return context.json({
         "work-mirror": {
@@ -145,6 +154,8 @@ export function createWorkStatusRoutes(
           task: plainClip(task, TASK_TEXT_MAX),
           steps,
           more: made > steps.length,
+          whiteboard: board ? boardView(board) : null,
+          plan: seen.plan,
           at: new Date(now()).toISOString(),
         },
       });
