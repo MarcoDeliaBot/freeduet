@@ -57,6 +57,14 @@ Moved out of `CLAUDE.md`. Read it before running, writing or reading team evals.
 - To list the eval cases added or reworded since a certification run, compare the cases by `id`: `git diff <commit> origin/main -- evals/team/cases.yaml`, then compare `request`, `must` and `must_not` of each id on both sides. Take no count from a document: on 17 November 2026 the team docs said twelve cases were not yet run live, while the comparison with commit 4e8b4e6 found seventeen added or reworded (four added, thirteen reworded); commit 27ef0fd corrected them.
 
 
+## Live results and the lists in the documents (D216, 28 November 2026)
+
+The lists and counts of cases "run live" and "not yet run live" in `README.md`, `evals/team/README.md`, `docs/VERIFY.md`, `docs/COMPARISON.md` and `docs/M0_DEMO.md` are generated, between `<!-- live-results:begin ... -->` and `<!-- live-results:end ... -->` markers, from `evals/team/live-results.json` and `evals/team/cases.yaml`. Never edit a block by hand: CI (`bun run evals:lists:check`) fails on it.
+
+- After a live run: `bun run evals:record evals/team/reports/run-<UTC>-<pid>.log --commit <sha>` (or the `<date>-<engine>.json` report), then `bun run evals:lists`, and commit the file and the documents. `--commit` is the commit the run was made on; the case texts of that commit give each entry its hash. A fake run is refused; importing the same file twice adds nothing.
+- A failed live run counts as run live and shows its result. A case unchanged since commit 4e8b4e6 counts as run live; one reworded after an entry with a hash is stale. A prose statement about one case ("is not run live") elsewhere is history and is not generated.
+- A new block kind goes in `evals/team/live-results.ts` (`render`); the five documents are listed in `DOCS` there.
+
 ## Prompt simulation with subagents (maintainer's decision, 27 November 2026)
 
 While the eval stack's subscription login is paused, a member's prompt can still be checked, as a simulation: the coordinator gives Claude Code subagents (Haiku 5.5) the member's real system prompt and a case's request, and a grader subagent grades the answer. It checks that the rules lead to the right decisions. It does not test the real stack, its tools or its engine, so the live runner on the eval stack stays the certification whenever an engine is available.
