@@ -23,7 +23,7 @@ from .origin import IRIS_ID
 
 log = logging.getLogger("freeduet.iris_tools")
 
-_MEMBER = {"type": "string", "description": "A team member's id, such as bookkeeper or inbox."}
+_MEMBER = {"type": "string", "description": "A team member's id, such as bookkeeper or inbox; \"team\" for a lesson (or the lessons) of the whole team."}
 
 DEFINITIONS = {
     "team_log": {
@@ -52,7 +52,7 @@ DEFINITIONS = {
     },
     "propose_lesson": {
         "description": (
-            "Propose a lesson: one standing correction for one colleague, such as \"Check the VAT "
+            "Propose a lesson: one standing correction for one colleague, or for the whole team (member \"team\", when it applies to others too), such as \"Check the VAT "
             "number before drafting an invoice\", with the evidence that it is needed (the team log "
             "entry or the report). It is stored as pending; only the person can make it active, by "
             "replying with its code. The result gives a sentence to show the person word for word."
@@ -139,8 +139,9 @@ class IrisTools:
         if record["status"] == "active":
             return ToolReply(f"That lesson is already active for {member} as {code}. Nothing to approve.")
         already = "was already pending" if record["existing"] else "is pending"
+        who = "the whole team" if member == lessons.TEAM else member
         return ToolReply(
-            f'Lesson {code} for {member} {already}, not active: "{record["lesson"]}". Only the person '
+            f'Lesson {code} for {who} {already}, not active: "{record["lesson"]}". Only the person '
             "can make it active. Show them this sentence, word for word, in your reply:\n"
             f"{lessons.approval_sentence(code)}"
         )

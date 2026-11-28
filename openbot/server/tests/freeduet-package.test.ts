@@ -873,7 +873,10 @@ describe("Mark, the marketer", () => {
         sentence,
         said: true,
       });
-    // Nobody but Lumi may hold it.
+    // Nobody but Lumi may hold it, and since D230 she does (D229 follow-up): the skill is in her list, nothing else added.
+    expect(
+      tenantPackage.agents.find((agent) => agent.id === "designer")?.skills,
+    ).toEqual(["design-kit", "design-board", "inkscape-cli"]);
     expect(
       tenantPackage.agents
         .filter((agent) => agent.skills.includes("inkscape-cli"))
@@ -1403,7 +1406,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
       name: "Lumi",
       title: "Graphic designer",
       seed: "lumi",
-      skills: ["design-kit", "design-board"],
+      skills: ["design-kit", "design-board", "inkscape-cli"],
       names: "Lumi, graphic designer",
       own: [
         "the person must say they have the rights to it and, for a real person's face or likeness, that this person agrees: ask once per source, and use nothing until they have said so",
@@ -1465,7 +1468,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
         expect(own).not.toContain("\u2014");
       });
 
-      test("holds two skills, written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
+      test("holds her skills (two, and inkscape-cli since D230), written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
         const tenantPackage = await loadWith(MODES.remote);
         expect(
           tenantPackage.agents.find((agent) => agent.id === member.id)?.skills,
@@ -2663,6 +2666,108 @@ describe("D192: builders hand files over, never a path in their computer", () =>
         id,
         asks: flat.includes("where it is in your workspace"),
       }).toEqual({ id, asks: false });
+    }
+  });
+});
+
+/* D225, D226 (28 November 2026): the team learns its lesson; Vera's corrections stay open until fixed. */
+describe("D225, D226: Iris's lesson rule and open corrections", () => {
+  test("Iris proposes a lesson at once after a fix, for the team when it applies to others, and keeps Vera's rows open", async () => {
+    const rows = await memberRows();
+    const iris = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(iris).toContain(
+      "whenever a colleague was blocked or failed and a fix was then found",
+    );
+    expect(iris).toContain("call propose_lesson at once, without being asked");
+    expect(iris).toContain('with member "team"');
+    expect(iris).toContain("only the person's own reply activates it");
+    expect(iris).toContain("Corrections from Vera stay open until fixed");
+    expect(iris).toContain("Never report the task done while one row is open");
+    const vera = String(
+      rows.find((row) => row.id === "reviewer")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    expect(vera).toContain(
+      "kept in the same order when you check the work again",
+    );
+  });
+});
+
+/* D230, D231, D232 (28 November 2026): Iris splits the work, long goals, research with weighed evidence. */
+describe("D230-D232: Iris splits the work, long goals, weighed research", () => {
+  test("Iris splits the job into smaller tasks sent one at a time when a colleague is not managing", async () => {
+    const rows = await memberRows();
+    const iris = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "Split the work when a colleague is not managing.",
+      "a delivery comes back cut off or half done",
+      'a report says "0 of N parts tested"',
+      "do not repeat the same brief and do not wait for the person",
+      "each with one concrete deliverable and how you will check it",
+      "the next only after the previous one is delivered and checked",
+      "Tell the person in one line that you split it",
+      "Lumi first draws only the three ships as SVG, then the palette, then the PNGs, then the enemies",
+      "This changes no approval",
+      "stop and tell the person in a few lines what failed, what was tried and the options only when it cannot be made smaller or a smaller task fails twice",
+    ])
+      expect({ sentence, said: iris.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+  });
+
+  test("the long-goal skill exists for Iris only, has no tools and keeps the goal in the person's memory", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find((s) => s.slug === "long-goal");
+    const body = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    expect({ shipped: skill !== undefined, tools: skill?.tools }).toEqual({
+      shipped: true,
+      tools: [],
+    });
+    for (const part of [
+      "three to seven milestones",
+      "a date and a check",
+      "remember_personal_fact",
+      "recall_personal_memory",
+      "what moved since the last check-in",
+      "what is late",
+      "what has drifted from the goal",
+      "Propose the next step",
+      "No new place is made",
+    ])
+      expect({ part, said: body.includes(part) }).toEqual({
+        part,
+        said: true,
+      });
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills?.includes("long-goal"))
+        .map((agent) => agent.id),
+    ).toEqual(["freeduet"]);
+  });
+
+  test("the research skills grade each source, show contradictions side by side and state confidence", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    for (const slug of ["research-public-web", "check-a-claim"]) {
+      const body = (
+        tenantPackage.skills.find((s) => s.slug === slug)?.instructions ?? ""
+      ).replace(/\s+/g, " ");
+      for (const part of [
+        "primary",
+        "reputable secondary",
+        "unknown",
+        "side by side",
+        "silently",
+        "confidence",
+      ])
+        expect({ slug, part, said: body.includes(part) }).toEqual({
+          slug,
+          part,
+          said: true,
+        });
     }
   });
 });

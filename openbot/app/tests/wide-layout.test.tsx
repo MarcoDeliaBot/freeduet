@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { act, cleanup, render, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { showsManageGroup } from "@/freeduet/manage-group";
 import {
   bandForWidth,
   useWideBand,
@@ -382,6 +383,45 @@ test("the order, the states and where a row goes", () => {
   ).toEqual({ to: "/channel/new", agent: "inbox" });
 });
 void act;
+
+/*
+ * D224: the wide column's places draw the two dashboards, the same rows the menu sheet draws (D154,
+ * D191), right above Settings. Where the Manage group is shown (every package but FreeDuet's) the
+ * menu sheet keeps them out of the menu, and so does the column.
+ */
+test.skipIf(showsManageGroup())(
+  "D224: in FreeDuet's package the wide column's places list the dashboards, in order, right above Settings",
+  async () => {
+    const view = draw(1440);
+    await view.findByTestId("team-list");
+    const aside = view.container.querySelector("aside") as HTMLElement;
+    const hrefs = within(aside)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs.filter((href) => href === "/dashboard")).toHaveLength(1);
+    const at = hrefs.indexOf("/dashboard");
+    expect(hrefs.slice(at, at + 3)).toEqual([
+      "/dashboard",
+      "/team-dashboard",
+      "/settings",
+    ]);
+  },
+);
+
+test.skipIf(!showsManageGroup())(
+  "D224: where the Manage group is shown, the wide column's places leave the dashboards out",
+  async () => {
+    const view = draw(1440);
+    await view.findByTestId("team-list");
+    const aside = view.container.querySelector("aside") as HTMLElement;
+    const hrefs = within(aside)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/dashboard");
+    expect(hrefs).not.toContain("/team-dashboard");
+    expect(hrefs).toContain("/settings");
+  },
+);
 
 const hop = (to: string, state: string, since: string) => ({
   id: `h-${to}`,

@@ -3545,6 +3545,78 @@ Read in an empty directory of its own, nothing run: the PyPI package `cli-anythi
 
 ### Built so far
 All four items. Verified: the new Dockerfile test fails without the Dockerfile change (2 of 3 fail) and passes with it (3); the skill test fails without the skill (1 fail) and `freeduet-package.test.ts` is 94 pass with it. Not verified: the image was not built (no Docker here: the apt install, the `inkscape --version` check and the size); the CLI was not run (the review is of the source only), including whether the prompt takes piped lines; the skill text is not yet run live. **Left for the maintainer:** `agents.yaml` is not touched here (another pull request owns it), so Lumi does not hold the skill yet: the person picks `/inkscape-cli`, or a later change adds `inkscape-cli` to the designer's list. Takes effect after the computer image is rebuilt. Case to run in the team evals: Lumi's "/inkscape-cli draw a 64 px star icon and export it as SVG" on a rebuilt image (three cards, one job file, an SVG that she looks at).
+
+## 171. The team learns its lesson (D225)
+
+**Decided by the maintainer on 28 November 2026** ("metti una regola che deve imparare la lezione, APPROVO"). Until now a lesson (D16) was for one member, proposed by Iris only when she chose, and active only after the person's reply.
+
+**What changed.**
+
+1. **A lesson for the whole team.** The reserved member id `team` (`TEAM` in `openbot/agent-freeduet/freeduet/lessons.py`) names it. It is stored once, in `<FREEDUET_DATA_DIR>/lessons/team.json`, in the same shape as a member's file. `lessons.active_for(member)` returns the team's active lessons (at most 20, newest last) and then the member's own (at most 20), so the team's lessons are added to every member's system text, Iris's too, the same way as a member's own. `propose` accepts `team` without checking it against the member list; `list_lessons`, `remove_lesson` and the approval rule already worked on any file in the folder and are unchanged. No member may be given the id `team`.
+2. **A rule in Iris's prompt.** Whenever a colleague was blocked or failed and a fix was then found (a tool, a path, a step or a corrected instruction, found by the colleague, by Leo or by the person), she calls `propose_lesson` at once, without being asked, with the evidence: for that colleague, or with member "team" when it applies to others too. The tool's text says the same.
+3. **Activation is unchanged.** Only the person's own reply activates a lesson (`approve L-XXXX` or `approvo L-XXXX`, a line that starts with the word); a Bot's message, a hand-off turn, an assistant message or a quoted sentence never does. Every guard and test of D16 stays; the new tests run them on a team lesson.
+
+**Live example.** On 28 November 2026 Lumi could not turn an SVG into a PNG because her prompt named Chromium, which her computer does not have. The fix, `rsvg-convert` (D223), is the kind of fix that becomes a team lesson: "Turn an SVG into a PNG with rsvg-convert, not Chromium", approved once, then in every colleague's instructions.
+
+**Built so far.** The code, the tool text, Iris's rule, tests (`tests/test_lessons.py`, `server/tests/freeduet-package.test.ts`) and the case iris-41. **Verified:** the agent-freeduet tests, the light-turn budget and the server package test. **Not verified:** a live run; iris-41 has not run live, and neither has Iris's rule in a real turn.
+
+**Limits.** A team lesson reaches the prompt of every member, so the prompt of each grows by up to 20 lines when 20 are active; the person removes one by its code.
+
+## 172. Vera's corrections stay open until fixed (D226)
+
+**Decided by the maintainer on 28 November 2026.** The idea is the one of a review tool that tracks suggestions not yet applied and closes them when a later change fixes them.
+
+**The whiteboard could not be written by Iris.** `update_whiteboard` (D190, `openbot/server/src/freeduet/whiteboard.ts`) is built inside one delivery of a hand-off, for the colleague who receives it, with his own hop key; Iris has no such tool and a model cannot name another board. Its parts already have states (to do, doing, tested, failed), so no code is needed: "failed" is an open correction and "tested" is a fixed one.
+
+**What was built (prompts only).** When Vera answers TO FIX with her numbered table, Iris sends the colleague every row with its number and tells him to put each as a part on his whiteboard, failed while open and tested only with evidence (Vera's new check or his own proof). Every later round carries the full list with each row's state, because each message_bot hop has its own board. A row is fixed only with that evidence, and Iris never reports the task done while one row is open. Vera numbers her rows 1, 2, 3 and keeps the order when she checks again, marking each row fixed or still open with what she checked. The limits of the whiteboard (12 parts, 120 characters each) apply; a longer list is a reason to stop and tell the person, as the three-round rule already says.
+
+**Built so far.** Prompt rules in Iris and Vera, a pin in `server/tests/freeduet-package.test.ts` and the case iris-42. **Not verified:** a live run; iris-42 and the rules have not run live, and whether a colleague keeps the rows on his board is not yet seen.
+
+## 170. The dashboards in the wide column (D224)
+
+**Evidence (the maintainer, 28 November 2026, 22:18).** He asked how to reach the team dashboard at `/team-dashboard` and with which button. On the computer, with the full left column, there was none: the Dashboard (`/dashboard`, D154) and the Team dashboard (`/team-dashboard`, D191) rows existed only in the menu sheet, and the bottom section of the column (`Places` in `openbot/app/src/freeduet/wide/team-column.tsx`) showed Settings alone.
+
+**D224 (the coordinator; a look change, so the maintainer's yes comes before the merge).**
+1. In `Places`, the same two rows as the menu sheet, in the same order, right above Settings, with the same icons (`layout`, `activity`), labels (`nav.dashboard`, `nav.teamDashboard`), active style and the `showsManageGroup()` condition. Nothing else changes.
+2. Test: `openbot/app/tests/wide-layout.test.tsx`, the two `D224` tests. The first (the rows, in order, above Settings) runs only where `showsManageGroup()` is false, which is FreeDuet's package; the second (no rows where the Manage group is shown) runs in every other package.
+
+### Built so far
+The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKAGE_DIR=../examples/freeduet bun run generate:app-config`: the first D224 test fails on origin/main (`Expected length: 1, Received length: 0`) and passes after the change; `wide-layout.test.tsx` is 11 pass, 1 skip, 0 fail after. With the default config (`examples/openduet`, which CI uses) it is 11 pass, 1 skip, 0 fail. The full app suite under the default config is 3429 pass, 0 fail. `bun test app/tests/app-i18n` is 71 pass, 0 fail under the default config. `tsc -p app --noEmit`, `biome lint --error-on-warnings`, `format:check` pass. Preview: `/tmp/d224-preview-1440.png` (1440x900, Italian, light, the bottom of the left column; the team list is empty because the preview mocks the API).
+
+### Not verified
+- The look on the live site: this is a preview only, and it goes online after the maintainer's yes.
+- Under the FreeDuet package config, three tests in `app-i18n-engines` and `app-i18n-connections` fail on origin/main as well (not touched here).
+- CI builds the default config, so the first D224 test is skipped there.
+- The secret scan is run on the commits of this branch (`gitleaks git --log-opts="origin/main..HEAD"`).
+
+## 176. Iris splits the work when a colleague is not managing (D230)
+
+**Decided by the maintainer on 28 November 2026, 23:27** (he confirmed the reading: "si hai capito la regola 2"). Until now, after two failed attempts at one piece Iris stopped and told the person.
+
+**What changed (prompt only).** In Iris's prompt (`freeduet` in `openbot/examples/freeduet/agents.yaml`) a new paragraph, "Split the work when a colleague is not managing". The signs are: a colleague is stuck, a delivery comes back cut off or half done, the same failure happens twice, or a report says "0 of N parts tested". Then Iris does not repeat the same brief and does not wait for the person: she splits the job into smaller tasks, each with one concrete deliverable and how it will be checked, sends them one at a time with `message_bot`, the next only after the previous one is delivered and checked, and tells the person in one line that she split it. The old stop rule (two failed attempts, or three "to fix" rounds from Vera) now says the same split first; she stops and tells the person only when the piece cannot be made smaller or a smaller task fails twice. The three-round rule of Vera and the check-delivery rules are unchanged, and every task still goes through the same approval gate: no approval gets weaker.
+
+**Example.** A Galaga-like game for Lumi: first only the three ships as SVG, then the palette, then the PNGs, then the enemies.
+
+**Built so far.** The prompt paragraph, a pin in `server/tests/freeduet-package.test.ts` and the case iris-43. Iris's prompt stays inside the light-turn budget (`agent-freeduet/tests/test_local_light_turn.py`). **Not verified:** a live run; iris-43 and the rule have not run live.
+
+## 177. Long goals for Iris (D231)
+
+**Decided by the maintainer on 28 November 2026.** The idea is adapted from the horizon-tracker prompt of ruvnet/ruflo (MIT; see `NOTICE.md`); the text is our own and the memory namespaces and tools of that project are not used.
+
+**What was built.** A skill `long-goal` in `skills.yaml` (no tools), granted to Iris only. A goal of weeks becomes three to seven milestones, each with a date and one check; the person says yes or changes the list before anything is kept. At each check-in Iris reads the goal back and says what moved, what is late and what drifted from the goal, proposes the next step, and changes a date or a milestone only after the person's answer.
+
+**Where it is kept: the person's memory.** Iris already holds `remember_personal_fact` and `recall_personal_memory`, the person sees and deletes memories in the app, and the tool stores only when the person has asked. So no new server table and no new tool. The whiteboard (D190) is not used: Iris cannot write it (section 172) and it belongs to one hand-off. Lessons (D16) are for rules, not for goals.
+
+**Built so far.** The skill, its grant, a pin in `server/tests/freeduet-package.test.ts` and the case iris-44. **Not verified:** a live run; whether the memory holds several facts for one goal in a useful order is not seen yet. The skill is picked with `/long-goal`, and Iris's prompt does not yet say when to propose it.
+
+## 178. Research with weighed evidence (D232)
+
+**Decided by the maintainer on 28 November 2026.** Idea adapted from the deep-researcher prompt of ruvnet/ruflo (MIT; see `NOTICE.md`), written in our own words.
+
+**What was built (skill text only).** In `research-public-web` and `check-a-claim`: each source is graded primary (the origin itself), reputable secondary or unknown; sources that contradict each other are reported side by side and never settled silently; the confidence of each finding (high, medium or low) is stated with the reason. Nothing else in those skills changed; no tool was added.
+
+**Built so far.** The two skill texts and a pin in `server/tests/freeduet-package.test.ts`. **Not verified:** a live run; the skills are text a model reads, "not yet run live". Cases to run in the team evals: a research request with two sources that disagree (Iris, Mark), and a claim check against one secondary source.
+
 ## 173. Take back control (D227)
 
 **Why.** On 28 November 2026 (22:57) the maintainer decided on "Riprendi il controllo" ("take back control"), an idea taken from another project: one control the person presses to stop, at once, everything the team is doing for them, and to lift that pause with a second press.
