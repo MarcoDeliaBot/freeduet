@@ -26,6 +26,11 @@ import { keepLease } from "@openbot/toolkit/lease";
 import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
 import type { Observable } from "rxjs";
 import { type AuditInitiator, handoffInitiator } from "../audit";
+import {
+  type Whiteboards,
+  whiteboards as processWhiteboards,
+  whiteboardTool,
+} from "../freeduet/whiteboard";
 import { handoffNoteKey, workNotes } from "../freeduet/work-status";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";
 import { textOf } from "./message-text";
@@ -204,6 +209,8 @@ export function createHandoffDelivery(options: {
     work: HandoffWork;
     files: readonly OfferedFile[];
   }) => Promise<string | null>;
+  /** D190: where a FORWARD hop's whiteboard is kept; the process-wide store unless a test passes its own. */
+  whiteboards?: Whiteboards;
 }): HandoffDelivery {
   const {
     admission,
@@ -222,6 +229,7 @@ export function createHandoffDelivery(options: {
     toolsForTurn,
     offeredFiles,
   } = options;
+  const boards = options.whiteboards ?? processWhiteboards;
 
   return {
     async deliver({ work, message, shown, assertion }) {
@@ -425,13 +433,31 @@ export function createHandoffDelivery(options: {
          * in the conversation they are watching; for a forward hop it is drawn in the conversation
          * that asked (D52). See `toolsForTurn` above.
          */
-        const computer = toolsForTurn
-          ? await toolsForTurn({
-              ownerUserId: work.actorId,
-              agentId: work.toBotId,
-              initiator: handoffInitiator(work.fromBotId, work.initiator),
-            })
-          : [];
+        const computer = [
+          ...(toolsForTurn
+            ? await toolsForTurn({
+                ownerUserId: work.actorId,
+                agentId: work.toBotId,
+                initiator: handoffInitiator(work.fromBotId, work.initiator),
+              })
+            : []),
+        ];
+        /*
+         * D190: the whiteboard, for a FORWARD hop only. Built here, for this hop, so its key, owner and member
+         * are the row's own and the model names none of them (`freeduet/whiteboard.ts`). It is closed in the
+         * `finally` below, after which it refuses every write.
+         */
+        if (lightsAskingChannel) {
+          boards.open(handoffNoteKey(work), work.actorId, work.toBotId);
+          computer.push(
+            whiteboardTool({
+              key: handoffNoteKey(work),
+              ownerId: work.actorId,
+              botId: work.toBotId,
+              boards,
+            }),
+          );
+        }
 
         /*
          * The conversation's lock, before a single event is streamed.
@@ -613,6 +639,7 @@ export function createHandoffDelivery(options: {
       } finally {
         if (lightsAskingChannel) {
           workNotes.end(handoffNoteKey(work));
+          boards.close(handoffNoteKey(work));
           await setBusy?.({
             threadId: work.threadId,
             runId: busyOwner,
