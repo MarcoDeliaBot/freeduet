@@ -23,7 +23,9 @@ export function handoffDeliveryRunAssertion(
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(claim ? { handoff: claim } : {}),
     // D234: only a continuation row carries it, and only the server writes that row.
-    ...(work.continues ? { continues: { request: work.continues.request } } : {}),
+    ...(work.continues
+      ? { continues: { request: work.continues.request } }
+      : {}),
   };
 }
 

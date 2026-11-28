@@ -784,7 +784,8 @@ function attribute(work: HandoffWork): string {
    * asked has now asked it for something, which is the beginning of a loop rather than the end of
    * one.
    */
-  if (work.answerIn && work.continues) return `${work.task}\n\n${CONTINUATION_NOTE}`;
+  if (work.answerIn && work.continues)
+    return `${work.task}\n\n${CONTINUATION_NOTE}`;
   if (work.answerIn) {
     return `${work.task}\n\nSay this in your own words to the person in this conversation, in a sentence or two. Do not hand it to another Bot.`;
   }

@@ -41,7 +41,10 @@ import { isBotPaused } from "./lifecycle";
 export const MAX_CONTINUATIONS = 6;
 
 /** The key prefix under which this request's continuations are counted, so the cap is one atomic step. */
-export function continuationPrefix(actorId: string, mark: HandedRequest): string {
+export function continuationPrefix(
+  actorId: string,
+  mark: HandedRequest,
+): string {
   return `cont:${createHash("sha256")
     .update(
       [actorId, mark.threadId, mark.messageId, mark.textHash].join("\u0000"),
