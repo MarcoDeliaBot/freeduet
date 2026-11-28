@@ -634,6 +634,55 @@ describe("relaying the answer home", () => {
     expect((offered[0]?.task ?? "").length).toBeLessThan(14_000);
   });
 
+  /*
+   * D207. A builder that pasted a whole script into its reply used up the 12,000 characters, and the
+   * report at the end of the reply was the part the cap cut off: the asking Bot saw half a script.
+   */
+  const REPORT = "- Outcome: failed\n- Not done and why: no file was delivered";
+
+  test("a script pasted in the answer is left out, and the report after it arrives whole", async () => {
+    const script = `<script>\n${"let a = 1;\n".repeat(3_000)}</script>`;
+    const { runner: sweeper, offered } = runner({
+      answer: `Here is the game.\n\n\`\`\`html\n${script}\n\`\`\`\n\n${REPORT}`,
+    });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Here is the game.");
+    expect(task).toContain("a code block of");
+    expect(task).toContain("was left out here");
+    expect(task).toContain(REPORT);
+    expect(task).not.toContain("let a = 1;");
+    expect(task).not.toContain("cut here for length");
+  });
+
+  test("a script that was cut before its closing fence is left out too", async () => {
+    const script = `<script>\n${"let a = 1;\n".repeat(3_000)}`;
+    const { runner: sweeper, offered } = runner({
+      answer: `Writing it now.\n\n\`\`\`html\n${script}`,
+    });
+
+    await sweeper.sweep();
+
+    const task = offered[0]?.task ?? "";
+    expect(task).toContain("Writing it now.");
+    expect(task).toContain("was left out here");
+    expect(task).not.toContain("let a = 1;");
+  });
+
+  test("a short code block in an answer arrives as written", async () => {
+    const block = "```sh\nbun test\n```";
+    const { runner: sweeper, offered } = runner({
+      answer: `Run this:\n\n${block}\n\n${REPORT}`,
+    });
+
+    await sweeper.sweep();
+
+    expect(offered[0]?.task).toContain(block);
+    expect(offered[0]?.task).not.toContain("left out");
+  });
+
   test("an answer cut inside a character loses the whole character, not half of it", async () => {
     // 12,000 code units are kept, and an emoji is two: its high half on the last kept unit would
     // reach the relaying run's prompt as a lone surrogate.
