@@ -3268,3 +3268,24 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 - The wait for calls already started is bounded (`SIBLING_SETTLE_LIMIT`, 30 s): a call still running at the limit is answered as unknown (`STILL_RUNNING_WHEN_ASKED`), never as not run, so the card always reaches the person.
 - Two residual windows (review): a cancel or a server restart while a sibling settles loses its in-memory result, so the resumed turn answers it as not done; and a sibling that threw a non-suspension error is reported as not done, not as a result.
 - Not run live: the fix is verified by tests only.
+
+## 159. A notice when a colleague goes quiet (D188, server part)
+
+**Why.** D188 (section 143, the maintainer, 28 November 2026): "after 5 minutes with no sign of life the server shows a notice instead of Iris polling". The strip and Iris's ring (PR #652) already show "stuck" from the server's state (`work-status.ts`). What was missing is a line in the conversation that asked for the work.
+
+**Built so far.**
+
+- **The line.** `server/src/freeduet/stuck-notice.ts`. When `buildWorkStatus` (the same function the strip, the mirror and Iris's open-hand-offs read) says a hop is `stuck`, the server writes ONE assistant line in the hop's asking thread: who is quiet, how many minutes, and what the person can do (open the mirror, ask Iris to check on the colleague, or wait). The words are in `person-language.ts` (`stuck.notice`, English and Italian; any other language reads English, as the other server sentences do), in the person's chosen language (`readLanguageChoice`), else the deployment's.
+- **How it is written (the existing mechanism).** Messages in a conversation are the events of its runs (`threads/events.ts`; there is no messages table). The notice is a finished run of the thread with one text message, `agent_id` null, `runner_id` `stuck-notice`, run id `stuck-notice:<hop key>:<time of the last sign of life>`, written straight to `freeduet_thread_runs` and chained after the thread's newest run. It starts no model turn, takes no thread lock, queues no work, wakes no member and sends nothing to Iris's model; no user message is added. Iris reads it with the rest of the history on her next turn, like any assistant line already there.
+- **Once per quiet spell, never more than one an hour per hop.** The run id is unique in Postgres, so a restart or a second replica cannot repeat a spell. A hop that recovers and goes quiet again has a new last sign of life (a new id), but a new line for the same hop waits until an hour after the first one (read from the thread's own rows, by the database's clock, so it survives a restart).
+- **Only the person's own conversation.** The thread row must belong to the hop's owner (`actorId`), or nothing is written. A thread the local store does not hold (Intelligence on) gets no line.
+- **Where the check runs, and why.** One timer in `index.ts`, `repeatAfterEach`, every 30 seconds, next to the hourly reaper. An existing loop could not be used: the hand-off sweep waits for each delivery to end (`work/loop.ts`), and a delivery lasts as long as the hop that goes quiet; the reaper is hourly and the in-memory notes (`work-status.ts`) have no timer of their own. The timer reads a single query for the people with a hop running, then each person's own rows.
+- **Words.** The brief asked for catalogue keys; the line is plain text stored in the thread, so it comes from the server's language table (a catalogue key would be unused). No catalogue changed.
+
+**Every "never" and "only" checked against the code.** "No model run": the module writes two rows and calls no runner; the test asserts one run row with `agent_id` null, no lock row and no other work item. "Only the owner": the insert is preceded by `thread_id = ... and user_id = <owner>`; tested with a hop naming another person's thread. "Not before an hour": tested by moving the first line's stored time back. "Not for a finished hop": `buildWorkStatus` shows `done`, not `stuck`.
+
+**Limits.** In-memory notes are lost on a restart: a hop that began before it is judged from the queue row's last update, as the strip does. A notice written while the person has the conversation open may show only when the conversation is read again (the app's live refresh was not checked). The roster's unread mark is not set (only the thread is touched). Iris's own sentence when she hands work over is still to add.
+
+**Not verified.** Not run live with a real quiet colleague. The Italian wording is not read by a native speaker. The prompt-side effect (does Iris poll anyway after reading the line) needs the team evals.
+
+**Decisions left.** (1) Whether the line should also mark the conversation unread in the roster (recommendation: yes, a small follow-up). (2) Whether a hop in a conversation the local store does not hold (Intelligence on) needs a notice too (recommendation: no, that mode is optional and off by default).
