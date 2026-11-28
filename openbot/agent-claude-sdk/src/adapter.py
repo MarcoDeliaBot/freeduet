@@ -58,7 +58,15 @@ class OpenBotClaudeAgentAdapter(ClaudeAgentAdapter):
             input_data = input_data.model_copy(
                 update={"state": None, "forwarded_props": {}}
             )
-        options = super().build_options(input_data, thread_id)
+        # Nor does a full Bot take any. The server passes a run's forwarded props on as the browser
+        # sent them, less its own `openbot*` keys, and ag-ui-claude-sdk applies a list of them to
+        # Claude Code: `resume` and `fork_session` load another saved conversation, `model` and
+        # `fallback_model` pick a model the organization never allowed, and `betas`, `max_turns`,
+        # `max_budget_usd` and `output_format` change how it runs. None is the server's to send.
+        options = super().build_options(
+            input_data.model_copy(update={"forwarded_props": {}}) if input_data else None,
+            thread_id,
+        )
         tool_names = {tool.name for tool in input_data.tools} if input_data else set()
 
         async def client_result(input_data, tool_use_id, context):

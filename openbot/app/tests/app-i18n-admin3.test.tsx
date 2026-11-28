@@ -140,7 +140,7 @@ test("the Computers page reads Italian with the language set to it, English with
   const it = drawComputers("it");
   expect(
     await it.findByText(
-      "Ogni Bot ha il proprio computer, con il proprio container, i propri file e il proprio profilo del browser.",
+      "Ogni membro ha il proprio computer, con il proprio container, i propri file e il proprio profilo del browser.",
     ),
   ).toBeTruthy();
   expect(it.getByText("Cartelle su questo computer")).toBeTruthy();
@@ -149,7 +149,7 @@ test("the Computers page reads Italian with the language set to it, English with
   const en = drawComputers("en");
   expect(
     await en.findByText(
-      "Each Bot has its own computer, with its own container, files and browser profile.",
+      "Each member has its own computer, with its own container, files and browser profile.",
     ),
   ).toBeTruthy();
   expect(en.getByText("Folders on this computer")).toBeTruthy();
@@ -163,5 +163,5 @@ test("a plugin tool page reads Italian with the language set to it, English with
   cleanup();
   const en = drawTool("en");
   expect(await en.findByText("What it does")).toBeTruthy();
-  expect(en.getByText("Bots")).toBeTruthy();
+  expect(en.getByText("Members")).toBeTruthy();
 });
