@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { T } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /*
@@ -205,3 +206,11 @@ export const STEP_KEYS = {
   "working on a video": "working.step.video",
   working: "working.step.working",
 } as const;
+
+/** The server's step label in the app language; a label this does not know is shown as sent. */
+export function stepText(label: string, t: T): string {
+  const key = (
+    STEP_KEYS as Record<string, (typeof STEP_KEYS)[keyof typeof STEP_KEYS]>
+  )[label];
+  return key ? t(key) : label;
+}

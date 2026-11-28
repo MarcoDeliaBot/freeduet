@@ -3532,4 +3532,30 @@ export const fr: Catalog<typeof EN> = {
   "files.purpose":
     "Lecture seule : le travail terminé que ce collègue a enregistré.",
   // files-end
+  // mirror-start
+  "mirror.title": "",
+  "mirror.purpose": "",
+  "mirror.watch": "",
+  "mirror.watchLabel": "",
+  "mirror.close": "",
+  "mirror.task": "",
+  "mirror.steps": "",
+  "mirror.noSteps": "",
+  "mirror.more": "",
+  "mirror.said": "",
+  "mirror.usedTool": "",
+  "mirror.state.queued": "",
+  "mirror.state.working": "",
+  "mirror.state.waiting": "",
+  "mirror.state.stuck": "",
+  "mirror.state.done": "",
+  "mirror.state.didNotFinish": "",
+  "mirror.why": "",
+  "mirror.screen": "",
+  "mirror.noScreen": "",
+  "mirror.loading": "",
+  "mirror.loadError": "",
+  "mirror.ended": "",
+  "mirror.chatLine": "",
+  // mirror-end
 };

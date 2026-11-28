@@ -3524,4 +3524,30 @@ export const pt: Catalog<typeof EN> = {
   "files.purpose":
     "Somente leitura: o trabalho concluído que este colega salvou.",
   // files-end
+  // mirror-start
+  "mirror.title": "",
+  "mirror.purpose": "",
+  "mirror.watch": "",
+  "mirror.watchLabel": "",
+  "mirror.close": "",
+  "mirror.task": "",
+  "mirror.steps": "",
+  "mirror.noSteps": "",
+  "mirror.more": "",
+  "mirror.said": "",
+  "mirror.usedTool": "",
+  "mirror.state.queued": "",
+  "mirror.state.working": "",
+  "mirror.state.waiting": "",
+  "mirror.state.stuck": "",
+  "mirror.state.done": "",
+  "mirror.state.didNotFinish": "",
+  "mirror.why": "",
+  "mirror.screen": "",
+  "mirror.noScreen": "",
+  "mirror.loading": "",
+  "mirror.loadError": "",
+  "mirror.ended": "",
+  "mirror.chatLine": "",
+  // mirror-end
 };

@@ -3289,6 +3289,33 @@ export const EN = {
   "files.modified": "Changed {when}",
   "files.purpose": "Read only: the finished work this colleague saved.",
   // files-end
+  // mirror-start
+  "mirror.title": "Watching {name}",
+  "mirror.purpose":
+    "Read only. Watching sends nothing to {name}: no message, no run, no approval.",
+  "mirror.watch": "Watch",
+  "mirror.watchLabel": "Watch {name} work",
+  "mirror.close": "Close",
+  "mirror.task": "The task",
+  "mirror.steps": "What {name} did so far",
+  "mirror.noSteps": "No steps to show yet. They appear here as {name} works.",
+  "mirror.more": "Older steps are not shown.",
+  "mirror.said": "{name} said",
+  "mirror.usedTool": "{step} ({tool})",
+  "mirror.state.queued": "Waiting to start",
+  "mirror.state.working": "Working",
+  "mirror.state.waiting": "Waiting for you",
+  "mirror.state.stuck": "Stuck: no sign of life",
+  "mirror.state.done": "Finished",
+  "mirror.state.didNotFinish": "Did not finish",
+  "mirror.why": "Why: {reason}.",
+  "mirror.screen": "{name}'s screen",
+  "mirror.noScreen": "No screen to show right now.",
+  "mirror.loading": "Loading…",
+  "mirror.loadError": "Couldn't load this view. The task may have ended.",
+  "mirror.ended": "This task has ended.",
+  "mirror.chatLine": "Working on a task for {asker}:",
+  // mirror-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

@@ -13,6 +13,13 @@
  * page address, not a command, not a word of the task.
  */
 import { plainStalledReason } from "../activity/stalled-reason";
+import {
+  type MirrorStep,
+  plainClip,
+  plainToolName,
+  STEP_TEXT_MAX,
+  STEPS_KEPT,
+} from "./work-mirror";
 
 /** A running hop with no event for this long is shown as stuck. One place; the server decides, the app only draws. */
 export const STUCK_AFTER_MS = 5 * 60 * 1000;
@@ -56,6 +63,10 @@ type Note = {
   startedAt: number;
   lastEventAt: number;
   step: { label: string; at: number } | null;
+  /** D189: the newest steps (what was said, which tool by name), filtered when written; see `work-mirror.ts`. */
+  steps: MirrorStep[];
+  /** D189: steps ever written, so the view can say that older ones are no longer kept. */
+  stepsTotal: number;
 };
 
 export type WorkNotes = ReturnType<typeof createWorkNotes>;
@@ -70,23 +81,55 @@ export function createWorkNotes(now: () => number = Date.now) {
   const noteFor = (key: string): Note => {
     let found = notes.get(key);
     if (!found) {
-      found = { startedAt: now(), lastEventAt: now(), step: null };
+      found = {
+        startedAt: now(),
+        lastEventAt: now(),
+        step: null,
+        steps: [],
+        stepsTotal: 0,
+      };
       notes.set(key, found);
     }
     return found;
+  };
+  const addStep = (note: Note, step: MirrorStep) => {
+    note.steps.push(step);
+    note.stepsTotal += 1;
+    if (note.steps.length > STEPS_KEPT)
+      note.steps.splice(0, note.steps.length - STEPS_KEPT);
   };
   return {
     /** A delivery began. */
     begin(key: string) {
       sweep();
-      notes.set(key, { startedAt: now(), lastEventAt: now(), step: null });
+      notes.set(key, {
+        startedAt: now(),
+        lastEventAt: now(),
+        step: null,
+        steps: [],
+        stepsTotal: 0,
+      });
     },
     /** Any event of the run: a sign of life. A tool call also becomes the last step. */
     event(key: string, type: string, toolName?: unknown) {
       const note = noteFor(key);
       note.lastEventAt = now();
-      if (type === "TOOL_CALL_START")
+      if (type === "TOOL_CALL_START") {
         note.step = { label: stepLabel(toolName), at: now() };
+        // D189: the mirror's step, by NAME only (never the arguments, which this function is not given).
+        addStep(note, {
+          at: now(),
+          role: "tool",
+          tool: plainToolName(toolName),
+          label: note.step.label,
+        });
+      }
+    },
+    /** D189: a message the colleague said, kept as a filtered, clipped step for the mirror. Empty text is dropped. */
+    say(key: string, text: unknown) {
+      const clipped = plainClip(text, STEP_TEXT_MAX);
+      if (!clipped) return;
+      addStep(noteFor(key), { at: now(), role: "assistant", text: clipped });
     },
     /** The delivery ended, one way or the other. */
     end(key: string) {
