@@ -148,8 +148,9 @@ export function contextFromAuditPayload(
 /**
  * Replay judged actions under a candidate policy and report what changes.
  *
- * "Was" comes from the row's event type, which records what the policy in force decided — including
- * a dry-run policy's refusals, which were recorded and then carried out. That is the honest
+ * "Was" comes from the decision the row records, which is what the policy in force decided, including
+ * a dry-run policy's refusals, which were recorded and then carried out (a row without one falls back
+ * to its event type). That is the honest
  * baseline: the question this answers is "what would decide differently than was decided", not
  * "what would run differently than ran".
  *
@@ -185,8 +186,22 @@ export function dryRunAgainstHistory(
     if (!context) continue;
     report.scanned += 1;
 
+    /*
+     * The policy's own verdict where the row records one. A refused row is not always the policy's
+     * refusal: the person can deny an action the policy allowed, and that row keeps the policy's
+     * `allowed: true` (D212). Scored by its event type it would read as a refusal no rule made.
+     */
+    const recorded = (
+      event.payload.decision as { allowed?: unknown } | undefined
+    )?.allowed;
     const was =
-      event.eventType === "computer.action_refused" ? "refused" : "allowed";
+      typeof recorded === "boolean"
+        ? recorded
+          ? "allowed"
+          : "refused"
+        : event.eventType === "computer.action_refused"
+          ? "refused"
+          : "allowed";
     const decision = evaluateActionPolicy(policy, context);
     const would = decision.allowed ? "allowed" : "refused";
 
