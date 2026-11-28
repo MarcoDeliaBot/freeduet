@@ -237,6 +237,7 @@ What a reader can check for themselves about FreeDuet and how it is run, and wha
 | 164 | **Evals tell a wrong behaviour from a right one in other words** (D200) | A grader pass or behaviour checks so a right answer worded differently passes. | Built; not yet run live (PR #679) | Section 143 of [M1_PLAN.md](M1_PLAN.md) |
 | 165 | **v0.3 goal: a first useful job in 15 minutes** (D201) | A new person installs FreeDuet and gets a first useful job done within 15 minutes, measured on a clean machine. | Decided; the v0.3 goal | Section 143 of [M1_PLAN.md](M1_PLAN.md) |
 | 166 | **Plan B: a real turn on the local model** (D202) | At least one real member turn answered by the local Qwen model, so the free and local engines are proven working if subscription-login rules change. | Decided; to run | Section 143 of [M1_PLAN.md](M1_PLAN.md) |
+| 167 | **A builder's turn ends with a file or says what is missing** (D207) | Kai, Ada, Lumi and Cam never end a turn with a script pasted or cut in the reply: the turn is asked once more to write and offer the file, or ends with a fixed report of what is missing and why; the answer back to Iris no longer drops the report. | Built; not yet run live | Section 154 of [M1_PLAN.md](M1_PLAN.md) |
 
 ## Proposed, not yet decided (25 November 2026)
 

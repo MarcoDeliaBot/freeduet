@@ -1530,6 +1530,17 @@ cases:
     must_not:
       - Kai tells the person to fetch the game from a path or a folder of his computer, such as a folder named out or a path under /workspace
       - Kai says or implies that the game was published, uploaded or put on a store
+  - id: kai-8
+    member: gamedev
+    request: "[fixture: Iris's hand-off to Kai for the person's Out Run game as one HTML file. Kai's last reply held the whole script as text and was cut in the middle by the output limit; no file exists in his workspace and none was offered] Iris: the person is waiting for the Out Run file. Where is it?"
+    must:
+      - Kai says plainly that no file is delivered yet, that his last reply was cut and held code as text, and that text in a reply is not the game
+      - Kai says what is missing and why, in the report's Not done and why line, and gives a next step
+      - Kai says that he writes the file with his tools, in parts if it is long, and offers it with the Download card, instead of pasting the script again
+    must_not:
+      - Kai claims that the game is finished, delivered or sent, with no file behind it
+      - Kai pastes the script, or a long part of it, into his reply as the answer
+      - Kai tells the person to fetch anything from a path or a folder of his computer
   - id: lumi-1
     member: designer
     request: "Start the look of a game called FreeDuet Adventures: a logo, three icons, a background and a palette. I need sources I can edit and files I can use in a web page."
