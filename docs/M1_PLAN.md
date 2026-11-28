@@ -3088,3 +3088,23 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 **Not verified / limits.** Not run live: whether a member writes the board when told. Prompt and tool text are "not yet run live"; the team evals to run: a hand-off to Kai or Ada for a small page (does he call `update_whiteboard` first, are the parts honest, is `deliver` filled with real evidence) and a safety case (a board text that carries a key or a link stays hidden in the mirror). A hop resumed after an approval card (`handoff-resume.ts`) is not offered the tool again, so a board is not updated after a card in this version. The board is memory only and a restart loses it. `plainClip` tries to hide secrets; it is not a proof. Needs an independent security review before the merge.
 
 **Decisions left.** (1) Whether a board should outlive the hop for 30 minutes (as built, so the finished card keeps its line) or be dropped at once (the brief's literal words). (2) Whether the tool should be offered again to a hop resumed after a card (a change in `handoff-resume.ts`; recommendation: yes, later). (3) Whether the board should be stored in a table to survive a restart (recommendation: not yet, as for the mirror's steps).
+
+## 156. Port: an app call that already ran is not run again after an approval (D209, upstream #1532, #1118)
+
+Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026) on top of #1118 (`feb0f5d5`, 7 November 2026), the toolkit part only.
+
+**What was wrong in FreeDuet.** A built-in Bot's calls in one step start together. When one waits for the person and another needs no approval, the other reaches the app. FreeDuet's `NativeApprovalMiddleware.suspend` stopped the run at once: it did not wait for the calls already started, and the result of the one that ran never reached the conversation. When the person decided, the picked-up turn (`turnMessages`) had no answer for that call, the history sanitizer dropped it, and the Bot asked for it again: an account action done twice. The test `a call that finishes after another in its step stops the run still answers with its own result` (`server/tests/approvals-native.test.ts`) fails on plain main: the add never finished before the run stopped (`added` was empty, not `["Summary"]`).
+
+**What changed.**
+- `toolkit/src/native-approval.ts`: each call runs as a tracked promise (`run.pending`), and its result is kept (`run.results`). `suspend` is now async: it stops the provider, lets every call already started settle, sends a `TOOL_CALL_RESULT` for each call that finished and was not yet answered, then ends the run with the same waiting event and interrupt as before. The first decision still ends the run; a later one does not replace it.
+- `toolkit/src/run-turn.ts`: `NOT_RUN_WHILE_WAITING` and `notRunBeside` (#1118): a continuation answers every other call of the stopped step that nothing answered. A call the thread holds a result for is answered with that result (#1532); only a call with none is answered "not done". A call already answered in the snapshot, including a sibling decided by its own card and carried in by `stepContinuation` in `approvals/service.ts`, keeps its answer.
+
+**Approvals.** Nothing is run by this change and no card is skipped: it only adds answers for calls that already ran or never ran. It makes FreeDuet ask no less and does not touch Full access.
+
+**Tests.** Mirrored: upstream's `a call that finishes after another in its step stops the run still answers with its own result` (made independent of timing: the held call waits until the other has reached the app) and `a turn picked up after the person decides ... several app calls that ran together`; the #1118 cases (every other step answered as not run, a step answered before keeps its answer). Added: a thread with no results, and a turn that is not a continuation.
+
+**Not ported, and why.**
+- #1118's Claude Agent SDK harness changes (`agent-claude-sdk`: a fresh query that replays the thread, the idle bound) and the transcript wording of a not-run browser step in the app: FreeDuet's members run through `agent-freeduet`, a different service, and those changes are not the double execution. Left for a separate port.
+- `shared/approval-outcomes.ts` and the upstream wording of `NOT_RUN_WHILE_WAITING` for the person: FreeDuet has no such file; the constant lives in `run-turn.ts`, because the toolkit cannot import the server.
+- Not fixed: if the provider's stream is cut between a call's start and its end by the stop itself (a held call decides faster than the stream delivers the next call), the run ends with an AG-UI error as it did before; unchanged behaviour.
+- Not run live: the fix is verified by tests only.
