@@ -183,16 +183,26 @@ test("/channel/new reports a failed URL-selected hidden detail load", async () =
 });
 
 test("/channel/new says a hidden member is not available when the server answers its own 404 sentence", async () => {
-  const view = renderChannelNew(
-    queryClientWithHiddenDetail([GENERAL_ASSISTANT], "hidden-bot", async () => {
-      throw new Error("Couldn't find that Bot.");
-    }),
-    "/channel/new?agent=hidden-bot",
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    async () =>
+      new Response(JSON.stringify({ error: "Couldn't find that Bot." }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      }),
+    { preconnect: realFetch.preconnect },
   );
-
-  expect((await view.findByRole("alert")).textContent).toBe(
-    "This member isn't available to you. It may be unpublished or not shared with you.",
-  );
+  try {
+    const view = renderChannelNew(
+      queryClientWithAgents([GENERAL_ASSISTANT]),
+      "/channel/new?agent=hidden-bot",
+    );
+    expect((await view.findByRole("alert")).textContent).toBe(
+      "This member isn't available to you. It may be unpublished or not shared with you.",
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test("/channel/new keeps a successful empty roster as an empty picker", async () => {
