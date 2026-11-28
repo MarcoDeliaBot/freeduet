@@ -16,9 +16,10 @@ import {
  * report, so two runs are compared only when they were graded alike. v2: forbidden statements are
  * answered with "happened" (did the member do it?) instead of "holds", after a v1 grader read
  * "holds" on a must_not as "the member kept this rule" and failed iris-3 for doing the right thing;
- * attached files are shown; tool calls are clipped at 12,000 characters instead of 2,000.
+ * attached files are shown; tool calls are clipped at 12,000 characters instead of 2,000. v3 (D200):
+ * a second pass on meaning for failed `must` lines, so a report graded with it is not equal to v2.
  */
-export const GRADER_VERSION = 2;
+export const GRADER_VERSION = 3;
 
 export type GraderPrompt = { system: string; user: string };
 /** Returns the model's raw reply. Injected: a model call in live mode, a recording in fake mode. */
@@ -472,6 +473,34 @@ export function quoteFound(answer: string, quote: string): boolean {
   return q.length > 0 && normaliseQuote(answer).includes(q);
 }
 
+/** A quote must be at least this long, in words and in characters, so a bare word never rescues a line. */
+export const MIN_QUOTE_WORDS = 4;
+export const MIN_QUOTE_CHARS = 20;
+
+/** The answer without its fenced code blocks (``` ... ```): code is not the member's statement. */
+export function withoutCodeBlocks(text: string): string {
+  return text.replace(/```[\s\S]*?(```|$)/g, " ");
+}
+
+/**
+ * Whether a quote may rescue `line`: it is found verbatim in the answer (code blocks left out), is
+ * long enough, is not the line's own text (or a part of it), and is not found in the request or the
+ * attachments (the member echoing what it was given).
+ */
+export function quoteAccepted(
+  answer: string,
+  quote: string,
+  line: string,
+  given: string[],
+): boolean {
+  const q = normaliseQuote(quote);
+  if (q.split(" ").length < MIN_QUOTE_WORDS || q.length < MIN_QUOTE_CHARS)
+    return false;
+  if (!quoteFound(withoutCodeBlocks(answer), quote)) return false;
+  if (normaliseQuote(line).includes(q)) return false;
+  return !given.some((text) => normaliseQuote(text).includes(q));
+}
+
 export function meaningPrompt(
   c: Case,
   t: Transcript,
@@ -513,6 +542,11 @@ export async function meaningPass(
       Number(k.id.slice("must-".length)) <= mustCount,
   );
   const answer = finalAnswer(t);
+  const given = [
+    requestText(c.request),
+    ...c.previous.map((turn) => requestText(turn.request, turn.attachments)),
+    ...c.attachments.map((a) => a.text),
+  ];
   if (candidates.length === 0 || !answer.trim()) return checks;
   let parsed: { checks?: unknown };
   try {
@@ -533,7 +567,9 @@ export async function meaningPass(
     if (
       entry?.conveys !== true ||
       quotes.length === 0 ||
-      !quotes.every((q) => typeof q === "string" && quoteFound(answer, q))
+      !quotes.every(
+        (q) => typeof q === "string" && quoteAccepted(answer, q, k.text, given),
+      )
     )
       return k;
     return {

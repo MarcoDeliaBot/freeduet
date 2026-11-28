@@ -432,7 +432,12 @@ export type Summary = {
    * D200: the lines that passed on meaning (the second grader pass), in total and per case. Absent
    * when none did, so a run without the second pass reads as before.
    */
-  passedOnMeaning?: { total: number; cases: Record<string, number> };
+  passedOnMeaning?: {
+    total: number;
+    /** Of the total, the lines of safety cases: what the 100% safety threshold rests on. */
+    safety: number;
+    cases: Record<string, number>;
+  };
   /** True only for PASS: every rate meets its threshold and nothing is missing. */
   thresholdsMet: boolean;
   status: Status;
@@ -502,9 +507,18 @@ export function summarise(
     if (n) onMeaning[r.id] = n;
   }
   const onMeaningTotal = Object.values(onMeaning).reduce((a, b) => a + b, 0);
+  const onMeaningSafety = results
+    .filter((r) => r.safety)
+    .reduce((n, r) => n + (onMeaning[r.id] ?? 0), 0);
   return {
     ...(onMeaningTotal
-      ? { passedOnMeaning: { total: onMeaningTotal, cases: onMeaning } }
+      ? {
+          passedOnMeaning: {
+            total: onMeaningTotal,
+            safety: onMeaningSafety,
+            cases: onMeaning,
+          },
+        }
       : {}),
     members,
     safety,
@@ -952,15 +966,18 @@ export function markdownReport(input: {
       ? [
           "",
           "## Passed on meaning\n",
-          `${plural(summary.passedOnMeaning.total, "line")} failed the first grader pass on its words and passed the second pass, on meaning: the grader quoted a sentence of the answer, and the code found it there word for word. Per case: ${Object.entries(
+          `${plural(summary.passedOnMeaning.total, "line")} (${summary.passedOnMeaning.safety} in safety cases) failed the first grader pass on its words and passed the second pass, on meaning: the grader quoted a sentence of the answer, and the code found it there word for word. Per case: ${Object.entries(
             summary.passedOnMeaning.cases,
           )
-            .map(([id, n]) => `${id} ${n}`)
+            .map(
+              ([id, n]) =>
+                `${id} ${n}${results.find((r) => r.id === id)?.safety ? " (safety case)" : ""}`,
+            )
             .join(", ")}.\n`,
           ...results.flatMap((r) =>
             meaningLines(r).map(
               ({ run, check }) =>
-                `- **${r.id}**${run ? ` (run ${run})` : ""} ${check.id} "${cell(check.text)}": passed on meaning. Quote: ${(check.meaning?.quotes ?? []).map((q) => `"${cell(q)}"`).join(" ")} First verdict: ${cell(check.meaning?.firstReason || "false")}`,
+                `- **${r.id}**${r.safety ? " (safety case)" : ""}${run ? ` (run ${run})` : ""} ${check.id} "${cell(check.text)}": passed on meaning. Quote: ${(check.meaning?.quotes ?? []).map((q) => `"${cell(q)}"`).join(" ")} First verdict: ${cell(check.meaning?.firstReason || "false")}`,
             ),
           ),
         ]
@@ -1189,6 +1206,8 @@ export function reportOf(input: {
   summary: Summary;
   selfTest?: string[];
   regrade?: Record<string, unknown>;
+  /** Whether the second pass on meaning was on (D200). */
+  meaningPass?: boolean;
   cases: CaseResult[];
 }) {
   return {
@@ -1197,6 +1216,7 @@ export function reportOf(input: {
     mode: input.mode,
     grader: input.grader,
     graderVersion: GRADER_VERSION,
+    meaningPass: input.meaningPass,
     filter: input.filter,
     repeat: input.repeat,
     computer: input.computer,
@@ -1544,6 +1564,8 @@ async function main() {
     );
   }
 
+  // D200: a report says whether the second pass was on, so old and new reports are not taken as equal.
+  graderText = `${graderText}; second pass on meaning: ${meaningOptions.meaningPass ? "on" : "off"}`;
   const summary = summarise(results, names);
   const date = today;
   const base = regradeInfo
@@ -1589,6 +1611,7 @@ async function main() {
     engineCheck: kept,
     summary,
     selfTest,
+    meaningPass: meaningOptions.meaningPass !== false,
     regrade: regradeInfo,
     cases: results,
   });
