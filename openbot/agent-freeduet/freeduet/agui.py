@@ -30,10 +30,19 @@ KEEPALIVE_SECONDS = 15.0
 KEEPALIVE = b": keepalive\n\n"
 
 
-# D203: tools the browser offers every Bot that one member is never offered. Iris coordinates and never builds: the browser's
+# D203: tools the browser offers every Bot that most members are never offered. Iris coordinates and never builds: the browser's
 # interface-drawing tool (generateSandboxedUi, whose handler answers "UI generated") and the A2UI tool let her draw a game in the
-# chat herself instead of handing it to Kai (28 November 2026). The member id is the trusted one from forwardedProps.
-TOOLS_NEVER_OFFERED = {"freeduet": frozenset({"generateSandboxedUi", "render_a2ui"})}
+# chat herself instead of handing it to Kai (28 November 2026). Only the builders Kai, Ada and Lumi keep them, to show their own work.
+# The member id is the trusted one from forwardedProps.
+UI_TOOLS = frozenset({"generateSandboxedUi", "render_a2ui"})
+UI_TOOL_HOLDERS = frozenset({"gamedev", "webdev", "designer"})
+TOOLS_NEVER_OFFERED = {
+    member: UI_TOOLS
+    for member in (
+        "freeduet", "creator", "inbox", "counsel", "bookkeeper", "concierge", "writer", "fixer", "chef", "reviewer",
+        "marketer", "video", "trainer",
+    )
+}
 
 
 class InvalidRunInput(ValueError):

@@ -28,9 +28,14 @@ def test_irises_run_input_has_no_interface_drawing_tool_and_keeps_the_others():
     assert offered("freeduet") == list(OTHER)
 
 
-@pytest.mark.parametrize("builder", ["gamedev", "webdev", "designer", "inbox"])
-def test_every_other_member_keeps_what_the_browser_offered(builder):
-    assert offered(builder) == [*UI_TOOLS, *OTHER]
+def test_only_the_three_builders_are_offered_the_drawing_tools():
+    import yaml
+    from test_local_light_turn import AGENTS
+
+    ids = [row["id"] for row in yaml.safe_load(AGENTS.read_text(encoding="utf-8"))["agents"]]
+    holders = sorted(i for i in ids if set(UI_TOOLS) <= set(offered(i)))
+    assert holders == ["designer", "gamedev", "webdev"] == sorted(agui.UI_TOOL_HOLDERS)
+    assert all(offered(i) == list(OTHER) for i in ids if i not in holders)
 
 
 def test_the_name_is_matched_exactly_and_for_irises_id_only():
