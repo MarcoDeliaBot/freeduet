@@ -120,6 +120,8 @@ const HUB_NOW_WRITES = [
   "OKTA_LIST_PASSWORD_POLICIES",
   "ONEPASSWORD_LIST_VAULTS",
   "STRIPE_LIST_PAYMENT_INTENTS",
+  // D206 (upstream #904): "refund" is a money word now, so a hub's recorded read of that name is a write.
+  "STRIPE_CREATE_REFUND",
 ];
 
 const after = (row: Row) =>
