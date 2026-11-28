@@ -3544,5 +3544,17 @@ export const es: Catalog<typeof EN> = {
   "mirror.loadError": "",
   "mirror.ended": "",
   "mirror.chatLine": "",
+  "whiteboard.title": "",
+  "whiteboard.understand": "",
+  "whiteboard.plan": "",
+  "whiteboard.parts": "",
+  "whiteboard.join": "",
+  "whiteboard.retest": "",
+  "whiteboard.deliver": "",
+  "whiteboard.state.todo": "",
+  "whiteboard.state.doing": "",
+  "whiteboard.state.tested": "",
+  "whiteboard.state.failed": "",
+  "whiteboard.progress": "",
   // mirror-end
 };

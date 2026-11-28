@@ -23,6 +23,8 @@ export type WorkHandoff = {
   lastEventAt: string | null;
   /** D172: the hop gave up and waits on the person; the plain reason, as the Bots page says it. */
   stalled?: { reason: string } | null;
+  /** D190: the colleague's whiteboard progress as numbers ("3 of 5 parts tested"); null or absent when he wrote no parts. */
+  plan?: { tested: number; total: number } | null;
 };
 
 export type WorkMember = {
