@@ -414,7 +414,9 @@ test.each([
         busy: false,
         runId: start.runId,
       });
-      expect(view.queryByText("Couldn't reach the Bot. Try again.")).toBeNull();
+      expect(
+        view.queryByText("Couldn't reach the member. Try again."),
+      ).toBeNull();
       expect(warnings).toHaveBeenCalledTimes(turn);
       expect(warnings).toHaveBeenLastCalledWith(
         "Could not report channel busy state.",
@@ -685,7 +687,7 @@ test.each([
     await waitFor(() => expect(connectCalls).toBe(1));
     await type(view, "Hello there");
     expect(
-      await view.findByText("Couldn't reach the Bot. Try again."),
+      await view.findByText("Couldn't reach the member. Try again."),
     ).toBeTruthy();
     // Only the words in the box: no bubble claiming it was sent.
     await waitFor(() =>
@@ -756,8 +758,8 @@ test.each(["network failure", "thread conflict"])(
     quiet();
     const message =
       failure === "thread conflict"
-        ? "The Bot couldn't continue because another turn started. Review what it already did before trying again."
-        : "Couldn't reach the Bot. Try again.";
+        ? "The member couldn't continue because another turn started. Review what it already did before trying again."
+        : "Couldn't reach the member. Try again.";
     const result = Promise.withResolvers<string>();
     const tool = mock(() => result.promise);
     const succeed = onRun;

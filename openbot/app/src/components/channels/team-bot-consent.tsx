@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   type TeamBotConsentDecision,
   teamBotConsentMutationOptions,
@@ -20,6 +21,7 @@ export function TeamBotConsentCard({
   serverId: string;
   message: string;
 }) {
+  const t = useT();
   const answer = useMutation(teamBotConsentMutationOptions());
   const [chosen, setChosen] = useState<TeamBotConsentDecision | null>(null);
   const choose = (decision: TeamBotConsentDecision) =>
@@ -38,10 +40,10 @@ export function TeamBotConsentCard({
           {chosen === "skip"
             ? "Skipped. Nothing of yours was used."
             : chosen === "allow_once"
-              ? "Allowed once. Ask the Bot to try again."
+              ? t("member.consent.once")
               : chosen === "allow_all_team_bots"
                 ? "Always allowed for every Team Bot. Ask it to try again."
-                : "Always allowed for this Bot. Ask it to try again."}
+                : t("member.consent.always")}
         </p>
       ) : (
         <div className="flex flex-wrap gap-2">
@@ -58,7 +60,7 @@ export function TeamBotConsentCard({
             size="sm"
             variant="outline"
           >
-            Always allow for this Bot
+            {t("member.consent.alwaysThis")}
           </Button>
           <Button
             disabled={answer.isPending}

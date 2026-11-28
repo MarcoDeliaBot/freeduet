@@ -1009,9 +1009,9 @@ export const EN = {
     "What each person's members must ask before they act, rules for everyone, and requests to use shared accounts.",
   "approvals.team.title": "Team settings",
   "approvals.team.enforce": "Require auto-review for everyone",
-  "approvals.team.custom": "Let members set personal rules",
+  "approvals.team.custom": "Let people set personal rules",
   "approvals.team.hostTitle": "Commands on members' computers, at most",
-  "approvals.team.hostLine": "A member's own stricter setting still applies.",
+  "approvals.team.hostLine": "A person's own stricter setting still applies.",
   "approvals.team.rulesLead":
     "These apply to every person's members. People can't change them.",
   "approvals.team.rulesTitle": "Team rules",
@@ -1655,7 +1655,7 @@ export const EN = {
   "admin.enterprise.ov.group": "Group: {name}",
   "admin.enterprise.ov.scope": "Scope",
   "admin.enterprise.ov.groupNote":
-    "A group can only add. Grant gives its members the capability even when the organization has it off.",
+    "A group can only add. Grant gives the people in it the capability even when the organization has it off.",
   "admin.enterprise.ov.roleNote":
     "A role's setting replaces the organization switch for everybody with that role.",
   "admin.enterprise.ov.forScope": "{title} for {scope}",
@@ -3341,6 +3341,196 @@ export const EN = {
   "whiteboard.state.failed": "Failed",
   "whiteboard.progress": "plan: {tested} of {total} parts tested",
   // mirror-end
+  // member-word-rest (D211): app strings that still said Bot
+  "member.skill.instructionsHint":
+    "What the member is told when you use the command. Write it as instructions to the member.",
+  "member.skill.listTitle": "Members",
+  "member.skill.noneOwned": "You don't have a member of your own yet.",
+  "member.skill.pickLead": "Members you pick here offer",
+  "member.skill.pickTail": "when you type",
+  "member.skill.keepIt": "Members that have it keep it.",
+  "member.skill.namingNoAccess":
+    "Naming a tool doesn't give access. A member can only use these if it already has them.",
+  "member.skill.putOn": "Put it on a member",
+  "member.skill.badDraft":
+    "The member's draft wasn't a valid skill. Nothing was saved, and the member knows what to fix.",
+  "member.skill.onlyYou": "Only you see it, and it works on members you own.",
+  "member.skill.researchTitle":
+    "{ref}: uses whichever research app the member has",
+  "member.skill.loadsTools":
+    "Using this skill loads these tools for that reply. It doesn't give access. A member can only use tools it already has.",
+  "member.skill.typeSlash":
+    "and a skill's name to give a member that instruction. Only you see yours, and they work on members you own.",
+  "member.skill.workspaceDesc":
+    "An admin writes these for everyone and picks which members use them.",
+  "member.handoff.desc":
+    "The members this one can ask for help. This doesn't change who can ask it. Their answers come back into the same conversation, under their name.",
+  "member.handoff.title": "Members it can ask",
+  "member.handoff.off":
+    "Handing work between members is turned off. These settings are kept, and they apply again once an admin turns it back on.",
+  "member.handoff.notGrantable":
+    "This member can't hand work to other members. Other members can still hand work to it.",
+  "member.handoff.none":
+    "No other members yet. When there are more, you can let this member ask them here.",
+  "member.handoff.hidden": "{title} · hidden from your members list",
+  "member.handoff.letAsk": "Let this member ask {name}",
+  "member.handoff.adminDecides":
+    "An admin decides which members this one can ask.",
+  "member.key.has":
+    "This member has a key, so it can use its tools. If you make a new key, the old one stops working right away.",
+  "member.key.none":
+    "This member has no key yet. It can talk but can't use tools. Generate a key and add it to your agent's configuration.",
+  "member.proposed.writing": "Writing the member…",
+  "member.proposed.notCreated": "The member wasn't created.",
+  "member.proposed.clash":
+    "There's already a {title}, and it's {owner}. Two members with the same name are hard to tell apart.",
+  "member.proposed.newOne": "a new member",
+  "member.proposed.open": "Open {name}",
+  "member.proposed.theMember": "the member",
+  "member.proposed.create": "Create a member",
+  "member.proposed.cantCreate":
+    "This member couldn't be created as written. It's being rewritten.",
+  "member.profile.loadError": "Couldn't load this member.",
+  "member.connect.ready":
+    "{title} is connected. Ask again and the member can use it.",
+  "member.voice.speaker": "Member",
+  "member.group.everyAnswers":
+    "Every member answers in turn; start with @Name to ask just one.",
+  "member.group.goneName": "A member no longer here",
+  "member.group.another": "another member",
+  "member.group.noAnswer": "This member couldn't answer.",
+  "member.group.peopleNote":
+    "Everyone here sees the whole conversation. Every member in it answers them.",
+  "member.appAccess.ready":
+    "{name} is ready now. Ask again and the member can use it.",
+  "member.chat.turnStarted":
+    "The member couldn't continue because another turn started. Review what it already did before trying again.",
+  "member.chat.stillWorking":
+    "This member is still working on something. Wait for it, or stop it first.",
+  "member.chat.deleted":
+    "This member was deleted. You can still read this conversation, but the member can't reply.",
+  "member.composer.truncates":
+    "The member reads only the first 120,000 characters of this file.",
+  "member.composer.triggerLabel": "Member",
+  "member.composer.triggerEmpty": "No members in this conversation",
+  "member.recipient.choose": "Choose a member",
+  "member.recipient.choosePlaceholder": "Choose a member…",
+  "member.recipient.noMatch": "No member by that name.",
+  "member.consent.once": "Allowed once. Ask the member to try again.",
+  "member.consent.always":
+    "Always allowed for this member. Ask it to try again.",
+  "member.consent.alwaysThis": "Always allow for this member",
+  "member.tasks.loadError": "Couldn't load your members. Reload the page.",
+  "member.capabilities.purpose":
+    "What your members know how to do, and what they remember about you.",
+  "member.task.yourMember": "your member",
+  "member.question.reply": "Reply to {name}",
+  "member.question.theMember": "the member",
+  "member.gallery.puttingTogether":
+    "The member is putting the questions together.",
+  "member.gallery.invalidReturned":
+    "The form had invalid questions. The member can send a corrected form.",
+  "member.gallery.returnTo": "Return to the member",
+  "member.gallery.shared":
+    "Fields marked * are required. Your answers will be shared with the member.",
+  "member.gallery.waiting": "Waiting for the member…",
+  "member.gallery.activityTitle": "Member activity",
+  "member.gallery.activityNone":
+    "No member has done anything in the last {days} days.",
+  "member.gallery.noComponents":
+    "This member can't use any components yet. It answers in text.",
+  "member.gallery.showsRecords":
+    "Shows {product}'s own records. There's nothing to show until a member asks for it.",
+  "member.roster.empty":
+    "Start a conversation with a member and it shows up here.",
+  "member.demo.approval":
+    "Example: the member asks before sending an email, with Refuse and Allow once",
+  "member.apps.noticeSave":
+    "Saving also lets everyone who can use this member use the shared {title} account.",
+  "member.apps.noticeNoUse":
+    "This member can't use the shared {title} account until an admin approves who can use the member.",
+  "member.apps.wants":
+    "Ready to use, but this member hasn't been given everything its skills need: {list}. Only an admin can give it.",
+  "member.apps.owners":
+    "Ready to use. This member uses its owner's {name} account.",
+  "member.apps.reconnectOwner":
+    "This member uses its owner's {name} account, which needs reconnecting. Only the member's owner can reconnect it.",
+  "member.apps.notApproved":
+    "This member reaches more people than an admin approved for your organisation's {name} account. Only an admin can approve it.",
+  "member.apps.notGranted":
+    "This member hasn't been given {name}. Only an admin can give it.",
+  "member.route.loadRoster": "Couldn't load your members. Reload the page.",
+  "member.route.notAvailable":
+    "This member isn't available to you. It may be unpublished or not shared with you.",
+  "member.route.loadOne": "Couldn't load that member. Reload the page.",
+  "member.route.addPlaceholder": "Add a member…",
+  "member.route.choosePlaceholder": "Choose a member…",
+  "member.route.noneFound": "No members found.",
+  "member.route.loadThis": "Couldn't load this member.",
+  "member.route.loadThisReload": "Couldn't load this member. Reload the page.",
+  "member.route.noneCalled": 'There\'s no member called "{name}".',
+  "member.route.noneYet": "There are no members yet.",
+  "member.route.earlierFailed":
+    "Couldn't load earlier messages. The member is answering without them.",
+  "member.start.picks": "{product} picks the right member. Type",
+  "member.start.toChoose": "to choose one.",
+  "member.start.loadFailed":
+    "Couldn't load your members, so there's no one to send this to. Reload the page.",
+  "member.start.explore": "Explore members",
+  "member.start.sharedFailed": "Couldn't load the members shared with you.",
+  "member.start.nobody": "Nobody has shared a member with you yet.",
+  "member.route.routines":
+    "What a member does on a schedule, without being asked each time. Made and changed by talking to a member — this page only shows what is standing, and lets you stop one.",
+  "member.route.memory":
+    "What your members know about you. Facts you add reach every member. What a member learns on its own stays with that member.",
+  "member.route.settings": "Member settings",
+  "member.route.signIn":
+    "Your member needs to sign in to continue. What you type here goes to its browser, not the conversation.",
+  "member.route.galleryDesc":
+    "What a member can draw in a conversation. An admin chooses which ones each member can use.",
+  "member.pw.byHand":
+    "Open the member's browser and sign in yourself. Then choose I've signed in and the member carries on.",
+  "member.pw.openBrowser": "Open the member's browser",
+  "member.pw.goesIn":
+    "This goes straight into the member's browser. The member only learns whether it worked.",
+  "member.about.team":
+    "A free, open-source team of members. It runs on the AI plans you already have.",
+  "member.lib.reachComputer":
+    "Couldn't reach the member's computer. Try again.",
+  "member.lib.loadRoster": "Couldn't load your members.",
+  "member.lib.loadThis": "Couldn't load this member.",
+  "member.lib.loadHandoff": "Could not load which members this one may ask",
+  "member.lib.separately":
+    "Which members may call an action is still set separately, and approving does not change it.",
+  "member.lib.cantChange": "Couldn't change that member.",
+  "member.lib.loadApps": "Couldn't load this member's apps.",
+  "member.lib.loadSharedApps": "Couldn't load this member's shared apps.",
+  "member.lib.publishFailed": "The member could not be published.",
+  "member.lib.unpublishFailed": "The member could not be unpublished.",
+  "member.lib.loadComponents": "This member's components could not be loaded.",
+  "member.lib.instructionsRequired":
+    "Instructions are required. They are what the member follows.",
+  "member.lib.saveFailed": "Couldn't save that change to the member.",
+  "member.lib.appsNotLoaded": "This member's apps could not be loaded.",
+  "member.lib.appForNotLoaded":
+    "What {app} is for this member could not be loaded.",
+  "member.lib.pick": "Couldn't pick a member.",
+  "member.lib.reach": "Couldn't reach the member. Try again.",
+  "member.lib.github":
+    "Lets {product} recognise you on GitHub, so a repository's events can start your members' work.",
+  "member.lib.orgAccount":
+    "Your organisation's account. Members act as the team here.",
+  "member.lib.opFailed": "Member operation failed",
+  "member.lib.resetFailed": "Could not reset this member",
+  "member.lib.needsFailed": "Could not load what your members need",
+  "member.lib.stateFailed": "Could not load this member's state",
+  "member.lib.activityFailed": "Could not load this member's activity",
+  "member.lib.askedAnother": "Asked another member",
+  "member.lib.notAvailable":
+    "{name} is not available to this member at the moment. An administrator grants components per member.",
+  "member.lib.notAvailableAll":
+    "{name} is not available to this member at the moment. An administrator grants components per member, and can unpublish one for every member at once.",
+  "member.lib.stopped": "The member stopped without saying why.",
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

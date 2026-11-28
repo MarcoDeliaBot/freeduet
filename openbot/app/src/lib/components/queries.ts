@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client, tryClient } from "@/lib/client";
 
 /** A component as the Admin surface sees it: its state, its versions and who is held back from it. */
@@ -63,7 +64,7 @@ export function agentComponentsQueryOptions(agentId: string | undefined) {
         (await client(
           `/api/components/for-agent/${encodeURIComponent(agentId ?? "")}`,
           "components",
-          { fallback: "This Bot's components could not be loaded." },
+          { fallback: englishT("member.lib.loadComponents") },
         )) ?? []
       );
     },

@@ -1,5 +1,6 @@
 import type { TriggerConfig, TriggerSuggestion } from "prompt-area/helpers";
 import { commandTrigger, mentionTrigger } from "prompt-area/helpers";
+import { englishT } from "@/freeduet/i18n/provider";
 import { AGENT_TRIGGER, COMMAND_TRIGGER, type CommandOption } from "./draft";
 
 /**
@@ -54,9 +55,9 @@ function matches(query: string, ...fields: (string | undefined)[]): boolean {
 export function agentTrigger(agents: readonly AgentOption[]): TriggerConfig {
   return mentionTrigger({
     char: AGENT_TRIGGER,
-    accessibilityLabel: "Bot",
+    accessibilityLabel: englishT("member.composer.triggerLabel"),
     reopenOnChipClick: true,
-    emptyMessage: "No Bots in this conversation",
+    emptyMessage: englishT("member.composer.triggerEmpty"),
     onSearch: (query): TriggerSuggestion[] =>
       agents
         .filter((agent) => matches(query, agent.name, agent.description))

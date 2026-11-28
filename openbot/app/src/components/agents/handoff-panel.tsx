@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { useT } from "@/freeduet/i18n/provider";
 import { handoffRoster } from "@/lib/agents/handoff-roster";
 import { setHandoffGrantMutationOptions } from "@/lib/agents/mutations";
 import {
@@ -39,6 +40,7 @@ import { queryClient } from "@/query-client";
  * its own, and nothing at all when there is nothing to say to somebody who cannot change it.
  */
 export function HandoffPanel({ agentId }: { agentId: string }) {
+  const t = useT();
   const handoff = useQuery(agentHandoffQueryOptions(agentId));
   const agents = useQuery(agentListQueryOptions());
   /*
@@ -76,22 +78,14 @@ export function HandoffPanel({ agentId }: { agentId: string }) {
           </span>
         ) : null
       }
-      description="The Bots this one can ask for help. This doesn't change who can ask it. Their answers come back into the same conversation, under their name."
-      title="Bots it can ask"
+      description={t("member.handoff.desc")}
+      title={t("member.handoff.title")}
     >
       {/* Facts about the deployment rather than rows to act on, so said as sentences. */}
-      {enabled ? null : (
-        <PageEmpty>
-          Handing work between Bots is turned off. These settings are kept, and
-          they apply again once an admin turns it back on.
-        </PageEmpty>
-      )}
+      {enabled ? null : <PageEmpty>{t("member.handoff.off")}</PageEmpty>}
 
       {grantable ? null : (
-        <PageEmpty>
-          This Bot can't hand work to other Bots. Other Bots can still hand work
-          to it.
-        </PageEmpty>
+        <PageEmpty>{t("member.handoff.notGrantable")}</PageEmpty>
       )}
 
       {setGrant.error ? (
@@ -101,10 +95,7 @@ export function HandoffPanel({ agentId }: { agentId: string }) {
       ) : null}
 
       {grantable && total === 0 ? (
-        <PageEmpty>
-          No other Bots yet. When there are more, you can let this Bot ask them
-          here.
-        </PageEmpty>
+        <PageEmpty>{t("member.handoff.none")}</PageEmpty>
       ) : null}
       {candidates.length > 0 ? (
         <PageRows>
@@ -129,13 +120,15 @@ export function HandoffPanel({ agentId }: { agentId: string }) {
                    */}
                   <ItemDescription>
                     {candidate.hidden
-                      ? `${candidate.title} · hidden from your Bots list`
+                      ? t("member.handoff.hidden", { title: candidate.title })
                       : candidate.title}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
                   <Switch
-                    aria-label={`Let this Bot ask ${candidate.name}`}
+                    aria-label={t("member.handoff.letAsk", {
+                      name: candidate.name,
+                    })}
                     checked={reachable.includes(candidate.id)}
                     disabled={!canGrant || setGrant.isPending}
                     onCheckedChange={(next: boolean) =>
@@ -154,7 +147,7 @@ export function HandoffPanel({ agentId }: { agentId: string }) {
       ) : null}
 
       {canGrant ? null : (
-        <PageEmpty>An admin decides which Bots this one can ask.</PageEmpty>
+        <PageEmpty>{t("member.handoff.adminDecides")}</PageEmpty>
       )}
     </PageSection>
   );

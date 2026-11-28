@@ -7,7 +7,6 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { useT } from "@/freeduet/i18n/provider";
 import { PageRows, PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +20,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   cancelSignInMutationOptions,
   confirmSavedLoginMutationOptions,
@@ -174,10 +174,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
 
   if (data.status === "taken_over")
     return (
-      <PageSection
-        title="Sign in by hand"
-        description="Open the Bot's browser and sign in yourself. Then choose I've signed in and the Bot carries on."
-      >
+      <PageSection title="Sign in by hand" description={t("member.pw.byHand")}>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -186,7 +183,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
               <Link to="/bot" search={{ agent: data.botId, watch: true }} />
             }
           >
-            Open the Bot's browser
+            {t("member.pw.openBrowser")}
           </Button>
           <Button
             size="sm"
@@ -256,10 +253,7 @@ export function SignInForm({ requestId }: { requestId: string }) {
           </PageRows>
         </PageSection>
       ) : null}
-      <PageSection
-        title="Enter your login"
-        description="This goes straight into the Bot's browser. The Bot only learns whether it worked."
-      >
+      <PageSection title="Enter your login" description={t("member.pw.goesIn")}>
         <form
           className="flex flex-col gap-3"
           autoComplete="off"

@@ -9,6 +9,7 @@ import {
   MessageHeader,
   Message as MessageRow,
 } from "@/components/ui/message";
+import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import {
   type GroupMessage,
@@ -30,6 +31,7 @@ import { TeamBotConsentCard } from "./team-bot-consent";
  * `@Name` in the composer addresses one Bot; otherwise every Bot answers, one after another.
  */
 export function GroupChat({ channelId }: { channelId: string }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const group = useQuery(groupQueryOptions(channelId));
   const me = useQuery(currentUserQueryOptions()).data;
@@ -65,7 +67,7 @@ export function GroupChat({ channelId }: { channelId: string }) {
           {messages.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Say something to {bots.map((bot) => bot.name).join(" and ")}.
-              Every Bot answers in turn; start with @Name to ask just one.
+              {t("member.group.everyAnswers")}
             </p>
           ) : null}
           {messages.map((message) => (
@@ -74,14 +76,14 @@ export function GroupChat({ channelId }: { channelId: string }) {
               message={message}
               name={
                 message.agentId
-                  ? (names.get(message.agentId) ?? "A Bot no longer here")
+                  ? (names.get(message.agentId) ?? t("member.group.goneName"))
                   : message.ownerUserId === me?.id
                     ? "You"
                     : "A teammate"
               }
               answeredBy={
                 message.answeredBy
-                  ? (names.get(message.answeredBy) ?? "another Bot")
+                  ? (names.get(message.answeredBy) ?? t("member.group.another"))
                   : undefined
               }
               mine={message.ownerUserId === me?.id}
@@ -134,6 +136,7 @@ function GroupLine({
   answeredBy?: string;
   mine: boolean;
 }) {
+  const t = useT();
   if (message.agentId === null)
     return (
       <MessageRow align={mine ? "end" : "start"}>
@@ -196,7 +199,7 @@ function GroupLine({
           )
         ) : message.status === "failed" ? (
           <p className="text-sm text-destructive" role="alert">
-            {message.text || "This Bot couldn't answer."}
+            {message.text || t("member.group.noAnswer")}
           </p>
         ) : (
           <Bubble

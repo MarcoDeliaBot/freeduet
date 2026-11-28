@@ -1,3 +1,4 @@
+import { englishT } from "@/freeduet/i18n/provider";
 import { tryClient } from "@/lib/client";
 
 /**
@@ -62,7 +63,9 @@ export async function routeMessage(
       names?: unknown;
     } | null;
     const message =
-      typeof body?.error === "string" ? body.error : "Couldn't pick a Bot.";
+      typeof body?.error === "string"
+        ? body.error
+        : englishT("member.lib.pick");
     if (
       response.status === 409 &&
       Array.isArray(body?.names) &&
