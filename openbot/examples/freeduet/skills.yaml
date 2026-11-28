@@ -19166,10 +19166,10 @@ skills:
       ## Install, once
       Nothing is installed until the person approves each card. Ask for these three commands, one card each, and say what they do:
       1. python3 -m venv /workspace/ar
-      2. /workspace/ar/bin/pip install --require-hashes -r <path of build-requirements.txt>
-      3. /workspace/ar/bin/pip install --require-hashes --no-build-isolation -r <path of requirements.txt>
+      2. /workspace/ar/bin/pip install --require-hashes -r /opt/agent-reach/build-requirements.txt
+      3. /workspace/ar/bin/pip install --require-hashes --no-build-isolation -r /opt/agent-reach/requirements.txt
 
-      The pinned files are build-requirements.txt and requirements.txt in openbot/examples/freeduet/agent-reach/ of the FreeDuet repository. If you cannot reach them in your workspace, say so and ask the person to put a copy there. Never install any other way (no uv, no curl script, no "latest" download), and never upgrade.
+      Installing with these three commands, after the person approves each card, is allowed. "Read-only" describes what the tool does once it is installed (it reads public material and changes nothing), not the install. The two pinned files are in your computer at /opt/agent-reach/ (read-only). If /opt/agent-reach is missing, your computer has an older image: say that it needs the newer image and ask the person to put a copy of build-requirements.txt and requirements.txt (from openbot/examples/freeduet/agent-reach/ of the FreeDuet repository) in your workspace. Never install any other way (no uv, no curl script, no "latest" download), and never upgrade.
 
       ## The only commands you may run
       Always the full path /workspace/ar/bin/agent-reach, and no option except --limit and --timeout. Every answer is JSON.
