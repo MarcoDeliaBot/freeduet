@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { SkillFields } from "@/components/skills/skill-fields";
+import { useT } from "@/freeduet/i18n/provider";
 import { saveSkillMutationOptions } from "@/lib/plugins/mutations";
 import { emptySkillForm } from "@/lib/skills/form";
 
@@ -11,6 +12,7 @@ import { emptySkillForm } from "@/lib/skills/form";
  * write the next one — the usual reason to open this is to make a variant of one that exists.
  */
 export function NewSkill() {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -21,8 +23,8 @@ export function NewSkill() {
       <header>
         <h1 className="text-2xl font-semibold">New skill</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          An instruction you start with <code>/</code>. Only you see it, and it
-          works on Bots you own.
+          An instruction you start with <code>/</code>.{" "}
+          {t("member.skill.onlyYou")}
         </p>
       </header>
 

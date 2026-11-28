@@ -31,6 +31,7 @@ import {
 import { VoiceCallWidget } from "@/components/channels/voice-call-widget";
 import { HandoffResumeNotice } from "@/components/computer/handoff-resume-notice";
 import { Topic } from "@/components/duet/kit";
+import { useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { type ApprovalInboxData, approvalInboxOptions } from "@/lib/approvals";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -413,6 +414,7 @@ export function ChannelChat({
   /** The person sent something from the composer. */
   onSubmitted?: () => void;
 }) {
+  const t = useT();
   const taskBusy = task?.busy ?? false;
   // A retry may fall back to the server queue. Keep its preview separate from real history so
   // it cannot hide the accepted Queued row or overwrite the reply once the server records it.
@@ -1313,8 +1315,7 @@ export function ChannelChat({
       turnLocked.current = false;
       awaitingReply.current = false;
       if (serverStarted) {
-        const message =
-          "The Bot couldn't continue because another turn started. Review what it already did before trying again.";
+        const message = t("member.chat.turnStarted");
         setRunError(message);
         throw new Error(message);
       }
@@ -1394,9 +1395,7 @@ export function ChannelChat({
 
     // Voice and typed requests share this turn boundary, including gaps between frontend tools.
     if (turnsRef.current > 0) {
-      throw new Error(
-        "This Bot is still working on something. Wait for it, or stop it first.",
-      );
+      throw new Error(t("member.chat.stillWorking"));
     }
     // A turn this tab did not start is going: not a refusal, a wait. The queue parks the words.
     if (followingRef.current || agentRef.current.isRunning) {
@@ -1846,8 +1845,7 @@ export function ChannelChat({
                     className="pb-2 text-sm text-muted-foreground"
                     role="status"
                   >
-                    This Bot was deleted. You can still read this conversation,
-                    but the Bot can't reply.
+                    {t("member.chat.deleted")}
                   </p>
                 )}
               </>

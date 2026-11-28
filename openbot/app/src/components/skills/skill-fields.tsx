@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/freeduet/i18n/provider";
 import { type SkillFormValues, skillFormSchema } from "@/lib/skills/form";
 
 /**
@@ -45,6 +46,7 @@ export function SkillFields({
    */
   slugLocked?: boolean;
 }) {
+  const t = useT();
   const form = useForm({
     defaultValues,
     validators: { onSubmit: skillFormSchema },
@@ -181,8 +183,7 @@ export function SkillFields({
                   <FieldError errors={field.state.meta.errors} />
                 ) : (
                   <p className="text-muted-foreground text-xs">
-                    What the Bot is told when you use the command. Write it as
-                    instructions to the Bot.
+                    {t("member.skill.instructionsHint")}
                   </p>
                 )}
               </Field>

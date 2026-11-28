@@ -23,6 +23,7 @@ import {
   ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
+import { englishT, useT } from "@/freeduet/i18n/provider";
 import {
   type AgentProfile,
   agentListQueryOptions,
@@ -39,7 +40,7 @@ import { newId } from "../../../../lib/new-id";
  * profile links and reloads preserve the pending recipient without creating an empty channel.
  */
 /** What `GET /api/agents/:id` answers for a Bot this person cannot see. */
-const AGENT_NOT_FOUND = "Couldn't find that Bot.";
+const AGENT_NOT_FOUND = englishT("member.route.notFound");
 
 export const Route = createFileRoute("/_authed/_app/channel/new")({
   /*
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/_authed/_app/channel/new")({
 });
 
 function RouteComponent() {
+  const t = useT();
   const { agent } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { startChosen, startGroup, pending } = useStartChannel();
@@ -90,7 +92,7 @@ function RouteComponent() {
   const urlAgentDetailFailed = needsUrlAgentDetail && detailError && !fetched;
   const loadError =
     rosterError && profiles === undefined
-      ? "Couldn't load your Bots. Reload the page."
+      ? t("member.route.loadRoster")
       : urlAgentDetailFailed
         ? /*
            * The server's 404 sentence (agents/routes.ts `mapStoreError`) means this person cannot see
@@ -98,8 +100,8 @@ function RouteComponent() {
            * other failure is a load that can be retried, and says so.
            */
           detailFailure?.message === AGENT_NOT_FOUND
-          ? "This Bot isn't available to you. It may be unpublished or not shared with you."
-          : "Couldn't load that Bot. Reload the page."
+          ? t("member.route.notAvailable")
+          : t("member.route.loadOne")
         : null;
   /** Bots picked in the To: field, in the order they will answer; the URL's Bot until one is picked. */
   const [picked, setPicked] = useState<AgentProfile[] | null>(null);
@@ -170,7 +172,11 @@ function RouteComponent() {
             // the caret starts here whenever the recipient question is still open. A recipient
             // from the URL means the composer takes focus instead.
             autoFocus={!chosen}
-            placeholder={selected.length ? "Add a Bot…" : "Choose a Bot…"}
+            placeholder={
+              selected.length
+                ? t("member.route.addPlaceholder")
+                : t("member.route.choosePlaceholder")
+            }
           />
         </ComboboxChips>
         {/* Allow max-w to constrain the popup even though its anchor is full-width. */}
@@ -179,7 +185,7 @@ function RouteComponent() {
           className="min-w-0 max-w-lg"
           sideOffset={12}
         >
-          <ComboboxEmpty>No Bots found.</ComboboxEmpty>
+          <ComboboxEmpty>{t("member.route.noneFound")}</ComboboxEmpty>
           <ComboboxList>
             {(item: AgentProfile) => (
               <ComboboxItem key={item.id} value={item} className="h-10">

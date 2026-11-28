@@ -2,6 +2,7 @@ import { IconFile, IconX } from "@tabler/icons-react";
 import { motion, useReducedMotion } from "motion/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/freeduet/i18n/provider";
 import { EASE_OUT, ENTRANCE_SECONDS } from "@/lib/motion";
 import { Collapse } from "./collapse";
 
@@ -61,6 +62,7 @@ export function AttachmentStrip({
   images: readonly StagedImage[];
   onRemove: (id: string) => void;
 }) {
+  const t = useT();
   const occupied = images.length > 0 || files.length > 0;
 
   return (
@@ -157,7 +159,7 @@ export function AttachmentStrip({
                   className="truncate text-muted-foreground text-xs"
                   title={
                     file.mayTruncate === true
-                      ? "The Bot reads only the first 120,000 characters of this file."
+                      ? t("member.composer.truncates")
                       : undefined
                   }
                 >

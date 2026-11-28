@@ -203,17 +203,17 @@ test("/bot with an empty agent query uses the normal default Bot", async () => {
   expect(view.getByTestId("copilot-chat").dataset.agentId).toBe(
     "picked-harness",
   );
-  expect(view.queryByText('There\'s no Bot called "".')).toBeNull();
-  expect(view.queryByText("There are no Bots yet.")).toBeNull();
+  expect(view.queryByText('There\'s no member called "".')).toBeNull();
+  expect(view.queryByText("There are no members yet.")).toBeNull();
 });
 
 test("/bot reports a failed initial roster load instead of claiming there are no Bots", async () => {
   const view = renderBot(queryClientWithFailingAgents());
 
   expect(
-    await view.findByText("Couldn't load your Bots. Reload the page."),
+    await view.findByText("Couldn't load your members. Reload the page."),
   ).toBeTruthy();
-  expect(view.queryByText("There are no Bots yet.")).toBeNull();
+  expect(view.queryByText("There are no members yet.")).toBeNull();
 });
 
 test("/bot preserves an explicit agent, including the built-in first agent", async () => {
@@ -241,7 +241,7 @@ test("/bot preserves an explicit unknown agent as a clear missing-bot state", as
   );
 
   expect(
-    await view.findByText('There\'s no Bot called "missing-agent".'),
+    await view.findByText('There\'s no member called "missing-agent".'),
   ).toBeTruthy();
   expect(view.queryByTestId("copilot-chat")).toBeNull();
 });
@@ -264,7 +264,9 @@ test("/bot loads a hidden explicit agent from the detail endpoint", async () => 
 
   expect(await view.findByRole("heading", { name: "Hidden Bot" })).toBeTruthy();
   expect(view.getByTestId("copilot-chat").dataset.agentId).toBe("hidden-bot");
-  expect(view.queryByText('There\'s no Bot called "hidden-bot".')).toBeNull();
+  expect(
+    view.queryByText('There\'s no member called "hidden-bot".'),
+  ).toBeNull();
 });
 
 test("/bot hidden lookup does not collide with the shared agent detail cache", async () => {
@@ -284,7 +286,9 @@ test("/bot hidden lookup does not collide with the shared agent detail cache", a
 
   expect(await view.findByRole("heading", { name: "Hidden Bot" })).toBeTruthy();
   expect(view.getByTestId("copilot-chat").dataset.agentId).toBe("hidden-bot");
-  expect(view.queryByText('There\'s no Bot called "hidden-bot".')).toBeNull();
+  expect(
+    view.queryByText('There\'s no member called "hidden-bot".'),
+  ).toBeNull();
 });
 
 test("/bot reports an explicit agent detail load failure", async () => {
@@ -298,7 +302,7 @@ test("/bot reports an explicit agent detail load failure", async () => {
   );
 
   expect((await view.findByRole("alert")).textContent).toBe(
-    "Couldn't load this Bot. Reload the page.",
+    "Couldn't load this member. Reload the page.",
   );
   expect(view.queryByTestId("copilot-chat")).toBeNull();
 });

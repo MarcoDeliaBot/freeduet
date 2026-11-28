@@ -7,6 +7,7 @@ import { ComputerViewPanel } from "@/components/computer/computer-panel";
 import { DetailPanel } from "@/components/layout/detail-panel";
 import { SidebarToggleBar } from "@/components/layout/sidebar-toggle";
 import { Button } from "@/components/ui/button";
+import { englishT, useT } from "@/freeduet/i18n/provider";
 import { defaultAgentId } from "@/lib/agents/default-agent";
 import {
   type AgentProfile,
@@ -67,14 +68,16 @@ async function loadExplicitBot(agentId: string): Promise<BotDetailLookup> {
     `/api/agents/${encodeURIComponent(agentId)}`,
   );
   if (response.status === 404) return { status: "missing" };
-  if (!response.ok) throw new Error("Couldn't load this Bot.");
+  if (!response.ok) throw new Error(englishT("member.route.loadThis"));
 
   const body: unknown = await response.json().catch(() => null);
-  if (!isAgentEnvelope(body)) throw new Error("Couldn't load this Bot.");
+  if (!isAgentEnvelope(body))
+    throw new Error(englishT("member.route.loadThis"));
   return { bot: body.agent, status: "found" };
 }
 
 function RouteComponent() {
+  const t = useT();
   const search = Route.useSearch();
   const agent = search.agent === "" ? undefined : search.agent;
   const {
@@ -106,7 +109,7 @@ function RouteComponent() {
     return (
       <div className="flex h-screen items-center justify-center p-6">
         <p className="text-destructive text-sm" role="alert">
-          Couldn't load your Bots. Reload the page.
+          {t("member.route.loadRoster")}
         </p>
       </div>
     );
@@ -115,7 +118,7 @@ function RouteComponent() {
     return (
       <div className="flex h-screen items-center justify-center p-6">
         <p className="text-destructive text-sm" role="alert">
-          Couldn't load this Bot. Reload the page.
+          {t("member.route.loadThisReload")}
         </p>
       </div>
     );
@@ -125,8 +128,8 @@ function RouteComponent() {
       <div className="flex h-screen items-center justify-center p-6">
         <p className="text-muted-foreground text-sm">
           {agent
-            ? `There's no Bot called "${agent}".`
-            : "There are no Bots yet."}
+            ? t("member.route.noneCalled", { name: agent })
+            : t("member.route.noneYet")}
         </p>
       </div>
     );
@@ -140,6 +143,7 @@ function RouteComponent() {
 }
 
 function BotChat({ agentId, name }: { agentId: string; name: string }) {
+  const t = useT();
   // Tool calls here act on this Bot's own computer.
   useActiveBot(agentId);
   /*
@@ -216,7 +220,7 @@ function BotChat({ agentId, name }: { agentId: string; name: string }) {
             data-testid="bot-chat-history-unavailable"
             role="alert"
           >
-            Couldn't load earlier messages. The Bot is answering without them.
+            {t("member.route.earlierFailed")}
           </p>
         ) : null}
         {/*

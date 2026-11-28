@@ -1,13 +1,15 @@
 import { IconChevronDown, IconLoader2 } from "@tabler/icons-react";
 import { IconWaveform } from "@/components/icons/waveform";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   saveVoiceSession,
-  voiceSessionInput,
   type VoiceChatEntry,
+  voiceSessionInput,
 } from "@/lib/voice/archive";
 
 export function VoiceChatCard({ call }: { call: VoiceChatEntry }) {
+  const t = useT();
   const saving = call.saveState === "saving";
   const unsaved = call.saveState === "unsaved";
   const duration = `${Math.floor(call.durationSeconds / 60)
@@ -35,7 +37,7 @@ export function VoiceChatCard({ call }: { call: VoiceChatEntry }) {
           {call.transcript.map((entry) => (
             <div key={entry.id}>
               <p className="mb-0.5 text-xs font-medium text-muted-foreground">
-                {entry.role === "user" ? "You" : "Bot"}
+                {entry.role === "user" ? "You" : t("member.voice.speaker")}
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">
                 {entry.text}

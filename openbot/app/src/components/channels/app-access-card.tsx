@@ -1,12 +1,13 @@
+import type { ConnectPrompt } from "@openbot/shared/connect-prompt";
 import { useQuery } from "@tanstack/react-query";
 import {
   AppAccessAction,
   appAccessSentence,
 } from "@/components/plugins/app-access-action";
 import { PluginLogo } from "@/components/plugins/plugin-logo";
+import { useT } from "@/freeduet/i18n/provider";
 import { type AppAccess, botAppQueryOptions } from "@/lib/app-access/queries";
 import { useDeclaredBotId } from "@/lib/copilot/active-bot";
-import type { ConnectPrompt } from "@openbot/shared/connect-prompt";
 import { ConnectAppCard } from "./connect-app-card";
 
 /**
@@ -50,6 +51,7 @@ function LiveAppAccessCard({
   agentId: string;
   prompt: ConnectPrompt;
 }) {
+  const t = useT();
   const live = useQuery(botAppQueryOptions(agentId, prompt.serverId));
   /*
    * A read that failed falls back to what this card was before it read anything, where that was a
@@ -84,7 +86,7 @@ function LiveAppAccessCard({
               {access.state === "ready" &&
               prompt.reason !== "access" &&
               !(access.wants && access.wants.length > 0)
-                ? `${name} is ready now. Ask again and the Bot can use it.`
+                ? t("member.appAccess.ready", { name })
                 : refusedSentence(access, prompt)}
             </p>
           ) : (

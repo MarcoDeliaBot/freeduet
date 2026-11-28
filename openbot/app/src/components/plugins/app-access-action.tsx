@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useConnectInNewTab } from "@/components/plugins/connect-in-new-tab";
 import { Button } from "@/components/ui/button";
+import { englishT } from "@/freeduet/i18n/provider";
 import {
   cancelAppAccessRequestMutationOptions,
   requestAppAccessMutationOptions,
@@ -43,9 +44,10 @@ export function appAccessSentence(access: AppAccess): string {
        * the skills and not of the tool.
        */
       if (access.wants && access.wants.length > 0)
-        return `Ready to use, but this Bot hasn't been given everything its skills need: ${[...new Set(access.wants.map((want) => want.label))].join(", ")}. Only an admin can give it.`;
-      if (owners)
-        return `Ready to use. This Bot uses its owner's ${name} account.`;
+        return englishT("member.apps.wants", {
+          list: [...new Set(access.wants.map((want) => want.label))].join(", "),
+        });
+      if (owners) return englishT("member.apps.owners", { name });
       if (access.asksFirst)
         return `Ready to use with your own ${name} account. You'll be asked to allow it the first time.`;
       return "Ready to use.";
@@ -53,16 +55,16 @@ export function appAccessSentence(access: AppAccess): string {
       return `You haven't connected your ${name} account yet.`;
     case "reconnect":
       return owners
-        ? `This Bot uses its owner's ${name} account, which needs reconnecting. Only the Bot's owner can reconnect it.`
+        ? englishT("member.apps.reconnectOwner", { name })
         : `Your ${name} connection needs reconnecting.`;
     case "shared_not_connected":
       return `Your organisation's ${name} account isn't connected yet. Only an admin can connect it.`;
     case "shared_not_approved":
-      return `This Bot reaches more people than an admin approved for your organisation's ${name} account. Only an admin can approve it.`;
+      return englishT("member.apps.notApproved", { name });
     case "disabled":
       return disabledSentence(access);
     case "not_granted":
-      return `This Bot hasn't been given ${name}. Only an admin can give it.`;
+      return englishT("member.apps.notGranted", { name });
   }
 }
 

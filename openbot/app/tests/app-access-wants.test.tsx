@@ -136,11 +136,11 @@ function draw(children: ReactNode) {
 
 test("the sentence names what the skills need, once per skill, and says who can give it", () => {
   expect(appAccessSentence(missing([SEND]))).toBe(
-    "Ready to use, but this Bot hasn't been given everything its skills need: Send a new email. Only an admin can give it.",
+    "Ready to use, but this member hasn't been given everything its skills need: Send a new email. Only an admin can give it.",
   );
   // Two tools for one skill are one skill: a person reads the skills and not the tools.
   expect(appAccessSentence(missing([SEND, DRAFTS, REPLY]))).toBe(
-    "Ready to use, but this Bot hasn't been given everything its skills need: Send a new email, Answer a customer. Only an admin can give it.",
+    "Ready to use, but this member hasn't been given everything its skills need: Send a new email, Answer a customer. Only an admin can give it.",
   );
 });
 
@@ -148,7 +148,7 @@ test("an app with nothing missing reads as it always did, whether the list is ab
   expect(appAccessSentence(appAccess())).toBe("Ready to use.");
   expect(appAccessSentence(appAccess({ wants: [] }))).toBe("Ready to use.");
   expect(appAccessSentence(appAccess({ accountHolder: "owner" }))).toBe(
-    "Ready to use. This Bot uses its owner's Gmail account.",
+    "Ready to use. This member uses its owner's Gmail account.",
   );
 });
 
@@ -278,7 +278,7 @@ test("the Bot's page says what is missing on a ready app, keeps its tool count, 
   );
   expect(
     gmail.getByText(
-      /^Ready to use, but this Bot hasn't been given everything its skills need: Send a new email\. Only an admin can give it\./,
+      /^Ready to use, but this member hasn't been given everything its skills need: Send a new email\. Only an admin can give it\./,
     ),
   ).toBeTruthy();
   expect(gmail.getByText("1 tool")).toBeTruthy();
@@ -328,7 +328,7 @@ test("the card show_app_access draws says what is missing and carries the button
   const view = draw(<AppAccessCard prompt={prompt()} />);
   const card = await drawnCard(view);
   expect(card.textContent).toContain(
-    "Ready to use, but this Bot hasn't been given everything its skills need: Send a new email.",
+    "Ready to use, but this member hasn't been given everything its skills need: Send a new email.",
   );
   expect(
     view.getByRole("button", { name: "Request access to Gmail" }),
@@ -339,7 +339,7 @@ test("a card from an earlier refusal, over an app that is ready now but still la
   servingCard(missing([SEND]));
   const view = draw(<AppAccessCard prompt={prompt({ reason: "connect" })} />);
   const card = await drawnCard(view);
-  expect(card.textContent).not.toContain("Ask again and the Bot can use it");
+  expect(card.textContent).not.toContain("Ask again and the member can use it");
   expect(card.textContent).toContain("everything its skills need");
   expect(
     view.getByRole("button", { name: "Request access to Gmail" }),
@@ -351,7 +351,7 @@ test("a card from an earlier refusal over an app that is ready and lacks nothing
   const view = draw(<AppAccessCard prompt={prompt({ reason: "connect" })} />);
   const card = await drawnCard(view);
   expect(card.textContent).toContain(
-    "Gmail is ready now. Ask again and the Bot can use it.",
+    "Gmail is ready now. Ask again and the member can use it.",
   );
   expect(view.queryByRole("button")).toBeNull();
 });

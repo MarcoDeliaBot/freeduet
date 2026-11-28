@@ -1104,11 +1104,11 @@ export const fr: Catalog<typeof EN> = {
   "approvals.team.enforce":
     "Exiger la vérification automatique pour tout le monde",
   "approvals.team.custom":
-    "Laisser les membres définir leurs règles personnelles",
+    "Laisser les personnes définir leurs règles personnelles",
   "approvals.team.hostTitle":
     "Commandes sur les ordinateurs des membres, au maximum",
   "approvals.team.hostLine":
-    "Le réglage plus strict d'un membre s'applique toujours.",
+    "Le réglage plus strict d'une personne s'applique toujours.",
   "approvals.team.rulesLead":
     "Elles s'appliquent aux membres de chaque personne. Les personnes ne peuvent pas les modifier.",
   "approvals.team.rulesTitle": "Règles d'équipe",
@@ -1796,7 +1796,7 @@ export const fr: Catalog<typeof EN> = {
   "admin.enterprise.ov.group": "Groupe : {name}",
   "admin.enterprise.ov.scope": "Portée",
   "admin.enterprise.ov.groupNote":
-    "Un groupe ne peut qu'ajouter. Accorder donne la capacité à ses membres même si l'organisation l'a désactivée.",
+    "Un groupe ne peut qu'ajouter. Accorder donne la capacité aux personnes du groupe même si l'organisation l'a désactivée.",
   "admin.enterprise.ov.roleNote":
     "Le réglage d'un rôle remplace l'interrupteur de l'organisation pour toutes les personnes qui ont ce rôle.",
   "admin.enterprise.ov.forScope": "{title} pour {scope}",
@@ -3582,4 +3582,205 @@ export const fr: Catalog<typeof EN> = {
   "whiteboard.state.failed": "",
   "whiteboard.progress": "",
   // mirror-end
+  // member-word-rest (D211): app strings that still said Bot
+  "member.skill.instructionsHint":
+    "Ce qui est dit au membre quand tu utilises la commande. Écris-le comme des instructions pour le membre.",
+  "member.skill.listTitle": "Membres",
+  "member.skill.noneOwned": "Tu n'as pas encore de membre à toi.",
+  "member.skill.pickLead": "Les membres que tu choisis ici proposent",
+  "member.skill.pickTail": "quand tu tapes",
+  "member.skill.keepIt": "Les membres qui l'ont la gardent.",
+  "member.skill.namingNoAccess":
+    "Nommer un outil ne donne pas l'accès. Un membre ne peut les utiliser que s'il les a déjà.",
+  "member.skill.putOn": "Donne-la à un membre",
+  "member.skill.badDraft":
+    "Le brouillon du membre n'était pas une compétence valide. Rien n'a été enregistré et le membre sait quoi corriger.",
+  "member.skill.onlyYou":
+    "Toi seul la vois, et elle fonctionne sur les membres que tu possèdes.",
+  "member.skill.researchTitle":
+    "{ref} : utilise l'app de recherche que le membre a",
+  "member.skill.loadsTools":
+    "Utiliser cette compétence charge ces outils pour cette réponse. Elle ne donne pas l'accès. Un membre ne peut utiliser que les outils qu'il a déjà.",
+  "member.skill.typeSlash":
+    "et le nom d'une compétence pour donner cette instruction à un membre. Toi seul vois les tiennes, et elles fonctionnent sur les membres que tu possèdes.",
+  "member.skill.workspaceDesc":
+    "Un admin les écrit pour tout le monde et choisit quels membres les utilisent.",
+  "member.handoff.desc":
+    "Les membres que celui-ci peut appeler à l'aide. Cela ne change pas qui peut lui demander. Leurs réponses reviennent dans la même conversation, sous leur nom.",
+  "member.handoff.title": "Membres qu'il peut appeler",
+  "member.handoff.off":
+    "Le passage de travail entre membres est désactivé. Ces réglages sont conservés et s'appliquent de nouveau quand un admin le réactive.",
+  "member.handoff.notGrantable":
+    "Ce membre ne peut pas passer de travail à d'autres membres. Les autres membres peuvent toujours lui en passer.",
+  "member.handoff.none":
+    "Pas encore d'autres membres. Quand il y en aura, tu pourras laisser ce membre les appeler ici.",
+  "member.handoff.hidden": "{title} · masqué de ta liste de membres",
+  "member.handoff.letAsk": "Laisser ce membre appeler {name}",
+  "member.handoff.adminDecides":
+    "Un admin décide quels membres celui-ci peut appeler.",
+  "member.key.has":
+    "Ce membre a une clé, il peut donc utiliser ses outils. Si tu en crées une nouvelle, l'ancienne cesse de fonctionner tout de suite.",
+  "member.key.none":
+    "Ce membre n'a pas encore de clé. Il peut parler mais ne peut pas utiliser d'outils. Génère une clé et ajoute-la à la configuration de ton agent.",
+  "member.proposed.writing": "Rédaction du membre…",
+  "member.proposed.notCreated": "Le membre n'a pas été créé.",
+  "member.proposed.clash":
+    "Il y a déjà un {title}, et il est {owner}. Deux membres avec le même nom sont difficiles à distinguer.",
+  "member.proposed.newOne": "un nouveau membre",
+  "member.proposed.open": "Ouvrir {name}",
+  "member.proposed.theMember": "le membre",
+  "member.proposed.create": "Créer un membre",
+  "member.proposed.cantCreate":
+    "Ce membre n'a pas pu être créé tel qu'il est écrit. Il est en cours de réécriture.",
+  "member.profile.loadError": "Impossible de charger ce membre.",
+  "member.connect.ready":
+    "{title} est connectée. Redemande et le membre pourra l'utiliser.",
+  "member.voice.speaker": "Membre",
+  "member.group.everyAnswers":
+    "Chaque membre répond à tour de rôle ; commence par @Nom pour n'en interroger qu'un.",
+  "member.group.goneName": "Un membre qui n'est plus là",
+  "member.group.another": "un autre membre",
+  "member.group.noAnswer": "Ce membre n'a pas pu répondre.",
+  "member.group.peopleNote":
+    "Tout le monde ici voit toute la conversation. Chaque membre présent leur répond.",
+  "member.appAccess.ready":
+    "{name} est prêt maintenant. Redemande et le membre pourra l'utiliser.",
+  "member.chat.turnStarted":
+    "Le membre n'a pas pu continuer parce qu'un autre tour a commencé. Vérifie ce qu'il a déjà fait avant de réessayer.",
+  "member.chat.stillWorking":
+    "Ce membre est encore en train de travailler. Attends, ou arrête-le d'abord.",
+  "member.chat.deleted":
+    "Ce membre a été supprimé. Tu peux encore lire cette conversation, mais le membre ne peut pas répondre.",
+  "member.composer.truncates":
+    "Le membre ne lit que les 120 000 premiers caractères de ce fichier.",
+  "member.composer.triggerLabel": "Membre",
+  "member.composer.triggerEmpty": "Aucun membre dans cette conversation",
+  "member.recipient.choose": "Choisis un membre",
+  "member.recipient.choosePlaceholder": "Choisis un membre…",
+  "member.recipient.noMatch": "Aucun membre de ce nom.",
+  "member.consent.once": "Autorisé une fois. Demande au membre de réessayer.",
+  "member.consent.always":
+    "Toujours autorisé pour ce membre. Demande-lui de réessayer.",
+  "member.consent.alwaysThis": "Toujours autoriser pour ce membre",
+  "member.tasks.loadError":
+    "Impossible de charger tes membres. Recharge la page.",
+  "member.capabilities.purpose":
+    "Ce que tes membres savent faire, et ce qu'ils retiennent de toi.",
+  "member.task.yourMember": "ton membre",
+  "member.question.reply": "Répondre à {name}",
+  "member.question.theMember": "le membre",
+  "member.gallery.puttingTogether": "Le membre prépare les questions.",
+  "member.gallery.invalidReturned":
+    "Le formulaire avait des questions invalides. Le membre peut envoyer un formulaire corrigé.",
+  "member.gallery.returnTo": "Retourner au membre",
+  "member.gallery.shared":
+    "Les champs marqués * sont obligatoires. Tes réponses seront partagées avec le membre.",
+  "member.gallery.waiting": "En attente du membre…",
+  "member.gallery.activityTitle": "Activité des membres",
+  "member.gallery.activityNone":
+    "Aucun membre n'a rien fait ces {days} derniers jours.",
+  "member.gallery.noComponents":
+    "Ce membre ne peut pas encore utiliser de composants. Il répond par du texte.",
+  "member.gallery.showsRecords":
+    "Affiche les propres registres de {product}. Il n'y a rien à afficher tant qu'un membre ne le demande pas.",
+  "member.roster.empty":
+    "Lance une conversation avec un membre et elle apparaîtra ici.",
+  "member.demo.approval":
+    "Exemple : le membre demande avant d'envoyer un e-mail, avec Refuser et Autoriser une fois",
+  "member.apps.noticeSave":
+    "En enregistrant, tous ceux qui peuvent utiliser ce membre pourront aussi utiliser le compte {title} partagé.",
+  "member.apps.noticeNoUse":
+    "Ce membre ne peut pas utiliser le compte {title} partagé tant qu'un admin n'a pas approuvé qui peut utiliser le membre.",
+  "member.apps.wants":
+    "Prêt à l'emploi, mais ce membre n'a pas reçu tout ce dont ses compétences ont besoin : {list}. Seul un admin peut le lui donner.",
+  "member.apps.owners":
+    "Prêt à l'emploi. Ce membre utilise le compte {name} de son propriétaire.",
+  "member.apps.reconnectOwner":
+    "Ce membre utilise le compte {name} de son propriétaire, qui doit être reconnecté. Seul le propriétaire du membre peut le reconnecter.",
+  "member.apps.notApproved":
+    "Ce membre touche plus de personnes que ce qu'un admin a approuvé pour le compte {name} de ton organisation. Seul un admin peut l'approuver.",
+  "member.apps.notGranted":
+    "Ce membre n'a pas reçu {name}. Seul un admin peut le lui donner.",
+  "member.route.notFound": "Impossible de trouver ce membre.",
+  "member.route.loadRoster":
+    "Impossible de charger tes membres. Recharge la page.",
+  "member.route.notAvailable":
+    "Ce membre n'est pas disponible pour toi. Il est peut-être non publié ou non partagé avec toi.",
+  "member.route.loadOne": "Impossible de charger ce membre. Recharge la page.",
+  "member.route.addPlaceholder": "Ajouter un membre…",
+  "member.route.choosePlaceholder": "Choisis un membre…",
+  "member.route.noneFound": "Aucun membre trouvé.",
+  "member.route.loadThis": "Impossible de charger ce membre.",
+  "member.route.loadThisReload":
+    "Impossible de charger ce membre. Recharge la page.",
+  "member.route.noneCalled": "Il n'y a aucun membre appelé « {name} ».",
+  "member.route.noneYet": "Il n'y a pas encore de membres.",
+  "member.route.earlierFailed":
+    "Impossible de charger les messages précédents. Le membre répond sans eux.",
+  "member.start.picks": "{product} choisit le bon membre. Tape",
+  "member.start.toChoose": "pour en choisir un.",
+  "member.start.loadFailed":
+    "Impossible de charger tes membres, il n'y a donc personne à qui l'envoyer. Recharge la page.",
+  "member.start.explore": "Découvre les membres",
+  "member.start.sharedFailed":
+    "Impossible de charger les membres partagés avec toi.",
+  "member.start.nobody": "Personne n'a encore partagé de membre avec toi.",
+  "member.route.routines":
+    "Ce qu'un membre fait selon un horaire, sans qu'on le lui demande à chaque fois. Créées et modifiées en parlant à un membre : cette page montre seulement ce qui est en place et te laisse en arrêter une.",
+  "member.route.memory":
+    "Ce que tes membres savent de toi. Les faits que tu ajoutes arrivent à chaque membre. Ce qu'un membre apprend seul reste avec ce membre.",
+  "member.route.settings": "Réglages du membre",
+  "member.route.signIn":
+    "Ton membre doit se connecter pour continuer. Ce que tu tapes ici va dans son navigateur, pas dans la conversation.",
+  "member.route.galleryDesc":
+    "Ce qu'un membre peut dessiner dans une conversation. Un admin choisit lesquels chaque membre peut utiliser.",
+  "member.pw.byHand":
+    "Ouvre le navigateur du membre et connecte-toi toi-même. Choisis ensuite Je me suis connecté et le membre continue.",
+  "member.pw.openBrowser": "Ouvrir le navigateur du membre",
+  "member.pw.goesIn":
+    "Cela va directement dans le navigateur du membre. Le membre apprend seulement si cela a fonctionné.",
+  "member.about.team":
+    "Une équipe gratuite et open source de membres. Elle fonctionne avec les offres d'IA que tu as déjà.",
+  "member.lib.reachComputer":
+    "Impossible d'atteindre l'ordinateur du membre. Réessaie.",
+  "member.lib.loadRoster": "Impossible de charger tes membres.",
+  "member.lib.loadThis": "Impossible de charger ce membre.",
+  "member.lib.loadHandoff":
+    "Impossible de charger les membres que celui-ci peut appeler",
+  "member.lib.separately":
+    "Quels membres peuvent appeler une action se règle toujours à part, et approuver ne le change pas.",
+  "member.lib.cantChange": "Impossible de modifier ce membre.",
+  "member.lib.loadApps": "Impossible de charger les apps de ce membre.",
+  "member.lib.loadSharedApps":
+    "Impossible de charger les apps partagées de ce membre.",
+  "member.lib.publishFailed": "Le membre n'a pas pu être publié.",
+  "member.lib.unpublishFailed": "Le membre n'a pas pu être dépublié.",
+  "member.lib.loadComponents":
+    "Les composants de ce membre n'ont pas pu être chargés.",
+  "member.lib.instructionsRequired":
+    "Les instructions sont obligatoires. C'est ce que le membre suit.",
+  "member.lib.saveFailed":
+    "Impossible d'enregistrer cette modification du membre.",
+  "member.lib.appsNotLoaded":
+    "Les apps de ce membre n'ont pas pu être chargées.",
+  "member.lib.appForNotLoaded":
+    "Ce que {app} est pour ce membre n'a pas pu être chargé.",
+  "member.lib.pick": "Impossible de choisir un membre.",
+  "member.lib.reach": "Impossible de joindre le membre. Réessaie.",
+  "member.lib.github":
+    "Permet à {product} de te reconnaître sur GitHub, pour que les événements d'un dépôt puissent lancer le travail de tes membres.",
+  "member.lib.orgAccount":
+    "Le compte de ton organisation. Ici les membres agissent comme l'équipe.",
+  "member.lib.opFailed": "L'opération sur le membre a échoué",
+  "member.lib.resetFailed": "Impossible de réinitialiser ce membre",
+  "member.lib.needsFailed":
+    "Impossible de charger ce dont tes membres ont besoin",
+  "member.lib.stateFailed": "Impossible de charger l'état de ce membre",
+  "member.lib.activityFailed": "Impossible de charger l'activité de ce membre",
+  "member.lib.askedAnother": "A appelé un autre membre",
+  "member.lib.notAvailable":
+    "{name} n'est pas disponible pour ce membre pour le moment. Un administrateur accorde les composants par membre.",
+  "member.lib.notAvailableAll":
+    "{name} n'est pas disponible pour ce membre pour le moment. Un administrateur accorde les composants par membre et peut en dépublier un pour tous les membres à la fois.",
+  "member.lib.stopped": "Le membre s'est arrêté sans dire pourquoi.",
 };
