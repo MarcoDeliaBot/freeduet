@@ -12,6 +12,7 @@ import type { EN } from "./en";
  */
 export const tr: Catalog<typeof EN> = {
   "sign.title": "Giriş yap: {product}",
+  "sign.mascot.alt": "",
   "sign.continueWith": "{provider} ile devam et",
   "sign.opening": "{provider} açılıyor…",
   "sign.openError": "{provider} girişi açılamadı. Tekrar dene.",
