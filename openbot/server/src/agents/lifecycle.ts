@@ -148,6 +148,26 @@ export async function isBotPaused(
 }
 
 /**
+ * D227: whether this person paused ALL work ("Take back control"), as opposed to one Bot. Used only to choose the words
+ * of a refusal; it never decides whether anything runs (that is {@link isBotPaused}, which fails closed). A read that
+ * fails answers false.
+ */
+export async function isAllWorkPaused(ownerUserId: string): Promise<boolean> {
+  const database = state.database;
+  if (!database) return false;
+  try {
+    const [row] = await database
+      .select({ pausedAt: personWorkPause.pausedAt })
+      .from(personWorkPause)
+      .where(eq(personWorkPause.ownerUserId, ownerUserId))
+      .limit(1);
+    return Boolean(row?.pausedAt);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The guard at the top of a headless turn: refuse if paused, otherwise hand back a signal that
  * aborts when this person pauses the Bot, on this replica at once and on any other within seconds.
  */

@@ -6,7 +6,8 @@
  *    their single-Bot pauses are untouched), then stops what is running, THROUGH THE EXISTING PATHS and no new kill
  *    path: the thread runner's own `stop` (the Stop button's) for every run on this person's threads, the pause
  *    guard's abort of headless turns (`lifecycle.pauseAll`), and the hand-off stop's own rewrite of the queue row
- *    (`activity.stopAllHandoffs`, "Stopped by the person"). The answer is `{ stopped: N, paused: true }`.
+ *    (`activity.stopAllHandoffs`, "Stopped by the person"). The answer is `{ stopped: N, paused: true }`; if one of the two
+ *    stops throws, the pause stays, the error is logged and the answer adds `failed: ["runs" | "handoffs"]`.
  *  - `POST` with `{ "action": "resume" }` lifts the pause (`{ paused: false }`).
  *  - Only the signed-in person's rows and runs are read or touched: every call takes `context.var.actor.id`, and no id
  *    comes from the client. No sign-in and a member's token are refused by `requireUser`.
@@ -92,8 +93,33 @@ export function createTakeBackControlRoutes(
 
     // Paused FIRST, so nothing starts between the stops below; then what is running is stopped.
     const { stoppedTurns } = await lifecycle.pauseAll(owner);
-    const runs = await stopRunsOf(owner);
-    const hops = await activity.stopAllHandoffs(owner);
+    // The pause is already set. A part that throws is logged and reported; it never undoes the pause or hides what was stopped.
+    const failed: string[] = [];
+    const attempt = async <T>(
+      part: string,
+      work: () => Promise<T>,
+      none: T,
+    ) => {
+      try {
+        return await work();
+      } catch (error) {
+        failed.push(part);
+        console.error(
+          JSON.stringify({
+            type: "take-back-control-part-failed",
+            part,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+        return none;
+      }
+    };
+    const runs = await attempt("runs", () => stopRunsOf(owner), 0);
+    const hops = await attempt(
+      "handoffs",
+      () => activity.stopAllHandoffs(owner),
+      { stopped: 0, queued: 0 },
+    );
     // A running hand-off is also a run on its scratch thread, so only the hops that were merely queued add to it.
     const stopped = runs + hops.queued;
     await record("bot.work_taken_back", {
@@ -102,7 +128,10 @@ export function createTakeBackControlRoutes(
       handoffs: hops.stopped,
       queuedHandoffs: hops.queued,
       stoppedTurns,
+      ...(failed.length > 0 ? { failed } : {}),
     });
+    if (failed.length > 0)
+      return context.json({ stopped, paused: true, failed });
     return context.json({ stopped, paused: true });
   });
 

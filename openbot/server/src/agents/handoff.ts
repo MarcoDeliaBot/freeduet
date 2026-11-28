@@ -24,7 +24,7 @@ import { type AuditStore, recordAuditEvent } from "../audit";
 import type { WorkQueue } from "../work/queue";
 import type { RunAssertion } from "./callback-token";
 import type { HandedRequest } from "./handoff-request";
-import { isBotPaused } from "./lifecycle";
+import { isAllWorkPaused, isBotPaused } from "./lifecycle";
 import type { AgentProfileStore } from "./profile-store";
 import type { AgentActor } from "./profile-types";
 
@@ -329,7 +329,9 @@ export function createHandoffDesk(options: {
           from,
           target,
           "paused",
-          `${found.name} is paused, so nothing was sent. The person can resume it from its profile.`,
+          (await isAllWorkPaused(from.actorId))
+            ? `${found.name} did not get this: the person paused all work, so nothing was sent. The person can resume it from the Team dashboard.`
+            : `${found.name} is paused, so nothing was sent. The person can resume it from its profile.`,
         );
       }
 

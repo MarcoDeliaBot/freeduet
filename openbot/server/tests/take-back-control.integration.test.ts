@@ -8,6 +8,7 @@ import {
   configureBotLifecycle,
   createBotLifecycleStore,
   guardBotTurn,
+  isAllWorkPaused,
   isBotPaused,
   resetBotLifecycleForTests,
 } from "../src/agents/lifecycle";
@@ -185,6 +186,9 @@ describe("Take back control (D227)", () => {
     expect(await isBotPaused(ada, iris)).toBe(true);
     expect(await isBotPaused(ada, kai)).toBe(true);
     expect(await isBotPaused(bob, iris)).toBe(false);
+    // The hand-off refusal chooses its words from this: all work paused, not one Bot.
+    expect(await isAllWorkPaused(ada)).toBe(true);
+    expect(await isAllWorkPaused(bob)).toBe(false);
     await expect(
       guardBotTurn({ ownerUserId: ada, agentId: iris }),
     ).rejects.toThrow("paused");
@@ -249,6 +253,56 @@ describe("Take back control (D227)", () => {
     await call(ada, { action: "stop" });
     const again = await call(ada, { action: "stop" });
     expect(await again.json()).toEqual({ stopped: 2, paused: true });
+    await call(ada, { action: "resume" });
+  });
+});
+
+describe("a part of the stop that throws (D227)", () => {
+  test("the pause stays, what was stopped is reported, the failed part is named and audited", async () => {
+    await call(ada, { action: "resume" });
+    const before = audit.length;
+    const failing = new Hono().route(
+      "/api/freeduet/take-back-control",
+      createTakeBackControlRoutes(
+        async (context, next) => {
+          context.set("actor", {
+            id: ada,
+            email: `${ada}@example.test`,
+            role: "user",
+          });
+          await next();
+        },
+        {
+          lifecycle,
+          activity: {
+            stopAllHandoffs: async () => {
+              throw new Error("database blip");
+            },
+          },
+          stopRunsOf: async () => 2,
+          auditStore: {
+            insert: async (event: AuditEventInput) => void audit.push(event),
+          } as never,
+        },
+      ),
+    );
+    const response = await failing.request(
+      "http://t/api/freeduet/take-back-control",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "stop" }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      stopped: 2,
+      paused: true,
+      failed: ["handoffs"],
+    });
+    expect(await isBotPaused(ada, iris)).toBe(true);
+    expect(audit.length).toBe(before + 1);
+    expect(audit.at(-1)?.payload).toMatchObject({ failed: ["handoffs"] });
     await call(ada, { action: "resume" });
   });
 });
