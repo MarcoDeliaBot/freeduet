@@ -193,7 +193,15 @@ export type WorkStatusMember = {
   handoffId: string | null;
   title: string | null;
   lastStep: { label: string; at: string } | null;
+  /**
+   * D233: true when the member's OWN turn is running in a conversation the person has with it (the server's
+   * busy claims, `ActivityStore.ownTurns`), as opposed to work a colleague handed it. A member can have both.
+   */
+  own?: true;
 };
+
+/** D233: a member whose own turn runs now, for the person: the id and when the oldest live claim began (ms). */
+export type OwnTurn = { agentId: string; since: number };
 
 export type HopRow = {
   key: string;
@@ -231,6 +239,8 @@ export function buildWorkStatus(input: {
   boards?: Pick<Whiteboards, "get">;
   /** Per member id: how many cards or questions wait on the person. */
   needsYou: ReadonlyMap<string, number>;
+  /** D233: members whose own turn runs now (Iris answering the person, a colleague in its own chat). Absent: none known. */
+  turns?: readonly OwnTurn[];
   names: ReadonlyMap<string, string>;
   now: number;
   maxAttempts: number;
@@ -328,6 +338,24 @@ export function buildWorkStatus(input: {
         title: null,
         lastStep: null,
       });
+  }
+  // D233: a member whose own turn is running is working too, though no hop says so (Iris answering, or a colleague in his own chat).
+  for (const turn of input.turns ?? []) {
+    const found = members.get(turn.agentId);
+    if (found) {
+      found.own = true;
+      continue;
+    }
+    members.set(turn.agentId, {
+      agentId: turn.agentId,
+      name: input.names.get(turn.agentId) ?? turn.agentId,
+      state: "working",
+      since: iso(turn.since),
+      handoffId: null,
+      title: null,
+      lastStep: null,
+      own: true,
+    });
   }
   return { handoffs, members: [...members.values()] };
 }

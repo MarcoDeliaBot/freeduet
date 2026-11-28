@@ -1847,6 +1847,7 @@ export function createApp(
       createWorkStatusRoutes(requireUser, {
         hops: coworker.lifecycle.activity.workStatusRows,
         attention: coworker.lifecycle.activity.attention,
+        turns: coworker.lifecycle.activity.ownTurns,
       }),
     );
   // D191: the Team dashboard, read-only, the signed-in person's own rows.
