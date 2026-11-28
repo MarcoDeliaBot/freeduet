@@ -3470,6 +3470,18 @@ export const it: Catalog<typeof EN> = {
     "Non riesco a caricare questa vista. Il compito potrebbe essere finito.",
   "mirror.ended": "Questo compito è finito.",
   "mirror.chatLine": "Al lavoro su un compito per {asker}:",
+  "whiteboard.title": "Lavagna",
+  "whiteboard.understand": "Cosa è richiesto e cosa vuol dire finito",
+  "whiteboard.plan": "Piano",
+  "whiteboard.parts": "Parti",
+  "whiteboard.join": "Unione",
+  "whiteboard.retest": "Nuovo collaudo",
+  "whiteboard.deliver": "Consegna e prove",
+  "whiteboard.state.todo": "Da fare",
+  "whiteboard.state.doing": "In corso",
+  "whiteboard.state.tested": "Provato",
+  "whiteboard.state.failed": "Fallito",
+  "whiteboard.progress": "piano: {tested} parti su {total} provate",
   // mirror-end
   // td-start
   "nav.teamDashboard": "Cruscotto",
