@@ -53,3 +53,12 @@
   flex-basis: 100%;
   color: var(--duet-status-problem, #c8402a);
 }
+/* In the Team dashboard's header the control sits on the right, with the period buttons after it. */
+.fd-td-head > .fd-tbc[data-variant="header"] {
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+.fd-tbc-ask[data-variant="header"] {
+  flex-basis: 100%;
+  order: 3;
+}
