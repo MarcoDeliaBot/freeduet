@@ -134,6 +134,18 @@ RUN git init -q /tmp/gamedev-src \
 COPY examples/freeduet/agent-reach/build-requirements.txt examples/freeduet/agent-reach/requirements.txt /opt/agent-reach/
 RUN chmod 0444 /opt/agent-reach/*.txt && chmod 0555 /opt/agent-reach
 
+# D229: Lumi's Inkscape pilot. `inkscape` (from the distribution; GPL-2.0+, installed and never modified) is the program
+# the CLI-Anything Inkscape command line drives, headless, for PDF export; the packages are not pinned to a version (the
+# distribution's own release is used, as above). The build runs `inkscape --version`, so an image without it fails.
+# Then the pilot's pinned, hash-checked requirement file is copied from its one source in the repository
+# (examples/freeduet/lumi-inkscape/) to a fixed read-only path. Nothing is installed from it here: the install is
+# three commands the person approves one by one (the skill inkscape-cli).
+RUN apt-get update && apt-get install -y --no-install-recommends inkscape \
+  && rm -rf /root/.cache /tmp/* /var/lib/apt/lists/* \
+  && inkscape --version | grep -q Inkscape
+COPY examples/freeduet/lumi-inkscape/requirements.txt /opt/lumi-inkscape/
+RUN chmod 0444 /opt/lumi-inkscape/*.txt && chmod 0555 /opt/lumi-inkscape
+
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
 # and exits 0, so the file has to be here for the flag to mean anything.
