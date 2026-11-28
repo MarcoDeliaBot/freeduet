@@ -120,6 +120,8 @@ export interface LocalThreadStore {
 export type PgAgentRunner = AgentRunner & {
   /** Marks runs left `running` by a previous process as `interrupted` and frees their locks. */
   sweepInterruptedRuns(): Promise<number>;
+  /** D227: stops this process's runs on this person's threads, the way Stop does; returns how many. */
+  stopRunsOf(ownerUserId: string): Promise<number>;
 };
 
 /**
