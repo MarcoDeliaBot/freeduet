@@ -215,7 +215,7 @@ test("an admin keeps the way to this Bot's grants on each app, beside the action
   serving({ role: "admin", apps: [appAccess({ state: "not_connected" })] });
   const gmail = await row(draw(), "composio-gmail");
   const manage = gmail.getByRole("button", {
-    name: "Manage Gmail on this Bot",
+    name: "Manage Gmail on this member",
   });
   expect(manage.getAttribute("href")).toBe(
     "/admin/plugins/composio-gmail/bots/expenses",
@@ -259,13 +259,13 @@ test("on somebody else's Team Bot, an app on its owner's account says so, and an
   const gmail = await row(view, "composio-gmail");
   expect(
     gmail.getByText(
-      /^Ready to use\. This Bot uses its owner's Gmail account\./,
+      /^Ready to use\. This member uses its owner's Gmail account\./,
     ),
   ).toBeTruthy();
   const notion = await row(view, "notion");
   expect(
     notion.getByText(
-      "This Bot uses its owner's Notion account, which needs reconnecting. Only the Bot's owner can reconnect it.",
+      "This member uses its owner's Notion account, which needs reconnecting. Only the member's owner can reconnect it.",
     ),
   ).toBeTruthy();
   expect(notion.queryByRole("button")).toBeNull();

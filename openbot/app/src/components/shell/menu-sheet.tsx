@@ -13,6 +13,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { BuildLabel } from "@/freeduet/build-label";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { useT } from "@/freeduet/i18n/provider";
 import { showsManageGroup } from "@/freeduet/manage-group";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import { signOutMutationOptions } from "@/lib/auth/mutations";
@@ -28,8 +30,6 @@ import { useDuetChannels } from "@/lib/duet-channels/use-channel";
 import { appConfig } from "@/lib/generated/application-config";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
-import type { MessageId } from "@/freeduet/i18n/catalogs";
-import { useT } from "@/freeduet/i18n/provider";
 
 type Page = {
   label: string;
@@ -47,7 +47,7 @@ type Page = {
 export const MANAGE_PAGES: Page[] = [
   {
     key18n: "nav.bots",
-    label: "Bots",
+    label: "Members",
     to: "/bots",
     icon: "bolt",
     badge: <BotsNavBadge />,

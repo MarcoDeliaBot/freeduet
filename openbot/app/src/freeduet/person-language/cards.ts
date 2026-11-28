@@ -158,7 +158,7 @@ const EN = {
   "demo.label.brief":
     "Example: a morning brief arrives with a delivery to confirm and a studio visit today",
   "demo.label.search":
-    "Example: the Bot searches your email, then brings you a morning brief",
+    "Example: the member searches your email, then brings you a morning brief",
 } satisfies Entries;
 
 export type CardTextId = keyof typeof EN;
@@ -260,7 +260,7 @@ const IT: SameShape<typeof EN> = {
   "demo.label.brief":
     "Esempio: arriva un riepilogo del mattino con una consegna da confermare e una visita in studio oggi",
   "demo.label.search":
-    "Esempio: il Bot cerca tra le tue email, poi ti porta un riepilogo del mattino",
+    "Esempio: il membro cerca tra le tue email, poi ti porta un riepilogo del mattino",
 };
 
 /** Every language with a table of its own. English is the table everything else falls back to. */

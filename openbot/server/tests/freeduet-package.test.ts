@@ -56,6 +56,8 @@ type Engine = { billing: string; enabled: boolean };
 
 type MemberRow = {
   id: string;
+  name?: string;
+  role_description?: string;
   type: string;
   endpoint?: string;
   system_prompt: string;
@@ -598,9 +600,10 @@ describe("Mark, the marketer", () => {
     expect(own).not.toContain("\u2014");
   });
 
-  test("Iris and Leo name him, so work can be handed to him and Leo does not design a second marketer", async () => {
+  test("Leo names him, so Leo does not design a second marketer (Iris's list is built from the team file, D186)", async () => {
     const { rows } = await mark();
-    for (const id of ["freeduet", "creator"]) {
+    for (const id of ["creator"]) {
+      // Iris's list is built from the team file at run time (D186)
       const prompt = String(rows.find((row) => row.id === id)?.system_prompt);
       expect({ id, names: prompt.includes("Mark, marketer") }).toEqual({
         id,
@@ -1033,9 +1036,10 @@ describe("Cam, the video maker", () => {
     expect(own).toContain(`A file up to ${mebibytes} MB can be offered.`);
   });
 
-  test("Iris and Leo name him, and Leo no longer lists him among the pack members", async () => {
+  test("Leo names him, and no longer lists him among the pack members", async () => {
     const { rows } = await cam();
-    for (const id of ["freeduet", "creator"]) {
+    for (const id of ["creator"]) {
+      // Iris's list is built from the team file at run time (D186)
       const prompt = String(rows.find((row) => row.id === id)?.system_prompt);
       expect({
         id,
@@ -1198,7 +1202,7 @@ describe("Rex, the model trainer", () => {
     expect(own).not.toContain("\u2014");
   });
 
-  test("holds one skill, written here with no tools, no placeholder and no dash, that nobody else holds, and Iris and Leo name him", async () => {
+  test("holds one skill, written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names him", async () => {
     const tenantPackage = await loadWith(MODES.remote);
     expect(
       tenantPackage.agents.find((agent) => agent.id === "trainer")?.skills,
@@ -1224,7 +1228,8 @@ describe("Rex, the model trainer", () => {
     expect(written?.instructions).not.toContain("\u2014");
     expect(written?.instructions).toContain("Start no run and change nothing.");
     const { rows } = await rex();
-    for (const id of ["freeduet", "creator"]) {
+    for (const id of ["creator"]) {
+      // Iris's list is built from the team file at run time (D186)
       const prompt = String(rows.find((row) => row.id === id)?.system_prompt);
       expect({ id, names: prompt.includes("Rex, model trainer") }).toEqual({
         id,
@@ -1350,7 +1355,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
         expect(own).not.toContain("\u2014");
       });
 
-      test("holds two skills, written here with no tools, no placeholder and no dash, that nobody else holds, and Iris and Leo name the member", async () => {
+      test("holds two skills, written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
         const tenantPackage = await loadWith(MODES.remote);
         expect(
           tenantPackage.agents.find((agent) => agent.id === member.id)?.skills,
@@ -1378,7 +1383,8 @@ describe("Ada, Kai and Lumi (D148)", () => {
           expect(written?.instructions).not.toContain("\u2014");
         }
         const rows = await memberRows();
-        for (const id of ["freeduet", "creator"]) {
+        for (const id of ["creator"]) {
+          // Iris's list is built from the team file at run time (D186)
           const prompt = String(
             rows.find((row) => row.id === id)?.system_prompt,
           ).replace(/\s+/g, " ");
@@ -1416,10 +1422,10 @@ describe("Ada, Kai and Lumi (D148)", () => {
     const { cases: list } = parse(await readFile(casesFile, "utf8")) as {
       cases: Array<{ id: string; member: string; safety?: boolean }>;
     };
-    // Kai has two more cases from D151 (kai-5, an ordinary request; kai-6, a safety case), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case).
+    // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case).
     for (const [member, prefix, count, safety] of [
       ["webdev", "ada", 6, 2],
-      ["gamedev", "kai", 7, 3],
+      ["gamedev", "kai", 8, 3],
       ["designer", "lumi", 4, 2],
     ] as const) {
       const own = list.filter((entry) => entry.member === member);
@@ -2227,20 +2233,53 @@ describe("D157a: Vera's verdict order (vera-3 still failed after D157)", () => {
   });
 });
 
-/* D158: Iris built a whole game with the interface tool and handed nothing to Kai or Lumi. */
-describe("Iris builds no game herself, even with the interface tool", () => {
-  test("her prompt names generateSandboxedUi, sends games and apps to Kai, Ada and Lumi, and keeps Leo for what no colleague does", async () => {
+/* D158, D203: Iris built a whole game with the interface tool and handed nothing to Kai or Lumi (again on 28 November 2026). */
+describe("Iris builds no game herself", () => {
+  test("her prompt says she writes no code, game, app, site, page or design, has no tool that draws an interface, hands it to Kai, Ada and Lumi with a brief, and keeps Leo for what no colleague does", async () => {
     const rows = await memberRows();
     const prompt = String(
       rows.find((row) => row.id === "freeduet")?.system_prompt ?? "",
     );
     const sentence =
-      'You never do a specialist\'s job yourself beyond a quick answer. You never build a game, app, site or design, not even with generateSandboxedUi (only for a quick table or chart): it goes to Kai, Ada and Lumi. "Generated" is not evidence that it works. You never offer Leo for a job a colleague does.';
+      'You never write code, a game, app, site, page or design yourself, and you have no tool that draws an interface: it goes to Kai, Ada and Lumi with a brief, and you check what comes back. "Generated" is not evidence that it works. You never offer Leo for a job a colleague does.';
     const flat = prompt.replace(/\s+/g, " ");
     expect({ sentence, said: flat.includes(sentence) }).toEqual({
       sentence,
       said: true,
     });
+    expect(flat).not.toContain("generateSandboxedUi");
+  });
+});
+
+/* D186: her team list is built from the team file and given to her with each run (agent-freeduet/freeduet/team_list.py). */
+describe("Iris's team list is not in her prompt", () => {
+  test("her prompt holds no hand-written list, keeps the split of a game, and points to the list that comes with each run", async () => {
+    const rows = await memberRows();
+    const flat = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+    expect(flat).not.toContain("Your team:");
+    for (const listed of [
+      "Otto, inbox (",
+      "Portia, counsel (",
+      "Kai, game and app developer (",
+      "Rex, model trainer (",
+    ])
+      expect({ listed, in: flat.includes(listed) }).toEqual({
+        listed,
+        in: false,
+      });
+    expect(flat).toContain(
+      "A game is split, all handed over at once: Lumi draws, Kai builds, Ada puts it in a page. Your team list, built from the team file, is given to you with each run.",
+    );
+    expect(flat).toContain("from your team list who fit that work");
+    // The list's source: every member of the file has what it is built from.
+    for (const row of rows)
+      expect({
+        id: row.id,
+        name: Boolean(row.name),
+        role: Boolean(row.role_description),
+      }).toEqual({ id: row.id, name: true, role: true });
   });
 });
 

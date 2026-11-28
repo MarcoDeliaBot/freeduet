@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useConnectInNewTab } from "@/components/plugins/connect-in-new-tab";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   connectionsQueryOptions,
   personalConnections,
@@ -36,6 +37,7 @@ export function ConnectAppCard({
   title: string;
   message: string;
 }) {
+  const t = useT();
   const {
     open: openTab,
     waiting,
@@ -86,7 +88,7 @@ export function ConnectAppCard({
       </div>
       {connected ? (
         <p className="text-sm" role="status">
-          {title} is connected. Ask again and the Bot can use it.
+          {t("member.connect.ready", { title })}
         </p>
       ) : needsKey ? (
         <p className="text-sm" role="status">

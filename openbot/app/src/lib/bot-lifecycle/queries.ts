@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /** How loudly one Bot may reach the signed-in person. Badges on the web always show. */
@@ -106,7 +107,7 @@ export function botAttentionQueryOptions() {
     queryKey: botLifecycleKeys.attention,
     queryFn: (): Promise<BotAttention[]> =>
       client("/api/bots/attention", "bots", {
-        fallback: "Could not load what your Bots need",
+        fallback: englishT("member.lib.needsFailed"),
       }),
     // Questions and approvals arrive from headless work nobody is watching, so this polls.
     refetchInterval: 15_000,
@@ -118,7 +119,7 @@ export function botLifecycleQueryOptions(agentId: string) {
     queryKey: botLifecycleKeys.lifecycle(agentId),
     queryFn: (): Promise<BotLifecycle> =>
       client(`${botPath(agentId)}/lifecycle`, "lifecycle", {
-        fallback: "Could not load this Bot's state",
+        fallback: englishT("member.lib.stateFailed"),
       }),
   });
 }
@@ -128,7 +129,7 @@ export function botActivityQueryOptions(agentId: string) {
     queryKey: botLifecycleKeys.activity(agentId),
     queryFn: (): Promise<BotActivity> =>
       client(`${botPath(agentId)}/activity`, "activity", {
-        fallback: "Could not load this Bot's activity",
+        fallback: englishT("member.lib.activityFailed"),
       }),
     refetchInterval: 10_000,
   });

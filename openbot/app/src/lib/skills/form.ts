@@ -1,5 +1,6 @@
-import { z } from "zod";
 import { RESEARCH_ROLES } from "@openbot/shared/research";
+import { z } from "zod";
+import { englishT } from "@/freeduet/i18n/provider";
 
 /**
  * The four things a person decides about a skill.
@@ -34,7 +35,7 @@ export const skillFormSchema = z.object({
   instructions: z
     .string()
     .trim()
-    .min(1, "Instructions are required. They are what the Bot follows."),
+    .min(1, englishT("member.lib.instructionsRequired")),
   /**
    * The tools this skill says it needs, as `<serverId>/<toolName>` refs.
    *

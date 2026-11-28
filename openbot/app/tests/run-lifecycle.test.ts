@@ -138,7 +138,7 @@ describe("sayableReason", () => {
       "Failed to fetch",
       "TypeError: NetworkError when attempting to fetch resource.",
     ]) {
-      expect(sayableReason(raw)).toBe("Couldn't reach the Bot. Try again.");
+      expect(sayableReason(raw)).toBe("Couldn't reach the member. Try again.");
     }
   });
 
@@ -179,7 +179,7 @@ describe("sayableReason", () => {
       "connect ECONNREFUSED 127.0.0.1:4210",
       "fetch failed",
     ]) {
-      expect(sayableReason(raw)).toBe("Couldn't reach the Bot. Try again.");
+      expect(sayableReason(raw)).toBe("Couldn't reach the member. Try again.");
     }
   });
 });

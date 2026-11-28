@@ -217,10 +217,10 @@ test("a grant says approving gives the Bot read-only actions, and links to where
   ) as HTMLElement;
   const row = within(element);
   expect(element.textContent).toContain(
-    "Approving gives Expenses only Gmail's read-only actions. Choose any others on the Bot's page under Gmail.",
+    "Approving gives Expenses only Gmail's read-only actions. Choose any others on the member's page under Gmail.",
   );
   const page = row.getByRole("link", {
-    name: "the Bot's page under Gmail",
+    name: "the member's page under Gmail",
   });
   expect(page.getAttribute("href")).toBe(
     "/admin/plugins/composio-gmail/bots/expenses",
@@ -237,7 +237,7 @@ test("switching an app on for a Bot says the same, with no link to a page the ap
   );
   expect(
     row.getByText(
-      /Approving gives Expenses only Gmail's read-only actions\. Choose any others on the Bot's page under Gmail\./,
+      /Approving gives Expenses only Gmail's read-only actions\. Choose any others on the member's page under Gmail\./,
     ),
   ).toBeTruthy();
   expect(row.queryByRole("link")).toBeNull();

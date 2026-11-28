@@ -27,7 +27,7 @@ import type {
 import { settleReactWork } from "./settle-react-work";
 
 /**
- * D204: the "Bot assignments" tab is one list of every member, and the common jobs take at most three clicks.
+ * D204: the "Member assignments" tab is one list of every member, and the common jobs take at most three clicks.
  * The server is a small stand-in that judges an order the way the agent does (logins, then free, then paid), asks for
  * `confirmed: true` when an order leaves that, and keeps the member's own order, so a click goes out as a request and
  * comes back as a list.
@@ -235,7 +235,9 @@ async function draw() {
     </QueryClientProvider>,
   );
   const user = userEvent.setup({ document });
-  await user.click(await view.findByRole("tab", { name: "Bot assignments" }));
+  await user.click(
+    await view.findByRole("tab", { name: "Member assignments" }),
+  );
   await view.findByRole("button", { name: "Settings for Iris" });
   return { view, user };
 }
@@ -245,11 +247,11 @@ type Drawn = Awaited<ReturnType<typeof draw>>["view"];
 const rowOf = (view: Drawn, id: string) =>
   within(view.container.querySelector(`[data-member="${id}"]`) as HTMLElement);
 
-test("the list shows all sixteen members with their engines in order, with no Bot picked and no click", async () => {
+test("the list shows all sixteen members with their engines in order, with no member picked and no click", async () => {
   members[0] = member("freeduet", ["ollama", "claude-code"], true);
   members[1] = member("creator", ["claude-code", "anthropic-api"]);
   const { view } = await draw();
-  expect(view.queryByLabelText("Bot")).toBeNull();
+  expect(view.queryByLabelText("Member")).toBeNull();
   for (const [id, name] of TEAM) {
     expect(
       view.getByRole("button", { name: `Settings for ${name}` }),

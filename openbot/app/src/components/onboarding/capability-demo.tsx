@@ -5,6 +5,7 @@ import { DuetCard } from "@/components/duet/kit";
 import { MicOrb } from "@/components/duet/mic-orb";
 import { MorningBriefCard } from "@/components/duet/morning-brief-card";
 import { TaskRow } from "@/components/duet/task-card";
+import { englishT } from "@/freeduet/i18n/provider";
 import { type CardLanguage, cardDate } from "@/freeduet/person-language/cards";
 import {
   useCardLanguage,
@@ -42,8 +43,7 @@ const LABELS: Record<
   Exclude<CapabilityDemoKind, "brief" | "search">,
   string
 > = {
-  approval:
-    "Example: the Bot asks before sending an email, with Refuse and Allow once",
+  approval: englishT("member.demo.approval"),
   task: "Example: a task moves from Working to Ready for review",
 };
 

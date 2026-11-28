@@ -148,9 +148,9 @@ test("the engine browser shows one provider at a time and every member at once a
       .getByRole("switch", { name: "Switch on LM Studio" })
       .hasAttribute("data-disabled"),
   ).toBe(true);
-  await user.click(view.getByRole("tab", { name: "Bot assignments" }));
-  // D204: every member is listed at once, with no Bot to pick first.
-  expect(view.queryByLabelText("Bot")).toBeNull();
+  await user.click(view.getByRole("tab", { name: "Member assignments" }));
+  // D204: every member is listed at once, with no member to pick first.
+  expect(view.queryByLabelText("Member")).toBeNull();
   expect(view.getByRole("button", { name: "Settings for Iris" })).toBeTruthy();
   expect(view.getByRole("button", { name: "Settings for Wren" })).toBeTruthy();
   await user.click(view.getByRole("tab", { name: "Providers" }));

@@ -127,6 +127,8 @@ class Finished:
 
     text: str | None
     failure: Callable[[], dict | None]
+    # D207. The model reached its output limit: the answer ends where the limit cut it (stream_json.StreamParser.cut_off).
+    cut: bool = False
 
 
 @dataclass(frozen=True)

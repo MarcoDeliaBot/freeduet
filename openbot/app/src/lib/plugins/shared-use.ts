@@ -67,7 +67,7 @@ export function botSharedAppsQueryOptions(botId: string) {
     queryFn: async (): Promise<BotSharedApps> => {
       const response = await client(
         `/api/approvals/shared-use/bot/${encodeURIComponent(botId)}`,
-        { fallback: "Couldn't load this Bot's shared apps." },
+        { fallback: englishT("member.lib.loadSharedApps") },
       );
       return response.json();
     },

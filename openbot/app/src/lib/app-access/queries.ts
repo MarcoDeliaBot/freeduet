@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /**
@@ -161,7 +162,7 @@ export function botAppsQueryOptions(agentId: string) {
     queryKey: appAccessKeys.bot(agentId),
     queryFn: (): Promise<AppAccess[]> =>
       client(`/api/plugins/for/${encodeURIComponent(agentId)}/apps`, "apps", {
-        fallback: "This Bot's apps could not be loaded.",
+        fallback: englishT("member.lib.appsNotLoaded"),
       }),
   });
 }
@@ -177,7 +178,7 @@ export function botAppQueryOptions(agentId: string, app: string) {
       client(
         `/api/plugins/for/${encodeURIComponent(agentId)}/apps/${encodeURIComponent(app)}`,
         "app",
-        { fallback: `What ${app} is for this Bot could not be loaded.` },
+        { fallback: englishT("member.lib.appForNotLoaded", { app }) },
       ),
   });
 }

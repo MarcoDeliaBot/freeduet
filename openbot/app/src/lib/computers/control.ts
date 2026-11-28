@@ -12,7 +12,9 @@ import { tryClient } from "@/lib/client";
  */
 
 export type { ComputerControlState as ControlState } from "@openbot/shared/computer-control";
+
 import type { ComputerControlState as ControlState } from "@openbot/shared/computer-control";
+import { englishT } from "@/freeduet/i18n/provider";
 
 async function callControl(
   computerId: string,
@@ -91,7 +93,7 @@ export async function supplySecret(
   } catch {
     return {
       ok: false,
-      error: "Couldn't reach the Bot's computer. Try again.",
+      error: englishT("member.lib.reachComputer"),
     };
   }
 }

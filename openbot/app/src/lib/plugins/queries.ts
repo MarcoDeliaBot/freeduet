@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 // This import closes a cycle: `./provider-vocabulary` imports `pluginsProvider` from this file.
 // It is safe for one reason, and the reason is the rule. Both live bindings that cross it —
@@ -531,7 +532,7 @@ export function agentPluginsQueryOptions(agentId: string) {
     queryFn: async (): Promise<GrantedPlugins> => {
       const response = await client(
         `/api/plugins/for/${encodeURIComponent(agentId)}`,
-        { fallback: "Couldn't load this Bot's apps." },
+        { fallback: englishT("member.lib.loadApps") },
       );
       return response.json();
     },

@@ -214,11 +214,11 @@ function everythingRendered(view: ReturnType<typeof render>): string {
   return `${view.container.textContent ?? ""}\n${view.container.innerHTML}`;
 }
 
-const PAGE = "Bots use this as you, and see only what you can see.";
+const PAGE = "Members use this as you, and see only what you can see.";
 const CONNECTED =
-  "Signed in with Gmail. Bots you allow use your Gmail as you. Disconnecting removes their access everywhere.";
+  "Signed in with Gmail. Members you allow use your Gmail as you. Disconnecting removes their access everywhere.";
 const DISCONNECTED =
-  "No Bot can use this as you. Connecting takes you to Gmail to approve access.";
+  "No member can use this as you. Connecting takes you to Gmail to approve access.";
 
 // ---- 1 and 2: the sibling list, rendered ----
 
@@ -369,7 +369,7 @@ test("a disconnected Arcade page points at the action list, not at a Connect it 
   const view = renderScreen();
   await view.findByText("Approved per action");
   expect(view.container.textContent).toContain(
-    "No Bot can use this as you. Authorize the actions you want below.",
+    "No member can use this as you. Authorize the actions you want below.",
   );
 });
 

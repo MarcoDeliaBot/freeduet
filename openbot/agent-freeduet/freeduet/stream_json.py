@@ -129,6 +129,9 @@ class StreamParser:
     # A usage or rate limit refusing this account (`rate_limit_event`, status "rejected").
     limit_refused: bool = False
     limit_resets_at: float | None = None
+    # D207. The last message of the turn ended because the model reached its output limit (stop_reason
+    # "max_tokens"): the answer was cut where it stands. Read from `message_delta` and from the result line.
+    cut_off: bool = False
     # Tools the model called that the CLI answered with "No such tool available" (names without the
     # MCP prefix, then the names as the model sent them): the call went nowhere.
     unavailable: list[str] = field(default_factory=list)
@@ -180,6 +183,8 @@ class StreamParser:
         elif kind == "result":
             self._usage_of_result(event.get("usage"))
             text = event.get("result")
+            if event.get("stop_reason") == "max_tokens":
+                self.cut_off = True
             self.final = Final(text=text if isinstance(text, str) else None, is_error=bool(event.get("is_error")))
             return [self.final]
         return []
@@ -262,6 +267,10 @@ class StreamParser:
             return [MessageStart(self._current_message)]
         if inner_type == "message_delta":
             self._usage_of_delta(inner.get("usage"))
+            delta = inner.get("delta")
+            reason = delta.get("stop_reason") if isinstance(delta, dict) else None
+            if isinstance(reason, str):
+                self.cut_off = reason == "max_tokens"  # the last message's reason is the one that counts
             return []
         if inner_type == "content_block_delta":
             delta = inner.get("delta")

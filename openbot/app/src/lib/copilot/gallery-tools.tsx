@@ -1,7 +1,9 @@
 import { useFrontendTool, useHumanInTheLoop } from "@copilotkit/react-core/v2";
+import { NOT_SHOWN, NOT_SHOWN_TAIL } from "@openbot/shared/component-markers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefusedCard } from "@/components/gallery/refused";
+import { englishT } from "@/freeduet/i18n/provider";
 import {
   agentComponentsQueryOptions,
   announceGallery,
@@ -15,7 +17,6 @@ import {
   type GalleryComponent,
   galleryManifest,
 } from "@/lib/copilot/gallery-registry";
-import { NOT_SHOWN, NOT_SHOWN_TAIL } from "@openbot/shared/component-markers";
 
 /**
  * Register compiled gallery components once per name, scoped to the active Bot with `available`.
@@ -119,7 +120,9 @@ function GrantedTool({
       if (!isHeld) {
         return (
           <RefusedCard
-            reason={`${spec.title} is not available to this Bot at the moment. An administrator grants components per Bot, and can unpublish one for every Bot at once.`}
+            reason={englishT("member.lib.notAvailableAll", {
+              name: spec.title,
+            })}
             title={spec.title}
           />
         );

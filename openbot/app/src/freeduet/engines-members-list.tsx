@@ -48,7 +48,7 @@ import { type T, useAppLanguage } from "./i18n/provider";
 import { MemberPicture } from "./wide/mascot";
 
 /**
- * The "Bot assignments" tab (D204): every member's engines at once, and the common jobs in at most three clicks.
+ * The "Member assignments" tab (D204): every member's engines at once, and the common jobs in at most three clicks.
  *
  *   See every member's engines   0 clicks: one row per member, its engines as numbered chips.
  *   Change one member's order    open the row (1), move an engine one place (1 each): 2 clicks for one move.
