@@ -3503,6 +3503,24 @@ Dockerfile step, skill text and tests. Verified: the new Dockerfile test fails w
 ### Built so far
 Dockerfile line, four prompt lines, test. Verified: the new test fails without the change (2 of 2) and passes with it; `test_local_light_turn.py`, `test_members.py`, `test_context_fit.py` pass (111); `freeduet-package`, `tenant-package-agent-files` and `freeduet-person-language` server tests pass. Not verified: the image was not built here (no Docker), so the apt install and the build check have not run; the prompts are not yet run live (re-run Lumi's sprite job and the designer, gamedev, webdev and video team eval cases once the image is rebuilt). `tenant-package.test.ts` needs a Postgres that this sandbox lacks.
 
+## 161. The team column follows who is working (D213)
+
+The maintainer, 28 November 2026: the order of the members must change with who is working.
+
+**D213.** The team column (`openbot/app/src/freeduet/wide/team-column.tsx`, the only place the app lists the members in a column) orders members as: Iris first; then every member with open work (a hop that is not done, so running, queued, waiting for the person or stuck, or a member the work-status read does not call idle, the same data as the dots, D168 and D188), the earliest start first; then everyone else in the usual order. While any work is open a member who has just finished keeps his place, and a new worker goes below the others. When no hop is open for anyone, everyone returns to the usual order. The rows glide to their new places in 250 ms, and not at all under `prefers-reduced-motion`. The dots, rings, badges and links are unchanged.
+
+### Built so far
+
+- `app/src/freeduet/wide/team-work-order.ts`: `openWorkers`, `nextWorkingGroup` and `orderByWork`, pure. The component holds the previous group in state between renders.
+- Tests: `app/tests/team-work-order.test.ts` (nobody working, Kai, Kai and Lumi, Kai finished while Lumi works, all finished, no reading yet) and one render test in `app/tests/wide-layout.test.tsx` (the sidebar shows the order from the work-status data; it fails on main).
+- Preview screenshots at 1440x900 of the five states were made from a throwaway harness.
+
+### Not verified
+
+- The glide is not covered by a test (happy-dom has no layout); seen only in the harness as a static result.
+- The order after a reload while work is open uses the start times only: a member who finished before the reload is not in the group.
+- The look waits for the maintainer's yes before the merge.
+
 ## 173. Take back control (D227)
 
 **Why.** On 28 November 2026 (22:57) the maintainer decided on "Riprendi il controllo" ("take back control"), an idea taken from another project: one control the person presses to stop, at once, everything the team is doing for them, and to lift that pause with a second press.
