@@ -69,6 +69,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && find /usr/bin -maxdepth 1 -type l -lname '*libreoffice*' -delete \
   && rm -rf /root/.cache /tmp/* /var/lib/apt/lists/*
 
+# D223: `rsvg-convert` (librsvg2-bin, from the distribution; LGPL-2.1+, installed and never modified) turns SVG into PNG
+# for the members who draw (Lumi, Kai, Ada, Cam). Nothing else is added; the packages here are not pinned to a version
+# (the distribution's own release is used, as for the lines above). The check runs it, so an image without it fails.
+RUN apt-get update && apt-get install -y --no-install-recommends librsvg2-bin \
+  && rm -rf /root/.cache /tmp/* /var/lib/apt/lists/* \
+  && printf '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>' \
+     | rsvg-convert -f png | head -c 4 | grep -q PNG
+
 COPY agent-computer/office-requirements.txt /opt/office-requirements.txt
 RUN python3 -m venv /opt/office \
   && /opt/office/bin/pip install --no-cache-dir --require-hashes --no-deps --only-binary=:all: \
@@ -125,6 +133,18 @@ RUN git init -q /tmp/gamedev-src \
 # Nothing is installed here: the install is three commands the person approves one by one.
 COPY examples/freeduet/agent-reach/build-requirements.txt examples/freeduet/agent-reach/requirements.txt /opt/agent-reach/
 RUN chmod 0444 /opt/agent-reach/*.txt && chmod 0555 /opt/agent-reach
+
+# D229: Lumi's Inkscape pilot. `inkscape` (from the distribution; GPL-2.0+, installed and never modified) is the program
+# the CLI-Anything Inkscape command line drives, headless, for PDF export; the packages are not pinned to a version (the
+# distribution's own release is used, as above). The build runs `inkscape --version`, so an image without it fails.
+# Then the pilot's pinned, hash-checked requirement file is copied from its one source in the repository
+# (examples/freeduet/lumi-inkscape/) to a fixed read-only path. Nothing is installed from it here: the install is
+# three commands the person approves one by one (the skill inkscape-cli).
+RUN apt-get update && apt-get install -y --no-install-recommends inkscape \
+  && rm -rf /root/.cache /tmp/* /var/lib/apt/lists/* \
+  && inkscape --version | grep -q Inkscape
+COPY examples/freeduet/lumi-inkscape/requirements.txt /opt/lumi-inkscape/
+RUN chmod 0444 /opt/lumi-inkscape/*.txt && chmod 0555 /opt/lumi-inkscape
 
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh

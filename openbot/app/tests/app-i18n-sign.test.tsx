@@ -105,3 +105,16 @@ test("a language saved in this browser beats the browser's list", async () => {
   expect(view.getByText("Weiter mit Google")).toBeTruthy();
   await waitFor(() => expect(document.documentElement.lang).toBe("de"));
 });
+
+test("the sign-in page shows FreeDuet's mascot, not the blue orb", async () => {
+  browserLanguages(["en-US", "en"]);
+  const view = renderSignPage();
+  expect(await view.findByText(`Sign in to ${product}`)).toBeTruthy();
+  // The mascot is Iris's drawing: an SVG the app draws with its face attribute.
+  expect(view.container.querySelector('svg[data-face="iris"]')).not.toBeNull();
+  expect(
+    view.getByRole("img", { name: `Iris, the mascot of ${product}` }),
+  ).toBeTruthy();
+  // The orb is the only canvas on the page.
+  expect(view.container.querySelector("canvas")).toBeNull();
+});

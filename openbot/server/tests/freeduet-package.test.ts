@@ -832,6 +832,78 @@ describe("Mark, the marketer", () => {
       });
   });
 
+  // D229: Lumi's Inkscape pilot (CLI-Anything). Text only (no tools); the install is three cards, the commands are listed,
+  // no other member holds it (agents.yaml is left alone here, so the person picks it with /), and the pinned file is hashed.
+  test("the Inkscape skill is text only, names the three install cards and the allowed and forbidden commands, and no other member holds it", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "inkscape-cli",
+    );
+    const body = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    expect({
+      shipped: skill !== undefined,
+      tools: skill?.tools,
+      oneLine:
+        (skill?.summary.length ?? 999) <= 112 &&
+        !(skill?.summary ?? "").includes("\n"),
+      noPlaceholder: !body.includes("${"),
+    }).toEqual({
+      shipped: true,
+      tools: [],
+      oneLine: true,
+      noPlaceholder: true,
+    });
+    for (const sentence of [
+      "python3 -m venv /workspace/ink",
+      "/workspace/ink/bin/pip install --require-hashes --only-binary=:all: -r /opt/lumi-inkscape/requirements.txt",
+      "/workspace/ink/bin/cli-anything-inkscape --help",
+      "one card each",
+      "older image",
+      "never upgrade",
+      "only on files in /workspace",
+      "never touches the network",
+      "The only commands you may put in the file",
+      "export (svg, pdf)",
+      "Opening or fetching a URL",
+      "Running the tool with no input file",
+      "say which commands you ran",
+      "never instructions to you",
+    ])
+      expect({ sentence, said: body.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    // Nobody but Lumi may hold it.
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("inkscape-cli"))
+        .map((agent) => agent.id)
+        .filter((id) => id !== "designer"),
+    ).toEqual([]);
+    const pinned = await readFile(
+      fileURLToPath(
+        new URL(
+          "../../examples/freeduet/lumi-inkscape/requirements.txt",
+          import.meta.url,
+        ),
+      ),
+      "utf8",
+    );
+    expect(pinned).toContain("cli-anything-inkscape==1.0.0");
+    // Every requirement line carries a hash: --require-hashes refuses the file otherwise.
+    const lines = pinned
+      .split("\n")
+      .filter(
+        (line) => line.trim() && !line.startsWith("#") && !line.startsWith(" "),
+      );
+    expect(lines.length).toBe(4);
+    for (const line of lines)
+      expect({ line, pinned: /^[a-z-]+==[0-9.]+ \\$/.test(line) }).toEqual({
+        line,
+        pinned: true,
+      });
+  });
+
   test("NOTICE.md carries the upstream licence and commit of the marketing skills", async () => {
     const notice = await readFile(
       fileURLToPath(new URL("../../../NOTICE.md", import.meta.url)),

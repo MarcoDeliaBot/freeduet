@@ -1,7 +1,7 @@
 import { IconArchive, IconChevronRight } from "@tabler/icons-react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { BotsNavBadge } from "@/components/bot-profile/attention";
 import { DuetIcon } from "@/components/duet/icons";
 import {
@@ -44,6 +44,7 @@ import { queryClient } from "@/query-client";
 import type { WideBand } from "./band";
 import { MemberFace } from "./mascot";
 import { memberStates, memberTarget, orderTeam } from "./team";
+import { nextWorkingGroup, orderByWork } from "./team-work-order";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-accent/50";
@@ -179,6 +180,43 @@ function MainLinks({
   );
 }
 
+/**
+ * D213: a gentle glide when the order changes: each row starts where it was and slides to its new place
+ * in 250 ms. Nothing under prefers-reduced-motion, and nothing on the first draw.
+ */
+function useReorderGlide(
+  list: React.RefObject<HTMLUListElement | null>,
+  order: string,
+) {
+  const tops = useRef<Map<string, number>>(new Map());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the order changes
+  useLayoutEffect(() => {
+    const rows = Array.from(
+      list.current?.querySelectorAll<HTMLElement>(":scope > li[data-member]") ??
+        [],
+    );
+    const before = tops.current;
+    const after = new Map(
+      rows.map((row) => [row.dataset.member ?? "", row.offsetTop]),
+    );
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced && before.size > 0 && typeof rows[0]?.animate === "function") {
+      for (const row of rows) {
+        const was = before.get(row.dataset.member ?? "");
+        const now = after.get(row.dataset.member ?? "");
+        if (was === undefined || now === undefined || was === now) continue;
+        row.animate(
+          [{ transform: `translateY(${was - now}px)` }, { transform: "none" }],
+          { duration: 250, easing: "ease-out" },
+        );
+      }
+    }
+    tops.current = after;
+  }, [order, list]);
+}
+
 /** All of the team, scrolling when the window is short: each with its face and its name. */
 function Team({ full }: { full: boolean }) {
   const agents = useQuery(agentListQueryOptions());
@@ -192,13 +230,21 @@ function Team({ full }: { full: boolean }) {
   const workByMember = new Map(
     (work.data?.members ?? []).map((member) => [member.agentId, member]),
   );
-  const team = orderTeam(agents.data ?? []);
+  // D213: Iris first, then who has open work (earliest start first), then the usual order. A member who
+  // just finished keeps his place until all work ends.
+  const [group, setGroup] = useState<string[]>([]);
+  const nextGroup = nextWorkingGroup(group, work.data);
+  if (nextGroup.join("|") !== group.join("|")) setGroup(nextGroup);
+  const team = orderByWork(orderTeam(agents.data ?? []), primaryId, nextGroup);
+  const listRef = useRef<HTMLUListElement>(null);
+  useReorderGlide(listRef, team.map((agent) => agent.id).join("|"));
   // D188: Iris's waiting ring while she has a hand-off open.
   const iris = useIrisWait();
   const t = useT();
   return (
     <ul
       aria-label={t("wide.team")}
+      ref={listRef}
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain border-duet-hair border-t",
         full ? "px-3 py-3" : "items-center px-2 py-3",
@@ -263,7 +309,7 @@ function Team({ full }: { full: boolean }) {
         );
         const label = t("wide.memberLabel", { name: agent.name, line });
         return (
-          <li key={agent.id}>
+          <li data-member={agent.id} key={agent.id}>
             {target.to === "/" ? (
               <Link
                 activeOptions={{ exact: true }}

@@ -3491,6 +3491,60 @@ Korean writes the shared mark in its script (라이트) and the name comes first
 ### Built so far
 Dockerfile step, skill text and tests. Verified: the new Dockerfile test fails without the Dockerfile change (1 of 2 fail) and passes with it; the skill test fails without the skill change and `freeduet-package.test.ts` is 93 pass with it. Not verified: the image was not built here (CI builds it); Mark has not run the new text live. Takes effect after the computer image is rebuilt. Case to run in the team evals: Mark's "/agent-reach-readonly installa agent-reach" on a rebuilt image (three cards, no refusal).
 
+## 169. The builders' computers can turn SVG into PNG (D223)
+
+**Evidence (live, 28 November 2026, 22:1x, the maintainer's installation).** Asked to make sprites for a game, Lumi (`designer`) stopped: "No module named pip", playwright and chromium not found, no rasterizer. She produced no SVG, PNG or palette. In her computer: python3 yes; system pip no (by design); `python3 -m venv` works and gives pip inside the venv; node yes; `/opt/office/bin/python` has Pillow 13.0.0; no rsvg-convert, ImageMagick, inkscape or cairosvg.
+
+**D223 (the coordinator, going with the recommendation).**
+1. `openbot/agent-computer/Dockerfile` installs `librsvg2-bin` (`rsvg-convert`) from the distribution, in its own `apt-get` line, `--no-install-recommends`, and nothing else. The file pins no apt package to a version, so none is pinned here; the build runs `rsvg-convert` once.
+2. The prompts of Lumi, Kai, Ada and Cam each gain one short paragraph naming the tools that are there: `rsvg-convert`; `/opt/office/bin/python` with Pillow; a venv in the workspace for any other Python package; node; and that a missing tool is reported with what was tried, not worked around in a loop. Lumi's prompt no longer says she rasterizes with Chromium through Playwright.
+3. Tests: `openbot/agent-computer/tests/svg-to-png.test.ts` (the Dockerfile line and the four prompts).
+
+### Built so far
+Dockerfile line, four prompt lines, test. Verified: the new test fails without the change (2 of 2) and passes with it; `test_local_light_turn.py`, `test_members.py`, `test_context_fit.py` pass (111); `freeduet-package`, `tenant-package-agent-files` and `freeduet-person-language` server tests pass. Not verified: the image was not built here (no Docker), so the apt install and the build check have not run; the prompts are not yet run live (re-run Lumi's sprite job and the designer, gamedev, webdev and video team eval cases once the image is rebuilt). `tenant-package.test.ts` needs a Postgres that this sandbox lacks.
+
+## 161. The team column follows who is working (D213)
+
+The maintainer, 28 November 2026: the order of the members must change with who is working.
+
+**D213.** The team column (`openbot/app/src/freeduet/wide/team-column.tsx`, the only place the app lists the members in a column) orders members as: Iris first; then every member with open work (a hop that is not done, so running, queued, waiting for the person or stuck, or a member the work-status read does not call idle, the same data as the dots, D168 and D188), the earliest start first; then everyone else in the usual order. While any work is open a member who has just finished keeps his place, and a new worker goes below the others. When no hop is open for anyone, everyone returns to the usual order. The rows glide to their new places in 250 ms, and not at all under `prefers-reduced-motion`. The dots, rings, badges and links are unchanged.
+
+### Built so far
+
+- `app/src/freeduet/wide/team-work-order.ts`: `openWorkers`, `nextWorkingGroup` and `orderByWork`, pure. The component holds the previous group in state between renders.
+- Tests: `app/tests/team-work-order.test.ts` (nobody working, Kai, Kai and Lumi, Kai finished while Lumi works, all finished, no reading yet) and one render test in `app/tests/wide-layout.test.tsx` (the sidebar shows the order from the work-status data; it fails on main).
+- Preview screenshots at 1440x900 of the five states were made from a throwaway harness.
+
+### Not verified
+
+- The glide is not covered by a test (happy-dom has no layout); seen only in the harness as a static result.
+- The order after a reload while work is open uses the start times only: a member who finished before the reload is not in the group.
+- The look waits for the maintainer's yes before the merge.
+
+## 175. Lumi drives Inkscape through CLI-Anything, a pilot (D229)
+
+**Decision D229 (the maintainer, 28 November 2026, 22:57: "F prova con Lumi").** A controlled pilot of the Inkscape command line of HKUDS/CLI-Anything for Lumi (`designer`), on one program only, so that she can build a drawing with commands instead of writing every SVG by hand. Not the whole hub, not other programs.
+
+### The review (28 November 2026, before any file was written)
+Read in an empty directory of its own, nothing run: the PyPI package `cli-anything-inkscape` 1.0.0 (the only release), its wheel (sha256 `3767f306...4544`) and its source archive (sha256 `9c24b9a0...3a57`); the two hold the same code (`diff -r` clean).
+- **Licence.** MIT (the package's `LICENSE` and its classifier), which allows our use; the project page names HKUDS/CLI-Anything. The project's own licence file was not read here (the GitHub licence call returned nothing), so the "Apache-2.0" in the decision is not confirmed by me; the package we use is MIT.
+- **Dependencies.** `click`, `prompt-toolkit` (and its `wcwidth`); `pytest` only as an extra. Pillow is not a dependency (its PNG export is a simple Pillow drawer and, without Pillow, writes a plain SVG).
+- **What it executes.** The code is plain Python editing a JSON project and writing SVG with `xml.etree`. It runs a program only in `utils/inkscape_backend.py` (not called by the command line at all) and in `core/export.py` for `export pdf`: `inkscape <svg> --export-filename=<pdf>`, with a 60 s timeout, a fixed argument list and no shell. No `os.system`, no `eval`/`exec`, no pickle, no import at run time from a download.
+- **Network.** None: no `urllib`, `requests`, `socket` or `http` call, no telemetry, nothing fetched at run time. The only "http" strings are XML namespace names.
+- **Writes.** Only to the paths given on the command line (`document save`, `export ...`; it creates missing parent folders), plus, in the interactive prompt only, a history file at `~/.cli-anything-inkscape/history` (outside the workspace). It never deletes.
+- **Headless.** Yes: the command line needs no display; `inkscape` is used only for PDF export.
+- **Finding that shapes the skill.** The commands keep the drawing in memory and save nothing by themselves, so a one-line call forgets it. The only multi-command way is its interactive prompt, which reads lines from standard input. The skill therefore has Lumi write the commands of one job in a text file in `/workspace` and feed it on standard input, with `HOME=/workspace/.ink-home` so that the history file stays in the workspace. **Not verified that the prompt accepts piped lines** (I did not run the code): if it does not, the pilot's first live run will say so.
+- **Verdict: clean.** Nothing outside driving Inkscape and writing the files the person names; licence allows use.
+
+### What was built
+1. `openbot/examples/freeduet/lumi-inkscape/requirements.txt`: `cli-anything-inkscape==1.0.0`, `click==8.5.1`, `prompt-toolkit==3.0.53`, `wcwidth==0.9.5`, each with every file hash PyPI publishes for that version; for Python 3.12; wheels only (`--only-binary=:all:`), so no build step and no `setup.py`. The four wheels were downloaded into the review directory and their hashes match; a scratch venv installed from the file with `--require-hashes` and `pip check` is clean.
+2. `openbot/agent-computer/Dockerfile`: `inkscape` from the distribution (`--no-install-recommends`, not pinned, as for the other apt lines; the build runs `inkscape --version`), and the file copied to `/opt/lumi-inkscape/` (0444, directory 0555), after D222's `/opt/agent-reach`.
+3. Skill `inkscape-cli` in `skills.yaml` (no tools, text we wrote, no CLI-Anything text copied): install once with three cards (`python3 -m venv /workspace/ink`; `/workspace/ink/bin/pip install --require-hashes --only-binary=:all: -r /opt/lumi-inkscape/requirements.txt`; `/workspace/ink/bin/cli-anything-inkscape --help`), then only the listed command groups, only files in `/workspace`, no URL and no fetched file, no other program (PNG through `rsvg-convert`), the commands used reported at the end, "older image" sentence like D222. Every command is still a card: no approval gets weaker.
+4. **Image size.** Not built here. On Ubuntu 24.04, `apt-get -s install --no-install-recommends inkscape` adds 17 packages, about 25 MB to download and about 109 MB installed, measured in a sandbox that already has GTK and poppler; the member image has not got them as far as I know, so expect more (a few hundred MB at most). To be measured on the first build.
+5. Tests: `openbot/agent-computer/tests/lumi-inkscape-files.test.ts` (Dockerfile has `inkscape` and the copy; the pinned file has hashes; not in `.dockerignore`) and the Inkscape skill test in `openbot/server/tests/freeduet-package.test.ts` (no tools, the three cards, the allowed and forbidden lists, no holder other than the designer). CLI-Anything's code is installed at run time by the person's approval, not carried in the repository, so `NOTICE.md` gets no row.
+
+### Built so far
+All four items. Verified: the new Dockerfile test fails without the Dockerfile change (2 of 3 fail) and passes with it (3); the skill test fails without the skill (1 fail) and `freeduet-package.test.ts` is 94 pass with it. Not verified: the image was not built (no Docker here: the apt install, the `inkscape --version` check and the size); the CLI was not run (the review is of the source only), including whether the prompt takes piped lines; the skill text is not yet run live. **Left for the maintainer:** `agents.yaml` is not touched here (another pull request owns it), so Lumi does not hold the skill yet: the person picks `/inkscape-cli`, or a later change adds `inkscape-cli` to the designer's list. Takes effect after the computer image is rebuilt. Case to run in the team evals: Lumi's "/inkscape-cli draw a 64 px star icon and export it as SVG" on a rebuilt image (three cards, one job file, an SVG that she looks at).
 ## 170. The dashboards in the wide column (D224)
 
 **Evidence (the maintainer, 28 November 2026, 22:18).** He asked how to reach the team dashboard at `/team-dashboard` and with which button. On the computer, with the full left column, there was none: the Dashboard (`/dashboard`, D154) and the Team dashboard (`/team-dashboard`, D191) rows existed only in the menu sheet, and the bottom section of the column (`Places` in `openbot/app/src/freeduet/wide/team-column.tsx`) showed Settings alone.
