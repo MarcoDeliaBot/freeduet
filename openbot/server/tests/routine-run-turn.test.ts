@@ -1438,7 +1438,11 @@ describe("a turn picked up after the person decides one of several steps asked f
       (
         request as {
           input: {
-            messages: { role: string; toolCallId?: string; content?: unknown }[];
+            messages: {
+              role: string;
+              toolCallId?: string;
+              content?: unknown;
+            }[];
           };
         }
       ).input.messages as {
