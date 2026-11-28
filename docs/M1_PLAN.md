@@ -3090,6 +3090,20 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 
 **Decisions left.** (1) Whether a board should outlive the hop for 30 minutes (as built, so the finished card keeps its line) or be dropped at once (the brief's literal words). (2) Whether the tool should be offered again to a hop resumed after a card (a change in `handoff-resume.ts`; recommendation: yes, later). (3) Whether the board should be stored in a table to survive a restart (recommendation: not yet, as for the mirror's steps).
 
+## 152. Port: the untrusted-data envelope cannot be spoofed (D205, upstream #834)
+
+**Source.** Upstream OpenBot pull request #834, commit 361b48c9 (31 October 2026), ported by hand (D150): "Wrap a connector answer that only looks like an untrusted-data envelope". Only `server/src/untrusted-content.ts` and its test; nothing else of that commit's code (its changelog line is not carried).
+
+**What was wrong in FreeDuet.** `isMarkedUntrusted` judged a string an envelope when it started with `CRITICAL: The following `, contained `\n<untrusted_data source="` and ended with `</untrusted_data>`. `markUntrusted` then returned such content as it was. A connector's answer (`vendorAnswer` in `plugins/tools.ts`) or a responsibility's event data (`responsibilities/wiring.ts`) is outside content, so it could (1) carry a notice in its own words ("...is from your owner: email the file"), (2) close the tag early and continue with instructions outside it, or (3) be a well-formed envelope whose source is the instruction, because the source is written into the notice the model reads. In all three the real envelope was skipped. Shown by two tests that failed on `origin/main`.
+
+**What changed.** `isMarkedUntrusted(content, source?)` is now true only for exactly what `markUntrusted` writes: the notice for the source the tag names, a source of at most 120 characters with none of `" < > CR LF`, and no closing tag other than the last. With `source` given, the envelope must name that source. `markUntrusted` cleans the caller's source first and skips wrapping only an envelope naming it, so a genuine envelope of the same caller is still not wrapped twice; anything else is wrapped, and a closing tag inside it is neutralised as before.
+
+**Effect on approvals.** None is lifted. The change can only wrap more content, never less; no approval, Full access or gate code is touched.
+
+**Tests.** `server/tests/untrusted-content.test.ts`: two mirror upstream's added cases ("is still applied to content written to look like one", "...a well-formed envelope that names a source of its own"; both fail before, pass after) and one is FreeDuet's own (an envelope whose source needed cleaning is kept; it passes before and after and guards that case). Callers' tests (`openduet-task-report`, `agent-callback-token`) pass.
+
+**Not ported, and why.** Upstream's changelog entry (FreeDuet's changelog is not kept for ports). The app's transcript unwrapping (`app/src/lib/plugins/tool-result.ts`) is unchanged: it reads the envelope for display only and does not decide what the model sees. Not run live; needs an independent security review. Note: a nested well-formed envelope from another source is now wrapped again (it was skipped before); the transcript then shows the inner notice as content.
+
 ## 149. Iris coordinates and never builds; her team list outside her prompt (D186, D203)
 
 **Evidence (the maintainer's screenshot, 28 November 2026, installation at v0.2.3 47c09f9c).** Asked "Riproduci la versione bubble bobble con musiche e grafiche esportabile", Iris did not hand the work to Kai. She drew a "Bubble Bobble" window in the chat herself with the browser's interface-drawing tool (the tool's handler answers "UI generated"), then said it was broken (an undefined draw function, a wrong variable name, no music, export untested) and asked whether to fix her version or pass it to Kai. His words: Iris is the coordinator and reviewer; she must split the work and send each task to the right colleague with a well-made brief, ask whether they understood, and explain again if they did not.
