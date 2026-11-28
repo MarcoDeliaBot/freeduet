@@ -2484,8 +2484,8 @@ export const ko: Catalog<typeof EN> = {
   "engines.providers.users.trial":
     "무료 이용 구간이 카드가 필요한 체험판이므로 FreeDuet은 이를 무료로 제공하지 않습니다. 꺼진 상태로 유지됩니다.",
   "engines.providers.users.members":
-    "멤버: 예, Claude 로그인 다음에 사용합니다. 경량 비서: 예.",
-  "engines.providers.users.notYet": "멤버: 아직 아닙니다. 경량 비서: 예.",
+    "멤버: 예, Claude 로그인 다음에 사용합니다. 라이트 도우미: 예.",
+  "engines.providers.users.notYet": "멤버: 아직 아닙니다. 라이트 도우미: 예.",
   "engines.providers.check.ok": "응답했습니다. 작동합니다.",
   "engines.providers.check.key_rejected":
     "키가 받아들여지지 않았습니다. 확인하고 다시 저장하세요.",
@@ -2498,7 +2498,7 @@ export const ko: Catalog<typeof EN> = {
     "'무료'는 제공업체의 약관을 바탕으로 한 FreeDuet의 표시입니다. 일부 제공업체(예: Google)는 프로젝트에 결제가 켜져 있으면 요금을 청구합니다.",
   "engines.providers.useFor": "사용 대상",
   "engines.providers.useForNone":
-    "아직 이를 사용하는 멤버가 없습니다. 경량 비서는 사용합니다. 작업을 이 서비스로 보내도 되는 멤버를 선택하세요.",
+    "아직 이를 사용하는 멤버가 없습니다. 라이트 도우미는 사용합니다. 작업을 이 서비스로 보내도 되는 멤버를 선택하세요.",
   "engines.providers.warn.inbox": "내 메일을 이 서비스로 보냅니다.",
   "engines.providers.warn.concierge": "내 예약을 이 서비스로 보냅니다.",
   "engines.providers.modelsEmpty":
