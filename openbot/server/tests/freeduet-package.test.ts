@@ -1468,7 +1468,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
         expect(own).not.toContain("\u2014");
       });
 
-      test("holds two skills, written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
+      test("holds her skills (two, and inkscape-cli since D230), written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
         const tenantPackage = await loadWith(MODES.remote);
         expect(
           tenantPackage.agents.find((agent) => agent.id === member.id)?.skills,
