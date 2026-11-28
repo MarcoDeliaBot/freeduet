@@ -4,6 +4,7 @@ import { CopilotKitProvider, useCopilotKit } from "@copilotkit/react-core/v2";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
+import { clearActivity } from "@/lib/computers/activity";
 import { ComputerViewPanel } from "@/components/computer/computer-panel";
 import { CommandOutput } from "@/components/computer/command-output";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
@@ -124,6 +125,9 @@ test(
   "the computer panel reads the app language",
   async () => {
     offline();
+    // The activity log is module state shared with every other test file in the process; the panel
+    // is asserted in its empty state, so start from an empty log for this computer.
+    clearActivity("bot-1");
     const it = render(
       <AppLanguageValue language="it">
         <ComputerViewPanel agentId="bot-1" name="Leo" />
