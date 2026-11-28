@@ -119,6 +119,22 @@ export function appOrigins(config: OriginConfig): AppOrigins {
   return { origins, ports };
 }
 
+/**
+ * The runtime's `cors.origin` (D208, upstream OpenBot #984): the request's origin echoed back when it
+ * is one of this deployment's own ({@link appOrigins}), and null otherwise, so the runtime sets no
+ * CORS headers and the browser keeps the answer from the page.
+ *
+ * Left unset, the runtime answers `Access-Control-Allow-Origin: *`, so any site the person visits
+ * could READ their threads and messages (the guard above stops writes, never reads). The app calls
+ * the runtime on its own origin and needs no CORS at all; an origin that only
+ * {@link ownAddress} would admit (an address no configuration names) is not echoed here, because
+ * this function sees the origin and not the request. `Origin: null` is nobody's and gets null.
+ */
+export function corsOrigin(config: OriginConfig): (origin: string) => string | null {
+  const own = appOrigins(config);
+  return (origin) => (own.origins.has(origin) ? origin : null);
+}
+
 const portOf = (url: URL) =>
   url.port || (url.protocol === "https:" ? "443" : "80");
 
