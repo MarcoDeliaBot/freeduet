@@ -31,13 +31,13 @@ function drawSettingsPage(language: "it" | "en") {
 
 test("a Settings page reads Italian with the language set to it, and English otherwise", () => {
   const it = drawSettingsPage("it");
-  expect(it.getByText("Bot condivisi")).toBeTruthy();
+  expect(it.getByText("Membri condivisi")).toBeTruthy();
   expect(it.getByRole("button", { name: "Reimposta" })).toBeTruthy();
   expect(it.getByText("Leggi le risposte ad alta voce")).toBeTruthy();
   cleanup();
 
   const en = drawSettingsPage("en");
-  expect(en.getByText("Shared Bots")).toBeTruthy();
+  expect(en.getByText("Shared members")).toBeTruthy();
   expect(en.getByRole("button", { name: "Reset" })).toBeTruthy();
   expect(en.getByText("Read replies aloud")).toBeTruthy();
 });

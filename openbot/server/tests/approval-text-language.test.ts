@@ -115,7 +115,7 @@ describe("the catalogue", () => {
       "Routines and triggers act later without you, so setting one up, changing it or deleting it always asks you first.",
     );
     expect(SETTING_CHANGE_REASON).toBe(
-      "A Bot changing one of your settings from chat always asks you first, with Full access on or off.",
+      "A member changing one of your settings from chat always asks you first, with Full access on or off.",
     );
     expect(MAILBOX_NOT_ASKED_REASON).toBe(
       "You did not ask for this change to your mailbox in your own message, so it asks you first.",

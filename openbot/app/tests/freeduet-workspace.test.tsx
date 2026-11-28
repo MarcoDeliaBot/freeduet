@@ -148,9 +148,9 @@ test("the engine browser shows one provider or member at a time and keeps the se
       .getByRole("switch", { name: "Switch on LM Studio" })
       .hasAttribute("data-disabled"),
   ).toBe(true);
-  await user.click(view.getByRole("tab", { name: "Bot assignments" }));
+  await user.click(view.getByRole("tab", { name: "Member assignments" }));
   expect(view.getByRole("rowheader", { name: "Iris" })).toBeTruthy();
-  await user.selectOptions(view.getByLabelText("Bot"), "writer");
+  await user.selectOptions(view.getByLabelText("Member"), "writer");
   expect(view.getByRole("rowheader", { name: "Wren" })).toBeTruthy();
   expect(view.queryByRole("rowheader", { name: "Iris" })).toBeNull();
   await user.click(view.getByRole("tab", { name: "Providers" }));

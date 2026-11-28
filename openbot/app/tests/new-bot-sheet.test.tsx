@@ -107,7 +107,7 @@ async function opened(onCreated: (id: string) => void = () => {}) {
   const view = draw(
     <NewBotSheet onClose={() => {}} onCreated={onCreated} open />,
   );
-  await view.findByText("Where will your Bot run?");
+  await view.findByText("Where will your member run?");
   const user = userEvent.setup({ document: view.container.ownerDocument });
   return { view, user };
 }

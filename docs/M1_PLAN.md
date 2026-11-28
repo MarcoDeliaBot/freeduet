@@ -3103,6 +3103,21 @@ The download route keeps its own rules unchanged (it can still be asked for any 
 
 **Not ported, and why.** Upstream's changelog entry (FreeDuet's changelog is not kept for ports). The app's transcript unwrapping (`app/src/lib/plugins/tool-result.ts`) is unchanged: it reads the envelope for display only and does not decide what the model sees. Not run live; needs an independent security review. Note: a nested well-formed envelope from another source is now wrapped again (it was skipped before); the transcript then shows the inner notice as content.
 
+## 150. The word for Bot: member (D187)
+
+**Why.** On 28 November 2026 (14:14) the maintainer decided that "Bot" becomes "member" / "membro" / "membre" in the English, Italian and French app (D187, section 143). The other nine app languages already use the site's word for a team member and do not change. The light assistants keep their names ("light assistants", "assistenti leggeri", "assistants légers").
+
+**Built so far.**
+
+- **Catalogues.** `openbot/app/src/freeduet/i18n/catalogs/en.ts`, `it.ts` and `fr.ts`: every value that named a Bot now says member, membro or membre. Measured by comparing the catalogue on `origin/main` with the new one, counting each changed plural form once: en 295, it 242, fr 305 values changed (2,518 keys each). Grammar fixed around the word: English "a Bot" to "a member", "Bot's" to "member's", sentence case in titles ("New member"); Italian articles and plurals (il membro, i membri, del membro, dei membri, "elenco dei membri", and the one/other forms of "{count} membro/membri"); French "le/ce/du/un membre", "les membres", "de membre". The header comments of `it.ts` and `fr.ts` name the new word; the French header says the French approval cards still say "Bot".
+- **Approval cards.** English (`openbot/shared/approval-text.ts`, id `reason.setting`) and Italian (`approval-text-it.ts`, same id): one line each, "A Bot changing one of your settings from chat always asks you first, with Full access on or off." now says member / membro, every condition word for word. The French approval texts are left as they are: they wait for a native reader (issue #668).
+- **Keys reworded** (where the word would have said "member" twice or clashed with a person of an organisation, the person is now "person" / "persona" / "personne"; the meaning is unchanged): `bot.sharing.assignDescription` and `bot.sharing.assignNote` (the list of every person in the group), `approvals.admin.description` and `admin.home.approvals.desc` ("What each person's members must ask before they act"), `approvals.team.rulesLead` ("These apply to every person's members. People can't change them."), and `admin.enterprise.description` ("What people can use, how members' computers reach the network, and what is recorded."); the same keys in it and fr. English "Bot computers" became "members' computers" (`admin.enterprise.noPolicy`, `admin.enterprise.net.description`, and the shared-computer lines). UI labels that point at a screen keep the capital ("Open Members", "Add one from Members, then New member").
+- **Tests.** App tests that assert a catalogue sentence now assert the new words (about 30 files, strings only). Hard-coded English strings in app source that are not in the catalogue (for example `routes/_authed/_app/bot.tsx`, `channel/new.tsx`, `tasks-screen.tsx`, `start.tsx`) still say "Bot": they are not in the catalogues and are not part of this change.
+
+In the other nine languages the light assistants still use the same noun as the member word (for example asistente / asistentes ligeros); renaming them is proposed, not decided.
+
+**Not verified.** The Italian and French wording was read by the author only; no native reader has checked it. Needs an independent review.
+
 ## 157. Port: navigation is checked by host and port (D210, upstream #934)
 
 **Source.** OpenBot commit 5e39e7af, "check a navigation against the allowlist by host and port, not host:port" (#934), ported by hand (D150).
