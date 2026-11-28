@@ -208,6 +208,7 @@ describe("case file", () => {
       "ada-5",
       "ada-6",
       "kai-7",
+      "kai-8",
       "iris-31",
       "iris-32",
       "iris-35",

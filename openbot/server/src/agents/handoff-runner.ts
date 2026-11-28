@@ -560,6 +560,27 @@ export function createHandoffRunner(options: {
  */
 const RELAY_ANSWER_LIMIT = 12_000;
 
+/**
+ * D207. A code block longer than this is left out of what a relay carries.
+ *
+ * A member that pastes a whole script into its reply has not delivered a file (D192: a file is offered
+ * with offer_file), and the script used up the relay's 12,000 characters: the fixed report that ends
+ * the reply ("what is missing and why", agent-freeduet delivery_guard.py) was the part the cap cut
+ * off, and the asking Bot saw only half a script. The block is replaced by one sentence that says so;
+ * the words around it, the report included, arrive whole. A block that was never closed (the reply
+ * was cut) runs to the end of the text.
+ */
+const MAX_CODE_IN_RELAY = 3_000;
+const CODE_BLOCK = /^[ \t]*```[^\n`]*\n([\s\S]*?)(?:^[ \t]*```|(?![\s\S]))/gm;
+
+export function leaveOutCode(answer: string): string {
+  return answer.replace(CODE_BLOCK, (block: string, code: string) =>
+    code.length > MAX_CODE_IN_RELAY
+      ? `[a code block of ${code.length} characters was left out here: code in a reply is not a delivered file, and a file is handed over with offer_file]`
+      : block,
+  );
+}
+
 function clip(answer: string): string {
   if (answer.length <= RELAY_ANSWER_LIMIT) return answer;
   return `${cutAtCodeUnits(answer, RELAY_ANSWER_LIMIT)}\n\n[…the answer was cut here for length]`;
@@ -592,7 +613,7 @@ export function relayPayload(work: HandoffWork, answer: string): HandoffWork {
     depth: work.depth,
     ...(work.initiator ? { initiator: work.initiator } : {}),
     answerIn: work.threadId,
-    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${clip(answer)}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}`,
+    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}`,
   };
 }
 
