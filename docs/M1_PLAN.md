@@ -3363,3 +3363,13 @@ Ported by hand (D150) from upstream OpenBot: #1532 (`486ebbac`, 12 November 2026
 **Left out, asked.** The onboarding presentation still shows the orb; whether it changes too is the maintainer's choice (in the "Proposed, not yet decided" list of `docs/ROADMAP.md`). The size (56 px or bigger) is his too.
 
 **Not verified.** Not seen live on the maintainer's installation; the sandbox previews show the sandbox's product name.
+
+## 166. Cam finds free music; music models join his AI row (D218)
+
+**Why.** On 28 November 2026 the maintainer decided (D218) that nobody on the team composes music; for now Cam does it, not a new member. Later he wants a member who creates music and searches free libraries, once he finds the right skills.
+
+**Built.** A skill `find-free-music` for Cam (`openbot/examples/freeduet/skills.yaml`, `tools: []`), written for FreeDuet. Libraries named: Openverse audio, Free Music Archive, Incompetech, ccMixter, Pixabay Music; Wikimedia Commons is left out because its licensing page could not be read. Rules: CC0, CC BY with the credit line, CC BY-SA with the share-alike note, a library licence read as written; NC and ND only when the person says the video is non-commercial and the track is not changed; never a streaming service or a video site, never ripped; download only with the library's own link; a `credits.txt` beside the video; the person approves the track first. `/music-and-sound` points to it. Cam's prompt names the slug in the list of skills. Pins moved in `openbot/server/tests/freeduet-package.test.ts`, with a new test for the skill.
+
+**Designed, not built.** Music from a model on the person's own card joins the planned row "Cam makes new clips and pictures with AI models": `docs/design/cam-music.md` compares the candidates by their current licences and hardware and recommends ACE-Step 1.5 (MIT code and weights).
+
+**Not verified.** Not run live; no eval case yet (another executor owns `evals/team`); Pixabay's full terms page and Wikimedia Commons could not be read.
