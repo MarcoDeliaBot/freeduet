@@ -2938,7 +2938,7 @@ export const zh: Catalog<typeof EN> = {
   "upnext.slow": "这需要一些时间。新任务会显示在这里。",
   "upnext.suggestTitle": "让 {name} 提出任务建议",
   "upnext.suggestBody":
-    "它每小时检查一次你已连接的应用，有事需要你时会给你写信。它只能读取。",
+    "它每小时检查一次你已连接的应用，有事需要你时会给你发消息。它只能读取。",
   "upnext.turnOn": "开启",
   "memory.err.load": "无法加载记忆",
   "memory.err.sources": "无法加载记忆来源",

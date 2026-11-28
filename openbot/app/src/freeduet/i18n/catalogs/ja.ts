@@ -2961,7 +2961,7 @@ export const ja: Catalog<typeof EN> = {
   "computer.live.label": "アシスタントの画面（ライブ）",
   "computer.view.aPage": "ページ",
   "computer.view.openedDuring":
-    "このターンで開かれました。その後、画面は先に進んでいます。",
+    "このターンで開かれました。その後、画面は変わっています。",
   "computer.view.noPage": "このターンではページは開かれませんでした。",
   "computer.view.cantShow": "今は画面を表示できません",
   "computer.view.cantShowHelp":
@@ -3055,7 +3055,7 @@ export const ja: Catalog<typeof EN> = {
   "computer.demo.saveUse": "保存してこのアシスタントで使う",
   "computer.demo.couldntSave": "スキルを保存できませんでした。",
   "computer.demo.ready":
-    "/{slug} はこのアシスタントで使えます。会話で入力内容と一緒に入力するか、「スケジュールして実行」を選んでルーティンにしてください。",
+    "/{slug} はこのアシスタントで使えます。会話で入力内容を添えて入力するか、「スケジュールして実行」を選んでルーティンにしてください。",
   // computer-end
   // onboarding-begin (D181 stage 2o)
   "onboarding.welcome": "{product}へようこそ",
@@ -3261,7 +3261,7 @@ export const ja: Catalog<typeof EN> = {
     "メールとカレンダーを見て、私が対応できることを探します。",
   "upnext.checks": "確認する内容",
   "upnext.looking": "探しています…",
-  "upnext.showMe": "見せて",
+  "upnext.showMe": "見せてください",
   "upnext.nothingNew": "今は新しいものはありません。引き続き確認します。",
   "upnext.checkFailed": "今は確認できませんでした。もう一度お試しください。",
   "upnext.slow": "時間がかかっています。新しいタスクはここに表示されます。",
