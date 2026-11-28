@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import * as z from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import { RefusedCard } from "@/components/gallery/refused";
+import { englishT } from "@/freeduet/i18n/provider";
 import {
   agentComponentsQueryOptions,
   decideComponent,
@@ -96,7 +97,9 @@ function SandboxedTool({
       if (!isHeld) {
         return (
           <RefusedCard
-            reason={`${component.name} is not available to this Bot at the moment. An administrator grants components per Bot.`}
+            reason={englishT("member.lib.notAvailable", {
+              name: component.name,
+            })}
             title={component.name}
           />
         );

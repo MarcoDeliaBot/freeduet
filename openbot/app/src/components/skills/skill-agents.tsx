@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { setPluginGrantMutationOptions } from "@/lib/plugins/mutations";
 
@@ -23,6 +24,7 @@ export function SkillAgents({
   slug: string;
   grantedTo: string[];
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: agents } = useQuery(agentListQueryOptions());
   const mine = (agents ?? []).filter((agent) => agent.mine);
@@ -36,10 +38,10 @@ export function SkillAgents({
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">Bots</h2>
+      <h2 className="text-sm font-medium">{t("member.skill.listTitle")}</h2>
       {mine.length === 0 ? (
         <p className="text-muted-foreground text-xs">
-          You don't have a Bot of your own yet.
+          {t("member.skill.noneOwned")}
         </p>
       ) : (
         <>
@@ -66,8 +68,8 @@ export function SkillAgents({
             })}
           </div>
           <p className="text-muted-foreground text-xs">
-            Bots you pick here offer <code>/{slug}</code> when you type{" "}
-            <code>/</code>.
+            {t("member.skill.pickLead")} <code>/{slug}</code>{" "}
+            {t("member.skill.pickTail")} <code>/</code>.
           </p>
         </>
       )}

@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { englishT } from "@/freeduet/i18n/provider";
 import { client, tryClient } from "@/lib/client";
 
 export type AgentVisibility = "public" | "private";
@@ -127,7 +128,7 @@ export function agentListQueryOptions(hidden = false) {
     queryKey: agentKeys.list(hidden),
     queryFn: (): Promise<AgentProfile[]> =>
       client(`/api/agents${hidden ? "?hidden=true" : ""}`, "agents", {
-        fallback: "Couldn't load your Bots.",
+        fallback: englishT("member.lib.loadRoster"),
       }),
   });
 }
@@ -142,7 +143,7 @@ export function agentQueryOptions(agentId: string) {
     queryKey: agentKeys.detail(agentId),
     queryFn: (): Promise<AgentProfile> =>
       client(agentApiPath(agentId), "agent", {
-        fallback: "Couldn't load this Bot.",
+        fallback: englishT("member.lib.loadThis"),
       }),
   });
 }
@@ -152,7 +153,7 @@ export function agentHandoffQueryOptions(agentId: string) {
     queryKey: agentKeys.handoff(agentId),
     queryFn: (): Promise<HandoffGrants> =>
       client(`${agentApiPath(agentId)}/handoff`, "handoff", {
-        fallback: "Could not load which Bots this one may ask",
+        fallback: englishT("member.lib.loadHandoff"),
       }),
   });
 }

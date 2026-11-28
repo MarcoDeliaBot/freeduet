@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
+import { englishT, useT } from "@/freeduet/i18n/provider";
 import type { AgentFormValues } from "@/lib/agents/form";
 import {
   botCardAnswer,
@@ -72,6 +73,7 @@ export function ProposedBotCard({
   create,
   line,
 }: ProposedBotCardProps) {
+  const t = useT();
   const [sending, setSending] = useState<"create" | "decline" | null>(null);
   /**
    * A refusal from the server, kept on the card rather than answered with.
@@ -105,7 +107,9 @@ export function ProposedBotCard({
   if (!respond) {
     return (
       <GalleryFrame title={titleFor(args.name, clashes)}>
-        <p className="text-muted-foreground text-sm">Writing the Bot…</p>
+        <p className="text-muted-foreground text-sm">
+          {t("member.proposed.writing")}
+        </p>
       </GalleryFrame>
     );
   }
@@ -126,7 +130,9 @@ export function ProposedBotCard({
       // Left on the card with the buttons still live. See `refusal` above.
       setSending(null);
       setRefusal(
-        cause instanceof Error ? cause.message : "The Bot wasn't created.",
+        cause instanceof Error
+          ? cause.message
+          : t("member.proposed.notCreated"),
       );
       return;
     }
@@ -147,7 +153,13 @@ export function ProposedBotCard({
       action={<Badge tone="caution">Waiting on you</Badge>}
       caption={
         clashes
-          ? `There's already a ${clashes.title}, and it's ${clashes.ownership === "the deployment's" ? `built into ${appConfig.brand.productName}` : clashes.ownership}. Two Bots with the same name are hard to tell apart.`
+          ? t("member.proposed.clash", {
+              title: clashes.title,
+              owner:
+                clashes.ownership === "the deployment's"
+                  ? `built into ${appConfig.brand.productName}`
+                  : clashes.ownership,
+            })
           : "Nothing is created until you press Create it."
       }
       title={titleFor(values.name, clashes)}
@@ -216,7 +228,9 @@ function titleFor(
   name: string | undefined,
   clashes: { title: string } | undefined,
 ): string {
-  const called = name?.trim() ? name.trim() : "a new Bot";
+  const called = name?.trim()
+    ? name.trim()
+    : englishT("member.proposed.newOne");
   return clashes ? `Create ${called}, again` : `Create ${called}`;
 }
 
@@ -234,13 +248,16 @@ function TalkToIt({
   agentId: string;
   name: string | undefined;
 }) {
+  const t = useT();
   return (
     <Link
       className="mt-2 inline-block text-sm underline underline-offset-4"
       params={{ agentId }}
       to="/bots/$agentId"
     >
-      Open {name?.trim() || "the Bot"}
+      {t("member.proposed.open", {
+        name: name?.trim() || t("member.proposed.theMember"),
+      })}
     </Link>
   );
 }
@@ -259,6 +276,7 @@ function Unwritable({
   problems: string[];
   respond: (result: unknown) => Promise<void>;
 }) {
+  const t = useT();
   /**
    * Answered once, guarded by a ref rather than by the dependency list.
    *
@@ -276,11 +294,9 @@ function Unwritable({
   return (
     <GalleryFrame
       action={<Badge tone="neutral">Not created</Badge>}
-      title="Create a Bot"
+      title={t("member.proposed.create")}
     >
-      <p className="text-sm">
-        This Bot couldn't be created as written. It's being rewritten.
-      </p>
+      <p className="text-sm">{t("member.proposed.cantCreate")}</p>
     </GalleryFrame>
   );
 }

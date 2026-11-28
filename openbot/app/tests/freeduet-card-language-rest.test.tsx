@@ -647,11 +647,11 @@ describe("the onboarding demo", () => {
     const view = demo("search", "it");
     const strings = drawn(view.container);
     expect(strings).toContain(
-      "Esempio: il Bot cerca tra le tue email, poi ti porta un riepilogo del mattino",
+      "Esempio: il membro cerca tra le tue email, poi ti porta un riepilogo del mattino",
     );
     for (const text of DEMO_ITALIAN) expect(strings).toContain(text);
     expect(strings).not.toContain(
-      "Example: the Bot searches your email, then brings you a morning brief",
+      "Example: the member searches your email, then brings you a morning brief",
     );
   });
 
@@ -670,7 +670,7 @@ describe("the onboarding demo", () => {
       cleanup();
     }
     expect(drawn(demo("approval", "it").container)).toContain(
-      "Example: the Bot asks before sending an email, with Refuse and Allow once",
+      "Example: the member asks before sending an email, with Refuse and Allow once",
     );
   });
 });

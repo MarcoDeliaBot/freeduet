@@ -2,6 +2,7 @@ import { useRenderTool } from "@copilotkit/react-core/v2";
 import { readDoneWhen } from "@openbot/shared/handoff-done-when";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
+import { englishT } from "@/freeduet/i18n/provider";
 import { HANDED_OVER } from "@/lib/copilot/markers";
 import { saidItWentAhead } from "@/lib/plugins/tool-result";
 
@@ -47,7 +48,7 @@ export function HandoffTool() {
       const turnedAway = !running && refused(result);
       const row = (
         <ToolLine
-          label={asked ? `Asked ${asked}` : "Asked another Bot"}
+          label={asked ? `Asked ${asked}` : englishT("member.lib.askedAnother")}
           detail={given?.task}
           running={running}
           refused={turnedAway}

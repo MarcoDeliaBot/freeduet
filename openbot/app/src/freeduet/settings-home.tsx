@@ -33,8 +33,8 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
     title: "Team",
     items: [
       {
-        label: "Bots",
-        detail: "Meet your team and manage each Bot.",
+        label: "Members",
+        detail: "Meet your team and manage each member.",
         icon: "bolt",
         to: "/bots",
       },
@@ -70,7 +70,7 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
     items: [
       {
         label: "Approval rules and Full access",
-        detail: "What a Bot may do without asking you.",
+        detail: "What a member may do without asking you.",
         icon: "shieldCheck",
         to: "/settings/approvals",
       },
@@ -119,7 +119,7 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
 export const ENGINES_ITEM: SettingsHomeItem = {
   label: "Engines",
   detail:
-    "Who answers for each Bot, in which order, and how much they used today. Your subscription stays first until you change the order.",
+    "Who answers for each member, in which order, and how much they used today. Your subscription stays first until you change the order.",
   icon: "wrench",
   to: "/admin/engines",
   adminOnly: true,

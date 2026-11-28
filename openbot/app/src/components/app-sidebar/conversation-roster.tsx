@@ -2,23 +2,23 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type RefObject, useState } from "react";
+import { DuetIcon } from "@/components/duet/icons";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { useAppLanguage, useT } from "@/freeduet/i18n/provider";
 import {
   type ChannelSummary,
   channelListQueryOptions,
 } from "@/lib/channels/queries";
 import { EASE_OUT, ENTRANCE_SECONDS } from "@/lib/motion";
-import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { relativeTime } from "@/lib/relative-time";
 import {
   type MessageListEmphasis,
   useMessageListEmphasis,
 } from "@/lib/settings/message-list";
-import { DuetIcon } from "@/components/duet/icons";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 import { Channel } from "./channel";
 import { ChannelPagination } from "./channel-pagination";
@@ -181,6 +181,7 @@ export function ConversationRoster({
 }: {
   scrollRoot: RefObject<HTMLDivElement | null>;
 }) {
+  const t = useT();
   const emphasis = useMessageListEmphasis();
   const channels = useInfiniteQuery(channelListQueryOptions());
   const conversations = withoutTasks(channels.data);
@@ -244,7 +245,7 @@ export function ConversationRoster({
             <EmptyHeader>
               <EmptyTitle>No conversations yet</EmptyTitle>
               <EmptyDescription className="text-pretty">
-                Start a conversation with a Bot and it shows up here.
+                {t("member.roster.empty")}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

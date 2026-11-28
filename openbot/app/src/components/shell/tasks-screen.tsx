@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
+import { useT } from "@/freeduet/i18n/provider";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import type { SortOrder } from "@/lib/tasks/groups";
@@ -42,6 +43,7 @@ function rememberView(view: TasksView): void {
  * scrolls, with sort and search beside it, and the + at the foot adds a task.
  */
 export function TasksScreen() {
+  const t = useT();
   const agents = useQuery(agentListQueryOptions());
   const bot = primaryBot(agents.data);
   const [view, setView] = useState<TasksView>(rememberedView);
@@ -94,7 +96,7 @@ export function TasksScreen() {
       />
       {agents.data ? null : (
         <p className="type-sub mb-3 px-1 text-duet-red" role="alert">
-          Couldn't load your Bots. Reload the page.
+          {t("member.tasks.loadError")}
         </p>
       )}
       <div

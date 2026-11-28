@@ -1,3 +1,4 @@
+import { englishT } from "@/freeduet/i18n/provider";
 import { appConfig } from "@/lib/generated/application-config";
 import type { IdentityProviders, LinkedAccount } from "@/lib/identity/queries";
 import { brokeredProvenance } from "@/lib/plugins/provider-vocabulary";
@@ -52,7 +53,9 @@ export function isBrokeredGithub(
 }
 
 export const IDENTITY_SUMMARIES = {
-  github: `Lets ${appConfig.brand.productName} recognise you on GitHub, so a repository's events can start your Bots' work.`,
+  github: englishT("member.lib.github", {
+    product: appConfig.brand.productName,
+  }),
   slack: `Lets ${appConfig.brand.productName} recognise you when you message it from Slack.`,
 } as const;
 
@@ -121,7 +124,7 @@ export function connectionRows(input: {
       (server): ConnectionRow => ({
         key: server.id,
         title: server.title,
-        summary: "Your organisation's account. Bots act as the team here.",
+        summary: englishT("member.lib.orgAccount"),
         state: "team",
         mark: { kind: "logo", logo: server.logo },
       }),

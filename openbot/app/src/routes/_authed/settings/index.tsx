@@ -22,6 +22,9 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { FreeDuetAbout } from "@/freeduet/about-section";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { AppLanguageSetting } from "@/freeduet/i18n/language-setting";
+import { useT } from "@/freeduet/i18n/provider";
 import { isFreeDuetApp } from "@/freeduet/manage-group";
 import type { SettingsPlace } from "@/freeduet/settings-directory";
 import { SettingsHome } from "@/freeduet/settings-home";
@@ -30,9 +33,6 @@ import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { appConfig } from "@/lib/generated/application-config";
 import { formatHotkey, HOTKEYS } from "@/lib/hotkeys/hotkeys";
 import type { ThemePreference } from "@/lib/theme";
-import { AppLanguageSetting } from "@/freeduet/i18n/language-setting";
-import type { MessageId } from "@/freeduet/i18n/catalogs";
-import { useT } from "@/freeduet/i18n/provider";
 
 export const Route = createFileRoute("/_authed/settings/")({
   component: RouteComponent,
@@ -55,11 +55,11 @@ const APPEARANCE: readonly {
  */
 export const SETTINGS_PLACES: readonly SettingsPlace[] = [
   {
-    label: "Bots",
+    label: "Members",
     icon: "bolt",
     to: "/bots",
     group: "featured",
-    detail: "Meet your team and manage each Bot.",
+    detail: "Meet your team and manage each member.",
     badge: <BotsNavBadge />,
   },
   {

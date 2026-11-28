@@ -130,7 +130,7 @@ test("connected since the refusal: says so and offers nothing stale", async () =
   const view = mount(<AppAccessCard prompt={prompt()} />);
   const drawn = await card(view);
   expect(drawn.textContent).toContain(
-    "Gmail is ready now. Ask again and the Bot can use it.",
+    "Gmail is ready now. Ask again and the member can use it.",
   );
   expect(view.queryByRole("button")).toBeNull();
 });
@@ -207,7 +207,7 @@ test("a team account the vendor lost: says an admin has to reconnect it, with no
 
 test.each([
   ["disabled", "enable", /Gmail isn't turned on yet/],
-  ["not_granted", "grant", /This Bot hasn't been given Gmail/],
+  ["not_granted", "grant", /This member hasn't been given Gmail/],
 ] as const)(
   "the Bot asked about an app that is %s: Request access",
   async (state, kind, sentence) => {
@@ -246,7 +246,7 @@ test("an account lost on somebody else's Team Bot that runs on its owner's: only
   const drawn = await card(view);
   expect(drawn.getAttribute("data-state")).toBe("reconnect");
   expect(drawn.textContent).toContain(
-    "This Bot uses its owner's Gmail account, which needs reconnecting. Only the Bot's owner can reconnect it.",
+    "This member uses its owner's Gmail account, which needs reconnecting. Only the member's owner can reconnect it.",
   );
   expect(view.queryByRole("button")).toBeNull();
   expect(view.queryByRole("link")).toBeNull();

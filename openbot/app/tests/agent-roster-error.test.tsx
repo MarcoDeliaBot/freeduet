@@ -143,18 +143,20 @@ test("a failed roster on /start reports the failure and explains the disabled co
 
   expect(
     await view.findByText(
-      "Couldn't load the Bots shared with you.",
+      "Couldn't load the members shared with you.",
       {},
       HOME_FIND_TIMEOUT,
     ),
   ).toBeTruthy();
-  expect(view.queryByText("Nobody has shared a Bot with you yet.")).toBeNull();
+  expect(
+    view.queryByText("Nobody has shared a member with you yet."),
+  ).toBeNull();
 
   // The composer goes `disabled={!fallback}` on the very same failure, with nothing on screen
   // saying why unless this alert renders.
   expect(
     await view.findByText(
-      "Couldn't load your Bots, so there's no one to send this to. Reload the page.",
+      "Couldn't load your members, so there's no one to send this to. Reload the page.",
       {},
       HOME_FIND_TIMEOUT,
     ),
@@ -180,18 +182,18 @@ test("a failed REFETCH on /start keeps the roster and does not disclaim the comp
   // evidence that the composer is not the disabled, nothing-to-send-to state its alert describes.
   expect(
     await view.findByText(
-      "picks the right Bot.",
+      "picks the right member.",
       { exact: false },
       HOME_FIND_TIMEOUT,
     ),
   ).toBeTruthy();
   expect(
     view.queryByText(
-      "Couldn't load your Bots, so there's no one to send this to. Reload the page.",
+      "Couldn't load your members, so there's no one to send this to. Reload the page.",
     ),
   ).toBeNull();
   expect(
-    view.queryByText("Couldn't load the Bots shared with you."),
+    view.queryByText("Couldn't load the members shared with you."),
   ).toBeNull();
 });
 
@@ -212,19 +214,19 @@ test("a failed REFETCH on /start with explore empty shows it as empty, not broke
 
   expect(
     await view.findByText(
-      "Nobody has shared a Bot with you yet.",
+      "Nobody has shared a member with you yet.",
       {},
       HOME_FIND_TIMEOUT,
     ),
   ).toBeTruthy();
   expect(
-    view.queryByText("Couldn't load the Bots shared with you."),
+    view.queryByText("Couldn't load the members shared with you."),
   ).toBeNull();
   // `agents` loaded (it holds "Mine Agent"), so `fallback` falls back to it and the composer is
   // enabled — the alert claiming a load failure must not appear beside that working composer.
   expect(
     view.queryByText(
-      "Couldn't load your Bots, so there's no one to send this to. Reload the page.",
+      "Couldn't load your members, so there's no one to send this to. Reload the page.",
     ),
   ).toBeNull();
 });

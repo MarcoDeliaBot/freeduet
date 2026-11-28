@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import type { GalleryComponent } from "@/lib/copilot/gallery-registry";
 import { Badge, GalleryFrame } from "./frame";
 
@@ -43,6 +44,7 @@ export const ApprovalCardProps = z.object({
 type ApprovalArgs = z.infer<typeof ApprovalCardProps>;
 
 export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
+  const t = useT();
   const { args, status, respond } = props;
   const [note, setNote] = useState("");
   const [sending, setSending] = useState<"approved" | "declined" | null>(null);
@@ -56,7 +58,7 @@ export function ApprovalCard(props: Waiting<ApprovalArgs> & { name?: string }) {
 
   if (status === "inProgress") {
     return (
-      <GalleryFrame title={args.title ?? "Waiting for the Bot…"}>
+      <GalleryFrame title={args.title ?? t("member.gallery.waiting")}>
         <p className="text-sm text-muted-foreground">Preparing the request…</p>
       </GalleryFrame>
     );
@@ -150,12 +152,13 @@ export const ChoiceCardProps = z.object({
 type ChoiceArgs = z.infer<typeof ChoiceCardProps>;
 
 export function ChoiceCard(props: Waiting<ChoiceArgs>) {
+  const t = useT();
   const { args, status, respond } = props;
   const [sending, setSending] = useState<string | null>(null);
 
   if (status === "inProgress") {
     return (
-      <GalleryFrame title={args.title ?? "Waiting for the Bot…"}>
+      <GalleryFrame title={args.title ?? t("member.gallery.waiting")}>
         <p className="text-sm text-muted-foreground">Preparing the question…</p>
       </GalleryFrame>
     );

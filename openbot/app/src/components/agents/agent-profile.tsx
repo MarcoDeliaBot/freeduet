@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/freeduet/i18n/provider";
 import { agentQueryOptions } from "@/lib/agents/queries";
 
 function Tag({ children }: { children: ReactNode }) {
@@ -47,6 +48,7 @@ function ProfileSkeleton() {
  * two places to maintain and a sidebar that scrolled past the conversation it sat beside.
  */
 export function AgentProfile({ agentId }: { agentId: string }) {
+  const t = useT();
   /** The full dialog, opened over the chat rather than navigating away from it. */
   const navigate = useNavigate();
   const agent = useQuery(agentQueryOptions(agentId));
@@ -57,7 +59,7 @@ export function AgentProfile({ agentId }: { agentId: string }) {
   if (agent.error || !agent.data) {
     return (
       <p className="p-8 text-sm text-destructive" role="alert">
-        Couldn't load this Bot.
+        {t("member.profile.loadError")}
       </p>
     );
   }
