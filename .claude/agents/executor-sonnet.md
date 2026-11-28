@@ -30,6 +30,7 @@ The goal, the evidence (file:line), the branch and worktree, the files you own a
 - Never call a scheduling, trigger or reminder tool: two Haiku executors created one-shot "placeholder" reminders by mistake on 17 November 2026, and they fired into the coordinator's session.
 - Public wording: no competitor names, no private projects, no praise of a company or product, no personal data. The maintainer is "the maintainer".
 - Do not edit `docs/ROADMAP.md` or `docs/M1_PLAN.md` unless the brief says so. Record what you built, what is verified and what is not in the design doc the brief names, in a section "Built so far".
+- Before pushing, run the secret scan over your commits as `docs/dev/ci.md` says (Secret scan); a fake key or token in a test is built at run time, never written as one literal.
 
 ## Delivery
 

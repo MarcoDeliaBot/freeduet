@@ -265,3 +265,38 @@ test("the panel polls while the hand-off is open and stops when it ends", () => 
   expect(every(mirror({ state: "done" }))).toBe(false);
   expect(every(undefined)).toBe(false);
 });
+
+test("D190: the work card says the whiteboard's progress as a compact line, and nothing when there is no plan", async () => {
+  const drawn = async (over: Partial<WorkHandoff>) => {
+    const root = createRootRoute({
+      component: () => <WorkCard active={false} hop={hop(over)} now={NOW} />,
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: "/channel/new" }),
+      ]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    const page = render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <RouterProvider router={router as never} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(page.getByTestId("work-card")).toBeTruthy());
+    return page;
+  };
+  const withPlan = await drawn({ plan: { tested: 3, total: 5 } });
+  expect(withPlan.getByTestId("work-card-plan").textContent).toBe(
+    "plan: 3 of 5 parts tested",
+  );
+  expect(withPlan.container.querySelectorAll("input, textarea")).toHaveLength(
+    0,
+  );
+  cleanup();
+  const without = await drawn({ plan: null });
+  expect(without.queryByTestId("work-card-plan")).toBeNull();
+});
