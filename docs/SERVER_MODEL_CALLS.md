@@ -54,7 +54,7 @@ The server also starts turns on its own, on the same path: proactive research (o
 
 Step by step, with both free options: [M0_DEMO.md](M0_DEMO.md). Two checks for the free options: built-in members speak OpenAI's Responses API (`/v1/responses`) through the CopilotKit runtime, so the endpoint must support it, and small local models follow tools less reliably. The M0 demo only needs every member to answer; issue M0.9 records which option was used.
 
-**For M1.** Every call in section 1 and every turn in section 2 goes through `agent-freeduet` (issues M1.5 and M1.6). A3 must run on a tier A engine; A1, A2, A4, A5 and A6 can run on the free assistants.
+**For M1.** Every call in section 1 and every turn in section 2 goes through `agent-freeduet` (issues M1.5 and M1.6). A3 must run on a tier A engine (D238: the tier A engines of the default chain that can answer a text call, in order: Claude Code, a free `openai-compatible` engine, a local `anthropic-compatible` model the person marked tier A; an engine the breaker holds with a limit is not started, and when none answers the person is asked, as always); A1, A2, A4, A5 and A6 can run on the free assistants.
 
 ## 5. Found and fixed during the inventory
 

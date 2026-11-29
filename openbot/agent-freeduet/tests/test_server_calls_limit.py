@@ -34,7 +34,7 @@ LOCAL_MODELS = {
     "tier": "A",
     "enabled": True,
 }
-LIMITED = aux.EngineUnavailable("Claude Code has reached its usage limit")
+LIMITED = aux.EngineUnavailable("Claude Code is not available")
 
 
 class FakeMessages:
@@ -117,14 +117,20 @@ def test_a_local_model_that_does_not_answer_leaves_the_reviewer_with_no_engine_a
     assert post(app, REVIEW).status_code == 503
 
 
-def test_the_reviewer_never_sends_its_text_to_a_cloud_engine_that_is_not_in_the_assistants_chain():
+def test_the_server_calls_never_send_their_text_to_a_cloud_engine_even_one_named_an_assistant():
     def cloud(data):
         data["engines"]["local-models"] = {**LOCAL_MODELS, "base_url": "https://gateway.example.test", "no_key": False,
                                            "credential_secret_ref": "env:SOME_KEY_NAME"}
 
-    app, server, claude = build(mutate=cloud)
-    response = post(app, REVIEW)
-    assert response.status_code == 503 and server.on_messages() == []
+    def named(data):
+        cloud(data)
+        data["assistants"]["chain"] = ["local", "local-models"]
+
+    for change in (cloud, named):
+        app, server, claude = build(mutate=change)
+        for body in (REVIEW, TITLE):
+            assert post(app, body).status_code == 503
+        assert server.on_messages() == []
 
 
 # ── the light assistants ──────────────────────────────────────────────────────────────────────────

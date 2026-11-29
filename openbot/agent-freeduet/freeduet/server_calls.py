@@ -368,9 +368,7 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
     return result
 
 
-async def _run_engine(
-    runtime: AuxRuntime, engine: Engine, request: TextRequest, config: EnginesConfig | None = None
-) -> str:
+async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
     if engine.billing == "metered":
         raise EngineUnavailable("metered engines are not run before caps are enforced (M3)")
     if _is_claude_code(engine):
@@ -395,12 +393,9 @@ async def _run_engine(
             api_key=api_key,
             max_tokens=request.max_tokens,
         )
-    if engine.kind == engines_mod.COMPATIBLE_KIND and engine.billing == "free":
-        # D238: an engine that speaks the Messages format (Ollama, a free router). Only a model on this machine, or one the person put in the
-        # assistants chain: the text of a review or a mail never goes to a cloud engine the person did not choose for these calls.
-        chosen = config is not None and engine.id in config.assistants.chain
-        if not (engines_mod.is_local_model(engine) or chosen):
-            raise EngineUnavailable("it is not a local model and is not in the assistants chain")
+    if engine.kind == engines_mod.COMPATIBLE_KIND and engines_mod.is_local_model(engine):
+        # D238: a model on this machine that speaks the Messages format (Ollama). Only a local one: a gateway is still not used for the
+        # server's own calls, even when it is named an assistant, because the text of a review or a mail would leave the computer.
         api_key = None
         if engine.credential_secret_ref:
             resolve = runtime.resolve_secret
@@ -450,7 +445,7 @@ async def answer(
             log.info("server call %s: %s skipped: %s", purpose, engine.id, held)
             continue
         try:
-            text = await _run_engine(runtime, engine, request, config)
+            text = await _run_engine(runtime, engine, request)
         except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
             failures.append(f"{engine.id}: {_describe(error)}")
             log.warning("server call %s: %s did not answer: %s", purpose, engine.id, failures[-1])

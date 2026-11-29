@@ -457,8 +457,9 @@ def test_the_state_file_holds_no_text_a_gateway_sent_and_no_key(client, fake_cli
 
 
 def test_server_side_calls_do_not_use_a_gateway_even_when_it_is_named_an_assistant():
-    # Guard of unchanged behaviour: the aux server (stream B) runs the Claude CLI and free openai-compatible engines only.
-    config = config_with(assistants={"enabled": True, "chain": ["gw"]})
+    # Guard of unchanged behaviour: the aux server (stream B) runs the Claude CLI, free openai-compatible engines and (D238) a model on
+    # this machine only; a gateway on another address is not used, named an assistant or not.
+    config = config_with({"base_url": "https://gw.example.test"}, assistants={"enabled": True, "chain": ["gw"]})
     runtime = aux.AuxRuntime(engines=config, local_key="k")
     request = aux.parse_request({"model": "claude-sonnet-5-5", "max_tokens": 50, "system": "You name conversations, like a title in a sidebar.",
                                  "messages": [{"role": "user", "content": "Hello"}]})
