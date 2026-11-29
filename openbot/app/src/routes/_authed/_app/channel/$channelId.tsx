@@ -210,7 +210,7 @@ function PageNotice({ children, alert }: { children: string; alert: boolean }) {
  * The "…" disc: the conversation's Bot, and the Bot's computer, which OpenBot's own bar for a
  * conversation used to hold. The computer opens in a sheet over the conversation.
  */
-function ConversationMore({ agentId }: { agentId: string }) {
+export function ConversationMore({ agentId }: { agentId: string }) {
   const t = useT();
   const [watching, setWatching] = useState(false);
   const [copied, flashCopied] = useFlash();

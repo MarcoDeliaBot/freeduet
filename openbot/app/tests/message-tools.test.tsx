@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import type { Message } from "@ag-ui/core";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
@@ -23,7 +23,9 @@ beforeAll(() => {
   GlobalRegistrator.register({ url: "http://localhost/" });
   realFetch = globalThis.fetch;
   globalThis.fetch = (() =>
-    Promise.resolve(new Response(null, { status: 200 }))) as typeof fetch;
+    Promise.resolve(
+      new Response(null, { status: 200 }),
+    )) as unknown as typeof fetch;
 });
 afterEach(() => cleanup());
 afterAll(async () => {

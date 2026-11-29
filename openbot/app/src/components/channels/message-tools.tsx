@@ -266,7 +266,7 @@ export function MessageActions({
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute -top-2 z-10 text-duet-violet group-focus-within/msg:hidden group-hover/msg:hidden",
+            "pointer-events-none absolute -top-3 z-10 text-duet-violet group-focus-within/msg:hidden group-hover/msg:hidden",
             side,
           )}
           data-testid="message-saved-mark"
@@ -276,7 +276,7 @@ export function MessageActions({
       ) : null}
       <div
         className={cn(
-          "absolute -top-4 z-10 flex items-center gap-0.5 rounded-full border border-duet-hair bg-duet-card px-1 py-0.5 text-duet-ink shadow-duet-float transition-opacity motion-reduce:transition-none",
+          "absolute -top-6 z-10 flex items-center gap-0.5 rounded-full border border-duet-hair bg-duet-card px-1 py-0.5 text-duet-ink shadow-duet-float transition-opacity motion-reduce:transition-none",
           side,
           open
             ? "opacity-100"
@@ -331,7 +331,7 @@ export function MessageActions({
         aria-expanded={open}
         aria-label={t("msg.more")}
         className={cn(
-          "absolute -top-3 z-10 hidden size-6 place-items-center rounded-full text-duet-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-duet-violet/40 [@media(hover:none)]:grid",
+          "absolute -top-5 z-10 hidden size-6 place-items-center rounded-full text-duet-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-duet-violet/40 [@media(hover:none)]:grid",
           open && "[@media(hover:none)]:hidden",
           isStarred && "[@media(hover:none)]:hidden",
           side,
@@ -372,7 +372,7 @@ export function MessageClock({
   return (
     <p
       className={cn(
-        "type-label min-h-5 px-1 pt-1 text-duet-ink-3",
+        "type-label min-h-[18px] px-1 pt-0.5 text-duet-ink-3",
         align === "end" ? "text-end" : "text-start",
       )}
       data-testid="message-clock"

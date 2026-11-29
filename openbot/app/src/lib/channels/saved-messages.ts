@@ -66,7 +66,11 @@ export async function removeSavedMessage(id: string): Promise<void> {
 
 /** The first lines of a saved text, for a row of the page: at most `lines` lines and `chars` characters. */
 export function firstLines(text: string, lines = 3, chars = 240): string {
-  const kept = text.split("\n").slice(0, lines).join("\n");
+  const kept = text
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .slice(0, lines)
+    .join("\n");
   const points = Array.from(kept);
   return points.length > chars
     ? `${points.slice(0, chars).join("").trimEnd()}…`

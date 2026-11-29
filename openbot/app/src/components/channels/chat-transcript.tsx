@@ -55,12 +55,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { claudeProblemOf } from "@/freeduet/claude-connect";
 import { ClaudeConnectCard } from "@/freeduet/claude-connect-card";
-import {
-  englishT,
-  type T,
-  useAppLanguage,
-  useT,
-} from "@/freeduet/i18n/provider";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { type CardLanguage, cardTime } from "@/freeduet/person-language/cards";
 import {
   useCardLanguage,
