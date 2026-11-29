@@ -40,6 +40,7 @@ import {
   hopActor,
   resumeText,
 } from "../freeduet/whiteboard-checkpoint";
+import type { BoardPruner } from "../freeduet/whiteboard-prune";
 import { handoffNoteKey, workNotes } from "../freeduet/work-status";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";
 import { textOf } from "./message-text";
@@ -239,6 +240,11 @@ export function createHandoffDelivery(options: {
    * person started, and the tool `write_note` keeps this task's note. Absent, no hop has a notebook.
    */
   notebookFiles?: NotebookGateway;
+  /**
+   * D269: clears finished whiteboard files of this member's computer once a day, in the background, when a hop starts on it
+   * (`freeduet/whiteboard-prune.ts`). Absent, nothing is cleared.
+   */
+  whiteboardPruner?: BoardPruner;
 }): HandoffDelivery {
   const {
     admission,
@@ -489,6 +495,11 @@ export function createHandoffDelivery(options: {
             botId: work.toBotId,
           };
           boards.open(who.key, who.ownerId, who.botId);
+          // D269: old finished boards of this member's own computer, at most once a day, never waited for.
+          options.whiteboardPruner?.maybeSweep(
+            { ownerId: who.ownerId, botId: who.botId },
+            hopActor(work),
+          );
           /*
            * D248, RESUME. A task tried again (after a restart, a failure or a "Try again") finds its board on the member's
            * computer, as the member left it, and is told to read it first and go on from it. Read as the hop's own actor, so

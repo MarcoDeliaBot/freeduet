@@ -2716,6 +2716,7 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     ...(computerGateway ? { whiteboardFiles: computerGateway } : {}),
     // D267: the same calls keep a member's notebook (`freeduet/notebook.ts`).
     ...(computerGateway ? { notebookFiles: computerGateway } : {}),
+    ...(computerGateway ? { whiteboardPrune: computerGateway } : {}),
   });
 }
 
