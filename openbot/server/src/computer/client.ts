@@ -210,6 +210,8 @@ export interface ComputerTransport {
     path: string,
     caller?: AbortSignal,
     timeoutMs?: number,
+    /** A JSON body makes it a POST (the finished-work zip, D244); absent is the plain GET. */
+    payload?: unknown,
   ): Promise<ComputerDownload>;
 }
 
@@ -361,12 +363,19 @@ export function createComputerTransport(
     path: string,
     caller?: AbortSignal,
     timeoutMs?: number,
+    payload?: unknown,
   ): Promise<ComputerDownload> {
     const response = await request(
       baseUrl,
       botId,
       path,
-      { method: "GET" },
+      payload === undefined
+        ? { method: "GET" }
+        : {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          },
       caller,
       timeoutMs,
     );

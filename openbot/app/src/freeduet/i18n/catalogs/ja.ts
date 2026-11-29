@@ -3437,6 +3437,18 @@ export const ja: Catalog<typeof EN> = {
     "{name}は同僚を待っています（別の会話からかもしれません）：{minutes}分",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "ファイル",
   "files.lead":
     "{name}が out フォルダーに保存した完成した成果物です。ここでは読み取りとダウンロードしかできません。",

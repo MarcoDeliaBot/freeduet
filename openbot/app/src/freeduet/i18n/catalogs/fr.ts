@@ -3552,6 +3552,21 @@ export const fr: Catalog<typeof EN> = {
     "{name} attend un collègue (peut-être depuis une autre conversation) : {minutes} min",
   // working-end
   // files-start
+  "files.preview": "Aperçu",
+  "files.previewClose": "Fermer l'aperçu",
+  "files.previewLoading": "Préparation de l'aperçu…",
+  "files.previewError": "Impossible d'afficher l'aperçu de ce fichier.",
+  "files.previewTooBig": "Trop volumineux pour l'aperçu, télécharge-le.",
+  "files.previewOtherFiles":
+    "Cette page utilise d'autres fichiers : télécharge le zip.",
+  "files.previewTextCut":
+    "Seul le début est affiché. Télécharge le fichier pour tout lire.",
+  "files.previewFrame": "Aperçu de {name}",
+  "files.previewNote":
+    "Affiché dans une boîte fermée : il ne peut voir ni cette app ni tes données.",
+  "files.zip": "Tout télécharger (zip)",
+  "files.zipping": "Préparation du zip…",
+  "files.zipError": "Impossible de créer le zip.",
   "files.title": "Fichiers",
   "files.lead":
     "Le travail terminé que {name} a enregistré dans son dossier out. Ici, tu peux seulement le lire et le télécharger.",

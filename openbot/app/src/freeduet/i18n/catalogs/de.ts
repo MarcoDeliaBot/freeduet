@@ -3485,6 +3485,18 @@ export const de: Catalog<typeof EN> = {
     "{name} wartet auf einen Kollegen (vielleicht aus einer anderen Unterhaltung): {minutes} Min.",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "Dateien",
   "files.lead":
     "Fertige Arbeit, die {name} in seinem Ordner out gespeichert hat. Du kannst sie hier nur lesen und herunterladen.",
