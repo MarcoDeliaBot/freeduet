@@ -40,6 +40,7 @@ import {
   resolve,
   sep,
 } from "node:path";
+import { type ZipEntry, zipOf } from "./zip";
 
 export class WorkspacePathError extends Error {
   constructor(message: string) {
@@ -116,6 +117,11 @@ export function createWorkspace(
   rootPath: string,
   limits: WorkspaceLimits = DEFAULT_WORKSPACE_LIMITS,
 ) {
+  const finishedStart = (folder: string | undefined) =>
+    finishedStartIn(rootPath, folder);
+  const walkFinished = (root: string, start: string) =>
+    walkFinishedIn(limits, root, start);
+
   /**
    * Turn a Bot's requested path into a real one inside the workspace, or refuse.
    *
@@ -286,61 +292,87 @@ export function createWorkspace(
       files: FinishedFile[];
       truncated: boolean;
     }> {
-      const root = await realpath(rootPath);
-      const folder = join(root, FINISHED_FOLDER);
-      // A link at `out` itself must be seen before it is followed.
-      const own = await lstat(folder).catch(() => null);
-      if (!own) return { files: [], truncated: false };
-      // A link at `out`, even one that stays inside the workspace, is not the folder of finished work.
-      if (own.isSymbolicLink()) {
-        throw new WorkspacePathError(
-          `${FINISHED_FOLDER} is a link, not a folder inside your workspace.`,
-        );
-      }
-      const realFolder = await realpath(folder).catch(() => null);
-      if (!realFolder) return { files: [], truncated: false };
-      assertInside(root, realFolder, FINISHED_FOLDER);
-      if (realFolder === root || !(await stat(realFolder)).isDirectory()) {
-        throw new WorkspacePathError(
-          `${FINISHED_FOLDER} is not a folder inside your workspace.`,
-        );
-      }
+      const { root, start } = await finishedStart(undefined);
+      return walkFinished(root, start);
+    },
 
-      const files: FinishedFile[] = [];
-      let truncated = false;
-      const walk = async (dir: string, depth: number): Promise<void> => {
-        if (truncated) return;
-        const found = await readdir(dir, { withFileTypes: true });
-        found.sort((a, b) => a.name.localeCompare(b.name));
-        for (const item of found) {
-          if (item.name.startsWith(".")) continue;
-          const full = `${dir}/${item.name}`;
-          if (item.isDirectory()) {
-            // Looked at again just before going in: a folder swapped for a link since `readdir` is skipped.
-            const now = await lstat(full).catch(() => null);
-            if (!now?.isDirectory()) continue;
-            if (depth < FINISHED_DEPTH) await walk(full, depth + 1);
-            if (truncated) return;
-            continue;
-          }
-          if (!item.isFile()) continue;
-          if (files.length >= limits.listEntries) {
-            truncated = true;
-            return;
-          }
-          const info = await lstat(full).catch(() => null);
-          if (!info?.isFile()) continue;
-          files.push({
-            path: full.slice(root.length + 1),
-            name: item.name,
-            bytes: info.size,
-            modifiedMs: Math.round(info.mtimeMs),
-          });
+    /**
+     * The finished work as one zip (D244): the whole `out/` folder, or one subfolder of it (`folder`,
+     * relative to the workspace, `out/site`). The same walk as the listing, so the same rules: only
+     * `out/` and below, links never followed (a link is left out, and a subfolder that is a link is
+     * refused), hidden names left out, at most `listEntries` files. `only`, when given, keeps just
+     * those listed paths (the server passes the ones the policy lets the person download). Each file is
+     * looked at again before it is read, and its real path must still be inside the folder. Caps: the
+     * files together may not pass `downloadBytes`, and more than `listEntries` files is refused (zip a
+     * subfolder instead): a zip is never silently partial. Names inside the zip are relative to the
+     * folder that was zipped.
+     */
+    async zipFinished(
+      folder?: string,
+      only?: readonly string[],
+    ): Promise<{ name: string; bytes: number; body: Blob; count: number }> {
+      const { root, start, base } = await finishedStart(folder);
+      const found = await walkFinished(root, start);
+      if (found.truncated) {
+        throw new WorkspaceFileTooLargeError(
+          `There are more than ${limits.listEntries} files here. Zip one subfolder instead.`,
+        );
+      }
+      const allowed = only ? new Set(only) : null;
+      const wanted = found.files.filter(
+        (file) => !allowed || allowed.has(file.path),
+      );
+      if (wanted.length === 0) {
+        throw new WorkspaceFileNotFoundError(
+          "There are no finished files to zip.",
+        );
+      }
+      let total = 0;
+      for (const file of wanted) total += file.bytes;
+      if (total > limits.downloadBytes) {
+        throw new WorkspaceFileTooLargeError(
+          "These files are too big to zip together. Zip one subfolder instead.",
+        );
+      }
+      const entries: ZipEntry[] = [];
+      let read = 0;
+      for (const file of wanted) {
+        const full = join(root, file.path);
+        const info = await lstat(full).catch(() => null);
+        if (!info?.isFile()) continue;
+        const real = await realpath(full).catch(() => null);
+        if (!real) continue;
+        try {
+          assertInside(start, real, file.path);
+        } catch {
+          continue;
         }
+        const bytes = await readFile(real);
+        read += bytes.length;
+        if (read > limits.downloadBytes) {
+          throw new WorkspaceFileTooLargeError(
+            "These files are too big to zip together. Zip one subfolder instead.",
+          );
+        }
+        entries.push({
+          name: file.path.slice(base.length),
+          bytes,
+          modifiedMs: file.modifiedMs,
+        });
+      }
+      if (entries.length === 0) {
+        throw new WorkspaceFileNotFoundError(
+          "There are no finished files to zip.",
+        );
+      }
+      const archive = zipOf(entries);
+      const label = base.replace(/\/$/, "").split("/").pop() || FINISHED_FOLDER;
+      return {
+        name: `${label}.zip`,
+        bytes: archive.length,
+        body: new Blob([archive], { type: "application/zip" }),
+        count: entries.length,
       };
-      await walk(realFolder, 0);
-      files.sort((a, b) => b.modifiedMs - a.modifiedMs);
-      return { files, truncated };
     },
 
     /** Read a text file. Bounded, and it says when it gave you less than the whole thing. */
@@ -438,6 +470,114 @@ export function createWorkspace(
       return { path: requested, bytes, appended: options.append === true };
     },
   };
+}
+
+/**
+ * Where the finished-work walk starts (D194, D244): `out/` itself, or a subfolder of it. The folder
+ * is resolved with `realpath` and must stay inside the workspace; a link at `out` or at any part of
+ * a subfolder is refused; a missing `out` has nothing to walk. `base` is the prefix to cut from a path
+ * for a name inside a zip (`out/` or `out/site/`).
+ */
+async function finishedStartIn(
+  rootPath: string,
+  folder: string | undefined,
+): Promise<{ root: string; start: string; base: string }> {
+  const root = await realpath(rootPath);
+  const parts = (folder ?? FINISHED_FOLDER).split("/");
+  if (
+    parts[0] !== FINISHED_FOLDER ||
+    parts.length > FINISHED_DEPTH + 1 ||
+    parts.some((part, index) =>
+      index > 0
+        ? !part ||
+          part === ".." ||
+          part === "." ||
+          part.startsWith(".") ||
+          part.includes("\\")
+        : false,
+    )
+  ) {
+    throw new WorkspacePathError(
+      "Only the out folder and the folders inside it can be zipped.",
+    );
+  }
+  let current = root;
+  for (const part of parts) {
+    const full = join(current, part);
+    // A link at any step must be seen before it is followed.
+    const own = await lstat(full).catch(() => null);
+    if (!own) {
+      if (part === FINISHED_FOLDER && parts.length === 1) {
+        return { root, start: "", base: `${FINISHED_FOLDER}/` };
+      }
+      throw new WorkspaceFileNotFoundError(`There is no folder at ${folder}.`);
+    }
+    // A link at `out`, even one that stays inside the workspace, is not the folder of finished work.
+    if (own.isSymbolicLink()) {
+      throw new WorkspacePathError(
+        `${parts.slice(0, parts.indexOf(part) + 1).join("/")} is a link, not a folder inside your workspace.`,
+      );
+    }
+    if (!own.isDirectory()) {
+      throw new WorkspacePathError(
+        `${FINISHED_FOLDER} is not a folder inside your workspace.`,
+      );
+    }
+    current = full;
+  }
+  const realFolder = await realpath(current).catch(() => null);
+  if (!realFolder) return { root, start: "", base: `${FINISHED_FOLDER}/` };
+  assertInside(root, realFolder, FINISHED_FOLDER);
+  if (realFolder === root || !(await stat(realFolder)).isDirectory()) {
+    throw new WorkspacePathError(
+      `${FINISHED_FOLDER} is not a folder inside your workspace.`,
+    );
+  }
+  return { root, start: realFolder, base: `${parts.join("/")}/` };
+}
+
+/** The files below `start`, newest first: links, hidden names and anything but plain files left out. */
+async function walkFinishedIn(
+  limits: WorkspaceLimits,
+  root: string,
+  start: string,
+): Promise<{ files: FinishedFile[]; truncated: boolean }> {
+  if (!start) return { files: [], truncated: false };
+  const files: FinishedFile[] = [];
+  let truncated = false;
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (truncated) return;
+    const found = await readdir(dir, { withFileTypes: true });
+    found.sort((a, b) => a.name.localeCompare(b.name));
+    for (const item of found) {
+      if (item.name.startsWith(".")) continue;
+      const full = `${dir}/${item.name}`;
+      if (item.isDirectory()) {
+        // Looked at again just before going in: a folder swapped for a link since `readdir` is skipped.
+        const now = await lstat(full).catch(() => null);
+        if (!now?.isDirectory()) continue;
+        if (depth < FINISHED_DEPTH) await walk(full, depth + 1);
+        if (truncated) return;
+        continue;
+      }
+      if (!item.isFile()) continue;
+      if (files.length >= limits.listEntries) {
+        truncated = true;
+        return;
+      }
+      const info = await lstat(full).catch(() => null);
+      if (!info?.isFile()) continue;
+      files.push({
+        path: full.slice(root.length + 1),
+        name: item.name,
+        bytes: info.size,
+        modifiedMs: Math.round(info.mtimeMs),
+      });
+    }
+  };
+  await walk(start, 0);
+  files.sort((a, b) => b.modifiedMs - a.modifiedMs);
+  return { files, truncated };
 }
 
 export type Workspace = ReturnType<typeof createWorkspace>;
