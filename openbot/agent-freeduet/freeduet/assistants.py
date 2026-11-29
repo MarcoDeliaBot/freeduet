@@ -118,6 +118,68 @@ class AssistantClient:
             raise AssistantError("the engine's answer was not JSON") from error
         return _answer_text(body)
 
+    async def complete_anthropic(
+        self,
+        *,
+        base_url: str,
+        model: str,
+        system: str,
+        messages: Iterable[tuple[str, str]],
+        api_key: str | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
+        """D238: the same one-shot text call for an `anthropic-compatible` entry (a local model or a free router that speaks the
+        Messages format). Text in, text out: no tools, no streaming, the key only as a bearer token to the address the file names."""
+        payload: dict[str, Any] = {
+            "model": model,
+            "max_tokens": max_tokens or 1024,
+            "messages": [{"role": role, "content": text} for role, text in messages],
+            "stream": False,
+        }
+        if system.strip():
+            payload["system"] = system
+        headers = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
+        if api_key:
+            headers["authorization"] = f"Bearer {api_key}"
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout_s, transport=self._transport, trust_env=False, follow_redirects=False
+            ) as client:
+                response = await client.post(messages_url(base_url), json=payload, headers=headers)
+        except httpx.TimeoutException as error:
+            raise AssistantError(f"no answer within {self.timeout_s:g} s") from error
+        except httpx.HTTPError as error:
+            raise AssistantError(f"unreachable ({type(error).__name__})") from error
+        if response.status_code != 200:
+            raise AssistantError(f"answered {response.status_code}")
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise AssistantError("the engine's answer was not JSON") from error
+        return _anthropic_text(body)
+
+
+def messages_url(base_url: str) -> str:
+    """The Anthropic-format Messages address of an `anthropic-compatible` entry (Ollama, OpenRouter): `/v1/messages`, with `/v1` added
+    only when the address does not already end in a version."""
+    base = base_url.strip().rstrip("/")
+    return f"{base}/messages" if re.search(r"/v\d+$", base) else f"{base}/v1/messages"
+
+
+def _anthropic_text(body: Any) -> str:
+    if not isinstance(body, Mapping):
+        raise AssistantError("the engine's answer was not a JSON object")
+    content = body.get("content")
+    if not isinstance(content, list):
+        raise AssistantError("the engine's answer had no text")
+    text = _THINKING.sub("", "".join(
+        part.get("text", "") for part in content
+        if isinstance(part, Mapping) and part.get("type") == "text" and isinstance(part.get("text"), str)
+    )).strip()
+    if not text:
+        raise AssistantError("the engine's answer was empty")
+    return text
+
 
 async def complete(
     *,

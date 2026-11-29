@@ -96,6 +96,20 @@ def _engine_state() -> engine_state.EngineState:
     return state
 
 
+def _engine_hold(engine_id: str) -> str | None:
+    """D238: a sentence when the engine breaker holds this engine now (a limit that has not ended, a sign-in that is gone), else None.
+    Reads only; any failure is "not held", so the engine is tried as before."""
+    try:
+        state = getattr(app.state, "engine_state", None)
+        row = state.row(engine_id) if state is not None else None
+        # Only a hold with an end (a limit): a sign-in that is gone is left to the member turns, which probe it and see a new sign-in.
+        if row is None or row.available or row.limited_until is None:
+            return None
+        return "held by its limit until it ends"
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _engine_for_a_turn() -> EngineAdapter | None:
     """Claude Code with its turns recorded. If the state cannot be had the turn runs unrecorded (None is
     the segment's own default engine): recording is never a reason to fail it."""
@@ -490,6 +504,9 @@ def mount_server_calls(target: FastAPI, module_name: str = SERVER_CALLS_MODULE) 
     # D109: a free `openai-compatible` entry keeps its key in a file the Engines page wrote; the light assistants read it here.
     if getattr(runtime, "resolve_secret", False) is None:
         runtime.resolve_secret = _resolve_secret
+    # D238: the server's own short calls (the reviewer, titles, routing) do not start an engine the breaker already holds.
+    if hasattr(runtime, "engine_hold"):
+        runtime.engine_hold = _engine_hold
     target.include_router(module.router)
     return True
 

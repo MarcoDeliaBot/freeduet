@@ -257,6 +257,9 @@ class AuxRuntime:
     resolve_secret: Callable[[str], str | None] | None = None
     #: None reads ``FREEDUET_LOCAL_KEY`` at request time.
     local_key: str | None = None
+    #: D238: what the engine breaker says of an engine now: a short sentence when it holds it (a usage limit that has not ended, a sign-in
+    #: that is gone), else None. The service wires it to its engine state; without it every engine is tried, as before.
+    engine_hold: Callable[[str], str | None] | None = None
 
     def engines_config(self) -> EnginesConfig:
         if self.engines is None:
@@ -326,7 +329,16 @@ def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
         if engine.billing == "subscription"
     ]
     free = engines_mod.assistant_chain(config)
-    return [*free, *(engine for engine in logins if engine not in free)]
+    planned = [*free, *(engine for engine in logins if engine not in free)]
+    # D238: last, the person's own local models of the default chain (on this machine, free): when the free assistants and the
+    # logins are all out (Claude at its weekly limit, a free router answering 503), a title, a route or a tool choice still gets an answer,
+    # and nothing leaves the computer. Never a cloud engine, never a metered one.
+    local = [
+        engine
+        for engine in engines_mod.ordered_chain(engines_mod.DEFAULT_CHAIN, config)
+        if engines_mod.is_local_model(engine) and engine not in planned
+    ]
+    return [*planned, *local]
 
 
 def _is_claude_code(engine: Engine) -> bool:
@@ -356,7 +368,9 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
     return result
 
 
-async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
+async def _run_engine(
+    runtime: AuxRuntime, engine: Engine, request: TextRequest, config: EnginesConfig | None = None
+) -> str:
     if engine.billing == "metered":
         raise EngineUnavailable("metered engines are not run before caps are enforced (M3)")
     if _is_claude_code(engine):
@@ -374,6 +388,28 @@ async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest)
             if not api_key:
                 raise EngineUnavailable("its credential is not available to agent-freeduet")
         return await runtime.assistant.complete(
+            base_url=engine.base_url or "",
+            model=engine.model or "",
+            system=request.system,
+            messages=request.messages,
+            api_key=api_key,
+            max_tokens=request.max_tokens,
+        )
+    if engine.kind == engines_mod.COMPATIBLE_KIND and engine.billing == "free":
+        # D238: an engine that speaks the Messages format (Ollama, a free router). Only a model on this machine, or one the person put in the
+        # assistants chain: the text of a review or a mail never goes to a cloud engine the person did not choose for these calls.
+        chosen = config is not None and engine.id in config.assistants.chain
+        if not (engines_mod.is_local_model(engine) or chosen):
+            raise EngineUnavailable("it is not a local model and is not in the assistants chain")
+        api_key = None
+        if engine.credential_secret_ref:
+            resolve = runtime.resolve_secret
+            api_key = resolve(engine.credential_secret_ref) if resolve else None
+            if not api_key:
+                raise EngineUnavailable("its credential is not available to agent-freeduet")
+        elif engine.no_key:
+            api_key = "ollama"  # the placeholder a local server that takes no key is given, as the member path gives it
+        return await runtime.assistant.complete_anthropic(
             base_url=engine.base_url or "",
             model=engine.model or "",
             system=request.system,
@@ -407,8 +443,14 @@ async def answer(
         if engine.billing == "free" and size > config.assistants.max_input_tokens:
             failures.append(f"{engine.id}: longer than assistants.max_input_tokens")
             continue
+        held = runtime.engine_hold(engine.id) if runtime.engine_hold is not None else None
+        if held:
+            # D238: the breaker already knows this engine is out (its limit has not ended): do not start it to learn that again.
+            failures.append(f"{engine.id}: {held}")
+            log.info("server call %s: %s skipped: %s", purpose, engine.id, held)
+            continue
         try:
-            text = await _run_engine(runtime, engine, request)
+            text = await _run_engine(runtime, engine, request, config)
         except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
             failures.append(f"{engine.id}: {_describe(error)}")
             log.warning("server call %s: %s did not answer: %s", purpose, engine.id, failures[-1])
