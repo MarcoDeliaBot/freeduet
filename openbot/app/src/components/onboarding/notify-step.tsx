@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { attentionSummary } from "@/components/bot-profile/attention";
-import { OnboardingMascot } from "@/components/onboarding/onboarding-mascot";
 import type { OnboardingStep } from "@/components/onboarding/onboarding-wizard";
+import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { appConfig } from "@/lib/generated/application-config";
 import {
   requestNotificationPermission,

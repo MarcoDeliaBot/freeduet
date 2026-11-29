@@ -18,7 +18,6 @@ import { CapabilityDemo } from "@/components/onboarding/capability-demo";
 import { ConnectAppsStep } from "@/components/onboarding/connect-apps-step";
 import { IllustrationFrame } from "@/components/onboarding/illustration-frame";
 import { useNotifyStep } from "@/components/onboarding/notify-step";
-import { OnboardingMascot } from "@/components/onboarding/onboarding-mascot";
 import {
   type OnboardingStep,
   OnboardingWizard,
@@ -26,6 +25,7 @@ import {
 import { SetupChecklist } from "@/components/onboarding/setup-checklist";
 import { buttonVariants } from "@/components/ui/button";
 import { useT } from "@/freeduet/i18n/provider";
+import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { type AgentProfile, agentListQueryOptions } from "@/lib/agents/queries";
 import { currentUserQueryOptions, needsOnboarding } from "@/lib/auth/queries";

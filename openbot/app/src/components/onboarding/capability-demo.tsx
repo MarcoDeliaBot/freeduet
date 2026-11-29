@@ -4,8 +4,8 @@ import { ApprovalCard } from "@/components/approvals/approval-card";
 import { DuetCard } from "@/components/duet/kit";
 import { MorningBriefCard } from "@/components/duet/morning-brief-card";
 import { TaskRow } from "@/components/duet/task-card";
-import { OnboardingMascot } from "@/components/onboarding/onboarding-mascot";
 import { englishT } from "@/freeduet/i18n/provider";
+import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { type CardLanguage, cardDate } from "@/freeduet/person-language/cards";
 import {
   useCardLanguage,
