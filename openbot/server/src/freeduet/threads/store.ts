@@ -17,7 +17,7 @@
  * does nothing otherwise. Postgres locks the conflicting row for the statement, so two runs asking
  * at once cannot both get it, and no read-then-write gap exists to race through.
  */
-import type { BaseEvent } from "@ag-ui/client";
+import { type BaseEvent, EventType } from "@ag-ui/client";
 import { compactEvents } from "@ag-ui/client";
 import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
@@ -191,6 +191,43 @@ export class PgLocalThreadStore implements LocalThreadStore {
     );
     const { messages } = await reduceEvents(compactEvents(events));
     return messages.map(toStoredMessage);
+  }
+
+  async getMessageTimes(threadId: string): Promise<Record<string, string>> {
+    const runs = await readRunChain(this.database, threadId);
+    const live = this.liveRun(threadId);
+    const times: Record<string, string> = {};
+    const seen = new Set<string>();
+    for (const run of runs) {
+      const events =
+        live && run.runId === live.runId
+          ? storedEvents(live.events)
+          : run.events;
+      const ended = run.status === "running" ? null : run.finishedAt;
+      const note = (id: string, when: Date | null) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        // A message the run did not say itself, or a reply still running, has no time here.
+        if (when) times[id] = when.toISOString();
+      };
+      for (const event of events) {
+        if (event.type === EventType.RUN_STARTED) {
+          const input = (
+            event as { input?: { messages?: { id: string; role: string }[] } }
+          ).input;
+          // What the run was given: the person's message is dated by the turn's start.
+          for (const message of input?.messages ?? [])
+            note(message.id, message.role === "user" ? run.createdAt : null);
+        } else if (
+          event.type === EventType.TEXT_MESSAGE_START &&
+          typeof (event as { messageId?: unknown }).messageId === "string"
+        ) {
+          // A reply is dated by the turn's end.
+          note((event as unknown as { messageId: string }).messageId, ended);
+        }
+      }
+    }
+    return times;
   }
 
   async acquireLock(params: {

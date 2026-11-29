@@ -22,6 +22,10 @@ import {
 import { attachmentModality } from "@/components/channels/chat-messages";
 import { toAgentOptions } from "@/components/channels/composer";
 import { ConversationView } from "@/components/channels/conversation-view";
+import {
+  MessageToolsProvider,
+  useConversationTools,
+} from "@/components/channels/message-tools";
 import { RemoteSessionNotice } from "@/components/channels/remote-session-notice";
 import {
   seedMessage,
@@ -1715,6 +1719,15 @@ export function ChannelChat({
     restoring ? NOTHING : (standIn ?? agent.messages),
     seed,
   );
+  // D260 to D262: the time, "Copia" and the star of this conversation's messages.
+  const messageTools = useConversationTools({
+    channelId: channel.id,
+    threadId: channel.threadId,
+    agentId: runtimeAgentId,
+    assistantName: botName,
+    busy: agent.isRunning || turnsInFlight > 0,
+    messageCount: messages.length,
+  });
   const recordedOrQueued = new Set([
     ...messages.map((message) => message.id),
     ...(task?.queued ?? []).map((reply) => reply.messageId),
@@ -1749,216 +1762,221 @@ export function ChannelChat({
             }
             taskRunning={agent.isRunning || runsInFlight > 0}
           />
-          <ConversationView
-            approvals={presenceInbox.data?.requests}
-            folded={folded}
-            serverQueued={task?.queued}
-            inShell={inShell}
-            lead={lead ?? (topic ? <Topic>{topic}</Topic> : null)}
-            placeholder={task ? `Reply to ${botName}` : `Message ${botName}`}
-            queuedNotice={
-              following && followQuiet
-                ? `${botName} is still finishing something. I'll send this next.`
-                : undefined
-            }
-            voiceCall={
-              call.available && !remoteSession
-                ? {
-                    active: call.active,
-                    supported: call.supported,
-                    onStart: call.open,
-                  }
-                : undefined
-            }
-            agents={toAgentOptions(agentProfiles, channel.agentIds)}
-            // Failed-task retries carry words only; ordinary durable replies retain composer features.
-            channelId={task?.send && !task.durable ? undefined : channel.id}
-            /*
-             * THE TURN, not the run. `say` waits for the runtime agent and the join before a run starts,
-             * and `agent.isRunning` alone leaves that gap unmarked — which is the one moment the
-             * "Thinking" line exists for. Same value as `pending`, deliberately.
-             */
-            busy={agent.isRunning || turnsInFlight > 0 || following || taskBusy}
-            // The `/` menu exposes only skills granted to this Bot.
-            commands={task?.send && !task.durable ? undefined : skillCommands}
-            // Readiness is handled by `say`; deletion is the only disabled-chat state.
-            disabled={!channel.active}
-            /*
-             * NOTHING WHILE HISTORY IS RESTORING, then all of it at once. A join replays the thread
-             * turn by turn, and the transcript scrolls each new turn to the top as it lands: on a
-             * long thread, drawing the replay as it came left the screen parked on an old turn. The
-             * restoring rows stand in until the whole transcript is here, and it then opens at the
-             * latest message.
-             */
-            messages={withVoiceChats(
-              [
-                ...messages,
-                ...taskPreviews.filter(
-                  (message) => !recordedOrQueued.has(message.id),
-                ),
-              ],
-              voiceArchive.entries,
-            )}
-            notice={
-              /*
-               * Two things can be worth saying at once — a deleted coworker and a history with holes in
-               * it — and they are independent, so neither is an `else` for the other.
-               */
-              <>
-                <RemoteSessionNotice remote={remoteSession} />
-                <HandoffResumeNotice
-                  botId={runtimeAgentId}
-                  agent={agent}
-                  ready={isReady && !restoring && channel.active}
-                  run={async () => {
-                    setRunsInFlight((count) => count + 1);
-                    try {
-                      await copilotkit.runAgent({ agent });
-                    } finally {
-                      setRunsInFlight((count) => count - 1);
-                    }
-                  }}
-                />
-                {voiceArchive.error && (
-                  <p className="pb-2 text-sm text-destructive" role="alert">
-                    Couldn’t load voice chats. Reload the page.
-                  </p>
-                )}
-                {voiceContextNotice && (
-                  <p
-                    className="pb-2 text-sm text-muted-foreground"
-                    role="status"
-                  >
-                    {voiceContextNotice}
-                  </p>
-                )}
-                {historyNotice ? (
-                  <p
-                    className="pb-2 text-sm text-muted-foreground"
-                    role="status"
-                  >
-                    {historyNotice}
-                  </p>
-                ) : null}
-                {channel.active ? null : (
-                  <p
-                    className="pb-2 text-sm text-muted-foreground"
-                    role="status"
-                  >
-                    {t("member.chat.deleted")}
-                  </p>
-                )}
-              </>
-            }
-            onSubmit={async (draft) => {
-              onSubmitted?.();
-              if (task?.send) {
-                // The id carries where the words came from, as in `deliver` (docs/design/voice.md).
-                const messageId = draft.voice
-                  ? markVoiceMessageId(newId())
-                  : newId();
-                if (!task.durable)
-                  setTaskPreviews((messages) => [
-                    ...messages,
-                    { id: messageId, role: "user", content: draft.text },
-                  ]);
-                try {
-                  await task.send({
-                    text: draft.text,
-                    messageId,
-                    ...(draft.attachments.length
-                      ? {
-                          attachmentIds: draft.attachments.map(
-                            (attachment) =>
-                              uploadedAttachment(attachment).attachmentId,
-                          ),
-                        }
-                      : {}),
-                    ...(draft.commandIds.length
-                      ? { skillIds: draft.commandIds }
-                      : {}),
-                  });
-                } catch (error) {
-                  // Taken back off, and thrown on, so the composer puts the words back in the box.
-                  setTaskPreviews((messages) =>
-                    messages.filter((message) => message.id !== messageId),
-                  );
-                  throw error;
-                }
-                return;
+          <MessageToolsProvider value={messageTools}>
+            <ConversationView
+              approvals={presenceInbox.data?.requests}
+              folded={folded}
+              serverQueued={task?.queued}
+              inShell={inShell}
+              lead={lead ?? (topic ? <Topic>{topic}</Topic> : null)}
+              placeholder={task ? `Reply to ${botName}` : `Message ${botName}`}
+              queuedNotice={
+                following && followQuiet
+                  ? `${botName} is still finishing something. I'll send this next.`
+                  : undefined
               }
-              // `draft.agentId` carries the @mentioned coworker, but nothing routes on it yet: this
-              // channel is pinned to one `runtimeAgentId` for the life of its thread, so honouring a
-              // per-message mention is a change to that binding, not to the composer.
-              //
-              // `commandIds` are the `/` chips that survived into the send, in the order they were
-              // typed. Resolved against the same list the menu was built from, so a chip left over from
-              // a skill that has since been revoked resolves to nothing rather than to a stale
-              // instruction — the menu is refetched, and this reads from it.
-              const skillInstructions = draft.commandIds
-                .map(
-                  (id) =>
-                    skillCommands.find((command) => command.id === id)?.prompt,
-                )
-                .filter((instruction): instruction is string =>
-                  Boolean(instruction),
-                );
+              voiceCall={
+                call.available && !remoteSession
+                  ? {
+                      active: call.active,
+                      supported: call.supported,
+                      onStart: call.open,
+                    }
+                  : undefined
+              }
+              agents={toAgentOptions(agentProfiles, channel.agentIds)}
+              // Failed-task retries carry words only; ordinary durable replies retain composer features.
+              channelId={task?.send && !task.durable ? undefined : channel.id}
+              /*
+               * THE TURN, not the run. `say` waits for the runtime agent and the join before a run starts,
+               * and `agent.isRunning` alone leaves that gap unmarked — which is the one moment the
+               * "Thinking" line exists for. Same value as `pending`, deliberately.
+               */
+              busy={
+                agent.isRunning || turnsInFlight > 0 || following || taskBusy
+              }
+              // The `/` menu exposes only skills granted to this Bot.
+              commands={task?.send && !task.durable ? undefined : skillCommands}
+              // Readiness is handled by `say`; deletion is the only disabled-chat state.
+              disabled={!channel.active}
+              /*
+               * NOTHING WHILE HISTORY IS RESTORING, then all of it at once. A join replays the thread
+               * turn by turn, and the transcript scrolls each new turn to the top as it lands: on a
+               * long thread, drawing the replay as it came left the screen parked on an old turn. The
+               * restoring rows stand in until the whole transcript is here, and it then opens at the
+               * latest message.
+               */
+              messages={withVoiceChats(
+                [
+                  ...messages,
+                  ...taskPreviews.filter(
+                    (message) => !recordedOrQueued.has(message.id),
+                  ),
+                ],
+                voiceArchive.entries,
+              )}
+              notice={
+                /*
+                 * Two things can be worth saying at once — a deleted coworker and a history with holes in
+                 * it — and they are independent, so neither is an `else` for the other.
+                 */
+                <>
+                  <RemoteSessionNotice remote={remoteSession} />
+                  <HandoffResumeNotice
+                    botId={runtimeAgentId}
+                    agent={agent}
+                    ready={isReady && !restoring && channel.active}
+                    run={async () => {
+                      setRunsInFlight((count) => count + 1);
+                      try {
+                        await copilotkit.runAgent({ agent });
+                      } finally {
+                        setRunsInFlight((count) => count - 1);
+                      }
+                    }}
+                  />
+                  {voiceArchive.error && (
+                    <p className="pb-2 text-sm text-destructive" role="alert">
+                      Couldn’t load voice chats. Reload the page.
+                    </p>
+                  )}
+                  {voiceContextNotice && (
+                    <p
+                      className="pb-2 text-sm text-muted-foreground"
+                      role="status"
+                    >
+                      {voiceContextNotice}
+                    </p>
+                  )}
+                  {historyNotice ? (
+                    <p
+                      className="pb-2 text-sm text-muted-foreground"
+                      role="status"
+                    >
+                      {historyNotice}
+                    </p>
+                  ) : null}
+                  {channel.active ? null : (
+                    <p
+                      className="pb-2 text-sm text-muted-foreground"
+                      role="status"
+                    >
+                      {t("member.chat.deleted")}
+                    </p>
+                  )}
+                </>
+              }
+              onSubmit={async (draft) => {
+                onSubmitted?.();
+                if (task?.send) {
+                  // The id carries where the words came from, as in `deliver` (docs/design/voice.md).
+                  const messageId = draft.voice
+                    ? markVoiceMessageId(newId())
+                    : newId();
+                  if (!task.durable)
+                    setTaskPreviews((messages) => [
+                      ...messages,
+                      { id: messageId, role: "user", content: draft.text },
+                    ]);
+                  try {
+                    await task.send({
+                      text: draft.text,
+                      messageId,
+                      ...(draft.attachments.length
+                        ? {
+                            attachmentIds: draft.attachments.map(
+                              (attachment) =>
+                                uploadedAttachment(attachment).attachmentId,
+                            ),
+                          }
+                        : {}),
+                      ...(draft.commandIds.length
+                        ? { skillIds: draft.commandIds }
+                        : {}),
+                    });
+                  } catch (error) {
+                    // Taken back off, and thrown on, so the composer puts the words back in the box.
+                    setTaskPreviews((messages) =>
+                      messages.filter((message) => message.id !== messageId),
+                    );
+                    throw error;
+                  }
+                  return;
+                }
+                // `draft.agentId` carries the @mentioned coworker, but nothing routes on it yet: this
+                // channel is pinned to one `runtimeAgentId` for the life of its thread, so honouring a
+                // per-message mention is a change to that binding, not to the composer.
+                //
+                // `commandIds` are the `/` chips that survived into the send, in the order they were
+                // typed. Resolved against the same list the menu was built from, so a chip left over from
+                // a skill that has since been revoked resolves to nothing rather than to a stale
+                // instruction — the menu is refetched, and this reads from it.
+                const skillInstructions = draft.commandIds
+                  .map(
+                    (id) =>
+                      skillCommands.find((command) => command.id === id)
+                        ?.prompt,
+                  )
+                  .filter((instruction): instruction is string =>
+                    Boolean(instruction),
+                  );
 
-              await say(
-                draft.text,
-                skillInstructions,
-                draft.attachments,
-                draft.voice ? { voice: true } : {},
-              );
-            }}
-            /**
-             * Stop through the core so the abort signal reaches frontend tools; `say` repairs any
-             * unanswered tool call before the next turn.
-             */
-            onStop={stopTask}
-            /*
-             * The turn, not the run. A browser action ends one run and starts another, and telling the
-             * conversation it is idle in between is what would drain a parked correction into the
-             * middle of an answer: a second turn racing the first on one thread, with a fabricated
-             * result stitched over a tool call that is still executing.
-             */
-            pending={
-              !task?.send &&
-              (agent.isRunning || turnsInFlight > 0 || following || taskBusy)
-            }
-            /*
-             * A channel outlives its turns, so it is the screen where waiting is worth offering. A
-             * correction typed mid-answer is held here, in this tab, and runs as one follow-up turn the
-             * moment this one is over — including when it is over because somebody pressed the button
-             * above.
-             */
-            queueWhileBusy={!task?.send}
-            restoring={restoring}
-            /*
-             * The run, not the turn. Stop reaches a run through the core's abort controller, and that
-             * controller does not exist until `say` has finished waiting for the runtime agent — so
-             * this is the one place the narrower fact is the honest one to draw a button from.
-             */
-            stoppable={
-              (agent.isRunning || runsInFlight > 0 || following) &&
-              !(taskBusy && turnsInFlight === 0)
-            }
-            /*
-             * At the END OF THE TRANSCRIPT rather than above the composer, which is where this used to
-             * be. A turn that ends without an answer leaves a gap exactly where the reply was going to
-             * appear, and the person is already looking at it; an explanation in the composer area is a
-             * different part of the screen from the thing it explains.
-             *
-             * `runError` carries whatever ended the turn, in that thing's own words. A Bot that stopped
-             * streaming says so, because the deployment's stall watchdog writes that sentence into the
-             * run before closing it; see server/src/channels/stall-guard.ts.
-             */
-            stopped={
-              runError && THREAD_LOCKED.test(runError)
-                ? STILL_FINISHING
-                : (runError ?? recalledError ?? undefined)
-            }
-          />
+                await say(
+                  draft.text,
+                  skillInstructions,
+                  draft.attachments,
+                  draft.voice ? { voice: true } : {},
+                );
+              }}
+              /**
+               * Stop through the core so the abort signal reaches frontend tools; `say` repairs any
+               * unanswered tool call before the next turn.
+               */
+              onStop={stopTask}
+              /*
+               * The turn, not the run. A browser action ends one run and starts another, and telling the
+               * conversation it is idle in between is what would drain a parked correction into the
+               * middle of an answer: a second turn racing the first on one thread, with a fabricated
+               * result stitched over a tool call that is still executing.
+               */
+              pending={
+                !task?.send &&
+                (agent.isRunning || turnsInFlight > 0 || following || taskBusy)
+              }
+              /*
+               * A channel outlives its turns, so it is the screen where waiting is worth offering. A
+               * correction typed mid-answer is held here, in this tab, and runs as one follow-up turn the
+               * moment this one is over — including when it is over because somebody pressed the button
+               * above.
+               */
+              queueWhileBusy={!task?.send}
+              restoring={restoring}
+              /*
+               * The run, not the turn. Stop reaches a run through the core's abort controller, and that
+               * controller does not exist until `say` has finished waiting for the runtime agent — so
+               * this is the one place the narrower fact is the honest one to draw a button from.
+               */
+              stoppable={
+                (agent.isRunning || runsInFlight > 0 || following) &&
+                !(taskBusy && turnsInFlight === 0)
+              }
+              /*
+               * At the END OF THE TRANSCRIPT rather than above the composer, which is where this used to
+               * be. A turn that ends without an answer leaves a gap exactly where the reply was going to
+               * appear, and the person is already looking at it; an explanation in the composer area is a
+               * different part of the screen from the thing it explains.
+               *
+               * `runError` carries whatever ended the turn, in that thing's own words. A Bot that stopped
+               * streaming says so, because the deployment's stall watchdog writes that sentence into the
+               * run before closing it; see server/src/channels/stall-guard.ts.
+               */
+              stopped={
+                runError && THREAD_LOCKED.test(runError)
+                  ? STILL_FINISHING
+                  : (runError ?? recalledError ?? undefined)
+              }
+            />
+          </MessageToolsProvider>
         </div>
       </ConversationProvider>
     </CopilotChatConfigurationProvider>

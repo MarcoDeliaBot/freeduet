@@ -2,6 +2,7 @@ import {
   IconArchive,
   IconChevronRight,
   IconMessagePlus,
+  IconStar,
   IconStack2,
 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -383,6 +384,15 @@ export function MenuSheet({
                 ) : null}
               </>
             ) : null}
+            {/* D262: the messages the person starred, one row under Archived. */}
+            <Link
+              className={cn(ROW, "mt-1 shrink-0")}
+              onClick={close}
+              to="/saved"
+            >
+              <IconStar />
+              {t("saved.title")}
+            </Link>
           </div>
           <div className="mt-2 flex shrink-0 flex-col border-duet-hair border-t pt-2">
             {/* FreeDuet's own package has no Manage group: each page is a row in Settings. */}
