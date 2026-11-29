@@ -19,7 +19,7 @@ export const es: Catalog<typeof EN> = {
   "sign.ssoRequired":
     "Tu organización requiere que inicies sesión con tu cuenta de empresa.",
   "sign.pairLead":
-    "Este navegador aún no está emparejado con {product}. En el ordenador donde corre, lanza",
+    "Este navegador aún no está emparejado con {product}. En la computadora donde corre, lanza",
   "sign.pairTail": ": se abre {product} aquí, listo para usar.",
   "sign.notSetUp":
     "El inicio de sesión aún no está configurado. Un administrador debe configurarlo primero.",
@@ -317,7 +317,7 @@ export const es: Catalog<typeof EN> = {
   "dictation.controls.stopTitle": "Parar y añadir al borrador",
   "dictation.controls.send": "Transcribir y enviar",
   "dictation.recording.secure":
-    "El micrófono solo funciona en una página segura. Abre FreeDuet en el ordenador donde se ejecuta (localhost), o pide a quien lo gestiona que lo ponga detrás de https.",
+    "El micrófono solo funciona en una página segura. Abre FreeDuet en la computadora donde se ejecuta (localhost), o pide a quien lo gestiona que lo ponga detrás de https.",
   "dictation.recording.noRecorder":
     "Este navegador no puede grabar audio. Prueba con una versión actualizada de Chrome, Edge, Firefox o Safari.",
   "dictation.recording.noFormat":
@@ -353,7 +353,7 @@ export const es: Catalog<typeof EN> = {
   "home.passwords": "Las contraseñas que tu equipo puede usar.",
   "home.routines": "Trabajo que se repite solo, y la vista de la semana.",
   "home.notifications": "Por dónde te llegan las novedades.",
-  "home.admin": "Ordenadores, credenciales, límites, personas y registro.",
+  "home.admin": "Computadoras, credenciales, límites, personas y registro.",
   "home.engines":
     "Quién responde por cada asistente, en qué orden y cuánto han usado hoy. Tu suscripción sigue primero hasta que cambies el orden.",
   "home.safety": "Seguridad",
@@ -449,7 +449,7 @@ export const es: Catalog<typeof EN> = {
   "settings.backToApp": "Volver a la app",
   "settings.cancel": "Cancelar",
   "settings.cannotMakeCode":
-    "El código se crea en el navegador emparejado con el ordenador. Este no puede crear uno.",
+    "El código se crea en el navegador emparejado con la computadora. Este no puede crear uno.",
   "settings.cantLink":
     "Todavía no puedes vincular una cuenta de {provider}. Antes un administrador tiene que configurarla.",
   "settings.changesDescription":
@@ -465,7 +465,7 @@ export const es: Catalog<typeof EN> = {
     "El código funciona una sola vez y caduca en 10 minutos.",
   "settings.codeRanOut": "Ese código ha caducado. Crea uno nuevo.",
   "settings.componentsGallery": "Galería de componentes",
-  "settings.computer": "Ordenador",
+  "settings.computer": "Computadora",
   "settings.connect": "Conectar",
   "settings.connectEvents": "Conectar eventos",
   "settings.connectNamed": "Conectar {name}",
@@ -517,7 +517,7 @@ export const es: Catalog<typeof EN> = {
   "settings.loadAccountError": "No se ha podido cargar tu cuenta: {error}",
   "settings.loading": "Cargando…",
   "settings.localAddress":
-    "Esta dirección solo funciona en este ordenador. Un móvil necesita la dirección con la que se llega a FreeDuet desde fuera; ábrela en el móvil y escribe el código en Ajustes.",
+    "Esta dirección solo funciona en esta computadora. Un móvil necesita la dirección con la que se llega a FreeDuet desde fuera; ábrela en el móvil y escribe el código en Ajustes.",
   "settings.madeWhen": "creado {when}",
   "settings.makeCode": "Crear un código",
   "settings.memberAdded": "{member} se ha añadido a tu equipo",
@@ -527,23 +527,23 @@ export const es: Catalog<typeof EN> = {
   "settings.needsReconnect": "Necesita volver a conectarse",
   "settings.needsReconnectHandle": "Necesita volver a conectarse · @{handle}",
   "settings.noItalianVoice":
-    "No hay ninguna voz italiana local en este ordenador, así que aquí las respuestas no se pueden leer en voz alta.",
+    "No hay ninguna voz italiana local en esta computadora, así que aquí las respuestas no se pueden leer en voz alta.",
   "settings.notLinked": "No vinculada",
   "settings.notSetUp": "Sin configurar",
   "settings.notifyChanged":
     "{bot}: las notificaciones pasaron de {from} a {to}",
   "settings.pairThisDescription":
-    "En el ordenador donde corre FreeDuet, abre Ajustes, pulsa Crear un código en Emparejar un móvil u otro navegador, y luego abre el enlace que muestra o escribe aquí el código.",
+    "En la computadora donde corre FreeDuet, abre Ajustes, pulsa Crear un código en Emparejar un móvil u otro navegador, y luego abre el enlace que muestra o escribe aquí el código.",
   "settings.pairThisTitle": "Emparejar este navegador",
   "settings.pairedDescription":
     "Un móvil u otro navegador emparejado funciona igual que este. Si revocas uno, se corta en su siguiente petición y se cierra su sesión.",
-  "settings.pairedDone": "Este navegador está emparejado con el ordenador.",
+  "settings.pairedDone": "Este navegador está emparejado con la computadora.",
   "settings.pairedTitle": "Emparejar un móvil u otro navegador",
   "settings.phone": "Móvil",
   "settings.phoneOrBrowser": "Móvil u otro navegador",
   "settings.qrLabel": "Código QR con el enlace de emparejamiento",
   "settings.readAloudDescription":
-    "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de este ordenador, y no se envía nada a ningún otro sitio.",
+    "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de esta computadora, y no se envía nada a ningún otro sitio.",
   "settings.readAloudTitle": "Leer las respuestas en voz alta",
   "settings.rename": "Renombrar",
   "settings.repositories": "Repositorios",
@@ -881,7 +881,7 @@ export const es: Catalog<typeof EN> = {
     "No hay sugerencias por ahora. Los asistentes con la investigación en segundo plano activada sugerirán aquí los próximos pasos.",
   "suggestions.turnOnResearch": "Activar la investigación",
   "suggestions.researchDescription":
-    "Está desactivada hasta que la actives para este asistente, a menos que tu administrador la haya activado para todos. Cuando está activada, cada cuatro horas revisa las apps que ya puede leer, prepara memorias para que las revises y sugiere próximos pasos. Solo puede leer: no puede enviar mensajes, cambiar nada en una app ni usar un navegador o un ordenador. Si la desactivas o la quitas, se queda así.",
+    "Está desactivada hasta que la actives para este asistente, a menos que tu administrador la haya activado para todos. Cuando está activada, cada cuatro horas revisa las apps que ya puede leer, prepara memorias para que las revises y sugiere próximos pasos. Solo puede leer: no puede enviar mensajes, cambiar nada en una app ni usar un navegador o una computadora. Si la desactivas o la quitas, se queda así.",
   "suggestions.researchTitle": "Investigación en segundo plano",
   "suggestions.researchOff":
     "La investigación en segundo plano está desactivada.",
@@ -1073,7 +1073,7 @@ export const es: Catalog<typeof EN> = {
   "approvals.before.autoEnforced": "Un administrador lo exige.",
   "approvals.before.autoLine":
     "Antes de que un asistente haga algo que pueda afectar a tus cuentas o compartir información, {product} lo comprueba con tu petición y tus reglas. Si no puede saberlo, te lo pregunta.",
-  "approvals.before.hostTitle": "Comandos en tu ordenador",
+  "approvals.before.hostTitle": "Comandos en tu computadora",
   "approvals.before.hostLimited": "Un administrador lo limita a «{limit}».",
   "approvals.before.hostLine":
     "La app de escritorio de {product} te muestra igualmente cada comando antes de ejecutarlo.",
@@ -1093,7 +1093,7 @@ export const es: Catalog<typeof EN> = {
   "approvals.team.enforce": "Exigir la revisión automática a todos",
   "approvals.team.custom": "Dejar que los miembros definan sus propias reglas",
   "approvals.team.hostTitle":
-    "Comandos en los ordenadores de los miembros, como máximo",
+    "Comandos en las computadoras de los miembros, como máximo",
   "approvals.team.hostLine":
     "El ajuste más estricto que haya puesto un miembro sigue aplicándose.",
   "approvals.team.rulesLead":
@@ -1198,11 +1198,11 @@ export const es: Catalog<typeof EN> = {
   "fullaccess.full.p2":
     "No hay límite en el importe que puede pagar: todavía no existen límites de gasto (están previstos para v0.4). Para que los pagos y las compras te sigan preguntando, elige en su lugar Full access sin pagos.",
   "fullaccess.full.p3":
-    "Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su ordenador, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
+    "Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su computadora, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
   "fullaccess.noPayments.p1":
     "{name} enviará, firmará, reservará y eliminará sin preguntarte antes. Los pagos y las compras te siguen preguntando a ti. Puede actuar según lo que lee, como un correo o una página web, así que actívalo solo si confías en él para eso.",
   "fullaccess.noPayments.p2":
-    "La app reconoce un pago con sus comprobaciones integradas, así que un mensaje que solo menciona un pago también puede preguntar, y un pago redactado de forma poco habitual podría no detectarse. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su ordenador cuando se trata de una contraseña, un ajuste de seguridad o un pago hecho de ese modo, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
+    "La app reconoce un pago con sus comprobaciones integradas, así que un mensaje que solo menciona un pago también puede preguntar, y un pago redactado de forma poco habitual podría no detectarse. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su computadora cuando se trata de una contraseña, un ajuste de seguridad o un pago hecho de ese modo, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
   "fullaccess.noBots": "Aún no hay asistentes.",
   "fullaccess.legend": "Acceso para {name}",
   "fullaccess.radioAria": "{label} para {name}",
@@ -1436,7 +1436,7 @@ export const es: Catalog<typeof EN> = {
   "routines.card.close": "Cerrar",
   "admin.boundaries.title": "Límites",
   "admin.boundaries.descLead":
-    "Lo que un asistente puede y no puede hacer con su ordenador. Cada acción se comprueba antes de que ocurra. Los rechazos aparecen en",
+    "Lo que un asistente puede y no puede hacer con su computadora. Cada acción se comprueba antes de que ocurra. Los rechazos aparecen en",
   "admin.boundaries.descAudit": "Auditoría",
   "admin.boundaries.descTail": "con la regla que los rechazó.",
   "admin.boundaries.whenTitle": "Cuando una regla coincide",
@@ -1487,7 +1487,7 @@ export const es: Catalog<typeof EN> = {
   "admin.boundaries.footer":
     "Los cambios se aplican a la próxima acción de cualquier asistente. Se mantienen tras un reinicio.",
   "admin.boundaries.dry.none":
-    "Aún no hay acciones del ordenador registradas para probar. La regla es válida. Verás qué recoge cuando los asistentes hayan actuado.",
+    "Aún no hay acciones de la computadora registradas para probar. La regla es válida. Verás qué recoge cuando los asistentes hayan actuado.",
   "admin.boundaries.dry.zero":
     "Probada con las últimas {scanned} acciones registradas. Esta regla no habría rechazado ninguna. Aun así puede coincidir con futuras.",
   "admin.boundaries.dry.some":
@@ -1506,9 +1506,9 @@ export const es: Catalog<typeof EN> = {
   "admin.people.whoDesc":
     "Las direcciones de INITIAL_ADMIN_EMAILS son siempre administradoras. No puedes cambiarlas aquí.",
   "admin.people.stopped": {
-    one: "{count} ordenador detenido",
-    many: "{count} de ordenadores detenidos",
-    other: "{count} ordenadores detenidos",
+    one: "{count} computadora detenida",
+    many: "{count} de computadoras detenidas",
+    other: "{count} computadoras detenidas",
   },
   "admin.people.stoppedFailed": ". {failed} no se pudieron detener",
   "admin.people.disksKept": ". Sus discos se conservan.",
@@ -1524,7 +1524,7 @@ export const es: Catalog<typeof EN> = {
   "admin.people.noProvider": "sin proveedor",
   "admin.people.accessRemoved": "Acceso retirado",
   "admin.people.adminByConfig": "Administrador por configuración",
-  "admin.people.stopComputers": "Detener ordenadores",
+  "admin.people.stopComputers": "Detener computadoras",
   "admin.people.restore": "Restaurar",
   "admin.people.remove": "Quitar",
   "admin.people.adminSwitch": "Administrador: {email}",
@@ -1597,8 +1597,8 @@ export const es: Catalog<typeof EN> = {
     "El asistente pidió un secreto",
   "admin.audit.decision.computer.secret_supplied":
     "Una persona proporcionó un secreto",
-  "admin.audit.decision.computer.reset": "Se reinició el ordenador",
-  "admin.audit.decision.computer.updated": "Se actualizó el ordenador",
+  "admin.audit.decision.computer.reset": "Se reinició la computadora",
+  "admin.audit.decision.computer.updated": "Se actualizó la computadora",
   "admin.audit.decision.computer.stopped": "Una persona pulsó detener",
   "admin.audit.decision.component.granted": "Concedido a este asistente",
   "admin.audit.decision.component.revoked": "Retirado de este asistente",
@@ -1642,7 +1642,7 @@ export const es: Catalog<typeof EN> = {
   "admin.audit.exportFailed":
     "No se pudieron exportar los eventos de auditoría. Inténtalo de nuevo.",
   "admin.audit.filter.all": "Todo",
-  "admin.audit.filter.computer": "Acciones del ordenador",
+  "admin.audit.filter.computer": "Acciones de la computadora",
   "admin.audit.filter.blocked": "Bloqueado",
   "admin.audit.filter.didNot": "No ocurrió",
   "admin.audit.filter.nobody": "Nadie vigilando",
@@ -1663,7 +1663,7 @@ export const es: Catalog<typeof EN> = {
   "admin.audit.by.memory": "Una fuente de memoria",
   "admin.audit.by.responsibility": "Una responsabilidad",
   "admin.audit.by.deployment": "Esta instalación",
-  "admin.audit.by.remote": "Un navegador no emparejado con el ordenador",
+  "admin.audit.by.remote": "Un navegador no emparejado con la computadora",
   "admin.audit.by.person": "Una persona",
   "admin.audit.routed.mention": "La persona eligió este asistente",
   "admin.audit.routed.default": "Enviado al asistente predeterminado",
@@ -1683,7 +1683,7 @@ export const es: Catalog<typeof EN> = {
   "admin.nav.credentials": "Credenciales",
   "admin.nav.boundaries": "Límites",
   "admin.nav.approvals": "Aprobaciones",
-  "admin.nav.computers": "Ordenadores",
+  "admin.nav.computers": "Computadoras",
   "admin.nav.plugins": "Plugins",
   "admin.nav.skills": "Habilidades",
   "admin.nav.learning": "Aprendizaje automático",
@@ -1698,13 +1698,13 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.mode.allowlist_only":
     "Solo la lista de permitidos del equipo",
   "admin.enterprise.noPolicy":
-    "Sin política. Los ordenadores de los asistentes pueden llegar a todo lo que permita el clúster",
+    "Sin política. Las computadoras de los asistentes pueden llegar a todo lo que permita el clúster",
   "admin.enterprise.locked": " · bloqueado",
   "admin.enterprise.loadError":
     "No se pudieron cargar los controles de empresa. Recarga la página.",
   "admin.enterprise.title": "Controles de empresa",
   "admin.enterprise.description":
-    "Qué pueden usar los miembros, cómo llegan a la red los ordenadores de los asistentes y qué se registra. Cada cambio aparece en Auditoría.",
+    "Qué pueden usar los miembros, cómo llegan a la red las computadoras de los asistentes y qué se registra. Cada cambio aparece en Auditoría.",
   "admin.enterprise.signin.description":
     "Las direcciones de {env} siempre pueden usar el inicio de sesión social como vía de emergencia. Cada uno de esos inicios de sesión aparece en Auditoría.",
   "admin.enterprise.signin.title": "Inicio de sesión",
@@ -1715,7 +1715,7 @@ export const es: Catalog<typeof EN> = {
     "Las personas también pueden iniciar sesión con Google, Microsoft u Okta.",
   "admin.enterprise.scim.title": "Aprovisionamiento SCIM",
   "admin.enterprise.scim.on":
-    "URL base del directorio {url} con el token de portador {env}. Al desaprovisionar se cierran las sesiones, se bloquea la dirección, se retiran las credenciales de los conectores y se detienen sus ordenadores.",
+    "URL base del directorio {url} con el token de portador {env}. Al desaprovisionar se cierran las sesiones, se bloquea la dirección, se retiran las credenciales de los conectores y se detienen sus computadoras.",
   "admin.enterprise.scim.unsetUrl": "(define BETTER_AUTH_URL)",
   "admin.enterprise.scim.off":
     "Desactivado. Define {env} para aceptar el aprovisionamiento desde Okta, Entra u otro directorio.",
@@ -1731,7 +1731,7 @@ export const es: Catalog<typeof EN> = {
     "Ninguna. Todos reciben los interruptores de arriba",
   "admin.enterprise.over.set": "{count} definidas",
   "admin.enterprise.net.description":
-    "A dónde pueden conectarse los ordenadores de los asistentes. Los cambios llegan a los ordenadores en marcha en segundos, sin reiniciar. La política de un grupo sustituye a la de la organización, salvo que esta esté bloqueada.",
+    "A dónde pueden conectarse las computadoras de los asistentes. Los cambios llegan a las computadoras en marcha en segundos, sin reiniciar. La política de un grupo sustituye a la de la organización, salvo que esta esté bloqueada.",
   "admin.enterprise.net.title": "Red",
   "admin.enterprise.net.org": "Organización",
   "admin.enterprise.net.group": "Grupo: {name}",
@@ -1772,9 +1772,9 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.rec.otelOff":
     "Sin configurar. Define {env} en el servidor.",
   "admin.enterprise.comp.description":
-    "Detener un ordenador cierra los asistentes que se ejecutan en él y conserva su disco. El asistente recibe un ordenador nuevo en la siguiente sesión. Para detener los ordenadores de una sola persona, ve a Personas.",
-  "admin.enterprise.comp.title": "Ordenadores",
-  "admin.enterprise.comp.stopInactive": "Detener los ordenadores inactivos",
+    "Detener una computadora cierra los asistentes que se ejecutan en ella y conserva su disco. El asistente recibe una computadora nueva en la siguiente sesión. Para detener las computadoras de una sola persona, ve a Personas.",
+  "admin.enterprise.comp.title": "Computadoras",
+  "admin.enterprise.comp.stopInactive": "Detener las computadoras inactivas",
   "admin.enterprise.comp.afterDays": "Tras {days} días sin uso",
   "admin.enterprise.usage.error":
     "No se pudo cargar el uso de modelos. Recarga la página.",
@@ -1792,7 +1792,7 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.recorded.local": "Equipo del miembro",
   "admin.enterprise.recorded.bot": "Asistente {id}",
   "admin.enterprise.sweep.stopping": "Deteniendo…",
-  "admin.enterprise.sweep.now": "Detener ahora los ordenadores inactivos",
+  "admin.enterprise.sweep.now": "Detener ahora las computadoras inactivas",
   "admin.enterprise.sweep.stopped": "{count} detenidos.",
   "admin.enterprise.ov.admins": "Administradores",
   "admin.enterprise.ov.members": "Miembros",
@@ -2095,18 +2095,18 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.description":
     "El navegador de cada asistente y el perfil que conserva. El perfil mantiene la sesión iniciada del asistente. Si lo restableces, el asistente cierra sesión en todo.",
   "admin.computers.loadError":
-    "No se pudieron cargar los ordenadores. Recarga la página.",
+    "No se pudieron cargar las computadoras. Recarga la página.",
   "admin.computers.shared.lead":
-    "Todos los asistentes comparten un solo ordenador.",
+    "Todos los asistentes comparten una sola computadora.",
   "admin.computers.shared.before":
     "Comparten sus inicios de sesión, archivos y sesión. Un asistente puede llegar a lo que otro tiene abierto. Configura",
   "admin.computers.shared.after": "para dar a cada asistente el suyo.",
   "admin.computers.perBot":
-    "Cada asistente tiene su propio ordenador, con su propio contenedor, sus archivos y su perfil de navegador.",
-  "admin.computers.list.title": "Ordenadores de esta instalación",
+    "Cada asistente tiene su propia computadora, con su propio contenedor, sus archivos y su perfil de navegador.",
+  "admin.computers.list.title": "Computadoras de esta instalación",
   "admin.computers.list.error": "No se pudo cargar la lista.",
   "admin.computers.list.empty":
-    "Todavía no hay ordenadores. Aparece uno la primera vez que un asistente abre una página.",
+    "Todavía no hay computadoras. Aparece uno la primera vez que un asistente abre una página.",
   "admin.computers.running": "Navegador en marcha desde {time}",
   "admin.computers.notRunning":
     "No hay ningún navegador en marcha. Arranca cuando el asistente lo necesite de nuevo.",
@@ -2114,18 +2114,18 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.egress.direct": "Sale directamente",
   "admin.computers.egress.via": "Sale a través de {egress}",
   "admin.computers.updateAvailable": "Actualización disponible",
-  "admin.computers.update": "Actualizar el ordenador",
+  "admin.computers.update": "Actualizar la computadora",
   "admin.computers.working": "Trabajando…",
   "admin.computers.stop": "Detener el navegador",
   "admin.computers.reset": "Restablecer",
-  "admin.computers.resetTitle": "¿Restablecer el ordenador de {name}?",
+  "admin.computers.resetTitle": "¿Restablecer la computadora de {name}?",
   "admin.computers.resetDesc":
     "Se borra su perfil. El asistente cierra sesión en todos los servicios y empieza de cero. No se puede deshacer.",
   "admin.computers.resetting": "Restableciendo…",
   "admin.computers.resetIt": "Restablecerlo",
-  "admin.computers.updateTitle": "¿Actualizar el ordenador de {name}?",
+  "admin.computers.updateTitle": "¿Actualizar la computadora de {name}?",
   "admin.computers.updateDesc":
-    "Pasa a la imagen de ordenador que esta instalación usa ahora. Se conservan sus archivos y sus inicios de sesión. Si está en marcha, se reinicia y detiene lo que esté haciendo.",
+    "Pasa a la imagen de computadora que esta instalación usa ahora. Se conservan sus archivos y sus inicios de sesión. Si está en marcha, se reinicia y detiene lo que esté haciendo.",
   "admin.computers.updating": "Actualizando…",
   "admin.computers.updateIt": "Actualizarlo",
   "admin.computers.foot.stopLead": "Detener",
@@ -2134,13 +2134,13 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.foot.resetLead": "Restablecer",
   "admin.computers.foot.resetRest":
     "borra el perfil y cierra la sesión del asistente en todo.",
-  "admin.computers.foot.updateLead": "Actualizar el ordenador",
+  "admin.computers.foot.updateLead": "Actualizar la computadora",
   "admin.computers.foot.updateRest":
-    "aparece cuando un ordenador usa una imagen más antigua. Pasa el ordenador a la nueva y conserva sus archivos y sus inicios de sesión.",
+    "aparece cuando una computadora usa una imagen más antigua. Pasa la computadora a la nueva y conserva sus archivos y sus inicios de sesión.",
   "admin.computers.foot.audit": "Las tres aparecen en",
   "admin.computers.host.description":
-    "Elige carpetas que un asistente puede leer en este ordenador. La app de escritorio pregunta antes de cada cambio o comando. El acceso termina cuando detienes {product}.",
-  "admin.computers.host.title": "Carpetas de este ordenador",
+    "Elige carpetas que un asistente puede leer en esta computadora. La app de escritorio pregunta antes de cada cambio o comando. El acceso termina cuando detienes {product}.",
+  "admin.computers.host.title": "Carpetas de esta computadora",
   "admin.computers.host.offline":
     "La app de escritorio está sin conexión. Ábrela para aprobar carpetas o ejecutar comandos.",
   "admin.computers.host.noBots":
@@ -2560,9 +2560,9 @@ export const es: Catalog<typeof EN> = {
     "Tu elección. El archivo de la instalación dice: {mode}.",
   "engines.source.file": "Del archivo de la instalación.",
   "engines.block.not_at_the_computer":
-    "Cambia esto en el ordenador en el que funciona FreeDuet.",
+    "Cambia esto en la computadora en la que funciona FreeDuet.",
   "engines.block.not_paired_with_the_computer":
-    "Primero vincula este navegador con el ordenador en el que funciona FreeDuet: ejecuta allí `bash scripts/open.sh` y abre aquí el enlace.",
+    "Primero vincula este navegador con la computadora en la que funciona FreeDuet: ejecuta allí `bash scripts/open.sh` y abre aquí el enlace.",
   "engines.block.agent_too_old": "Actualiza FreeDuet para cambiar esto.",
   "engines.block.choices_unreadable":
     "No se pudieron leer tus elecciones, así que se usan los ajustes de la instalación. No se pierde nada de lo que elegiste.",
@@ -2575,11 +2575,11 @@ export const es: Catalog<typeof EN> = {
     "Activa un motor, pega su clave y pulsa Guardar, luego pulsa Probar. Un cambio se aplica desde el siguiente mensaje.",
   "engines.providers.pickerLabel": "Proveedor",
   "engines.providers.blurb.ollama":
-    "Modelos que funcionan en tu propio ordenador.",
+    "Modelos que funcionan en tu propia computadora.",
   "engines.providers.blurb.llamacpp":
-    "Un servidor llama.cpp en tu propio ordenador o en tu red.",
+    "Un servidor llama.cpp en tu propia computadora o en tu red.",
   "engines.providers.blurb.lmstudio":
-    "El servidor local de LM Studio en tu propio ordenador.",
+    "El servidor local de LM Studio en tu propia computadora.",
   "engines.providers.blurb.freellmapi":
     "Un router que ejecutas tú mismo y que reúne los planes gratuitos de muchos proveedores detrás de una sola dirección.",
   "engines.providers.blurb.groq":
@@ -2600,13 +2600,13 @@ export const es: Catalog<typeof EN> = {
   "engines.providers.tag.trial": "Prueba, requiere tarjeta",
   "engines.providers.tag.paid": "De pago",
   "engines.providers.cloudWarning":
-    "Los datos enviados a este servicio salen de tu ordenador.",
+    "Los datos enviados a este servicio salen de tu computadora.",
   "engines.providers.routerWarning":
-    "Tus mensajes van al router, que los transmite a los proveedores gratuitos que activaste dentro de él. Salen de tu ordenador, y esos proveedores pueden guardarlos.",
+    "Tus mensajes van al router, que los transmite a los proveedores gratuitos que activaste dentro de él. Salen de tu computadora, y esos proveedores pueden guardarlos.",
   "engines.providers.routerAdvanced":
     "Opción avanzada, no un ajuste predeterminado recomendado: el propio proyecto se describe como solo para experimentación personal. FreeDuet no lo instala ni lo ejecuta. Las claves de tus proveedores se quedan dentro de él; FreeDuet solo conserva el único token de acceso que te da.",
   "engines.providers.routerAddress":
-    "Su puerto predeterminado, el 3001, es el de FreeDuet. Ejecútalo en otro puerto y escribe la dirección con /v1 al final. En este ordenador basta con http. Fuera de este ordenador solo se acepta tu propia red (una dirección de LAN o un nombre .local), mediante https. Un host público se rechaza.",
+    "Su puerto predeterminado, el 3001, es el de FreeDuet. Ejecútalo en otro puerto y escribe la dirección con /v1 al final. En esta computadora basta con http. Fuera de esta computadora solo se acepta tu propia red (una dirección de LAN o un nombre .local), mediante https. Un host público se rechaza.",
   "engines.providers.address": "Dirección del servidor",
   "engines.providers.loadList": "Cargar la lista",
   "engines.providers.saveSettings": "Guardar los ajustes",
@@ -2687,7 +2687,7 @@ export const es: Catalog<typeof EN> = {
     "La entrada cuenta todos los tokens que se dieron al modelo, incluidos los de la caché. Cada fila cuenta intentos del motor: un reintento en el mismo motor cuenta de nuevo. Un intento cuyo motor no informó nada suma su tiempo y ningún token. El tiempo se mide aquí, desde el inicio hasta el final de cada intento.",
   "engines.tokens.savedWeek": "Ahorrado en los últimos 7 días",
   "engines.tokens.savedNote":
-    "Ahorrado significa los tokens que pasaron por motores gratuitos, en la nube o en tu propio ordenador. Tu suscripción a Claude Code es de tarifa fija y los motores de pago cuestan dinero, así que ninguno de los dos cuenta.",
+    "Ahorrado significa los tokens que pasaron por motores gratuitos, en la nube o en tu propia computadora. Tu suscripción a Claude Code es de tarifa fija y los motores de pago cuestan dinero, así que ninguno de los dos cuenta.",
   "engines.tokens.currencyHelp":
     "Haz clic en un importe para cambiar entre euros y dólares.",
   "engines.tokens.reference":
@@ -3046,9 +3046,9 @@ export const es: Catalog<typeof EN> = {
   "computer.control.handBack": "Devolver",
   "computer.control.take": "Tomar el control",
   "computer.control.finishing": "Terminando la acción en curso…",
-  "computer.control.close": "Cerrar el ordenador",
-  "computer.control.open": "Abrir el ordenador",
-  "computer.panel.sidebar": "Barra lateral del ordenador",
+  "computer.control.close": "Cerrar la computadora",
+  "computer.control.open": "Abrir la computadora",
+  "computer.panel.sidebar": "Barra lateral de la computadora",
   "computer.live.cantShow": "No se pudo mostrar la pantalla.",
   "computer.live.drivingLabel":
     "La pantalla del asistente. Tienes el control. Haz clic y escribe aquí.",
@@ -3059,7 +3059,7 @@ export const es: Catalog<typeof EN> = {
   "computer.view.noPage": "Este turno no abrió ninguna página.",
   "computer.view.cantShow": "Ahora no se puede mostrar la pantalla",
   "computer.view.cantShowHelp":
-    "Puede que el asistente siga trabajando. Si sigue ocurriendo, pide a un administrador que revise su ordenador.",
+    "Puede que el asistente siga trabajando. Si sigue ocurriendo, pide a un administrador que revise su computadora.",
   "computer.view.blank": "El asistente aún no ha abierto ninguna página.",
   "computer.view.waiting": "Esperando la pantalla del asistente…",
   "computer.view.unavailable": "La pantalla no está disponible ahora.",
@@ -3071,9 +3071,9 @@ export const es: Catalog<typeof EN> = {
   "computer.view.finishingBot":
     "Terminando la acción en curso del asistente antes de darte el control…",
   "computer.view.recovery":
-    "El ordenador se detuvo mientras tenías el control. Toma el control para revisar la página y luego devuélvelo al asistente.",
+    "La computadora se detuvo mientras tenías el control. Toma el control para revisar la página y luego devuélvelo al asistente.",
   "computer.view.interrupted":
-    "El ordenador se detuvo antes de que nadie tomara el control. El asistente volverá a pedirlo si todavía te necesita.",
+    "La computadora se detuvo antes de que nadie tomara el control. El asistente volverá a pedirlo si todavía te necesita.",
   "computer.view.secretNeedsHost": "{host} necesita {what}",
   "computer.view.secretNeedsPage": "La página necesita {what}",
   "computer.view.secretType": "Escríbelo aquí y va a la página.",
@@ -3100,7 +3100,7 @@ export const es: Catalog<typeof EN> = {
     "Esta llamada a la herramienta ya está respondida.",
   "computer.handoff.running": "Esta tarea ya se está ejecutando.",
   "computer.handoff.unreachable":
-    "No se pudo acceder al ordenador. Reintenta para reanudar.",
+    "No se pudo acceder a la computadora. Reintenta para reanudar.",
   "computer.handoff.couldntResume": "No se pudo reanudar la tarea.",
   "computer.handoff.waiting":
     "Esperando a que termine este traspaso del navegador.",
@@ -3159,7 +3159,7 @@ export const es: Catalog<typeof EN> = {
   "onboarding.welcomeLabel":
     "Un cuadro de mensaje donde encargas tareas a tus asistentes",
   "onboarding.welcomeHandOff": "Encarga tareas a tu equipo de asistentes",
-  "onboarding.computerTitle": "Cada asistente tiene su propio ordenador",
+  "onboarding.computerTitle": "Cada asistente tiene su propia computadora",
   "onboarding.rosterTitle": "Elige un asistente o crea el tuyo",
   "onboarding.rosterLabel": "Lista de asistentes: {list} y uno tuyo",
   "onboarding.rosterExample": "ejemplo",
@@ -3461,20 +3461,20 @@ export const es: Catalog<typeof EN> = {
   "resp.err.changeTrigger": "No se pudo cambiar el disparador",
   "claude.notConnected.title": "Claude todavía no está conectado",
   "claude.notConnected.body":
-    "Inicias sesión en la propia página de Claude; FreeDuet nunca ve tu contraseña. Ejecuta esto una vez en un terminal del ordenador donde se ejecuta FreeDuet, inicia sesión allí y luego pulsa «Comprobar de nuevo».",
+    "Inicias sesión en la propia página de Claude; FreeDuet nunca ve tu contraseña. Ejecuta esto una vez en un terminal de la computadora donde se ejecuta FreeDuet, inicia sesión allí y luego pulsa «Comprobar de nuevo».",
   "claude.notInstalled.title":
-    "Claude todavía no está instalado en este ordenador",
+    "Claude todavía no está instalado en esta computadora",
   "claude.notInstalled.body":
-    "Reconstruye el servicio en un terminal del ordenador donde se ejecuta FreeDuet y luego pulsa «Comprobar de nuevo».",
+    "Reconstruye el servicio en un terminal de la computadora donde se ejecuta FreeDuet y luego pulsa «Comprobar de nuevo».",
   "claude.outcome.connected":
     "Claude está conectado. Vuelve a enviar tu mensaje.",
   "claude.outcome.notConnected": "FreeDuet todavía no ve el inicio de sesión.",
   "claude.outcome.notInstalled":
-    "Claude sigue sin estar instalado en este ordenador.",
+    "Claude sigue sin estar instalado en esta computadora.",
   "claude.outcome.waiting":
     "FreeDuet todavía no ha podido saberlo. Inténtalo de nuevo en un momento.",
   "claude.outcome.elsewhere":
-    "Claude se conecta en el ordenador donde se ejecuta FreeDuet.",
+    "Claude se conecta en la computadora donde se ejecuta FreeDuet.",
   "claude.outcome.hosted": "Este FreeDuet no conecta un plan de Claude.",
   "claude.outcome.noEngine": "El motor de FreeDuet no se está ejecutando.",
   "claude.aria": "Conecta tu plan de Claude",
