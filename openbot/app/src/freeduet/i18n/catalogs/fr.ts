@@ -43,8 +43,10 @@ export const fr: Catalog<typeof EN> = {
   "shell.unarchiveNamed": "Désarchiver {name}",
   "shell.earlier": "Conversations précédentes",
   "shell.newConversation": "Nouvelle conversation",
-  "shell.newConversationKept": "Votre conversation précédente avec {name} passe dans Archivés dès que vous envoyez le premier message, et vous pouvez toujours l'ouvrir et la lire. {name} garde tout ce dont il se souvient : rien n'est supprimé.",
-  "shell.newConversationWorking": "{name} travaille encore dans la conversation précédente et termine là. Rien n'est annulé. Cette conversation passe dans Archivés dès que vous envoyez le premier message ici.",
+  "shell.newConversationKept":
+    "Votre conversation précédente avec {name} passe dans Archivés dès que vous envoyez le premier message, et vous pouvez toujours l'ouvrir et la lire. {name} garde tout ce dont il se souvient : rien n'est supprimé.",
+  "shell.newConversationWorking":
+    "{name} travaille encore dans la conversation précédente et termine là. Rien n'est annulé. Cette conversation passe dans Archivés dès que vous envoyez le premier message ici.",
   "shell.manage": "Gérer",
   "shell.signOut": "Se déconnecter",
   "nav.bots": "Membres",

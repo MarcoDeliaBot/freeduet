@@ -42,8 +42,10 @@ export const it: Catalog<typeof EN> = {
   "shell.unarchiveNamed": "Ripristina {name}",
   "shell.earlier": "Conversazioni precedenti",
   "shell.newConversation": "Nuova conversazione",
-  "shell.newConversationKept": "La conversazione precedente con {name} passa in Archiviati appena invii il primo messaggio, e puoi ancora aprirla e leggerla. {name} conserva tutto ciò che ricorda: non viene eliminato nulla.",
-  "shell.newConversationWorking": "{name} sta ancora lavorando nella conversazione precedente e finisce lì. Non viene annullato nulla. Quella conversazione passa in Archiviati appena invii il primo messaggio qui.",
+  "shell.newConversationKept":
+    "La conversazione precedente con {name} passa in Archiviati appena invii il primo messaggio, e puoi ancora aprirla e leggerla. {name} conserva tutto ciò che ricorda: non viene eliminato nulla.",
+  "shell.newConversationWorking":
+    "{name} sta ancora lavorando nella conversazione precedente e finisce lì. Non viene annullato nulla. Quella conversazione passa in Archiviati appena invii il primo messaggio qui.",
   "shell.manage": "Gestisci",
   "shell.signOut": "Esci",
   "nav.bots": "Membri",

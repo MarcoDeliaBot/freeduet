@@ -213,10 +213,15 @@ function RouteComponent() {
    * one member in the To: field; a group is a different conversation and moves nothing.
    */
   const earlier =
-    !group && chosen ? earlierConversationState(roster.data, chosen.id) : "none";
+    !group && chosen
+      ? earlierConversationState(roster.data, chosen.id)
+      : "none";
   const note =
     earlier === "none" || !chosen ? null : (
-      <p className="type-sub px-1 pb-2 text-duet-ink-2" data-testid="fresh-note">
+      <p
+        className="type-sub px-1 pb-2 text-duet-ink-2"
+        data-testid="fresh-note"
+      >
         {t(
           earlier === "working"
             ? "shell.newConversationWorking"

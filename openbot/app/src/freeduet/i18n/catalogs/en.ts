@@ -38,8 +38,10 @@ export const EN = {
   "shell.unarchiveNamed": "Unarchive {name}",
   "shell.earlier": "Earlier conversations",
   "shell.newConversation": "New conversation",
-  "shell.newConversationKept": "Your earlier conversation with {name} moves to Archived once you send the first message, and you can still open and read it. {name} keeps everything remembered: nothing is deleted.",
-  "shell.newConversationWorking": "{name} is still working in the earlier conversation and finishes there. Nothing is cancelled. That conversation moves to Archived once you send the first message here.",
+  "shell.newConversationKept":
+    "Your earlier conversation with {name} moves to Archived once you send the first message, and you can still open and read it. {name} keeps everything remembered: nothing is deleted.",
+  "shell.newConversationWorking":
+    "{name} is still working in the earlier conversation and finishes there. Nothing is cancelled. That conversation moves to Archived once you send the first message here.",
   "shell.manage": "Manage",
   "shell.signOut": "Sign out",
   "nav.bots": "Members",
