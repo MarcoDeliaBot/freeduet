@@ -19,13 +19,9 @@ import { type ShellTab, TABS } from "@/components/shell/tab-bar";
 import { BuildLabel } from "@/freeduet/build-label";
 import { useT } from "@/freeduet/i18n/provider";
 import { showsManageGroup } from "@/freeduet/manage-group";
-import {
-  dotState,
-  justDone,
-  dotTooltip,
-  workStatusQueryOptions,
-} from "@/freeduet/work-status/status";
+import { dotState, justDone, dotTooltip } from "@/freeduet/work-status/status";
 import { WorkDot } from "@/freeduet/work-status/work-dot";
+import { useWorkStatus } from "@/freeduet/work-status/use-work-status";
 import { useIrisWait, WaitingRing } from "@/freeduet/work-status/work-strip";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
@@ -224,9 +220,9 @@ function Team({ full }: { full: boolean }) {
   const roster = useInfiniteQuery(channelListQueryOptions());
   const channels = roster.data;
   const primaryId = primaryBot(agents.data)?.id;
-  const states = memberStates(inbox.data, channels);
-  // D168: one dot per member from the server's read of the hop queue.
-  const work = useQuery(workStatusQueryOptions());
+  // D168, D233: one dot per member from the server's read of who is working, the same read the strip draws.
+  const work = useWorkStatus();
+  const states = memberStates(inbox.data, work.data);
   const workByMember = new Map(
     (work.data?.members ?? []).map((member) => [member.agentId, member]),
   );

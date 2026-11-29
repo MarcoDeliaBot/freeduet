@@ -1,5 +1,6 @@
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { ApprovalInboxData } from "@/lib/approvals";
+import type { WorkStatus } from "@/freeduet/work-status/status";
 import type { ChannelSummary } from "@/lib/channels/queries";
 import { mascotKeyOf } from "./mascot";
 
@@ -45,18 +46,20 @@ export const STATE_TEXT: Record<Exclude<MemberState, null>, string> = {
 };
 
 /**
- * The state of each member, from what the app has already loaded and no new question to the server:
- * a request or question in the owner-scoped inbox that names the member means it waits on the person;
- * a conversation of the member's that the roster marks busy means it is working.
+ * The state of each member: a request or question in the owner-scoped inbox that names the member means it
+ * waits on the person; a member the server's work read (`work`, the same answer the strip draws, D233) says is
+ * working or stuck is working. The roster's busy flag is no longer read here: it also lights the member that is only
+ * WAITING for a colleague (Iris, while a hand-off runs), which is what made the column say "working" under a strip
+ * that said nobody was.
  */
 export function memberStates(
   inbox: ApprovalInboxData | undefined,
-  channels: readonly ChannelSummary[] | undefined,
+  work: WorkStatus | undefined,
 ): Map<string, Exclude<MemberState, null>> {
   const states = new Map<string, Exclude<MemberState, null>>();
-  for (const channel of channels ?? []) {
-    if (!channel?.busy) continue;
-    for (const id of channel.agentIds) states.set(id, "working");
+  for (const member of work?.members ?? []) {
+    if (member.state === "working" || member.state === "stuck")
+      states.set(member.agentId, "working");
   }
   for (const request of inbox?.requests ?? []) {
     if (request.status === "pending")

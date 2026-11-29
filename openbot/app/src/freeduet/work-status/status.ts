@@ -35,6 +35,8 @@ export type WorkMember = {
   handoffId: string | null;
   title: string | null;
   lastStep: { label: string; at: string } | null;
+  /** D233: the member's own turn is running (Iris answering the person), as the server's busy claims say; no hop. */
+  own?: boolean;
 };
 
 export type WorkStatus = {
@@ -66,6 +68,21 @@ export const workStatusQueryOptions = () =>
     refetchInterval: (query) => workPollInterval(query.state.data),
     retry: false,
   });
+
+/**
+ * D233: the members the strip must still list after this conversation's hand-offs: everyone with work open (a hop in
+ * another conversation, their own running turn, a card waiting on the person) who has no row among `hops`. The same
+ * members the team column marks, because both read `members` from the one server answer.
+ */
+export function otherWorkers(
+  data: WorkStatus | undefined,
+  hops: readonly WorkHandoff[],
+): WorkMember[] {
+  const listed = new Set(hops.map((hop) => hop.toBotId));
+  return (data?.members ?? []).filter(
+    (member) => member.state !== "idle" && !listed.has(member.agentId),
+  );
+}
 
 /** "under a minute", "4 min", "2 h 5 min". */
 export function elapsedText(sinceIso: string, now: number): string {

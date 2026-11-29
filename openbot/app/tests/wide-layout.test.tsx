@@ -358,7 +358,11 @@ test("the order, the states and where a row goes", () => {
       teamRules: [],
       questions: [],
     } as never,
-    [{ id: "c1", busy: true, agentIds: ["writer"] }] as never,
+    {
+      handoffs: [],
+      members: [{ agentId: "writer", state: "working", own: true }],
+      at: "2026-11-29T00:00:00.000Z",
+    } as never,
   );
   expect(states.get("inbox")).toBe("waiting");
   expect(states.get("writer")).toBe("working");
