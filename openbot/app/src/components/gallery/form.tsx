@@ -241,7 +241,9 @@ function FormEntry({
       caption={args.description}
       action={
         <Badge tone={finished ? "positive" : "caution"}>
-          {finished ? t("gallery.form.submitted") : t("member.proposed.waiting")}
+          {finished
+            ? t("gallery.form.submitted")
+            : t("member.proposed.waiting")}
         </Badge>
       }
     >

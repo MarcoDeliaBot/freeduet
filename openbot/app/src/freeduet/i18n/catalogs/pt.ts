@@ -4200,7 +4200,8 @@ export const pt: Catalog<typeof EN> = {
   "duet.page.copyError": "Não foi possível copiar o link. Tente de novo.",
   "duet.page.revise": "Revisar",
   "duet.page.turnIntoTask": "Transformar em tarefa",
-  "duet.page.refreshError": "Não foi possível atualizar esta página. Mostrando a versão salva.",
+  "duet.page.refreshError":
+    "Não foi possível atualizar esta página. Mostrando a versão salva.",
   "duet.page.openError": "Não foi possível abrir esta página. Tente de novo.",
   "duet.page.refresh": "Atualizar página",
   "duet.page.revisionSaved": "Revisão salva em Próximas",
@@ -4208,17 +4209,21 @@ export const pt: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Revisar “{title}”: …",
   "duet.page.slideOf": "Slide {n} de {count}",
   "duet.page.dateLine": "{date} · Atualizado às {time}",
-  "duet.task.stillFinishing": "{product} ainda está terminando outra coisa. Envie de novo quando terminar.",
-  "duet.task.openError": "Não foi possível abrir esta tarefa. Feche e tente de novo.",
+  "duet.task.stillFinishing":
+    "{product} ainda está terminando outra coisa. Envie de novo quando terminar.",
+  "duet.task.openError":
+    "Não foi possível abrir esta tarefa. Feche e tente de novo.",
   "duet.task.replyRunsAgain": "Sua resposta faz esta tarefa rodar de novo.",
   "duet.task.reopenLabel": "Reabrir esta tarefa",
   "duet.task.markDoneLabel": "Marcar esta tarefa como concluída",
   "duet.task.markDone": "Marcar como concluída",
   "duet.task.reopen": "Reabrir",
   "duet.task.tryAgainLabel": "Tentar esta tarefa de novo",
-  "duet.task.conversationError": "Não foi possível carregar a conversa desta tarefa. Feche e tente de novo.",
+  "duet.task.conversationError":
+    "Não foi possível carregar a conversa desta tarefa. Feche e tente de novo.",
   "duet.question.asks": "{name} pergunta",
-  "duet.question.openError": "Não foi possível abrir esta pergunta. Feche e tente de novo.",
+  "duet.question.openError":
+    "Não foi possível abrir esta pergunta. Feche e tente de novo.",
   "duet.question.answered": "Esta pergunta já foi respondida.",
   "duet.question.yourAnswer": "Sua resposta",
   "duet.question.send": "Enviar resposta",
@@ -4233,8 +4238,10 @@ export const pt: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Por você · {stamp}",
   "duet.report.byYou": "Por você",
   "duet.report.decisions": "Decisões e atualizações",
-  "duet.report.loadError": "Não foi possível carregar o relatório desta tarefa. Feche e tente de novo.",
-  "duet.report.empty": "Nada ainda. Aqui aparece o que {name} decide e encontra.",
+  "duet.report.loadError":
+    "Não foi possível carregar o relatório desta tarefa. Feche e tente de novo.",
+  "duet.report.empty":
+    "Nada ainda. Aqui aparece o que {name} decide e encontra.",
   "duet.report.resources": "Recursos",
   "duet.report.noResources": "Nenhum e-mail ou evento lido ainda.",
   "duet.report.showConversation": "Mostrar conversa",
@@ -4256,14 +4263,16 @@ export const pt: Catalog<typeof EN> = {
   "gallery.table.sortedBy": "Ordenado por {column}, {direction}.",
   "gallery.table.ascending": "crescente",
   "gallery.table.descending": "decrescente",
-  "gallery.table.selectHeading": "Selecione um cabeçalho de coluna para ordenar.",
+  "gallery.table.selectHeading":
+    "Selecione um cabeçalho de coluna para ordenar.",
   "gallery.report.title": "Relatório",
   "gallery.report.choosing": "Escolhendo um relatório…",
   "gallery.report.readingFrom": "Lendo de {product}",
   "gallery.report.reading": "Lendo…",
   "gallery.report.notShown": "Não mostrado",
   "gallery.report.askBusiest": "Perguntar sobre o mais ativo",
-  "gallery.report.countedFrom": "Contado no registro de atividades de {product}, últimos {days} dias",
+  "gallery.report.countedFrom":
+    "Contado no registro de atividades de {product}, últimos {days} dias",
   "gallery.report.couldntRead": "Não foi possível ler esses dados.",
   "gallery.refusals.title": "Recusas recentes",
   "gallery.refusals.none": "{product} não recusou nada.",
@@ -4271,12 +4280,15 @@ export const pt: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Lido no registro de atividades de {product}",
   "gallery.form.preparing": "Preparando seu formulário…",
   "gallery.form.unavailable": "Formulário indisponível",
-  "gallery.form.invalid": "O formulário tem perguntas inválidas, então não pode ser mostrado.",
+  "gallery.form.invalid":
+    "O formulário tem perguntas inválidas, então não pode ser mostrado.",
   "gallery.form.submitted": "Enviado",
   "gallery.form.notProvided": "Não informado",
-  "gallery.form.completed": "Este formulário já foi preenchido. As respostas salvas não estão disponíveis.",
+  "gallery.form.completed":
+    "Este formulário já foi preenchido. As respostas salvas não estão disponíveis.",
   "gallery.form.chooseOption": "Escolha uma opção",
-  "gallery.form.sendFailed": "Não foi possível enviar suas respostas. Tente de novo.",
+  "gallery.form.sendFailed":
+    "Não foi possível enviar suas respostas. Tente de novo.",
   "gallery.form.sending": "Enviando…",
   "gallery.form.submit": "Enviar respostas",
   "shell.activity.responsibility": "Responsabilidade",
@@ -4291,7 +4303,8 @@ export const pt: Catalog<typeof EN> = {
   "shell.status.queued": "Na fila",
   "shell.status.scheduled": "Agendado",
   "shell.status.waiting": "Esperando por você",
-  "shell.channel.loadError": "Não foi possível carregar este canal. Recarregue a página.",
+  "shell.channel.loadError":
+    "Não foi possível carregar este canal. Recarregue a página.",
   "shell.channel.notFound": "Não encontrei este canal.",
   "shell.channel.edit": "Editar canal",
   "shell.channel.archived": "Este canal está arquivado.",
@@ -4303,7 +4316,8 @@ export const pt: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "Cor",
   "shell.channel.purpose": "Finalidade",
   "shell.channel.namePlaceholder": "Planejamento do 4º trimestre",
-  "shell.channel.purposeQuestion": "O que o {product} deve saber sobre este canal?",
+  "shell.channel.purposeQuestion":
+    "O que o {product} deve saber sobre este canal?",
   "shell.channel.archive": "Arquivar canal",
   "shell.channel.unarchive": "Desarquivar canal",
   "shell.channel.discardEditing": "Descartar suas alterações?",
@@ -4311,15 +4325,20 @@ export const pt: Catalog<typeof EN> = {
   "shell.channel.keepEditing": "Continuar editando",
   "shell.chat.morningBriefError": "Não foi possível pedir o resumo da manhã.",
   "shell.newTask.question": "O que {name} deve fazer?",
-  "shell.newTask.placeholder": "Rascunhe uma resposta, encontre um horário, cobre um pagamento…",
+  "shell.newTask.placeholder":
+    "Rascunhe uma resposta, encontre um horário, cobre um pagamento…",
   "shell.newTask.saveForUpNext": "Salvar em Próximas",
   "shell.newTask.startNow": "Começar agora",
   "tasks.active.stopNamed": "Parar {title}",
-  "tasks.active.tasksError": "Não foi possível carregar suas tarefas. Recarregue a página.",
-  "tasks.active.inboxError": "Não foi possível carregar o que está esperando por você. Recarregue a página.",
-  "tasks.active.activityError": "Não foi possível carregar o que {name} está fazendo. Recarregue a página.",
+  "tasks.active.tasksError":
+    "Não foi possível carregar suas tarefas. Recarregue a página.",
+  "tasks.active.inboxError":
+    "Não foi possível carregar o que está esperando por você. Recarregue a página.",
+  "tasks.active.activityError":
+    "Não foi possível carregar o que {name} está fazendo. Recarregue a página.",
   "tasks.active.empty": "Nada ativo no momento.",
-  "tasks.active.emptyHint": "Adicione uma tarefa com +, ou comece uma em Próximas.",
+  "tasks.active.emptyHint":
+    "Adicione uma tarefa com +, ou comece uma em Próximas.",
   "tasks.active.noMatch": "Nada corresponde a “{query}”.",
   "tasks.active.reopenNamed": "Reabrir {title}",
   "tasks.active.markDoneNamed": "Marcar {title} como concluída",
@@ -4356,7 +4375,8 @@ export const pt: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Não foi possível concluir.",
   "duet.task.failureReason": "Não consegui concluir isso: {failure}.",
   "duet.task.failureNoReason": "Não consegui concluir isso.",
-  "duet.task.attachmentsRetry": "Esta tarefa precisa de uma nova tentativa. Remova os anexos e as habilidades antes de enviar de novo.",
+  "duet.task.attachmentsRetry":
+    "Esta tarefa precisa de uma nova tentativa. Remova os anexos e as habilidades antes de enviar de novo.",
   "gallery.form.numberInvalid": "Digite um número válido.",
   "gallery.form.emailInvalid": "Digite um endereço de e-mail válido.",
   "gallery.form.tooLong": "Use no máximo 2.000 caracteres.",
@@ -4366,7 +4386,8 @@ export const pt: Catalog<typeof EN> = {
   "gallery.form.atMost": "Digite {max} ou menos.",
   "gallery.table.rowCount.one": "1 linha",
   "gallery.table.rowCount.other": "{count} linhas",
-  "gallery.table.caption": "{title}. Selecione um cabeçalho de coluna para ordenar.",
+  "gallery.table.caption":
+    "{title}. Selecione um cabeçalho de coluna para ordenar.",
   "gallery.table.region": "Tabela {title}, role para ver mais colunas",
   "gallery.kind.card": "Cartão",
   "gallery.kind.chart": "Gráfico",

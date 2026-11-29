@@ -4126,7 +4126,8 @@ export const it: Catalog<typeof EN> = {
   "duet.page.copyError": "Non riesco a copiare il link. Riprova.",
   "duet.page.revise": "Modifica",
   "duet.page.turnIntoTask": "Trasforma in un'attività",
-  "duet.page.refreshError": "Non riesco ad aggiornare questa pagina. Mostro la versione salvata.",
+  "duet.page.refreshError":
+    "Non riesco ad aggiornare questa pagina. Mostro la versione salvata.",
   "duet.page.openError": "Non riesco ad aprire questa pagina. Riprova.",
   "duet.page.refresh": "Aggiorna la pagina",
   "duet.page.revisionSaved": "Revisione salvata tra le Prossime",
@@ -4134,17 +4135,21 @@ export const it: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Modifica “{title}”: …",
   "duet.page.slideOf": "Diapositiva {n} di {count}",
   "duet.page.dateLine": "{date} · Aggiornato alle {time}",
-  "duet.task.stillFinishing": "{product} sta ancora finendo un'altra cosa. Riprova quando ha finito.",
-  "duet.task.openError": "Non riesco ad aprire questa attività. Chiudila e riprova.",
+  "duet.task.stillFinishing":
+    "{product} sta ancora finendo un'altra cosa. Riprova quando ha finito.",
+  "duet.task.openError":
+    "Non riesco ad aprire questa attività. Chiudila e riprova.",
   "duet.task.replyRunsAgain": "La tua risposta fa ripartire questa attività.",
   "duet.task.reopenLabel": "Riapri questa attività",
   "duet.task.markDoneLabel": "Segna questa attività come fatta",
   "duet.task.markDone": "Segna come fatta",
   "duet.task.reopen": "Riapri",
   "duet.task.tryAgainLabel": "Riprova questa attività",
-  "duet.task.conversationError": "Non riesco a caricare la conversazione di questa attività. Chiudila e riprova.",
+  "duet.task.conversationError":
+    "Non riesco a caricare la conversazione di questa attività. Chiudila e riprova.",
   "duet.question.asks": "{name} chiede",
-  "duet.question.openError": "Non riesco ad aprire questa domanda. Chiudila e riprova.",
+  "duet.question.openError":
+    "Non riesco ad aprire questa domanda. Chiudila e riprova.",
   "duet.question.answered": "Questa domanda ha già una risposta.",
   "duet.question.yourAnswer": "La tua risposta",
   "duet.question.send": "Invia la risposta",
@@ -4159,8 +4164,10 @@ export const it: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Da te · {stamp}",
   "duet.report.byYou": "Da te",
   "duet.report.decisions": "Decisioni e aggiornamenti",
-  "duet.report.loadError": "Non riesco a caricare il resoconto di questa attività. Chiudilo e riprova.",
-  "duet.report.empty": "Ancora niente. Qui compare ciò che {name} decide e trova.",
+  "duet.report.loadError":
+    "Non riesco a caricare il resoconto di questa attività. Chiudilo e riprova.",
+  "duet.report.empty":
+    "Ancora niente. Qui compare ciò che {name} decide e trova.",
   "duet.report.resources": "Risorse",
   "duet.report.noResources": "Non ho ancora letto email o eventi.",
   "duet.report.showConversation": "Mostra la conversazione",
@@ -4182,14 +4189,16 @@ export const it: Catalog<typeof EN> = {
   "gallery.table.sortedBy": "Ordinata per {column}, {direction}.",
   "gallery.table.ascending": "crescente",
   "gallery.table.descending": "decrescente",
-  "gallery.table.selectHeading": "Seleziona un'intestazione di colonna per ordinare.",
+  "gallery.table.selectHeading":
+    "Seleziona un'intestazione di colonna per ordinare.",
   "gallery.report.title": "Resoconto",
   "gallery.report.choosing": "Scelgo un resoconto…",
   "gallery.report.readingFrom": "Leggo da {product}",
   "gallery.report.reading": "Leggo…",
   "gallery.report.notShown": "Non mostrato",
   "gallery.report.askBusiest": "Chiedi del più attivo",
-  "gallery.report.countedFrom": "Conteggiato dal registro delle attività di {product}, ultimi {days} giorni",
+  "gallery.report.countedFrom":
+    "Conteggiato dal registro delle attività di {product}, ultimi {days} giorni",
   "gallery.report.couldntRead": "Non riesco a leggere questi dati.",
   "gallery.refusals.title": "Rifiuti recenti",
   "gallery.refusals.none": "{product} non ha rifiutato niente.",
@@ -4197,10 +4206,12 @@ export const it: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Letto dal registro delle attività di {product}",
   "gallery.form.preparing": "Preparo il modulo…",
   "gallery.form.unavailable": "Modulo non disponibile",
-  "gallery.form.invalid": "Il modulo ha domande non valide, quindi non posso mostrarlo.",
+  "gallery.form.invalid":
+    "Il modulo ha domande non valide, quindi non posso mostrarlo.",
   "gallery.form.submitted": "Inviato",
   "gallery.form.notProvided": "Non indicato",
-  "gallery.form.completed": "Questo modulo è già compilato. Le risposte salvate non sono disponibili.",
+  "gallery.form.completed":
+    "Questo modulo è già compilato. Le risposte salvate non sono disponibili.",
   "gallery.form.chooseOption": "Scegli un'opzione",
   "gallery.form.sendFailed": "Non riesco a inviare le tue risposte. Riprova.",
   "gallery.form.sending": "Invio…",
@@ -4217,7 +4228,8 @@ export const it: Catalog<typeof EN> = {
   "shell.status.queued": "In coda",
   "shell.status.scheduled": "Programmato",
   "shell.status.waiting": "In attesa di te",
-  "shell.channel.loadError": "Non riesco a caricare questo canale. Ricarica la pagina.",
+  "shell.channel.loadError":
+    "Non riesco a caricare questo canale. Ricarica la pagina.",
   "shell.channel.notFound": "Non trovo questo canale.",
   "shell.channel.edit": "Modifica canale",
   "shell.channel.archived": "Questo canale è archiviato.",
@@ -4229,23 +4241,30 @@ export const it: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "Colore",
   "shell.channel.purpose": "Scopo",
   "shell.channel.namePlaceholder": "Pianificazione Q4",
-  "shell.channel.purposeQuestion": "Cosa deve sapere {product} di questo canale?",
+  "shell.channel.purposeQuestion":
+    "Cosa deve sapere {product} di questo canale?",
   "shell.channel.archive": "Archivia canale",
   "shell.channel.unarchive": "Ripristina canale",
   "shell.channel.discardEditing": "Scartare le modifiche?",
   "shell.channel.discardNew": "Scartare questo canale?",
   "shell.channel.keepEditing": "Continua a modificare",
-  "shell.chat.morningBriefError": "Non riesco a chiedere il briefing del mattino.",
+  "shell.chat.morningBriefError":
+    "Non riesco a chiedere il briefing del mattino.",
   "shell.newTask.question": "Cosa deve fare {name}?",
-  "shell.newTask.placeholder": "Scrivi una risposta, trova un orario, sollecita un pagamento…",
+  "shell.newTask.placeholder":
+    "Scrivi una risposta, trova un orario, sollecita un pagamento…",
   "shell.newTask.saveForUpNext": "Salva tra le Prossime",
   "shell.newTask.startNow": "Avvia ora",
   "tasks.active.stopNamed": "Ferma {title}",
-  "tasks.active.tasksError": "Non riesco a caricare le tue attività. Ricarica la pagina.",
-  "tasks.active.inboxError": "Non riesco a caricare ciò che aspetta te. Ricarica la pagina.",
-  "tasks.active.activityError": "Non riesco a caricare ciò che {name} sta facendo. Ricarica la pagina.",
+  "tasks.active.tasksError":
+    "Non riesco a caricare le tue attività. Ricarica la pagina.",
+  "tasks.active.inboxError":
+    "Non riesco a caricare ciò che aspetta te. Ricarica la pagina.",
+  "tasks.active.activityError":
+    "Non riesco a caricare ciò che {name} sta facendo. Ricarica la pagina.",
   "tasks.active.empty": "Non c'è niente in corso.",
-  "tasks.active.emptyHint": "Aggiungi un'attività con +, oppure avviane una da Prossime.",
+  "tasks.active.emptyHint":
+    "Aggiungi un'attività con +, oppure avviane una da Prossime.",
   "tasks.active.noMatch": "Nessun risultato per “{query}”.",
   "tasks.active.reopenNamed": "Riapri {title}",
   "tasks.active.markDoneNamed": "Segna {title} come fatta",
@@ -4257,7 +4276,8 @@ export const it: Catalog<typeof EN> = {
   "ui.sidebar.title": "Barra laterale",
   "ui.sidebar.description": "Mostra la barra laterale su mobile.",
   "ui.sidebar.toggle": "Mostra o nascondi la barra laterale",
-  "ui.waveform.unavailable": "Forma d'onda non disponibile; la registrazione continua",
+  "ui.waveform.unavailable":
+    "Forma d'onda non disponibile; la registrazione continua",
   "ui.waveform.processing": "Elaborazione audio",
   "ui.waveform.live": "Forma d'onda audio in diretta",
   "ui.scroll.end": "Vai alla fine",
@@ -4282,7 +4302,8 @@ export const it: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Impossibile completare.",
   "duet.task.failureReason": "Non sono riuscito a completarlo: {failure}.",
   "duet.task.failureNoReason": "Non sono riuscito a completarlo.",
-  "duet.task.attachmentsRetry": "Questa attività va ripetuta. Rimuovi allegati e competenze prima di inviare di nuovo.",
+  "duet.task.attachmentsRetry":
+    "Questa attività va ripetuta. Rimuovi allegati e competenze prima di inviare di nuovo.",
   "gallery.form.numberInvalid": "Inserisci un numero valido.",
   "gallery.form.emailInvalid": "Inserisci un indirizzo email valido.",
   "gallery.form.tooLong": "Usa al massimo 2.000 caratteri.",
@@ -4292,7 +4313,8 @@ export const it: Catalog<typeof EN> = {
   "gallery.form.atMost": "Inserisci {max} o meno.",
   "gallery.table.rowCount.one": "1 riga",
   "gallery.table.rowCount.other": "{count} righe",
-  "gallery.table.caption": "{title}. Seleziona un'intestazione di colonna per ordinare.",
+  "gallery.table.caption":
+    "{title}. Seleziona un'intestazione di colonna per ordinare.",
   "gallery.table.region": "Tabella {title}, scorri per vedere altre colonne",
   "gallery.kind.card": "Scheda",
   "gallery.kind.chart": "Grafico",
@@ -4304,6 +4326,7 @@ export const it: Catalog<typeof EN> = {
   "tasks.tab.active": "Attivo",
   "tasks.tab.upNext": "Prossime",
   "copilot.sandbox.notAllowed": "Questo componente non è consentito qui.",
-  "ui.waveform.recordingUnavailable": "Registrazione · forma d'onda non disponibile",
+  "ui.waveform.recordingUnavailable":
+    "Registrazione · forma d'onda non disponibile",
   // D274-duet-end
 };

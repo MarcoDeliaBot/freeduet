@@ -66,13 +66,17 @@ function parametersFor(schema: Record<string, unknown>) {
 /** What a component the person may not have draws, in the person's language. */
 function UnavailableTool({ name }: { name: string }) {
   const t = useT();
-  return <RefusedCard reason={t("member.lib.notAvailable", { name })} title={name} />;
+  return (
+    <RefusedCard reason={t("member.lib.notAvailable", { name })} title={name} />
+  );
 }
 
 /** The line a component draws while its arguments are still arriving. */
 function DrawingTool({ name }: { name: string }) {
   const t = useT();
-  return <ToolLine detail={name} label={t("copilot.sandbox.drawing")} running />;
+  return (
+    <ToolLine detail={name} label={t("copilot.sandbox.drawing")} running />
+  );
 }
 
 function SandboxedTool({
@@ -108,9 +112,7 @@ function SandboxedTool({
         return <RefusedCard reason={refusal} title={component.name} />;
       }
       if (!isHeld) {
-        return (
-          <UnavailableTool name={component.name} />
-        );
+        return <UnavailableTool name={component.name} />;
       }
 
       // Wait for complete arguments because sandbox source is injected once per keyed instance.

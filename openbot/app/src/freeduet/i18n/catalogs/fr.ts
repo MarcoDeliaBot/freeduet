@@ -4222,7 +4222,8 @@ export const fr: Catalog<typeof EN> = {
   "duet.page.copyError": "Impossible de copier le lien. Réessaie.",
   "duet.page.revise": "Reprendre",
   "duet.page.turnIntoTask": "En faire une tâche",
-  "duet.page.refreshError": "Impossible d'actualiser cette page. Ta version enregistrée s'affiche.",
+  "duet.page.refreshError":
+    "Impossible d'actualiser cette page. Ta version enregistrée s'affiche.",
   "duet.page.openError": "Impossible d'ouvrir cette page. Réessaie.",
   "duet.page.refresh": "Actualiser la page",
   "duet.page.revisionSaved": "Révision enregistrée dans Prochainement",
@@ -4230,17 +4231,21 @@ export const fr: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Reprendre « {title} » : …",
   "duet.page.slideOf": "Diapositive {n} sur {count}",
   "duet.page.dateLine": "{date} · Mis à jour à {time}",
-  "duet.task.stillFinishing": "{product} termine encore quelque chose. Renvoie-le quand ce sera fini.",
-  "duet.task.openError": "Impossible d'ouvrir cette tâche. Ferme-la et réessaie.",
+  "duet.task.stillFinishing":
+    "{product} termine encore quelque chose. Renvoie-le quand ce sera fini.",
+  "duet.task.openError":
+    "Impossible d'ouvrir cette tâche. Ferme-la et réessaie.",
   "duet.task.replyRunsAgain": "Ta réponse relance cette tâche.",
   "duet.task.reopenLabel": "Rouvrir cette tâche",
   "duet.task.markDoneLabel": "Marquer cette tâche comme faite",
   "duet.task.markDone": "Marquer comme faite",
   "duet.task.reopen": "Rouvrir",
   "duet.task.tryAgainLabel": "Réessayer cette tâche",
-  "duet.task.conversationError": "Impossible de charger la conversation de cette tâche. Ferme-la et réessaie.",
+  "duet.task.conversationError":
+    "Impossible de charger la conversation de cette tâche. Ferme-la et réessaie.",
   "duet.question.asks": "{name} demande",
-  "duet.question.openError": "Impossible d'ouvrir cette question. Ferme-la et réessaie.",
+  "duet.question.openError":
+    "Impossible d'ouvrir cette question. Ferme-la et réessaie.",
   "duet.question.answered": "Cette question a déjà reçu une réponse.",
   "duet.question.yourAnswer": "Ta réponse",
   "duet.question.send": "Envoyer la réponse",
@@ -4255,8 +4260,10 @@ export const fr: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Par toi · {stamp}",
   "duet.report.byYou": "Par toi",
   "duet.report.decisions": "Décisions et mises à jour",
-  "duet.report.loadError": "Impossible de charger le rapport de cette tâche. Ferme-le et réessaie.",
-  "duet.report.empty": "Rien pour l'instant. Ce que {name} décide et trouve apparaît ici.",
+  "duet.report.loadError":
+    "Impossible de charger le rapport de cette tâche. Ferme-le et réessaie.",
+  "duet.report.empty":
+    "Rien pour l'instant. Ce que {name} décide et trouve apparaît ici.",
   "duet.report.resources": "Sources",
   "duet.report.noResources": "Aucun e-mail ni événement lu pour l'instant.",
   "duet.report.showConversation": "Afficher la conversation",
@@ -4278,14 +4285,16 @@ export const fr: Catalog<typeof EN> = {
   "gallery.table.sortedBy": "Trié par {column}, {direction}.",
   "gallery.table.ascending": "croissant",
   "gallery.table.descending": "décroissant",
-  "gallery.table.selectHeading": "Sélectionne un en-tête de colonne pour trier.",
+  "gallery.table.selectHeading":
+    "Sélectionne un en-tête de colonne pour trier.",
   "gallery.report.title": "Rapport",
   "gallery.report.choosing": "Choix d'un rapport…",
   "gallery.report.readingFrom": "Lecture depuis {product}",
   "gallery.report.reading": "Lecture…",
   "gallery.report.notShown": "Non affiché",
   "gallery.report.askBusiest": "Demander le plus actif",
-  "gallery.report.countedFrom": "Compté depuis le journal d'activité de {product}, les {days} derniers jours",
+  "gallery.report.countedFrom":
+    "Compté depuis le journal d'activité de {product}, les {days} derniers jours",
   "gallery.report.couldntRead": "Impossible de lire ces données.",
   "gallery.refusals.title": "Refus récents",
   "gallery.refusals.none": "{product} n'a rien refusé.",
@@ -4293,10 +4302,12 @@ export const fr: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Lu dans le journal d'activité de {product}",
   "gallery.form.preparing": "Préparation de ton formulaire…",
   "gallery.form.unavailable": "Formulaire indisponible",
-  "gallery.form.invalid": "Le formulaire contient des questions non valides, il ne peut donc pas être affiché.",
+  "gallery.form.invalid":
+    "Le formulaire contient des questions non valides, il ne peut donc pas être affiché.",
   "gallery.form.submitted": "Envoyé",
   "gallery.form.notProvided": "Non renseigné",
-  "gallery.form.completed": "Ce formulaire est déjà rempli. Ses réponses enregistrées ne sont pas disponibles.",
+  "gallery.form.completed":
+    "Ce formulaire est déjà rempli. Ses réponses enregistrées ne sont pas disponibles.",
   "gallery.form.chooseOption": "Choisis une option",
   "gallery.form.sendFailed": "Impossible d'envoyer tes réponses. Réessaie.",
   "gallery.form.sending": "Envoi…",
@@ -4313,7 +4324,8 @@ export const fr: Catalog<typeof EN> = {
   "shell.status.queued": "En file d'attente",
   "shell.status.scheduled": "Programmé",
   "shell.status.waiting": "En attente de toi",
-  "shell.channel.loadError": "Impossible de charger ce canal. Recharge la page.",
+  "shell.channel.loadError":
+    "Impossible de charger ce canal. Recharge la page.",
   "shell.channel.notFound": "Je ne trouve pas ce canal.",
   "shell.channel.edit": "Modifier le canal",
   "shell.channel.archived": "Ce canal est archivé.",
@@ -4333,15 +4345,20 @@ export const fr: Catalog<typeof EN> = {
   "shell.channel.keepEditing": "Continuer la modification",
   "shell.chat.morningBriefError": "Impossible de demander le point du matin.",
   "shell.newTask.question": "Que doit faire {name} ?",
-  "shell.newTask.placeholder": "Rédige une réponse, trouve un créneau, relance un paiement…",
+  "shell.newTask.placeholder":
+    "Rédige une réponse, trouve un créneau, relance un paiement…",
   "shell.newTask.saveForUpNext": "Enregistrer pour Prochainement",
   "shell.newTask.startNow": "Lancer maintenant",
   "tasks.active.stopNamed": "Arrêter {title}",
-  "tasks.active.tasksError": "Impossible de charger tes tâches. Recharge la page.",
-  "tasks.active.inboxError": "Impossible de charger ce qui attend ta réponse. Recharge la page.",
-  "tasks.active.activityError": "Impossible de charger ce que fait {name}. Recharge la page.",
+  "tasks.active.tasksError":
+    "Impossible de charger tes tâches. Recharge la page.",
+  "tasks.active.inboxError":
+    "Impossible de charger ce qui attend ta réponse. Recharge la page.",
+  "tasks.active.activityError":
+    "Impossible de charger ce que fait {name}. Recharge la page.",
   "tasks.active.empty": "Rien en cours pour le moment.",
-  "tasks.active.emptyHint": "Ajoute une tâche avec +, ou lance-en une depuis Prochainement.",
+  "tasks.active.emptyHint":
+    "Ajoute une tâche avec +, ou lance-en une depuis Prochainement.",
   "tasks.active.noMatch": "Rien ne correspond à « {query} ».",
   "tasks.active.reopenNamed": "Rouvrir {title}",
   "tasks.active.markDoneNamed": "Marquer {title} comme faite",
@@ -4353,7 +4370,8 @@ export const fr: Catalog<typeof EN> = {
   "ui.sidebar.title": "Barre latérale",
   "ui.sidebar.description": "Affiche la barre latérale du mobile.",
   "ui.sidebar.toggle": "Afficher ou masquer la barre latérale",
-  "ui.waveform.unavailable": "Forme d'onde indisponible ; l'enregistrement continue",
+  "ui.waveform.unavailable":
+    "Forme d'onde indisponible ; l'enregistrement continue",
   "ui.waveform.processing": "Traitement audio",
   "ui.waveform.live": "Forme d'onde audio en direct",
   "ui.scroll.end": "Aller à la fin",
@@ -4378,7 +4396,8 @@ export const fr: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Impossible de terminer.",
   "duet.task.failureReason": "Je n'ai pas pu terminer cela : {failure}.",
   "duet.task.failureNoReason": "Je n'ai pas pu terminer cela.",
-  "duet.task.attachmentsRetry": "Cette tâche doit être relancée. Retire les pièces jointes et les compétences avant de renvoyer.",
+  "duet.task.attachmentsRetry":
+    "Cette tâche doit être relancée. Retire les pièces jointes et les compétences avant de renvoyer.",
   "gallery.form.numberInvalid": "Saisis un nombre valide.",
   "gallery.form.emailInvalid": "Saisis une adresse e-mail valide.",
   "gallery.form.tooLong": "Utilise 2 000 caractères maximum.",
@@ -4389,7 +4408,8 @@ export const fr: Catalog<typeof EN> = {
   "gallery.table.rowCount.one": "1 ligne",
   "gallery.table.rowCount.other": "{count} lignes",
   "gallery.table.caption": "{title}. Choisis un en-tête de colonne pour trier.",
-  "gallery.table.region": "Tableau {title}, fais défiler pour voir d'autres colonnes",
+  "gallery.table.region":
+    "Tableau {title}, fais défiler pour voir d'autres colonnes",
   "gallery.kind.card": "Carte",
   "gallery.kind.chart": "Graphique",
   "gallery.kind.decision": "Décision",
@@ -4400,6 +4420,7 @@ export const fr: Catalog<typeof EN> = {
   "tasks.tab.active": "Actif",
   "tasks.tab.upNext": "Prochainement",
   "copilot.sandbox.notAllowed": "Ce composant n'est pas autorisé ici.",
-  "ui.waveform.recordingUnavailable": "Enregistrement · forme d'onde indisponible",
+  "ui.waveform.recordingUnavailable":
+    "Enregistrement · forme d'onde indisponible",
   // D274-duet-end
 };

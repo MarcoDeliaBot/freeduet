@@ -4012,7 +4012,8 @@ export const tr: Catalog<typeof EN> = {
   "duet.page.copyError": "Bağlantı kopyalanamadı. Yeniden dene.",
   "duet.page.revise": "Düzenle",
   "duet.page.turnIntoTask": "Göreve dönüştür",
-  "duet.page.refreshError": "Bu sayfa yenilenemedi. Kayıtlı sürüm gösteriliyor.",
+  "duet.page.refreshError":
+    "Bu sayfa yenilenemedi. Kayıtlı sürüm gösteriliyor.",
   "duet.page.openError": "Bu sayfa açılamadı. Yeniden dene.",
   "duet.page.refresh": "Sayfayı yenile",
   "duet.page.revisionSaved": "Düzenleme Sıradaki'ye kaydedildi",
@@ -4020,7 +4021,8 @@ export const tr: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "“{title}” düzenle: …",
   "duet.page.slideOf": "Slayt {n} / {count}",
   "duet.page.dateLine": "{date} · {time} itibarıyla güncellendi",
-  "duet.task.stillFinishing": "{product} başka bir işi bitiriyor. Bittiğinde bunu yeniden gönder.",
+  "duet.task.stillFinishing":
+    "{product} başka bir işi bitiriyor. Bittiğinde bunu yeniden gönder.",
   "duet.task.openError": "Bu görev açılamadı. Kapatıp yeniden dene.",
   "duet.task.replyRunsAgain": "Yanıtın bu görevi yeniden çalıştırır.",
   "duet.task.reopenLabel": "Bu görevi yeniden aç",
@@ -4028,7 +4030,8 @@ export const tr: Catalog<typeof EN> = {
   "duet.task.markDone": "Tamamlandı olarak işaretle",
   "duet.task.reopen": "Yeniden aç",
   "duet.task.tryAgainLabel": "Bu görevi yeniden dene",
-  "duet.task.conversationError": "Bu görevin sohbeti yüklenemedi. Kapatıp yeniden dene.",
+  "duet.task.conversationError":
+    "Bu görevin sohbeti yüklenemedi. Kapatıp yeniden dene.",
   "duet.question.asks": "{name} soruyor",
   "duet.question.openError": "Bu soru açılamadı. Kapatıp yeniden dene.",
   "duet.question.answered": "Bu soru yanıtlandı.",
@@ -4045,8 +4048,10 @@ export const tr: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Sen yaptın · {stamp}",
   "duet.report.byYou": "Sen yaptın",
   "duet.report.decisions": "Kararlar ve güncellemeler",
-  "duet.report.loadError": "Bu görevin raporu yüklenemedi. Kapatıp yeniden dene.",
-  "duet.report.empty": "Henüz bir şey yok. {name} karar verdikçe ve buldukça burada görünür.",
+  "duet.report.loadError":
+    "Bu görevin raporu yüklenemedi. Kapatıp yeniden dene.",
+  "duet.report.empty":
+    "Henüz bir şey yok. {name} karar verdikçe ve buldukça burada görünür.",
   "duet.report.resources": "Kaynaklar",
   "duet.report.noResources": "Henüz okunmuş e-posta ya da etkinlik yok.",
   "duet.report.showConversation": "Sohbeti göster",
@@ -4075,7 +4080,8 @@ export const tr: Catalog<typeof EN> = {
   "gallery.report.reading": "Okunuyor…",
   "gallery.report.notShown": "Gösterilmiyor",
   "gallery.report.askBusiest": "En yoğun olanı sor",
-  "gallery.report.countedFrom": "{product} işlem günlüğünden sayıldı, son {days} gün",
+  "gallery.report.countedFrom":
+    "{product} işlem günlüğünden sayıldı, son {days} gün",
   "gallery.report.couldntRead": "Bu veriler okunamadı.",
   "gallery.refusals.title": "Son reddedilenler",
   "gallery.refusals.none": "{product} henüz hiçbir şeyi reddetmedi.",
@@ -4083,10 +4089,12 @@ export const tr: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "{product} işlem günlüğünden okundu",
   "gallery.form.preparing": "Formun hazırlanıyor…",
   "gallery.form.unavailable": "Form kullanılamıyor",
-  "gallery.form.invalid": "Formdaki sorular geçersiz olduğu için gösterilemiyor.",
+  "gallery.form.invalid":
+    "Formdaki sorular geçersiz olduğu için gösterilemiyor.",
   "gallery.form.submitted": "Gönderildi",
   "gallery.form.notProvided": "Belirtilmedi",
-  "gallery.form.completed": "Bu form zaten dolduruldu. Kayıtlı yanıtlar kullanılamıyor.",
+  "gallery.form.completed":
+    "Bu form zaten dolduruldu. Kayıtlı yanıtlar kullanılamıyor.",
   "gallery.form.chooseOption": "Bir seçenek seç",
   "gallery.form.sendFailed": "Yanıtların gönderilemedi. Yeniden dene.",
   "gallery.form.sending": "Gönderiliyor…",
@@ -4123,15 +4131,19 @@ export const tr: Catalog<typeof EN> = {
   "shell.channel.keepEditing": "Düzenlemeye devam et",
   "shell.chat.morningBriefError": "Sabah özeti istenemedi.",
   "shell.newTask.question": "{name} ne yapmalı?",
-  "shell.newTask.placeholder": "Bir yanıt taslağı yaz, bir zaman bul, bir ödemeyi hatırlat…",
+  "shell.newTask.placeholder":
+    "Bir yanıt taslağı yaz, bir zaman bul, bir ödemeyi hatırlat…",
   "shell.newTask.saveForUpNext": "Sıradaki'ye kaydet",
   "shell.newTask.startNow": "Şimdi başlat",
   "tasks.active.stopNamed": "{title} durdur",
   "tasks.active.tasksError": "Görevlerin yüklenemedi. Sayfayı yenile.",
-  "tasks.active.inboxError": "Senin yanıtını bekleyenler yüklenemedi. Sayfayı yenile.",
-  "tasks.active.activityError": "{name} üzerinde çalıştıkları yüklenemedi. Sayfayı yenile.",
+  "tasks.active.inboxError":
+    "Senin yanıtını bekleyenler yüklenemedi. Sayfayı yenile.",
+  "tasks.active.activityError":
+    "{name} üzerinde çalıştıkları yüklenemedi. Sayfayı yenile.",
   "tasks.active.empty": "Şu an etkin bir şey yok.",
-  "tasks.active.emptyHint": "+ ile bir görev ekle ya da Sıradaki'den birini başlat.",
+  "tasks.active.emptyHint":
+    "+ ile bir görev ekle ya da Sıradaki'den birini başlat.",
   "tasks.active.noMatch": "“{query}” ile eşleşen bir şey yok.",
   "tasks.active.reopenNamed": "{title} yeniden aç",
   "tasks.active.markDoneNamed": "{title} tamamlandı olarak işaretle",
@@ -4168,7 +4180,8 @@ export const tr: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Tamamlanamadı.",
   "duet.task.failureReason": "Bunu bitiremedim: {failure}.",
   "duet.task.failureNoReason": "Bunu bitiremedim.",
-  "duet.task.attachmentsRetry": "Bu görev şimdi yeniden denenmeli. Tekrar göndermeden önce ekleri ve becerileri kaldır.",
+  "duet.task.attachmentsRetry":
+    "Bu görev şimdi yeniden denenmeli. Tekrar göndermeden önce ekleri ve becerileri kaldır.",
   "gallery.form.numberInvalid": "Geçerli bir sayı gir.",
   "gallery.form.emailInvalid": "Geçerli bir e-posta adresi gir.",
   "gallery.form.tooLong": "En fazla 2.000 karakter kullan.",
@@ -4190,6 +4203,7 @@ export const tr: Catalog<typeof EN> = {
   "tasks.tab.active": "Etkin",
   "tasks.tab.upNext": "Sıradaki",
   "copilot.sandbox.notAllowed": "Bu bileşene burada izin verilmiyor.",
-  "ui.waveform.recordingUnavailable": "Kayıt yapılıyor · dalga formu kullanılamıyor",
+  "ui.waveform.recordingUnavailable":
+    "Kayıt yapılıyor · dalga formu kullanılamıyor",
   // D274-duet-end
 };

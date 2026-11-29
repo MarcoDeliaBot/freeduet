@@ -4278,7 +4278,8 @@ export const pl: Catalog<typeof EN> = {
   "duet.page.copyError": "Nie udało się skopiować linku. Spróbuj ponownie.",
   "duet.page.revise": "Popraw",
   "duet.page.turnIntoTask": "Zamień w zadanie",
-  "duet.page.refreshError": "Nie udało się odświeżyć tej strony. Pokazuję zapisaną wersję.",
+  "duet.page.refreshError":
+    "Nie udało się odświeżyć tej strony. Pokazuję zapisaną wersję.",
   "duet.page.openError": "Nie udało się otworzyć tej strony. Spróbuj ponownie.",
   "duet.page.refresh": "Odśwież stronę",
   "duet.page.revisionSaved": "Poprawka zapisana w Następnych",
@@ -4286,17 +4287,21 @@ export const pl: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Popraw „{title}”: …",
   "duet.page.slideOf": "Slajd {n} z {count}",
   "duet.page.dateLine": "{date} · Zaktualizowano {time}",
-  "duet.task.stillFinishing": "{product} wciąż kończy inne zadanie. Wyślij to ponownie, gdy skończy.",
-  "duet.task.openError": "Nie udało się otworzyć tego zadania. Zamknij je i spróbuj ponownie.",
+  "duet.task.stillFinishing":
+    "{product} wciąż kończy inne zadanie. Wyślij to ponownie, gdy skończy.",
+  "duet.task.openError":
+    "Nie udało się otworzyć tego zadania. Zamknij je i spróbuj ponownie.",
   "duet.task.replyRunsAgain": "Twoja odpowiedź uruchamia to zadanie ponownie.",
   "duet.task.reopenLabel": "Otwórz to zadanie ponownie",
   "duet.task.markDoneLabel": "Oznacz to zadanie jako zrobione",
   "duet.task.markDone": "Oznacz jako zrobione",
   "duet.task.reopen": "Otwórz ponownie",
   "duet.task.tryAgainLabel": "Spróbuj to zadanie ponownie",
-  "duet.task.conversationError": "Nie udało się wczytać rozmowy w tym zadaniu. Zamknij je i spróbuj ponownie.",
+  "duet.task.conversationError":
+    "Nie udało się wczytać rozmowy w tym zadaniu. Zamknij je i spróbuj ponownie.",
   "duet.question.asks": "{name} pyta",
-  "duet.question.openError": "Nie udało się otworzyć tego pytania. Zamknij je i spróbuj ponownie.",
+  "duet.question.openError":
+    "Nie udało się otworzyć tego pytania. Zamknij je i spróbuj ponownie.",
   "duet.question.answered": "Na to pytanie już odpowiedziano.",
   "duet.question.yourAnswer": "Twoja odpowiedź",
   "duet.question.send": "Wyślij odpowiedź",
@@ -4311,10 +4316,13 @@ export const pl: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Przez ciebie · {stamp}",
   "duet.report.byYou": "Przez ciebie",
   "duet.report.decisions": "Decyzje i aktualizacje",
-  "duet.report.loadError": "Nie udało się wczytać raportu tego zadania. Zamknij go i spróbuj ponownie.",
-  "duet.report.empty": "Na razie nic. Tutaj pojawi się to, co {name} postanowi i znajdzie.",
+  "duet.report.loadError":
+    "Nie udało się wczytać raportu tego zadania. Zamknij go i spróbuj ponownie.",
+  "duet.report.empty":
+    "Na razie nic. Tutaj pojawi się to, co {name} postanowi i znajdzie.",
   "duet.report.resources": "Źródła",
-  "duet.report.noResources": "Nie przeczytano jeszcze żadnych e-maili ani wydarzeń.",
+  "duet.report.noResources":
+    "Nie przeczytano jeszcze żadnych e-maili ani wydarzeń.",
   "duet.report.showConversation": "Pokaż rozmowę",
   "duet.report.hideConversation": "Ukryj rozmowę",
   "duet.report.unknownSender": "Nieznany nadawca",
@@ -4341,7 +4349,8 @@ export const pl: Catalog<typeof EN> = {
   "gallery.report.reading": "Czytam…",
   "gallery.report.notShown": "Nie pokazano",
   "gallery.report.askBusiest": "Zapytaj o najaktywniejszego",
-  "gallery.report.countedFrom": "Policzone z dziennika aktywności: {product}, ostatnie {days} dni",
+  "gallery.report.countedFrom":
+    "Policzone z dziennika aktywności: {product}, ostatnie {days} dni",
   "gallery.report.couldntRead": "Nie udało się odczytać tych danych.",
   "gallery.refusals.title": "Ostatnie odmowy",
   "gallery.refusals.none": "{product} nic jeszcze nie odrzucił.",
@@ -4349,12 +4358,15 @@ export const pl: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Odczytane z dziennika aktywności: {product}",
   "gallery.form.preparing": "Przygotowuję formularz…",
   "gallery.form.unavailable": "Formularz niedostępny",
-  "gallery.form.invalid": "Formularz ma nieprawidłowe pytania, więc nie można go pokazać.",
+  "gallery.form.invalid":
+    "Formularz ma nieprawidłowe pytania, więc nie można go pokazać.",
   "gallery.form.submitted": "Wysłano",
   "gallery.form.notProvided": "Nie podano",
-  "gallery.form.completed": "Ten formularz jest już wypełniony. Zapisane odpowiedzi są niedostępne.",
+  "gallery.form.completed":
+    "Ten formularz jest już wypełniony. Zapisane odpowiedzi są niedostępne.",
   "gallery.form.chooseOption": "Wybierz opcję",
-  "gallery.form.sendFailed": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
+  "gallery.form.sendFailed":
+    "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
   "gallery.form.sending": "Wysyłam…",
   "gallery.form.submit": "Wyślij odpowiedzi",
   "shell.activity.responsibility": "Odpowiedzialność",
@@ -4369,7 +4381,8 @@ export const pl: Catalog<typeof EN> = {
   "shell.status.queued": "W kolejce",
   "shell.status.scheduled": "Zaplanowano",
   "shell.status.waiting": "Czeka na ciebie",
-  "shell.channel.loadError": "Nie udało się wczytać tego kanału. Odśwież stronę.",
+  "shell.channel.loadError":
+    "Nie udało się wczytać tego kanału. Odśwież stronę.",
   "shell.channel.notFound": "Nie znaleziono tego kanału.",
   "shell.channel.edit": "Edytuj kanał",
   "shell.channel.archived": "Ten kanał jest zarchiwizowany.",
@@ -4381,23 +4394,29 @@ export const pl: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "Kolor",
   "shell.channel.purpose": "Cel",
   "shell.channel.namePlaceholder": "Planowanie na IV kwartał",
-  "shell.channel.purposeQuestion": "Co {product} powinien wiedzieć o tym kanale?",
+  "shell.channel.purposeQuestion":
+    "Co {product} powinien wiedzieć o tym kanale?",
   "shell.channel.archive": "Zarchiwizuj kanał",
   "shell.channel.unarchive": "Przywróć kanał",
   "shell.channel.discardEditing": "Odrzucić zmiany?",
   "shell.channel.discardNew": "Odrzucić ten kanał?",
   "shell.channel.keepEditing": "Edytuj dalej",
-  "shell.chat.morningBriefError": "Nie udało się poprosić o poranne podsumowanie.",
+  "shell.chat.morningBriefError":
+    "Nie udało się poprosić o poranne podsumowanie.",
   "shell.newTask.question": "Co ma zrobić {name}?",
-  "shell.newTask.placeholder": "Napisz odpowiedź, znajdź termin, przypomnij o płatności…",
+  "shell.newTask.placeholder":
+    "Napisz odpowiedź, znajdź termin, przypomnij o płatności…",
   "shell.newTask.saveForUpNext": "Zapisz w Następnych",
   "shell.newTask.startNow": "Zacznij teraz",
   "tasks.active.stopNamed": "Zatrzymaj {title}",
   "tasks.active.tasksError": "Nie udało się wczytać zadań. Odśwież stronę.",
-  "tasks.active.inboxError": "Nie udało się wczytać tego, co czeka na ciebie. Odśwież stronę.",
-  "tasks.active.activityError": "Nie udało się wczytać tego, nad czym pracuje {name}. Odśwież stronę.",
+  "tasks.active.inboxError":
+    "Nie udało się wczytać tego, co czeka na ciebie. Odśwież stronę.",
+  "tasks.active.activityError":
+    "Nie udało się wczytać tego, nad czym pracuje {name}. Odśwież stronę.",
   "tasks.active.empty": "Nic nie jest teraz aktywne.",
-  "tasks.active.emptyHint": "Dodaj zadanie przyciskiem + albo zacznij je z listy Następnych.",
+  "tasks.active.emptyHint":
+    "Dodaj zadanie przyciskiem + albo zacznij je z listy Następnych.",
   "tasks.active.noMatch": "Nic nie pasuje do „{query}”.",
   "tasks.active.reopenNamed": "Otwórz ponownie {title}",
   "tasks.active.markDoneNamed": "Oznacz {title} jako zrobione",
@@ -4434,7 +4453,8 @@ export const pl: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Nie udało się ukończyć.",
   "duet.task.failureReason": "Nie udało się tego ukończyć: {failure}.",
   "duet.task.failureNoReason": "Nie udało się tego ukończyć.",
-  "duet.task.attachmentsRetry": "To zadanie trzeba teraz uruchomić ponownie. Przed ponownym wysłaniem usuń załączniki i umiejętności.",
+  "duet.task.attachmentsRetry":
+    "To zadanie trzeba teraz uruchomić ponownie. Przed ponownym wysłaniem usuń załączniki i umiejętności.",
   "gallery.form.numberInvalid": "Wpisz poprawną liczbę.",
   "gallery.form.emailInvalid": "Wpisz poprawny adres e-mail.",
   "gallery.form.tooLong": "Użyj co najwyżej 2000 znaków.",

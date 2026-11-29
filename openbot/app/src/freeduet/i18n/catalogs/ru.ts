@@ -4259,7 +4259,8 @@ export const ru: Catalog<typeof EN> = {
   "duet.page.copyError": "Не удалось скопировать ссылку. Попробуй ещё раз.",
   "duet.page.revise": "Доработать",
   "duet.page.turnIntoTask": "Сделать задачей",
-  "duet.page.refreshError": "Не удалось обновить страницу. Показана сохранённая версия.",
+  "duet.page.refreshError":
+    "Не удалось обновить страницу. Показана сохранённая версия.",
   "duet.page.openError": "Не удалось открыть страницу. Попробуй ещё раз.",
   "duet.page.refresh": "Обновить страницу",
   "duet.page.revisionSaved": "Доработка сохранена в «Дальше»",
@@ -4267,17 +4268,21 @@ export const ru: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Доработать «{title}»: …",
   "duet.page.slideOf": "Слайд {n} из {count}",
   "duet.page.dateLine": "{date} · Обновлено в {time}",
-  "duet.task.stillFinishing": "{product} ещё заканчивает другое дело. Отправь это снова, когда закончит.",
-  "duet.task.openError": "Не удалось открыть эту задачу. Закрой её и попробуй ещё раз.",
+  "duet.task.stillFinishing":
+    "{product} ещё заканчивает другое дело. Отправь это снова, когда закончит.",
+  "duet.task.openError":
+    "Не удалось открыть эту задачу. Закрой её и попробуй ещё раз.",
   "duet.task.replyRunsAgain": "Твой ответ запускает задачу заново.",
   "duet.task.reopenLabel": "Открыть задачу снова",
   "duet.task.markDoneLabel": "Отметить задачу выполненной",
   "duet.task.markDone": "Отметить выполненной",
   "duet.task.reopen": "Открыть снова",
   "duet.task.tryAgainLabel": "Повторить задачу",
-  "duet.task.conversationError": "Не удалось загрузить переписку по этой задаче. Закрой её и попробуй ещё раз.",
+  "duet.task.conversationError":
+    "Не удалось загрузить переписку по этой задаче. Закрой её и попробуй ещё раз.",
   "duet.question.asks": "{name} спрашивает",
-  "duet.question.openError": "Не удалось открыть этот вопрос. Закрой его и попробуй ещё раз.",
+  "duet.question.openError":
+    "Не удалось открыть этот вопрос. Закрой его и попробуй ещё раз.",
   "duet.question.answered": "На этот вопрос уже ответили.",
   "duet.question.yourAnswer": "Твой ответ",
   "duet.question.send": "Отправить ответ",
@@ -4292,8 +4297,10 @@ export const ru: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Вручную · {stamp}",
   "duet.report.byYou": "Вручную",
   "duet.report.decisions": "Решения и обновления",
-  "duet.report.loadError": "Не удалось загрузить отчёт по этой задаче. Закрой его и попробуй ещё раз.",
-  "duet.report.empty": "Пока пусто. Здесь появится то, что решит и найдёт {name}.",
+  "duet.report.loadError":
+    "Не удалось загрузить отчёт по этой задаче. Закрой его и попробуй ещё раз.",
+  "duet.report.empty":
+    "Пока пусто. Здесь появится то, что решит и найдёт {name}.",
   "duet.report.resources": "Источники",
   "duet.report.noResources": "Пока не прочитано ни одного письма или события.",
   "duet.report.showConversation": "Показать переписку",
@@ -4322,7 +4329,8 @@ export const ru: Catalog<typeof EN> = {
   "gallery.report.reading": "Читаю…",
   "gallery.report.notShown": "Не показано",
   "gallery.report.askBusiest": "Спросить о самом активном",
-  "gallery.report.countedFrom": "Подсчитано по журналу действий {product}, последние {days} дн.",
+  "gallery.report.countedFrom":
+    "Подсчитано по журналу действий {product}, последние {days} дн.",
   "gallery.report.couldntRead": "Не удалось прочитать эти данные.",
   "gallery.refusals.title": "Последние отказы",
   "gallery.refusals.none": "{product} пока ничего не отклонял.",
@@ -4330,10 +4338,12 @@ export const ru: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Прочитано из журнала действий {product}",
   "gallery.form.preparing": "Готовлю форму…",
   "gallery.form.unavailable": "Форма недоступна",
-  "gallery.form.invalid": "В форме неверные вопросы, поэтому её нельзя показать.",
+  "gallery.form.invalid":
+    "В форме неверные вопросы, поэтому её нельзя показать.",
   "gallery.form.submitted": "Отправлено",
   "gallery.form.notProvided": "Не указано",
-  "gallery.form.completed": "Эта форма уже заполнена. Сохранённые ответы недоступны.",
+  "gallery.form.completed":
+    "Эта форма уже заполнена. Сохранённые ответы недоступны.",
   "gallery.form.chooseOption": "Выбери вариант",
   "gallery.form.sendFailed": "Не удалось отправить ответы. Попробуй ещё раз.",
   "gallery.form.sending": "Отправляю…",
@@ -4350,7 +4360,8 @@ export const ru: Catalog<typeof EN> = {
   "shell.status.queued": "В очереди",
   "shell.status.scheduled": "Запланировано",
   "shell.status.waiting": "Ждёт тебя",
-  "shell.channel.loadError": "Не удалось загрузить этот канал. Обнови страницу.",
+  "shell.channel.loadError":
+    "Не удалось загрузить этот канал. Обнови страницу.",
   "shell.channel.notFound": "Этот канал не найден.",
   "shell.channel.edit": "Изменить канал",
   "shell.channel.archived": "Этот канал в архиве.",
@@ -4375,10 +4386,13 @@ export const ru: Catalog<typeof EN> = {
   "shell.newTask.startNow": "Запустить сейчас",
   "tasks.active.stopNamed": "Остановить {title}",
   "tasks.active.tasksError": "Не удалось загрузить задачи. Обнови страницу.",
-  "tasks.active.inboxError": "Не удалось загрузить то, что ждёт тебя. Обнови страницу.",
-  "tasks.active.activityError": "Не удалось загрузить то, над чем работает {name}. Обнови страницу.",
+  "tasks.active.inboxError":
+    "Не удалось загрузить то, что ждёт тебя. Обнови страницу.",
+  "tasks.active.activityError":
+    "Не удалось загрузить то, над чем работает {name}. Обнови страницу.",
   "tasks.active.empty": "Сейчас ничего не активно.",
-  "tasks.active.emptyHint": "Добавь задачу кнопкой + или начни одну из «Дальше».",
+  "tasks.active.emptyHint":
+    "Добавь задачу кнопкой + или начни одну из «Дальше».",
   "tasks.active.noMatch": "Ничего не найдено по запросу «{query}».",
   "tasks.active.reopenNamed": "Открыть снова: {title}",
   "tasks.active.markDoneNamed": "Отметить выполненной: {title}",
@@ -4415,7 +4429,8 @@ export const ru: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "Не удалось завершить.",
   "duet.task.failureReason": "Не удалось завершить это: {failure}.",
   "duet.task.failureNoReason": "Не удалось завершить это.",
-  "duet.task.attachmentsRetry": "Этой задаче нужна повторная попытка. Перед повторной отправкой убери вложения и навыки.",
+  "duet.task.attachmentsRetry":
+    "Этой задаче нужна повторная попытка. Перед повторной отправкой убери вложения и навыки.",
   "gallery.form.numberInvalid": "Введи корректное число.",
   "gallery.form.emailInvalid": "Введи корректный адрес электронной почты.",
   "gallery.form.tooLong": "Не более 2000 символов.",
@@ -4425,8 +4440,10 @@ export const ru: Catalog<typeof EN> = {
   "gallery.form.atMost": "Введи {max} или меньше.",
   "gallery.table.rowCount.one": "1 строка",
   "gallery.table.rowCount.other": "Строк: {count}",
-  "gallery.table.caption": "{title}. Выбери заголовок столбца, чтобы отсортировать.",
-  "gallery.table.region": "Таблица «{title}», прокрути, чтобы увидеть больше столбцов",
+  "gallery.table.caption":
+    "{title}. Выбери заголовок столбца, чтобы отсортировать.",
+  "gallery.table.region":
+    "Таблица «{title}», прокрути, чтобы увидеть больше столбцов",
   "gallery.kind.card": "Карточка",
   "gallery.kind.chart": "График",
   "gallery.kind.decision": "Решение",

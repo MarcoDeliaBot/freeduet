@@ -30,7 +30,11 @@ import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 const DRIVE_KINDS = [
   { match: "/document/", icon: IconFileText, label: "markdown.doc" },
   { match: "/spreadsheets/", icon: IconTable, label: "markdown.sheet" },
-  { match: "/presentation/", icon: IconPresentation, label: "make.kind.slides" },
+  {
+    match: "/presentation/",
+    icon: IconPresentation,
+    label: "make.kind.slides",
+  },
 ] as const;
 
 export function documentChipKind(href: string | undefined, t: T = englishT) {

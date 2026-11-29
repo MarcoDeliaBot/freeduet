@@ -4181,28 +4181,35 @@ export const de: Catalog<typeof EN> = {
   "duet.page.actions": "Seitenaktionen",
   "duet.page.share": "Teilen",
   "duet.page.linkCopied": "Link kopiert",
-  "duet.page.copyError": "Der Link konnte nicht kopiert werden. Versuch es noch mal.",
+  "duet.page.copyError":
+    "Der Link konnte nicht kopiert werden. Versuch es noch mal.",
   "duet.page.revise": "Überarbeiten",
   "duet.page.turnIntoTask": "In eine Aufgabe umwandeln",
-  "duet.page.refreshError": "Diese Seite konnte nicht aktualisiert werden. Gezeigt wird die gespeicherte Version.",
-  "duet.page.openError": "Diese Seite konnte nicht geöffnet werden. Versuch es noch mal.",
+  "duet.page.refreshError":
+    "Diese Seite konnte nicht aktualisiert werden. Gezeigt wird die gespeicherte Version.",
+  "duet.page.openError":
+    "Diese Seite konnte nicht geöffnet werden. Versuch es noch mal.",
   "duet.page.refresh": "Seite neu laden",
   "duet.page.revisionSaved": "Überarbeitung für Als Nächstes gespeichert",
   "duet.page.whatShouldChange": "Was soll sich ändern?",
   "duet.page.reviseStarter": "Überarbeite „{title}“: …",
   "duet.page.slideOf": "Folie {n} von {count}",
   "duet.page.dateLine": "{date} · Aktualisiert {time}",
-  "duet.task.stillFinishing": "{product} ist noch mit etwas beschäftigt. Versuch es noch mal, wenn es fertig ist.",
-  "duet.task.openError": "Diese Aufgabe konnte nicht geöffnet werden. Schließ sie und versuch es noch mal.",
+  "duet.task.stillFinishing":
+    "{product} ist noch mit etwas beschäftigt. Versuch es noch mal, wenn es fertig ist.",
+  "duet.task.openError":
+    "Diese Aufgabe konnte nicht geöffnet werden. Schließ sie und versuch es noch mal.",
   "duet.task.replyRunsAgain": "Deine Antwort startet diese Aufgabe erneut.",
   "duet.task.reopenLabel": "Diese Aufgabe wieder öffnen",
   "duet.task.markDoneLabel": "Diese Aufgabe als erledigt markieren",
   "duet.task.markDone": "Als erledigt markieren",
   "duet.task.reopen": "Wieder öffnen",
   "duet.task.tryAgainLabel": "Diese Aufgabe noch mal versuchen",
-  "duet.task.conversationError": "Der Verlauf dieser Aufgabe konnte nicht geladen werden. Schließ sie und versuch es noch mal.",
+  "duet.task.conversationError":
+    "Der Verlauf dieser Aufgabe konnte nicht geladen werden. Schließ sie und versuch es noch mal.",
   "duet.question.asks": "{name} fragt",
-  "duet.question.openError": "Diese Frage konnte nicht geöffnet werden. Schließ sie und versuch es noch mal.",
+  "duet.question.openError":
+    "Diese Frage konnte nicht geöffnet werden. Schließ sie und versuch es noch mal.",
   "duet.question.answered": "Diese Frage wurde schon beantwortet.",
   "duet.question.yourAnswer": "Deine Antwort",
   "duet.question.send": "Antwort senden",
@@ -4217,8 +4224,10 @@ export const de: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Von dir · {stamp}",
   "duet.report.byYou": "Von dir",
   "duet.report.decisions": "Entscheidungen und Neuigkeiten",
-  "duet.report.loadError": "Der Bericht zu dieser Aufgabe konnte nicht geladen werden. Schließ ihn und versuch es noch mal.",
-  "duet.report.empty": "Noch nichts. Hier erscheint, was {name} entscheidet und findet.",
+  "duet.report.loadError":
+    "Der Bericht zu dieser Aufgabe konnte nicht geladen werden. Schließ ihn und versuch es noch mal.",
+  "duet.report.empty":
+    "Noch nichts. Hier erscheint, was {name} entscheidet und findet.",
   "duet.report.resources": "Quellen",
   "duet.report.noResources": "Noch keine E-Mails oder Termine gelesen.",
   "duet.report.showConversation": "Verlauf anzeigen",
@@ -4247,7 +4256,8 @@ export const de: Catalog<typeof EN> = {
   "gallery.report.reading": "Wird gelesen…",
   "gallery.report.notShown": "Nicht angezeigt",
   "gallery.report.askBusiest": "Nach dem aktivsten fragen",
-  "gallery.report.countedFrom": "Gezählt aus dem Prüfprotokoll von {product}, die letzten {days} Tage",
+  "gallery.report.countedFrom":
+    "Gezählt aus dem Prüfprotokoll von {product}, die letzten {days} Tage",
   "gallery.report.couldntRead": "Diese Daten konnten nicht gelesen werden.",
   "gallery.refusals.title": "Letzte Ablehnungen",
   "gallery.refusals.none": "{product} hat noch nichts abgelehnt.",
@@ -4255,12 +4265,15 @@ export const de: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Gelesen aus dem Prüfprotokoll von {product}",
   "gallery.form.preparing": "Dein Formular wird vorbereitet…",
   "gallery.form.unavailable": "Formular nicht verfügbar",
-  "gallery.form.invalid": "Das Formular hat ungültige Fragen, deshalb kann es nicht angezeigt werden.",
+  "gallery.form.invalid":
+    "Das Formular hat ungültige Fragen, deshalb kann es nicht angezeigt werden.",
   "gallery.form.submitted": "Abgeschickt",
   "gallery.form.notProvided": "Nicht angegeben",
-  "gallery.form.completed": "Dieses Formular ist schon ausgefüllt. Die gespeicherten Antworten sind nicht verfügbar.",
+  "gallery.form.completed":
+    "Dieses Formular ist schon ausgefüllt. Die gespeicherten Antworten sind nicht verfügbar.",
   "gallery.form.chooseOption": "Option wählen",
-  "gallery.form.sendFailed": "Deine Antworten konnten nicht gesendet werden. Versuch es noch mal.",
+  "gallery.form.sendFailed":
+    "Deine Antworten konnten nicht gesendet werden. Versuch es noch mal.",
   "gallery.form.sending": "Wird gesendet…",
   "gallery.form.submit": "Antworten senden",
   "shell.activity.responsibility": "Verantwortung",
@@ -4275,7 +4288,8 @@ export const de: Catalog<typeof EN> = {
   "shell.status.queued": "In der Warteschlange",
   "shell.status.scheduled": "Geplant",
   "shell.status.waiting": "Wartet auf dich",
-  "shell.channel.loadError": "Dieser Kanal konnte nicht geladen werden. Lade die Seite neu.",
+  "shell.channel.loadError":
+    "Dieser Kanal konnte nicht geladen werden. Lade die Seite neu.",
   "shell.channel.notFound": "Diesen Kanal konnte ich nicht finden.",
   "shell.channel.edit": "Kanal bearbeiten",
   "shell.channel.archived": "Dieser Kanal ist archiviert.",
@@ -4287,23 +4301,30 @@ export const de: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "Farbe",
   "shell.channel.purpose": "Zweck",
   "shell.channel.namePlaceholder": "Q4-Planung",
-  "shell.channel.purposeQuestion": "Was soll {product} über diesen Kanal wissen?",
+  "shell.channel.purposeQuestion":
+    "Was soll {product} über diesen Kanal wissen?",
   "shell.channel.archive": "Kanal archivieren",
   "shell.channel.unarchive": "Kanal wiederherstellen",
   "shell.channel.discardEditing": "Deine Änderungen verwerfen?",
   "shell.channel.discardNew": "Diesen Kanal verwerfen?",
   "shell.channel.keepEditing": "Weiter bearbeiten",
-  "shell.chat.morningBriefError": "Das Morgen-Briefing konnte nicht angefragt werden.",
+  "shell.chat.morningBriefError":
+    "Das Morgen-Briefing konnte nicht angefragt werden.",
   "shell.newTask.question": "Was soll {name} tun?",
-  "shell.newTask.placeholder": "Antwort entwerfen, Termin finden, Zahlung anmahnen…",
+  "shell.newTask.placeholder":
+    "Antwort entwerfen, Termin finden, Zahlung anmahnen…",
   "shell.newTask.saveForUpNext": "Für Als Nächstes speichern",
   "shell.newTask.startNow": "Jetzt starten",
   "tasks.active.stopNamed": "{title} anhalten",
-  "tasks.active.tasksError": "Deine Aufgaben konnten nicht geladen werden. Lade die Seite neu.",
-  "tasks.active.inboxError": "Was auf dich wartet, konnte nicht geladen werden. Lade die Seite neu.",
-  "tasks.active.activityError": "Was {name} gerade macht, konnte nicht geladen werden. Lade die Seite neu.",
+  "tasks.active.tasksError":
+    "Deine Aufgaben konnten nicht geladen werden. Lade die Seite neu.",
+  "tasks.active.inboxError":
+    "Was auf dich wartet, konnte nicht geladen werden. Lade die Seite neu.",
+  "tasks.active.activityError":
+    "Was {name} gerade macht, konnte nicht geladen werden. Lade die Seite neu.",
   "tasks.active.empty": "Gerade nichts aktiv.",
-  "tasks.active.emptyHint": "Füge mit + eine Aufgabe hinzu oder starte eine unter Als Nächstes.",
+  "tasks.active.emptyHint":
+    "Füge mit + eine Aufgabe hinzu oder starte eine unter Als Nächstes.",
   "tasks.active.noMatch": "Keine Treffer für „{query}“.",
   "tasks.active.reopenNamed": "{title} wieder öffnen",
   "tasks.active.markDoneNamed": "{title} als erledigt markieren",
@@ -4315,7 +4336,8 @@ export const de: Catalog<typeof EN> = {
   "ui.sidebar.title": "Seitenleiste",
   "ui.sidebar.description": "Zeigt die Seitenleiste für mobile Geräte an.",
   "ui.sidebar.toggle": "Seitenleiste ein- und ausblenden",
-  "ui.waveform.unavailable": "Wellenform nicht verfügbar; die Aufnahme läuft weiter",
+  "ui.waveform.unavailable":
+    "Wellenform nicht verfügbar; die Aufnahme läuft weiter",
   "ui.waveform.processing": "Audio wird verarbeitet",
   "ui.waveform.live": "Live-Audiowellenform",
   "ui.scroll.end": "Zum Ende scrollen",
@@ -4336,11 +4358,13 @@ export const de: Catalog<typeof EN> = {
   "markdown.drive": "Drive",
   "duet.task.statusResolved": "Erledigt",
   "duet.task.statusFailed": "Fehlgeschlagen",
-  "duet.task.couldNotFinishReason": "Konnte nicht abgeschlossen werden: {reason}.",
+  "duet.task.couldNotFinishReason":
+    "Konnte nicht abgeschlossen werden: {reason}.",
   "duet.task.couldNotFinish": "Konnte nicht abgeschlossen werden.",
   "duet.task.failureReason": "Ich konnte das nicht abschließen: {failure}.",
   "duet.task.failureNoReason": "Ich konnte das nicht abschließen.",
-  "duet.task.attachmentsRetry": "Diese Aufgabe muss noch einmal ausgeführt werden. Entferne Anhänge und Fähigkeiten, bevor du erneut sendest.",
+  "duet.task.attachmentsRetry":
+    "Diese Aufgabe muss noch einmal ausgeführt werden. Entferne Anhänge und Fähigkeiten, bevor du erneut sendest.",
   "gallery.form.numberInvalid": "Gib eine gültige Zahl ein.",
   "gallery.form.emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
   "gallery.form.tooLong": "Verwende höchstens 2.000 Zeichen.",
@@ -4350,7 +4374,8 @@ export const de: Catalog<typeof EN> = {
   "gallery.form.atMost": "Gib {max} oder weniger ein.",
   "gallery.table.rowCount.one": "1 Zeile",
   "gallery.table.rowCount.other": "{count} Zeilen",
-  "gallery.table.caption": "{title}. Wähle eine Spaltenüberschrift, um zu sortieren.",
+  "gallery.table.caption":
+    "{title}. Wähle eine Spaltenüberschrift, um zu sortieren.",
   "gallery.table.region": "Tabelle {title}, scrollen für weitere Spalten",
   "gallery.kind.card": "Karte",
   "gallery.kind.chart": "Diagramm",
@@ -4362,6 +4387,7 @@ export const de: Catalog<typeof EN> = {
   "tasks.tab.active": "Aktiv",
   "tasks.tab.upNext": "Als Nächstes",
   "copilot.sandbox.notAllowed": "Diese Komponente ist hier nicht erlaubt.",
-  "ui.waveform.recordingUnavailable": "Aufnahme läuft · Wellenform nicht verfügbar",
+  "ui.waveform.recordingUnavailable":
+    "Aufnahme läuft · Wellenform nicht verfügbar",
   // D274-duet-end
 };

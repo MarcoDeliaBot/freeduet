@@ -3873,7 +3873,8 @@ export const zh: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "未能完成。",
   "duet.task.failureReason": "这项任务未能完成：{failure}。",
   "duet.task.failureNoReason": "这项任务未能完成。",
-  "duet.task.attachmentsRetry": "此任务现在需要重试。再次发送前，请移除附件和技能。",
+  "duet.task.attachmentsRetry":
+    "此任务现在需要重试。再次发送前，请移除附件和技能。",
   "gallery.form.numberInvalid": "请输入有效数字。",
   "gallery.form.emailInvalid": "请输入有效的电子邮件地址。",
   "gallery.form.tooLong": "最多 2,000 个字符。",

@@ -4111,28 +4111,35 @@ export const ja: Catalog<typeof EN> = {
   "duet.page.actions": "ページの操作",
   "duet.page.share": "共有",
   "duet.page.linkCopied": "リンクをコピーしました",
-  "duet.page.copyError": "リンクをコピーできませんでした。もう一度お試しください。",
+  "duet.page.copyError":
+    "リンクをコピーできませんでした。もう一度お試しください。",
   "duet.page.revise": "修正",
   "duet.page.turnIntoTask": "タスクにする",
-  "duet.page.refreshError": "このページを更新できませんでした。保存済みのバージョンを表示しています。",
-  "duet.page.openError": "このページを開けませんでした。もう一度お試しください。",
+  "duet.page.refreshError":
+    "このページを更新できませんでした。保存済みのバージョンを表示しています。",
+  "duet.page.openError":
+    "このページを開けませんでした。もう一度お試しください。",
   "duet.page.refresh": "ページを更新",
   "duet.page.revisionSaved": "修正を「次にやること」に保存しました",
   "duet.page.whatShouldChange": "何を変更しますか？",
   "duet.page.reviseStarter": "「{title}」を修正: …",
   "duet.page.slideOf": "スライド {n}/{count}",
   "duet.page.dateLine": "{date} · {time}に更新",
-  "duet.task.stillFinishing": "{product} はまだ別の作業中です。終わったらもう一度送ってください。",
-  "duet.task.openError": "このタスクを開けませんでした。閉じてからもう一度お試しください。",
+  "duet.task.stillFinishing":
+    "{product} はまだ別の作業中です。終わったらもう一度送ってください。",
+  "duet.task.openError":
+    "このタスクを開けませんでした。閉じてからもう一度お試しください。",
   "duet.task.replyRunsAgain": "返信すると、このタスクがもう一度実行されます。",
   "duet.task.reopenLabel": "このタスクを開き直す",
   "duet.task.markDoneLabel": "このタスクを完了にする",
   "duet.task.markDone": "完了にする",
   "duet.task.reopen": "開き直す",
   "duet.task.tryAgainLabel": "このタスクをもう一度試す",
-  "duet.task.conversationError": "このタスクの会話を読み込めませんでした。閉じてからもう一度お試しください。",
+  "duet.task.conversationError":
+    "このタスクの会話を読み込めませんでした。閉じてからもう一度お試しください。",
   "duet.question.asks": "{name} からの質問",
-  "duet.question.openError": "この質問を開けませんでした。閉じてからもう一度お試しください。",
+  "duet.question.openError":
+    "この質問を開けませんでした。閉じてからもう一度お試しください。",
   "duet.question.answered": "この質問にはすでに回答されています。",
   "duet.question.yourAnswer": "あなたの回答",
   "duet.question.send": "回答を送信",
@@ -4147,8 +4154,10 @@ export const ja: Catalog<typeof EN> = {
   "duet.report.byYouAt": "あなた · {stamp}",
   "duet.report.byYou": "あなた",
   "duet.report.decisions": "決定と更新",
-  "duet.report.loadError": "このタスクのレポートを読み込めませんでした。閉じてからもう一度お試しください。",
-  "duet.report.empty": "まだありません。{name} が決めたことや見つけたことがここに表示されます。",
+  "duet.report.loadError":
+    "このタスクのレポートを読み込めませんでした。閉じてからもう一度お試しください。",
+  "duet.report.empty":
+    "まだありません。{name} が決めたことや見つけたことがここに表示されます。",
   "duet.report.resources": "参照元",
   "duet.report.noResources": "まだ読んだメールや予定はありません。",
   "duet.report.showConversation": "会話を表示",
@@ -4177,7 +4186,8 @@ export const ja: Catalog<typeof EN> = {
   "gallery.report.reading": "読み込み中…",
   "gallery.report.notShown": "表示できません",
   "gallery.report.askBusiest": "最も活発なものについて聞く",
-  "gallery.report.countedFrom": "{product} の監査ログから集計（過去 {days} 日）",
+  "gallery.report.countedFrom":
+    "{product} の監査ログから集計（過去 {days} 日）",
   "gallery.report.couldntRead": "そのデータを読み込めませんでした。",
   "gallery.refusals.title": "最近の拒否",
   "gallery.refusals.none": "{product} はまだ何も拒否していません。",
@@ -4188,9 +4198,11 @@ export const ja: Catalog<typeof EN> = {
   "gallery.form.invalid": "フォームの質問が無効なため、表示できません。",
   "gallery.form.submitted": "送信済み",
   "gallery.form.notProvided": "未入力",
-  "gallery.form.completed": "このフォームは記入済みです。保存された回答は利用できません。",
+  "gallery.form.completed":
+    "このフォームは記入済みです。保存された回答は利用できません。",
   "gallery.form.chooseOption": "選択してください",
-  "gallery.form.sendFailed": "回答を送信できませんでした。もう一度お試しください。",
+  "gallery.form.sendFailed":
+    "回答を送信できませんでした。もう一度お試しください。",
   "gallery.form.sending": "送信中…",
   "gallery.form.submit": "回答を送信",
   "shell.activity.responsibility": "責任",
@@ -4205,7 +4217,8 @@ export const ja: Catalog<typeof EN> = {
   "shell.status.queued": "待機中",
   "shell.status.scheduled": "予定",
   "shell.status.waiting": "あなたの対応待ち",
-  "shell.channel.loadError": "このチャンネルを読み込めませんでした。ページを再読み込みしてください。",
+  "shell.channel.loadError":
+    "このチャンネルを読み込めませんでした。ページを再読み込みしてください。",
   "shell.channel.notFound": "このチャンネルが見つかりません。",
   "shell.channel.edit": "チャンネルを編集",
   "shell.channel.archived": "このチャンネルはアーカイブされています。",
@@ -4217,7 +4230,8 @@ export const ja: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "色",
   "shell.channel.purpose": "目的",
   "shell.channel.namePlaceholder": "第4四半期の計画",
-  "shell.channel.purposeQuestion": "このチャンネルについて {product} に知っておいてほしいことは？",
+  "shell.channel.purposeQuestion":
+    "このチャンネルについて {product} に知っておいてほしいことは？",
   "shell.channel.archive": "チャンネルをアーカイブ",
   "shell.channel.unarchive": "チャンネルのアーカイブを解除",
   "shell.channel.discardEditing": "変更を破棄しますか？",
@@ -4229,11 +4243,15 @@ export const ja: Catalog<typeof EN> = {
   "shell.newTask.saveForUpNext": "「次にやること」に保存",
   "shell.newTask.startNow": "今すぐ開始",
   "tasks.active.stopNamed": "{title} を停止",
-  "tasks.active.tasksError": "タスクを読み込めませんでした。ページを再読み込みしてください。",
-  "tasks.active.inboxError": "あなたの対応待ちの項目を読み込めませんでした。ページを再読み込みしてください。",
-  "tasks.active.activityError": "{name} の作業状況を読み込めませんでした。ページを再読み込みしてください。",
+  "tasks.active.tasksError":
+    "タスクを読み込めませんでした。ページを再読み込みしてください。",
+  "tasks.active.inboxError":
+    "あなたの対応待ちの項目を読み込めませんでした。ページを再読み込みしてください。",
+  "tasks.active.activityError":
+    "{name} の作業状況を読み込めませんでした。ページを再読み込みしてください。",
   "tasks.active.empty": "今、進行中のものはありません。",
-  "tasks.active.emptyHint": "+ でタスクを追加するか、「次にやること」から始めてください。",
+  "tasks.active.emptyHint":
+    "+ でタスクを追加するか、「次にやること」から始めてください。",
   "tasks.active.noMatch": "「{query}」に一致するものはありません。",
   "tasks.active.reopenNamed": "{title} を開き直す",
   "tasks.active.markDoneNamed": "{title} を完了にする",
@@ -4270,7 +4288,8 @@ export const ja: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "完了できませんでした。",
   "duet.task.failureReason": "作業を完了できませんでした：{failure}。",
   "duet.task.failureNoReason": "作業を完了できませんでした。",
-  "duet.task.attachmentsRetry": "このタスクは再試行が必要です。再送信する前に、添付ファイルとスキルを削除してください。",
+  "duet.task.attachmentsRetry":
+    "このタスクは再試行が必要です。再送信する前に、添付ファイルとスキルを削除してください。",
   "gallery.form.numberInvalid": "有効な数字を入力してください。",
   "gallery.form.emailInvalid": "有効なメールアドレスを入力してください。",
   "gallery.form.tooLong": "2,000文字以内で入力してください。",

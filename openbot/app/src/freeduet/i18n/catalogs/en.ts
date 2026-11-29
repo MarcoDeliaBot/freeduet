@@ -3947,7 +3947,8 @@ export const EN = {
   "duet.page.copyError": "Couldn't copy the link. Try again.",
   "duet.page.revise": "Revise",
   "duet.page.turnIntoTask": "Turn into a task",
-  "duet.page.refreshError": "Couldn't refresh this page. Showing the saved version.",
+  "duet.page.refreshError":
+    "Couldn't refresh this page. Showing the saved version.",
   "duet.page.openError": "Couldn't open this page. Try again.",
   "duet.page.refresh": "Refresh page",
   "duet.page.revisionSaved": "Revision saved for Up next",
@@ -3955,7 +3956,8 @@ export const EN = {
   "duet.page.reviseStarter": "Revise “{title}”: …",
   "duet.page.slideOf": "Slide {n} of {count}",
   "duet.page.dateLine": "{date} · Updated {time}",
-  "duet.task.stillFinishing": "{product} is still finishing something. Send this again when it's done.",
+  "duet.task.stillFinishing":
+    "{product} is still finishing something. Send this again when it's done.",
   "duet.task.openError": "Couldn't open this task. Close it and try again.",
   "duet.task.replyRunsAgain": "Your reply runs this task again.",
   "duet.task.reopenLabel": "Reopen this task",
@@ -3963,9 +3965,11 @@ export const EN = {
   "duet.task.markDone": "Mark done",
   "duet.task.reopen": "Reopen",
   "duet.task.tryAgainLabel": "Try this task again",
-  "duet.task.conversationError": "Couldn't load this task's conversation. Close it and try again.",
+  "duet.task.conversationError":
+    "Couldn't load this task's conversation. Close it and try again.",
   "duet.question.asks": "{name} asks",
-  "duet.question.openError": "Couldn't open this question. Close it and try again.",
+  "duet.question.openError":
+    "Couldn't open this question. Close it and try again.",
   "duet.question.answered": "This question has been answered.",
   "duet.question.yourAnswer": "Your answer",
   "duet.question.send": "Send answer",
@@ -3980,8 +3984,10 @@ export const EN = {
   "duet.report.byYouAt": "By you · {stamp}",
   "duet.report.byYou": "By you",
   "duet.report.decisions": "Decisions and updates",
-  "duet.report.loadError": "Couldn't load this task's report. Close it and try again.",
-  "duet.report.empty": "Nothing yet. What {name} decides and finds shows up here.",
+  "duet.report.loadError":
+    "Couldn't load this task's report. Close it and try again.",
+  "duet.report.empty":
+    "Nothing yet. What {name} decides and finds shows up here.",
   "duet.report.resources": "Resources",
   "duet.report.noResources": "No emails or events read yet.",
   "duet.report.showConversation": "Show conversation",
@@ -4010,7 +4016,8 @@ export const EN = {
   "gallery.report.reading": "Reading…",
   "gallery.report.notShown": "Not shown",
   "gallery.report.askBusiest": "Ask about the busiest",
-  "gallery.report.countedFrom": "Counted from {product}'s audit trail, last {days} days",
+  "gallery.report.countedFrom":
+    "Counted from {product}'s audit trail, last {days} days",
   "gallery.report.couldntRead": "Couldn't read that data.",
   "gallery.refusals.title": "Recent refusals",
   "gallery.refusals.none": "{product} hasn't refused anything.",
@@ -4018,10 +4025,12 @@ export const EN = {
   "gallery.refusals.readFrom": "Read from {product}'s audit trail",
   "gallery.form.preparing": "Preparing your form…",
   "gallery.form.unavailable": "Form unavailable",
-  "gallery.form.invalid": "The form has invalid questions, so it can't be shown.",
+  "gallery.form.invalid":
+    "The form has invalid questions, so it can't be shown.",
   "gallery.form.submitted": "Submitted",
   "gallery.form.notProvided": "Not provided",
-  "gallery.form.completed": "This form has been completed. Its saved answers are unavailable.",
+  "gallery.form.completed":
+    "This form has been completed. Its saved answers are unavailable.",
   "gallery.form.chooseOption": "Choose an option",
   "gallery.form.sendFailed": "Couldn't send your answers. Try again.",
   "gallery.form.sending": "Sending…",
@@ -4050,7 +4059,8 @@ export const EN = {
   "shell.channel.colourLegend": "Colour",
   "shell.channel.purpose": "Purpose",
   "shell.channel.namePlaceholder": "Q4 planning",
-  "shell.channel.purposeQuestion": "What should {product} know about this channel?",
+  "shell.channel.purposeQuestion":
+    "What should {product} know about this channel?",
   "shell.channel.archive": "Archive channel",
   "shell.channel.unarchive": "Unarchive channel",
   "shell.channel.discardEditing": "Discard your changes?",
@@ -4063,8 +4073,10 @@ export const EN = {
   "shell.newTask.startNow": "Start now",
   "tasks.active.stopNamed": "Stop {title}",
   "tasks.active.tasksError": "Couldn't load your tasks. Reload the page.",
-  "tasks.active.inboxError": "Couldn't load what is waiting on you. Reload the page.",
-  "tasks.active.activityError": "Couldn't load what {name} is working on. Reload the page.",
+  "tasks.active.inboxError":
+    "Couldn't load what is waiting on you. Reload the page.",
+  "tasks.active.activityError":
+    "Couldn't load what {name} is working on. Reload the page.",
   "tasks.active.empty": "Nothing active right now.",
   "tasks.active.emptyHint": "Add a task with +, or start one from Up next.",
   "tasks.active.noMatch": "Nothing matches “{query}”.",
@@ -4103,7 +4115,8 @@ export const EN = {
   "duet.task.couldNotFinish": "Couldn't finish.",
   "duet.task.failureReason": "I couldn't finish this: {failure}.",
   "duet.task.failureNoReason": "I couldn't finish this.",
-  "duet.task.attachmentsRetry": "This task now needs a retry. Remove attachments and skills before sending again.",
+  "duet.task.attachmentsRetry":
+    "This task now needs a retry. Remove attachments and skills before sending again.",
   "gallery.form.numberInvalid": "Enter a valid number.",
   "gallery.form.emailInvalid": "Enter a valid email address.",
   "gallery.form.tooLong": "Use 2,000 characters or fewer.",

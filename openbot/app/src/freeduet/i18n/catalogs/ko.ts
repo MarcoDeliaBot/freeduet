@@ -4004,7 +4004,8 @@ export const ko: Catalog<typeof EN> = {
   "duet.page.copyError": "링크를 복사할 수 없습니다. 다시 시도하세요.",
   "duet.page.revise": "수정",
   "duet.page.turnIntoTask": "작업으로 만들기",
-  "duet.page.refreshError": "이 페이지를 새로 고칠 수 없습니다. 저장된 버전을 보여 드립니다.",
+  "duet.page.refreshError":
+    "이 페이지를 새로 고칠 수 없습니다. 저장된 버전을 보여 드립니다.",
   "duet.page.openError": "이 페이지를 열 수 없습니다. 다시 시도하세요.",
   "duet.page.refresh": "페이지 새로 고침",
   "duet.page.revisionSaved": "수정 내용을 다음 순서에 저장했습니다",
@@ -4012,7 +4013,8 @@ export const ko: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "“{title}” 수정: …",
   "duet.page.slideOf": "슬라이드 {n}/{count}",
   "duet.page.dateLine": "{date} · {time}에 업데이트됨",
-  "duet.task.stillFinishing": "{product}에서 아직 다른 작업이 진행 중입니다. 끝나면 다시 보내 주세요.",
+  "duet.task.stillFinishing":
+    "{product}에서 아직 다른 작업이 진행 중입니다. 끝나면 다시 보내 주세요.",
   "duet.task.openError": "이 작업을 열 수 없습니다. 닫고 다시 시도하세요.",
   "duet.task.replyRunsAgain": "답장을 보내면 이 작업이 다시 실행됩니다.",
   "duet.task.reopenLabel": "이 작업 다시 열기",
@@ -4020,7 +4022,8 @@ export const ko: Catalog<typeof EN> = {
   "duet.task.markDone": "완료로 표시",
   "duet.task.reopen": "다시 열기",
   "duet.task.tryAgainLabel": "이 작업 다시 시도",
-  "duet.task.conversationError": "이 작업의 대화를 불러올 수 없습니다. 닫고 다시 시도하세요.",
+  "duet.task.conversationError":
+    "이 작업의 대화를 불러올 수 없습니다. 닫고 다시 시도하세요.",
   "duet.question.asks": "{name}의 질문",
   "duet.question.openError": "이 질문을 열 수 없습니다. 닫고 다시 시도하세요.",
   "duet.question.answered": "이 질문에는 이미 답변했습니다.",
@@ -4037,8 +4040,10 @@ export const ko: Catalog<typeof EN> = {
   "duet.report.byYouAt": "직접 처리 · {stamp}",
   "duet.report.byYou": "직접 처리",
   "duet.report.decisions": "결정과 업데이트",
-  "duet.report.loadError": "이 작업의 보고서를 불러올 수 없습니다. 닫고 다시 시도하세요.",
-  "duet.report.empty": "아직 없습니다. {name}의 결정과 발견 내용이 여기에 표시됩니다.",
+  "duet.report.loadError":
+    "이 작업의 보고서를 불러올 수 없습니다. 닫고 다시 시도하세요.",
+  "duet.report.empty":
+    "아직 없습니다. {name}의 결정과 발견 내용이 여기에 표시됩니다.",
   "duet.report.resources": "자료",
   "duet.report.noResources": "아직 읽은 이메일이나 일정이 없습니다.",
   "duet.report.showConversation": "대화 보기",
@@ -4067,7 +4072,8 @@ export const ko: Catalog<typeof EN> = {
   "gallery.report.reading": "읽는 중…",
   "gallery.report.notShown": "표시되지 않음",
   "gallery.report.askBusiest": "가장 바쁜 항목 묻기",
-  "gallery.report.countedFrom": "{product}의 감사 기록에서 집계함(최근 {days}일)",
+  "gallery.report.countedFrom":
+    "{product}의 감사 기록에서 집계함(최근 {days}일)",
   "gallery.report.couldntRead": "그 데이터를 읽을 수 없습니다.",
   "gallery.refusals.title": "최근 거부 내역",
   "gallery.refusals.none": "{product}에서 거부한 내역이 없습니다.",
@@ -4078,7 +4084,8 @@ export const ko: Catalog<typeof EN> = {
   "gallery.form.invalid": "양식의 질문이 잘못되어 표시할 수 없습니다.",
   "gallery.form.submitted": "제출됨",
   "gallery.form.notProvided": "입력 안 함",
-  "gallery.form.completed": "이 양식은 이미 작성되었습니다. 저장된 답변은 볼 수 없습니다.",
+  "gallery.form.completed":
+    "이 양식은 이미 작성되었습니다. 저장된 답변은 볼 수 없습니다.",
   "gallery.form.chooseOption": "옵션을 고르세요",
   "gallery.form.sendFailed": "답변을 보낼 수 없습니다. 다시 시도하세요.",
   "gallery.form.sending": "보내는 중…",
@@ -4095,7 +4102,8 @@ export const ko: Catalog<typeof EN> = {
   "shell.status.queued": "대기 중",
   "shell.status.scheduled": "예약됨",
   "shell.status.waiting": "회원님을 기다리는 중",
-  "shell.channel.loadError": "이 채널을 불러올 수 없습니다. 페이지를 새로 고치세요.",
+  "shell.channel.loadError":
+    "이 채널을 불러올 수 없습니다. 페이지를 새로 고치세요.",
   "shell.channel.notFound": "이 채널을 찾을 수 없습니다.",
   "shell.channel.edit": "채널 편집",
   "shell.channel.archived": "이 채널은 보관되었습니다.",
@@ -4107,7 +4115,8 @@ export const ko: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "색",
   "shell.channel.purpose": "목적",
   "shell.channel.namePlaceholder": "4분기 계획",
-  "shell.channel.purposeQuestion": "이 채널에 대해 {product}에게 알려 줄 내용은 무엇인가요?",
+  "shell.channel.purposeQuestion":
+    "이 채널에 대해 {product}에게 알려 줄 내용은 무엇인가요?",
   "shell.channel.archive": "채널 보관",
   "shell.channel.unarchive": "채널 보관 해제",
   "shell.channel.discardEditing": "변경 내용을 버릴까요?",
@@ -4119,9 +4128,12 @@ export const ko: Catalog<typeof EN> = {
   "shell.newTask.saveForUpNext": "다음 순서에 저장",
   "shell.newTask.startNow": "지금 시작",
   "tasks.active.stopNamed": "{title} 중지",
-  "tasks.active.tasksError": "작업을 불러올 수 없습니다. 페이지를 새로 고치세요.",
-  "tasks.active.inboxError": "회원님을 기다리는 항목을 불러올 수 없습니다. 페이지를 새로 고치세요.",
-  "tasks.active.activityError": "{name}의 작업 상황을 불러올 수 없습니다. 페이지를 새로 고치세요.",
+  "tasks.active.tasksError":
+    "작업을 불러올 수 없습니다. 페이지를 새로 고치세요.",
+  "tasks.active.inboxError":
+    "회원님을 기다리는 항목을 불러올 수 없습니다. 페이지를 새로 고치세요.",
+  "tasks.active.activityError":
+    "{name}의 작업 상황을 불러올 수 없습니다. 페이지를 새로 고치세요.",
   "tasks.active.empty": "지금 진행 중인 작업이 없습니다.",
   "tasks.active.emptyHint": "+로 작업을 추가하거나 다음 순서에서 시작하세요.",
   "tasks.active.noMatch": "“{query}”와 일치하는 항목이 없습니다.",
@@ -4160,7 +4172,8 @@ export const ko: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "완료하지 못했습니다.",
   "duet.task.failureReason": "이 작업을 끝내지 못했습니다: {failure}.",
   "duet.task.failureNoReason": "이 작업을 끝내지 못했습니다.",
-  "duet.task.attachmentsRetry": "이 작업은 이제 다시 시도해야 합니다. 다시 보내기 전에 첨부 파일과 스킬을 삭제하세요.",
+  "duet.task.attachmentsRetry":
+    "이 작업은 이제 다시 시도해야 합니다. 다시 보내기 전에 첨부 파일과 스킬을 삭제하세요.",
   "gallery.form.numberInvalid": "올바른 숫자를 입력하세요.",
   "gallery.form.emailInvalid": "올바른 이메일 주소를 입력하세요.",
   "gallery.form.tooLong": "2,000자 이하로 입력하세요.",

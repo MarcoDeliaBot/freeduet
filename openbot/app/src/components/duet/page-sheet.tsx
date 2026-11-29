@@ -235,9 +235,7 @@ export function PageSheet({
                             setNotice(t("duet.page.linkCopied"));
                             setActions(false);
                           } catch {
-                            setActionError(
-                              t("duet.page.copyError"),
-                            );
+                            setActionError(t("duet.page.copyError"));
                           }
                         }}
                       >

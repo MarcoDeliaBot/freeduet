@@ -70,7 +70,9 @@ function EscalationLine({
          * Why it stopped, which is the half a person is owed. "I need a decision only you can
          * make" and "I could not find the answer" look the same from the outside and are not.
          */}
-        {given?.why ? <p className="text-muted-foreground">{given.why}</p> : null}
+        {given?.why ? (
+          <p className="text-muted-foreground">{given.why}</p>
+        ) : null}
       </div>
     </ToolLine>
   );

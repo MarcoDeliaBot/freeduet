@@ -282,9 +282,7 @@ function TaskBody({ task }: { task: TaskRecord }) {
                     context.attachmentIds?.length ||
                     context.skillIds?.length
                   ) {
-                    const error = new Error(
-                      t("duet.task.attachmentsRetry"),
-                    );
+                    const error = new Error(t("duet.task.attachmentsRetry"));
                     setContextError(error);
                     throw error;
                   }

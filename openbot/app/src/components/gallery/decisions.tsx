@@ -159,7 +159,9 @@ export function ChoiceCard(props: Waiting<ChoiceArgs>) {
   if (status === "inProgress") {
     return (
       <GalleryFrame title={args.title ?? t("member.gallery.waiting")}>
-        <p className="text-sm text-muted-foreground">{t("gallery.choice.preparing")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("gallery.choice.preparing")}
+        </p>
       </GalleryFrame>
     );
   }

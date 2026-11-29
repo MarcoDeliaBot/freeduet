@@ -92,8 +92,7 @@ export function ActivityReportCard({
           ? { status: "read", data: result.data }
           : {
               status: "refused",
-              reason:
-                result.reason ?? result.error ?? null,
+              reason: result.reason ?? result.error ?? null,
             },
       );
     });

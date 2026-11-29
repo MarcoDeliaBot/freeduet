@@ -4193,7 +4193,8 @@ export const es: Catalog<typeof EN> = {
   "duet.page.copyError": "No se pudo copiar el enlace. Inténtalo de nuevo.",
   "duet.page.revise": "Revisar",
   "duet.page.turnIntoTask": "Convertir en una tarea",
-  "duet.page.refreshError": "No se pudo actualizar esta página. Se muestra la versión guardada.",
+  "duet.page.refreshError":
+    "No se pudo actualizar esta página. Se muestra la versión guardada.",
   "duet.page.openError": "No se pudo abrir esta página. Inténtalo de nuevo.",
   "duet.page.refresh": "Actualizar página",
   "duet.page.revisionSaved": "Revisión guardada en Siguientes",
@@ -4201,17 +4202,21 @@ export const es: Catalog<typeof EN> = {
   "duet.page.reviseStarter": "Revisar “{title}”: …",
   "duet.page.slideOf": "Diapositiva {n} de {count}",
   "duet.page.dateLine": "{date} · Actualizado {time}",
-  "duet.task.stillFinishing": "{product} todavía está terminando algo. Envíalo de nuevo cuando termine.",
-  "duet.task.openError": "No se pudo abrir esta tarea. Ciérrala e inténtalo de nuevo.",
+  "duet.task.stillFinishing":
+    "{product} todavía está terminando algo. Envíalo de nuevo cuando termine.",
+  "duet.task.openError":
+    "No se pudo abrir esta tarea. Ciérrala e inténtalo de nuevo.",
   "duet.task.replyRunsAgain": "Tu respuesta vuelve a ejecutar esta tarea.",
   "duet.task.reopenLabel": "Reabrir esta tarea",
   "duet.task.markDoneLabel": "Marcar esta tarea como hecha",
   "duet.task.markDone": "Marcar como hecha",
   "duet.task.reopen": "Reabrir",
   "duet.task.tryAgainLabel": "Volver a intentar esta tarea",
-  "duet.task.conversationError": "No se pudo cargar la conversación de esta tarea. Ciérrala e inténtalo de nuevo.",
+  "duet.task.conversationError":
+    "No se pudo cargar la conversación de esta tarea. Ciérrala e inténtalo de nuevo.",
   "duet.question.asks": "{name} pregunta",
-  "duet.question.openError": "No se pudo abrir esta pregunta. Ciérrala e inténtalo de nuevo.",
+  "duet.question.openError":
+    "No se pudo abrir esta pregunta. Ciérrala e inténtalo de nuevo.",
   "duet.question.answered": "Esta pregunta ya tiene respuesta.",
   "duet.question.yourAnswer": "Tu respuesta",
   "duet.question.send": "Enviar respuesta",
@@ -4226,8 +4231,10 @@ export const es: Catalog<typeof EN> = {
   "duet.report.byYouAt": "Por ti · {stamp}",
   "duet.report.byYou": "Por ti",
   "duet.report.decisions": "Decisiones y novedades",
-  "duet.report.loadError": "No se pudo cargar el informe de esta tarea. Ciérralo e inténtalo de nuevo.",
-  "duet.report.empty": "Todavía nada. Aquí aparece lo que {name} decide y encuentra.",
+  "duet.report.loadError":
+    "No se pudo cargar el informe de esta tarea. Ciérralo e inténtalo de nuevo.",
+  "duet.report.empty":
+    "Todavía nada. Aquí aparece lo que {name} decide y encuentra.",
   "duet.report.resources": "Recursos",
   "duet.report.noResources": "Todavía no se han leído correos ni eventos.",
   "duet.report.showConversation": "Mostrar conversación",
@@ -4249,14 +4256,16 @@ export const es: Catalog<typeof EN> = {
   "gallery.table.sortedBy": "Ordenado por {column}, {direction}.",
   "gallery.table.ascending": "ascendente",
   "gallery.table.descending": "descendente",
-  "gallery.table.selectHeading": "Selecciona un encabezado de columna para ordenar.",
+  "gallery.table.selectHeading":
+    "Selecciona un encabezado de columna para ordenar.",
   "gallery.report.title": "Informe",
   "gallery.report.choosing": "Eligiendo un informe…",
   "gallery.report.readingFrom": "Leyendo de {product}",
   "gallery.report.reading": "Leyendo…",
   "gallery.report.notShown": "No se muestra",
   "gallery.report.askBusiest": "Preguntar por el más activo",
-  "gallery.report.countedFrom": "Contado del registro de actividad de {product}, últimos {days} días",
+  "gallery.report.countedFrom":
+    "Contado del registro de actividad de {product}, últimos {days} días",
   "gallery.report.couldntRead": "No se pudieron leer esos datos.",
   "gallery.refusals.title": "Rechazos recientes",
   "gallery.refusals.none": "{product} no ha rechazado nada.",
@@ -4264,12 +4273,15 @@ export const es: Catalog<typeof EN> = {
   "gallery.refusals.readFrom": "Leído del registro de actividad de {product}",
   "gallery.form.preparing": "Preparando tu formulario…",
   "gallery.form.unavailable": "Formulario no disponible",
-  "gallery.form.invalid": "El formulario tiene preguntas no válidas, así que no se puede mostrar.",
+  "gallery.form.invalid":
+    "El formulario tiene preguntas no válidas, así que no se puede mostrar.",
   "gallery.form.submitted": "Enviado",
   "gallery.form.notProvided": "No indicado",
-  "gallery.form.completed": "Este formulario ya está completado. Sus respuestas guardadas no están disponibles.",
+  "gallery.form.completed":
+    "Este formulario ya está completado. Sus respuestas guardadas no están disponibles.",
   "gallery.form.chooseOption": "Elige una opción",
-  "gallery.form.sendFailed": "No se pudieron enviar tus respuestas. Inténtalo de nuevo.",
+  "gallery.form.sendFailed":
+    "No se pudieron enviar tus respuestas. Inténtalo de nuevo.",
   "gallery.form.sending": "Enviando…",
   "gallery.form.submit": "Enviar respuestas",
   "shell.activity.responsibility": "Responsabilidad",
@@ -4296,7 +4308,8 @@ export const es: Catalog<typeof EN> = {
   "shell.channel.colourLegend": "Color",
   "shell.channel.purpose": "Propósito",
   "shell.channel.namePlaceholder": "Planificación del T4",
-  "shell.channel.purposeQuestion": "¿Qué debe saber {product} sobre este canal?",
+  "shell.channel.purposeQuestion":
+    "¿Qué debe saber {product} sobre este canal?",
   "shell.channel.archive": "Archivar canal",
   "shell.channel.unarchive": "Desarchivar canal",
   "shell.channel.discardEditing": "¿Descartar tus cambios?",
@@ -4304,15 +4317,20 @@ export const es: Catalog<typeof EN> = {
   "shell.channel.keepEditing": "Seguir editando",
   "shell.chat.morningBriefError": "No se pudo pedir el resumen de la mañana.",
   "shell.newTask.question": "¿Qué debe hacer {name}?",
-  "shell.newTask.placeholder": "Redacta una respuesta, busca una hora, reclama un pago…",
+  "shell.newTask.placeholder":
+    "Redacta una respuesta, busca una hora, reclama un pago…",
   "shell.newTask.saveForUpNext": "Guardar en Siguientes",
   "shell.newTask.startNow": "Empezar ahora",
   "tasks.active.stopNamed": "Detener {title}",
-  "tasks.active.tasksError": "No se pudieron cargar tus tareas. Recarga la página.",
-  "tasks.active.inboxError": "No se pudo cargar lo que espera de ti. Recarga la página.",
-  "tasks.active.activityError": "No se pudo cargar lo que {name} está haciendo. Recarga la página.",
+  "tasks.active.tasksError":
+    "No se pudieron cargar tus tareas. Recarga la página.",
+  "tasks.active.inboxError":
+    "No se pudo cargar lo que espera de ti. Recarga la página.",
+  "tasks.active.activityError":
+    "No se pudo cargar lo que {name} está haciendo. Recarga la página.",
   "tasks.active.empty": "No hay nada activo ahora.",
-  "tasks.active.emptyHint": "Añade una tarea con +, o empieza una desde Siguientes.",
+  "tasks.active.emptyHint":
+    "Añade una tarea con +, o empieza una desde Siguientes.",
   "tasks.active.noMatch": "Nada coincide con “{query}”.",
   "tasks.active.reopenNamed": "Reabrir {title}",
   "tasks.active.markDoneNamed": "Marcar {title} como hecha",
@@ -4349,7 +4367,8 @@ export const es: Catalog<typeof EN> = {
   "duet.task.couldNotFinish": "No se pudo terminar.",
   "duet.task.failureReason": "No pude terminar esto: {failure}.",
   "duet.task.failureNoReason": "No pude terminar esto.",
-  "duet.task.attachmentsRetry": "Esta tarea necesita un nuevo intento. Quita los adjuntos y las habilidades antes de volver a enviar.",
+  "duet.task.attachmentsRetry":
+    "Esta tarea necesita un nuevo intento. Quita los adjuntos y las habilidades antes de volver a enviar.",
   "gallery.form.numberInvalid": "Escribe un número válido.",
   "gallery.form.emailInvalid": "Escribe una dirección de correo válida.",
   "gallery.form.tooLong": "Usa 2.000 caracteres como máximo.",
@@ -4359,7 +4378,8 @@ export const es: Catalog<typeof EN> = {
   "gallery.form.atMost": "Escribe {max} o menos.",
   "gallery.table.rowCount.one": "1 fila",
   "gallery.table.rowCount.other": "{count} filas",
-  "gallery.table.caption": "{title}. Selecciona un encabezado de columna para ordenar.",
+  "gallery.table.caption":
+    "{title}. Selecciona un encabezado de columna para ordenar.",
   "gallery.table.region": "Tabla {title}, desplázate para ver más columnas",
   "gallery.kind.card": "Tarjeta",
   "gallery.kind.chart": "Gráfico",

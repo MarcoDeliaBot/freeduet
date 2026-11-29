@@ -152,7 +152,9 @@ export function DataTable(props: Record<string, unknown>) {
                         >
                           —
                         </span>
-                        <span className="sr-only">{t("gallery.table.empty")}</span>
+                        <span className="sr-only">
+                          {t("gallery.table.empty")}
+                        </span>
                       </>
                     ) : (
                       row.cells[index]

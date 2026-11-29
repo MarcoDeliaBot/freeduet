@@ -107,7 +107,9 @@ export function QuestionSheet({
                     }}
                   >
                     <p className="type-sub">
-                      <span className="text-duet-amber">{t("duet.kit.needsInput")}</span>
+                      <span className="text-duet-amber">
+                        {t("duet.kit.needsInput")}
+                      </span>
                       <span className="text-duet-ink-3">
                         {" · "}
                         {clockTime(question.createdAt)}

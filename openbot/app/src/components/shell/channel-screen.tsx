@@ -17,7 +17,6 @@ import {
 } from "@/lib/duet-channels/mutations";
 import type { DuetChannel } from "@/lib/duet-channels/queries";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
-import { useT } from "@/freeduet/i18n/provider";
 import { queryClient } from "@/query-client";
 import { ScreenNotice } from "./chat-screen";
 import { ChannelSheet } from "./channel-sheet";
@@ -44,11 +43,7 @@ export function ChannelScreen({ channelId }: { channelId: string }) {
   // Nothing while the first answers load: a placeholder inside a local round trip is a flicker.
   if (agents.isPending || list.isPending || conversation.isPending) return null;
   if (!bot || list.error || conversation.error || !conversation.data)
-    return (
-      <ScreenNotice alert>
-        {t("shell.channel.loadError")}
-      </ScreenNotice>
-    );
+    return <ScreenNotice alert>{t("shell.channel.loadError")}</ScreenNotice>;
   if (list.data?.everythingId === channelId) return <Navigate replace to="/" />;
   const [runtimeAgentId, ...others] = conversation.data.agentIds;
   if (!runtimeAgentId || others.length > 0)
