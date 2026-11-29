@@ -3943,4 +3943,28 @@ export const fr: Catalog<typeof EN> = {
   "td.track.eval": "Test {passed} sur {total}",
   "td.track.row": "{name} : {passed} réussis, {failed} échoués ou refusés",
   // d227-end
+  // d260-start
+  "msg.today": "Aujourd'hui",
+  "msg.yesterday": "Hier",
+  "msg.copy": "Copier",
+  "msg.copied": "Copié",
+  "msg.save": "Enregistrer",
+  "msg.saved": "Enregistré",
+  "msg.more": "Autres actions pour ce message",
+  "msg.saveFailed": "Impossible de l'enregistrer. Réessayez.",
+  "msg.you": "Vous",
+  "msg.copyConversation": "Copier la conversation",
+  "saved.title": "Enregistrés",
+  "saved.lead":
+    "Les messages enregistrés. Vous seul les voyez, et aucun membre ne lit cette page.",
+  "saved.empty":
+    "Rien d'enregistré pour l'instant. Appuyez sur Enregistrer sous un message pour le garder ici.",
+  "saved.open": "Ouvrir",
+  "saved.remove": "Retirer",
+  "saved.cut": "Seul le début de ce message est conservé.",
+  "saved.error": "Impossible de lire les messages enregistrés.",
+  "saved.removeFailed": "Impossible de le retirer. Réessayez.",
+  "saved.loading": "Chargement…",
+  "saved.from": "{name}, {date}",
+  // d260-end
 };

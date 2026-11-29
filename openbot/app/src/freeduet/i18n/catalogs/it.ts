@@ -3860,4 +3860,28 @@ export const it: Catalog<typeof EN> = {
   "td.track.eval": "Prova {passed} su {total}",
   "td.track.row": "{name}: {passed} superati, {failed} falliti o rifiutati",
   // d227-end
+  // d260-start
+  "msg.today": "Oggi",
+  "msg.yesterday": "Ieri",
+  "msg.copy": "Copia",
+  "msg.copied": "Copiato",
+  "msg.save": "Salva",
+  "msg.saved": "Salvato",
+  "msg.more": "Altro per questo messaggio",
+  "msg.saveFailed": "Non sono riuscito a salvarlo. Riprova.",
+  "msg.you": "Tu",
+  "msg.copyConversation": "Copia conversazione",
+  "saved.title": "Salvati",
+  "saved.lead":
+    "I messaggi che hai salvato. Li vedi solo tu e nessun membro legge questa pagina.",
+  "saved.empty":
+    "Ancora niente di salvato. Premi Salva su un messaggio per tenerlo qui.",
+  "saved.open": "Apri",
+  "saved.remove": "Rimuovi",
+  "saved.cut": "Di questo messaggio è tenuta solo la prima parte.",
+  "saved.error": "Non riesco a leggere i messaggi salvati.",
+  "saved.removeFailed": "Non sono riuscito a rimuoverlo. Riprova.",
+  "saved.loading": "Caricamento…",
+  "saved.from": "{name}, {date}",
+  // d260-end
 };
