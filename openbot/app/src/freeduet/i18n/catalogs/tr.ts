@@ -1150,7 +1150,7 @@ export const tr: Catalog<typeof EN> = {
   "fullaccess.nothingYet": "Henüz yok.",
   "fullaccess.all.title": "Otomatik mod",
   "fullaccess.all.description":
-    "Full access'i (sormadan hareket etme izni) tüm asistanlar için tek seferde ayarla, tek tek değil. Bu yalnızca aşağıdaki her asistanın kendi seçimini ayarlar, yalnızca senin için. Sonra istediğin asistanı yine değiştirebilirsin.",
+    "Full access'i (sormadan hareket etme izni) tüm asistanlar için tek seferde ayarla, tek tek değil. Bu, aşağıdaki her asistanın kendi seçimini yalnızca senin için ayarlar. Sonra istediğin asistanı yine değiştirebilirsin.",
   "fullaccess.all.open": "Tüm asistanlar için ayarla",
   "fullaccess.all.dialogDescription":
     "Tek bir asistan için olanla aynı üç seçenek. Parolalar ve güvenlik ayarları yine senin onayını gerektirir; bu yalnızca kendi sohbetlerinde istediklerin için geçerlidir.",
@@ -3444,7 +3444,7 @@ export const tr: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Kendi sırası",
   "engines.list.apiBadge": "Anthropic API açık",
   "engines.list.hint":
-    "Her asistan ve motorları, denenme sırasına göre. Sırasını, modelini ya da bir motor tükendiğinde ne olacağını değiştirmek için bir asistanı aç.",
+    "Her asistan ve onun motorları, denenme sırasına göre. Sırasını, modelini ya da bir motor tükendiğinde ne olacağını değiştirmek için bir asistanı aç.",
   "engines.list.chainAria": "{name} motorları, sıraya göre",
   "engines.list.applyTo": "Diğer asistanlara uygula…",
   "engines.list.applyToLabel": "{name} sırasını diğer asistanlara uygula",
@@ -3507,7 +3507,7 @@ export const tr: Catalog<typeof EN> = {
   "member.key.has":
     "Bu asistanın bir anahtarı var, bu yüzden araçlarını kullanabilir. Yeni bir anahtar oluşturursan eski anahtar hemen çalışmayı bırakır.",
   "member.key.none":
-    "Bu asistanın henüz anahtarı yok. Konuşabilir ama araçları kullanamaz. Bir anahtar üret ve bunu ajanının yapılandırmasına ekle.",
+    "Bu asistanın henüz anahtarı yok. Konuşabilir ama araçları kullanamaz. Bir anahtar üret ve bunu ajanının ayarlarına ekle.",
   "member.proposed.writing": "Asistan yazılıyor…",
   "member.proposed.notCreated": "Asistan oluşturulmadı.",
   "member.proposed.clash":
@@ -3607,14 +3607,14 @@ export const tr: Catalog<typeof EN> = {
   "member.start.sharedFailed": "Seninle paylaşılan asistanlar yüklenemedi.",
   "member.start.nobody": "Henüz kimse seninle bir asistan paylaşmadı.",
   "member.route.routines":
-    "Bir asistanın bir takvime göre yaptıkları, her seferinde istenmeden. Asistanla konuşarak oluşturulur ve değiştirilir. Bu sayfa yalnızca çalışan olanları gösterir ve birini durdurmana izin verir.",
+    "Bir asistanın bir takvime göre, her seferinde istenmeden yaptıkları. Asistanla konuşarak oluşturulur ve değiştirilir. Bu sayfa yalnızca çalışan olanları gösterir ve birini durdurmana izin verir.",
   "member.route.memory":
     "Asistanlarının senin hakkında bildikleri. Eklediğin bilgiler her asistana ulaşır. Bir asistanın kendi kendine öğrendikleri yalnızca o asistanda kalır.",
   "member.route.settings": "Asistan ayarları",
   "member.route.signIn":
     "Devam etmek için asistanın giriş yapması gerekiyor. Buraya yazdığın şey asistanın tarayıcısına gider, konuşmaya değil.",
   "member.route.galleryDesc":
-    "Bir asistanın bir konuşmada çizebildikleri. Bir yönetici, her asistanın hangilerini kullanabileceğini seçer.",
+    "Bir asistanın bir konuşmada gösterebildikleri. Bir yönetici, her asistanın hangilerini kullanabileceğini seçer.",
   "member.pw.byHand":
     "Asistanın tarayıcısını aç ve kendin giriş yap. Sonra “Giriş yaptım” seç; asistan devam eder.",
   "member.pw.openBrowser": "Asistanın tarayıcısını aç",
