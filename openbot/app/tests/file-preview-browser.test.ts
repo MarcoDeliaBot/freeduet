@@ -1,0 +1,104 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { chromium } from "playwright-core";
+import {
+  PREVIEW_CSP,
+  PREVIEW_SANDBOX,
+  previewDocument,
+} from "../src/freeduet/file-preview";
+
+/**
+ * D244, in a real browser: a previewed page, framed exactly as the app frames it (sandbox, `csp`
+ * attribute, srcdoc with the policy first), cannot reach the app. The page tries to read the app's
+ * cookie and its DOM, to use storage, to fetch the app's own origin, to navigate the top window, to
+ * open a window and to submit a form, and reports what happened.
+ *
+ * Skipped when the machine has no Chromium for Playwright (the happy-dom tests pin the attributes);
+ * `PREVIEW_TEST_CHROMIUM` names a Chromium binary when Playwright's own is not installed.
+ */
+
+const PROBE = `<!doctype html><title>probe</title><canvas id="c" width="20" height="20"></canvas><script>
+const out = {};
+const attempt = (name, run) => { try { out[name] = run(); } catch (error) { out[name] = "blocked:" + error.name; } };
+attempt("cookie", () => document.cookie);
+attempt("parentDom", () => parent.document.title);
+attempt("storage", () => String(localStorage.length));
+attempt("topNavigation", () => { top.location.href = "/stolen"; return "no-error"; });
+attempt("popup", () => String(window.open("/popup")));
+attempt("canvas", () => { const g = document.getElementById("c").getContext("2d"); g.fillRect(0,0,5,5); return "drawn"; });
+attempt("origin", () => location.origin);
+const form = document.createElement("form"); form.action = "/form-post"; form.method = "post";
+document.body.appendChild(form);
+attempt("form", () => { form.submit(); return "submitted"; });
+fetch("/secret").then(
+  (response) => (out.fetchApp = "got:" + response.status),
+  () => (out.fetchApp = "blocked"),
+).finally(() => parent.postMessage(JSON.stringify(out), "*"));
+</script>`;
+
+let server: ReturnType<typeof Bun.serve>;
+const hits: string[] = [];
+let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+
+beforeAll(async () => {
+  server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(request) {
+      const url = new URL(request.url);
+      hits.push(`${request.method} ${url.pathname}`);
+      if (url.pathname === "/")
+        return new Response(
+          `<!doctype html><title>app</title><body><iframe id="f" sandbox="${PREVIEW_SANDBOX}" csp="${PREVIEW_CSP.replaceAll('"', "&quot;")}" referrerpolicy="no-referrer" srcdoc="${previewDocument(PROBE).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"></iframe><script>
+            window.addEventListener("message", (event) => { document.title = "done:" + event.data; });
+          </script></body>`,
+          {
+            headers: {
+              "content-type": "text/html",
+              "set-cookie": "session=app-secret; Path=/",
+            },
+          },
+        );
+      return new Response("secret", { status: 200 });
+    },
+  });
+  const executablePath = process.env.PREVIEW_TEST_CHROMIUM;
+  browser = await chromium
+    .launch(executablePath ? { executablePath } : {})
+    .catch(() => null);
+});
+
+afterAll(async () => {
+  await browser?.close();
+  server.stop(true);
+});
+
+test("a previewed page has no cookie, no parent DOM, no storage, no navigation, no popup, no form, no network, and still runs", async () => {
+  if (!browser) {
+    console.warn("no Chromium for Playwright: browser check skipped");
+    return;
+  }
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.port}/`);
+  await page.waitForFunction(() => document.title.startsWith("done:"), null, {
+    timeout: 10_000,
+  });
+  const reported = JSON.parse(
+    (await page.title()).slice("done:".length),
+  ) as Record<string, string>;
+  expect(reported.canvas).toBe("drawn");
+  // No cookie: an opaque origin has none, and the app's session cookie is not readable.
+  expect(reported.cookie ?? "").not.toContain("app-secret");
+  expect(reported.cookie).toMatch(/^(|blocked:.*)$/);
+  expect(reported.parentDom).toStartWith("blocked:");
+  expect(reported.storage).toStartWith("blocked:");
+  expect(reported.origin).toBe("null");
+  expect(reported.fetchApp).toBe("blocked");
+  // The app's window is where it was.
+  expect(page.url()).toBe(`http://127.0.0.1:${server.port}/`);
+  // Nothing reached the app's server but the page itself.
+  expect(hits.filter((hit) => !hit.startsWith("GET /"))).toEqual([]);
+  expect(hits).not.toContain("GET /secret");
+  expect(hits).not.toContain("GET /stolen");
+  expect(hits).not.toContain("GET /popup");
+  await page.close();
+}, 30_000);
