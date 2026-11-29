@@ -77,6 +77,8 @@ const ACTING_PATHS = new Set([
   "/scroll",
   "/exec",
   "/files/write",
+  // Deleting a finished whiteboard (D272): acting, so refused while a person holds the wheel like a write.
+  "/files/delete-whiteboard",
   // Typing a person's login into the page. Refused while they hold the wheel, like any other typing.
   "/sign-in/fill",
   "/sign-in/code",

@@ -413,6 +413,33 @@ export type WriteFileResult = {
 };
 
 /**
+ * The name a whiteboard deletion has in the policy and the trail (D272). It is NOT in `COMPUTER_TOOLS`:
+ * no member is offered it, and nothing a model sends can name it.
+ */
+export const DELETE_BOARD_TOOL = "computer_delete_whiteboard";
+
+/**
+ * The one path a deletion may name (D272): `.ai/handoff/hop-<exactly 24 lowercase hex>/history/whiteboard.json`.
+ * Fixed here; the computer holds the same rule again.
+ */
+const BOARD_FILE_PATH =
+  /^\.ai\/handoff\/hop-[0-9a-f]{24}\/history\/whiteboard\.json$/;
+
+export function isBoardFilePath(path: unknown): path is string {
+  return typeof path === "string" && BOARD_FILE_PATH.test(path);
+}
+
+/**
+ * What a whiteboard deletion reports back (D272): the path, and how many of its two folders went with it.
+ * Server code only: no member tool, and no route, has this shape.
+ */
+export type DeleteBoardResult = {
+  path: string;
+  deleted: true;
+  foldersRemoved: number;
+};
+
+/**
  * Who is driving the computer.
  *
  * The expand overlay is where control lands. One browser, two possible drivers, never at once: while a person holds the wheel every acting call from the Bot

@@ -1,15 +1,16 @@
 /**
- * Finished whiteboards are cleared after 30 days (D269).
+ * Finished whiteboards are deleted after 30 days (D272, which replaced the D269 marker).
  *
  * WHY. A task's whiteboard is kept as a checkpoint file in the member's own workspace
  * (`.ai/handoff/<run>/history/whiteboard.json`, D248). Without an end, every finished plan stays on the member's computer
- * for ever. The maintainer decided (29 November 2026) that such a file goes 30 days after its task finished.
+ * for ever, and one folder per task piles up. The maintainer decided (29 November 2026) that such a file goes 30 days after
+ * its task finished, and asked for a real deletion (D269 had overwritten the file with a text-free marker and kept the folders).
  *
- * "CLEARED" IS AN OVERWRITE, NOT A DELETE. The computer has no call that removes a file (the notebook, D267, says the same),
- * so the file is overwritten with a marker that holds no text (`kind: "whiteboard-cleared"`, the time), through the same
- * gateway call (`writeFile`) as every board write: same policy, same audit row. The plan's text is gone from the computer; the
- * folder and the file name (a hash) stay. A true removal needs a new call on the computer: left to the maintainer.
- * A marker is not a checkpoint (`parseCheckpoint` refuses it), so it is never resumed and never shown.
+ * DELETED THROUGH ONE SERVER-ONLY CALL. `gateway.deleteBoard` (the computer gateway): same policy as a write, an audit row
+ * (`computer_delete_whiteboard`), and the computer's own `/files/delete-whiteboard`. It removes the file and then its folders
+ * `history/` and `hop-<hash>/`, each only when empty. No member tool and no route reaches it; its path form is fixed in the
+ * gateway and again in the computer. A board already cleared by D269 (the marker, `kind: "whiteboard-cleared"`) is deleted
+ * the same way once the marker itself is 30 days old.
  *
  * HOW THE END IS KNOWN, NEVER FROM TEXT THE MODEL WROTE. From two server-made times: the board's own `updatedAt` (the server's
  * clock when the server last wrote the board; the board is closed with its hop, so this is the last write of the task), and,
@@ -23,9 +24,10 @@
  *
  * WHAT IT TOUCHES. Only the listing of `.ai/handoff` of this member's own workspace, and only a path of exactly the form
  * `.ai/handoff/hop-<24 hex>/history/whiteboard.json` whose run name is the hash of the hop named inside the file. The path
- * to write is rebuilt from that hop (`checkpointPath`), never taken from the listing or from a model. A file that does not
- * name this person and this member, a marker, a file that is not a checkpoint, one over the size cap, and one whose time is
- * in the future are left as they are.
+ * to delete is rebuilt from that hop (`checkpointPath`), never taken from a model; a marker's path is the listed one, which
+ * matches the same form. A file that does not name this person and this member, a file that is not a checkpoint, one over the
+ * size cap, and one whose time is in the future are left as they are. A failed deletion is one structured log line (no
+ * file content) and the sweep goes on.
  */
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { HANDOFF_KIND } from "../agents/handoff";
@@ -37,17 +39,16 @@ import {
   CHECKPOINT_MAX_BYTES,
   CHECKPOINT_SCHEMA_VERSION,
   CHECKPOINT_WRITER,
-  type CheckpointGateway,
   checkpointPath,
   checkpointRun,
 } from "./whiteboard-checkpoint";
 import { handoffNoteKey } from "./work-status";
 
-/** A board is cleared this long after its task ended. */
+/** A board is deleted this long after its task ended (a D269 marker, this long after it was written). */
 export const BOARD_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 /** One sweep per person and member at most this often. */
 export const PRUNE_EVERY_MS = 24 * 60 * 60 * 1000;
-/** Files looked at in one sweep; a computer holding more is cleared over the next sweeps. */
+/** Files looked at in one sweep; a computer holding more is handled over the next sweeps. */
 export const PRUNE_FILES_MAX = 200;
 
 /** The one path form a sweep may touch. */
@@ -58,6 +59,7 @@ export function isBoardPath(path: string): boolean {
   return BOARD_FILE.test(path);
 }
 
+/** The marker D269 wrote in place of a cleared board. Nothing writes it any more; a sweep still recognises one, to delete it. */
 export const CLEARED_KIND = "whiteboard-cleared";
 
 export function clearedText(nowIso: string = new Date().toISOString()): string {
@@ -124,10 +126,12 @@ export function hopsFromQueue(database: Database): HopsOf {
   };
 }
 
-export type PruneGateway = CheckpointGateway &
-  Pick<import("../computer/gateway").ComputerGateway, "listFiles">;
+export type PruneGateway = Pick<
+  import("../computer/gateway").ComputerGateway,
+  "listFiles" | "readFile" | "deleteBoard"
+>;
 
-export type PruneReport = { cleared: number; kept: number; skipped: boolean };
+export type PruneReport = { deleted: number; kept: number; skipped: boolean };
 
 /** The fields of a checkpoint a sweep needs; anything else in the file is not read. */
 function readFields(text: string): {
@@ -165,6 +169,28 @@ function readFields(text: string): {
   return { owner, bot, hop, updatedAt };
 }
 
+/** The time a D269 marker was written (ms), when `text` is such a marker; null for anything else. */
+function markerClearedAt(text: string): number | null {
+  if (Buffer.byteLength(text, "utf8") > CHECKPOINT_MAX_BYTES) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (raw === null || typeof raw !== "object") return null;
+  const file = raw as {
+    schema_version?: unknown;
+    kind?: unknown;
+    cleared_at?: unknown;
+  };
+  if (file.schema_version !== CHECKPOINT_SCHEMA_VERSION) return null;
+  if (file.kind !== CLEARED_KIND || typeof file.cleared_at !== "string")
+    return null;
+  const at = Date.parse(file.cleared_at);
+  return Number.isFinite(at) ? at : null;
+}
+
 export function createBoardPruner(options: {
   gateway: PruneGateway;
   hopsOf: HopsOf;
@@ -179,7 +205,7 @@ export function createBoardPruner(options: {
     who: { ownerId: string; botId: string },
     actor: ActorLike,
   ): Promise<PruneReport> {
-    const report: PruneReport = { cleared: 0, kept: 0, skipped: false };
+    const report: PruneReport = { deleted: 0, kept: 0, skipped: false };
     let listed: Awaited<ReturnType<PruneGateway["listFiles"]>>;
     try {
       listed = await gateway.listFiles(who.botId, actor, {
@@ -198,16 +224,28 @@ export function createBoardPruner(options: {
     try {
       hops = await hopsOf(who);
     } catch {
-      // Without the queue's word on which hops are open nothing is cleared.
+      // Without the queue's word on which hops are open nothing is deleted.
       return { ...report, skipped: true };
     }
     for (const path of paths) {
       try {
         const result = await gateway.readFile(who.botId, actor, { path });
-        const fields =
+        const readable = !(
           result.truncated || result.bytes > CHECKPOINT_MAX_BYTES
-            ? null
-            : readFields(result.text);
+        );
+        const clearedAt = readable ? markerClearedAt(result.text) : null;
+        if (clearedAt !== null) {
+          // A board cleared by D269: the marker holds no text; it goes once it is itself 30 days old.
+          const at = clock();
+          if (clearedAt > at || at - clearedAt < BOARD_KEEP_MS) {
+            report.kept += 1;
+            continue;
+          }
+          await gateway.deleteBoard(who.botId, actor, { path });
+          report.deleted += 1;
+          continue;
+        }
+        const fields = readable ? readFields(result.text) : null;
         if (
           !fields ||
           fields.owner !== who.ownerId ||
@@ -230,11 +268,10 @@ export function createBoardPruner(options: {
           report.kept += 1;
           continue;
         }
-        await gateway.writeFile(who.botId, actor, {
+        await gateway.deleteBoard(who.botId, actor, {
           path: checkpointPath(fields.hop),
-          contents: clearedText(new Date(now).toISOString()),
         });
-        report.cleared += 1;
+        report.deleted += 1;
       } catch {
         // One structured line, no file content.
         console.warn(

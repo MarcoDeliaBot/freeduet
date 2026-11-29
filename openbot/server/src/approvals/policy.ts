@@ -246,7 +246,7 @@ function flatten(value: unknown, depth = 0): string {
  * verbatim in the native dialog on that computer.
  */
 export const NOT_ACCOUNT_ACTIONS =
-  /^(computer_(write_file|read_file|list_files|run_command)|host\/)/;
+  /^(computer_(write_file|read_file|list_files|run_command|delete_whiteboard)|host\/)/;
 
 /**
  * FreeDuet, D60 (docs/design/programs-on-your-computer.md 4.4): a tool that acts on a program on the person's
