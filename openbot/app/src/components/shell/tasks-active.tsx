@@ -6,7 +6,7 @@ import { ChannelTagOf } from "@/components/duet/channel-tag";
 import { DuetIcon } from "@/components/duet/icons";
 import type { TileTone } from "@/components/duet/kit";
 import { SafeSvg } from "@/components/duet/page-rich-block";
-import { TryTaskAgain } from "@/components/duet/task-card";
+import { TASK_STATUS_KEY, TryTaskAgain } from "@/components/duet/task-card";
 import { botNameForDecision } from "@/lib/agents/bot-names";
 import type { AgentProfile } from "@/lib/agents/queries";
 import { clockTime } from "@/lib/approval-view";
@@ -29,11 +29,7 @@ import {
   type SortOrder,
 } from "@/lib/tasks/groups";
 import { resolveTaskMutationOptions } from "@/lib/tasks/mutations";
-import {
-  TASK_STATUS_LABEL,
-  type TaskStatus,
-  taskListQueryOptions,
-} from "@/lib/tasks/queries";
+import { type TaskStatus, taskListQueryOptions } from "@/lib/tasks/queries";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
 import {
@@ -112,6 +108,7 @@ export function ActiveView({
     resolveTaskMutationOptions(queryClient, { holdMs: CHECK_HOLD_MS }),
   );
   const now = useNow();
+  const t = useT();
   const [resolvedOpen, setResolvedOpen] = useState(false);
 
   // Nothing until both lists are read: every group draws from them, and a half list is a flicker.
@@ -134,20 +131,22 @@ export function ActiveView({
         // Approvals and questions are listed from the inbox, under Needs input.
         .filter((item) => item.kind !== "approval" && item.kind !== "question")
         .map((item) => ({
-          ...workingRow(item),
+          ...workingRow(item, t),
           control: item.stoppable ? (
             <RowButton
               busy={stop.isPending && stop.variables?.id === item.id}
-              label={`Stop ${item.title}`}
+              label={t("tasks.active.stopNamed", { title: item.title })}
               onClick={() => stop.mutate({ agentId: bot.id, id: item.id })}
             >
-              Stop
+              {t("bot.activity.stop")}
             </RowButton>
           ) : undefined,
         }))
     : [];
   const handled =
-    bot && activity.data ? handledRows(activity.data.completed) : [];
+    bot && activity.data
+      ? handledRows(activity.data.completed, undefined, t)
+      : [];
   const groups = activeGroups({
     tasks: tasks.data ?? [],
     conversation: (channelId) => facts.get(channelId),
@@ -161,12 +160,10 @@ export function ActiveView({
   });
 
   const problems = [
-    tasks.error ? "Couldn't load your tasks. Reload the page." : null,
-    inbox.error
-      ? "Couldn't load what is waiting on you. Reload the page."
-      : null,
+    tasks.error ? t("tasks.active.tasksError") : null,
+    inbox.error ? t("tasks.active.inboxError") : null,
     activity.error && bot
-      ? `Couldn't load what ${bot.name} is working on. Reload the page.`
+      ? t("tasks.active.activityError", { name: bot.name })
       : null,
     stop.error?.message ?? null,
     resolve.error?.message ?? null,
@@ -245,17 +242,18 @@ export function ActiveView({
 
 /** Nothing under way: say so, and where things come from. With a search, say nothing matched. */
 function EmptyActive({ query }: { query: string }) {
+  const t = useT();
   if (query.trim())
     return (
       <p className="type-sub px-1 text-duet-ink-2" role="status">
-        Nothing matches “{query.trim()}”.
+        {t("tasks.active.noMatch", { query: query.trim() })}
       </p>
     );
   return (
     <div className="px-1">
-      <p className="type-row font-semibold">Nothing active right now.</p>
+      <p className="type-row font-semibold">{t("tasks.active.empty")}</p>
       <p className="type-sub mt-0.5 text-duet-ink-2">
-        Add a task with +, or start one from Up next.
+        {t("tasks.active.emptyHint")}
       </p>
     </div>
   );
@@ -360,6 +358,7 @@ function StatusLine({
   status: TaskStatus;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <p
       className="type-sub mt-1.5 truncate text-duet-ink-2"
@@ -371,7 +370,7 @@ function StatusLine({
           status === "working" && "tool-line-running",
         )}
       >
-        {TASK_STATUS_LABEL[status]}
+        {t(TASK_STATUS_KEY[status])}
       </span>
       {" · "}
       {children}
@@ -446,10 +445,15 @@ function CheckBox({
 }) {
   const [landing, setLanding] = useState(false);
   const reportFinish = useReportFinish();
+  const t = useT();
   const filled = done || landing;
   return (
     <button
-      aria-label={done ? `Reopen ${title}` : `Mark ${title} done`}
+      aria-label={
+        done
+          ? t("tasks.active.reopenNamed", { title })
+          : t("tasks.active.markDoneNamed", { title })
+      }
       aria-pressed={filled}
       className="-m-[11px] grid size-11 shrink-0 place-items-center rounded-[10px] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40"
       disabled={busy || landing}
@@ -495,6 +499,7 @@ function QuestionLine({
   question: PersonQuestion;
   botName: string;
 }) {
+  const t = useT();
   return (
     <div className="flex items-start gap-3">
       <span
@@ -508,7 +513,7 @@ function QuestionLine({
         params={{ questionId: question.id }}
         to="/tasks/questions/$questionId"
       >
-        <RowTitle>{botName} asks</RowTitle>
+        <RowTitle>{t("duet.question.asks", { name: botName })}</RowTitle>
         <StatusLine status="needs_input">{question.question}</StatusLine>
       </Link>
     </div>

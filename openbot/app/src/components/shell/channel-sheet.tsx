@@ -15,6 +15,7 @@ import {
   ChannelGlyph,
   channelColour,
 } from "@/components/duet/channel-look";
+import { useT } from "@/freeduet/i18n/provider";
 import { useSheetPresence } from "@/hooks/use-sheet-presence";
 import { appConfig } from "@/lib/generated/application-config";
 import {
@@ -42,9 +43,6 @@ export const NEW_CHANNEL_LOOK: { icon: ChannelIcon; colour: ChannelColour } = {
   icon: NEW_CHANNEL_ICON,
   colour: NEW_CHANNEL_COLOUR,
 };
-
-/** The purpose field's placeholder, with the product's own name in it. */
-export const PURPOSE_QUESTION = `What should ${appConfig.brand.productName} know about this channel?`;
 
 /** A name is needed; a purpose is not. Each within its length. */
 export function channelDraftReady(draft: { name: string; purpose: string }) {
@@ -100,6 +98,7 @@ export function ChannelSheet({
   /** Archived or brought back from the sheet, once the sheet has gone. */
   onArchived?: (channel: DuetChannel) => void;
 }) {
+  const t = useT();
   const editing = channel !== undefined;
   const presence = useSheetPresence();
   const onClose = () => presence.close(closed);
@@ -131,7 +130,7 @@ export function ChannelSheet({
   const pickerId = useId();
   const nameId = useId();
   const purposeId = useId();
-  const title = editing ? "Edit channel" : "New channel";
+  const title = editing ? t("shell.channel.edit") : t("shell.newChannel");
   /*
    * Whether there is anything typed or chosen that leaving would lose: for a new channel, a name
    * or a purpose; for one being edited, anything that differs from what it is now.
@@ -225,7 +224,7 @@ export function ChannelSheet({
                 disabled={busy}
                 onClick={onClose}
               >
-                Cancel
+                {t("settings.cancel")}
               </GlassPill>
               <DialogPrimitive.Title className="font-semibold text-[17px]">
                 {title}
@@ -238,14 +237,18 @@ export function ChannelSheet({
               >
                 {create.isPending || update.isPending ? (
                   <span
-                    aria-label={editing ? "Saving" : "Creating"}
+                    aria-label={
+                      editing
+                        ? t("shell.channel.saving")
+                        : t("shell.channel.creating")
+                    }
                     className="size-4 animate-spin rounded-full border-2 border-duet-ink-3 border-t-duet-ink motion-reduce:animate-none"
                     role="status"
                   />
                 ) : editing ? (
-                  "Save"
+                  t("settings.save")
                 ) : (
-                  "Create"
+                  t("newbot.create")
                 )}
               </GlassPill>
             </div>
@@ -285,7 +288,7 @@ export function ChannelSheet({
                 onClick={() => setPicking((open) => !open)}
                 ref={changeIcon}
               >
-                Change icon
+                {t("shell.channel.changeIcon")}
               </GlassPill>
             </div>
 
@@ -296,7 +299,9 @@ export function ChannelSheet({
                * stroked in the chosen colour, so a new colour recolours the grid.
                */}
               <fieldset className="grid grid-cols-8 justify-items-center gap-y-1">
-                <legend className="sr-only">Icon</legend>
+                <legend className="sr-only">
+                  {t("shell.channel.iconLegend")}
+                </legend>
                 {CHANNEL_ICONS.map((option) => {
                   const Glyph = CHANNEL_GLYPHS[option];
                   const on = option === icon;
@@ -312,7 +317,7 @@ export function ChannelSheet({
                       }}
                     >
                       <input
-                        aria-label={CHANNEL_ICON_LABELS[option]}
+                        aria-label={t(CHANNEL_ICON_LABELS[option])}
                         checked={on}
                         className="sr-only"
                         name={`${pickerId}-icon`}
@@ -326,7 +331,9 @@ export function ChannelSheet({
                 })}
               </fieldset>
               <fieldset className="mt-3 flex items-center">
-                <legend className="sr-only">Colour</legend>
+                <legend className="sr-only">
+                  {t("shell.channel.colourLegend")}
+                </legend>
                 {CHANNEL_COLOURS.map((option) => {
                   const on = option === colour;
                   return (
@@ -335,7 +342,7 @@ export function ChannelSheet({
                       key={option}
                     >
                       <input
-                        aria-label={CHANNEL_COLOUR_LABELS[option]}
+                        aria-label={t(CHANNEL_COLOUR_LABELS[option])}
                         checked={on}
                         className="sr-only"
                         name={`${pickerId}-colour`}
@@ -362,7 +369,9 @@ export function ChannelSheet({
               className="mt-6 flex h-14 items-center gap-3 rounded-full bg-duet-tile px-4 focus-within:ring-3 focus-within:ring-duet-violet/25"
               htmlFor={nameId}
             >
-              <span className="shrink-0 text-[16px] text-duet-ink-2">Name</span>
+              <span className="shrink-0 text-[16px] text-duet-ink-2">
+                {t("settings.name")}
+              </span>
               <input
                 autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent text-[17px] text-duet-ink outline-none placeholder:text-duet-ink-3"
@@ -378,7 +387,7 @@ export function ChannelSheet({
                     purposeField.current?.focus();
                   }
                 }}
-                placeholder="Q4 planning"
+                placeholder={t("shell.channel.namePlaceholder")}
                 ref={nameField}
                 value={name}
               />
@@ -387,7 +396,7 @@ export function ChannelSheet({
               className="mt-5 px-4 text-[14px] text-duet-ink-2"
               htmlFor={purposeId}
             >
-              Purpose
+              {t("shell.channel.purpose")}
             </label>
             <textarea
               className="mt-1.5 min-h-24 w-full resize-none rounded-[22px] bg-duet-tile px-4 py-3 text-[17px] text-duet-ink leading-[23px] outline-none placeholder:text-duet-ink-3 focus-visible:ring-3 focus-visible:ring-duet-violet/25"
@@ -395,7 +404,9 @@ export function ChannelSheet({
               id={purposeId}
               maxLength={MAX_CHANNEL_PURPOSE}
               onChange={(event) => setPurpose(event.target.value)}
-              placeholder={PURPOSE_QUESTION}
+              placeholder={t("shell.channel.purposeQuestion", {
+                product: appConfig.brand.productName,
+              })}
               ref={purposeField}
               rows={3}
               value={purpose}
@@ -413,8 +424,8 @@ export function ChannelSheet({
                 type="button"
               >
                 {channel.archivedAt === null
-                  ? "Archive channel"
-                  : "Unarchive channel"}
+                  ? t("shell.channel.archive")
+                  : t("shell.channel.unarchive")}
               </button>
             ) : null}
           </form>
@@ -439,6 +450,7 @@ function ConfirmDiscard({
   onKeep: () => void;
   onDiscard: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     keepRef.current?.focus();
   }, [keepRef]);
@@ -448,7 +460,9 @@ function ConfirmDiscard({
       className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-[22px] bg-duet-tile px-4 py-3"
     >
       <p className="type-label font-medium text-duet-ink">
-        {editing ? "Discard your changes?" : "Discard this channel?"}
+        {editing
+          ? t("shell.channel.discardEditing")
+          : t("shell.channel.discardNew")}
       </p>
       <div className="flex gap-2">
         <GlassPill
@@ -456,13 +470,13 @@ function ConfirmDiscard({
           onClick={onKeep}
           ref={keepRef}
         >
-          Keep editing
+          {t("shell.channel.keepEditing")}
         </GlassPill>
         <GlassPill
           className="h-[36px] min-w-0 text-[15px] text-duet-red"
           onClick={onDiscard}
         >
-          Discard
+          {t("voice.discard")}
         </GlassPill>
       </div>
     </div>

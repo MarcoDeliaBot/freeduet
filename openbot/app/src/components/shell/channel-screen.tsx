@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChannelChat } from "@/components/channels/channel-chat";
 import { ChannelGlyph } from "@/components/duet/channel-look";
 import { TypingDots } from "@/components/duet/kit";
+import { useT } from "@/freeduet/i18n/provider";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
 import {
   channelListQueryOptions,
@@ -31,6 +32,7 @@ import { ChannelSheet } from "./channel-sheet";
  * in it never moves Everything.
  */
 export function ChannelScreen({ channelId }: { channelId: string }) {
+  const t = useT();
   const { bot, agents, list } = useDuetChannels();
   const conversation = useQuery(channelQueryOptions(channelId));
   const record = list.data?.channels.find(
@@ -44,7 +46,7 @@ export function ChannelScreen({ channelId }: { channelId: string }) {
   if (!bot || list.error || conversation.error || !conversation.data)
     return (
       <ScreenNotice alert>
-        Couldn't load this channel. Reload the page.
+        {t("shell.channel.loadError")}
       </ScreenNotice>
     );
   if (list.data?.everythingId === channelId) return <Navigate replace to="/" />;
@@ -52,7 +54,7 @@ export function ChannelScreen({ channelId }: { channelId: string }) {
   if (!runtimeAgentId || others.length > 0)
     return <Navigate params={{ channelId }} replace to="/group/$channelId" />;
   if (!record)
-    return <ScreenNotice alert>Couldn't find this channel.</ScreenNotice>;
+    return <ScreenNotice alert>{t("shell.channel.notFound")}</ScreenNotice>;
   return (
     <ChannelChat
       channel={conversation.data}
@@ -137,7 +139,7 @@ function ChannelHeader({
           <IconFiles size={18} stroke={2} />
         </Link>
         <button
-          aria-label="Edit channel"
+          aria-label={t("shell.channel.edit")}
           className="duet-glass grid size-10 shrink-0 place-items-center rounded-full text-duet-ink shadow-duet-glass transition-transform focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-95"
           onClick={() => setEditing(true)}
           type="button"
@@ -147,7 +149,9 @@ function ChannelHeader({
       </header>
       {channel.archivedAt ? (
         <div className="flex items-center justify-between gap-3 rounded-[16px] bg-duet-tile px-4 py-2.5">
-          <p className="type-sub text-duet-ink-2">This channel is archived.</p>
+          <p className="type-sub text-duet-ink-2">
+            {t("shell.channel.archived")}
+          </p>
           <button
             className="type-label shrink-0 rounded-full px-3 py-1.5 font-semibold text-duet-ink outline-none shadow-[inset_0_0_0_1px_var(--duet-hair)] transition-colors hover:bg-duet-card focus-visible:ring-3 focus-visible:ring-duet-violet/40 disabled:opacity-50"
             disabled={unarchive.isPending}
@@ -156,11 +160,13 @@ function ChannelHeader({
             }
             type="button"
           >
-            Unarchive
+            {t("shell.unarchive")}
           </button>
         </div>
       ) : null}
-      {greeting ? <TypingDots label={`${botName} is writing`} /> : null}
+      {greeting ? (
+        <TypingDots label={t("shell.channel.isWriting", { name: botName })} />
+      ) : null}
       {editing ? (
         <ChannelSheet
           botId={botId}

@@ -131,6 +131,7 @@ function OngoingChat({
    * person asked for nothing, and the claim is given back for the next open to try.
    */
   const me = useQuery(currentUserQueryOptions());
+  const t = useT();
   const [today] = useState(() => localDateOf(new Date()));
   /** The person has typed, or started a turn, since Chat opened. */
   const spoke = useRef(false);
@@ -148,7 +149,7 @@ function OngoingChat({
           method: "POST",
           // No text: the server writes the brief's message itself (`morningBriefMessage`).
           body: { agentId: bot.id, date: today },
-          fallback: "Couldn't ask for the morning brief.",
+          fallback: t("shell.chat.morningBriefError"),
         },
       );
     },

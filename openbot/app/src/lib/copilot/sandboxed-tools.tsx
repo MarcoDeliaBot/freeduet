@@ -7,7 +7,7 @@ import { useCallback, useState } from "react";
 import * as z from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import { RefusedCard } from "@/components/gallery/refused";
-import { englishT } from "@/freeduet/i18n/provider";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   agentComponentsQueryOptions,
   decideComponent,
@@ -63,6 +63,18 @@ function parametersFor(schema: Record<string, unknown>) {
   return z.object({}).catchall(z.unknown());
 }
 
+/** What a component the person may not have draws, in the person's language. */
+function UnavailableTool({ name }: { name: string }) {
+  const t = useT();
+  return <RefusedCard reason={t("member.lib.notAvailable", { name })} title={name} />;
+}
+
+/** The line a component draws while its arguments are still arriving. */
+function DrawingTool({ name }: { name: string }) {
+  const t = useT();
+  return <ToolLine detail={name} label={t("copilot.sandbox.drawing")} running />;
+}
+
 function SandboxedTool({
   component,
   description,
@@ -74,6 +86,7 @@ function SandboxedTool({
 }) {
   const [refusals, setRefusals] = useState<Map<string, string>>(new Map());
   const isHeld = description !== undefined;
+  const t = useT();
 
   const render = useCallback(
     // `toolCallId`, not `toolCall.id`: a renderer's props carry the id flat,
@@ -96,18 +109,13 @@ function SandboxedTool({
       }
       if (!isHeld) {
         return (
-          <RefusedCard
-            reason={englishT("member.lib.notAvailable", {
-              name: component.name,
-            })}
-            title={component.name}
-          />
+          <UnavailableTool name={component.name} />
         );
       }
 
       // Wait for complete arguments because sandbox source is injected once per keyed instance.
       if (props.status !== "complete") {
-        return <ToolLine label="Drawing" detail={component.name} running />;
+        return <DrawingTool name={component.name} />;
       }
 
       return (
@@ -147,7 +155,7 @@ function SandboxedTool({
     ) => {
       const decision = await decideComponent(component.name, botId);
       if (!decision.allowed) {
-        const reason = decision.reason ?? "That component is not allowed here.";
+        const reason = decision.reason ?? t("copilot.sandbox.notAllowed");
         const id = context?.toolCall?.id;
         if (id) setRefusals((current) => new Map(current).set(id, reason));
         return reason;
