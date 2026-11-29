@@ -137,6 +137,40 @@ describe("workspace.deleteBoard", () => {
     );
   });
 
+  test("the computer's own rule is pinned: look-alike paths that really exist are refused and nothing is removed", async () => {
+    const dir = await mkdtemp(join(root, "pin-"));
+    const workspace = createWorkspace(dir);
+    const upper = `hop-${"0F1E".repeat(6)}`;
+    const short = `hop-${"0f1e".repeat(5)}abc`;
+    const real = [
+      `.ai/handoff/${HOP}/history/other.json`,
+      `.ai/handoff/${HOP}/whiteboard.json`,
+      `.ai/handoff/${upper}/history/whiteboard.json`,
+      `.ai/handoff/${short}/history/whiteboard.json`,
+    ];
+    for (const path of real) {
+      await mkdir(join(dir, path, ".."), { recursive: true });
+      await writeFile(join(dir, path), "keep");
+    }
+    for (const path of real) {
+      await expect(workspace.deleteBoard(path)).rejects.toThrow(
+        /Only a finished task/,
+      );
+      expect(await readFile(join(dir, path), "utf8")).toBe("keep");
+    }
+  });
+
+  test("a symlinked whiteboard.json pointing inside the same history folder is refused; both files stay", async () => {
+    const { dir, workspace } = await workspaceWithBoard("inner");
+    const history = join(dir, ".ai/handoff", HOP, "history");
+    await rm(join(dir, BOARD));
+    await writeFile(join(history, "real.json"), "real");
+    await symlink(join(history, "real.json"), join(dir, BOARD));
+    await expect(workspace.deleteBoard(BOARD)).rejects.toThrow(/is a link/);
+    expect(await readFile(join(history, "real.json"), "utf8")).toBe("real");
+    expect(await readFile(join(dir, BOARD), "utf8")).toBe("real");
+  });
+
   test("its route counts as acting, so it is refused while a person holds the wheel", () => {
     expect(actsOnTheComputer("/files/delete-whiteboard")).toBe(true);
   });
