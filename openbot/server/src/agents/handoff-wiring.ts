@@ -10,6 +10,11 @@ import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
 import { whiteboards } from "../freeduet/whiteboard";
+import {
+  createBoardPruner,
+  hopsFromQueue,
+  type PruneGateway,
+} from "../freeduet/whiteboard-prune";
 import { repeatAfterEach } from "../work/loop";
 import {
   createWorkQueue,
@@ -50,6 +55,8 @@ export async function startHandoffDelivery(deps: {
   >[0]["whiteboardFiles"];
   /** D267: the same calls, for a member's notebook. */
   notebookFiles?: Parameters<typeof createHandoffDelivery>[0]["notebookFiles"];
+  /** D269: the same calls, to clear whiteboard files that finished 30 days ago. */
+  whiteboardPrune?: PruneGateway;
 }): Promise<WorkOfferedListener> {
   const {
     config,
@@ -64,6 +71,7 @@ export async function startHandoffDelivery(deps: {
     offeredFiles,
     whiteboardFiles,
     notebookFiles,
+    whiteboardPrune,
   } = deps;
   const runner = createHandoffRunner({
     queue: createWorkQueue(database),
@@ -85,6 +93,14 @@ export async function startHandoffDelivery(deps: {
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
       ...(notebookFiles ? { notebookFiles } : {}),
+      ...(whiteboardPrune
+        ? {
+            whiteboardPruner: createBoardPruner({
+              gateway: whiteboardPrune,
+              hopsOf: hopsFromQueue(database),
+            }),
+          }
+        : {}),
       /*
        * Built as the person, WITH THEIR ROLE. The desk resolved it to decide the hop was allowed; a
        * delivery that then rebuilt them as an ordinary user could not find the Bot the desk had just

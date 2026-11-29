@@ -919,3 +919,6 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/routes/_authed/_app/capabilities.skills.tsx` | The description is one key drawn by `codeSentence` (`member.skill.typeSentence`); the hard-coded "Type" is gone. +4 −5 | Word order can change per language; the English literal is removed (D271) | D271 | No |
 | `openbot/app/src/routes/_authed/_app/channel/new.tsx` | The picker's title is drawn by `memberTitle(t, item)`. +2 −1 | Same (D266, D271) | D266, D271 | No |
 | `openbot/app/src/routes/_authed/_app/start.tsx` | `toAgentOptions(agents, t)`. +1 −1 | Same (D271) | D271 | No |
+| `openbot/server/src/agents/handoff-delivery.ts` | D269: new optional `whiteboardPruner` option; one call, `maybeSweep(...)`, after `boards.open(...)`. +11 | Clears whiteboard files finished 30 days ago, in the background | D269 | No |
+| `openbot/server/src/agents/handoff-wiring.ts` | D269: optional `whiteboardPrune` dep; builds the pruner from the queue and the gateway. +16 | Wiring for the row above | D269 | With the row above |
+| `openbot/server/src/index.ts` | D269: `whiteboardPrune: computerGateway` (when there is one) passed to `startHandoffDelivery`. +1 | Wiring for the rows above | D269 | No |
