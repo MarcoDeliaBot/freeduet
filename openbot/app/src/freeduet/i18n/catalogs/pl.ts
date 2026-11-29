@@ -4244,4 +4244,77 @@ export const pl: Catalog<typeof EN> = {
     "Nie udało się zapisać Twoich ustawień Full access.",
   "plugin.title": "Wtyczka",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "Nie udało się wczytać starszych rozmów.",
+  "roster.olderLoading": "Wczytywanie starszych rozmów…",
+  "roster.olderLoad": "Wczytaj starsze rozmowy",
+  "roster.pin": "Przypnij rozmowę",
+  "roster.unpin": "Odepnij rozmowę",
+  "roster.deleteMenu": "Usuń rozmowę…",
+  "roster.deleteNote": "Znika dla wszystkich w rozmowie.",
+  "roster.searchLabel": "Szukaj rozmów",
+  "roster.searchPlaceholder": "Szukaj…",
+  "roster.noLoadedMatch": "Żadna wczytana rozmowa nie pasuje do wyszukiwania",
+  "roster.noMatch": "Żadna rozmowa nie pasuje do wyszukiwania",
+  "roster.olderToSearch":
+    "Wczytaj starsze rozmowy, by szukać w większej części historii.",
+  "roster.noNameMatch":
+    "Żadna rozmowa nie ma „{search}” w nazwie ani w ostatniej wiadomości.",
+  "roster.none": "Nie ma jeszcze rozmów",
+  "channel.historyFailed":
+    "Nie udało się wczytać wcześniejszych wiadomości. Możesz dalej korzystać z tej rozmowy.",
+  "channel.oneUnreadable":
+    "Jednej wcześniejszej wiadomości nie dało się odczytać, więc nie jest pokazana. Reszta jest tutaj.",
+  "channel.someUnreadable":
+    "Nie dało się odczytać wcześniejszych wiadomości ({count}), więc nie są pokazane. Reszta jest tutaj.",
+  "channel.sendFailed": "Nie udało się wysłać wiadomości. Spróbuj ponownie.",
+  "channel.queuedNext": "{name} wciąż coś kończy. Wyślę to zaraz potem.",
+  "channel.voiceFailed":
+    "Nie udało się wczytać rozmów głosowych. Odśwież stronę.",
+  "channel.gone": "Ta rozmowa już nie istnieje.",
+  "channel.loadFailed": "Nie udało się wczytać tej rozmowy. Odśwież stronę.",
+  "chat.groupStartError": "Nie udało się rozpocząć grupy. Spróbuj ponownie.",
+  "chat.to": "Do:",
+  "chat.declinedNamed": "Odrzucono: {label}",
+  "chat.blockedNamed": "Zablokowano: {label}",
+  "chat.didntWorkNamed": "{label} nie zadziałało",
+  "attach.list": "Załączniki",
+  "attach.uploadingNamed": "{name}, wysyłanie",
+  "attach.uploading": "Wysyłanie…",
+  "attach.sizeCut": "{size} · może zostać ucięte",
+  "attach.dismissOne": "Zamknij to odrzucenie",
+  "attach.dismissMany": "Zamknij wszystkie odrzucenia ({count})",
+  "member.connect.finish": "Dokończ w otwartej karcie, a potem wróć tutaj.",
+  "member.connect.waitingFor": "Czekam na {title}…",
+  "member.connect.blocked": "Ta przeglądarka zablokowała kartę.",
+  "member.connect.openSignIn": "Otwórz logowanie do {title}",
+  "group.say": "Napisz coś do {names}.",
+  "group.teammate": "Członek zespołu",
+  "group.answerFrom": "odpowiedź od {name}",
+  "group.waiting": "Czeka na twoją odpowiedź.",
+  "group.people": {
+    one: "{count} osoba",
+    few: "{count} osoby",
+    many: "{count} osób",
+    other: "{count} osoby",
+  },
+  "group.peopleTitle": "Osoby w tej grupie",
+  "group.started": "Twórca tej grupy",
+  "group.leaveLabel": "Opuść tę grupę",
+  "group.leave": "Opuść",
+  "group.emailLabel": "Adres e-mail tej osoby",
+  "group.emailPlaceholder": "Dodaj osobę przez e-mail",
+  "voiceCard.title": "Rozmowa głosowa",
+  "voiceCard.savingLabel": "Zapisywanie rozmowy głosowej",
+  "voiceCard.saving": "Zapisuję rozmowę i przygotowuję podsumowanie…",
+  "voiceCard.unconfirmed":
+    "Nie udało się potwierdzić, że ta rozmowa głosowa została zapisana.",
+  "voiceCard.noSummary":
+    "Transkrypcja zapisana. Nie udało się wygenerować podsumowania.",
+  "voiceCard.canExpand": "Nadal możesz rozwinąć transkrypcję.",
+  "voiceCard.retrySave": "Spróbuj zapisać ponownie",
+  "voiceCard.retrySummary": "Spróbuj podsumować ponownie",
+  "channel.stillFinishing":
+    "{product} wciąż coś kończy. Wyślij to ponownie, gdy skończy.",
+  // D274-chat-end
 };

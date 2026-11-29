@@ -4225,4 +4225,77 @@ export const ru: Catalog<typeof EN> = {
   "fullaccess.saveAllError": "Не удалось сохранить твои настройки Full access.",
   "plugin.title": "Плагин",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "Не удалось загрузить более старые разговоры.",
+  "roster.olderLoading": "Загружаем более старые разговоры…",
+  "roster.olderLoad": "Загрузить более старые разговоры",
+  "roster.pin": "Закрепить разговор",
+  "roster.unpin": "Открепить разговор",
+  "roster.deleteMenu": "Удалить разговор…",
+  "roster.deleteNote": "Исчезнет у всех участников разговора.",
+  "roster.searchLabel": "Поиск разговоров",
+  "roster.searchPlaceholder": "Поиск…",
+  "roster.noLoadedMatch": "Ни один загруженный разговор не подходит под поиск",
+  "roster.noMatch": "Ни один разговор не подходит под поиск",
+  "roster.olderToSearch":
+    "Загрузи более старые разговоры, чтобы искать глубже в истории.",
+  "roster.noNameMatch":
+    "Ни один разговор не содержит «{search}» в названии или в последнем сообщении.",
+  "roster.none": "Разговоров пока нет",
+  "channel.historyFailed":
+    "Не удалось загрузить более ранние сообщения. Этим разговором можно пользоваться дальше.",
+  "channel.oneUnreadable":
+    "Одно более раннее сообщение не удалось прочитать, поэтому оно не показано. Всё остальное здесь.",
+  "channel.someUnreadable":
+    "Более ранних сообщений не удалось прочитать ({count}), поэтому они не показаны. Всё остальное здесь.",
+  "channel.sendFailed": "Не удалось отправить сообщение. Попробуй ещё раз.",
+  "channel.queuedNext":
+    "{name} ещё что-то заканчивает. Отправлю это следующим.",
+  "channel.voiceFailed":
+    "Не удалось загрузить голосовые разговоры. Обнови страницу.",
+  "channel.gone": "Этого разговора больше нет.",
+  "channel.loadFailed": "Не удалось загрузить этот разговор. Обнови страницу.",
+  "chat.groupStartError": "Не удалось создать группу. Попробуй ещё раз.",
+  "chat.to": "Кому:",
+  "chat.declinedNamed": "Отклонено: {label}",
+  "chat.blockedNamed": "Заблокировано: {label}",
+  "chat.didntWorkNamed": "Не сработало: {label}",
+  "attach.list": "Вложения",
+  "attach.uploadingNamed": "{name}, загружается",
+  "attach.uploading": "Загружается…",
+  "attach.sizeCut": "{size} · может обрезаться",
+  "attach.dismissOne": "Скрыть этот отказ",
+  "attach.dismissMany": "Скрыть эти отказы ({count})",
+  "member.connect.finish": "Заверши в открывшейся вкладке и вернись сюда.",
+  "member.connect.waitingFor": "Ждём {title}…",
+  "member.connect.blocked": "Этот браузер заблокировал вкладку.",
+  "member.connect.openSignIn": "Открыть вход в {title}",
+  "group.say": "Напиши {names}.",
+  "group.teammate": "Участник команды",
+  "group.answerFrom": "ответ от {name}",
+  "group.waiting": "Ждёт твоего ответа.",
+  "group.people": {
+    one: "{count} человек",
+    few: "{count} человека",
+    many: "{count} человек",
+    other: "{count} человека",
+  },
+  "group.peopleTitle": "Участники этой группы",
+  "group.started": "Создатель группы",
+  "group.leaveLabel": "Покинуть группу",
+  "group.leave": "Покинуть",
+  "group.emailLabel": "Почта этого человека",
+  "group.emailPlaceholder": "Добавь человека по почте",
+  "voiceCard.title": "Голосовой разговор",
+  "voiceCard.savingLabel": "Сохраняем голосовой разговор",
+  "voiceCard.saving": "Сохраняем разговор и готовим сводку…",
+  "voiceCard.unconfirmed":
+    "Не удалось подтвердить, что этот голосовой разговор сохранён.",
+  "voiceCard.noSummary": "Текст разговора сохранён. Сводку создать не удалось.",
+  "voiceCard.canExpand": "Текст разговора по-прежнему можно развернуть.",
+  "voiceCard.retrySave": "Повторить сохранение",
+  "voiceCard.retrySummary": "Создать сводку заново",
+  "channel.stillFinishing":
+    "{product} ещё что-то заканчивает. Отправь ещё раз, когда закончит.",
+  // D274-chat-end
 };
