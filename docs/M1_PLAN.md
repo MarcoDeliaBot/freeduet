@@ -4439,6 +4439,44 @@ No model call decides this (no classifier on a local or free assistant): the tes
 | Stars from a remote (unpaired) browser | Refused (built); or allowed like reading the chat | Refused for now | The saved text is the person's own copy: the smaller surface first; one ledger line later |
 | Strips and stars in groups | Leave out; or build in the group transcript | Leave out for now | A different component; ask for it when groups matter |
 
+## 204. Decisions of 29 November 2026 afternoon (D266 to D270)
+
+**Why.** At 14:21 on 29 November 2026 the maintainer accepted the coordinator's recommendations from the list of 12:55. Each one is recorded here and in [ROADMAP.md](ROADMAP.md) the same day.
+
+**D266 (to be built next).** Iris's role is called "Braccio destro" in Italian, on the site and in the app together, with the natural equivalent in every language. Today the app says "Chief of Staff" and the Italian site says "Capo di gabinetto". Roadmap row 213.
+
+**D267 (being built).** A notebook per member, the proposal of section 192: files in the member's workspace, 400 characters, the last 3 read.
+
+**D269 (to be built).** Finished whiteboards are deleted automatically after 30 days. Roadmap row 215.
+
+**D270 (to be built).** The "glib" Dependabot alert is fixed in a small pull request. Roadmap row 216.
+
+**Accepted without a D-number.**
+
+- The future music member is named "Remi". The member is created when the maintainer finds the skills; until then Cam does the music (D218).
+- French texts address the reader with "tu", on the site and in the app. Portuguese texts use Brazilian Portuguese as the base; a European Portuguese file waits for a native volunteer from Portugal. Both are language notes in `site/app/src/i18n/README.md`; the six rules stay as written.
+- Live checks, three to four a day, from the phone. The live-check document is https://claude.ai/artifact/NQgNGBtxE5f6BfHxmpF2St.
+- Mark's secondary accounts, step 2 (D183): only after the maintainer tries step 1.
+- The offer of a fresh conversation for a long chat (row 100): after the maintainer tries "Nuova conversazione" (row 99).
+
+**Built and verified here.** Documents only: three roadmap rows (213, 215, 216), the proposed items above marked decided, and the language notes. No code changed.
+
+**Not verified.** D266, D267, D269 and D270 are not built. Row 214 is reserved for D267 and is not written yet.
+
+## 196. The mascot in the onboarding presentation (D257)
+
+**Why.** On 29 November 2026 (10:28) the maintainer decided "sistema subito": the onboarding presentation still drew the upstream blue orb after D214 changed the sign-in page. It now shows FreeDuet's mascot, Iris's drawing, wherever the orb stood.
+
+**Built.** Four orbs are replaced, each at its old size so no step moves: the welcome slide (`WelcomeStep`, 72 px), the capability demo cards that the computer, local, agents and organization slides share (`components/onboarding/capability-demo.tsx`, 48 px), the notification preview of the notify slide (`components/onboarding/notify-step.tsx`, 30 px) and the setup slide (`SetupStep`, 56 px). The component is `openbot/app/src/freeduet/onboarding-mascot.tsx`: `MemberPicture` with `agentId="freeduet"`, in a `role="img"` span named from `sign.mascot.alt`, the key the sign-in page already uses, so no catalogue key is new. The setup slide keeps `data-state="finished"` on the mascot, the hook the orb's finish had. Two tests fail on `origin/main` and pass after: every slide that had an orb renders Iris's drawing and no canvas, and the name is translated in Italian and English.
+
+**Left out, asked.** Three things are not changed. The roster slide's avatars are `AbstractAvatar`, which draws a coloured orb for each Bot; that component is shared with the rest of the app, so changing it is a decision for the maintainer. `LaptopIllustration` and `OrganizationFlow` still import the orb, but nothing renders them, so the presentation never shows them. The capability demo's "thinking" and "done" orb states are gone with the orb: the mascot has no motion (as on the sign-in page, D214), and the caption still says what the demo is doing. The orb's glow at the finish of setup is gone too.
+
+**Verified.** `app/tests/onboarding-route.test.tsx` (the new presentation test) and `app/tests/app-i18n-onboarding.test.tsx` (the new name test) fail on `origin/main` (2 of 2) and pass after (29 of 29 across the two files, with the onboarding and sign-in tests). `bun test app/tests/app-i18n` passes 73 of 73; the app `tsc` is clean; `typecheck:tests` is clean against its baseline. Previews: Playwright, Italian, light, 1440x900 and 390x844, every slide that had the orb (seven slides, fourteen screenshots, `/tmp/d257-preview-*.png`). The sandbox names the product "OpenDuet", not FreeDuet.
+
+**Not verified.** Not seen on the maintainer's installation. The look waits for his yes on the previews. The Italian name is read by no native speaker; the other languages are empty and fall back to English, as on the sign-in page.
+
+**Left to the maintainer.** Whether the roster's avatars also become the mascot (they are the Bots' orbs, not Iris), and whether the setup slide should get a finish animation of its own.
+
 ## 197. One Files page for all members (D255)
 
 **Decision (the maintainer, 29 November 2026, "da impostazione crea una cartella globale").** One page, "File", reachable from Settings, shows the finished work of all the person's members in one place.

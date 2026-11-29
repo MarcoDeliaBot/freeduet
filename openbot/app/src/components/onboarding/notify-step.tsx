@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { attentionSummary } from "@/components/bot-profile/attention";
-import { MicOrb } from "@/components/duet/mic-orb";
 import type { OnboardingStep } from "@/components/onboarding/onboarding-wizard";
+import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { appConfig } from "@/lib/generated/application-config";
 import {
   requestNotificationPermission,
@@ -135,7 +135,7 @@ function NotifyStep({ botName }: { botName: string }) {
           data-notification-preview=""
         >
           <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-duet-tile">
-            <MicOrb size={30} />
+            <OnboardingMascot size={30} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline justify-between gap-2">
