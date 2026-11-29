@@ -44,6 +44,10 @@ export async function startHandoffDelivery(deps: {
   toolsForTurn?: Parameters<typeof createHandoffDelivery>[0]["toolsForTurn"];
   /** D177: records the files a colleague offered in a forward hop; see `freeduet/handoff-files.ts`. */
   offeredFiles?: Parameters<typeof createHandoffDelivery>[0]["offeredFiles"];
+  /** D248: the computer's file calls, where a forward hop's whiteboard is kept as a checkpoint file. */
+  whiteboardFiles?: Parameters<
+    typeof createHandoffDelivery
+  >[0]["whiteboardFiles"];
 }): Promise<WorkOfferedListener> {
   const {
     config,
@@ -56,6 +60,7 @@ export async function startHandoffDelivery(deps: {
     channelStore,
     toolsForTurn,
     offeredFiles,
+    whiteboardFiles,
   } = deps;
   const runner = createHandoffRunner({
     queue: createWorkQueue(database),
@@ -75,6 +80,7 @@ export async function startHandoffDelivery(deps: {
       ...(offeredFiles ? { offeredFiles } : {}),
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
+      ...(whiteboardFiles ? { whiteboardFiles } : {}),
       /*
        * Built as the person, WITH THEIR ROLE. The desk resolved it to decide the hop was allowed; a
        * delivery that then rebuilt them as an ordinary user could not find the Bot the desk had just
