@@ -336,6 +336,14 @@ export const LEDGER: readonly LedgerEntry[] = [
     "ALL /api/freeduet/handoff-files",
     "ALL /api/freeduet/handoff-files/*",
   ),
+  // D262: starring is a mark on a message the person can already read, so it works from a phone too.
+  ...allowed(
+    "saved-messages",
+    "GET /api/freeduet/saved-messages",
+    "PUT /api/freeduet/saved-messages",
+    "DELETE /api/freeduet/saved-messages/:id",
+  ),
+  ...refused("saved-messages", "ALL /api/freeduet/saved-messages/*"),
   ...refused("settings", "ALL /api/settings/*", "ALL /api/settings-changes/*"),
   ...refused(
     "accounts",

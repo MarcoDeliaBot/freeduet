@@ -26,7 +26,12 @@ import type {
   StoredThread,
   StoredThreadMessage,
 } from "./contract";
-import { reduceEvents, storedEvents, toStoredMessage } from "./events";
+import {
+  messageIdsIn,
+  reduceEvents,
+  storedEvents,
+  toStoredMessage,
+} from "./events";
 import { readRunChain, rowsOf } from "./runs";
 
 /**
@@ -190,7 +195,31 @@ export class PgLocalThreadStore implements LocalThreadStore {
       live && run.runId === live.runId ? storedEvents(live.events) : run.events,
     );
     const { messages } = await reduceEvents(compactEvents(events));
-    return messages.map(toStoredMessage);
+    // D260: the time of the run that first held each message (see `StoredThreadMessage.createdAt`).
+    const startedAt = new Map<string, Date>();
+    const endedAt = new Map<string, Date | null>();
+    for (const run of runs) {
+      const held = new Set<string>();
+      messageIdsIn(
+        live && run.runId === live.runId
+          ? storedEvents(live.events)
+          : run.events,
+        held,
+      );
+      for (const id of held) {
+        if (startedAt.has(id)) continue;
+        startedAt.set(id, run.createdAt);
+        endedAt.set(id, run.status === "running" ? null : run.finishedAt);
+      }
+    }
+    return messages.map((message) => {
+      const stored = toStoredMessage(message);
+      const when =
+        message.role === "assistant"
+          ? endedAt.get(message.id)
+          : startedAt.get(message.id);
+      return when ? { ...stored, createdAt: when.toISOString() } : stored;
+    });
   }
 
   async acquireLock(params: {

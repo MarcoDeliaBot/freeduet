@@ -106,6 +106,10 @@ import {
   type HandoffFileStore,
 } from "./freeduet/handoff-files";
 import {
+  createSavedMessageRoutes,
+  type SavedMessageStore,
+} from "./freeduet/saved-messages";
+import {
   createTakeBackControlRoutes,
   type TakeBackControlServices,
 } from "./freeduet/take-back-control-routes";
@@ -492,6 +496,8 @@ export function createApp(
     settingChanges?: SettingChanges;
     /** D177: the files a colleague offered during a hand-off, drawn under the hand-off line. */
     handoffFiles?: Pick<HandoffFileStore, "list">;
+    /** D262: the person's starred messages, "Salvati". Absent: no route. */
+    savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
     /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
     teamDashboard?: TeamSources;
     /** D227: "Take back control", the signed-in person's own stop of every member's work. Absent: no route. */
@@ -1876,6 +1882,12 @@ export function createApp(
     app.route(
       "/api/freeduet/handoff-files",
       createHandoffFileRoutes(requireUser, coworker.handoffFiles),
+    );
+  // D262: the signed-in person's own starred messages; never read by a member.
+  if (coworker?.savedMessages)
+    app.route(
+      "/api/freeduet/saved-messages",
+      createSavedMessageRoutes(requireUser, coworker.savedMessages, auditStore),
     );
   if (coworker?.settingChanges)
     app.route(
