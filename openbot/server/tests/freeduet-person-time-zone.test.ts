@@ -10,7 +10,10 @@ test("a real IANA zone is forwarded to the agent", () => {
     openbotBotId: "iris",
     [PERSON_TIME_ZONE_PROP]: "Europe/Rome",
   });
-  expect(out).toEqual({ openbotBotId: "iris", openbotPersonTimeZone: "Europe/Rome" });
+  expect(out).toEqual({
+    openbotBotId: "iris",
+    openbotPersonTimeZone: "Europe/Rome",
+  });
   expect(personTimeZoneFrom("America/Argentina/Buenos_Aires")).toBe(
     "America/Argentina/Buenos_Aires",
   );
