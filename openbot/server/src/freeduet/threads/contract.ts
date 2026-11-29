@@ -45,12 +45,6 @@ export type StoredThreadMessage = {
   /** `args` is the JSON text of the arguments, as Intelligence returns it. */
   toolCalls?: { id: string; name: string; args: string }[];
   toolCallId?: string;
-  /**
-   * When the message was said, to the second, as far as the store knows (D260). Messages are not stored
-   * one by one, so this is the time of the RUN that added it: the turn's start for the person's message,
-   * the turn's end for a reply. Absent while a reply is still running, and never made up.
-   */
-  createdAt?: string;
 };
 
 export type StoredThread = {
@@ -92,6 +86,14 @@ export interface LocalThreadStore {
 
   /** Every message on the thread, oldest first, including the running turn's text so far. */
   getThreadMessages(threadId: string): Promise<StoredThreadMessage[]>;
+
+  /**
+   * When each message was said, by message id (D260): ISO times. Messages are not stored one by one, so the
+   * time is the one of the RUN that added the message: the turn's start for the person's message, the
+   * turn's end for a reply. A message with no time here has none: a reply still running, or a run that was
+   * interrupted. Never made up.
+   */
+  getMessageTimes(threadId: string): Promise<Record<string, string>>;
 
   /**
    * Takes the thread for one run. False when another live run holds it: the caller answers

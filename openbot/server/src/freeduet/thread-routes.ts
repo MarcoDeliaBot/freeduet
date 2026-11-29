@@ -381,9 +381,17 @@ export function createThreadGuard(options: {
       const thread = await store.getThread(route.threadId);
       if (thread && thread.userId !== user.id) return NOT_FOUND();
       // A thread nobody has run yet reads as empty, as IntelligenceKnowingANewThread made it read.
-      return Response.json({
-        messages: thread ? await store.getThreadMessages(route.threadId) : [],
-      });
+      const messages = thread
+        ? await store.getThreadMessages(route.threadId)
+        : [];
+      // D260: `?times=1` adds when each message was said (the app's day lines and times). The default answer
+      // is unchanged, Intelligence's row shape.
+      if (new URL(request.url).searchParams.get("times") === "1")
+        return Response.json({
+          messages,
+          times: thread ? await store.getMessageTimes(route.threadId) : {},
+        });
+      return Response.json({ messages });
     }
 
     if (route.kind === "stop") {

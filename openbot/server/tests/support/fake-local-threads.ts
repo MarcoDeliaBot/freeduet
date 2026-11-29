@@ -98,6 +98,15 @@ export function createFakeThreadStore(now: () => number = Date.now) {
     async getThreadMessages(threadId) {
       return [...(messages.get(threadId) ?? [])];
     },
+    /** D260: this fake keeps no clock per message, so it dates each one at a fixed time the test can read. */
+    async getMessageTimes(threadId) {
+      return Object.fromEntries(
+        (messages.get(threadId) ?? []).map((row) => [
+          row.id,
+          "2026-11-27T09:00:00.000Z",
+        ]),
+      );
+    },
     async acquireLock({ threadId, runId, ttlSeconds }) {
       const held = live(threadId);
       if (held && held.runId !== runId) return false;
