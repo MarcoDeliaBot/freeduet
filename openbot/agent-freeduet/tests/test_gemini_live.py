@@ -289,3 +289,56 @@ def test_a_turn_whose_first_engine_says_overloaded_moves_on_to_the_next_engine(c
     events = posted(client, team, ASK)
     assert said(events).endswith("Codex answered.") and team["codex"].runs() == 1
     assert team.state.row("claude-code").last_failure_kind == "transient"
+
+
+# ── review of #770 ───────────────────────────────────────────────────────────────────────────────
+
+
+def _hop_flags(tmp_path, monkeypatch, entry):
+    """The `thought_signatures` flag CompatibleEngine gives the hop it starts for an entry."""
+    from freeduet import compatible_engine
+    from gateway_support import chain
+
+    seen = []
+
+    class Recording(SystemRoleProxy):
+        def __init__(self, upstream, **kwargs):
+            seen.append(kwargs.get("thought_signatures"))
+            super().__init__(upstream, **kwargs)
+
+    monkeypatch.setattr(compatible_engine, "SystemRoleProxy", Recording)
+    return chain, seen
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [
+        ({"format": "openai"}, False),
+        ({"format": "openai", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "billing": "free",
+          "model": "gemini-3.1-flash-lite"}, True),
+    ],
+)
+def test_the_hop_gets_signatures_only_for_googles_host(client, fake_cli, tmp_path, monkeypatch, entry, expected):
+    chain, seen = _hop_flags(tmp_path, monkeypatch, entry)
+    team = chain(tmp_path, monkeypatch, entry, extra_gateways=("gw2",), chains={"default": ["gw", "gw2"]})
+    team.gateways["gw"].plan([{"text": "Done."}])
+    from test_compatible_engine_chain import posted as chain_posted
+
+    chain_posted(client, team)
+    assert seen == [expected]
+
+
+def test_a_signature_in_an_id_is_not_replayed_to_another_engine_as_a_transcript():
+    from freeduet import transcript
+
+    packed = openai_bridge.pack_id("call_1", SIG_A * 200)
+    messages = [
+        {"id": "u1", "role": "user", "content": "go"},
+        {"id": "a1", "role": "assistant", "toolCalls": [{"id": packed, "type": "function", "function": {"name": "write_page", "arguments": "{}"}}]},
+        {"id": "t1", "role": "tool", "toolCallId": packed, "content": "done"},
+    ]
+    from freeduet.members import Member
+
+    rendered = transcript.render(Member(id="freeduet", system_prompt="You are Iris."), messages)
+    text = rendered.prompt if hasattr(rendered, "prompt") else str(rendered)
+    assert "call_1" in text and "_gts_" not in text
