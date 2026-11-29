@@ -97,7 +97,7 @@ from .engines import (
     switching_for,
     tier_at_least,
 )
-from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, TRANSIENT, USAGE_LIMIT, Failure
+from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT, Failure
 from .tools_as_text import NOTE as TOOLS_AS_TEXT_NOTE, TOOLS_AS_TEXT, looks_like_tool_call_text
 from .ledger import DAILY, Ledger, Limits
 from .members import Member
@@ -115,6 +115,10 @@ LOCAL_NOTICE_AFTER_SECONDS = 15.0  # D108: a local model silent this long is sai
 PROBE_EVERY_SECONDS = 60.0
 PROBE_WAIT_SECONDS = 10.0
 SWITCHABLE = frozenset({RATE_LIMIT, USAGE_LIMIT, CREDITS, AUTH, TRANSIENT, TOOLS_AS_TEXT, notices.TOO_LONG})
+# D238: a gateway or a local model that refuses the request as sent (Ollama: "model not found", a 400 from a free router) is not the
+# engine's health, and the plan says "the turn moves on". It did not for a gateway: the turn stopped there with the engine's own error
+# while the next engine of the chain was free to answer. Only an engine that runs on an address (the compatible kind) moves on for it.
+SWITCHABLE_FOR_A_GATEWAY = frozenset({REJECTED})
 TOOK_TOO_LONG = "took too long on this turn"
 
 
@@ -460,6 +464,7 @@ class Router:
         blocked_keys: list[str] = []  # D121: the engine of each entry of `blocked`
         waited_for: set[str] = set()  # D121: engines this turn has already waited for
         ran = 0  # attempts made so far in this turn
+        last_held: dict | None = None  # D238: the error the last engine ended with, said as it is when that engine was refused and none is left
 
 
         while True:
@@ -486,6 +491,11 @@ class Router:
                 if reason is not None and reason[1] == notices.TOO_LONG:
                     # D121: no engine is left that can hold this conversation: say so, with the likely causes.
                     yield agui.run_error(notices.conversation_too_long(lang, reason[0]), CONTEXT_TOO_SMALL)
+                    return
+                if reason is not None and reason[1] == REJECTED and last_held is not None:
+                    # D238: the last engine refused the request and no other engine is left: its own sentence says why (a model that is
+                    # not loaded, a field it does not take), which "every engine is unavailable" would hide.
+                    yield last_held
                     return
                 if choice.pin is not None and blocked:
                     yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now()), ENGINE_LIMITED)
@@ -519,7 +529,10 @@ class Router:
                         yield event
                     yield agui.run_finished(run)
                     return
-                switches += 1
+                if ran > 0:
+                    # D238: moving off an engine that was only held at the start of the turn (a limit it already had) ran nothing: it
+                    # is not a switch for the loop guard, or a chain whose first engine is limited could try one engine fewer.
+                    switches += 1
                 pending.append(notices.switched(lang, *stopped, self.adapters[key].label, progress, self.state.now()))
                 if is_free_cloud(self.config.engines[key]):
                     pending.append(notices.free_cloud(lang))  # D101: where the work goes is the person's choice, so say it
@@ -642,9 +655,13 @@ class Router:
                 self.state.note(key, TOOLS_AS_TEXT_NOTE)  # the Engines page can say so
             if held is None:  # the segment ended with no terminal event: leave it to the app's own guard
                 return
-            if attempt.hint == "whole_turn" or failure is None or failure.kind not in SWITCHABLE:
+            moves_on = failure is not None and (
+                failure.kind in SWITCHABLE or (failure.kind in SWITCHABLE_FOR_A_GATEWAY and self.adapters[key].kind == COMPATIBLE_KIND)
+            )
+            if attempt.hint == "whole_turn" or not moves_on:
                 yield held
                 return
+            last_held = held
             row = self.state.row(key)
             until = (row.limited_until if row else None) or failure.retry_at
             shown_kind = self._notice_kind(key, failure.kind)
