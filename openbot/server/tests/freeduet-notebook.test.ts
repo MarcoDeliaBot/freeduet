@@ -161,6 +161,30 @@ describe("a note is written at the task's end, capped and cleaned", () => {
     expect(NOTE_MAX_CHARS).toBe(400);
   });
 
+  test("fullwidth digits and a fullwidth at-sign are cleaned like their plain forms, when written and when read", async () => {
+    const dirty = cleanNote({
+      asked: "call １２３４５６７８ now",
+      worked: "mail ana＠example.com please",
+      corrected: "nothing",
+    });
+    expect(dirty.asked).toBe(cleanNote({ asked: "call 12345678 now" }).asked);
+    expect(dirty.asked).not.toMatch(/[１-９]/);
+    expect(dirty.worked).not.toContain("example");
+    // a file edited by hand is cleaned on read the same way
+    const dir = await mkdtemp(join(root, "n-"));
+    const { gateway } = computerOver(dir);
+    const notebook = createNotebook(gateway);
+    await notebook.save(whoFor(1), PERSON, texts(1));
+    const [mine] = await notebook.list(BOT, PERSON, "alice");
+    const file = join(dir, NOTES_FOLDER, `${mine?.id}.json`);
+    const raw = JSON.parse(await readFile(file, "utf8"));
+    raw.note.asked = "call １２３４５６７８";
+    await Bun.write(file, JSON.stringify(raw));
+    expect((await notebook.list(BOT, PERSON, "alice"))[0]?.asked).toBe(
+      "call [number]",
+    );
+  });
+
   test("a file edited in the workspace is cleaned again when read, and a file of another person or member is not used", async () => {
     const dir = await mkdtemp(join(root, "b-"));
     const { gateway } = computerOver(dir);

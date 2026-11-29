@@ -70,7 +70,9 @@ const NUMBER_RUN = /(?:\+?\d[\d ().-]{6,}\d)/g;
 
 /** One text of a note, cleaned: `plainClip`, then number runs hidden, then clipped. Pure. */
 export function cleanNoteText(text: unknown, max: number): string {
-  const clipped = plainClip(text, max * 2).replace(NUMBER_RUN, "[number]");
+  // NFKC first: fullwidth digits and "＠" and look-alikes become their plain forms before any filter runs.
+  const plain = typeof text === "string" ? text.normalize("NFKC") : text;
+  const clipped = plainClip(plain, max * 2).replace(NUMBER_RUN, "[number]");
   return plainClip(clipped, max);
 }
 
