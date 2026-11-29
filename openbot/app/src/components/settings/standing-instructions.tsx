@@ -76,7 +76,7 @@ export function StandingInstructions() {
               setDraft(event.target.value);
               setSaved(false);
             }}
-            placeholder="We are two people, not a team. Write in British English, and never call our product a platform."
+            placeholder={t("settings.standingPlaceholder")}
             value={text}
           />
           <div className="flex flex-row items-center justify-between gap-4">

@@ -48,12 +48,12 @@ function RouteComponent() {
     agents?.find((agent) => agent.visibility === "public"),
   );
   // A page over the app, named in the shell's title pill (parity-spec 2.9).
-  usePageChrome({ title: "New conversation", column: "phone" });
+  usePageChrome({ title: t("shell.newConversation"), column: "phone" });
 
   return (
     // Starts under the page chrome's floating header; the pill already names the page.
     <div className="flex w-full flex-1 flex-col items-center justify-center-safe overflow-y-auto px-4 pt-[88px] pb-4">
-      <h1 className="sr-only">Start a conversation</h1>
+      <h1 className="sr-only">{t("start.heading")}</h1>
       <div className="mt-8 w-full flex flex-col items-center">
         <Composer
           agents={toAgentOptions(agents, t)}
@@ -86,9 +86,7 @@ function RouteComponent() {
               await start(agentId, draft.text, voice);
             } catch (caught) {
               setError(
-                caught instanceof Error
-                  ? caught.message
-                  : "Couldn't start the conversation. Try again.",
+                caught instanceof Error ? caught.message : t("start.failed"),
               );
               throw caught;
             }

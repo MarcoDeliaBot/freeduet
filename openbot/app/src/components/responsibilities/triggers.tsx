@@ -63,9 +63,8 @@ import {
 } from "@/lib/responsibilities";
 import { queryClient } from "@/query-client";
 
-/** Product names stay as they are; only "Email" is a word of the app's own. */
-const BRAND_LABEL: Record<Exclude<TriggerKind, "email">, string> = {
-  webhook: "Webhook",
+/** Product names stay as they are; "Email" and "Webhook" are words, so they are translated. */
+const BRAND_LABEL: Record<Exclude<TriggerKind, "email" | "webhook">, string> = {
   github: "GitHub",
   linear: "Linear",
   sentry: "Sentry",
@@ -73,7 +72,11 @@ const BRAND_LABEL: Record<Exclude<TriggerKind, "email">, string> = {
   slack: "Slack",
 };
 export const kindLabel = (kind: TriggerKind, t: T = englishT): string =>
-  kind === "email" ? t("triggers.kind.email") : BRAND_LABEL[kind];
+  kind === "email"
+    ? t("triggers.kind.email")
+    : kind === "webhook"
+      ? t("triggers.kind.webhook")
+      : BRAND_LABEL[kind];
 const KIND_KEYS: TriggerKind[] = [
   "webhook",
   "github",

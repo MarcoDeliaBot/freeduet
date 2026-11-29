@@ -1,4 +1,5 @@
 import { useReducedMotion } from "motion/react";
+import { useT } from "@/freeduet/i18n/provider";
 
 /** Seconds as the person reads a clock: 7 is "0:07". */
 export function formatSeconds(seconds: number): string {
@@ -21,6 +22,7 @@ export function LevelMeter({
   history: number[];
   seconds: number;
 }) {
+  const t = useT();
   const reduced = useReducedMotion() ?? false;
   const percent = Math.round(Math.min(1, Math.max(0, level)) * 100);
   const padded = [
@@ -31,7 +33,7 @@ export function LevelMeter({
     <div className="mt-6 flex w-full max-w-[300px] flex-col items-center gap-2">
       {/* biome-ignore lint/a11y/useSemanticElements: a native <meter> cannot hold the bars drawn inside it */}
       <div
-        aria-label="Microphone level"
+        aria-label={t("voice.microphoneLevel")}
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={percent}

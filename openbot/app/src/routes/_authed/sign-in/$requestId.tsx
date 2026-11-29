@@ -22,7 +22,11 @@ function SignInPage() {
   const request = useQuery(signInRequestQueryOptions(requestId));
   return (
     <PageShell
-      title={request.data ? `Sign in to ${request.data.origin}` : "Sign in"}
+      title={
+        request.data
+          ? t("signRequest.titleFor", { origin: request.data.origin })
+          : t("signRequest.title")
+      }
       description={request.data?.reason ?? t("member.route.signIn")}
     >
       <SignInForm requestId={requestId} />

@@ -4646,6 +4646,21 @@ Added on 2026-11-29. **D272 (the maintainer, 29 November 2026, 19:34):** he answ
 | Google's terms for people in the EEA, Switzerland and the UK ("only Paid Services when making API Clients available to users") | A. allowed for one's own use with one's own key; B. people there must use a billed project; C. hide the card in those regions | A, with the card off by default and the note; ask a lawyer | A self-hosted FreeDuet used by its owner may not be "making an API Client available to users", but this is a legal reading and not a lawyer's: the code does not decide it |
 | Switching the card on for a member | A. the person ticks the members (built); B. also allow it in the `default` chain | A | Same rule as every free cloud engine (D101) |
 
+
+## 214. Every visible text of the app goes through the catalogue (D274)
+
+**Why.** D254 put the app in twelve languages. The sweep of 29 November 2026 found 535 English lines in 109 files that a person can see but that bypass `t(...)`: JSX text, visible props (title, label, placeholder, aria-label), toasts and button text. D274 is the follow-up that moves them through the catalogue.
+
+**Rule for each line.** One key per whole sentence in `openbot/app/src/freeduet/i18n/catalogs/en.ts`, with the exact English text and `{name}` for a value, used through `t("...")` in the component. Each key is translated into the other eleven catalogues by the D258 rules. Brand and product names stay as they are, the app's own name and the services a member reaches included. Identifiers, class names, test ids, URLs and technical examples such as `owner/name` are not text. The keys of a pull request sit in one block between `// D274-settings-start` and `// D274-settings-end` in each catalogue, so parallel pull requests merge cleanly.
+
+**This pull request: Settings, admin and FreeDuet screens.** The lines of the sweep list, and the strings found on reading each file, in 92 keys. Among them: the About descriptions, the Full access fallbacks, the skill delete label, the self-host sentence, and the plugin page's loading title. A label in the Settings list that is drawn through `PLACE_LABEL` or `settings-home`'s text map was already translated and is not repeated.
+
+**The four pull requests.** Settings, admin and FreeDuet screens (this one); Chat; Approvals and members; Duet and tasks. The other three follow in their own pull requests.
+
+**Decided by the rules, and checked.** The Italian same-as-English guard in `app-i18n-catalogs.test.ts` moves from 14 to 15, because "Plugin" joins "Webhook" as a shared word that Italian also uses. It is not a translation gap.
+
+**What is not verified.** No native speaker has read the 92 keys in the eleven languages. A second AI pass fixed some wording (gender-neutral lines in Polish and Russian, polite Korean sentences, one Italian term used for Skills). The layout of the longer translations was not checked in a browser. Two places are left out on purpose: `freeduet/work-status/status.ts` draws English labels ("Working", "Waiting for you", "Done") that were not on the sweep list, so its owner must bring them in; and `freeduet/settings-directory.tsx` draws its English `place.detail` but is never rendered (only its type is imported), so it stays as dead code.
+
 ## 213. Kilo Gateway, AnonRouter and Z.ai cards (D273, phase 2)
 
 **Decision (the maintainer, 29 November 2026, 19:34):** add alternative providers, Kilo and AnonRouter among them; phase 1 (section 212) built the OpenAI-format path and the Google card. Phase 2 adds three cards on that path, each off by default, in no chain and never first (D115), with the cloud warning.

@@ -171,7 +171,7 @@ function BotChat({ agentId, name }: { agentId: string; name: string }) {
 
   return (
     <DetailPanel
-      title="Computer"
+      title={t("settings.computer")}
       open={watch === true}
       onClose={() => showComputer(false)}
       detail={<ComputerViewPanel agentId={agentId} name={name} />}
@@ -201,13 +201,11 @@ function BotChat({ agentId, name }: { agentId: string; name: string }) {
               />
               <Button onClick={startNew} size="sm" variant="ghost">
                 <IconPlus />
-                New chat
+                {t("bot.newChat")}
               </Button>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Ask it to open a page and watch it work.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("bot.askLead")}</p>
         </header>
         {/*
          * Both banners render as plain siblings in this fixed order, never one nested inside the

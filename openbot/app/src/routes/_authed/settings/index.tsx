@@ -247,7 +247,10 @@ function RouteComponent() {
       title={t("nav.settings")}
     >
       {appearanceAndVoice}
-      <nav aria-label="Settings" className="mt-8 flex flex-col gap-0.5">
+      <nav
+        aria-label={t("nav.settings")}
+        className="mt-8 flex flex-col gap-0.5"
+      >
         {places.map((place) => (
           <Row
             chevron
