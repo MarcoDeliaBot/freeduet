@@ -66,6 +66,7 @@ import {
   offeredNote,
 } from "./freeduet/handoff-files";
 import { memberFileTools } from "./freeduet/member-files";
+import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
   configureBotLifecycle,
@@ -3106,6 +3107,7 @@ const app = createApp(
     groups: groupConversations,
     teamBots,
     handoffFiles: handoffFileStore,
+    savedMessages: createSavedMessageStore(database),
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
       lifecycle: takeBackLifecycle,

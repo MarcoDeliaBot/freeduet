@@ -18,6 +18,10 @@ export type StoredRun = {
   parentRunId: string | null;
   status: StoredRunStatus;
   events: BaseEvent[];
+  /** When the run's row was opened: the turn started. The only time the store keeps for what was said in it. */
+  createdAt: Date;
+  /** When it ended, or null while it runs (and for a run that was interrupted before it ended). */
+  finishedAt: Date | null;
 };
 
 /** What a run's RUN_ERROR says when the server stopped before the run did. */
@@ -67,20 +71,22 @@ export async function readRunChain(
     parent_run_id: string | null;
     status: StoredRunStatus;
     events: unknown;
+    created_at: Date;
+    finished_at: Date | null;
   }>(
     database,
     sql`
     with recursive chain as (
-      select r.id, r.run_id, r.parent_run_id, r.status, r.events
+      select r.id, r.run_id, r.parent_run_id, r.status, r.events, r.created_at, r.finished_at
       from freeduet_thread_runs r
       where r.thread_id = ${threadId} and r.parent_run_id is null
       union all
-      select r.id, r.run_id, r.parent_run_id, r.status, r.events
+      select r.id, r.run_id, r.parent_run_id, r.status, r.events, r.created_at, r.finished_at
       from freeduet_thread_runs r
       join chain c on r.parent_run_id = c.run_id
       where r.thread_id = ${threadId}
     )
-    select run_id, parent_run_id, status, events from chain order by id
+    select run_id, parent_run_id, status, events, created_at, finished_at from chain order by id
   `,
   );
   return rows.map((row) => ({
@@ -88,6 +94,8 @@ export async function readRunChain(
     parentRunId: row.parent_run_id,
     status: row.status,
     events: parsedJson<BaseEvent[]>(row.events, []),
+    createdAt: new Date(row.created_at),
+    finishedAt: row.finished_at ? new Date(row.finished_at) : null,
   }));
 }
 

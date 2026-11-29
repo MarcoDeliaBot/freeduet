@@ -717,3 +717,16 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* D262: "Apri" on the page Salvati rings the message it brings into view, for a moment. */
+.duet-jumped {
+  border-radius: var(--duet-radius-bubble, 18px);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--duet-violet, #7c5cff) 45%, transparent);
+  transition: box-shadow 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .duet-jumped {
+    transition: none;
+  }
+}

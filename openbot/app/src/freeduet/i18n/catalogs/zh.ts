@@ -3415,6 +3415,28 @@ export const zh: Catalog<typeof EN> = {
   "org.members": "",
   "home.automatic": "",
   // d250-end
+  // d260-start
+  "msg.today": "",
+  "msg.yesterday": "",
+  "msg.copy": "",
+  "msg.copied": "",
+  "msg.save": "",
+  "msg.saved": "",
+  "msg.more": "",
+  "msg.saveFailed": "",
+  "msg.you": "",
+  "msg.copyConversation": "",
+  "saved.title": "",
+  "saved.lead": "",
+  "saved.empty": "",
+  "saved.open": "",
+  "saved.remove": "",
+  "saved.cut": "",
+  "saved.error": "",
+  "saved.removeFailed": "",
+  "saved.loading": "",
+  "saved.from": "",
+  // d260-end
   // d267-start
   "notebook.title": "",
   "notebook.lead": "",

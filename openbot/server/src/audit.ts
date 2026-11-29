@@ -85,6 +85,12 @@ export const auditEventTypes = [
    */
   "channel.deleted",
   /**
+   * The person starred a message ("Salva", D262), or removed the star. Ids only: the saved text is the
+   * person's own and is never written to the trail.
+   */
+  "saved_message.starred",
+  "saved_message.removed",
+  /**
    * An address this deployment declined to dial for a Bot, and why.
    *
    * The stored endpoint is re-checked on the way out of every run, and so is each address it

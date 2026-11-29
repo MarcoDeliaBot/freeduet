@@ -42,6 +42,7 @@ import {
   users,
 } from "../db/schema/core";
 import { groupBotThreads, groupMessages } from "../db/schema/group";
+import { savedMessages } from "../db/schema/saved-messages";
 import { workItems } from "../db/schema/work";
 import type { CheckPrivateShare } from "../proactive/private-share";
 import type { TurnRunner } from "@openbot/toolkit/run-turn";
@@ -354,6 +355,15 @@ export function createGroupStore(
             and(
               eq(channelMemberships.channelId, channelId),
               eq(channelMemberships.userId, userId),
+            ),
+          );
+        // D262: the person's stars of this conversation go with their seat.
+        await tx
+          .delete(savedMessages)
+          .where(
+            and(
+              eq(savedMessages.channelId, channelId),
+              eq(savedMessages.ownerUserId, userId),
             ),
           );
         await tx
