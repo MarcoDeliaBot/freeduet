@@ -1218,7 +1218,7 @@ export const es: Catalog<typeof EN> = {
   "fullaccess.nothingYet": "Todavía nada.",
   "fullaccess.all.title": "Modo automático",
   "fullaccess.all.description":
-    "Pone Full access (acceso total) a todos tus miembros a la vez, en lugar de uno por uno. Solo fija la opción de cada miembro que aparece abajo, y solo para ti; después puedes cambiar la de cualquiera.",
+    "Pone Full access (acceso total) a todos tus miembros a la vez, en lugar de uno por uno. Solo fija la opción de cada miembro que aparece abajo, y solo para ti; después puedes cambiar a cualquiera de ellos.",
   "fullaccess.all.open": "Fijar para todos los miembros",
   "fullaccess.all.dialogDescription":
     "Las mismas tres opciones que para un miembro. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti, y solo se aplica a lo que pides en tus propios chats.",
@@ -3688,7 +3688,7 @@ export const es: Catalog<typeof EN> = {
     "{title} está conectado. Vuelve a pedirlo y el miembro podrá usarlo.",
   "member.voice.speaker": "Miembro",
   "member.group.everyAnswers":
-    "Cada miembro responde por turno; empieza con @Nombre para preguntarle solo a uno.",
+    "Cada miembro responde por turno; empieza con @ y el nombre para preguntarle solo a uno.",
   "member.group.goneName": "Un miembro que ya no está",
   "member.group.another": "otro miembro",
   "member.group.noAnswer": "Este miembro no pudo responder.",
@@ -3799,7 +3799,7 @@ export const es: Catalog<typeof EN> = {
   "member.lib.loadHandoff":
     "No se pudo cargar a qué miembros puede pedir ayuda este",
   "member.lib.separately":
-    "Qué miembros pueden pedir una acción se sigue fijando aparte, y aprobar no lo cambia.",
+    "Qué miembros pueden pedir una acción se fija por separado, y aprobar no lo cambia.",
   "member.lib.cantChange": "No se pudo cambiar ese miembro.",
   "member.lib.loadApps": "No se pudieron cargar las apps de este miembro.",
   "member.lib.loadSharedApps":
@@ -3827,9 +3827,9 @@ export const es: Catalog<typeof EN> = {
   "member.lib.activityFailed": "No se pudo cargar la actividad de este miembro",
   "member.lib.askedAnother": "Pidió ayuda a otro miembro",
   "member.lib.notAvailable":
-    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes miembro por miembro.",
+    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes a cada miembro por separado.",
   "member.lib.notAvailableAll":
-    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes miembro por miembro, y puede dejar de publicar uno para todos los miembros a la vez.",
+    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes a cada miembro por separado, y puede dejar de publicar uno para todos los miembros a la vez.",
   "member.lib.stopped": "El miembro se detuvo sin decir por qué.",
   // td-start
   "nav.teamDashboard": "Panel del equipo",
