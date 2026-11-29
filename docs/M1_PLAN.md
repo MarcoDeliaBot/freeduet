@@ -4148,9 +4148,9 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 
 **D263 (29 November 2026, the maintainer).** After French and Portuguese (D259), `site/app/src/i18n/de.json`, `it.json`, `pl.json` and `ru.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`. The review is by an AI; no native speaker has read these files yet.
 
-- **What changed.** Only what a rule required: 25 replacements in German, 23 in Italian, 21 in Polish, 19 in Russian (the tables below; "Rule" is the main rule, 1 to 6 as in the README). Where a sentence is running text, "your yes" became "dein Okay" (German), "il tuo via libera" (Italian), "Twoja zgoda" (Polish) and "твоё согласие" (Russian); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "Ja / sì / tak / да". "Politely" is gone from `how.lead`, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in each language and says what plain Full access is against the variant "without payments". Needless subject pronouns were dropped in Italian and Polish; "Bring your own" became "you use / you need" in Polish and Russian.
+- **What changed.** Only what a rule required: 25 replacements in German, 22 in Italian, 20 in Polish, 18 in Russian (the tables below; "Rule" is the main rule, 1 to 6 as in the README). Where a sentence is running text, "your yes" became "dein Okay" (German), "il tuo via libera" (Italian), "Twoja zgoda" (Polish) and "твоё согласие" (Russian); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "Ja / sì / tak / да". "Politely" is gone from `how.lead`, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in each language and says what plain Full access is against the variant "without payments". Needless subject pronouns were dropped in Italian and Polish; "Bring your own" became "you use / you need" in Polish and Russian.
 - **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, and the status wording ("not run live", dates, versions, counts) is untouched.
-- **Regional choices (maintainer to confirm).** German: "Installateur" (plumber; "Klempner" is Germany-leaning), "Smartphone" (not "Handy", which Switzerland does not use), "Portemonnaie", "Torhüter". Italian, Polish and Russian: "Braccio destro", "Prawa ręka" and "Правая рука" replace the literal "Chief of Staff" tag of Iris. German keeps the English tag "Chief of Staff", and the address forms (du, tu, Ty, ты) are unchanged. Polish keeps masculine forms for the reader ("sam wpisałeś", "żebyś widział"); a gender-neutral rewrite is not done.
+- **Regional choices (maintainer to confirm).** German: "Installateur" (plumber; "Klempner" is Germany-leaning), "Smartphone" (not "Handy", which Switzerland does not use), "Portemonnaie", "Torhüter". Iris's role tag `hero.iris_tag` is kept as on main in Italian, Polish and Russian, and is "Chief of Staff" in German, because the app shows "Chief of Staff" under Iris in every language; the maintainer chooses the role name for site and app together. The address forms (du, tu, Ty, ты) are unchanged. Polish keeps masculine forms for the reader ("sam wpisałeś", "żebyś widział"); a gender-neutral rewrite is not done.
 - **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
 
 ### German (25 changes)
@@ -4183,7 +4183,7 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `faq.a2` | Ein Installer als Doppelklick-Datei steht | Ein Installationsprogramm in einer einzigen Datei, per Doppelklick, steht | 6 |
 | `faq.h2` | Fragen, die Leute zuerst stellen. | Fragen, die sich die meisten zuerst stellen. | 2 |
 
-### Italian (23 changes)
+### Italian (22 changes)
 
 | Key | Before | After | Rule |
 |---|---|---|---|
@@ -4209,9 +4209,8 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `faq.h2` | Le domande che la gente fa per prime. | Le prime domande che tutti si fanno. | 2 |
 | `faq.a4` | e Full access, se lo attivi | e Full access (accesso completo), se lo attivi | 5 |
 | `faq.a4` | il Full access semplice | il Full access semplice (non la variante «senza pagamenti») | 5 |
-| `hero.iris_tag` | Capo di gabinetto | Braccio destro | 2 |
 
-### Polish (21 changes)
+### Polish (20 changes)
 
 | Key | Before | After | Rule |
 |---|---|---|---|
@@ -4235,9 +4234,8 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `faq.a1` | na prawdziwą turę | na prawdziwe zapytanie | 2 |
 | `faq.a4` | oraz Full access, jeśli włączysz go dla członka, który obejmuje tylko prośby | oraz Full access (pełny dostęp), jeśli włączysz go dla członka; obejmuje tylko prośby | 5 |
 | `faq.a4` | chyba że wybierzesz zwykły Full access | chyba że wybierzesz zwykły Full access (nie wariant „bez płatności”) | 5 |
-| `hero.iris_tag` | Szefowa sztabu | Prawa ręka | 2 |
 
-### Russian (19 changes)
+### Russian (18 changes)
 
 | Key | Before | After | Rule |
 |---|---|---|---|
@@ -4259,4 +4257,3 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `faq.a4` | если ты не выбрал обычный Full access | если ты не выбрал обычный Full access (не вариант «без платежей») | 5 |
 | `faq.a6` | умеет сопрягать браузер телефона с твоим компьютером | умеет подключать браузер телефона к твоему компьютеру | 6 |
 | `faq.a6` | Отзыв сопряжения | Отзыв подключения | 6 |
-| `hero.iris_tag` | Начальник штаба | Правая рука | 2 |
