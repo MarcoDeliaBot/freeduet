@@ -1,11 +1,12 @@
 /**
- * D269: finished whiteboards are cleared after 30 days.
+ * D272 (replacing D269): finished whiteboards are deleted after 30 days.
  *
  * Real: the computer gateway (policy, audit rows), the computer's own workspace code over a temporary directory (behind a
- * fetch stand-in for /files/list, /files/read and /files/write), the checkpoint writer and the pruner. The queue is a
+ * fetch stand-in for /files/list, /files/read, /files/write and /files/delete-whiteboard), the checkpoint writer and the pruner. The queue is a
  * stand-in for `hopsOf`, and one test reads the real `work_items` table. No network address is used.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +26,7 @@ import {
 } from "../src/freeduet/whiteboard-checkpoint";
 import {
   BOARD_KEEP_MS,
-  CLEARED_KIND,
+  clearedText,
   createBoardPruner,
   type HopState,
   hopsFromQueue,
@@ -57,6 +58,8 @@ function computerOver(dir: string, off = false) {
         return Response.json(await workspace.list(body.path));
       if (path === "/files/read")
         return Response.json(await workspace.read(String(body.path)));
+      if (path === "/files/delete-whiteboard")
+        return Response.json(await workspace.deleteBoard(String(body.path)));
       if (path === "/files/write")
         return Response.json(
           await workspace.write(String(body.path), String(body.contents), {}),
@@ -134,8 +137,8 @@ const pruner = (
 ) => createBoardPruner({ gateway, hopsOf, now: () => NOW });
 const text = (dir: string, path: string) => readFile(join(dir, path), "utf8");
 
-describe("a board is cleared 30 days after its task ended", () => {
-  test("31 days old is cleared to a text-free marker; 29 days old is kept; the audit trail has the write", async () => {
+describe("a board is deleted 30 days after its task ended", () => {
+  test("31 days old is deleted with its two empty folders; 29 days old is kept; the audit trail has the deletion", async () => {
     const dir = await mkdtemp(join(root, "a-"));
     const { gateway, rows } = computerOver(dir);
     const old = await plant(dir, 1, 31 * DAY);
@@ -145,30 +148,106 @@ describe("a board is cleared 30 days after its task ended", () => {
       { ownerId: "alice", botId: BOT },
       PERSON,
     );
-    expect(report).toEqual({ cleared: 1, kept: 1, skipped: false });
-    const cleared = await text(dir, old.path);
-    expect(JSON.parse(cleared).kind).toBe(CLEARED_KIND);
-    expect(cleared).not.toContain("plan 1");
-    expect(cleared).not.toContain("do the thing");
+    expect(report).toEqual({ deleted: 1, kept: 1, skipped: false });
+    expect(existsSync(join(dir, old.path))).toBe(false);
+    expect(existsSync(join(dir, old.path, ".."))).toBe(false);
+    expect(existsSync(join(dir, old.path, "..", ".."))).toBe(false);
     expect(await text(dir, recent.path)).toBe(before);
-    expect(JSON.stringify(rows)).toContain("computer_write_file");
-    // a marker is no checkpoint: the resume read finds no board
+    const row = rows.find(
+      (entry) =>
+        (entry.payload as { action?: string }).action ===
+        "computer_delete_whiteboard",
+    );
+    expect(row?.eventType).toBe("computer.action_allowed");
+    expect(row?.payload).toMatchObject({ file: old.path });
+    // the contents are not in the trail
+    expect(JSON.stringify(rows)).not.toContain("plan 1");
+    expect(JSON.stringify(rows)).not.toContain("computer_write_file");
+    // nothing is left to resume
     const loaded = await createBoardFiles(gateway).load(old.who, PERSON);
     expect(loaded.found).toBe(false);
   });
 
-  test("a second sweep leaves a marker alone", async () => {
+  test("a folder that holds anything else is not removed, and neither is the folder above it", async () => {
     const dir = await mkdtemp(join(root, "b-"));
     const { gateway } = computerOver(dir);
-    await plant(dir, 1, 40 * DAY);
-    const sweeper = pruner(gateway);
-    const who = { ownerId: "alice", botId: BOT };
-    expect((await sweeper.sweep(who, PERSON)).cleared).toBe(1);
-    expect(await sweeper.sweep(who, PERSON)).toEqual({
-      cleared: 0,
-      kept: 1,
-      skipped: false,
-    });
+    const old = await plant(dir, 1, 40 * DAY);
+    const history = join(dir, old.path, "..");
+    await writeFile(join(history, "other.txt"), "keep me");
+    const report = await pruner(gateway).sweep(
+      { ownerId: "alice", botId: BOT },
+      PERSON,
+    );
+    expect(report.deleted).toBe(1);
+    expect(existsSync(join(dir, old.path))).toBe(false);
+    expect(await readFile(join(history, "other.txt"), "utf8")).toBe("keep me");
+    // a sibling in the hop folder keeps the hop folder (the history folder is empty and goes)
+    const second = await plant(dir, 2, 40 * DAY);
+    const hop = join(dir, second.path, "..", "..");
+    await writeFile(join(hop, "notes.txt"), "keep me too");
+    await pruner(gateway).sweep({ ownerId: "alice", botId: BOT }, PERSON);
+    expect(existsSync(join(hop, "history"))).toBe(false);
+    expect(await readFile(join(hop, "notes.txt"), "utf8")).toBe("keep me too");
+  });
+
+  test("a cleared marker (D269) older than 30 days is deleted; a younger one stays", async () => {
+    const dir = await mkdtemp(join(root, "m-"));
+    const { gateway } = computerOver(dir);
+    const put = async (n: number, ageMs: number) => {
+      const path = checkpointPath(whoFor(n).key);
+      await mkdir(join(dir, path, ".."), { recursive: true });
+      await writeFile(
+        join(dir, path),
+        clearedText(new Date(NOW - ageMs).toISOString()),
+      );
+      return path;
+    };
+    const old = await put(1, 31 * DAY);
+    const young = await put(2, 10 * DAY);
+    const report = await pruner(gateway).sweep(
+      { ownerId: "alice", botId: BOT },
+      PERSON,
+    );
+    expect(report).toEqual({ deleted: 1, kept: 1, skipped: false });
+    expect(existsSync(join(dir, old))).toBe(false);
+    expect(existsSync(join(dir, old, "..", ".."))).toBe(false);
+    expect(existsSync(join(dir, young))).toBe(true);
+  });
+
+  test("a failed deletion is one log line without content, and the sweep goes on", async () => {
+    const dir = await mkdtemp(join(root, "n-"));
+    const { gateway } = computerOver(dir);
+    const one = await plant(dir, 1, 40 * DAY);
+    const two = await plant(dir, 2, 40 * DAY);
+    let failed = 0;
+    const flaky = Object.create(gateway) as typeof gateway;
+    flaky.deleteBoard = (async (
+      ...args: Parameters<typeof gateway.deleteBoard>
+    ) => {
+      if (failed++ === 0) throw new Error("boom plan 1 secret");
+      return gateway.deleteBoard(...args);
+    }) as typeof gateway.deleteBoard;
+    const lines: string[] = [];
+    const warn = console.warn;
+    console.warn = (line: string) => void lines.push(String(line));
+    try {
+      const report = await pruner(flaky).sweep(
+        { ownerId: "alice", botId: BOT },
+        PERSON,
+      );
+      expect(report.deleted).toBe(1);
+      expect(report.kept).toBe(1);
+    } finally {
+      console.warn = warn;
+    }
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0] ?? "{}").type).toBe(
+      "whiteboard-prune-file-failed",
+    );
+    expect(lines[0]).not.toContain("secret");
+    expect(
+      [one.path, two.path].filter((path) => existsSync(join(dir, path))),
+    ).toHaveLength(1);
   });
 
   test("a board whose hop is still open (or may be tried again) is kept, however old", async () => {
@@ -179,7 +258,7 @@ describe("a board is cleared 30 days after its task ended", () => {
       gateway,
       async () => new Map([[old.who.key, { open: true, endedAtMs: null }]]),
     ).sweep({ ownerId: "alice", botId: BOT }, PERSON);
-    expect(report.cleared).toBe(0);
+    expect(report.deleted).toBe(0);
     expect(JSON.parse(await text(dir, old.path)).whiteboard).toBeDefined();
   });
 
@@ -192,7 +271,7 @@ describe("a board is cleared 30 days after its task ended", () => {
       async () =>
         new Map([[file.who.key, { open: false, endedAtMs: NOW - 5 * DAY }]]),
     ).sweep({ ownerId: "alice", botId: BOT }, PERSON);
-    expect(report.cleared).toBe(0);
+    expect(report.deleted).toBe(0);
   });
 
   test("a board time in the future is kept", async () => {
@@ -201,7 +280,7 @@ describe("a board is cleared 30 days after its task ended", () => {
     await plant(dir, 1, -2 * DAY);
     expect(
       (await pruner(gateway).sweep({ ownerId: "alice", botId: BOT }, PERSON))
-        .cleared,
+        .deleted,
     ).toBe(0);
   });
 
@@ -211,8 +290,8 @@ describe("a board is cleared 30 days after its task ended", () => {
       { ownerId: "alice", botId: BOT },
       PERSON,
     );
-    expect(report).toEqual({ cleared: 0, kept: 0, skipped: true });
-    expect(JSON.stringify(rows)).not.toContain("computer_write_file");
+    expect(report).toEqual({ deleted: 0, kept: 0, skipped: true });
+    expect(JSON.stringify(rows)).not.toContain("computer_delete_whiteboard");
   });
 
   test("when the queue cannot be read nothing is cleared", async () => {
@@ -298,8 +377,8 @@ describe("only the pattern, only this person's own member", () => {
       { ownerId: "alice", botId: BOT },
       PERSON,
     );
-    expect(report.cleared).toBe(1);
-    expect(JSON.parse(await text(dir, mine.path)).kind).toBe(CLEARED_KIND);
+    expect(report.deleted).toBe(1);
+    expect(existsSync(join(dir, mine.path))).toBe(false);
     expect(await text(dir, theirs.path)).toBe(keep[0]);
     expect(await text(dir, otherMember.path)).toBe(keep[1]);
   });
@@ -320,7 +399,7 @@ describe("only the pattern, only this person's own member", () => {
       { ownerId: "alice", botId: BOT },
       PERSON,
     );
-    expect(report.cleared).toBe(0);
+    expect(report.deleted).toBe(0);
     expect(await text(dir, a)).toBe("not json at all");
   });
 });

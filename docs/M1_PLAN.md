@@ -4574,6 +4574,8 @@ Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build t
 
 ## 210. Finished whiteboards are cleared after 30 days (D269)
 
+**Status (29 November 2026, 19:34): D272 replaced the marker with a real deletion (section 211).** What follows is the history of the marker, which nothing writes any more; a sweep still finds a marker and deletes it.
+
 Added on 2026-11-29. **D269 (the maintainer, 29 November 2026):** a task's whiteboard (D190), kept as a checkpoint file in the member's workspace (D248), goes 30 days after its task finished, so finished plans do not pile up on the member's computer.
 
 **What was built.** Code: `openbot/server/src/freeduet/whiteboard-prune.ts`; one call in `handoff-delivery.ts`; wiring in `handoff-wiring.ts` and `index.ts`.
@@ -4596,6 +4598,28 @@ Added on 2026-11-29. **D269 (the maintainer, 29 November 2026):** a task's white
 |---|---|---|---|
 | The board is overwritten, not removed | A. marker (built); B. a real delete call in the computer, the gateway, the policy and audit vocabulary (needs a security review) | A now, B with the notebook's later change | B touches the computer and the policy's list of actions; A removes the text |
 | Who clears a member's old boards | A. when the member next gets a task (built); B. a daily sweep over every member's computer | A | B would wake computers that are off and needs a list of everyone's members; A needs neither |
+
+## 211. Finished whiteboards are deleted after 30 days (D272)
+
+Added on 2026-11-29. **D272 (the maintainer, 29 November 2026, 19:34):** he answered "No" to "cleared, not deleted" (section 210) and asked for a real deletion, so that thousands of useless folders do not pile up on his computer. A finished task's whiteboard is **deleted** 30 days after the task finished: the file `.ai/handoff/hop-<24 hex>/history/whiteboard.json`, and then its folders `history/` and `hop-<24 hex>/`, each only when empty. A board already cleared by D269 (the text-free marker) is deleted the same way, once the marker is itself 30 days old. The notebook's "Cancella" (D267) is NOT changed (the maintainer approved it as it is). Roadmap row 218; it replaces row 215.
+
+**What was built.**
+
+- **One removal, for server code only.** `gateway.deleteBoard(botId, actor, { path })` in `openbot/server/src/computer/gateway.ts`. It is judged by the same policy as a write (the intent is `write_file`, the path is the file, so a rule that refuses writes refuses it), and it writes one audit row like the gateway's writes, with the new action name `computer_delete_whiteboard` (the path, never any content). It then calls the computer's own `POST /files/delete-whiteboard`.
+- **The allow-list, fixed in code** (`isBoardFilePath` in `computer/schema.ts`, and `BOARD_PATH` in `agent-computer/src/workspace.ts`, the same rule twice on purpose): exactly `.ai/handoff/hop-<24 lowercase hex>/history/whiteboard.json`. The server refuses anything else before the policy, the trail or the computer is reached. The computer refuses it again, and also refuses a link at any step (`.ai`, `handoff`, `hop-...`, `history`, the file: each is looked at with `lstat`, never followed), a directory where the file should be, and a real path that is not the lexical one. It removes the file with `unlink` (which follows no link) and the two folders with `rmdir`, which refuses a folder that holds anything; a folder with another file in it stays, and so does the folder above it.
+- **`whiteboard-prune.ts`** calls `deleteBoard` instead of overwriting. The guards are the ones of D269: 30 days from the server-trusted times, an open or resumable hop kept, the owner and the member named in the file, a path that is the one its own hop gives, at most once a day per person and member, an off computer skipped, an unreadable queue deletes nothing. A marker is recognised by `kind: "whiteboard-cleared"` and deleted when its `cleared_at` is 30 days old (it holds no owner or hop, so the listing of this member's own workspace and the path form are what guard it). A failed deletion is one log line (`whiteboard-prune-file-failed`, the member's id, no content) and the sweep goes on.
+- **Approvals.** The new tool name is added to `NOT_ACCOUNT_ACTIONS` (`approvals/policy.ts`), next to `computer_write_file`: a deletion of this file in the member's own workspace reaches no account, exactly as the board's own write did, and is still put to the approval gate like it. Nothing else of the approval, egress, full-access, routine or notebook code changed.
+- **The computer's route** is in the acting list of `agent-computer/src/authorisation.ts`, so it is refused while a person holds the wheel, like a write.
+
+**Why a member cannot reach it.** `computer_delete_whiteboard` is in neither `COMPUTER_TOOLS` nor `COMPUTER_ACTING_TOOLS`, and `createHeadlessComputerTools` builds no tool for it; `gateway.deleteBoard` is a method that only server code holds, with no route (`computer/routes.ts` has none: a test sends POST, PUT and DELETE to the likely paths and gets 404). The computer's `/files/delete-whiteboard` answers only with the computer's token, which the server holds.
+
+**Every "never" and "always" checked against the code.** "No member tool": the tests assert it on the tool list and the headless tools. "No route": the route test. "Only this path": `isBoardFilePath` and `BOARD_PATH` are anchored on the whole string; a newline at the end, upper-case hex, 23 or 25 characters, `..`, `./`, absolute and other names are refused by both (tests on both sides). "Follows no link": `lstat` on every step and `unlink`/`rmdir`, which do not follow one; tests for a link at `history`, `hop-...`, `handoff` and the file. A limit: between the `lstat` walk and the `unlink` another process in the same workspace could swap a folder for a link; the computer checks `realpath` of the history folder right before the `unlink`, which narrows the gap but does not close it. A member with a shell in its own workspace can already delete its own files; this adds nothing to that. A person's own copies of the plan are not touched.
+
+**Verified.** `server/tests/freeduet-whiteboard-delete.test.ts` (8), `agent-computer/tests/workspace-delete-board.test.ts` (7) and the rewritten `server/tests/freeduet-whiteboard-prune.test.ts` (17) over the real gateway and audit rows and the computer's real workspace code on a temporary directory. They fail on plain main (there is no `deleteBoard`). They cover: a 31-day board removed with its two empty folders and a 29-day one kept; an open hop kept; a marker older than 30 days removed and a younger one kept; a folder holding anything else kept; a symlinked `history`, `hop-...` or `handoff` folder, and a link in place of the file, refused with nothing outside touched; paths outside the allow-list refused by the server and by the computer; the policy refusing a deletion like a write; the audit row; no tool and no route.
+
+**Not verified / limits.** Not run live: the deletion on a real computer's volume, and what 30 real days look like. No eval case: no prompt or tool text a model reads changed. The wiring call in `handoff-delivery.ts` has no test of its own (as in D269). A member that is never given a task again keeps its old boards (the sweep rides on a hop, section 210).
+
+**Left to the maintainer.** None for this change. Not built, and left as it was: a daily sweep over every member's computer (it would wake computers that are off).
 
 ## 212. Members on OpenAI-format providers, and Google AI Studio (D273, phase 1)
 

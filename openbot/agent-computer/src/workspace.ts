@@ -30,7 +30,9 @@ import {
   readFile,
   readlink,
   realpath,
+  rmdir,
   stat,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import {
@@ -505,8 +507,80 @@ export function createWorkspace(
       });
       return { path: requested, bytes, appended: options.append === true };
     },
+
+    /**
+     * Delete one finished task's whiteboard (D272), and its two folders when they are then empty.
+     *
+     * The ONLY removal this computer has, and it can remove nothing else: the path must be exactly
+     * `.ai/handoff/hop-<24 lowercase hex>/history/whiteboard.json` (the rule is repeated here and in the
+     * server's gateway on purpose: either side alone refuses everything else). A link at any step of
+     * the path (`.ai`, `handoff`, `hop-...`, `history`, the file) is refused and nothing is touched;
+     * each step is looked at with `lstat`, never followed. The file is then removed with `unlink`
+     * (which never follows a link) and the folders with `rmdir`, which refuses a folder that holds anything.
+     * Never offered to a Bot: no tool reaches it, and the server's gateway is the only caller.
+     */
+    async deleteBoard(requested: string): Promise<{
+      path: string;
+      deleted: true;
+      foldersRemoved: number;
+    }> {
+      if (typeof requested !== "string" || !BOARD_PATH.test(requested)) {
+        throw new WorkspacePathError(
+          "Only a finished task's whiteboard file can be deleted here.",
+        );
+      }
+      const root = await realpath(rootPath);
+      const parts = requested.split("/");
+      // The whole chain, link by link, before anything is removed.
+      let current = root;
+      for (const [index, part] of parts.entries()) {
+        current = join(current, part);
+        const own = await lstat(current).catch(() => null);
+        if (!own) {
+          throw new WorkspaceFileNotFoundError(
+            `There is no file at ${requested}.`,
+          );
+        }
+        if (own.isSymbolicLink()) {
+          throw new WorkspacePathError(
+            `${parts.slice(0, index + 1).join("/")} is a link, so nothing was deleted.`,
+          );
+        }
+        const last = index === parts.length - 1;
+        if (last ? !own.isFile() : !own.isDirectory()) {
+          throw new WorkspacePathError(
+            `${parts.slice(0, index + 1).join("/")} is not what a whiteboard's place should hold, so nothing was deleted.`,
+          );
+        }
+      }
+      const historyDir = dirname(current);
+      const hopDir = dirname(historyDir);
+      // The real place must be the lexical one: a swap for a link since the walk is refused.
+      const realHistory = await realpath(historyDir).catch(() => null);
+      if (realHistory !== historyDir) {
+        throw new WorkspacePathError(
+          "The whiteboard's folder is not where it should be, so nothing was deleted.",
+        );
+      }
+      await unlink(current);
+      let foldersRemoved = 0;
+      for (const folder of [historyDir, hopDir]) {
+        try {
+          await rmdir(folder);
+          foldersRemoved += 1;
+        } catch {
+          // Not empty (or already gone): the folder stays, and so does the one above it.
+          break;
+        }
+      }
+      return { path: requested, deleted: true, foldersRemoved };
+    },
   };
 }
+
+/** The one path a whiteboard removal may name (D272): the same rule is in the server's gateway. */
+const BOARD_PATH =
+  /^\.ai\/handoff\/hop-[0-9a-f]{24}\/history\/whiteboard\.json$/;
 
 /**
  * Where the finished-work walk starts (D194, D244): `out/` itself, or a subfolder of it. The folder
