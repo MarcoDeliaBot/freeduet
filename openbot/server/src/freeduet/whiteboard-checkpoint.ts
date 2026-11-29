@@ -31,6 +31,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { handoffInitiator } from "../audit";
+import { markUntrusted } from "../untrusted-content";
 import type { ComputerGateway } from "../computer/gateway";
 import {
   type Board,
@@ -316,11 +317,12 @@ export const RESUME_NOTE =
 
 /** The board as plain lines for the resume note (texts already cleaned; a part per line). */
 export function resumeText(board: Board): string {
-  const lines = [RESUME_NOTE, ""];
+  const lines: string[] = [];
   if (board.understand) lines.push(`Asked: ${board.understand}`);
   if (board.plan) lines.push(`Plan: ${board.plan}`);
   for (const part of board.parts) lines.push(`- ${part.text} (${part.state})`);
   lines.push(`Join: ${board.join}. Test again: ${board.retest}.`);
   if (board.deliver) lines.push(`Delivery: ${board.deliver}`);
-  return lines.join("\n");
+  // D205: the board is written by the member (who may have read hostile pages) or by anyone with a shell in the workspace.
+  return `${RESUME_NOTE}\n\n${markUntrusted(lines.join("\n"), "whiteboard")}`;
 }
