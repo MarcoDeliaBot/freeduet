@@ -1,5 +1,5 @@
 import type { Message } from "@ag-ui/core";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChannelAvatar } from "@/components/channels/avatar";
@@ -29,6 +29,8 @@ import {
   agentListQueryOptions,
   agentQueryOptions,
 } from "@/lib/agents/queries";
+import { earlierConversationState } from "@/lib/channels/fresh";
+import { channelListQueryOptions } from "@/lib/channels/queries";
 import { useStartChannel } from "@/lib/channels/start";
 import { useSkillCommands } from "@/lib/plugins/skill-commands";
 import { searchTextEntry } from "@/lib/search-text";
@@ -65,6 +67,7 @@ function RouteComponent() {
     agentListQueryOptions(),
   );
 
+  const roster = useInfiniteQuery(channelListQueryOptions());
   const [error, setError] = useState<string | null>(null);
   // Optimistic seed shown before the first channel record exists.
   const [sent, setSent] = useState<Message | null>(null);
@@ -124,7 +127,7 @@ function RouteComponent() {
    * A page pushed over the app, in Chat's column (parity-spec 2.9): the back disc, "New conversation"
    * in the title pill, the To field at the head of the thread and Chat's own docked glass reply box.
    */
-  usePageChrome({ title: "New conversation", column: "phone" });
+  usePageChrome({ title: t("shell.newConversation"), column: "phone" });
 
   if (profiles === undefined && !rosterError) return null;
 
@@ -205,10 +208,38 @@ function RouteComponent() {
     </div>
   );
 
+  /*
+   * D240: what happens to the conversation this one follows, said before anything is sent. Only for
+   * one member in the To: field; a group is a different conversation and moves nothing.
+   */
+  const earlier =
+    !group && chosen
+      ? earlierConversationState(roster.data, chosen.id)
+      : "none";
+  const note =
+    earlier === "none" || !chosen ? null : (
+      <p
+        className="type-sub px-1 pb-2 text-duet-ink-2"
+        data-testid="fresh-note"
+      >
+        {t(
+          earlier === "working"
+            ? "shell.newConversationWorking"
+            : "shell.newConversationKept",
+          { name: chosen.name },
+        )}
+      </p>
+    );
+
   return (
     <ConversationView
       inShell
-      lead={toField}
+      lead={
+        <>
+          {toField}
+          {note}
+        </>
+      }
       // Choosing a coworker answers the "To:" field, so the message is what remains: the caret
       // lands in the composer the moment a recipient exists, whether picked here or in the URL.
       autoFocus
