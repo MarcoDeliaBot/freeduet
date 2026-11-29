@@ -42,6 +42,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -73,7 +74,7 @@ def pack_id(call_id: str, signature: Any) -> str:
 def unpack_id(packed: str) -> tuple[str, str | None]:
     """The upstream's own id and the signature of an id made by :func:`pack_id`; ``(id, None)`` for any other id."""
     call_id, mark, rest = packed.partition(SIGNATURE_MARK)
-    if not mark or not rest:
+    if not mark or not rest or re.fullmatch(r"[A-Za-z0-9_-]+", rest) is None:
         return packed, None
     try:
         signature = base64.urlsafe_b64decode(rest + "=" * (-len(rest) % 4)).decode("utf-8")

@@ -919,12 +919,12 @@ async def _ask_first_chunk(
         async with httpx.AsyncClient(timeout=timeout, transport=transport, trust_env=False, follow_redirects=False) as client:
             async with client.stream("POST", url, json=body, headers=headers) as response:
                 if response.status_code == 200:
-                    async for piece in response.aiter_raw():
+                    async for piece in response.aiter_bytes():
                         if piece:
                             return "ok"
                     return "unreachable"  # a 200 with nothing in it
                 raw = b""
-                async for piece in response.aiter_raw():
+                async for piece in response.aiter_bytes():
                     raw += piece
                     if len(raw) >= 4096:
                         break
