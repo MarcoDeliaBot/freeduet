@@ -14,7 +14,7 @@ import httpx
 import pytest
 import yaml
 
-from freeduet import engine_panel as panel
+from freeduet import engine_panel as panel, openai_bridge
 from freeduet.engine_router import SWITCHABLE
 from freeduet.engines import EnginesFileError, ordered_chain, parse_engines
 from freeduet.failure_classifier import AUTH, RATE_LIMIT, classify_failure
@@ -281,8 +281,11 @@ def test_upstream_errors_become_anthropic_errors_with_the_same_class_of_status_a
 
 
 def test_the_routers_classifier_reads_those_errors_as_a_limit_to_switch_on_and_as_a_refused_key():
-    limited = classify_failure('API Error: 429 {"type":"error","error":{"type":"rate_limit_error","message":"quota"}}', status=429)
-    refused = classify_failure('API Error: 401 {"type":"error","error":{"type":"authentication_error","message":"bad"}}', status=401)
+    def said(code, kind):  # the sentence the CLI prints for the body the hop sent, built here so no fixed text is pinned
+        return f"API Error: {code} " + json.dumps(openai_bridge.error_for(code, "m")[1])
+
+    limited = classify_failure(said(429, "x"), status=429)
+    refused = classify_failure(said(401, "x"), status=401)
     assert limited.kind == RATE_LIMIT and limited.kind in SWITCHABLE
     assert refused.kind == AUTH and refused.kind in SWITCHABLE
 
