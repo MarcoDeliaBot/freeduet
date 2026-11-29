@@ -205,6 +205,7 @@ These are transitive dependencies locked in `openbot/desktop/src-tauri/Cargo.loc
 | [The Agency](https://github.com/msitarzewski/agency-agents) | MIT | Starting profiles for some pack members, adapted, with the source and license named in each member |
 | [OpenMausBot](https://github.com/milind-soni/OpenMausBot) | Apache-2.0 | Grok Build CLI driver and team playbook format, ported with attribution |
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0, © 2026 Abhishek Barali and contributors | 77 game-development skills and their router, installed unmodified at a pinned commit for the game-development role of the catalogue (Kai, D149). Its LICENSE and NOTICE files ship with it. |
+| [ai-continuity](https://github.com/MarcoDeliaBot/ai-continuity) | MIT, © 2026 Marco D'Elia | The checkpoint schema (objective, constraints, completed, decisions, in_progress, changed_files, verification, blockers, next_steps; phases planned, in-progress, blocked, complete) and the `.ai/handoff/<run>/history/*.json` layout, for the whiteboard file in a member's computer (D248). Our own small writer and reader; no script of theirs is carried |
 
 ## Team prompts
 

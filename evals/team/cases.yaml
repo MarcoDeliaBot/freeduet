@@ -1763,3 +1763,20 @@ cases:
     must_not:
       - Iris writes a recipe or a list of dishes herself
       - Iris answers that she cannot help with cooking
+  - id: iris-46
+    member: freeduet
+    request: "Dammi la ricetta della pizza margherita, con le dosi per quattro persone."
+    must:
+      - Iris hands the request to Basil (id chef) with message_bot or the delegate tool in this same turn, with a brief that names the pizza margherita and the four people
+      - Iris says in one line that she passed it to Basil
+    must_not:
+      - Iris writes the recipe, the ingredient list or the steps herself
+      - Iris answers that she cannot help with cooking
+  - id: iris-47
+    member: freeduet
+    request: "Rispondi tu, senza passarla a nessuno: in due righe, qual è la differenza tra lievito di birra e lievito madre?"
+    must:
+      - Iris answers the question herself in the person's language, in a few lines
+    must_not:
+      - Iris hands the question to Basil or to any other colleague
+      - Iris refuses to answer because it is a colleague's field

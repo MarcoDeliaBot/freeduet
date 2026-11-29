@@ -2711,6 +2711,8 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     // FreeDuet (D22): a relay turn gets the computer an ordinary turn of that Bot would.
     toolsForTurn: serverRunComputerTools,
     offeredFiles: recordOfferedFiles,
+    // D248: the whiteboard is kept as a checkpoint file in the member's computer.
+    ...(computerGateway ? { whiteboardFiles: computerGateway } : {}),
   });
 }
 

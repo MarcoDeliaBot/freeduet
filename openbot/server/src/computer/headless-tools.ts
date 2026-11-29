@@ -254,7 +254,7 @@ export function createHeadlessComputerTools(options: {
     ),
     tool(
       "computer_run_command",
-      "Run a bash shell command in your workspace. Pipes and && work; long output is truncated and long commands are stopped. For package installation use sudo apt-get; if refused say so rather than retrying.",
+      "Run a bash shell command in your workspace. Pipes and && work; long output is truncated and long commands are stopped. For package installation use sudo apt-get; if refused say so rather than retrying. To list files by a pattern, start the pattern with ./ or a folder (ls ./*.html, du -sh out/*), so a read-only listing runs without a card.",
       z.strictObject({ command: text }),
       async (input, { signal }) => ({
         ok: true,
