@@ -82,9 +82,7 @@ test("every shipped member has a title in each of the twelve catalogues, and non
 });
 
 test("Italian and German titles are the translated ones, not the English", () => {
-  expect(memberTitle(it, { id: "video", title: "Video maker" })).toBe(
-    "Videomaker",
-  );
+  expect(memberTitle(it, { id: "video", title: "Video maker" })).toBe("Video");
   expect(memberTitle(de, { id: "webdev", title: "Web developer" })).toBe(
     "Webentwicklung",
   );

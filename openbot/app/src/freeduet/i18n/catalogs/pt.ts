@@ -3566,11 +3566,14 @@ export const pt: Catalog<typeof EN> = {
   "files.modified": "Alterado {when}",
   "files.purpose":
     "Somente leitura: o trabalho concluído que este colega salvou.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Arquivos",
+  "files.allDetail":
+    "O trabalho concluído de todos os assistentes, em um só lugar.",
+  "files.allPurpose":
+    "Somente leitura: o trabalho concluído de todos os seus assistentes, em um só lugar.",
+  "files.allEmpty": "Nenhum trabalho concluído ainda",
+  "files.allOff":
+    "{name}: nenhum computador está ligado agora, então não há nada para mostrar.",
   // files-end
   // mirror-start
   "mirror.title": "Acompanhando {name}",
@@ -3681,18 +3684,18 @@ export const pt: Catalog<typeof EN> = {
   "member.key.none":
     "Este membro ainda não tem chave. Ele pode conversar, mas não pode usar ferramentas. Gere uma chave e coloque-a na configuração do seu agente.",
   "member.title.freeduet": "Braço direito",
-  "member.title.creator": "Criador",
-  "member.title.inbox": "Gestor de e-mails",
-  "member.title.counsel": "Consultor jurídico",
-  "member.title.bookkeeper": "Contador",
+  "member.title.creator": "Criação",
+  "member.title.inbox": "E-mail",
+  "member.title.counsel": "Jurídico",
+  "member.title.bookkeeper": "Contabilidade",
   "member.title.concierge": "Concierge",
-  "member.title.writer": "Redator",
-  "member.title.fixer": "Faz-tudo",
-  "member.title.chef": "Cozinheiro",
-  "member.title.reviewer": "Revisor",
-  "member.title.marketer": "Especialista em marketing",
-  "member.title.video": "Videomaker",
-  "member.title.trainer": "Treinador de modelos",
+  "member.title.writer": "Redação",
+  "member.title.fixer": "Reparos",
+  "member.title.chef": "Cozinha",
+  "member.title.reviewer": "Revisão",
+  "member.title.marketer": "Marketing",
+  "member.title.video": "Vídeo",
+  "member.title.trainer": "Treinamento de modelos",
   "member.title.webdev": "Desenvolvimento web",
   "member.title.gamedev": "Desenvolvimento de jogos e apps",
   "member.title.designer": "Design gráfico",
@@ -4012,17 +4015,19 @@ export const pt: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Caderno de notas",
+  "notebook.lead":
+    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê as últimas três. Aqui você pode ler e excluir qualquer uma delas. Uma nota nunca é uma regra.",
+  "notebook.empty":
+    "Ainda não há notas. {name} escreve uma depois de cada tarefa concluída.",
+  "notebook.loading": "Carregando as notas…",
+  "notebook.loadError": "Não foi possível carregar o caderno de notas.",
+  "notebook.worked": "O que funcionou: {text}",
+  "notebook.corrected": "O que você corrigiu: {text}",
+  "notebook.delete": "Excluir",
+  "notebook.deleteAll": "Excluir todas",
+  "notebook.confirmAll": "Sim, excluir todas",
+  "notebook.cancel": "Cancelar",
+  "notebook.deleteError": "Não foi possível excluir as notas.",
   // d267-end
 };

@@ -3561,11 +3561,14 @@ export const es: Catalog<typeof EN> = {
   "files.modified": "Modificado {when}",
   "files.purpose":
     "Solo lectura: el trabajo terminado que guardó este compañero.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Archivos",
+  "files.allDetail":
+    "El trabajo terminado de todos los asistentes, en un solo lugar.",
+  "files.allPurpose":
+    "Solo lectura: el trabajo terminado de todos tus asistentes, en un solo lugar.",
+  "files.allEmpty": "Todavía no hay trabajo terminado",
+  "files.allOff":
+    "{name}: ninguna computadora está encendida en este momento, así que no hay nada que mostrar.",
   // files-end
   // mirror-start
   "mirror.title": "Viendo a {name}",
@@ -3679,18 +3682,18 @@ export const es: Catalog<typeof EN> = {
   "member.key.none":
     "Este miembro todavía no tiene clave. Puede conversar, pero no usar herramientas. Genera una clave y añádela a la configuración de tu agente.",
   "member.title.freeduet": "Mano derecha",
-  "member.title.creator": "Creador",
-  "member.title.inbox": "Gestor de correo",
-  "member.title.counsel": "Asesor legal",
-  "member.title.bookkeeper": "Contable",
-  "member.title.concierge": "Conserje",
-  "member.title.writer": "Redactor",
-  "member.title.fixer": "Reparador",
-  "member.title.chef": "Cocinero",
-  "member.title.reviewer": "Revisor",
-  "member.title.marketer": "Experto en marketing",
-  "member.title.video": "Creador de vídeos",
-  "member.title.trainer": "Entrenador de modelos",
+  "member.title.creator": "Creación",
+  "member.title.inbox": "Correo",
+  "member.title.counsel": "Legal",
+  "member.title.bookkeeper": "Contabilidad",
+  "member.title.concierge": "Conserjería",
+  "member.title.writer": "Redacción",
+  "member.title.fixer": "Reparaciones",
+  "member.title.chef": "Cocina",
+  "member.title.reviewer": "Revisión",
+  "member.title.marketer": "Marketing",
+  "member.title.video": "Video",
+  "member.title.trainer": "Entrenamiento de modelos",
   "member.title.webdev": "Desarrollo web",
   "member.title.gamedev": "Desarrollo de juegos y apps",
   "member.title.designer": "Diseño gráfico",
@@ -4007,17 +4010,19 @@ export const es: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Cuaderno de notas",
+  "notebook.lead":
+    "Al terminar cada tarea, {name} guarda una nota corta. Antes de la siguiente tarea, {name} lee las últimas tres. Aquí puedes leerlas y eliminar cualquiera de ellas. Una nota nunca es una regla.",
+  "notebook.empty":
+    "Todavía no hay notas. {name} escribe una al terminar cada tarea.",
+  "notebook.loading": "Cargando las notas…",
+  "notebook.loadError": "No se pudo cargar el cuaderno.",
+  "notebook.worked": "Lo que funcionó: {text}",
+  "notebook.corrected": "Lo que corregiste: {text}",
+  "notebook.delete": "Eliminar",
+  "notebook.deleteAll": "Eliminar todas",
+  "notebook.confirmAll": "Sí, eliminar todas",
+  "notebook.cancel": "Cancelar",
+  "notebook.deleteError": "No se pudieron eliminar las notas.",
   // d267-end
 };
