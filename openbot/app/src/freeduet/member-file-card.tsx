@@ -104,9 +104,9 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
 
   return (
     <DuetCard aria-label={name} className="px-4 py-3" role="region">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Tile icon="file" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <p className="type-row font-semibold [overflow-wrap:anywhere]">
             {name}
           </p>
@@ -114,20 +114,22 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
             {fileSizeText(file.bytes, language)}
           </p>
         </div>
-        {previewable ? (
-          <PreviewButton
-            onClick={() => setPreviewing((open) => !open)}
-            open={previewing}
-          />
-        ) : null}
-        <button
-          className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
-          disabled={state === "busy"}
-          onClick={download}
-          type="button"
-        >
-          {state === "busy" ? t("file.downloading") : t("file.download")}
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {previewable ? (
+            <PreviewButton
+              onClick={() => setPreviewing((open) => !open)}
+              open={previewing}
+            />
+          ) : null}
+          <button
+            className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
+            disabled={state === "busy"}
+            onClick={download}
+            type="button"
+          >
+            {state === "busy" ? t("file.downloading") : t("file.download")}
+          </button>
+        </div>
       </div>
       {error ? (
         <p className="type-label mt-2 text-duet-red" role="alert">

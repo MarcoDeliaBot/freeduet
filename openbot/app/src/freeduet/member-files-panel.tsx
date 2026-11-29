@@ -109,9 +109,9 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
 
   return (
     <li className="py-2">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Tile icon="file" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <p className="type-row font-semibold [overflow-wrap:anywhere]">
             {file.name}
           </p>
@@ -126,22 +126,24 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
             })}
           </p>
         </div>
-        {previewable ? (
-          <PreviewButton
-            onClick={() => setPreviewing((open) => !open)}
-            open={previewing}
-          />
-        ) : null}
-        {offerable ? (
-          <button
-            className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
-            disabled={state === "busy"}
-            onClick={download}
-            type="button"
-          >
-            {state === "busy" ? t("files.downloading") : t("files.download")}
-          </button>
-        ) : null}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {previewable ? (
+            <PreviewButton
+              onClick={() => setPreviewing((open) => !open)}
+              open={previewing}
+            />
+          ) : null}
+          {offerable ? (
+            <button
+              className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
+              disabled={state === "busy"}
+              onClick={download}
+              type="button"
+            >
+              {state === "busy" ? t("files.downloading") : t("files.download")}
+            </button>
+          ) : null}
+        </div>
       </div>
       {error ? (
         <p className="type-label mt-2 text-duet-red" role="alert">
@@ -195,8 +197,10 @@ export function MemberFilesPanel({
 
   return (
     <div className="mt-6 flex flex-col gap-4" data-testid="member-files">
-      <div className="flex items-center justify-between gap-3">
-        <p className="type-sub text-duet-ink-2">{t("files.lead", { name })}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="type-sub min-w-[12rem] flex-1 text-duet-ink-2">
+          {t("files.lead", { name })}
+        </p>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {files.data && files.data.files.length > 0 ? (
             <button
