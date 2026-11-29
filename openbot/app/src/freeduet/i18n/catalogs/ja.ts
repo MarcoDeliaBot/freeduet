@@ -3458,7 +3458,7 @@ export const ja: Catalog<typeof EN> = {
     "先頭の部分だけを表示しています。全体を読むには、ファイルをダウンロードしてください。",
   "files.previewFrame": "{name}のプレビュー",
   "files.previewNote":
-    "閉じた枠の中に表示され、このアプリやデータは見えません。",
+    "閉じた枠の中に表示されるため、このアプリやデータは見えません。",
   "files.zip": "すべてをダウンロード（zip）",
   "files.zipping": "zipを準備しています…",
   "files.zipError": "zipを作成できませんでした。",
@@ -3499,7 +3499,7 @@ export const ja: Catalog<typeof EN> = {
   "mirror.state.queued": "開始待ち",
   "mirror.state.working": "作業中",
   "mirror.state.waiting": "あなたの対応待ち",
-  "mirror.state.stuck": "止まっています：動きが見られません",
+  "mirror.state.stuck": "止まっています：動いている形跡がありません",
   "mirror.state.done": "完了",
   "mirror.state.didNotFinish": "完了しませんでした",
   "mirror.why": "理由：{reason}。",
@@ -3698,7 +3698,7 @@ export const ja: Catalog<typeof EN> = {
     "あなたと共有されたメンバーを読み込めませんでした。",
   "member.start.nobody": "まだ、メンバーを共有してくれた人はいません。",
   "member.route.routines":
-    "メンバーが、毎回頼まなくても予定どおりに行うことです。メンバーと話して作成・変更します。このページでは、今有効なものを表示し、1つずつ止められます。",
+    "メンバーが、毎回頼まなくても予定どおりに行うことです。メンバーと話して作成・変更します。このページでは、今設定されているものを表示し、1つずつ止められます。",
   "member.route.memory":
     "メンバーがあなたについて知っていること。あなたが追加した事実は、すべてのメンバーに届きます。メンバーが自分で学んだことは、そのメンバーの中に残ります。",
   "member.route.settings": "メンバーの設定",
@@ -3811,7 +3811,7 @@ export const ja: Catalog<typeof EN> = {
   "td.evals": "動作の評価",
   "td.evals.none": "このインストールでは、まだ評価を実行していません。",
   "td.evals.notVisible":
-    "このサーバーは、評価の実行機がレポートを書き込むフォルダーを見られません（コンテナーでのインストールには含まれていません）。",
+    "このサーバーは、評価を実行するプログラムがレポートを書き込むフォルダーを見られません（コンテナーでのインストールには含まれていません）。",
   "td.evals.run": "{date}の実行、結果は{status}",
   "td.evals.safety": "安全性",
   "td.evals.thresholds":
@@ -3869,7 +3869,7 @@ export const ja: Catalog<typeof EN> = {
   "msg.copied": "コピーしました",
   "msg.save": "保存",
   "msg.saved": "保存しました",
-  "msg.more": "このメッセージのその他",
+  "msg.more": "このメッセージの他の操作",
   "msg.saveFailed": "保存できませんでした。もう一度お試しください。",
   "msg.you": "あなた",
   "msg.copyConversation": "会話をコピー",
