@@ -144,6 +144,12 @@ def test_the_note_is_the_fixed_text_and_the_fallback_names_the_colleague():
     assert "Basil" in rule.fallback("Basil") and "Ask again to pass it on" in rule.fallback("Basil")
 
 
+def test_the_fallback_line_is_in_the_persons_language():
+    assert rule.fallback("Basil", "it") == "Iris ha risposto da sola: di solito se ne occupa Basil. Chiedi di nuovo per passarlo a lui."
+    assert rule.fallback("Basil", "fr").startswith("Iris a répondu seule") and "Basil" in rule.fallback("Basil", "fr")
+    assert rule.fallback("Basil", "de") == rule.fallback("Basil", "en")  # any other language: English
+
+
 def test_every_field_is_a_member_of_the_real_team_and_its_name_is_found():
     prompts = members.load_prompts(TEAM_FILE)
     for member_id, _ in rule.FIELDS:
@@ -254,3 +260,12 @@ def test_a_rule_that_raises_never_breaks_the_turn(client, team, monkeypatch):
     team.plan([{"text": RECIPE}], [{"text": "never played"}])
     events, _ = post_run(client, body(conversation()))
     assert events[-1]["type"] == "RUN_FINISHED" and texts(events) == [RECIPE]
+
+
+@pytest.mark.parametrize("code", ["it", "fr", "en", "de"])
+def test_the_fallback_in_the_stream_follows_the_run_language(client, team, code):
+    team.plan([{"text": RECIPE}], [{"text": "Te la scrivo io."}], [{"text": "never played"}])
+    run = body(conversation())
+    run["forwardedProps"]["openbotPersonLanguage"] = {"code": code, "name": code}
+    events, _ = post_run(client, run)
+    assert texts(events)[-1].strip() == rule.fallback("Basil", code)

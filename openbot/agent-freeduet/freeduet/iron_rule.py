@@ -195,6 +195,14 @@ def reminder(name: str) -> str:
     return f"{NOTE} The colleague whose field this is: {name}."
 
 
-def fallback(name: str) -> str:
-    """The one fixed line under the first reply when the second turn still handed nothing over."""
-    return f"Iris answered this herself; the colleague who does this is {name}. Ask again to pass it on."
+_FALLBACK = {
+    "en": "Iris answered this herself; the colleague who usually does this is {name}. Ask again to pass it on to {name}.",
+    "it": "Iris ha risposto da sola: di solito se ne occupa {name}. Chiedi di nuovo per passarlo a lui.",
+    "fr": "Iris a répondu seule : d'habitude, c'est {name} qui s'en occupe. Redemande pour lui passer le travail.",
+}
+
+
+def fallback(name: str, language: str = "en") -> str:
+    """The one fixed line under the first reply when the second turn still handed nothing over, in the person's language
+    (D26: the run's `person_language` code; English for any other language). The note sent to Iris stays English."""
+    return _FALLBACK.get(language, _FALLBACK["en"]).format(name=name)

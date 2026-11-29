@@ -615,7 +615,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
         name = iron_for()
         if name and generation > 0 and not handoff_claim_guard.made_handoff_call(story.messages):
             log.warning("iron rule: the second turn handed nothing over; the first reply stands with a line (thread %s)", run.thread_id)
-            return [{"type": IRON_FALLBACK, "text": iron_rule.fallback(name)}]
+            return [{"type": IRON_FALLBACK, "text": iron_rule.fallback(name, (getattr(run, "person_language", None) or ("en",))[0])}]
         return []
 
     def claim(call: ipc.BridgeCall) -> ToolUse | None:
