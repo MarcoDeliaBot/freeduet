@@ -2332,7 +2332,7 @@ export const EN = {
   "engines.members.col.order": "Order of engines",
   "engines.members.col.switching": "When an engine runs out",
   "engines.order.note":
-    "Use the arrows to move an engine one place. Your own logins come first unless you choose otherwise: if a move puts a free or a paid engine before them, you are asked to confirm it first.",
+    "Drag an engine to move it, then save the order. Your own logins come first unless you choose otherwise: if a move puts a free or a paid engine before them, you are asked to confirm it first.",
   "engines.order.warnTitle.free_before_login":
     "A free engine would answer before your own login",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2350,8 +2350,22 @@ export const EN = {
   "engines.order.own": "Your order: logins are not first",
   "engines.order.recommended": "Use the recommended order",
   "engines.order.recommendedLabel": "Use the recommended order for {name}",
-  "engines.order.moveUp": "Move {engine} up for {name}",
-  "engines.order.moveDown": "Move {engine} down for {name}",
+  "engines.order.chipLabel": "{engine}, position {position} of {total}",
+  "engines.order.dragHint":
+    "Drag to move. With the keyboard: Space picks up, arrows move, Space drops, Escape cancels.",
+  "engines.order.liftedAnnounce":
+    "{engine} picked up, position {position} of {total}. Arrows move it, Space drops it, Escape cancels.",
+  "engines.order.movedAnnounce":
+    "{engine} moved to position {position} of {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} dropped at position {position} of {total}.",
+  "engines.order.cancelledAnnounce":
+    "Move cancelled. {engine} is at position {position} of {total}.",
+  "engines.order.save": "Save the order",
+  "engines.order.saveLabel": "Save the new order for {name}",
+  "engines.order.discard": "Discard changes",
+  "engines.order.discardLabel": "Discard the changes to the order of {name}",
+  "engines.order.unsaved": "Not saved yet",
   "engines.order.saveFailed": "The order could not be saved.",
   "engines.claude.default": "Subscription default",
   "engines.claude.effort.low": "Low",

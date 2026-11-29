@@ -2498,7 +2498,7 @@ export const pt: Catalog<typeof EN> = {
   "engines.members.col.order": "Ordem dos motores",
   "engines.members.col.switching": "Quando um motor se esgota",
   "engines.order.note":
-    "Use as setas para mover um motor uma posição. Seus próprios logins vêm primeiro, a menos que você escolha diferente: se um movimento colocar um motor gratuito ou pago antes deles, será pedido que você confirme antes.",
+    "Arraste um motor para movê-lo e depois salve a ordem. Seus próprios logins vêm primeiro, a menos que você escolha diferente: se um movimento colocar um motor gratuito ou pago antes deles, será pedido que você confirme antes.",
   "engines.order.warnTitle.free_before_login":
     "Um motor gratuito responderia antes do seu próprio login",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2516,8 +2516,22 @@ export const pt: Catalog<typeof EN> = {
   "engines.order.own": "Sua ordem: os logins não vêm primeiro",
   "engines.order.recommended": "Usar a ordem recomendada",
   "engines.order.recommendedLabel": "Usar a ordem recomendada para {name}",
-  "engines.order.moveUp": "Mover {engine} para cima para {name}",
-  "engines.order.moveDown": "Mover {engine} para baixo para {name}",
+  "engines.order.chipLabel": "{engine}, posição {position} de {total}",
+  "engines.order.dragHint":
+    "Arraste para mover. Com o teclado: Espaço para pegar, setas para mover, Espaço para soltar, Esc para cancelar.",
+  "engines.order.liftedAnnounce":
+    "{engine} pego, posição {position} de {total}. As setas movem, Espaço solta, Esc cancela.",
+  "engines.order.movedAnnounce":
+    "{engine} movido para a posição {position} de {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} solto na posição {position} de {total}.",
+  "engines.order.cancelledAnnounce":
+    "Movimento cancelado. {engine} está na posição {position} de {total}.",
+  "engines.order.save": "Salvar a ordem",
+  "engines.order.saveLabel": "Salvar a nova ordem de {name}",
+  "engines.order.discard": "Descartar alterações",
+  "engines.order.discardLabel": "Descartar as alterações na ordem de {name}",
+  "engines.order.unsaved": "Ainda não salvo",
   "engines.order.saveFailed": "Não foi possível salvar a ordem.",
   "engines.claude.default": "Padrão da assinatura",
   "engines.claude.effort.low": "Baixo",

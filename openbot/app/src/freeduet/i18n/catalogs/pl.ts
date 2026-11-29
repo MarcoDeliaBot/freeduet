@@ -2550,7 +2550,7 @@ export const pl: Catalog<typeof EN> = {
   "engines.members.col.order": "Kolejność silników",
   "engines.members.col.switching": "Gdy silnik się wyczerpie",
   "engines.order.note":
-    "Użyj strzałek, aby przesunąć silnik o jedno miejsce. Twoje własne logowania są pierwsze, chyba że wybierzesz inaczej: jeśli przesunięcie ustawia darmowy lub płatny silnik przed nimi, najpierw zostaniesz poproszony o potwierdzenie.",
+    "Przeciągnij silnik, aby go przenieść, a potem zapisz kolejność. Twoje własne logowania są pierwsze, chyba że wybierzesz inaczej: jeśli przesunięcie ustawia darmowy lub płatny silnik przed nimi, najpierw zostaniesz poproszony o potwierdzenie.",
   "engines.order.warnTitle.free_before_login":
     "Darmowy silnik odpowiadałby przed Twoim własnym logowaniem",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2568,8 +2568,22 @@ export const pl: Catalog<typeof EN> = {
   "engines.order.own": "Twoja kolejność: logowania nie są pierwsze",
   "engines.order.recommended": "Użyj zalecanej kolejności",
   "engines.order.recommendedLabel": "Użyj zalecanej kolejności dla: {name}",
-  "engines.order.moveUp": "Przesuń {engine} w górę dla: {name}",
-  "engines.order.moveDown": "Przesuń {engine} w dół dla: {name}",
+  "engines.order.chipLabel": "{engine}, pozycja {position} z {total}",
+  "engines.order.dragHint":
+    "Przeciągnij, aby przenieść. Z klawiatury: spacja podnosi, strzałki przesuwają, spacja upuszcza, Esc anuluje.",
+  "engines.order.liftedAnnounce":
+    "{engine} podniesiony, pozycja {position} z {total}. Strzałki go przesuwają, spacja upuszcza, Esc anuluje.",
+  "engines.order.movedAnnounce":
+    "{engine} przeniesiony na pozycję {position} z {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} upuszczony na pozycji {position} z {total}.",
+  "engines.order.cancelledAnnounce":
+    "Przenoszenie anulowane. {engine} jest na pozycji {position} z {total}.",
+  "engines.order.save": "Zapisz kolejność",
+  "engines.order.saveLabel": "Zapisz nową kolejność dla {name}",
+  "engines.order.discard": "Odrzuć zmiany",
+  "engines.order.discardLabel": "Odrzuć zmiany kolejności dla {name}",
+  "engines.order.unsaved": "Jeszcze nie zapisano",
   "engines.order.saveFailed": "Nie udało się zapisać kolejności.",
   "engines.claude.default": "Domyślne z subskrypcji",
   "engines.claude.effort.low": "Niski",
