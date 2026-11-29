@@ -21,14 +21,14 @@ import {
 import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MakeScreen } from "@/components/shell/make-screen";
+import { CARD_WORDS, cardWordsOf } from "@/freeduet/claude-connect";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { AppLanguageValue, englishT } from "@/freeduet/i18n/provider";
 import { createTranslator } from "@/freeduet/i18n/translate";
 import { appConfig } from "@/lib/generated/application-config";
+import { nextRunWords } from "@/lib/routines/chat-card";
 import { countRoutines, dayHeading } from "@/lib/routines/schedule-view";
 import { blockLabel } from "@/lib/routines/week-view";
-import { nextRunWords } from "@/lib/routines/chat-card";
-import { cardWordsOf, CARD_WORDS } from "@/freeduet/claude-connect";
 import { queryClient } from "@/query-client";
 import type { RouterContext } from "@/router-context";
 import { Route as OnboardingRoute } from "@/routes/_authed/onboarding";

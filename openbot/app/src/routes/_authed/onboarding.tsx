@@ -12,18 +12,20 @@ import * as React from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
 import { HarnessMark } from "@/components/agents/harness-mark";
 import { Composer } from "@/components/channels/composer";
-import { FINISH_MS, MicOrb } from "@/components/duet/mic-orb";
+import { FINISH_MS } from "@/components/duet/mic-orb";
 import { SELF_HOST_URL } from "@/components/layout/self-host-banner";
 import { CapabilityDemo } from "@/components/onboarding/capability-demo";
 import { ConnectAppsStep } from "@/components/onboarding/connect-apps-step";
 import { IllustrationFrame } from "@/components/onboarding/illustration-frame";
 import { useNotifyStep } from "@/components/onboarding/notify-step";
+import { OnboardingMascot } from "@/components/onboarding/onboarding-mascot";
 import {
   type OnboardingStep,
   OnboardingWizard,
 } from "@/components/onboarding/onboarding-wizard";
 import { SetupChecklist } from "@/components/onboarding/setup-checklist";
 import { buttonVariants } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { type AgentProfile, agentListQueryOptions } from "@/lib/agents/queries";
 import { currentUserQueryOptions, needsOnboarding } from "@/lib/auth/queries";
@@ -34,7 +36,6 @@ import {
   completeOnboardingMutationOptions,
 } from "@/lib/onboarding/mutations";
 import { cn } from "@/lib/utils";
-import { useT } from "@/freeduet/i18n/provider";
 import { queryClient } from "@/query-client";
 
 /**
@@ -164,7 +165,7 @@ function WelcomeStep() {
         className="flex min-w-0 flex-col items-center px-4 pt-12 pb-8"
         label={t("onboarding.welcomeLabel")}
       >
-        <MicOrb size={72} />
+        <OnboardingMascot size={72} />
         {/*
          * A POSTER OF A COMPOSER, AND THE FRAME AROUND IT IS WHAT MAKES IT ONE: `IllustrationFrame` is
          * `pointer-events-none` and `inert`. Nothing here is
@@ -526,7 +527,7 @@ function SetupStep({
         {t("onboarding.setupBody")}
       </p>
       <div className="my-6" data-onboarding-finish={finished ? "" : undefined}>
-        <MicOrb size={56} state={finished ? "finished" : "idle"} />
+        <OnboardingMascot finished={finished} size={56} />
       </div>
       <SetupChecklist
         leaveFor={leaveFor}
