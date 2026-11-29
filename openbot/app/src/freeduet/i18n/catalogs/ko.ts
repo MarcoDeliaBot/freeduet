@@ -3389,11 +3389,13 @@ export const ko: Catalog<typeof EN> = {
   "files.size": "크기 {size}",
   "files.modified": "변경: {when}",
   "files.purpose": "읽기 전용: 이 동료가 저장한 완성된 결과물.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "파일",
+  "files.allDetail": "모든 비서의 완성된 결과물을 한곳에서 볼 수 있습니다.",
+  "files.allPurpose":
+    "읽기 전용: 모든 비서의 완성된 결과물을 한곳에서 볼 수 있습니다.",
+  "files.allEmpty": "완성된 결과물이 아직 없습니다",
+  "files.allOff":
+    "{name}: 지금 실행 중인 컴퓨터가 없어서 보여 줄 것이 없습니다.",
   // files-end
   // mirror-start
   "mirror.title": "{name} 지켜보기",
@@ -3471,8 +3473,10 @@ export const ko: Catalog<typeof EN> = {
     "이 명령을 쓸 때 멤버에게 전달되는 내용입니다. 멤버에게 하는 지시처럼 쓰세요.",
   "member.skill.listTitle": "멤버",
   "member.skill.noneOwned": "아직 직접 만든 멤버가 없습니다.",
-  "member.skill.pickLead": "여기서 고른 멤버에게는 명령",
-  "member.skill.pickTail": "을(를) 붙입니다. 입력할 때 쓰는 키는",
+  "member.skill.pickSentence":
+    "여기서 고른 멤버에게는 명령 {skill}을(를) 붙입니다. 입력할 때 쓰는 키는 {slash}입니다.",
+  "member.skill.typeSentence":
+    "{slash} 다음에 스킬 이름을 적으면 멤버에게 그 지시를 줍니다. 나만 볼 수 있으며, 직접 만든 멤버에게만 작동합니다.",
   "member.skill.keepIt": "이미 가진 멤버는 그대로 유지합니다.",
   "member.skill.namingNoAccess":
     "도구 이름을 적는다고 접근 권한이 생기지는 않습니다. 멤버는 이미 가지고 있는 도구만 쓸 수 있습니다.",
@@ -3483,8 +3487,6 @@ export const ko: Catalog<typeof EN> = {
   "member.skill.researchTitle": "{ref}: 멤버가 가진 리서치 앱 중 하나를 씁니다",
   "member.skill.loadsTools":
     "이 스킬을 쓰면 그 답변에 이 도구들이 불러와집니다. 접근 권한을 주지는 않습니다. 멤버는 이미 가진 도구만 쓸 수 있습니다.",
-  "member.skill.typeSlash":
-    "다음에 스킬 이름을 적으면 멤버에게 그 지시를 줍니다. 나만 볼 수 있으며, 직접 만든 멤버에게만 작동합니다.",
   "member.skill.workspaceDesc":
     "관리자가 모두를 위해 이것을 작성하고, 어떤 멤버가 쓸지 고릅니다.",
   "member.handoff.desc":
@@ -3504,6 +3506,43 @@ export const ko: Catalog<typeof EN> = {
     "이 멤버에게 키가 있어서 도구를 쓸 수 있습니다. 새 키를 만들면 예전 키는 바로 작동을 멈춥니다.",
   "member.key.none":
     "이 멤버에게는 아직 키가 없습니다. 대화는 할 수 있지만 도구는 쓸 수 없습니다. 키를 만들어 에이전트 설정에 추가하세요.",
+  "member.title.freeduet": "오른팔",
+  "member.title.creator": "제작",
+  "member.title.inbox": "메일",
+  "member.title.counsel": "법률",
+  "member.title.bookkeeper": "회계",
+  "member.title.concierge": "컨시어지",
+  "member.title.writer": "글쓰기",
+  "member.title.fixer": "수리",
+  "member.title.chef": "요리",
+  "member.title.reviewer": "검토",
+  "member.title.marketer": "마케팅",
+  "member.title.video": "영상",
+  "member.title.trainer": "모델 학습",
+  "member.title.webdev": "웹 개발",
+  "member.title.gamedev": "게임·앱 개발",
+  "member.title.designer": "그래픽 디자인",
+  "member.owner.yours": "당신",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "다른 사람",
+  "member.proposed.done": "완료",
+  "member.proposed.waiting": "확인 대기 중",
+  "member.proposed.badgeNotCreated": "만들어지지 않음",
+  "member.proposed.nothingUntil":
+    "{button}을(를) 누르기 전에는 아무것도 만들어지지 않습니다.",
+  "member.proposed.createIt": "만들기",
+  "member.proposed.creating": "만드는 중…",
+  "member.proposed.dontCreate": "만들지 않기",
+  "member.proposed.labelName": "이름",
+  "member.proposed.labelJob": "직책",
+  "member.proposed.labelSkills": "스킬",
+  "member.proposed.none": "없음",
+  "member.proposed.instructions":
+    "이 멤버의 지침입니다. 답변할 때마다 이 지침을 따릅니다.",
+  "member.proposed.startsPrivate":
+    "처음에는 비공개이고 앱이 없습니다. 앱은 나중에 그 페이지에서 추가합니다.",
+  "member.proposed.titleNew": "{name} 만들기",
+  "member.proposed.titleAgain": "{name} 다시 만들기",
   "member.proposed.writing": "멤버를 작성하는 중…",
   "member.proposed.notCreated": "멤버가 만들어지지 않았습니다.",
   "member.proposed.clash":
@@ -3788,17 +3827,19 @@ export const ko: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "메모장",
+  "notebook.lead":
+    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에는 마지막 세 개를 읽습니다. 여기서 읽고 원하는 메모를 삭제할 수 있습니다. 메모는 결코 규칙이 아닙니다.",
+  "notebook.empty":
+    "아직 메모가 없습니다. {name}이(가) 작업이 끝날 때마다 하나씩 씁니다.",
+  "notebook.loading": "메모를 불러오는 중…",
+  "notebook.loadError": "메모장을 불러올 수 없습니다.",
+  "notebook.worked": "잘된 점: {text}",
+  "notebook.corrected": "수정한 내용: {text}",
+  "notebook.delete": "삭제",
+  "notebook.deleteAll": "모두 삭제",
+  "notebook.confirmAll": "예, 모두 삭제합니다",
+  "notebook.cancel": "취소",
+  "notebook.deleteError": "메모를 삭제할 수 없습니다.",
   // d267-end
 };

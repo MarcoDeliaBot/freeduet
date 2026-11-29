@@ -1784,7 +1784,7 @@ export function ChannelChat({
                     }
                   : undefined
               }
-              agents={toAgentOptions(agentProfiles, channel.agentIds)}
+              agents={toAgentOptions(agentProfiles, t, channel.agentIds)}
               // Failed-task retries carry words only; ordinary durable replies retain composer features.
               channelId={task?.send && !task.durable ? undefined : channel.id}
               /*

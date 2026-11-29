@@ -3670,8 +3670,10 @@ export const fr: Catalog<typeof EN> = {
     "Ce qui est dit au membre quand tu utilises la commande. Écris-le comme des instructions pour le membre.",
   "member.skill.listTitle": "Membres",
   "member.skill.noneOwned": "Tu n'as pas encore de membre à toi.",
-  "member.skill.pickLead": "Les membres que tu choisis ici proposent",
-  "member.skill.pickTail": "quand tu tapes",
+  "member.skill.pickSentence":
+    "Les membres que tu choisis ici proposent {skill} quand tu tapes {slash}.",
+  "member.skill.typeSentence":
+    "Tape {slash} et le nom d'une compétence pour donner cette instruction à un membre. Toi seul vois les tiennes, et elles fonctionnent sur les membres que tu possèdes.",
   "member.skill.keepIt": "Les membres qui l'ont la gardent.",
   "member.skill.namingNoAccess":
     "Nommer un outil ne donne pas l'accès. Un membre ne peut les utiliser que s'il les a déjà.",
@@ -3684,8 +3686,6 @@ export const fr: Catalog<typeof EN> = {
     "{ref} : utilise l'app de recherche que le membre a",
   "member.skill.loadsTools":
     "Utiliser cette compétence charge ces outils pour cette réponse. Elle ne donne pas l'accès. Un membre ne peut utiliser que les outils qu'il a déjà.",
-  "member.skill.typeSlash":
-    "et le nom d'une compétence pour donner cette instruction à un membre. Toi seul vois les tiennes, et elles fonctionnent sur les membres que tu possèdes.",
   "member.skill.workspaceDesc":
     "Un admin les écrit pour tout le monde et choisit quels membres les utilisent.",
   "member.handoff.desc":
@@ -3705,6 +3705,43 @@ export const fr: Catalog<typeof EN> = {
     "Ce membre a une clé, il peut donc utiliser ses outils. Si tu en crées une nouvelle, l'ancienne cesse de fonctionner tout de suite.",
   "member.key.none":
     "Ce membre n'a pas encore de clé. Il peut parler mais ne peut pas utiliser d'outils. Génère une clé et ajoute-la à la configuration de ton agent.",
+  "member.title.freeduet": "Bras droit",
+  "member.title.creator": "Création",
+  "member.title.inbox": "Courrier",
+  "member.title.counsel": "Juridique",
+  "member.title.bookkeeper": "Comptabilité",
+  "member.title.concierge": "Conciergerie",
+  "member.title.writer": "Rédaction",
+  "member.title.fixer": "Réparations",
+  "member.title.chef": "Cuisine",
+  "member.title.reviewer": "Révision",
+  "member.title.marketer": "Marketing",
+  "member.title.video": "Vidéo",
+  "member.title.trainer": "Entraînement de modèles",
+  "member.title.webdev": "Développement web",
+  "member.title.gamedev": "Développement de jeux et d'applis",
+  "member.title.designer": "Graphisme",
+  "member.owner.yours": "à toi",
+  "member.owner.builtIn": "intégré à {product}",
+  "member.owner.other": "à quelqu'un d'autre",
+  "member.proposed.done": "Fait",
+  "member.proposed.waiting": "En attente de toi",
+  "member.proposed.badgeNotCreated": "Non créé",
+  "member.proposed.nothingUntil":
+    "Rien n'est créé tant que tu n'appuies pas sur {button}.",
+  "member.proposed.createIt": "Créer",
+  "member.proposed.creating": "Création…",
+  "member.proposed.dontCreate": "Ne pas créer",
+  "member.proposed.labelName": "Nom",
+  "member.proposed.labelJob": "Rôle",
+  "member.proposed.labelSkills": "Compétences",
+  "member.proposed.none": "Aucune",
+  "member.proposed.instructions":
+    "Ses instructions. Il les suit à chaque réponse.",
+  "member.proposed.startsPrivate":
+    "Il démarre en privé, sans applis. On ajoute les applis ensuite, sur sa page.",
+  "member.proposed.titleNew": "Créer {name}",
+  "member.proposed.titleAgain": "Créer {name} de nouveau",
   "member.proposed.writing": "Rédaction du membre…",
   "member.proposed.notCreated": "Le membre n'a pas été créé.",
   "member.proposed.clash":

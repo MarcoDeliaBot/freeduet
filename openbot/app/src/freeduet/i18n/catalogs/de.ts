@@ -3530,11 +3530,13 @@ export const de: Catalog<typeof EN> = {
   "files.modified": "Geändert {when}",
   "files.purpose":
     "Nur Lesen: die fertige Arbeit, die dieser Kollege gespeichert hat.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Dateien",
+  "files.allDetail": "Die fertige Arbeit aller Assistenten an einem Ort.",
+  "files.allPurpose":
+    "Nur Lesen: die fertige Arbeit aller deiner Assistenten an einem Ort.",
+  "files.allEmpty": "Noch keine fertige Arbeit",
+  "files.allOff":
+    "{name}: Gerade läuft kein Computer, deshalb gibt es nichts anzuzeigen.",
   // files-end
   // mirror-start
   "mirror.title": "{name} beobachten",
@@ -3616,8 +3618,10 @@ export const de: Catalog<typeof EN> = {
     "Was dem Mitglied gesagt wird, wenn du den Befehl nutzt. Schreib es als Anweisung an das Mitglied.",
   "member.skill.listTitle": "Mitglieder",
   "member.skill.noneOwned": "Du hast noch kein eigenes Mitglied.",
-  "member.skill.pickLead": "Mitglieder, die du hier auswählst, bieten",
-  "member.skill.pickTail": "an, wenn du eintippst:",
+  "member.skill.pickSentence":
+    "Mitglieder, die du hier auswählst, bieten {skill} an, wenn du {slash} eintippst.",
+  "member.skill.typeSentence":
+    "Tippe {slash} und den Namen einer Fähigkeit, um einem Mitglied diese Anweisung zu geben. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
   "member.skill.keepIt": "Mitglieder, die sie schon haben, behalten sie.",
   "member.skill.namingNoAccess":
     "Ein Werkzeug zu nennen, gibt keinen Zugriff. Ein Mitglied kann Werkzeuge nur nutzen, wenn es sie schon hat.",
@@ -3630,8 +3634,6 @@ export const de: Catalog<typeof EN> = {
     "{ref}: nutzt die Recherche-App, die das Mitglied hat",
   "member.skill.loadsTools":
     "Diese Fähigkeit lädt für diese Antwort diese Werkzeuge. Sie gibt keinen Zugriff. Ein Mitglied kann nur Werkzeuge nutzen, die es schon hat.",
-  "member.skill.typeSlash":
-    "und der Name einer Fähigkeit gibt einem Mitglied diese Anweisung. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
   "member.skill.workspaceDesc":
     "Ein Administrator schreibt sie für alle und wählt aus, welche Mitglieder sie nutzen.",
   "member.handoff.desc":
@@ -3651,6 +3653,43 @@ export const de: Catalog<typeof EN> = {
     "Dieses Mitglied hat einen Schlüssel und kann daher seine Werkzeuge nutzen. Wenn du einen neuen Schlüssel erstellst, hört der alte sofort auf zu funktionieren.",
   "member.key.none":
     "Dieses Mitglied hat noch keinen Schlüssel. Es kann sprechen, aber keine Werkzeuge nutzen. Erstelle einen Schlüssel und füge ihn in die Konfiguration deines Agenten ein.",
+  "member.title.freeduet": "Rechte Hand",
+  "member.title.creator": "Kreation",
+  "member.title.inbox": "E-Mail",
+  "member.title.counsel": "Rechtsberatung",
+  "member.title.bookkeeper": "Buchhaltung",
+  "member.title.concierge": "Concierge-Service",
+  "member.title.writer": "Texterstellung",
+  "member.title.fixer": "Reparaturen",
+  "member.title.chef": "Küche",
+  "member.title.reviewer": "Überprüfung",
+  "member.title.marketer": "Marketing",
+  "member.title.video": "Video",
+  "member.title.trainer": "Modelltraining",
+  "member.title.webdev": "Webentwicklung",
+  "member.title.gamedev": "Spiele- und App-Entwicklung",
+  "member.title.designer": "Grafikdesign",
+  "member.owner.yours": "dir",
+  "member.owner.builtIn": "zu {product}",
+  "member.owner.other": "jemand anderem",
+  "member.proposed.done": "Erledigt",
+  "member.proposed.waiting": "Wartet auf dich",
+  "member.proposed.badgeNotCreated": "Nicht erstellt",
+  "member.proposed.nothingUntil":
+    "Nichts wird erstellt, bis du {button} drückst.",
+  "member.proposed.createIt": "Erstellen",
+  "member.proposed.creating": "Wird erstellt…",
+  "member.proposed.dontCreate": "Nicht erstellen",
+  "member.proposed.labelName": "Name",
+  "member.proposed.labelJob": "Funktion",
+  "member.proposed.labelSkills": "Skills",
+  "member.proposed.none": "Keine",
+  "member.proposed.instructions":
+    "Seine Anweisungen. Er hält sich bei jeder Antwort daran.",
+  "member.proposed.startsPrivate":
+    "Er startet privat, ohne Apps. Apps werden danach auf seiner Seite hinzugefügt.",
+  "member.proposed.titleNew": "{name} erstellen",
+  "member.proposed.titleAgain": "{name} erneut erstellen",
   "member.proposed.writing": "Das Mitglied wird ausgearbeitet…",
   "member.proposed.notCreated": "Das Mitglied wurde nicht angelegt.",
   "member.proposed.clash":
@@ -3957,17 +3996,19 @@ export const de: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Notizbuch",
+  "notebook.lead":
+    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die letzten drei. Hier kannst du sie lesen und jede davon löschen. Eine Notiz ist nie eine Regel.",
+  "notebook.empty":
+    "Noch keine Notizen. {name} schreibt nach jeder fertigen Aufgabe eine.",
+  "notebook.loading": "Notizen werden geladen…",
+  "notebook.loadError": "Das Notizbuch konnte nicht geladen werden.",
+  "notebook.worked": "Was gut lief: {text}",
+  "notebook.corrected": "Was du korrigiert hast: {text}",
+  "notebook.delete": "Löschen",
+  "notebook.deleteAll": "Alle löschen",
+  "notebook.confirmAll": "Ja, alle löschen",
+  "notebook.cancel": "Abbrechen",
+  "notebook.deleteError": "Die Notizen konnten nicht gelöscht werden.",
   // d267-end
 };

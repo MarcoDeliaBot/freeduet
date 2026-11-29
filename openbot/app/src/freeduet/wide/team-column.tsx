@@ -21,6 +21,7 @@ import {
 } from "@/components/shell/menu-sheet";
 import { type ShellTab, TABS } from "@/components/shell/tab-bar";
 import { BuildLabel } from "@/freeduet/build-label";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 import { showsManageGroup } from "@/freeduet/manage-group";
 import { TakeBackControl } from "@/freeduet/take-back-control/take-back-control";
@@ -271,7 +272,7 @@ function Team({ full }: { full: boolean }) {
               ? state === "waiting"
                 ? t("wide.stateWaiting")
                 : t("wide.stateWorking")
-              : agent.title;
+              : memberTitle(t, agent);
         const body = (
           <>
             <span className="relative">

@@ -904,3 +904,18 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/routes/_authed/_app/bots.$agentId.files.tsx` | D267: the Files page draws `MemberNotebook` under the Files panel. +6 | The notes are on the member's Files page | D267 | No |
 | `openbot/server/src/auth/remote-limits.ts` | D267: one line, `refused("notebook", "ALL /api/freeduet/notebook/*")`, and its comment. +2 | The notes are read and deleted at this computer, not from a paired phone | D267 | No |
 | `docs/design/phone-and-remote.md` | D267: one row, `notebook`, in the remote ledger table | The ledger test pins the table to the list | D267 | No |
+| `openbot/app/src/components/agents/agent-profile.tsx` | The member's title is drawn by `memberTitle(t, profile)` (`freeduet/i18n/member-title.ts`) instead of the stored text. +2 −1 | The title follows the app language for the shipped members; a changed title stays as stored (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/agents/handoff-panel.tsx` | The candidate's title is drawn by `memberTitle`, in the hidden-member wording too. +5 −2 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/agents/proposed-bot.tsx` | Every English literal of the card becomes a catalogue key (the badges, the caption, the field labels, the buttons, the owner words of a clash); `englishT` is no longer imported. +51 −24 | The proposed-member card reads in the app language, one key per sentence (D271) | D271 | No |
+| `openbot/app/src/components/bot-profile/profile.tsx` | The header draws `memberTitle(t, profile)`. +2 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/bot-profile/setup.tsx` | The title line draws `memberTitle(t, agent)`; the edit field keeps the stored text. +4 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/bots/bot-roster.tsx` | The row's description, when there is no summary, draws `memberTitle(t, agent)`. +4 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/channels/channel-chat.tsx` | `toAgentOptions(agentProfiles, t, channel.agentIds)`: the picker takes the translator. +1 −1 | The picker's titles follow the app language (D271) | D271 | No |
+| `openbot/app/src/components/channels/composer/triggers.ts` | `toAgentOptions` takes the translator and draws each description with `memberTitle`; an undefined title stays undefined. +9 −3 | Same (D271) | D271 | No |
+| `openbot/app/src/components/channels/group-chat.tsx` | `toAgentOptions(bots, t)`. +1 −1 | Same (D271) | D271 | No |
+| `openbot/app/src/components/channels/recipient-field.tsx` | The recipient's title is drawn by `memberTitle`. +4 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/components/skills/skill-agents.tsx` | The sentence "Members you pick here offer … when you type …" is one key, drawn by `codeSentence` with the skill and the slash as `<code>`; the two fragment keys are gone. +5 −2 | Word order can change per language (D271) | D271 | No |
+| `openbot/app/src/freeduet/wide/team-column.tsx` | The member's title is drawn by `memberTitle(t, agent)`. +2 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/routes/_authed/_app/capabilities.skills.tsx` | The description is one key drawn by `codeSentence` (`member.skill.typeSentence`); the hard-coded "Type" is gone. +4 −5 | Word order can change per language; the English literal is removed (D271) | D271 | No |
+| `openbot/app/src/routes/_authed/_app/channel/new.tsx` | The picker's title is drawn by `memberTitle(t, item)`. +2 −1 | Same (D266, D271) | D266, D271 | No |
+| `openbot/app/src/routes/_authed/_app/start.tsx` | `toAgentOptions(agents, t)`. +1 −1 | Same (D271) | D271 | No |

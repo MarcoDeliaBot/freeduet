@@ -3397,11 +3397,13 @@ export const tr: Catalog<typeof EN> = {
   "files.modified": "Değiştirilme: {when}",
   "files.purpose":
     "Yalnızca okunur: bu iş arkadaşının kaydettiği tamamlanmış iş.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Dosyalar",
+  "files.allDetail": "Tüm asistanların tamamlanmış işleri tek bir yerde.",
+  "files.allPurpose":
+    "Yalnızca okunur: tüm asistanlarının tamamlanmış işleri tek bir yerde.",
+  "files.allEmpty": "Henüz tamamlanmış iş yok",
+  "files.allOff":
+    "{name}: şu anda çalışan bir bilgisayar yok, bu yüzden gösterecek bir şey yok.",
   // files-end
   // mirror-start
   "mirror.title": "{name} izleniyor",
@@ -3477,8 +3479,10 @@ export const tr: Catalog<typeof EN> = {
     "Komutu kullandığında asistana ne söylenir. Bunu asistana talimat olarak yaz.",
   "member.skill.listTitle": "Asistanlar",
   "member.skill.noneOwned": "Henüz kendi asistanın yok.",
-  "member.skill.pickLead": "Burada seçtiğin asistanlar",
-  "member.skill.pickTail": "önerir, yazdığında",
+  "member.skill.pickSentence":
+    "Burada seçtiğin asistanlar, {slash} yazdığında {skill} önerir.",
+  "member.skill.typeSentence":
+    "{slash} yazıp bir becerinin adını ekle; böylece o talimatı bir asistana vermiş olursun. Bunları yalnızca sen görürsün; sahip olduğun asistanlarda çalışırlar.",
   "member.skill.keepIt": "Buna sahip olan asistanlar onu korur.",
   "member.skill.namingNoAccess":
     "Bir aracın adını yazmak erişim vermez. Asistan, bunlara zaten sahipse yalnızca bunları kullanabilir.",
@@ -3491,8 +3495,6 @@ export const tr: Catalog<typeof EN> = {
     "{ref}: asistanın sahip olduğu araştırma uygulamasını kullanır",
   "member.skill.loadsTools":
     "Bu beceriyi kullanmak, o yanıt için bu araçları yükler. Erişim vermez. Asistan yalnızca zaten sahip olduğu araçları kullanabilir.",
-  "member.skill.typeSlash":
-    "ve bir becerinin adını, o talimatı bir asistana vermek için. Bunları yalnızca sen görürsün; sahip olduğun asistanlarda çalışırlar.",
   "member.skill.workspaceDesc":
     "Bir yönetici bunları herkes için yazar ve hangi asistanların bunları kullanacağını seçer.",
   "member.handoff.desc":
@@ -3513,6 +3515,42 @@ export const tr: Catalog<typeof EN> = {
     "Bu asistanın bir anahtarı var, bu yüzden araçlarını kullanabilir. Yeni bir anahtar oluşturursan eski anahtar hemen çalışmayı bırakır.",
   "member.key.none":
     "Bu asistanın henüz anahtarı yok. Konuşabilir ama araçları kullanamaz. Bir anahtar üret ve bunu ajanının ayarlarına ekle.",
+  "member.title.freeduet": "Sağ kol",
+  "member.title.creator": "Yaratım",
+  "member.title.inbox": "Posta",
+  "member.title.counsel": "Hukuki danışmanlık",
+  "member.title.bookkeeper": "Muhasebe",
+  "member.title.concierge": "Konsiyerj hizmeti",
+  "member.title.writer": "Metin yazımı",
+  "member.title.fixer": "Tamir",
+  "member.title.chef": "Mutfak",
+  "member.title.reviewer": "Gözden geçirme",
+  "member.title.marketer": "Pazarlama",
+  "member.title.video": "Video",
+  "member.title.trainer": "Model eğitimi",
+  "member.title.webdev": "Web geliştirme",
+  "member.title.gamedev": "Oyun ve uygulama geliştirme",
+  "member.title.designer": "Grafik tasarım",
+  "member.owner.yours": "sen",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "başka biri",
+  "member.proposed.done": "Tamamlandı",
+  "member.proposed.waiting": "Senin onayını bekliyor",
+  "member.proposed.badgeNotCreated": "Oluşturulmadı",
+  "member.proposed.nothingUntil":
+    "{button} düğmesine basana kadar hiçbir şey oluşturulmaz.",
+  "member.proposed.createIt": "Oluştur",
+  "member.proposed.creating": "Oluşturuluyor…",
+  "member.proposed.dontCreate": "Oluşturma",
+  "member.proposed.labelName": "Ad",
+  "member.proposed.labelJob": "Unvan",
+  "member.proposed.labelSkills": "Beceriler",
+  "member.proposed.none": "Yok",
+  "member.proposed.instructions": "Talimatları. Her yanıtında bunlara uyar.",
+  "member.proposed.startsPrivate":
+    "Özel olarak başlar, uygulamasız. Uygulamalar sonra sayfasından eklenir.",
+  "member.proposed.titleNew": "{name} oluştur",
+  "member.proposed.titleAgain": "{name} yeniden oluştur",
   "member.proposed.writing": "Asistan yazılıyor…",
   "member.proposed.notCreated": "Asistan oluşturulmadı.",
   "member.proposed.clash":
@@ -3799,17 +3837,19 @@ export const tr: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Not defteri",
+  "notebook.lead":
+    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} son üç notu okur. Notları burada okuyabilir ve istediğini silebilirsin. Bir not asla kural değildir.",
+  "notebook.empty":
+    "Henüz not yok. {name} her bitmiş işten sonra bir tane yazar.",
+  "notebook.loading": "Notlar yükleniyor…",
+  "notebook.loadError": "Not defteri yüklenemedi.",
+  "notebook.worked": "İşe yarayan: {text}",
+  "notebook.corrected": "Düzelttiğin: {text}",
+  "notebook.delete": "Sil",
+  "notebook.deleteAll": "Hepsini sil",
+  "notebook.confirmAll": "Evet, hepsini sil",
+  "notebook.cancel": "İptal",
+  "notebook.deleteError": "Notlar silinemedi.",
   // d267-end
 };

@@ -23,7 +23,7 @@ agents:
   # The product's own Bot: its id matches tenant.id in brand.yaml, so the app draws it as the main orb.
   - id: freeduet
     name: Iris
-    title: Chief of Staff
+    title: Right hand
     role_description: Takes any request, hands each part to the right colleague, follows up and brings the results back in one answer.
     avatar_seed: iris
     type: ${FREEDUET_MEMBER_TYPE:-remote-ag-ui}
