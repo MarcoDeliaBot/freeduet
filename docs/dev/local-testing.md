@@ -24,11 +24,16 @@ Moved out of `CLAUDE.md`. Read it before running tests in a worktree or a sandbo
 - With `bun run generate:app-config` run first, `bun test app/` from `openbot/` passes in full on main: 3061 pass, 0 fail in 321 files (16 November 2026, PR #292).
 - A fresh worktree also needs `bun run generate:app-config` from `openbot/` before the app tests,
   or the suite stops early with "Cannot find module '@/lib/generated/application-config'".
+  Three Bot folders need their own install too: `bun install --frozen-lockfile` in `openbot/agent-bot`,
+  `openbot/agent-langgraph` and `openbot/agent-mastra`. The `test` job of `.github/workflows/ci.yml` runs
+  the same installs. The root install does not reach these folders, because they are not root workspaces.
+  Without them, the three learning tests fail: two in `learning-langgraph.test.ts` and one in
+  `learning-mastra.test.ts`. Their child processes cannot import `@ag-ui/encoder` or `@mastra/core/agent`.
+  With them, the three pass (measured 29 November 2026).
 - In this sandbox Playwright needs `PLAYWRIGHT_BROWSERS_PATH=/tmp/pn-pw-browsers`: `/opt/pw-browsers` holds Chromium 1243, and Playwright 1.62 asks for revision 1234, which only the shim maps.
 - CI runs the `agent-freeduet` and `python harness regressions` jobs on Python 3.12; this sandbox's default `python3` is 3.13.
 - `bun test <x>` filters by a substring of the file path, run from `openbot/`: `bun test freeduet-team-file` runs every test file whose path contains that text, the `-export` files included, so one name can run more than one file.
-- `bun run typecheck:tests` covers `server/tests` only. Three server tests fail in the sandbox on
-  plain main (the two `learning-*` "real provider" tests and the Mastra bridge): compare with main.
+- `bun run typecheck:tests` covers `server/tests` only.
 - The Python harness (`openbot/agent-microsoft/requirements.txt`) is pinned since 2026-11-12: an
   unpinned upstream release turned `python harness regressions` red on every pull request. A red job
   in a service the diff does not touch may be dependency drift: compare the installed versions in
