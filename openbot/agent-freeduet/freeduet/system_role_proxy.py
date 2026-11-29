@@ -329,6 +329,14 @@ class SystemRoleProxy:
         finally:
             await response.aclose()
 
+    @staticmethod
+    async def _lines(response: httpx.Response, finished: bool):
+        """The upstream's lines, or none when its one plain completion was already translated."""
+        if finished:
+            return
+        async for line in response.aiter_lines():
+            yield line
+
     async def _stream_openai(self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str) -> None:
         translator = openai_bridge.StreamTranslator(model)
 
@@ -340,7 +348,23 @@ class SystemRoleProxy:
         await send(translator.start())  # at once: the first byte does not wait for the provider's first word
         problem: str | None = None
         try:
-            async for line in response.aiter_lines():
+            if response.headers.get("content-type", "").lower().startswith("application/json"):
+                # The provider ignored `stream: true` and sent one completion: the same events, from that body.
+                raw = b""
+                async for part in response.aiter_raw():
+                    raw += part
+                    if len(raw) > MAX_BODY:
+                        raise openai_bridge.BadChunk("the provider's answer is too large")
+                try:
+                    payload = openai_bridge.completion_as_chunk(json.loads(raw))
+                except ValueError as error:
+                    if isinstance(error, openai_bridge.BadChunk):
+                        raise
+                    raise openai_bridge.BadChunk("the provider's answer is not JSON") from error
+                for event in translator.feed(payload):
+                    await send(event)
+                translator.done = True
+            async for line in self._lines(response, translator.done):
                 if not line.startswith("data:"):
                     continue  # comments, event names and blank lines
                 for event in translator.feed(line[5:].strip()):

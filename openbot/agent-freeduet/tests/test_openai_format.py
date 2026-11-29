@@ -49,6 +49,7 @@ class Upstream:
 
     def __init__(self, *script):
         self.script, self.requests, self.server, self.url = list(script), [], None, ""
+        self.elsewhere = ""
 
     async def __aenter__(self):
         self.server = await asyncio.start_server(self._serve, "127.0.0.1", 0)
@@ -62,13 +63,15 @@ class Upstream:
         head = (await reader.readuntil(b"\r\n\r\n")).decode("latin-1").split("\r\n")
         headers = {line.split(":", 1)[0].lower(): line.split(":", 1)[1].strip() for line in head[1:] if ":" in line}
         body = await reader.readexactly(int(headers.get("content-length", "0")))
-        self.requests.append((head[0], headers, json.loads(body)))
-        status, pieces = self.script.pop(0)
+        self.requests.append((head[0], headers, json.loads(body) if body else None))
+        status, pieces, *more = self.script.pop(0)
         try:
-            ctype = "text/event-stream" if status == 200 else "application/json"
+            ctype = more[0] if more else "text/event-stream" if status == 200 else "application/json"
             writer.write(f"HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\nconnection: close\r\n".encode())
             if status == 429:
                 writer.write(b"retry-after: 7\r\n")
+            if 300 <= status < 400:
+                writer.write(f"location: {self.elsewhere}\r\n".encode())
             writer.write(b"\r\n")
             await writer.drain()
             for piece in pieces:
@@ -458,3 +461,40 @@ def test_a_refused_key_on_an_openai_format_gateway_is_a_key_problem_and_is_not_r
     events = posted(client, team)
     assert "Done on gw2." in said(events) and team.gateways["gw"].runs() == 1
     assert team.state.row("gw").state == "signed_out"
+
+
+def test_a_redirect_from_the_provider_is_not_followed_and_the_key_never_goes_there():
+    async def go():
+        async with Upstream((200, TEXT)) as other, Upstream((302, [""])) as up:
+            up.elsewhere = other.url + "/chat/completions"
+            result = await ask(up, messages_request())
+            return result, other.requests
+
+    (status, _, _), elsewhere = asyncio.run(go())
+    assert elsewhere == [] and status >= 400
+
+
+def test_a_plain_json_completion_to_a_stream_request_becomes_the_same_events():
+    plain = json.dumps({"choices": [{"message": {"role": "assistant", "content": "Hi there", "tool_calls": [
+        {"id": "t1", "type": "function", "function": {"name": "write_page", "arguments": '{"title": "A"}'}},
+        {"id": "t2", "type": "function", "function": {"name": "two", "arguments": "{}"}}]}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 5, "completion_tokens": 2}})
+
+    async def go():
+        async with Upstream((200, [plain], "application/json")) as up:
+            return await ask(up, messages_request(tools=TOOLS))
+
+    _, _, events = asyncio.run(go())
+    assert names(events)[0] == "message_start" and names(events)[-1] == "message_stop" and "error" not in names(events)
+    assert [e["delta"]["text"] for n, e in events if n == "content_block_delta" and e["delta"]["type"] == "text_delta"] == ["Hi there"]
+    assert [e["content_block"]["id"] for n, e in events if n == "content_block_start" and e["content_block"]["type"] == "tool_use"] == ["t1", "t2"]
+    assert [e["delta"]["stop_reason"] for n, e in events if n == "message_delta"] == ["tool_use"]
+
+
+def test_a_plain_body_that_is_not_a_completion_ends_with_an_error():
+    async def go():
+        async with Upstream((200, ["not json"], "application/json")) as up:
+            return await asyncio.wait_for(ask(up, messages_request()), 5)
+
+    _, _, events = asyncio.run(go())
+    assert names(events)[-1] == "error"

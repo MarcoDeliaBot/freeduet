@@ -333,5 +333,24 @@ class StreamTranslator:
         yield sse("message_stop", {"type": "message_stop"})
 
 
+def completion_as_chunk(data: Any) -> str:
+    """D273 (review): a provider that answers ``stream: true`` with one plain chat completion. Its ``message`` becomes the one chunk
+    the stream path reads (text, tool calls with their own index, finish reason, usage), so both paths make the same events."""
+    if not isinstance(data, dict) or not isinstance(data.get("choices"), list) or not data["choices"]:
+        raise BadChunk("the provider's answer is not a chat completion")
+    choice = data["choices"][0]
+    message = choice.get("message") if isinstance(choice, dict) else None
+    if not isinstance(message, dict):
+        raise BadChunk("the provider's answer is not a chat completion")
+    delta: dict = {"content": message.get("content")}
+    calls = message.get("tool_calls")
+    if isinstance(calls, list):
+        delta["tool_calls"] = [{**c, "index": i} for i, c in enumerate(calls) if isinstance(c, dict)]
+    chunk = {"choices": [{"delta": delta, "finish_reason": choice.get("finish_reason") or "stop"}]}
+    if isinstance(data.get("usage"), dict):
+        chunk["usage"] = data["usage"]
+    return json.dumps(chunk)
+
+
 class BadChunk(ValueError):
     """The upstream's stream is not a Chat Completions stream. Carries a sentence with no key and no address in it."""
