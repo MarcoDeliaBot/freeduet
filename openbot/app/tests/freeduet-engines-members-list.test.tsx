@@ -504,8 +504,9 @@ test("the keyboard picks up a chip with Space, moves it with the arrows, drops i
   chipOf(view, "freeduet", "Codex").focus();
   await user.keyboard(" ");
   expect(
-    view.container.querySelector('[data-member="freeduet"] [aria-live="polite"]')
-      ?.textContent,
+    view.container.querySelector(
+      '[data-member="freeduet"] [aria-live="polite"]',
+    )?.textContent,
   ).toContain("Codex picked up, position 2 of 3");
   await user.keyboard("{ArrowLeft}");
   expect(namesIn(view, "freeduet")).toEqual([
