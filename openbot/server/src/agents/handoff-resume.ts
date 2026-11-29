@@ -19,12 +19,15 @@ import { workItems } from "../db/schema";
 import type { WorkQueue } from "../work/queue";
 import type { RunAssertion } from "./callback-token";
 import { HANDOFF_KIND } from "./handoff";
-import { type HandoffWork, relayPayload } from "./handoff-runner";
+import type { Continuation } from "./handoff-continue";
+import { type HandoffWork, offerRelay } from "./handoff-runner";
 
 export function createHopRelay(deps: {
   queue: Pick<WorkQueue, "offer">;
   database: Database;
   readRun: (signed: unknown) => RunAssertion | null;
+  /** D234: whether the relay is a continuation of the person's open request. Absent: always the plain relay. */
+  continuation?: Continuation;
   /** The Bot of the conversation a hop was asked in, for a hop whose row has been swept away. */
   askerOf: (run: RunAssertion) => Promise<string | null>;
   /**
@@ -36,7 +39,8 @@ export function createHopRelay(deps: {
     files: readonly OfferedFile[];
   }) => Promise<string | null>;
 }) {
-  const { queue, database, readRun, askerOf, offeredFiles } = deps;
+  const { queue, database, readRun, askerOf, offeredFiles, continuation } =
+    deps;
   /** True when the saved call was a hop's and its answer was queued for the Bot that asked. */
   return async (input: {
     snapshot: ApprovalContinuation;
@@ -97,12 +101,14 @@ export function createHopRelay(deps: {
       );
       if (note) answer = `${note}\n\n${answer}`;
     }
-    await queue.offer({
-      kind: HANDOFF_KIND,
-      // One relay per decision: the sweep that carried this decision out may run its tail twice.
-      key: `relay:${run.handoff.key}:card:${input.approvalId}`,
-      payload: relayPayload(work, answer) as unknown as Record<string, unknown>,
-    });
+    // One relay per decision: the sweep that carried this decision out may run its tail twice.
+    await offerRelay(
+      queue,
+      continuation,
+      work,
+      `${run.handoff.key}:card:${input.approvalId}`,
+      answer,
+    );
     return true;
   };
 }

@@ -3719,6 +3719,52 @@ Added on 2026-11-29, from live evidence on the maintainer's installation: the Cl
 
 **Decisions left to the maintainer.** (1) Which engine may review actions while Claude is out: today only a tier A engine, so a person whose local model is tier C is asked about every action; lowering that floor weakens the reviewer and is not built. (2) The notice says the time in UTC because the service knows no time zone of the person; the person's own zone would need the app to send it with the run.
 
+## 180. Iris continues when a colleague answers (D234)
+
+**Why.** On 29 November 2026 (00:47) the maintainer wrote "VAI"; Iris sent Kai the brief; Kai answered the read-back (Goal, Deliver, Steps, Assumptions, Questions) with no questions; Iris's turn ended with "Kai è fermo in attesa del via, che verrà dato al prossimo messaggio". The person had to write again for Iris to give the go ("Che palle ancora il problema che mi chiede un altro VAI"). The same night Kai's colleagues' answers arrived as lines ("Da Kai: ...") in Iris's conversation without Iris acting on them.
+
+**The cause.** Iris's turn WAS over when the reply arrived, and what the server started when it came was a turn that could only report. A hand-off has two legs: the forward hop (the colleague works in a scratch thread) and the relay (the answer comes home through the asking member, in the person's conversation: `relay` in `agents/handoff-runner.ts`, built by `relayPayload`). Three things made the relay a "tell the person" turn and nothing else:
+
+1. Its brief ends "Give the person the outcome" (`relayPayload`), and the framing added to every relay says "Do not hand it to another Bot" (`attribute` in `handoff-runner.ts`).
+2. Its signed run is as deep as the hop (`handoffDeliveryRunAssertion` in `handoff-signing.ts` signs `depth: work.depth`, which is 1), and the deployment's limit is one (`BOT_HANDOFF_MAX_DEPTH`, default 1, `config.ts`). So `message_bot` is not even offered in it (`handoffTool` returns null at the depth limit; `toolsForRun` in `handoff-tool.ts`), and the desk would refuse it (`depth_cap`, `handoff.ts`).
+3. Nothing else starts a turn: the person's own run had ended with the hand-off line, and the relay is the only server-started turn.
+
+So Iris's D166 rule (answer the read-back with message_bot in the same turn) could not be carried out in the relay; "the go will come with the next message" is what she honestly reported. Her prompt was not the fault and is unchanged.
+
+**The change.** When a forward hop's answer is relayed (directly, or after a card decision, `handoff-resume.ts`), the server decides, from its own records, whether the relay is a CONTINUATION (`agents/handoff-continue.ts`, `offerRelay` in `handoff-runner.ts`). If so it is queued under the key `cont:<request>:<hop>` with `continues: { request, hop }`, signed as the asking member's own turn (depth 0), and its brief adds a fixed paragraph (`CONTINUATION_NOTE`, server text, not a prompt): check a read-back and send the go or a correction with message_bot in the same turn; check a delivery against the line she wrote and send what to change, or the next part; whatever needs the person stays with the person; then one or two sentences to the person. A hop she makes in it carries `continues: { request }` (copied from the signed run, never from the tool's arguments) so its own answer is a continuation of the same request.
+
+All of these must hold, or the plain relay goes as before:
+
+- the forward hop carries the server's own mark of the person's live typed request (`request`, `handedRequestOf`: the same trace D27 and D29 use) or was itself made inside a continuation of that request (`continues`); and its initiator is the person (or none), never a routine, check-in, trigger or memory run. A routine's, a check-in's, a mail's, a group message's, a voice message's hop carries neither and never continues;
+- that message is STILL the person's latest message in the conversation (read back from the conversation, by id and hash of the text, as the D27 loader does). A newer message from the person, a conversation that cannot be read, or any doubt is "no";
+- the asking member is not paused (one member, or all work with "Take back control", D227); `isBotPaused` fails closed;
+- fewer than **N = 6** continuations were started for this request: `MAX_CONTINUATIONS` in `handoff-continue.ts`, counted and written in one step by the queue (`atMost` on the prefix `cont:<hash of person, conversation, message>:`), so branching hops cannot multiply it. N is a constant, not a setting (a read-back, a go, a delivery, a correction, a second delivery, one to spare). At the cap the plain relay goes with a sentence telling the member she has gone on N times, must not hand more work on, and should tell the person where the work stands.
+- At delivery time (a continuation can wait minutes in a busy conversation) the request is asked about again (`stillOpen`): if the person wrote again or paused, the continuation is not run; the colleague's answer goes home as the plain relay (`relay:<hop>`), so it is not lost.
+
+**What the code enforces.**
+
+- *Not the person's live turn, no Full access, no D27 (checked, not assumed).* A continuation's run carries the hop's claim. `handedRequestOf` returns null for any run that holds a claim, so a hop made inside it has no D27 mark; `createHandedRequestLoader` (the loader behind both D27 and Full access in a hop) answers null for any row with `answerIn`, which every relay has; and `effective` in `full-access.ts` therefore returns "does not apply" for the member's own tools in the continuation. Result: a send, payment, booking, post or deletion by Iris in a continuation, or by a colleague she hands to, asks the person with a card exactly as in a hand-off. Test: Full access ON for Iris, the real approval gate, the real continuation row: her send asks; the same send in the person's own live turn does not.
+- *The Settings connector is stricter, not weaker.* `ownTurn` accepts a relay only at depth one (`legOf` in `settings-in-chat/own-turn.ts`); a continuation is depth zero with a claim, so it is refused ("untraced hop"): a setting is not changed from a continuation.
+- *Hand-offs inside it* are the same pre-approved hub hand-offs as in the person's turn (D21), under the same desk checks: grant, pause, depth (the hop is one deep), the fan-out cap of 3 per run. The member that receives the task meets the gate for every action.
+- *Pause.* "Riprendi il controllo" (D227) and a single-member pause stop it three ways: no continuation is queued, a queued one is dropped at claim (`isBotPaused`, the existing check for every hop), and `stillOpen` asks again. Tested with the real pause switch.
+- *Only the person's own chain.* Each of the conditions above is a read of the server's records; nothing the model wrote (task, constraints, tool arguments) sets or changes the mark, the key, the depth or the count.
+
+**Intelligence on or off.** Off (the default, D20) is the case built and tested: the relay is a queued hop run through the local thread runner, and `copilotRuntime.history` is the local store. On: the same code runs (the hop queue is the same; `history` reads the Intelligence thread); a thread that cannot be read means "no", so it falls back to the plain relay. Not run with Intelligence on.
+
+**Every "never/always/only" checked.** "A routine never continues": the hop carries no mark and the initiator test returns null (tested for a routine, a trigger, a person's hop without a mark, and a routine row that carries a mark). "At most N": tested with eight hops of one request: six continuations, two plain relays that say so. "Nothing starts while paused": tested for a single-member pause and for all work, before and after the colleague answered. "Approves nothing": see the first bullet above. NOT enforced by code: that Iris actually sends the go (the paragraph asks her, the model decides), that she tells the person one line, and that she does not hand work on when it does not help; and a person who writes "stop" in chat is stopped only by the pause or by the request no longer being the latest message.
+
+**Limits.** A person who writes a short new message (even "ok") closes the request: later answers come home as plain relays. A member other than Iris who asked in the person's own chat gets the same continuation (the rule is the person's live request, not the member); her prompt is not changed. The count is per request (message), not per conversation. A continuation costs one more model turn per colleague answer, up to six per request.
+
+**Not verified.** Not run live. The paragraph `CONTINUATION_NOTE` is a prompt text that no model has read yet: run the team evals iris-35 (matching read-back: "go" to Kai in the same turn, now without the person's second message), iris-36 (wrong read-back: a correction), iris-37 (missing library: Leo), and add one that ends with the colleague's delivery (check, then report). Not run with Intelligence on, nor on two replicas.
+
+**Decisions left to the maintainer.**
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| The limit N | 3, 6, 10 | 6 | Covers go, delivery and one correction round; each turn is a model call on the person's subscription |
+| Only Iris continues, or every member who asked in the person's chat | Iris only, any member | Any member (as built) | The rule is the person's live request; Iris-only would need a prompt-side check the server cannot make |
+| A new message from the person (even "ok") closes the request | Close it, keep it open until a real change | Close it | Safer: the server cannot tell whether "ok" is a go-ahead for something else |
+
 ## 181. Iris passes the work to the colleague whose field it is (D235)
 
 **Why.** The maintainer's live use (29 November 2026): asked what to cook with eggs and olives, Iris wrote the recipes herself instead of passing the question to Basil; a pizza recipe earlier did go to Basil. The cause is in Iris's prompt (`freeduet` in `openbot/examples/freeduet/agents.yaml`): "You answer quick things yourself, such as a fact you already hold ... Everything else goes to a specialist" left "quick" to her judgement, and a recipe looks quick.
