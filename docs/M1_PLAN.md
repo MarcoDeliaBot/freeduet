@@ -4403,3 +4403,27 @@ No model call decides this (no classifier on a local or free assistant): the tes
 **Not verified.** The look in a real browser beyond the preview screenshots (Italian, light: 1440x900 and 390x844); the sidebar control's confirmation box in the narrow column (it wraps under the button).
 
 **Left to the maintainer.** The look (preview). The French name of the Team dashboard (`nav.teamDashboard`) is still empty in French, so the new card shows it in English there; the translation round fills it.
+
+## 204. Decisions of 29 November 2026 afternoon (D266 to D270)
+
+**Why.** At 14:21 on 29 November 2026 the maintainer accepted the coordinator's recommendations from the list of 12:55. Each one is recorded here and in [ROADMAP.md](ROADMAP.md) the same day.
+
+**D266 (to be built next).** Iris's role is called "Braccio destro" in Italian, on the site and in the app together, with the natural equivalent in every language. Today the app says "Chief of Staff" and the Italian site says "Capo di gabinetto". Roadmap row 213.
+
+**D267 (being built).** A notebook per member, the proposal of section 192: files in the member's workspace, 400 characters, the last 3 read.
+
+**D269 (to be built).** Finished whiteboards are deleted automatically after 30 days. Roadmap row 215.
+
+**D270 (to be built).** The "glib" Dependabot alert is fixed in a small pull request. Roadmap row 216.
+
+**Accepted without a D-number.**
+
+- The future music member is named "Remi". The member is created when the maintainer finds the skills; until then Cam does the music (D218).
+- French texts address the reader with "tu", on the site and in the app. Portuguese texts use Brazilian Portuguese as the base; a European Portuguese file waits for a native volunteer from Portugal. Both are language notes in `site/app/src/i18n/README.md`; the six rules stay as written.
+- Live checks, three to four a day, from the phone. The live-check document is https://claude.ai/artifact/NQgNGBtxE5f6BfHxmpF2St.
+- Mark's secondary accounts, step 2 (D183): only after the maintainer tries step 1.
+- The offer of a fresh conversation for a long chat (row 100): after the maintainer tries "Nuova conversazione" (row 99).
+
+**Built and verified here.** Documents only: three roadmap rows (213, 215, 216), the proposed items above marked decided, and the language notes. No code changed.
+
+**Not verified.** D266, D267, D269 and D270 are not built. Row 214 is reserved for D267 and is not written yet.
