@@ -3859,7 +3859,7 @@ export const tr: Catalog<typeof EN> = {
   "roster.olderLoading": "Eski konuşmalar yükleniyor…",
   "roster.olderLoad": "Eski konuşmaları yükle",
   "roster.pin": "Konuşmayı sabitle",
-  "roster.unpin": "Konuşmanın sabitlemesini kaldır",
+  "roster.unpin": "Sabitlemeyi kaldır",
   "roster.deleteMenu": "Konuşmayı sil…",
   "roster.deleteNote": "Konuşmadaki herkes için kaybolur.",
   "roster.searchLabel": "Konuşmalarda ara",
@@ -3867,7 +3867,7 @@ export const tr: Catalog<typeof EN> = {
   "roster.noLoadedMatch": "Yüklenen konuşmalarda aramana uyan bir şey yok",
   "roster.noMatch": "Aramana uyan konuşma yok",
   "roster.olderToSearch":
-    "Geçmişinin tamamında aramak için eski konuşmaları yükle.",
+    "Geçmişinin daha fazlasında aramak için eski konuşmaları yükle.",
   "roster.noNameMatch":
     "Hiçbir konuşmanın adında veya son mesajında “{search}” geçmiyor.",
   "roster.none": "Henüz konuşma yok",

@@ -4071,7 +4071,7 @@ export const fr: Catalog<typeof EN> = {
     "Aucune conversation chargée ne correspond à ta recherche",
   "roster.noMatch": "Aucune conversation ne correspond à ta recherche",
   "roster.olderToSearch":
-    "Charge les conversations plus anciennes pour chercher dans tout ton historique.",
+    "Charge les conversations plus anciennes pour chercher dans un historique plus complet.",
   "roster.noNameMatch":
     "Aucune conversation ne contient « {search} » dans son nom ou son dernier message.",
   "roster.none": "Pas encore de conversations",

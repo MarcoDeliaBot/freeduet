@@ -3586,7 +3586,7 @@ export const zh: Catalog<typeof EN> = {
   "channel.voiceFailed": "无法加载语音聊天。请刷新页面。",
   "channel.gone": "这个对话已不存在。",
   "channel.loadFailed": "无法加载此对话。请刷新页面。",
-  "chat.groupStartError": "无法开始群聊。请再试一次。",
+  "chat.groupStartError": "无法创建群组。请再试一次。",
   "chat.to": "收件人：",
   "chat.declinedNamed": "已拒绝：{label}",
   "chat.blockedNamed": "已阻止：{label}",

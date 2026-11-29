@@ -4065,7 +4065,7 @@ export const pt: Catalog<typeof EN> = {
     "Não foi possível carregar esta conversa. Recarregue a página.",
   "chat.groupStartError": "Não foi possível iniciar o grupo. Tente de novo.",
   "chat.to": "Para:",
-  "chat.declinedNamed": "Recusou: {label}",
+  "chat.declinedNamed": "Recusado: {label}",
   "chat.blockedNamed": "Bloqueado: {label}",
   "chat.didntWorkNamed": "{label} não funcionou",
   "attach.list": "Anexos",

@@ -4111,9 +4111,9 @@ export const ru: Catalog<typeof EN> = {
   "roster.noLoadedMatch": "Ни один загруженный разговор не подходит под поиск",
   "roster.noMatch": "Ни один разговор не подходит под поиск",
   "roster.olderToSearch":
-    "Загрузи более старые разговоры, чтобы искать по всей истории.",
+    "Загрузи более старые разговоры, чтобы искать глубже в истории.",
   "roster.noNameMatch":
-    "Ни в названии, ни в последнем сообщении разговоров с «{search}» нет.",
+    "Ни один разговор не содержит «{search}» в названии или в последнем сообщении.",
   "roster.none": "Разговоров пока нет",
   "channel.historyFailed":
     "Не удалось загрузить более ранние сообщения. Этим разговором можно пользоваться дальше.",
@@ -4128,11 +4128,11 @@ export const ru: Catalog<typeof EN> = {
     "Не удалось загрузить голосовые разговоры. Обнови страницу.",
   "channel.gone": "Этого разговора больше нет.",
   "channel.loadFailed": "Не удалось загрузить этот разговор. Обнови страницу.",
-  "chat.groupStartError": "Не удалось начать группу. Попробуй ещё раз.",
+  "chat.groupStartError": "Не удалось создать группу. Попробуй ещё раз.",
   "chat.to": "Кому:",
   "chat.declinedNamed": "Отклонено: {label}",
   "chat.blockedNamed": "Заблокировано: {label}",
-  "chat.didntWorkNamed": "{label} не сработало",
+  "chat.didntWorkNamed": "Не сработало: {label}",
   "attach.list": "Вложения",
   "attach.uploadingNamed": "{name}, загружается",
   "attach.uploading": "Загружается…",
@@ -4143,7 +4143,7 @@ export const ru: Catalog<typeof EN> = {
   "member.connect.waitingFor": "Ждём {title}…",
   "member.connect.blocked": "Этот браузер заблокировал вкладку.",
   "member.connect.openSignIn": "Открыть вход в {title}",
-  "group.say": "Напиши что-нибудь: {names}.",
+  "group.say": "Напиши {names}.",
   "group.teammate": "Участник команды",
   "group.answerFrom": "ответ от {name}",
   "group.waiting": "Ждёт твоего ответа.",
@@ -4167,7 +4167,7 @@ export const ru: Catalog<typeof EN> = {
   "voiceCard.noSummary": "Текст разговора сохранён. Сводку создать не удалось.",
   "voiceCard.canExpand": "Текст разговора по-прежнему можно развернуть.",
   "voiceCard.retrySave": "Повторить сохранение",
-  "voiceCard.retrySummary": "Повторить сводку",
+  "voiceCard.retrySummary": "Создать сводку заново",
   "channel.stillFinishing":
     "{product} ещё что-то заканчивает. Отправь ещё раз, когда закончит.",
   // D274-chat-end

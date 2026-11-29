@@ -4124,7 +4124,7 @@ export const pl: Catalog<typeof EN> = {
   "roster.noLoadedMatch": "Żadna wczytana rozmowa nie pasuje do wyszukiwania",
   "roster.noMatch": "Żadna rozmowa nie pasuje do wyszukiwania",
   "roster.olderToSearch":
-    "Wczytaj starsze rozmowy, by szukać w całej historii.",
+    "Wczytaj starsze rozmowy, by szukać w większej części historii.",
   "roster.noNameMatch":
     "Żadna rozmowa nie ma „{search}” w nazwie ani w ostatniej wiadomości.",
   "roster.none": "Nie ma jeszcze rozmów",
@@ -4133,10 +4133,9 @@ export const pl: Catalog<typeof EN> = {
   "channel.oneUnreadable":
     "Jednej wcześniejszej wiadomości nie dało się odczytać, więc nie jest pokazana. Reszta jest tutaj.",
   "channel.someUnreadable":
-    "{count} wcześniejszych wiadomości nie dało się odczytać, więc nie są pokazane. Reszta jest tutaj.",
+    "Nie dało się odczytać wcześniejszych wiadomości ({count}), więc nie są pokazane. Reszta jest tutaj.",
   "channel.sendFailed": "Nie udało się wysłać wiadomości. Spróbuj ponownie.",
-  "channel.queuedNext":
-    "{name} wciąż kończy jedną sprawę. Wyślę to zaraz potem.",
+  "channel.queuedNext": "{name} wciąż coś kończy. Wyślę to zaraz potem.",
   "channel.voiceFailed":
     "Nie udało się wczytać rozmów głosowych. Odśwież stronę.",
   "channel.gone": "Ta rozmowa już nie istnieje.",
@@ -4156,7 +4155,7 @@ export const pl: Catalog<typeof EN> = {
   "member.connect.waitingFor": "Czekam na {title}…",
   "member.connect.blocked": "Ta przeglądarka zablokowała kartę.",
   "member.connect.openSignIn": "Otwórz logowanie do {title}",
-  "group.say": "Napisz coś do: {names}.",
+  "group.say": "Napisz coś do {names}.",
   "group.teammate": "Członek zespołu",
   "group.answerFrom": "odpowiedź od {name}",
   "group.waiting": "Czeka na twoją odpowiedź.",
@@ -4183,6 +4182,6 @@ export const pl: Catalog<typeof EN> = {
   "voiceCard.retrySave": "Spróbuj zapisać ponownie",
   "voiceCard.retrySummary": "Spróbuj podsumować ponownie",
   "channel.stillFinishing":
-    "{product} wciąż kończy jedną sprawę. Wyślij to ponownie, gdy skończy.",
+    "{product} wciąż coś kończy. Wyślij to ponownie, gdy skończy.",
   // D274-chat-end
 };

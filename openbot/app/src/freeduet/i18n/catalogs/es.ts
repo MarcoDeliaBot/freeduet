@@ -4059,8 +4059,7 @@ export const es: Catalog<typeof EN> = {
   "channel.gone": "Esta conversación ya no existe.",
   "channel.loadFailed":
     "No se pudo cargar esta conversación. Recarga la página.",
-  "chat.groupStartError":
-    "No se ha podido iniciar el grupo. Inténtalo de nuevo.",
+  "chat.groupStartError": "No se pudo iniciar el grupo. Inténtalo de nuevo.",
   "chat.to": "Para:",
   "chat.declinedNamed": "Rechazaste: {label}",
   "chat.blockedNamed": "Bloqueado: {label}",
@@ -4097,8 +4096,8 @@ export const es: Catalog<typeof EN> = {
   "voiceCard.noSummary":
     "Transcripción guardada. No se pudo generar un resumen.",
   "voiceCard.canExpand": "Todavía puedes desplegar la transcripción.",
-  "voiceCard.retrySave": "Reintentar guardado",
-  "voiceCard.retrySummary": "Reintentar resumen",
+  "voiceCard.retrySave": "Volver a guardar",
+  "voiceCard.retrySummary": "Volver a generar el resumen",
   "channel.stillFinishing":
     "{product} todavía está terminando algo. Envíalo de nuevo cuando termine.",
   // D274-chat-end

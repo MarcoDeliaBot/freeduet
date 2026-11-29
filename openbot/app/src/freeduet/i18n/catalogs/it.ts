@@ -3973,7 +3973,7 @@ export const it: Catalog<typeof EN> = {
     "Nessuna conversazione caricata corrisponde alla ricerca",
   "roster.noMatch": "Nessuna conversazione corrisponde alla ricerca",
   "roster.olderToSearch":
-    "Carica le conversazioni più vecchie per cercare in tutta la cronologia.",
+    "Carica le conversazioni più vecchie per cercare in una cronologia più ampia.",
   "roster.noNameMatch":
     "Nessuna conversazione ha “{search}” nel nome o nell’ultimo messaggio.",
   "roster.none": "Nessuna conversazione per ora",

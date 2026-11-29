@@ -3955,7 +3955,7 @@ export const ja: Catalog<typeof EN> = {
   "roster.pin": "会話をピン留め",
   "roster.unpin": "会話のピン留めを外す",
   "roster.deleteMenu": "会話を削除…",
-  "roster.deleteNote": "会話の全員から消えます。",
+  "roster.deleteNote": "会話にいる全員から消えます。",
   "roster.searchLabel": "会話を検索",
   "roster.searchPlaceholder": "検索…",
   "roster.noLoadedMatch": "読み込んだ会話に一致するものはありません",
