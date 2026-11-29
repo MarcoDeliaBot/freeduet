@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { BotFace } from "@/components/agents/abstract-avatar";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -118,9 +119,10 @@ function Face({ id, size }: { id: string; size: number }) {
  * a different point in the same bounce, which is what makes the three read as one wave.
  */
 function TypingBadge() {
+  const t = useT();
   return (
     <div className="absolute -bottom-0.5 -right-0.5 flex items-center gap-0.5 rounded-full bg-sidebar p-0.5 ring-2 ring-sidebar">
-      <span className="sr-only">Working…</span>
+      <span className="sr-only">{t("admin.computers.working")}</span>
       <Dot className="[animation-delay:-0.3s]" />
       <Dot className="[animation-delay:-0.15s]" />
       <Dot />

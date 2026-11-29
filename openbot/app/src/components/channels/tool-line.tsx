@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,6 +39,7 @@ export function ToolLine({
   /** Shown when the line is expanded. Without it the line is not expandable. */
   children?: ReactNode;
 }) {
+  const t = useT();
   const tone = refused
     ? "text-duet-red"
     : failed
@@ -95,11 +97,11 @@ export function ToolLine({
         {/* Cut with an ellipsis rather than run past its row: a summary can be long. */}
         <span className="min-w-0 truncate">
           {declined
-            ? `You declined: ${label}`
+            ? t("chat.declinedNamed", { label })
             : refused
-              ? `Blocked: ${label}`
+              ? t("chat.blockedNamed", { label })
               : failed
-                ? `${label}, didn't work`
+                ? t("chat.didntWorkNamed", { label })
                 : label}
         </span>
         {detail ? (

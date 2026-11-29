@@ -35,7 +35,7 @@ import {
 import { VoiceCallWidget } from "@/components/channels/voice-call-widget";
 import { HandoffResumeNotice } from "@/components/computer/handoff-resume-notice";
 import { Topic } from "@/components/duet/kit";
-import { useT } from "@/freeduet/i18n/provider";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { type ApprovalInboxData, approvalInboxOptions } from "@/lib/approvals";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -173,6 +173,7 @@ export function channelHistoryNotice({
   historyAvailability,
   historyReadFailed = false,
   unreadable,
+  t = englishT,
 }: {
   restoring: boolean;
   messageCount: number;
@@ -180,6 +181,8 @@ export function channelHistoryNotice({
   historyAvailability: "ready" | "unavailable";
   historyReadFailed?: boolean;
   unreadable: number;
+  /** The app's translator; English when a caller does not pass one. */
+  t?: T;
 }): string | null {
   if (restoring) return null;
 
@@ -187,13 +190,13 @@ export function channelHistoryNotice({
     historyAvailability === "unavailable" &&
     (historyReadFailed || (messageCount === 0 && lastMessageAt !== null))
   ) {
-    return "Couldn't load earlier messages. You can keep using this conversation.";
+    return t("channel.historyFailed");
   }
 
   if (unreadable > 0) {
     return unreadable === 1
-      ? "One earlier message couldn't be read, so it isn't shown. Everything else is here."
-      : `${unreadable} earlier messages couldn't be read, so they aren't shown. Everything else is here.`;
+      ? t("channel.oneUnreadable")
+      : t("channel.someUnreadable", { count: unreadable });
   }
 
   return null;
@@ -375,7 +378,6 @@ function describeAttachments(attachments: readonly Attachment[]): string {
  * tab's. Said in the person's terms, never with the thread's id.
  */
 const THREAD_LOCKED = /\bthread\b.*\block/i;
-const STILL_FINISHING = `${appConfig.brand.productName} is still finishing something. Send this again when it's done.`;
 
 export function ChannelChat({
   channel,
@@ -920,6 +922,7 @@ export function ChannelChat({
     historyAvailability,
     historyReadFailed,
     unreadable,
+    t,
   });
 
   // Run failures arrive as events and are reported only for turns started in this mount.
@@ -1339,7 +1342,7 @@ export function ChannelChat({
       awaitingReply.current = false;
       const kept = withoutMessages(target.messages, added);
       if (kept !== target.messages) target.setMessages([...kept]);
-      const message = "Couldn't send your message. Try again.";
+      const message = t("channel.sendFailed");
       setRunError(message);
       throw new Error(message);
     }
@@ -1769,10 +1772,14 @@ export function ChannelChat({
               serverQueued={task?.queued}
               inShell={inShell}
               lead={lead ?? (topic ? <Topic>{topic}</Topic> : null)}
-              placeholder={task ? `Reply to ${botName}` : `Message ${botName}`}
+              placeholder={
+                task
+                  ? t("member.question.reply", { name: botName })
+                  : t("composer.messageNamed", { name: botName })
+              }
               queuedNotice={
                 following && followQuiet
-                  ? `${botName} is still finishing something. I'll send this next.`
+                  ? t("channel.queuedNext", { name: botName })
                   : undefined
               }
               voiceCall={
@@ -1837,7 +1844,7 @@ export function ChannelChat({
                   />
                   {voiceArchive.error && (
                     <p className="pb-2 text-sm text-destructive" role="alert">
-                      Couldn’t load voice chats. Reload the page.
+                      {t("channel.voiceFailed")}
                     </p>
                   )}
                   {voiceContextNotice && (
@@ -1972,7 +1979,9 @@ export function ChannelChat({
                */
               stopped={
                 runError && THREAD_LOCKED.test(runError)
-                  ? STILL_FINISHING
+                  ? t("channel.stillFinishing", {
+                      product: appConfig.brand.productName,
+                    })
                   : (runError ?? recalledError ?? undefined)
               }
             />

@@ -51,7 +51,7 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
   const iCreated = people.some(
     (person) => person.creator && person.userId === me?.id,
   );
-  const count = `${people.length} ${people.length === 1 ? "person" : "people"}`;
+  const count = t("group.people", { count: people.length });
 
   return (
     <>
@@ -67,7 +67,7 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>People in this group</DialogTitle>
+            <DialogTitle>{t("group.peopleTitle")}</DialogTitle>
             <DialogDescription>
               {t("member.group.peopleNote")}
             </DialogDescription>
@@ -86,10 +86,10 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>
-                          {self ? "You" : (person.name ?? person.email)}
+                          {self ? t("msg.you") : (person.name ?? person.email)}
                         </ItemTitle>
                         <ItemDescription>
-                          {person.creator ? "Started this group" : person.email}
+                          {person.creator ? t("group.started") : person.email}
                         </ItemDescription>
                       </ItemContent>
                       {removable ? (
@@ -97,15 +97,17 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
                           <Button
                             aria-label={
                               self
-                                ? "Leave this group"
-                                : `Remove ${person.email}`
+                                ? t("group.leaveLabel")
+                                : t("bot.sharing.removeNamed", {
+                                    name: person.email,
+                                  })
                             }
                             disabled={remove.isPending}
                             onClick={() => remove.mutate(person.userId)}
                             size="sm"
                             variant="outline"
                           >
-                            {self ? "Leave" : "Remove"}
+                            {self ? t("group.leave") : t("chat.remove")}
                           </Button>
                         </ItemActions>
                       ) : null}
@@ -122,9 +124,9 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
               }}
             >
               <Input
-                aria-label="Their email"
+                aria-label={t("group.emailLabel")}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="Add someone by email"
+                placeholder={t("group.emailPlaceholder")}
                 type="email"
                 value={email}
               />
@@ -133,7 +135,7 @@ export function GroupPeopleButton({ channelId }: { channelId: string }) {
                 size="sm"
                 type="submit"
               >
-                Add
+                {t("connections.dir.add")}
               </Button>
             </form>
             {add.error || remove.error ? (
