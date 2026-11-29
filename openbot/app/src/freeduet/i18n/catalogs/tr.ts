@@ -3476,7 +3476,7 @@ export const tr: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Kendi sırası",
   "engines.list.apiBadge": "Anthropic API açık",
   "engines.list.hint":
-    "Her asistan ve onun motorları, denenme sırasına göre. Sırayı değiştirmek için sürükle; modeli ve bir motor tükendiğinde ne olacağı için bir asistanı aç.",
+    "Her asistan ve onun motorları, denenme sırasına göre. Modeli ve bir motor tükendiğinde ne olacağını görmek için bir asistanı aç.",
   "engines.list.chainAria": "{name} motorları, sıraya göre",
   "engines.list.applyTo": "Diğer asistanlara uygula…",
   "engines.list.applyToLabel": "{name} sırasını diğer asistanlara uygula",

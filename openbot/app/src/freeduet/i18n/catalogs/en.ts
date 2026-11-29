@@ -2387,7 +2387,7 @@ export const EN = {
   "engines.list.ownBadge": "Own order",
   "engines.list.apiBadge": "Anthropic API on",
   "engines.list.hint":
-    "Every member and its engines, in the order they are tried. Drag to change the order; open a member for its model and what happens when an engine runs out.",
+    "Every member and its engines, in the order they are tried. Open a member for its model and what happens when an engine runs out.",
   "engines.list.chainAria": "Engines of {name}, in order",
   "engines.list.applyTo": "Apply to…",
   "engines.list.applyToLabel": "Apply the order of {name} to other members",

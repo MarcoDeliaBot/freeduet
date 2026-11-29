@@ -3562,7 +3562,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.list.ownBadge": "独自の順番",
   "engines.list.apiBadge": "Anthropic APIがオン",
   "engines.list.hint":
-    "各メンバーとそのエンジンを、試される順に並べています。順番はドラッグで変えられます。モデルと、エンジンを使い切ったときの動作は、メンバーを開いて変えてください。",
+    "各メンバーとそのエンジンを、試される順に並べています。モデルと、エンジンを使い切ったときの動作は、メンバーを開いて変えてください。",
   "engines.list.chainAria": "{name}のエンジン（順番どおり）",
   "engines.list.applyTo": "適用先…",
   "engines.list.applyToLabel": "{name}の順番を他のメンバーに適用",

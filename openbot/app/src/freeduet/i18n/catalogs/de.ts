@@ -3611,7 +3611,7 @@ export const de: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Eigene Reihenfolge",
   "engines.list.apiBadge": "Anthropic-API an",
   "engines.list.hint":
-    "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Zieh die Engines, um die Reihenfolge zu ändern; öffne ein Mitglied für sein Modell und das, was passiert, wenn eine Engine aufgebraucht ist.",
+    "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Öffne ein Mitglied für sein Modell und das, was passiert, wenn eine Engine aufgebraucht ist.",
   "engines.list.chainAria": "Engines von {name}, in Reihenfolge",
   "engines.list.applyTo": "Übernehmen für…",
   "engines.list.applyToLabel":

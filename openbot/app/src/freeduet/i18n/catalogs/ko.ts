@@ -3469,7 +3469,7 @@ export const ko: Catalog<typeof EN> = {
   "engines.list.ownBadge": "직접 정한 순서",
   "engines.list.apiBadge": "Anthropic API 켜짐",
   "engines.list.hint":
-    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 순서는 끌어서 바꾸고, 모델과 엔진을 다 쓰면 일어날 일은 멤버를 열어 바꿉니다.",
+    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 모델과 엔진을 다 쓰면 일어날 일은 멤버를 열어 바꿉니다.",
   "engines.list.chainAria": "{name}의 엔진, 순서대로",
   "engines.list.applyTo": "다음에 적용…",
   "engines.list.applyToLabel": "{name}의 순서를 다른 멤버에게 적용",

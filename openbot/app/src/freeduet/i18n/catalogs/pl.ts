@@ -3712,7 +3712,7 @@ export const pl: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Własna kolejność",
   "engines.list.apiBadge": "Anthropic API włączone",
   "engines.list.hint":
-    "Każdy asystent i jego silniki, w kolejności, w jakiej są próbowane. Przeciągaj, aby zmienić kolejność; otwórz asystenta, aby zobaczyć jego model i to, co się dzieje, gdy silnik się wyczerpie.",
+    "Każdy asystent i jego silniki, w kolejności, w jakiej są próbowane. Otwórz asystenta, aby zobaczyć jego model i to, co się dzieje, gdy silnik się wyczerpie.",
   "engines.list.chainAria": "Silniki {name}, w kolejności",
   "engines.list.applyTo": "Zastosuj do…",
   "engines.list.applyToLabel": "Zastosuj kolejność {name} do innych asystentów",
