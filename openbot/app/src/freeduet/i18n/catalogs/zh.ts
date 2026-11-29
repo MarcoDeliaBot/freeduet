@@ -3128,6 +3128,11 @@ export const zh: Catalog<typeof EN> = {
   "files.size": "大小 {size}",
   "files.modified": "修改于 {when}",
   "files.purpose": "只读：这位同事保存的完成成果。",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "",

@@ -3617,6 +3617,11 @@ export const ru: Catalog<typeof EN> = {
   "files.size": "Размер {size}",
   "files.modified": "Изменено {when}",
   "files.purpose": "Только чтение: готовая работа, сохранённая этим коллегой.",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "Наблюдение за {name}",

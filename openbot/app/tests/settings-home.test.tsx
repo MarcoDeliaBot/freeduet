@@ -50,7 +50,7 @@ test("an administrator sees every group, Engines on top, every link a real route
   for (const group of SETTINGS_HOME_GROUPS)
     for (const item of group.items)
       expect(tree).toContain(
-        `'${item.to === "/bots" ? "/_authed/_app/bots/" : item.to === "/capabilities" ? "/_authed/_app/capabilities/" : item.to === "/connections" ? "/_authed/_app/connections/" : item.to === "/routines" ? "/_authed/_app/routines" : item.to === "/admin" ? "/_authed/admin/" : item.to === "/dashboard" ? "/_authed/_app/dashboard" : item.to === "/team-dashboard" ? "/_authed/_app/team-dashboard" : `/_authed${item.to}`}'`,
+        `'${item.to === "/bots" ? "/_authed/_app/bots/" : item.to === "/capabilities" ? "/_authed/_app/capabilities/" : item.to === "/connections" ? "/_authed/_app/connections/" : item.to === "/routines" ? "/_authed/_app/routines" : item.to === "/admin" ? "/_authed/admin/" : item.to === "/dashboard" ? "/_authed/_app/dashboard" : item.to === "/team-dashboard" ? "/_authed/_app/team-dashboard" : item.to === "/files" ? "/_authed/_app/files" : `/_authed${item.to}`}'`,
       );
 });
 
@@ -117,4 +117,14 @@ test("D250: the Safety card has Automatic mode, linking to the section's anchor,
     "utf8",
   );
   expect(section).toContain('id="automatic-mode"');
+});
+
+/** D255: one Files page for all members, a row in the Team card. */
+test("D255: the Team card has a Files row that links to the page of all members' files", async () => {
+  const view = draw(false);
+  await view.findByRole("navigation");
+  const card = view.container.querySelector(
+    '[data-group="team"]',
+  ) as HTMLElement;
+  expect(hrefs(card)).toContain("/files");
 });

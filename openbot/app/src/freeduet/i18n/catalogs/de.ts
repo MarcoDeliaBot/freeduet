@@ -3530,6 +3530,11 @@ export const de: Catalog<typeof EN> = {
   "files.modified": "Geändert {when}",
   "files.purpose":
     "Nur Lesen: die fertige Arbeit, die dieser Kollege gespeichert hat.",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "{name} beobachten",
