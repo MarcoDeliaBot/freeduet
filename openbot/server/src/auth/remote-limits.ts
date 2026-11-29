@@ -326,6 +326,8 @@ export const LEDGER: readonly LedgerEntry[] = [
     "ALL /api/freeduet/team-dashboard",
     "ALL /api/freeduet/team-dashboard/*",
   ),
+  // D267: a member's notes are the person's own words about their work, read and deleted at this computer, not from a paired phone.
+  ...refused("notebook", "ALL /api/freeduet/notebook/*"),
   // D227: stopping and resuming the whole team is done at this computer, not from a paired phone.
   ...refused(
     "take-back-control",
