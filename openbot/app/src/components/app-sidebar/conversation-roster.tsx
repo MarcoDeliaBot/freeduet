@@ -201,10 +201,10 @@ export function ConversationRoster({
       <div className="sticky top-0 z-10 bg-duet-surface pb-2">
         <InputGroup className="h-11 rounded-full bg-background type-sub">
           <InputGroupInput
-            aria-label="Search conversations"
+            aria-label={t("roster.searchLabel")}
             className="h-11"
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search…"
+            placeholder={t("roster.searchPlaceholder")}
             value={search}
           />
           <InputGroupAddon>
@@ -224,13 +224,13 @@ export function ConversationRoster({
             <EmptyHeader>
               <EmptyTitle>
                 {channels.hasNextPage
-                  ? "No loaded conversations match your search"
-                  : "No conversations match your search"}
+                  ? t("roster.noLoadedMatch")
+                  : t("roster.noMatch")}
               </EmptyTitle>
               <EmptyDescription className="text-pretty">
                 {channels.hasNextPage
-                  ? "Load older conversations to search more of your history."
-                  : `No conversation has “${search.trim()}” in its name or latest message.`}
+                  ? t("roster.olderToSearch")
+                  : t("roster.noNameMatch", { search: search.trim() })}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -243,7 +243,7 @@ export function ConversationRoster({
         <div className="py-4">
           <Empty className="border border-dashed min-h-40">
             <EmptyHeader>
-              <EmptyTitle>No conversations yet</EmptyTitle>
+              <EmptyTitle>{t("roster.none")}</EmptyTitle>
               <EmptyDescription className="text-pretty">
                 {t("member.roster.empty")}
               </EmptyDescription>

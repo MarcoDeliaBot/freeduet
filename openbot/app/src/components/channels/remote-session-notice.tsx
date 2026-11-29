@@ -1,5 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import { useState } from "react";
+import { useT } from "@/freeduet/i18n/provider";
 
 /**
  * FreeDuet (D47): the one calm line a REMOTE session sees above the message box. A signed-in browser that
@@ -14,6 +15,7 @@ import { useState } from "react";
  * on the computer.
  */
 export function RemoteSessionNotice({ remote }: { remote: boolean }) {
+  const t = useT();
   const [dismissed, setDismissed] = useState(false);
   if (!remote || dismissed) return null;
   return (
@@ -30,7 +32,7 @@ export function RemoteSessionNotice({ remote }: { remote: boolean }) {
         then open the link it shows or type the code in Settings here.
       </p>
       <button
-        aria-label="Dismiss"
+        aria-label={t("stalled.dismiss")}
         className="shrink-0 rounded p-0.5 hover:text-foreground"
         onClick={() => setDismissed(true)}
         type="button"

@@ -45,7 +45,7 @@ export function RecipientField({
   return (
     <div className="border-b border-border px-4 py-2">
       <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center gap-1.5">
-        <span className="text-sm text-muted-foreground">To:</span>
+        <span className="text-sm text-muted-foreground">{t("chat.to")}</span>
 
         {recipients.map((recipient) => (
           <Button
@@ -57,7 +57,9 @@ export function RecipientField({
             <ChannelAvatar participantIds={[recipient.id]} size={16} />
             {recipient.name}
             <span aria-hidden>×</span>
-            <span className="sr-only">Remove {recipient.name}</span>
+            <span className="sr-only">
+              {t("bot.sharing.removeNamed", { name: recipient.name })}
+            </span>
           </Button>
         ))}
 

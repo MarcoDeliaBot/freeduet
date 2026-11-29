@@ -40,6 +40,12 @@ export function GroupChat({ channelId }: { channelId: string }) {
   );
   const bots = group.data?.bots ?? [];
   const names = new Map(bots.map((bot) => [bot.id, bot.name]));
+  // "A and B and C", joined with the app's own "and" (chat.andJoin); the English reads as before.
+  const botNames = bots.reduce<string>(
+    (head, bot, index) =>
+      index === 0 ? bot.name : t("chat.andJoin", { head, last: bot.name }),
+    "",
+  );
   const messages = group.data?.messages ?? [];
   const working = messages.some(
     (message) => message.status === "running" || message.status === "queued",
@@ -66,7 +72,7 @@ export function GroupChat({ channelId }: { channelId: string }) {
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 py-6">
           {messages.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Say something to {bots.map((bot) => bot.name).join(" and ")}.
+              {t("group.say", { names: botNames })}
               {t("member.group.everyAnswers")}
             </p>
           ) : null}
@@ -78,8 +84,8 @@ export function GroupChat({ channelId }: { channelId: string }) {
                 message.agentId
                   ? (names.get(message.agentId) ?? t("member.group.goneName"))
                   : message.ownerUserId === me?.id
-                    ? "You"
-                    : "A teammate"
+                    ? t("msg.you")
+                    : t("group.teammate")
               }
               answeredBy={
                 message.answeredBy
@@ -162,7 +168,9 @@ function GroupLine({
       <MessageContent>
         <MessageHeader className="text-xs font-medium text-muted-foreground">
           {name}
-          {answeredBy ? ` · answer from ${answeredBy}` : null}
+          {answeredBy
+            ? ` · ${t("group.answerFrom", { name: answeredBy })}`
+            : null}
         </MessageHeader>
         {(message.status === "running" || message.status === "queued") &&
         !message.text ? (
@@ -170,17 +178,17 @@ function GroupLine({
             className="tool-line-running text-sm text-muted-foreground"
             role="status"
           >
-            Thinking
+            {t("chat.thinking")}
           </p>
         ) : message.status === "waiting" ? (
           <p className="text-sm text-muted-foreground">
-            {message.reason ?? "Waiting for your response."}{" "}
+            {message.reason ?? t("group.waiting")}{" "}
             <Link
               className="underline"
               params={{ agentId: message.agentId }}
               to="/bots/$agentId"
             >
-              Open {name}
+              {t("chat.openNamed", { name })}
             </Link>
           </p>
         ) : message.consent ? (

@@ -3956,4 +3956,75 @@ export const ko: Catalog<typeof EN> = {
   "fullaccess.saveAllError": "Full access 설정을 저장할 수 없습니다.",
   "plugin.title": "플러그인",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "이전 대화를 불러오지 못했습니다.",
+  "roster.olderLoading": "이전 대화를 불러오는 중…",
+  "roster.olderLoad": "이전 대화 불러오기",
+  "roster.pin": "대화 고정",
+  "roster.unpin": "대화 고정 해제",
+  "roster.deleteMenu": "대화 삭제…",
+  "roster.deleteNote": "대화에 있는 모든 사람에게서 사라집니다.",
+  "roster.searchLabel": "대화 검색",
+  "roster.searchPlaceholder": "검색…",
+  "roster.noLoadedMatch": "불러온 대화 중에 검색어와 일치하는 것이 없습니다",
+  "roster.noMatch": "검색어와 일치하는 대화가 없습니다",
+  "roster.olderToSearch":
+    "이전 대화를 불러오면 더 많은 기록에서 검색할 수 있습니다.",
+  "roster.noNameMatch":
+    "이름이나 최근 메시지에 “{search}”이(가) 포함된 대화가 없습니다.",
+  "roster.none": "아직 대화가 없습니다",
+  "channel.historyFailed":
+    "이전 메시지를 불러오지 못했습니다. 이 대화는 계속 사용할 수 있습니다.",
+  "channel.oneUnreadable":
+    "이전 메시지 한 개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
+  "channel.someUnreadable":
+    "이전 메시지 {count}개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
+  "channel.sendFailed": "메시지를 보내지 못했습니다. 다시 시도하세요.",
+  "channel.queuedNext":
+    "{name}이(가) 아직 무언가를 끝내는 중입니다. 이 메시지는 다음에 보내겠습니다.",
+  "channel.voiceFailed":
+    "음성 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+  "channel.gone": "이 대화는 더 이상 없습니다.",
+  "channel.loadFailed":
+    "이 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+  "chat.groupStartError": "그룹을 시작하지 못했습니다. 다시 시도하세요.",
+  "chat.to": "받는 사람:",
+  "chat.declinedNamed": "거절했습니다: {label}",
+  "chat.blockedNamed": "차단됨: {label}",
+  "chat.didntWorkNamed": "{label}이(가) 작동하지 않았습니다",
+  "attach.list": "첨부 파일",
+  "attach.uploadingNamed": "{name} 업로드 중",
+  "attach.uploading": "업로드 중…",
+  "attach.sizeCut": "{size} · 잘릴 수 있음",
+  "attach.dismissOne": "이 거부 알림 닫기",
+  "attach.dismissMany": "이 거부 알림 {count}개 닫기",
+  "member.connect.finish": "열린 탭에서 마친 뒤 여기로 돌아오세요.",
+  "member.connect.waitingFor": "{title} 대기 중…",
+  "member.connect.blocked": "이 브라우저가 탭을 차단했습니다.",
+  "member.connect.openSignIn": "{title} 로그인 열기",
+  "group.say": "{names}에게 무슨 말이든 해 보세요.",
+  "group.teammate": "팀원",
+  "group.answerFrom": "{name}의 답변",
+  "group.waiting": "답변을 기다리는 중입니다.",
+  "group.people": {
+    one: "{count}명",
+    other: "{count}명",
+  },
+  "group.peopleTitle": "이 그룹의 사람들",
+  "group.started": "이 그룹을 만든 사람",
+  "group.leaveLabel": "이 그룹 나가기",
+  "group.leave": "나가기",
+  "group.emailLabel": "상대방 이메일",
+  "group.emailPlaceholder": "이메일로 사람 추가",
+  "voiceCard.title": "음성 대화",
+  "voiceCard.savingLabel": "음성 대화 저장 중",
+  "voiceCard.saving": "대화를 저장하고 요약을 준비하는 중…",
+  "voiceCard.unconfirmed": "이 음성 대화가 저장되었는지 확인하지 못했습니다.",
+  "voiceCard.noSummary": "전사본을 저장했습니다. 요약을 만들지 못했습니다.",
+  "voiceCard.canExpand": "전사본은 여전히 펼쳐 볼 수 있습니다.",
+  "voiceCard.retrySave": "다시 저장",
+  "voiceCard.retrySummary": "요약 다시 시도",
+  "channel.stillFinishing":
+    "{product}이(가) 아직 무언가를 끝내는 중입니다. 끝나면 다시 보내 주세요.",
+  // D274-chat-end
 };

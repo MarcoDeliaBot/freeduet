@@ -3899,6 +3899,76 @@ export const EN = {
   "fullaccess.saveAllError": "Your Full access settings could not be saved.",
   "plugin.title": "Plugin",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "Couldn't load older conversations.",
+  "roster.olderLoading": "Loading older conversations…",
+  "roster.olderLoad": "Load older conversations",
+  "roster.pin": "Pin conversation",
+  "roster.unpin": "Unpin conversation",
+  "roster.deleteMenu": "Delete conversation…",
+  "roster.deleteNote": "It disappears for everyone in the conversation.",
+  "roster.searchLabel": "Search conversations",
+  "roster.searchPlaceholder": "Search…",
+  "roster.noLoadedMatch": "No loaded conversations match your search",
+  "roster.noMatch": "No conversations match your search",
+  "roster.olderToSearch":
+    "Load older conversations to search more of your history.",
+  "roster.noNameMatch":
+    "No conversation has “{search}” in its name or latest message.",
+  "roster.none": "No conversations yet",
+  "channel.historyFailed":
+    "Couldn't load earlier messages. You can keep using this conversation.",
+  "channel.oneUnreadable":
+    "One earlier message couldn't be read, so it isn't shown. Everything else is here.",
+  "channel.someUnreadable":
+    "{count} earlier messages couldn't be read, so they aren't shown. Everything else is here.",
+  "channel.sendFailed": "Couldn't send your message. Try again.",
+  "channel.queuedNext":
+    "{name} is still finishing something. I'll send this next.",
+  "channel.voiceFailed": "Couldn’t load voice chats. Reload the page.",
+  "channel.gone": "This conversation is gone.",
+  "channel.loadFailed": "Couldn't load this conversation. Reload the page.",
+  "chat.groupStartError": "Couldn't start the group. Try again.",
+  "chat.to": "To:",
+  "chat.declinedNamed": "You declined: {label}",
+  "chat.blockedNamed": "Blocked: {label}",
+  "chat.didntWorkNamed": "{label}, didn't work",
+  "attach.list": "Attachments",
+  "attach.uploadingNamed": "{name}, uploading",
+  "attach.uploading": "Uploading…",
+  "attach.sizeCut": "{size} · may be cut",
+  "attach.dismissOne": "Dismiss this refusal",
+  "attach.dismissMany": "Dismiss these {count} refusals",
+  "member.connect.finish":
+    "Finish in the tab that opened, then come back here.",
+  "member.connect.waitingFor": "Waiting for {title}…",
+  "member.connect.blocked": "This browser blocked the tab.",
+  "member.connect.openSignIn": "Open {title}'s sign-in",
+  "group.say": "Say something to {names}.",
+  "group.teammate": "A teammate",
+  "group.answerFrom": "answer from {name}",
+  "group.waiting": "Waiting for your response.",
+  "group.people": {
+    one: "{count} person",
+    other: "{count} people",
+  },
+  "group.peopleTitle": "People in this group",
+  "group.started": "Started this group",
+  "group.leaveLabel": "Leave this group",
+  "group.leave": "Leave",
+  "group.emailLabel": "Their email",
+  "group.emailPlaceholder": "Add someone by email",
+  "voiceCard.title": "Voice chat",
+  "voiceCard.savingLabel": "Saving voice chat",
+  "voiceCard.saving": "Saving your conversation and preparing a summary…",
+  "voiceCard.unconfirmed": "Couldn’t confirm this voice chat was saved.",
+  "voiceCard.noSummary": "Transcript saved. A summary couldn’t be generated.",
+  "voiceCard.canExpand": "You can still expand the transcript.",
+  "voiceCard.retrySave": "Retry save",
+  "voiceCard.retrySummary": "Retry summary",
+  "channel.stillFinishing":
+    "{product} is still finishing something. Send this again when it's done.",
+  // D274-chat-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;
