@@ -40,6 +40,7 @@ import {
   createComputerTransport,
   HumanHasControlError,
   StaleSnapshotError,
+  WorkspaceRefusedError,
   WorkspaceRequestError,
 } from "./client";
 import { checkComputerAddress } from "./target";
