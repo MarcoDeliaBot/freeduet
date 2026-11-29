@@ -24,6 +24,7 @@ import {
 } from "@/components/onboarding/onboarding-wizard";
 import { SetupChecklist } from "@/components/onboarding/setup-checklist";
 import { buttonVariants } from "@/components/ui/button";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { useT } from "@/freeduet/i18n/provider";
 import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { primaryBot } from "@/lib/agents/primary-bot";
@@ -215,16 +216,22 @@ type RosterCard = Pick<AgentProfile, "id" | "name" | "avatarSeed">;
  * Stand-ins for a deployment that has fewer than three public agents to show. Invented names on
  * purpose: they illustrate what a roster looks like without claiming any of these exist here.
  */
-const AGENTS_PLACEHOLDER: RosterCard[] = [
+const AGENTS_PLACEHOLDER: (Omit<RosterCard, "name"> & {
+  nameKey: MessageId;
+})[] = [
   {
     id: "placeholder-research",
-    name: "Research Analyst",
+    nameKey: "onboarding.example.research",
     avatarSeed: "research-analyst",
   },
-  { id: "placeholder-data", name: "Data Analyst", avatarSeed: "data-analyst" },
+  {
+    id: "placeholder-data",
+    nameKey: "onboarding.example.data",
+    avatarSeed: "data-analyst",
+  },
   {
     id: "placeholder-support",
-    name: "Support Desk",
+    nameKey: "onboarding.example.support",
     avatarSeed: "support-agent",
   },
 ];
@@ -239,7 +246,9 @@ function RosterStep() {
   const roster: Array<RosterCard & { example?: boolean }> = [
     ...explore.slice(0, 3),
     ...AGENTS_PLACEHOLDER.slice(explore.length).map((placeholder) => ({
-      ...placeholder,
+      id: placeholder.id,
+      name: t(placeholder.nameKey),
+      avatarSeed: placeholder.avatarSeed,
       example: true,
     })),
   ];

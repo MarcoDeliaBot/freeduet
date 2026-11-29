@@ -165,7 +165,7 @@ function ScheduleSkill({
           maxLength={1000}
           value={inputs}
           onChange={(event) => setInputs(event.target.value)}
-          placeholder="input_1: last month's invoices"
+          placeholder={t("computer.demo.inputsPlaceholder")}
         />
       </label>
       {schedule.error && (

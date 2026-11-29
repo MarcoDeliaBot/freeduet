@@ -24,13 +24,8 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useT } from "@/freeduet/i18n/provider";
 import { componentListQueryOptions } from "@/lib/components/queries";
-
-/** The same way back from every state this route can be in. */
-const BACK = {
-  label: "Components gallery",
-  linkProps: { to: "/settings/components-gallery" },
-} as const;
 
 /**
  * One component, drawn as large as this column allows, and nothing to change.
@@ -69,6 +64,12 @@ function FactRow({
 }
 
 function RouteComponent() {
+  const t = useT();
+  /* The same way back from every state this route can be in. */
+  const back = {
+    label: t("settings.componentsGallery"),
+    linkProps: { to: "/settings/components-gallery" },
+  } as const;
   const { name } = Route.useParams();
   const components = useQuery(componentListQueryOptions());
 
@@ -76,9 +77,9 @@ function RouteComponent() {
 
   if (components.error) {
     return (
-      <PageShell backButton={BACK} title="Components gallery">
+      <PageShell backButton={back} title={t("settings.componentsGallery")}>
         <p className="mt-8 text-destructive text-sm" role="alert">
-          Couldn't load components. Reload the page.
+          {t("gallery.loadError")}
         </p>
       </PageShell>
     );
@@ -95,15 +96,15 @@ function RouteComponent() {
   if (!component) {
     return (
       <PageShell
-        backButton={BACK}
-        description="There's no component with that name."
-        title="No such component"
+        backButton={back}
+        description={t("gallery.noSuchLead")}
+        title={t("gallery.noSuchTitle")}
       >
         <Empty className="mt-12 min-h-[30dvh] border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{name}</EmptyTitle>
             <EmptyDescription className="text-pretty">
-              It may have been removed or unpublished.
+              {t("gallery.removed")}
             </EmptyDescription>
           </EmptyHeader>
           <Button
@@ -111,7 +112,7 @@ function RouteComponent() {
             size="sm"
             variant="outline"
           >
-            Back to the gallery
+            {t("gallery.backToGallery")}
           </Button>
         </Empty>
       </PageShell>
@@ -120,7 +121,7 @@ function RouteComponent() {
 
   return (
     <PageShell
-      backButton={BACK}
+      backButton={back}
       description={component.publishedDescription ?? undefined}
       title={component.title}
     >
@@ -133,13 +134,13 @@ function RouteComponent() {
         </div>
       </div>
 
-      <PageSection title="Details">
+      <PageSection title={t("gallery.details")}>
         <PageRows>
-          <FactRow icon={<IconTag />} label="Kind">
+          <FactRow icon={<IconTag />} label={t("gallery.kind")}>
             {component.kind}
           </FactRow>
           <Separator />
-          <FactRow icon={<IconCode />} label="Called as">
+          <FactRow icon={<IconCode />} label={t("gallery.calledAs")}>
             <code className="rounded bg-foreground/5 px-1.5 py-0.5 text-xs">
               {component.name}
             </code>

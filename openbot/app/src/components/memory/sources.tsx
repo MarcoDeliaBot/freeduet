@@ -359,7 +359,7 @@ export function MemorySources({ agentId: fixedBot }: { agentId?: string }) {
                     maxLength={160}
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    placeholder="My project documents"
+                    placeholder={t("memory.sourceExample")}
                   />
                 </Field>
                 {settings.map(({ name, schema }) => (

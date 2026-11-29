@@ -9,7 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { type T, useAppLanguage } from "@/freeduet/i18n/provider";
+import { englishT, type T, useAppLanguage } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
 import { readScreenshot, type Screenshot } from "@/lib/computers/screen";
@@ -129,13 +129,16 @@ export type Mirror = {
 /** How often the open panel asks again while the hand-off is open. */
 export const MIRROR_POLL_MS = 3_000;
 
-export const mirrorQueryOptions = (hopId: string) => ({
+export const mirrorQueryOptions = (
+  hopId: string,
+  fallback: string = englishT("mirror.loadFallback"),
+) => ({
   queryKey: ["freeduet", "work-mirror", hopId],
   queryFn: () =>
     client<Mirror>(
       `/api/freeduet/work-status/${encodeURIComponent(hopId)}`,
       "work-mirror",
-      { fallback: "Couldn't load this view." },
+      { fallback },
     ),
   // Stops when the hand-off ends; the query is only mounted while the panel is open, so closing it stops it too.
   refetchInterval: (query: { state: { data: Mirror | undefined } }) =>
@@ -264,7 +267,7 @@ export function MirrorBody({ mirror }: { mirror: Mirror }) {
 /** Fetches one hand-off's view and polls while it is open. Mounted only while the panel is open. */
 export function MirrorPanel({ hopId }: { hopId: string }) {
   const { t } = useAppLanguage();
-  const mirror = useQuery(mirrorQueryOptions(hopId));
+  const mirror = useQuery(mirrorQueryOptions(hopId, t("mirror.loadFallback")));
   if (mirror.data) return <MirrorBody mirror={mirror.data} />;
   return (
     <p className="fd-ws-title p-4" role="status">

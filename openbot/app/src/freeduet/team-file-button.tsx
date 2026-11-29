@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { client } from "@/lib/client";
 
@@ -31,6 +32,7 @@ function save(bytes: Blob, name: string) {
 }
 
 export function TeamFileButton() {
+  const t = useT();
   const me = useQuery(currentUserQueryOptions()).data;
   const [state, setState] = useState<"idle" | "busy" | "started">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function TeamFileButton() {
     setError(null);
     try {
       const response = await client(EXPORT_PATH, {
-        fallback: "The team file could not be prepared.",
+        fallback: t("team.fileUnprepared"),
       });
       save(await response.blob(), FILE_NAME);
       setState("started");
@@ -52,7 +54,7 @@ export function TeamFileButton() {
       setError(
         failure instanceof Error && !(failure instanceof TypeError)
           ? failure.message
-          : "The team file could not be prepared.",
+          : t("team.fileUnprepared"),
       );
       setState("idle");
     }
@@ -66,7 +68,7 @@ export function TeamFileButton() {
         onClick={download}
         variant="ghost"
       >
-        {state === "busy" ? "Preparing the team file…" : "Download team file"}
+        {state === "busy" ? t("team.preparing") : t("team.download")}
       </Button>
       {error ? (
         <p className="type-label text-duet-ink-3" role="alert">
@@ -75,7 +77,7 @@ export function TeamFileButton() {
       ) : null}
       {state === "started" ? (
         <p className="type-label text-duet-ink-3" role="status">
-          Saved {FILE_NAME}.
+          {t("team.saved", { file: FILE_NAME })}
         </p>
       ) : null}
     </div>

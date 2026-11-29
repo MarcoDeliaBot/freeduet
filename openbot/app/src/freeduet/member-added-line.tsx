@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   settingChangesKey,
   settingChangesQueryOptions,
@@ -28,8 +29,6 @@ type LineState =
   | { kind: "refused"; message: string }
   | { kind: "failed" };
 
-const COULD_NOT_UNDO = "Could not undo that just now. Try again in a moment.";
-
 export function MemberAddedLine({
   agentId,
   card,
@@ -38,6 +37,7 @@ export function MemberAddedLine({
   /** The completed proposal card, shown instead while the server has no record of this member. */
   card: ReactNode;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const list = useQuery(settingChangesQueryOptions());
   const [state, setState] = useState<LineState>({ kind: "idle" });
@@ -60,7 +60,7 @@ export function MemberAddedLine({
     else if (answer.refused)
       setState({
         kind: "refused",
-        message: answer.message ?? COULD_NOT_UNDO,
+        message: answer.message ?? t("member.added.couldNotUndo"),
       });
     else setState({ kind: "failed" });
     void queryClient.invalidateQueries({ queryKey: settingChangesKey });
@@ -74,17 +74,15 @@ export function MemberAddedLine({
 
   return (
     <section
-      aria-label={`${name} added`}
+      aria-label={t("member.added.label", { name })}
       className="rounded-lg border border-border px-3 py-2 text-sm"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="min-w-0 flex-1">
           {undone ? (
-            <span role="status">
-              {name} was added and then removed. Undone.
-            </span>
+            <span role="status">{t("member.added.undoneLine", { name })}</span>
           ) : (
-            <>{name} was added to your team.</>
+            <>{t("member.added.addedLine", { name })}</>
           )}
         </p>
         {canUndo ? (
@@ -94,7 +92,7 @@ export function MemberAddedLine({
             onClick={undo}
             type="button"
           >
-            {busy ? "Undoing…" : "Undo"}
+            {busy ? t("member.added.undoing") : t("member.added.undo")}
           </button>
         ) : null}
         <button
@@ -103,25 +101,26 @@ export function MemberAddedLine({
           onClick={() => setOpen((value) => !value)}
           type="button"
         >
-          Details
+          {t("member.added.details")}
         </button>
       </div>
       {open ? (
         <dl className="mt-2 grid grid-cols-[minmax(0,5rem)_1fr] gap-x-3 gap-y-1 text-muted-foreground text-xs">
-          <dt>Name</dt>
+          <dt>{t("member.added.name")}</dt>
           <dd className="break-words">{name}</dd>
-          <dt>Job</dt>
+          <dt>{t("member.added.job")}</dt>
           <dd className="break-words">{job}</dd>
-          <dt>Skills</dt>
+          <dt>{t("member.added.skills")}</dt>
           <dd className="break-words">
-            {skills.length > 0 ? skills.map((s) => `/${s}`).join(", ") : "None"}
+            {skills.length > 0
+              ? skills.map((s) => `/${s}`).join(", ")
+              : t("member.added.none")}
           </dd>
-          <dt>Undo</dt>
+          <dt>{t("member.added.undo")}</dt>
           <dd>
-            Removes {name}
-            {skills.length > 0 ? " and the skills it was given" : ""}. It works
-            only within seven days, and only while {name} has not been used,
-            shared or changed.
+            {skills.length > 0
+              ? t("member.added.undoWithSkills", { name })
+              : t("member.added.undoOnly", { name })}
           </dd>
           {!undone ? (
             <dd className="col-span-2">
@@ -130,7 +129,7 @@ export function MemberAddedLine({
                 params={{ agentId }}
                 to="/bots/$agentId"
               >
-                Open {name}
+                {t("member.added.open", { name })}
               </Link>
             </dd>
           ) : null}
@@ -143,7 +142,7 @@ export function MemberAddedLine({
       ) : null}
       {state.kind === "failed" ? (
         <p className="mt-1 text-destructive text-xs" role="alert">
-          {COULD_NOT_UNDO}
+          {t("member.added.couldNotUndo")}
         </p>
       ) : null}
     </section>

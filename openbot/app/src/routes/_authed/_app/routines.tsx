@@ -22,7 +22,10 @@ export const Route = createFileRoute("/_authed/_app/routines")({
 function RoutinesPage() {
   const t = useT();
   return (
-    <PageShell description={t("member.route.routines")} title="Routines">
+    <PageShell
+      description={t("member.route.routines")}
+      title={t("nav.routines")}
+    >
       <RoutinesList />
     </PageShell>
   );

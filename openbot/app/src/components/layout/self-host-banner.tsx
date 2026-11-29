@@ -1,6 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import {
   dismissSelfHostBannerMutationOptions,
@@ -27,13 +28,16 @@ export function SelfHostBanner() {
   const dismiss = useMutation(
     dismissSelfHostBannerMutationOptions(queryClient, userId),
   );
+  const t = useT();
 
   if (!capabilities?.selfHostBanner) return null;
   if (!preferences || preferences.selfHostBannerDismissed) return null;
 
   return (
     <aside
-      aria-label={`Self-host ${appConfig.brand.productName}`}
+      aria-label={t("selfHost.label", {
+        product: appConfig.brand.productName,
+      })}
       className="duet-face type-caption flex shrink-0 flex-wrap items-center gap-x-2 border-duet-hair-2 border-b bg-duet-card px-4 py-0.5 text-duet-ink-2"
     >
       {/*
@@ -44,7 +48,7 @@ export function SelfHostBanner() {
        * Wraps rather than truncates, so a phone reads the whole sentence. The link and Dismiss stay
        * together and drop to the next line as one, which keeps Dismiss on the left there too.
        */}
-      <p>Self-host {appConfig.brand.productName} for your organization.</p>
+      <p>{t("selfHost.lead", { product: appConfig.brand.productName })}</p>
       <span className="flex items-center gap-2">
         {/* An anchor, not Button: Base UI gives a rendered anchor role="button", and this is a link. */}
         <a
@@ -58,10 +62,10 @@ export function SelfHostBanner() {
           rel="noopener noreferrer"
           target="_blank"
         >
-          Talk to an engineer
+          {t("selfHost.talk")}
         </a>
         <Button
-          aria-label="Dismiss"
+          aria-label={t("selfHost.dismiss")}
           onClick={() => dismiss.mutate()}
           className="size-11 text-duet-ink-3 hover:text-duet-ink"
           size="icon"

@@ -127,13 +127,13 @@ function SkillsPage() {
               variant="ghost"
             >
               <IconPlus />
-              New skill
+              {t("skills.newSkill")}
             </Button>
           }
           description={codeSentence(t, "member.skill.typeSentence", {
             slash: "/",
           })}
-          title="Your skills"
+          title={t("skills.yourTitle")}
         >
           {/*
            * Nothing while the two queries are still in flight. The alternative is the empty state
@@ -146,13 +146,13 @@ function SkillsPage() {
            */}
           {loading ? null : !data ? (
             <p className="mt-4 text-destructive text-sm" role="alert">
-              Couldn't load your skills. Reload the page.
+              {t("skills.loadError")}
             </p>
           ) : mine.length === 0 ? (
             <Empty className="mt-4 h-[180px] border border-dashed">
               <EmptyHeader>
                 <EmptyTitle className="text-muted-foreground">
-                  No skills yet. Write one with New skill.
+                  {t("skills.emptyLead")}
                 </EmptyTitle>
               </EmptyHeader>
             </Empty>
@@ -194,7 +194,7 @@ function SkillsPage() {
                                 navigate({ search: { edit: skill.slug } })
                               }
                             >
-                              Edit
+                              {t("skills.edit")}
                             </DropdownMenuItem>
                             {/*
                              * Deleting is immediate and there is no undo. It is behind a menu rather
@@ -209,7 +209,7 @@ function SkillsPage() {
                               }}
                               variant="destructive"
                             >
-                              Delete /{skill.slug}
+                              {t("skills.deleteNamed", { slug: skill.slug })}
                             </DropdownMenuItem>
                           </DropdownMenuGroup>
                         </DropdownMenuContent>
@@ -236,7 +236,7 @@ function SkillsPage() {
         {deployment.length > 0 ? (
           <PageSection
             description={t("member.skill.workspaceDesc")}
-            title="Workspace skills"
+            title={t("skills.workspaceTitle")}
           >
             <PageRows>
               {deployment.map((skill, index) => (

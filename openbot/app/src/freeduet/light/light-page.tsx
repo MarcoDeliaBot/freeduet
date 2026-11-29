@@ -1,12 +1,12 @@
 import { Link, type LinkOptions, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PageShell } from "@/components/layout/page-shell";
+import { useT } from "@/freeduet/i18n/provider";
 import "./tokens.css";
 import "./light-page.css";
 
 /** The address of the settings home, where every inner page's back link goes (D154, D174). */
 export const SETTINGS_HOME_PATH = "/settings";
-export const BACK_TO_SETTINGS = "← Settings";
 
 /**
  * The top of an inner settings page in the light design: a back link to the settings home, the title,
@@ -24,18 +24,19 @@ export function LightHeader({
   action?: ReactNode;
   crumbs?: readonly { label: string; to: LinkOptions["to"] }[];
 }) {
+  const t = useT();
   // Drawn with no router (a test of a page on its own) the back link is a plain address; in the app it is a Link.
   const inRouter = Boolean(useRouter({ warn: false }));
   return (
     <header className="fdl-head" data-testid="light-header">
-      <nav aria-label="Where you are" className="fdl-crumbs">
+      <nav aria-label={t("light.whereYouAre")} className="fdl-crumbs">
         {inRouter ? (
           <Link
             className="fdl-back"
             data-testid="back-to-settings"
             to="/settings"
           >
-            {BACK_TO_SETTINGS}
+            {t("light.backToSettings")}
           </Link>
         ) : (
           <a
@@ -43,7 +44,7 @@ export function LightHeader({
             data-testid="back-to-settings"
             href={SETTINGS_HOME_PATH}
           >
-            {BACK_TO_SETTINGS}
+            {t("light.backToSettings")}
           </a>
         )}
         {inRouter

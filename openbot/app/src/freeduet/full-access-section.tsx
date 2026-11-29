@@ -31,7 +31,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
-import { useAppLanguage } from "./i18n/provider";
+import { englishT, useAppLanguage } from "./i18n/provider";
 
 /**
  * Full access (docs/FULL_ACCESS.md): the person's own setting, one member at a time, with three
@@ -55,15 +55,13 @@ export type FullAccessData = {
 const KEY = ["freeduet", "full-access"] as const;
 const PATH = "/api/approvals/full-access";
 
-export const fullAccessOptions = () =>
+export const fullAccessOptions = (
+  fallback: string = englishT("fullaccess.loadError"),
+) =>
   queryOptions({
     queryKey: KEY,
     queryFn: async (): Promise<FullAccessData> =>
-      (
-        await client(PATH, {
-          fallback: "Your Full access settings could not be loaded.",
-        })
-      ).json(),
+      (await client(PATH, { fallback })).json(),
     refetchInterval: 10_000,
   });
 
@@ -91,6 +89,7 @@ const setFullAccess = (
   botId: string,
   choice: FullAccessChoice,
   confirmed: boolean,
+  fallback: string = englishT("fullaccess.saveOneError"),
 ) =>
   client(`${PATH}/${encodeURIComponent(botId)}`, {
     method: "PUT",
@@ -101,7 +100,7 @@ const setFullAccess = (
         : confirmed
           ? { enabled: true, mode: choice, confirm: true }
           : { enabled: true, mode: choice },
-    fallback: "Your Full access setting could not be saved.",
+    fallback,
   });
 
 /** The three words of "Modalità automatica" (D239), the same three values as one member's setting. */
@@ -132,7 +131,7 @@ function AutomaticForAll() {
           input.mode === "off"
             ? { mode: "off" }
             : { mode: input.mode, confirm: true },
-        fallback: "Your Full access settings could not be saved.",
+        fallback: t("fullaccess.saveAllError"),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: KEY });
@@ -252,7 +251,7 @@ function AutomaticForAll() {
 
 export function FreeDuetFullAccess() {
   const { t, date } = useAppLanguage();
-  const state = useQuery(fullAccessOptions());
+  const state = useQuery(fullAccessOptions(t("fullaccess.loadError")));
   const agents = useQuery(agentListQueryOptions());
   const [asking, setAsking] = useState<{
     id: string;
@@ -265,7 +264,13 @@ export function FreeDuetFullAccess() {
       botId: string;
       choice: FullAccessChoice;
       confirmed: boolean;
-    }) => setFullAccess(input.botId, input.choice, input.confirmed),
+    }) =>
+      setFullAccess(
+        input.botId,
+        input.choice,
+        input.confirmed,
+        t("fullaccess.saveOneError"),
+      ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
   const error = state.error ?? change.error;
