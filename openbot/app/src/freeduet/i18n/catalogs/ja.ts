@@ -2609,6 +2609,15 @@ export const ja: Catalog<typeof EN> = {
     "「無料」は FreeDuet の表示で、プロバイダーの規約に基づいています。一部のプロバイダー（たとえば Google）は、プロジェクトで課金がオンになっていると料金を請求します。",
   "engines.providers.googleData":
     "Googleの無料枠では、送った内容がGoogleの製品の改善に使われたり、人に読まれたりすることがあります。EEA、スイス、英国では当てはまりません。",
+  "engines.providers.blurb.kilo":
+    "Kilo Gatewayを通して、多くの提供元の無料モデルを使えます。",
+  "engines.providers.blurb.anonrouter":
+    "前払いのクレジットで使った分だけ支払う、プライベートなAIモデルです。お金がかかるため、ここでは有効にできません。",
+  "engines.providers.blurb.zai": "Z.aiの無料GLMモデルです。",
+  "engines.providers.kiloData":
+    "Kiloの無料モデルは、受け取った内容を記録してサービス改善に使う提供元で動くことがあります。メンバーはメールや個人情報を扱います。仕事が非公開のメンバーは選ばないでください。",
+  "engines.providers.zaiData":
+    "Z.aiのサーバーは中国にあります。FreeDuetはまだZ.aiのデータに関する規約を確認していません。",
   "engines.providers.useFor": "使用するメンバー",
   "engines.providers.useForNone":
     "これを使っているメンバーはまだいません。ヘルパー lite は使っています。作業をこのサービスに送ってよいメンバーにチェックを入れてください。",

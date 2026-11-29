@@ -2638,6 +2638,15 @@ export const de: Catalog<typeof EN> = {
     "„Kostenlos“ ist die Bezeichnung von FreeDuet, übernommen aus den Bedingungen des Anbieters. Manche Anbieter (zum Beispiel Google) stellen dir etwas in Rechnung, wenn die Abrechnung für dein Projekt eingeschaltet ist.",
   "engines.providers.googleData":
     "Im kostenlosen Angebot von Google darf Google das Gesendete nutzen, um seine Produkte zu verbessern, und Menschen dürfen es lesen. Das gilt nicht im EWR, in der Schweiz und im Vereinigten Königreich.",
+  "engines.providers.blurb.kilo":
+    "Kostenlose Modelle vieler Anbieter über Kilo Gateway.",
+  "engines.providers.blurb.anonrouter":
+    "Private KI-Modelle, bezahlt pro Nutzung mit vorausbezahltem Guthaben. Das kostet Geld und lässt sich hier deshalb nicht einschalten.",
+  "engines.providers.blurb.zai": "Kostenlose GLM-Modelle von Z.ai.",
+  "engines.providers.kiloData":
+    "Die kostenlosen Modelle von Kilo laufen eventuell bei Anbietern, die mitschreiben, was sie bekommen, und es zur Verbesserung ihrer Dienste nutzen. Mitglieder bearbeiten Mails und persönliche Daten: Wähle kein Mitglied, dessen Arbeit privat ist.",
+  "engines.providers.zaiData":
+    "Die Server von Z.ai stehen in China. FreeDuet hat die Datenbedingungen von Z.ai noch nicht geprüft.",
   "engines.providers.useFor": "Verwenden für",
   "engines.providers.useForNone":
     "Noch kein Mitglied nutzt sie. Die Lite-Helfer schon. Hake die Mitglieder an, die ihre Arbeit an diesen Dienst senden dürfen.",

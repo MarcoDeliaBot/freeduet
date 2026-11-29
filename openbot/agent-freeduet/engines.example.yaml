@@ -50,7 +50,7 @@ engines:
     base_url: https://openrouter.ai/api/v1
     credential_secret_ref: openrouter-api-key
     billing: free
-    model: "<free-model-id>"        # a model marked free on openrouter.ai; the provider's limits apply
+    model: openrouter/free          # the free router, or one id ending in :free from openrouter.ai; the provider's limits apply
     tier: C
     enabled: false
 
