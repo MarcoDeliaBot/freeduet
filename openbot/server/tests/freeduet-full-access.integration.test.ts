@@ -608,6 +608,11 @@ describe("only the person can change it", () => {
       .filter(({ text }) => /fullAccess\??\.set\(/.test(text))
       .map(({ file }) => file);
     expect(writers).toEqual(["freeduet/full-access-routes.ts"]);
+    // So is the writer for all members at once (D239).
+    const allWriters = files
+      .filter(({ text }) => /fullAccess\??\.setAll\(/.test(text))
+      .map(({ file }) => file);
+    expect(allWriters).toEqual(["freeduet/full-access-routes.ts"]);
     // Nothing a member runs, and no unattended work, so much as imports the module.
     const importing = files
       .filter(({ text }) => /freeduet\/full-access(?!-routes)["']/.test(text))
