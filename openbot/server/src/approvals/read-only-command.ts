@@ -89,11 +89,16 @@ const GLOB_OK = new Set(["ls", "du", "find", "stat", "tree"]);
 
 /**
  * A word that may hold an unquoted glob and names a place. Without a glob it is `pathOk`. With one, the
- * pattern text must pass every path rule, and also: no `**`, no component that starts with `.` (`.*`
+ * pattern text must pass every path rule, and also: its first character is a literal and not `-` (a file named `-delete` must not become an option), no `**`, no component that starts with `.` (`.*`
  * matches `..`), no `.` inside a bracket (`[.]`).
  */
 function placeOk(word: string): boolean {
   if (!HAS_GLOB.test(word)) return pathOk(word);
+  // The shell turns a glob into real file names before the command runs: a file named `-delete` or
+  // `-o` would become an option the parser never saw. So the first character must be a literal and not
+  // a dash: every name the pattern can match then starts with that character.
+  const first = word.charAt(0);
+  if (HAS_GLOB.test(first) || first === "-") return false;
   const text = unmark(word);
   if (text.includes("**")) return false;
   for (const part of text.split("/")) {
