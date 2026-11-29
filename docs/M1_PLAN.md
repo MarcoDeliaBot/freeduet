@@ -3680,7 +3680,7 @@ The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKA
 
 ## 184. The switch on a subscription limit, made reliable (D238)
 
-Added on 2026-11-29, from live evidence on the maintainer's installation: the Claude subscription ran out of its weekly limit (the state file read `claude-code: open, usage_limit, limited_until 2026-11-29T06:00Z`), and the maintainer said the automatic switch to the next engine "did not work". The exact symptom was not yet known when this was written. On 28 November the light assistants and the reviewer answered 503 from the free assistant, and every command asked the person. Status: built, not yet run live (PR #<n>).
+Added on 2026-11-29, from live evidence on the maintainer's installation: the Claude subscription ran out of its weekly limit (the state file read `claude-code: open, usage_limit, limited_until 2026-11-29T06:00Z`), and the maintainer said the automatic switch to the next engine "did not work". The exact symptom was not yet known when this was written. On 28 November the light assistants and the reviewer answered 503 from the free assistant, and every command asked the person. Status: built, not yet run live (PR #726).
 
 **The cases traced (one member turn, `engine_router.Router.run`; the server's own calls, `server_calls.answer`).**
 
