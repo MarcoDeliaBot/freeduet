@@ -4123,15 +4123,22 @@ export const pl: Catalog<typeof EN> = {
   "roster.searchPlaceholder": "Szukaj…",
   "roster.noLoadedMatch": "Żadna wczytana rozmowa nie pasuje do wyszukiwania",
   "roster.noMatch": "Żadna rozmowa nie pasuje do wyszukiwania",
-  "roster.olderToSearch": "Wczytaj starsze rozmowy, by szukać w całej historii.",
-  "roster.noNameMatch": "Żadna rozmowa nie ma „{search}” w nazwie ani w ostatniej wiadomości.",
+  "roster.olderToSearch":
+    "Wczytaj starsze rozmowy, by szukać w całej historii.",
+  "roster.noNameMatch":
+    "Żadna rozmowa nie ma „{search}” w nazwie ani w ostatniej wiadomości.",
   "roster.none": "Nie ma jeszcze rozmów",
-  "channel.historyFailed": "Nie udało się wczytać wcześniejszych wiadomości. Możesz dalej korzystać z tej rozmowy.",
-  "channel.oneUnreadable": "Jednej wcześniejszej wiadomości nie dało się odczytać, więc nie jest pokazana. Reszta jest tutaj.",
-  "channel.someUnreadable": "{count} wcześniejszych wiadomości nie dało się odczytać, więc nie są pokazane. Reszta jest tutaj.",
+  "channel.historyFailed":
+    "Nie udało się wczytać wcześniejszych wiadomości. Możesz dalej korzystać z tej rozmowy.",
+  "channel.oneUnreadable":
+    "Jednej wcześniejszej wiadomości nie dało się odczytać, więc nie jest pokazana. Reszta jest tutaj.",
+  "channel.someUnreadable":
+    "{count} wcześniejszych wiadomości nie dało się odczytać, więc nie są pokazane. Reszta jest tutaj.",
   "channel.sendFailed": "Nie udało się wysłać wiadomości. Spróbuj ponownie.",
-  "channel.queuedNext": "{name} wciąż kończy jedną sprawę. Wyślę to zaraz potem.",
-  "channel.voiceFailed": "Nie udało się wczytać rozmów głosowych. Odśwież stronę.",
+  "channel.queuedNext":
+    "{name} wciąż kończy jedną sprawę. Wyślę to zaraz potem.",
+  "channel.voiceFailed":
+    "Nie udało się wczytać rozmów głosowych. Odśwież stronę.",
   "channel.gone": "Ta rozmowa już nie istnieje.",
   "channel.loadFailed": "Nie udało się wczytać tej rozmowy. Odśwież stronę.",
   "chat.groupStartError": "Nie udało się rozpocząć grupy. Spróbuj ponownie.",
@@ -4168,11 +4175,14 @@ export const pl: Catalog<typeof EN> = {
   "voiceCard.title": "Rozmowa głosowa",
   "voiceCard.savingLabel": "Zapisywanie rozmowy głosowej",
   "voiceCard.saving": "Zapisuję rozmowę i przygotowuję podsumowanie…",
-  "voiceCard.unconfirmed": "Nie udało się potwierdzić, że ta rozmowa głosowa została zapisana.",
-  "voiceCard.noSummary": "Transkrypcja zapisana. Nie udało się wygenerować podsumowania.",
+  "voiceCard.unconfirmed":
+    "Nie udało się potwierdzić, że ta rozmowa głosowa została zapisana.",
+  "voiceCard.noSummary":
+    "Transkrypcja zapisana. Nie udało się wygenerować podsumowania.",
   "voiceCard.canExpand": "Nadal możesz rozwinąć transkrypcję.",
   "voiceCard.retrySave": "Spróbuj zapisać ponownie",
   "voiceCard.retrySummary": "Spróbuj podsumować ponownie",
-  "channel.stillFinishing": "{product} wciąż kończy jedną sprawę. Wyślij to ponownie, gdy skończy.",
+  "channel.stillFinishing":
+    "{product} wciąż kończy jedną sprawę. Wyślij to ponownie, gdy skończy.",
   // D274-chat-end
 };

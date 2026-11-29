@@ -4044,17 +4044,25 @@ export const pt: Catalog<typeof EN> = {
   "roster.searchPlaceholder": "Pesquisar…",
   "roster.noLoadedMatch": "Nenhuma conversa carregada corresponde à busca",
   "roster.noMatch": "Nenhuma conversa corresponde à busca",
-  "roster.olderToSearch": "Carregue conversas mais antigas para pesquisar em mais do seu histórico.",
-  "roster.noNameMatch": "Nenhuma conversa tem “{search}” no nome ou na última mensagem.",
+  "roster.olderToSearch":
+    "Carregue conversas mais antigas para pesquisar em mais do seu histórico.",
+  "roster.noNameMatch":
+    "Nenhuma conversa tem “{search}” no nome ou na última mensagem.",
   "roster.none": "Ainda não há conversas",
-  "channel.historyFailed": "Não foi possível carregar as mensagens anteriores. Pode continuar usando esta conversa.",
-  "channel.oneUnreadable": "Uma mensagem anterior não pôde ser lida, então não aparece. O resto está aqui.",
-  "channel.someUnreadable": "{count} mensagens anteriores não puderam ser lidas, então não aparecem. O resto está aqui.",
+  "channel.historyFailed":
+    "Não foi possível carregar as mensagens anteriores. Pode continuar usando esta conversa.",
+  "channel.oneUnreadable":
+    "Uma mensagem anterior não pôde ser lida, então não aparece. O resto está aqui.",
+  "channel.someUnreadable":
+    "{count} mensagens anteriores não puderam ser lidas, então não aparecem. O resto está aqui.",
   "channel.sendFailed": "Não foi possível enviar a mensagem. Tente de novo.",
-  "channel.queuedNext": "{name} ainda está terminando algo. Envio isso em seguida.",
-  "channel.voiceFailed": "Não foi possível carregar os chats de voz. Recarregue a página.",
+  "channel.queuedNext":
+    "{name} ainda está terminando algo. Envio isso em seguida.",
+  "channel.voiceFailed":
+    "Não foi possível carregar os chats de voz. Recarregue a página.",
   "channel.gone": "Esta conversa não existe mais.",
-  "channel.loadFailed": "Não foi possível carregar esta conversa. Recarregue a página.",
+  "channel.loadFailed":
+    "Não foi possível carregar esta conversa. Recarregue a página.",
   "chat.groupStartError": "Não foi possível iniciar o grupo. Tente de novo.",
   "chat.to": "Para:",
   "chat.declinedNamed": "Recusou: {label}",
@@ -4087,11 +4095,13 @@ export const pt: Catalog<typeof EN> = {
   "voiceCard.title": "Chat de voz",
   "voiceCard.savingLabel": "Salvando chat de voz",
   "voiceCard.saving": "Salvando a conversa e preparando um resumo…",
-  "voiceCard.unconfirmed": "Não foi possível confirmar que este chat de voz foi salvo.",
+  "voiceCard.unconfirmed":
+    "Não foi possível confirmar que este chat de voz foi salvo.",
   "voiceCard.noSummary": "Transcrição salva. Não foi possível gerar um resumo.",
   "voiceCard.canExpand": "Ainda dá para expandir a transcrição.",
   "voiceCard.retrySave": "Tentar salvar de novo",
   "voiceCard.retrySummary": "Tentar o resumo de novo",
-  "channel.stillFinishing": "{product} ainda está terminando algo. Envie de novo quando terminar.",
+  "channel.stillFinishing":
+    "{product} ainda está terminando algo. Envie de novo quando terminar.",
   // D274-chat-end
 };

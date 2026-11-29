@@ -31,7 +31,11 @@ test("the sidebar's older-conversations error reads Italian, and English with no
   const scrollRoot = { current: null } as never;
   const italian = render(
     <AppLanguageValue language="it">
-      <ChannelPagination query={failed} scrollRoot={scrollRoot} searching={false} />
+      <ChannelPagination
+        query={failed}
+        scrollRoot={scrollRoot}
+        searching={false}
+      />
     </AppLanguageValue>,
   );
   expect(italian.getByRole("alert").textContent).toBe(
@@ -41,7 +45,11 @@ test("the sidebar's older-conversations error reads Italian, and English with no
   cleanup();
 
   const english = render(
-    <ChannelPagination query={failed} scrollRoot={scrollRoot} searching={false} />,
+    <ChannelPagination
+      query={failed}
+      scrollRoot={scrollRoot}
+      searching={false}
+    />,
   );
   expect(english.getByRole("alert").textContent).toBe(
     "Couldn't load older conversations.",
@@ -50,7 +58,9 @@ test("the sidebar's older-conversations error reads Italian, and English with no
 });
 
 test("a refused file's dismiss button reads Italian, one refusal or several, and English with no language set", () => {
-  const one = [{ id: "1", name: "logo.svg", reason: "SVG files are not accepted." }];
+  const one = [
+    { id: "1", name: "logo.svg", reason: "SVG files are not accepted." },
+  ];
   const two = [
     ...one,
     { id: "2", name: "setup.exe", reason: "Programs are not accepted." },
@@ -114,10 +124,10 @@ test("a voice chat card reads Italian in its title, its speaker and its summary,
   expect(english.getByText("Voice chat")).toBeTruthy();
   expect(english.getByText("You")).toBeTruthy();
   expect(
-    english.getByText(
-      "Transcript saved. A summary couldn’t be generated.",
-    ),
+    english.getByText("Transcript saved. A summary couldn’t be generated."),
   ).toBeTruthy();
-  expect(english.getByText("You can still expand the transcript.")).toBeTruthy();
+  expect(
+    english.getByText("You can still expand the transcript."),
+  ).toBeTruthy();
   expect(english.getByRole("button", { name: "Retry summary" })).toBeTruthy();
 });

@@ -3969,19 +3969,28 @@ export const it: Catalog<typeof EN> = {
   "roster.deleteNote": "Scompare per tutti nella conversazione.",
   "roster.searchLabel": "Cerca conversazioni",
   "roster.searchPlaceholder": "Cerca…",
-  "roster.noLoadedMatch": "Nessuna conversazione caricata corrisponde alla ricerca",
+  "roster.noLoadedMatch":
+    "Nessuna conversazione caricata corrisponde alla ricerca",
   "roster.noMatch": "Nessuna conversazione corrisponde alla ricerca",
-  "roster.olderToSearch": "Carica le conversazioni più vecchie per cercare in tutta la cronologia.",
-  "roster.noNameMatch": "Nessuna conversazione ha “{search}” nel nome o nell’ultimo messaggio.",
+  "roster.olderToSearch":
+    "Carica le conversazioni più vecchie per cercare in tutta la cronologia.",
+  "roster.noNameMatch":
+    "Nessuna conversazione ha “{search}” nel nome o nell’ultimo messaggio.",
   "roster.none": "Nessuna conversazione per ora",
-  "channel.historyFailed": "Non riesco a caricare i messaggi precedenti. Puoi continuare a usare questa conversazione.",
-  "channel.oneUnreadable": "Un messaggio precedente non si è potuto leggere, quindi non viene mostrato. Il resto è qui.",
-  "channel.someUnreadable": "{count} messaggi precedenti non si sono potuti leggere, quindi non vengono mostrati. Il resto è qui.",
+  "channel.historyFailed":
+    "Non riesco a caricare i messaggi precedenti. Puoi continuare a usare questa conversazione.",
+  "channel.oneUnreadable":
+    "Un messaggio precedente non si è potuto leggere, quindi non viene mostrato. Il resto è qui.",
+  "channel.someUnreadable":
+    "{count} messaggi precedenti non si sono potuti leggere, quindi non vengono mostrati. Il resto è qui.",
   "channel.sendFailed": "Non riesco a inviare il messaggio. Riprova.",
-  "channel.queuedNext": "{name} sta ancora finendo una cosa. Lo mando subito dopo.",
-  "channel.voiceFailed": "Non riesco a caricare le chat vocali. Ricarica la pagina.",
+  "channel.queuedNext":
+    "{name} sta ancora finendo una cosa. Lo mando subito dopo.",
+  "channel.voiceFailed":
+    "Non riesco a caricare le chat vocali. Ricarica la pagina.",
   "channel.gone": "Questa conversazione non c'è più.",
-  "channel.loadFailed": "Non riesco a caricare questa conversazione. Ricarica la pagina.",
+  "channel.loadFailed":
+    "Non riesco a caricare questa conversazione. Ricarica la pagina.",
   "chat.groupStartError": "Non riesco ad avviare il gruppo. Riprova.",
   "chat.to": "A:",
   "chat.declinedNamed": "Hai rifiutato: {label}",
@@ -3993,7 +4002,8 @@ export const it: Catalog<typeof EN> = {
   "attach.sizeCut": "{size} · potrebbe essere troncato",
   "attach.dismissOne": "Chiudi questo rifiuto",
   "attach.dismissMany": "Chiudi questi {count} rifiuti",
-  "member.connect.finish": "Completa nella scheda che si è aperta, poi torna qui.",
+  "member.connect.finish":
+    "Completa nella scheda che si è aperta, poi torna qui.",
   "member.connect.waitingFor": "In attesa di {title}…",
   "member.connect.blocked": "Questo browser ha bloccato la scheda.",
   "member.connect.openSignIn": "Apri l'accesso a {title}",
@@ -4013,12 +4023,16 @@ export const it: Catalog<typeof EN> = {
   "group.emailPlaceholder": "Aggiungi qualcuno con l'email",
   "voiceCard.title": "Chat vocale",
   "voiceCard.savingLabel": "Salvataggio della chat vocale",
-  "voiceCard.saving": "Salvataggio della conversazione e preparazione del riepilogo…",
-  "voiceCard.unconfirmed": "Non riesco a confermare che questa chat vocale sia stata salvata.",
-  "voiceCard.noSummary": "Trascrizione salvata. Non è stato possibile generare il riepilogo.",
+  "voiceCard.saving":
+    "Salvataggio della conversazione e preparazione del riepilogo…",
+  "voiceCard.unconfirmed":
+    "Non riesco a confermare che questa chat vocale sia stata salvata.",
+  "voiceCard.noSummary":
+    "Trascrizione salvata. Non è stato possibile generare il riepilogo.",
   "voiceCard.canExpand": "Puoi comunque aprire la trascrizione.",
   "voiceCard.retrySave": "Riprova il salvataggio",
   "voiceCard.retrySummary": "Riprova il riepilogo",
-  "channel.stillFinishing": "{product} sta ancora finendo una cosa. Rimandalo quando ha finito.",
+  "channel.stillFinishing":
+    "{product} sta ancora finendo una cosa. Rimandalo quando ha finito.",
   // D274-chat-end
 };

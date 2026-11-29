@@ -83,7 +83,9 @@ export function ConnectAppCard({
       data-connect-app={serverId}
     >
       <div className="flex flex-col gap-1">
-        <p className="font-medium text-sm">Connect {title}</p>
+        <p className="font-medium text-sm">
+          {t("connections.list.connectNamed", { title })}
+        </p>
         <p className="text-muted-foreground text-sm">{message}</p>
       </div>
       {connected ? (
@@ -106,23 +108,25 @@ export function ConnectAppCard({
         <div className="flex flex-wrap items-center gap-3">
           {/* The heading above already names the app; the button says what pressing it does. */}
           <Button disabled={pending} onClick={open} size="sm">
-            {waiting ? `Waiting for ${title}…` : "Connect"}
+            {waiting
+              ? t("member.connect.waitingFor", { title })
+              : t("connections.connect")}
           </Button>
           {waiting ? (
             <p className="text-muted-foreground text-sm" role="status">
-              Finish in the tab that opened, then come back here.
+              {t("member.connect.finish")}
             </p>
           ) : null}
           {blockedUrl ? (
             <p className="text-sm" role="status">
-              This browser blocked the tab.{" "}
+              {t("member.connect.blocked")}{" "}
               <a
                 className="underline underline-offset-2"
                 href={blockedUrl}
                 rel="noreferrer"
                 target="_blank"
               >
-                Open {title}'s sign-in
+                {t("member.connect.openSignIn", { title })}
               </a>
               .
             </p>

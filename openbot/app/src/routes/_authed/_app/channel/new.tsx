@@ -134,7 +134,7 @@ function RouteComponent() {
 
   const toField = (
     <div className="duet-face mb-2 flex min-h-12 flex-row items-center rounded-[var(--duet-radius-field)] bg-duet-tile px-4">
-      <span className="type-sub text-duet-ink-2">To:</span>
+      <span className="type-sub text-duet-ink-2">{t("chat.to")}</span>
       <Combobox
         // Do not auto-open when the recipient came from the URL; the field is already answered.
         defaultOpen={!chosen && !loadError && !waitingForUrlAgent}
@@ -167,7 +167,7 @@ function RouteComponent() {
               // Its remove button is a 44px target, as every control is (parity-spec 2.11).
               className="gap-1.5 pl-1 [&_button]:min-h-11 [&_button]:min-w-11"
               key={profile.id}
-              removeLabel={`Remove ${profile.name}`}
+              removeLabel={t("bot.sharing.removeNamed", { name: profile.name })}
             >
               <ChannelAvatar participantIds={[profile.id]} size={16} />
               {profile.name}
@@ -275,7 +275,7 @@ function RouteComponent() {
             setError(
               caught instanceof Error
                 ? caught.message
-                : "Couldn't start the group. Try again.",
+                : t("chat.groupStartError"),
             );
             throw caught;
           }
@@ -293,9 +293,7 @@ function RouteComponent() {
           // Preserve the unsent draft when channel creation fails.
           setSent(null);
           setError(
-            caught instanceof Error
-              ? caught.message
-              : "Couldn't start the conversation. Try again.",
+            caught instanceof Error ? caught.message : t("chat.startError"),
           );
           throw caught;
         }

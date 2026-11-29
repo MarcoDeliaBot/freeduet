@@ -4056,28 +4056,39 @@ export const fr: Catalog<typeof EN> = {
   "notebook.deleteError": "Impossible de supprimer les notes.",
   // d267-end
   // D274-chat-start
-  "roster.olderFailed": "Impossible de charger les conversations plus anciennes.",
+  "roster.olderFailed":
+    "Impossible de charger les conversations plus anciennes.",
   "roster.olderLoading": "Chargement des conversations plus anciennes…",
   "roster.olderLoad": "Charger les conversations plus anciennes",
   "roster.pin": "Épingler la conversation",
   "roster.unpin": "Désépingler la conversation",
   "roster.deleteMenu": "Supprimer la conversation…",
-  "roster.deleteNote": "Elle disparaît pour tout le monde dans la conversation.",
+  "roster.deleteNote":
+    "Elle disparaît pour tout le monde dans la conversation.",
   "roster.searchLabel": "Rechercher des conversations",
   "roster.searchPlaceholder": "Rechercher…",
-  "roster.noLoadedMatch": "Aucune conversation chargée ne correspond à ta recherche",
+  "roster.noLoadedMatch":
+    "Aucune conversation chargée ne correspond à ta recherche",
   "roster.noMatch": "Aucune conversation ne correspond à ta recherche",
-  "roster.olderToSearch": "Charge les conversations plus anciennes pour chercher dans tout ton historique.",
-  "roster.noNameMatch": "Aucune conversation ne contient « {search} » dans son nom ou son dernier message.",
+  "roster.olderToSearch":
+    "Charge les conversations plus anciennes pour chercher dans tout ton historique.",
+  "roster.noNameMatch":
+    "Aucune conversation ne contient « {search} » dans son nom ou son dernier message.",
   "roster.none": "Pas encore de conversations",
-  "channel.historyFailed": "Impossible de charger les messages précédents. Tu peux continuer à utiliser cette conversation.",
-  "channel.oneUnreadable": "Un message précédent n'a pas pu être lu, il n'est donc pas affiché. Le reste est là.",
-  "channel.someUnreadable": "{count} messages précédents n'ont pas pu être lus, ils ne sont donc pas affichés. Le reste est là.",
+  "channel.historyFailed":
+    "Impossible de charger les messages précédents. Tu peux continuer à utiliser cette conversation.",
+  "channel.oneUnreadable":
+    "Un message précédent n'a pas pu être lu, il n'est donc pas affiché. Le reste est là.",
+  "channel.someUnreadable":
+    "{count} messages précédents n'ont pas pu être lus, ils ne sont donc pas affichés. Le reste est là.",
   "channel.sendFailed": "Impossible d'envoyer ton message. Réessaie.",
-  "channel.queuedNext": "{name} termine encore quelque chose. Je l'enverrai ensuite.",
-  "channel.voiceFailed": "Impossible de charger les conversations vocales. Recharge la page.",
+  "channel.queuedNext":
+    "{name} termine encore quelque chose. Je l'enverrai ensuite.",
+  "channel.voiceFailed":
+    "Impossible de charger les conversations vocales. Recharge la page.",
   "channel.gone": "Cette conversation n'existe plus.",
-  "channel.loadFailed": "Impossible de charger cette conversation. Recharge la page.",
+  "channel.loadFailed":
+    "Impossible de charger cette conversation. Recharge la page.",
   "chat.groupStartError": "Impossible de démarrer le groupe. Réessaie.",
   "chat.to": "À :",
   "chat.declinedNamed": "Tu as refusé : {label}",
@@ -4089,7 +4100,8 @@ export const fr: Catalog<typeof EN> = {
   "attach.sizeCut": "{size} · peut être coupé",
   "attach.dismissOne": "Fermer ce refus",
   "attach.dismissMany": "Fermer ces {count} refus",
-  "member.connect.finish": "Termine dans l'onglet qui s'est ouvert, puis reviens ici.",
+  "member.connect.finish":
+    "Termine dans l'onglet qui s'est ouvert, puis reviens ici.",
   "member.connect.waitingFor": "En attente de {title}…",
   "member.connect.blocked": "Ce navigateur a bloqué l'onglet.",
   "member.connect.openSignIn": "Ouvrir la connexion à {title}",
@@ -4109,12 +4121,16 @@ export const fr: Catalog<typeof EN> = {
   "group.emailPlaceholder": "Ajoute quelqu'un par e-mail",
   "voiceCard.title": "Conversation vocale",
   "voiceCard.savingLabel": "Enregistrement de la conversation vocale",
-  "voiceCard.saving": "Enregistrement de la conversation et préparation d'un résumé…",
-  "voiceCard.unconfirmed": "Impossible de confirmer que cette conversation vocale a été enregistrée.",
-  "voiceCard.noSummary": "Transcription enregistrée. Le résumé n'a pas pu être généré.",
+  "voiceCard.saving":
+    "Enregistrement de la conversation et préparation d'un résumé…",
+  "voiceCard.unconfirmed":
+    "Impossible de confirmer que cette conversation vocale a été enregistrée.",
+  "voiceCard.noSummary":
+    "Transcription enregistrée. Le résumé n'a pas pu être généré.",
   "voiceCard.canExpand": "Tu peux toujours déplier la transcription.",
   "voiceCard.retrySave": "Réessayer l'enregistrement",
   "voiceCard.retrySummary": "Réessayer le résumé",
-  "channel.stillFinishing": "{product} termine encore quelque chose. Renvoie-le quand ce sera fini.",
+  "channel.stillFinishing":
+    "{product} termine encore quelque chose. Renvoie-le quand ce sera fini.",
   // D274-chat-end
 };

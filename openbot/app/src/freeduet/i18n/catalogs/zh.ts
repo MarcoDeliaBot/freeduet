@@ -3577,8 +3577,10 @@ export const zh: Catalog<typeof EN> = {
   "roster.noNameMatch": "没有对话的名称或最新消息中包含“{search}”。",
   "roster.none": "还没有对话",
   "channel.historyFailed": "无法加载更早的消息，但仍可继续使用此对话。",
-  "channel.oneUnreadable": "有一条更早的消息无法读取，因此没有显示。其余内容都在这里。",
-  "channel.someUnreadable": "{count} 条更早的消息无法读取，因此没有显示。其余内容都在这里。",
+  "channel.oneUnreadable":
+    "有一条更早的消息无法读取，因此没有显示。其余内容都在这里。",
+  "channel.someUnreadable":
+    "{count} 条更早的消息无法读取，因此没有显示。其余内容都在这里。",
   "channel.sendFailed": "无法发送消息。请再试一次。",
   "channel.queuedNext": "{name}还在处理一件事，稍后会发送这条消息。",
   "channel.voiceFailed": "无法加载语音聊天。请刷新页面。",

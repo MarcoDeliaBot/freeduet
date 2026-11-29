@@ -3866,14 +3866,20 @@ export const tr: Catalog<typeof EN> = {
   "roster.searchPlaceholder": "Ara…",
   "roster.noLoadedMatch": "Yüklenen konuşmalarda aramana uyan bir şey yok",
   "roster.noMatch": "Aramana uyan konuşma yok",
-  "roster.olderToSearch": "Geçmişinin tamamında aramak için eski konuşmaları yükle.",
-  "roster.noNameMatch": "Hiçbir konuşmanın adında veya son mesajında “{search}” geçmiyor.",
+  "roster.olderToSearch":
+    "Geçmişinin tamamında aramak için eski konuşmaları yükle.",
+  "roster.noNameMatch":
+    "Hiçbir konuşmanın adında veya son mesajında “{search}” geçmiyor.",
   "roster.none": "Henüz konuşma yok",
-  "channel.historyFailed": "Önceki mesajlar yüklenemedi. Bu konuşmayı kullanmaya devam edebilirsin.",
-  "channel.oneUnreadable": "Önceki mesajlardan biri okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
-  "channel.someUnreadable": "{count} önceki mesaj okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
+  "channel.historyFailed":
+    "Önceki mesajlar yüklenemedi. Bu konuşmayı kullanmaya devam edebilirsin.",
+  "channel.oneUnreadable":
+    "Önceki mesajlardan biri okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
+  "channel.someUnreadable":
+    "{count} önceki mesaj okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
   "channel.sendFailed": "Mesajın gönderilemedi. Tekrar dene.",
-  "channel.queuedNext": "{name} hâlâ bir şeyi bitiriyor. Bunu hemen ardından göndereceğim.",
+  "channel.queuedNext":
+    "{name} hâlâ bir şeyi bitiriyor. Bunu hemen ardından göndereceğim.",
   "channel.voiceFailed": "Sesli konuşmalar yüklenemedi. Sayfayı yenile.",
   "channel.gone": "Bu konuşma artık yok.",
   "channel.loadFailed": "Bu konuşma yüklenemedi. Sayfayı yenile.",
@@ -3914,6 +3920,7 @@ export const tr: Catalog<typeof EN> = {
   "voiceCard.canExpand": "Metni hâlâ açabilirsin.",
   "voiceCard.retrySave": "Kaydetmeyi yeniden dene",
   "voiceCard.retrySummary": "Özeti yeniden dene",
-  "channel.stillFinishing": "{product} hâlâ bir şeyi bitiriyor. Bittiğinde bunu yeniden gönder.",
+  "channel.stillFinishing":
+    "{product} hâlâ bir şeyi bitiriyor. Bittiğinde bunu yeniden gönder.",
   // D274-chat-end
 };

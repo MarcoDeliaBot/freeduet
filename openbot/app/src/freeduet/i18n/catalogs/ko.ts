@@ -3856,17 +3856,25 @@ export const ko: Catalog<typeof EN> = {
   "roster.searchPlaceholder": "검색…",
   "roster.noLoadedMatch": "불러온 대화 중에 검색어와 일치하는 것이 없습니다",
   "roster.noMatch": "검색어와 일치하는 대화가 없습니다",
-  "roster.olderToSearch": "이전 대화를 불러오면 더 많은 기록에서 검색할 수 있습니다.",
-  "roster.noNameMatch": "이름이나 최근 메시지에 “{search}”이(가) 포함된 대화가 없습니다.",
+  "roster.olderToSearch":
+    "이전 대화를 불러오면 더 많은 기록에서 검색할 수 있습니다.",
+  "roster.noNameMatch":
+    "이름이나 최근 메시지에 “{search}”이(가) 포함된 대화가 없습니다.",
   "roster.none": "아직 대화가 없습니다",
-  "channel.historyFailed": "이전 메시지를 불러오지 못했습니다. 이 대화는 계속 사용할 수 있습니다.",
-  "channel.oneUnreadable": "이전 메시지 한 개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
-  "channel.someUnreadable": "이전 메시지 {count}개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
+  "channel.historyFailed":
+    "이전 메시지를 불러오지 못했습니다. 이 대화는 계속 사용할 수 있습니다.",
+  "channel.oneUnreadable":
+    "이전 메시지 한 개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
+  "channel.someUnreadable":
+    "이전 메시지 {count}개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
   "channel.sendFailed": "메시지를 보내지 못했습니다. 다시 시도하세요.",
-  "channel.queuedNext": "{name}이(가) 아직 무언가를 끝내는 중입니다. 이 메시지는 다음에 보내겠습니다.",
-  "channel.voiceFailed": "음성 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+  "channel.queuedNext":
+    "{name}이(가) 아직 무언가를 끝내는 중입니다. 이 메시지는 다음에 보내겠습니다.",
+  "channel.voiceFailed":
+    "음성 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
   "channel.gone": "이 대화는 더 이상 없습니다.",
-  "channel.loadFailed": "이 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+  "channel.loadFailed":
+    "이 대화를 불러오지 못했습니다. 페이지를 새로고침하세요.",
   "chat.groupStartError": "그룹을 시작하지 못했습니다. 다시 시도하세요.",
   "chat.to": "받는 사람:",
   "chat.declinedNamed": "거절했습니다: {label}",
@@ -3904,6 +3912,7 @@ export const ko: Catalog<typeof EN> = {
   "voiceCard.canExpand": "전사본은 여전히 펼쳐 볼 수 있습니다.",
   "voiceCard.retrySave": "다시 저장",
   "voiceCard.retrySummary": "요약 다시 시도",
-  "channel.stillFinishing": "{product}이(가) 아직 무언가를 끝내는 중입니다. 끝나면 다시 보내 주세요.",
+  "channel.stillFinishing":
+    "{product}이(가) 아직 무언가를 끝내는 중입니다. 끝나면 다시 보내 주세요.",
   // D274-chat-end
 };

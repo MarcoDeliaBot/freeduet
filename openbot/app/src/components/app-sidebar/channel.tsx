@@ -210,9 +210,7 @@ export const Channel = memo(function Channel({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("bot.manage.deleteTitle", { name })}</DialogTitle>
-            <DialogDescription>
-              {t("roster.deleteNote")}
-            </DialogDescription>
+            <DialogDescription>{t("roster.deleteNote")}</DialogDescription>
           </DialogHeader>
           {deleteChannel.error ? (
             <p className="text-destructive text-sm">
