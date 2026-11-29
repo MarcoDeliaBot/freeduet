@@ -88,6 +88,7 @@ export const Route = createFileRoute("/_authed/_app/channel/$channelId")({
 });
 
 function RouteComponent() {
+  const t = useT();
   const { channelId } = Route.useParams();
   const { gone } = Route.useLoaderData();
   const channel = useQuery(channelQueryOptions(channelId));
@@ -118,7 +119,7 @@ function RouteComponent() {
     !channel.data || roster.isPending || (!summary && !first.isFetched)
       ? null
       : !listed && !summary && !first.data
-        ? "Conversation"
+        ? t("reaching.conversation")
         : conversationTitle({
             summary,
             firstMessage: first.data,
@@ -139,9 +140,7 @@ function RouteComponent() {
   if (channel.error || !channel.data || !agentId)
     return (
       <PageNotice alert={!gone}>
-        {gone
-          ? "This conversation is gone."
-          : "Couldn't load this conversation. Reload the page."}
+        {gone ? t("channel.gone") : t("channel.loadFailed")}
       </PageNotice>
     );
 
@@ -244,7 +243,7 @@ export function ConversationMore({ agentId }: { agentId: string }) {
             className="type-sub min-h-11"
             onClick={() => setWatching(true)}
           >
-            Computer
+            {t("settings.computer")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -268,12 +267,12 @@ export function ConversationMore({ agentId }: { agentId: string }) {
         >
           <SheetHeader className="flex-row items-center justify-between px-4 pt-4 pb-0">
             <SheetTitle className="type-body font-semibold text-duet-ink">
-              Computer
+              {t("settings.computer")}
             </SheetTitle>
             <SheetClose
               render={
                 <button
-                  aria-label="Close"
+                  aria-label={t("chat.close")}
                   className="duet-glass grid size-11 place-items-center rounded-full text-duet-ink shadow-duet-glass"
                   type="button"
                 />

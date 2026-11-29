@@ -86,7 +86,7 @@ export function AttachmentStrip({
     <Collapse open={occupied}>
       <ul
         aria-hidden={!occupied}
-        aria-label="Attachments"
+        aria-label={t("attach.list")}
         className="flex flex-wrap items-start gap-2 pb-3"
       >
         {images.map((image) => (
@@ -102,19 +102,21 @@ export function AttachmentStrip({
                * region, and a paste of eight images would interrupt eight times to say so.
                */
               <Skeleton
-                aria-label={`${image.alt ?? "Attachment"}, uploading`}
+                aria-label={t("attach.uploadingNamed", {
+                  name: image.alt ?? t("chat.attachment"),
+                })}
                 className="size-20 rounded-xl"
                 role="img"
               />
             ) : (
               <img
-                alt={image.alt ?? "Attachment"}
+                alt={image.alt ?? t("chat.attachment")}
                 className="size-20 rounded-xl border border-border object-cover"
                 src={image.url}
               />
             )}
             <RemoveButton
-              name={image.alt ?? "attachment"}
+              name={image.alt ?? t("chat.attachmentLower")}
               onRemove={() => onRemove(image.id)}
             />
           </Staged>
@@ -140,7 +142,9 @@ export function AttachmentStrip({
                 {file.name}
               </p>
               {file.loading ? (
-                <p className="text-muted-foreground text-xs">Uploading…</p>
+                <p className="text-muted-foreground text-xs">
+                  {t("attach.uploading")}
+                </p>
               ) : file.size === undefined ? null : (
                 /*
                  * ON THE SIZE LINE, NOT UNDER IT, AND THAT IS A LAYOUT CONSTRAINT RATHER THAN A
@@ -163,8 +167,9 @@ export function AttachmentStrip({
                       : undefined
                   }
                 >
-                  {formatBytes(file.size)}
-                  {file.mayTruncate === true ? " · may be cut" : null}
+                  {file.mayTruncate === true
+                    ? t("attach.sizeCut", { size: formatBytes(file.size) })
+                    : formatBytes(file.size)}
                 </p>
               )}
             </div>
@@ -225,9 +230,10 @@ function RemoveButton({
   name: string;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <button
-      aria-label={`Remove ${name}`}
+      aria-label={t("bot.sharing.removeNamed", { name })}
       className="absolute top-1 right-1 grid size-5 place-items-center rounded-full border border-border bg-background/90 text-muted-foreground shadow-sm transition-colors hover:text-foreground"
       onClick={onRemove}
       type="button"

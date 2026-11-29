@@ -4184,4 +4184,81 @@ export const de: Catalog<typeof EN> = {
     "Deine Einstellungen für Full access konnten nicht gespeichert werden.",
   "plugin.title": "Plugin",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "Ältere Unterhaltungen konnten nicht geladen werden.",
+  "roster.olderLoading": "Ältere Unterhaltungen werden geladen…",
+  "roster.olderLoad": "Ältere Unterhaltungen laden",
+  "roster.pin": "Unterhaltung anheften",
+  "roster.unpin": "Unterhaltung nicht mehr anheften",
+  "roster.deleteMenu": "Unterhaltung löschen…",
+  "roster.deleteNote": "Für alle in der Unterhaltung verschwindet sie.",
+  "roster.searchLabel": "Unterhaltungen durchsuchen",
+  "roster.searchPlaceholder": "Suchen…",
+  "roster.noLoadedMatch": "Keine geladene Unterhaltung passt zu deiner Suche",
+  "roster.noMatch": "Keine Unterhaltung passt zu deiner Suche",
+  "roster.olderToSearch":
+    "Lade ältere Unterhaltungen, um mehr von deinem Verlauf zu durchsuchen.",
+  "roster.noNameMatch":
+    "Keine Unterhaltung hat „{search}“ im Namen oder in der letzten Nachricht.",
+  "roster.none": "Noch keine Unterhaltungen",
+  "channel.historyFailed":
+    "Frühere Nachrichten konnten nicht geladen werden. Du kannst diese Unterhaltung weiter nutzen.",
+  "channel.oneUnreadable":
+    "Eine frühere Nachricht konnte nicht gelesen werden und wird deshalb nicht angezeigt. Alles andere ist hier.",
+  "channel.someUnreadable":
+    "{count} frühere Nachrichten konnten nicht gelesen werden und werden deshalb nicht angezeigt. Alles andere ist hier.",
+  "channel.sendFailed":
+    "Deine Nachricht konnte nicht gesendet werden. Versuch es noch einmal.",
+  "channel.queuedNext":
+    "{name} schließt noch etwas ab. Ich schicke das als Nächstes.",
+  "channel.voiceFailed":
+    "Sprachchats konnten nicht geladen werden. Lade die Seite neu.",
+  "channel.gone": "Diese Unterhaltung gibt es nicht mehr.",
+  "channel.loadFailed":
+    "Diese Unterhaltung konnte nicht geladen werden. Lade die Seite neu.",
+  "chat.groupStartError":
+    "Die Gruppe konnte nicht gestartet werden. Versuch es noch einmal.",
+  "chat.to": "An:",
+  "chat.declinedNamed": "Du hast abgelehnt: {label}",
+  "chat.blockedNamed": "Blockiert: {label}",
+  "chat.didntWorkNamed": "{label} hat nicht funktioniert",
+  "attach.list": "Anhänge",
+  "attach.uploadingNamed": "{name}, wird hochgeladen",
+  "attach.uploading": "Wird hochgeladen…",
+  "attach.sizeCut": "{size} · könnte abgeschnitten werden",
+  "attach.dismissOne": "Diese Ablehnung schließen",
+  "attach.dismissMany": "Diese {count} Ablehnungen schließen",
+  "member.connect.finish":
+    "Schließe den Vorgang im geöffneten Tab ab und komm dann hierher zurück.",
+  "member.connect.waitingFor": "Warte auf {title}…",
+  "member.connect.blocked": "Dieser Browser hat den Tab blockiert.",
+  "member.connect.openSignIn": "Anmeldung bei {title} öffnen",
+  "group.say": "Schreib {names} etwas.",
+  "group.teammate": "Ein Teammitglied",
+  "group.answerFrom": "Antwort von {name}",
+  "group.waiting": "Wartet auf deine Antwort.",
+  "group.people": {
+    one: "{count} Person",
+    other: "{count} Personen",
+  },
+  "group.peopleTitle": "Personen in dieser Gruppe",
+  "group.started": "Hat diese Gruppe gestartet",
+  "group.leaveLabel": "Diese Gruppe verlassen",
+  "group.leave": "Verlassen",
+  "group.emailLabel": "E-Mail-Adresse der Person",
+  "group.emailPlaceholder": "Jemanden per E-Mail hinzufügen",
+  "voiceCard.title": "Sprachchat",
+  "voiceCard.savingLabel": "Sprachchat wird gespeichert",
+  "voiceCard.saving":
+    "Unterhaltung wird gespeichert und eine Zusammenfassung vorbereitet…",
+  "voiceCard.unconfirmed":
+    "Konnte nicht bestätigen, dass dieser Sprachchat gespeichert wurde.",
+  "voiceCard.noSummary":
+    "Transkript gespeichert. Eine Zusammenfassung konnte nicht erstellt werden.",
+  "voiceCard.canExpand": "Du kannst das Transkript weiterhin aufklappen.",
+  "voiceCard.retrySave": "Speichern erneut versuchen",
+  "voiceCard.retrySummary": "Zusammenfassung erneut versuchen",
+  "channel.stillFinishing":
+    "{product} schließt noch etwas ab. Schick es noch einmal, wenn es fertig ist.",
+  // D274-chat-end
 };

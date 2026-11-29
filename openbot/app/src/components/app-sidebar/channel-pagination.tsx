@@ -1,6 +1,7 @@
 import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { type RefObject, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/freeduet/i18n/provider";
 import type { ChannelSummary } from "@/lib/channels/queries";
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ChannelPagination({ query, scrollRoot, searching }: Props) {
+  const t = useT();
   const sentinel = useRef<HTMLDivElement>(null);
   const {
     hasNextPage,
@@ -65,7 +67,7 @@ export function ChannelPagination({ query, scrollRoot, searching }: Props) {
     <div ref={sentinel} className="px-2 py-3 text-center">
       {isFetchNextPageError ? (
         <p role="alert" className="mb-2 text-xs text-muted-foreground">
-          Couldn't load older conversations.
+          {t("roster.olderFailed")}
         </p>
       ) : null}
       <Button
@@ -76,10 +78,10 @@ export function ChannelPagination({ query, scrollRoot, searching }: Props) {
         onClick={() => void fetchNextPage({ cancelRefetch: false })}
       >
         {isFetchingNextPage
-          ? "Loading older conversations…"
+          ? t("roster.olderLoading")
           : isFetchNextPageError
-            ? "Try again"
-            : "Load older conversations"}
+            ? t("working.tryAgain")
+            : t("roster.olderLoad")}
       </Button>
     </div>
   );

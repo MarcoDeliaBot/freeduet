@@ -4191,4 +4191,78 @@ export const es: Catalog<typeof EN> = {
     "No se pudieron guardar tus ajustes de Full access.",
   "plugin.title": "Plugin",
   // D274-settings-end
+  // D274-chat-start
+  "roster.olderFailed": "No se pudieron cargar las conversaciones anteriores.",
+  "roster.olderLoading": "Cargando conversaciones anteriores…",
+  "roster.olderLoad": "Cargar conversaciones anteriores",
+  "roster.pin": "Fijar conversación",
+  "roster.unpin": "Desfijar conversación",
+  "roster.deleteMenu": "Eliminar conversación…",
+  "roster.deleteNote": "Desaparece para todos en la conversación.",
+  "roster.searchLabel": "Buscar conversaciones",
+  "roster.searchPlaceholder": "Buscar…",
+  "roster.noLoadedMatch":
+    "Ninguna de las conversaciones cargadas coincide con tu búsqueda",
+  "roster.noMatch": "Ninguna conversación coincide con tu búsqueda",
+  "roster.olderToSearch":
+    "Carga conversaciones anteriores para buscar en más de tu historial.",
+  "roster.noNameMatch":
+    "Ninguna conversación tiene “{search}” en su nombre ni en el último mensaje.",
+  "roster.none": "Todavía no hay conversaciones",
+  "channel.historyFailed":
+    "No se pudieron cargar los mensajes anteriores. Puedes seguir usando esta conversación.",
+  "channel.oneUnreadable":
+    "Un mensaje anterior no se pudo leer, así que no se muestra. Lo demás está aquí.",
+  "channel.someUnreadable":
+    "{count} mensajes anteriores no se pudieron leer, así que no se muestran. Lo demás está aquí.",
+  "channel.sendFailed": "No se pudo enviar tu mensaje. Inténtalo de nuevo.",
+  "channel.queuedNext":
+    "{name} todavía está terminando algo. Lo enviaré después.",
+  "channel.voiceFailed":
+    "No se pudieron cargar los chats de voz. Recarga la página.",
+  "channel.gone": "Esta conversación ya no existe.",
+  "channel.loadFailed":
+    "No se pudo cargar esta conversación. Recarga la página.",
+  "chat.groupStartError": "No se pudo iniciar el grupo. Inténtalo de nuevo.",
+  "chat.to": "Para:",
+  "chat.declinedNamed": "Rechazaste: {label}",
+  "chat.blockedNamed": "Bloqueado: {label}",
+  "chat.didntWorkNamed": "{label}: no funcionó",
+  "attach.list": "Adjuntos",
+  "attach.uploadingNamed": "{name}, subiendo",
+  "attach.uploading": "Subiendo…",
+  "attach.sizeCut": "{size} · puede cortarse",
+  "attach.dismissOne": "Cerrar este rechazo",
+  "attach.dismissMany": "Cerrar estos {count} rechazos",
+  "member.connect.finish": "Termina en la pestaña que se abrió y vuelve aquí.",
+  "member.connect.waitingFor": "Esperando a {title}…",
+  "member.connect.blocked": "Este navegador bloqueó la pestaña.",
+  "member.connect.openSignIn": "Abrir el inicio de sesión de {title}",
+  "group.say": "Escribe algo a {names}.",
+  "group.teammate": "Un compañero del equipo",
+  "group.answerFrom": "respuesta de {name}",
+  "group.waiting": "Esperando tu respuesta.",
+  "group.people": {
+    one: "{count} persona",
+    other: "{count} personas",
+  },
+  "group.peopleTitle": "Personas en este grupo",
+  "group.started": "Creó este grupo",
+  "group.leaveLabel": "Salir de este grupo",
+  "group.leave": "Salir",
+  "group.emailLabel": "Correo electrónico de la persona",
+  "group.emailPlaceholder": "Añade a alguien por correo electrónico",
+  "voiceCard.title": "Chat de voz",
+  "voiceCard.savingLabel": "Guardando chat de voz",
+  "voiceCard.saving": "Guardando la conversación y preparando un resumen…",
+  "voiceCard.unconfirmed":
+    "No se pudo confirmar que este chat de voz se guardó.",
+  "voiceCard.noSummary":
+    "Transcripción guardada. No se pudo generar un resumen.",
+  "voiceCard.canExpand": "Todavía puedes desplegar la transcripción.",
+  "voiceCard.retrySave": "Volver a guardar",
+  "voiceCard.retrySummary": "Volver a generar el resumen",
+  "channel.stillFinishing":
+    "{product} todavía está terminando algo. Envíalo de nuevo cuando termine.",
+  // D274-chat-end
 };
