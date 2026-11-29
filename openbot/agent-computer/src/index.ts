@@ -1649,6 +1649,24 @@ serve<StreamData>({
         }
       }
 
+      // Delete one finished task's whiteboard (D272). Served to the server only; no tool of a Bot calls it.
+      if (
+        url.pathname === "/files/delete-whiteboard" &&
+        request.method === "POST"
+      ) {
+        const body = (await request.json().catch(() => null)) as {
+          path?: unknown;
+        } | null;
+        try {
+          return json(await workspace.deleteBoard(String(body?.path ?? "")));
+        } catch (error) {
+          return json(
+            { error: describe(error, "The whiteboard could not be deleted.") },
+            fileStatus(error),
+          );
+        }
+      }
+
       if (url.pathname === "/files/read" && request.method === "POST") {
         const body = (await request.json().catch(() => null)) as {
           path?: unknown;

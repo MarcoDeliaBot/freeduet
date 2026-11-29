@@ -76,6 +76,7 @@ import type {
   ClickInput,
   ComputerStatus,
   ControlState,
+  DeleteBoardResult,
   DownloadFileInput,
   FinishedFilesResult,
   HumanInput,
@@ -108,6 +109,8 @@ import type {
   WriteFileResult,
 } from "./schema";
 import {
+  DELETE_BOARD_TOOL,
+  isBoardFilePath,
   READ_PAGES_BUDGET_MS,
   READ_PAGES_MAX_URLS,
   READ_PAGES_ENGINES,
@@ -279,6 +282,16 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: WriteFileInput,
   ): Promise<WriteFileResult>;
+  /**
+   * Delete one finished task's whiteboard and its two folders when empty (D272). For server code only
+   * (`freeduet/whiteboard-prune.ts`): not a member tool, not in any route. The path is checked against a
+   * fixed form here and again by the computer.
+   */
+  deleteBoard(
+    botId: string,
+    actor: ActionActor,
+    input: { path: string },
+  ): Promise<DeleteBoardResult>;
   control(botId: string, requestId?: string): Promise<ControlState>;
   requestHelp(
     botId: string,
@@ -1631,6 +1644,32 @@ export function createComputerGateway(
         () => post<WriteFileResult>(botId, "/files/write", input),
       );
     },
+
+    /**
+     * The one removal (D272). Judged by the same policy as a write (intent `write_file`, the path as the
+     * file), recorded as `computer_delete_whiteboard` in the trail, and carried out by the computer's own
+     * `/files/delete-whiteboard`. The allow-list is fixed here: anything but a whiteboard file of a hop is
+     * refused before the policy, the trail or the computer is reached.
+     */
+    deleteBoard(botId: string, actor: ActionActor, input: { path: string }) {
+      if (!isBoardFilePath(input.path)) {
+        return Promise.reject(
+          new WorkspaceRefusedError(
+            "Only a finished task's whiteboard file can be deleted.",
+          ),
+        );
+      }
+      return govern(
+        DELETE_BOARD_TOOL,
+        botId,
+        actor,
+        { filePath: input.path },
+        () =>
+          post<DeleteBoardResult>(botId, "/files/delete-whiteboard", {
+            path: input.path,
+          }),
+      );
+    },
   };
 }
 
@@ -1712,6 +1751,8 @@ export function intentOf(
     case "computer_download_file":
       return "download_file";
     case "computer_write_file":
+    // A deletion is judged as a write: a rule that stops writes stops it too (D272).
+    case DELETE_BOARD_TOOL:
       return "write_file";
     case "computer_run_command":
       return "run_command";
