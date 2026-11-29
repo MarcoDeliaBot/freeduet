@@ -312,9 +312,7 @@ describe("D234: the asking member goes on when a colleague answers", () => {
       expect(after.some((row) => row.key.startsWith("cont:"))).toBe(false);
       const plain = after.find((row) => row.key === `relay:${hopKey}`);
       expect((plain?.payload as unknown as HandoffWork).depth).toBe(1);
-      expect(
-        (plain?.payload as unknown as HandoffWork).continues,
-      ).toBeUndefined();
+      expect(Object.keys(plain?.payload ?? {})).not.toContain("continues");
     }
   });
 
@@ -373,9 +371,7 @@ describe("D234: the asking member goes on when a colleague answers", () => {
     const plain = (await rows()).find((row) => row.key === `relay:${hopKey}`);
     expect(plain).toBeDefined();
     expect((plain?.payload as unknown as HandoffWork).depth).toBe(1);
-    expect(
-      (plain?.payload as unknown as HandoffWork).continues,
-    ).toBeUndefined();
+    expect(Object.keys(plain?.payload ?? {})).not.toContain("continues");
   });
 
   test("nothing starts while the person has paused Iris, or all work (Take back control)", async () => {
