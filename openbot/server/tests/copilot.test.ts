@@ -115,6 +115,59 @@ test("remote runs receive coordination tools and preserve the signed delivery sc
   }
 });
 
+test("D242: a valid person time zone reaches the endpoint and an invalid one is dropped", async () => {
+  const seen: RunAgentInput[] = [];
+  const run = spyOn(HttpAgent.prototype, "run").mockImplementation((input) => {
+    seen.push(input);
+    return EMPTY;
+  });
+  try {
+    const args: Parameters<typeof buildAgents> = [
+      [
+        {
+          id: "risk",
+          name: "Risk",
+          type: "remote_ag_ui",
+          endpoint: "https://risk.test/ag-ui",
+          // Every registered remote agent carries one (`registeredAgentFromRow`); without it this
+          // fixture handed the AG-UI client an undefined message, which 1.0 no longer tolerates.
+          standingMessage: standingRoleMessage(riskRow),
+        },
+      ],
+      { provider: "openai", defaultModel: "test" },
+      null,
+    ];
+    args[5] = (_bot, _run, _thread, previous) =>
+      typeof previous === "string" ? previous : "new-run";
+    args[10] = async () => [
+      {
+        name: "ask_person",
+        ref: "bot/ask_person",
+        description: "Ask the owner",
+        parameters: z.object({ question: z.string() }),
+        execute: async () => "asked",
+      },
+    ];
+    const agents = await buildAgents(...args);
+    const agent = built(agents, "risk");
+    agent.threadId = "scratch-thread";
+    await agent.runAgent({
+      runId: "run-valid",
+      forwardedProps: { openbotPersonTimeZone: "Europe/Rome" },
+    });
+    await agent.runAgent({
+      runId: "run-invalid",
+      forwardedProps: { openbotPersonTimeZone: "Mars/Olympus" },
+    });
+    await agent.runAgent({ runId: "run-none", forwardedProps: {} });
+    expect(seen[0]?.forwardedProps.openbotPersonTimeZone).toBe("Europe/Rome");
+    expect(seen[1]?.forwardedProps).not.toHaveProperty("openbotPersonTimeZone");
+    expect(seen[2]?.forwardedProps).not.toHaveProperty("openbotPersonTimeZone");
+  } finally {
+    run.mockRestore();
+  }
+});
+
 type RemoteAgentProbe = {
   remote?: unknown;
   run?: unknown;
