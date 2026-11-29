@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useT } from "@/freeduet/i18n/provider";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import {
   conversationTitle,
@@ -69,6 +70,7 @@ export const Channel = memo(function Channel({
   busy: boolean;
   emphasis: MessageListEmphasis;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   // Whether this row's channel is the one on screen, as a boolean, so navigating between
@@ -179,7 +181,7 @@ export const Channel = memo(function Channel({
             }}
           >
             <DuetIcon name={pinned ? "pinOff" : "pin"} size={16} />
-            {pinned ? "Unpin conversation" : "Pin conversation"}
+            {pinned ? t("roster.unpin") : t("roster.pin")}
           </ContextMenuItem>
           <ContextMenuItem
             variant="destructive"
@@ -190,7 +192,7 @@ export const Channel = memo(function Channel({
             }}
           >
             <DuetIcon name="trash" size={16} />
-            Delete conversation…
+            {t("roster.deleteMenu")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -207,9 +209,9 @@ export const Channel = memo(function Channel({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {name}?</DialogTitle>
+            <DialogTitle>{t("bot.manage.deleteTitle", { name })}</DialogTitle>
             <DialogDescription>
-              It disappears for everyone in the conversation.
+              {t("roster.deleteNote")}
             </DialogDescription>
           </DialogHeader>
           {deleteChannel.error ? (
@@ -223,7 +225,7 @@ export const Channel = memo(function Channel({
               size="sm"
               variant="ghost"
             >
-              Cancel
+              {t("settings.cancel")}
             </Button>
             <Button
               disabled={deleteChannel.isPending}
@@ -233,7 +235,9 @@ export const Channel = memo(function Channel({
               size="sm"
               variant="destructive"
             >
-              {deleteChannel.isPending ? "Deleting…" : "Delete"}
+              {deleteChannel.isPending
+                ? t("bot.manage.deleting")
+                : t("bot.manage.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
