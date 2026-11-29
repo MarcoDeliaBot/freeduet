@@ -216,6 +216,7 @@ The table gives every route family the app registers, in `createApp` and `http-s
 | `saved-messages` | `/api/freeduet/saved-messages` | refused | The messages the person starred (D262): a saved copy of text they chose to keep. Read and changed at this computer or from a paired browser; a remote session, which is a browser not paired with the computer, is refused. |
 | `take-back-control` | `/api/freeduet/take-back-control` | refused | Stopping and resuming the whole team for the person (D227). Done at this computer, not from a paired phone: "Resume" starts work again. |
 | `team-dashboard` | `/api/freeduet/team-dashboard` | refused | The Team dashboard (D191): a clip of every hand-off task for up to 90 days, with approval counts. Seen at this computer, not from a paired phone. |
+| `notebook` | `/api/freeduet/notebook` | refused | A member's notes (D267): the person's own words about their work, read and deleted at this computer, not from a paired phone. |
 | `team-file` | `/api/freeduet/team-file/*` | refused | A team file is the administrator's team written out as a download, so it leaves the installation. A remote session, which is a browser not paired with the computer, never asks for one. |
 | `team` | `/api/team-bots/*` | refused | Publishing a Bot to a team is sharing. |
 | `voice` | `POST /api/audio/transcriptions`, `/api/voice/*` | refused | Not one of the three powers. Decision G. |
