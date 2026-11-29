@@ -14,10 +14,7 @@ import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { ConversationView } from "@/components/channels/conversation-view";
 import { WideProvider } from "@/freeduet/wide/band";
-import {
-  PinnedApprovalsProvider,
-  usePinnedSlot,
-} from "@/freeduet/wide/pinned";
+import { PinnedApprovalsProvider, usePinnedSlot } from "@/freeduet/wide/pinned";
 import "@copilotkit/react-core/v2/styles.css";
 import "@/styles.css";
 
@@ -81,10 +78,7 @@ function PinnedCard({ on }: { on: boolean }) {
   const slot = usePinnedSlot();
   if (!on || !slot) return null;
   return createPortal(
-    <div
-      data-testid="pinned-card"
-      style={{ height: 180, background: "#fde" }}
-    >
+    <div data-testid="pinned-card" style={{ height: 180, background: "#fde" }}>
       Waiting for your approval
     </div>,
     slot,
