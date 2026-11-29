@@ -74,7 +74,7 @@ function draw(model: string, language: "it" | "en") {
 
 test("a Live model shows the transcript note, in Italian and in English", () => {
   const view = draw("gemini-3.8-live", "it");
-  const note = CATALOGS.it["engines.providers.liveNote"];
+  const note = CATALOGS.it?.["engines.providers.liveNote"] ?? "";
   expect(within(view.container).getByText(note)).toBeTruthy();
   cleanup();
   const english = draw("gemini-3.8-live", "en");
@@ -92,9 +92,12 @@ test("a Flash model shows no Live note", () => {
 
 test("the Live note has a text in all twelve languages", () => {
   for (const [language, catalog] of Object.entries(CATALOGS)) {
-    const text = (catalog as Record<string, string>)[
+    const text = (catalog as unknown as Record<string, unknown>)[
       "engines.providers.liveNote"
     ];
-    expect(text?.trim().length, language).toBeGreaterThan(10);
+    expect(
+      typeof text === "string" ? text.trim().length : 0,
+      language,
+    ).toBeGreaterThan(10);
   }
 });
