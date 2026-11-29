@@ -237,6 +237,15 @@ test("a free cloud card says that free is FreeDuet's label and that some provide
   expect(cardOf(view, "Ollama").queryByText(/FreeDuet's label/)).toBeNull();
 });
 
+test("D273: only the Google AI Studio card says that on the free tier Google may use and read what is sent, and not in the EEA, Switzerland and the UK", () => {
+  const view = draw();
+  const note =
+    /On Google.s free tier, Google may use what is sent to improve its products, and people may read it\..*EEA, Switzerland and the UK/;
+  expect(cardOf(view, "Google AI Studio").getByText(note)).toBeTruthy();
+  expect(cardOf(view, "Groq").queryByText(note)).toBeNull();
+  expect(cardOf(view, "OpenRouter").queryByText(note)).toBeNull();
+});
+
 test("a free cloud engine a member can run on is used by nobody until members are ticked, and mail and bookings say so", async () => {
   cards = cards.map((entry) =>
     entry.id === "openrouter"

@@ -35,6 +35,7 @@ import yaml
 from .claude_choice import EFFORTS, MODELS, ClaudeChoice
 
 COMPATIBLE_KIND = "anthropic-compatible"
+FORMATS = ("anthropic", "openai")
 KINDS = ("cli", "app-server", "acp", "anthropic-api", "openai-compatible", COMPATIBLE_KIND)
 BILLINGS = ("subscription", "free", "metered")
 TIERS = ("A", "B", "C")
@@ -72,6 +73,7 @@ _ENGINE_KEYS = frozenset(
         "light",
         "router",
         "context_tokens",
+        "format",
     }
 )
 _TOP_KEYS = frozenset({"engines", "metered", "chains", "quality_floor", "assistants", "switching", "own_order", "claude"})
@@ -125,6 +127,9 @@ class Engine:
     # from OpenRouter's model list). None is "not said": a local model is then taken to have DEFAULT_LOCAL_CONTEXT_TOKENS, any other
     # engine none (`context_limit`). Only an `anthropic-compatible` entry may set it.
     context_tokens: int | None = None
+    # D273. What the endpoint speaks: "anthropic" (the default: the CLI's Messages format goes straight through) or "openai"
+    # (Chat Completions: the loopback hop translates, openai_bridge.py). Only an `anthropic-compatible` entry may say it.
+    format: str = "anthropic"
 
 
 @dataclass(frozen=True)
@@ -485,6 +490,35 @@ def openrouter_free_problem(where: str, base_url: str | None, billing: Any, mode
     )
 
 
+#: D273 (Google's pages, read 2026-11-29 through the coordinator; see docs/PROVIDERS.md): Google AI Studio's OpenAI-compatible address.
+#: Only the Flash family has a free tier, so a `billing: free` entry there names one `gemini-<version>-flash` or `-flash-lite` model.
+#: FreeDuet cannot see whether the person's Google project has billing switched on (then Google bills even a Flash model): that
+#: stays the person's own statement, and the card says so.
+GOOGLE_AI_STUDIO_HOST = "generativelanguage.googleapis.com"
+_GEMINI_FREE_MODEL = re.compile(r"gemini-[0-9]+(\.[0-9]+)?-flash(-lite)?")
+
+
+def is_google_ai_studio(base_url: str | None) -> bool:
+    """Whether an address is Google AI Studio's API host (computed the way httpx computes it; unreadable counts as Google's)."""
+    try:
+        host = (httpx.URL(base_url or "").host or "").lower().rstrip(".")
+    except Exception:  # noqa: BLE001
+        return True
+    return host == GOOGLE_AI_STUDIO_HOST
+
+
+def google_free_problem(where: str, base_url: str | None, billing: Any, model: str | None) -> str | None:
+    """Why an `anthropic-compatible` entry at Google AI Studio that says `billing: free` is refused, or None (D273)."""
+    if billing != "free" or not is_google_ai_studio(base_url):
+        return None
+    if model is not None and _GEMINI_FREE_MODEL.fullmatch(model):
+        return None
+    return (
+        f"{where}: an entry at Google AI Studio that says `billing: free` must name one Flash model (for example "
+        "`gemini-3.8-flash`): the other models have no free tier. Write `billing: metered` for any other model"
+    )
+
+
 def _parse_engine_table(raw: Any, problems: list[str]) -> dict[str, Engine]:
     if not isinstance(raw, Mapping) or not raw:
         problems.append("`engines` must be a non-empty mapping of engine id to settings")
@@ -558,6 +592,12 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
     elif context_tokens is not None and kind != COMPATIBLE_KIND:
         problems.append(f"{where}: `context_tokens` is only for an `{COMPATIBLE_KIND}` engine")
 
+    wire = entry.get("format", "anthropic")
+    if wire not in FORMATS:
+        problems.append(f"{where}: `format` must be one of {', '.join(FORMATS)}")
+    elif wire != "anthropic" and kind != COMPATIBLE_KIND:
+        problems.append(f"{where}: `format` is only for an `{COMPATIBLE_KIND}` engine")
+
     router = entry.get("router")
     if router is not None and not _is_bool(router):
         problems.append(f"{where}: `router` must be true or false, not {router!r}")
@@ -598,6 +638,9 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         refused = openrouter_free_problem(where, base_url, billing, model)
         if refused is not None:
             problems.append(refused)
+        refused = google_free_problem(where, base_url, billing, model)
+        if refused is not None:
+            problems.append(refused)
     if first_answer is not None and _is_number(first_answer) and not (
         kind == COMPATIBLE_KIND and _local_endpoint(billing, base_url, no_key is True)
     ):
@@ -627,6 +670,7 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         light=light if _is_bool(light) else None,
         router=router is True,
         context_tokens=context_tokens if isinstance(context_tokens, int) and not isinstance(context_tokens, bool) else None,
+        format=wire if wire in FORMATS else "anthropic",
     )
 
 

@@ -2509,6 +2509,8 @@ export const EN = {
     "Nothing answered, or the answer was not understood.",
   "engines.providers.freeNote":
     "\u201cFree\u201d is FreeDuet's label, taken from the provider's terms. Some providers (Google, for one) bill you if billing is switched on for your project.",
+  "engines.providers.googleData":
+    "On Google’s free tier, Google may use what is sent to improve its products, and people may read it. This does not apply in the EEA, Switzerland and the UK.",
   "engines.providers.useFor": "Use for",
   "engines.providers.useForNone":
     "No member uses it yet. The light assistants do. Tick the members who may send their work to this service.",

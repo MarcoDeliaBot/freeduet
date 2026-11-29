@@ -2523,6 +2523,8 @@ export const ko: Catalog<typeof EN> = {
   "engines.providers.check.other": "응답이 없거나 응답을 이해하지 못했습니다.",
   "engines.providers.freeNote":
     "'무료'는 제공업체의 약관을 바탕으로 한 FreeDuet의 표시입니다. 일부 제공업체(예: Google)는 프로젝트에 결제가 켜져 있으면 요금을 청구합니다.",
+  "engines.providers.googleData":
+    "Google 무료 등급에서는 보낸 내용이 Google 제품 개선에 쓰이거나 사람이 읽을 수 있습니다. EEA, 스위스, 영국에서는 해당하지 않습니다.",
   "engines.providers.useFor": "사용 대상",
   "engines.providers.useForNone":
     "아직 이를 사용하는 멤버가 없습니다. 라이트 도우미는 사용합니다. 작업을 이 서비스로 보내도 되는 멤버를 선택하세요.",

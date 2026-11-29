@@ -316,6 +316,8 @@ export const PANEL_SENTENCES: Record<string, string> = {
   model_shape: "That model name is not valid. Nothing was changed.",
   model_not_free:
     "Only a free model is accepted here: one that ends in :free, or openrouter/free. Nothing was changed.",
+  model_not_flash:
+    "Only a Flash model (for example gemini-3.8-flash) has a free tier at Google AI Studio. Nothing was changed.",
   key_shape: "That does not look like a key. Nothing was saved.",
   no_key_needed: "This engine takes no key.",
   file_is_yours:

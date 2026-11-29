@@ -51,6 +51,7 @@ from .engines import (
     EXAMPLE_ENGINES_FILE,
     OPENROUTER_FREE_ROUTER,
     EnginesFileError,
+    _GEMINI_FREE_MODEL,
     MAX_CONTEXT_TOKENS,
     MIN_CONTEXT_TOKENS,
     engines_file_path,
@@ -102,6 +103,7 @@ class Provider:
     address_fixed: bool = False
     address_to_fill: bool = False  # the address holds a part only the person knows (Cloudflare's account)
     free_model_only: bool = False  # OpenRouter: the guard of D107
+    member_format: str | None = None  # D273: "openai" when the member entry's endpoint speaks Chat Completions (the hop translates)
     own_address: bool = False  # D113: the address is the person's own machine, whatever the tag (the local-card host rules apply)
 
     @property
@@ -129,7 +131,11 @@ PROVIDERS: Mapping[str, Provider] = {
         Provider("freellmapi", ROUTER, "", True, member_base="", own_address=True),
         Provider("groq", FREE, "https://api.groq.com/openai/v1", True, address_fixed=True),
         Provider("cerebras", TRIAL, "https://api.cerebras.ai/v1", True, blocked="trial_needs_card", address_fixed=True),
-        Provider("google", FREE, "https://generativelanguage.googleapis.com/v1beta/openai", True, address_fixed=True),
+        # D273: a member runs on Google AI Studio through FreeDuet's own translation (the member entry says `format: openai`).
+        Provider(
+            "google", FREE, "https://generativelanguage.googleapis.com/v1beta/openai", True,
+            member_base="https://generativelanguage.googleapis.com/v1beta/openai", member_format="openai", address_fixed=True,
+        ),
         Provider("mistral", FREE, "https://api.mistral.ai/v1", True, address_fixed=True),
         Provider(
             "openrouter", FREE, "https://openrouter.ai/api/v1", True,
@@ -521,6 +527,9 @@ def _checked_model(provider: Provider, value: Any) -> str:
     if provider.free_model_only and not (text == OPENROUTER_FREE_ROUTER or _FREE_SUFFIX.fullmatch(text)):
         # D107: only `openrouter/free` or one id ending in `:free` costs nothing; the loader refuses anything else.
         raise PanelRefused("model_not_free")
+    if provider.id == "google" and not _GEMINI_FREE_MODEL.fullmatch(text):
+        # D273: only a Flash model has a free tier; the loader refuses anything else on a free entry there.
+        raise PanelRefused("model_not_flash")
     return text
 
 
@@ -657,6 +666,8 @@ def apply_change(
     member_address = _member_address(provider, address)
     if member_address is not None:
         member: dict[str, Any] = {"kind": COMPATIBLE_KIND, "base_url": member_address, **shared}
+        if provider.member_format is not None:
+            member["format"] = provider.member_format
         if provider.own_address:
             # D113: a router to cloud models is not a small local model: the loader reads `router` and gives it the router's
             # own patience, the cloud notice and the D101 sentence, and the full turn, not the light one (D108).

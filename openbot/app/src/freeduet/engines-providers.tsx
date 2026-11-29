@@ -274,6 +274,11 @@ function ProviderCard({
               {t("engines.providers.freeNote")}
             </p>
           ) : null}
+          {card.id === "google" ? (
+            <p className="type-label text-duet-amber" role="note">
+              {t("engines.providers.googleData")}
+            </p>
+          ) : null}
         </>
       ) : null}
       {card.useFor && card.enabled ? (
