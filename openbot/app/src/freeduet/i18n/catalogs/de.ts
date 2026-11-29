@@ -2627,8 +2627,7 @@ export const de: Catalog<typeof EN> = {
     "Kostenlose Modelle vieler Anbieter über Kilo Gateway.",
   "engines.providers.blurb.anonrouter":
     "Private KI-Modelle, bezahlt pro Nutzung mit vorausbezahltem Guthaben. Das kostet Geld und lässt sich hier deshalb nicht einschalten.",
-  "engines.providers.blurb.zai":
-    "Kostenlose GLM-Modelle von Z.ai.",
+  "engines.providers.blurb.zai": "Kostenlose GLM-Modelle von Z.ai.",
   "engines.providers.kiloData":
     "Die kostenlosen Modelle von Kilo laufen eventuell bei Anbietern, die mitschreiben, was sie bekommen, und es zur Verbesserung ihrer Dienste nutzen. Mitglieder bearbeiten Mails und persönliche Daten: Wähle kein Mitglied, dessen Arbeit privat ist.",
   "engines.providers.zaiData":

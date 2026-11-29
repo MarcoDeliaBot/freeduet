@@ -2529,8 +2529,7 @@ export const ko: Catalog<typeof EN> = {
     "Kilo Gateway를 통해 여러 제공업체의 무료 모델을 씁니다.",
   "engines.providers.blurb.anonrouter":
     "선불 크레딧으로 쓴 만큼 내는 비공개 AI 모델입니다. 돈이 들기 때문에 여기서는 켤 수 없습니다.",
-  "engines.providers.blurb.zai":
-    "Z.ai의 무료 GLM 모델입니다.",
+  "engines.providers.blurb.zai": "Z.ai의 무료 GLM 모델입니다.",
   "engines.providers.kiloData":
     "Kilo의 무료 모델은 받은 내용을 기록하고 서비스 개선에 쓰는 제공업체에서 돌아갈 수 있습니다. 멤버는 메일과 개인 정보를 다룹니다. 일이 비공개인 멤버는 고르지 마세요.",
   "engines.providers.zaiData":

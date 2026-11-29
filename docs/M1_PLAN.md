@@ -4646,3 +4646,26 @@ Added on 2026-11-29. **D272 (the maintainer, 29 November 2026, 19:34):** he answ
 | Google's terms for people in the EEA, Switzerland and the UK ("only Paid Services when making API Clients available to users") | A. allowed for one's own use with one's own key; B. people there must use a billed project; C. hide the card in those regions | A, with the card off by default and the note; ask a lawyer | A self-hosted FreeDuet used by its owner may not be "making an API Client available to users", but this is a legal reading and not a lawyer's: the code does not decide it |
 | Switching the card on for a member | A. the person ticks the members (built); B. also allow it in the `default` chain | A | Same rule as every free cloud engine (D101) |
 
+## 213. Kilo Gateway, AnonRouter and Z.ai cards (D273, phase 2)
+
+**Decision (the maintainer, 29 November 2026, 19:34):** add alternative providers, Kilo and AnonRouter among them; phase 1 (section 212) built the OpenAI-format path and the Google card. Phase 2 adds three cards on that path, each off by default, in no chain and never first (D115), with the cloud warning.
+
+**Kilo Gateway.** `kilo-member`: `format: openai`, `https://ai-gateway.kilo.ai/api/v1`, `billing: free`, tier C, default model `kilo-auto/free`, a key field, Load list (only free ids shown: `kilo-auto/free` and ids ending in `:free`), Test. Guard (D107's pattern, `engines.kilo_free_problem`): an entry at a `kilo.ai` host that says free and names anything else is refused at load; the card refuses it too (`model_not_listed_free`); a paid model loads only as `billing: metered`, and a paid gateway does not run (below). The card says Kilo's free models may run on providers that log what they receive and use it to improve their services, and that members handle mail and personal data.
+
+**Z.ai (general API only).** `zai-member`: `format: openai`, `https://api.z.ai/api/paas/v4`, free, tier C, default `glm-4.7-flash` (also `glm-4.5-flash`). Guard (`engines.zai_problem`): any entry at a `z.ai` host must be `format: openai` at exactly the path `/api/paas/v4`, so the Coding Plan's Anthropic endpoint and coding endpoints, a different subscription route that PROVIDERS.md keeps off, cannot be written; a free entry must name one of the two free flash ids. The card says its servers are in China and that Z.ai says API data is not used for training unless agreed.
+
+**AnonRouter.** A card shown as paid, like the Anthropic API: it cannot be switched on and takes no key from the page, and its blurb says it costs money per use. Why not "switch on with the person's own `metered:` words and caps" as the brief said: the Engines page never writes the person's `metered:` block, and paid gateways are closed by the maintainer's own switch (`PAID_GATEWAYS_OPEN`, ENGINES_PLAN E3), so a card that could be switched on would still run nothing. An entry written by hand (`billing: metered`, `format: openai`) loads and is refused at run time, without the words and with them (tests: `paid_gateway_gap` is `setup` without them, and `cost` with them, because no kind reports cost yet).
+
+**Built so far:** the three provider entries in `engine_panel.py`, the loader guards in `engines.py`, the server's provider list and one error sentence, the app's card texts in twelve catalogues, `docs/PROVIDERS.md` rows. Tests: `tests/test_openai_providers.py` (35, 25 fail on main) and one test each in the app and server suites.
+
+**Terms:** Kilo's docs were read on its own pages on 2026-11-29. AnonRouter was read only on a third-party listing and Z.ai not at all (permission to open its pages was not given), so those two rows say "to re-check". **Not verified:** no real key of any of the three was used, so which Kilo free ids exist, how Z.ai numbers tool calls, and whether either accepts the JSON-schema keywords of the CLI's tools are not run live (as in section 212). Team evals to run on a switched-on card: a member with tools on `kilo-member` and on `zai-member`.
+
+**Narrowed (decision D273, "AnonRouter ... cannot be switched on unless the person writes their own `metered:` words and caps"):** built stricter, it cannot be switched on from the page at all, for the reason above. Ho fatto bene?
+
+**Decisions left to the maintainer.**
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| Open the paid-gateway switch for AnonRouter | A. keep it closed (built); B. open `PAID_GATEWAYS_OPEN` after a cost-reporting kind exists | A | It decides money, and no kind reports cost yet |
+| Z.ai from China | A. card off with the warning (built); B. hide it | A | The person chooses; the card says where the servers are |
+

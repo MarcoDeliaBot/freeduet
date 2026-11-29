@@ -2537,8 +2537,7 @@ export const tr: Catalog<typeof EN> = {
     "Kilo Gateway üzerinden birçok sağlayıcının ücretsiz modelleri.",
   "engines.providers.blurb.anonrouter":
     "Önceden yüklenen krediyle kullanım başına ödenen özel yapay zekâ modelleri. Para tutar, bu yüzden burada açılamaz.",
-  "engines.providers.blurb.zai":
-    "Z.ai’nin ücretsiz GLM modelleri.",
+  "engines.providers.blurb.zai": "Z.ai’nin ücretsiz GLM modelleri.",
   "engines.providers.kiloData":
     "Kilo’nun ücretsiz modelleri, aldıklarını kaydedip hizmetlerini geliştirmek için kullanan sağlayıcılarda çalışabilir. Üyeler e-posta ve kişisel verilerle ilgilenir: işi özel olan bir üyeyi seçme.",
   "engines.providers.zaiData":

@@ -2657,8 +2657,7 @@ export const es: Catalog<typeof EN> = {
     "Modelos gratuitos de muchos proveedores, a través de Kilo Gateway.",
   "engines.providers.blurb.anonrouter":
     "Modelos de IA privados, de pago por uso con crédito prepago. Cuesta dinero, así que aquí no se puede activar.",
-  "engines.providers.blurb.zai":
-    "Modelos GLM gratuitos de Z.ai.",
+  "engines.providers.blurb.zai": "Modelos GLM gratuitos de Z.ai.",
   "engines.providers.kiloData":
     "Los modelos gratuitos de Kilo pueden funcionar en proveedores que registran lo que reciben y lo usan para mejorar sus servicios. Los miembros manejan correo y datos personales: no elijas un miembro cuyo trabajo sea privado.",
   "engines.providers.zaiData":

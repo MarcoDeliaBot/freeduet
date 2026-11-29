@@ -2599,8 +2599,7 @@ export const ja: Catalog<typeof EN> = {
     "Kilo Gatewayを通して、多くの提供元の無料モデルを使えます。",
   "engines.providers.blurb.anonrouter":
     "前払いのクレジットで使った分だけ支払う、プライベートなAIモデルです。お金がかかるため、ここでは有効にできません。",
-  "engines.providers.blurb.zai":
-    "Z.aiの無料GLMモデルです。",
+  "engines.providers.blurb.zai": "Z.aiの無料GLMモデルです。",
   "engines.providers.kiloData":
     "Kiloの無料モデルは、受け取った内容を記録してサービス改善に使う提供元で動くことがあります。メンバーはメールや個人情報を扱います。仕事が非公開のメンバーは選ばないでください。",
   "engines.providers.zaiData":

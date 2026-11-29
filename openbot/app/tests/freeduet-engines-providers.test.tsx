@@ -256,8 +256,10 @@ test("D273: only the Google AI Studio card says that on the free tier Google may
 
 test("D273 phase 2: Kilo Gateway and Z.ai carry their own data note and only theirs, and AnonRouter says it costs money and cannot be switched on", () => {
   const view = draw();
-  const kilo = /Kilo.s free models may run on providers that log what they receive.*do not choose a member whose work is private/;
-  const zai = /Z\.ai.s servers are in China\..*not used for training unless you agree/;
+  const kilo =
+    /Kilo.s free models may run on providers that log what they receive.*do not choose a member whose work is private/;
+  const zai =
+    /Z\.ai.s servers are in China\..*not used for training unless you agree/;
   expect(cardOf(view, "Kilo Gateway").getByText(kilo)).toBeTruthy();
   expect(cardOf(view, "Kilo Gateway").queryByText(zai)).toBeNull();
   expect(cardOf(view, "Z.ai (GLM)").getByText(zai)).toBeTruthy();

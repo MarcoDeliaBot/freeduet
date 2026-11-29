@@ -2515,8 +2515,7 @@ export const EN = {
     "Free models from many providers, through Kilo Gateway.",
   "engines.providers.blurb.anonrouter":
     "Private AI models, paid per use with prepaid credits. It costs money, so it cannot be switched on here.",
-  "engines.providers.blurb.zai":
-    "Free GLM models from Z.ai.",
+  "engines.providers.blurb.zai": "Free GLM models from Z.ai.",
   "engines.providers.kiloData":
     "Kilo’s free models may run on providers that log what they receive and use it to improve their services. Members handle mail and personal data: do not choose a member whose work is private.",
   "engines.providers.zaiData":

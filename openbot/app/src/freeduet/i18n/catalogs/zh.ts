@@ -2327,8 +2327,7 @@ export const zh: Catalog<typeof EN> = {
     "通过 Kilo Gateway 使用多家提供商的免费模型。",
   "engines.providers.blurb.anonrouter":
     "私密的 AI 模型，用预付费额度按使用付费。这会花钱，所以不能在这里开启。",
-  "engines.providers.blurb.zai":
-    "Z.ai 的免费 GLM 模型。",
+  "engines.providers.blurb.zai": "Z.ai 的免费 GLM 模型。",
   "engines.providers.kiloData":
     "Kilo 的免费模型可能运行在会记录收到的内容并用来改进服务的提供商上。成员会处理邮件和个人数据：不要选择工作涉及隐私的成员。",
   "engines.providers.zaiData":
