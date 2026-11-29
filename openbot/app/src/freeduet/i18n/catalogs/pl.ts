@@ -1260,7 +1260,7 @@ export const pl: Catalog<typeof EN> = {
   "fullaccess.nothingYet": "Jeszcze nic.",
   "fullaccess.all.title": "Tryb automatyczny",
   "fullaccess.all.description":
-    "Ustaw Full access (działanie bez pytania) dla wszystkich asystentów naraz, zamiast jednego po drugim. Ustawia tylko wybór każdego asystenta poniżej, i to tylko dla Ciebie. Każdego asystenta możesz potem zmienić.",
+    "Ustaw Full access (działanie bez pytania) dla wszystkich asystentów naraz, zamiast jednego po drugim. Ustawia tylko wybór każdego asystenta poniżej, i to tylko dla Ciebie. Każdego asystenta nadal możesz potem zmienić.",
   "fullaccess.all.open": "Ustaw dla wszystkich asystentów",
   "fullaccess.all.dialogDescription":
     "Trzy wybory takie same jak dla jednego asystenta. Hasła i ustawienia bezpieczeństwa nadal wymagają Ciebie, a ustawienie dotyczy tylko tego, o co prosisz w swoich czatach.",
@@ -3641,7 +3641,7 @@ export const pl: Catalog<typeof EN> = {
   "mirror.watchLabel": "Obserwuj pracę asystenta {name}",
   "mirror.close": "Zamknij",
   "mirror.task": "Zadanie",
-  "mirror.steps": "Dotychczasowe kroki: {name}",
+  "mirror.steps": "{name}: kroki dotąd",
   "mirror.noSteps":
     "Nie ma jeszcze kroków do pokazania. Pojawią się tutaj, gdy {name} będzie pracować.",
   "mirror.more": "Starsze kroki nie są pokazywane.",
@@ -3665,7 +3665,7 @@ export const pl: Catalog<typeof EN> = {
   "whiteboard.understand": "Co zlecono i co znaczy „gotowe”",
   "whiteboard.plan": "Plan",
   "whiteboard.parts": "Części",
-  "whiteboard.join": "Połączenie",
+  "whiteboard.join": "Scalenie",
   "whiteboard.retest": "Przetestuj ponownie",
   "whiteboard.deliver": "Dostawa i dowody",
   "whiteboard.state.todo": "Do zrobienia",
@@ -3817,7 +3817,7 @@ export const pl: Catalog<typeof EN> = {
   "member.apps.owners":
     "Gotowe do użycia. Ten asystent korzysta z konta {name} swojego właściciela.",
   "member.apps.reconnectOwner":
-    "Ten asystent korzysta z konta {name} swojego właściciela, które trzeba połączyć ponownie. Ponownie połączyć je może tylko właściciel asystenta.",
+    "Ten asystent korzysta z konta {name} swojego właściciela, które wymaga ponownego połączenia. Połączyć je może tylko właściciel asystenta.",
   "member.apps.notApproved":
     "Ten asystent dociera do większej liczby osób, niż administrator zatwierdził dla konta {name} Twojej organizacji. Tylko administrator może to zatwierdzić.",
   "member.apps.notGranted":
@@ -3847,7 +3847,7 @@ export const pl: Catalog<typeof EN> = {
     "Nie udało się wczytać asystentów udostępnionych Tobie.",
   "member.start.nobody": "Nikt jeszcze nie udostępnił Ci asystenta.",
   "member.route.routines":
-    "Co asystent robi według harmonogramu, bez pytania za każdym razem. Powstają i zmieniają się w rozmowie z asystentem; ta strona pokazuje tylko to, co działa na stałe, i pozwala zatrzymać jedną z nich.",
+    "Co asystent robi według harmonogramu, bez pytania za każdym razem. Rutyny powstają i zmieniają się w rozmowie z asystentem; ta strona pokazuje tylko to, co działa na stałe, i pozwala zatrzymać jedną z nich.",
   "member.route.memory":
     "Co Twoi asystenci wiedzą o Tobie. Dodane przez Ciebie fakty trafiają do każdego asystenta. To, czego asystent nauczy się sam, zostaje tylko u niego.",
   "member.route.settings": "Ustawienia asystenta",
@@ -3936,7 +3936,7 @@ export const pl: Catalog<typeof EN> = {
   "td.dur.d": "{count} dn.",
   "td.members": "Praca każdego asystenta",
   "td.members.empty": "W tym okresie nie ma jeszcze żadnego przekazania.",
-  "td.members.row": "{name}: zakończone: {finished}, nie zakończone: {failed}",
+  "td.members.row": "{name}: zakończone {finished}, nie zakończone {failed}",
   "td.donut": "Jak rozstrzygnięto zatwierdzenia",
   "td.donut.empty": "W tym okresie nie rozstrzygnięto żadnego zatwierdzenia.",
   "td.donut.approved": "Zatwierdzone",
@@ -4018,7 +4018,7 @@ export const pl: Catalog<typeof EN> = {
   "home.teamDashboard":
     "Praca zespołu policzona: przekazania, zatwierdzenia, czas do zakończenia i testy.",
   "member.consent.wants":
-    "Ten asystent chce użyć Twojego własnego konta {server}. Wybierz Allow once, Zawsze zezwalaj albo Skip, a potem zapytaj ponownie.",
+    "Ten asystent chce użyć Twojego własnego konta {server}. Wybierz „Allow once”, „Zawsze zezwalaj” albo „Skip”, a potem zapytaj ponownie.",
   "member.consent.allowAll": "Zawsze zezwalaj wszystkim asystentom",
   "member.consent.allowedAll":
     "Zawsze dozwolone dla każdego asystenta. Poproś go, żeby spróbował ponownie.",
