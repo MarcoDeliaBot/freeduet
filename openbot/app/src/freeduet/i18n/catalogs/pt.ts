@@ -3522,6 +3522,18 @@ export const pt: Catalog<typeof EN> = {
     "{name} está esperando um colega (talvez de outra conversa): {minutes} min",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "Arquivos",
   "files.lead":
     "O trabalho concluído que {name} salvou na sua pasta out. Aqui você só pode lê-lo e baixá-lo.",

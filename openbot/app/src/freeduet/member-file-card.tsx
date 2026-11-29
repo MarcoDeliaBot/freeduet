@@ -11,6 +11,7 @@ import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import { DuetCard, Tile } from "@/components/duet/kit";
 import { client } from "@/lib/client";
+import { FilePreview, PreviewButton, previewTypeOf } from "./file-preview";
 import type { CardLanguage } from "./person-language/cards";
 import { useCardLanguage, useCardText } from "./person-language/use-card-text";
 
@@ -27,7 +28,10 @@ import { useCardLanguage, useCardText } from "./person-language/use-card-text";
  * AND IT IS SAVED, NEVER SHOWN. The answer is read as a blob whose type is forced to opaque bytes
  * whatever the server said, and handed to the browser as a download under a name made safe to save.
  * A page, a script or a drawing a member made is a file on the person's device, never a document
- * opened in this app's origin: the card has no link to follow and no frame to open it in.
+ * opened in this app's origin: the card has no link to follow. D244 adds Preview beside Download for
+ * the types `file-preview.tsx` can show: the same bytes from the same route, drawn in a sandboxed
+ * frame with no way to this origin (a page), an `<img>`, a media player or plain text. Download is
+ * unchanged.
  */
 
 const parameters = z.object({ path: z.string().optional() });
@@ -73,7 +77,9 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
   const language = useCardLanguage();
   const [state, setState] = useState<"idle" | "busy" | "started">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const name = savedFileName(file.name);
+  const previewable = previewTypeOf(name) !== null;
 
   async function download() {
     setState("busy");
@@ -98,9 +104,9 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
 
   return (
     <DuetCard aria-label={name} className="px-4 py-3" role="region">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Tile icon="file" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <p className="type-row font-semibold [overflow-wrap:anywhere]">
             {name}
           </p>
@@ -108,14 +114,22 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
             {fileSizeText(file.bytes, language)}
           </p>
         </div>
-        <button
-          className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
-          disabled={state === "busy"}
-          onClick={download}
-          type="button"
-        >
-          {state === "busy" ? t("file.downloading") : t("file.download")}
-        </button>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {previewable ? (
+            <PreviewButton
+              onClick={() => setPreviewing((open) => !open)}
+              open={previewing}
+            />
+          ) : null}
+          <button
+            className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
+            disabled={state === "busy"}
+            onClick={download}
+            type="button"
+          >
+            {state === "busy" ? t("file.downloading") : t("file.download")}
+          </button>
+        </div>
       </div>
       {error ? (
         <p className="type-label mt-2 text-duet-red" role="alert">
@@ -129,6 +143,15 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
         >
           {t("file.started")}
         </p>
+      ) : null}
+      {previewing && previewable ? (
+        <FilePreview
+          botId={file.botId}
+          bytes={file.bytes}
+          name={name}
+          onClose={() => setPreviewing(false)}
+          path={file.path}
+        />
       ) : null}
     </DuetCard>
   );
