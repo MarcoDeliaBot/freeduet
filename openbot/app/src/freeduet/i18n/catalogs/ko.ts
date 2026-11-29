@@ -1161,10 +1161,10 @@ export const ko: Catalog<typeof EN> = {
   "fullaccess.nothingYet": "아직 없습니다.",
   "fullaccess.all.title": "자동 모드",
   "fullaccess.all.description":
-    "멤버마다 따로 정하지 않고, 모든 멤버의 Full access(묻지 않고 행동하는 설정)를 한 번에 정합니다. 아래 각 멤버의 선택만 바꾸며, 나에게만 적용됩니다. 나중에 어떤 멤버든 다시 바꿀 수 있습니다.",
+    "멤버마다 따로 정하지 않고, 모든 멤버의 Full access (묻지 않고 행동하는 설정)를 한 번에 정합니다. 아래 각 멤버의 선택만 바꾸며, 나에게만 적용됩니다. 나중에 어떤 멤버든 다시 바꿀 수 있습니다.",
   "fullaccess.all.open": "모든 멤버에게 설정",
   "fullaccess.all.dialogDescription":
-    "멤버 한 명에게 주는 것과 같은 세 가지 선택입니다. 비밀번호와 보안 설정은 여전히 승인이 필요하며, 내 채팅에서 내가 요청한 일에만 적용됩니다.",
+    "멤버 한 명에게 주는 것과 같은 세 가지 선택입니다. 비밀번호와 보안 설정은 여전히 나의 승인이 필요하며, 내 채팅에서 내가 요청한 일에만 적용됩니다.",
   "fullaccess.all.off": "꺼짐",
   "fullaccess.all.noPayments": "결제 제외 자동",
   "fullaccess.all.full": "완전 자동",
@@ -3437,13 +3437,13 @@ export const ko: Catalog<typeof EN> = {
   "engines.list.ownBadge": "직접 정한 순서",
   "engines.list.apiBadge": "Anthropic API 켜짐",
   "engines.list.hint":
-    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 멤버를 열면 순서, 모델, 엔진 하나가 소진되었을 때 일어날 일을 바꿀 수 있습니다.",
+    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 멤버를 열면 순서, 모델, 엔진을 다 쓰면 일어날 일을 바꿀 수 있습니다.",
   "engines.list.chainAria": "{name}의 엔진, 순서대로",
   "engines.list.applyTo": "다음에 적용…",
   "engines.list.applyToLabel": "{name}의 순서를 다른 멤버에게 적용",
   "engines.list.bulk": "모두에게 추천 순서",
   "engines.list.bulkAsk":
-    "모든 멤버를 로그인을 먼저 쓰는 추천 순서로 되돌릴까요? 직접 정한 순서는 대체됩니다.",
+    "모든 멤버를 로그인을 먼저 쓰는 추천 순서로 되돌릴까요? 직접 정한 순서는 바뀝니다.",
   "engines.list.bulkConfirm": "네, 모두에게 적용합니다",
   "engines.list.bulkDone": "멤버 {count}명이 추천 순서로 돌아갔습니다.",
   "engines.list.bulkNothing": "모든 멤버가 이미 추천 순서입니다.",
@@ -3563,7 +3563,7 @@ export const ko: Catalog<typeof EN> = {
   "member.demo.approval":
     "예: 멤버가 이메일을 보내기 전에 묻는 모습입니다. 버튼은 거절과 한 번만 허용입니다.",
   "member.apps.noticeSave":
-    "저장하면 이 멤버를 쓸 수 있는 모든 사람도 공유 {title} 계정을 쓸 수 있습니다.",
+    "저장하면 이 멤버를 쓸 수 있는 모든 사람이 공유 {title} 계정도 쓸 수 있게 됩니다.",
   "member.apps.noticeNoUse":
     "관리자가 이 멤버를 쓸 수 있는 사람을 승인하기 전까지는 이 멤버가 공유 {title} 계정을 쓸 수 없습니다.",
   "member.apps.wants":
@@ -3720,7 +3720,7 @@ export const ko: Catalog<typeof EN> = {
     "모든 멤버의 작업을 한꺼번에 멈춥니다. 아무것도 삭제되지 않습니다.",
   "tbc.confirm": "모든 멤버의 작업을 멈출까요?",
   "tbc.confirm.detail":
-    "진행 중인 작업은 취소되고, 대기 중인 넘김은 시작되지 않으며, 루틴은 다시 시작할 때까지 기다립니다. 아무것도 삭제되지 않고 어떤 멤버의 컴퓨터도 초기화되지 않습니다.",
+    "진행 중인 작업은 취소되고, 대기 중인 넘김은 시작되지 않으며, 루틴은 재개할 때까지 기다립니다. 아무것도 삭제되지 않고 어떤 멤버의 컴퓨터도 초기화되지 않습니다.",
   "tbc.confirm.yes": "모두 멈추기",
   "tbc.confirm.no": "취소",
   "tbc.working": "멈추는 중…",
@@ -3729,7 +3729,7 @@ export const ko: Catalog<typeof EN> = {
     other: "작업 {count}개를 멈췄습니다.",
   },
   "tbc.result.none":
-    "실행 중인 작업이 없었습니다. 다시 시작하기 전까지 멤버들은 멈춘 상태로 남습니다.",
+    "실행 중인 작업이 없었습니다. 재개하기 전까지 멤버들은 멈춘 상태로 남습니다.",
   "tbc.paused": "멤버들의 작업이 멈춰 있습니다.",
   "tbc.resume": "재개",
   "tbc.resuming": "재개하는 중…",
@@ -3747,7 +3747,7 @@ export const ko: Catalog<typeof EN> = {
   "td.track.row": "{name}: {passed}건 통과, {failed}건 실패 또는 거절",
   // d227-end
   "home.progress": "진행 상황",
-  "home.dashboard": "팀을 한눈에: 기다리는 일, 오늘 쓴 토큰, 엔진.",
+  "home.dashboard": "한눈에 보는 팀: 기다리는 일, 오늘 쓴 토큰, 엔진.",
   "home.teamDashboard":
     "팀의 작업을 집계합니다: 넘김, 승인, 끝내는 데 걸린 시간, 평가.",
   "member.consent.wants":
