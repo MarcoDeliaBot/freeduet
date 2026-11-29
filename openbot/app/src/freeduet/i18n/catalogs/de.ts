@@ -2686,6 +2686,8 @@ export const de: Catalog<typeof EN> = {
     "„Kostenlos“ ist die Bezeichnung von FreeDuet, übernommen aus den Bedingungen des Anbieters. Manche Anbieter (zum Beispiel Google) stellen dir etwas in Rechnung, wenn die Abrechnung für dein Projekt eingeschaltet ist.",
   "engines.providers.googleData":
     "Im kostenlosen Angebot von Google darf Google das Gesendete nutzen, um seine Produkte zu verbessern, und Menschen dürfen es lesen. Das gilt nicht im EWR, in der Schweiz und im Vereinigten Königreich.",
+  "engines.providers.liveNote":
+    "Live-Modell: ein Sprachmodell. FreeDuet liest die schriftliche Abschrift seiner gesprochenen Antwort und speichert kein Audio.",
   "engines.providers.blurb.kilo":
     "Kostenlose Modelle vieler Anbieter über Kilo Gateway.",
   "engines.providers.blurb.anonrouter":

@@ -2675,6 +2675,8 @@ export const it: Catalog<typeof EN> = {
     "\u201cGratuito\u201d è l'etichetta di FreeDuet, presa dai termini del provider. Alcuni provider (Google, per esempio) ti fatturano se la fatturazione è attiva per il tuo progetto.",
   "engines.providers.googleData":
     "Nel livello gratuito di Google, ciò che invii può essere usato per migliorare i suoi prodotti e può essere letto da persone. Non vale nello Spazio economico europeo, in Svizzera e nel Regno Unito.",
+  "engines.providers.liveNote":
+    "Modello Live: un modello vocale. FreeDuet legge la trascrizione scritta della sua risposta parlata e non conserva l’audio.",
   "engines.providers.blurb.kilo":
     "Modelli gratuiti di molti fornitori, tramite Kilo Gateway.",
   "engines.providers.blurb.anonrouter":

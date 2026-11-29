@@ -2656,6 +2656,8 @@ export const ja: Catalog<typeof EN> = {
     "「無料」は FreeDuet の表示で、プロバイダーの規約に基づいています。一部のプロバイダー（たとえば Google）は、プロジェクトで課金がオンになっていると料金を請求します。",
   "engines.providers.googleData":
     "Googleの無料枠では、送った内容がGoogleの製品の改善に使われたり、人に読まれたりすることがあります。EEA、スイス、英国では当てはまりません。",
+  "engines.providers.liveNote":
+    "Live モデル：音声モデルです。FreeDuet は話された回答の文字起こしを読み取り、音声は保存しません。",
   "engines.providers.blurb.kilo":
     "Kilo Gatewayを通して、多くの提供元の無料モデルを使えます。",
   "engines.providers.blurb.anonrouter":

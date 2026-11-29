@@ -2769,6 +2769,8 @@ export const pl: Catalog<typeof EN> = {
     "„Darmowy” to etykieta FreeDuet, wzięta z warunków dostawcy. Niektórzy dostawcy (na przykład Google) naliczą Ci opłatę, jeśli dla Twojego projektu włączone jest rozliczanie.",
   "engines.providers.googleData":
     "W darmowym planie Google to, co wysyłasz, może służyć do ulepszania jego produktów i może być czytane przez ludzi. W Europejskim Obszarze Gospodarczym, Szwajcarii i Wielkiej Brytanii tak nie jest.",
+  "engines.providers.liveNote":
+    "Model Live: model głosowy. FreeDuet czyta pisemną transkrypcję jego mówionej odpowiedzi i nie zapisuje dźwięku.",
   "engines.providers.blurb.kilo":
     "Darmowe modele wielu dostawców, przez Kilo Gateway.",
   "engines.providers.blurb.anonrouter":

@@ -2377,6 +2377,8 @@ export const zh: Catalog<typeof EN> = {
     "“免费”是 FreeDuet 的标注，依据提供商的条款而定。有些提供商（例如 Google）在你的项目开启计费时会向你收费。",
   "engines.providers.googleData":
     "在 Google 的免费额度下，你发送的内容可能被用于改进 Google 的产品，也可能被人工阅读。在欧洲经济区、瑞士和英国不适用。",
+  "engines.providers.liveNote":
+    "Live 模型：语音模型。FreeDuet 读取其语音回答的文字转录，不保存音频。",
   "engines.providers.blurb.kilo":
     "通过 Kilo Gateway 使用多家提供商的免费模型。",
   "engines.providers.blurb.anonrouter":

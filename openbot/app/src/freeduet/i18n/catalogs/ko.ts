@@ -2585,6 +2585,8 @@ export const ko: Catalog<typeof EN> = {
     "'무료'는 제공업체의 약관을 바탕으로 한 FreeDuet의 표시입니다. 일부 제공업체(예: Google)는 프로젝트에 결제가 켜져 있으면 요금을 청구합니다.",
   "engines.providers.googleData":
     "Google 무료 등급에서는 보낸 내용이 Google 제품 개선에 쓰이거나 사람이 읽을 수 있습니다. EEA, 스위스, 영국에서는 해당하지 않습니다.",
+  "engines.providers.liveNote":
+    "Live 모델: 음성 모델입니다. FreeDuet는 음성 답변의 글 기록을 읽으며 오디오는 저장하지 않습니다.",
   "engines.providers.blurb.kilo":
     "Kilo Gateway를 통해 여러 제공업체의 무료 모델을 씁니다.",
   "engines.providers.blurb.anonrouter":

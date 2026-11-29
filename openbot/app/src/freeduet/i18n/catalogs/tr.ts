@@ -2593,6 +2593,8 @@ export const tr: Catalog<typeof EN> = {
     "“Ücretsiz”, FreeDuet'in sağlayıcının koşullarından aldığı etikettir. Bazı sağlayıcılar (örneğin Google), projen için faturalandırma açıksa sana fatura keser.",
   "engines.providers.googleData":
     "Google’ın ücretsiz katmanında gönderdiklerin ürünlerini geliştirmek için kullanılabilir ve insanlar tarafından okunabilir. AEA, İsviçre ve Birleşik Krallık’ta bu geçerli değil.",
+  "engines.providers.liveNote":
+    "Live modeli: bir ses modeli. FreeDuet, sesli yanıtının yazıya dökümünü okur ve ses kaydı tutmaz.",
   "engines.providers.blurb.kilo":
     "Kilo Gateway üzerinden birçok sağlayıcının ücretsiz modelleri.",
   "engines.providers.blurb.anonrouter":
