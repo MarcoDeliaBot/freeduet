@@ -3718,3 +3718,17 @@ Added on 2026-11-29, from live evidence on the maintainer's installation: the Cl
 **Verified.** `tests/test_limit_switch.py` (7, two fail on `origin/main`: the loop guard and the model that is not loaded), `tests/test_server_calls_limit.py` (9; the reviewer's next engine, the title on a local model and the held engine fail on `origin/main`); the whole agent-freeduet suite. **Not verified:** a real Ollama `/v1/messages` answer to a reviewer call, a real weekly limit, and the maintainer's own chain. Run live: a member turn with Claude limited and the first other engine a local model whose model is not loaded; a reviewer call while Claude is limited with a tier A local model.
 
 **Decisions left to the maintainer.** (1) Which engine may review actions while Claude is out: today only a tier A engine, so a person whose local model is tier C is asked about every action; lowering that floor weakens the reviewer and is not built. (2) The notice says the time in UTC because the service knows no time zone of the person; the person's own zone would need the app to send it with the run.
+
+## 187. The limit notice in the person's own time (D241)
+
+Added on 2026-11-29. The D238 notice said the reset in UTC ("fino alle 06:00 UTC"); the maintainer is in Rome, where it is 07:00.
+
+**What was found.** OpenBot keeps no time zone per person (`person-team.ts`: "OpenBot keeps no time zone per person"); a routine carries its own zone, and the app reads the browser's only to fill that field. So the server has no zone to send with a run, and none is guessed, least of all from the language.
+
+**What changed.** `agent-freeduet/freeduet/person_time_zone.py` reads an IANA zone from the run (`forwardedProps.openbotPersonTimeZone`, optional; an older server sends none) and, when the run has none, from the deployment's `FREEDUET_PERSON_TIME_ZONE`. A name that is not a zone this machine knows is ignored. `engine_notices.when_of` and the notices that name a reset (`reason`, `switched`, `asked`, `waiting`, `pinned`, `all_limited`) take that zone: the clock time and the "today" test (which decides whether the date is added) are the person's. With no zone the text is as before, "06:00 UTC". The router passes the run's zone to each.
+
+**Verified.** `tests/test_limit_notice_time_zone.py` (Europe/Rome gives 07:00 for 06:00Z; no zone gives "06:00 UTC"; invalid zones fall back to UTC; the date follows the person's day; prop and variable), and the agent-freeduet suite.
+
+**Not verified.** Not run live. Nothing on the server or in the app sends the prop yet.
+
+**Decision left to the maintainer.** Where the zone comes from: (a) the variable `FREEDUET_PERSON_TIME_ZONE` in the install's env file (today; no code on the server), (b) the app sends the browser's zone with each run (needs an app and server change, and a person who travels gets the new zone), (c) a per-person setting. Recommendation: (b), because it is right without a setting. Until then set (a) to `Europe/Rome`.

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
+from . import person_time_zone
 from .engines import GAP_CLOSED, GAP_COST, GAP_SETUP, PAID_GATEWAY_NO_COST, PAID_GATEWAY_NOT_RUN, PAID_GATEWAY_SETUP
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT
 from .tools_as_text import TOOLS_AS_TEXT
@@ -82,18 +83,24 @@ def clock(moment: datetime | None) -> str | None:
     return moment.astimezone(UTC).strftime("%H:%M UTC") if moment is not None else None
 
 
+def zone_of(run) -> str | None:
+    """D241: the person's IANA time zone for this run, or None (the notices then say UTC)."""
+    return getattr(run, "person_time_zone", None)
+
+
 def _now(now: datetime | None) -> datetime:
     return datetime.now(UTC) if now is None else now.astimezone(UTC)
 
 
-def when_of(lang: str, moment: datetime | None, now: datetime | None = None) -> tuple[str | None, str] | None:
+def when_of(lang: str, moment: datetime | None, now: datetime | None = None, zone: str | None = None) -> tuple[str | None, str] | None:
     """A time as the notices say it: the clock time in UTC and, when that moment is not on today's date in UTC, the date too
     (D105). A reset a few days away, such as a weekly limit's, said as a bare "06:00 UTC" reads as already past. The year is
     added only when it is not this year's."""
     if moment is None:
         return None
-    moment, today = moment.astimezone(UTC), _now(now)
-    time = moment.strftime("%H:%M UTC")
+    tz = person_time_zone.load(zone)  # D241: the person's own zone; none known (or an invalid one) means UTC, said as "UTC"
+    moment, today = moment.astimezone(tz or UTC), _now(now).astimezone(tz or UTC)
+    time = moment.strftime("%H:%M") if tz else moment.strftime("%H:%M UTC")
     if moment.date() == today.date():
         return None, time
     month = _MONTHS[lang][moment.month - 1]
@@ -172,14 +179,14 @@ def _reason(lang: str, label: str, kind: str, until: tuple[str | None, str] | No
     return f"{label} is not answering"
 
 
-def reason(lang: str, label: str, kind: str, until: datetime | None, now: datetime | None = None) -> str:
-    return _reason(lang, label, kind, when_of(lang, until, now))
+def reason(lang: str, label: str, kind: str, until: datetime | None, now: datetime | None = None, zone: str | None = None) -> str:
+    return _reason(lang, label, kind, when_of(lang, until, now, zone))
 
 
-def switched(lang: str, old: str, kind: str, until: datetime | None, new: str, progress: str, now: datetime | None = None) -> str:
+def switched(lang: str, old: str, kind: str, until: datetime | None, new: str, progress: str, now: datetime | None = None, zone: str | None = None) -> str:
     """The one line shown at a switch. `progress` says how far the turn got, so the person knows whether anything
     was already said or done."""
-    why = reason(lang, old, kind, until, now)
+    why = reason(lang, old, kind, until, now, zone)
     if lang == "it":
         tail = {
             NONE: f"quindi risponde {new} al suo posto.",
@@ -240,15 +247,15 @@ def without_tools(lang: str, tools: list[str], tier: str) -> str:
     return f"I cannot use {names} here: only a tier {tier} engine may."
 
 
-def asked(lang: str, old: str, kind: str, until: datetime | None, new: str, now: datetime | None = None) -> str:
-    why = reason(lang, old, kind, until, now)
+def asked(lang: str, old: str, kind: str, until: datetime | None, new: str, now: datetime | None = None, zone: str | None = None) -> str:
+    why = reason(lang, old, kind, until, now, zone)
     if lang == "it":
         return f'{why}. Passo a {new}, aspetto, o ne scelgo un altro? Rispondi "passa", "aspetta" o scrivi il nome di un altro motore.'
     return f'{why}. Switch to {new}, wait, or pick another? Reply "switch", "wait", or name another engine.'
 
 
-def waiting(lang: str, label: str, until: datetime | None, now: datetime | None = None) -> str:
-    when = when_of(lang, until, now)
+def waiting(lang: str, label: str, until: datetime | None, now: datetime | None = None, zone: str | None = None) -> str:
+    when = when_of(lang, until, now, zone)
     if lang == "it":
         back = f" (torna {_back(lang, when)})" if when else ""
         return f"Va bene, non cambio motore. Aspetto {label}{back}: manda di nuovo il messaggio quando vuoi."
@@ -256,8 +263,8 @@ def waiting(lang: str, label: str, until: datetime | None, now: datetime | None 
     return f"Understood, I will not switch. Waiting for {label}{back}: send your message again when you like."
 
 
-def pinned(lang: str, label: str, kind: str, until: datetime | None, now: datetime | None = None) -> str:
-    why = reason(lang, label, kind, until, now)
+def pinned(lang: str, label: str, kind: str, until: datetime | None, now: datetime | None = None, zone: str | None = None) -> str:
+    why = reason(lang, label, kind, until, now, zone)
     if lang == "it":
         return f"{why}, e questo assistente è fissato su di esso: mi fermo qui e non passo a un altro motore."
     return f"{why}, and this assistant is pinned to it, so I stopped here and did not switch to another engine."
@@ -344,8 +351,9 @@ def all_limited(
     held: Sequence[tuple[str, str]] = (),
     paid_gaps: Mapping[str, str] | None = None,
     now: datetime | None = None,
+    zone: str | None = None,
 ) -> str:
-    when = when_of(lang, until, now)
+    when = when_of(lang, until, now, zone)
     extra = key_refused(lang, key_labels) + held_off(lang, held) + paid_off(lang, paid_off_labels, paid_gaps)
     if lang == "it":
         back = f" Il primo torna {_back(lang, when)}." if when else ""

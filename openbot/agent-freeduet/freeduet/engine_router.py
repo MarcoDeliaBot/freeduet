@@ -406,6 +406,7 @@ class Router:
     async def run(self, run: RunInput, member: Member, notes: SegmentNotes) -> AsyncIterator[dict]:
         yield agui.run_started(run)
         lang = notices.language_of(run)
+        zone = notices.zone_of(run)
         choice: Switching = engine_choices.apply(switching_for(member.id, self.config), run.engine_choices)
         order = self._runnable(member.id)
         if choice.pin is not None:
@@ -434,7 +435,7 @@ class Router:
             if what == "wait":
                 row = self.state.row(order[0]) if order else None
                 label = self.adapters[order[0]].label if order else ""
-                for event in _say(notices.waiting(lang, label, row.limited_until if row else None, self.state.now())):
+                for event in _say(notices.waiting(lang, label, row.limited_until if row else None, self.state.now(), zone)):
                     yield event
                 yield agui.run_finished(run)
                 return
@@ -498,7 +499,7 @@ class Router:
                     yield last_held
                     return
                 if choice.pin is not None and blocked:
-                    yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now()), ENGINE_LIMITED)
+                    yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now(), zone=zone), ENGINE_LIMITED)
                     return
                 if reason is not None and reason[1] == TOOLS_AS_TEXT:
                     # D116: the last engine that could answer wrote its tool calls as text: a plain message, not "unavailable".
@@ -511,7 +512,7 @@ class Router:
                 held_off = [(label, kind) for label, kind, _ in blocked if isinstance(kind, notices.Held)]
                 paid = self._paid_left_out(member.id)
                 yield agui.run_error(
-                    notices.all_limited(lang, until, paid, key_off, held_off, self._paid_gaps(paid), self.state.now()), ENGINE_LIMITED
+                    notices.all_limited(lang, until, paid, key_off, held_off, self._paid_gaps(paid), self.state.now(), zone), ENGINE_LIMITED
                 )
                 return
             if stopped is None and blocked:
@@ -522,7 +523,7 @@ class Router:
                     yield agui.run_error(notices.loop_stop(lang, switches), ENGINE_LIMITED)
                     return
                 if choice.mode == "ask-first" and not authorised:
-                    asked = notices.asked(lang, *stopped, self.adapters[key].label, self.state.now())
+                    asked = notices.asked(lang, *stopped, self.adapters[key].label, self.state.now(), zone)
                     if is_free_cloud(self.config.engines[key]):
                         asked = f"{asked} {notices.free_cloud(lang)}"
                     for event in _say(asked):
@@ -533,7 +534,7 @@ class Router:
                     # D238: moving off an engine that was only held at the start of the turn (a limit it already had) ran nothing: it
                     # is not a switch for the loop guard, or a chain whose first engine is limited could try one engine fewer.
                     switches += 1
-                pending.append(notices.switched(lang, *stopped, self.adapters[key].label, progress, self.state.now()))
+                pending.append(notices.switched(lang, *stopped, self.adapters[key].label, progress, self.state.now(), zone))
                 if is_free_cloud(self.config.engines[key]):
                     pending.append(notices.free_cloud(lang))  # D101: where the work goes is the person's choice, so say it
             ticket = self.state.begin(key)
