@@ -21,6 +21,7 @@ import { Route as AuthedAppApprovalsRouteImport } from './routes/_authed/_app/ap
 import { Route as AuthedAppBotRouteImport } from './routes/_authed/_app/bot'
 import { Route as AuthedAppCapabilitiesRouteImport } from './routes/_authed/_app/capabilities'
 import { Route as AuthedAppDashboardRouteImport } from './routes/_authed/_app/dashboard'
+import { Route as AuthedAppFilesRouteImport } from './routes/_authed/_app/files'
 import { Route as AuthedAppInboxRouteImport } from './routes/_authed/_app/inbox'
 import { Route as AuthedAppMakeRouteImport } from './routes/_authed/_app/make'
 import { Route as AuthedAppMemoryRouteImport } from './routes/_authed/_app/memory'
@@ -148,6 +149,11 @@ const AuthedAppCapabilitiesRoute = AuthedAppCapabilitiesRouteImport.update({
 const AuthedAppDashboardRoute = AuthedAppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthedAppRoute,
+} as any)
+const AuthedAppFilesRoute = AuthedAppFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
   getParentRoute: () => AuthedAppRoute,
 } as any)
 const AuthedAppInboxRoute = AuthedAppInboxRouteImport.update({
@@ -542,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/bot': typeof AuthedAppBotRoute
   '/capabilities': typeof AuthedAppCapabilitiesRouteWithChildren
   '/dashboard': typeof AuthedAppDashboardRoute
+  '/files': typeof AuthedAppFilesRoute
   '/inbox': typeof AuthedAppInboxRoute
   '/make': typeof AuthedAppMakeRouteWithChildren
   '/memory': typeof AuthedAppMemoryRoute
@@ -621,6 +628,7 @@ export interface FileRoutesByTo {
   '/approvals': typeof AuthedAppApprovalsRoute
   '/bot': typeof AuthedAppBotRoute
   '/dashboard': typeof AuthedAppDashboardRoute
+  '/files': typeof AuthedAppFilesRoute
   '/inbox': typeof AuthedAppInboxRoute
   '/make': typeof AuthedAppMakeRouteWithChildren
   '/memory': typeof AuthedAppMemoryRoute
@@ -705,6 +713,7 @@ export interface FileRoutesById {
   '/_authed/_app/bot': typeof AuthedAppBotRoute
   '/_authed/_app/capabilities': typeof AuthedAppCapabilitiesRouteWithChildren
   '/_authed/_app/dashboard': typeof AuthedAppDashboardRoute
+  '/_authed/_app/files': typeof AuthedAppFilesRoute
   '/_authed/_app/inbox': typeof AuthedAppInboxRoute
   '/_authed/_app/make': typeof AuthedAppMakeRouteWithChildren
   '/_authed/_app/memory': typeof AuthedAppMemoryRoute
@@ -790,6 +799,7 @@ export interface FileRouteTypes {
     | '/bot'
     | '/capabilities'
     | '/dashboard'
+    | '/files'
     | '/inbox'
     | '/make'
     | '/memory'
@@ -869,6 +879,7 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/bot'
     | '/dashboard'
+    | '/files'
     | '/inbox'
     | '/make'
     | '/memory'
@@ -952,6 +963,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/bot'
     | '/_authed/_app/capabilities'
     | '/_authed/_app/dashboard'
+    | '/_authed/_app/files'
     | '/_authed/_app/inbox'
     | '/_authed/_app/make'
     | '/_authed/_app/memory'
@@ -1114,6 +1126,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthedAppDashboardRouteImport
+      parentRoute: typeof AuthedAppRoute
+    }
+    '/_authed/_app/files': {
+      id: '/_authed/_app/files'
+      path: '/files'
+      fullPath: '/files'
+      preLoaderRoute: typeof AuthedAppFilesRouteImport
       parentRoute: typeof AuthedAppRoute
     }
     '/_authed/_app/inbox': {
@@ -1743,6 +1762,7 @@ interface AuthedAppRouteChildren {
   AuthedAppBotRoute: typeof AuthedAppBotRoute
   AuthedAppCapabilitiesRoute: typeof AuthedAppCapabilitiesRouteWithChildren
   AuthedAppDashboardRoute: typeof AuthedAppDashboardRoute
+  AuthedAppFilesRoute: typeof AuthedAppFilesRoute
   AuthedAppInboxRoute: typeof AuthedAppInboxRoute
   AuthedAppMakeRoute: typeof AuthedAppMakeRouteWithChildren
   AuthedAppMemoryRoute: typeof AuthedAppMemoryRoute
@@ -1784,6 +1804,7 @@ const AuthedAppRouteChildren: AuthedAppRouteChildren = {
   AuthedAppBotRoute: AuthedAppBotRoute,
   AuthedAppCapabilitiesRoute: AuthedAppCapabilitiesRouteWithChildren,
   AuthedAppDashboardRoute: AuthedAppDashboardRoute,
+  AuthedAppFilesRoute: AuthedAppFilesRoute,
   AuthedAppInboxRoute: AuthedAppInboxRoute,
   AuthedAppMakeRoute: AuthedAppMakeRouteWithChildren,
   AuthedAppMemoryRoute: AuthedAppMemoryRoute,

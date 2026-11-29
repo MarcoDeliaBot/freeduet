@@ -80,7 +80,7 @@ function sizeText(
   return `${digits(value)} ${units[unit]}`;
 }
 
-function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
+export function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
   const { t, number, date } = useAppLanguage();
   const [state, setState] = useState<"idle" | "busy">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -163,20 +163,11 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
   );
 }
 
-/** The panel for one member: `botId` is its agent id, `name` the name the words use. */
-export function MemberFilesPanel({
-  botId,
-  name,
-}: {
-  botId: string;
-  name: string;
-}) {
-  const { t, number } = useAppLanguage();
-  const files = useQuery(finishedFilesQueryOptions(botId));
+/** The "Download all (zip)" of one member's out folder, saved like any download (shared with the all-members page, D255). */
+export function useFilesZip(botId: string) {
+  const { t } = useAppLanguage();
   const [zipping, setZipping] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
-
-  /** The whole out folder as one zip, saved like any download and never opened here. */
   async function downloadZip() {
     setZipping(true);
     setZipError(null);
@@ -194,6 +185,20 @@ export function MemberFilesPanel({
     }
     setZipping(false);
   }
+  return { zipping, zipError, downloadZip };
+}
+
+/** The panel for one member: `botId` is its agent id, `name` the name the words use. */
+export function MemberFilesPanel({
+  botId,
+  name,
+}: {
+  botId: string;
+  name: string;
+}) {
+  const { t, number } = useAppLanguage();
+  const files = useQuery(finishedFilesQueryOptions(botId));
+  const { zipping, zipError, downloadZip } = useFilesZip(botId);
 
   return (
     <div className="mt-6 flex flex-col gap-4" data-testid="member-files">

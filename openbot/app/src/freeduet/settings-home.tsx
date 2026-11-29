@@ -46,6 +46,12 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
         icon: "box",
         to: "/capabilities",
       },
+      {
+        label: "Files",
+        detail: "Every member's finished work in one place.",
+        icon: "file",
+        to: "/files",
+      },
     ],
   },
   {
@@ -161,6 +167,7 @@ const textKey = (item: SettingsHomeItem) =>
 const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/bots": { label: "nav.bots", detail: "home.bots" },
   "/capabilities": { label: "nav.capabilities", detail: "home.capabilities" },
+  "/files": { label: "files.allLabel", detail: "files.allDetail" },
   "/connections": {
     label: "home.connectionsLabel",
     detail: "home.connections",

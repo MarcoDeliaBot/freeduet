@@ -3377,6 +3377,11 @@ export const ko: Catalog<typeof EN> = {
   "files.size": "크기 {size}",
   "files.modified": "변경: {when}",
   "files.purpose": "읽기 전용: 이 동료가 저장한 완성된 결과물.",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "",

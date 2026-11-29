@@ -3554,6 +3554,11 @@ export const pt: Catalog<typeof EN> = {
   "files.modified": "Alterado {when}",
   "files.purpose":
     "Somente leitura: o trabalho concluído que este colega salvou.",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "",

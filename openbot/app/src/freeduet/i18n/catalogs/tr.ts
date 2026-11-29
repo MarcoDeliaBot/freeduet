@@ -3385,6 +3385,11 @@ export const tr: Catalog<typeof EN> = {
   "files.modified": "Değiştirilme: {when}",
   "files.purpose":
     "Yalnızca okunur: bu iş arkadaşının kaydettiği tamamlanmış iş.",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "",
