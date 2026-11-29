@@ -3860,4 +3860,17 @@ export const it: Catalog<typeof EN> = {
   "td.track.eval": "Prova {passed} su {total}",
   "td.track.row": "{name}: {passed} superati, {failed} falliti o rifiutati",
   // d227-end
+  "home.progress": "Andamento",
+  "home.dashboard":
+    "La tua squadra a colpo d'occhio: cosa aspetta te, i token di oggi e i motori.",
+  "home.teamDashboard":
+    "Il lavoro della squadra contato: passaggi, approvazioni, tempo per finire e prove.",
+  "member.consent.wants":
+    "Questo membro vuole usare il tuo account {server}. Scegli Allow once, Always allow o Skip, poi chiedi di nuovo.",
+  "member.consent.allowAll": "Consenti sempre per tutti i membri",
+  "member.consent.allowedAll":
+    "Sempre consentito per ogni membro. Chiedigli di riprovare.",
+  "org.members": "Membri",
+  "home.automatic": "Accesso completo per tutti i membri in una volta.",
+  // d250-end
 };

@@ -112,6 +112,7 @@ import {
 import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
+import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -1844,11 +1845,19 @@ export function createApp(
   if (coworker?.lifecycle)
     app.route(
       "/api/freeduet/work-status",
-      createWorkStatusRoutes(requireUser, {
-        hops: coworker.lifecycle.activity.workStatusRows,
-        attention: coworker.lifecycle.activity.attention,
-        turns: coworker.lifecycle.activity.ownTurns,
-      }),
+      createWorkStatusRoutes(
+        requireUser,
+        {
+          hops: coworker.lifecycle.activity.workStatusRows,
+          attention: coworker.lifecycle.activity.attention,
+          turns: coworker.lifecycle.activity.ownTurns,
+        },
+        undefined,
+        undefined,
+        undefined,
+        // D248: the board is read from the member's computer through the gateway (same check and audit as a file read).
+        computerGateway ? createBoardFiles(computerGateway) : undefined,
+      ),
     );
   // D191: the Team dashboard, read-only, the signed-in person's own rows.
   if (coworker?.teamDashboard)

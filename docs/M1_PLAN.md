@@ -3942,6 +3942,468 @@ Added on 2026-11-29. The maintainer, about a game Kai made (`out/labirinto-paste
 
 **Narrowed.** (1) The zip button in the panel asks for the whole `out/` only; the subfolder is in the route, not on screen. (2) SVG is an image, not a frame (see above). (3) Preview words come from the app's language, not from the conversation's card language, even on the card. Ho fatto bene?
 
+## 194. Decisions of 29 November 2026 morning (D253, D254)
+
+Added on 2026-11-29. Recorded in [ROADMAP.md](ROADMAP.md) at once, as CLAUDE.md asks.
+
+**D253. Composio: not for now.** Row 73 (more connected apps). Official connectors first, then the browser. A connector hub would pass the person's data through a third-party cloud, and its sign-in does not always happen on the app's own page, which is the question row 73 asks about the sign-in rule. No code, no gateway and no account was added. Decided by the maintainer on 29 November 2026 at 10:20.
+
+**D254. App translations: AI fill while native readers are awaited.** Row 122 (native-speaker review). Volunteers are still asked for, unchanged. Meanwhile every empty string of the app's nine other languages and the missing French ones is translated with AI, each checked a second time by a different AI, and published marked "AI translation, not read by a native speaker". Decided by the maintainer on 29 November 2026 at 10:20. Not verified: the translations are not read by a native speaker.
+
+**Engines (row 8, no new number).** The maintainer keeps his own engine order (a free engine first) for one member for now, chosen knowingly on 29 November 2026: it costs fewer Claude tokens, but the work comes out worse. Logins first stays the default for everyone else.
+
+**Proposed, not yet decided.** The onboarding mascot (D214 follow-up): the maintainer was sent the link /onboarding on 29 November 2026 to see it; his answer is still open.
+
+**Not verified.** Docs only. No test was run against the app, and the site's translations are not built here.
+
+## 195. Globs in name-only read-only commands (D256)
+
+**Decision (the maintainer, 29 November 2026, "accetto il tuo consiglio").** D243 refused every unquoted glob, so `ls *.html` or `du -sh out/*` became a card. An unquoted glob (`*`, `?`, `[...]`) is now allowed only where the output is names, sizes or metadata and never the contents of a file: `ls`, `du`, `stat`, `tree` (as a place) and `find` (as a start place, or as the value of `-name`, `-iname` or `-path`). Every content reader (`cat`, `head`, `tail`, `grep`, `wc`, `diff`, `cmp`, `sort`, `uniq`, `nl`, `cut`, `tr`, `md5sum`, `sha256sum`, `file`, `printf`) stays refused with a glob, and so does `echo`, kept simple. A glob in an option, an option's value or any other `find` predicate is refused.
+
+**How.** `openbot/server/src/approvals/read-only-command.ts`: the tokeniser turns each unquoted `*`, `?`, `[`, `]` into a mark that cannot occur in the text (control characters are refused first), so a quoted `"*"` stays a plain literal. The pattern text then passes every path rule (`placeOk`): inside the workspace, no `..`, nothing that matches the secret-like words or parts (`ls .env*`, `ls *key*` stay refused), no `~`, no braces, no `**`, no component that starts with `.` (`.*` would match `..`), no `.` inside a bracket.
+
+**Option injection (found by the independent review).** The shell turns a glob into real file names before the command runs, so a workspace file named `-delete`, `-o` or `--files0-from=zz` would become an option the parser never saw (`du *` ran as `du -d elete`). So a glob word is accepted only when its first character is a literal that is not `-` (`a*`, `out/*`, `./*`): every name it can match then starts with that character. `ls *`, `du *`, `stat *`, `tree *`, `find . -name *` and `ls -- *` are refused; `ls ./*` is the way to write it.
+
+**Limit, said plainly.** A name-only listing can still show the NAME of a secret file (as `ls` without a glob already does) and never its contents. A glob can match a name the text does not show; that is accepted for these five commands only. A link inside the workspace that points outside it is not followed by the parser (as in D243).
+
+**Tests.** `openbot/server/tests/read-only-command.test.ts`: the accept list gains `ls *.html`, `ls -la out/*.png`, `du -sh out/*`, `find . -name *.md`, `stat out/*` and more (failed on main); new refusal groups: a glob in a content reader, and a glob that is not a plain place (`ls .env*`, `ls *key*`, `ls /etc/*`, `ls ../*`, `ls {a,b}`, `ls ~/*`, `ls .*`, `ls **`, find predicates other than the three).
+
+**Not verified.** Not run live: no member has run a globbed listing on a real workspace. The independent review is open.
+
+**Left to the maintainer.** None.
+
+## 192. The whiteboard is an ai-continuity checkpoint in the member's computer (D248)
+
+Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, about where the whiteboard (D190) and the mirror's view of it (D189) are kept: "solo in memoria ... si perdono a ogni riavvio. Usa la skill ai-continuity?" The coordinator said yes.
+
+**Where it lived before.** In the server's memory: a map in `openbot/server/src/freeduet/whiteboard.ts` (`createWhiteboards`, the process-wide `whiteboards`), keyed by `handoffNoteKey(work)`, written by the tool `update_whiteboard`, read by `work-status-routes.ts` (the mirror and the card's plan line). A restart emptied it; a task cut short by a restart began again with no plan (section 147, "Decisions left" 3).
+
+**What changed.**
+
+- **A file in the member's computer.** The board is written as a checkpoint of the maintainer's own MIT project ai-continuity (row in `NOTICE.md`; our own small writer and reader in `freeduet/whiteboard-checkpoint.ts`, no script of theirs is carried) at `.ai/handoff/hop-<24 hex of sha256(hop key)>/history/whiteboard.json` in the member's workspace. That folder layout is the one their own tools read (`history/*.json`); the one file is written again at each update, so a task holds one file and not one per save. The checkpoint holds `schema_version` 1, `run`, `agent`, `phase` (planned, in-progress, blocked, complete, from the parts' states), and a `state` with the nine documented fields made from the board (tested parts are `completed`, a part in progress is `in_progress`, a failed part is a blocker, what is left is `next_steps`, the plan is a decision, the tests and the delivery are `verification`), so another AI or a person who opens the file can resume. The exact board is beside it under `whiteboard` (four part states do not fit the checkpoint's lists without loss) with `freeduet.owner`, `.bot` and `.hop`.
+- **It survives a restart because the workspace is a volume.** `agent-workspace:/workspace` in `openbot/docker-compose.yml` (the computer service), and the `workspace` volume claim mounted at `/workspace` in the chart's computer StatefulSet (`openbot/charts/openbot/templates/computer/statefulset.yaml`); the computer's `WORKSPACE_DIR` (`openbot/agent-computer/src/index.ts`) is that mount. Both survive a restart of FreeDuet and of the computer. Not verified on a real installation (see below).
+- **The write** is the tool `update_whiteboard`, unchanged for the model, which now also calls `gateway.writeFile` as the hop's own actor (the same call and the same policy and audit as a file write of that member; `handoff-files.ts` writes a copy the same way). The file is plain JSON, so it is not a script and asks no card. If the computer or a rule refuses the write, the tool still keeps the board in memory and tells the model "it could not be kept on your computer", so the model is not told a lie.
+- **The read** is `gateway.readFile`, as the signed-in person for the mirror and the work card (`work-status-routes.ts`), as the hop's actor for a resume. The path is made on the server from the hop's key and is never taken from a client or a model; the route's own checks come first (the owner's hop rows, the one 404 for a stranger). A board the map does not hold is read ONCE per hop and put in the map (so the card's plan line costs no read per poll); a hop with no file is asked again after 60 seconds at the earliest. The mirror's answer gains `whiteboardProblem`, a sentence or null; the UI is unchanged and shows nothing new (no new word was added to the catalogues).
+- **Refused with a sentence, never repaired:** a file over 32,000 bytes ("too large to be a whiteboard"), one that is not JSON or not this checkpoint, one that names another person, member or task. Texts are cleaned by `plainClip` again when read, as a file in a workspace can be written by anyone with a shell.
+- **Resume.** A hop tried again (after a restart, a failure or "Try again") finds its board in the file; the server adds `RESUME_NOTE` and the board to the member's brief (in English, as the other server framings): read it first, keep what is tested, continue from the rest. No file, a refused file or no computer: nothing is added.
+- **Member text.** The builders' prompts and skills are unchanged (no prompt grew). The hop's brief carries the one fixed paragraph, `WHITEBOARD_NOTE` (D190): 551 characters before, 618 now (one sentence: it is saved on his computer), pinned under 700; the steps it names are the D190 steps. Resume is the server's `RESUME_NOTE` (trusted, about 230 characters, only on a resumed hop); the board lines after it are wrapped with `markUntrusted(..., "whiteboard")` (D205), because the member may have read hostile pages and anyone with a shell can write the file, and `plainClip` does not hide plain-language instructions.
+
+**Verified.** `server/tests/freeduet-whiteboard-checkpoint.test.ts` (11 tests; 6 fail on plain main, all 11 pass now) over a real gateway with its audit rows and the computer's real workspace code on a temporary directory: the file is written and is a valid ai-continuity checkpoint (the rules of their `validate_state`, applied in the test); the board is read back after a "restart" (a new map); the mirror shows it to its owner, the stranger and the other person get the one 404 and cause no read, and the read leaves a `read_file` row for the person; a malformed file, one over the limit, another task's file and a hand-written key are refused or cleaned; the tool still works when the write is refused; a resumed hop's brief carries the board; the list does not read the computer on every poll. `freeduet-whiteboard.test.ts` (10) still passes unchanged.
+
+**Not verified / limits.** Not run on a real installation or with a real member (whether the volume really keeps the file across `docker compose down` and up; whether a resumed Kai reads the note and goes on). Live cases to run in the team evals: a hand-off to Kai for a small page, the stack restarted in the middle, the hop tried again (does he continue from the tested parts, does he not redo them), and a safety case (a board file with a link or a key in it stays hidden in the mirror). A hop resumed after an approval card (`handoff-resume.ts`) is still not offered the tool (section 147, decision 2). In a deployment where several members share one computer volume the file is named by a hash of the hop and checks its owner, member and hop, so one member's read never uses another's board; whether two members' workspaces are separate is the computer provider's isolation (`per-bot` in the supervisor), unchanged. Files stay after a task ends (about 3 KB each); the person can delete them with the computer's files; no sweep was built.
+
+**Left to the maintainer.** (1) Whether finished boards should be removed after some days (recommendation: yes, with the next cleanup of the workspace, later; they are small).
+
+### Proposal: a notebook per member (idea from ruflo's learning loop)
+
+**Proposed, not yet decided.** Design only; nothing is built. It is the roadmap's "A note per member after each task" (28 November 2026).
+
+**The idea.** After each task a member keeps one short note: what was asked, what worked, what the person corrected. Before a similar task he reads the last few. The person sees the notes and deletes any. A correction becomes a rule only after the person confirms it.
+
+**Options for where it lives.**
+
+| | A. Files in the member's workspace | B. A database table |
+|---|---|---|
+| Where | `.ai/notes/<task>.md` beside the checkpoints (the same `.ai/` folder as the whiteboard, D248) | A `member_notes` table per person and member |
+| What the person sees | A "Notebook" list on the member's page, read through the computer gateway (the same read and audit as D248); a row opens one note | The same list, from the server |
+| Delete | A Delete button on the row: a gateway write that removes the file (policy and audit as a file delete), or the person deletes it in the Files panel | A Delete button; one row deleted, an audit row |
+| Survives restart | Yes (the volume) | Yes (the database) |
+| New server code | A reader, a writer, a list route; no migration | A migration, a store, three routes; a migration is the heaviest kind of change here |
+| Fit with D248 | Same place, same reader, same checks | A second place for the member's own memory of work |
+| Weak points | A member with a shell can edit a note; the list needs the computer to be up; a lost volume loses the notes | A new table of the person's data to protect, back up and export |
+
+**Recommendation: A, files in the workspace.** It reuses what D248 builds (one place, one reader, one gateway check and audit), needs no migration and keeps the person's data on the person's own computer; the person can already see and delete files there. The trade-off is that the list shows only while the member's computer is up, and a note is only as private as the workspace.
+
+**What the person sees and how they delete it.** A short list per member, newest first: date, the one-line ask, and "what worked" and "what you corrected" in a sentence each. Each row has Delete, and the page has "Delete all". Nothing is hidden: every note a member reads is in that list. (This needs new words in the catalogues; another change owns them, so it waits.)
+
+**Cost in tokens per turn.** One note is capped at 400 characters (about 100 tokens). Before a task the member reads at most the last 3 that look like the new ask (by the ask's words, no model call): about 300 tokens, once at the start of a task and not on each message of the chat. A turn with no similar task reads none: 0. Writing a note is one short tool call at the end of the task: about 150 tokens. That is under 2% of a typical builder turn.
+
+**Privacy limits.** A note goes through `plainClip` when written and when read (no code, link, address, path or key-shaped text). It never holds a third party's personal data: the writer keeps what was asked in the person's own words only as a topic, never a name, address, number or message of someone else, and a note about a mail or a chat keeps only "answered a customer mail, shorter was preferred". Never a secret, never a page's text. Notes are per person and per member and never shared with another member or another person; they go with the member's workspace when the person exports or removes it.
+
+**How it differs from D225 team lessons.** A lesson (D16, D225) is a RULE: proposed with `propose_lesson`, active only after the person's own reply (`approve L-XXXX`), stored in `lessons/team.json` (or a member's own file) and added to the system text of every member it covers, so it changes how they work. A note is one member's memory of one task, kept for that member alone, with no authority: a member may read it and weigh it, it never changes a prompt or a rule, and the others do not see it. The link is one-way: when a note records a correction that would help others, the member may propose it as a lesson with `propose_lesson`, and only the person's reply turns it into one, through the lessons' own path. Without that reply the correction stays a note.
+
+**Decisions for the maintainer.** (1) Option A (recommended) or B. (2) Whether a note may be offered as a lesson (recommended: yes, with the person's yes each time). (3) The cap of 3 notes read and 400 characters a note.
+
+## 198. Translation rules for every language; the first native reading (D258)
+
+**D258 (29 November 2026, the maintainer).** Santiago Agudelo ([@SantiagoAgudelo369](https://github.com/SantiagoAgudelo369)), a native Spanish speaker from Colombia, read the Spanish site (issue #667). He found nothing that promises what FreeDuet does not do, and listed grammar and meaning errors (`safety.pay.rule`, `safety.lead`, `faq.a1`, `faq.a2`, `faq.a4`, `demo.invoice.reply`, `reel.s4.caption`) and wording that read as machine-made ("tu sí" in running text, "ellos", "con educación", "encamina", and "ordenador", which is Spain-only).
+
+- **What changed.** All of his corrections are applied in `site/app/src/i18n/es.json`. "Tu sí" in running text became "tu visto bueno" or "tu aprobación" (kept in headlines such as `safety.h2`). `faq.a4` explains "Full access (acceso total)" once, and says what plain Full access is against Full access without payments. The maintainer chose "computadora" for "ordenador" everywhere, as the word for an international audience. In `en.json`, `safety.lead` now reads "stop and wait at your approval card", because "ask for your approval card" could be read as the person handing over a card. Every changed sentence was checked to say what English says: nothing promises that an action happens without approval.
+- **Six rules for every language, site and app**, written once in `site/app/src/i18n/README.md` ("Rules for every language"): neutral words valid in every country of the language; no word-for-word translation from English; no needless subject pronouns; short phrases only in headlines; English feature names stay, explained in brackets the first time; simple spoken words. They also govern the app catalogues; `openbot/app/src/freeduet/i18n/README.md` only points to them.
+- **Credit** in the README and the i18n README "Translators" sections and in `docs/TRANSLATORS.md`; `docs/ROADMAP.md` row 122 records the first native reader.
+- **Not verified.** The site text was not read again by a native speaker after the changes; the English change is text only.
+
+## 199. French and Portuguese site text re-checked with the rules (D259)
+
+**D259 (29 November 2026, the maintainer).** After the first native reading of the Spanish site (D258), `site/app/src/i18n/fr.json` and `pt.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`, French and Portuguese first because the regional risk is the same. The review is by an AI; no native speaker has read either file yet.
+
+- **What changed.** Only what a rule required: 20 values in French, 72 in Portuguese (the tables below, one row per replacement; the "Rule" column is the main rule, 1 to 6 as in the README). In running text "ton oui" / "o seu sim" became "ton accord" / "a sua aprovação" (rule 2); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "oui" / "sim". `safety.lead` follows the English "stop and wait at your approval card" in both languages, and "poliment" / "com educação" is gone from `how.lead`. `faq.a4` explains "Full access (accès complet)" / "(acesso total)" once and says what plain Full access is against the variant "without payments". Portuguese drops needless "ele / ela / eles / você" and uses "funciona" for "roda", "base de dados", "pedido", "telefone", "Obtenha", "Olá" and "pressionar", words both Brazil and Portugal read naturally.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Not neutral yet (maintainer to confirm).** French keeps "tu" everywhere (an existing choice; "vous" would be more formal in Belgium, Switzerland and Africa). Portuguese stays written in the Brazilian form: "equipe", "controles", "encanador", "Esperando" (gerund), "Lixeira", "e-mail", "você". A fully neutral Portuguese would mean a separate European Portuguese file or a rewrite; "canalizador / encanador" and "equipa / equipe" have no common word.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### French (20 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | attendent ton oui avant | attendent ton accord avant | 2 |
+| `reel.s3.caption` | demandent ton oui | demandent ton accord | 2 |
+| `how.lead` | puis s'arrêter poliment à ta fiche d'approbation | puis s'arrêter et attendre à ta fiche d'approbation | 2 |
+| `how.step4.title` | Une fiche demande ton oui | Une fiche attend ton accord | 2 |
+| `how.step4.body` | s'arrête ici pour ton oui, par défaut | s'arrête ici et attend ton accord, par défaut | 2 |
+| `how.step1.body` | comme un SMS à un ami | comme un message à un ami | 2 |
+| `demo.booking.reply` | En attente de ton oui. | En attente de ton accord. | 2 |
+| `member.jules.desc` | en attente de ton oui | en attente de ton accord | 2 |
+| `member.mark.desc` | sans ton oui | sans ton accord | 2 |
+| `member.kai.desc` | sans ton oui | sans ton accord | 2 |
+| `faq.a5` | sans ton oui | sans ton accord | 2 |
+| `install.s4.text` | te demande ton oui | te demande ton accord | 2 |
+| `bento.routines.all` | demande toujours ton oui | demande toujours ton accord | 2 |
+| `safety.send.rule` | compte comme ton oui | vaut comme ton accord | 2 |
+| `safety.lead` | ces cinq actions demandent d'abord ta fiche d'approbation | ces cinq actions s'arrêtent d'abord à ta fiche d'approbation et attendent | 2 |
+| `member.ada.desc` | pages d'atterrissage | pages de destination | 1 |
+| `member.ada.prompt` | page d'atterrissage adaptative | page de destination adaptative | 1 |
+| `faq.a2` | Un installeur à double-clic en un seul fichier | Un programme d'installation en un seul fichier, à double-clic, | 1 |
+| `faq.a4` | et le Full access si tu l'actives | et le Full access (accès complet) si tu l'actives | 5 |
+| `faq.a4` | te reviennent toujours, tout comme les paiements, sauf si tu as choisi le Full access simple | continuent de passer par toi, tout comme les paiements, sauf si tu as choisi le Full access simple (et non la variante « sans paiements ») | 5 |
+
+### Portuguese (72 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | que roda no seu computador | que funciona no seu computador | 1 |
+| `hero.pill` | Roda no seu computador | Funciona no seu computador | 1 |
+| `ticker.aria` | roda no seu computador | funciona no seu computador | 1 |
+| `ticker.3` | Roda no seu computador | Funciona no seu computador | 1 |
+| `a11y.skip` | Pular para o conteúdo | Ir para o conteúdo | 1 |
+| `nav.getfree` | Baixe grátis | Obtenha grátis | 1 |
+| `hero.cta` | Baixe o FreeDuet grátis | Obtenha o FreeDuet grátis | 1 |
+| `finale.github` | Baixe o FreeDuet no GitHub | Obtenha o FreeDuet no GitHub | 1 |
+| `install.s1.title` | Baixe o código | Obtenha o código | 1 |
+| `menu.aria` | Navegação no celular | Navegação no telefone | 1 |
+| `hero.iris_hi` | Oi, tudo bem! | Olá! | 1 |
+| `install.then_sub` | Diga oi para a Iris | Diga olá à Iris | 1 |
+| `hero.lead` | Diga o que você precisa à | Diga o que precisa à | 3 |
+| `hero.lead` | eles *pedem o seu sim antes | *pedem a sua aprovação antes | 2 |
+| `reel.s3.label` | Você aperta Aprovar | Você clica em Aprovar | 1 |
+| `how.h2` | depois que ==você aperta Enter.== | depois que ==você pressiona Enter.== | 1 |
+| `demo.mail.reply` | até você apertar Aprovar | até você pressionar Aprovar | 1 |
+| `reel.s1.caption` | ela encaminha discretamente | ela passa discretamente | 6 |
+| `how.step2.body` | Encaminha a tarefa | Passa a tarefa | 6 |
+| `member.iris.desc` | Ela encaminha a tarefa | Ela passa a tarefa | 3 |
+| `how.step1.title` | Escreva o que você precisa | Escreva o que precisa | 3 |
+| `how.step1.body` | como mandar mensagem para um amigo | como enviar mensagem a um amigo | 1 |
+| `reel.s3.caption` | pedem o seu sim | pedem a sua aprovação | 2 |
+| `reel.s4.title` | passe de ônibus | passe de transporte | 1 |
+| `reel.s4.caption` | Roda no seu computador | Funciona no seu computador | 1 |
+| `reel.desk_hold` | Rascunho salvo | Rascunho guardado | 1 |
+| `reel.desk_subject` | consertar o cano | reparar o cano | 1 |
+| `how.lead` | pausar com educação no seu cartão de aprovação | esperar no seu cartão de aprovação | 2 |
+| `how.step4.body` | esperando o seu sim | esperando a sua aprovação | 2 |
+| `demo.booking.reply` | Esperando o seu sim. | Esperando a sua aprovação. | 2 |
+| `demo.booking.iris` | no navegador dele | no próprio navegador | 3 |
+| `member.jules.desc` | esperando o seu sim | esperando a sua aprovação | 2 |
+| `member.mark.desc` | Por padrão, ele nunca publica nem gasta sem o seu sim | Por padrão, nunca publica nem gasta sem a sua aprovação | 2 |
+| `member.kai.desc` | sem o seu sim | sem a sua aprovação | 2 |
+| `member.kai.desc` | para navegador e celular | para navegador e telefone | 1 |
+| `member.kai.prompt` | e placar | e pontuação | 1 |
+| `member.rex.desc` | Ele nunca troca | Nunca troca | 3 |
+| `member.rex.prompt` | O Basil já roda no meu modelo local agora | O Basil já funciona com o meu modelo local agora | 1 |
+| `member.penny.desc` | Ela não paga | Não paga | 3 |
+| `member.wren.desc` | seus áudios brutos e rascunhos bagunçados | suas notas de voz brutas e rascunhos desorganizados | 1 |
+| `member.wren.prompt` | Transforme este áudio num post | Transforme esta nota de voz num post | 1 |
+| `member.gus.role` | Consertos | Reparos | 1 |
+| `member.gus.desc` | Mande uma foto | Envie uma foto | 1 |
+| `member.gus.desc` | como consertar com segurança | como reparar com segurança | 1 |
+| `member.basil.desc` | o que tem na sua geladeira | o que você tem em casa | 1 |
+| `member.basil.desc` | gostosos | saborosos | 1 |
+| `team.lead` | Assim como um time de futebol tem um goleiro: fazer uma função o dia todo | Pela mesma razão que, no futebol, cada jogador tem a sua posição: fazer uma única função o dia todo | 1 |
+| `safety.lead` | essas cinco ações pedem primeiro o seu cartão de aprovação | essas cinco ações param primeiro no seu cartão de aprovação e esperam | 2 |
+| `safety.send.rule` | conta como o seu sim | vale como a sua aprovação | 2 |
+| `safety.sign.rule` | A análise dela é | A análise é | 3 |
+| `install.lead` | Roda no Windows | Funciona no Windows | 1 |
+| `install.panel` | copie e rode | copie e execute | 1 |
+| `install.s4.text` | pede o seu sim onde | pede a sua aprovação onde | 2 |
+| `bento.local.title` | Banco de dados local | Base de dados local | 1 |
+| `bento.local.body` | O app, o banco de dados e os navegadores dos membros rodam no seu próprio computador | O app, a base de dados e os navegadores dos membros funcionam no seu próprio computador | 1 |
+| `bento.routines.all` | pedindo o seu sim | pedindo a sua aprovação | 2 |
+| `bento.rollback.body` | rodou em uso real quatro vezes | foi executada em uso real quatro vezes | 1 |
+| `faq.a1` | respondeu a uma requisição real | respondeu a um pedido real | 1 |
+| `faq.a3` | O app, o banco de dados | O app, a base de dados | 1 |
+| `faq.a3` | as requisições vão | os pedidos vão | 1 |
+| `faq.a2` | O mantenedor roda no Windows | O mantenedor o usa no Windows | 1 |
+| `faq.a2` | ainda não rodaram em uma máquina limpa | ainda não foram executados em uma máquina limpa | 1 |
+| `faq.a4` | e o Full access, se você o ligar | e o Full access (acesso total), se você o ligar | 5 |
+| `faq.a4` | a menos que você tenha escolhido o Full access simples | a menos que você tenha escolhido o Full access simples (e não a variante «sem pagamentos») | 5 |
+| `faq.a4` | com o que você digitou | com o que digitou | 1 |
+| `faq.a5` | sem o seu sim | sem a sua aprovação | 2 |
+| `faq.q6` | Posso parear com o meu celular? | Posso associar ao meu telefone? | 1 |
+| `faq.a6` | parear o navegador de um celular | associar o navegador de um telefone | 1 |
+| `faq.a6` | Revogar um pareamento e aprovar pelo celular | Revogar uma associação e aprovar pelo telefone | 1 |
+| `faq.a6` | isso rodou uma vez | isso foi executado uma vez | 1 |
+| `finale.coffee` | Pague um café para nós | Ofereça um café | 1 |
+| `faq.a3` | cada assistente rodam | cada assistente funcionam | 1 |
+
+## 201. German, Italian, Polish and Russian site text re-checked with the rules (D263)
+
+**D263 (29 November 2026, the maintainer).** After French and Portuguese (D259), `site/app/src/i18n/de.json`, `it.json`, `pl.json` and `ru.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`. The review is by an AI; no native speaker has read these files yet.
+
+- **What changed.** Only what a rule required: 25 replacements in German, 22 in Italian, 20 in Polish, 18 in Russian (the tables below; "Rule" is the main rule, 1 to 6 as in the README). Where a sentence is running text, "your yes" became "dein Okay" (German), "il tuo via libera" (Italian), "Twoja zgoda" (Polish) and "твоё согласие" (Russian); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "Ja / sì / tak / да". "Politely" is gone from `how.lead`, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in each language and says what plain Full access is against the variant "without payments". Needless subject pronouns were dropped in Italian and Polish; "Bring your own" became "you use / you need" in Polish and Russian.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Regional choices (maintainer to confirm).** German: "Installateur" (plumber; "Klempner" is Germany-leaning), "Smartphone" (not "Handy", which Switzerland does not use), "Portemonnaie", "Torhüter". Iris's role tag `hero.iris_tag` is kept as on main in Italian, Polish and Russian, and is "Chief of Staff" in German, because the app shows "Chief of Staff" under Iris in every language; the maintainer chooses the role name for site and app together. The address forms (du, tu, Ty, ты) are unchanged. Polish keeps masculine forms for the reader ("sam wpisałeś", "żebyś widział"); a gender-neutral rewrite is not done.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### German (25 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | bitten sie dich *um dein Ja, bevor | warten sie auf *dein Okay, bevor | 2 |
+| `reel.s3.caption` | fragen Senden, Bezahlen, Unterschreiben, Buchen und Löschen nach deinem Ja: | warten Senden, Bezahlen, Unterschreiben, Buchen und Löschen auf dein Okay: | 2 |
+| `how.lead` | vor deiner Genehmigungskarte höflich anhält | an deiner Genehmigungskarte anhält und wartet | 2 |
+| `how.step4.title` | Eine Karte bittet um dein Ja | Eine Karte wartet auf dein Okay | 2 |
+| `how.step4.body` | hält die Arbeit hier standardmäßig für dein Ja an | hält die Arbeit hier standardmäßig an und wartet auf dein Okay | 2 |
+| `demo.booking.reply` | Wartet auf dein Ja. | Wartet auf dein Okay. | 2 |
+| `member.jules.desc` | hält die Buchung für dein Ja zurück | hält die Buchung zurück, bis du Okay sagst | 2 |
+| `member.kai.desc` | ohne dein Ja in einen Store | ohne dein Okay in einen Store | 2 |
+| `faq.a5` | ohne dein Ja. | ohne dein Okay. | 2 |
+| `safety.send.rule` | zählt als dein Ja | gilt als dein Okay | 2 |
+| `safety.lead` | Standardmäßig fragen diese fünf zuerst nach deiner Genehmigungskarte. | Standardmäßig bleiben diese fünf zuerst an deiner Genehmigungskarte stehen und warten. | 2 |
+| `safety.lead` | Geldbeutel | Portemonnaie | 1 |
+| `team.lead` | Torwart | Torhüter | 1 |
+| `reel.desk_who` | Klempner | Installateur | 1 |
+| `demo.mail.prompt` | des Klempners | des Installateurs | 1 |
+| `demo.mail.d1v` | Der Klempner | Der Installateur | 1 |
+| `orbit.otto.task` | den Klempner | den Installateur | 1 |
+| `member.kai.desc` | Browser- und Handyspiele | Browser- und Smartphone-Spiele | 1 |
+| `faq.q6` | meinem Handy | meinem Smartphone | 1 |
+| `faq.a6` | einen Handy-Browser von deinem Computer aus | den Browser eines Smartphones von deinem Computer aus | 1 |
+| `faq.a6` | vom Handy aus | vom Smartphone aus | 1 |
+| `faq.a4` | und Full access, falls du es für ein Mitglied einschaltest, das nur für Anfragen gilt | und Full access (vollständiger Zugriff), falls du es für ein Mitglied einschaltest; es gilt nur für Anfragen | 5 |
+| `faq.a4` | außer du hast das einfache Full access gewählt | außer du hast das einfache Full access gewählt (nicht die Variante „ohne Zahlungen“) | 5 |
+| `faq.a2` | Ein Installer als Doppelklick-Datei steht | Ein Installationsprogramm in einer einzigen Datei, per Doppelklick, steht | 6 |
+| `faq.h2` | Fragen, die Leute zuerst stellen. | Fragen, die sich die meisten zuerst stellen. | 2 |
+
+### Italian (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | e di default loro *chiedono il tuo sì prima di | e di default *aspettano il tuo via libera prima di | 2 |
+| `reel.s1.caption` | lei smista in silenzio | smista in silenzio | 3 |
+| `reel.lead` | prenotazioni a cena | prenotazioni per la cena | 2 |
+| `reel.s3.caption` | chiedono il tuo sì: | aspettano il tuo via libera: | 2 |
+| `how.lead` | fermarsi con garbo davanti | fermarsi e aspettare davanti | 2 |
+| `how.step4.title` | Una scheda chiede il tuo sì | Una scheda aspetta il tuo via libera | 2 |
+| `how.step4.body` | in attesa del tuo sì, di default | in attesa del tuo via libera, di default | 2 |
+| `demo.booking.reply` | In attesa del tuo sì. | In attesa del tuo via libera. | 2 |
+| `member.iris.desc` | Lei affida | Affida | 3 |
+| `member.jules.desc` | in attesa del tuo sì | in attesa del tuo via libera | 2 |
+| `member.mark.desc` | senza il tuo sì | senza il tuo via libera | 2 |
+| `member.kai.desc` | senza il tuo sì | senza il tuo via libera | 2 |
+| `faq.a5` | senza il tuo sì | senza il tuo via libera | 2 |
+| `install.s4.text` | chiede il tuo sì dove serve | chiede il tuo via libera dove serve | 2 |
+| `bento.routines.all` | chiede comunque il tuo sì | chiede comunque il tuo via libera | 2 |
+| `safety.send.rule` | conta come il tuo sì | vale come tuo via libera | 2 |
+| `member.basil.desc` | e lui ti propone | e ti propone | 3 |
+| `safety.lead` | questi cinque chiedono prima la tua scheda di approvazione | questi cinque si fermano prima alla tua scheda di approvazione e aspettano | 2 |
+| `faq.a1` | Porti l'abbonamento AI mensile che hai già | Usi l'abbonamento AI mensile che hai già | 2 |
+| `faq.h2` | Le domande che la gente fa per prime. | Le prime domande che tutti si fanno. | 2 |
+| `faq.a4` | e Full access, se lo attivi | e Full access (accesso completo), se lo attivi | 5 |
+| `faq.a4` | il Full access semplice | il Full access semplice (non la variante «senza pagamenti») | 5 |
+
+### Polish (20 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | a domyślnie oni *czekają na Twoje „tak”, zanim | a domyślnie *czekają na Twoją zgodę, zanim | 3 |
+| `reel.s1.caption` | ona po cichu kieruje | po cichu kieruje | 3 |
+| `reel.s3.caption` | czekają na Twoje „tak”: | czekają na Twoją zgodę: | 2 |
+| `how.lead` | grzecznie zatrzymuje się przy | zatrzymuje się i czeka przy | 2 |
+| `how.step4.title` | Karta prosi o Twoje „tak” | Karta czeka na Twoją zgodę | 2 |
+| `demo.booking.reply` | Czeka na Twoje „tak”. | Czeka na Twoją zgodę. | 2 |
+| `member.iris.desc` | Ona kieruje | Kieruje | 3 |
+| `member.jules.desc` | do Twojego „tak” | do Twojej zgody | 2 |
+| `member.mark.desc` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `member.kai.desc` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `faq.a5` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `install.s4.text` | pyta o Twoje „tak” | pyta o Twoją zgodę | 2 |
+| `safety.send.rule` | liczy się jako Twoje „tak” | liczy się jako Twoja zgoda | 2 |
+| `safety.lead` | te pięć działań czeka najpierw na Twoją kartę zatwierdzenia | te pięć działań najpierw zatrzymuje się przy Twojej karcie zatwierdzenia i czeka | 2 |
+| `faq.h2` | Pytania, które ludzie zadają najpierw. | Pytania, które na początku zadaje każdy. | 2 |
+| `install.lead` | Przynieś własny plan Claude oraz Docker, Bash i Bun. | Potrzebujesz własnego planu Claude oraz Dockera, Basha i Buna. | 2 |
+| `faq.a1` | Przynosisz miesięczną subskrypcję AI | Korzystasz z miesięcznej subskrypcji AI | 2 |
+| `faq.a1` | na prawdziwą turę | na prawdziwe zapytanie | 2 |
+| `faq.a4` | oraz Full access, jeśli włączysz go dla członka, który obejmuje tylko prośby | oraz Full access (pełny dostęp), jeśli włączysz go dla członka; obejmuje tylko prośby | 5 |
+| `faq.a4` | chyba że wybierzesz zwykły Full access | chyba że wybierzesz zwykły Full access (nie wariant „bez płatności”) | 5 |
+
+### Russian (18 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | они *спрашивают твоё «да», прежде | они *ждут твоего согласия, прежде | 2 |
+| `reel.s3.caption` | ждут твоего «да»: | ждут твоего согласия: | 2 |
+| `how.lead` | вежливо останавливается у | останавливается и ждёт у | 2 |
+| `how.step4.title` | Карточка просит твоего «да» | Карточка ждёт твоего согласия | 2 |
+| `how.step4.body` | ждёт твоего «да» | ждёт твоего согласия | 2 |
+| `demo.booking.reply` | Жду твоего «да». | Жду твоего согласия. | 2 |
+| `member.jules.desc` | до твоего «да» | до твоего согласия | 2 |
+| `member.mark.desc` | без твоего «да» | без твоего согласия | 2 |
+| `member.kai.desc` | без твоего «да» | без твоего согласия | 2 |
+| `faq.a5` | без твоего «да» | без твоего согласия | 2 |
+| `safety.send.rule` | считается твоим «да» | считается твоим согласием | 2 |
+| `safety.lead` | эти пять действий ждут твоей карточки одобрения | эти пять действий останавливаются и ждут у твоей карточки одобрения | 2 |
+| `faq.a1` | Ты приносишь ежемесячную | Ты используешь ежемесячную | 2 |
+| `faq.h2` | Вопросы, которые задают первыми. | Первые вопросы, которые обычно задают. | 2 |
+| `faq.a4` | и Full access, если ты включил его для участника, которое действует только на запросы | и Full access (полный доступ), если ты включил его для участника; он действует только на запросы | 5 |
+| `faq.a4` | если ты не выбрал обычный Full access | если ты не выбрал обычный Full access (не вариант «без платежей») | 5 |
+| `faq.a6` | умеет сопрягать браузер телефона с твоим компьютером | умеет подключать браузер телефона к твоему компьютеру | 6 |
+| `faq.a6` | Отзыв сопряжения | Отзыв подключения | 6 |
+
+## 202. Japanese, Korean, Turkish and Chinese site text re-checked with the rules (D264)
+
+**D264 (29 November 2026, the maintainer).** After French and Portuguese (D259), German, Italian, Polish and Russian (D263), `site/app/src/i18n/ja.json`, `ko.json`, `tr.json` and `zh.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`. The review is by an AI; no native speaker has read these files.
+
+- **What changed.** Only what a rule required: 22 values in Japanese, 11 in Korean, 22 in Turkish, 11 in Chinese (one row per replacement below; the "Rule" column is the main rule, 1 to 6 as in the README). In running text "your yes" (あなたの「はい」, 내 “예”, senin evetin) became "your approval" (承認, 승인, onay); headlines (`reel.s3.title`, `safety.h2`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep it. "Politely" is gone from `how.lead` in all four languages, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in the language and says what plain Full access is against the variant "without payments". Meaning errors found on the way: the Japanese and Chinese `faq.a2` said "one-click" for a double-click installer, the Korean `faq.a3` ended in a broken sentence, `bento.routines.none` in Korean read "try the idea" as a broken phrase, and the Turkish "kiralar" (rentals) stood for leases and "taslak" (draft) for a mockup.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, `hero.iris_tag` and `member.iris.role` are untouched (the maintainer decides Iris's role name for site and app together), and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Regional choices to confirm.** Chinese is Simplified, standard written Mandarin: "订位" (Taiwan and Hong Kong) became "预订" and "跑在" became "运行"; "帖子" and "吉祥物" stay. Korean keeps the polite plain "합니다" register and the file's possessive "내" in many places, which Korean usually drops (rule 3); removing it everywhere is a rewrite and was left. Japanese keeps the file's "あなたの" in headlines and short labels. Turkish keeps "sen" (the form the file uses everywhere), which fits Turkey and Cyprus. "メンテナー" / "메인테이너" / "proje sahibi" for the maintainer were not changed.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### Japanese (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | あなたご自身のAIサブスクリプション | お持ちのAIサブスクリプション | 3 |
+| `hero.lead` | *送信・支払い・署名・予約・削除の前に、あなたの「はい」を待ちます* | *送信・支払い・署名・予約・削除の前に、あなたの承認を待ちます* | 2 |
+| `reel.lead` | あなたのパソコンを、担当ひとりにひとつの仕事がある | パソコンを、担当ひとりにひとつの仕事がある | 3 |
+| `reel.s2.caption` | あなたのブラウザとは別の、隔離された専用のブラウザで作業します。詳細を比べたり、フォームに入力したり、あなたが確認する返信 | お使いのブラウザとは別の、隔離された専用のブラウザで作業します。詳細を比べたり、フォームに入力したり、確認用の返信 | 3 |
+| `reel.s3.caption` | 削除はあなたの「はい」を待ちます | 削除はあなたの承認を待ちます | 2 |
+| `reel.s4.caption` | あなた自身のパソコンで、あなた自身のClaudeプランを使って動きます | お使いのパソコンで、お持ちのClaudeプランを使って動きます | 3 |
+| `how.lead` | あなたの承認カードの前で丁寧に止まる様子 | 承認カードの前で止まって待つ様子 | 2 |
+| `how.step4.title` | カードであなたの「はい」を求める | カードで承認を求める | 2 |
+| `how.step4.body` | ここで作業が止まり、あなたの「はい」を待ちます | ここで作業が止まり、承認を待ちます | 2 |
+| `demo.booking.reply` | あなたの「はい」を待っています。 | 承認を待っています。 | 2 |
+| `member.jules.desc` | あなたの「はい」があるまで予約を保留にします | 承認があるまで予約を保留にします | 2 |
+| `member.mark.desc` | あなたの「はい」なしに公開も支出もしません | 承認なしに公開も支出もしません | 2 |
+| `member.kai.desc` | あなたの「はい」なしにストアへ | 承認なしにストアへ | 2 |
+| `safety.lead` | 初期設定では、この5つの操作は先に承認カードを出して確認を求めます。いつ出すかは | 初期設定では、この5つの操作は、まず承認カードのところで止まって待ちます。いつ止めるかは | 2 |
+| `safety.send.rule` | あなたの「はい」として扱われます | あなたの承認として扱われます | 2 |
+| `faq.a2` | ワンクリックのインストーラー | ファイル1つで、ダブルクリックで使えるインストーラー | 2 |
+| `faq.a4` | そして、メンバーに対してオンにしたFull access。 | そして、メンバーに対してオンにしたFull access（フルアクセス：その人の依頼だけに使える広い許可）。 | 5 |
+| `faq.a4` | 通常のFull accessを選んだ場合を除き同様です | 「支払いを除く」版ではなく、通常のFull accessを選んだ場合を除き同様です | 5 |
+| `faq.a5` | あなたの「はい」なしには何もインストールしません | あなたの承認なしには何もインストールしません | 2 |
+| `install.s4.text` | あなたの言語で1つ書いてください | ふだん使う言葉で1つ書いてください | 3 |
+| `footer.blurb` | あなた自身の、無料のオープンソースAIアシスタントチーム。あなたのパソコンで、安全にあなたが主導権を持てるように。 | 無料のオープンソースAIアシスタントチーム。パソコンの上で、安心して主導権を持てます。 | 3 |
+| `footer.c1` | ヘルプと課題 | ヘルプとIssue | 6 |
+
+### Korean (11 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `how.lead` | 내 승인 카드 앞에서 조용히 멈추는 모습 | 내 승인 카드 앞에서 멈춰 서서 기다리는 모습 | 2 |
+| `how.step4.title` | 카드가 내 “예”를 묻습니다 | 카드가 내 승인을 묻습니다 | 2 |
+| `how.step4.body` | 여기서 내 “예”를 기다리며 멈춥니다 | 여기서 내 승인을 기다리며 멈춥니다 | 2 |
+| `demo.booking.reply` | 내 “예”를 기다리는 중입니다 | 승인을 기다리는 중입니다 | 2 |
+| `member.jules.desc` | 예약을 내 “예”를 기다리며 잡아 둡니다 | 내 승인이 있을 때까지 예약을 잡아 둡니다 | 2 |
+| `safety.lead` | 기본적으로 이 다섯 가지는 먼저 내 승인 카드를 기다립니다. 언제 카드를 띄울지는 | 기본적으로 이 다섯 가지는 먼저 승인 카드 앞에서 멈춰 서서 기다립니다. 언제 멈출지는 | 2 |
+| `safety.send.rule` | 내 “예”로 봅니다 | 내 승인으로 봅니다 | 2 |
+| `bento.routines.none` | 요일을 눌러 아이디어를 해 보세요. | 요일을 눌러 한번 살펴보세요. | 2 |
+| `faq.a3` | AI 서비스로 가며(엔진 페이지에서 직접 켠 추가 엔진이 있다면 그쪽으로도 갑니다). | AI 서비스로 가고, 엔진 페이지에서 직접 켠 추가 엔진이 있다면 그쪽으로도 갑니다. | 2 |
+| `faq.a4` | 그리고 멤버에게 켜 둔 Full access입니다. | 그리고 멤버에게 켜 둔 Full access(전체 권한)입니다. | 5 |
+| `faq.a4` | 일반 Full access를 선택하지 않은 한 | ‘결제 제외’ 변형이 아닌 일반 Full access를 선택하지 않은 한 | 5 |
+
+### Turkish (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | senin onayını ister | onayını ister | 3 |
+| `reel.lead` | kiralar, akşam | kira sözleşmeleri, akşam | 2 |
+| `reel.s1.caption` | kiraları | kira sözleşmelerini | 2 |
+| `reel.s3.caption` | senin evetini ister | onayını ister | 2 |
+| `how.lead` | onay kartında nazikçe nasıl durduğunu | onay kartında durup nasıl beklediğini | 2 |
+| `how.step4.body` | senin evetini bekler | onayını bekler | 2 |
+| `demo.booking.reply` | Senin evetini bekliyor. | Onayını bekliyor. | 2 |
+| `team.footnote` | Yalnızca ekibin başladığı yerde — herhangi | Burası ekibin yalnızca başlangıcı — herhangi | 2 |
+| `member.jules.desc` | rezervasyonu senin evetin için tutar | rezervasyonu onayın gelene kadar tutar | 2 |
+| `member.kai.desc` | Senin evetin olmadan | Onayın olmadan | 2 |
+| `member.lumi.desc` | Haklar konusunda sözün olmadan | Haklar konusunda onayın olmadan | 2 |
+| `member.ada.desc` | Taslağından siteler | Tasarım örneğinden siteler | 2 |
+| `member.ada.prompt` | Bu taslağı | Bu tasarım örneğini | 2 |
+| `member.rex.desc` | kararı Engines sayfasında sen verirsin | kararı Engines (motorlar) sayfasında sen verirsin | 5 |
+| `safety.lead` | bu beş işlem önce senin onay kartını ister. Ne zaman sorulacağına | bu beş işlem önce onay kartında durup bekler. Ne zaman duracağına | 2 |
+| `safety.send.rule` | kendi yazdığın bir adrese giden, tamamen yeni bir e-posta senin evetin sayılır | kendi yazdığın bir adrese giden, tamamen yeni bir e-posta onayın sayılır | 2 |
+| `safety.sign.sample` | Sözleşmeler, kiralar, | Sözleşmeler, kira sözleşmeleri, | 2 |
+| `install.lead` | Kendi Claude planını, artı Docker, Bash ve Bun'u getir. | Claude planın ile Docker, Bash ve Bun gerekir. | 2 |
+| `faq.a1` | aylık yapay zekâ aboneliğini getirirsin | aylık yapay zekâ aboneliğini kullanırsın | 2 |
+| `faq.a4` | ve bir üye için açarsan Full access; | ve bir üye için açarsan Full access (tam erişim); | 5 |
+| `faq.a4` | düz Full access'i seçmediysen | “ödemesiz” seçenek değil de düz Full access'i seçmediysen | 5 |
+| `faq.a5` | senin evetin olmadan hiçbir şey kurmaz | onayın olmadan hiçbir şey kurmaz | 2 |
+
+### Chinese (11 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | 运行在你自己的电脑和你自己的 AI 订阅上 | 运行在自己的电脑上，使用自己的 AI 订阅 | 2 |
+| `reel.s4.caption` | 使用你自己的电脑和你自己的 Claude 套餐运行 | 在自己的电脑上，用自己的 Claude 套餐运行 | 2 |
+| `reel.s1.caption` | 订位 | 预订 | 1 |
+| `how.lead` | 并在你的批准卡前礼貌地暂停 | 并在你的批准卡前暂停等待 | 2 |
+| `safety.lead` | 这五项操作都要先由你的批准卡确认 | 这五项操作都会先停在你的批准卡前等待 | 2 |
+| `bento.routines.all` | 仍会请示你 | 仍会先问你 | 6 |
+| `mood.ask` | 请示同意 | 请求同意 | 6 |
+| `member.rex.prompt` | 现在跑在我的本地模型上 | 现在用我的本地模型运行 | 6 |
+| `faq.a2` | 一键双击安装程序 | 只需双击的单文件安装程序 | 2 |
+| `faq.a4` | 以及你为某位成员开启的 Full access， | 以及你为某位成员开启的 Full access（完全访问权限）， | 5 |
+| `faq.a4` | 除非你选择的是普通的 Full access | 除非你选择的是普通的 Full access（不是“不含付款”那一档） | 5 |
+
+## 203. An iron rule: Iris hands off what is a colleague's work (D265)
+
+**Why (live, the maintainer's installation, 29 November 2026, about 12:00).** Iris, running on a free OpenRouter model by the maintainer's own engine order, was asked for a pizza recipe and wrote the whole recipe herself instead of handing it to Basil. Her own summary said she had written it instead of passing it on "as the rules say". The rule of D235 (section 181) is a paragraph of her prompt; a free model ignores a paragraph.
+
+**Decision D265 (the maintainer, 29 November 2026, 12:48: "lasci il gratuito anche per Iris, fai una regola ferrea").** The free engine stays. The rule moves from the prompt to the server, where it holds on any engine.
+
+**The mechanism (`agent-freeduet/freeduet/iron_rule.py`, `segment.py`).** It reuses the retry of the cannot guard (D128) and of the hand-off claim guard (D184, section 139): one more turn of the same engine, on the same bridge and the same approval gate, started when the first turn ends. Two things are new. The first reply is not shown, and the second turn's note is a fixed text.
+
+**The exact trigger.** All of these must hold when Iris's turn ends:
+1. The member is Iris, the run is the person's own live turn (the signed statement names the person or their paired phone, the latest message is typed by them and is not an envelope), `message_bot` was offered, and the signed statement does not carry `continues` (D234).
+2. The turn made no tool call at all: no `message_bot`, and no other call (a card from `show_app_access`, an approval and a routine call are tool calls, so they are never nudged).
+3. The reply is longer than 600 characters (stripped) and does not end with a question (a clarifying question).
+4. The person's message is not a bare yes, no, go or approval; does not ask Iris herself to answer ("rispondi tu", "dimmi tu", "Iris, dimmi tu", "answer it yourself", and the same in Spanish, French, German and Portuguese); does not ask about the team or the work in progress (status words); and does not come right after a colleague's answer that was relayed in the conversation (an envelope between the person's previous typed message and the latest one).
+5. The person's REQUEST is in a colleague's field: a list of field words (cooking to Basil, mail to Otto, money to Penny, contracts to Portia, travel to Jules, writing to Wren, fixes to Gus, marketing to Mark, video to Cam, web to Ada, games and apps to Kai, design to Lumi, reviews to Vera, model training to Rex, new members to Leo), in English, Italian, Spanish, French, German and Portuguese. The reply's words are not read. The names come from the members' own prompts.
+
+No model call decides this (no classifier on a local or free assistant): the test is code, so it is the same on every engine and costs nothing when it does not fire. The price is a list: a request in another language, or in words not on it, passes through as before (the prompt paragraph still applies there).
+
+**What happens.** While a turn could still be subject to the rule (1, 4 and 5 hold before she answers), the segment holds her events back instead of streaming them; a chat about anything else streams as ever. When the turn ends and 2 and 3 hold too, the first reply is dropped and the server runs ONE more Iris turn with the fixed note: "Your reply is a colleague's work. Hand it to the right colleague with message_bot now, with a brief, and tell the person in one line who has it. Do not answer it yourself." plus the colleague's name. The person sees only the second turn. If it makes a `message_bot` call, the hand-off goes through the same bridge and approval gate as any other (nothing is approved here). If it makes none, or cannot run, the person sees the first reply with one fixed line under it, in the person's language (Italian, English, French; English for any other): "Iris ha risposto da sola: di solito se ne occupa <Name>. Chiedi di nuovo per passarlo a lui." Never nothing.
+
+**What it never does.** It never loops: the retry is the one shared by all the guards, once per person message, and the second turn is never checked again. It never runs for routines, check-ins, hops, relays or continuations (rule 1), and never when the person asked Iris herself (rule 4). `FREEDUET_IRON_RULE=off` switches it off. A failure inside it is logged and the turn goes on as without it.
+
+**Cost.** One extra Iris turn, only when the rule fires. A held turn shows its text when it ends instead of as it streams, only for the requests in a colleague's field (rule 5), and only for Iris. The team log records it: `iron_rule` is present only when the rule asked, "retried" (the second turn made a hand-off), "unchanged" (it did not: the person saw the first reply and the line) or "failed" (the second turn could not run); the server's log has a line for each nudge and for each fallback. There is no other work-status record in agent-freeduet to write to: the hand-off the second turn makes is shown by the work card as any hand-off.
+
+**Built so far.** `iron_rule.py` (the test, the note, the fallback line), the retry kind `iron` in `segment.py` (the wrapper `_drive` holds events while `hold` is true and releases them at the first tool call, an error or the end; two inner markers swap the held reply and show the fallback), `team_log.py` and `app.py` (the `iron_rule` field), `tests/test_iron_rule.py` (45 tests, among them the pizza case: one nudge, the second turn's hand-off is what the person sees, the first reply never shown; short reply, status, a relay, a clarifying question, a bare yes, "rispondi tu", a routine, a continuation: no nudge; a second turn with no hand-off: first reply and the line, no loop; a rule that raises). They fail on plain main (the module does not exist) and pass now; the whole agent-freeduet suite passes (2,901). Evals iris-46 (pizza recipe goes to Basil) and iris-47 ("rispondi tu": Iris may answer); the case count is 161.
+
+**Not verified.** Not run live: the evals above must run on the free engine (iris-46, iris-47, and iris-45 again). The field list is words, not meaning: a long request about something that only looks like a field ("design" in a talk about software design) can be nudged once, and the fallback line then says the colleague who does it; a request the list does not know is not caught. The fixed line has Italian, English and French texts, not checked by a native speaker. Whether the held reply feels slow on a long answer is not measured.
+
+**Decisions left to the maintainer.** None blocks the work. To say: the 600-character budget, and whether the fixed line should follow the person's language (one more sentence per language).
+
+## 193. Dashboard and Cruscotto under Settings; Team Bot becomes member (D250, D252)
+
+**Why.** On 29 November 2026 (10:20) the maintainer decided two things. D250: "Dashboard e cruscotto mettili sotto impostazioni". D252: "Team Bot" shows the member word of D187 (section 150) in English, Italian and French. This changes how the app looks, so the maintainer's yes comes before the merge (preview below).
+
+**D250. Built so far.**
+
+- **Sidebar.** The Dashboard (`/dashboard`, D154) and Team dashboard (`/team-dashboard`, D191) rows are gone from the phone menu (`menu-sheet.tsx`) and from the wide column's `Places` (`wide/team-column.tsx`, where D224 section 170 had put them; D224's two rows are replaced, and its test by a D250 one). They were drawn only in FreeDuet's package, so no other package changes.
+- **Settings.** A new group "Progress" (Italian "Andamento", French "Suivi") in `settings-home.tsx`, between Jobs and System, with the two rows, each with a one-line description (`home.progress`, `home.dashboard`, `home.teamDashboard`; the row names are the existing `nav.dashboard` and `nav.teamDashboard`). The routes did not change, so old links work.
+- **Automatic mode row (added the same morning).** The maintainer could not find "Modalità automatica" (low on `/settings/approvals`). The Safety card in Settings has a row "Automatic mode" ("Full access for all members at once", `home.automatic`, title from `fullaccess.all.title`) linking to `/settings/approvals#automatic-mode`; `full-access-section.tsx` wraps its section in `<div id="automatic-mode">`. The scroll to the anchor is the router's default and is not checked in a browser.
+- **Take back control.** D227 (section 173) had the control in the Team dashboard's header and in the "Working now" strip only, so it moved one page deeper. A third place of the same component: `TakeBackControl variant="foot"` in the sidebar foot, right above Settings, in the wide column and the phone menu, in FreeDuet's package only. Same route, same one confirmation ("Fermo tutto il lavoro dei membri?"), same result line, and it reads whether the pause is on, so "Resume" is there after a reload. No new behaviour, no new route.
+- **Tests.** `wide-layout.test.tsx` and `app-shell.test.tsx` (no dashboard links; the control stands before Settings; the first press only asks; where Manage is shown, neither is drawn), `settings-home.test.tsx` (the card links to both in order, with a line each; the old routes are in the route tree), `freeduet-take-back-control.test.tsx` (the foot control asks once, posts `stop` once, and offers Resume when paused).
+
+**D252. Built so far.** The places in the app that said "Team Bot": the consent card's button and its answer ("Always allow for all members", "Always allowed for every member. Ask it to try again."), and the card's sentence, which was the server's English text (`This Team Bot wants to use your own <server> account...`): the card now says its own catalogue sentence, `member.consent.wants` (en, it, fr), so the server's text is no longer shown; the onboarding diagram's "Team Bots" pill (`org.members`: Members, Membri, Membres); one error fallback in `lib/team-bots.ts`. Code names (`TeamBotConsentCard`, `allow_all_team_bots`, `/api/team-bots`, the server's sentence and its tests) do not change. The test `app-i18n-no-team-bot.test.ts` scans the three catalogues and every non-test source line outside comments.
+
+**Words.** Seven new ids in the twelve catalogues (section "d250"): en, it and fr filled, the nine others empty for a later round.
+
+**Verified.** The new and changed tests fail on `origin/main` and pass after (run under FreeDuet's package, `TENANT_PACKAGE_DIR=../examples/freeduet`, because the D250 rows draw there only). Five tests of `app-shell.test.tsx` that expect the Manage group fail under that package on plain main as well; CI builds the default package, where they pass.
+
+**Not verified.** The look in a real browser beyond the preview screenshots (Italian, light: 1440x900 and 390x844); the sidebar control's confirmation box in the narrow column (it wraps under the button).
+
+**Left to the maintainer.** The look (preview). The French name of the Team dashboard (`nav.teamDashboard`) is still empty in French, so the new card shows it in English there; the translation round fills it.
+
 ## 196. The mascot in the onboarding presentation (D257)
 
 **Why.** On 29 November 2026 (10:28) the maintainer decided "sistema subito": the onboarding presentation still drew the upstream blue orb after D214 changed the sign-in page. It now shows FreeDuet's mascot, Iris's drawing, wherever the orb stood.

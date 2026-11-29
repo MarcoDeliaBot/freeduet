@@ -38,7 +38,7 @@ export function teamBotsQueryOptions() {
     queryKey: teamBotKeys.all,
     queryFn: async (): Promise<TeamBotsData> => {
       const response = await client("/api/team-bots", {
-        fallback: "Team Bots could not be loaded.",
+        fallback: "Members could not be loaded.",
       });
       return (await response.json()) as TeamBotsData;
     },

@@ -13,8 +13,11 @@
  * joins `&&`, `||`, `;` and `|`. Inside single quotes: anything. Inside double quotes: anything except
  * `$`, a backtick, a backslash and `!`. Everything else is refused, which covers redirections,
  * substitutions, subshells, groups, variables, braces, globs, tilde, comments, backgrounding, newlines and
- * backslashes. A glob is refused outright (a quoted one, as in `find . -name "*.html"`, is a literal and
- * is fine) because a pattern can match a name the text does not show.
+ * backslashes. A glob is refused (a quoted one, as in `find . -name "*.html"`, is a literal and is fine)
+ * because a pattern can match a name the text does not show. One exception (D256, docs/M1_PLAN.md
+ * section 195): an unquoted `*`, `?` or `[...]` is allowed as a place of `ls`, `du`, `find`, `stat` and
+ * `tree`, or as the value of find's `-name`, `-iname` and `-path`, whose output is names, sizes and
+ * metadata and never the contents of a file. The pattern text passes every path rule.
  */
 
 export type ReadOnlyVerdict = { ok: true } | { ok: false; why: string };
@@ -52,6 +55,58 @@ function pathOk(word: string): boolean {
   for (const part of lower.split("/"))
     if (SECRET_PARTS.test(part)) return false;
   return true;
+}
+
+/**
+ * D256: an unquoted glob character (`*`, `?`, `[`, `]`) is read as one of these four marks, which cannot
+ * appear in the command text (control characters are refused first), so a glob is told apart from the
+ * same character in quotes, which is a literal. A glob is allowed only in the commands of `GLOB_OK`.
+ */
+const MARK_STAR = String.fromCharCode(1);
+const MARK_ANY = String.fromCharCode(2);
+const MARK_OPEN = String.fromCharCode(3);
+const MARK_CLOSE = String.fromCharCode(4);
+const GLOB_MARKS: Record<string, string> = {
+  "*": MARK_STAR,
+  "?": MARK_ANY,
+  "[": MARK_OPEN,
+  "]": MARK_CLOSE,
+};
+const UNMARK: Record<string, string> = {
+  [MARK_STAR]: "*",
+  [MARK_ANY]: "?",
+  [MARK_OPEN]: "[",
+  [MARK_CLOSE]: "]",
+};
+const MARKS = new RegExp(`[${MARK_STAR}${MARK_ANY}${MARK_OPEN}${MARK_CLOSE}]`);
+const MARKS_ALL = new RegExp(MARKS.source, "g");
+const HAS_GLOB = MARKS;
+const unmark = (word: string): string =>
+  word.replace(MARKS_ALL, (mark) => UNMARK[mark] as string);
+
+/** The commands whose output is names, sizes or metadata and never the contents of a file. */
+const GLOB_OK = new Set(["ls", "du", "find", "stat", "tree"]);
+
+/**
+ * A word that may hold an unquoted glob and names a place. Without a glob it is `pathOk`. With one, the
+ * pattern text must pass every path rule, and also: its first character is a literal and not `-` (a file named `-delete` must not become an option), no `**`, no component that starts with `.` (`.*`
+ * matches `..`), no `.` inside a bracket (`[.]`).
+ */
+function placeOk(word: string): boolean {
+  if (!HAS_GLOB.test(word)) return pathOk(word);
+  // The shell turns a glob into real file names before the command runs: a file named `-delete` or
+  // `-o` would become an option the parser never saw. So the first character must be a literal and not
+  // a dash: every name the pattern can match then starts with that character.
+  const first = word.charAt(0);
+  if (HAS_GLOB.test(first) || first === "-") return false;
+  const text = unmark(word);
+  if (text.includes("**")) return false;
+  for (const part of text.split("/")) {
+    if (!/[*?[\]]/.test(part)) continue;
+    if (part.startsWith(".")) return false;
+    if (/\[[^\]]*\./.test(part)) return false;
+  }
+  return pathOk(text);
 }
 
 type LongKind = "none" | "opt" | "req";
@@ -463,6 +518,12 @@ function tokenise(text: string): Tokens | string {
       i = end;
       continue;
     }
+    const mark = GLOB_MARKS[c];
+    if (mark !== undefined) {
+      word += mark;
+      started = true;
+      continue;
+    }
     if (/[A-Za-z0-9_./:,@%+=-]/.test(c)) {
       // `=cmd` is an expansion in some shells; `a=b` after the first character is only a word.
       if (c === "=" && !started) return "a word that starts with =";
@@ -483,8 +544,15 @@ function checkArgs(
   args: string[],
   spec: Spec,
 ): string | undefined {
+  if (!GLOB_OK.has(name) && args.some((word) => HAS_GLOB.test(word)))
+    return `${name}: a glob is not allowed (it can read what the text does not show)`;
   const operands: string[] = [];
   let optionsOver = false;
+  const globOk = GLOB_OK.has(name);
+  const globIn = (word: string): string | undefined =>
+    HAS_GLOB.test(word)
+      ? `${name}: a glob is only allowed as a place, not in ${JSON.stringify(unmark(word))}`
+      : undefined;
   for (let i = 0; i < args.length; i++) {
     const word = args[i] as string;
     if (spec.anyWords) continue;
@@ -492,6 +560,8 @@ function checkArgs(
       operands.push(word);
       continue;
     }
+    const inOption = globIn(word);
+    if (inOption) return inOption;
     if (word === "--") {
       optionsOver = true;
       continue;
@@ -507,6 +577,8 @@ function checkArgs(
         i += 1;
         if (i >= args.length)
           return `${name}: the option ${word} lacks its value`;
+        const inValue = globIn(args[i] as string);
+        if (inValue) return inValue;
       }
       continue;
     }
@@ -524,15 +596,20 @@ function checkArgs(
           return `${name}: the option -${letter} lacks its value`;
         value = args[i] as string;
       }
+      const inShort = globIn(value);
+      if (inShort) return inShort;
       if (kind === "path" && !pathOk(value))
         return `${name}: ${JSON.stringify(value)} is not a place in the workspace`;
       break;
     }
   }
   if (spec.paths)
-    for (const operand of operands)
-      if (!pathOk(operand))
-        return `${name}: ${JSON.stringify(operand)} is not a place in the workspace`;
+    for (const operand of operands) {
+      if (HAS_GLOB.test(operand) && !globOk)
+        return `${name}: a glob is not allowed (it can read what the text does not show)`;
+      if (!placeOk(operand))
+        return `${name}: ${JSON.stringify(unmark(operand))} is not a place in the workspace`;
+    }
   if (spec.maxOperands !== undefined && operands.length > spec.maxOperands)
     return `${name}: more than ${spec.maxOperands} operand`;
   if (spec.minOperands !== undefined && operands.length < spec.minOperands)
@@ -600,6 +677,9 @@ const FIND_DATA = new Set([
 /** Predicates that take one operand which names a place (read for its time or identity). */
 const FIND_PATH = new Set(["-newer", "-anewer", "-cnewer", "-samefile"]);
 
+/** The predicates whose value may hold a glob (find reads it itself; it matches names, not contents). */
+const FIND_GLOB = new Set(["-name", "-iname", "-path"]);
+
 function checkFind(args: string[]): string | undefined {
   let i = 0;
   if (args[0] === "-P") i = 1;
@@ -608,8 +688,8 @@ function checkFind(args: string[]): string | undefined {
     const word = args[i] as string;
     if (word.startsWith("-") || word === "!" || word === "(" || word === ")")
       break;
-    if (!pathOk(word))
-      return `find: ${JSON.stringify(word)} is not a place in the workspace`;
+    if (!placeOk(word))
+      return `find: ${JSON.stringify(unmark(word))} is not a place in the workspace`;
     i += 1;
   }
   while (i < args.length) {
@@ -621,12 +701,17 @@ function checkFind(args: string[]): string | undefined {
     if (FIND_DATA.has(word) || FIND_PATH.has(word)) {
       if (i + 1 >= args.length) return `find: ${word} lacks its operand`;
       const operand = args[i + 1] as string;
-      if (FIND_PATH.has(word) && !pathOk(operand))
+      if (HAS_GLOB.test(operand)) {
+        if (!FIND_GLOB.has(word))
+          return `find: a glob is not allowed after ${word}`;
+        if (!placeOk(operand))
+          return `find: ${JSON.stringify(unmark(operand))} is not a name inside the workspace`;
+      } else if (FIND_PATH.has(word) && !pathOk(operand))
         return `find: ${JSON.stringify(operand)} is not a place in the workspace`;
       i += 2;
       continue;
     }
-    return `find: ${JSON.stringify(word)} is not on the list`;
+    return `find: ${JSON.stringify(unmark(word))} is not on the list`;
   }
   return undefined;
 }
@@ -641,6 +726,8 @@ const DATE_FLAGS = new Set([
 ]);
 
 function checkSimple(name: string, args: string[]): string | undefined {
+  if (name !== "find" && args.some((word) => HAS_GLOB.test(word)))
+    return `${name}: a glob is not allowed`;
   if (name === "pwd") {
     return args.every((word) => word === "-L" || word === "-P")
       ? undefined
