@@ -6,7 +6,7 @@ import {
   IconStarFilled,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import {
   createContext,
   type ReactNode,
@@ -26,6 +26,7 @@ import {
   savedMessagesKey,
 } from "@/lib/channels/saved-messages";
 import { tryClient } from "@/lib/client";
+import { searchText } from "@/lib/search-text";
 import { cn } from "@/lib/utils";
 
 /**
@@ -141,7 +142,7 @@ export function useConversationTools(input: {
     queryKey: ["freeduet", "message-times", threadId],
     queryFn: async (): Promise<Record<string, string>> => {
       const response = await tryClient(
-        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/messages?agentId=${encodeURIComponent(agentId)}&times=1`,
+        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/message-times`,
       ).catch(() => null);
       if (!response?.ok) return {};
       const body = (await response
@@ -207,8 +208,13 @@ export function useConversationTools(input: {
     [mutateAsync],
   );
 
-  const search = useSearch({ strict: false }) as { message?: unknown };
-  const jumpTo = typeof search.message === "string" ? search.message : null;
+  // The message "Apri" names, read where there is a router; a conversation drawn without one has none.
+  const router = useRouter({ warn: false });
+  const jumpTo =
+    searchText(
+      (router?.state.location.search as { message?: unknown } | undefined)
+        ?.message,
+    ) ?? null;
   const clockLocale =
     typeof navigator === "undefined" ? undefined : navigator.language;
 

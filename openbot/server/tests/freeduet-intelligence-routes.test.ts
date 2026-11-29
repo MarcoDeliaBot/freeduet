@@ -198,26 +198,31 @@ describe("one chat turn, kept in FreeDuet's store", () => {
     expect(fake.store.locks.size).toBe(0);
   });
 
-  test("`?times=1` adds the time of each message and another person still gets 404 (D260)", async () => {
+  test("`message-times` gives the time of each message to its owner only, and `messages` is unchanged (D260)", async () => {
     await chat("ada", "thread-t", "run-t");
     const plain = (await (
       await call("/threads/thread-t/messages?agentId=bot", { person: "ada" })
     ).json()) as Record<string, unknown>;
-    // The default answer is Intelligence's row shape, with nothing added.
+    // The messages answer is Intelligence's row shape, with nothing added.
     expect(Object.keys(plain)).toEqual(["messages"]);
     const timed = (await (
-      await call("/threads/thread-t/messages?agentId=bot&times=1", {
+      await call("/threads/thread-t/message-times?agentId=bot", {
         person: "ada",
       })
-    ).json()) as { messages: { id: string }[]; times: Record<string, string> };
+    ).json()) as { times: Record<string, string> };
     expect(Object.keys(timed.times).sort()).toEqual(
-      timed.messages.map((message) => message.id).sort(),
+      (plain.messages as { id: string }[]).map((message) => message.id).sort(),
     );
-    const other = await call("/threads/thread-t/messages?agentId=bot&times=1", {
+    const other = await call("/threads/thread-t/message-times?agentId=bot", {
       person: "ben",
     });
     expect(other.status).toBe(404);
     expect(await other.text()).not.toContain("2026-11-27");
+    // A thread nobody has run has no times.
+    const none = await call("/threads/never-used/message-times?agentId=bot", {
+      person: "ada",
+    });
+    expect(await none.json()).toEqual({ times: {} });
   });
 
   test("a thread nobody has run yet reads as empty", async () => {

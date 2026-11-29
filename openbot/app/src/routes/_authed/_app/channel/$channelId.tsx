@@ -43,6 +43,7 @@ import {
   channelQueryOptions,
 } from "@/lib/channels/queries";
 import { tryClient } from "@/lib/client";
+import { searchTextEntry } from "@/lib/search-text";
 
 /**
  * A conversation other than Chat's one thread, opened from the menu or from a link on another page.
@@ -56,9 +57,7 @@ import { tryClient } from "@/lib/client";
 export const Route = createFileRoute("/_authed/_app/channel/$channelId")({
   // D262: "Apri" on the page Salvati names the message to bring into view.
   validateSearch: (search: Record<string, unknown>): { message?: string } =>
-    typeof search.message === "string" && search.message !== ""
-      ? { message: search.message }
-      : {},
+    searchTextEntry("message", search.message),
   /*
    * Before anything draws: a conversation with two or more Bots is a group, with its own shared
    * transcript, so it goes there without this page's chrome flashing first. And a conversation that

@@ -3,7 +3,7 @@
  *
  * A day separator ("Oggi", "Ieri", "giovedì 27 novembre") stands between two days, and a small time
  * (HH:MM) stands under the LAST message of each run of messages from the same sender. The times come from
- * the server's thread store (`GET .../messages?times=1`), which dates a message by the run that added it. A
+ * the server's thread store (`GET .../threads/:id/message-times`), which dates a message by the run that added it. A
  * message the store has no time for gets no time and no separator, never a made-up one.
  *
  * Days and hours are the browser's own time zone; the words follow the app's language. Everything that

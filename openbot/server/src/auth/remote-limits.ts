@@ -268,6 +268,8 @@ export const LEDGER: readonly LedgerEntry[] = [
     "POST /api/copilotkit/agent/:agentId/stop/:threadId",
     "GET /api/copilotkit/threads",
     "GET /api/copilotkit/threads/:threadId/messages",
+    // D260: when each message was said; a subset of what `messages` already gives this session.
+    "GET /api/copilotkit/threads/:threadId/message-times",
     "POST /api/route",
     "POST /api/threads/mint",
     "GET /api/threads/:threadId",
