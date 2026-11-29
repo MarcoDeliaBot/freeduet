@@ -77,7 +77,8 @@ type EditorProps = {
   ticked: boolean;
   setTicked: (value: boolean) => void;
   /** Confirm in the box: writes the pending order with `confirmed: true`. */
-  onConfirm: () => void;
+  /** Receives the state of the tick, so the parent checks it again before it sends `confirmed: true`. */
+  onConfirm: (ticked: boolean) => void;
   /** Cancel in the box. The editor also drops the draft. */
   onCancelPending: () => void;
 };
@@ -427,7 +428,7 @@ export function OrderEditor(props: EditorProps) {
               disabled={!usable || busy || !ticked}
               onClick={() => {
                 if (!ticked) return;
-                onConfirm();
+                onConfirm(ticked);
               }}
               size="sm"
             >

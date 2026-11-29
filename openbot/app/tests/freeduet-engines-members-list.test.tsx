@@ -20,11 +20,11 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { orderLike } from "@/freeduet/engines-members-list";
 import {
   EngineSections,
   enginesQueryOptions,
 } from "@/freeduet/engines-section";
-import { orderLike } from "@/freeduet/engines-members-list";
 import type {
   EnginesReading,
   MemberSummary,
@@ -640,7 +640,9 @@ test("several moves, then one save: the box shows once, nothing is confirmed unt
   );
   await waitFor(() => expect(boxes(view)).toHaveLength(1));
   expect(puts()).toHaveLength(1);
-  expect(puts()[0]?.body.confirmed).toBeUndefined();
+  expect(puts()[0]?.body).toEqual({
+    order: ["ollama", "claude-code", "codex"],
+  });
   expect(members[0]?.chain).toEqual(CHAIN3);
   expect(boxes(view)[0]?.textContent).toContain("New order: Local models");
   // The one box asks for the tick; Confirm is off until then.
@@ -726,4 +728,40 @@ test("Apply to uses the order of the draft when the source member has one", asyn
   expect(puts()[0]?.body).toEqual({
     order: ["codex", "claude-code", "ollama"],
   });
+});
+
+test("a box that went stale (the chain changed in another tab) is dropped, and shown again later it starts unticked", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  await moveChip(user, view, "freeduet", "Local models", -1, 2);
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(boxes(view)).toHaveLength(1));
+  const tick = () =>
+    view.getByRole("checkbox", {
+      name: "I understand, use this order for Iris",
+    }) as HTMLInputElement;
+  await user.click(tick());
+  expect(tick().checked).toBe(true);
+  // Another tab changes Iris's saved order; the next read of the list shows it.
+  members[0]!.chain = ["codex", "claude-code", "ollama"];
+  await user.click(view.getByRole("button", { name: "Settings for Leo" }));
+  await user.click(
+    await view.findByRole("radio", { name: "Ask me first for Leo" }),
+  );
+  await waitFor(() => expect(boxes(view)).toHaveLength(0));
+  // Saving the draft again asks again, and the tick starts empty.
+  await user.click(
+    await view.findByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(boxes(view)).toHaveLength(1));
+  expect(tick().checked).toBe(false);
+  expect(
+    (
+      view.getByRole("button", {
+        name: "Confirm the new order for Iris",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
 });

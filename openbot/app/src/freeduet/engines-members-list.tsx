@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
 import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
@@ -692,6 +692,10 @@ function MemberRow({
     pending && pending.before.join() === member.chain.join()
       ? pending
       : undefined;
+  // A box that went stale (the chain changed meanwhile, in another tab) is dropped, so its tick starts empty next time.
+  useEffect(() => {
+    if (pending && !waitingNow) clearPending(member.id);
+  }, [pending, waitingNow, clearPending, member.id]);
   const panelId = `engines-row-${member.id}`;
   return (
     <li className="px-4 py-3" data-member={member.id}>
@@ -741,8 +745,8 @@ function MemberRow({
           member={member}
           name={name}
           onCancelPending={() => clearPending(member.id)}
-          onConfirm={() => {
-            if (waitingNow)
+          onConfirm={(isTicked) => {
+            if (waitingNow && isTicked && ticked)
               void sendOrder(
                 member,
                 waitingNow.order,

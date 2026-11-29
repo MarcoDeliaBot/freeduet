@@ -410,8 +410,9 @@ export function EngineMembers({
                           reorder.reset();
                           clearPending(member.id);
                         }}
-                        onConfirm={() => {
-                          if (!waitingNow) return;
+                        onConfirm={(isTicked) => {
+                          if (!waitingNow || !isTicked) return;
+                          if (ticked[member.id] !== true) return;
                           reorder.mutate({
                             memberId: member.id,
                             order: waitingNow.order,
