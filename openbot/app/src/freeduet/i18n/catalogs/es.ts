@@ -11,7 +11,7 @@ import type { EN } from "./en";
  */
 export const es: Catalog<typeof EN> = {
   "sign.title": "Inicia sesión en {product}",
-  "sign.mascot.alt": "",
+  "sign.mascot.alt": "Iris, la mascota de {product}",
   "sign.continueWith": "Continuar con {provider}",
   "sign.opening": "Abriendo {provider}…",
   "sign.openError":
@@ -19,7 +19,7 @@ export const es: Catalog<typeof EN> = {
   "sign.ssoRequired":
     "Tu organización requiere que inicies sesión con tu cuenta de empresa.",
   "sign.pairLead":
-    "Este navegador aún no está emparejado con {product}. En el ordenador donde corre, lanza",
+    "Este navegador aún no está emparejado con {product}. En la computadora donde corre, lanza",
   "sign.pairTail": ": se abre {product} aquí, listo para usar.",
   "sign.notSetUp":
     "El inicio de sesión aún no está configurado. Un administrador debe configurarlo primero.",
@@ -42,9 +42,11 @@ export const es: Catalog<typeof EN> = {
   "shell.unarchive": "Desarchivar",
   "shell.unarchiveNamed": "Desarchivar {name}",
   "shell.earlier": "Conversaciones anteriores",
-  "shell.newConversation": "",
-  "shell.newConversationKept": "",
-  "shell.newConversationWorking": "",
+  "shell.newConversation": "Nueva conversación",
+  "shell.newConversationKept":
+    "Tu conversación anterior con {name} pasa a Archivados cuando envías el primer mensaje, y puedes seguir abriéndola y leyéndola. {name} conserva todo lo que recuerda: no se borra nada.",
+  "shell.newConversationWorking":
+    "{name} sigue trabajando en la conversación anterior y termina allí. No se cancela nada. Esa conversación pasa a Archivados cuando envías el primer mensaje aquí.",
   "shell.manage": "Gestionar",
   "shell.signOut": "Cerrar sesión",
   "nav.bots": "Asistentes",
@@ -315,7 +317,7 @@ export const es: Catalog<typeof EN> = {
   "dictation.controls.stopTitle": "Parar y añadir al borrador",
   "dictation.controls.send": "Transcribir y enviar",
   "dictation.recording.secure":
-    "El micrófono solo funciona en una página segura. Abre FreeDuet en el ordenador donde se ejecuta (localhost), o pide a quien lo gestiona que lo ponga detrás de https.",
+    "El micrófono solo funciona en una página segura. Abre FreeDuet en la computadora donde se ejecuta (localhost), o pide a quien lo gestiona que lo ponga detrás de https.",
   "dictation.recording.noRecorder":
     "Este navegador no puede grabar audio. Prueba con una versión actualizada de Chrome, Edge, Firefox o Safari.",
   "dictation.recording.noFormat":
@@ -351,7 +353,7 @@ export const es: Catalog<typeof EN> = {
   "home.passwords": "Las contraseñas que tu equipo puede usar.",
   "home.routines": "Trabajo que se repite solo, y la vista de la semana.",
   "home.notifications": "Por dónde te llegan las novedades.",
-  "home.admin": "Ordenadores, credenciales, límites, personas y registro.",
+  "home.admin": "Computadoras, credenciales, límites, personas y registro.",
   "home.engines":
     "Quién responde por cada asistente, en qué orden y cuánto han usado hoy. Tu suscripción sigue primero hasta que cambies el orden.",
   "home.safety": "Seguridad",
@@ -447,7 +449,7 @@ export const es: Catalog<typeof EN> = {
   "settings.backToApp": "Volver a la app",
   "settings.cancel": "Cancelar",
   "settings.cannotMakeCode":
-    "El código se crea en el navegador emparejado con el ordenador. Este no puede crear uno.",
+    "El código se crea en el navegador emparejado con la computadora. Este no puede crear uno.",
   "settings.cantLink":
     "Todavía no puedes vincular una cuenta de {provider}. Antes un administrador tiene que configurarla.",
   "settings.changesDescription":
@@ -463,7 +465,7 @@ export const es: Catalog<typeof EN> = {
     "El código funciona una sola vez y caduca en 10 minutos.",
   "settings.codeRanOut": "Ese código ha caducado. Crea uno nuevo.",
   "settings.componentsGallery": "Galería de componentes",
-  "settings.computer": "Ordenador",
+  "settings.computer": "Computadora",
   "settings.connect": "Conectar",
   "settings.connectEvents": "Conectar eventos",
   "settings.connectNamed": "Conectar {name}",
@@ -515,7 +517,7 @@ export const es: Catalog<typeof EN> = {
   "settings.loadAccountError": "No se ha podido cargar tu cuenta: {error}",
   "settings.loading": "Cargando…",
   "settings.localAddress":
-    "Esta dirección solo funciona en este ordenador. Un móvil necesita la dirección con la que se llega a FreeDuet desde fuera; ábrela en el móvil y escribe el código en Ajustes.",
+    "Esta dirección solo funciona en esta computadora. Un móvil necesita la dirección con la que se llega a FreeDuet desde fuera; ábrela en el móvil y escribe el código en Ajustes.",
   "settings.madeWhen": "creado {when}",
   "settings.makeCode": "Crear un código",
   "settings.memberAdded": "{member} se ha añadido a tu equipo",
@@ -525,23 +527,23 @@ export const es: Catalog<typeof EN> = {
   "settings.needsReconnect": "Necesita volver a conectarse",
   "settings.needsReconnectHandle": "Necesita volver a conectarse · @{handle}",
   "settings.noItalianVoice":
-    "No hay ninguna voz italiana local en este ordenador, así que aquí las respuestas no se pueden leer en voz alta.",
+    "No hay ninguna voz italiana local en esta computadora, así que aquí las respuestas no se pueden leer en voz alta.",
   "settings.notLinked": "No vinculada",
   "settings.notSetUp": "Sin configurar",
   "settings.notifyChanged":
     "{bot}: las notificaciones pasaron de {from} a {to}",
   "settings.pairThisDescription":
-    "En el ordenador donde corre FreeDuet, abre Ajustes, pulsa Crear un código en Emparejar un móvil u otro navegador, y luego abre el enlace que muestra o escribe aquí el código.",
+    "En la computadora donde corre FreeDuet, abre Ajustes, pulsa Crear un código en Emparejar un móvil u otro navegador, y luego abre el enlace que muestra o escribe aquí el código.",
   "settings.pairThisTitle": "Emparejar este navegador",
   "settings.pairedDescription":
     "Un móvil u otro navegador emparejado funciona igual que este. Si revocas uno, se corta en su siguiente petición y se cierra su sesión.",
-  "settings.pairedDone": "Este navegador está emparejado con el ordenador.",
+  "settings.pairedDone": "Este navegador está emparejado con la computadora.",
   "settings.pairedTitle": "Emparejar un móvil u otro navegador",
   "settings.phone": "Móvil",
   "settings.phoneOrBrowser": "Móvil u otro navegador",
   "settings.qrLabel": "Código QR con el enlace de emparejamiento",
   "settings.readAloudDescription":
-    "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de este ordenador, y no se envía nada a ningún otro sitio.",
+    "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de esta computadora, y no se envía nada a ningún otro sitio.",
   "settings.readAloudTitle": "Leer las respuestas en voz alta",
   "settings.rename": "Renombrar",
   "settings.repositories": "Repositorios",
@@ -879,7 +881,7 @@ export const es: Catalog<typeof EN> = {
     "No hay sugerencias por ahora. Los asistentes con la investigación en segundo plano activada sugerirán aquí los próximos pasos.",
   "suggestions.turnOnResearch": "Activar la investigación",
   "suggestions.researchDescription":
-    "Está desactivada hasta que la actives para este asistente, a menos que tu administrador la haya activado para todos. Cuando está activada, cada cuatro horas revisa las apps que ya puede leer, prepara memorias para que las revises y sugiere próximos pasos. Solo puede leer: no puede enviar mensajes, cambiar nada en una app ni usar un navegador o un ordenador. Si la desactivas o la quitas, se queda así.",
+    "Está desactivada hasta que la actives para este asistente, a menos que tu administrador la haya activado para todos. Cuando está activada, cada cuatro horas revisa las apps que ya puede leer, prepara memorias para que las revises y sugiere próximos pasos. Solo puede leer: no puede enviar mensajes, cambiar nada en una app ni usar un navegador o una computadora. Si la desactivas o la quitas, se queda así.",
   "suggestions.researchTitle": "Investigación en segundo plano",
   "suggestions.researchOff":
     "La investigación en segundo plano está desactivada.",
@@ -1071,7 +1073,7 @@ export const es: Catalog<typeof EN> = {
   "approvals.before.autoEnforced": "Un administrador lo exige.",
   "approvals.before.autoLine":
     "Antes de que un asistente haga algo que pueda afectar a tus cuentas o compartir información, {product} lo comprueba con tu petición y tus reglas. Si no puede saberlo, te lo pregunta.",
-  "approvals.before.hostTitle": "Comandos en tu ordenador",
+  "approvals.before.hostTitle": "Comandos en tu computadora",
   "approvals.before.hostLimited": "Un administrador lo limita a «{limit}».",
   "approvals.before.hostLine":
     "La app de escritorio de {product} te muestra igualmente cada comando antes de ejecutarlo.",
@@ -1091,7 +1093,7 @@ export const es: Catalog<typeof EN> = {
   "approvals.team.enforce": "Exigir la revisión automática a todos",
   "approvals.team.custom": "Dejar que los miembros definan sus propias reglas",
   "approvals.team.hostTitle":
-    "Comandos en los ordenadores de los miembros, como máximo",
+    "Comandos en las computadoras de los miembros, como máximo",
   "approvals.team.hostLine":
     "El ajuste más estricto que haya puesto un miembro sigue aplicándose.",
   "approvals.team.rulesLead":
@@ -1196,11 +1198,11 @@ export const es: Catalog<typeof EN> = {
   "fullaccess.full.p2":
     "No hay límite en el importe que puede pagar: todavía no existen límites de gasto (están previstos para v0.4). Para que los pagos y las compras te sigan preguntando, elige en su lugar Full access sin pagos.",
   "fullaccess.full.p3":
-    "Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su ordenador, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
+    "Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su computadora, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
   "fullaccess.noPayments.p1":
     "{name} enviará, firmará, reservará y eliminará sin preguntarte antes. Los pagos y las compras te siguen preguntando a ti. Puede actuar según lo que lee, como un correo o una página web, así que actívalo solo si confías en él para eso.",
   "fullaccess.noPayments.p2":
-    "La app reconoce un pago con sus comprobaciones integradas, así que un mensaje que solo menciona un pago también puede preguntar, y un pago redactado de forma poco habitual podría no detectarse. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su ordenador cuando se trata de una contraseña, un ajuste de seguridad o un pago hecho de ese modo, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
+    "La app reconoce un pago con sus comprobaciones integradas, así que un mensaje que solo menciona un pago también puede preguntar, y un pago redactado de forma poco habitual podría no detectarse. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti. Cuando hay un revisor automático configurado, este también lee una vez cada comando y script que el miembro ejecuta en su computadora cuando se trata de una contraseña, un ajuste de seguridad o un pago hecho de ese modo, aunque hayas desactivado el revisor; cuando no hay ninguno configurado, no se lee ningún comando. Esto se aplica a lo que pides en tus propios chats, no a las rutinas ni a los check-ins. Puedes desactivarlo en cualquier momento y se detiene al instante.",
   "fullaccess.noBots": "Aún no hay asistentes.",
   "fullaccess.legend": "Acceso para {name}",
   "fullaccess.radioAria": "{label} para {name}",
@@ -1214,20 +1216,28 @@ export const es: Catalog<typeof EN> = {
   "fullaccess.doneDescription":
     "Lo que un asistente con Full access hizo sin preguntarte, de lo más reciente a lo más antiguo.",
   "fullaccess.nothingYet": "Todavía nada.",
-  "fullaccess.all.title": "",
-  "fullaccess.all.description": "",
-  "fullaccess.all.open": "",
-  "fullaccess.all.dialogDescription": "",
-  "fullaccess.all.off": "",
-  "fullaccess.all.noPayments": "",
-  "fullaccess.all.full": "",
-  "fullaccess.all.offText": "",
-  "fullaccess.all.noPayments.p1": "",
-  "fullaccess.all.full.p1": "",
-  "fullaccess.all.fullWarning": "",
-  "fullaccess.all.understood": "",
-  "fullaccess.all.later": "",
-  "fullaccess.all.apply": "",
+  "fullaccess.all.title": "Modo automático",
+  "fullaccess.all.description":
+    "Pone Full access (acceso total) a todos tus miembros a la vez, en lugar de uno por uno. Solo fija la opción de cada miembro que aparece abajo, y solo para ti; después puedes cambiar a cualquiera de ellos.",
+  "fullaccess.all.open": "Fijar para todos los miembros",
+  "fullaccess.all.dialogDescription":
+    "Las mismas tres opciones que para un miembro. Las contraseñas y los ajustes de seguridad siguen necesitándote a ti, y solo se aplica a lo que pides en tus propios chats.",
+  "fullaccess.all.off": "Desactivado",
+  "fullaccess.all.noPayments": "Automático sin pagos",
+  "fullaccess.all.full": "Totalmente automático",
+  "fullaccess.all.offText":
+    "Cada miembro vuelve a preguntar antes de enviar, pagar, firmar, reservar o borrar.",
+  "fullaccess.all.noPayments.p1":
+    "Todos los miembros enviarán, firmarán, reservarán y borrarán sin preguntarte antes. Los pagos y las compras te siguen preguntando a ti. Un miembro puede actuar según lo que lee, como un correo o una página web, así que elige esto solo si confías en todos ellos para eso.",
+  "fullaccess.all.full.p1":
+    "Todos los miembros enviarán, pagarán, firmarán, reservarán y borrarán sin preguntarte antes. Un miembro puede actuar según lo que lee, como un correo o una página web, así que elige esto solo si confías en todos ellos para eso.",
+  "fullaccess.all.fullWarning":
+    "Aviso: totalmente automático para todos los miembros",
+  "fullaccess.all.understood":
+    "Lo entiendo, y quiero que todos los miembros actúen sin preguntar, incluidos los pagos.",
+  "fullaccess.all.later":
+    "Un miembro que añadas más adelante empieza con esta opción desactivada, hasta que la fijes.",
+  "fullaccess.all.apply": "Aplicar: {label}",
   "approvals.audience.owner": "Solo su propietario",
   "approvals.audience.team": "Todos",
   "approvals.audience.outside": ", y entradas de fuera",
@@ -1426,7 +1436,7 @@ export const es: Catalog<typeof EN> = {
   "routines.card.close": "Cerrar",
   "admin.boundaries.title": "Límites",
   "admin.boundaries.descLead":
-    "Lo que un asistente puede y no puede hacer con su ordenador. Cada acción se comprueba antes de que ocurra. Los rechazos aparecen en",
+    "Lo que un asistente puede y no puede hacer con su computadora. Cada acción se comprueba antes de que ocurra. Los rechazos aparecen en",
   "admin.boundaries.descAudit": "Auditoría",
   "admin.boundaries.descTail": "con la regla que los rechazó.",
   "admin.boundaries.whenTitle": "Cuando una regla coincide",
@@ -1477,7 +1487,7 @@ export const es: Catalog<typeof EN> = {
   "admin.boundaries.footer":
     "Los cambios se aplican a la próxima acción de cualquier asistente. Se mantienen tras un reinicio.",
   "admin.boundaries.dry.none":
-    "Aún no hay acciones del ordenador registradas para probar. La regla es válida. Verás qué recoge cuando los asistentes hayan actuado.",
+    "Aún no hay acciones de la computadora registradas para probar. La regla es válida. Verás qué recoge cuando los asistentes hayan actuado.",
   "admin.boundaries.dry.zero":
     "Probada con las últimas {scanned} acciones registradas. Esta regla no habría rechazado ninguna. Aun así puede coincidir con futuras.",
   "admin.boundaries.dry.some":
@@ -1496,9 +1506,9 @@ export const es: Catalog<typeof EN> = {
   "admin.people.whoDesc":
     "Las direcciones de INITIAL_ADMIN_EMAILS son siempre administradoras. No puedes cambiarlas aquí.",
   "admin.people.stopped": {
-    one: "{count} ordenador detenido",
-    many: "{count} de ordenadores detenidos",
-    other: "{count} ordenadores detenidos",
+    one: "{count} computadora detenida",
+    many: "{count} de computadoras detenidas",
+    other: "{count} computadoras detenidas",
   },
   "admin.people.stoppedFailed": ". {failed} no se pudieron detener",
   "admin.people.disksKept": ". Sus discos se conservan.",
@@ -1514,7 +1524,7 @@ export const es: Catalog<typeof EN> = {
   "admin.people.noProvider": "sin proveedor",
   "admin.people.accessRemoved": "Acceso retirado",
   "admin.people.adminByConfig": "Administrador por configuración",
-  "admin.people.stopComputers": "Detener ordenadores",
+  "admin.people.stopComputers": "Detener computadoras",
   "admin.people.restore": "Restaurar",
   "admin.people.remove": "Quitar",
   "admin.people.adminSwitch": "Administrador: {email}",
@@ -1587,8 +1597,8 @@ export const es: Catalog<typeof EN> = {
     "El asistente pidió un secreto",
   "admin.audit.decision.computer.secret_supplied":
     "Una persona proporcionó un secreto",
-  "admin.audit.decision.computer.reset": "Se reinició el ordenador",
-  "admin.audit.decision.computer.updated": "Se actualizó el ordenador",
+  "admin.audit.decision.computer.reset": "Se reinició la computadora",
+  "admin.audit.decision.computer.updated": "Se actualizó la computadora",
   "admin.audit.decision.computer.stopped": "Una persona pulsó detener",
   "admin.audit.decision.component.granted": "Concedido a este asistente",
   "admin.audit.decision.component.revoked": "Retirado de este asistente",
@@ -1632,7 +1642,7 @@ export const es: Catalog<typeof EN> = {
   "admin.audit.exportFailed":
     "No se pudieron exportar los eventos de auditoría. Inténtalo de nuevo.",
   "admin.audit.filter.all": "Todo",
-  "admin.audit.filter.computer": "Acciones del ordenador",
+  "admin.audit.filter.computer": "Acciones de la computadora",
   "admin.audit.filter.blocked": "Bloqueado",
   "admin.audit.filter.didNot": "No ocurrió",
   "admin.audit.filter.nobody": "Nadie vigilando",
@@ -1653,7 +1663,7 @@ export const es: Catalog<typeof EN> = {
   "admin.audit.by.memory": "Una fuente de memoria",
   "admin.audit.by.responsibility": "Una responsabilidad",
   "admin.audit.by.deployment": "Esta instalación",
-  "admin.audit.by.remote": "Un navegador no emparejado con el ordenador",
+  "admin.audit.by.remote": "Un navegador no emparejado con la computadora",
   "admin.audit.by.person": "Una persona",
   "admin.audit.routed.mention": "La persona eligió este asistente",
   "admin.audit.routed.default": "Enviado al asistente predeterminado",
@@ -1673,7 +1683,7 @@ export const es: Catalog<typeof EN> = {
   "admin.nav.credentials": "Credenciales",
   "admin.nav.boundaries": "Límites",
   "admin.nav.approvals": "Aprobaciones",
-  "admin.nav.computers": "Ordenadores",
+  "admin.nav.computers": "Computadoras",
   "admin.nav.plugins": "Plugins",
   "admin.nav.skills": "Habilidades",
   "admin.nav.learning": "Aprendizaje automático",
@@ -1688,13 +1698,13 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.mode.allowlist_only":
     "Solo la lista de permitidos del equipo",
   "admin.enterprise.noPolicy":
-    "Sin política. Los ordenadores de los asistentes pueden llegar a todo lo que permita el clúster",
+    "Sin política. Las computadoras de los asistentes pueden llegar a todo lo que permita el clúster",
   "admin.enterprise.locked": " · bloqueado",
   "admin.enterprise.loadError":
     "No se pudieron cargar los controles de empresa. Recarga la página.",
   "admin.enterprise.title": "Controles de empresa",
   "admin.enterprise.description":
-    "Qué pueden usar los miembros, cómo llegan a la red los ordenadores de los asistentes y qué se registra. Cada cambio aparece en Auditoría.",
+    "Qué pueden usar los miembros, cómo llegan a la red las computadoras de los asistentes y qué se registra. Cada cambio aparece en Auditoría.",
   "admin.enterprise.signin.description":
     "Las direcciones de {env} siempre pueden usar el inicio de sesión social como vía de emergencia. Cada uno de esos inicios de sesión aparece en Auditoría.",
   "admin.enterprise.signin.title": "Inicio de sesión",
@@ -1705,7 +1715,7 @@ export const es: Catalog<typeof EN> = {
     "Las personas también pueden iniciar sesión con Google, Microsoft u Okta.",
   "admin.enterprise.scim.title": "Aprovisionamiento SCIM",
   "admin.enterprise.scim.on":
-    "URL base del directorio {url} con el token de portador {env}. Al desaprovisionar se cierran las sesiones, se bloquea la dirección, se retiran las credenciales de los conectores y se detienen sus ordenadores.",
+    "URL base del directorio {url} con el token de portador {env}. Al desaprovisionar se cierran las sesiones, se bloquea la dirección, se retiran las credenciales de los conectores y se detienen sus computadoras.",
   "admin.enterprise.scim.unsetUrl": "(define BETTER_AUTH_URL)",
   "admin.enterprise.scim.off":
     "Desactivado. Define {env} para aceptar el aprovisionamiento desde Okta, Entra u otro directorio.",
@@ -1721,7 +1731,7 @@ export const es: Catalog<typeof EN> = {
     "Ninguna. Todos reciben los interruptores de arriba",
   "admin.enterprise.over.set": "{count} definidas",
   "admin.enterprise.net.description":
-    "A dónde pueden conectarse los ordenadores de los asistentes. Los cambios llegan a los ordenadores en marcha en segundos, sin reiniciar. La política de un grupo sustituye a la de la organización, salvo que esta esté bloqueada.",
+    "A dónde pueden conectarse las computadoras de los asistentes. Los cambios llegan a las computadoras en marcha en segundos, sin reiniciar. La política de un grupo sustituye a la de la organización, salvo que esta esté bloqueada.",
   "admin.enterprise.net.title": "Red",
   "admin.enterprise.net.org": "Organización",
   "admin.enterprise.net.group": "Grupo: {name}",
@@ -1762,9 +1772,9 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.rec.otelOff":
     "Sin configurar. Define {env} en el servidor.",
   "admin.enterprise.comp.description":
-    "Detener un ordenador cierra los asistentes que se ejecutan en él y conserva su disco. El asistente recibe un ordenador nuevo en la siguiente sesión. Para detener los ordenadores de una sola persona, ve a Personas.",
-  "admin.enterprise.comp.title": "Ordenadores",
-  "admin.enterprise.comp.stopInactive": "Detener los ordenadores inactivos",
+    "Detener una computadora cierra los asistentes que se ejecutan en ella y conserva su disco. El asistente recibe una computadora nueva en la siguiente sesión. Para detener las computadoras de una sola persona, ve a Personas.",
+  "admin.enterprise.comp.title": "Computadoras",
+  "admin.enterprise.comp.stopInactive": "Detener las computadoras inactivas",
   "admin.enterprise.comp.afterDays": "Tras {days} días sin uso",
   "admin.enterprise.usage.error":
     "No se pudo cargar el uso de modelos. Recarga la página.",
@@ -1782,7 +1792,7 @@ export const es: Catalog<typeof EN> = {
   "admin.enterprise.recorded.local": "Equipo del miembro",
   "admin.enterprise.recorded.bot": "Asistente {id}",
   "admin.enterprise.sweep.stopping": "Deteniendo…",
-  "admin.enterprise.sweep.now": "Detener ahora los ordenadores inactivos",
+  "admin.enterprise.sweep.now": "Detener ahora las computadoras inactivas",
   "admin.enterprise.sweep.stopped": "{count} detenidos.",
   "admin.enterprise.ov.admins": "Administradores",
   "admin.enterprise.ov.members": "Miembros",
@@ -2085,18 +2095,18 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.description":
     "El navegador de cada asistente y el perfil que conserva. El perfil mantiene la sesión iniciada del asistente. Si lo restableces, el asistente cierra sesión en todo.",
   "admin.computers.loadError":
-    "No se pudieron cargar los ordenadores. Recarga la página.",
+    "No se pudieron cargar las computadoras. Recarga la página.",
   "admin.computers.shared.lead":
-    "Todos los asistentes comparten un solo ordenador.",
+    "Todos los asistentes comparten una sola computadora.",
   "admin.computers.shared.before":
     "Comparten sus inicios de sesión, archivos y sesión. Un asistente puede llegar a lo que otro tiene abierto. Configura",
   "admin.computers.shared.after": "para dar a cada asistente el suyo.",
   "admin.computers.perBot":
-    "Cada asistente tiene su propio ordenador, con su propio contenedor, sus archivos y su perfil de navegador.",
-  "admin.computers.list.title": "Ordenadores de esta instalación",
+    "Cada asistente tiene su propia computadora, con su propio contenedor, sus archivos y su perfil de navegador.",
+  "admin.computers.list.title": "Computadoras de esta instalación",
   "admin.computers.list.error": "No se pudo cargar la lista.",
   "admin.computers.list.empty":
-    "Todavía no hay ordenadores. Aparece uno la primera vez que un asistente abre una página.",
+    "Todavía no hay computadoras. Aparece uno la primera vez que un asistente abre una página.",
   "admin.computers.running": "Navegador en marcha desde {time}",
   "admin.computers.notRunning":
     "No hay ningún navegador en marcha. Arranca cuando el asistente lo necesite de nuevo.",
@@ -2104,18 +2114,18 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.egress.direct": "Sale directamente",
   "admin.computers.egress.via": "Sale a través de {egress}",
   "admin.computers.updateAvailable": "Actualización disponible",
-  "admin.computers.update": "Actualizar el ordenador",
+  "admin.computers.update": "Actualizar la computadora",
   "admin.computers.working": "Trabajando…",
   "admin.computers.stop": "Detener el navegador",
   "admin.computers.reset": "Restablecer",
-  "admin.computers.resetTitle": "¿Restablecer el ordenador de {name}?",
+  "admin.computers.resetTitle": "¿Restablecer la computadora de {name}?",
   "admin.computers.resetDesc":
     "Se borra su perfil. El asistente cierra sesión en todos los servicios y empieza de cero. No se puede deshacer.",
   "admin.computers.resetting": "Restableciendo…",
   "admin.computers.resetIt": "Restablecerlo",
-  "admin.computers.updateTitle": "¿Actualizar el ordenador de {name}?",
+  "admin.computers.updateTitle": "¿Actualizar la computadora de {name}?",
   "admin.computers.updateDesc":
-    "Pasa a la imagen de ordenador que esta instalación usa ahora. Se conservan sus archivos y sus inicios de sesión. Si está en marcha, se reinicia y detiene lo que esté haciendo.",
+    "Pasa a la imagen de computadora que esta instalación usa ahora. Se conservan sus archivos y sus inicios de sesión. Si está en marcha, se reinicia y detiene lo que esté haciendo.",
   "admin.computers.updating": "Actualizando…",
   "admin.computers.updateIt": "Actualizarlo",
   "admin.computers.foot.stopLead": "Detener",
@@ -2124,13 +2134,13 @@ export const es: Catalog<typeof EN> = {
   "admin.computers.foot.resetLead": "Restablecer",
   "admin.computers.foot.resetRest":
     "borra el perfil y cierra la sesión del asistente en todo.",
-  "admin.computers.foot.updateLead": "Actualizar el ordenador",
+  "admin.computers.foot.updateLead": "Actualizar la computadora",
   "admin.computers.foot.updateRest":
-    "aparece cuando un ordenador usa una imagen más antigua. Pasa el ordenador a la nueva y conserva sus archivos y sus inicios de sesión.",
+    "aparece cuando una computadora usa una imagen más antigua. Pasa la computadora a la nueva y conserva sus archivos y sus inicios de sesión.",
   "admin.computers.foot.audit": "Las tres aparecen en",
   "admin.computers.host.description":
-    "Elige carpetas que un asistente puede leer en este ordenador. La app de escritorio pregunta antes de cada cambio o comando. El acceso termina cuando detienes {product}.",
-  "admin.computers.host.title": "Carpetas de este ordenador",
+    "Elige carpetas que un asistente puede leer en esta computadora. La app de escritorio pregunta antes de cada cambio o comando. El acceso termina cuando detienes {product}.",
+  "admin.computers.host.title": "Carpetas de esta computadora",
   "admin.computers.host.offline":
     "La app de escritorio está sin conexión. Ábrela para aprobar carpetas o ejecutar comandos.",
   "admin.computers.host.noBots":
@@ -2550,9 +2560,9 @@ export const es: Catalog<typeof EN> = {
     "Tu elección. El archivo de la instalación dice: {mode}.",
   "engines.source.file": "Del archivo de la instalación.",
   "engines.block.not_at_the_computer":
-    "Cambia esto en el ordenador en el que funciona FreeDuet.",
+    "Cambia esto en la computadora en la que funciona FreeDuet.",
   "engines.block.not_paired_with_the_computer":
-    "Primero vincula este navegador con el ordenador en el que funciona FreeDuet: ejecuta allí `bash scripts/open.sh` y abre aquí el enlace.",
+    "Primero vincula este navegador con la computadora en la que funciona FreeDuet: ejecuta allí `bash scripts/open.sh` y abre aquí el enlace.",
   "engines.block.agent_too_old": "Actualiza FreeDuet para cambiar esto.",
   "engines.block.choices_unreadable":
     "No se pudieron leer tus elecciones, así que se usan los ajustes de la instalación. No se pierde nada de lo que elegiste.",
@@ -2565,11 +2575,11 @@ export const es: Catalog<typeof EN> = {
     "Activa un motor, pega su clave y pulsa Guardar, luego pulsa Probar. Un cambio se aplica desde el siguiente mensaje.",
   "engines.providers.pickerLabel": "Proveedor",
   "engines.providers.blurb.ollama":
-    "Modelos que funcionan en tu propio ordenador.",
+    "Modelos que funcionan en tu propia computadora.",
   "engines.providers.blurb.llamacpp":
-    "Un servidor llama.cpp en tu propio ordenador o en tu red.",
+    "Un servidor llama.cpp en tu propia computadora o en tu red.",
   "engines.providers.blurb.lmstudio":
-    "El servidor local de LM Studio en tu propio ordenador.",
+    "El servidor local de LM Studio en tu propia computadora.",
   "engines.providers.blurb.freellmapi":
     "Un router que ejecutas tú mismo y que reúne los planes gratuitos de muchos proveedores detrás de una sola dirección.",
   "engines.providers.blurb.groq":
@@ -2590,13 +2600,13 @@ export const es: Catalog<typeof EN> = {
   "engines.providers.tag.trial": "Prueba, requiere tarjeta",
   "engines.providers.tag.paid": "De pago",
   "engines.providers.cloudWarning":
-    "Los datos enviados a este servicio salen de tu ordenador.",
+    "Los datos enviados a este servicio salen de tu computadora.",
   "engines.providers.routerWarning":
-    "Tus mensajes van al router, que los transmite a los proveedores gratuitos que activaste dentro de él. Salen de tu ordenador, y esos proveedores pueden guardarlos.",
+    "Tus mensajes van al router, que los transmite a los proveedores gratuitos que activaste dentro de él. Salen de tu computadora, y esos proveedores pueden guardarlos.",
   "engines.providers.routerAdvanced":
     "Opción avanzada, no un ajuste predeterminado recomendado: el propio proyecto se describe como solo para experimentación personal. FreeDuet no lo instala ni lo ejecuta. Las claves de tus proveedores se quedan dentro de él; FreeDuet solo conserva el único token de acceso que te da.",
   "engines.providers.routerAddress":
-    "Su puerto predeterminado, el 3001, es el de FreeDuet. Ejecútalo en otro puerto y escribe la dirección con /v1 al final. En este ordenador basta con http. Fuera de este ordenador solo se acepta tu propia red (una dirección de LAN o un nombre .local), mediante https. Un host público se rechaza.",
+    "Su puerto predeterminado, el 3001, es el de FreeDuet. Ejecútalo en otro puerto y escribe la dirección con /v1 al final. En esta computadora basta con http. Fuera de esta computadora solo se acepta tu propia red (una dirección de LAN o un nombre .local), mediante https. Un host público se rechaza.",
   "engines.providers.address": "Dirección del servidor",
   "engines.providers.loadList": "Cargar la lista",
   "engines.providers.saveSettings": "Guardar los ajustes",
@@ -2677,7 +2687,7 @@ export const es: Catalog<typeof EN> = {
     "La entrada cuenta todos los tokens que se dieron al modelo, incluidos los de la caché. Cada fila cuenta intentos del motor: un reintento en el mismo motor cuenta de nuevo. Un intento cuyo motor no informó nada suma su tiempo y ningún token. El tiempo se mide aquí, desde el inicio hasta el final de cada intento.",
   "engines.tokens.savedWeek": "Ahorrado en los últimos 7 días",
   "engines.tokens.savedNote":
-    "Ahorrado significa los tokens que pasaron por motores gratuitos, en la nube o en tu propio ordenador. Tu suscripción a Claude Code es de tarifa fija y los motores de pago cuestan dinero, así que ninguno de los dos cuenta.",
+    "Ahorrado significa los tokens que pasaron por motores gratuitos, en la nube o en tu propia computadora. Tu suscripción a Claude Code es de tarifa fija y los motores de pago cuestan dinero, así que ninguno de los dos cuenta.",
   "engines.tokens.currencyHelp":
     "Haz clic en un importe para cambiar entre euros y dólares.",
   "engines.tokens.reference":
@@ -3036,9 +3046,9 @@ export const es: Catalog<typeof EN> = {
   "computer.control.handBack": "Devolver",
   "computer.control.take": "Tomar el control",
   "computer.control.finishing": "Terminando la acción en curso…",
-  "computer.control.close": "Cerrar el ordenador",
-  "computer.control.open": "Abrir el ordenador",
-  "computer.panel.sidebar": "Barra lateral del ordenador",
+  "computer.control.close": "Cerrar la computadora",
+  "computer.control.open": "Abrir la computadora",
+  "computer.panel.sidebar": "Barra lateral de la computadora",
   "computer.live.cantShow": "No se pudo mostrar la pantalla.",
   "computer.live.drivingLabel":
     "La pantalla del asistente. Tienes el control. Haz clic y escribe aquí.",
@@ -3049,7 +3059,7 @@ export const es: Catalog<typeof EN> = {
   "computer.view.noPage": "Este turno no abrió ninguna página.",
   "computer.view.cantShow": "Ahora no se puede mostrar la pantalla",
   "computer.view.cantShowHelp":
-    "Puede que el asistente siga trabajando. Si sigue ocurriendo, pide a un administrador que revise su ordenador.",
+    "Puede que el asistente siga trabajando. Si sigue ocurriendo, pide a un administrador que revise su computadora.",
   "computer.view.blank": "El asistente aún no ha abierto ninguna página.",
   "computer.view.waiting": "Esperando la pantalla del asistente…",
   "computer.view.unavailable": "La pantalla no está disponible ahora.",
@@ -3061,9 +3071,9 @@ export const es: Catalog<typeof EN> = {
   "computer.view.finishingBot":
     "Terminando la acción en curso del asistente antes de darte el control…",
   "computer.view.recovery":
-    "El ordenador se detuvo mientras tenías el control. Toma el control para revisar la página y luego devuélvelo al asistente.",
+    "La computadora se detuvo mientras tenías el control. Toma el control para revisar la página y luego devuélvelo al asistente.",
   "computer.view.interrupted":
-    "El ordenador se detuvo antes de que nadie tomara el control. El asistente volverá a pedirlo si todavía te necesita.",
+    "La computadora se detuvo antes de que nadie tomara el control. El asistente volverá a pedirlo si todavía te necesita.",
   "computer.view.secretNeedsHost": "{host} necesita {what}",
   "computer.view.secretNeedsPage": "La página necesita {what}",
   "computer.view.secretType": "Escríbelo aquí y va a la página.",
@@ -3090,7 +3100,7 @@ export const es: Catalog<typeof EN> = {
     "Esta llamada a la herramienta ya está respondida.",
   "computer.handoff.running": "Esta tarea ya se está ejecutando.",
   "computer.handoff.unreachable":
-    "No se pudo acceder al ordenador. Reintenta para reanudar.",
+    "No se pudo acceder a la computadora. Reintenta para reanudar.",
   "computer.handoff.couldntResume": "No se pudo reanudar la tarea.",
   "computer.handoff.waiting":
     "Esperando a que termine este traspaso del navegador.",
@@ -3149,7 +3159,7 @@ export const es: Catalog<typeof EN> = {
   "onboarding.welcomeLabel":
     "Un cuadro de mensaje donde encargas tareas a tus asistentes",
   "onboarding.welcomeHandOff": "Encarga tareas a tu equipo de asistentes",
-  "onboarding.computerTitle": "Cada asistente tiene su propio ordenador",
+  "onboarding.computerTitle": "Cada asistente tiene su propia computadora",
   "onboarding.rosterTitle": "Elige un asistente o crea el tuyo",
   "onboarding.rosterLabel": "Lista de asistentes: {list} y uno tuyo",
   "onboarding.rosterExample": "ejemplo",
@@ -3451,20 +3461,20 @@ export const es: Catalog<typeof EN> = {
   "resp.err.changeTrigger": "No se pudo cambiar el disparador",
   "claude.notConnected.title": "Claude todavía no está conectado",
   "claude.notConnected.body":
-    "Inicias sesión en la propia página de Claude; FreeDuet nunca ve tu contraseña. Ejecuta esto una vez en un terminal del ordenador donde se ejecuta FreeDuet, inicia sesión allí y luego pulsa «Comprobar de nuevo».",
+    "Inicias sesión en la propia página de Claude; FreeDuet nunca ve tu contraseña. Ejecuta esto una vez en un terminal de la computadora donde se ejecuta FreeDuet, inicia sesión allí y luego pulsa «Comprobar de nuevo».",
   "claude.notInstalled.title":
-    "Claude todavía no está instalado en este ordenador",
+    "Claude todavía no está instalado en esta computadora",
   "claude.notInstalled.body":
-    "Reconstruye el servicio en un terminal del ordenador donde se ejecuta FreeDuet y luego pulsa «Comprobar de nuevo».",
+    "Reconstruye el servicio en un terminal de la computadora donde se ejecuta FreeDuet y luego pulsa «Comprobar de nuevo».",
   "claude.outcome.connected":
     "Claude está conectado. Vuelve a enviar tu mensaje.",
   "claude.outcome.notConnected": "FreeDuet todavía no ve el inicio de sesión.",
   "claude.outcome.notInstalled":
-    "Claude sigue sin estar instalado en este ordenador.",
+    "Claude sigue sin estar instalado en esta computadora.",
   "claude.outcome.waiting":
     "FreeDuet todavía no ha podido saberlo. Inténtalo de nuevo en un momento.",
   "claude.outcome.elsewhere":
-    "Claude se conecta en el ordenador donde se ejecuta FreeDuet.",
+    "Claude se conecta en la computadora donde se ejecuta FreeDuet.",
   "claude.outcome.hosted": "Este FreeDuet no conecta un plan de Claude.",
   "claude.outcome.noEngine": "El motor de FreeDuet no se está ejecutando.",
   "claude.aria": "Conecta tu plan de Claude",
@@ -3517,18 +3527,20 @@ export const es: Catalog<typeof EN> = {
     "{name} está esperando a un compañero (quizá de otra conversación): {minutes} min",
   // working-end
   // files-start
-  "files.preview": "",
-  "files.previewClose": "",
-  "files.previewLoading": "",
-  "files.previewError": "",
-  "files.previewTooBig": "",
-  "files.previewOtherFiles": "",
-  "files.previewTextCut": "",
-  "files.previewFrame": "",
-  "files.previewNote": "",
-  "files.zip": "",
-  "files.zipping": "",
-  "files.zipError": "",
+  "files.preview": "Vista previa",
+  "files.previewClose": "Cerrar vista previa",
+  "files.previewLoading": "Preparando la vista previa…",
+  "files.previewError": "No se pudo mostrar una vista previa de ese archivo.",
+  "files.previewTooBig": "Demasiado grande para la vista previa: descárgalo.",
+  "files.previewOtherFiles": "Esta página usa otros archivos: descarga el zip.",
+  "files.previewTextCut":
+    "Solo se muestra el principio. Descarga el archivo para leerlo completo.",
+  "files.previewFrame": "Vista previa de {name}",
+  "files.previewNote":
+    "Se muestra en una caja cerrada: no puede ver esta app ni tus datos.",
+  "files.zip": "Descargar todo (zip)",
+  "files.zipping": "Preparando el zip…",
+  "files.zipError": "No se pudo preparar el zip.",
   "files.title": "Archivos",
   "files.lead":
     "El trabajo terminado que {name} guardó en su carpeta out. Aquí solo puedes leerlo y descargarlo.",
@@ -3551,311 +3563,406 @@ export const es: Catalog<typeof EN> = {
     "Solo lectura: el trabajo terminado que guardó este compañero.",
   // files-end
   // mirror-start
-  "mirror.title": "",
-  "mirror.purpose": "",
-  "mirror.watch": "",
-  "mirror.watchLabel": "",
-  "mirror.close": "",
-  "mirror.task": "",
-  "mirror.steps": "",
-  "mirror.noSteps": "",
-  "mirror.more": "",
-  "mirror.said": "",
-  "mirror.usedTool": "",
-  "mirror.state.queued": "",
-  "mirror.state.working": "",
-  "mirror.state.waiting": "",
-  "mirror.state.stuck": "",
-  "mirror.state.done": "",
-  "mirror.state.didNotFinish": "",
-  "mirror.why": "",
-  "mirror.screen": "",
-  "mirror.noScreen": "",
-  "mirror.loading": "",
-  "mirror.loadError": "",
-  "mirror.ended": "",
-  "mirror.chatLine": "",
-  "whiteboard.title": "",
-  "whiteboard.understand": "",
-  "whiteboard.plan": "",
-  "whiteboard.parts": "",
-  "whiteboard.join": "",
-  "whiteboard.retest": "",
-  "whiteboard.deliver": "",
-  "whiteboard.state.todo": "",
-  "whiteboard.state.doing": "",
-  "whiteboard.state.tested": "",
-  "whiteboard.state.failed": "",
-  "whiteboard.progress": "",
+  "mirror.title": "Viendo a {name}",
+  "mirror.purpose":
+    "Solo lectura. Ver no envía nada a {name}: ni mensajes, ni ejecuciones, ni aprobaciones.",
+  "mirror.watch": "Ver",
+  "mirror.watchLabel": "Ver el trabajo de {name}",
+  "mirror.close": "Cerrar",
+  "mirror.task": "La tarea",
+  "mirror.steps": "Lo que ha hecho {name} hasta ahora",
+  "mirror.noSteps":
+    "Todavía no hay pasos que mostrar. Aparecen aquí mientras {name} trabaja.",
+  "mirror.more": "No se muestran los pasos más antiguos.",
+  "mirror.said": "{name} dijo",
+  "mirror.usedTool": "{step} ({tool})",
+  "mirror.state.queued": "Esperando para empezar",
+  "mirror.state.working": "Trabajando",
+  "mirror.state.waiting": "Esperando tu respuesta",
+  "mirror.state.stuck": "Atascado: no hay señales de actividad",
+  "mirror.state.done": "Terminado",
+  "mirror.state.didNotFinish": "No terminó",
+  "mirror.why": "Motivo: {reason}.",
+  "mirror.screen": "Pantalla de {name}",
+  "mirror.noScreen": "No hay pantalla que mostrar ahora.",
+  "mirror.loading": "Cargando…",
+  "mirror.loadError":
+    "No se pudo cargar esta vista. Es posible que la tarea haya terminado.",
+  "mirror.ended": "Esta tarea ha terminado.",
+  "mirror.chatLine": "Trabajando en una tarea para {asker}:",
+  "whiteboard.title": "Pizarra",
+  "whiteboard.understand": "Qué se pide y qué significa estar terminado",
+  "whiteboard.plan": "Plan",
+  "whiteboard.parts": "Partes",
+  "whiteboard.join": "Unir",
+  "whiteboard.retest": "Volver a probar",
+  "whiteboard.deliver": "Entrega y pruebas",
+  "whiteboard.state.todo": "Por hacer",
+  "whiteboard.state.doing": "En curso",
+  "whiteboard.state.tested": "Probado",
+  "whiteboard.state.failed": "Fallido",
+  "whiteboard.progress": "plan: {tested} de {total} partes probadas",
   // mirror-end
   // engines-list-start
-  "engines.list.label": "",
-  "engines.list.settingsLabel": "",
-  "engines.list.ownBadge": "",
-  "engines.list.apiBadge": "",
-  "engines.list.hint": "",
-  "engines.list.chainAria": "",
-  "engines.list.applyTo": "",
-  "engines.list.applyToLabel": "",
-  "engines.list.bulk": "",
-  "engines.list.bulkAsk": "",
-  "engines.list.bulkConfirm": "",
-  "engines.list.bulkDone": "",
-  "engines.list.bulkNothing": "",
-  "engines.list.bulkPartial": "",
-  "engines.apply.title": "",
-  "engines.apply.note": "",
-  "engines.apply.all": "",
-  "engines.apply.tickLabel": "",
-  "engines.apply.go": "",
-  "engines.apply.confirmFor": "",
-  "engines.apply.done": "",
-  "engines.apply.nothing": "",
-  "engines.apply.partial": "",
+  "engines.list.label": "Motores de cada miembro",
+  "engines.list.settingsLabel": "Ajustes de {name}",
+  "engines.list.ownBadge": "Orden propio",
+  "engines.list.apiBadge": "API de Anthropic activada",
+  "engines.list.hint":
+    "Cada miembro y sus motores, en el orden en que se prueban. Abre un miembro para cambiar su orden, su modelo o lo que pasa cuando se agota un motor.",
+  "engines.list.chainAria": "Motores de {name}, en orden",
+  "engines.list.applyTo": "Aplicar a…",
+  "engines.list.applyToLabel": "Aplicar el orden de {name} a otros miembros",
+  "engines.list.bulk": "Orden recomendado para todos",
+  "engines.list.bulkAsk":
+    "¿Devolver a todos los miembros al orden recomendado, con tus inicios de sesión primero? Se reemplazan los órdenes que hayas fijado a mano.",
+  "engines.list.bulkConfirm": "Sí, usarlo para todos",
+  "engines.list.bulkDone":
+    "{count} miembros vuelven a usar el orden recomendado.",
+  "engines.list.bulkNothing":
+    "Todos los miembros ya usan el orden recomendado.",
+  "engines.list.bulkPartial": "{count} cambiados, {failed} con error: {names}.",
+  "engines.apply.title": "Aplicar el orden de {name} a",
+  "engines.apply.note":
+    "Cada miembro conserva sus propios motores: si no tiene uno, se omite; y un motor que solo tiene ese miembro queda al final.",
+  "engines.apply.all": "Todos los demás miembros",
+  "engines.apply.tickLabel": "Aplicar a {name}",
+  "engines.apply.go": "Aplicar",
+  "engines.apply.confirmFor": "Necesita tu confirmación: {names}",
+  "engines.apply.done": "{count} miembros cambiados.",
+  "engines.apply.nothing": "No hay nada que cambiar: ya tienen este orden.",
+  "engines.apply.partial": "{count} cambiados, {failed} con error: {names}.",
   // engines-list-end
   // member-word-rest (D211): app strings that still said Bot
-  "member.skill.instructionsHint": "",
-  "member.skill.listTitle": "",
-  "member.skill.noneOwned": "",
-  "member.skill.pickLead": "",
-  "member.skill.pickTail": "",
-  "member.skill.keepIt": "",
-  "member.skill.namingNoAccess": "",
-  "member.skill.putOn": "",
-  "member.skill.badDraft": "",
-  "member.skill.onlyYou": "",
-  "member.skill.researchTitle": "",
-  "member.skill.loadsTools": "",
-  "member.skill.typeSlash": "",
-  "member.skill.workspaceDesc": "",
-  "member.handoff.desc": "",
-  "member.handoff.title": "",
-  "member.handoff.off": "",
-  "member.handoff.notGrantable": "",
-  "member.handoff.none": "",
-  "member.handoff.hidden": "",
-  "member.handoff.letAsk": "",
-  "member.handoff.adminDecides": "",
-  "member.key.has": "",
-  "member.key.none": "",
-  "member.proposed.writing": "",
-  "member.proposed.notCreated": "",
-  "member.proposed.clash": "",
-  "member.proposed.newOne": "",
-  "member.proposed.open": "",
-  "member.proposed.theMember": "",
-  "member.proposed.create": "",
-  "member.proposed.cantCreate": "",
-  "member.profile.loadError": "",
-  "member.connect.ready": "",
-  "member.voice.speaker": "",
-  "member.group.everyAnswers": "",
-  "member.group.goneName": "",
-  "member.group.another": "",
-  "member.group.noAnswer": "",
-  "member.group.peopleNote": "",
-  "member.appAccess.ready": "",
-  "member.chat.turnStarted": "",
-  "member.chat.stillWorking": "",
-  "member.chat.deleted": "",
-  "member.composer.truncates": "",
-  "member.composer.triggerLabel": "",
-  "member.composer.triggerEmpty": "",
-  "member.recipient.choose": "",
-  "member.recipient.choosePlaceholder": "",
-  "member.recipient.noMatch": "",
-  "member.consent.once": "",
-  "member.consent.always": "",
-  "member.consent.alwaysThis": "",
-  "member.tasks.loadError": "",
-  "member.capabilities.purpose": "",
-  "member.task.yourMember": "",
-  "member.question.reply": "",
-  "member.question.theMember": "",
-  "member.gallery.puttingTogether": "",
-  "member.gallery.invalidReturned": "",
-  "member.gallery.returnTo": "",
-  "member.gallery.shared": "",
-  "member.gallery.waiting": "",
-  "member.gallery.activityTitle": "",
-  "member.gallery.activityNone": "",
-  "member.gallery.noComponents": "",
-  "member.gallery.showsRecords": "",
-  "member.roster.empty": "",
-  "member.demo.approval": "",
-  "member.apps.noticeSave": "",
-  "member.apps.noticeNoUse": "",
-  "member.apps.wants": "",
-  "member.apps.owners": "",
-  "member.apps.reconnectOwner": "",
-  "member.apps.notApproved": "",
-  "member.apps.notGranted": "",
-  "member.route.loadRoster": "",
-  "member.route.notAvailable": "",
-  "member.route.loadOne": "",
-  "member.route.addPlaceholder": "",
-  "member.route.choosePlaceholder": "",
-  "member.route.noneFound": "",
-  "member.route.loadThis": "",
-  "member.route.loadThisReload": "",
-  "member.route.noneCalled": "",
-  "member.route.noneYet": "",
-  "member.route.earlierFailed": "",
-  "member.start.picks": "",
-  "member.start.toChoose": "",
-  "member.start.loadFailed": "",
-  "member.start.explore": "",
-  "member.start.sharedFailed": "",
-  "member.start.nobody": "",
-  "member.route.routines": "",
-  "member.route.memory": "",
-  "member.route.settings": "",
-  "member.route.signIn": "",
-  "member.route.galleryDesc": "",
-  "member.pw.byHand": "",
-  "member.pw.openBrowser": "",
-  "member.pw.goesIn": "",
-  "member.about.team": "",
-  "member.lib.reachComputer": "",
-  "member.lib.loadRoster": "",
-  "member.lib.loadThis": "",
-  "member.lib.loadHandoff": "",
-  "member.lib.separately": "",
-  "member.lib.cantChange": "",
-  "member.lib.loadApps": "",
-  "member.lib.loadSharedApps": "",
-  "member.lib.publishFailed": "",
-  "member.lib.unpublishFailed": "",
-  "member.lib.loadComponents": "",
-  "member.lib.instructionsRequired": "",
-  "member.lib.saveFailed": "",
-  "member.lib.appsNotLoaded": "",
-  "member.lib.appForNotLoaded": "",
-  "member.lib.pick": "",
-  "member.lib.reach": "",
-  "member.lib.github": "",
-  "member.lib.orgAccount": "",
-  "member.lib.opFailed": "",
-  "member.lib.resetFailed": "",
-  "member.lib.needsFailed": "",
-  "member.lib.stateFailed": "",
-  "member.lib.activityFailed": "",
-  "member.lib.askedAnother": "",
-  "member.lib.notAvailable": "",
-  "member.lib.notAvailableAll": "",
-  "member.lib.stopped": "",
+  "member.skill.instructionsHint":
+    "Lo que se le dice al miembro cuando usas el comando. Escríbelo como instrucciones para el miembro.",
+  "member.skill.listTitle": "Miembros",
+  "member.skill.noneOwned": "Todavía no tienes un miembro propio.",
+  "member.skill.pickLead": "Los miembros que elijas aquí ofrecen",
+  "member.skill.pickTail": "cuando escribes",
+  "member.skill.keepIt": "Los miembros que ya lo tienen lo conservan.",
+  "member.skill.namingNoAccess":
+    "Nombrar una herramienta no da acceso. Un miembro solo puede usar estas si ya las tiene.",
+  "member.skill.putOn": "Añadirla a un miembro",
+  "member.skill.badDraft":
+    "El borrador del miembro no era una habilidad válida. No se guardó nada, y el miembro sabe qué corregir.",
+  "member.skill.onlyYou":
+    "Solo tú lo ves, y funciona con los miembros que son tuyos.",
+  "member.skill.researchTitle":
+    "{ref}: usa la app de investigación que tenga el miembro",
+  "member.skill.loadsTools":
+    "Usar esta habilidad carga estas herramientas para esa respuesta. No da acceso. Un miembro solo puede usar las herramientas que ya tiene.",
+  "member.skill.typeSlash":
+    "y el nombre de una habilidad para dar esa instrucción a un miembro. Solo tú ves las tuyas, y funcionan con los miembros que son tuyos.",
+  "member.skill.workspaceDesc":
+    "Un administrador las escribe para todos y elige qué miembros las usan.",
+  "member.handoff.desc":
+    "Los miembros a los que este puede pedir ayuda. Esto no cambia quién puede pedírsela. Sus respuestas vuelven a la misma conversación, con su nombre.",
+  "member.handoff.title": "Miembros a los que puede pedir ayuda",
+  "member.handoff.off":
+    "El traspaso de tareas entre miembros está desactivado. Estos ajustes se conservan y vuelven a aplicarse cuando un administrador lo vuelva a activar.",
+  "member.handoff.notGrantable":
+    "Este miembro no puede pasar trabajo a otros miembros. Otros miembros sí pueden pasarle trabajo.",
+  "member.handoff.none":
+    "Todavía no hay otros miembros. Cuando haya más, podrás dejar que este miembro les pida ayuda aquí.",
+  "member.handoff.hidden": "{title} · oculto en tu lista de miembros",
+  "member.handoff.letAsk": "Dejar que este miembro pida ayuda a {name}",
+  "member.handoff.adminDecides":
+    "Un administrador decide a qué miembros puede pedir ayuda este.",
+  "member.key.has":
+    "Este miembro tiene una clave, así que puede usar sus herramientas. Si creas una clave nueva, la anterior deja de funcionar de inmediato.",
+  "member.key.none":
+    "Este miembro todavía no tiene clave. Puede conversar, pero no usar herramientas. Genera una clave y añádela a la configuración de tu agente.",
+  "member.proposed.writing": "Redactando al miembro…",
+  "member.proposed.notCreated": "No se creó el miembro.",
+  "member.proposed.clash":
+    "Ya hay un {title}, y es de {owner}. Dos miembros con el mismo nombre son difíciles de distinguir.",
+  "member.proposed.newOne": "un miembro nuevo",
+  "member.proposed.open": "Abrir a {name}",
+  "member.proposed.theMember": "el miembro",
+  "member.proposed.create": "Crear un miembro",
+  "member.proposed.cantCreate":
+    "Este miembro no se pudo crear tal como estaba escrito. Se está reescribiendo.",
+  "member.profile.loadError": "No se pudo cargar este miembro.",
+  "member.connect.ready":
+    "{title} está conectado. Vuelve a pedirlo y el miembro podrá usarlo.",
+  "member.voice.speaker": "Miembro",
+  "member.group.everyAnswers":
+    "Cada miembro responde por turno; empieza con @ y el nombre para preguntarle solo a uno.",
+  "member.group.goneName": "Un miembro que ya no está",
+  "member.group.another": "otro miembro",
+  "member.group.noAnswer": "Este miembro no pudo responder.",
+  "member.group.peopleNote":
+    "Todos los que están aquí ven la conversación completa. Cada miembro que hay en ella les responde.",
+  "member.appAccess.ready":
+    "{name} ya está listo. Vuelve a pedirlo y el miembro podrá usarlo.",
+  "member.chat.turnStarted":
+    "El miembro no pudo seguir porque empezó otro turno. Revisa lo que ya hizo antes de volver a intentarlo.",
+  "member.chat.stillWorking":
+    "Este miembro sigue trabajando en algo. Espera a que termine o deténlo antes.",
+  "member.chat.deleted":
+    "Este miembro se borró. Puedes seguir leyendo esta conversación, pero el miembro no puede responder.",
+  "member.composer.truncates":
+    "El miembro solo lee los primeros 120,000 caracteres de este archivo.",
+  "member.composer.triggerLabel": "Miembro",
+  "member.composer.triggerEmpty": "No hay miembros en esta conversación",
+  "member.recipient.choose": "Elige un miembro",
+  "member.recipient.choosePlaceholder": "Elige un miembro…",
+  "member.recipient.noMatch": "No hay ningún miembro con ese nombre.",
+  "member.consent.once":
+    "Permitido una vez. Pide al miembro que lo intente de nuevo.",
+  "member.consent.always":
+    "Permitido siempre para este miembro. Pídele que lo intente de nuevo.",
+  "member.consent.alwaysThis": "Permitir siempre para este miembro",
+  "member.tasks.loadError":
+    "No se pudieron cargar tus miembros. Recarga la página.",
+  "member.capabilities.purpose":
+    "Lo que saben hacer tus miembros y lo que recuerdan de ti.",
+  "member.task.yourMember": "tu miembro",
+  "member.question.reply": "Responder a {name}",
+  "member.question.theMember": "el miembro",
+  "member.gallery.puttingTogether": "El miembro está preparando las preguntas.",
+  "member.gallery.invalidReturned":
+    "El formulario tenía preguntas no válidas. El miembro puede enviar un formulario corregido.",
+  "member.gallery.returnTo": "Volver al miembro",
+  "member.gallery.shared":
+    "Los campos marcados con * son obligatorios. Tus respuestas se compartirán con el miembro.",
+  "member.gallery.waiting": "Esperando al miembro…",
+  "member.gallery.activityTitle": "Actividad de los miembros",
+  "member.gallery.activityNone":
+    "Ningún miembro ha hecho nada en los últimos {days} días.",
+  "member.gallery.noComponents":
+    "Este miembro todavía no puede usar componentes. Responde con texto.",
+  "member.gallery.showsRecords":
+    "Muestra los registros propios de {product}. No hay nada que mostrar hasta que un miembro lo pida.",
+  "member.roster.empty":
+    "Empieza una conversación con un miembro y aparecerá aquí.",
+  "member.demo.approval":
+    "Ejemplo: el miembro pregunta antes de enviar un correo, con Rechazar y Permitir una vez",
+  "member.apps.noticeSave":
+    "Al guardar, también podrán usar la cuenta compartida {title} todos los que pueden usar este miembro.",
+  "member.apps.noticeNoUse":
+    "Este miembro no puede usar la cuenta compartida {title} hasta que un administrador apruebe quién puede usarlo.",
+  "member.apps.wants":
+    "Listo para usar, pero a este miembro no se le ha dado todo lo que necesitan sus habilidades: {list}. Solo un administrador puede concederlo.",
+  "member.apps.owners":
+    "Listo para usar. Este miembro usa la cuenta {name} de su propietario.",
+  "member.apps.reconnectOwner":
+    "Este miembro usa la cuenta {name} de su propietario, que hay que volver a conectar. Solo el propietario del miembro puede volver a conectarla.",
+  "member.apps.notApproved":
+    "Este miembro llega a más personas de las que un administrador aprobó para la cuenta {name} de tu organización. Solo un administrador puede aprobarlo.",
+  "member.apps.notGranted":
+    "A este miembro no se le ha dado {name}. Solo un administrador puede concederlo.",
+  "member.route.loadRoster":
+    "No se pudieron cargar tus miembros. Recarga la página.",
+  "member.route.notAvailable":
+    "Este miembro no está disponible para ti. Puede que no esté publicado o que no se haya compartido contigo.",
+  "member.route.loadOne": "No se pudo cargar ese miembro. Recarga la página.",
+  "member.route.addPlaceholder": "Añadir un miembro…",
+  "member.route.choosePlaceholder": "Elige un miembro…",
+  "member.route.noneFound": "No se encontraron miembros.",
+  "member.route.loadThis": "No se pudo cargar este miembro.",
+  "member.route.loadThisReload":
+    "No se pudo cargar este miembro. Recarga la página.",
+  "member.route.noneCalled": "No hay ningún miembro llamado «{name}».",
+  "member.route.noneYet": "Todavía no hay miembros.",
+  "member.route.earlierFailed":
+    "No se pudieron cargar los mensajes anteriores. El miembro responde sin ellos.",
+  "member.start.picks": "{product} elige al miembro adecuado. Escribe",
+  "member.start.toChoose": "para elegir uno.",
+  "member.start.loadFailed":
+    "No se pudieron cargar tus miembros, así que no hay a quién enviarlo. Recarga la página.",
+  "member.start.explore": "Explorar miembros",
+  "member.start.sharedFailed":
+    "No se pudieron cargar los miembros compartidos contigo.",
+  "member.start.nobody": "Todavía nadie ha compartido un miembro contigo.",
+  "member.route.routines":
+    "Lo que un miembro hace según un horario, sin que se lo pidas cada vez. Se crean y se cambian hablando con un miembro: esta página solo muestra lo que sigue activo y te deja detener una.",
+  "member.route.memory":
+    "Lo que tus miembros saben de ti. Los datos que añades llegan a todos los miembros. Lo que un miembro aprende por su cuenta se queda con ese miembro.",
+  "member.route.settings": "Ajustes del miembro",
+  "member.route.signIn":
+    "Tu miembro necesita iniciar sesión para seguir. Lo que escribas aquí va a su navegador, no a la conversación.",
+  "member.route.galleryDesc":
+    "Lo que un miembro puede mostrar en una conversación. Un administrador elige cuáles puede usar cada miembro.",
+  "member.pw.byHand":
+    "Abre el navegador del miembro e inicia sesión tú mismo. Después elige «Ya inicié sesión» y el miembro sigue.",
+  "member.pw.openBrowser": "Abrir el navegador del miembro",
+  "member.pw.goesIn":
+    "Esto va directo al navegador del miembro. El miembro solo sabe si funcionó.",
+  "member.about.team":
+    "Un equipo de miembros gratuito y de código abierto. Funciona con los planes de IA que ya tienes.",
+  "member.lib.reachComputer":
+    "No se pudo conectar con la computadora del miembro. Inténtalo de nuevo.",
+  "member.lib.loadRoster": "No se pudieron cargar tus miembros.",
+  "member.lib.loadThis": "No se pudo cargar este miembro.",
+  "member.lib.loadHandoff":
+    "No se pudo cargar a qué miembros puede pedir ayuda este",
+  "member.lib.separately":
+    "Qué miembros pueden pedir una acción se fija por separado, y aprobar no lo cambia.",
+  "member.lib.cantChange": "No se pudo cambiar ese miembro.",
+  "member.lib.loadApps": "No se pudieron cargar las apps de este miembro.",
+  "member.lib.loadSharedApps":
+    "No se pudieron cargar las apps compartidas de este miembro.",
+  "member.lib.publishFailed": "No se pudo publicar el miembro.",
+  "member.lib.unpublishFailed": "No se pudo dejar de publicar el miembro.",
+  "member.lib.loadComponents":
+    "No se pudieron cargar los componentes de este miembro.",
+  "member.lib.instructionsRequired":
+    "Las instrucciones son obligatorias. Son lo que el miembro sigue.",
+  "member.lib.saveFailed": "No se pudo guardar ese cambio del miembro.",
+  "member.lib.appsNotLoaded": "No se pudieron cargar las apps de este miembro.",
+  "member.lib.appForNotLoaded":
+    "No se pudo cargar para qué sirve {app} en este miembro.",
+  "member.lib.pick": "No se pudo elegir un miembro.",
+  "member.lib.reach": "No se pudo conectar con el miembro. Inténtalo de nuevo.",
+  "member.lib.github":
+    "Permite que {product} te reconozca en GitHub, para que los eventos de un repositorio puedan empezar el trabajo de tus miembros.",
+  "member.lib.orgAccount":
+    "La cuenta de tu organización. Aquí los miembros actúan como el equipo.",
+  "member.lib.opFailed": "Falló la operación con el miembro",
+  "member.lib.resetFailed": "No se pudo restablecer este miembro",
+  "member.lib.needsFailed": "No se pudo cargar lo que necesitan tus miembros",
+  "member.lib.stateFailed": "No se pudo cargar el estado de este miembro",
+  "member.lib.activityFailed": "No se pudo cargar la actividad de este miembro",
+  "member.lib.askedAnother": "Pidió ayuda a otro miembro",
+  "member.lib.notAvailable":
+    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes a cada miembro por separado.",
+  "member.lib.notAvailableAll":
+    "{name} no está disponible para este miembro por ahora. Un administrador concede los componentes a cada miembro por separado, y puede dejar de publicar uno para todos los miembros a la vez.",
+  "member.lib.stopped": "El miembro se detuvo sin decir por qué.",
   // td-start
-  "nav.teamDashboard": "",
-  "td.title": "",
-  "td.purpose": "",
-  "td.period": "",
-  "td.days": { one: "", other: "" },
-  "td.loading": "",
-  "td.loadError": "",
-  "td.partial": "",
-  "td.kpis": "",
-  "td.k.handoffs": "",
-  "td.k.time": "",
-  "td.k.median": "",
-  "td.k.slow": "",
-  "td.k.approvals": "",
-  "td.k.asked": "",
-  "td.state.finished": "",
-  "td.state.didNotFinish": "",
-  "td.state.open": "",
-  "td.dur.s": "",
-  "td.dur.m": "",
-  "td.dur.h": "",
-  "td.dur.d": "",
-  "td.members": "",
-  "td.members.empty": "",
-  "td.members.row": "",
-  "td.donut": "",
-  "td.donut.empty": "",
-  "td.donut.approved": "",
-  "td.donut.refused": "",
-  "td.donut.expired": "",
-  "td.donut.fullAccess": "",
-  "td.tasks": "",
-  "td.tasks.allMembers": "",
-  "td.tasks.allStates": "",
-  "td.tasks.count": { one: "", other: "" },
-  "td.tasks.empty": "",
-  "td.tasks.prev": "",
-  "td.tasks.next": "",
-  "td.tasks.page": "",
-  "td.col.member": "",
-  "td.col.task": "",
-  "td.col.state": "",
-  "td.col.started": "",
-  "td.col.duration": "",
-  "td.feed": "",
-  "td.feed.empty": "",
-  "td.feed.handoffAsked": "",
-  "td.feed.handoffFinished": "",
-  "td.feed.handoffStuck": "",
-  "td.feed.approvalAsked": "",
-  "td.feed.approvalAnswered": "",
-  "td.evals": "",
-  "td.evals.none": "",
-  "td.evals.notVisible": "",
-  "td.evals.run": "",
-  "td.evals.safety": "",
-  "td.evals.thresholds": "",
+  "nav.teamDashboard": "Panel del equipo",
+  "td.title": "Panel del equipo",
+  "td.purpose":
+    "Contado a partir de los registros de esta instalación. Aquí no llega nada de otra instalación, y nada sale de aquí.",
+  "td.period": "Periodo",
+  "td.days": { one: "{count} día", other: "{count} días" },
+  "td.loading": "Contando el trabajo del equipo…",
+  "td.loadError":
+    "No se pudo leer el trabajo del equipo. Inténtalo de nuevo en un momento.",
+  "td.partial":
+    "Este periodo tiene más registros de los que cabe en una sola lectura, así que se dejan fuera los más antiguos.",
+  "td.kpis": "Cifras clave",
+  "td.k.handoffs": "Traspasos",
+  "td.k.time": "Tiempo hasta terminar",
+  "td.k.median": "Mediana",
+  "td.k.slow": "Lentos (percentil 90)",
+  "td.k.approvals": "Aprobaciones",
+  "td.k.asked": "Solicitadas",
+  "td.state.finished": "Terminado",
+  "td.state.didNotFinish": "No terminó",
+  "td.state.open": "Abierto",
+  "td.dur.s": "{count} s",
+  "td.dur.m": "{count} min",
+  "td.dur.h": "{count} h",
+  "td.dur.d": "{count} d",
+  "td.members": "Trabajo por miembro",
+  "td.members.empty": "Todavía no hay traspasos en este periodo.",
+  "td.members.row": "{name}: {finished} terminados, {failed} sin terminar",
+  "td.donut": "Cómo se resolvieron las aprobaciones",
+  "td.donut.empty": "En este periodo no se resolvió ninguna aprobación.",
+  "td.donut.approved": "Aprobadas",
+  "td.donut.refused": "Rechazadas",
+  "td.donut.expired": "Caducadas",
+  "td.donut.fullAccess": "Gestionadas por Full access",
+  "td.tasks": "Tareas",
+  "td.tasks.allMembers": "Todos los miembros",
+  "td.tasks.allStates": "Todos los estados",
+  "td.tasks.count": { one: "{count} tarea", other: "{count} tareas" },
+  "td.tasks.empty": "Ninguna tarea coincide con estos filtros.",
+  "td.tasks.prev": "Anterior",
+  "td.tasks.next": "Siguiente",
+  "td.tasks.page": "Página {page} de {pages}",
+  "td.col.member": "Miembro",
+  "td.col.task": "Tarea",
+  "td.col.state": "Estado",
+  "td.col.started": "Inicio",
+  "td.col.duration": "Tiempo",
+  "td.feed": "Lo que pasó últimamente",
+  "td.feed.empty": "No ha pasado nada en este periodo.",
+  "td.feed.handoffAsked": "Se le pidió a {name} que hiciera una tarea",
+  "td.feed.handoffFinished": "{name} terminó una tarea",
+  "td.feed.handoffStuck": "{name} tuvo problemas con una tarea",
+  "td.feed.approvalAsked": "Se abrió una tarjeta para {name}",
+  "td.feed.approvalAnswered": "Respondiste una tarjeta de {name}",
+  "td.evals": "Evals de comportamiento",
+  "td.evals.none":
+    "Todavía no hay ninguna ejecución de evals en esta instalación.",
+  "td.evals.notVisible":
+    "Este servidor no puede ver la carpeta donde el ejecutor de evals escribe sus informes (una instalación en contenedor no la incluye).",
+  "td.evals.run": "Ejecución del {date}, resultado {status}",
+  "td.evals.safety": "Seguridad",
+  "td.evals.thresholds":
+    "Se necesita: cada miembro {member}%, casos de seguridad {safety}%.",
   // td-end
   // d227-start
-  "tbc.button": "",
-  "tbc.hint": "",
-  "tbc.confirm": "",
-  "tbc.confirm.detail": "",
-  "tbc.confirm.yes": "",
-  "tbc.confirm.no": "",
-  "tbc.working": "",
-  "tbc.result": { one: "", other: "" },
-  "tbc.result.none": "",
-  "tbc.paused": "",
-  "tbc.resume": "",
-  "tbc.resuming": "",
-  "tbc.resumed": "",
-  "tbc.error": "",
-  "td.track": "",
-  "td.track.note": "",
-  "td.track.empty": "",
-  "td.track.passed": "",
-  "td.track.failed": "",
-  "td.track.detail": "",
-  "td.track.eval": "",
-  "td.track.row": "",
+  "tbc.button": "Recuperar el control",
+  "tbc.hint":
+    "Detiene de inmediato el trabajo de todos los miembros. No se borra nada.",
+  "tbc.confirm": "¿Detener el trabajo de todos los miembros?",
+  "tbc.confirm.detail":
+    "Se cancela el trabajo en curso, los traspasos en cola no empiezan y tus rutinas esperan hasta que reanudes. No se borra nada y no se restablece la computadora de ningún miembro.",
+  "tbc.confirm.yes": "Detener todo",
+  "tbc.confirm.no": "Cancelar",
+  "tbc.working": "Deteniendo…",
+  "tbc.result": {
+    one: "Se detuvo {count} trabajo",
+    other: "Se detuvieron {count} trabajos",
+  },
+  "tbc.result.none":
+    "No había nada en marcha. Los miembros siguen en pausa hasta que reanudes.",
+  "tbc.paused": "El trabajo de los miembros está en pausa.",
+  "tbc.resume": "Reanudar",
+  "tbc.resuming": "Reanudando…",
+  "tbc.resumed": "Trabajo reanudado.",
+  "tbc.error": "No se pudo hacer. Inténtalo de nuevo en un momento.",
+  "td.track": "Historial",
+  "td.track.note":
+    "Aprobado: traspasos terminados y acciones que aprobaste. Fallido o rechazado: traspasos que no terminaron y acciones que rechazaste. Una comprobación de Vera no se guarda como dato, así que no se cuenta. Solo es información: nunca cambia lo que necesita tu aprobación.",
+  "td.track.empty": "Todavía no hay entregas ni decisiones en este periodo.",
+  "td.track.passed": "Superado",
+  "td.track.failed": "Fallido o rechazado",
+  "td.track.detail":
+    "Terminados {finished} · aprobados {approved} · no terminados {didNotFinish} · rechazados {refused}",
+  "td.track.eval": "Eval {passed} de {total}",
+  "td.track.row": "{name}: {passed} superados, {failed} fallidos o rechazados",
   // d227-end
-  "home.progress": "",
-  "home.dashboard": "",
-  "home.teamDashboard": "",
-  "member.consent.wants": "",
-  "member.consent.allowAll": "",
-  "member.consent.allowedAll": "",
-  "org.members": "",
-  "home.automatic": "",
+  "home.progress": "Progreso",
+  "home.dashboard":
+    "Tu equipo de un vistazo: lo que espera tu respuesta, los tokens de hoy y los motores.",
+  "home.teamDashboard":
+    "El trabajo del equipo contado: traspasos, aprobaciones, tiempo hasta terminar y evals.",
+  "member.consent.wants":
+    "Este miembro quiere usar tu propia cuenta de {server}. Elige Permitir una vez, Permitir siempre u Omitir, y luego vuelve a pedirlo.",
+  "member.consent.allowAll": "Permitir siempre a todos los miembros",
+  "member.consent.allowedAll":
+    "Permitido siempre para todos los miembros. Pídeles que lo intenten de nuevo.",
+  "org.members": "Miembros",
+  "home.automatic": "Full access para todos los miembros a la vez.",
   // d250-end
   // d260-start
-  "msg.today": "",
-  "msg.yesterday": "",
-  "msg.copy": "",
-  "msg.copied": "",
-  "msg.save": "",
-  "msg.saved": "",
-  "msg.more": "",
-  "msg.saveFailed": "",
-  "msg.you": "",
-  "msg.copyConversation": "",
-  "saved.title": "",
-  "saved.lead": "",
-  "saved.empty": "",
-  "saved.open": "",
-  "saved.remove": "",
-  "saved.cut": "",
-  "saved.error": "",
-  "saved.removeFailed": "",
-  "saved.loading": "",
-  "saved.from": "",
+  "msg.today": "Hoy",
+  "msg.yesterday": "Ayer",
+  "msg.copy": "Copiar",
+  "msg.copied": "Copiado",
+  "msg.save": "Guardar",
+  "msg.saved": "Guardado",
+  "msg.more": "Más opciones para este mensaje",
+  "msg.saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+  "msg.you": "Tú",
+  "msg.copyConversation": "Copiar conversación",
+  "saved.title": "Guardados",
+  "saved.lead":
+    "Mensajes que guardaste. Solo tú los ves, y ningún miembro lee esta página.",
+  "saved.empty":
+    "Todavía no hay nada guardado. Pulsa Guardar en un mensaje para tenerlo aquí.",
+  "saved.open": "Abrir",
+  "saved.remove": "Quitar",
+  "saved.cut": "Solo se guarda la primera parte de este mensaje.",
+  "saved.error": "No se pudieron leer tus mensajes guardados.",
+  "saved.removeFailed": "No se pudo quitar. Inténtalo de nuevo.",
+  "saved.loading": "Cargando…",
+  "saved.from": "{name}, {date}",
   // d260-end
 };
