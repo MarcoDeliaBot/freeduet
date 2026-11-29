@@ -3688,6 +3688,7 @@ export const EN = {
   "member.consent.allowedAll":
     "Always allowed for every member. Ask it to try again.",
   "org.members": "Members",
+  "home.automatic": "Full access for all members at once.",
   // d250-end
 } satisfies Entries;
 

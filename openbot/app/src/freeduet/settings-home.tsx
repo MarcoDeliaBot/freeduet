@@ -12,6 +12,8 @@ export type SettingsHomeItem = {
   detail: string;
   icon: DuetIconName;
   to: LinkOptions["to"];
+  /** An anchor on the page, such as a section lower down (D250). */
+  hash?: string;
   adminOnly?: boolean;
   badge?: ReactNode;
 };
@@ -73,6 +75,13 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
         detail: "What a member may do without asking you.",
         icon: "shieldCheck",
         to: "/settings/approvals",
+      },
+      {
+        label: "Automatic mode",
+        detail: "Full access for all members at once.",
+        icon: "bolt",
+        to: "/settings/approvals",
+        hash: "automatic-mode",
       },
       {
         label: "Passwords",
@@ -146,6 +155,9 @@ export const ENGINES_ITEM: SettingsHomeItem = {
 };
 
 /** The ids of each row's words in the app's message catalogues (D181), by route; the literals above stay the English. */
+const textKey = (item: SettingsHomeItem) =>
+  `${String(item.to)}${item.hash ? `#${item.hash}` : ""}`;
+
 const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/bots": { label: "nav.bots", detail: "home.bots" },
   "/capabilities": { label: "nav.capabilities", detail: "home.capabilities" },
@@ -157,6 +169,10 @@ const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/settings/approvals": {
     label: "home.approvalsLabel",
     detail: "home.approvals",
+  },
+  "/settings/approvals#automatic-mode": {
+    label: "fullaccess.all.title",
+    detail: "home.automatic",
   },
   "/settings/passwords": {
     label: "home.passwordsLabel",
@@ -195,11 +211,11 @@ export function SettingsHome({
 }) {
   const t = useT();
   const labelOf = (item: SettingsHomeItem) => {
-    const text = HOME_TEXT[item.to as string];
+    const text = HOME_TEXT[textKey(item)];
     return text ? t(text.label) : item.label;
   };
   const detailOf = (item: SettingsHomeItem) => {
-    const text = HOME_TEXT[item.to as string];
+    const text = HOME_TEXT[textKey(item)];
     return text ? t(text.detail) : item.detail;
   };
   const groups = SETTINGS_HOME_GROUPS.map((group) => ({
@@ -236,7 +252,12 @@ export function SettingsHome({
               {t(GROUP_TITLE[group.id])}
             </h2>
             {group.items.map((item) => (
-              <Link key={item.to} to={item.to} className="fdh-row">
+              <Link
+                key={textKey(item)}
+                to={item.to}
+                hash={item.hash}
+                className="fdh-row"
+              >
                 <span className="fdh-icon">
                   <DuetIcon name={item.icon} size={18} />
                 </span>

@@ -13,13 +13,6 @@ import {
 } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
-import {
   Dialog,
   DialogBody,
   DialogContent,
@@ -28,6 +21,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
@@ -152,99 +152,101 @@ function AutomaticForAll() {
     }
   };
   return (
-    <PageSection
-      description={t("fullaccess.all.description")}
-      title={t("fullaccess.all.title")}
-    >
-      <div className="mt-3">
-        <Button onClick={() => setOpen(true)} variant="outline">
-          {t("fullaccess.all.open")}
-        </Button>
-      </div>
-      <Dialog onOpenChange={close} open={open}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("fullaccess.all.title")}</DialogTitle>
-            <DialogDescription>
-              {t("fullaccess.all.dialogDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="mt-4 grid gap-3 overflow-y-auto">
-            <fieldset className="grid gap-2 text-sm">
-              <legend className="sr-only">{t("fullaccess.all.title")}</legend>
-              {(["off", "no_payments", "full"] as const).map((value) => (
-                <label className="flex items-center gap-2" key={value}>
-                  <input
-                    checked={choice === value}
-                    disabled={apply.isPending}
-                    name="full-access-all"
-                    onChange={() => choose(value)}
-                    type="radio"
-                    value={value}
-                  />
-                  {t(ALL[value])}
-                </label>
-              ))}
-            </fieldset>
-            {choice === "off" ? (
-              <p className="text-muted-foreground text-sm">
-                {t("fullaccess.all.offText")}
-              </p>
-            ) : null}
-            {choice === "no_payments" ? (
-              <>
-                <p className="text-sm">{t("fullaccess.all.noPayments.p1")}</p>
+    <div className="scroll-mt-4" id="automatic-mode">
+      <PageSection
+        description={t("fullaccess.all.description")}
+        title={t("fullaccess.all.title")}
+      >
+        <div className="mt-3">
+          <Button onClick={() => setOpen(true)} variant="outline">
+            {t("fullaccess.all.open")}
+          </Button>
+        </div>
+        <Dialog onOpenChange={close} open={open}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("fullaccess.all.title")}</DialogTitle>
+              <DialogDescription>
+                {t("fullaccess.all.dialogDescription")}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="mt-4 grid gap-3 overflow-y-auto">
+              <fieldset className="grid gap-2 text-sm">
+                <legend className="sr-only">{t("fullaccess.all.title")}</legend>
+                {(["off", "no_payments", "full"] as const).map((value) => (
+                  <label className="flex items-center gap-2" key={value}>
+                    <input
+                      checked={choice === value}
+                      disabled={apply.isPending}
+                      name="full-access-all"
+                      onChange={() => choose(value)}
+                      type="radio"
+                      value={value}
+                    />
+                    {t(ALL[value])}
+                  </label>
+                ))}
+              </fieldset>
+              {choice === "off" ? (
                 <p className="text-muted-foreground text-sm">
-                  {t("fullaccess.noPayments.p2")}
+                  {t("fullaccess.all.offText")}
                 </p>
-              </>
-            ) : null}
-            {choice === "full" ? (
-              <section
-                aria-label={t("fullaccess.all.fullWarning")}
-                className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
-              >
-                <p className="text-sm">{t("fullaccess.all.full.p1")}</p>
-                <p className="mt-1 font-medium text-sm">
-                  {t("fullaccess.full.p2")}
-                </p>
-                <p className="mt-1 text-muted-foreground text-sm">
-                  {t("fullaccess.full.p3")}
-                </p>
-                <label className="mt-3 flex items-center gap-2 text-sm">
-                  <input
-                    checked={understood}
-                    disabled={apply.isPending}
-                    onChange={(event) => setUnderstood(event.target.checked)}
-                    type="checkbox"
-                  />
-                  {t("fullaccess.all.understood")}
-                </label>
-              </section>
-            ) : null}
-            <p className="text-muted-foreground text-sm">
-              {t("fullaccess.all.later")}
-            </p>
-            {apply.error ? (
-              <p className="text-destructive text-sm" role="alert">
-                {apply.error.message}
+              ) : null}
+              {choice === "no_payments" ? (
+                <>
+                  <p className="text-sm">{t("fullaccess.all.noPayments.p1")}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {t("fullaccess.noPayments.p2")}
+                  </p>
+                </>
+              ) : null}
+              {choice === "full" ? (
+                <section
+                  aria-label={t("fullaccess.all.fullWarning")}
+                  className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+                >
+                  <p className="text-sm">{t("fullaccess.all.full.p1")}</p>
+                  <p className="mt-1 font-medium text-sm">
+                    {t("fullaccess.full.p2")}
+                  </p>
+                  <p className="mt-1 text-muted-foreground text-sm">
+                    {t("fullaccess.full.p3")}
+                  </p>
+                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <input
+                      checked={understood}
+                      disabled={apply.isPending}
+                      onChange={(event) => setUnderstood(event.target.checked)}
+                      type="checkbox"
+                    />
+                    {t("fullaccess.all.understood")}
+                  </label>
+                </section>
+              ) : null}
+              <p className="text-muted-foreground text-sm">
+                {t("fullaccess.all.later")}
               </p>
-            ) : null}
-          </DialogBody>
-          <DialogFooter className="mt-4">
-            <Button onClick={() => close(false)} variant="outline">
-              {t("settings.cancel")}
-            </Button>
-            <Button
-              disabled={apply.isPending || (choice === "full" && !understood)}
-              onClick={() => apply.mutate({ mode: choice })}
-            >
-              {t("fullaccess.all.apply", { label: t(ALL[choice]) })}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </PageSection>
+              {apply.error ? (
+                <p className="text-destructive text-sm" role="alert">
+                  {apply.error.message}
+                </p>
+              ) : null}
+            </DialogBody>
+            <DialogFooter className="mt-4">
+              <Button onClick={() => close(false)} variant="outline">
+                {t("settings.cancel")}
+              </Button>
+              <Button
+                disabled={apply.isPending || (choice === "full" && !understood)}
+                onClick={() => apply.mutate({ mode: choice })}
+              >
+                {t("fullaccess.all.apply", { label: t(ALL[choice]) })}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </PageSection>
+    </div>
   );
 }
 

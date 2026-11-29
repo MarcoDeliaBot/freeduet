@@ -3857,5 +3857,6 @@ export const it: Catalog<typeof EN> = {
   "member.consent.allowedAll":
     "Sempre consentito per ogni membro. Chiedigli di riprovare.",
   "org.members": "Membri",
+  "home.automatic": "Accesso completo per tutti i membri in una volta.",
   // d250-end
 };

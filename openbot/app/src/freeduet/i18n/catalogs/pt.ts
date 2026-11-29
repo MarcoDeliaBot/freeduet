@@ -3827,5 +3827,6 @@ export const pt: Catalog<typeof EN> = {
   "member.consent.allowAll": "",
   "member.consent.allowedAll": "",
   "org.members": "",
+  "home.automatic": "",
   // d250-end
 };

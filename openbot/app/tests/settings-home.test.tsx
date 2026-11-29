@@ -99,3 +99,22 @@ test("D250: the old routes are still there", () => {
   expect(tree).toContain("path: '/dashboard'");
   expect(tree).toContain("path: '/team-dashboard'");
 });
+
+test("D250: the Safety card has Automatic mode, linking to the section's anchor, and the section has that id", async () => {
+  const view = draw(false);
+  await view.findByRole("navigation");
+  const card = view.container.querySelector(
+    '[data-group="security"]',
+  ) as HTMLElement;
+  const row = [...card.querySelectorAll("a")].find((a) =>
+    (a.textContent ?? "").includes("Automatic mode"),
+  ) as HTMLElement;
+  expect(row).toBeTruthy();
+  expect(row.getAttribute("href")).toBe("/settings/approvals#automatic-mode");
+  expect(row.textContent).toContain("Full access for all members at once.");
+  const section = readFileSync(
+    join(import.meta.dir, "../src/freeduet/full-access-section.tsx"),
+    "utf8",
+  );
+  expect(section).toContain('id="automatic-mode"');
+});
