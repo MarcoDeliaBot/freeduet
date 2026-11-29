@@ -155,6 +155,14 @@ export function createSavedMessageStore(database: Database) {
         .select({ saved: savedMessages })
         .from(savedMessages)
         .innerJoin(channels, eq(channels.id, savedMessages.channelId))
+        // Current membership: a person who left or was removed gets no snapshot, whatever a row says.
+        .innerJoin(
+          channelMemberships,
+          and(
+            eq(channelMemberships.channelId, savedMessages.channelId),
+            eq(channelMemberships.userId, ownerUserId),
+          ),
+        )
         .where(
           and(
             eq(savedMessages.ownerUserId, ownerUserId),

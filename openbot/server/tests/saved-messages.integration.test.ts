@@ -4,12 +4,14 @@ import { eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
+import { createGroupStore } from "../src/channels/group";
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
 import { createDatabase } from "../src/db/client";
 import {
   agentProfiles,
   agents,
+  channelMemberships,
   channels,
   intelligenceChannelMappings,
   savedMessages,
@@ -231,5 +233,43 @@ describe("starred messages", () => {
       .from(savedMessages)
       .where(eq(savedMessages.channelId, channel.id));
     expect(left).toEqual([]);
+  });
+
+  test("a person removed from a conversation loses their stars there and gets no snapshot; the others keep theirs", async () => {
+    const channel = await channelStore.create(owner, [member]);
+    await database
+      .insert(channelMemberships)
+      .values({ channelId: channel.id, userId: other.id });
+    const star = (who: AgentActor, messageId: string) =>
+      send(who, "PUT", "", {
+        channelId: channel.id,
+        messageId,
+        role: "assistant",
+        text: `kept by ${who.id}`,
+      });
+    expect((await star(owner, "g-1")).status).toBe(201);
+    expect((await star(other, "g-2")).status).toBe(201);
+    // Membership alone gates the list: with the seat gone and the row still there, nothing is returned.
+    await database
+      .delete(channelMemberships)
+      .where(eq(channelMemberships.userId, other.id));
+    expect(await store.list(other.id, channel.id)).toEqual([]);
+    expect(await store.list(other.id)).toEqual([]);
+    // removeMember deletes the rows themselves, in its transaction.
+    await database
+      .insert(channelMemberships)
+      .values({ channelId: channel.id, userId: other.id });
+    await createGroupStore(database, () => `t-${randomUUID()}`).removeMember(
+      channel.id,
+      other.id,
+    );
+    const rows = await database
+      .select()
+      .from(savedMessages)
+      .where(eq(savedMessages.channelId, channel.id));
+    expect(rows.map((row) => row.ownerUserId)).toEqual([owner.id]);
+    expect(
+      (await store.list(owner.id, channel.id)).map((r) => r.messageId),
+    ).toEqual(["g-1"]);
   });
 });
