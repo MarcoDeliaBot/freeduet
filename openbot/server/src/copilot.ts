@@ -54,6 +54,7 @@ import { withEngineChoices } from "./freeduet/engine-choices";
 import { RUNTIME_KEEP_ALIVE_SECONDS } from "./freeduet/keep-alive";
 import type { ThreadClient } from "./freeduet/local-intelligence";
 import { withPersonLanguage } from "./freeduet/person-language";
+import { withPersonTimeZone } from "./freeduet/person-time-zone";
 import {
   type LoadPersonLanguage,
   PersonLanguageMiddleware,
@@ -1399,7 +1400,7 @@ function remoteAgentWithStandingRole(
       .filter((tool) => !clientNames.has(tool.name))
       .map((tool) => tool.name);
     // FreeDuet (D26): `withPersonLanguage` adds the deployment's person language, when it has one.
-    const forwardedProps = withPersonLanguage({
+    const withLanguage = withPersonLanguage({
       ...(isPlainObject(input.forwardedProps) ? input.forwardedProps : {}),
       openbotBotId: agent.id,
       /*
@@ -1430,6 +1431,8 @@ function remoteAgentWithStandingRole(
            */
           {}),
     });
+    // FreeDuet (D242): the browser's zone stays when it is a real IANA zone, else it is dropped.
+    const forwardedProps = withPersonTimeZone(withLanguage);
     /*
      * The same guard a built-in Bot gets in `BuiltInAgentWithSaneHistory`, applied here because a
      * remote Bot never passes through it: this middleware is the last thing between the browser's

@@ -1,6 +1,6 @@
 import { CopilotKitProvider } from "@copilotkit/react-core/v2";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { MemberFileTool } from "@/freeduet/member-file-card";
 import { SettingChangeTool } from "@/freeduet/setting-change-card";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
@@ -20,6 +20,7 @@ import { PageCardTool } from "./page-card-tool";
 import { TaskCardTool } from "./task-card-tool";
 import { ReplyChipsTool } from "./reply-chips-tool";
 import { SandboxedTools } from "./sandboxed-tools";
+import { personTimeZoneProperties } from "./person-time-zone";
 import { SkillTools } from "./skill-tools";
 
 /**
@@ -56,12 +57,15 @@ export function inspectorEnabled(
  */
 export function CopilotProvider({ children }: { children: ReactNode }) {
   const { data: capabilities } = useQuery(deploymentCapabilitiesQueryOptions());
+  const properties = useMemo(() => personTimeZoneProperties(), []);
 
   return (
     <CopilotKitProvider
       runtimeUrl="/api/copilotkit"
       credentials="include"
       enableInspector={inspectorEnabled()}
+      /* D242: the browser's time zone rides with each run; see person-time-zone.ts. */
+      properties={properties}
       {...a2uiProviderOptions(capabilities?.generativeUi)}
       /*
        * Passed only when this deployment actually has the capability, and this is the load-bearing
