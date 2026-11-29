@@ -17,6 +17,7 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
+import { TakeBackControl } from "@/freeduet/take-back-control/take-back-control";
 import { TeamDashboardPage } from "@/freeduet/team-dashboard/team-dashboard";
 import type { WorkHandoff } from "@/freeduet/work-status/status";
 import { WorkStrip } from "@/freeduet/work-status/work-strip";
@@ -240,4 +241,36 @@ test("the work strip offers it while something runs, and not when nobody works",
   const idle = render(providers("en", <WorkStrip hops={[]} now={NOW} />));
   expect(idle.queryByTestId("take-back-button")).toBeNull();
   expect(idle.getByTestId("working-now-none")).toBeTruthy();
+});
+
+/** D250: the sidebar's foot has the same control, with the same one confirmation and the same route. */
+test("the sidebar foot control asks once, calls the same route once, and says the pause", async () => {
+  const page = render(providers("it", <TakeBackControl variant="foot" />));
+  await waitFor(() =>
+    expect(page.getByTestId("take-back-button")).toBeTruthy(),
+  );
+  expect(page.getByTestId("take-back-button").textContent).toBe(
+    "Riprendi il controllo",
+  );
+  fireEvent.click(page.getByTestId("take-back-button"));
+  expect(posts).toHaveLength(0);
+  expect(page.getByTestId("take-back-confirm").textContent).toContain(
+    "Fermo tutto il lavoro dei membri?",
+  );
+  fireEvent.click(page.getByTestId("take-back-yes"));
+  await waitFor(() =>
+    expect(page.getByTestId("take-back-paused")).toBeTruthy(),
+  );
+  expect(posts).toEqual([{ action: "stop" }]);
+  expect(
+    page.getByTestId("take-back-paused").getAttribute("data-variant"),
+  ).toBe("foot");
+});
+
+test("the sidebar foot control reads a pause that is already on, and offers Resume", async () => {
+  paused = true;
+  const page = render(providers("en", <TakeBackControl variant="foot" />));
+  await waitFor(() =>
+    expect(page.getByTestId("take-back-resume")).toBeTruthy(),
+  );
 });

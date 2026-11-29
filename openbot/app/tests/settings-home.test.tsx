@@ -50,7 +50,7 @@ test("an administrator sees every group, Engines on top, every link a real route
   for (const group of SETTINGS_HOME_GROUPS)
     for (const item of group.items)
       expect(tree).toContain(
-        `'${item.to === "/bots" ? "/_authed/_app/bots/" : item.to === "/capabilities" ? "/_authed/_app/capabilities/" : item.to === "/connections" ? "/_authed/_app/connections/" : item.to === "/routines" ? "/_authed/_app/routines" : item.to === "/admin" ? "/_authed/admin/" : `/_authed${item.to}`}'`,
+        `'${item.to === "/bots" ? "/_authed/_app/bots/" : item.to === "/capabilities" ? "/_authed/_app/capabilities/" : item.to === "/connections" ? "/_authed/_app/connections/" : item.to === "/routines" ? "/_authed/_app/routines" : item.to === "/admin" ? "/_authed/admin/" : item.to === "/dashboard" ? "/_authed/_app/dashboard" : item.to === "/team-dashboard" ? "/_authed/_app/team-dashboard" : `/_authed${item.to}`}'`,
       );
 });
 
@@ -73,4 +73,29 @@ test("every page the old Settings list reached is still reached from the home", 
   reached.add("/admin/engines");
   for (const place of SETTINGS_PLACES)
     expect(reached.has(String(place.to))).toBe(true);
+});
+
+/** D250: the dashboards moved here from the sidebar; their routes did not change, so old links work. */
+test("D250: the Progress card links to the Dashboard and the Team dashboard, in the person's words", async () => {
+  const view = draw(false);
+  await view.findByRole("navigation");
+  const card = view.container.querySelector(
+    '[data-group="progress"]',
+  ) as HTMLElement;
+  expect(card).not.toBeNull();
+  expect(hrefs(card)).toEqual(["/dashboard", "/team-dashboard"]);
+  expect(card.textContent).toContain("Dashboard");
+  expect(card.textContent).toContain("Team dashboard");
+  // Each row has its one-line description.
+  for (const row of card.querySelectorAll("a small"))
+    expect((row.textContent ?? "").length).toBeGreaterThan(10);
+});
+
+test("D250: the old routes are still there", () => {
+  const tree = readFileSync(
+    join(import.meta.dir, "../src/routeTree.gen.ts"),
+    "utf8",
+  );
+  expect(tree).toContain("path: '/dashboard'");
+  expect(tree).toContain("path: '/team-dashboard'");
 });
