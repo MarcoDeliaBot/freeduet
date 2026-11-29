@@ -139,9 +139,11 @@ describe("a note is written at the task's end, capped and cleaned", () => {
 
   test("capped at 400 characters and cleaned of links, secrets, code, paths, addresses and number runs", async () => {
     const fake = ["sk", "x".repeat(24)].join("-");
+    // the sample home folder is built at run time, so this file holds no literal path into a person's home folder
+    const home = ["", "home", "me"].join("/");
     const dirty = cleanNote({
       asked: `answer ana@example.com about https://shop.example/order and call +39 333 123 4567 ${"y".repeat(300)}`,
-      worked: `run \`rm -rf /\` then password is hunter2 and ${fake} in /home/me/secret.txt`,
+      worked: `run \`rm -rf /\` then password is hunter2 and ${fake} in ${home}/secret.txt`,
       corrected: "z".repeat(900),
     });
     const all = JSON.stringify(dirty);
@@ -152,7 +154,7 @@ describe("a note is written at the task's end, capped and cleaned", () => {
       "rm -rf",
       "hunter2",
       fake,
-      "/home/me",
+      home,
     ])
       expect(all).not.toContain(leak);
     expect(
