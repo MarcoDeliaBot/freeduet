@@ -396,6 +396,16 @@ describe("Jules's own instructions", () => {
  * pins what it can: the exact set of 53 slugs, that each is a body with no frontmatter left in it, that
  * only Mark holds them, and that the prompt keeps the sentences his evals (mark-1 to mark-4) rely on.
  */
+// D245 to D247: Mark's six skills of our own text, no tools.
+const BRAND_RESEARCH_SKILLS = [
+  "brand-card",
+  "no-overclaim",
+  "ad-library-teardown",
+  "competitor-social-research",
+  "comment-mining",
+  "social-listening-brief",
+];
+
 const MARKETING_SKILLS = [
   "ab-testing",
   "ad-creative",
@@ -644,8 +654,9 @@ describe("Mark, the marketer", () => {
       (agent) => agent.id === "marketer",
     );
     // His skills in all: one shared skill, 53 marketing skills, two of design, four for Instagram and
-    // outreach (D132, his own text), and the read-only Agent Reach skill (D182), 62.
-    expect(marketer?.skills.length).toBe(62);
+    // outreach (D132, his own text), the read-only Agent Reach skill (D182), and six of his own text (D245 to D247:
+    // brand-card, no-overclaim and four research procedures), 68.
+    expect(marketer?.skills.length).toBe(68);
     // research-public-web is the one skill of the starter team he shares, for rivals' pages and sites to review.
     // design-craft-floor, landing-page-design and the four Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
     expect(marketer?.skills).toEqual([
@@ -659,11 +670,13 @@ describe("Mark, the marketer", () => {
       "ig-dm",
       "outreach",
       "agent-reach-readonly",
+      ...BRAND_RESEARCH_SKILLS,
     ]);
     const taken = new Set<string>([
       ...MARKETING_SKILLS,
       "outreach",
       "agent-reach-readonly",
+      ...BRAND_RESEARCH_SKILLS,
     ]);
     for (const agent of tenantPackage.agents.filter(
       (candidate) => candidate.id !== "marketer",
@@ -718,6 +731,74 @@ describe("Mark, the marketer", () => {
         .filter((agent) => agent.skills.includes("outreach"))
         .map((agent) => agent.id),
     ).toEqual(["marketer"]);
+  });
+
+  // D245 to D247: brand cards, four research procedures and the no-overclaim guide. Text only, Mark alone.
+  test("Mark's six new skills are text only and his own, the brand card is read before writing, and the prompt carries the no-overclaim rule", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    for (const slug of BRAND_RESEARCH_SKILLS) {
+      const skill = tenantPackage.skills.find((c) => c.slug === slug);
+      expect({
+        slug,
+        shipped: skill !== undefined,
+        tools: skill?.tools,
+        oneLine:
+          (skill?.summary.length ?? 999) <= 130 &&
+          !(skill?.summary ?? "").includes("\n"),
+        noPlaceholder: !(skill?.instructions ?? "").includes("${"),
+        holders: tenantPackage.agents
+          .filter((agent) => agent.skills.includes(slug))
+          .map((agent) => agent.id),
+      }).toEqual({
+        slug,
+        shipped: true,
+        tools: [],
+        oneLine: true,
+        noPlaceholder: true,
+        holders: ["marketer"],
+      });
+    }
+    // None of the four research procedures names a paid API, a key or a gateway.
+    for (const slug of BRAND_RESEARCH_SKILLS.slice(2)) {
+      const body = String(
+        tenantPackage.skills.find((c) => c.slug === slug)?.instructions,
+      );
+      expect({
+        slug,
+        api: /api[_ -]?key|\/v1\/|scrapecreators/i.test(body),
+      }).toEqual({
+        slug,
+        api: false,
+      });
+      expect(body).toContain("no key");
+    }
+    const card = String(
+      tenantPackage.skills.find((c) => c.slug === "brand-card")?.instructions,
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "out/brand-cards/<client>.md",
+      "Never fill an empty field with a guess",
+      "A claim with no proof written here is not allowed",
+    ])
+      expect({ sentence, said: card.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "marketer")?.system_prompt,
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "read out/brand-cards/<client>.md with computer_read_file",
+      "say that the person can start with /brand-card",
+      "needs the client's proof",
+      "mark an estimate as an estimate",
+      "/no-overclaim for the full list",
+    ])
+      expect({ sentence, said: prompt.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
   });
 
   // D183 step 1: the five social sites go through Mark's own browser and the private sign-in, never through Agent Reach.
