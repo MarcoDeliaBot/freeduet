@@ -73,6 +73,11 @@ import {
 } from "@/lib/channels/check-in";
 import { readFirstDay } from "@/lib/channels/first-day";
 import {
+  conversationText,
+  type MessageMark,
+  messageMarks,
+} from "@/lib/channels/message-times";
+import {
   type UnreadItem,
   useFirstUnreadScroll,
 } from "@/lib/channels/first-unread";
@@ -118,6 +123,14 @@ import {
   firstDayWelcome,
   firstNameOf,
 } from "./first-day-greeting";
+import {
+  DaySeparator,
+  MessageActions,
+  MessageClock,
+  registerConversationText,
+  useLongPress,
+  useMessageTools,
+} from "./message-tools";
 import { ReplyHoldProvider } from "./reply-hold";
 import { splitBubbles } from "./split-bubbles";
 import { TeamBotConsentCard } from "./team-bot-consent";
@@ -963,9 +976,27 @@ const TranscriptMessage = memo(function TranscriptMessage({
   text,
   seen = false,
   replay = false,
+  messageId = "",
+  framed = false,
+  separator = null,
+  clock = null,
+  full = null,
+  endsRun = false,
 }: {
   commandNames?: string;
   delay: number;
+  /** D260 to D262: the message's id, for its star and for "Apri" on the page Salvati. */
+  messageId?: string;
+  /** True when the conversation provides message tools: the time, "Copia" and the star are drawn. */
+  framed?: boolean;
+  /** The day line drawn above this message (D260), when it is the first of its day. */
+  separator?: string | null;
+  /** The small time under this message (D260), when it is the last of its run and the time is known. */
+  clock?: string | null;
+  /** The full date and time, for the hover. */
+  full?: string | null;
+  /** True for the last message of a run: it keeps the line the time goes in. */
+  endsRun?: boolean;
   /** The Bot's answer to the first-day message, drawn one bubble per part. */
   firstDayAnswer?: boolean;
   role: "user" | "assistant";
@@ -977,6 +1008,9 @@ const TranscriptMessage = memo(function TranscriptMessage({
 }) {
   const t = useT();
   const isUser = role === "user";
+  // The strip's open state and its long press (a phone has no hover). Before the early returns: hooks.
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const press = useLongPress(() => setActionsOpen(true));
   if (isUser && replay) {
     return (
       <p className="type-label text-duet-ink-3">{t("chat.tryingAgain")}</p>
@@ -1028,86 +1062,180 @@ const TranscriptMessage = memo(function TranscriptMessage({
   const said = origin ? origin.text : asked;
   const invoked = isUser ? splitSkillChip(said, commandNames) : null;
 
-  return (
-    <MessageRow align={align}>
-      <MessageContent>
-        <Arriving delay={delay}>
-          {/*
+  const bubbles = (
+    <>
+      {/*
             The film's bubbles: the Bot's in light grey and the person's in the accent tint,
             right-aligned, both rounded on every corner. A Bot's reply is drawn as separate bubbles,
             one per thought and 8px apart (`splitBubbles`), the way a chat sends them.
           */}
-          {isUser ? (
-            <Bubble align={align} className={USER_BUBBLE} variant="muted">
-              <BubbleContent className={BUBBLE_CONTENT}>
-                {/*
-                 * A person's own message is shown exactly as they typed it. Rendering it as
-                 * markdown would silently reformat what they said, and an asterisk in a sentence
-                 * is not emphasis. The chip is the one exception, and it is not reformatting: it is
-                 * drawing the thing that was already a chip in the composer as a chip here too, so
-                 * the transcript shows a skill was used rather than a slash that was typed.
-                 */}
-                <span className="whitespace-pre-wrap">
-                  {origin && (
-                    <span className="mr-1.5 inline-flex items-center rounded bg-foreground/10 px-1.5 py-0.5 align-middle text-foreground/70 text-xs">
-                      {t("chat.via", { source: origin.via })}
-                    </span>
-                  )}
-                  {invoked ? (
-                    <>
-                      {/*
-                       * The same icon the sidebar uses for Skills, so the badge says WHAT KIND of
-                       * thing was invoked before it says which one. `inline-flex` with
-                       * `align-middle` rather than a block: this sits mid-sentence, and a badge that
-                       * breaks the line it is in reads as a separate message.
-                       */}
-                      <span className="mr-1 inline-flex items-center gap-1 rounded bg-foreground/10 px-1.5 py-0.5 align-middle font-mono text-foreground/80 text-xs">
-                        <DuetIcon className="shrink-0" name="box" size={12} />/
-                        {invoked.chip}
-                      </span>
-                      {invoked.rest}
-                    </>
-                  ) : (
-                    said
-                  )}
+      {isUser ? (
+        <Bubble align={align} className={USER_BUBBLE} variant="muted">
+          <BubbleContent className={BUBBLE_CONTENT}>
+            {/*
+             * A person's own message is shown exactly as they typed it. Rendering it as
+             * markdown would silently reformat what they said, and an asterisk in a sentence
+             * is not emphasis. The chip is the one exception, and it is not reformatting: it is
+             * drawing the thing that was already a chip in the composer as a chip here too, so
+             * the transcript shows a skill was used rather than a slash that was typed.
+             */}
+            <span className="whitespace-pre-wrap">
+              {origin && (
+                <span className="mr-1.5 inline-flex items-center rounded bg-foreground/10 px-1.5 py-0.5 align-middle text-foreground/70 text-xs">
+                  {t("chat.via", { source: origin.via })}
                 </span>
+              )}
+              {invoked ? (
+                <>
+                  {/*
+                   * The same icon the sidebar uses for Skills, so the badge says WHAT KIND of
+                   * thing was invoked before it says which one. `inline-flex` with
+                   * `align-middle` rather than a block: this sits mid-sentence, and a badge that
+                   * breaks the line it is in reads as a separate message.
+                   */}
+                  <span className="mr-1 inline-flex items-center gap-1 rounded bg-foreground/10 px-1.5 py-0.5 align-middle font-mono text-foreground/80 text-xs">
+                    <DuetIcon className="shrink-0" name="box" size={12} />/
+                    {invoked.chip}
+                  </span>
+                  {invoked.rest}
+                </>
+              ) : (
+                said
+              )}
+            </span>
+          </BubbleContent>
+        </Bubble>
+      ) : (
+        <div className="flex flex-col items-start gap-2">
+          {splitBubbles(text).map((part, index) => (
+            <Bubble
+              align={align}
+              className={AGENT_BUBBLE}
+              // biome-ignore lint/suspicious/noArrayIndexKey: a reply's thoughts keep their order as it streams.
+              key={index}
+              variant="secondary"
+            >
+              <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
+                {/*
+                 * A Bot's prose is markdown, and it arrives in pieces.
+                 *
+                 * Rendered with a streaming-aware renderer rather than an ordinary one: half a
+                 * fenced code block or an unclosed bold marker is the NORMAL state for most of
+                 * a run, and a plain markdown parser draws that as literal asterisks and
+                 * backticks until the closing token arrives, so the answer visibly rewrites
+                 * itself as it lands. This closes them for the duration.
+                 */}
+                <Streamdown components={markdownComponents}>{part}</Streamdown>
               </BubbleContent>
             </Bubble>
-          ) : (
-            <div className="flex flex-col items-start gap-2">
-              {splitBubbles(text).map((part, index) => (
-                <Bubble
-                  align={align}
-                  className={AGENT_BUBBLE}
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a reply's thoughts keep their order as it streams.
-                  key={index}
-                  variant="secondary"
-                >
-                  <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
-                    {/*
-                     * A Bot's prose is markdown, and it arrives in pieces.
-                     *
-                     * Rendered with a streaming-aware renderer rather than an ordinary one: half a
-                     * fenced code block or an unclosed bold marker is the NORMAL state for most of
-                     * a run, and a plain markdown parser draws that as literal asterisks and
-                     * backticks until the closing token arrives, so the answer visibly rewrites
-                     * itself as it lands. This closes them for the duration.
-                     */}
-                    <Streamdown components={markdownComponents}>
-                      {part}
-                    </Streamdown>
-                  </BubbleContent>
-                </Bubble>
-              ))}
-              <ReadAloudControl reply={text} />
-            </div>
-          )}
-          {seen ? <Seen /> : null}
-        </Arriving>
-      </MessageContent>
-    </MessageRow>
+          ))}
+          <ReadAloudControl reply={text} />
+        </div>
+      )}
+    </>
+  );
+  return (
+    <>
+      {framed && separator ? <DaySeparator label={separator} /> : null}
+      <MessageRow align={align}>
+        <MessageContent>
+          <Arriving delay={delay}>
+            {framed ? (
+              <div
+                className="group/msg relative"
+                data-star-target={messageId}
+                {...press}
+              >
+                {bubbles}
+                <MessageActions
+                  messageId={messageId}
+                  onOpen={setActionsOpen}
+                  open={actionsOpen}
+                  role={role}
+                  text={said}
+                />
+              </div>
+            ) : (
+              bubbles
+            )}
+            {framed && endsRun ? (
+              <MessageClock align={align} clock={clock} full={full} />
+            ) : null}
+            {seen ? <Seen /> : null}
+          </Arriving>
+        </MessageContent>
+      </MessageRow>
+    </>
   );
 });
+
+/**
+ * Whether a text item is drawn as an ordinary bubble: the person's own words or a member's reply. A routine
+ * firing, a check-in line, the first day's greeting and its answer are drawn some other way and carry no
+ * time, copy or star (D260 to D262).
+ */
+function isPlainBubble(
+  item: Extract<TranscriptItem, { kind: "text" }>,
+  firstDayAnswer: boolean,
+): boolean {
+  if (item.role === "user") {
+    return (
+      item.taskInput?.replay !== true &&
+      readFiring(item.text) === null &&
+      readFirstDay(item.text) === null &&
+      readCheckIn(item.text) === null &&
+      readMorningBrief(item.text) === null
+    );
+  }
+  return !firstDayAnswer;
+}
+
+/** The words of a message as the person reads them, which is what "Copia" copies. */
+function displayedText(
+  item: Extract<TranscriptItem, { kind: "text" }>,
+  _commandNames: string,
+): string {
+  if (item.role !== "user") return item.text;
+  const asked = readTaskBrief(item.text) ?? item.text;
+  const origin = splitChatOrigin(asked);
+  return origin ? origin.text : asked;
+}
+
+/**
+ * Brings a message into view once, when the page was opened from "Apri" on Salvati (D262): scrolls it to the
+ * middle and rings it for a moment. Tried again as the conversation's rows arrive, and a second time a beat
+ * later because the scroller settles its own position after the first draw.
+ */
+function useJumpToMessage(
+  viewport: React.RefObject<HTMLDivElement | null>,
+  messageId: string | null,
+  rows: number,
+  restoring: boolean,
+) {
+  const done = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` is the trigger: look again as rows arrive.
+  useEffect(() => {
+    if (!messageId || restoring || done.current === messageId) return;
+    const find = () =>
+      Array.from(
+        viewport.current?.querySelectorAll<HTMLElement>("[data-star-target]") ??
+          [],
+      ).find((element) => element.dataset.starTarget === messageId) ?? null;
+    const target = find();
+    if (!target) return;
+    done.current = messageId;
+    const show = () => {
+      const element = find();
+      if (!element) return;
+      element.scrollIntoView({ block: "center" });
+      element.classList.add("duet-jumped");
+      setTimeout(() => element.classList.remove("duet-jumped"), 2400);
+    };
+    show();
+    const later = setTimeout(show, 350);
+    return () => clearTimeout(later);
+  }, [messageId, restoring, rows, viewport]);
+}
 
 /**
  * Which of the person's messages reads "Seen" (parity-spec 2.13), or null for none.
@@ -2197,6 +2325,60 @@ export function ChatTranscript({
   const seenId = useSettled(seenMessageId(items), SEEN_SETTLE_MS);
 
   /*
+   * D260 to D262: the small times, "Copia" and the star, only where the conversation provides them. The marks
+   * are read off the same items the rows are drawn from, for the messages that draw as ordinary bubbles (a
+   * firing, a check-in or the first day's greeting is not a message somebody said), and a message with no
+   * stored time has no separator and no time.
+   */
+  const tools = useMessageTools();
+  const words = useT();
+  const plain = tools
+    ? items.flatMap((item) =>
+        item.kind === "text" &&
+        item.text.trim() !== "" &&
+        isPlainBubble(item, firstDay?.answer.has(item.id) === true)
+          ? [item]
+          : [],
+      )
+    : [];
+  const marks: ReadonlyMap<string, MessageMark> | null = tools
+    ? messageMarks(
+        plain.map((item) => ({ id: item.id, sender: item.role })),
+        tools.times,
+        new Date(),
+        {
+          today: words("msg.today"),
+          yesterday: words("msg.yesterday"),
+        },
+        tools.format,
+      )
+    : null;
+  // "Copia conversazione" reads the conversation as it is on screen when the person presses it.
+  const copyAll = useRef<() => string>(() => "");
+  copyAll.current = () =>
+    tools
+      ? conversationText(
+          plain.map((item) => ({
+            id: item.id,
+            sender: item.role,
+            name: tools.names[item.role],
+            text: displayedText(item, commandNames),
+          })),
+          tools.times,
+          new Date(),
+          { today: words("msg.today"), yesterday: words("msg.yesterday") },
+          tools.format,
+        )
+      : "";
+  const hasTools = tools !== null;
+  useEffect(
+    () =>
+      hasTools ? registerConversationText(() => copyAll.current()) : undefined,
+    [hasTools],
+  );
+  useJumpToMessage(viewportRef, tools?.jumpTo ?? null, items.length, restoring);
+
+  /*
    * One decider per mounted transcript, so opening a different channel starts the cascade over and
    * a message never inherits a delay from a conversation it was not in.
    */
@@ -2373,6 +2555,16 @@ export function ChatTranscript({
                     replay={item.taskInput?.replay}
                     seen={item.id === seenId}
                     text={item.text}
+                    {...(marks?.has(item.id)
+                      ? {
+                          framed: true,
+                          messageId: item.id,
+                          separator: marks.get(item.id)?.separator ?? null,
+                          clock: marks.get(item.id)?.clock ?? null,
+                          full: marks.get(item.id)?.full ?? null,
+                          endsRun: marks.get(item.id)?.endsRun ?? false,
+                        }
+                      : {})}
                   />
                 </MessageScrollerItem>
               ) : item.kind === "attachments" ? (

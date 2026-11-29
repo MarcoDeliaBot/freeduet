@@ -301,6 +301,34 @@ describe("a conversation on FreeDuet's own database", () => {
     expect(await store.activeRunId(threadId)).toBeNull();
   });
 
+  test("each message has the time of the run that said it, and a reply still running has none (D260)", async () => {
+    const { store, runner } = boot();
+    const threadId = await newThread(store);
+    const before = Date.now() - 1_000;
+    await drain(
+      runner.run(
+        request(
+          threadId,
+          [user("u-1", "What is on today?")],
+          replies("a-1", "Two meetings."),
+        ),
+      ),
+    );
+    const times = await store.getMessageTimes(threadId);
+    expect(Object.keys(times).sort()).toEqual(["a-1", "u-1"]);
+    const asked = Date.parse(times["u-1"] ?? "");
+    const answered = Date.parse(times["a-1"] ?? "");
+    expect(asked).toBeGreaterThanOrEqual(before);
+    expect(answered).toBeGreaterThanOrEqual(asked);
+    // The messages themselves are unchanged: no time is added to the stored row.
+    expect(await store.getThreadMessages(threadId)).toEqual([
+      { id: "u-1", role: "user", content: "What is on today?" },
+      { id: "a-1", role: "assistant", content: "Two meetings." },
+    ]);
+    // A thread nobody has run has no times, and none are made up.
+    expect(await store.getMessageTimes(`fd-none-${randomUUID()}`)).toEqual({});
+  });
+
   test("a new runner and store over the same database still hold the history", async () => {
     const before = boot();
     const threadId = await newThread(before.store);
