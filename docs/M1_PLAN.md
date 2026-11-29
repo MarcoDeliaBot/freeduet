@@ -4438,3 +4438,22 @@ No model call decides this (no classifier on a local or free assistant): the tes
 | Stamp each message in the runner | Keep the run's time; or stamp every message when it is written | Keep the run's time | A stamp changes the runner and every stored thread; the turn's time is right to the minute for ordinary replies |
 | Stars from a remote (unpaired) browser | Refused (built); or allowed like reading the chat | Refused for now | The saved text is the person's own copy: the smaller surface first; one ledger line later |
 | Strips and stars in groups | Leave out; or build in the group transcript | Leave out for now | A different component; ask for it when groups matter |
+
+## 197. One Files page for all members (D255)
+
+**Decision (the maintainer, 29 November 2026, "da impostazione crea una cartella globale").** One page, "File", reachable from Settings, shows the finished work of all the person's members in one place.
+
+- **Where.** A row "File" in the TEAM card of the Settings home (after Members and Capabilities), route `/files` (`openbot/app/src/routes/_authed/_app/files.tsx`, page in `openbot/app/src/freeduet/all-files-page.tsx`).
+- **What it asks.** No new server route. It reads `GET /api/agents` (the members this person may use; hidden members are not in that list) and then the member panel's own `GET /api/computers/:botId/files/finished` once per member, in parallel. Each answer therefore keeps the same person check, decision and audit as the panel; Preview, Download and the zip are the member panel's own pieces (`FileRow`, and `useFilesZip`, which the panel now uses too).
+- **A member that cannot answer** (computer off, none, or refused) is one quiet line, never an error page; a member with no files adds nothing. When no member has any finished work the page says "Nessun lavoro finito ancora".
+- **Words.** `files.all*` in en, it, fr; the other catalogues hold empty keys for another PR to translate.
+
+### Built so far
+
+- The page, the route, the Settings row, the shared zip hook. Tests: `app/tests/freeduet-all-files.test.tsx` (grouping, stranger or hidden member never asked, off computer one line, empty state) and a Team-card test in `settings-home.test.tsx`; they fail on main (no page, no row) and pass now.
+- Previews (Italian, light, 1440x900 and 390x844) made with the API mocked.
+
+### Not verified
+
+- Not run against a real server with real computers; the look waits for the maintainer's yes.
+- Ten or more members mean as many listing calls at once; fine for the team of sixteen, to be watched.
