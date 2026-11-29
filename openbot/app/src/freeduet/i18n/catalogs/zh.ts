@@ -3214,7 +3214,7 @@ export const zh: Catalog<typeof EN> = {
   "engines.list.ownBadge": "自定顺序",
   "engines.list.apiBadge": "Anthropic API 已开启",
   "engines.list.hint":
-    "每位助理及其引擎，按尝试的先后顺序列出。打开某位助理，即可更改顺序、模型，以及引擎用完时的处理方式。",
+    "每位助理及其引擎，按尝试的先后顺序列出。拖动即可更改顺序；打开某位助理，可更改模型，以及引擎用完时的处理方式。",
   "engines.list.chainAria": "{name} 的引擎，按顺序排列",
   "engines.list.applyTo": "应用到…",
   "engines.list.applyToLabel": "把 {name} 的顺序应用到其他助理",

@@ -2485,7 +2485,7 @@ export const it: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Ordine tuo",
   "engines.list.apiBadge": "Anthropic API attiva",
   "engines.list.hint":
-    "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Apri un membro per cambiare l'ordine, il modello o cosa succede quando un motore si esaurisce.",
+    "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Trascina per cambiare l'ordine; apri un membro per il modello e per cosa succede quando un motore si esaurisce.",
   "engines.list.chainAria": "Motori di {name}, in ordine",
   "engines.list.applyTo": "Applica a…",
   "engines.list.applyToLabel": "Applica l'ordine di {name} ad altri membri",
