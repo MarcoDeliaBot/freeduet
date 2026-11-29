@@ -1,11 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { type T, useT } from "@/freeduet/i18n/provider";
 import { tryTaskAgainMutationOptions } from "@/lib/tasks/mutations";
-import {
-  couldNotFinish,
-  TASK_STATUS_LABEL,
-  type TaskStatus,
-} from "@/lib/tasks/queries";
+import type { TaskStatus } from "@/lib/tasks/queries";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
 import { DuetIcon, type DuetIconName } from "./icons";
@@ -30,13 +28,30 @@ const PILL: Record<TaskStatus, { tone: PillTone; icon: DuetIconName | null }> =
     failed: { tone: "red", icon: "x" },
   };
 
+/** The words a task's status shows, as catalogue keys. */
+export const TASK_STATUS_KEY: Record<TaskStatus, MessageId> = {
+  working: "mirror.state.working",
+  needs_input: "duet.kit.needsInput",
+  ready_for_review: "duet.kit.readyForReview",
+  resolved: "duet.task.statusResolved",
+  failed: "duet.task.statusFailed",
+};
+
+/** "Couldn't finish: <reason>." for a failed task, in the person's language. */
+function couldNotFinishText(failure: string | null, t: T): string {
+  return failure
+    ? t("duet.task.couldNotFinishReason", { reason: failure })
+    : t("duet.task.couldNotFinish");
+}
+
 /** Where a task stands, in a word or two. */
 export function TaskStatusPill({ status }: { status: TaskStatus }) {
+  const t = useT();
   const pill = PILL[status];
   return (
     <span data-status={status}>
       <OutcomePill icon={pill.icon} tone={pill.tone}>
-        {TASK_STATUS_LABEL[status]}
+        {t(TASK_STATUS_KEY[status])}
       </OutcomePill>
     </span>
   );
@@ -59,15 +74,16 @@ export function TaskRow({
   /** The tag of the channel it was asked for in, beside the pill. */
   channel?: ReactNode;
 }) {
+  const t = useT();
   return (
     <CardRow
       detail={
         status === "failed" ? (
           <span className="mt-1 line-clamp-2 block" data-failure>
             <span className="text-duet-red" data-status="failed">
-              {TASK_STATUS_LABEL.failed}
+              {t(TASK_STATUS_KEY.failed)}
             </span>
-            {` · ${couldNotFinish(failure)}`}
+            {` · ${couldNotFinishText(failure, t)}`}
           </span>
         ) : status || channel ? (
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -142,6 +158,7 @@ export function TryTaskAgain({
   /** Its inset, lined up with the title of whatever row it sits under. */
   className?: string;
 }) {
+  const t = useT();
   const again = useMutation(tryTaskAgainMutationOptions(queryClient));
   return (
     <div
@@ -149,11 +166,11 @@ export function TryTaskAgain({
     >
       <TaskButton
         busy={again.isPending}
-        label="Try this task again"
+        label={t("duet.task.tryAgainLabel")}
         onClick={() => again.mutate({ id: taskId })}
         primary
       >
-        Try again
+        {t("working.tryAgain")}
       </TaskButton>
       {again.error ? (
         <p className="type-label text-duet-red" role="alert">
@@ -264,6 +281,7 @@ export function TaskLink({
   /** Wraps the line in whatever opens the task: a router link, given its class and contents. */
   link: (props: { className: string; children: ReactNode }) => ReactNode;
 }) {
+  const t = useT();
   return link({
     className:
       "duet-face flex min-h-11 max-w-full items-center gap-[7px] rounded-xl pl-1 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-duet-violet/40 hover:opacity-80",
@@ -296,7 +314,7 @@ export function TaskLink({
         </span>
         {status ? (
           <span className="sr-only" data-status={status}>
-            {TASK_STATUS_LABEL[status]}
+            {t(TASK_STATUS_KEY[status])}
           </span>
         ) : null}
       </>

@@ -1,4 +1,5 @@
-import { useT } from "@/freeduet/i18n/provider";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { type T, useT } from "@/freeduet/i18n/provider";
 import { GALLERY_COMPONENTS } from "@/lib/copilot/gallery-registry";
 import { appConfig } from "@/lib/generated/application-config";
 
@@ -27,6 +28,18 @@ import { appConfig } from "@/lib/generated/application-config";
  */
 const ORDER: Record<string, number> = { chart: 0, card: 1, decision: 2 };
 
+/** The kind words a tile shows, as catalogue keys. A kind not listed here is shown as it is. */
+const KIND_KEY: Partial<Record<string, MessageId>> = {
+  card: "gallery.kind.card",
+  chart: "gallery.kind.chart",
+  decision: "gallery.kind.decision",
+};
+
+function kindLabel(kind: string, t: T): string {
+  const key = KIND_KEY[kind];
+  return key ? t(key) : kind;
+}
+
 export function GalleryPreview({
   /**
    * What this Bot may actually answer with, as the deployment reports it.
@@ -51,7 +64,9 @@ export function GalleryPreview({
   const t = useT();
   if (!available) {
     return (
-      <p className="text-muted-foreground text-sm">Loading what it can draw…</p>
+      <p className="text-muted-foreground text-sm">
+        {t("gallery.preview.loading")}
+      </p>
     );
   }
 
@@ -84,7 +99,7 @@ export function GalleryPreview({
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="font-medium text-sm">{component.title}</h3>
             <span className="shrink-0 text-[11px] text-muted-foreground uppercase tracking-wider">
-              {component.kind}
+              {kindLabel(component.kind, t)}
             </span>
           </div>
 

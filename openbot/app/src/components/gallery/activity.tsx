@@ -60,7 +60,7 @@ type RefusalRow = {
 
 type State =
   | { status: "reading" }
-  | { status: "refused"; reason: string }
+  | { status: "refused"; reason: string | null }
   | { status: "read"; data: unknown };
 
 export function ActivityReportCard({
@@ -68,6 +68,7 @@ export function ActivityReportCard({
   title,
   days,
 }: Partial<ActivityArgs>) {
+  const t = useT();
   const botId = useActiveBotId();
   const conversation = useConversation();
   const [state, setState] = useState<State>({ status: "reading" });
@@ -91,8 +92,7 @@ export function ActivityReportCard({
           ? { status: "read", data: result.data }
           : {
               status: "refused",
-              reason:
-                result.reason ?? result.error ?? "Couldn't read that data.",
+              reason: result.reason ?? result.error ?? null,
             },
       );
     });
@@ -104,8 +104,10 @@ export function ActivityReportCard({
 
   if (!report) {
     return (
-      <GalleryFrame title="Report">
-        <p className="text-sm text-muted-foreground">Choosing a report…</p>
+      <GalleryFrame title={t("gallery.report.title")}>
+        <p className="text-sm text-muted-foreground">
+          {t("gallery.report.choosing")}
+        </p>
       </GalleryFrame>
     );
   }
@@ -113,19 +115,27 @@ export function ActivityReportCard({
   if (state.status === "reading") {
     return (
       <GalleryFrame
-        caption={`Reading from ${appConfig.brand.productName}`}
-        title={title ?? "Report"}
+        caption={t("gallery.report.readingFrom", {
+          product: appConfig.brand.productName,
+        })}
+        title={title ?? t("gallery.report.title")}
       >
-        <p className="text-sm text-muted-foreground">Reading…</p>
+        <p className="text-sm text-muted-foreground">
+          {t("gallery.report.reading")}
+        </p>
       </GalleryFrame>
     );
   }
 
   if (state.status === "refused") {
     return (
-      <GalleryFrame title={title ?? "Report"}>
-        <p className="text-sm text-destructive">Not shown</p>
-        <p className="mt-1 text-sm text-foreground/80">{state.reason}</p>
+      <GalleryFrame title={title ?? t("gallery.report.title")}>
+        <p className="text-sm text-destructive">
+          {t("gallery.report.notShown")}
+        </p>
+        <p className="mt-1 text-sm text-foreground/80">
+          {state.reason ?? t("gallery.report.couldntRead")}
+        </p>
       </GalleryFrame>
     );
   }
@@ -182,11 +192,14 @@ function ActivityChart({
             size="sm"
             variant="outline"
           >
-            Ask about the busiest
+            {t("gallery.report.askBusiest")}
           </Button>
         ) : undefined
       }
-      caption={`Counted from ${appConfig.brand.productName}'s audit trail, last ${data.days} days`}
+      caption={t("gallery.report.countedFrom", {
+        product: appConfig.brand.productName,
+        days: data.days,
+      })}
       title={title ?? t("member.gallery.activityTitle")}
     >
       <ul className="flex flex-col gap-2">
@@ -224,12 +237,15 @@ function RefusalList({
   title?: string;
   ask?: (text: string) => void;
 }) {
+  const t = useT();
   const rows = data?.rows ?? [];
   if (rows.length === 0) {
     return (
-      <GalleryFrame title={title ?? "Recent refusals"}>
+      <GalleryFrame title={title ?? t("gallery.refusals.title")}>
         <p className="text-sm text-muted-foreground">
-          {appConfig.brand.productName} hasn't refused anything.
+          {t("gallery.refusals.none", {
+            product: appConfig.brand.productName,
+          })}
         </p>
       </GalleryFrame>
     );
@@ -248,12 +264,14 @@ function RefusalList({
             size="sm"
             variant="outline"
           >
-            Explain the latest
+            {t("gallery.refusals.explain")}
           </Button>
         ) : undefined
       }
-      caption={`Read from ${appConfig.brand.productName}'s audit trail`}
-      title={title ?? "Recent refusals"}
+      caption={t("gallery.refusals.readFrom", {
+        product: appConfig.brand.productName,
+      })}
+      title={title ?? t("gallery.refusals.title")}
     >
       <ul className="flex flex-col gap-2">
         {rows.map((row) => (

@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { IconX } from "@tabler/icons-react";
@@ -67,6 +68,7 @@ function SheetContent({
   variant?: "default" | "inset";
   showCloseButton?: boolean;
 }) {
+  const t = useT();
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -95,7 +97,7 @@ function SheetContent({
             }
           >
             <IconX />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("chat.close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

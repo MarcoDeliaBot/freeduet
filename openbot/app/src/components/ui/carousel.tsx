@@ -2,6 +2,7 @@ import * as React from "react";
 // Upstream generates `import { cn } from "cn"`, pulling in a second class-merging package. This app
 // already has one at `@/lib/utils` — which is what `components.json` declares as the `utils` alias —
 // and every other file in this directory imports it from there. Re-point on regeneration.
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
@@ -202,6 +203,7 @@ function CarouselPrevious({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+  const t = useT();
 
   return (
     <Button
@@ -220,7 +222,7 @@ function CarouselPrevious({
       {...props}
     >
       <IconChevronLeft />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">{t("ui.slide.previous")}</span>
     </Button>
   );
 }
@@ -232,6 +234,7 @@ function CarouselNext({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { orientation, scrollNext, canScrollNext } = useCarousel();
+  const t = useT();
 
   return (
     <Button
@@ -250,7 +253,7 @@ function CarouselNext({
       {...props}
     >
       <IconChevronRight />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">{t("ui.slide.next")}</span>
     </Button>
   );
 }

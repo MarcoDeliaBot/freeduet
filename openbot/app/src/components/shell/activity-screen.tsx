@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import type { DuetIconName } from "@/components/duet/icons";
 import { CardRow, DuetCard, Rule, type TileTone } from "@/components/duet/kit";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { englishT, type T } from "@/freeduet/i18n/provider";
 import { clockTime } from "@/lib/approval-view";
 import type { ActivityItem, ActivityKind } from "@/lib/bot-lifecycle/queries";
 import { cn } from "@/lib/utils";
@@ -26,14 +28,23 @@ export type ActivityRow = {
   control?: ReactNode;
 };
 
-const KIND_WORD: Record<ActivityKind, string> = {
-  routine: "Routine",
-  responsibility: "Responsibility",
-  handoff: "Delegated task",
-  approval: "Approval",
-  question: "Question",
-  follow_up: "Follow-up",
-};
+/** What a kind of work is called. Approval keeps its English name: approval wording waits for its own review (D274). */
+function kindWord(kind: ActivityKind, t: T): string {
+  switch (kind) {
+    case "routine":
+      return t("bot.activity.kindRoutine");
+    case "responsibility":
+      return t("shell.activity.responsibility");
+    case "handoff":
+      return t("shell.activity.handoff");
+    case "approval":
+      return "Approval";
+    case "question":
+      return t("bot.activity.kindQuestion");
+    case "follow_up":
+      return t("shell.activity.followUp");
+  }
+}
 
 const KIND_ICON: Record<ActivityKind, DuetIconName> = {
   routine: "clock",
@@ -45,40 +56,42 @@ const KIND_ICON: Record<ActivityKind, DuetIconName> = {
 };
 
 /** The ledgers' states, in the words a person uses. Unknown states are shown as they are. */
-const STATUS_WORDS: Record<string, string> = {
-  succeeded: "Done",
-  success: "Done",
-  completed: "Done",
-  done: "Done",
-  delivered: "Delivered",
-  failed: "Didn't finish",
-  error: "Didn't finish",
-  stopped: "Stopped",
-  cancelled: "Cancelled",
-  running: "Working on it",
-  retrying: "Trying again",
-  queued: "Queued",
-  scheduled: "Scheduled",
-  active: "Active",
-  waiting: "Waiting for you",
-  "waiting for you": "Waiting for you",
+const STATUS_KEY: Record<string, MessageId> = {
+  succeeded: "shell.status.done",
+  success: "shell.status.done",
+  completed: "shell.status.done",
+  done: "shell.status.done",
+  delivered: "shell.status.delivered",
+  failed: "shell.status.failed",
+  error: "shell.status.failed",
+  stopped: "shell.status.stopped",
+  cancelled: "shell.status.cancelled",
+  running: "shell.status.running",
+  retrying: "shell.status.retrying",
+  queued: "shell.status.queued",
+  scheduled: "shell.status.scheduled",
+  active: "shell.status.active",
+  waiting: "shell.status.waiting",
+  "waiting for you": "shell.status.waiting",
 };
 
-const statusWord = (status: string) =>
-  STATUS_WORDS[status.toLowerCase()] ??
-  status.charAt(0).toUpperCase() + status.slice(1);
+const statusWord = (status: string, t: T) => {
+  const word = status.toLowerCase();
+  const key = Object.hasOwn(STATUS_KEY, word) ? STATUS_KEY[word] : undefined;
+  return key ? t(key) : status.charAt(0).toUpperCase() + status.slice(1);
+};
 
 const FAILED = /fail|error|gave up|stopped|cancel/i;
 
 /** A finished item: green when it worked, amber when it did not. */
-export function completedRow(item: ActivityItem): ActivityRow {
+export function completedRow(item: ActivityItem, t: T = englishT): ActivityRow {
   const failed = FAILED.test(item.status);
   return {
     id: item.id,
     icon: failed ? "x" : "check",
     tone: failed ? "amber" : "green",
     title: item.title,
-    detail: [KIND_WORD[item.kind], statusWord(item.status), item.detail]
+    detail: [kindWord(item.kind, t), statusWord(item.status, t), item.detail]
       .filter(Boolean)
       .join(" · "),
     at: item.at,
@@ -87,13 +100,13 @@ export function completedRow(item: ActivityItem): ActivityRow {
 }
 
 /** Something under way: violet when it is waiting on the person, blue while the Bot works. */
-export function workingRow(item: ActivityItem): ActivityRow {
+export function workingRow(item: ActivityItem, t: T = englishT): ActivityRow {
   return {
     id: item.id,
     icon: item.needsYou ? "inbox" : KIND_ICON[item.kind],
     tone: item.needsYou ? "violet" : "blue",
     title: item.title,
-    detail: [KIND_WORD[item.kind], statusWord(item.status), item.detail]
+    detail: [kindWord(item.kind, t), statusWord(item.status, t), item.detail]
       .filter(Boolean)
       .join(" · "),
     at: item.at,
@@ -102,13 +115,13 @@ export function workingRow(item: ActivityItem): ActivityRow {
 }
 
 /** Something lined up for later. Grey, since nothing has happened yet. */
-export function upcomingRow(item: ActivityItem): ActivityRow {
+export function upcomingRow(item: ActivityItem, t: T = englishT): ActivityRow {
   return {
     id: item.id,
     icon: KIND_ICON[item.kind],
     tone: "neutral",
     title: item.title,
-    detail: [KIND_WORD[item.kind], item.detail].filter(Boolean).join(" · "),
+    detail: [kindWord(item.kind, t), item.detail].filter(Boolean).join(" · "),
     at: item.at,
     channelId: item.channelId,
   };
@@ -123,9 +136,10 @@ export function upcomingRow(item: ActivityItem): ActivityRow {
 export function handledRows(
   completed: readonly ActivityItem[],
   limit = 25,
+  t: T = englishT,
 ): ActivityRow[] {
   return completed
-    .map(completedRow)
+    .map((item) => completedRow(item, t))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit);
 }

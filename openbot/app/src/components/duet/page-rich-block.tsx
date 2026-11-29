@@ -7,6 +7,7 @@ import {
   TAP_TARGET,
 } from "@openbot/shared/slide-fit";
 import { sanitizeThumbnail } from "@openbot/shared/thumbnail";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 /** Sanitized static SVG. The shared allowlist runs again at the browser boundary. */
@@ -51,6 +52,7 @@ export function RichBlock({
   layoutVersion?: SlideLayoutVersion;
   onCheck?: ((item: string, checked: boolean) => void) | undefined;
 }) {
+  const t = useT();
   const type = compact
     ? "text-[13px] leading-[16px]"
     : "type-body leading-relaxed";
@@ -194,7 +196,7 @@ export function RichBlock({
                 {option.pros.map((pro, index) => (
                   <p className="mt-1 flex gap-1" key={`pro-${index}`}>
                     <span
-                      aria-label="Pro"
+                      aria-label={t("duet.page.pro")}
                       role="img"
                       className="text-duet-green"
                     >
@@ -206,7 +208,7 @@ export function RichBlock({
                 {option.cons.map((con, index) => (
                   <p className="mt-1 flex gap-1" key={`con-${index}`}>
                     <span
-                      aria-label="Con"
+                      aria-label={t("duet.page.con")}
                       role="img"
                       className="text-duet-amber"
                     >
@@ -220,7 +222,7 @@ export function RichBlock({
           </div>
           {block.pick ? (
             <p className="mt-2 font-semibold text-[var(--page-accent,var(--duet-violet))]">
-              Pick: {block.pick}
+              {t("duet.page.pick", { pick: block.pick })}
             </p>
           ) : null}
         </section>

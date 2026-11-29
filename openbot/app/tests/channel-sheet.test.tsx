@@ -14,9 +14,10 @@ import {
   ChannelSheet,
   channelDraftReady,
   NEW_CHANNEL_LOOK,
-  PURPOSE_QUESTION,
 } from "@/components/shell/channel-sheet";
+import { englishT } from "@/freeduet/i18n/provider";
 import type { DuetChannel } from "@/lib/duet-channels/queries";
+import { appConfig } from "@/lib/generated/application-config";
 import { queryClient } from "@/query-client";
 import { settleReactWork } from "./settle-react-work";
 
@@ -165,7 +166,11 @@ test("Create waits for a name, then makes the channel with its look and purpose"
   expect(
     (within(dialog).getByLabelText("Purpose") as HTMLTextAreaElement)
       .placeholder,
-  ).toBe(PURPOSE_QUESTION);
+  ).toBe(
+    englishT("shell.channel.purposeQuestion", {
+      product: appConfig.brand.productName,
+    }),
+  );
 
   await user.type(within(dialog).getByLabelText("Name"), "   ");
   expect((create as HTMLButtonElement).disabled).toBe(true);

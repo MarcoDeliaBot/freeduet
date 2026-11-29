@@ -26,6 +26,7 @@
  */
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 export function LiveWaveform({
@@ -43,6 +44,7 @@ export function LiveWaveform({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduceMotion = useReducedMotion();
   const [unavailable, setUnavailable] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -146,16 +148,16 @@ export function LiveWaveform({
       role="img"
       aria-label={
         unavailable
-          ? "Waveform unavailable; recording continues"
+          ? t("ui.waveform.unavailable")
           : processing
-            ? "Processing audio"
-            : "Live audio waveform"
+            ? t("ui.waveform.processing")
+            : t("ui.waveform.live")
       }
     >
       <canvas ref={canvasRef} className="block size-full" />
       {unavailable && (
         <span className="absolute inset-0 flex items-center bg-card text-xs text-muted-foreground">
-          Recording · waveform unavailable
+          {t("ui.waveform.recordingUnavailable")}
         </span>
       )}
     </div>

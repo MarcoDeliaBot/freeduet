@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PillButton } from "@/components/approvals/approval-card";
 import { DuetIcon } from "@/components/duet/icons";
+import { useT } from "@/freeduet/i18n/provider";
 import { useSheetPresence } from "@/hooks/use-sheet-presence";
 import type { AgentProfile } from "@/lib/agents/queries";
 import {
@@ -47,6 +48,7 @@ export function NewTaskSheet({
   /** Context the task needs, kept outside the person’s editable ask. */
   instructionPrefix?: string;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState(starter);
   const field = useRef<HTMLTextAreaElement>(null);
   const start = useMutation(startTaskMutationOptions(queryClient));
@@ -59,7 +61,7 @@ export function NewTaskSheet({
     botId: bot.id,
     instruction: [instructionPrefix, instruction].filter(Boolean).join("\n\n"),
   };
-  const question = asked ?? `What should ${bot.name} do?`;
+  const question = asked ?? t("shell.newTask.question", { name: bot.name });
   /*
    * The caret on the starter's blank: set before the field takes focus, and again as it does, since
    * focusing a field can put its caret back at the start.
@@ -102,7 +104,7 @@ export function NewTaskSheet({
                 {question}
               </DialogPrimitive.Title>
               <button
-                aria-label="Close"
+                aria-label={t("chat.close")}
                 className="grid size-11 shrink-0 place-items-center rounded-full text-duet-ink-2 outline-none transition-colors hover:bg-duet-tile focus-visible:ring-3 focus-visible:ring-duet-violet/40 disabled:opacity-50"
                 disabled={busy}
                 onClick={() => presence.close(onClose)}
@@ -139,7 +141,7 @@ export function NewTaskSheet({
                     startNow();
                   }
                 }}
-                placeholder="Draft a reply, find a time, chase a payment…"
+                placeholder={t("shell.newTask.placeholder")}
                 ref={field}
                 value={draft}
               />
@@ -159,14 +161,14 @@ export function NewTaskSheet({
                     });
                   }}
                 >
-                  Save for Up next
+                  {t("shell.newTask.saveForUpNext")}
                 </PillButton>
                 <PillButton
                   disabled={busy || !instruction}
                   primary
                   type="submit"
                 >
-                  Start now
+                  {t("shell.newTask.startNow")}
                 </PillButton>
               </div>
             </form>

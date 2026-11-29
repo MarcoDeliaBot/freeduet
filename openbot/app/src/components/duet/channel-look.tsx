@@ -25,6 +25,7 @@ import {
   IconWorld,
   type TablerIcon,
 } from "@tabler/icons-react";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
 import type { ChannelColour, ChannelIcon } from "@/lib/duet-channels/queries";
 import { cn } from "@/lib/utils";
 
@@ -62,44 +63,44 @@ export const CHANNEL_GLYPHS: Record<ChannelIcon, TablerIcon> = {
 };
 
 /** What each icon name is called, for a screen reader and the grid's radios. */
-export const CHANNEL_ICON_LABELS: Record<ChannelIcon, string> = {
-  check: "Checklist",
-  calendar: "Calendar",
-  mail: "Mail",
-  dollar: "Money",
-  chart: "Chart",
-  globe: "Globe",
-  pin: "Place",
-  home: "Home",
-  cube: "Box",
-  video: "Video",
-  folder: "Folder",
-  pencil: "Pencil",
-  search: "Search",
-  heart: "Heart",
-  people: "People",
-  briefcase: "Briefcase",
-  book: "Book",
-  plane: "Plane",
-  car: "Car",
-  food: "Food",
-  bag: "Shopping",
-  gift: "Gift",
-  sprout: "Sprout",
-  music: "Music",
+export const CHANNEL_ICON_LABELS: Record<ChannelIcon, MessageId> = {
+  check: "duet.channel.icon.checklist",
+  calendar: "duet.channel.icon.calendar",
+  mail: "duet.channel.icon.mail",
+  dollar: "duet.channel.icon.money",
+  chart: "duet.channel.icon.chart",
+  globe: "duet.channel.icon.globe",
+  pin: "duet.channel.icon.place",
+  home: "duet.channel.icon.home",
+  cube: "duet.channel.icon.box",
+  video: "duet.channel.icon.video",
+  folder: "duet.channel.icon.folder",
+  pencil: "duet.channel.icon.pencil",
+  search: "duet.channel.icon.search",
+  heart: "duet.channel.icon.heart",
+  people: "duet.channel.icon.people",
+  briefcase: "duet.channel.icon.briefcase",
+  book: "duet.channel.icon.book",
+  plane: "duet.channel.icon.plane",
+  car: "duet.channel.icon.car",
+  food: "duet.channel.icon.food",
+  bag: "duet.channel.icon.shopping",
+  gift: "duet.channel.icon.gift",
+  sprout: "duet.channel.icon.sprout",
+  music: "duet.channel.icon.music",
 };
 
 /** What each colour is called, for the dots' names. */
-export const CHANNEL_COLOUR_LABELS: Record<ChannelColour, string> = {
-  berry: "Berry",
-  blush: "Blush",
-  peach: "Peach",
-  amber: "Amber",
-  sage: "Sage",
-  green: "Green",
-  sky: "Sky",
-  blue: "Blue",
-  lavender: "Lavender",
+export const CHANNEL_COLOUR_LABELS: Record<ChannelColour, MessageId> = {
+  berry: "duet.channel.colour.berry",
+  blush: "duet.channel.colour.blush",
+  peach: "duet.channel.colour.peach",
+  amber: "duet.channel.colour.amber",
+  sage: "duet.channel.colour.sage",
+  green: "duet.channel.colour.green",
+  sky: "duet.channel.colour.sky",
+  blue: "duet.channel.colour.blue",
+  lavender: "duet.channel.colour.lavender",
 };
 
 /** The colour's CSS value, from the theme's tokens, so light and dark each get their own. */

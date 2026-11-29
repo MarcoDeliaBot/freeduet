@@ -1,6 +1,7 @@
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
+import { useT } from "@/freeduet/i18n/provider";
 import { PUT_TO } from "@/lib/copilot/markers";
 import { saidItWentAhead } from "@/lib/plugins/tool-result";
 
@@ -35,27 +36,44 @@ export function EscalationTool() {
     parameters,
     render: ({ parameters: given, result, status }) => {
       const running = status !== "complete" && result === undefined;
-      return (
-        <ToolLine
-          label="Asked you"
-          detail={given?.question}
-          running={running}
-          refused={!running && !reached(result)}
-        >
-          <div className="space-y-1 text-sm">
-            {given?.question ? <p>{given.question}</p> : null}
-            {/*
-             * Why it stopped, which is the half a person is owed. "I need a decision only you can
-             * make" and "I could not find the answer" look the same from the outside and are not.
-             */}
-            {given?.why ? (
-              <p className="text-muted-foreground">{given.why}</p>
-            ) : null}
-          </div>
-        </ToolLine>
-      );
+      return <EscalationLine given={given} result={result} running={running} />;
     },
   });
 
   return null;
+}
+
+/**
+ * The line a Bot's question draws, in the person's language. A component rather than code in the
+ * render function above, because the translator is a hook.
+ */
+function EscalationLine({
+  given,
+  result,
+  running,
+}: {
+  given: z.infer<typeof parameters> | undefined;
+  result: unknown;
+  running: boolean;
+}) {
+  const t = useT();
+  return (
+    <ToolLine
+      label={t("copilot.escalation.askedYou")}
+      detail={given?.question}
+      running={running}
+      refused={!running && !reached(result)}
+    >
+      <div className="space-y-1 text-sm">
+        {given?.question ? <p>{given.question}</p> : null}
+        {/*
+         * Why it stopped, which is the half a person is owed. "I need a decision only you can
+         * make" and "I could not find the answer" look the same from the outside and are not.
+         */}
+        {given?.why ? (
+          <p className="text-muted-foreground">{given.why}</p>
+        ) : null}
+      </div>
+    </ToolLine>
+  );
 }

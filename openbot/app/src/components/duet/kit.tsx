@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 import { DuetIcon, type DuetIconName } from "./icons";
 
@@ -167,14 +169,16 @@ export function Topic({
 }
 
 /** Three dots in a grey bubble while the Bot writes. The words are for screen readers. */
-export function TypingDots({ label = "Thinking" }: { label?: string }) {
+export function TypingDots({ label }: { label?: string }) {
+  const t = useT();
+  const shown = label ?? t("chat.thinking");
   return (
     <div
       className="inline-flex h-[42px] w-fit items-center gap-1.5 self-start rounded-[var(--duet-radius-bubble)] bg-duet-bubble px-4"
       // `status`, not `alert`: progress, not an interruption.
       role="status"
     >
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{shown}</span>
       {[0, 1, 2].map((dot) => (
         <span
           aria-hidden
@@ -252,11 +256,11 @@ export function CardRow({
  */
 export type WorkStatus = "done" | "needs" | "working" | "problem";
 
-export const STATUS_WORDS: Record<WorkStatus, string> = {
-  done: "Ready for review",
-  needs: "Needs input",
-  working: "Working",
-  problem: "Couldn't finish",
+export const STATUS_WORDS: Record<WorkStatus, MessageId> = {
+  done: "duet.kit.readyForReview",
+  needs: "duet.kit.needsInput",
+  working: "mirror.state.working",
+  problem: "duet.kit.couldntFinish",
 };
 
 const STATUS_INK: Record<WorkStatus, string> = {
@@ -278,6 +282,7 @@ export function StatusLine({
   /** The next step, in the person's terms. */
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <span className="type-sub flex min-w-0 items-baseline whitespace-nowrap text-duet-ink-2">
       <span
@@ -287,7 +292,7 @@ export function StatusLine({
           status === "working" && "tool-line-running",
         )}
       >
-        {STATUS_WORDS[status]}
+        {t(STATUS_WORDS[status])}
       </span>
       {children ? (
         <span className="min-w-0 truncate">
@@ -470,9 +475,10 @@ export function Segmented<T extends string>({
 
 /** Under the person's newest message once the Bot has it, until its reply lands. */
 export function Seen() {
+  const t = useT();
   return (
     <p className="duet-face type-caption mt-1 text-right text-duet-ink-3">
-      Seen
+      {t("duet.kit.seen")}
     </p>
   );
 }

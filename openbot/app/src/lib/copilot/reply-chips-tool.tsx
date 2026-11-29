@@ -9,6 +9,7 @@ import {
   useArrivedLive,
 } from "@/components/duet/build-in";
 import { DuetIcon } from "@/components/duet/icons";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 /*
@@ -60,6 +61,7 @@ export function ReplyChips({
   replies: readonly string[];
 }) {
   const conversation = useConversationSend();
+  const t = useT();
   const [tapped, setTapped] = useState<string | null>(null);
   // Chips offered while the turn is still being written arrive one after another (build-in.tsx).
   const arrived = useArrivedLive(false);
@@ -72,7 +74,7 @@ export function ReplyChips({
     // A fieldset is a group to a screen reader, named by its label, so the chips are heard as one set.
     <BuildInProvider value={arrived}>
       <fieldset
-        aria-label="Suggested replies"
+        aria-label={t("copilot.reply.suggested")}
         className="duet-face flex min-w-0 flex-wrap gap-2"
       >
         {replies.map((reply, index) => {

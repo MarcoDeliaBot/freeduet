@@ -2,7 +2,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ChannelChat } from "@/components/channels/channel-chat";
-import { useT } from "@/freeduet/i18n/provider";
+import { type T, useT } from "@/freeduet/i18n/provider";
 import { useSheetPresence } from "@/hooks/use-sheet-presence";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { clockTime } from "@/lib/approval-view";
@@ -15,7 +15,6 @@ import {
   tryTaskAgainMutationOptions,
 } from "@/lib/tasks/mutations";
 import {
-  failureLine,
   liveStatus,
   type TaskRecord,
   taskKeys,
@@ -53,6 +52,7 @@ export function TaskSheet({
   taskId: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const task = useQuery(taskQueryOptions(taskId));
   const popup = useRef<HTMLDivElement>(null);
   // Fades out and sinks a little before the route closes it (use-sheet-presence.ts).
@@ -81,7 +81,7 @@ export function TaskSheet({
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-duet-card shadow-duet-raised transition-transform duration-[var(--duet-dur-sheet)] group-data-ending-style:duration-[var(--duet-dur-swap)] motion-reduce:transition-none motion-safe:group-data-ending-style:translate-y-3 motion-safe:group-data-starting-style:translate-y-6">
               <header className="grid min-h-16 shrink-0 grid-cols-[44px_1fr_44px] items-center px-2 py-1">
                 <button
-                  aria-label="Close"
+                  aria-label={t("chat.close")}
                   className="grid size-[44px] place-items-center rounded-full text-duet-ink outline-none transition-colors hover:bg-duet-tile focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:bg-duet-tile"
                   onClick={close}
                   type="button"
@@ -95,7 +95,7 @@ export function TaskSheet({
               </header>
               {task.isPending ? null : task.error ? (
                 <p className="type-sub px-5 text-duet-red" role="alert">
-                  Couldn't open this task. Close it and try again.
+                  {t("duet.task.openError")}
                 </p>
               ) : (
                 <TaskBody task={task.data} />
@@ -112,24 +112,31 @@ export function TaskSheet({
  * The Bot's line saying the task couldn't finish and why, as the page's last update: the same words
  * it recorded in the task's conversation, and when.
  */
+/** "I couldn't finish this: <reason>." in the person's language, as the Bot says it. */
+function failureText(failure: string | null, t: T): string {
+  return failure
+    ? t("duet.task.failureReason", { failure })
+    : t("duet.task.failureNoReason");
+}
+
 function FailureUpdate({ task }: { task: TaskRecord }) {
+  const t = useT();
   const when = task.failedAt ? clockTime(task.failedAt) : null;
   return (
     <div className="flex flex-col gap-0.5" data-failure>
-      <p className="type-sub text-duet-ink">{failureLine(task.failure)}</p>
+      <p className="type-sub text-duet-ink">{failureText(task.failure, t)}</p>
       {when ? <p className="type-label text-duet-ink-3">{when}</p> : null}
       <p className="type-label pt-1 text-duet-ink-3">
-        Your reply runs this task again.
+        {t("duet.task.replyRunsAgain")}
       </p>
     </div>
   );
 }
 
 /** What a refused Try again or reply says, when it lost to a run already going. */
-const STILL_FINISHING = `${appConfig.brand.productName} is still finishing something. Send this again when it's done.`;
-const friendly = (error: Error) =>
+const friendly = (error: Error, t: T) =>
   /already running|couldn't finish can be tried/i.test(error.message)
-    ? STILL_FINISHING
+    ? t("duet.task.stillFinishing", { product: appConfig.brand.productName })
     : error.message;
 
 function TaskBody({ task }: { task: TaskRecord }) {
@@ -192,26 +199,28 @@ function TaskBody({ task }: { task: TaskRecord }) {
           <div className="flex max-w-full flex-wrap items-center gap-2">
             <TaskButton
               busy={resolve.isPending}
-              label={done ? "Reopen this task" : "Mark this task done"}
+              label={
+                done ? t("duet.task.reopenLabel") : t("duet.task.markDoneLabel")
+              }
               onClick={() => {
                 clearActionErrors();
                 resolve.mutate({ id: task.id, done: !done });
               }}
               primary={!done && !failed}
             >
-              {done ? "Reopen" : "Mark done"}
+              {done ? t("duet.task.reopen") : t("duet.task.markDone")}
             </TaskButton>
             {failed ? (
               <TaskButton
                 busy={again.isPending}
-                label="Try this task again"
+                label={t("duet.task.tryAgainLabel")}
                 onClick={() => {
                   clearActionErrors();
                   again.mutate({ id: task.id });
                 }}
                 primary
               >
-                Try again
+                {t("working.tryAgain")}
               </TaskButton>
             ) : null}
           </div>
@@ -220,7 +229,7 @@ function TaskBody({ task }: { task: TaskRecord }) {
       </div>
       {error ? (
         <p className="type-label px-5 pt-2 text-duet-red" role="alert">
-          {friendly(error)}
+          {friendly(error, t)}
         </p>
       ) : null}
       <div
@@ -234,7 +243,7 @@ function TaskBody({ task }: { task: TaskRecord }) {
         {conversation.isPending ? null : conversation.error ||
           !conversation.data ? (
           <p className="type-sub px-2 pt-4 text-duet-red" role="alert">
-            Couldn't load this task's conversation. Close it and try again.
+            {t("duet.task.conversationError")}
           </p>
         ) : (
           /*
@@ -273,9 +282,7 @@ function TaskBody({ task }: { task: TaskRecord }) {
                     context.attachmentIds?.length ||
                     context.skillIds?.length
                   ) {
-                    const error = new Error(
-                      "This task now needs a retry. Remove attachments and skills before sending again.",
-                    );
+                    const error = new Error(t("duet.task.attachmentsRetry"));
                     setContextError(error);
                     throw error;
                   }
