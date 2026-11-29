@@ -1175,6 +1175,10 @@ async function sendMessage(
  * The calendar.
  * ---------------------------------------------------------------------------------------------- */
 
+/** The sentence for a person with no iCal address; the brief recognises it and says it in their language. */
+export const NO_CALENDAR_TEXT =
+  "No calendar was connected. Add the calendar's secret address in iCal format on the Connections page.";
+
 type CachedCalendar = { link: string; at: number; parsed: ParsedCalendar };
 
 async function listCalendarEvents(
@@ -1185,11 +1189,7 @@ async function listCalendarEvents(
   cache: Map<string, CachedCalendar>,
   args: Record<string, unknown>,
 ): Promise<McpCallResult> {
-  if (!secret.calendarUrl) {
-    return failure(
-      "No calendar was connected. Add the calendar's secret address in iCal format on the Connections page.",
-    );
-  }
+  if (!secret.calendarUrl) return failure(NO_CALENDAR_TEXT);
   const limit = countArg(args.maxResults);
   if (limit === "invalid") {
     return failure(`maxResults must be a number from 1 to ${MAX_RESULTS}.`);

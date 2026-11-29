@@ -3765,6 +3765,24 @@ All of these must hold, or the plain relay goes as before:
 | Only Iris continues, or every member who asked in the person's chat | Iris only, any member | Any member (as built) | The rule is the person's live request; Iris-only would need a prompt-side check the server cannot make |
 | A new message from the person (even "ok") closes the request | Close it, keep it open until a real change | Close it | Safer: the server cannot tell whether "ok" is a go-ahead for something else |
 
+## 181. Iris passes the work to the colleague whose field it is (D235)
+
+**Why.** The maintainer's live use (29 November 2026): asked what to cook with eggs and olives, Iris wrote the recipes herself instead of passing the question to Basil; a pizza recipe earlier did go to Basil. The cause is in Iris's prompt (`freeduet` in `openbot/examples/freeduet/agents.yaml`): "You answer quick things yourself, such as a fact you already hold ... Everything else goes to a specialist" left "quick" to her judgement, and a recipe looks quick.
+
+**Built so far.** Iris's own answers are now only about the team, the work in progress, her own coordination, a date or a one-line reply, and what no colleague covers. A new paragraph, "Whose field it is", lists each field and its colleague (cooking to Basil, "what can I make with what I have" included) and says she never writes the recipe, draft or plan herself and says in one line whom she passed it to. Pinned in `server/tests/freeduet-package.test.ts` (D235) and by the case iris-45 (a cooking question goes to Basil); the light-turn budget test passes.
+
+**Not verified.** Prompt text read by a model: not run live. Run iris-45, and re-run iris-1 to iris-8 and iris-35 to iris-44 to see that quick answers (a date, a one-line reply) still stay with Iris.
+
+## 182. The brief reads the connected Google Calendar (D236)
+
+**Why.** The morning brief said, in English inside an Italian page, "No calendar was connected. Add the calendar's secret address in iCal format on the Connections page.", and Iris repeated it.
+
+**Finding.** The sentence comes from the pasted-password connection's calendar tool (`listCalendarEvents` in `server/src/plugins/google-imap.ts`), which reads only an iCal secret address. The brief (`buildMorningBrief` in `server/src/openduet/brief.ts`) already asks the OAuth Google Calendar tool first and the pasted-password tool only when the first is refused, so the sentence shows when the OAuth one was refused and no iCal address is set. Google Calendar cannot be read with an app password alone.
+
+**Built so far.** The brief now recognises that sentence (`NO_CALENDAR_TEXT`) and a "not connected" refusal and writes `brief.noCalendar` from the person-language table (it: "Calendario non collegato: collega Google Calendar nella pagina Connessioni, oppure aggiungi l'indirizzo segreto in formato iCal."). Order unchanged: connected Google Calendar, then the iCal address, then the sentence. Tests in `server/tests/openduet-brief.test.ts`. The tool's own English sentence for a member's call is unchanged.
+
+**Not verified.** Not run against a real account. If the maintainer's Google Calendar is connected through OAuth and the OAuth call is still refused (a grant missing on the Bot), the brief shows the sentence; that case needs the real account to see which refusal comes back.
+
 ## 187. The limit notice in the person's own time (D241)
 
 Added on 2026-11-29. The D238 notice said the reset in UTC ("fino alle 06:00 UTC"); the maintainer is in Rome, where it is 07:00.
