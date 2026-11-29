@@ -41,6 +41,7 @@ import {
   intelligenceChannelMappings,
   openduetChannels,
   openduetTasks,
+  savedMessages,
   workItems,
 } from "../db/schema";
 import type { ChannelActivityEvent, ChannelEventHub } from "./events";
@@ -997,6 +998,11 @@ export function createChannelStore(
            * `channel.deleted` row to an append-only trail for a deletion that had not happened.
            */
           if (stamped.length === 0) return false;
+
+          // D262: the stars in a conversation go with it, for everyone who starred there.
+          await transaction
+            .delete(savedMessages)
+            .where(eq(savedMessages.channelId, channelId));
 
           // Read on this transaction, so the members told are the ones the channel had when it was
           // hidden. Soft leaves the membership rows in place, so this reads the same list a repeat

@@ -23,6 +23,7 @@
  * - the app's live-run probe (`connect` with `forwardedProps.openbotAsk === "live-run"`,
  *   `app/src/lib/channels/follow-turn.ts`) answers 204 when the thread is idle and `{ runId }` when a
  *   run holds it, the two answers Intelligence's join gave, instead of a replay;
+ * - `GET /threads/:id/message-times` (D260) answers when each message was said, for the thread's owner only;
  * - `GET /threads/:id/messages` and `GET /threads` are answered from the store in Intelligence's row
  *   shape. The other thread routes have no local counterpart and answer 501.
  *
@@ -180,6 +181,7 @@ type GuardedRoute =
   | { kind: "run" | "connect"; agentId: string }
   | { kind: "stop"; agentId: string; threadId: string }
   | { kind: "messages"; threadId: string }
+  | { kind: "message-times"; threadId: string }
   | { kind: "list" }
   | { kind: "unsupported" }
   | { kind: "other" };
@@ -236,6 +238,10 @@ export function guardedRoute(pathname: string, basePath: string): GuardedRoute {
   if (n >= 3 && s[n - 3] === "threads" && last === "messages") {
     const threadId = decode(s[n - 2]);
     return threadId ? { kind: "messages", threadId } : { kind: "other" };
+  }
+  if (n >= 3 && s[n - 3] === "threads" && last === "message-times") {
+    const threadId = decode(s[n - 2]);
+    return threadId ? { kind: "message-times", threadId } : { kind: "other" };
   }
   if (
     n >= 3 &&
@@ -383,6 +389,16 @@ export function createThreadGuard(options: {
       // A thread nobody has run yet reads as empty, as IntelligenceKnowingANewThread made it read.
       return Response.json({
         messages: thread ? await store.getThreadMessages(route.threadId) : [],
+      });
+    }
+
+    if (route.kind === "message-times") {
+      if (request.method !== "GET") return UNSUPPORTED();
+      const thread = await store.getThread(route.threadId);
+      if (thread && thread.userId !== user.id) return NOT_FOUND();
+      // D260: when each message was said, by message id (see `getMessageTimes`); nothing for a thread nobody has run.
+      return Response.json({
+        times: thread ? await store.getMessageTimes(route.threadId) : {},
       });
     }
 

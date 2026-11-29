@@ -236,6 +236,7 @@ describe("what a remote session may reach", () => {
         "POST /api/copilotkit/agent/:agentId/stop/:threadId",
         "GET /api/copilotkit/threads",
         "GET /api/copilotkit/threads/:threadId/messages",
+        "GET /api/copilotkit/threads/:threadId/message-times",
         "POST /api/route",
         "POST /api/threads/mint",
         "GET /api/threads/:threadId",

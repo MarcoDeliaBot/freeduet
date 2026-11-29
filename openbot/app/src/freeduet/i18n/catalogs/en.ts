@@ -3711,6 +3711,29 @@ export const EN = {
   "org.members": "Members",
   "home.automatic": "Full access for all members at once.",
   // d250-end
+  // d260-start
+  "msg.today": "Today",
+  "msg.yesterday": "Yesterday",
+  "msg.copy": "Copy",
+  "msg.copied": "Copied",
+  "msg.save": "Save",
+  "msg.saved": "Saved",
+  "msg.more": "More for this message",
+  "msg.saveFailed": "Couldn't save it. Try again.",
+  "msg.you": "You",
+  "msg.copyConversation": "Copy conversation",
+  "saved.title": "Saved",
+  "saved.lead":
+    "Messages you saved. Only you see them, and no member reads this page.",
+  "saved.empty": "Nothing saved yet. Press Save on a message to keep it here.",
+  "saved.open": "Open",
+  "saved.remove": "Remove",
+  "saved.cut": "Only the first part of this message is kept.",
+  "saved.error": "Couldn't read your saved messages.",
+  "saved.removeFailed": "Couldn't remove it. Try again.",
+  "saved.loading": "Loading…",
+  "saved.from": "{name}, {date}",
+  // d260-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

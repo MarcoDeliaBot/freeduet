@@ -28,6 +28,7 @@ import { Route as AuthedAppMemoryRouteImport } from './routes/_authed/_app/memor
 import { Route as AuthedAppReachabilityRouteImport } from './routes/_authed/_app/reachability'
 import { Route as AuthedAppResponsibilitiesRouteImport } from './routes/_authed/_app/responsibilities'
 import { Route as AuthedAppRoutinesRouteImport } from './routes/_authed/_app/routines'
+import { Route as AuthedAppSavedRouteImport } from './routes/_authed/_app/saved'
 import { Route as AuthedAppSkillsRouteImport } from './routes/_authed/_app/skills'
 import { Route as AuthedAppStartRouteImport } from './routes/_authed/_app/start'
 import { Route as AuthedAppTasksRouteImport } from './routes/_authed/_app/tasks'
@@ -185,6 +186,11 @@ const AuthedAppResponsibilitiesRoute =
 const AuthedAppRoutinesRoute = AuthedAppRoutinesRouteImport.update({
   id: '/routines',
   path: '/routines',
+  getParentRoute: () => AuthedAppRoute,
+} as any)
+const AuthedAppSavedRoute = AuthedAppSavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => AuthedAppRoute,
 } as any)
 const AuthedAppSkillsRoute = AuthedAppSkillsRouteImport.update({
@@ -555,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/reachability': typeof AuthedAppReachabilityRoute
   '/responsibilities': typeof AuthedAppResponsibilitiesRoute
   '/routines': typeof AuthedAppRoutinesRoute
+  '/saved': typeof AuthedAppSavedRoute
   '/skills': typeof AuthedAppSkillsRoute
   '/start': typeof AuthedAppStartRoute
   '/tasks': typeof AuthedAppTasksRouteWithChildren
@@ -635,6 +642,7 @@ export interface FileRoutesByTo {
   '/reachability': typeof AuthedAppReachabilityRoute
   '/responsibilities': typeof AuthedAppResponsibilitiesRoute
   '/routines': typeof AuthedAppRoutinesRoute
+  '/saved': typeof AuthedAppSavedRoute
   '/skills': typeof AuthedAppSkillsRoute
   '/start': typeof AuthedAppStartRoute
   '/tasks': typeof AuthedAppTasksRouteWithChildren
@@ -720,6 +728,7 @@ export interface FileRoutesById {
   '/_authed/_app/reachability': typeof AuthedAppReachabilityRoute
   '/_authed/_app/responsibilities': typeof AuthedAppResponsibilitiesRoute
   '/_authed/_app/routines': typeof AuthedAppRoutinesRoute
+  '/_authed/_app/saved': typeof AuthedAppSavedRoute
   '/_authed/_app/skills': typeof AuthedAppSkillsRoute
   '/_authed/_app/start': typeof AuthedAppStartRoute
   '/_authed/_app/tasks': typeof AuthedAppTasksRouteWithChildren
@@ -806,6 +815,7 @@ export interface FileRouteTypes {
     | '/reachability'
     | '/responsibilities'
     | '/routines'
+    | '/saved'
     | '/skills'
     | '/start'
     | '/tasks'
@@ -886,6 +896,7 @@ export interface FileRouteTypes {
     | '/reachability'
     | '/responsibilities'
     | '/routines'
+    | '/saved'
     | '/skills'
     | '/start'
     | '/tasks'
@@ -970,6 +981,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/reachability'
     | '/_authed/_app/responsibilities'
     | '/_authed/_app/routines'
+    | '/_authed/_app/saved'
     | '/_authed/_app/skills'
     | '/_authed/_app/start'
     | '/_authed/_app/tasks'
@@ -1175,6 +1187,13 @@ declare module '@tanstack/react-router' {
       path: '/routines'
       fullPath: '/routines'
       preLoaderRoute: typeof AuthedAppRoutinesRouteImport
+      parentRoute: typeof AuthedAppRoute
+    }
+    '/_authed/_app/saved': {
+      id: '/_authed/_app/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof AuthedAppSavedRouteImport
       parentRoute: typeof AuthedAppRoute
     }
     '/_authed/_app/skills': {
@@ -1769,6 +1788,7 @@ interface AuthedAppRouteChildren {
   AuthedAppReachabilityRoute: typeof AuthedAppReachabilityRoute
   AuthedAppResponsibilitiesRoute: typeof AuthedAppResponsibilitiesRoute
   AuthedAppRoutinesRoute: typeof AuthedAppRoutinesRoute
+  AuthedAppSavedRoute: typeof AuthedAppSavedRoute
   AuthedAppSkillsRoute: typeof AuthedAppSkillsRoute
   AuthedAppStartRoute: typeof AuthedAppStartRoute
   AuthedAppTasksRoute: typeof AuthedAppTasksRouteWithChildren
@@ -1811,6 +1831,7 @@ const AuthedAppRouteChildren: AuthedAppRouteChildren = {
   AuthedAppReachabilityRoute: AuthedAppReachabilityRoute,
   AuthedAppResponsibilitiesRoute: AuthedAppResponsibilitiesRoute,
   AuthedAppRoutinesRoute: AuthedAppRoutinesRoute,
+  AuthedAppSavedRoute: AuthedAppSavedRoute,
   AuthedAppSkillsRoute: AuthedAppSkillsRoute,
   AuthedAppStartRoute: AuthedAppStartRoute,
   AuthedAppTasksRoute: AuthedAppTasksRouteWithChildren,
