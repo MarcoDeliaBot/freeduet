@@ -1235,6 +1235,28 @@ export const fr: Catalog<typeof EN> = {
   "fullaccess.doneDescription":
     "Ce qu'un membre avec Full access a fait sans te demander, du plus récent au plus ancien.",
   "fullaccess.nothingYet": "Rien pour l'instant.",
+  "fullaccess.all.title": "Mode automatique",
+  "fullaccess.all.description":
+    "Réglez l'accès complet de tous vos membres d'un coup, au lieu de le faire un par un. Cela ne règle que le choix de chaque membre ci-dessous, pour vous seul; vous pouvez ensuite changer un membre à la fois.",
+  "fullaccess.all.open": "Régler pour tous les membres",
+  "fullaccess.all.dialogDescription":
+    "Les trois mêmes choix que pour un membre. Les mots de passe et les réglages de sécurité restent pour vous, et cela ne vaut que pour ce que vous demandez dans vos propres conversations.",
+  "fullaccess.all.off": "Désactivé",
+  "fullaccess.all.noPayments": "Automatique sans paiements",
+  "fullaccess.all.full": "Automatique complet",
+  "fullaccess.all.offText":
+    "Chaque membre vous redemande avant d'envoyer, de payer, de signer, de réserver ou de supprimer.",
+  "fullaccess.all.noPayments.p1":
+    "Chaque membre enverra, signera, réservera et supprimera sans vous demander d'abord. Les paiements et les achats vous sont encore demandés. Un membre peut agir sur ce qu'il lit, comme un e-mail ou une page web : ne choisissez ceci que si vous leur faites confiance à tous.",
+  "fullaccess.all.full.p1":
+    "Chaque membre enverra, paiera, signera, réservera et supprimera sans vous demander d'abord. Un membre peut agir sur ce qu'il lit, comme un e-mail ou une page web : ne choisissez ceci que si vous leur faites confiance à tous.",
+  "fullaccess.all.fullWarning":
+    "Attention : automatique complet pour tous les membres",
+  "fullaccess.all.understood":
+    "J'ai compris, et je veux que chaque membre agisse sans demander, paiements compris.",
+  "fullaccess.all.later":
+    "Un membre ajouté plus tard commence avec ceci désactivé, jusqu’à ce que vous le régliez.",
+  "fullaccess.all.apply": "Appliquer : {label}",
   "approvals.audience.owner": "Seulement son propriétaire",
   "approvals.audience.team": "Tout le monde",
   "approvals.audience.outside": ", et les entrées extérieures",
