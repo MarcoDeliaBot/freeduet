@@ -1,4 +1,9 @@
-import { IconArchive, IconChevronRight, IconStack2 } from "@tabler/icons-react";
+import {
+  IconArchive,
+  IconChevronRight,
+  IconMessagePlus,
+  IconStack2,
+} from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
@@ -24,6 +29,7 @@ import {
   firstMessageQueryOptions,
 } from "@/lib/channels/conversation-title";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { freshConversation } from "@/lib/channels/fresh";
 import { archiveDuetChannelMutationOptions } from "@/lib/duet-channels/mutations";
 import type { DuetChannel } from "@/lib/duet-channels/queries";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
@@ -265,6 +271,16 @@ export function MenuSheet({
                 </ul>
               ) : null}
             </div>
+            {bot ? (
+              <Link
+                className={cn(ROW, "mt-1 shrink-0")}
+                onClick={close}
+                {...freshConversation(bot.id)}
+              >
+                <IconMessagePlus />
+                {t("shell.newConversation")}
+              </Link>
+            ) : null}
             {onNewChannel && bot ? (
               <button
                 className={cn(ROW, "mt-1 shrink-0")}

@@ -437,6 +437,7 @@ test("the drawer reads Everything, the channels, New channel, Archived folded, t
     `Everything${EVERYTHING_LINE}`,
     `Kiln move${kiln.purpose}`,
     `Glazes${glazes.purpose}`,
+    "New conversation",
     "New channel",
     "Archived",
     "Manage",
@@ -465,13 +466,13 @@ test("the drawer reads Everything, the channels, New channel, Archived folded, t
   expect(
     within(dialog).queryByRole("link", { name: /Autumn show/ }),
   ).toBeNull();
-  // Earlier conversations and New conversation went away.
+  // The "Earlier conversations" button went away. New conversation came back (D240): a link to the
+  // blank composer with the Bot, so nothing is made until the first message.
   expect(
     within(dialog).queryByRole("button", { name: "Earlier conversations" }),
   ).toBeNull();
-  expect(
-    within(dialog).queryByRole("link", { name: "New conversation" }),
-  ).toBeNull();
+  const fresh = within(dialog).getByRole("link", { name: "New conversation" });
+  expect(fresh.getAttribute("href")).toBe("/channel/new?agent=openduet");
   expect(manageToggle(dialog).getAttribute("aria-expanded")).toBe("false");
   expect(within(dialog).queryByRole("link", { name: "Members" })).toBeNull();
 });
@@ -585,6 +586,38 @@ test("conversations from before channels are not channels: they sit under Archiv
     "Ship date for Ana's mugs",
   ]);
   expect(rows[1]?.getAttribute("href")).toBe("/channel/c-old-1");
+});
+
+test("D240: New conversation opens the blank composer with the Bot, and the one before it is read under Archived", async () => {
+  serving();
+  const user = userEvent.setup({ document });
+  const earlierOne: DuetChannel = {
+    ...channel("c-before", "OpenDuet", null, { icon: "folder", colour: "sky" }),
+    dressed: false,
+    summary: "Ship date for Ana's mugs",
+    lastMessage: null,
+    threadId: "c-before-thread",
+    lastMessageAt: "2026-10-19T10:00:00Z",
+  };
+  const view = draw(
+    <MenuSheet onNewChannel={() => {}} onOpenChange={() => {}} open />,
+    seedMenu("admin", true, [earlierOne]),
+  );
+  const dialog = await view.findByRole("dialog");
+  const fresh = await within(dialog).findByRole("link", {
+    name: "New conversation",
+  });
+  // Nothing is made by pressing it: a link to the composer, which saves at the first message.
+  expect(fresh.getAttribute("href")).toBe("/channel/new?agent=openduet");
+  await user.click(archivedToggle(dialog));
+  const shelf = within(dialog).getByRole("list", {
+    name: "Earlier conversations",
+  });
+  expect(
+    within(shelf)
+      .getByRole("link", { name: "Ship date for Ana's mugs" })
+      .getAttribute("href"),
+  ).toBe("/channel/c-before");
 });
 
 test.each(["drawer", "sidebar"])(
@@ -763,6 +796,7 @@ test("with no channels yet the drawer is Everything and New channel, and no Arch
   await within(dialog).findByRole("button", { name: "New channel" });
   expect(menuRows(dialog)).toEqual([
     `Everything${EVERYTHING_LINE}`,
+    "New conversation",
     "New channel",
     "Manage",
     "Settings",

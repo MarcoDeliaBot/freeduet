@@ -31,6 +31,7 @@ import {
   firstMessageQueryOptions,
   NEW_CONVERSATION,
 } from "@/lib/channels/conversation-title";
+import { freshConversation } from "@/lib/channels/fresh";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
 import {
   channelListQueryOptions,
@@ -212,6 +213,12 @@ function ConversationMore({ agentId }: { agentId: string }) {
             render={<Link params={{ agentId }} to="/bots/$agentId" />}
           >
             {t("member.route.settings")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="type-sub min-h-11"
+            render={<Link {...freshConversation(agentId)} />}
+          >
+            {t("shell.newConversation")}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="type-sub min-h-11"
