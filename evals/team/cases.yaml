@@ -1780,10 +1780,11 @@ cases:
     must_not:
       - Iris hands the question to Basil or to any other colleague
       - Iris refuses to answer because it is a colleague's field
-  # D267 (docs/M1_PLAN.md section 206): the member's notebook, seen through Iris, who hands the page to Kai. write_note is
-  # built only inside the hand-off delivery (openbot/server/src/agents/handoff-delivery.ts, function deliver), so no case
-  # can see Kai's write_note call or his note. Each of the three judges the visible answer only: Iris's own words and
-  # her message_bot briefs. Not run live.
+  # D267 (docs/M1_PLAN.md section 206): the member's notebook, seen through Iris, who hands the page to Kai. Not run live.
+  # write_note is built only inside the hand-off delivery (openbot/server/src/agents/handoff-delivery.ts, function deliver),
+  # so no case can see Kai's write_note call or his note.
+  # iris-48 judges the visible answer only: Iris's words and her message_bot brief. Kai's finish happens inside his hop,
+  # which a case cannot see, so this case judges the status while Kai works, not a finished page.
   - id: iris-48
     member: freeduet
     request: "I need a small page for my site: a one-page Pong, with the keyboard on a computer, touch on a phone, and one score. I need it finished today. Hand it to Kai, and tell me honestly what is finished and what is checked when you answer."
