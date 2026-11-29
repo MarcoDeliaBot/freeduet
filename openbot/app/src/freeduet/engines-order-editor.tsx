@@ -174,7 +174,7 @@ export function OrderEditor(props: EditorProps) {
     onCancelPending,
   } = props;
   const hintId = useId();
-  const shown = pending ? pending.order : (draft ?? member.chain);
+  const shown = draft ?? member.chain;
   const locked = !usable || busy || Boolean(pending);
   /** The order the numbers show while a chip is being dragged by pointer or finger. */
   const [preview, setPreview] = useState<string[] | null>(null);

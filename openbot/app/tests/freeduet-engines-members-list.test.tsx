@@ -12,7 +12,13 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { cleanup, render, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   EngineSections,
@@ -24,6 +30,7 @@ import type {
   MemberSummary,
   OrderBreakKind,
 } from "@/freeduet/engines-text";
+import { chipOf, moveChip } from "./engines-order-helper";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -279,9 +286,11 @@ test("the list shows all sixteen members with their engines in order, with no me
 
 test("an order that leaves logins first still needs the tick and Confirm, and applies to that member alone", async () => {
   const { view, user } = await draw();
-  await user.click(view.getByRole("button", { name: "Settings for Iris" }));
+  await moveChip(user, view, "freeduet", "Local models", -1);
+  // Moving only changes a draft: nothing is sent until "Save the order".
+  expect(puts()).toHaveLength(0);
   await user.click(
-    view.getByRole("button", { name: "Move Local models up for Iris" }),
+    view.getByRole("button", { name: "Save the new order for Iris" }),
   );
   // The first request carries no confirmation; the server asks, and nothing is written.
   await waitFor(() => expect(puts()).toHaveLength(1));
@@ -425,4 +434,295 @@ test("an order applied to a member with other engines keeps its own engines, and
       ["claude-code", "anthropic-api", "codex"],
     ),
   ).toEqual(["codex", "claude-code", "anthropic-api"]);
+});
+
+// ── D275: one row of small chips, drag and drop into a draft, one confirmation ───────────────────
+
+const namesIn = (view: Drawn, id: string) =>
+  within(view.container.querySelector(`[data-member="${id}"]`) as HTMLElement)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent?.replace(/^\d/, ""));
+const save = (view: Drawn, name: string) =>
+  view.queryByRole("button", { name: `Save the new order for ${name}` });
+const boxes = (view: Drawn) =>
+  view.queryAllByRole("group", { name: "Confirm the new order for Iris" });
+
+/** happy-dom has no layout: the chips sit side by side, 100 wide, so a drag has places to land. */
+function layOutChips() {
+  const original = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const item = this as HTMLElement;
+    const place =
+      item.tagName === "LI" && item.parentElement?.tagName === "OL"
+        ? Array.from(item.parentElement.children).indexOf(item)
+        : -1;
+    if (place < 0) return original.call(this);
+    return {
+      x: place * 100,
+      y: 0,
+      left: place * 100,
+      top: 0,
+      right: place * 100 + 90,
+      bottom: 20,
+      width: 90,
+      height: 20,
+      toJSON: () => ({}),
+    } as DOMRect;
+  };
+  return () => {
+    Element.prototype.getBoundingClientRect = original;
+  };
+}
+
+const CHAIN3 = ["claude-code", "codex", "ollama"];
+
+test("the member's engines are one row of small chips, with no arrows and no second row of big pills", async () => {
+  const { view } = await draw();
+  expect(
+    view.queryByRole("button", { name: /^Move .* (up|down) for/ }),
+  ).toBeNull();
+  expect(
+    rowOf(view, "freeduet").getByRole("button", {
+      name: "Claude Code, position 1 of 2",
+    }),
+  ).toBeTruthy();
+  const row = view.container.querySelector(
+    '[data-member="freeduet"]',
+  ) as HTMLElement;
+  // Open or closed, the same single list of chips: opening the row adds no second one.
+  expect(row.querySelectorAll("ol")).toHaveLength(1);
+  await userEvent
+    .setup({ document })
+    .click(view.getByRole("button", { name: "Settings for Iris" }));
+  expect(row.querySelectorAll("ol")).toHaveLength(1);
+  expect(save(view, "Iris")).toBeNull();
+});
+
+test("the keyboard picks up a chip with Space, moves it with the arrows, drops it with Space, and nothing is written", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  chipOf(view, "freeduet", "Codex").focus();
+  await user.keyboard(" ");
+  expect(
+    view.container.querySelector('[data-member="freeduet"] [aria-live="polite"]')
+      ?.textContent,
+  ).toContain("Codex picked up, position 2 of 3");
+  await user.keyboard("{ArrowLeft}");
+  expect(namesIn(view, "freeduet")).toEqual([
+    "Codex",
+    "Claude Code",
+    "Local models",
+  ]);
+  // The numbers follow the draft.
+  expect(
+    view.getByRole("button", { name: "Codex, position 1 of 3" }),
+  ).toBeTruthy();
+  await user.keyboard(" ");
+  expect(save(view, "Iris")).toBeTruthy();
+  expect(puts()).toHaveLength(0);
+  expect(members[0]?.chain).toEqual(CHAIN3);
+});
+
+test("Escape puts a picked-up chip back where it was, and Discard drops the whole draft", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  chipOf(view, "freeduet", "Local models").focus();
+  await user.keyboard(" {ArrowLeft}{ArrowLeft}");
+  expect(namesIn(view, "freeduet")[0]).toBe("Local models");
+  await user.keyboard("{Escape}");
+  expect(namesIn(view, "freeduet")).toEqual([
+    "Claude Code",
+    "Codex",
+    "Local models",
+  ]);
+  expect(save(view, "Iris")).toBeNull();
+  await moveChip(user, view, "freeduet", "Codex", -1);
+  expect(save(view, "Iris")).toBeTruthy();
+  await user.click(
+    view.getByRole("button", {
+      name: "Discard the changes to the order of Iris",
+    }),
+  );
+  expect(namesIn(view, "freeduet")).toEqual([
+    "Claude Code",
+    "Codex",
+    "Local models",
+  ]);
+  expect(save(view, "Iris")).toBeNull();
+  expect(puts()).toHaveLength(0);
+});
+
+test("a mouse drag moves a chip into the draft, the numbers follow, and nothing is written", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const restore = layOutChips();
+  try {
+    const { view } = await draw();
+    const chip = chipOf(view, "freeduet", "Local models");
+    fireEvent.mouseDown(chip, { button: 0, clientX: 250, clientY: 10 });
+    fireEvent.mouseMove(document, { clientX: 240, clientY: 10 });
+    fireEvent.mouseMove(document, { clientX: 20, clientY: 10 });
+    await waitFor(() =>
+      expect(
+        view.getByRole("button", { name: "Local models, position 1 of 3" }),
+      ).toBeTruthy(),
+    );
+    // Still dragging: nothing is saved and nothing is sent.
+    expect(puts()).toHaveLength(0);
+    fireEvent.mouseUp(document, { clientX: 20, clientY: 10 });
+    await waitFor(() =>
+      expect(namesIn(view, "freeduet")).toEqual([
+        "Local models",
+        "Claude Code",
+        "Codex",
+      ]),
+    );
+    expect(save(view, "Iris")).toBeTruthy();
+    expect(puts()).toHaveLength(0);
+  } finally {
+    restore();
+  }
+});
+
+test("a finger drag works too: a press that is held, then moved, then lifted", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const restore = layOutChips();
+  try {
+    const { view } = await draw();
+    const chip = chipOf(view, "freeduet", "Local models");
+    const touch = (x: number) => ({
+      touches: [{ identifier: 1, clientX: x, clientY: 10, target: chip }],
+      changedTouches: [
+        { identifier: 1, clientX: x, clientY: 10, target: chip },
+      ],
+    });
+    fireEvent.touchStart(chip, touch(250));
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    fireEvent.touchMove(document, touch(20));
+    fireEvent.touchEnd(document, touch(20));
+    await waitFor(() =>
+      expect(namesIn(view, "freeduet")[0]).toBe("Local models"),
+    );
+    expect(puts()).toHaveLength(0);
+  } finally {
+    restore();
+  }
+});
+
+test("saving a draft that keeps logins first writes it at once, once, with no box", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  await moveChip(user, view, "freeduet", "Codex", -1);
+  expect(puts()).toHaveLength(0);
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(puts()).toHaveLength(1));
+  expect(puts()[0]?.body).toEqual({
+    order: ["codex", "claude-code", "ollama"],
+  });
+  expect(members[0]?.chain).toEqual(["codex", "claude-code", "ollama"]);
+  expect(boxes(view)).toHaveLength(0);
+  await waitFor(() => expect(save(view, "Iris")).toBeNull());
+});
+
+test("several moves, then one save: the box shows once, nothing is confirmed until the tick and Confirm, and Cancel restores the saved order", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  // Three moves that each leave logins first: no box while moving.
+  await moveChip(user, view, "freeduet", "Local models", -1, 2);
+  expect(boxes(view)).toHaveLength(0);
+  await moveChip(user, view, "freeduet", "Codex", 1);
+  expect(boxes(view)).toHaveLength(0);
+  expect(puts()).toHaveLength(0);
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(boxes(view)).toHaveLength(1));
+  expect(puts()).toHaveLength(1);
+  expect(puts()[0]?.body.confirmed).toBeUndefined();
+  expect(members[0]?.chain).toEqual(CHAIN3);
+  expect(boxes(view)[0]?.textContent).toContain("New order: Local models");
+  // The one box asks for the tick; Confirm is off until then.
+  expect(
+    (
+      view.getByRole("button", {
+        name: "Confirm the new order for Iris",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  await user.click(
+    view.getByRole("button", { name: "Cancel the new order for Iris" }),
+  );
+  expect(boxes(view)).toHaveLength(0);
+  expect(puts()).toHaveLength(1);
+  expect(namesIn(view, "freeduet")).toEqual([
+    "Claude Code",
+    "Codex",
+    "Local models",
+  ]);
+  expect(members[0]?.chain).toEqual(CHAIN3);
+  expect(save(view, "Iris")).toBeNull();
+});
+
+test("after the tick, Confirm writes the draft with confirmed true, for that member alone", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  const { view, user } = await draw();
+  await moveChip(user, view, "freeduet", "Local models", -1, 2);
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(boxes(view)).toHaveLength(1));
+  await user.click(
+    view.getByRole("checkbox", {
+      name: "I understand, use this order for Iris",
+    }),
+  );
+  await user.click(
+    view.getByRole("button", { name: "Confirm the new order for Iris" }),
+  );
+  await waitFor(() => expect(puts()).toHaveLength(2));
+  expect(puts()[1]?.body).toEqual({
+    order: ["ollama", "claude-code", "codex"],
+    confirmed: true,
+  });
+  expect(members[0]?.ownOrder).toBe(true);
+  expect(members.slice(1).every((entry) => !entry.ownOrder)).toBe(true);
+  await waitFor(() => expect(boxes(view)).toHaveLength(0));
+});
+
+test("Use the recommended order sets the draft, and the same save rules apply", async () => {
+  members[0] = member("freeduet", ["ollama", "claude-code", "codex"], true);
+  const { view, user } = await draw();
+  await user.click(
+    view.getByRole("button", { name: "Use the recommended order for Iris" }),
+  );
+  expect(puts()).toHaveLength(0);
+  expect(save(view, "Iris")).toBeTruthy();
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
+  );
+  await waitFor(() => expect(puts()).toHaveLength(1));
+  expect(puts()[0]?.body).toEqual({
+    order: ["claude-code", "codex", "ollama"],
+  });
+  expect(boxes(view)).toHaveLength(0);
+});
+
+test("Apply to uses the order of the draft when the source member has one", async () => {
+  members[0] = member("freeduet", CHAIN3);
+  members[1] = member("creator", CHAIN3);
+  const { view, user } = await draw();
+  await moveChip(user, view, "freeduet", "Codex", -1);
+  await user.click(
+    view.getByRole("button", {
+      name: "Apply the order of Iris to other members",
+    }),
+  );
+  await user.click(view.getByRole("checkbox", { name: "Apply to Leo" }));
+  await user.click(view.getByRole("button", { name: "Apply" }));
+  await waitFor(() => expect(puts()).toHaveLength(1));
+  expect(puts()[0]?.path).toContain("/creator/");
+  expect(puts()[0]?.body).toEqual({
+    order: ["codex", "claude-code", "ollama"],
+  });
 });
