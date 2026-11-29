@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { useConversationSend } from "@/components/channels/conversation-send";
 import { NewTaskSheet } from "@/components/shell/new-task-sheet";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import {
   checkPageMutationOptions,
@@ -64,10 +65,13 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 /** "Thursday, October 22 · Updated 9:41 AM". */
-export function dateLine(iso: string): string {
+export function dateLine(iso: string, t: T = englishT): string {
   const at = new Date(iso);
   if (!Number.isFinite(at.getTime())) return "";
-  return `${dateFormat.format(at)} · Updated ${timeFormat.format(at)}`;
+  return t("duet.page.dateLine", {
+    date: dateFormat.format(at),
+    time: timeFormat.format(at),
+  });
 }
 
 /** What a tap on a row worth a closer look sends, in the person's words. */
@@ -85,6 +89,7 @@ export function PageSheet({
   /** Absent where there is no conversation to send to: the rows are drawn still. */
   onListItem?: OnListItem | undefined;
 }) {
+  const t = useT();
   const page = useQuery(pageQueryOptions(pageId));
   const queryClient = useQueryClient();
   const router = useRouter({ warn: false });
@@ -163,7 +168,7 @@ export function PageSheet({
                */}
               <header className="relative grid min-h-14 shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 py-1">
                 <button
-                  aria-label="Back"
+                  aria-label={t("header.back")}
                   className="col-start-1 row-start-1 grid size-11 place-items-center rounded-full text-duet-ink outline-none transition-colors hover:bg-duet-tile focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:bg-duet-tile"
                   onClick={morph.close}
                   type="button"
@@ -174,7 +179,7 @@ export function PageSheet({
                   {title}
                 </DialogPrimitive.Title>
                 <button
-                  aria-label="Page actions"
+                  aria-label={t("duet.page.actions")}
                   aria-expanded={actions}
                   className="col-start-3 row-start-1 grid size-11 place-items-center rounded-full bg-duet-card text-duet-ink"
                   onClick={() => setActions(!actions)}
@@ -227,16 +232,16 @@ export function PageSheet({
                                 window.location.origin,
                               ).href,
                             );
-                            setNotice("Link copied");
+                            setNotice(t("duet.page.linkCopied"));
                             setActions(false);
                           } catch {
                             setActionError(
-                              "Couldn't copy the link. Try again.",
+                              t("duet.page.copyError"),
                             );
                           }
                         }}
                       >
-                        Share
+                        {t("duet.page.share")}
                       </button>
                       <button
                         className="min-h-11 rounded-xl px-3 text-left transition-colors hover:bg-duet-tile disabled:opacity-50"
@@ -247,7 +252,7 @@ export function PageSheet({
                           setActions(false);
                         }}
                       >
-                        Revise
+                        {t("duet.page.revise")}
                       </button>
                       <button
                         className="min-h-11 rounded-xl px-3 text-left transition-colors hover:bg-duet-tile disabled:opacity-50"
@@ -264,7 +269,7 @@ export function PageSheet({
                           );
                         }}
                       >
-                        Turn into a task
+                        {t("duet.page.turnIntoTask")}
                       </button>
                       <button
                         className="min-h-11 rounded-xl px-3 text-left text-duet-red transition-colors hover:bg-duet-tile disabled:opacity-50"
@@ -274,7 +279,7 @@ export function PageSheet({
                           remove.mutate(undefined, { onSuccess: onClose })
                         }
                       >
-                        Delete
+                        {t("bot.manage.delete")}
                       </button>
                     </motion.div>
                   ) : null}
@@ -300,8 +305,8 @@ export function PageSheet({
                 {page.error ? (
                   <p className="type-label mb-3 text-duet-red" role="alert">
                     {page.data
-                      ? "Couldn't refresh this page. Showing the saved version."
-                      : "Couldn't open this page. Try again."}
+                      ? t("duet.page.refreshError")
+                      : t("duet.page.openError")}
                   </p>
                 ) : null}
                 {check.error || page.error ? (
@@ -314,13 +319,13 @@ export function PageSheet({
                       if (!refreshed.isError) check.reset();
                     }}
                   >
-                    Refresh page
+                    {t("duet.page.refresh")}
                   </button>
                 ) : null}
                 {page.data ? (
                   <>
                     <p className="type-label mb-4 font-medium text-duet-ink-3">
-                      {dateLine(page.data.updatedAt)}
+                      {dateLine(page.data.updatedAt, t)}
                     </p>
                     {page.data.kind === "slides" ? (
                       <SlideDeck
@@ -367,11 +372,11 @@ export function PageSheet({
               onAdded={(where, task) => {
                 setRevise(false);
                 if (where === "active" && task) openTask(task.id);
-                else setNotice("Revision saved for Up next");
+                else setNotice(t("duet.page.revisionSaved"));
               }}
-              question="What should change?"
+              question={t("duet.page.whatShouldChange")}
               instructionPrefix={`Read saved page ${pageId} with read_page before revising it. Save changes with make_page using the same page id.`}
-              starter={`Revise “${title}”: …`}
+              starter={t("duet.page.reviseStarter", { title })}
             />
           ) : null}
           {morph.ghost}
@@ -399,6 +404,7 @@ export function SlideDeck({
     | undefined;
   onListItem?: OnListItem | undefined;
 }) {
+  const t = useT();
   const [selectedIndex, setIndex] = useState(0);
   const count = slides.length;
   const lastIndex = Math.max(0, count - 1);
@@ -463,7 +469,7 @@ export function SlideDeck({
 
   if (count === 0) return null;
   return (
-    <section aria-roledescription="carousel" aria-label="Slides">
+    <section aria-roledescription="carousel" aria-label={t("make.kind.slides")}>
       <div
         className="-mx-3 touch-pan-y overflow-hidden"
         onPointerCancel={() => {
@@ -480,7 +486,7 @@ export function SlideDeck({
             // biome-ignore lint/a11y/useSemanticElements: the WAI-ARIA carousel's slide is a group, not a form's fieldset.
             <div
               aria-hidden={at !== index}
-              aria-label={`Slide ${at + 1} of ${count}`}
+              aria-label={t("duet.page.slideOf", { n: at + 1, count })}
               aria-roledescription="slide"
               className="w-full shrink-0 px-3 pt-1 pb-4"
               inert={at !== index}
@@ -507,7 +513,7 @@ export function SlideDeck({
         <SlideButton
           disabled={index === 0}
           icon="chevronLeft"
-          label="Previous slide"
+          label={t("ui.slide.previous")}
           onClick={() => go(-1)}
         />
         <p
@@ -518,13 +524,13 @@ export function SlideDeck({
             {index + 1} / {count}
           </span>
           <span className="sr-only">
-            Slide {index + 1} of {count}
+            {t("duet.page.slideOf", { n: index + 1, count })}
           </span>
         </p>
         <SlideButton
           disabled={index === count - 1}
           icon="chevronRight"
-          label="Next slide"
+          label={t("ui.slide.next")}
           onClick={() => go(1)}
         />
       </div>

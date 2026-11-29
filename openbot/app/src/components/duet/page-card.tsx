@@ -1,6 +1,8 @@
 import { PAGE_KIND_LABELS, type PageKind } from "@openbot/shared/page-look";
 import { sanitizeThumbnail } from "@openbot/shared/thumbnail";
 import { type ReactNode, useCallback } from "react";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { clockTime } from "@/lib/approval-view";
 import type { PageBlock, PageSummary } from "@/lib/pages/queries";
 import { cn } from "@/lib/utils";
@@ -24,9 +26,13 @@ import { isDashboard } from "./page-view";
  */
 
 /** "Updated 5:52 AM" today, "Updated Oct 20" before that. */
-export function updatedLabel(iso: string, now = new Date()): string {
+export function updatedLabel(
+  iso: string,
+  now = new Date(),
+  t: T = englishT,
+): string {
   const when = clockTime(iso, now);
-  return when ? `Updated ${when}` : "";
+  return when ? t("duet.page.updated", { when }) : "";
 }
 
 /** The preview area's height, by size. Tall enough for a thumbnail, short enough to keep moving. */
@@ -34,6 +40,16 @@ const PREVIEW_HEIGHT: Record<CardSize, number> = { row: 150, grid: 116 };
 
 /** What a page is, in a word: the Make filters and the grid's cards say it this way. */
 export const KIND_LABEL = PAGE_KIND_LABELS;
+
+/** The same kinds as KIND_LABEL, through the catalogue's Make keys. */
+const KIND_KEY: Record<PageKind, MessageId> = {
+  page: "make.kind.page",
+  slides: "make.kind.slides",
+  dashboard: "make.kind.dashboard",
+  doc: "make.kind.doc",
+  design: "make.kind.design",
+  "design-system": "make.kind.design-system",
+};
 
 export function PageCard({
   page,
@@ -88,6 +104,7 @@ export function PageCardFace({
   size?: CardSize;
   now?: Date | undefined;
 }) {
+  const t = useT();
   const kind = previewKind(page);
   if (size === "grid") {
     const when = clockTime(page.updatedAt, now);
@@ -106,13 +123,13 @@ export function PageCardFace({
             {page.title}
           </p>
           <p className="type-label mt-0.5 truncate text-duet-ink-3">
-            {when ? `${KIND_LABEL[kind]} · ${when}` : KIND_LABEL[kind]}
+            {when ? `${t(KIND_KEY[kind])} · ${when}` : t(KIND_KEY[kind])}
           </p>
         </div>
       </>
     );
   }
-  const updated = updatedLabel(page.updatedAt, now);
+  const updated = updatedLabel(page.updatedAt, now, t);
   return (
     <>
       <div

@@ -75,7 +75,7 @@ export function QuestionSheet({
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-duet-card shadow-duet-raised transition-transform duration-[var(--duet-dur-sheet)] group-data-ending-style:duration-[var(--duet-dur-swap)] motion-reduce:transition-none motion-safe:group-data-ending-style:translate-y-3 motion-safe:group-data-starting-style:translate-y-6">
               <header className="grid min-h-16 shrink-0 grid-cols-[44px_1fr_44px] items-center px-2 py-1">
                 <button
-                  aria-label="Close"
+                  aria-label={t("chat.close")}
                   className="grid size-[44px] place-items-center rounded-full text-duet-ink outline-none transition-colors hover:bg-duet-tile focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:bg-duet-tile"
                   onClick={close}
                   type="button"
@@ -83,18 +83,20 @@ export function QuestionSheet({
                   <DuetIcon name="x" size={22} stroke={2.1} />
                 </button>
                 <DialogPrimitive.Title className="type-row min-w-0 truncate px-1 text-center font-semibold">
-                  {botName ? `${botName} asks` : "Question"}
+                  {botName
+                    ? t("duet.question.asks", { name: botName })
+                    : t("bot.activity.kindQuestion")}
                 </DialogPrimitive.Title>
                 <span aria-hidden />
               </header>
               <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                 {inbox.isPending ? null : inbox.error ? (
                   <p className="type-sub text-duet-red" role="alert">
-                    Couldn't open this question. Close it and try again.
+                    {t("duet.question.openError")}
                   </p>
                 ) : !question ? (
                   <p className="type-sub text-duet-ink-2" role="status">
-                    This question has been answered.
+                    {t("duet.question.answered")}
                   </p>
                 ) : (
                   <form
@@ -105,7 +107,7 @@ export function QuestionSheet({
                     }}
                   >
                     <p className="type-sub">
-                      <span className="text-duet-amber">Needs input</span>
+                      <span className="text-duet-amber">{t("duet.kit.needsInput")}</span>
                       <span className="text-duet-ink-3">
                         {" · "}
                         {clockTime(question.createdAt)}
@@ -118,7 +120,7 @@ export function QuestionSheet({
                       <p className="type-sub text-duet-ink-2">{question.why}</p>
                     ) : null}
                     <textarea
-                      aria-label="Your answer"
+                      aria-label={t("duet.question.yourAnswer")}
                       className="type-sub mt-2 min-h-28 w-full resize-none rounded-[22px] bg-duet-tile px-4 py-3 text-duet-ink outline-none placeholder:text-duet-ink-3 focus-visible:ring-3 focus-visible:ring-duet-violet/25"
                       disabled={answer.isPending}
                       onChange={(event) => setDraft(event.target.value)}
@@ -138,7 +140,7 @@ export function QuestionSheet({
                         primary
                         type="submit"
                       >
-                        Send answer
+                        {t("duet.question.send")}
                       </PillButton>
                     </div>
                   </form>
