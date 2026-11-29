@@ -3589,9 +3589,11 @@ export const fr: Catalog<typeof EN> = {
     "Lecture seule : le travail terminé que ce collègue a enregistré.",
   "files.allLabel": "Fichiers",
   "files.allDetail": "Le travail terminé de tous les membres au même endroit.",
-  "files.allPurpose": "Lecture seule : le travail terminé de tous vos membres, au même endroit.",
+  "files.allPurpose":
+    "Lecture seule : le travail terminé de tous vos membres, au même endroit.",
   "files.allEmpty": "Aucun travail terminé pour l'instant",
-  "files.allOff": "{name} : aucun ordinateur n'est allumé pour l'instant, donc rien à afficher.",
+  "files.allOff":
+    "{name} : aucun ordinateur n'est allumé pour l'instant, donc rien à afficher.",
   // files-end
   // mirror-start
   "mirror.title": "",

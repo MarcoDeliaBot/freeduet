@@ -80,7 +80,13 @@ function sizeText(
   return `${digits(value)} ${units[unit]}`;
 }
 
-export function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
+export function FileRow({
+  botId,
+  file,
+}: {
+  botId: string;
+  file: FinishedFile;
+}) {
   const { t, number, date } = useAppLanguage();
   const [state, setState] = useState<"idle" | "busy">("idle");
   const [error, setError] = useState<string | null>(null);

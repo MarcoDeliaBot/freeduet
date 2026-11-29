@@ -3372,9 +3372,11 @@ export const EN = {
   "files.purpose": "Read only: the finished work this colleague saved.",
   "files.allLabel": "Files",
   "files.allDetail": "Every member's finished work in one place.",
-  "files.allPurpose": "Read only: the finished work of all your members, in one place.",
+  "files.allPurpose":
+    "Read only: the finished work of all your members, in one place.",
   "files.allEmpty": "No finished work yet",
-  "files.allOff": "{name}: no computer is running right now, so there is nothing to show.",
+  "files.allOff":
+    "{name}: no computer is running right now, so there is nothing to show.",
   // files-end
   // mirror-start
   "mirror.title": "Watching {name}",
