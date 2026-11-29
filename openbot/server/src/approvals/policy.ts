@@ -400,6 +400,22 @@ export function safetyRequirement(
   return hit ? { id: hit.id, reason: hit.reason } : undefined;
 }
 
+/**
+ * D243: the words of the safety floor, read on a command's text. The floor skips commands (`NOT_ACCOUNT_ACTIONS`),
+ * so this is not a hand-off; it only keeps the read-only shortcut from running a command that holds such words.
+ */
+function commandHasSafetyWords(candidate: ApprovalCandidate): boolean {
+  const words = [
+    candidate.toolRef,
+    candidate.scope,
+    flatten(candidate.args),
+    flatten(candidate.target),
+  ].join(" ");
+  return SAFETY_REQUIREMENTS.some((entry) =>
+    safetyEntryMatches(entry, words, candidate.toolRef),
+  );
+}
+
 function safetyEntryMatches(
   entry: (typeof SAFETY_REQUIREMENTS)[number],
   rawWords: string,
@@ -805,6 +821,7 @@ export async function decideAction(input: {
     !alwaysAsk &&
     !standingRule &&
     !input.botPaused &&
+    !commandHasSafetyWords(candidate) &&
     isReadOnlyWorkspaceCommand(candidate)
   ) {
     const strictest = strictestRule(

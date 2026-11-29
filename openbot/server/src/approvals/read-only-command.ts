@@ -35,6 +35,9 @@ const WORKSPACE_ROOT = "/workspace";
 const SECRETS_LIKE =
   /\.env|key|\.pem|\.p12|\.pfx|credential|cookie|secret|token|passw|shadow|sudoers|id_rsa|id_dsa|id_ecdsa|id_ed25519|\.ssh|\.gnupg|\.aws|\.kube|\.docker|\.netrc|\.npmrc|\.pypirc|\.config|\.mozilla|chrome|chromium|firefox|profile|login data|local state|\/proc|\/sys|\/etc|\/dev|\/root|\/home/;
 
+/** A path component that holds a secret: a repository's own folder (its config holds tokens), key and config files. */
+const SECRET_PARTS = /^(\.git.*|config\.json|settings\.json|id_.*)$/;
+
 /** Whether one literal word is a place the member's own workspace holds and nothing secret. */
 function pathOk(word: string): boolean {
   if (word === "") return false;
@@ -44,7 +47,11 @@ function pathOk(word: string): boolean {
       return false;
   }
   if (word.split("/").includes("..")) return false;
-  return !SECRETS_LIKE.test(word.toLowerCase());
+  const lower = word.toLowerCase();
+  if (SECRETS_LIKE.test(lower)) return false;
+  for (const part of lower.split("/"))
+    if (SECRET_PARTS.test(part)) return false;
+  return true;
 }
 
 type LongKind = "none" | "opt" | "req";
@@ -76,9 +83,9 @@ const req = (...names: string[]): Record<string, LongKind> =>
   Object.fromEntries(names.map((name) => [name, "req" as const]));
 
 const GREP: Spec = {
-  // No -R (it follows symlinks) and no -f (a patterns file).
+  // No -r, -R or --recursive (a walk reads every file under a place, and the words of one name nothing), no -f.
   paths: true,
-  short: "EFGiIvwxcLlnobqshHTUzaZry",
+  short: "EFGiIvwxcLlnobqshHTUzaZy",
   shortArg: { e: "data", A: "data", B: "data", C: "data", m: "data" },
   long: {
     ...none(
@@ -98,7 +105,6 @@ const GREP: Spec = {
       "with-filename",
       "no-filename",
       "text",
-      "recursive",
       "extended-regexp",
       "fixed-strings",
       "basic-regexp",
@@ -270,7 +276,7 @@ const SPECS: Record<string, Spec> = {
   },
   diff: {
     paths: true,
-    short: "qsuiwBbEZNrayc",
+    short: "qsuiwBbEZNayc",
     shortArg: { U: "data", C: "data" },
     long: {
       ...none(
@@ -278,7 +284,6 @@ const SPECS: Record<string, Spec> = {
         "unified",
         "context",
         "ignore-case",
-        "recursive",
         "report-identical-files",
         "ignore-all-space",
         "ignore-space-change",
@@ -379,7 +384,7 @@ const SPECS: Record<string, Spec> = {
 const OTHER = new Set(["cd", "pwd", "true", "echo", "printf", "date", "find"]);
 
 /** The one thing `printf` can do besides print: a `%n` in its format. Refused wherever it could sit. */
-const PRINTF_N = /%[-+ #0-9.*lhjzt']*n/;
+const PRINTF_N = /%[-+ #0-9.*$lhjzt']*n/;
 
 type Tokens = string[][];
 

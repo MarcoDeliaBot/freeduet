@@ -54,7 +54,7 @@ describe("the parser", () => {
       "wc -l a.txt b.txt",
       "egrep -n foo a.txt",
       "fgrep -c foo a.txt",
-      'grep -rn "TODO" src',
+      'grep -n "TODO" src/a.js',
       "grep -c needle haystack.txt | head -3",
       'find . -name "*.html" -type f',
       "find out -maxdepth 2 -newer out/a.html",
@@ -244,6 +244,26 @@ describe("the parser", () => {
       "file -C",
       "stat -L x",
     ],
+    "a recursive read, or a repository's own folder": [
+      "grep -r . /workspace",
+      "grep -rh . .",
+      "grep -R x .",
+      "egrep -r x .",
+      "fgrep -nr x .",
+      "grep --recursive x .",
+      "grep --dereference-recursive x .",
+      "diff -r . /workspace/b",
+      "diff --recursive a b",
+      "cat .git/config",
+      "cat /workspace/.git/config",
+      "cat ./.GIT/config",
+      "cat .gitconfig",
+      "cat app/config.json",
+      "cat Settings.json",
+      "cat id_custom",
+      "printf '%2$n' a",
+      "printf '%1$n' a",
+    ],
     "an unterminated or odd quote": ["echo 'abc", 'echo "abc', "echo \\x"],
     "an empty part": ["", "   ", "ls &&", "&& ls", "ls ;; ls", "ls |", "ls;"],
     "an expansion in a word": ["echo =ls", "echo a#b", "echo !x", "ls ^a"],
@@ -380,6 +400,24 @@ describe("the gate (decideAction)", () => {
       model: unreachable,
     });
     expect(outcome).toMatchObject({ behaviour: "ask", source: "always_ask" });
+  });
+
+  test("a command that holds safety words follows today's path", async () => {
+    for (const command of [
+      "echo 'send payment'",
+      "echo password",
+      "cat checkout.html",
+    ]) {
+      const outcome = await decideAction({
+        ...base,
+        candidate: runCommand(command),
+        model: unreachable,
+      });
+      expect({ command, source: outcome.source }).not.toEqual({
+        command,
+        source: "read_only_command",
+      });
+    }
   });
 
   test("a paused member is not let through by the list", async () => {
