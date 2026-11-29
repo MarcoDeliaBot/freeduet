@@ -54,7 +54,7 @@ function card(id: ProviderId, over: Partial<ProviderView> = {}): ProviderView {
       ? "local"
       : id === "cerebras"
         ? "trial"
-        : id === "anthropic-api"
+        : id === "anthropic-api" || id === "anonrouter"
           ? "paid"
           : id === "freellmapi"
             ? "router"
@@ -69,12 +69,17 @@ function card(id: ProviderId, over: Partial<ProviderView> = {}): ProviderView {
     keySaved: false,
     needsKey: !local,
     cloud: !local,
-    forMembers: id === "ollama" || id === "openrouter" || id === "freellmapi",
+    forMembers:
+      id === "ollama" ||
+      id === "openrouter" ||
+      id === "freellmapi" ||
+      id === "kilo" ||
+      id === "zai",
     forAssistants: id !== "cerebras" && id !== "anthropic-api",
     blocked:
       id === "cerebras"
         ? "trial_needs_card"
-        : id === "anthropic-api"
+        : id === "anthropic-api" || id === "anonrouter"
           ? "paid"
           : null,
     addressFixed: id === "openrouter" || id === "groq",
@@ -195,6 +200,9 @@ test("every provider is a card with its tag, in the order of the design", () => 
     "FreeLLMAPI (router on your computer)",
     "Groq",
     "Google AI Studio",
+    "Kilo Gateway",
+    "AnonRouter",
+    "Z.ai (GLM)",
     "Mistral",
     "OpenRouter",
     "Cloudflare Workers AI",
@@ -244,6 +252,21 @@ test("D273: only the Google AI Studio card says that on the free tier Google may
   expect(cardOf(view, "Google AI Studio").getByText(note)).toBeTruthy();
   expect(cardOf(view, "Groq").queryByText(note)).toBeNull();
   expect(cardOf(view, "OpenRouter").queryByText(note)).toBeNull();
+});
+
+test("D273 phase 2: Kilo Gateway and Z.ai carry their own data note and only theirs, and AnonRouter says it costs money and cannot be switched on", () => {
+  const view = draw();
+  const kilo =
+    /Kilo.s free models may run on providers that log what they receive.*do not choose a member whose work is private/;
+  const zai =
+    /Z\.ai.s servers are in China\..*has not yet checked Z\.ai.s data terms/;
+  expect(cardOf(view, "Kilo Gateway").getByText(kilo)).toBeTruthy();
+  expect(cardOf(view, "Kilo Gateway").queryByText(zai)).toBeNull();
+  expect(cardOf(view, "Z.ai (GLM)").getByText(zai)).toBeTruthy();
+  expect(cardOf(view, "Z.ai (GLM)").queryByText(kilo)).toBeNull();
+  expect(cardOf(view, "Groq").queryByText(kilo)).toBeNull();
+  expect(cardOf(view, "AnonRouter").getByText(/It costs money/)).toBeTruthy();
+  expect(cardOf(view, "AnonRouter").getByText("Paid")).toBeTruthy();
 });
 
 test("a free cloud engine a member can run on is used by nobody until members are ticked, and mail and bookings say so", async () => {

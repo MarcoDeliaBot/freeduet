@@ -16,6 +16,9 @@ export type ProviderId =
   | "groq"
   | "cerebras"
   | "google"
+  | "kilo"
+  | "anonrouter"
+  | "zai"
   | "mistral"
   | "openrouter"
   | "cloudflare"
@@ -49,6 +52,9 @@ export const PROVIDER_ORDER: readonly ProviderId[] = [
   "freellmapi",
   "groq",
   "google",
+  "kilo",
+  "anonrouter",
+  "zai",
   "mistral",
   "openrouter",
   "cloudflare",
@@ -98,6 +104,21 @@ export const PROVIDER_TEXT: Record<
     name: "Google AI Studio",
     blurb: englishT("engines.providers.blurb.google"),
     suggestedModel: "gemini-3.8-flash",
+  },
+  kilo: {
+    name: "Kilo Gateway",
+    blurb: englishT("engines.providers.blurb.kilo"),
+    suggestedModel: "kilo-auto/free",
+  },
+  anonrouter: {
+    name: "AnonRouter",
+    blurb: englishT("engines.providers.blurb.anonrouter"),
+    suggestedModel: "",
+  },
+  zai: {
+    name: "Z.ai (GLM)",
+    blurb: englishT("engines.providers.blurb.zai"),
+    suggestedModel: "glm-4.7-flash",
   },
   mistral: {
     name: "Mistral",
@@ -237,6 +258,9 @@ export function checkText(code: string, t: T = englishT): string {
 export const FREE_NOTE = englishT("engines.providers.freeNote");
 /** D273: under the Google AI Studio card only. */
 export const GOOGLE_DATA_NOTE = englishT("engines.providers.googleData");
+/** D273 phase 2: under the Kilo Gateway and Z.ai cards only. */
+export const KILO_DATA_NOTE = englishT("engines.providers.kiloData");
+export const ZAI_DATA_NOTE = englishT("engines.providers.zaiData");
 export const USE_FOR_TITLE = englishT("engines.providers.useFor");
 export const USE_FOR_NONE = englishT("engines.providers.useForNone");
 

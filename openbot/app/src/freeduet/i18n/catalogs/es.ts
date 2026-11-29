@@ -2653,6 +2653,15 @@ export const es: Catalog<typeof EN> = {
     "«Gratuito» es la etiqueta de FreeDuet, tomada de los términos del proveedor. Algunos proveedores (Google, por ejemplo) te cobran si la facturación está activada en tu proyecto.",
   "engines.providers.googleData":
     "En el nivel gratuito de Google, lo que envías puede usarse para mejorar sus productos y puede ser leído por personas. No es así en el Espacio Económico Europeo, Suiza y el Reino Unido.",
+  "engines.providers.blurb.kilo":
+    "Modelos gratuitos de muchos proveedores, a través de Kilo Gateway.",
+  "engines.providers.blurb.anonrouter":
+    "Modelos de IA privados, de pago por uso con crédito prepago. Cuesta dinero, así que aquí no se puede activar.",
+  "engines.providers.blurb.zai": "Modelos GLM gratuitos de Z.ai.",
+  "engines.providers.kiloData":
+    "Los modelos gratuitos de Kilo pueden funcionar en proveedores que registran lo que reciben y lo usan para mejorar sus servicios. Los miembros manejan correo y datos personales: no elijas un miembro cuyo trabajo sea privado.",
+  "engines.providers.zaiData":
+    "Los servidores de Z.ai están en China. FreeDuet aún no ha revisado los términos de datos de Z.ai.",
   "engines.providers.useFor": "Usar para",
   "engines.providers.useForNone":
     "Ningún miembro lo usa todavía. Los ayudantes lite sí. Marca los miembros que pueden enviar su trabajo a este servicio.",

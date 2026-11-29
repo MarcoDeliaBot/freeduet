@@ -52,6 +52,8 @@ from .engines import (
     OPENROUTER_FREE_ROUTER,
     EnginesFileError,
     _GEMINI_FREE_MODEL,
+    kilo_model_is_free,
+    ZAI_FREE_MODELS,
     MAX_CONTEXT_TOKENS,
     MIN_CONTEXT_TOKENS,
     engines_file_path,
@@ -71,7 +73,7 @@ KEYS_DIR_NAME = "keys"
 REQUEST_TIMEOUT_S = 8.0
 MAX_MODELS = 300
 _MODEL = re.compile(r"[@A-Za-z0-9][A-Za-z0-9._:/@\-]{0,119}")
-_FREE_SUFFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]*(/[A-Za-z0-9][A-Za-z0-9._\-]*)+:free")
+_FREE_SUFFIX = re.compile(r"(?=[^/]*/)[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}:free")
 #: The first line of a file the Engines page wrote. The page recognises its own file by this line and by nothing else: a file
 #: without it is the person's, whatever its name or place, and is never written (B1 of the review of PR #414).
 MARKER = "# FreeDuet Engines page file (D109): written by the page, replaced on each change. Backups: engines.yaml.bak-*"
@@ -135,6 +137,17 @@ PROVIDERS: Mapping[str, Provider] = {
         Provider(
             "google", FREE, "https://generativelanguage.googleapis.com/v1beta/openai", True,
             member_base="https://generativelanguage.googleapis.com/v1beta/openai", member_format="openai", address_fixed=True,
+        ),
+        # D273 phase 2. Kilo Gateway (free models only: `kilo-auto/free` or an id ending in `:free`), AnonRouter (paid, shown and blocked: the
+        # page never writes the person's `metered:` words, and paid gateways are closed, ENGINES_PLAN E3) and Z.ai (the general API's free flash models).
+        Provider(
+            "kilo", FREE, "https://ai-gateway.kilo.ai/api/v1", True,
+            member_base="https://ai-gateway.kilo.ai/api/v1", member_format="openai", address_fixed=True,
+        ),
+        Provider("anonrouter", PAID, "https://api.anonrouter.ai/v1", True, blocked="paid", address_fixed=True),
+        Provider(
+            "zai", FREE, "https://api.z.ai/api/paas/v4", True,
+            member_base="https://api.z.ai/api/paas/v4", member_format="openai", address_fixed=True,
         ),
         Provider("mistral", FREE, "https://api.mistral.ai/v1", True, address_fixed=True),
         Provider(
@@ -530,6 +543,10 @@ def _checked_model(provider: Provider, value: Any) -> str:
     if provider.id == "google" and not _GEMINI_FREE_MODEL.fullmatch(text):
         # D273: only a Flash model has a free tier; the loader refuses anything else on a free entry there.
         raise PanelRefused("model_not_flash")
+    if provider.id == "kilo" and not kilo_model_is_free(text):
+        raise PanelRefused("model_not_listed_free")
+    if provider.id == "zai" and text not in ZAI_FREE_MODELS:
+        raise PanelRefused("model_not_listed_free")
     return text
 
 
@@ -933,6 +950,10 @@ async def list_models(
         if not isinstance(name, str):
             continue
         name = name.removeprefix("models/")
+        if provider.id == "kilo" and not kilo_model_is_free(name):
+            continue  # D273: only the free ones are offered
+        if provider.id == "zai" and name not in ZAI_FREE_MODELS:
+            continue
         if _MODEL.fullmatch(name) and (not provider.free_model_only or name == OPENROUTER_FREE_ROUTER or _FREE_SUFFIX.fullmatch(name)):
             ids.append(name)
     return {"ok": True, "code": "ok", "models": sorted(set(ids))[:MAX_MODELS]}
