@@ -6,10 +6,11 @@
  * tested or failed), the join, the test again, and the delivery with its evidence. He writes it with ONE tool,
  * `update_whiteboard`. The mirror (D189) and the work card (D168) show it READ-ONLY.
  *
- * WHERE IT IS KEPT, AND WHY. In memory, in a small map keyed like the mirror's notes (`handoffNoteKey`), for the
- * same reason the mirror's steps are there (`work-mirror.ts`): the hop's thread lives in the platform's own store and
- * is not linked from the hop row, and a board is a progress sheet, not a record. It is lost on a restart (the view
- * then says nothing of a plan). It is bounded (12 parts, short texts), dropped 30 minutes after the hop ends (the time
+ * WHERE IT IS KEPT (D248). Two places. THE FILE is the record: an ai-continuity checkpoint in the member's own computer,
+ * `.ai/handoff/<run>/history/whiteboard.json` in the workspace volume (`whiteboard-checkpoint.ts`), so it survives a restart
+ * of FreeDuet and of the computer and a task cut short can be taken up again from it. THE MAP below is the fast copy, keyed
+ * like the mirror's notes (`handoffNoteKey`), which the work card's progress line is made from without a read of the computer
+ * on every poll; after a restart it is empty until the route or a resumed delivery fills it from the file (`restore`). It is bounded (12 parts, short texts), dropped 30 minutes after the hop ends (the time
  * the hop stays visible, `DONE_VISIBLE_MS`) and in any case 6 hours after its last write (the mirror's notes use the
  * same 6 hours).
  *
@@ -173,6 +174,31 @@ export function createWhiteboards(now: () => number = Date.now) {
       entry.lastWriteAt = now();
       return { ok: true, board };
     },
+    /**
+     * Put a board read from the file back in the map (D248): after a restart, or for a hop another replica wrote. Never
+     * replaces a board the map already holds, and never makes a hop writable (`write` still wants a delivery's `open`).
+     * `lastWriteAt` is the board's own time, so the 6 hours run from the real last write.
+     */
+    restore(key: string, ownerId: string, botId: string, board: Board) {
+      sweep();
+      const kept = entries.get(key);
+      if (kept) {
+        if (kept.ownerId === ownerId && kept.botId === botId && !kept.board)
+          kept.board = board;
+        return;
+      }
+      entries.set(key, {
+        ownerId,
+        botId,
+        endedAt: null,
+        board,
+        lastWriteAt: board.updatedAt,
+      });
+    },
+    /** True when the map holds a board for this hop (for any owner: the caller only asks about its own hop). */
+    has(key: string): boolean {
+      return entries.get(key)?.board != null;
+    },
     /** The board of a hop, for its owner only; null for anyone else, for no board and for a dropped one. */
     get(key: string, ownerId: string): Board | null {
       sweep();
@@ -226,6 +252,11 @@ export function whiteboardTool(input: {
   ownerId: string;
   botId: string;
   boards?: Whiteboards;
+  /**
+   * D248: keeps the board in the member's computer (`whiteboard-checkpoint.ts`); true when it is there. Absent, or false,
+   * the board is in memory only and the tool says so. It receives the board, never a path.
+   */
+  keep?: (board: Board) => Promise<boolean>;
 }): HeadlessTool {
   const boards = input.boards ?? whiteboards;
   return {
@@ -276,9 +307,13 @@ export function whiteboardTool(input: {
       if (!done.ok)
         return `${REFUSAL_MARKER} ${done.reason} Nothing was saved.`;
       const progress = boardProgress(done.board);
-      return progress
+      const saved = progress
         ? `Whiteboard saved: ${progress.tested} of ${progress.total} parts tested.`
         : "Whiteboard saved.";
+      if (!input.keep) return saved;
+      return (await input.keep(done.board))
+        ? saved
+        : `${saved} It could not be kept on your computer, so a restart would lose it; update it again later.`;
     },
   };
 }

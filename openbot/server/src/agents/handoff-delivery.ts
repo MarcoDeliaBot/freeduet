@@ -27,6 +27,12 @@ import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
 import type { Observable } from "rxjs";
 import { type AuditInitiator, handoffInitiator } from "../audit";
 import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
+import {
+  type CheckpointGateway,
+  createBoardFiles,
+  hopActor,
+  resumeText,
+} from "../freeduet/whiteboard-checkpoint";
 import { handoffNoteKey, workNotes } from "../freeduet/work-status";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";
 import { textOf } from "./message-text";
@@ -216,6 +222,11 @@ export function createHandoffDelivery(options: {
   }) => Promise<string | null>;
   /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
+  /**
+   * D248: the computer's file calls, to keep the whiteboard as a checkpoint file in the member's workspace and to read it
+   * again when a task is tried again. Absent, the board is in memory only, as before.
+   */
+  whiteboardFiles?: CheckpointGateway;
 }): HandoffDelivery {
   const {
     admission,
@@ -235,6 +246,9 @@ export function createHandoffDelivery(options: {
     offeredFiles,
   } = options;
   const boards = options.whiteboards;
+  const boardFiles = options.whiteboardFiles
+    ? createBoardFiles(options.whiteboardFiles)
+    : undefined;
 
   return {
     async deliver({ work, message, shown, assertion }) {
@@ -452,14 +466,41 @@ export function createHandoffDelivery(options: {
          * are the row's own and the model names none of them (`freeduet/whiteboard.ts`). It is closed in the
          * `finally` below, after which it refuses every write.
          */
+        let runMessage = message;
         if (lightsAskingChannel && boards) {
-          boards.open(handoffNoteKey(work), work.actorId, work.toBotId);
+          const who = {
+            key: handoffNoteKey(work),
+            ownerId: work.actorId,
+            botId: work.toBotId,
+          };
+          boards.open(who.key, who.ownerId, who.botId);
+          /*
+           * D248, RESUME. A task tried again (after a restart, a failure or a "Try again") finds its board on the member's
+           * computer, as the member left it, and is told to read it first and go on from it. Read as the hop's own actor, so
+           * the gateway judges and audits it as a file read of this member. A refused or missing file changes nothing.
+           */
+          if (boardFiles && !boards.has(who.key)) {
+            const found = await boardFiles
+              .load(who, hopActor(work))
+              .catch(() => ({ found: false as const }));
+            if (found.found) {
+              boards.restore(who.key, who.ownerId, who.botId, found.board);
+              runMessage = `${message}\n\n${resumeText(found.board)}`;
+            }
+          } else if (boards.has(who.key)) {
+            const mine = boards.get(who.key, who.ownerId);
+            if (mine) runMessage = `${message}\n\n${resumeText(mine)}`;
+          }
           computer.push(
             whiteboardTool({
-              key: handoffNoteKey(work),
-              ownerId: work.actorId,
-              botId: work.toBotId,
+              ...who,
               boards,
+              ...(boardFiles
+                ? {
+                    keep: (board) =>
+                      boardFiles.save(who, hopActor(work), board),
+                  }
+                : {}),
             }),
           );
         }
@@ -509,7 +550,7 @@ export function createHandoffDelivery(options: {
            * pronouns right; the rest is weight.
            */
           ...prior.slice(-RELAY_CONTEXT_MESSAGES),
-          { id: `handoff-${runId}`, role: "user", content: message },
+          { id: `handoff-${runId}`, role: "user", content: runMessage },
         ];
         agent.threadId = where.threadId;
         if (computer.length > 0)

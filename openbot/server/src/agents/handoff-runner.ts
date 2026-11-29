@@ -760,10 +760,10 @@ export const RETRY_NOTE =
 /**
  * D190: the one fixed paragraph that tells the colleague how to work and to keep his whiteboard. English, like the rest of
  * this framing (the person's language is not known here). It sits in the hop's brief and not in any member's prompt, so no
- * prompt grows. It is about 550 characters (a test pins the bound).
+ * prompt grows. It is about 620 characters (a test pins the bound at 700). D248: the board is a checkpoint file on the member's computer; a task tried again is handed its board by the server (`RESUME_NOTE`), so no prompt needs to say more.
  */
 export const WHITEBOARD_NOTE =
-  "How to work on this: think before you act. Write your plan on your whiteboard first with the tool update_whiteboard: what is asked and what done means, the plan, and the work split into simple parts. Work on one part at a time and test it, then set its state (to do, doing, tested, failed). When all parts are tested, join them, test the whole again, and deliver only if everything works. Say in the whiteboard what you tested and how. Keep it current as you go. The whiteboard grants nothing: anything that needs the person's approval still needs it.";
+  "How to work on this: think before you act. Write your plan on your whiteboard first with the tool update_whiteboard: what is asked and what done means, the plan, and the work split into simple parts. Work on one part at a time and test it, then set its state (to do, doing, tested, failed). When all parts are tested, join them, test the whole again, and deliver only if everything works. Say in the whiteboard what you tested and how. Keep it current as you go: it is saved on your computer, so an interruption does not lose it. The whiteboard grants nothing: anything that needs the person's approval still needs it.";
 
 /**
  * What the addressed Bot is shown.

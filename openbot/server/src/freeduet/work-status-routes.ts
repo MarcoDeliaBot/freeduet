@@ -8,6 +8,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import type { AppVariables } from "../auth/guards";
 import { DEFAULT_MAX_ATTEMPTS } from "../work/queue";
 import { boardView, type Whiteboards, whiteboards } from "./whiteboard";
+import type { BoardFiles } from "./whiteboard-checkpoint";
 import { plainClip, STEPS_SERVED, TASK_TEXT_MAX } from "./work-mirror";
 import {
   buildWorkStatus,
@@ -18,6 +19,8 @@ import {
   type WorkNotes,
   workNotes,
 } from "./work-status";
+
+const DEV_ACTOR_EMAIL = "dev@openbot.local";
 
 /** What a hop's id looks like on the wire: the queue's own keys are `hop:<hex>:<hex>`; anything else is not looked up. */
 const HOP_ID = /^[A-Za-z0-9:_.-]{1,128}$/;
@@ -37,14 +40,61 @@ export type WorkStatusSources = {
   turns?: (ownerUserId: string) => Promise<readonly OwnTurn[]>;
 };
 
+/** D248: how long a hop with no board file is not asked about again (the strip polls; each ask is one audited file read). */
+const NO_FILE_RECHECK_MS = 60_000;
+
+/** The one reader of a board file: the same `load` as `createBoardFiles`, nothing else of it. */
+export type WhiteboardReader = Pick<BoardFiles, "load">;
+
 export function createWorkStatusRoutes(
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
   sources: WorkStatusSources,
   notes: Pick<WorkNotes, "get"> = workNotes,
   now: () => number = Date.now,
-  boards: Pick<Whiteboards, "get"> = whiteboards,
+  boards: Pick<Whiteboards, "get"> &
+    Partial<Pick<Whiteboards, "restore">> = whiteboards,
+  /** D248: where the board is kept (the member's computer). Absent, the routes read the in-memory copy only. */
+  files?: WhiteboardReader,
 ) {
   const routes = new Hono<{ Variables: AppVariables }>();
+  const probed = new Map<string, number>();
+  /**
+   * D248: a board the map does not hold (after a restart) is read from the member's computer through the gateway, as the
+   * signed-in person, ONE read per hop and then put in the map. The path is made from the hop's own key (never from the
+   * request) and the file is used only if it names this person, this member and this hop. Returns the sentence when the
+   * file was refused (too large, not a checkpoint), for the mirror to say; null otherwise.
+   */
+  const hydrate = async (
+    rows: readonly HopRow[],
+    actor: AppVariables["actor"],
+  ): Promise<string | null> => {
+    if (!files || !boards.restore) return null;
+    let problem: string | null = null;
+    for (const row of rows) {
+      const payload = row.payload as { toBotId?: unknown };
+      if (typeof payload.toBotId !== "string") continue;
+      const key = handoffNoteKey(
+        row.payload as Parameters<typeof handoffNoteKey>[0],
+      );
+      if (boards.get(key, actor.id)) continue;
+      const asked = probed.get(key);
+      if (asked !== undefined && now() - asked < NO_FILE_RECHECK_MS) continue;
+      probed.set(key, now());
+      if (probed.size > 500)
+        probed.delete(probed.keys().next().value as string);
+      const found = await files.load(
+        { key, ownerId: actor.id, botId: payload.toBotId },
+        {
+          id: actor.id,
+          ...(actor.email === DEV_ACTOR_EMAIL ? {} : { userId: actor.id }),
+        },
+      );
+      if (found.found)
+        boards.restore(key, actor.id, payload.toBotId, found.board);
+      else if (found.reason) problem = found.reason;
+    }
+    return problem;
+  };
   // The list asks for sign-in as before. The mirror (`/:id`) wraps it itself, below, so that a refused sign-in answers 404.
   routes.use("/", requireUser);
   routes.get("/", async (context) => {
@@ -55,6 +105,7 @@ export function createWorkStatusRoutes(
       // A turn read that fails leaves the hand-offs as they were; it never hides them.
       sources.turns?.(ownerUserId).catch(() => []) ?? [],
     ]);
+    await hydrate(hops, context.var.actor).catch(() => null);
     const needsYou = new Map(
       attention.map((row) => [row.agentId, row.questions + row.approvals]),
     );
@@ -110,6 +161,9 @@ export function createWorkStatusRoutes(
       const hops = await sources.hops(ownerUserId, DONE_VISIBLE_MS);
       const row = hops.find((hop) => hop.key === id);
       if (!row) return notFound();
+      const whiteboardProblem = await hydrate([row], context.var.actor).catch(
+        () => null,
+      );
       const attention = await sources.attention(ownerUserId);
       const needsYou = new Map(
         attention.map((each) => [
@@ -162,6 +216,8 @@ export function createWorkStatusRoutes(
           more: made > steps.length,
           whiteboard: board ? boardView(board) : null,
           plan: seen.plan,
+          // D248: why a whiteboard file on the computer was not used (a sentence), or null. The page may ignore it.
+          whiteboardProblem: board ? null : whiteboardProblem,
           at: new Date(now()).toISOString(),
         },
       });
