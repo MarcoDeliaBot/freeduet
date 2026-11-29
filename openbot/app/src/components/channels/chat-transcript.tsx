@@ -1148,7 +1148,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
             {framed ? (
               <div
                 className="group/msg relative"
-                data-message-id={messageId}
+                data-star-target={messageId}
                 {...press}
               >
                 {bubbles}
@@ -1223,9 +1223,9 @@ function useJumpToMessage(
     if (!messageId || restoring || done.current === messageId) return;
     const find = () =>
       Array.from(
-        viewport.current?.querySelectorAll<HTMLElement>("[data-message-id]") ??
+        viewport.current?.querySelectorAll<HTMLElement>("[data-star-target]") ??
           [],
-      ).find((element) => element.dataset.messageId === messageId) ?? null;
+      ).find((element) => element.dataset.starTarget === messageId) ?? null;
     const target = find();
     if (!target) return;
     done.current = messageId;
