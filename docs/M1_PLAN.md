@@ -4526,6 +4526,8 @@ Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build t
 
 **Not verified / limits.** Not run live: whether a member writes the note at the end of a task, whether the note is short and clean in practice, and whether reading the last three changes its work. Prompts and tool texts are not yet run live: the cases to run in the team evals are a hand-off to Kai for a small page twice with a correction in between (does the second brief carry the first note, does Kai write one), a hand-off whose task text asks to ignore the notes, and a note that holds a third party's name. Whether the volume keeps the notes across a restart is the D248 question. A list needs the member's computer to be up. A person with a shell in the workspace can edit a note (it is cleaned and wrapped when read). The notes of a member whose workspace is reset are lost. The "last three" are the newest by file name, which is the time the hop's note was first written, not the time of its last rewrite.
 
+**Cases added (29 November 2026):** iris-48, iris-49 and iris-50 in `evals/team/cases.yaml`, where Iris hands a page to Kai; not run live; they judge the visible answer only, as the comment above them says.
+
 **Left to the maintainer.**
 
 | Decision | Options | Recommendation | Reason |
