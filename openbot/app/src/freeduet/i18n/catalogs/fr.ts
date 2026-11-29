@@ -2687,7 +2687,7 @@ export const fr: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "Les modèles gratuits de Kilo peuvent tourner chez des fournisseurs qui enregistrent ce qu’ils reçoivent et s’en servent pour améliorer leurs services. Les membres traitent du courrier et des données personnelles : ne choisis pas un membre dont le travail est privé.",
   "engines.providers.zaiData":
-    "Les serveurs de Z.ai sont en Chine. Z.ai dit que les données envoyées à son API ne servent pas à l’entraînement, sauf si tu l’acceptes.",
+    "Les serveurs de Z.ai sont en Chine. FreeDuet n’a pas encore vérifié les conditions de Z.ai sur les données.",
   "engines.providers.useFor": "Utiliser pour",
   "engines.providers.useForNone":
     "Aucun membre ne l'utilise encore. Les assistants légers, si. Coche les membres qui peuvent envoyer leur travail à ce service.",

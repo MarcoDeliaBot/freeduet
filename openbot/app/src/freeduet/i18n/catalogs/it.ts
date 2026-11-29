@@ -2622,7 +2622,7 @@ export const it: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "I modelli gratuiti di Kilo possono girare su fornitori che registrano ciò che ricevono e lo usano per migliorare i loro servizi. I membri trattano posta e dati personali: non scegliere un membro il cui lavoro è privato.",
   "engines.providers.zaiData":
-    "I server di Z.ai sono in Cina. Z.ai dice che i dati inviati alla sua API non vengono usati per l’addestramento, salvo tuo consenso.",
+    "I server di Z.ai sono in Cina. FreeDuet non ha ancora controllato i termini di Z.ai sui dati.",
   "engines.providers.useFor": "Usa per",
   "engines.providers.useForNone":
     "Nessun membro lo usa ancora. Lo usano gli assistenti leggeri. Seleziona i membri che possono inviare il proprio lavoro a questo servizio.",

@@ -2519,7 +2519,7 @@ export const EN = {
   "engines.providers.kiloData":
     "Kilo’s free models may run on providers that log what they receive and use it to improve their services. Members handle mail and personal data: do not choose a member whose work is private.",
   "engines.providers.zaiData":
-    "Z.ai’s servers are in China. Z.ai says data sent to its API is not used for training unless you agree.",
+    "Z.ai’s servers are in China. FreeDuet has not yet checked Z.ai’s data terms.",
   "engines.providers.useFor": "Use for",
   "engines.providers.useForNone":
     "No member uses it yet. The light assistants do. Tick the members who may send their work to this service.",

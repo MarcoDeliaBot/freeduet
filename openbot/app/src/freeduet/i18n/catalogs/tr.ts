@@ -2541,7 +2541,7 @@ export const tr: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "Kilo’nun ücretsiz modelleri, aldıklarını kaydedip hizmetlerini geliştirmek için kullanan sağlayıcılarda çalışabilir. Üyeler e-posta ve kişisel verilerle ilgilenir: işi özel olan bir üyeyi seçme.",
   "engines.providers.zaiData":
-    "Z.ai’nin sunucuları Çin’de. Z.ai, API’sine gönderilen verinin sen kabul etmedikçe eğitimde kullanılmadığını söylüyor.",
+    "Z.ai’nin sunucuları Çin’de. FreeDuet, Z.ai’nin veri koşullarını henüz denetlemedi.",
   "engines.providers.useFor": "Kullanım alanı",
   "engines.providers.useForNone":
     "Henüz hiçbir üye kullanmıyor. Lite yardımcılar kullanıyor. Çalışmalarını bu hizmete göndermesine izin vereceğin üyeleri işaretle.",

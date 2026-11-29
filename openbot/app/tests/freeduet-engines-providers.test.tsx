@@ -259,7 +259,7 @@ test("D273 phase 2: Kilo Gateway and Z.ai carry their own data note and only the
   const kilo =
     /Kilo.s free models may run on providers that log what they receive.*do not choose a member whose work is private/;
   const zai =
-    /Z\.ai.s servers are in China\..*not used for training unless you agree/;
+    /Z\.ai.s servers are in China\..*has not yet checked Z\.ai.s data terms/;
   expect(cardOf(view, "Kilo Gateway").getByText(kilo)).toBeTruthy();
   expect(cardOf(view, "Kilo Gateway").queryByText(zai)).toBeNull();
   expect(cardOf(view, "Z.ai (GLM)").getByText(zai)).toBeTruthy();

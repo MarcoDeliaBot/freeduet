@@ -2603,7 +2603,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "Kiloの無料モデルは、受け取った内容を記録してサービス改善に使う提供元で動くことがあります。メンバーはメールや個人情報を扱います。仕事が非公開のメンバーは選ばないでください。",
   "engines.providers.zaiData":
-    "Z.aiのサーバーは中国にあります。Z.aiは、APIに送ったデータは同意しない限り学習に使われないとしています。",
+    "Z.aiのサーバーは中国にあります。FreeDuetはまだZ.aiのデータに関する規約を確認していません。",
   "engines.providers.useFor": "使用するメンバー",
   "engines.providers.useForNone":
     "これを使っているメンバーはまだいません。ヘルパー lite は使っています。作業をこのサービスに送ってよいメンバーにチェックを入れてください。",

@@ -221,3 +221,41 @@ def test_a_turn_for_each_provider_goes_to_its_own_chat_completions_path_with_the
     assert response.status_code == 200 and "message_stop" in response.text
     assert line.startswith(f"POST {path}/chat/completions") and body["model"] == model and body["stream"] is True
     assert headers["authorization"] == f"Bearer {KEY}" and "anthropic-beta" not in headers
+
+
+# ── The same guards for the light assistants' `openai-compatible` kind (review of #766) ─────────
+
+
+def assist(base, model, **over):
+    return {"kind": "openai-compatible", "base_url": base, "credential_secret_ref": "env:K", "billing": "free", "tier": "C",
+            "model": model, "enabled": False, **over}
+
+
+@pytest.mark.parametrize(
+    ("base", "model", "words"),
+    [
+        (KILO, "anthropic/claude-sonnet-4", "Kilo Gateway"),
+        (ZAI, "glm-4.7", "glm-4.7-flash"),
+        ("https://api.z.ai/api/anthropic", "glm-4.7-flash", "general API"),
+        ("https://api.z.ai/api/coding/paas/v4", "glm-4.7-flash", "general API"),
+        ("https://openrouter.ai/api/v1", "x/paid-model", "OpenRouter"),
+        ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-pro", "Flash model"),
+    ],
+)
+def test_an_openai_compatible_entry_that_says_free_follows_the_same_host_rules(base, model, words):
+    with pytest.raises(EnginesFileError) as caught:
+        load(assist(base, model))
+    assert words in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    ("base", "model"),
+    [(KILO, "kilo-auto/free"), (KILO, "a/b:free"), (ZAI, "glm-4.5-flash"), ("https://openrouter.ai/api/v1", "openrouter/free"),
+     ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.8-flash")],
+)
+def test_the_free_models_are_accepted_on_that_kind_too(base, model):
+    assert load(assist(base, model)).engines["g"].kind == "openai-compatible"
+
+
+def test_a_paid_model_on_that_kind_loads_only_as_metered():
+    assert load(assist(KILO, "anthropic/claude-sonnet-4", billing="metered")).engines["g"].billing == "metered"

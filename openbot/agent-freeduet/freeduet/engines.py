@@ -691,13 +691,15 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
             problems.append(f"{where}: `base_url` must start with http:// or https://")
     if kind == COMPATIBLE_KIND:
         problems.extend(_compatible_problems(where, base_url, secret_ref, command, no_key is True))
-        refused = openrouter_free_problem(where, base_url, billing, model)
-        if refused is not None:
-            problems.append(refused)
-        refused = google_free_problem(where, base_url, billing, model)
-        if refused is not None:
-            problems.append(refused)
-        for refused in (kilo_free_problem(where, base_url, billing, model), zai_problem(where, base_url, billing, model, wire)):
+    if kind in (COMPATIBLE_KIND, "openai-compatible"):
+        # D273 review: the free-model and path guards hold for the light assistants' `openai-compatible` entries too: what is sent to
+        # these hosts is the same, and an entry that says free must name a model that costs nothing. That kind is OpenAI format by nature.
+        for refused in (
+            openrouter_free_problem(where, base_url, billing, model),
+            google_free_problem(where, base_url, billing, model),
+            kilo_free_problem(where, base_url, billing, model),
+            zai_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
+        ):
             if refused is not None:
                 problems.append(refused)
     if first_answer is not None and _is_number(first_answer) and not (

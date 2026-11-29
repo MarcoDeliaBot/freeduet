@@ -2331,7 +2331,7 @@ export const zh: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "Kilo 的免费模型可能运行在会记录收到的内容并用来改进服务的提供商上。成员会处理邮件和个人数据：不要选择工作涉及隐私的成员。",
   "engines.providers.zaiData":
-    "Z.ai 的服务器在中国。Z.ai 表示，发送到其 API 的数据除非你同意，否则不会用于训练。",
+    "Z.ai 的服务器在中国。FreeDuet 尚未核实 Z.ai 的数据条款。",
   "engines.providers.useFor": "用于",
   "engines.providers.useForNone":
     "还没有成员使用它。帮手 lite 在使用。请勾选可以把工作发送到此服务的成员。",

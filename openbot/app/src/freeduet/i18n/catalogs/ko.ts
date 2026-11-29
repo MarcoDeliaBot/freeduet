@@ -2533,7 +2533,7 @@ export const ko: Catalog<typeof EN> = {
   "engines.providers.kiloData":
     "Kilo의 무료 모델은 받은 내용을 기록하고 서비스 개선에 쓰는 제공업체에서 돌아갈 수 있습니다. 멤버는 메일과 개인 정보를 다룹니다. 일이 비공개인 멤버는 고르지 마세요.",
   "engines.providers.zaiData":
-    "Z.ai의 서버는 중국에 있습니다. Z.ai는 API로 보낸 데이터를 동의하지 않는 한 학습에 쓰지 않는다고 합니다.",
+    "Z.ai의 서버는 중국에 있습니다. FreeDuet은 아직 Z.ai의 데이터 약관을 확인하지 않았습니다.",
   "engines.providers.useFor": "사용 대상",
   "engines.providers.useForNone":
     "아직 이를 사용하는 멤버가 없습니다. 라이트 도우미는 사용합니다. 작업을 이 서비스로 보내도 되는 멤버를 선택하세요.",
