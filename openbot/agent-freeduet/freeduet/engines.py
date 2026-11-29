@@ -519,6 +519,62 @@ def google_free_problem(where: str, base_url: str | None, billing: Any, model: s
     )
 
 
+#: D273 phase 2 (the providers' own pages, read 2026-11-29; see docs/PROVIDERS.md). Kilo Gateway: the free models are the virtual id
+#: `kilo-auto/free` and ids that end in `:free`; any other id may be billed. Z.ai: the two free flash models of the general API.
+KILO_HOST = "kilo.ai"
+KILO_FREE_ROUTER = "kilo-auto/free"
+_KILO_FREE_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]*(/[A-Za-z0-9][A-Za-z0-9._\-]*)*:free")
+ZAI_HOST = "z.ai"
+ZAI_PATH = "/api/paas/v4"  # the general API; the Coding Plan's routes (`/api/anthropic`, the coding endpoints) are a subscription route that stays off
+ZAI_FREE_MODELS = frozenset({"glm-4.7-flash", "glm-4.5-flash"})
+
+
+def _host_in(base_url: str | None, domain: str) -> bool:
+    """Whether an address is `domain` or a sub-domain of it, computed the way httpx computes the host; unreadable counts as yes."""
+    try:
+        host = (httpx.URL(base_url or "").host or "").lower().rstrip(".")
+    except Exception:  # noqa: BLE001
+        return True
+    return host == domain or host.endswith("." + domain)
+
+
+def kilo_model_is_free(model: str | None) -> bool:
+    return model is not None and (model == KILO_FREE_ROUTER or _KILO_FREE_MODEL.fullmatch(model) is not None)
+
+
+def kilo_free_problem(where: str, base_url: str | None, billing: Any, model: str | None) -> str | None:
+    """Why an `anthropic-compatible` entry at Kilo Gateway that says `billing: free` is refused, or None (D273, as D107 for OpenRouter)."""
+    if billing != "free" or not _host_in(base_url, KILO_HOST) or kilo_model_is_free(model):
+        return None
+    return (
+        f"{where}: an entry at Kilo Gateway that says `billing: free` must name `{KILO_FREE_ROUTER}` or one model id that ends in "
+        "`:free`: any other model can be billed. Write `billing: metered` for a paid model"
+    )
+
+
+def zai_problem(where: str, base_url: str | None, billing: Any, model: str | None, wire: Any) -> str | None:
+    """Why an `anthropic-compatible` entry at Z.ai is refused, or None (D273). Only the general API (`/api/paas/v4`, OpenAI format) is
+    used: the GLM Coding Plan and its Anthropic endpoint are a different, subscription route that stays off (docs/PROVIDERS.md). A free
+    entry names one of the two free flash models."""
+    if not _host_in(base_url, ZAI_HOST):
+        return None
+    try:
+        path = httpx.URL(base_url or "").path.rstrip("/")
+    except Exception:  # noqa: BLE001
+        path = ""
+    if wire != "openai" or path != ZAI_PATH:
+        return (
+            f"{where}: an entry at Z.ai must be `format: openai` at the general API address (path `{ZAI_PATH}`); the GLM Coding Plan "
+            "endpoints are a different route that FreeDuet keeps off"
+        )
+    if billing == "free" and model not in ZAI_FREE_MODELS:
+        return (
+            f"{where}: an entry at Z.ai that says `billing: free` must name `glm-4.7-flash` or `glm-4.5-flash`: the other models are "
+            "paid. Write `billing: metered` for a paid model"
+        )
+    return None
+
+
 def _parse_engine_table(raw: Any, problems: list[str]) -> dict[str, Engine]:
     if not isinstance(raw, Mapping) or not raw:
         problems.append("`engines` must be a non-empty mapping of engine id to settings")
@@ -641,6 +697,9 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         refused = google_free_problem(where, base_url, billing, model)
         if refused is not None:
             problems.append(refused)
+        for refused in (kilo_free_problem(where, base_url, billing, model), zai_problem(where, base_url, billing, model, wire)):
+            if refused is not None:
+                problems.append(refused)
     if first_answer is not None and _is_number(first_answer) and not (
         kind == COMPATIBLE_KIND and _local_endpoint(billing, base_url, no_key is True)
     ):

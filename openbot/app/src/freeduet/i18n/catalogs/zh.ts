@@ -2323,6 +2323,16 @@ export const zh: Catalog<typeof EN> = {
     "“免费”是 FreeDuet 的标注，依据提供商的条款而定。有些提供商（例如 Google）在你的项目开启计费时会向你收费。",
   "engines.providers.googleData":
     "在 Google 的免费额度下，你发送的内容可能被用于改进 Google 的产品，也可能被人工阅读。在欧洲经济区、瑞士和英国不适用。",
+  "engines.providers.blurb.kilo":
+    "通过 Kilo Gateway 使用多家提供商的免费模型。",
+  "engines.providers.blurb.anonrouter":
+    "私密的 AI 模型，用预付费额度按使用付费。这会花钱，所以不能在这里开启。",
+  "engines.providers.blurb.zai":
+    "Z.ai 的免费 GLM 模型。",
+  "engines.providers.kiloData":
+    "Kilo 的免费模型可能运行在会记录收到的内容并用来改进服务的提供商上。成员会处理邮件和个人数据：不要选择工作涉及隐私的成员。",
+  "engines.providers.zaiData":
+    "Z.ai 的服务器在中国。Z.ai 表示，发送到其 API 的数据除非你同意，否则不会用于训练。",
   "engines.providers.useFor": "用于",
   "engines.providers.useForNone":
     "还没有成员使用它。帮手 lite 在使用。请勾选可以把工作发送到此服务的成员。",

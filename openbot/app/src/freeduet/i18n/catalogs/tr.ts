@@ -2533,6 +2533,16 @@ export const tr: Catalog<typeof EN> = {
     "“Ücretsiz”, FreeDuet'in sağlayıcının koşullarından aldığı etikettir. Bazı sağlayıcılar (örneğin Google), projen için faturalandırma açıksa sana fatura keser.",
   "engines.providers.googleData":
     "Google’ın ücretsiz katmanında gönderdiklerin ürünlerini geliştirmek için kullanılabilir ve insanlar tarafından okunabilir. AEA, İsviçre ve Birleşik Krallık’ta bu geçerli değil.",
+  "engines.providers.blurb.kilo":
+    "Kilo Gateway üzerinden birçok sağlayıcının ücretsiz modelleri.",
+  "engines.providers.blurb.anonrouter":
+    "Önceden yüklenen krediyle kullanım başına ödenen özel yapay zekâ modelleri. Para tutar, bu yüzden burada açılamaz.",
+  "engines.providers.blurb.zai":
+    "Z.ai’nin ücretsiz GLM modelleri.",
+  "engines.providers.kiloData":
+    "Kilo’nun ücretsiz modelleri, aldıklarını kaydedip hizmetlerini geliştirmek için kullanan sağlayıcılarda çalışabilir. Üyeler e-posta ve kişisel verilerle ilgilenir: işi özel olan bir üyeyi seçme.",
+  "engines.providers.zaiData":
+    "Z.ai’nin sunucuları Çin’de. Z.ai, API’sine gönderilen verinin sen kabul etmedikçe eğitimde kullanılmadığını söylüyor.",
   "engines.providers.useFor": "Kullanım alanı",
   "engines.providers.useForNone":
     "Henüz hiçbir üye kullanmıyor. Lite yardımcılar kullanıyor. Çalışmalarını bu hizmete göndermesine izin vereceğin üyeleri işaretle.",
