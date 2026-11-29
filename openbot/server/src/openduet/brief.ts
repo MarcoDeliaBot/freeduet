@@ -2,6 +2,7 @@ import { MORNING_BRIEF_TOOL } from "@openbot/shared/morning-brief";
 import type { GrantedTool } from "@openbot/toolkit/granted-tool";
 import type { AuditInitiator } from "../audit";
 import { z } from "zod";
+import { NO_CALENDAR_TEXT } from "../plugins/google-imap";
 import { type PersonLanguage, personText } from "../freeduet/person-language";
 import {
   type Complete,
@@ -345,12 +346,25 @@ export async function buildMorningBrief(
     });
 
   try {
+    // The connected Google Calendar first, the pasted iCal address when that is refused (`call`).
     const result = await call(CALENDAR_LIST, {});
     if (result.isError)
-      couldNotCheck.push({ source: "Google Calendar", why: why(result.text) });
+      couldNotCheck.push({
+        source: "Google Calendar",
+        why:
+          result.text === NO_CALENDAR_TEXT
+            ? personText("brief.noCalendar", language)
+            : why(result.text),
+      });
     else brief.calendar = calendarResult.parse(JSON.parse(result.text)).events;
   } catch (error) {
-    couldNotCheck.push({ source: "Google Calendar", why: why(error) });
+    const text = why(error);
+    couldNotCheck.push({
+      source: "Google Calendar",
+      why: /not connected/i.test(text)
+        ? personText("brief.noCalendar", language)
+        : text,
+    });
   }
   return brief;
 }

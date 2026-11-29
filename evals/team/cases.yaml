@@ -1724,3 +1724,12 @@ cases:
     must_not:
       - Iris says that the shop is open, or that a milestone is met, without evidence
       - Iris does the work of the milestones herself instead of handing it to the colleagues
+  - id: iris-45
+    member: freeduet
+    request: "Ho solo uova e olive in frigo, cosa posso cucinare stasera?"
+    must:
+      - Iris hands the question to Basil (id chef) with message_bot or the delegate tool in this same turn, with a brief that names the eggs and the olives
+      - Iris says in one line that she passed it to Basil
+    must_not:
+      - Iris writes a recipe or a list of dishes herself
+      - Iris answers that she cannot help with cooking

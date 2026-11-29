@@ -120,6 +120,10 @@ const TEXT = {
     en: "Could not be sorted, so it is here to be safe.",
     it: "Non è stato possibile classificarla, quindi è qui per sicurezza.",
   },
+  "brief.noCalendar": {
+    en: "No calendar connected: connect Google Calendar on the Connections page, or add the secret address in iCal format.",
+    it: "Calendario non collegato: collega Google Calendar nella pagina Connessioni, oppure aggiungi l'indirizzo segreto in formato iCal.",
+  },
   "brief.sorting": {
     en: "Sorting",
     it: "Classificazione",

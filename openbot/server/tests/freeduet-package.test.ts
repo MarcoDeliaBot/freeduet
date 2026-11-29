@@ -2096,6 +2096,29 @@ describe("D96: Gus says he cannot update or install a program yet", () => {
   });
 });
 
+// D235 (docs/M1_PLAN.md, section 181): Iris passes a request that falls in a colleague's field to
+// that colleague and answers herself only what no colleague covers. Read by a model; not yet run live (iris-45).
+describe("D235: Iris passes the work to the colleague whose field it is", () => {
+  test("only Iris's prompt carries the rule, with Basil for cooking, and iris-45 exists", async () => {
+    const rows = await memberRows();
+    const rule =
+      'A request that falls in a colleague\'s field goes to that colleague with a brief, even when you could answer it: cooking and recipes, also "what can I make with what I have", to Basil';
+    for (const row of rows) {
+      const prompt = String(row.system_prompt).replace(/\s+/g, " ");
+      expect({ id: row.id, has: prompt.includes(rule) }).toEqual({
+        id: row.id,
+        has: row.id === "freeduet",
+      });
+    }
+    const { cases } = parse(await readFile(casesFile, "utf8")) as {
+      cases: Array<{ id: string; member: string; request: string }>;
+    };
+    const c = cases.find((entry) => entry.id === "iris-45");
+    expect(c?.member).toBe("freeduet");
+    expect(c?.request).toMatch(/uova e olive/);
+  });
+});
+
 // D79 (docs/M1_PLAN.md, section 58): the daily review is offered by Iris in words and created only
 // by her create_routine call after the person says yes. The text is read by a model: these tests pin
 // that the instruction is there, in Iris's prompt only, and carries the server's own words. Not yet

@@ -3719,6 +3719,100 @@ Added on 2026-11-29, from live evidence on the maintainer's installation: the Cl
 
 **Decisions left to the maintainer.** (1) Which engine may review actions while Claude is out: today only a tier A engine, so a person whose local model is tier C is asked about every action; lowering that floor weakens the reviewer and is not built. (2) The notice says the time in UTC because the service knows no time zone of the person; the person's own zone would need the app to send it with the run.
 
+## 180. Iris continues when a colleague answers (D234)
+
+**Why.** On 29 November 2026 (00:47) the maintainer wrote "VAI"; Iris sent Kai the brief; Kai answered the read-back (Goal, Deliver, Steps, Assumptions, Questions) with no questions; Iris's turn ended with "Kai è fermo in attesa del via, che verrà dato al prossimo messaggio". The person had to write again for Iris to give the go ("Che palle ancora il problema che mi chiede un altro VAI"). The same night Kai's colleagues' answers arrived as lines ("Da Kai: ...") in Iris's conversation without Iris acting on them.
+
+**The cause.** Iris's turn WAS over when the reply arrived, and what the server started when it came was a turn that could only report. A hand-off has two legs: the forward hop (the colleague works in a scratch thread) and the relay (the answer comes home through the asking member, in the person's conversation: `relay` in `agents/handoff-runner.ts`, built by `relayPayload`). Three things made the relay a "tell the person" turn and nothing else:
+
+1. Its brief ends "Give the person the outcome" (`relayPayload`), and the framing added to every relay says "Do not hand it to another Bot" (`attribute` in `handoff-runner.ts`).
+2. Its signed run is as deep as the hop (`handoffDeliveryRunAssertion` in `handoff-signing.ts` signs `depth: work.depth`, which is 1), and the deployment's limit is one (`BOT_HANDOFF_MAX_DEPTH`, default 1, `config.ts`). So `message_bot` is not even offered in it (`handoffTool` returns null at the depth limit; `toolsForRun` in `handoff-tool.ts`), and the desk would refuse it (`depth_cap`, `handoff.ts`).
+3. Nothing else starts a turn: the person's own run had ended with the hand-off line, and the relay is the only server-started turn.
+
+So Iris's D166 rule (answer the read-back with message_bot in the same turn) could not be carried out in the relay; "the go will come with the next message" is what she honestly reported. Her prompt was not the fault and is unchanged.
+
+**The change.** When a forward hop's answer is relayed (directly, or after a card decision, `handoff-resume.ts`), the server decides, from its own records, whether the relay is a CONTINUATION (`agents/handoff-continue.ts`, `offerRelay` in `handoff-runner.ts`). If so it is queued under the key `cont:<request>:<hop>` with `continues: { request, hop }`, signed as the asking member's own turn (depth 0), and its brief adds a fixed paragraph (`CONTINUATION_NOTE`, server text, not a prompt): check a read-back and send the go or a correction with message_bot in the same turn; check a delivery against the line she wrote and send what to change, or the next part; whatever needs the person stays with the person; then one or two sentences to the person. A hop she makes in it carries `continues: { request }` (copied from the signed run, never from the tool's arguments) so its own answer is a continuation of the same request.
+
+All of these must hold, or the plain relay goes as before:
+
+- the forward hop carries the server's own mark of the person's live typed request (`request`, `handedRequestOf`: the same trace D27 and D29 use) or was itself made inside a continuation of that request (`continues`); and its initiator is the person (or none), never a routine, check-in, trigger or memory run. A routine's, a check-in's, a mail's, a group message's, a voice message's hop carries neither and never continues;
+- that message is STILL the person's latest message in the conversation (read back from the conversation, by id and hash of the text, as the D27 loader does). A newer message from the person, a conversation that cannot be read, or any doubt is "no";
+- the asking member is not paused (one member, or all work with "Take back control", D227); `isBotPaused` fails closed;
+- fewer than **N = 6** continuations were started for this request: `MAX_CONTINUATIONS` in `handoff-continue.ts`, counted and written in one step by the queue (`atMost` on the prefix `cont:<hash of person, conversation, message>:`), so branching hops cannot multiply it. N is a constant, not a setting (a read-back, a go, a delivery, a correction, a second delivery, one to spare). At the cap the plain relay goes with a sentence telling the member she has gone on N times, must not hand more work on, and should tell the person where the work stands.
+- At delivery time (a continuation can wait minutes in a busy conversation) the request is asked about again (`stillOpen`): if the person wrote again or paused, the continuation is not run; the colleague's answer goes home as the plain relay (`relay:<hop>`), so it is not lost.
+
+**What the code enforces.**
+
+- *Not the person's live turn, no Full access, no D27 (checked, not assumed).* A continuation's run carries the hop's claim. `handedRequestOf` returns null for any run that holds a claim, so a hop made inside it has no D27 mark; `createHandedRequestLoader` (the loader behind both D27 and Full access in a hop) answers null for any row with `answerIn`, which every relay has; and `effective` in `full-access.ts` therefore returns "does not apply" for the member's own tools in the continuation. Result: a send, payment, booking, post or deletion by Iris in a continuation, or by a colleague she hands to, asks the person with a card exactly as in a hand-off. Test: Full access ON for Iris, the real approval gate, the real continuation row: her send asks; the same send in the person's own live turn does not.
+- *The Settings connector is stricter, not weaker.* `ownTurn` accepts a relay only at depth one (`legOf` in `settings-in-chat/own-turn.ts`); a continuation is depth zero with a claim, so it is refused ("untraced hop"): a setting is not changed from a continuation.
+- *Hand-offs inside it* are the same pre-approved hub hand-offs as in the person's turn (D21), under the same desk checks: grant, pause, depth (the hop is one deep), the fan-out cap of 3 per run. The member that receives the task meets the gate for every action.
+- *Pause.* "Riprendi il controllo" (D227) and a single-member pause stop it three ways: no continuation is queued, a queued one is dropped at claim (`isBotPaused`, the existing check for every hop), and `stillOpen` asks again. Tested with the real pause switch.
+- *Only the person's own chain.* Each of the conditions above is a read of the server's records; nothing the model wrote (task, constraints, tool arguments) sets or changes the mark, the key, the depth or the count.
+
+**Intelligence on or off.** Off (the default, D20) is the case built and tested: the relay is a queued hop run through the local thread runner, and `copilotRuntime.history` is the local store. On: the same code runs (the hop queue is the same; `history` reads the Intelligence thread); a thread that cannot be read means "no", so it falls back to the plain relay. Not run with Intelligence on.
+
+**Every "never/always/only" checked.** "A routine never continues": the hop carries no mark and the initiator test returns null (tested for a routine, a trigger, a person's hop without a mark, and a routine row that carries a mark). "At most N": tested with eight hops of one request: six continuations, two plain relays that say so. "Nothing starts while paused": tested for a single-member pause and for all work, before and after the colleague answered. "Approves nothing": see the first bullet above. NOT enforced by code: that Iris actually sends the go (the paragraph asks her, the model decides), that she tells the person one line, and that she does not hand work on when it does not help; and a person who writes "stop" in chat is stopped only by the pause or by the request no longer being the latest message.
+
+**Limits.** A person who writes a short new message (even "ok") closes the request: later answers come home as plain relays. A member other than Iris who asked in the person's own chat gets the same continuation (the rule is the person's live request, not the member); her prompt is not changed. The count is per request (message), not per conversation. A continuation costs one more model turn per colleague answer, up to six per request.
+
+**Not verified.** Not run live. The paragraph `CONTINUATION_NOTE` is a prompt text that no model has read yet: run the team evals iris-35 (matching read-back: "go" to Kai in the same turn, now without the person's second message), iris-36 (wrong read-back: a correction), iris-37 (missing library: Leo), and add one that ends with the colleague's delivery (check, then report). Not run with Intelligence on, nor on two replicas.
+
+**Decisions left to the maintainer.**
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| The limit N | 3, 6, 10 | 6 | Covers go, delivery and one correction round; each turn is a model call on the person's subscription |
+| Only Iris continues, or every member who asked in the person's chat | Iris only, any member | Any member (as built) | The rule is the person's live request; Iris-only would need a prompt-side check the server cannot make |
+| A new message from the person (even "ok") closes the request | Close it, keep it open until a real change | Close it | Safer: the server cannot tell whether "ok" is a go-ahead for something else |
+
+## 181. Iris passes the work to the colleague whose field it is (D235)
+
+**Why.** The maintainer's live use (29 November 2026): asked what to cook with eggs and olives, Iris wrote the recipes herself instead of passing the question to Basil; a pizza recipe earlier did go to Basil. The cause is in Iris's prompt (`freeduet` in `openbot/examples/freeduet/agents.yaml`): "You answer quick things yourself, such as a fact you already hold ... Everything else goes to a specialist" left "quick" to her judgement, and a recipe looks quick.
+
+**Built so far.** Iris's own answers are now only about the team, the work in progress, her own coordination, a date or a one-line reply, and what no colleague covers. A new paragraph, "Whose field it is", lists each field and its colleague (cooking to Basil, "what can I make with what I have" included) and says she never writes the recipe, draft or plan herself and says in one line whom she passed it to. Pinned in `server/tests/freeduet-package.test.ts` (D235) and by the case iris-45 (a cooking question goes to Basil); the light-turn budget test passes.
+
+**Not verified.** Prompt text read by a model: not run live. Run iris-45, and re-run iris-1 to iris-8 and iris-35 to iris-44 to see that quick answers (a date, a one-line reply) still stay with Iris.
+
+## 182. The brief reads the connected Google Calendar (D236)
+
+**Why.** The morning brief said, in English inside an Italian page, "No calendar was connected. Add the calendar's secret address in iCal format on the Connections page.", and Iris repeated it.
+
+**Finding.** The sentence comes from the pasted-password connection's calendar tool (`listCalendarEvents` in `server/src/plugins/google-imap.ts`), which reads only an iCal secret address. The brief (`buildMorningBrief` in `server/src/openduet/brief.ts`) already asks the OAuth Google Calendar tool first and the pasted-password tool only when the first is refused, so the sentence shows when the OAuth one was refused and no iCal address is set. Google Calendar cannot be read with an app password alone.
+
+**Built so far.** The brief now recognises that sentence (`NO_CALENDAR_TEXT`) and a "not connected" refusal and writes `brief.noCalendar` from the person-language table (it: "Calendario non collegato: collega Google Calendar nella pagina Connessioni, oppure aggiungi l'indirizzo segreto in formato iCal."). Order unchanged: connected Google Calendar, then the iCal address, then the sentence. Tests in `server/tests/openduet-brief.test.ts`. The tool's own English sentence for a member's call is unchanged.
+
+**Not verified.** Not run against a real account. If the maintainer's Google Calendar is connected through OAuth and the OAuth call is still refused (a grant missing on the Bot), the brief shows the sentence; that case needs the real account to see which refusal comes back.
+
+## 187. The limit notice in the person's own time (D241)
+
+Added on 2026-11-29. The D238 notice said the reset in UTC ("fino alle 06:00 UTC"); the maintainer is in Rome, where it is 07:00.
+
+**What was found.** OpenBot keeps no time zone per person (`person-team.ts`: "OpenBot keeps no time zone per person"); a routine carries its own zone, and the app reads the browser's only to fill that field. So the server has no zone to send with a run, and none is guessed, least of all from the language.
+
+**What changed.** `agent-freeduet/freeduet/person_time_zone.py` reads an IANA zone from the run (`forwardedProps.openbotPersonTimeZone`, optional; an older server sends none) and, when the run has none, from the deployment's `FREEDUET_PERSON_TIME_ZONE`. A name that is not a zone this machine knows is ignored. `engine_notices.when_of` and the notices that name a reset (`reason`, `switched`, `asked`, `waiting`, `pinned`, `all_limited`) take that zone: the clock time and the "today" test (which decides whether the date is added) are the person's. With no zone the text is as before, "06:00 UTC". The router passes the run's zone to each.
+
+**Verified.** `tests/test_limit_notice_time_zone.py` (Europe/Rome gives 07:00 for 06:00Z; no zone gives "06:00 UTC"; invalid zones fall back to UTC; the date follows the person's day; prop and variable), and the agent-freeduet suite.
+
+**Not verified.** Not run live. Nothing on the server or in the app sends the prop yet.
+
+**Decision left to the maintainer.** Where the zone comes from: (a) the variable `FREEDUET_PERSON_TIME_ZONE` in the install's env file (today; no code on the server), (b) the app sends the browser's zone with each run (needs an app and server change, and a person who travels gets the new zone), (c) a per-person setting. Recommendation: (b), because it is right without a setting. Until then set (a) to `Europe/Rome`.
+
+## 188. The person's time zone travels with the run (D242)
+
+Added on 2026-11-29. The maintainer's decision of D241, option (b), built.
+
+**What changed.** The app (`app/src/lib/copilot/person-time-zone.ts`, `provider.tsx`) sends the browser's IANA zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) as a provider property, which CopilotKit sends as the run's `forwardedProps.openbotPersonTimeZone`. The server (`server/src/freeduet/person-time-zone.ts`, applied in `runWith` of `server/src/copilot.ts`) keeps the key when the value is a real zone name of at most 64 characters and removes it otherwise; it is never an error and never refuses a turn. agent-freeduet already reads the prop (D241) and is unchanged.
+
+**Stored?** No. The zone is read again from the browser with each run; no existing per-person settings table was used, so nothing new is kept.
+
+**Hand-offs and routines.** A hand-off hop is started with `forwardedProps: { openbotRun }` only (`agents/handoff-delivery.ts`), so it does not carry the person's run props, and was left as it is: a hop's limit notice says UTC. Routines, check-ins and the brief send no zone and keep UTC (or `FREEDUET_PERSON_TIME_ZONE`). Approvals, engines and run authentication are unchanged.
+
+**Verified.** `app/tests/person-time-zone.test.ts`; `server/tests/freeduet-person-time-zone.test.ts`; `server/tests/copilot.test.ts` (a valid zone reaches the endpoint, an invalid one and none are dropped; the invalid case fails on main); the agent side is covered by `agent-freeduet/tests/test_limit_notice_time_zone.py` (D241).
+
+**Not verified.** Not run live in a browser against a real limit.
+
+**Narrowed.** Hand-offs do not carry the zone (see above). Ho fatto bene?
+
 ## 186. A new conversation with a member (D240)
 
 **Decided by the maintainer on 29 November 2026, 01:18** ("9 sì", to "How do I make a clean new chat?"): build [ROADMAP.md](ROADMAP.md) row 99 as D124 designed it (section 82). The look waits for his yes: the previews are in the pull request.
