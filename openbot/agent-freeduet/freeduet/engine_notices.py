@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from .engines import GAP_CLOSED, GAP_COST, GAP_SETUP, PAID_GATEWAY_NO_COST, PAID_GATEWAY_NOT_RUN, PAID_GATEWAY_SETUP
-from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, TRANSIENT, USAGE_LIMIT
+from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT
 from .tools_as_text import TOOLS_AS_TEXT
 from .ledger import DAILY, MONTHLY
 
@@ -151,6 +151,10 @@ def _reason(lang: str, label: str, kind: str, until: tuple[str | None, str] | No
         if lang == "it":
             return f"{label} ha scritto le chiamate agli strumenti come testo invece di usarle"
         return f"{label} wrote its tool calls as text instead of using them"
+    if kind == REJECTED:  # D238: a gateway or a local model refused the request as sent (a model that is not loaded, a field it does not take)
+        if lang == "it":
+            return f"{label} non ha accettato la richiesta (un modello non caricato, per esempio)"
+        return f"{label} did not accept the request (a model that is not loaded, for example)"
     if lang == "it":
         if limited:
             return f"{label} ha raggiunto il limite {_until(lang, until)}" if until else f"{label} ha raggiunto il limite"
