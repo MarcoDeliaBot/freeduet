@@ -26,6 +26,7 @@ import {
   ConversationSendContext,
   latestTurnToolCalls,
 } from "@/components/channels/conversation-send";
+import { dockScrollDelta } from "@/components/channels/dock-follow";
 import { PageSheetHost } from "@/components/duet/page-sheet";
 import {
   stepFor,
@@ -178,8 +179,21 @@ export function ConversationView({
     const docked = dock.current;
     if (!inShell || !frame || !docked || typeof ResizeObserver === "undefined")
       return;
-    const measure = () =>
-      frame.style.setProperty("--duet-dock", `${docked.offsetHeight}px`);
+    let last = 0;
+    const measure = () => {
+      const next = docked.offsetHeight;
+      // D237: read where the reader is BEFORE the padding changes, then keep a reader at the bottom there.
+      const view = frame.querySelector<HTMLElement>(
+        '[data-slot="message-scroller-viewport"]',
+      );
+      const gap = view
+        ? view.scrollHeight - view.clientHeight - view.scrollTop
+        : Number.POSITIVE_INFINITY;
+      frame.style.setProperty("--duet-dock", `${next}px`);
+      const move = last === 0 ? 0 : dockScrollDelta(gap, last, next);
+      if (view && move !== 0) view.scrollTop += move;
+      last = next;
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(docked);
