@@ -3383,6 +3383,7 @@ export const ja: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "作業中",
   "working.nobody": "作業中：誰もいません",
+  "working.ownTurn": "あなたに返信中",
   "working.for": "{duration}作業中",
   "working.underMinute": "1分未満",
   "working.minutes": { one: "{count}分", other: "{count}分" },

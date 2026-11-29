@@ -16,13 +16,15 @@ import {
   type DotState,
   isActive,
   openHandoffs,
+  otherWorkers,
   ringFill,
   STUCK_AFTER_MS,
   stepText,
   type WorkHandoff,
+  type WorkMember,
   waitOf,
-  workStatusQueryOptions,
 } from "./status";
+import { useWorkStatus } from "./use-work-status";
 import { WorkDot } from "./work-dot";
 import { WatchButton } from "./work-mirror";
 import "./work-status.css";
@@ -91,13 +93,40 @@ export function stripWords(hop: WorkHandoff, now: number, say: Say): string {
   }
 }
 
-/** The strip itself, from the open hand-offs of one conversation; exported for its tests. */
+/**
+ * D233: a member with work open who has no hand-off row here, drawn as a row of the same kind: a colleague working for
+ * another conversation, or a member's own running turn (Iris answering the person), said as such. Only what the server
+ * recorded: the state, when it began, the task and last step when a hop has them.
+ */
+function memberRow(member: WorkMember, name: string, at: string) {
+  const hop: WorkHandoff = {
+    id: member.handoffId ?? `member:${member.agentId}`,
+    fromBotId: "",
+    toBotId: member.agentId,
+    toName: name,
+    threadId: null,
+    state: member.state === "idle" ? "queued" : member.state,
+    since: member.since ?? at,
+    title: member.title ?? "",
+    lastStep: member.lastStep,
+    lastEventAt: null,
+  };
+  return { hop, ownTurn: member.own === true && member.handoffId === null };
+}
+
+/** The strip itself, from the open hand-offs of one conversation and the other members with work open; exported for its tests. */
 export function WorkStrip({
   hops,
   now,
   load = "ready",
+  others = [],
+  names,
 }: {
   hops: readonly WorkHandoff[];
+  /** D233: members with work open that have no hand-off in `hops` (`otherWorkers`). */
+  others?: readonly WorkMember[];
+  /** D233: member names by id, for a row made from a member (the server names a hand-off's colleague, not a member). */
+  names?: ReadonlyMap<string, string>;
   now: number;
   /** "nobody" is said only when the server answered; while asking, or when it could not answer, the line says so. */
   load?: "ready" | "loading" | "error";
@@ -106,6 +135,16 @@ export function WorkStrip({
   const say: Say = { t, number: (value) => number(value) };
   // D227: the answer of "Take back control" stays here after the work it stopped has left the strip.
   const lastPress = useLastTakeBack();
+  const rows = [
+    ...hops.map((hop) => ({ hop, ownTurn: false })),
+    ...others.map((member) =>
+      memberRow(
+        member,
+        names?.get(member.agentId) ?? member.name,
+        new Date(now).toISOString(),
+      ),
+    ),
+  ];
   return (
     <section
       aria-label={t("working.region")}
@@ -117,7 +156,7 @@ export function WorkStrip({
         <span className="fd-ws-strip-none" data-testid="working-now-unknown">
           {t(load === "loading" ? "working.checking" : "working.cantTell")}
         </span>
-      ) : hops.length === 0 ? (
+      ) : rows.length === 0 ? (
         <span className="fd-ws-strip-none" data-testid="working-now-none">
           {t("working.nobody")}
           {lastPress && !lastPress.result.paused ? (
@@ -128,7 +167,7 @@ export function WorkStrip({
           ) : null}
         </span>
       ) : (
-        hops.map((hop) => (
+        rows.map(({ hop, ownTurn }) => (
           <div
             className="fd-ws-strip-row"
             data-handoff={hop.id}
@@ -144,7 +183,7 @@ export function WorkStrip({
               <span>
                 <span className="fd-ws-strip-name">{hop.toName}</span>
                 {" · "}
-                {stripWords(hop, now, say)}
+                {ownTurn ? t("working.ownTurn") : stripWords(hop, now, say)}
               </span>
               {hop.title ? (
                 <span className="fd-ws-strip-sub">{clipTask(hop.title)}</span>
@@ -158,7 +197,9 @@ export function WorkStrip({
               ) : null}
             </span>
             {/* D189: the one-way mirror, opened from the row. */}
-            <WatchButton hopId={hop.id} name={hop.toName} />
+            {ownTurn || hop.id.startsWith("member:") ? null : (
+              <WatchButton hopId={hop.id} name={hop.toName} />
+            )}
             {hop.stalled ? (
               <StalledActions agentId={hop.fromBotId} id={hop.id} open={null} />
             ) : null}
@@ -166,7 +207,7 @@ export function WorkStrip({
         ))
       )}
       {/* D227: one control for all of it, while something is running, and to resume once it was pressed. */}
-      {load === "ready" && (hops.length > 0 || lastPress?.result.paused) ? (
+      {load === "ready" && (rows.length > 0 || lastPress?.result.paused) ? (
         <TakeBackControl variant="strip" />
       ) : null}
     </section>
@@ -210,23 +251,32 @@ function Mounted({
   now: number | undefined;
   threadId: string;
 }) {
-  const status = useQuery(workStatusQueryOptions());
+  const status = useWorkStatus();
   const agents = useQuery(agentListQueryOptions());
   const now = useNow(isActive(status.data), fixed);
   const hops = openHandoffs(status.data, { threadId });
+  const others = otherWorkers(status.data, hops);
+  const names = new Map((agents.data ?? []).map((a) => [a.id, a.name]));
   const withIris = botId !== undefined && botId === primaryBot(agents.data)?.id;
   const lastPress = useLastTakeBack();
-  if (!withIris && hops.length === 0 && !lastPress) return null;
+  if (!withIris && hops.length === 0 && others.length === 0 && !lastPress)
+    return null;
   const load = status.data ? "ready" : status.isError ? "error" : "loading";
   return (
-    <WorkStrip hops={load === "ready" ? hops : []} load={load} now={now} />
+    <WorkStrip
+      hops={load === "ready" ? hops : []}
+      load={load}
+      names={names}
+      now={now}
+      others={load === "ready" ? others : []}
+    />
   );
 }
 
 /** The open hand-offs Iris has asked, for her ring: this conversation's when there is one, else any of hers. */
 export function useIrisWait(fixedNow?: number) {
   const threadId = useCopilotChatConfiguration()?.threadId;
-  const status = useQuery(workStatusQueryOptions());
+  const status = useWorkStatus();
   const agents = useQuery(agentListQueryOptions());
   const irisId = primaryBot(agents.data)?.id;
   const now = useNow(isActive(status.data), fixedNow);

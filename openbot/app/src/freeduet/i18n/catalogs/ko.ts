@@ -3293,6 +3293,7 @@ export const ko: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "지금 일하는 중",
   "working.nobody": "지금 일하는 중: 아무도 없음",
+  "working.ownTurn": "답변하는 중",
   "working.for": "{duration} 동안 작업 중",
   "working.underMinute": "1분 미만",
   "working.minutes": { one: "{count}분", other: "{count}분" },

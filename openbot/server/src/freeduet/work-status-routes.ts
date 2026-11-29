@@ -14,6 +14,7 @@ import {
   DONE_VISIBLE_MS,
   type HopRow,
   handoffNoteKey,
+  type OwnTurn,
   type WorkNotes,
   workNotes,
 } from "./work-status";
@@ -32,6 +33,8 @@ export type WorkStatusSources = {
   ) => Promise<
     ReadonlyArray<{ agentId: string; questions: number; approvals: number }>
   >;
+  /** D233: members whose own turn runs now for this person, from the server's busy claims. Optional: absent, none are shown. */
+  turns?: (ownerUserId: string) => Promise<readonly OwnTurn[]>;
 };
 
 export function createWorkStatusRoutes(
@@ -46,9 +49,11 @@ export function createWorkStatusRoutes(
   routes.use("/", requireUser);
   routes.get("/", async (context) => {
     const ownerUserId = context.var.actor.id;
-    const [hops, attention] = await Promise.all([
+    const [hops, attention, turns] = await Promise.all([
       sources.hops(ownerUserId, DONE_VISIBLE_MS),
       sources.attention(ownerUserId),
+      // A turn read that fails leaves the hand-offs as they were; it never hides them.
+      sources.turns?.(ownerUserId).catch(() => []) ?? [],
     ]);
     const needsYou = new Map(
       attention.map((row) => [row.agentId, row.questions + row.approvals]),
@@ -62,6 +67,7 @@ export function createWorkStatusRoutes(
           notes,
           boards,
           needsYou,
+          turns,
           names: new Map(),
           now: now(),
           maxAttempts: DEFAULT_MAX_ATTEMPTS,

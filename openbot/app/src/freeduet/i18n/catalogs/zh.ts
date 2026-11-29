@@ -3045,6 +3045,7 @@ export const zh: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "正在工作",
   "working.nobody": "正在工作：没有人",
+  "working.ownTurn": "正在回复你",
   "working.for": "已工作 {duration}",
   "working.underMinute": "不到一分钟",
   "working.minutes": { one: "{count} 分钟", other: "{count} 分钟" },
