@@ -159,7 +159,7 @@ describe("a board is deleted 30 days after its task ended", () => {
         "computer_delete_whiteboard",
     );
     expect(row?.eventType).toBe("computer.action_allowed");
-    expect((row?.payload as { file?: string }).file).toBe(old.path);
+    expect(row?.payload).toMatchObject({ file: old.path });
     // the contents are not in the trail
     expect(JSON.stringify(rows)).not.toContain("plan 1");
     expect(JSON.stringify(rows)).not.toContain("computer_write_file");
@@ -221,7 +221,9 @@ describe("a board is deleted 30 days after its task ended", () => {
     const two = await plant(dir, 2, 40 * DAY);
     let failed = 0;
     const flaky = Object.create(gateway) as typeof gateway;
-    flaky.deleteBoard = (async (...args: Parameters<typeof gateway.deleteBoard>) => {
+    flaky.deleteBoard = (async (
+      ...args: Parameters<typeof gateway.deleteBoard>
+    ) => {
       if (failed++ === 0) throw new Error("boom plan 1 secret");
       return gateway.deleteBoard(...args);
     }) as typeof gateway.deleteBoard;

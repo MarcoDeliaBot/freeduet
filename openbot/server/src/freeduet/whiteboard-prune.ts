@@ -230,7 +230,9 @@ export function createBoardPruner(options: {
     for (const path of paths) {
       try {
         const result = await gateway.readFile(who.botId, actor, { path });
-        const readable = !(result.truncated || result.bytes > CHECKPOINT_MAX_BYTES);
+        const readable = !(
+          result.truncated || result.bytes > CHECKPOINT_MAX_BYTES
+        );
         const clearedAt = readable ? markerClearedAt(result.text) : null;
         if (clearedAt !== null) {
           // A board cleared by D269: the marker holds no text; it goes once it is itself 30 days old.

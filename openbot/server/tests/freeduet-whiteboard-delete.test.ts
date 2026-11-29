@@ -177,10 +177,7 @@ describe("the deletion", () => {
     const outside = await mkdtemp(join(root, "out-e-"));
     await writeFile(join(outside, "target.txt"), "outside");
     await mkdir(join(dir, ".ai/handoff", HOP, "history"), { recursive: true });
-    await symlink(
-      join(outside, "target.txt"),
-      join(dir, BOARD),
-    );
+    await symlink(join(outside, "target.txt"), join(dir, BOARD));
     const { gateway } = computerOver(dir);
     await expect(
       gateway.deleteBoard("kai", ACTOR, { path: BOARD }),
@@ -239,8 +236,7 @@ describe("a member cannot reach it", () => {
     const routes = createComputerRoutes(
       gateway,
       {} as never,
-      (async (_context: unknown, next: () => Promise<void>) =>
-        next()) as never,
+      (async (_context: unknown, next: () => Promise<void>) => next()) as never,
       async () => true,
     );
     for (const path of [
@@ -250,15 +246,17 @@ describe("a member cannot reach it", () => {
       "files/write/delete",
     ]) {
       for (const method of ["POST", "DELETE", "PUT"]) {
-        const response = await routes.request(`http://openbot.test/kai/${path}`, {
-          method,
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ path: BOARD }),
-        });
+        const response = await routes.request(
+          `http://openbot.test/kai/${path}`,
+          {
+            method,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ path: BOARD }),
+          },
+        );
         expect(response.status).toBe(404);
       }
     }
     expect(existsSync(join(dir, BOARD))).toBe(true);
   });
 });
-
