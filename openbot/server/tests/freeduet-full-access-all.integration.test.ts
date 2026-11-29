@@ -176,7 +176,7 @@ const email = (bot: string, initiator?: AuditInitiator) =>
   );
 const payment = (bot: string) =>
   candidate(bot, "computer_click", { element: "Pay now" }, "shop.example");
-const password = (bot: string) =>
+const credentialChange = (bot: string) =>
   candidate(
     bot,
     "computer_type",
@@ -347,7 +347,7 @@ describe("nothing else changes", () => {
     for (const mode of ["full", "no_payments"] as const) {
       await putAll({ mode, confirm: true });
       for (const bot of seen) {
-        expect(await outcomeOf(password(bot))).not.toBe("allowed");
+        expect(await outcomeOf(credentialChange(bot))).not.toBe("allowed");
         expect(await outcomeOf(security(bot))).not.toBe("allowed");
       }
     }
