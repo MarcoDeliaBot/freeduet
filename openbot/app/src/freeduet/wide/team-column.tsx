@@ -1,4 +1,8 @@
-import { IconArchive, IconChevronRight } from "@tabler/icons-react";
+import {
+  IconArchive,
+  IconChevronRight,
+  IconMessagePlus,
+} from "@tabler/icons-react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -30,6 +34,7 @@ import { signOutMutationOptions } from "@/lib/auth/mutations";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { channelListQueryOptions } from "@/lib/channels/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
+import { freshConversation } from "@/lib/channels/fresh";
 import { archiveDuetChannelMutationOptions } from "@/lib/duet-channels/mutations";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
 import { appConfig } from "@/lib/generated/application-config";
@@ -393,6 +398,15 @@ export function Places({ onNewChannel }: { onNewChannel: () => void }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {bot ? (
+        <Link
+          className={cn(ROW, FOCUS, "shrink-0")}
+          {...freshConversation(bot.id)}
+        >
+          <IconMessagePlus />
+          {t("shell.newConversation")}
+        </Link>
       ) : null}
       {bot ? (
         <button
