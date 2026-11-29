@@ -733,7 +733,7 @@ function MemberRow({
           </Button>
         </span>
       </div>
-      <div className="pl-[3.25rem]">
+      <div className="sm:pl-[3.25rem]">
         <OrderEditor
           busy={busy}
           draft={draft}
