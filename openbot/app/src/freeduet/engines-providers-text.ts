@@ -250,9 +250,48 @@ export function checkText(code: string, t: T = englishT): string {
       return t("engines.providers.check.model_missing");
     case "rate_limited":
       return t("engines.providers.check.rate_limited");
+    case "busy":
+      return t("engines.providers.check.busy");
     default:
       return t("engines.providers.check.other");
   }
+}
+
+/**
+ * D276. Every refusal a card change can get from the service, one word each (the closed list of `PANEL_SENTENCES` in
+ * engines-routes.ts), as a text in the person's language. Null for a word not in the list: the card then says its own fallback.
+ */
+const REFUSALS = {
+  paid: "engines.providers.refusal.paid",
+  trial_needs_card: "engines.providers.refusal.trial_needs_card",
+  key_first: "engines.providers.refusal.key_first",
+  address_host: "engines.providers.refusal.address_host",
+  members_shape: "engines.providers.refusal.members_shape",
+  switch_on_first: "engines.providers.refusal.switch_on_first",
+  model_first: "engines.providers.refusal.model_first",
+  address_first: "engines.providers.refusal.address_first",
+  address_shape: "engines.providers.refusal.address_shape",
+  address_fixed: "engines.providers.refusal.address_fixed",
+  model_shape: "engines.providers.refusal.model_shape",
+  model_not_free: "engines.providers.refusal.model_not_free",
+  model_not_listed_free: "engines.providers.refusal.model_not_listed_free",
+  model_not_flash: "engines.providers.refusal.model_not_flash",
+  key_shape: "engines.providers.refusal.key_shape",
+  no_key_needed: "engines.providers.refusal.no_key_needed",
+  file_is_yours: "engines.providers.refusal.file_is_yours",
+  unknown_provider: "engines.providers.refusal.unknown_provider",
+  invalid: "engines.providers.refusal.invalid",
+  enabled_shape: "engines.providers.refusal.invalid",
+  file_unreadable: "engines.providers.refusal.file_unreadable",
+  file_not_written: "engines.providers.refusal.file_not_written",
+  no_audit: "engines.providers.refusal.no_audit",
+  unreachable: "engines.providers.refusal.unreachable",
+} as const;
+
+export function refusalText(code: string, t: T = englishT): string | null {
+  return Object.hasOwn(REFUSALS, code)
+    ? t(REFUSALS[code as keyof typeof REFUSALS])
+    : null;
 }
 
 export const FREE_NOTE = englishT("engines.providers.freeNote");

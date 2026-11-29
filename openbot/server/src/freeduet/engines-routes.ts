@@ -361,6 +361,7 @@ const CHECK_CODES = [
   "key_rejected",
   "model_missing",
   "rate_limited",
+  "busy",
   "unreachable",
 ] as const;
 

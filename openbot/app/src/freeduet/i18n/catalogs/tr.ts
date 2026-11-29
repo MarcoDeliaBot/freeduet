@@ -2529,6 +2529,52 @@ export const tr: Catalog<typeof EN> = {
     "Sınır ya da kredi şimdilik tükendi. Daha sonra yeniden dene.",
   "engines.providers.check.other":
     "Hiçbir şey yanıt vermedi ya da yanıt anlaşılamadı.",
+  "engines.providers.check.busy":
+    "Sağlayıcı şu anda aşırı yüklü: daha sonra tekrar dene ya da daha hafif bir model seç.",
+  "engines.providers.refusal.paid":
+    "Bu motor ücretli. Harcama sınırları gelene kadar burada açılamaz.",
+  "engines.providers.refusal.trial_needs_card":
+    "Ücretsiz katmanı kart isteyen bir deneme olduğu için ücretsiz olarak sunulmuyor. Burada açılamaz.",
+  "engines.providers.refusal.key_first":
+    "Önce bir anahtar kaydet. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.address_host":
+    "Bu adrese izin verilmiyor. Anahtar yalnızca sağlayıcının kendi adresine gider, yerel bir motor da yalnızca bu bilgisayara ya da kendi ağına. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.members_shape":
+    "Bu üyeler seçilemez. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.switch_on_first":
+    "Üye seçmeden önce motoru aç. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.model_first":
+    "Önce bir model seç. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.address_first":
+    "Önce sunucu adresini yaz (Cloudflare için kendi hesabını içeren adres). Hiçbir şey değişmedi.",
+  "engines.providers.refusal.address_shape":
+    "Bu sunucu adresi geçerli değil. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.address_fixed":
+    "Bu sağlayıcının adresi değiştirilemez. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.model_shape":
+    "Bu model adı geçerli değil. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.model_not_free":
+    "Burada yalnızca ücretsiz bir model kabul edilir: :free ile biten ya da openrouter/free. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.model_not_listed_free":
+    "Bu sağlayıcıda yalnızca ücretsiz bir model kabul edilir: Kilo Gateway'de kilo-auto/free ya da :free ile biten bir kimlik, Z.ai'de glm-4.7-flash veya glm-4.5-flash. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.model_not_flash":
+    "Google AI Studio'da yalnızca Flash modellerinin (örneğin gemini-3.8-flash) ücretsiz katmanı var. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.key_shape":
+    "Bu bir anahtara benzemiyor. Hiçbir şey kaydedilmedi.",
+  "engines.providers.refusal.no_key_needed": "Bu motor anahtar istemez.",
+  "engines.providers.refusal.file_is_yours":
+    "Kendi motor dosyanı yazmışsın, bu yüzden bu sayfa ona dokunmaz. Değişikliği orada yap.",
+  "engines.providers.refusal.unknown_provider": "Böyle bir sağlayıcı yok.",
+  "engines.providers.refusal.invalid":
+    "Bu değişiklik kabul edilmiyor. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.file_unreadable":
+    "Motor dosyası okunamadı. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.file_not_written":
+    "Değişiklik kaydedilemedi. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.no_audit":
+    "Bu kurulum değişikliği kaydedemiyor, bu yüzden hiçbir şey değişmedi.",
+  "engines.providers.refusal.unreachable":
+    "FreeDuet'in motor hizmeti yanıt vermedi. Hiçbir şey değişmedi.",
   "engines.providers.freeNote":
     "“Ücretsiz”, FreeDuet'in sağlayıcının koşullarından aldığı etikettir. Bazı sağlayıcılar (örneğin Google), projen için faturalandırma açıksa sana fatura keser.",
   "engines.providers.googleData":

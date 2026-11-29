@@ -97,6 +97,7 @@ from .engines import (
     exclusion_reason,
     first_answer_limit,
     in_hidden_folder,
+    is_google_ai_studio,
     is_local_host,
     is_openrouter,
     paid_gateway_refused,
@@ -577,6 +578,7 @@ class CompatibleEngine(EngineAdapter):
                 use_environment_proxy=not (host and is_local_host(host)),
                 pinned_model=pinned,
                 openai_format=openai_format,
+                thought_signatures=openai_format and is_google_ai_studio(self._engine.base_url),  # D276
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url

@@ -26,13 +26,28 @@ for a tool call a ``tool_use`` block with ``input_json_delta`` pieces built from
 ``stop_reason`` (``stop`` -> ``end_turn``, ``length`` -> ``max_tokens``, ``tool_calls`` -> ``tool_use``, and ``tool_use`` whenever a call
 was made) and the usage, then ``message_stop``. A chunk that is not JSON, an ``error`` object, a silent upstream and a stream that
 ends before a finish reason each end the answer with an Anthropic ``error`` event, never with a hang.
+
+THOUGHT SIGNATURES (D276, Google host only). Gemini 3 answers a function call with ``extra_content.google.thought_signature`` on the
+``tool_calls`` entry and refuses the next request when a call of the current turn comes back without it (400 "Function call ... is
+missing a thought_signature", seen live 2026-11-29). The CLI knows nothing of it, so the signature is carried STATELESSLY inside the
+Anthropic ``tool_use`` id, which the CLI stores and returns unchanged in its ``tool_result``: ``<upstream id>_gts_<base64url>``
+(only ``[A-Za-z0-9_-]``). On the way back the id is split again: the upstream sees its own id, and the signature goes on that
+assistant ``tool_calls`` entry as ``extra_content: {google: {thought_signature: ...}}``. Stateless on purpose: the hop lives for one
+turn, so a map held in it would not know a call of an earlier turn that the CLI resumes from its own history. A signature on a
+text part cannot be carried (a text block has no id) and is dropped. No placeholder signature is ever invented.
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from collections.abc import Iterator
 from typing import Any
+
+#: Between the upstream's own tool-call id and its signature, in the id the CLI sees (D276).
+SIGNATURE_MARK = "_gts_"
+MAX_SIGNATURE = 16384  # characters; a longer value is not a signature and is not carried
 
 #: Request keys that cross, from Anthropic's name to OpenAI's. Everything else is dropped.
 _SCALARS = {"temperature": "temperature", "top_p": "top_p", "max_tokens": "max_tokens"}
@@ -45,6 +60,34 @@ def sse(event: str, data: dict) -> bytes:
 
 def error_body(kind: str, message: str) -> dict:
     return {"type": "error", "error": {"type": kind, "message": message}}
+
+
+def pack_id(call_id: str, signature: Any) -> str:
+    """The id the CLI is given for a tool call: the upstream's own id, then the signature (base64url, no padding)."""
+    if not isinstance(signature, str) or not signature or len(signature) > MAX_SIGNATURE:
+        return call_id
+    packed = base64.urlsafe_b64encode(signature.encode("utf-8")).decode("ascii").rstrip("=")
+    return f"{call_id}{SIGNATURE_MARK}{packed}"
+
+
+def unpack_id(packed: str) -> tuple[str, str | None]:
+    """The upstream's own id and the signature of an id made by :func:`pack_id`; ``(id, None)`` for any other id."""
+    call_id, mark, rest = packed.partition(SIGNATURE_MARK)
+    if not mark or not rest:
+        return packed, None
+    try:
+        signature = base64.urlsafe_b64decode(rest + "=" * (-len(rest) % 4)).decode("utf-8")
+    except (binascii.Error, ValueError):
+        return packed, None
+    return call_id, signature or None
+
+
+def signature_of(piece: Any) -> str | None:
+    """``extra_content.google.thought_signature`` of a tool-call entry, when it is a plain string."""
+    extra = piece.get("extra_content") if isinstance(piece, dict) else None
+    google = extra.get("google") if isinstance(extra, dict) else None
+    value = google.get("thought_signature") if isinstance(google, dict) else None
+    return value if isinstance(value, str) and value and len(value) <= MAX_SIGNATURE else None
 
 
 def _blocks(content: Any) -> list[dict]:
@@ -70,7 +113,7 @@ def _image_part(block: dict) -> dict | None:
     return None
 
 
-def _tool_result(block: dict) -> tuple[dict, list[dict]]:
+def _tool_result(block: dict, signatures: bool = False) -> tuple[dict, list[dict]]:
     """The ``tool`` message for one ``tool_result``, and the image parts that were inside it."""
     inner = _blocks(block.get("content"))
     text = _text(inner)
@@ -79,7 +122,8 @@ def _tool_result(block: dict) -> tuple[dict, list[dict]]:
         text = f"Error: {text}" if text else "Error"
     elif not text and images:
         text = "(the picture follows)"
-    return {"role": "tool", "tool_call_id": str(block.get("tool_use_id") or ""), "content": text}, images
+    call_id = str(block.get("tool_use_id") or "")
+    return {"role": "tool", "tool_call_id": unpack_id(call_id)[0] if signatures else call_id, "content": text}, images
 
 
 def _schema(schema: Any) -> dict:
@@ -103,8 +147,21 @@ def _tool_choice(choice: Any) -> Any:
     return None
 
 
-def to_openai(body: dict, model: str | None = None) -> dict:
-    """The Chat Completions request for an Anthropic Messages request. ``model``, when given, replaces the request's own."""
+def _call(block: dict, signatures: bool) -> dict:
+    call_id, signature = unpack_id(str(block.get("id") or "")) if signatures else (str(block.get("id") or ""), None)
+    call = {
+        "id": call_id,
+        "type": "function",
+        "function": {"name": str(block.get("name") or ""), "arguments": json.dumps(block.get("input") or {}, ensure_ascii=False)},
+    }
+    if signature:
+        call["extra_content"] = {"google": {"thought_signature": signature}}
+    return call
+
+
+def to_openai(body: dict, model: str | None = None, *, signatures: bool = False) -> dict:
+    """The Chat Completions request for an Anthropic Messages request. ``model``, when given, replaces the request's own.
+    ``signatures`` (the Google host only, D276): a signature packed in a ``tool_use`` id goes back on its ``tool_calls`` entry."""
     messages: list[dict] = []
     system = body.get("system")
     system_text = system if isinstance(system, str) else _text(_blocks(system))
@@ -121,15 +178,7 @@ def to_openai(body: dict, model: str | None = None) -> dict:
             continue
         blocks = _blocks(message.get("content"))
         if message["role"] == "assistant":
-            calls = [
-                {
-                    "id": str(b.get("id") or ""),
-                    "type": "function",
-                    "function": {"name": str(b.get("name") or ""), "arguments": json.dumps(b.get("input") or {}, ensure_ascii=False)},
-                }
-                for b in blocks
-                if b.get("type") == "tool_use"
-            ]
+            calls = [_call(b, signatures) for b in blocks if b.get("type") == "tool_use"]
             text = _text(blocks)
             if not text and not calls:
                 continue
@@ -142,7 +191,7 @@ def to_openai(body: dict, model: str | None = None) -> dict:
         for block in blocks:
             kind = block.get("type")
             if kind == "tool_result":
-                tool, images = _tool_result(block)
+                tool, images = _tool_result(block, signatures)
                 messages.append(tool)
                 pending_images.extend(images)
             elif kind == "text" and isinstance(block.get("text"), str) and block["text"]:
@@ -226,8 +275,11 @@ def message_of(raw: bytes) -> str:
 class StreamTranslator:
     """Feeds on upstream ``data:`` payloads (already split from the SSE lines) and yields Anthropic events as bytes."""
 
-    def __init__(self, model: str):
+    def __init__(self, model: str, *, signatures: bool = False):
         self.model = model
+        #: D276: a tool call is held until it is complete, so the signature (which may come in a later piece of it) goes into its id.
+        self.signatures = signatures
+        self.held: dict | None = None
         self.index = -1  # the index of the last block opened
         self.open: str | None = None  # "text" or "tool" while a block is open
         self.call: dict | None = None  # the tool call being written: id, upstream index, name, whether it had arguments
@@ -240,6 +292,42 @@ class StreamTranslator:
         message = {"id": "msg_freeduet", "type": "message", "role": "assistant", "model": self.model, "content": [],
                    "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 0, "output_tokens": 0}}
         return sse("message_start", {"type": "message_start", "message": message})
+
+    def _release(self) -> Iterator[bytes]:
+        """The held tool call as one block: start (with the id that carries the signature), its whole arguments, stop."""
+        held, self.held = self.held, None
+        if held is None:
+            return
+        self.index += 1
+        yield sse("content_block_start", {"type": "content_block_start", "index": self.index,
+                                          "content_block": {"type": "tool_use", "id": pack_id(held["id"], held["signature"]),
+                                                            "name": held["name"], "input": {}}})
+        yield sse("content_block_delta", {"type": "content_block_delta", "index": self.index,
+                                          "delta": {"type": "input_json_delta", "partial_json": "".join(held["args"]) or "{}"}})
+        yield sse("content_block_stop", {"type": "content_block_stop", "index": self.index})
+
+    def _hold(self, piece: dict) -> Iterator[bytes]:
+        function = piece.get("function") if isinstance(piece.get("function"), dict) else {}
+        call_id = piece.get("id") if isinstance(piece.get("id"), str) and piece.get("id") else None
+        name = function.get("name") if isinstance(function.get("name"), str) and function.get("name") else None
+        at = piece.get("index") if isinstance(piece.get("index"), int) else 0
+        held = self.held
+        if held is None or (call_id is not None and call_id != held["id"] and held["id_given"]) or at != held["at"] or (
+            name is not None and held["name"]
+        ):
+            yield from self._close()
+            yield from self._release()
+            self.calls += 1
+            held = self.held = {"id": call_id or f"toolu_{self.calls}", "id_given": call_id is not None, "at": at,
+                                "name": name or "", "args": [], "signature": None}
+        elif call_id is not None and not held["id_given"]:
+            held["id"], held["id_given"] = call_id, True
+        if name and not held["name"]:
+            held["name"] = name
+        arguments = function.get("arguments")
+        if isinstance(arguments, str) and arguments:
+            held["args"].append(arguments)
+        held["signature"] = signature_of(piece) or held["signature"]
 
     def _close(self) -> Iterator[bytes]:
         if self.open is None:
@@ -254,6 +342,7 @@ class StreamTranslator:
     def _text(self, text: str) -> Iterator[bytes]:
         if self.open != "text":
             yield from self._close()
+            yield from self._release()
             self.index += 1
             self.open = "text"
             yield sse("content_block_start", {"type": "content_block_start", "index": self.index,
@@ -320,13 +409,14 @@ class StreamTranslator:
                 yield from self._text(text)
             for piece in delta.get("tool_calls") or []:
                 if isinstance(piece, dict):
-                    yield from self._tool(piece)
+                    yield from (self._hold(piece) if self.signatures else self._tool(piece))
             if isinstance(choice.get("finish_reason"), str):
                 self.finish = choice["finish_reason"]
 
     def end(self) -> Iterator[bytes]:
         """The stream ended well: close the block, then ``message_delta`` and ``message_stop``."""
         yield from self._close()
+        yield from self._release()
         reason = "tool_use" if self.calls else _STOP.get(self.finish or "stop", "end_turn")
         yield sse("message_delta", {"type": "message_delta", "delta": {"stop_reason": reason, "stop_sequence": None},
                                     "usage": {"output_tokens": self.usage["output_tokens"], "input_tokens": self.usage["input_tokens"]}})

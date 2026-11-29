@@ -2699,6 +2699,52 @@ export const ru: Catalog<typeof EN> = {
     "Лимит или кредит пока исчерпан. Попробуй позже.",
   "engines.providers.check.other":
     "Никто не ответил, или ответ не удалось понять.",
+  "engines.providers.check.busy":
+    "Провайдер сейчас перегружен: попробуй позже или выбери модель полегче.",
+  "engines.providers.refusal.paid":
+    "Этот движок платный. Включить его здесь нельзя, пока нет лимитов расходов.",
+  "engines.providers.refusal.trial_needs_card":
+    "Его бесплатный уровень — пробный период, для которого нужна карта, поэтому он не предлагается как бесплатный. Включить его здесь нельзя.",
+  "engines.providers.refusal.key_first":
+    "Сначала сохрани ключ. Ничего не изменилось.",
+  "engines.providers.refusal.address_host":
+    "Этот адрес не разрешён. Ключ уходит только на собственный адрес провайдера, а локальный движок — только на этот компьютер или в твою сеть. Ничего не изменилось.",
+  "engines.providers.refusal.members_shape":
+    "Этих участников выбрать нельзя. Ничего не изменилось.",
+  "engines.providers.refusal.switch_on_first":
+    "Включи движок, прежде чем выбирать участников. Ничего не изменилось.",
+  "engines.providers.refusal.model_first":
+    "Сначала выбери модель. Ничего не изменилось.",
+  "engines.providers.refusal.address_first":
+    "Сначала впиши адрес сервера (для Cloudflare — вместе с твоим аккаунтом). Ничего не изменилось.",
+  "engines.providers.refusal.address_shape":
+    "Этот адрес сервера недопустим. Ничего не изменилось.",
+  "engines.providers.refusal.address_fixed":
+    "Адрес этого провайдера изменить нельзя. Ничего не изменилось.",
+  "engines.providers.refusal.model_shape":
+    "Это название модели недопустимо. Ничего не изменилось.",
+  "engines.providers.refusal.model_not_free":
+    "Здесь принимается только бесплатная модель: с окончанием :free или openrouter/free. Ничего не изменилось.",
+  "engines.providers.refusal.model_not_listed_free":
+    "У этого провайдера принимается только бесплатная модель: kilo-auto/free или идентификатор с окончанием :free в Kilo Gateway, glm-4.7-flash или glm-4.5-flash в Z.ai. Ничего не изменилось.",
+  "engines.providers.refusal.model_not_flash":
+    "Бесплатный уровень в Google AI Studio есть только у модели Flash (например, gemini-3.8-flash). Ничего не изменилось.",
+  "engines.providers.refusal.key_shape":
+    "Это не похоже на ключ. Ничего не сохранено.",
+  "engines.providers.refusal.no_key_needed": "Этому движку ключ не нужен.",
+  "engines.providers.refusal.file_is_yours":
+    "У тебя свой файл движков, поэтому эта страница его не трогает. Измени его там.",
+  "engines.providers.refusal.unknown_provider": "Такого провайдера нет.",
+  "engines.providers.refusal.invalid":
+    "Это изменение не принято. Ничего не изменилось.",
+  "engines.providers.refusal.file_unreadable":
+    "Не удалось прочитать файл движков. Ничего не изменилось.",
+  "engines.providers.refusal.file_not_written":
+    "Не удалось сохранить изменение. Ничего не изменилось.",
+  "engines.providers.refusal.no_audit":
+    "Эта установка не может записать изменение, поэтому ничего не изменилось.",
+  "engines.providers.refusal.unreachable":
+    "Служба движков FreeDuet не ответила. Ничего не изменилось.",
   "engines.providers.freeNote":
     "«Бесплатно» — это пометка FreeDuet, взятая из условий поставщика. Некоторые поставщики (например, Google) выставляют тебе счёт, если для твоего проекта включена оплата.",
   "engines.providers.googleData":

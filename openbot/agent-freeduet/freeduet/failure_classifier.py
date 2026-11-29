@@ -101,7 +101,7 @@ _AUTH_WORDS = re.compile(
 # A failure that usually passes: the words task-store.ts (server), run-lifecycle.ts (app) and ask.rs (desktop)
 # already use for "the service did not answer", and the usual names of a gateway that failed.
 _TRANSIENT_WORDS = re.compile(
-    r"\boverloaded\b|\btimed out\b|\btimeout\b|\betimedout\b|\beconn(?:reset|refused|aborted)\b"
+    r"\boverloaded\b|\bhigh demand\b|\btimed out\b|\btimeout\b|\betimedout\b|\beconn(?:reset|refused|aborted)\b"
     r"|\benotfound\b|\bsocket hang up\b|\bfetch failed\b|\bconnection (?:error|refused|reset)\b"
     r"|\b(?:cannot|unable to) connect\b|\b(?:temporarily|service) unavailable\b"
     r"|\bbad gateway\b|\bgateway time-?out\b",

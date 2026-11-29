@@ -71,6 +71,10 @@ KEYS_DIR_NAME = "keys"
 #: How long a card's request may take. Under the 10 s a Bun connection may sit silent (CLAUDE.md), because the person's
 #: browser waits for it through the server.
 REQUEST_TIMEOUT_S = 8.0
+#: D276. The Test reads the answer as a stream and stops at its first chunk or its first error, so a provider that is overloaded answers
+#: in about a second (seen live: Gemini's 503 in 1.2 s, while the same request without `stream` sometimes hung 40-60 s). This is the
+#: longest the first byte may take. The server's own answer limit (`CHECK_TIMEOUT_MS`) is shorter and decides what the person waits.
+FIRST_BYTE_S = 30.0
 MAX_MODELS = 300
 _MODEL = re.compile(r"[@A-Za-z0-9][A-Za-z0-9._:/@\-]{0,119}")
 _FREE_SUFFIX = re.compile(r"(?=[^/]*/)[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}:free")
@@ -852,8 +856,12 @@ def apply_claude_choice(
 # ── The two small requests a card makes ──────────────────────────────────────────────────────────
 
 
-def _classify(status: int) -> str:
-    """The HTTP status as one word of a closed list. The status itself is never passed on."""
+_BUSY_WORDS = re.compile(r"\bunavailable\b|\bhigh demand\b|\boverloaded\b", re.IGNORECASE)
+
+
+def _classify(status: int, text: str = "") -> str:
+    """The HTTP status as one word of a closed list. The status itself is never passed on. `busy` (D276): the provider says it is
+    overloaded (503 or 529, or a 5xx whose own words say UNAVAILABLE, high demand or overloaded); `model_missing`: 404, and the 400s."""
     if status == 200:
         return "ok"
     if status in (401, 403):
@@ -862,6 +870,8 @@ def _classify(status: int) -> str:
         return "model_missing"
     if status in (402, 429):
         return "rate_limited"
+    if status in (503, 529) or (status >= 500 and _BUSY_WORDS.search(text[:2000])):
+        return "busy"
     return "unreachable"
 
 
@@ -891,6 +901,36 @@ async def _ask(
         except ValueError:
             return "unreachable", None
     return _classify(response.status_code), parsed
+
+
+async def _ask_first_chunk(
+    url: str,
+    key: str | None,
+    body: dict[str, Any],
+    transport: httpx.AsyncBaseTransport | None,
+) -> str:
+    """D276. A streamed POST, read only as far as its first chunk or its first error: the code of :func:`_classify`. The key goes in a
+    header to the address :func:`checked_address` already judged. Nothing the provider wrote comes back, only the word."""
+    headers = {"content-type": "application/json", "accept": "text/event-stream"}
+    if key:
+        headers["authorization"] = f"Bearer {key}"
+    timeout = httpx.Timeout(connect=REQUEST_TIMEOUT_S, read=FIRST_BYTE_S, write=REQUEST_TIMEOUT_S, pool=REQUEST_TIMEOUT_S)
+    try:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport, trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", url, json=body, headers=headers) as response:
+                if response.status_code == 200:
+                    async for piece in response.aiter_raw():
+                        if piece:
+                            return "ok"
+                    return "unreachable"  # a 200 with nothing in it
+                raw = b""
+                async for piece in response.aiter_raw():
+                    raw += piece
+                    if len(raw) >= 4096:
+                        break
+                return _classify(response.status_code, raw.decode("utf-8", "replace"))
+    except Exception:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+        return "unreachable"
 
 
 def _configured(provider_id: str, environ: Mapping[str, str] | None) -> tuple[Provider, str, str, str | None]:
@@ -923,14 +963,27 @@ async def test_provider(
     environ: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> dict[str, Any]:
-    """A tiny real request with the saved key: one word from a closed list (ok, key_rejected, model_missing, rate_limited,
-    unreachable). Never a key, a body or the provider's own status."""
+    """A tiny real request with the saved key, streamed and read to its first chunk or error (D276): one word from a closed list
+    (ok, key_rejected, model_missing, rate_limited, busy, unreachable). Never a key, a body or the provider's own status."""
     _provider_checked, base, model, key = _configured(provider_id, environ)
     if not model:
         raise PanelRefused("model_first")
-    payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": False}
-    code, _ = await _ask("POST", f"{base}/chat/completions", key, payload, transport)
+    payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": True}
+    code = await _ask_first_chunk(f"{base}/chat/completions", key, payload, transport)
     return {"ok": code == "ok", "code": code}
+
+
+#: D276. Google's list holds every model of the account (65 ids seen live), most of them not for a text chat with tools.
+_GOOGLE_NOT_CHAT = (
+    "live", "tts", "embedding", "image", "imagen", "veo", "audio", "transcribe", "translate", "lyria", "aqa", "robotics", "computer-use",
+)
+
+
+def _google_chat_model(name: str) -> bool:
+    """A text-chat model the card may also select: not one of the kinds above, and (the free guard of `_checked_model`) a Flash or
+    Flash-Lite id, since the card writes `billing: free`."""
+    lowered = name.lower()
+    return not any(word in lowered for word in _GOOGLE_NOT_CHAT) and _GEMINI_FREE_MODEL.fullmatch(name) is not None
 
 
 async def list_models(
@@ -954,6 +1007,8 @@ async def list_models(
             continue  # D273: only the free ones are offered
         if provider.id == "zai" and name not in ZAI_FREE_MODELS:
             continue
+        if provider.id == "google" and not _google_chat_model(name):
+            continue  # D276: Live, speech, image, audio, embedding and other models do not answer a chat turn
         if _MODEL.fullmatch(name) and (not provider.free_model_only or name == OPENROUTER_FREE_ROUTER or _FREE_SUFFIX.fullmatch(name)):
             ids.append(name)
     return {"ok": True, "code": "ok", "models": sorted(set(ids))[:MAX_MODELS]}
