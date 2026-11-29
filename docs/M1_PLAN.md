@@ -3690,6 +3690,7 @@ The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKA
 **What changed.** `dock-follow.ts` (`dockScrollDelta`, pure): a reader within 2 px of the bottom is moved down by the dock's growth; a reader who scrolled up is not moved. `conversation-view.tsx` reads the reader's distance before it writes `--duet-dock` and applies the delta. No visual change.
 
 **Verified.** `app/tests/dock-follow.test.ts` (4 tests); the browser check (run by hand, see its header; a harness page `d237-harness.html` renders the real `ConversationView`; the approval card is a portal into the real pinned slot, not a real approval). **Not verified:** on the maintainer's installation with real hand-offs; a real approval card pinned out of the flow.
+
 ## 186. A new conversation with a member (D240)
 
 **Decided by the maintainer on 29 November 2026, 01:18** ("9 sì", to "How do I make a clean new chat?"): build [ROADMAP.md](ROADMAP.md) row 99 as D124 designed it (section 82). The look waits for his yes: the previews are in the pull request.
