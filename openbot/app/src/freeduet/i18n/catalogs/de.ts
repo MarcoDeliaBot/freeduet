@@ -3783,4 +3783,12 @@ export const de: Catalog<typeof EN> = {
   "td.track.eval": "",
   "td.track.row": "",
   // d227-end
+  "home.progress": "",
+  "home.dashboard": "",
+  "home.teamDashboard": "",
+  "member.consent.wants": "",
+  "member.consent.allowAll": "",
+  "member.consent.allowedAll": "",
+  "org.members": "",
+  // d250-end
 };

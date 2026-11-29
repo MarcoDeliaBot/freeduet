@@ -8,18 +8,18 @@ import {
 } from "@/lib/team-bots";
 
 /**
- * A Team Bot asking to use this person's own account on one server, where its owner has not
- * connected one. Allow once covers the next call, Always allow covers this Bot (or every Team Bot)
+ * A member asking to use this person's own account on one server, where its owner has not
+ * connected one. Allow once covers the next call, Always allow covers this Bot (or every member)
  * until cleared in Team Bots, Skip leaves it using nothing of theirs. The Bot is then asked again by the person.
  */
 export function TeamBotConsentCard({
   botId,
   serverId,
-  message,
 }: {
   botId: string;
   serverId: string;
-  message: string;
+  /** The server's own English line; the card says it in the person's language instead. */
+  message?: string;
 }) {
   const t = useT();
   const answer = useMutation(teamBotConsentMutationOptions());
@@ -34,7 +34,7 @@ export function TeamBotConsentCard({
       className="flex flex-col gap-2 rounded-lg border border-border p-3 text-sm"
       data-team-bot-consent={serverId}
     >
-      <p>{message}</p>
+      <p>{t("member.consent.wants", { server: serverId })}</p>
       {chosen ? (
         <p className="text-muted-foreground" role="status">
           {chosen === "skip"
@@ -42,7 +42,7 @@ export function TeamBotConsentCard({
             : chosen === "allow_once"
               ? t("member.consent.once")
               : chosen === "allow_all_team_bots"
-                ? "Always allowed for every Team Bot. Ask it to try again."
+                ? t("member.consent.allowedAll")
                 : t("member.consent.always")}
         </p>
       ) : (
@@ -68,7 +68,7 @@ export function TeamBotConsentCard({
             size="sm"
             variant="outline"
           >
-            Always allow for all Team Bots
+            {t("member.consent.allowAll")}
           </Button>
           <Button
             disabled={answer.isPending}

@@ -21,6 +21,7 @@ import { BuildLabel } from "@/freeduet/build-label";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { useT } from "@/freeduet/i18n/provider";
 import { showsManageGroup } from "@/freeduet/manage-group";
+import { TakeBackControl } from "@/freeduet/take-back-control/take-back-control";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import { signOutMutationOptions } from "@/lib/auth/mutations";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
@@ -28,8 +29,8 @@ import {
   conversationTitle,
   firstMessageQueryOptions,
 } from "@/lib/channels/conversation-title";
-import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { freshConversation } from "@/lib/channels/fresh";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { archiveDuetChannelMutationOptions } from "@/lib/duet-channels/mutations";
 import type { DuetChannel } from "@/lib/duet-channels/queries";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
@@ -440,30 +441,8 @@ export function MenuSheet({
                 </div>
               </>
             ) : null}
-            {/* D154: the dashboard, one row above Settings, in FreeDuet's own package only. */}
-            {showsManageGroup() ? null : (
-              <Link
-                activeProps={{ className: "bg-duet-tile" }}
-                className={ROW}
-                onClick={close}
-                to="/dashboard"
-              >
-                <RowIcon name="layout" />
-                {t("nav.dashboard")}
-              </Link>
-            )}
-            {/* D191: the team's work counted (hand-offs, approvals, evals), next to the dashboard. */}
-            {showsManageGroup() ? null : (
-              <Link
-                activeProps={{ className: "bg-duet-tile" }}
-                className={ROW}
-                onClick={close}
-                to="/team-dashboard"
-              >
-                <RowIcon name="activity" />
-                {t("nav.teamDashboard")}
-              </Link>
-            )}
+            {/* D250: the dashboards moved under Settings; "Take back control" (D227) stays in view, above it. */}
+            {showsManageGroup() ? null : <TakeBackControl variant="foot" />}
             <Link
               activeProps={{ className: "bg-duet-tile" }}
               className={ROW}

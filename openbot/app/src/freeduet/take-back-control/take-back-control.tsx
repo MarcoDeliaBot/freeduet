@@ -51,16 +51,20 @@ export function TakeBackResultLine({
 
 /**
  * D227: the control. `header` is the Team dashboard's (it also reads whether the pause is on, so "Resume" is there after a
- * reload); `strip` is the "Working now" strip's (something is running, so there is nothing to resume yet, and it asks
+ * reload); `foot` is the sidebar's, always in view and built like the header's (D250); `strip` is the "Working now" strip's (something is running, so there is nothing to resume yet, and it asks
  * nothing of the server until pressed). One confirmation, then a short result. Sends no member and no person other than
  * the signed-in one anywhere: the route takes no id.
  */
-export function TakeBackControl({ variant }: { variant: "header" | "strip" }) {
+export function TakeBackControl({
+  variant,
+}: {
+  variant: "header" | "strip" | "foot";
+}) {
   const { t } = useAppLanguage();
   const queryClient = useQueryClient();
   const status = useQuery({
     ...takeBackStatusQueryOptions(),
-    enabled: variant === "header",
+    enabled: variant !== "strip",
   });
   const press = useMutation(takeBackMutationOptions(queryClient));
   const last = useLastTakeBack();

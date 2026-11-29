@@ -8,6 +8,8 @@ import {
 } from "@tabler/icons-react";
 import { useReducedMotion } from "motion/react";
 import { MicOrb } from "@/components/duet/mic-orb";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { useT } from "@/freeduet/i18n/provider";
 
 /*
  * Drawn on one fixed grid so the connectors and the pills always meet: the SVG and the pills share
@@ -22,6 +24,8 @@ const BOTTOM_Y = HEIGHT - 18;
 
 type Node = {
   label: string;
+  /** The id of the label in the app's catalogues, where it has one (D252); `label` stays the English. */
+  key18n?: MessageId;
   icon: typeof IconKey;
   /** Tailwind classes for the small square behind the icon. */
   tone: string;
@@ -54,7 +58,8 @@ const OUTCOMES: Node[] = [
     tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   },
   {
-    label: "Team Bots",
+    label: "Members",
+    key18n: "org.members",
     icon: IconRobot,
     tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
   },
@@ -75,6 +80,7 @@ function outbound(x: number) {
 
 function Pill({ node, x, y }: { node: Node; x: number; y: number }) {
   const Icon = node.icon;
+  const t = useT();
   return (
     <div
       className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card py-1 pr-2.5 pl-1 text-xs shadow-xs"
@@ -85,7 +91,7 @@ function Pill({ node, x, y }: { node: Node; x: number; y: number }) {
       >
         <Icon aria-hidden className="size-3" stroke={2} />
       </span>
-      {node.label}
+      {node.key18n ? t(node.key18n) : node.label}
     </div>
   );
 }

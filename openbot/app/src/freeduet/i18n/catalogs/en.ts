@@ -3677,6 +3677,18 @@ export const EN = {
   "td.track.eval": "Eval {passed} of {total}",
   "td.track.row": "{name}: {passed} passed, {failed} failed or refused",
   // d227-end
+  "home.progress": "Progress",
+  "home.dashboard":
+    "Your team at a glance: what waits for you, tokens today and the engines.",
+  "home.teamDashboard":
+    "The team's work counted: hand-offs, approvals, time to finish and evals.",
+  "member.consent.wants":
+    "This member wants to use your own {server} account. Choose Allow once, Always allow, or Skip, then ask again.",
+  "member.consent.allowAll": "Always allow for all members",
+  "member.consent.allowedAll":
+    "Always allowed for every member. Ask it to try again.",
+  "org.members": "Members",
+  // d250-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

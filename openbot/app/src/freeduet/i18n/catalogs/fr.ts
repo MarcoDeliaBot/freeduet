@@ -3928,4 +3928,16 @@ export const fr: Catalog<typeof EN> = {
   "td.track.eval": "Test {passed} sur {total}",
   "td.track.row": "{name} : {passed} réussis, {failed} échoués ou refusés",
   // d227-end
+  "home.progress": "Suivi",
+  "home.dashboard":
+    "Ton équipe en un coup d'œil : ce qui t'attend, les tokens du jour et les moteurs.",
+  "home.teamDashboard":
+    "Le travail de l'équipe compté : transmissions, approbations, temps pour finir et évaluations.",
+  "member.consent.wants":
+    "Ce membre veut utiliser ton propre compte {server}. Choisis Allow once, Always allow ou Skip, puis redemande.",
+  "member.consent.allowAll": "Toujours autoriser pour tous les membres",
+  "member.consent.allowedAll":
+    "Toujours autorisé pour chaque membre. Demande-lui de réessayer.",
+  "org.members": "Membres",
+  // d250-end
 };

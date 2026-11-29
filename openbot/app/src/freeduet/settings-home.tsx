@@ -17,13 +17,13 @@ export type SettingsHomeItem = {
 };
 
 export type SettingsHomeGroup = {
-  id: "team" | "connections" | "security" | "jobs" | "system";
+  id: "team" | "connections" | "security" | "jobs" | "progress" | "system";
   title: string;
   items: readonly SettingsHomeItem[];
 };
 
 /**
- * The groups of the approved design (D154), each row a link to the page that holds the setting. Every
+ * The groups of the approved design (D154; Progress holds the two dashboards, D250), each row a link to the page that holds the setting. Every
  * route is an existing one: a control stays on its own guarded page (approval rules and Full access
  * on `/settings/approvals`, credentials under `/admin`).
  */
@@ -101,6 +101,26 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
     ],
   },
   {
+    id: "progress",
+    title: "Progress",
+    items: [
+      {
+        label: "Dashboard",
+        detail:
+          "Your team at a glance: what waits for you, tokens today and the engines.",
+        icon: "layout",
+        to: "/dashboard",
+      },
+      {
+        label: "Team dashboard",
+        detail:
+          "The team's work counted: hand-offs, approvals, time to finish and evals.",
+        icon: "activity",
+        to: "/team-dashboard",
+      },
+    ],
+  },
+  {
     id: "system",
     title: "System",
     items: [
@@ -147,6 +167,11 @@ const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
     label: "profile.notifications",
     detail: "home.notifications",
   },
+  "/dashboard": { label: "nav.dashboard", detail: "home.dashboard" },
+  "/team-dashboard": {
+    label: "nav.teamDashboard",
+    detail: "home.teamDashboard",
+  },
   "/admin": { label: "nav.admin", detail: "home.admin" },
   "/admin/engines": { label: "dash.engines", detail: "home.engines" },
 };
@@ -156,6 +181,7 @@ const GROUP_TITLE: Record<SettingsHomeGroup["id"], MessageId> = {
   connections: "nav.connections",
   security: "home.safety",
   jobs: "home.jobs",
+  progress: "home.progress",
   system: "home.system",
 };
 

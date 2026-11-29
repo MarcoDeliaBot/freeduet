@@ -62,3 +62,13 @@
   flex-basis: 100%;
   order: 3;
 }
+/* In the sidebar's foot (D250): one small control above Settings, as wide as the rows; the question and the buttons wrap under it. */
+.fd-tbc[data-variant="foot"] {
+  padding: 4px 12px 6px;
+}
+.fd-tbc[data-variant="foot"] .fd-tbc-btn {
+  min-height: 40px;
+}
+.fd-tbc[data-variant="foot"] .fd-tbc-text {
+  flex-basis: 100%;
+}

@@ -23,18 +23,19 @@ import { type ShellTab, TABS } from "@/components/shell/tab-bar";
 import { BuildLabel } from "@/freeduet/build-label";
 import { useT } from "@/freeduet/i18n/provider";
 import { showsManageGroup } from "@/freeduet/manage-group";
-import { dotState, justDone, dotTooltip } from "@/freeduet/work-status/status";
-import { WorkDot } from "@/freeduet/work-status/work-dot";
+import { TakeBackControl } from "@/freeduet/take-back-control/take-back-control";
+import { dotState, dotTooltip, justDone } from "@/freeduet/work-status/status";
 import { useWorkStatus } from "@/freeduet/work-status/use-work-status";
+import { WorkDot } from "@/freeduet/work-status/work-dot";
 import { useIrisWait, WaitingRing } from "@/freeduet/work-status/work-strip";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { approvalInboxOptions } from "@/lib/approvals";
 import { signOutMutationOptions } from "@/lib/auth/mutations";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { freshConversation } from "@/lib/channels/fresh";
 import { channelListQueryOptions } from "@/lib/channels/queries";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
-import { freshConversation } from "@/lib/channels/fresh";
 import { archiveDuetChannelMutationOptions } from "@/lib/duet-channels/mutations";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
 import { appConfig } from "@/lib/generated/application-config";
@@ -535,27 +536,8 @@ export function Places({ onNewChannel }: { onNewChannel: () => void }) {
             </div>
           </>
         ) : null}
-        {/* D154, D191: the dashboards, the same two rows as the menu sheet, above Settings. */}
-        {showsManageGroup() ? null : (
-          <Link
-            activeProps={{ className: "bg-duet-tile" }}
-            className={cn(ROW, FOCUS)}
-            to="/dashboard"
-          >
-            <RowIcon name="layout" />
-            {t("nav.dashboard")}
-          </Link>
-        )}
-        {showsManageGroup() ? null : (
-          <Link
-            activeProps={{ className: "bg-duet-tile" }}
-            className={cn(ROW, FOCUS)}
-            to="/team-dashboard"
-          >
-            <RowIcon name="activity" />
-            {t("nav.teamDashboard")}
-          </Link>
-        )}
+        {/* D250: the dashboards moved under Settings; "Take back control" (D227) stays in view, above it. */}
+        {showsManageGroup() ? null : <TakeBackControl variant="foot" />}
         <Link
           activeProps={{ className: "bg-duet-tile" }}
           className={cn(ROW, FOCUS)}
