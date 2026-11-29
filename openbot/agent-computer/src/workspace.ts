@@ -21,9 +21,11 @@
  * A factory taking its root as an argument rather than reading the environment, so the confinement
  * can be tested against a temporary directory instead of being taken on trust.
  */
+import { constants } from "node:fs";
 import {
   lstat,
   mkdir,
+  open,
   readdir,
   readFile,
   readlink,
@@ -347,7 +349,41 @@ export function createWorkspace(
         } catch {
           continue;
         }
-        const bytes = await readFile(real);
+        // Opened without following a link, and the handle itself must be the file that was listed:
+        // a swap for a link in the gap since `realpath` is refused, not read.
+        const handle = await open(
+          real,
+          constants.O_RDONLY | constants.O_NOFOLLOW,
+        ).catch(() => null);
+        if (!handle) continue;
+        let bytes: Buffer;
+        try {
+          const opened = await handle.stat();
+          if (
+            !opened.isFile() ||
+            opened.dev !== info.dev ||
+            opened.ino !== info.ino
+          ) {
+            continue;
+          }
+          // The cap is enforced while reading: never more than the room left, plus one byte to see it.
+          const room = limits.downloadBytes - read;
+          const buffer = Buffer.alloc(Math.min(opened.size, room) + 1);
+          let got = 0;
+          while (got < buffer.length) {
+            const { bytesRead } = await handle.read(
+              buffer,
+              got,
+              buffer.length - got,
+              got,
+            );
+            if (bytesRead === 0) break;
+            got += bytesRead;
+          }
+          bytes = buffer.subarray(0, got);
+        } finally {
+          await handle.close();
+        }
         read += bytes.length;
         if (read > limits.downloadBytes) {
           throw new WorkspaceFileTooLargeError(
@@ -536,6 +572,12 @@ async function finishedStartIn(
   return { root, start: realFolder, base: `${parts.join("/")}/` };
 }
 
+/** A file name that is legal here but would be a path, a drive or a control sequence somewhere else. */
+export function unsafeFinishedName(name: string): boolean {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is refused
+  return /[\\:\u0000-\u001f\u007f]/.test(name) || name.startsWith("/");
+}
+
 /** The files below `start`, newest first: links, hidden names and anything but plain files left out. */
 async function walkFinishedIn(
   limits: WorkspaceLimits,
@@ -551,6 +593,9 @@ async function walkFinishedIn(
     found.sort((a, b) => a.name.localeCompare(b.name));
     for (const item of found) {
       if (item.name.startsWith(".")) continue;
+      // A name a Windows extractor would read as a path (`a\..\..\x.bat`, `C:x`), or one with a control
+      // character, is left out of the listing and the zip alike (D244).
+      if (unsafeFinishedName(item.name)) continue;
       const full = `${dir}/${item.name}`;
       if (item.isDirectory()) {
         // Looked at again just before going in: a folder swapped for a link since `readdir` is skipped.

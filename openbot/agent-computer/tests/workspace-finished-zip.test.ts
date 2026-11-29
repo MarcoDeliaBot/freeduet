@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import { zipOf } from "../src/zip";
 import {
   createWorkspace,
   DEFAULT_WORKSPACE_LIMITS,
@@ -185,5 +186,39 @@ describe("zipping the finished work", () => {
     await expect(
       createWorkspace(root).zipFinished(undefined, ["out/none"]),
     ).rejects.toBeInstanceOf(WorkspaceFileNotFoundError);
+  });
+});
+
+describe("names and links that would be a way out (review of D244)", () => {
+  test("a name with a backslash, a drive colon or a control character is in neither the zip nor the listing", async () => {
+    await writeFile(join(root, "out", "ok.txt"), "ok");
+    await writeFile(join(root, "out", "a\\..\\..\\evil.bat"), "x");
+    await writeFile(join(root, "out", "C:x.txt"), "x");
+    await writeFile(join(root, "out", "tab\there.txt"), "x");
+    await mkdir(join(root, "out", "d\\..\\e"), { recursive: true });
+    await writeFile(join(root, "out", "d\\..\\e", "f.txt"), "x");
+    const workspace = createWorkspace(root);
+    expect(Object.keys((await zipped()).files)).toEqual(["ok.txt"]);
+    expect((await workspace.listFinished()).files.map((f) => f.name)).toEqual([
+      "ok.txt",
+    ]);
+  });
+
+  test("the writer refuses a name with .., a backslash, a colon, a leading slash or a control character", () => {
+    for (const name of [
+      "../x",
+      "a/../x",
+      "..\\x",
+      "/abs",
+      "C:x",
+      "a\u0000b",
+      "a//b",
+      "./x",
+      "",
+    ]) {
+      expect(() =>
+        zipOf([{ name, bytes: new Uint8Array(1), modifiedMs: 0 }]),
+      ).toThrow();
+    }
   });
 });

@@ -21,7 +21,7 @@ import { useAppLanguage } from "./i18n/provider";
  * DOM), no `allow-top-navigation`, no popups, no forms, no modals. The page is handed over as
  * `srcdoc`, with a Content-Security-Policy `<meta>` put first and the same policy in the frame's
  * `csp` attribute where the browser supports it: nothing may be fetched from anywhere (no `connect`,
- * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). What this does NOT
+ * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). Nothing of the app or of the person's data reaches the page, and nothing is handed to it to send; the page may still open a web address inside its own box (the policy has no `navigate-to`). What this does NOT
  * stop is in docs/SECURITY.md: the page can still burn CPU, make noise, fill its own box, and try to
  * fool the person (a fake form drawn inside it).
  *
@@ -86,7 +86,15 @@ export function previewTypeOf(
  * before any of the page's scripts, and the page stays in standards mode.
  */
 export function previewDocument(html: string): string {
-  const body = html.replace(/^﻿?\s*<!doctype[^>]*>/i, "");
+  const body = html
+    .replace(/^\uFEFF?\s*<!doctype[^>]*>/i, "")
+    // A refresh and the hints that make the browser look a name up or connect early: the policy does not
+    // cover them, so they are taken out of the markup (not out of script).
+    .replace(/<meta\b[^>]*\bhttp-equiv\s*=\s*["']?refresh\b[^>]*>/gi, "")
+    .replace(
+      /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:dns-prefetch|preconnect|prefetch|prerender)\b[^>]*>/gi,
+      "",
+    );
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${body}`;
 }
 

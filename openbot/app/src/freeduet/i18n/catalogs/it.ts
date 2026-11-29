@@ -3494,7 +3494,7 @@ export const it: Catalog<typeof EN> = {
     "Si vede solo l'inizio. Scarica il file per leggerlo tutto.",
   "files.previewFrame": "Anteprima di {name}",
   "files.previewNote":
-    "Mostrata in una scatola chiusa: non può raggiungere questa app né internet.",
+    "Mostrata in una scatola chiusa: non può vedere questa app né i tuoi dati.",
   "files.zip": "Scarica tutto (zip)",
   "files.zipping": "Preparo lo zip…",
   "files.zipError": "Non riesco a preparare lo zip.",

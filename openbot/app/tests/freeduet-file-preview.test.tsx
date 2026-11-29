@@ -464,3 +464,21 @@ describe("the file card", () => {
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
   });
 });
+
+describe("what the policy does not cover is taken out of the markup", () => {
+  test("a meta refresh and the prefetch hints are stripped; the policy is still first", () => {
+    const doc = previewDocument(
+      '<meta http-equiv="refresh" content="0;url=https://x.example"><link rel="dns-prefetch" href="//x.example"><link rel="preconnect" href="https://x.example"><link rel="stylesheet" href="s.css"><p>keep</p>',
+    );
+    expect(doc).not.toContain("refresh");
+    expect(doc).not.toContain("dns-prefetch");
+    expect(doc).not.toContain("preconnect");
+    expect(doc).toContain('rel="stylesheet"');
+    expect(doc).toContain("<p>keep</p>");
+    expect(
+      doc.startsWith(
+        '<!doctype html><meta http-equiv="Content-Security-Policy"',
+      ),
+    ).toBe(true);
+  });
+});

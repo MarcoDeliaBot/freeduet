@@ -50,7 +50,21 @@ function dosTime(ms: number): { time: number; date: number } {
   };
 }
 
+/** A name that could leave the folder it is unpacked into, on any system's extractor. */
+function assertSafeName(name: string): void {
+  if (
+    !name ||
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is refused
+    /[\\:\u0000-\u001f\u007f]/.test(name) ||
+    name.startsWith("/") ||
+    name.split("/").some((part) => part === "" || part === "." || part === "..")
+  ) {
+    throw new Error(`Refusing to put "${name}" in a zip.`);
+  }
+}
+
 export function zipOf(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
+  for (const entry of entries) assertSafeName(entry.name);
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
