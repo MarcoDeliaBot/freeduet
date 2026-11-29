@@ -276,6 +276,7 @@ const POWERS: [string, string, unknown?][] = [
   ["PUT", "/api/approvals/full-access/iris", { mode: "on" }],
   ["PUT", "/api/approvals/full-access/iris", { mode: "no-payments" }],
   ["GET", "/api/approvals/full-access"],
+  ["PUT", "/api/approvals/full-access", { mode: "full", confirm: true }],
   ["POST", "/api/approvals/rules", { toolRef: "*", behaviour: "allow" }],
   ["PATCH", "/api/approvals/rules/r1"],
   ["DELETE", "/api/approvals/rules/r1"],

@@ -1133,6 +1133,27 @@ export const EN = {
   "fullaccess.doneDescription":
     "What a member with Full access did without asking you, newest first.",
   "fullaccess.nothingYet": "Nothing yet.",
+  "fullaccess.all.title": "Automatic mode",
+  "fullaccess.all.description":
+    "Set Full access for all your members at once, instead of one by one. It only sets each member's own choice below, for you alone; you can still change any member afterwards.",
+  "fullaccess.all.open": "Set for all members",
+  "fullaccess.all.dialogDescription":
+    "The same three choices as for one member. Passwords and security settings still need you, and it applies only to what you ask in your own chats.",
+  "fullaccess.all.off": "Off",
+  "fullaccess.all.noPayments": "Automatic without payments",
+  "fullaccess.all.full": "Fully automatic",
+  "fullaccess.all.offText":
+    "Every member asks again before it sends, pays, signs, books or deletes.",
+  "fullaccess.all.noPayments.p1":
+    "Every member will send, sign, book and delete without asking you first. Payments and purchases still ask you. A member can act on what it reads, such as an email or a web page, so only choose this if you trust all of them with that.",
+  "fullaccess.all.full.p1":
+    "Every member will send, pay, sign, book and delete without asking you first. A member can act on what it reads, such as an email or a web page, so only choose this if you trust all of them with that.",
+  "fullaccess.all.fullWarning": "Warning: fully automatic for all members",
+  "fullaccess.all.understood":
+    "I understand, and I want every member to act without asking, payments included.",
+  "fullaccess.all.later":
+    "A member you add later starts with this switched off, until you set it.",
+  "fullaccess.all.apply": "Apply: {label}",
   "approvals.audience.owner": "Only its owner",
   "approvals.audience.team": "Everyone",
   "approvals.audience.outside": ", and outside input",

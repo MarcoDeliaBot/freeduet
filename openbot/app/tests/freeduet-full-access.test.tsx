@@ -3,6 +3,7 @@ import {
   afterEach,
   beforeAll,
   beforeEach,
+  describe,
   expect,
   test,
 } from "bun:test";
@@ -69,6 +70,8 @@ beforeEach(() => {
       if (init?.method && init.method !== "GET") {
         const body = init.body ? JSON.parse(String(init.body)) : undefined;
         sent.push({ path: url, method: init.method, body });
+        if (url === "/api/approvals/full-access")
+          return Response.json({ bots: state.bots, changed: [] });
         const id = decodeURIComponent(url.split("/").pop() ?? "");
         if (body?.enabled)
           state.bots[id] = { since: SINCE, mode: body.mode ?? "full" };
@@ -382,4 +385,106 @@ test("what a Bot did without asking is listed for the person", async () => {
   const view = draw();
   await view.findByText("Done without asking");
   expect(view.getByText("Jules: computer_click")).toBeTruthy();
+});
+
+/**
+ * D239, "Automatic mode": one dialog sets all members at once, with the same three values. It calls
+ * the server's collection route; the server checks the confirm and writes each member's own entry.
+ */
+describe("Automatic mode for all members (D239)", () => {
+  const putAll = () =>
+    sent.filter((call) => call.path === "/api/approvals/full-access");
+
+  test("the section is on the page, and nothing is sent until the dialog is applied", async () => {
+    const view = draw();
+    await view.findByText("Jules");
+    expect(view.getByText("Automatic mode")).toBeTruthy();
+    expect(
+      view.getByRole("button", { name: "Set for all members" }),
+    ).toBeTruthy();
+    expect(putAll()).toEqual([]);
+  });
+
+  test("'without payments' is pre-selected, and applying it sends the confirm with that value", async () => {
+    const view = draw();
+    await view.findByText("Jules");
+    const user = userEvent.setup({ document });
+    await user.click(view.getByRole("button", { name: "Set for all members" }));
+    const choice = (await view.findByRole("radio", {
+      name: "Automatic without payments",
+    })) as HTMLInputElement;
+    expect(choice.checked).toBe(true);
+    expect(
+      (view.getByRole("radio", { name: "Fully automatic" }) as HTMLInputElement)
+        .checked,
+    ).toBe(false);
+    expect(
+      view.getByText(/A member you add later starts with this switched off/),
+    ).toBeTruthy();
+    await user.click(
+      view.getByRole("button", { name: "Apply: Automatic without payments" }),
+    );
+    await waitFor(() =>
+      expect(putAll()).toEqual([
+        {
+          path: "/api/approvals/full-access",
+          method: "PUT",
+          body: { mode: "no_payments", confirm: true },
+        },
+      ]),
+    );
+  });
+
+  test("'fully automatic' shows the Full access warning and sends nothing until it is ticked", async () => {
+    const view = draw();
+    await view.findByText("Jules");
+    const user = userEvent.setup({ document });
+    await user.click(view.getByRole("button", { name: "Set for all members" }));
+    await user.click(
+      await view.findByRole("radio", { name: "Fully automatic" }),
+    );
+    expect(
+      view.getByText(/Every member will send, pay, sign, book and delete/),
+    ).toBeTruthy();
+    expect(
+      view.getByText(
+        /There is no limit on the amount it can pay: spending caps do not exist yet \(they are planned for v0\.4\)/,
+      ),
+    ).toBeTruthy();
+    const apply = view.getByRole("button", {
+      name: "Apply: Fully automatic",
+    }) as HTMLButtonElement;
+    expect(apply.disabled).toBe(true);
+    await user.click(apply);
+    expect(putAll()).toEqual([]);
+    await user.click(view.getByRole("checkbox"));
+    await user.click(apply);
+    await waitFor(() =>
+      expect(putAll()).toEqual([
+        {
+          path: "/api/approvals/full-access",
+          method: "PUT",
+          body: { mode: "full", confirm: true },
+        },
+      ]),
+    );
+  });
+
+  test("'off' is sent without a confirm", async () => {
+    const view = draw();
+    await view.findByText("Jules");
+    const user = userEvent.setup({ document });
+    await user.click(view.getByRole("button", { name: "Set for all members" }));
+    await user.click(await view.findByRole("radio", { name: "Off" }));
+    await user.click(view.getByRole("button", { name: "Apply: Off" }));
+    await waitFor(() =>
+      expect(putAll()).toEqual([
+        {
+          path: "/api/approvals/full-access",
+          method: "PUT",
+          body: { mode: "off" },
+        },
+      ]),
+    );
+  });
 });

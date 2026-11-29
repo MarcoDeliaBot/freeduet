@@ -1173,6 +1173,28 @@ export const it: Catalog<typeof EN> = {
   "fullaccess.doneDescription":
     "Che cosa ha fatto senza chiederti un membro con Accesso completo, dal più recente.",
   "fullaccess.nothingYet": "Ancora niente.",
+  "fullaccess.all.title": "Modalità automatica",
+  "fullaccess.all.description":
+    "Imposta l'accesso completo per tutti i tuoi membri in una volta, invece di uno per uno. Imposta solo la scelta di ogni membro qui sotto, per te soltanto; dopo puoi comunque cambiare un membro alla volta.",
+  "fullaccess.all.open": "Imposta per tutti i membri",
+  "fullaccess.all.dialogDescription":
+    "Le stesse tre scelte del singolo membro. Password e impostazioni di sicurezza restano a te, e vale solo per quello che chiedi nelle tue chat.",
+  "fullaccess.all.off": "Disattivata",
+  "fullaccess.all.noPayments": "Automatica senza pagamenti",
+  "fullaccess.all.full": "Automatica completa",
+  "fullaccess.all.offText":
+    "Ogni membro torna a chiederti prima di inviare, pagare, firmare, prenotare o eliminare.",
+  "fullaccess.all.noPayments.p1":
+    "Ogni membro invierà, firmerà, prenoterà ed eliminerà senza chiederti prima. Pagamenti e acquisti te li chiedono ancora. Un membro può agire su ciò che legge, come un'email o una pagina web: scegli questa opzione solo se ti fidi di tutti.",
+  "fullaccess.all.full.p1":
+    "Ogni membro invierà, pagherà, firmerà, prenoterà ed eliminerà senza chiederti prima. Un membro può agire su ciò che legge, come un'email o una pagina web: scegli questa opzione solo se ti fidi di tutti.",
+  "fullaccess.all.fullWarning":
+    "Attenzione: automatica completa per tutti i membri",
+  "fullaccess.all.understood":
+    "Ho capito e voglio che ogni membro agisca senza chiedere, pagamenti compresi.",
+  "fullaccess.all.later":
+    "Un membro che aggiungi dopo parte con questa opzione disattivata, finché non la imposti.",
+  "fullaccess.all.apply": "Applica: {label}",
   "approvals.audience.owner": "Solo il suo proprietario",
   "approvals.audience.team": "Tutti",
   "approvals.audience.outside": ", e input dall'esterno",
