@@ -881,3 +881,9 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/components/channels/team-bot-consent.tsx` | The two "Team Bot" strings and the server's English sentence become catalogue text (`member.consent.allowAll`, `allowedAll`, `wants`); `message` is optional | The consent card says member in en, it and fr | M1 (D252) | No |
 | `openbot/app/src/components/onboarding/organization-flow.tsx` | The "Team Bots" pill reads `org.members` through `useT`; `Node` gains `key18n` | The diagram says member | M1 (D252) | No |
 | `openbot/app/src/lib/team-bots.ts` | One error fallback reads "Members could not be loaded." | No "Team Bot" in what the person reads | M1 (D252) | No |
+| `openbot/server/src/agents/handoff-delivery.ts` | D267: new optional `notebookFiles` option. For a forward hop the person started themselves, the delivery adds the notebook paragraph and the last three notes (wrapped as outside data) to the brief and the tool `write_note`. +35 | A member keeps a note per task | D267 | No |
+| `openbot/server/src/agents/handoff-wiring.ts` | D267: an optional `notebookFiles` passed on to `createHandoffDelivery`. +4 | Same | D267 | No |
+| `openbot/server/src/app.ts` | D267: two imports and one mount, `/api/freeduet/notebook`, only with the computer gateway, behind `requireUser` and the computer's person check. +13 | The person reads and deletes the notes | D267 | No |
+| `openbot/server/src/index.ts` | D267: `notebookFiles: computerGateway` (when there is one) passed to `startHandoffDelivery`. +2 | The delivery reads and writes the notes | D267 | No |
+| `openbot/app/src/routes/_authed/_app/bots.$agentId.files.tsx` | D267: the Files page draws `MemberNotebook` under the Files panel. +6 | The notes are on the member's Files page | D267 | No |
+

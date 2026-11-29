@@ -382,7 +382,7 @@ describe("the person lists and deletes notes; a stranger gets 404", () => {
     );
     return app;
   }
-  const as = (who?: string, method = "GET") => ({
+  const as = (who?: string, method = "GET"): RequestInit => ({
     method,
     headers: who ? { cookie: `session=${who}` } : {},
   });
