@@ -269,3 +269,18 @@ def test_the_fallback_in_the_stream_follows_the_run_language(client, team, code)
     run["forwardedProps"]["openbotPersonLanguage"] = {"code": code, "name": code}
     events, _ = post_run(client, run)
     assert texts(events)[-1].strip() == rule.fallback("Basil", code)
+
+
+def test_a_second_turn_with_a_non_hand_off_tool_call_stands_and_loses_nothing(client, team, callback_server):
+    other = tool("show_app_access", {"app": {"type": "string"}})
+    team.plan([{"text": RECIPE}], [{"tool": {"name": "show_app_access", "input": {"app": "gmail"}}, "text": "Ti mostro la scheda."}, {"text": "Fatto."}], [{"text": "never played"}])
+    events, _ = post_run(client, body(conversation(), tools=(HANDOFF, other), deployment=("message_bot", "show_app_access")))
+    shown = " ".join(texts(events))
+    assert "Ti mostro la scheda" in shown and rule.fallback("Basil") not in shown and "farina" not in shown
+    assert events[-1]["type"] == "RUN_FINISHED" and runs(team) == 2
+
+
+@pytest.mark.parametrize("last", ["fammi un menu", "che sito è meglio?", "cena stasera?", "a design question", "copy this"])
+def test_a_short_ordinary_request_with_a_broad_word_streams_without_buffering(last):
+    messages = conversation(last)
+    assert not rule.could_apply("freeduet", messages, assertion(), frozenset({"message_bot"}))

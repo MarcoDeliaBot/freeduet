@@ -613,7 +613,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
         """D265: the iron rule's second turn ended and made no hand-off: the marker that tells `_drive` to show the first reply
         and one fixed line (never nothing). Empty when the rule did not ask, or the second turn handed over."""
         name = iron_for()
-        if name and generation > 0 and not handoff_claim_guard.made_handoff_call(story.messages):
+        if name and generation > 0 and not story.called:  # any call in the second turn (the first made none) means it stands as it is
             log.warning("iron rule: the second turn handed nothing over; the first reply stands with a line (thread %s)", run.thread_id)
             return [{"type": IRON_FALLBACK, "text": iron_rule.fallback(name, (getattr(run, "person_language", None) or ("en",))[0])}]
         return []
