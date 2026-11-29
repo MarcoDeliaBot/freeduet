@@ -3942,6 +3942,20 @@ Added on 2026-11-29. The maintainer, about a game Kai made (`out/labirinto-paste
 
 **Narrowed.** (1) The zip button in the panel asks for the whole `out/` only; the subfolder is in the route, not on screen. (2) SVG is an image, not a frame (see above). (3) Preview words come from the app's language, not from the conversation's card language, even on the card. Ho fatto bene?
 
+## 194. Decisions of 29 November 2026 morning (D253, D254)
+
+Added on 2026-11-29. Recorded in [ROADMAP.md](ROADMAP.md) at once, as CLAUDE.md asks.
+
+**D253. Composio: not for now.** Row 73 (more connected apps). Official connectors first, then the browser. A connector hub would pass the person's data through a third-party cloud, and its sign-in does not always happen on the app's own page, which is the question row 73 asks about the sign-in rule. No code, no gateway and no account was added. Decided by the maintainer on 29 November 2026 at 10:20.
+
+**D254. App translations: AI fill while native readers are awaited.** Row 122 (native-speaker review). Volunteers are still asked for, unchanged. Meanwhile every empty string of the app's nine other languages and the missing French ones is translated with AI, each checked a second time by a different AI, and published marked "AI translation, not read by a native speaker". Decided by the maintainer on 29 November 2026 at 10:20. Not verified: the translations are not read by a native speaker.
+
+**Engines (row 8, no new number).** The maintainer keeps his own engine order (a free engine first) for one member for now, chosen knowingly on 29 November 2026: it costs fewer Claude tokens, but the work comes out worse. Logins first stays the default for everyone else.
+
+**Proposed, not yet decided.** The onboarding mascot (D214 follow-up): the maintainer was sent the link /onboarding on 29 November 2026 to see it; his answer is still open.
+
+**Not verified.** Docs only. No test was run against the app, and the site's translations are not built here.
+
 ## 195. Globs in name-only read-only commands (D256)
 
 **Decision (the maintainer, 29 November 2026, "accetto il tuo consiglio").** D243 refused every unquoted glob, so `ls *.html` or `du -sh out/*` became a card. An unquoted glob (`*`, `?`, `[...]`) is now allowed only where the output is names, sizes or metadata and never the contents of a file: `ls`, `du`, `stat`, `tree` (as a place) and `find` (as a start place, or as the value of `-name`, `-iname` or `-path`). Every content reader (`cat`, `head`, `tail`, `grep`, `wc`, `diff`, `cmp`, `sort`, `uniq`, `nl`, `cut`, `tr`, `md5sum`, `sha256sum`, `file`, `printf`) stays refused with a glob, and so does `echo`, kept simple. A glob in an option, an option's value or any other `find` predicate is refused.
