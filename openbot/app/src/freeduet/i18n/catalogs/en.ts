@@ -3888,6 +3888,7 @@ export const EN = {
   "fullaccess.loadError": "Your Full access settings could not be loaded.",
   "fullaccess.saveOneError": "Your Full access setting could not be saved.",
   "fullaccess.saveAllError": "Your Full access settings could not be saved.",
+  "plugin.title": "Plugin",
   // D274-settings-end
 } satisfies Entries;
 

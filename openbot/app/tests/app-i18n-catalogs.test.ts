@@ -106,8 +106,8 @@ test("Italian is translated: no key of it reads as the English by accident, exce
       JSON.stringify(CATALOGS.it?.[id as keyof typeof SOURCE]) ===
       JSON.stringify(SOURCE[id as keyof typeof SOURCE]),
   );
-  // Product words that are the same in both ("Chat", "Dashboard", "Team", "Bot", "Menu"; the audit table's Bot column is one more; D274's "Webhook", the kind of trigger, is the one after that).
-  expect(same.length).toBeLessThan(14);
+  // Product words that are the same in both ("Chat", "Dashboard", "Team", "Bot", "Menu"; the audit table's Bot column is one more; D274's "Webhook", the kind of trigger, and "Plugin", the loading title of a plugin page, are the two after that).
+  expect(same.length).toBeLessThan(15);
 });
 
 test("a missing or empty value reads as English, never as a key or a blank", () => {

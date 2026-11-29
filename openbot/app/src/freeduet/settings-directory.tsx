@@ -1,6 +1,7 @@
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
+import { useT } from "@/freeduet/i18n/provider";
 
 export type SettingsPlace = {
   label: string;
@@ -18,9 +19,10 @@ export function SettingsDirectory({
 }: {
   places: readonly SettingsPlace[];
 }) {
+  const t = useT();
   return (
-    <nav aria-label="Settings">
-      <h2 className="fd-section-title">Workspace tools</h2>
+    <nav aria-label={t("nav.settings")}>
+      <h2 className="fd-section-title">{t("settings.workspaceTools")}</h2>
       <div className="fd-feature-grid">
         {places
           .filter((place) => place.group === "featured")
@@ -41,8 +43,8 @@ export function SettingsDirectory({
       <div className="fd-groups">
         {(
           [
-            ["operations", "Automation"],
-            ["account", "Account & access"],
+            ["operations", t("settings.groupAutomation")],
+            ["account", t("settings.groupAccount")],
           ] as const
         ).map(([group, title]) => (
           <section className="fd-surface" key={group}>

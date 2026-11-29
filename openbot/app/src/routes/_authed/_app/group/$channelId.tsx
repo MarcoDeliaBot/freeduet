@@ -5,6 +5,7 @@ import { ChannelAvatar } from "@/components/channels/avatar";
 import { GroupChat } from "@/components/channels/group-chat";
 import { GroupPeopleButton } from "@/components/channels/group-people";
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
+import { useT } from "@/freeduet/i18n/provider";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
 import { channelQueryOptions } from "@/lib/channels/queries";
 
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authed/_app/group/$channelId")({
 });
 
 function RouteComponent() {
+  const t = useT();
   const { channelId } = Route.useParams();
   const channel = useQuery(channelQueryOptions(channelId));
   useMarkOpenChannelRead(channelId);
@@ -26,7 +28,7 @@ function RouteComponent() {
           size={22}
         />
         <span className="min-w-0 truncate text-sm tracking-tight">
-          {channel.data?.name ?? "Group"}
+          {channel.data?.name ?? t("group.fallbackName")}
         </span>
         <GroupPeopleButton channelId={channelId} />
       </div>

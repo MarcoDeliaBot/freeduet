@@ -4055,5 +4055,6 @@ export const ja: Catalog<typeof EN> = {
   "fullaccess.loadError": "Full access の設定を読み込めませんでした。",
   "fullaccess.saveOneError": "Full access の設定を保存できませんでした。",
   "fullaccess.saveAllError": "Full access の設定を保存できませんでした。",
+  "plugin.title": "プラグイン",
   // D274-settings-end
 };

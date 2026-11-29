@@ -4200,5 +4200,6 @@ export const ru: Catalog<typeof EN> = {
   "fullaccess.loadError": "Не удалось загрузить твои настройки Full access.",
   "fullaccess.saveOneError": "Не удалось сохранить твою настройку Full access.",
   "fullaccess.saveAllError": "Не удалось сохранить твои настройки Full access.",
+  "plugin.title": "Плагин",
   // D274-settings-end
 };

@@ -4134,5 +4134,6 @@ export const es: Catalog<typeof EN> = {
   "fullaccess.saveOneError": "No se pudo guardar tu ajuste de Full access.",
   "fullaccess.saveAllError":
     "No se pudieron guardar tus ajustes de Full access.",
+  "plugin.title": "Plugin",
   // D274-settings-end
 };

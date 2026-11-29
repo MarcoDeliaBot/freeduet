@@ -3953,5 +3953,6 @@ export const tr: Catalog<typeof EN> = {
   "fullaccess.loadError": "Full access ayarların yüklenemedi.",
   "fullaccess.saveOneError": "Full access ayarın kaydedilemedi.",
   "fullaccess.saveAllError": "Full access ayarların kaydedilemedi.",
+  "plugin.title": "Eklenti",
   // D274-settings-end
 };

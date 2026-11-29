@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useT } from "@/freeduet/i18n/provider";
 import { cn } from "@/lib/utils";
 
 /**
@@ -71,13 +72,14 @@ export function useSidebarToggleVisible(): boolean {
 export function SidebarToggle({ className }: { className?: string }) {
   const sidebar = useOptionalSidebar();
   const visible = useSidebarToggleVisible();
+  const t = useT();
   if (!sidebar || !visible) return null;
   const { isMobile, open, openMobile, toggleSidebar } = sidebar;
 
   // The label says what the click will do, not what is on screen.
   const label = (isMobile ? openMobile : open)
-    ? "Hide sidebar"
-    : "Show sidebar";
+    ? t("sidebar.hide")
+    : t("sidebar.show");
 
   return (
     <Tooltip>

@@ -3658,5 +3658,6 @@ export const zh: Catalog<typeof EN> = {
   "fullaccess.loadError": "无法加载你的 Full access 设置。",
   "fullaccess.saveOneError": "无法保存你的 Full access 设置。",
   "fullaccess.saveAllError": "无法保存你的 Full access 设置。",
+  "plugin.title": "插件",
   // D274-settings-end
 };

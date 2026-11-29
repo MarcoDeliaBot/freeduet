@@ -96,7 +96,7 @@ function WorkCardBody({
           </span>
         ) : null}
       </span>
-      {target ? <span className="fd-ws-open">Open</span> : null}
+      {target ? <span className="fd-ws-open">{t("workCard.open")}</span> : null}
     </>
   );
   if (hop.stalled) {
@@ -125,7 +125,7 @@ function WorkCardBody({
         variant="ghost"
       >
         <IconMessage />
-        Open conversation
+        {t("stalled.open")}
       </Button>
     ) : null;
     return (
@@ -140,7 +140,7 @@ function WorkCardBody({
           <span aria-live="polite">{line}</span>
           <span className="fd-ws-title">{hop.title}</span>
           <span className="fd-ws-title" data-testid="work-card-reason">
-            Why: {hop.stalled.reason}.
+            {t("workCard.why", { reason: hop.stalled.reason })}
           </span>
         </span>
         <StalledActions agentId={hop.fromBotId} id={hop.id} open={open} />
@@ -154,7 +154,7 @@ function WorkCardBody({
     "data-handoff": hop.id,
   } as const;
   if (!target) return <div {...common}>{body}</div>;
-  const label = `${line}. Open ${hop.toName}'s conversation`;
+  const label = t("workCard.openLabel", { line, name: hop.toName });
   if (target.to === "/")
     return (
       <Link aria-label={label} to="/" {...common}>

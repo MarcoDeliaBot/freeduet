@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { englishT, useT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /*
@@ -14,19 +15,23 @@ export type BuildInfo = {
   label: string;
 };
 
-export const buildInfoQueryOptions = () =>
+/** The words a failed read says: English unless the caller passes the person's own (D274). */
+export const buildInfoQueryOptions = (
+  fallback: string = englishT("build.unreadable"),
+) =>
   queryOptions({
     queryKey: ["freeduet", "build"],
     queryFn: () =>
-      client<BuildInfo>("/api/freeduet/build", "build", {
-        fallback: "The build could not be read.",
-      }),
+      client<BuildInfo>("/api/freeduet/build", "build", { fallback }),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
 
 export function useBuildLabel(): string | null {
-  return useQuery(buildInfoQueryOptions()).data?.label ?? null;
+  const t = useT();
+  return (
+    useQuery(buildInfoQueryOptions(t("build.unreadable"))).data?.label ?? null
+  );
 }
 
 export function BuildLabel({ className }: { className?: string }) {

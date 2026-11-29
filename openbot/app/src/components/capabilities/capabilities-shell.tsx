@@ -12,8 +12,14 @@ import { LightPageShell } from "@/freeduet/light/light-page";
  * do my Bots know how to do, and what do they know about me?
  */
 const TABS = [
-  { label: "Skills", linkOptions: { to: "/capabilities/skills" } },
-  { label: "Memory", linkOptions: { to: "/capabilities/memory" } },
+  {
+    label: "capabilities.tabSkills",
+    linkOptions: { to: "/capabilities/skills" },
+  },
+  {
+    label: "capabilities.tabMemory",
+    linkOptions: { to: "/capabilities/memory" },
+  },
 ] as const satisfies readonly { label: string; linkOptions: LinkOptions }[];
 
 /**
@@ -23,8 +29,12 @@ const TABS = [
  */
 export function CapabilitiesTabs() {
   const matchRoute = useMatchRoute();
+  const t = useT();
   return (
-    <nav aria-label="Capabilities" className="mt-6 flex items-center gap-1">
+    <nav
+      aria-label={t("nav.capabilities")}
+      className="mt-6 flex items-center gap-1"
+    >
       {TABS.map((tab) => (
         <Button
           key={tab.label}
@@ -35,7 +45,7 @@ export function CapabilitiesTabs() {
               : "ghost"
           }
         >
-          {tab.label}
+          {t(tab.label)}
         </Button>
       ))}
     </nav>
@@ -57,7 +67,7 @@ export function CapabilitiesShell({ children }: { children: React.ReactNode }) {
     <LightPageShell
       className="@container"
       purpose={t("member.capabilities.purpose")}
-      title="Capabilities"
+      title={t("nav.capabilities")}
     >
       <CapabilitiesTabs />
       {children}

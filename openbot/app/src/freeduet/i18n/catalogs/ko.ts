@@ -3945,5 +3945,6 @@ export const ko: Catalog<typeof EN> = {
   "fullaccess.loadError": "Full access 설정을 불러올 수 없습니다.",
   "fullaccess.saveOneError": "Full access 설정을 저장할 수 없습니다.",
   "fullaccess.saveAllError": "Full access 설정을 저장할 수 없습니다.",
+  "plugin.title": "플러그인",
   // D274-settings-end
 };

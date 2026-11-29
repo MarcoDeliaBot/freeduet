@@ -20,17 +20,13 @@ function inItalian(node: ReactNode) {
 }
 
 test("the voice level meter names itself in Italian", () => {
-  const html = inItalian(
-    <LevelMeter history={[]} level={0.5} seconds={3} />,
-  );
+  const html = inItalian(<LevelMeter history={[]} level={0.5} seconds={3} />);
   expect(html).toContain('aria-label="Livello del microfono"');
   expect(html).not.toContain("Microphone level");
 });
 
 test("the light page header reads Italian: the back link and where you are", () => {
-  const html = inItalian(
-    <LightHeader purpose="Uno scopo" title="Titolo" />,
-  );
+  const html = inItalian(<LightHeader purpose="Uno scopo" title="Titolo" />);
   expect(html).toContain("← Impostazioni");
   expect(html).toContain('aria-label="Dove ti trovi"');
   expect(html).not.toContain("Where you are");

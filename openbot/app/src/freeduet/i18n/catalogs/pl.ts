@@ -4219,5 +4219,6 @@ export const pl: Catalog<typeof EN> = {
     "Nie udało się zapisać twojego ustawienia Full access.",
   "fullaccess.saveAllError":
     "Nie udało się zapisać twoich ustawień Full access.",
+  "plugin.title": "Wtyczka",
   // D274-settings-end
 };

@@ -4163,5 +4163,6 @@ export const fr: Catalog<typeof EN> = {
     "Impossible d'enregistrer ton réglage de Full access.",
   "fullaccess.saveAllError":
     "Impossible d'enregistrer tes réglages de Full access.",
+  "plugin.title": "Plugin",
   // D274-settings-end
 };
