@@ -2436,7 +2436,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.members.col.order": "エンジンの順番",
   "engines.members.col.switching": "エンジンが使えなくなったとき",
   "engines.order.note":
-    "矢印でエンジンを1つずつ動かせます。別の選び方をしない限り、あなた自身のログインが先に来ます。移動によって無料または有料のエンジンがそれより前になる場合は、先に確認を求められます。",
+    "エンジンをドラッグして動かし、そのあと順番を保存します。別の選び方をしない限り、あなた自身のログインが先に来ます。移動によって無料または有料のエンジンがそれより前になる場合は、先に確認を求められます。",
   "engines.order.warnTitle.free_before_login":
     "無料のエンジンが、あなた自身のログインより先に応答します",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2454,8 +2454,22 @@ export const ja: Catalog<typeof EN> = {
   "engines.order.own": "あなたの順番：ログインが先頭ではありません",
   "engines.order.recommended": "推奨の順番を使う",
   "engines.order.recommendedLabel": "{name}に推奨の順番を使う",
-  "engines.order.moveUp": "{name}の{engine}を上に移動",
-  "engines.order.moveDown": "{name}の{engine}を下に移動",
+  "engines.order.chipLabel": "{engine}、{total}件中{position}番目",
+  "engines.order.dragHint":
+    "ドラッグして移動します。キーボードの場合は、スペースで持ち上げ、矢印キーで移動、スペースで置き、Escでキャンセルします。",
+  "engines.order.liftedAnnounce":
+    "{engine}を持ち上げました。{total}件中{position}番目です。矢印キーで移動、スペースで置き、Escでキャンセルします。",
+  "engines.order.movedAnnounce":
+    "{engine}を{total}件中{position}番目に移動しました。",
+  "engines.order.droppedAnnounce":
+    "{engine}を{total}件中{position}番目に置きました。",
+  "engines.order.cancelledAnnounce":
+    "移動をキャンセルしました。{engine}は{total}件中{position}番目です。",
+  "engines.order.save": "順番を保存",
+  "engines.order.saveLabel": "{name}の新しい順番を保存",
+  "engines.order.discard": "変更を取り消す",
+  "engines.order.discardLabel": "{name}の順番の変更を取り消す",
+  "engines.order.unsaved": "未保存",
   "engines.order.saveFailed": "順番を保存できませんでした。",
   "engines.claude.default": "サブスクリプションの既定",
   "engines.claude.effort.low": "低",
@@ -3595,7 +3609,7 @@ export const ja: Catalog<typeof EN> = {
   "engines.list.ownBadge": "独自の順番",
   "engines.list.apiBadge": "Anthropic APIがオン",
   "engines.list.hint":
-    "各メンバーとそのエンジンを、試される順に並べています。順番、モデル、エンジンを使い切ったときの動作を変えるには、メンバーを開いてください。",
+    "各メンバーとそのエンジンを、試される順に並べています。モデルと、エンジンを使い切ったときの動作は、メンバーを開いて変えてください。",
   "engines.list.chainAria": "{name}のエンジン（順番どおり）",
   "engines.list.applyTo": "適用先…",
   "engines.list.applyToLabel": "{name}の順番を他のメンバーに適用",

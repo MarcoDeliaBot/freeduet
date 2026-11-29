@@ -2375,7 +2375,7 @@ export const tr: Catalog<typeof EN> = {
   "engines.members.col.order": "Motor sırası",
   "engines.members.col.switching": "Bir motor bittiğinde",
   "engines.order.note":
-    "Bir motoru bir yer taşımak için okları kullan. Başka türlü seçmedikçe kendi girişlerin önce gelir: bir taşıma ücretsiz ya da ücretli bir motoru onların önüne koyuyorsa, önce onaylaman istenir.",
+    "Bir motoru taşımak için sürükle, sonra sırayı kaydet. Başka türlü seçmedikçe kendi girişlerin önce gelir: bir taşıma ücretsiz ya da ücretli bir motoru onların önüne koyuyorsa, önce onaylaman istenir.",
   "engines.order.warnTitle.free_before_login":
     "Ücretsiz bir motor, kendi girişinden önce yanıt verir",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2393,8 +2393,22 @@ export const tr: Catalog<typeof EN> = {
   "engines.order.own": "Senin sıran: girişler ilk sırada değil",
   "engines.order.recommended": "Önerilen sırayı kullan",
   "engines.order.recommendedLabel": "{name} için önerilen sırayı kullan",
-  "engines.order.moveUp": "{name} için {engine} motorunu yukarı taşı",
-  "engines.order.moveDown": "{name} için {engine} motorunu aşağı taşı",
+  "engines.order.chipLabel": "{engine}, {total} içinde {position}. sıra",
+  "engines.order.dragHint":
+    "Taşımak için sürükle. Klavyeyle: Boşluk tuşu alır, ok tuşları taşır, Boşluk tuşu bırakır, Esc iptal eder.",
+  "engines.order.liftedAnnounce":
+    "{engine} alındı, {total} içinde {position}. sırada. Ok tuşları taşır, Boşluk bırakır, Esc iptal eder.",
+  "engines.order.movedAnnounce":
+    "{engine}, {total} içinde {position}. sıraya taşındı.",
+  "engines.order.droppedAnnounce":
+    "{engine}, {total} içinde {position}. sıraya bırakıldı.",
+  "engines.order.cancelledAnnounce":
+    "Taşıma iptal edildi. {engine}, {total} içinde {position}. sırada.",
+  "engines.order.save": "Sırayı kaydet",
+  "engines.order.saveLabel": "{name} için yeni sırayı kaydet",
+  "engines.order.discard": "Değişiklikleri at",
+  "engines.order.discardLabel": "{name} sırasındaki değişiklikleri at",
+  "engines.order.unsaved": "Henüz kaydedilmedi",
   "engines.order.saveFailed": "Sıra kaydedilemedi.",
   "engines.claude.default": "Aboneliğin varsayılanı",
   "engines.claude.effort.low": "Düşük",
@@ -3508,7 +3522,7 @@ export const tr: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Kendi sırası",
   "engines.list.apiBadge": "Anthropic API açık",
   "engines.list.hint":
-    "Her asistan ve onun motorları, denenme sırasına göre. Sırasını, modelini ya da bir motor tükendiğinde ne olacağını değiştirmek için bir asistanı aç.",
+    "Her asistan ve onun motorları, denenme sırasına göre. Modeli ve bir motor tükendiğinde ne olacağını görmek için bir asistanı aç.",
   "engines.list.chainAria": "{name} motorları, sıraya göre",
   "engines.list.applyTo": "Diğer asistanlara uygula…",
   "engines.list.applyToLabel": "{name} sırasını diğer asistanlara uygula",

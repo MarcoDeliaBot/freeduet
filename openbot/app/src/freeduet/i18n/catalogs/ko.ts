@@ -2369,7 +2369,7 @@ export const ko: Catalog<typeof EN> = {
   "engines.members.col.order": "엔진 순서",
   "engines.members.col.switching": "엔진이 소진되었을 때",
   "engines.order.note":
-    "화살표로 엔진을 한 칸씩 옮깁니다. 다르게 고르지 않는 한 내 로그인이 먼저 옵니다. 옮기는 바람에 무료 또는 유료 엔진이 로그인보다 앞에 오게 되면, 먼저 확인을 요청합니다.",
+    "엔진을 끌어서 옮긴 다음 순서를 저장합니다. 다르게 고르지 않는 한 내 로그인이 먼저 옵니다. 옮기는 바람에 무료 또는 유료 엔진이 로그인보다 앞에 오게 되면, 먼저 확인을 요청합니다.",
   "engines.order.warnTitle.free_before_login":
     "무료 엔진이 내 로그인보다 먼저 응답하게 됩니다",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2387,8 +2387,22 @@ export const ko: Catalog<typeof EN> = {
   "engines.order.own": "내가 정한 순서: 로그인이 맨 앞이 아닙니다",
   "engines.order.recommended": "권장 순서 사용",
   "engines.order.recommendedLabel": "{name}에 권장 순서 사용",
-  "engines.order.moveUp": "{name}의 {engine}을(를) 위로 이동",
-  "engines.order.moveDown": "{name}의 {engine}을(를) 아래로 이동",
+  "engines.order.chipLabel": "{engine}, {total}개 중 {position}번째",
+  "engines.order.dragHint":
+    "끌어서 옮기세요. 키보드: 스페이스로 집고, 화살표로 이동하고, 스페이스로 놓고, Esc로 취소합니다.",
+  "engines.order.liftedAnnounce":
+    "{engine}을(를) 집었습니다. {total}개 중 {position}번째입니다. 화살표로 이동하고, 스페이스로 놓고, Esc로 취소합니다.",
+  "engines.order.movedAnnounce":
+    "{engine}을(를) {total}개 중 {position}번째로 옮겼습니다.",
+  "engines.order.droppedAnnounce":
+    "{engine}을(를) {total}개 중 {position}번째에 놓았습니다.",
+  "engines.order.cancelledAnnounce":
+    "이동을 취소했습니다. {engine}은(는) {total}개 중 {position}번째입니다.",
+  "engines.order.save": "순서 저장",
+  "engines.order.saveLabel": "{name}의 새 순서 저장",
+  "engines.order.discard": "변경 취소",
+  "engines.order.discardLabel": "{name}의 순서 변경 취소",
+  "engines.order.unsaved": "아직 저장하지 않음",
   "engines.order.saveFailed": "순서를 저장하지 못했습니다.",
   "engines.claude.default": "구독 기본값",
   "engines.claude.effort.low": "낮음",
@@ -3501,7 +3515,7 @@ export const ko: Catalog<typeof EN> = {
   "engines.list.ownBadge": "직접 정한 순서",
   "engines.list.apiBadge": "Anthropic API 켜짐",
   "engines.list.hint":
-    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 멤버를 열면 순서, 모델, 엔진을 다 쓰면 일어날 일을 바꿀 수 있습니다.",
+    "모든 멤버와 그 엔진을 시도하는 순서대로 보여 줍니다. 모델과 엔진을 다 쓰면 일어날 일은 멤버를 열어 바꿉니다.",
   "engines.list.chainAria": "{name}의 엔진, 순서대로",
   "engines.list.applyTo": "다음에 적용…",
   "engines.list.applyToLabel": "{name}의 순서를 다른 멤버에게 적용",

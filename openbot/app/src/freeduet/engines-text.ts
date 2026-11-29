@@ -391,16 +391,6 @@ export const OWN_ORDER_NOTE = englishT("engines.order.own");
 export const RECOMMENDED_ORDER_BUTTON = englishT("engines.order.recommended");
 export const recommendedOrderLabel = (name: string, t: T = englishT): string =>
   t("engines.order.recommendedLabel", { name });
-export const moveUpLabel = (
-  engine: string,
-  name: string,
-  t: T = englishT,
-): string => t("engines.order.moveUp", { engine, name });
-export const moveDownLabel = (
-  engine: string,
-  name: string,
-  t: T = englishT,
-): string => t("engines.order.moveDown", { engine, name });
 /** D139: the id of the subscription Claude Code engine in a member's chain; the model and effort choices show beside it only. */
 export const CLAUDE_ENGINE_ID = "claude-code";
 export const CLAUDE_DEFAULT_OPTION = englishT("engines.claude.default");

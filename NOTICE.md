@@ -153,6 +153,17 @@ The `whisper` image is listed in `openbot/.github/published-images.json`. Once a
 
 Checked on 18 November 2026 in an `agent-computer` image built from this repository (Ubuntu 24.04 package `ffmpeg` 7:6.1.1-3ubuntu5): `ffmpeg -buildconf` shows `--enable-gpl`, and neither `--enable-nonfree` nor `--enable-version3`. So that FFmpeg is the GPL build (GPL version 2 or later). It is installed as a separate program from the distribution's archive, and it is not copied into or linked with FreeDuet's own code (D61). Its source is the distribution's source package (`apt-get source ffmpeg` on the same release). The `whisper` image installs the package of its own base image, and its build was not checked on that date.
 
+## Libraries added to the app for moving an engine by drag and drop (D275)
+
+Used in `openbot/app/src/freeduet/engines-order-editor.tsx`. Pointer and touch dragging comes from the library; nothing of it is copied into the repository.
+
+| Library | Version | License | What it does here |
+|---|---|---|---|
+| [@dnd-kit/core](https://github.com/clauderic/dnd-kit) | 6.3.1 | MIT, © Claudéric Demers | The mouse and touch sensors, the drag state and the collision detection |
+| [@dnd-kit/sortable](https://github.com/clauderic/dnd-kit) | 10.0.0 | MIT, © Claudéric Demers | The sortable row of engine chips |
+| [@dnd-kit/utilities](https://github.com/clauderic/dnd-kit) | 3.2.2 | MIT, © Claudéric Demers | The CSS transform helper |
+| `@dnd-kit/accessibility` | 3.1.1 | MIT, © Claudéric Demers | Pulled in by `@dnd-kit/core`: the hidden instructions and the live region (`tslib`, already in the lockfile, is its only other requirement) |
+
 ## Font used by the app
 
 Installed from npm and used as it is, not copied into this repository. No font file is tracked by git.
