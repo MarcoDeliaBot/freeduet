@@ -366,11 +366,11 @@ describe("the gate (decideAction)", () => {
     }
   });
 
-  test("a routine's command is held to a card exactly as before (D35 reason)", async () => {
+  test("a command held to a card by a D35 reason (a remote session's, a standing rule's) is held exactly as before", async () => {
     const outcome = await decideAction({
       ...base,
       candidate: runCommand("ls"),
-      alwaysAsk: "A routine's change is asked every time.",
+      alwaysAsk: "A command from a remote session is asked every time.",
       model: unreachable,
     });
     expect(outcome).toMatchObject({ behaviour: "ask", source: "always_ask" });
