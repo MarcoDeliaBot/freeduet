@@ -4144,6 +4144,119 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `finale.coffee` | Pague um café para nós | Ofereça um café | 1 |
 | `faq.a3` | cada assistente rodam | cada assistente funcionam | 1 |
 
+## 201. German, Italian, Polish and Russian site text re-checked with the rules (D263)
+
+**D263 (29 November 2026, the maintainer).** After French and Portuguese (D259), `site/app/src/i18n/de.json`, `it.json`, `pl.json` and `ru.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`. The review is by an AI; no native speaker has read these files yet.
+
+- **What changed.** Only what a rule required: 25 replacements in German, 22 in Italian, 20 in Polish, 18 in Russian (the tables below; "Rule" is the main rule, 1 to 6 as in the README). Where a sentence is running text, "your yes" became "dein Okay" (German), "il tuo via libera" (Italian), "Twoja zgoda" (Polish) and "твоё согласие" (Russian); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "Ja / sì / tak / да". "Politely" is gone from `how.lead`, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in each language and says what plain Full access is against the variant "without payments". Needless subject pronouns were dropped in Italian and Polish; "Bring your own" became "you use / you need" in Polish and Russian.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Regional choices (maintainer to confirm).** German: "Installateur" (plumber; "Klempner" is Germany-leaning), "Smartphone" (not "Handy", which Switzerland does not use), "Portemonnaie", "Torhüter". Iris's role tag `hero.iris_tag` is kept as on main in Italian, Polish and Russian, and is "Chief of Staff" in German, because the app shows "Chief of Staff" under Iris in every language; the maintainer chooses the role name for site and app together. The address forms (du, tu, Ty, ты) are unchanged. Polish keeps masculine forms for the reader ("sam wpisałeś", "żebyś widział"); a gender-neutral rewrite is not done.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### German (25 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | bitten sie dich *um dein Ja, bevor | warten sie auf *dein Okay, bevor | 2 |
+| `reel.s3.caption` | fragen Senden, Bezahlen, Unterschreiben, Buchen und Löschen nach deinem Ja: | warten Senden, Bezahlen, Unterschreiben, Buchen und Löschen auf dein Okay: | 2 |
+| `how.lead` | vor deiner Genehmigungskarte höflich anhält | an deiner Genehmigungskarte anhält und wartet | 2 |
+| `how.step4.title` | Eine Karte bittet um dein Ja | Eine Karte wartet auf dein Okay | 2 |
+| `how.step4.body` | hält die Arbeit hier standardmäßig für dein Ja an | hält die Arbeit hier standardmäßig an und wartet auf dein Okay | 2 |
+| `demo.booking.reply` | Wartet auf dein Ja. | Wartet auf dein Okay. | 2 |
+| `member.jules.desc` | hält die Buchung für dein Ja zurück | hält die Buchung zurück, bis du Okay sagst | 2 |
+| `member.kai.desc` | ohne dein Ja in einen Store | ohne dein Okay in einen Store | 2 |
+| `faq.a5` | ohne dein Ja. | ohne dein Okay. | 2 |
+| `safety.send.rule` | zählt als dein Ja | gilt als dein Okay | 2 |
+| `safety.lead` | Standardmäßig fragen diese fünf zuerst nach deiner Genehmigungskarte. | Standardmäßig bleiben diese fünf zuerst an deiner Genehmigungskarte stehen und warten. | 2 |
+| `safety.lead` | Geldbeutel | Portemonnaie | 1 |
+| `team.lead` | Torwart | Torhüter | 1 |
+| `reel.desk_who` | Klempner | Installateur | 1 |
+| `demo.mail.prompt` | des Klempners | des Installateurs | 1 |
+| `demo.mail.d1v` | Der Klempner | Der Installateur | 1 |
+| `orbit.otto.task` | den Klempner | den Installateur | 1 |
+| `member.kai.desc` | Browser- und Handyspiele | Browser- und Smartphone-Spiele | 1 |
+| `faq.q6` | meinem Handy | meinem Smartphone | 1 |
+| `faq.a6` | einen Handy-Browser von deinem Computer aus | den Browser eines Smartphones von deinem Computer aus | 1 |
+| `faq.a6` | vom Handy aus | vom Smartphone aus | 1 |
+| `faq.a4` | und Full access, falls du es für ein Mitglied einschaltest, das nur für Anfragen gilt | und Full access (vollständiger Zugriff), falls du es für ein Mitglied einschaltest; es gilt nur für Anfragen | 5 |
+| `faq.a4` | außer du hast das einfache Full access gewählt | außer du hast das einfache Full access gewählt (nicht die Variante „ohne Zahlungen“) | 5 |
+| `faq.a2` | Ein Installer als Doppelklick-Datei steht | Ein Installationsprogramm in einer einzigen Datei, per Doppelklick, steht | 6 |
+| `faq.h2` | Fragen, die Leute zuerst stellen. | Fragen, die sich die meisten zuerst stellen. | 2 |
+
+### Italian (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | e di default loro *chiedono il tuo sì prima di | e di default *aspettano il tuo via libera prima di | 2 |
+| `reel.s1.caption` | lei smista in silenzio | smista in silenzio | 3 |
+| `reel.lead` | prenotazioni a cena | prenotazioni per la cena | 2 |
+| `reel.s3.caption` | chiedono il tuo sì: | aspettano il tuo via libera: | 2 |
+| `how.lead` | fermarsi con garbo davanti | fermarsi e aspettare davanti | 2 |
+| `how.step4.title` | Una scheda chiede il tuo sì | Una scheda aspetta il tuo via libera | 2 |
+| `how.step4.body` | in attesa del tuo sì, di default | in attesa del tuo via libera, di default | 2 |
+| `demo.booking.reply` | In attesa del tuo sì. | In attesa del tuo via libera. | 2 |
+| `member.iris.desc` | Lei affida | Affida | 3 |
+| `member.jules.desc` | in attesa del tuo sì | in attesa del tuo via libera | 2 |
+| `member.mark.desc` | senza il tuo sì | senza il tuo via libera | 2 |
+| `member.kai.desc` | senza il tuo sì | senza il tuo via libera | 2 |
+| `faq.a5` | senza il tuo sì | senza il tuo via libera | 2 |
+| `install.s4.text` | chiede il tuo sì dove serve | chiede il tuo via libera dove serve | 2 |
+| `bento.routines.all` | chiede comunque il tuo sì | chiede comunque il tuo via libera | 2 |
+| `safety.send.rule` | conta come il tuo sì | vale come tuo via libera | 2 |
+| `member.basil.desc` | e lui ti propone | e ti propone | 3 |
+| `safety.lead` | questi cinque chiedono prima la tua scheda di approvazione | questi cinque si fermano prima alla tua scheda di approvazione e aspettano | 2 |
+| `faq.a1` | Porti l'abbonamento AI mensile che hai già | Usi l'abbonamento AI mensile che hai già | 2 |
+| `faq.h2` | Le domande che la gente fa per prime. | Le prime domande che tutti si fanno. | 2 |
+| `faq.a4` | e Full access, se lo attivi | e Full access (accesso completo), se lo attivi | 5 |
+| `faq.a4` | il Full access semplice | il Full access semplice (non la variante «senza pagamenti») | 5 |
+
+### Polish (20 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | a domyślnie oni *czekają na Twoje „tak”, zanim | a domyślnie *czekają na Twoją zgodę, zanim | 3 |
+| `reel.s1.caption` | ona po cichu kieruje | po cichu kieruje | 3 |
+| `reel.s3.caption` | czekają na Twoje „tak”: | czekają na Twoją zgodę: | 2 |
+| `how.lead` | grzecznie zatrzymuje się przy | zatrzymuje się i czeka przy | 2 |
+| `how.step4.title` | Karta prosi o Twoje „tak” | Karta czeka na Twoją zgodę | 2 |
+| `demo.booking.reply` | Czeka na Twoje „tak”. | Czeka na Twoją zgodę. | 2 |
+| `member.iris.desc` | Ona kieruje | Kieruje | 3 |
+| `member.jules.desc` | do Twojego „tak” | do Twojej zgody | 2 |
+| `member.mark.desc` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `member.kai.desc` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `faq.a5` | bez Twojego „tak” | bez Twojej zgody | 2 |
+| `install.s4.text` | pyta o Twoje „tak” | pyta o Twoją zgodę | 2 |
+| `safety.send.rule` | liczy się jako Twoje „tak” | liczy się jako Twoja zgoda | 2 |
+| `safety.lead` | te pięć działań czeka najpierw na Twoją kartę zatwierdzenia | te pięć działań najpierw zatrzymuje się przy Twojej karcie zatwierdzenia i czeka | 2 |
+| `faq.h2` | Pytania, które ludzie zadają najpierw. | Pytania, które na początku zadaje każdy. | 2 |
+| `install.lead` | Przynieś własny plan Claude oraz Docker, Bash i Bun. | Potrzebujesz własnego planu Claude oraz Dockera, Basha i Buna. | 2 |
+| `faq.a1` | Przynosisz miesięczną subskrypcję AI | Korzystasz z miesięcznej subskrypcji AI | 2 |
+| `faq.a1` | na prawdziwą turę | na prawdziwe zapytanie | 2 |
+| `faq.a4` | oraz Full access, jeśli włączysz go dla członka, który obejmuje tylko prośby | oraz Full access (pełny dostęp), jeśli włączysz go dla członka; obejmuje tylko prośby | 5 |
+| `faq.a4` | chyba że wybierzesz zwykły Full access | chyba że wybierzesz zwykły Full access (nie wariant „bez płatności”) | 5 |
+
+### Russian (18 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | они *спрашивают твоё «да», прежде | они *ждут твоего согласия, прежде | 2 |
+| `reel.s3.caption` | ждут твоего «да»: | ждут твоего согласия: | 2 |
+| `how.lead` | вежливо останавливается у | останавливается и ждёт у | 2 |
+| `how.step4.title` | Карточка просит твоего «да» | Карточка ждёт твоего согласия | 2 |
+| `how.step4.body` | ждёт твоего «да» | ждёт твоего согласия | 2 |
+| `demo.booking.reply` | Жду твоего «да». | Жду твоего согласия. | 2 |
+| `member.jules.desc` | до твоего «да» | до твоего согласия | 2 |
+| `member.mark.desc` | без твоего «да» | без твоего согласия | 2 |
+| `member.kai.desc` | без твоего «да» | без твоего согласия | 2 |
+| `faq.a5` | без твоего «да» | без твоего согласия | 2 |
+| `safety.send.rule` | считается твоим «да» | считается твоим согласием | 2 |
+| `safety.lead` | эти пять действий ждут твоей карточки одобрения | эти пять действий останавливаются и ждут у твоей карточки одобрения | 2 |
+| `faq.a1` | Ты приносишь ежемесячную | Ты используешь ежемесячную | 2 |
+| `faq.h2` | Вопросы, которые задают первыми. | Первые вопросы, которые обычно задают. | 2 |
+| `faq.a4` | и Full access, если ты включил его для участника, которое действует только на запросы | и Full access (полный доступ), если ты включил его для участника; он действует только на запросы | 5 |
+| `faq.a4` | если ты не выбрал обычный Full access | если ты не выбрал обычный Full access (не вариант «без платежей») | 5 |
+| `faq.a6` | умеет сопрягать браузер телефона с твоим компьютером | умеет подключать браузер телефона к твоему компьютеру | 6 |
+| `faq.a6` | Отзыв сопряжения | Отзыв подключения | 6 |
 ## 200. Message times, copy, and saved messages (D260, D261, D262)
 
 **Decided by the maintainer on 29 November 2026, 12:05**, on the coordinator's recommendation: a small date and time on messages (D260), "Copia" on a message and "Copia conversazione" on the conversation (D261), and a star "Salva" with a page "Salvati" (D262). The look waits for his yes: the previews are in the pull request.
