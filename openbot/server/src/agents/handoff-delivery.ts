@@ -30,8 +30,8 @@ import {
   createNotebook,
   NOTEBOOK_NOTE,
   type NotebookGateway,
-  notesBrief,
   noteTool,
+  notesBrief,
 } from "../freeduet/notebook";
 import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
 import {
