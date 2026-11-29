@@ -39,8 +39,10 @@ export const de: Catalog<typeof EN> = {
   "shell.unarchiveNamed": "{name} wiederherstellen",
   "shell.earlier": "Frühere Unterhaltungen",
   "shell.newConversation": "Neue Unterhaltung",
-  "shell.newConversationKept": "Deine frühere Unterhaltung mit {name} wird nach „Archiviert“ verschoben, sobald du die erste Nachricht schickst. Du kannst sie weiterhin öffnen und lesen. {name} behält alles, was es sich gemerkt hat: Nichts wird gelöscht.",
-  "shell.newConversationWorking": "{name} arbeitet in der früheren Unterhaltung noch weiter und beendet die Arbeit dort. Nichts wird abgebrochen. Diese Unterhaltung wird nach „Archiviert“ verschoben, sobald du hier die erste Nachricht schickst.",
+  "shell.newConversationKept":
+    "Deine frühere Unterhaltung mit {name} wird nach „Archiviert“ verschoben, sobald du die erste Nachricht schickst. Du kannst sie weiterhin öffnen und lesen. {name} behält alles, was es sich gemerkt hat: Nichts wird gelöscht.",
+  "shell.newConversationWorking":
+    "{name} arbeitet in der früheren Unterhaltung noch weiter und beendet die Arbeit dort. Nichts wird abgebrochen. Diese Unterhaltung wird nach „Archiviert“ verschoben, sobald du hier die erste Nachricht schickst.",
   "shell.manage": "Verwalten",
   "shell.signOut": "Abmelden",
   "nav.bots": "Assistenten",
@@ -1194,18 +1196,25 @@ export const de: Catalog<typeof EN> = {
     "Was ein Assistent mit Full access ohne Nachfrage bei dir getan hat, das Neueste zuerst.",
   "fullaccess.nothingYet": "Noch nichts.",
   "fullaccess.all.title": "Automatikmodus",
-  "fullaccess.all.description": "Setze Full access für alle deine Mitglieder auf einmal, statt einzeln. Das setzt nur die eigene Wahl jedes Mitglieds darunter, und zwar nur für dich. Danach kannst du jedes Mitglied noch ändern.",
+  "fullaccess.all.description":
+    "Setze Full access für alle deine Mitglieder auf einmal, statt einzeln. Das setzt nur die eigene Wahl jedes Mitglieds darunter, und zwar nur für dich. Danach kannst du jedes Mitglied noch ändern.",
   "fullaccess.all.open": "Für alle Mitglieder setzen",
-  "fullaccess.all.dialogDescription": "Dieselben drei Stufen wie bei einem einzelnen Mitglied. Passwörter und Sicherheitseinstellungen brauchen weiterhin dich, und es gilt nur für das, worum du in deinen eigenen Chats bittest.",
+  "fullaccess.all.dialogDescription":
+    "Dieselben drei Stufen wie bei einem einzelnen Mitglied. Passwörter und Sicherheitseinstellungen brauchen weiterhin dich, und es gilt nur für das, worum du in deinen eigenen Chats bittest.",
   "fullaccess.all.off": "Aus",
   "fullaccess.all.noPayments": "Automatisch ohne Zahlungen",
   "fullaccess.all.full": "Vollautomatisch",
-  "fullaccess.all.offText": "Jedes Mitglied fragt jedes Mal wieder nach, bevor es sendet, bezahlt, unterschreibt, bucht oder löscht.",
-  "fullaccess.all.noPayments.p1": "Jedes Mitglied sendet, unterschreibt, bucht und löscht, ohne dich vorher zu fragen. Zahlungen und Käufe fragen dich weiterhin. Ein Mitglied kann auf das reagieren, was es liest, etwa eine E-Mail oder eine Webseite. Wähle das also nur, wenn du allen Mitgliedern das zutraust.",
-  "fullaccess.all.full.p1": "Jedes Mitglied sendet, bezahlt, unterschreibt, bucht und löscht, ohne dich vorher zu fragen. Ein Mitglied kann auf das reagieren, was es liest, etwa eine E-Mail oder eine Webseite. Wähle das also nur, wenn du allen Mitgliedern das zutraust.",
+  "fullaccess.all.offText":
+    "Jedes Mitglied fragt jedes Mal wieder nach, bevor es sendet, bezahlt, unterschreibt, bucht oder löscht.",
+  "fullaccess.all.noPayments.p1":
+    "Jedes Mitglied sendet, unterschreibt, bucht und löscht, ohne dich vorher zu fragen. Zahlungen und Käufe fragen dich weiterhin. Ein Mitglied kann auf das reagieren, was es liest, etwa eine E-Mail oder eine Webseite. Wähle das also nur, wenn du allen Mitgliedern das zutraust.",
+  "fullaccess.all.full.p1":
+    "Jedes Mitglied sendet, bezahlt, unterschreibt, bucht und löscht, ohne dich vorher zu fragen. Ein Mitglied kann auf das reagieren, was es liest, etwa eine E-Mail oder eine Webseite. Wähle das also nur, wenn du allen Mitgliedern das zutraust.",
   "fullaccess.all.fullWarning": "Warnung: vollautomatisch für alle Mitglieder",
-  "fullaccess.all.understood": "Ich verstehe, und ich möchte, dass jedes Mitglied ohne Nachfrage handelt, Zahlungen eingeschlossen.",
-  "fullaccess.all.later": "Ein Mitglied, das du später hinzufügst, startet auf Aus, bis du es einstellst.",
+  "fullaccess.all.understood":
+    "Ich verstehe, und ich möchte, dass jedes Mitglied ohne Nachfrage handelt, Zahlungen eingeschlossen.",
+  "fullaccess.all.later":
+    "Ein Mitglied, das du später hinzufügst, startet auf Aus, bis du es einstellst.",
   "fullaccess.all.apply": "Übernehmen: {label}",
   "approvals.audience.owner": "Nur der Eigentümer",
   "approvals.audience.team": "Alle",
@@ -3488,12 +3497,16 @@ export const de: Catalog<typeof EN> = {
   "files.preview": "Vorschau",
   "files.previewClose": "Vorschau schließen",
   "files.previewLoading": "Vorschau wird vorbereitet…",
-  "files.previewError": "Von dieser Datei konnte keine Vorschau angezeigt werden.",
+  "files.previewError":
+    "Von dieser Datei konnte keine Vorschau angezeigt werden.",
   "files.previewTooBig": "Zu groß für eine Vorschau, lade sie herunter.",
-  "files.previewOtherFiles": "Diese Seite nutzt andere Dateien: Lade das ZIP-Archiv herunter.",
-  "files.previewTextCut": "Es wird nur der Anfang gezeigt. Lade die Datei herunter, um sie ganz zu lesen.",
+  "files.previewOtherFiles":
+    "Diese Seite nutzt andere Dateien: Lade das ZIP-Archiv herunter.",
+  "files.previewTextCut":
+    "Es wird nur der Anfang gezeigt. Lade die Datei herunter, um sie ganz zu lesen.",
   "files.previewFrame": "Vorschau von {name}",
-  "files.previewNote": "Wird in einem geschlossenen Kasten gezeigt: Er kann diese App und deine Daten nicht sehen.",
+  "files.previewNote":
+    "Wird in einem geschlossenen Kasten gezeigt: Er kann diese App und deine Daten nicht sehen.",
   "files.zip": "Alle herunterladen (ZIP)",
   "files.zipping": "ZIP wird vorbereitet…",
   "files.zipError": "Das ZIP konnte nicht erstellt werden.",
@@ -3520,13 +3533,15 @@ export const de: Catalog<typeof EN> = {
   // files-end
   // mirror-start
   "mirror.title": "{name} beobachten",
-  "mirror.purpose": "Nur lesen. Beobachten sendet nichts an {name}: keine Nachricht, kein Lauf, keine Genehmigung.",
+  "mirror.purpose":
+    "Nur lesen. Beobachten sendet nichts an {name}: keine Nachricht, kein Lauf, keine Genehmigung.",
   "mirror.watch": "Beobachten",
   "mirror.watchLabel": "Die Arbeit von {name} beobachten",
   "mirror.close": "Schließen",
   "mirror.task": "Die Aufgabe",
   "mirror.steps": "Was {name} bisher getan hat",
-  "mirror.noSteps": "Noch keine Schritte zu zeigen. Sie erscheinen hier, während {name} arbeitet.",
+  "mirror.noSteps":
+    "Noch keine Schritte zu zeigen. Sie erscheinen hier, während {name} arbeitet.",
   "mirror.more": "Ältere Schritte werden nicht gezeigt.",
   "mirror.said": "{name} hat gesagt",
   "mirror.usedTool": "{step} ({tool})",
@@ -3540,7 +3555,8 @@ export const de: Catalog<typeof EN> = {
   "mirror.screen": "Bildschirm von {name}",
   "mirror.noScreen": "Im Moment gibt es keinen Bildschirm zu zeigen.",
   "mirror.loading": "Wird geladen…",
-  "mirror.loadError": "Diese Ansicht konnte nicht geladen werden. Die Aufgabe ist vielleicht beendet.",
+  "mirror.loadError":
+    "Diese Ansicht konnte nicht geladen werden. Die Aufgabe ist vielleicht beendet.",
   "mirror.ended": "Diese Aufgabe ist beendet.",
   "mirror.chatLine": "Arbeitet an einer Aufgabe für {asker}:",
   "whiteboard.title": "Whiteboard",
@@ -3561,166 +3577,255 @@ export const de: Catalog<typeof EN> = {
   "engines.list.settingsLabel": "Einstellungen für {name}",
   "engines.list.ownBadge": "Eigene Reihenfolge",
   "engines.list.apiBadge": "Anthropic-API an",
-  "engines.list.hint": "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Öffne ein Mitglied, um seine Reihenfolge, sein Modell oder das zu ändern, was passiert, wenn eine Engine aufgebraucht ist.",
+  "engines.list.hint":
+    "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Öffne ein Mitglied, um seine Reihenfolge, sein Modell oder das zu ändern, was passiert, wenn eine Engine aufgebraucht ist.",
   "engines.list.chainAria": "Engines von {name}, in Reihenfolge",
   "engines.list.applyTo": "Übernehmen für…",
-  "engines.list.applyToLabel": "Die Reihenfolge von {name} auf andere Mitglieder übernehmen",
+  "engines.list.applyToLabel":
+    "Die Reihenfolge von {name} auf andere Mitglieder übernehmen",
   "engines.list.bulk": "Empfohlene Reihenfolge für alle",
-  "engines.list.bulkAsk": "Jedes Mitglied auf die empfohlene Reihenfolge zurücksetzen, mit deinen Anmeldungen zuerst? Von dir von Hand gesetzte Reihenfolgen werden ersetzt.",
+  "engines.list.bulkAsk":
+    "Jedes Mitglied auf die empfohlene Reihenfolge zurücksetzen, mit deinen Anmeldungen zuerst? Von dir von Hand gesetzte Reihenfolgen werden ersetzt.",
   "engines.list.bulkConfirm": "Ja, für alle übernehmen",
-  "engines.list.bulkDone": "{count} Mitglieder sind wieder auf der empfohlenen Reihenfolge.",
-  "engines.list.bulkNothing": "Jedes Mitglied hat schon die empfohlene Reihenfolge.",
-  "engines.list.bulkPartial": "{count} geändert, {failed} fehlgeschlagen: {names}.",
+  "engines.list.bulkDone":
+    "{count} Mitglieder sind wieder auf der empfohlenen Reihenfolge.",
+  "engines.list.bulkNothing":
+    "Jedes Mitglied hat schon die empfohlene Reihenfolge.",
+  "engines.list.bulkPartial":
+    "{count} geändert, {failed} fehlgeschlagen: {names}.",
   "engines.apply.title": "Die Reihenfolge von {name} übernehmen für",
-  "engines.apply.note": "Jedes Mitglied behält seine eigenen Engines: Eine, die es nicht hat, wird übersprungen, und eine, die nur es hat, bleibt am Ende.",
+  "engines.apply.note":
+    "Jedes Mitglied behält seine eigenen Engines: Eine, die es nicht hat, wird übersprungen, und eine, die nur es hat, bleibt am Ende.",
   "engines.apply.all": "Alle anderen Mitglieder",
   "engines.apply.tickLabel": "Übernehmen für {name}",
   "engines.apply.go": "Übernehmen",
   "engines.apply.confirmFor": "Braucht deine Bestätigung: {names}",
   "engines.apply.done": "{count} Mitglieder geändert.",
-  "engines.apply.nothing": "Nichts zu ändern: Alle haben diese Reihenfolge schon.",
-  "engines.apply.partial": "{count} geändert, {failed} fehlgeschlagen: {names}.",
+  "engines.apply.nothing":
+    "Nichts zu ändern: Alle haben diese Reihenfolge schon.",
+  "engines.apply.partial":
+    "{count} geändert, {failed} fehlgeschlagen: {names}.",
   // engines-list-end
   // member-word-rest (D211): app strings that still said Bot
-  "member.skill.instructionsHint": "Was dem Mitglied gesagt wird, wenn du den Befehl nutzt. Schreib es als Anweisung an das Mitglied.",
+  "member.skill.instructionsHint":
+    "Was dem Mitglied gesagt wird, wenn du den Befehl nutzt. Schreib es als Anweisung an das Mitglied.",
   "member.skill.listTitle": "Mitglieder",
   "member.skill.noneOwned": "Du hast noch kein eigenes Mitglied.",
   "member.skill.pickLead": "Mitglieder, die du hier auswählst, bieten",
-  "member.skill.pickTail": "an, wenn du",
+  "member.skill.pickTail": "an, wenn du eintippst:",
   "member.skill.keepIt": "Mitglieder, die sie schon haben, behalten sie.",
-  "member.skill.namingNoAccess": "Ein Werkzeug zu nennen, gibt keinen Zugriff. Ein Mitglied kann Werkzeuge nur nutzen, wenn es sie schon hat.",
+  "member.skill.namingNoAccess":
+    "Ein Werkzeug zu nennen, gibt keinen Zugriff. Ein Mitglied kann Werkzeuge nur nutzen, wenn es sie schon hat.",
   "member.skill.putOn": "Einem Mitglied zuweisen",
-  "member.skill.badDraft": "Der Entwurf des Mitglieds war keine gültige Fähigkeit. Nichts wurde gespeichert, und das Mitglied weiß, was es korrigieren muss.",
-  "member.skill.onlyYou": "Nur du siehst sie, und sie wirken auf Mitglieder, die dir gehören.",
-  "member.skill.researchTitle": "{ref}: nutzt die Recherche-App, die das Mitglied hat",
-  "member.skill.loadsTools": "Diese Fähigkeit lädt für diese Antwort diese Werkzeuge. Sie gibt keinen Zugriff. Ein Mitglied kann nur Werkzeuge nutzen, die es schon hat.",
-  "member.skill.typeSlash": "und der Name einer Fähigkeit gibt einem Mitglied diese Anweisung. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
-  "member.skill.workspaceDesc": "Ein Administrator schreibt sie für alle und wählt aus, welche Mitglieder sie nutzen.",
-  "member.handoff.desc": "Die Mitglieder, die dieses Mitglied um Hilfe bitten kann. Daran ändert sich nicht, wer es um Hilfe bitten darf. Ihre Antworten kommen unter ihrem Namen in dieselbe Unterhaltung zurück.",
+  "member.skill.badDraft":
+    "Der Entwurf des Mitglieds war keine gültige Fähigkeit. Nichts wurde gespeichert, und das Mitglied weiß, was es korrigieren muss.",
+  "member.skill.onlyYou":
+    "Nur du siehst sie, und sie wirken auf Mitglieder, die dir gehören.",
+  "member.skill.researchTitle":
+    "{ref}: nutzt die Recherche-App, die das Mitglied hat",
+  "member.skill.loadsTools":
+    "Diese Fähigkeit lädt für diese Antwort diese Werkzeuge. Sie gibt keinen Zugriff. Ein Mitglied kann nur Werkzeuge nutzen, die es schon hat.",
+  "member.skill.typeSlash":
+    "und der Name einer Fähigkeit gibt einem Mitglied diese Anweisung. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
+  "member.skill.workspaceDesc":
+    "Ein Administrator schreibt sie für alle und wählt aus, welche Mitglieder sie nutzen.",
+  "member.handoff.desc":
+    "Die Mitglieder, um deren Hilfe dieses Mitglied bitten kann. Das ändert nicht, wer es um Hilfe bitten darf. Ihre Antworten kommen unter ihrem Namen in dieselbe Unterhaltung zurück.",
   "member.handoff.title": "Mitglieder, die es fragen kann",
-  "member.handoff.off": "Übergaben zwischen Mitgliedern sind ausgeschaltet. Diese Einstellungen bleiben erhalten und gelten wieder, sobald ein Admin sie wieder einschaltet.",
-  "member.handoff.notGrantable": "Dieses Mitglied darf keine Aufgaben an andere Mitglieder übergeben. Andere Mitglieder können ihm weiterhin Aufgaben übergeben.",
-  "member.handoff.none": "Noch keine anderen Mitglieder. Sobald es mehr gibt, kannst du hier festlegen, dass dieses Mitglied sie fragen darf.",
+  "member.handoff.off":
+    "Übergaben zwischen Mitgliedern sind ausgeschaltet. Diese Einstellungen bleiben erhalten und gelten wieder, sobald ein Admin sie wieder einschaltet.",
+  "member.handoff.notGrantable":
+    "Dieses Mitglied darf keine Aufgaben an andere Mitglieder übergeben. Andere Mitglieder können ihm weiterhin Aufgaben übergeben.",
+  "member.handoff.none":
+    "Noch keine anderen Mitglieder. Sobald es mehr gibt, kannst du hier festlegen, dass dieses Mitglied sie fragen darf.",
   "member.handoff.hidden": "{title} · in deiner Mitgliederliste ausgeblendet",
   "member.handoff.letAsk": "Dieses Mitglied darf {name} fragen",
-  "member.handoff.adminDecides": "Ein Admin legt fest, welche Mitglieder dieses fragen darf.",
-  "member.key.has": "Dieses Mitglied hat einen Schlüssel und kann daher seine Werkzeuge nutzen. Wenn du einen neuen Schlüssel erstellst, hört der alte sofort auf zu funktionieren.",
-  "member.key.none": "Dieses Mitglied hat noch keinen Schlüssel. Es kann sprechen, aber keine Werkzeuge nutzen. Erstelle einen Schlüssel und füge ihn in die Konfiguration deines Agenten ein.",
+  "member.handoff.adminDecides":
+    "Ein Admin legt fest, welche Mitglieder dieses fragen darf.",
+  "member.key.has":
+    "Dieses Mitglied hat einen Schlüssel und kann daher seine Werkzeuge nutzen. Wenn du einen neuen Schlüssel erstellst, hört der alte sofort auf zu funktionieren.",
+  "member.key.none":
+    "Dieses Mitglied hat noch keinen Schlüssel. Es kann sprechen, aber keine Werkzeuge nutzen. Erstelle einen Schlüssel und füge ihn in die Konfiguration deines Agenten ein.",
   "member.proposed.writing": "Das Mitglied wird ausgearbeitet…",
   "member.proposed.notCreated": "Das Mitglied wurde nicht angelegt.",
-  "member.proposed.clash": "Es gibt schon ein {title}, und es gehört {owner}. Zwei Mitglieder mit demselben Namen sind schwer zu unterscheiden.",
+  "member.proposed.clash":
+    "Es gibt schon ein {title}, und es gehört {owner}. Zwei Mitglieder mit demselben Namen sind schwer zu unterscheiden.",
   "member.proposed.newOne": "ein neues Mitglied",
   "member.proposed.open": "{name} öffnen",
   "member.proposed.theMember": "das Mitglied",
   "member.proposed.create": "Mitglied anlegen",
-  "member.proposed.cantCreate": "Dieses Mitglied konnte so, wie es geschrieben ist, nicht angelegt werden. Es wird gerade umgeschrieben.",
+  "member.proposed.cantCreate":
+    "Dieses Mitglied konnte so, wie es geschrieben ist, nicht angelegt werden. Es wird gerade umgeschrieben.",
   "member.profile.loadError": "Dieses Mitglied konnte nicht geladen werden.",
-  "member.connect.ready": "{title} ist verbunden. Frag noch einmal, dann kann das Mitglied es nutzen.",
+  "member.connect.ready":
+    "{title} ist verbunden. Frag noch einmal, dann kann das Mitglied es nutzen.",
   "member.voice.speaker": "Mitglied",
-  "member.group.everyAnswers": "Jedes Mitglied antwortet der Reihe nach. Beginne mit @Name, um nur eines zu fragen.",
+  "member.group.everyAnswers":
+    "Jedes Mitglied antwortet der Reihe nach. Beginne mit @Name, um nur eines zu fragen.",
   "member.group.goneName": "Ein Mitglied, das nicht mehr hier ist",
   "member.group.another": "ein anderes Mitglied",
   "member.group.noAnswer": "Dieses Mitglied konnte nicht antworten.",
-  "member.group.peopleNote": "Alle hier sehen die ganze Unterhaltung. Jedes Mitglied darin antwortet ihnen.",
-  "member.appAccess.ready": "{name} ist jetzt bereit. Frag noch einmal, dann kann das Mitglied es nutzen.",
-  "member.chat.turnStarted": "Das Mitglied konnte nicht weitermachen, weil ein anderer Durchgang begonnen hat. Prüfe, was es schon getan hat, bevor du es erneut versuchst.",
-  "member.chat.stillWorking": "Dieses Mitglied arbeitet noch an etwas. Warte, oder halte es vorher an.",
-  "member.chat.deleted": "Dieses Mitglied wurde gelöscht. Du kannst diese Unterhaltung weiterhin lesen, aber das Mitglied kann nicht mehr antworten.",
-  "member.composer.truncates": "Das Mitglied liest nur die ersten 120.000 Zeichen dieser Datei.",
+  "member.group.peopleNote":
+    "Alle hier sehen die ganze Unterhaltung. Jedes Mitglied darin antwortet ihnen.",
+  "member.appAccess.ready":
+    "{name} ist jetzt bereit. Frag noch einmal, dann kann das Mitglied es nutzen.",
+  "member.chat.turnStarted":
+    "Das Mitglied konnte nicht weitermachen, weil ein anderer Durchgang begonnen hat. Prüfe, was es schon getan hat, bevor du es erneut versuchst.",
+  "member.chat.stillWorking":
+    "Dieses Mitglied arbeitet noch an etwas. Warte, oder halte es vorher an.",
+  "member.chat.deleted":
+    "Dieses Mitglied wurde gelöscht. Du kannst diese Unterhaltung weiterhin lesen, aber das Mitglied kann nicht mehr antworten.",
+  "member.composer.truncates":
+    "Das Mitglied liest nur die ersten 120.000 Zeichen dieser Datei.",
   "member.composer.triggerLabel": "Mitglied",
   "member.composer.triggerEmpty": "Keine Mitglieder in dieser Unterhaltung",
   "member.recipient.choose": "Wähle ein Mitglied",
   "member.recipient.choosePlaceholder": "Wähle ein Mitglied…",
   "member.recipient.noMatch": "Kein Mitglied mit diesem Namen.",
-  "member.consent.once": "Einmal erlaubt. Bitte das Mitglied, es noch einmal zu versuchen.",
-  "member.consent.always": "Für dieses Mitglied immer erlaubt. Bitte es, noch einmal zu versuchen.",
+  "member.consent.once":
+    "Einmal erlaubt. Bitte das Mitglied, es noch einmal zu versuchen.",
+  "member.consent.always":
+    "Für dieses Mitglied immer erlaubt. Bitte es, noch einmal zu versuchen.",
   "member.consent.alwaysThis": "Für dieses Mitglied immer erlauben",
-  "member.tasks.loadError": "Deine Mitglieder konnten nicht geladen werden. Lade die Seite neu.",
-  "member.capabilities.purpose": "Was deine Mitglieder können und was sie sich über dich merken.",
+  "member.tasks.loadError":
+    "Deine Mitglieder konnten nicht geladen werden. Lade die Seite neu.",
+  "member.capabilities.purpose":
+    "Was deine Mitglieder können und was sie sich über dich merken.",
   "member.task.yourMember": "dein Mitglied",
   "member.question.reply": "{name} antworten",
   "member.question.theMember": "das Mitglied",
   "member.gallery.puttingTogether": "Das Mitglied stellt die Fragen zusammen.",
-  "member.gallery.invalidReturned": "Das Formular hatte ungültige Fragen. Das Mitglied kann ein korrigiertes Formular schicken.",
+  "member.gallery.invalidReturned":
+    "Das Formular hatte ungültige Fragen. Das Mitglied kann ein korrigiertes Formular schicken.",
   "member.gallery.returnTo": "Zurück zum Mitglied",
-  "member.gallery.shared": "Felder mit * sind Pflichtfelder. Deine Antworten werden mit dem Mitglied geteilt.",
+  "member.gallery.shared":
+    "Felder mit * sind Pflichtfelder. Deine Antworten werden mit dem Mitglied geteilt.",
   "member.gallery.waiting": "Warten auf das Mitglied…",
   "member.gallery.activityTitle": "Aktivität der Mitglieder",
-  "member.gallery.activityNone": "Kein Mitglied hat in den letzten {days} Tagen etwas getan.",
-  "member.gallery.noComponents": "Dieses Mitglied kann noch keine Komponenten nutzen. Es antwortet mit Text.",
-  "member.gallery.showsRecords": "Zeigt die eigenen Aufzeichnungen von {product}. Es gibt nichts zu zeigen, bis ein Mitglied danach fragt.",
-  "member.roster.empty": "Starte eine Unterhaltung mit einem Mitglied, dann erscheint sie hier.",
-  "member.demo.approval": "Beispiel: Das Mitglied fragt, bevor es eine E-Mail sendet, mit „Ablehnen“ und „Einmal erlauben“",
-  "member.apps.noticeSave": "Beim Speichern können auch alle, die dieses Mitglied nutzen dürfen, das gemeinsame Konto {title} nutzen.",
-  "member.apps.noticeNoUse": "Dieses Mitglied kann das gemeinsame Konto {title} erst nutzen, wenn ein Admin festgelegt hat, wer das Mitglied nutzen darf.",
-  "member.apps.wants": "Einsatzbereit, aber diesem Mitglied fehlt noch alles, was seine Fähigkeiten brauchen: {list}. Nur ein Admin kann es zuweisen.",
-  "member.apps.owners": "Einsatzbereit. Dieses Mitglied nutzt das {name}-Konto seines Besitzers.",
-  "member.apps.reconnectOwner": "Dieses Mitglied nutzt das {name}-Konto seines Besitzers, das neu verbunden werden muss. Nur der Besitzer des Mitglieds kann es neu verbinden.",
-  "member.apps.notApproved": "Dieses Mitglied erreicht mehr Menschen, als ein Admin für das {name}-Konto deiner Organisation freigegeben hat. Nur ein Admin kann das freigeben.",
-  "member.apps.notGranted": "Dieses Mitglied hat {name} nicht bekommen. Nur ein Admin kann es zuweisen.",
-  "member.route.loadRoster": "Deine Mitglieder konnten nicht geladen werden. Lade die Seite neu.",
-  "member.route.notAvailable": "Dieses Mitglied steht dir nicht zur Verfügung. Es ist vielleicht nicht veröffentlicht oder nicht mit dir geteilt.",
-  "member.route.loadOne": "Dieses Mitglied konnte nicht geladen werden. Lade die Seite neu.",
+  "member.gallery.activityNone":
+    "Kein Mitglied hat in den letzten {days} Tagen etwas getan.",
+  "member.gallery.noComponents":
+    "Dieses Mitglied kann noch keine Komponenten nutzen. Es antwortet mit Text.",
+  "member.gallery.showsRecords":
+    "Zeigt die eigenen Aufzeichnungen von {product}. Es gibt nichts zu zeigen, bis ein Mitglied danach fragt.",
+  "member.roster.empty":
+    "Starte eine Unterhaltung mit einem Mitglied, dann erscheint sie hier.",
+  "member.demo.approval":
+    "Beispiel: Das Mitglied fragt, bevor es eine E-Mail sendet, mit „Ablehnen“ und „Einmal erlauben“",
+  "member.apps.noticeSave":
+    "Beim Speichern können auch alle, die dieses Mitglied nutzen dürfen, das gemeinsame Konto {title} nutzen.",
+  "member.apps.noticeNoUse":
+    "Dieses Mitglied kann das gemeinsame Konto {title} erst nutzen, wenn ein Admin festgelegt hat, wer das Mitglied nutzen darf.",
+  "member.apps.wants":
+    "Einsatzbereit, aber dieses Mitglied hat noch nicht alles, was seine Fähigkeiten brauchen: {list}. Nur ein Admin kann es zuweisen.",
+  "member.apps.owners":
+    "Einsatzbereit. Dieses Mitglied nutzt das {name}-Konto seines Besitzers.",
+  "member.apps.reconnectOwner":
+    "Dieses Mitglied nutzt das {name}-Konto seines Besitzers, das neu verbunden werden muss. Nur der Besitzer des Mitglieds kann es neu verbinden.",
+  "member.apps.notApproved":
+    "Dieses Mitglied erreicht mehr Menschen, als ein Admin für das {name}-Konto deiner Organisation freigegeben hat. Nur ein Admin kann das freigeben.",
+  "member.apps.notGranted":
+    "Dieses Mitglied hat {name} nicht bekommen. Nur ein Admin kann es zuweisen.",
+  "member.route.loadRoster":
+    "Deine Mitglieder konnten nicht geladen werden. Lade die Seite neu.",
+  "member.route.notAvailable":
+    "Dieses Mitglied steht dir nicht zur Verfügung. Es ist vielleicht nicht veröffentlicht oder nicht mit dir geteilt.",
+  "member.route.loadOne":
+    "Dieses Mitglied konnte nicht geladen werden. Lade die Seite neu.",
   "member.route.addPlaceholder": "Mitglied hinzufügen…",
   "member.route.choosePlaceholder": "Wähle ein Mitglied…",
   "member.route.noneFound": "Keine Mitglieder gefunden.",
   "member.route.loadThis": "Dieses Mitglied konnte nicht geladen werden.",
-  "member.route.loadThisReload": "Dieses Mitglied konnte nicht geladen werden. Lade die Seite neu.",
+  "member.route.loadThisReload":
+    "Dieses Mitglied konnte nicht geladen werden. Lade die Seite neu.",
   "member.route.noneCalled": "Es gibt kein Mitglied namens „{name}“.",
   "member.route.noneYet": "Es gibt noch keine Mitglieder.",
-  "member.route.earlierFailed": "Frühere Nachrichten konnten nicht geladen werden. Das Mitglied antwortet ohne sie.",
+  "member.route.earlierFailed":
+    "Frühere Nachrichten konnten nicht geladen werden. Das Mitglied antwortet ohne sie.",
   "member.start.picks": "{product} wählt das passende Mitglied. Gib",
   "member.start.toChoose": "um eins auszuwählen.",
-  "member.start.loadFailed": "Deine Mitglieder konnten nicht geladen werden, daher gibt es niemanden, dem du das schicken kannst. Lade die Seite neu.",
+  "member.start.loadFailed":
+    "Deine Mitglieder konnten nicht geladen werden, daher gibt es niemanden, dem du das schicken kannst. Lade die Seite neu.",
   "member.start.explore": "Mitglieder entdecken",
-  "member.start.sharedFailed": "Die mit dir geteilten Mitglieder konnten nicht geladen werden.",
+  "member.start.sharedFailed":
+    "Die mit dir geteilten Mitglieder konnten nicht geladen werden.",
   "member.start.nobody": "Bisher hat niemand ein Mitglied mit dir geteilt.",
-  "member.route.routines": "Was ein Mitglied nach Zeitplan erledigt, ohne dass du jedes Mal darum bittest. Angelegt und geändert wird es, indem du mit einem Mitglied sprichst. Diese Seite zeigt nur, was gerade aktiv ist, und lässt dich einen Lauf anhalten.",
-  "member.route.memory": "Was deine Mitglieder über dich wissen. Fakten, die du hinzufügst, erreichen jedes Mitglied. Was ein Mitglied von selbst lernt, bleibt bei diesem Mitglied.",
+  "member.route.routines":
+    "Was ein Mitglied nach Zeitplan erledigt, ohne dass du jedes Mal darum bittest. Angelegt und geändert wird es, indem du mit einem Mitglied sprichst. Diese Seite zeigt nur, was gerade aktiv ist, und lässt dich einen Lauf anhalten.",
+  "member.route.memory":
+    "Was deine Mitglieder über dich wissen. Fakten, die du hinzufügst, erreichen jedes Mitglied. Was ein Mitglied von selbst lernt, bleibt bei diesem Mitglied.",
   "member.route.settings": "Einstellungen der Mitglieder",
-  "member.route.signIn": "Dein Mitglied muss sich anmelden, um weiterzumachen. Was du hier eingibst, geht an dessen Browser, nicht in die Unterhaltung.",
-  "member.route.galleryDesc": "Was ein Mitglied in einer Unterhaltung zeichnen kann. Ein Admin legt fest, welche davon jedes Mitglied nutzen darf.",
-  "member.pw.byHand": "Öffne den Browser des Mitglieds und melde dich selbst an. Wähle dann „Ich habe mich angemeldet“, und das Mitglied macht weiter.",
+  "member.route.signIn":
+    "Dein Mitglied muss sich anmelden, um weiterzumachen. Was du hier eingibst, geht an dessen Browser, nicht in die Unterhaltung.",
+  "member.route.galleryDesc":
+    "Was ein Mitglied in einer Unterhaltung zeichnen kann. Ein Admin legt fest, welche davon jedes Mitglied nutzen darf.",
+  "member.pw.byHand":
+    "Öffne den Browser des Mitglieds und melde dich selbst an. Wähle dann „Ich habe mich angemeldet“, und das Mitglied macht weiter.",
   "member.pw.openBrowser": "Den Browser des Mitglieds öffnen",
-  "member.pw.goesIn": "Das geht direkt in den Browser des Mitglieds. Das Mitglied erfährt nur, ob es geklappt hat.",
-  "member.about.team": "Ein kostenloses, quelloffenes Team von Mitgliedern. Es läuft mit den KI-Tarifen, die du schon hast.",
-  "member.lib.reachComputer": "Der Computer des Mitglieds war nicht erreichbar. Versuch es noch einmal.",
+  "member.pw.goesIn":
+    "Das geht direkt in den Browser des Mitglieds. Das Mitglied erfährt nur, ob es geklappt hat.",
+  "member.about.team":
+    "Ein kostenloses, quelloffenes Team von Mitgliedern. Es läuft mit den KI-Tarifen, die du schon hast.",
+  "member.lib.reachComputer":
+    "Der Computer des Mitglieds war nicht erreichbar. Versuch es noch einmal.",
   "member.lib.loadRoster": "Deine Mitglieder konnten nicht geladen werden.",
   "member.lib.loadThis": "Dieses Mitglied konnte nicht geladen werden.",
-  "member.lib.loadHandoff": "Es konnte nicht geladen werden, welche Mitglieder dieses fragen darf",
-  "member.lib.separately": "Welche Mitglieder eine Aktion auslösen dürfen, wird weiterhin separat festgelegt. Eine Genehmigung ändert daran nichts.",
+  "member.lib.loadHandoff":
+    "Es konnte nicht geladen werden, welche Mitglieder dieses fragen darf",
+  "member.lib.separately":
+    "Welche Mitglieder eine Aktion auslösen dürfen, wird weiterhin separat festgelegt. Eine Genehmigung ändert daran nichts.",
   "member.lib.cantChange": "Dieses Mitglied konnte nicht geändert werden.",
-  "member.lib.loadApps": "Die Apps dieses Mitglieds konnten nicht geladen werden.",
-  "member.lib.loadSharedApps": "Die geteilten Apps dieses Mitglieds konnten nicht geladen werden.",
-  "member.lib.publishFailed": "Das Mitglied konnte nicht veröffentlicht werden.",
-  "member.lib.unpublishFailed": "Die Veröffentlichung des Mitglieds konnte nicht zurückgenommen werden.",
-  "member.lib.loadComponents": "Die Komponenten dieses Mitglieds konnten nicht geladen werden.",
-  "member.lib.instructionsRequired": "Anweisungen sind nötig. Nach ihnen richtet sich das Mitglied.",
-  "member.lib.saveFailed": "Diese Änderung am Mitglied konnte nicht gespeichert werden.",
-  "member.lib.appsNotLoaded": "Die Apps dieses Mitglieds konnten nicht geladen werden.",
-  "member.lib.appForNotLoaded": "Was {app} für dieses Mitglied bedeutet, konnte nicht geladen werden.",
+  "member.lib.loadApps":
+    "Die Apps dieses Mitglieds konnten nicht geladen werden.",
+  "member.lib.loadSharedApps":
+    "Die geteilten Apps dieses Mitglieds konnten nicht geladen werden.",
+  "member.lib.publishFailed":
+    "Das Mitglied konnte nicht veröffentlicht werden.",
+  "member.lib.unpublishFailed":
+    "Die Veröffentlichung des Mitglieds konnte nicht zurückgenommen werden.",
+  "member.lib.loadComponents":
+    "Die Komponenten dieses Mitglieds konnten nicht geladen werden.",
+  "member.lib.instructionsRequired":
+    "Anweisungen sind nötig. Nach ihnen richtet sich das Mitglied.",
+  "member.lib.saveFailed":
+    "Diese Änderung am Mitglied konnte nicht gespeichert werden.",
+  "member.lib.appsNotLoaded":
+    "Die Apps dieses Mitglieds konnten nicht geladen werden.",
+  "member.lib.appForNotLoaded":
+    "Was {app} für dieses Mitglied bedeutet, konnte nicht geladen werden.",
   "member.lib.pick": "Ein Mitglied konnte nicht ausgewählt werden.",
-  "member.lib.reach": "Das Mitglied war nicht erreichbar. Versuch es noch einmal.",
-  "member.lib.github": "Damit erkennt {product} dich auf GitHub, sodass Ereignisse in einem Repository die Arbeit deiner Mitglieder anstoßen können.",
-  "member.lib.orgAccount": "Das Konto deiner Organisation. Hier handeln die Mitglieder als Team.",
+  "member.lib.reach":
+    "Das Mitglied war nicht erreichbar. Versuch es noch einmal.",
+  "member.lib.github":
+    "Damit erkennt {product} dich auf GitHub, sodass Ereignisse in einem Repository die Arbeit deiner Mitglieder anstoßen können.",
+  "member.lib.orgAccount":
+    "Das Konto deiner Organisation. Hier handeln die Mitglieder als Team.",
   "member.lib.opFailed": "Vorgang mit dem Mitglied fehlgeschlagen",
   "member.lib.resetFailed": "Dieses Mitglied konnte nicht zurückgesetzt werden",
-  "member.lib.needsFailed": "Was deine Mitglieder brauchen, konnte nicht geladen werden",
-  "member.lib.stateFailed": "Der Zustand dieses Mitglieds konnte nicht geladen werden",
-  "member.lib.activityFailed": "Die Aktivität dieses Mitglieds konnte nicht geladen werden",
+  "member.lib.needsFailed":
+    "Was deine Mitglieder brauchen, konnte nicht geladen werden",
+  "member.lib.stateFailed":
+    "Der Zustand dieses Mitglieds konnte nicht geladen werden",
+  "member.lib.activityFailed":
+    "Die Aktivität dieses Mitglieds konnte nicht geladen werden",
   "member.lib.askedAnother": "Ein anderes Mitglied gefragt",
-  "member.lib.notAvailable": "{name} steht diesem Mitglied im Moment nicht zur Verfügung. Ein Administrator gibt Komponenten pro Mitglied frei.",
-  "member.lib.notAvailableAll": "{name} steht diesem Mitglied im Moment nicht zur Verfügung. Ein Administrator gibt Komponenten pro Mitglied frei und kann eine davon für alle Mitglieder auf einmal nicht mehr veröffentlichen.",
+  "member.lib.notAvailable":
+    "{name} steht diesem Mitglied im Moment nicht zur Verfügung. Ein Administrator gibt Komponenten pro Mitglied frei.",
+  "member.lib.notAvailableAll":
+    "{name} steht diesem Mitglied im Moment nicht zur Verfügung. Ein Administrator gibt Komponenten pro Mitglied frei und kann eine davon für alle Mitglieder auf einmal nicht mehr veröffentlichen.",
   "member.lib.stopped": "Das Mitglied hat aufgehört, ohne zu sagen, warum.",
   // td-start
   "nav.teamDashboard": "Team-Dashboard",
   "td.title": "Team-Dashboard",
-  "td.purpose": "Gezählt aus den eigenen Aufzeichnungen dieser Installation. Nichts davon stammt aus einer anderen Installation, und nichts verlässt diese.",
+  "td.purpose":
+    "Gezählt aus den eigenen Aufzeichnungen dieser Installation. Nichts davon stammt aus einer anderen Installation, und nichts verlässt diese.",
   "td.period": "Zeitraum",
   "td.days": { one: "{count} Tag", other: "{count} Tage" },
   "td.loading": "Die Arbeit des Teams wird gezählt…",
-  "td.loadError": "Die Arbeit des Teams konnte nicht gelesen werden. Versuch es gleich noch einmal.",
-  "td.partial": "Dieser Zeitraum enthält mehr Einträge, als eine Abfrage verarbeiten kann, daher fehlen die ältesten.",
+  "td.loadError":
+    "Die Arbeit des Teams konnte nicht gelesen werden. Versuch es gleich noch einmal.",
+  "td.partial":
+    "Dieser Zeitraum enthält mehr Einträge, als eine Abfrage verarbeiten kann, daher fehlen die ältesten.",
   "td.kpis": "Kennzahlen",
   "td.k.handoffs": "Übergaben",
   "td.k.time": "Zeit bis zum Abschluss",
@@ -3737,7 +3842,8 @@ export const de: Catalog<typeof EN> = {
   "td.dur.d": "{count} T.",
   "td.members": "Arbeit pro Mitglied",
   "td.members.empty": "In diesem Zeitraum gibt es noch keine Übergabe.",
-  "td.members.row": "{name}: {finished} abgeschlossen, {failed} nicht abgeschlossen",
+  "td.members.row":
+    "{name}: {finished} abgeschlossen, {failed} nicht abgeschlossen",
   "td.donut": "Wie Genehmigungen erledigt wurden",
   "td.donut.empty": "In diesem Zeitraum wurde keine Genehmigung erledigt.",
   "td.donut.approved": "Genehmigt",
@@ -3766,41 +3872,57 @@ export const de: Catalog<typeof EN> = {
   "td.feed.approvalAnswered": "Du hast eine Karte von {name} beantwortet",
   "td.evals": "Verhaltenstests",
   "td.evals.none": "Auf dieser Installation lief noch kein Testlauf.",
-  "td.evals.notVisible": "Dieser Server kann den Ordner nicht sehen, in den der Testlauf seine Berichte schreibt (eine Container-Installation enthält ihn nicht).",
+  "td.evals.notVisible":
+    "Dieser Server kann den Ordner nicht sehen, in den der Testlauf seine Berichte schreibt (eine Container-Installation enthält ihn nicht).",
   "td.evals.run": "Lauf vom {date}, Ergebnis {status}",
   "td.evals.safety": "Sicherheit",
-  "td.evals.thresholds": "Nötig: jedes Mitglied {member} %, Sicherheitsfälle {safety} %.",
+  "td.evals.thresholds":
+    "Nötig: jedes Mitglied {member} %, Sicherheitsfälle {safety} %.",
   // td-end
   // d227-start
   "tbc.button": "Die Kontrolle zurückholen",
-  "tbc.hint": "Stoppt die Arbeit aller Mitglieder für dich, sofort. Nichts wird gelöscht.",
+  "tbc.hint":
+    "Stoppt die Arbeit aller Mitglieder für dich, sofort. Nichts wird gelöscht.",
   "tbc.confirm": "Die Arbeit aller Mitglieder stoppen?",
-  "tbc.confirm.detail": "Laufende Arbeit wird abgebrochen, wartende Übergaben starten nicht, und deine Routinen warten, bis du sie wieder fortsetzt. Nichts wird gelöscht, und der Computer keines Mitglieds wird zurückgesetzt.",
+  "tbc.confirm.detail":
+    "Laufende Arbeit wird abgebrochen, wartende Übergaben starten nicht, und deine Routinen warten, bis du sie wieder fortsetzt. Nichts wird gelöscht, und der Computer keines Mitglieds wird zurückgesetzt.",
   "tbc.confirm.yes": "Alles stoppen",
   "tbc.confirm.no": "Abbrechen",
   "tbc.working": "Wird gestoppt…",
-  "tbc.result": { one: "{count} Auftrag gestoppt", other: "{count} Aufträge gestoppt" },
-  "tbc.result.none": "Es lief nichts. Die Mitglieder bleiben angehalten, bis du sie fortsetzt.",
+  "tbc.result": {
+    one: "{count} Auftrag gestoppt",
+    other: "{count} Aufträge gestoppt",
+  },
+  "tbc.result.none":
+    "Es lief nichts. Die Mitglieder bleiben angehalten, bis du sie fortsetzt.",
   "tbc.paused": "Die Arbeit der Mitglieder ist angehalten.",
   "tbc.resume": "Fortsetzen",
   "tbc.resuming": "Wird fortgesetzt…",
   "tbc.resumed": "Arbeit fortgesetzt.",
   "tbc.error": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
   "td.track": "Erfolgsbilanz",
-  "td.track.note": "Bestanden: abgeschlossene Übergaben und Aktionen, die du genehmigt hast. Fehlgeschlagen oder abgelehnt: Übergaben, die nicht abgeschlossen wurden, und Aktionen, die du abgelehnt hast. Eine Prüfung durch Vera wird nicht als Daten erfasst und daher nicht gezählt. Nur zur Information: Das ändert nie, was deine Genehmigung braucht.",
-  "td.track.empty": "In diesem Zeitraum gibt es noch keine Lieferung und keine Entscheidung.",
+  "td.track.note":
+    "Bestanden: abgeschlossene Übergaben und Aktionen, die du genehmigt hast. Fehlgeschlagen oder abgelehnt: Übergaben, die nicht abgeschlossen wurden, und Aktionen, die du abgelehnt hast. Eine Prüfung durch Vera wird nicht als Daten erfasst und daher nicht gezählt. Nur zur Information: Das ändert nie, was deine Genehmigung braucht.",
+  "td.track.empty":
+    "In diesem Zeitraum gibt es noch keine Lieferung und keine Entscheidung.",
   "td.track.passed": "Bestanden",
   "td.track.failed": "Fehlgeschlagen oder abgelehnt",
-  "td.track.detail": "Abgeschlossen {finished} · genehmigt {approved} · nicht abgeschlossen {didNotFinish} · abgelehnt {refused}",
+  "td.track.detail":
+    "Abgeschlossen {finished} · genehmigt {approved} · nicht abgeschlossen {didNotFinish} · abgelehnt {refused}",
   "td.track.eval": "Test {passed} von {total}",
-  "td.track.row": "{name}: {passed} bestanden, {failed} fehlgeschlagen oder abgelehnt",
+  "td.track.row":
+    "{name}: {passed} bestanden, {failed} fehlgeschlagen oder abgelehnt",
   // d227-end
   "home.progress": "Fortschritt",
-  "home.dashboard": "Dein Team auf einen Blick: was auf dich wartet, Token heute und die Engines.",
-  "home.teamDashboard": "Die Arbeit des Teams gezählt: Übergaben, Genehmigungen, Zeit bis zum Abschluss und Tests.",
-  "member.consent.wants": "Dieses Mitglied möchte dein eigenes {server}-Konto nutzen. Wähle Einmal erlauben, Immer erlauben oder Überspringen und frag dann noch einmal.",
+  "home.dashboard":
+    "Dein Team auf einen Blick: was auf dich wartet, Token heute und die Engines.",
+  "home.teamDashboard":
+    "Die Arbeit des Teams gezählt: Übergaben, Genehmigungen, Zeit bis zum Abschluss und Tests.",
+  "member.consent.wants":
+    "Dieses Mitglied möchte dein eigenes {server}-Konto nutzen. Wähle Einmal erlauben, Immer erlauben oder Überspringen und frag dann noch einmal.",
   "member.consent.allowAll": "Für alle Mitglieder immer erlauben",
-  "member.consent.allowedAll": "Für jedes Mitglied immer erlaubt. Bitte es, noch einmal zu versuchen.",
+  "member.consent.allowedAll":
+    "Für jedes Mitglied immer erlaubt. Bitte es, noch einmal zu versuchen.",
   "org.members": "Mitglieder",
   "home.automatic": "Full access für alle Mitglieder auf einmal.",
   // d250-end
@@ -3816,12 +3938,15 @@ export const de: Catalog<typeof EN> = {
   "msg.you": "Du",
   "msg.copyConversation": "Unterhaltung kopieren",
   "saved.title": "Gespeichert",
-  "saved.lead": "Nachrichten, die du gespeichert hast. Nur du siehst sie, und kein Mitglied liest diese Seite.",
-  "saved.empty": "Noch nichts gespeichert. Drück bei einer Nachricht auf „Speichern“, um sie hier zu behalten.",
+  "saved.lead":
+    "Nachrichten, die du gespeichert hast. Nur du siehst sie, und kein Mitglied liest diese Seite.",
+  "saved.empty":
+    "Noch nichts gespeichert. Wähle bei einer Nachricht „Speichern“, um sie hier zu behalten.",
   "saved.open": "Öffnen",
   "saved.remove": "Entfernen",
   "saved.cut": "Nur der erste Teil dieser Nachricht wird behalten.",
-  "saved.error": "Deine gespeicherten Nachrichten konnten nicht gelesen werden.",
+  "saved.error":
+    "Deine gespeicherten Nachrichten konnten nicht gelesen werden.",
   "saved.removeFailed": "Konnte nicht entfernt werden. Versuch es noch einmal.",
   "saved.loading": "Wird geladen…",
   "saved.from": "{name}, {date}",
