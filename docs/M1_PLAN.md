@@ -4462,6 +4462,20 @@ No model call decides this (no classifier on a local or free assistant): the tes
 **Built and verified here.** Documents only: three roadmap rows (213, 215, 216), the proposed items above marked decided, and the language notes. No code changed.
 
 **Not verified.** D266, D267, D269 and D270 are not built. Row 214 is reserved for D267 and is not written yet.
+
+## 196. The mascot in the onboarding presentation (D257)
+
+**Why.** On 29 November 2026 (10:28) the maintainer decided "sistema subito": the onboarding presentation still drew the upstream blue orb after D214 changed the sign-in page. It now shows FreeDuet's mascot, Iris's drawing, wherever the orb stood.
+
+**Built.** Four orbs are replaced, each at its old size so no step moves: the welcome slide (`WelcomeStep`, 72 px), the capability demo cards that the computer, local, agents and organization slides share (`components/onboarding/capability-demo.tsx`, 48 px), the notification preview of the notify slide (`components/onboarding/notify-step.tsx`, 30 px) and the setup slide (`SetupStep`, 56 px). The component is `openbot/app/src/freeduet/onboarding-mascot.tsx`: `MemberPicture` with `agentId="freeduet"`, in a `role="img"` span named from `sign.mascot.alt`, the key the sign-in page already uses, so no catalogue key is new. The setup slide keeps `data-state="finished"` on the mascot, the hook the orb's finish had. Two tests fail on `origin/main` and pass after: every slide that had an orb renders Iris's drawing and no canvas, and the name is translated in Italian and English.
+
+**Left out, asked.** Three things are not changed. The roster slide's avatars are `AbstractAvatar`, which draws a coloured orb for each Bot; that component is shared with the rest of the app, so changing it is a decision for the maintainer. `LaptopIllustration` and `OrganizationFlow` still import the orb, but nothing renders them, so the presentation never shows them. The capability demo's "thinking" and "done" orb states are gone with the orb: the mascot has no motion (as on the sign-in page, D214), and the caption still says what the demo is doing. The orb's glow at the finish of setup is gone too.
+
+**Verified.** `app/tests/onboarding-route.test.tsx` (the new presentation test) and `app/tests/app-i18n-onboarding.test.tsx` (the new name test) fail on `origin/main` (2 of 2) and pass after (29 of 29 across the two files, with the onboarding and sign-in tests). `bun test app/tests/app-i18n` passes 73 of 73; the app `tsc` is clean; `typecheck:tests` is clean against its baseline. Previews: Playwright, Italian, light, 1440x900 and 390x844, every slide that had the orb (seven slides, fourteen screenshots, `/tmp/d257-preview-*.png`). The sandbox names the product "OpenDuet", not FreeDuet.
+
+**Not verified.** Not seen on the maintainer's installation. The look waits for his yes on the previews. The Italian name is read by no native speaker; the other languages are empty and fall back to English, as on the sign-in page.
+
+**Left to the maintainer.** Whether the roster's avatars also become the mascot (they are the Bots' orbs, not Iris), and whether the setup slide should get a finish animation of its own.
 ## 206. A notebook per member (D267)
 
 Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build the notebook per member as proposed in section 192 (option A, files in the member's workspace): after each finished task a member writes ONE short note; before a task it reads the last three; the person sees, and deletes, the notes of each member; a correction becomes a rule only through the lessons (D225), after the person's yes.
