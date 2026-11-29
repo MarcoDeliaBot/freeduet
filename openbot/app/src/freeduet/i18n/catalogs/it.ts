@@ -3518,6 +3518,13 @@ export const it: Catalog<typeof EN> = {
   "files.modified": "Modificato {when}",
   "files.purpose":
     "Sola lettura: il lavoro finito che questo collega ha salvato.",
+  "files.allLabel": "File",
+  "files.allDetail": "Il lavoro finito di tutti i membri in un posto solo.",
+  "files.allPurpose":
+    "Sola lettura: il lavoro finito di tutti i tuoi membri, in un posto solo.",
+  "files.allEmpty": "Nessun lavoro finito ancora",
+  "files.allOff":
+    "{name}: nessun computer acceso in questo momento, quindi non c'è nulla da mostrare.",
   // files-end
   // mirror-start
   "mirror.title": "Stai guardando {name}",

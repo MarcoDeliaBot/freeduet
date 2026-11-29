@@ -4476,6 +4476,26 @@ No model call decides this (no classifier on a local or free assistant): the tes
 **Not verified.** Not seen on the maintainer's installation. The look waits for his yes on the previews. The Italian name is read by no native speaker; the other languages are empty and fall back to English, as on the sign-in page.
 
 **Left to the maintainer.** Whether the roster's avatars also become the mascot (they are the Bots' orbs, not Iris), and whether the setup slide should get a finish animation of its own.
+
+## 197. One Files page for all members (D255)
+
+**Decision (the maintainer, 29 November 2026, "da impostazione crea una cartella globale").** One page, "File", reachable from Settings, shows the finished work of all the person's members in one place.
+
+- **Where.** A row "File" in the TEAM card of the Settings home (after Members and Capabilities), route `/files` (`openbot/app/src/routes/_authed/_app/files.tsx`, page in `openbot/app/src/freeduet/all-files-page.tsx`).
+- **What it asks.** No new server route. It reads `GET /api/agents` (the members this person may use; hidden members are not in that list) and then the member panel's own `GET /api/computers/:botId/files/finished` once per member, in parallel. Each answer therefore keeps the same person check, decision and audit as the panel; Preview, Download and the zip are the member panel's own pieces (`FileRow`, and `useFilesZip`, which the panel now uses too).
+- **A member that cannot answer** (computer off, none, or refused) is one quiet line, never an error page; a member with no files adds nothing. When no member has any finished work the page says "Nessun lavoro finito ancora".
+- **Words.** `files.all*` in en, it, fr; the other catalogues hold empty keys for another PR to translate.
+
+### Built so far
+
+- The page, the route, the Settings row, the shared zip hook. Tests: `app/tests/freeduet-all-files.test.tsx` (grouping, stranger or hidden member never asked, off computer one line, empty state) and a Team-card test in `settings-home.test.tsx`; they fail on main (no page, no row) and pass now.
+- Previews (Italian, light, 1440x900 and 390x844) made with the API mocked.
+
+### Not verified
+
+- Not run against a real server with real computers; the look waits for the maintainer's yes.
+- Ten or more members mean as many listing calls at once; fine for the team of sixteen, to be watched.
+
 ## 206. A notebook per member (D267)
 
 Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build the notebook per member as proposed in section 192 (option A, files in the member's workspace): after each finished task a member writes ONE short note; before a task it reads the last three; the person sees, and deletes, the notes of each member; a correction becomes a rule only through the lessons (D225), after the person's yes.
@@ -4512,4 +4532,3 @@ Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build t
 | Notes for routines | A. none (built); B. a separate set for routines | A | Nobody corrects a routine, and its task text can come from outside |
 | Notes read for every task of the person, not only "similar" ones | A. last three always (as decided); B. match by the ask's words | A | D267 says the last three; B costs nothing in tokens but can miss a useful note |
 | Old notes | A. none removed; B. keep the last 50 | B later | The list shows 50 and the read looks at 30 files; a note the person never deletes stays on the computer |
-

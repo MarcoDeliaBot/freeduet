@@ -3481,6 +3481,11 @@ export const ja: Catalog<typeof EN> = {
   "files.size": "サイズ {size}",
   "files.modified": "変更：{when}",
   "files.purpose": "読み取り専用：この同僚が保存した完成した成果物です。",
+  "files.allLabel": "",
+  "files.allDetail": "",
+  "files.allPurpose": "",
+  "files.allEmpty": "",
+  "files.allOff": "",
   // files-end
   // mirror-start
   "mirror.title": "{name}を見ています",
