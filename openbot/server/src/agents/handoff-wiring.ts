@@ -10,6 +10,11 @@ import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
 import { whiteboards } from "../freeduet/whiteboard";
+import {
+  createBoardPruner,
+  hopsFromQueue,
+  type PruneGateway,
+} from "../freeduet/whiteboard-prune";
 import { repeatAfterEach } from "../work/loop";
 import {
   createWorkQueue,
@@ -18,11 +23,6 @@ import {
 } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
 import { createContinuation } from "./handoff-continue";
-import {
-  createBoardPruner,
-  hopsFromQueue,
-  type PruneGateway,
-} from "../freeduet/whiteboard-prune";
 import { createHandoffDelivery } from "./handoff-delivery";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";

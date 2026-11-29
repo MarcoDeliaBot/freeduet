@@ -27,7 +27,7 @@
  * name this person and this member, a marker, a file that is not a checkpoint, one over the size cap, and one whose time is
  * in the future are left as they are.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { HANDOFF_KIND } from "../agents/handoff";
 import type { Database } from "../db/client";
 import { workItems } from "../db/schema";
@@ -79,24 +79,34 @@ export type HopsOf = (who: {
 /** The hops' rows of one person and member (a bounded read of the queue). */
 export function hopsFromQueue(database: Database): HopsOf {
   return async ({ ownerId, botId }) => {
-    const rows = await database
-      .select({
-        payload: workItems.payload,
-        finishedAt: workItems.finishedAt,
-      })
-      .from(workItems)
-      .where(
-        and(
-          eq(workItems.kind, HANDOFF_KIND),
-          sql`${workItems.payload}->>'actorId' = ${ownerId}`,
-          sql`${workItems.payload}->>'toBotId' = ${botId}`,
-          sql`${workItems.payload}->>'answerIn' is null`,
-        ),
-      )
-      .orderBy(desc(workItems.createdAt))
-      .limit(500);
+    const mine = and(
+      eq(workItems.kind, HANDOFF_KIND),
+      sql`${workItems.payload}->>'actorId' = ${ownerId}`,
+      sql`${workItems.payload}->>'toBotId' = ${botId}`,
+      sql`${workItems.payload}->>'answerIn' is null`,
+    );
+    // The hops not finished are read on their own, with no window, so an open hop is always known however many newer
+    // rows there are; the finished ones (their end times) are the newest 500.
+    const [unfinished, finished] = await Promise.all([
+      database
+        .select({
+          payload: workItems.payload,
+          finishedAt: workItems.finishedAt,
+        })
+        .from(workItems)
+        .where(and(mine, isNull(workItems.finishedAt))),
+      database
+        .select({
+          payload: workItems.payload,
+          finishedAt: workItems.finishedAt,
+        })
+        .from(workItems)
+        .where(and(mine, isNotNull(workItems.finishedAt)))
+        .orderBy(desc(workItems.createdAt))
+        .limit(500),
+    ]);
     const found = new Map<string, HopState>();
-    for (const row of rows) {
+    for (const row of [...unfinished, ...finished]) {
       const key = handoffNoteKey(
         row.payload as Parameters<typeof handoffNoteKey>[0],
       );
@@ -202,7 +212,7 @@ export function createBoardPruner(options: {
           !fields ||
           fields.owner !== who.ownerId ||
           fields.bot !== who.botId ||
-          // the path must be the one this file's own hop gives, so a copied or renamed file is not touched
+          // Defence in depth (the listing is already pattern-checked): the path must be the one this file's own hop gives, so a copied or renamed file is not touched
           checkpointPath(fields.hop) !== path ||
           !path.includes(`/${checkpointRun(fields.hop)}/`)
         ) {
@@ -226,6 +236,13 @@ export function createBoardPruner(options: {
         });
         report.cleared += 1;
       } catch {
+        // One structured line, no file content.
+        console.warn(
+          JSON.stringify({
+            type: "whiteboard-prune-file-failed",
+            botId: who.botId,
+          }),
+        );
         report.kept += 1;
       }
     }

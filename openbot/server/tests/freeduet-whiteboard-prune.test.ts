@@ -6,16 +6,17 @@
  * stand-in for `hopsOf`, and one test reads the real `work_items` table. No network address is used.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { like } from "drizzle-orm";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { like } from "drizzle-orm";
 import { createWorkspace } from "../../agent-computer/src/workspace";
 import type { AuditEventInput, AuditStore } from "../src/audit";
-import { createDatabase } from "../src/db/client";
-import { workItems } from "../src/db/schema";
 import { createComputerGateway } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
+import { createDatabase } from "../src/db/client";
+import { workItems } from "../src/db/schema";
+import { createWhiteboards } from "../src/freeduet/whiteboard";
 import {
   checkpointPath,
   checkpointRun,
@@ -30,9 +31,8 @@ import {
   hopsFromQueue,
   isBoardPath,
 } from "../src/freeduet/whiteboard-prune";
-import { createWhiteboards } from "../src/freeduet/whiteboard";
 import { handoffNoteKey } from "../src/freeduet/work-status";
-import { testDatabaseUrl, TEST_POOL } from "./support/database";
+import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 let root = "";
 beforeAll(async () => {
@@ -378,6 +378,10 @@ describe("the queue read", () => {
       },
     });
     const ended = new Date(NOW - 3 * DAY);
+    // 520 newer finished rows push the open hop out of the newest-500 window
+    const newer = Array.from({ length: 520 }, (_, n) =>
+      mk(`new-${n}`, owner, new Date(NOW - 1 * DAY)),
+    );
     await database
       .insert(workItems)
       .values([
@@ -385,6 +389,8 @@ describe("the queue read", () => {
         mk("done", owner, ended),
         mk("theirs", `bob-${tag}`, null),
       ]);
+    await Bun.sleep(5);
+    await database.insert(workItems).values(newer);
     try {
       const found = await hopsFromQueue(database)({
         ownerId: owner,
@@ -398,9 +404,10 @@ describe("the queue read", () => {
           runId: run,
         });
       expect(found.get(key("open"))).toEqual({ open: true, endedAtMs: 0 });
-      expect(found.get(key("done"))).toEqual({
+      // a finished row inside the newest-500 window has its end time (older ones fall back to the file's own time)
+      expect(found.get(key("new-0"))).toEqual({
         open: false,
-        endedAtMs: ended.getTime(),
+        endedAtMs: NOW - DAY,
       });
       expect(found.has(key("theirs"))).toBe(false);
     } finally {
