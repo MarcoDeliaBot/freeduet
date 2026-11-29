@@ -4258,6 +4258,101 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 | `faq.a6` | умеет сопрягать браузер телефона с твоим компьютером | умеет подключать браузер телефона к твоему компьютеру | 6 |
 | `faq.a6` | Отзыв сопряжения | Отзыв подключения | 6 |
 
+## 202. Japanese, Korean, Turkish and Chinese site text re-checked with the rules (D264)
+
+**D264 (29 November 2026, the maintainer).** After French and Portuguese (D259), German, Italian, Polish and Russian (D263), `site/app/src/i18n/ja.json`, `ko.json`, `tr.json` and `zh.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`. The review is by an AI; no native speaker has read these files.
+
+- **What changed.** Only what a rule required: 22 values in Japanese, 11 in Korean, 22 in Turkish, 11 in Chinese (one row per replacement below; the "Rule" column is the main rule, 1 to 6 as in the README). In running text "your yes" (あなたの「はい」, 내 “예”, senin evetin) became "your approval" (承認, 승인, onay); headlines (`reel.s3.title`, `safety.h2`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep it. "Politely" is gone from `how.lead` in all four languages, and `safety.lead` follows the English "stop and wait at your approval card". `faq.a4` explains "Full access" once in the language and says what plain Full access is against the variant "without payments". Meaning errors found on the way: the Japanese and Chinese `faq.a2` said "one-click" for a double-click installer, the Korean `faq.a3` ended in a broken sentence, `bento.routines.none` in Korean read "try the idea" as a broken phrase, and the Turkish "kiralar" (rentals) stood for leases and "taslak" (draft) for a mockup.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, `hero.iris_tag` and `member.iris.role` are untouched (the maintainer decides Iris's role name for site and app together), and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Regional choices to confirm.** Chinese is Simplified, standard written Mandarin: "订位" (Taiwan and Hong Kong) became "预订" and "跑在" became "运行"; "帖子" and "吉祥物" stay. Korean keeps the polite plain "합니다" register and the file's possessive "내" in many places, which Korean usually drops (rule 3); removing it everywhere is a rewrite and was left. Japanese keeps the file's "あなたの" in headlines and short labels. Turkish keeps "sen" (the form the file uses everywhere), which fits Turkey and Cyprus. "メンテナー" / "메인테이너" / "proje sahibi" for the maintainer were not changed.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### Japanese (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | あなたご自身のAIサブスクリプション | お持ちのAIサブスクリプション | 3 |
+| `hero.lead` | *送信・支払い・署名・予約・削除の前に、あなたの「はい」を待ちます* | *送信・支払い・署名・予約・削除の前に、あなたの承認を待ちます* | 2 |
+| `reel.lead` | あなたのパソコンを、担当ひとりにひとつの仕事がある | パソコンを、担当ひとりにひとつの仕事がある | 3 |
+| `reel.s2.caption` | あなたのブラウザとは別の、隔離された専用のブラウザで作業します。詳細を比べたり、フォームに入力したり、あなたが確認する返信 | お使いのブラウザとは別の、隔離された専用のブラウザで作業します。詳細を比べたり、フォームに入力したり、確認用の返信 | 3 |
+| `reel.s3.caption` | 削除はあなたの「はい」を待ちます | 削除はあなたの承認を待ちます | 2 |
+| `reel.s4.caption` | あなた自身のパソコンで、あなた自身のClaudeプランを使って動きます | お使いのパソコンで、お持ちのClaudeプランを使って動きます | 3 |
+| `how.lead` | あなたの承認カードの前で丁寧に止まる様子 | 承認カードの前で止まって待つ様子 | 2 |
+| `how.step4.title` | カードであなたの「はい」を求める | カードで承認を求める | 2 |
+| `how.step4.body` | ここで作業が止まり、あなたの「はい」を待ちます | ここで作業が止まり、承認を待ちます | 2 |
+| `demo.booking.reply` | あなたの「はい」を待っています。 | 承認を待っています。 | 2 |
+| `member.jules.desc` | あなたの「はい」があるまで予約を保留にします | 承認があるまで予約を保留にします | 2 |
+| `member.mark.desc` | あなたの「はい」なしに公開も支出もしません | 承認なしに公開も支出もしません | 2 |
+| `member.kai.desc` | あなたの「はい」なしにストアへ | 承認なしにストアへ | 2 |
+| `safety.lead` | 初期設定では、この5つの操作は先に承認カードを出して確認を求めます。いつ出すかは | 初期設定では、この5つの操作は、まず承認カードのところで止まって待ちます。いつ止めるかは | 2 |
+| `safety.send.rule` | あなたの「はい」として扱われます | あなたの承認として扱われます | 2 |
+| `faq.a2` | ワンクリックのインストーラー | ファイル1つで、ダブルクリックで使えるインストーラー | 2 |
+| `faq.a4` | そして、メンバーに対してオンにしたFull access。 | そして、メンバーに対してオンにしたFull access（フルアクセス：その人の依頼だけに使える広い許可）。 | 5 |
+| `faq.a4` | 通常のFull accessを選んだ場合を除き同様です | 「支払いを除く」版ではなく、通常のFull accessを選んだ場合を除き同様です | 5 |
+| `faq.a5` | あなたの「はい」なしには何もインストールしません | あなたの承認なしには何もインストールしません | 2 |
+| `install.s4.text` | あなたの言語で1つ書いてください | ふだん使う言葉で1つ書いてください | 3 |
+| `footer.blurb` | あなた自身の、無料のオープンソースAIアシスタントチーム。あなたのパソコンで、安全にあなたが主導権を持てるように。 | 無料のオープンソースAIアシスタントチーム。パソコンの上で、安心して主導権を持てます。 | 3 |
+| `footer.c1` | ヘルプと課題 | ヘルプとIssue | 6 |
+
+### Korean (11 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `how.lead` | 내 승인 카드 앞에서 조용히 멈추는 모습 | 내 승인 카드 앞에서 멈춰 서서 기다리는 모습 | 2 |
+| `how.step4.title` | 카드가 내 “예”를 묻습니다 | 카드가 내 승인을 묻습니다 | 2 |
+| `how.step4.body` | 여기서 내 “예”를 기다리며 멈춥니다 | 여기서 내 승인을 기다리며 멈춥니다 | 2 |
+| `demo.booking.reply` | 내 “예”를 기다리는 중입니다 | 승인을 기다리는 중입니다 | 2 |
+| `member.jules.desc` | 예약을 내 “예”를 기다리며 잡아 둡니다 | 내 승인이 있을 때까지 예약을 잡아 둡니다 | 2 |
+| `safety.lead` | 기본적으로 이 다섯 가지는 먼저 내 승인 카드를 기다립니다. 언제 카드를 띄울지는 | 기본적으로 이 다섯 가지는 먼저 승인 카드 앞에서 멈춰 서서 기다립니다. 언제 멈출지는 | 2 |
+| `safety.send.rule` | 내 “예”로 봅니다 | 내 승인으로 봅니다 | 2 |
+| `bento.routines.none` | 요일을 눌러 아이디어를 해 보세요. | 요일을 눌러 한번 살펴보세요. | 2 |
+| `faq.a3` | AI 서비스로 가며(엔진 페이지에서 직접 켠 추가 엔진이 있다면 그쪽으로도 갑니다). | AI 서비스로 가고, 엔진 페이지에서 직접 켠 추가 엔진이 있다면 그쪽으로도 갑니다. | 2 |
+| `faq.a4` | 그리고 멤버에게 켜 둔 Full access입니다. | 그리고 멤버에게 켜 둔 Full access(전체 권한)입니다. | 5 |
+| `faq.a4` | 일반 Full access를 선택하지 않은 한 | ‘결제 제외’ 변형이 아닌 일반 Full access를 선택하지 않은 한 | 5 |
+
+### Turkish (22 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | senin onayını ister | onayını ister | 3 |
+| `reel.lead` | kiralar, akşam | kira sözleşmeleri, akşam | 2 |
+| `reel.s1.caption` | kiraları | kira sözleşmelerini | 2 |
+| `reel.s3.caption` | senin evetini ister | onayını ister | 2 |
+| `how.lead` | onay kartında nazikçe nasıl durduğunu | onay kartında durup nasıl beklediğini | 2 |
+| `how.step4.body` | senin evetini bekler | onayını bekler | 2 |
+| `demo.booking.reply` | Senin evetini bekliyor. | Onayını bekliyor. | 2 |
+| `team.footnote` | Yalnızca ekibin başladığı yerde — herhangi | Burası ekibin yalnızca başlangıcı — herhangi | 2 |
+| `member.jules.desc` | rezervasyonu senin evetin için tutar | rezervasyonu onayın gelene kadar tutar | 2 |
+| `member.kai.desc` | Senin evetin olmadan | Onayın olmadan | 2 |
+| `member.lumi.desc` | Haklar konusunda sözün olmadan | Haklar konusunda onayın olmadan | 2 |
+| `member.ada.desc` | Taslağından siteler | Tasarım örneğinden siteler | 2 |
+| `member.ada.prompt` | Bu taslağı | Bu tasarım örneğini | 2 |
+| `member.rex.desc` | kararı Engines sayfasında sen verirsin | kararı Engines (motorlar) sayfasında sen verirsin | 5 |
+| `safety.lead` | bu beş işlem önce senin onay kartını ister. Ne zaman sorulacağına | bu beş işlem önce onay kartında durup bekler. Ne zaman duracağına | 2 |
+| `safety.send.rule` | kendi yazdığın bir adrese giden, tamamen yeni bir e-posta senin evetin sayılır | kendi yazdığın bir adrese giden, tamamen yeni bir e-posta onayın sayılır | 2 |
+| `safety.sign.sample` | Sözleşmeler, kiralar, | Sözleşmeler, kira sözleşmeleri, | 2 |
+| `install.lead` | Kendi Claude planını, artı Docker, Bash ve Bun'u getir. | Claude planın ile Docker, Bash ve Bun gerekir. | 2 |
+| `faq.a1` | aylık yapay zekâ aboneliğini getirirsin | aylık yapay zekâ aboneliğini kullanırsın | 2 |
+| `faq.a4` | ve bir üye için açarsan Full access; | ve bir üye için açarsan Full access (tam erişim); | 5 |
+| `faq.a4` | düz Full access'i seçmediysen | “ödemesiz” seçenek değil de düz Full access'i seçmediysen | 5 |
+| `faq.a5` | senin evetin olmadan hiçbir şey kurmaz | onayın olmadan hiçbir şey kurmaz | 2 |
+
+### Chinese (11 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | 运行在你自己的电脑和你自己的 AI 订阅上 | 运行在自己的电脑上，使用自己的 AI 订阅 | 2 |
+| `reel.s4.caption` | 使用你自己的电脑和你自己的 Claude 套餐运行 | 在自己的电脑上，用自己的 Claude 套餐运行 | 2 |
+| `reel.s1.caption` | 订位 | 预订 | 1 |
+| `how.lead` | 并在你的批准卡前礼貌地暂停 | 并在你的批准卡前暂停等待 | 2 |
+| `safety.lead` | 这五项操作都要先由你的批准卡确认 | 这五项操作都会先停在你的批准卡前等待 | 2 |
+| `bento.routines.all` | 仍会请示你 | 仍会先问你 | 6 |
+| `mood.ask` | 请示同意 | 请求同意 | 6 |
+| `member.rex.prompt` | 现在跑在我的本地模型上 | 现在用我的本地模型运行 | 6 |
+| `faq.a2` | 一键双击安装程序 | 只需双击的单文件安装程序 | 2 |
+| `faq.a4` | 以及你为某位成员开启的 Full access， | 以及你为某位成员开启的 Full access（完全访问权限）， | 5 |
+| `faq.a4` | 除非你选择的是普通的 Full access | 除非你选择的是普通的 Full access（不是“不含付款”那一档） | 5 |
+
 ## 203. An iron rule: Iris hands off what is a colleague's work (D265)
 
 **Why (live, the maintainer's installation, 29 November 2026, about 12:00).** Iris, running on a free OpenRouter model by the maintainer's own engine order, was asked for a pizza recipe and wrote the whole recipe herself instead of handing it to Basil. Her own summary said she had written it instead of passing it on "as the rules say". The rule of D235 (section 181) is a paragraph of her prompt; a free model ignores a paragraph.
