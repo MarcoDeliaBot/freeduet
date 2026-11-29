@@ -3911,3 +3911,17 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 08:56: yes
 **Not verified.** None of the six skill texts nor the prompt sentences has run live; whether Mark writes the card file with `computer_write_file` in a real workspace, and whether he reads it before each text, is untested. The whole server suite needs a test Postgres and was not run here; only `freeduet-package.test.ts` and `evals/team/run.test.ts` ran; the other `freeduet-*` server suites stop on a missing `TEST_DATABASE_URL` here, so they were not run.
 
 **Left to the maintainer.** None.
+
+## 194. Decisions of 29 November 2026 morning (D253, D254)
+
+Added on 2026-11-29. Recorded in [ROADMAP.md](ROADMAP.md) at once, as CLAUDE.md asks.
+
+**D253. Composio: not for now.** Row 73 (more connected apps). Official connectors first, then the browser. A connector hub would pass the person's data through a third-party cloud, and its sign-in does not always happen on the app's own page, which is the question row 73 asks about the sign-in rule. No code, no gateway and no account was added. Decided by the maintainer on 29 November 2026 at 10:20.
+
+**D254. App translations: AI fill while native readers are awaited.** Row 122 (native-speaker review). Volunteers are still asked for, unchanged. Meanwhile every empty string of the app's nine other languages and the missing French ones is translated with AI, each checked a second time by a different AI, and published marked "AI translation, not read by a native speaker". Decided by the maintainer on 29 November 2026 at 10:20. Not verified: the translations are not read by a native speaker.
+
+**Engines (row 8, no new number).** The maintainer keeps his own engine order (a free engine first) for one member for now, chosen knowingly on 29 November 2026: it costs fewer Claude tokens, but the work comes out worse. Logins first stays the default for everyone else.
+
+**Proposed, not yet decided.** The onboarding mascot (D214 follow-up): the maintainer was sent the link /onboarding on 29 November 2026 to see it; his answer is still open.
+
+**Not verified.** Docs only. No test was run against the app, and the site's translations are not built here.
