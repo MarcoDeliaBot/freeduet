@@ -3676,3 +3676,26 @@ The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKA
 
 **Verified.** `server/tests/freeduet-work-one-truth.integration.test.ts` (real PostgreSQL): a hand-off through the desk, a running hop, Iris's own turn and the `handoff:` claim, each appearing and leaving, and another person's work never shown; the two own-turn tests fail on the old code. `app/tests/freeduet-one-truth.test.tsx`: strip and column agree for the same data, and a busy roster makes the work read ask again. **Not verified:** run live on the maintainer's installation; Otto checking the spam (a hand-off, so it should light now); the roster's own busy flag still can show a conversation busy that is not (claims live up to 15 minutes), now only in that it triggers asking, not in what is said.
 
+## 185. Automatic mode for all members at once (D239)
+
+**Why.** On 29 November 2026, 01:18, the maintainer asked for "la modalità auto completa": one place to set Full access for all of his members, instead of member by member.
+
+**What it is.** Only a faster way to set the existing per-member setting. `PUT /api/approvals/full-access` (the collection, next to `PUT /:botId`) takes `{ mode: "off" | "no_payments" | "full", confirm? }` and `fullAccess.setAll` writes, in one statement, exactly the entry `set` writes for each member (plain `{ since }`, or `{ mode: "no_payments", at }`), in this person's own preference row. No rule, gate or approval code changed. In the app, Settings, Approval rules, a "Modalità automatica" section above the per-member rows opens a dialog with the same three choices (Disattivata, Automatica senza pagamenti, Automatica completa); "senza pagamenti" is pre-selected. "Completa" shows the existing Full access warning words (no amount limit until spending caps exist, v0.4; passwords and security settings still need you) and keeps the button off until a box is ticked.
+
+**Which members.** The ones the page lists for that person (`agentProfileStore.list`: not hidden, not deleted), read by the server, never sent by the client. A member the person hides, or adds later, has no entry, so it starts Off until the person sets it. "Disattivata" removes every entry of this person, hidden members included, because off only narrows. A member already at the chosen setting keeps its entry and its date; only the others are written.
+
+**The confirm.** The rule of the per-member route holds, checked inside `setAll`: anything that raises a member (off to either setting, "senza pagamenti" to "completa") needs `confirm: true`, otherwise a 400 and nothing is written; moving down, or off, needs none. The app sends `confirm: true` only from the dialog's apply button.
+
+**Audit.** One `configuration.changed` record per change (`targetType` `full_access`, `targetId` `all_members`, `change` `full_access_all_off`, `full_access_all_no_payments_on` or `full_access_all_on`, and `bots`, the members changed). None when nothing changed or the request was refused.
+
+**What did not change.** A password, credential or security setting still goes to the person; the setting applies only in the person's own live turn (voice, routines, check-ins, continuations (D234), remote sessions and untraced hops are decided by `effective` and the gate, untouched); the D227 pause still stops everything. A paired phone is refused: `/api/approvals/*` is on the refused list in `remote-limits.ts` and a row for the new path is in the test. Only the person's own signed-in route calls `setAll`; the source test holds that.
+
+**Every "never" checked.** "Only this person": `setAll` updates `users.id = userId` only; tested with a second person in both directions. "Never for a member the person does not see": tested with a member outside the list. "No member, routine or skill reaches it": the source test lists `setAll` callers, only `full-access-routes.ts`. The sentence that "a member added later starts Off" holds because no entry is written for it; tested.
+
+**Verified.** `server/tests/freeduet-full-access-all.integration.test.ts` (real PostgreSQL, real route, real gate): 17 tests, 11 fail on plain main. `app/tests/freeduet-full-access.test.tsx`: 4 new tests. Pins added in `freeduet-full-access.integration.test.ts` (only the route calls `setAll`) and `remote-limits.integration.test.ts` (a paired phone is refused).
+
+**Not verified.** Not run on a real installation. Italian and French not read by a native speaker; other languages empty and fall back to English. The look waits for the maintainer's yes (previews `/tmp/d239-preview-*.png`). The warning text under "completa" reuses the per-member sentence that names "Accesso completo senza pagamenti" as the alternative. An independent review is still to come.
+
+**Left out.** A row in the Team dashboard header next to "Riprendi il controllo": not simple (a second place to hold the confirm), so it is not built; the Settings section is the one place. Ho fatto bene?
+
+**Decision left to the maintainer.** Whether "Disattivata" for all should also be offered from the dashboard header as a one-click stop (recommendation: no, "Riprendi il controllo" already pauses everything).

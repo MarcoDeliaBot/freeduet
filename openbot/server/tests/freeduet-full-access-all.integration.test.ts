@@ -284,7 +284,7 @@ describe("only this person, only the members they see", () => {
     const body = (await response.json()) as { changed: string[] };
     expect(body.changed).toEqual([`${prefix}-new`]);
     const after = await read();
-    for (const bot of seen) expect(after[bot]).toEqual(before[bot] as object);
+    for (const bot of seen) expect(after[bot]).toEqual(before[bot]);
   });
 
   test("a stranger without a session is refused", async () => {
