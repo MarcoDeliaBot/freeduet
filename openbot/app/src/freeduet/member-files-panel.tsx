@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DuetCard, Tile } from "@/components/duet/kit";
 import { client } from "@/lib/client";
 import { useAppLanguage } from "./i18n/provider";
+import { FilePreview, PreviewButton, previewTypeOf } from "./file-preview";
 import { save } from "./member-file-card";
 import "./light/tokens.css";
 
@@ -17,6 +18,10 @@ import "./light/tokens.css";
  * audit as a download. The bytes are fetched when Download is pressed, through the download route as
  * it is, and handed to the browser as a file to save, never opened here (as the file card does).
  * A path that is not under `out/` or holds `..` is drawn with no Download at all.
+ *
+ * D244: Preview next to Download for the types `file-preview.tsx` can show (the bytes come from the same
+ * download route, shown in a closed box, never in this app's origin), and "Download all (zip)" for the
+ * whole out folder from `GET /api/computers/:botId/files/finished/zip`, saved like a download.
  */
 
 export type FinishedFile = {
@@ -33,6 +38,10 @@ export function isFinishedPath(path: string): boolean {
   if (!path.startsWith("out/")) return false;
   return !path.split("/").some((part) => part === ".." || part === "");
 }
+
+/** The route that zips the whole out folder (D244): out/ only, decided and audited as a download. */
+export const zipUrl = (botId: string) =>
+  `/api/computers/${encodeURIComponent(botId)}/files/finished/zip`;
 
 export const finishedFilesQueryKey = (botId: string) =>
   ["member-finished-files", botId] as const;
@@ -75,7 +84,9 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
   const { t, number, date } = useAppLanguage();
   const [state, setState] = useState<"idle" | "busy">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const offerable = isFinishedPath(file.path);
+  const previewable = offerable && previewTypeOf(file.name) !== null;
 
   async function download() {
     setState("busy");
@@ -115,6 +126,12 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
             })}
           </p>
         </div>
+        {previewable ? (
+          <PreviewButton
+            onClick={() => setPreviewing((open) => !open)}
+            open={previewing}
+          />
+        ) : null}
         {offerable ? (
           <button
             className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
@@ -131,6 +148,15 @@ function FileRow({ botId, file }: { botId: string; file: FinishedFile }) {
           {error}
         </p>
       ) : null}
+      {previewing && previewable ? (
+        <FilePreview
+          botId={botId}
+          bytes={file.bytes}
+          name={file.name}
+          onClose={() => setPreviewing(false)}
+          path={file.path}
+        />
+      ) : null}
     </li>
   );
 }
@@ -145,19 +171,58 @@ export function MemberFilesPanel({
 }) {
   const { t, number } = useAppLanguage();
   const files = useQuery(finishedFilesQueryOptions(botId));
+  const [zipping, setZipping] = useState(false);
+  const [zipError, setZipError] = useState<string | null>(null);
+
+  /** The whole out folder as one zip, saved like any download and never opened here. */
+  async function downloadZip() {
+    setZipping(true);
+    setZipError(null);
+    try {
+      const response = await client(zipUrl(botId), {
+        fallback: t("files.zipError"),
+      });
+      save(await response.blob(), "out.zip");
+    } catch (failure) {
+      setZipError(
+        failure instanceof Error && !(failure instanceof TypeError)
+          ? failure.message
+          : t("files.zipError"),
+      );
+    }
+    setZipping(false);
+  }
+
   return (
     <div className="mt-6 flex flex-col gap-4" data-testid="member-files">
       <div className="flex items-center justify-between gap-3">
         <p className="type-sub text-duet-ink-2">{t("files.lead", { name })}</p>
-        <button
-          className="type-label min-h-11 shrink-0 rounded-full px-4 py-2 font-semibold text-duet-ink outline-none shadow-[inset_0_0_0_1px_var(--duet-hair)] transition-colors hover:bg-duet-card focus-visible:ring-3 focus-visible:ring-duet-violet/40 disabled:opacity-50"
-          disabled={files.isFetching}
-          onClick={() => void files.refetch()}
-          type="button"
-        >
-          {files.isFetching ? t("files.refreshing") : t("files.refresh")}
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {files.data && files.data.files.length > 0 ? (
+            <button
+              className="type-label min-h-11 shrink-0 rounded-full bg-duet-black px-4 py-2 font-semibold text-duet-on-black transition-[filter,transform,opacity] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-[0.98] disabled:opacity-50"
+              disabled={zipping}
+              onClick={() => void downloadZip()}
+              type="button"
+            >
+              {zipping ? t("files.zipping") : t("files.zip")}
+            </button>
+          ) : null}
+          <button
+            className="type-label min-h-11 shrink-0 rounded-full px-4 py-2 font-semibold text-duet-ink outline-none shadow-[inset_0_0_0_1px_var(--duet-hair)] transition-colors hover:bg-duet-card focus-visible:ring-3 focus-visible:ring-duet-violet/40 disabled:opacity-50"
+            disabled={files.isFetching}
+            onClick={() => void files.refetch()}
+            type="button"
+          >
+            {files.isFetching ? t("files.refreshing") : t("files.refresh")}
+          </button>
+        </div>
       </div>
+      {zipError ? (
+        <p className="type-label text-duet-red" role="alert">
+          {zipError}
+        </p>
+      ) : null}
       {files.isPending ? (
         <p className="type-sub text-duet-ink-3" role="status">
           {t("files.loading")}

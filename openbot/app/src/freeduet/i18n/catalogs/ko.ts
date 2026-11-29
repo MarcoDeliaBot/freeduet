@@ -3330,6 +3330,18 @@ export const ko: Catalog<typeof EN> = {
     "{name}이(가) 동료를 기다리는 중(다른 대화에서일 수 있음): {minutes}분",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "파일",
   "files.lead":
     "{name}이(가) 출력 폴더에 저장한 완성된 결과물입니다. 여기서는 읽기와 다운로드만 할 수 있습니다.",

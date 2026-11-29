@@ -3457,6 +3457,20 @@ export const it: Catalog<typeof EN> = {
     "{name} aspetta un collega (forse da un'altra conversazione): {minutes} min",
   // working-end
   // files-start
+  "files.preview": "Anteprima",
+  "files.previewClose": "Chiudi anteprima",
+  "files.previewLoading": "Preparo l'anteprima…",
+  "files.previewError": "Non riesco a mostrare l'anteprima di questo file.",
+  "files.previewTooBig": "Troppo grande per l'anteprima, scaricalo.",
+  "files.previewOtherFiles": "Questa pagina usa altri file: scarica lo zip.",
+  "files.previewTextCut":
+    "Si vede solo l'inizio. Scarica il file per leggerlo tutto.",
+  "files.previewFrame": "Anteprima di {name}",
+  "files.previewNote":
+    "Mostrata in una scatola chiusa: non può raggiungere questa app né internet.",
+  "files.zip": "Scarica tutto (zip)",
+  "files.zipping": "Preparo lo zip…",
+  "files.zipError": "Non riesco a preparare lo zip.",
   "files.title": "File",
   "files.lead":
     "Il lavoro finito che {name} ha salvato nella sua cartella out. Qui puoi solo leggerlo e scaricarlo.",

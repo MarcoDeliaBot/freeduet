@@ -3556,6 +3556,18 @@ export const ru: Catalog<typeof EN> = {
     "{name} ждёт коллегу (возможно, из другого разговора): {minutes} мин",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "Файлы",
   "files.lead":
     "Готовая работа, которую {name} сохранил в своей папке out. Здесь её можно только читать и скачивать.",

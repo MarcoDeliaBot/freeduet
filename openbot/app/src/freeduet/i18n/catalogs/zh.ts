@@ -3082,6 +3082,18 @@ export const zh: Catalog<typeof EN> = {
     "{name} 正在等一位同事（可能来自另一段对话）：{minutes} 分钟",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "文件",
   "files.lead":
     "{name} 保存到它的 out 文件夹中的完成成果。你在这里只能读取和下载。",
