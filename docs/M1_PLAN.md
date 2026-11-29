@@ -4032,3 +4032,114 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, abo
 - **Six rules for every language, site and app**, written once in `site/app/src/i18n/README.md` ("Rules for every language"): neutral words valid in every country of the language; no word-for-word translation from English; no needless subject pronouns; short phrases only in headlines; English feature names stay, explained in brackets the first time; simple spoken words. They also govern the app catalogues; `openbot/app/src/freeduet/i18n/README.md` only points to them.
 - **Credit** in the README and the i18n README "Translators" sections and in `docs/TRANSLATORS.md`; `docs/ROADMAP.md` row 122 records the first native reader.
 - **Not verified.** The site text was not read again by a native speaker after the changes; the English change is text only.
+
+## 199. French and Portuguese site text re-checked with the rules (D259)
+
+**D259 (29 November 2026, the maintainer).** After the first native reading of the Spanish site (D258), `site/app/src/i18n/fr.json` and `pt.json` were re-checked against `en.json` and the six rules of `site/app/src/i18n/README.md`, French and Portuguese first because the regional risk is the same. The review is by an AI; no native speaker has read either file yet.
+
+- **What changed.** Only what a rule required: 20 values in French, 72 in Portuguese (the tables below, one row per replacement; the "Rule" column is the main rule, 1 to 6 as in the README). In running text "ton oui" / "o seu sim" became "ton accord" / "a sua aprovação" (rule 2); headlines (`safety.h2`, `reel.s3.title`) and the short demo labels (`relay.waiting`, `gate.waiting`, `orbit.otto.tag`, `mood.ask`, `safety.tap`, `safety.given`) keep "oui" / "sim". `safety.lead` follows the English "stop and wait at your approval card" in both languages, and "poliment" / "com educação" is gone from `how.lead`. `faq.a4` explains "Full access (accès complet)" / "(acesso total)" once and says what plain Full access is against the variant "without payments". Portuguese drops needless "ele / ela / eles / você" and uses "funciona" for "roda", "base de dados", "pedido", "telefone", "Obtenha", "Olá" and "pressionar", words both Brazil and Portugal read naturally.
+- **Safety meaning.** Every changed sentence was compared with the English: nothing promises that an action happens without approval, and the status wording ("not run live", dates, versions, counts) is untouched.
+- **Not neutral yet (maintainer to confirm).** French keeps "tu" everywhere (an existing choice; "vous" would be more formal in Belgium, Switzerland and Africa). Portuguese stays written in the Brazilian form: "equipe", "controles", "encanador", "Esperando" (gerund), "Lixeira", "e-mail", "você". A fully neutral Portuguese would mean a separate European Portuguese file or a rewrite; "canalizador / encanador" and "equipa / equipe" have no common word.
+- **Not verified.** No native reader; built pages equal a fresh build, `node site/tools/checklang.js` passes (749 page checks).
+
+### French (20 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `hero.lead` | attendent ton oui avant | attendent ton accord avant | 2 |
+| `reel.s3.caption` | demandent ton oui | demandent ton accord | 2 |
+| `how.lead` | puis s'arrêter poliment à ta fiche d'approbation | puis s'arrêter et attendre à ta fiche d'approbation | 2 |
+| `how.step4.title` | Une fiche demande ton oui | Une fiche attend ton accord | 2 |
+| `how.step4.body` | s'arrête ici pour ton oui, par défaut | s'arrête ici et attend ton accord, par défaut | 2 |
+| `how.step1.body` | comme un SMS à un ami | comme un message à un ami | 2 |
+| `demo.booking.reply` | En attente de ton oui. | En attente de ton accord. | 2 |
+| `member.jules.desc` | en attente de ton oui | en attente de ton accord | 2 |
+| `member.mark.desc` | sans ton oui | sans ton accord | 2 |
+| `member.kai.desc` | sans ton oui | sans ton accord | 2 |
+| `faq.a5` | sans ton oui | sans ton accord | 2 |
+| `install.s4.text` | te demande ton oui | te demande ton accord | 2 |
+| `bento.routines.all` | demande toujours ton oui | demande toujours ton accord | 2 |
+| `safety.send.rule` | compte comme ton oui | vaut comme ton accord | 2 |
+| `safety.lead` | ces cinq actions demandent d'abord ta fiche d'approbation | ces cinq actions s'arrêtent d'abord à ta fiche d'approbation et attendent | 2 |
+| `member.ada.desc` | pages d'atterrissage | pages de destination | 1 |
+| `member.ada.prompt` | page d'atterrissage adaptative | page de destination adaptative | 1 |
+| `faq.a2` | Un installeur à double-clic en un seul fichier | Un programme d'installation en un seul fichier, à double-clic, | 1 |
+| `faq.a4` | et le Full access si tu l'actives | et le Full access (accès complet) si tu l'actives | 5 |
+| `faq.a4` | te reviennent toujours, tout comme les paiements, sauf si tu as choisi le Full access simple | continuent de passer par toi, tout comme les paiements, sauf si tu as choisi le Full access simple (et non la variante « sans paiements ») | 5 |
+
+### Portuguese (72 changes)
+
+| Key | Before | After | Rule |
+|---|---|---|---|
+| `meta.desc` | que roda no seu computador | que funciona no seu computador | 1 |
+| `hero.pill` | Roda no seu computador | Funciona no seu computador | 1 |
+| `ticker.aria` | roda no seu computador | funciona no seu computador | 1 |
+| `ticker.3` | Roda no seu computador | Funciona no seu computador | 1 |
+| `a11y.skip` | Pular para o conteúdo | Ir para o conteúdo | 1 |
+| `nav.getfree` | Baixe grátis | Obtenha grátis | 1 |
+| `hero.cta` | Baixe o FreeDuet grátis | Obtenha o FreeDuet grátis | 1 |
+| `finale.github` | Baixe o FreeDuet no GitHub | Obtenha o FreeDuet no GitHub | 1 |
+| `install.s1.title` | Baixe o código | Obtenha o código | 1 |
+| `menu.aria` | Navegação no celular | Navegação no telefone | 1 |
+| `hero.iris_hi` | Oi, tudo bem! | Olá! | 1 |
+| `install.then_sub` | Diga oi para a Iris | Diga olá à Iris | 1 |
+| `hero.lead` | Diga o que você precisa à | Diga o que precisa à | 3 |
+| `hero.lead` | eles *pedem o seu sim antes | *pedem a sua aprovação antes | 2 |
+| `reel.s3.label` | Você aperta Aprovar | Você clica em Aprovar | 1 |
+| `how.h2` | depois que ==você aperta Enter.== | depois que ==você pressiona Enter.== | 1 |
+| `demo.mail.reply` | até você apertar Aprovar | até você pressionar Aprovar | 1 |
+| `reel.s1.caption` | ela encaminha discretamente | ela passa discretamente | 6 |
+| `how.step2.body` | Encaminha a tarefa | Passa a tarefa | 6 |
+| `member.iris.desc` | Ela encaminha a tarefa | Ela passa a tarefa | 3 |
+| `how.step1.title` | Escreva o que você precisa | Escreva o que precisa | 3 |
+| `how.step1.body` | como mandar mensagem para um amigo | como enviar mensagem a um amigo | 1 |
+| `reel.s3.caption` | pedem o seu sim | pedem a sua aprovação | 2 |
+| `reel.s4.title` | passe de ônibus | passe de transporte | 1 |
+| `reel.s4.caption` | Roda no seu computador | Funciona no seu computador | 1 |
+| `reel.desk_hold` | Rascunho salvo | Rascunho guardado | 1 |
+| `reel.desk_subject` | consertar o cano | reparar o cano | 1 |
+| `how.lead` | pausar com educação no seu cartão de aprovação | esperar no seu cartão de aprovação | 2 |
+| `how.step4.body` | esperando o seu sim | esperando a sua aprovação | 2 |
+| `demo.booking.reply` | Esperando o seu sim. | Esperando a sua aprovação. | 2 |
+| `demo.booking.iris` | no navegador dele | no próprio navegador | 3 |
+| `member.jules.desc` | esperando o seu sim | esperando a sua aprovação | 2 |
+| `member.mark.desc` | Por padrão, ele nunca publica nem gasta sem o seu sim | Por padrão, nunca publica nem gasta sem a sua aprovação | 2 |
+| `member.kai.desc` | sem o seu sim | sem a sua aprovação | 2 |
+| `member.kai.desc` | para navegador e celular | para navegador e telefone | 1 |
+| `member.kai.prompt` | e placar | e pontuação | 1 |
+| `member.rex.desc` | Ele nunca troca | Nunca troca | 3 |
+| `member.rex.prompt` | O Basil já roda no meu modelo local agora | O Basil já funciona com o meu modelo local agora | 1 |
+| `member.penny.desc` | Ela não paga | Não paga | 3 |
+| `member.wren.desc` | seus áudios brutos e rascunhos bagunçados | suas notas de voz brutas e rascunhos desorganizados | 1 |
+| `member.wren.prompt` | Transforme este áudio num post | Transforme esta nota de voz num post | 1 |
+| `member.gus.role` | Consertos | Reparos | 1 |
+| `member.gus.desc` | Mande uma foto | Envie uma foto | 1 |
+| `member.gus.desc` | como consertar com segurança | como reparar com segurança | 1 |
+| `member.basil.desc` | o que tem na sua geladeira | o que você tem em casa | 1 |
+| `member.basil.desc` | gostosos | saborosos | 1 |
+| `team.lead` | Assim como um time de futebol tem um goleiro: fazer uma função o dia todo | Pela mesma razão que, no futebol, cada jogador tem a sua posição: fazer uma única função o dia todo | 1 |
+| `safety.lead` | essas cinco ações pedem primeiro o seu cartão de aprovação | essas cinco ações param primeiro no seu cartão de aprovação e esperam | 2 |
+| `safety.send.rule` | conta como o seu sim | vale como a sua aprovação | 2 |
+| `safety.sign.rule` | A análise dela é | A análise é | 3 |
+| `install.lead` | Roda no Windows | Funciona no Windows | 1 |
+| `install.panel` | copie e rode | copie e execute | 1 |
+| `install.s4.text` | pede o seu sim onde | pede a sua aprovação onde | 2 |
+| `bento.local.title` | Banco de dados local | Base de dados local | 1 |
+| `bento.local.body` | O app, o banco de dados e os navegadores dos membros rodam no seu próprio computador | O app, a base de dados e os navegadores dos membros funcionam no seu próprio computador | 1 |
+| `bento.routines.all` | pedindo o seu sim | pedindo a sua aprovação | 2 |
+| `bento.rollback.body` | rodou em uso real quatro vezes | foi executada em uso real quatro vezes | 1 |
+| `faq.a1` | respondeu a uma requisição real | respondeu a um pedido real | 1 |
+| `faq.a3` | O app, o banco de dados | O app, a base de dados | 1 |
+| `faq.a3` | as requisições vão | os pedidos vão | 1 |
+| `faq.a2` | O mantenedor roda no Windows | O mantenedor o usa no Windows | 1 |
+| `faq.a2` | ainda não rodaram em uma máquina limpa | ainda não foram executados em uma máquina limpa | 1 |
+| `faq.a4` | e o Full access, se você o ligar | e o Full access (acesso total), se você o ligar | 5 |
+| `faq.a4` | a menos que você tenha escolhido o Full access simples | a menos que você tenha escolhido o Full access simples (e não a variante «sem pagamentos») | 5 |
+| `faq.a4` | com o que você digitou | com o que digitou | 1 |
+| `faq.a5` | sem o seu sim | sem a sua aprovação | 2 |
+| `faq.q6` | Posso parear com o meu celular? | Posso associar ao meu telefone? | 1 |
+| `faq.a6` | parear o navegador de um celular | associar o navegador de um telefone | 1 |
+| `faq.a6` | Revogar um pareamento e aprovar pelo celular | Revogar uma associação e aprovar pelo telefone | 1 |
+| `faq.a6` | isso rodou uma vez | isso foi executado uma vez | 1 |
+| `finale.coffee` | Pague um café para nós | Ofereça um café | 1 |
+| `faq.a3` | cada assistente rodam | cada assistente funcionam | 1 |
