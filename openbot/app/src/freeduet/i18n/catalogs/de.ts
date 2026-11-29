@@ -2455,7 +2455,7 @@ export const de: Catalog<typeof EN> = {
   "engines.members.col.order": "Reihenfolge der Engines",
   "engines.members.col.switching": "Wenn eine Engine aufgebraucht ist",
   "engines.order.note":
-    "Verschiebe eine Engine mit den Pfeilen um eine Stelle. Deine eigenen Anmeldungen kommen zuerst, es sei denn, du wählst es anders: Wenn eine Verschiebung eine kostenlose oder eine kostenpflichtige Engine vor sie setzt, musst du das zuerst bestätigen.",
+    "Ziehe eine Engine an ihren neuen Platz und speichere dann die Reihenfolge. Deine eigenen Anmeldungen kommen zuerst, es sei denn, du wählst es anders: Wenn eine Verschiebung eine kostenlose oder eine kostenpflichtige Engine vor sie setzt, musst du das zuerst bestätigen.",
   "engines.order.warnTitle.free_before_login":
     "Eine kostenlose Engine würde vor deiner eigenen Anmeldung antworten",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2476,8 +2476,23 @@ export const de: Catalog<typeof EN> = {
   "engines.order.recommended": "Empfohlene Reihenfolge verwenden",
   "engines.order.recommendedLabel":
     "Empfohlene Reihenfolge für {name} verwenden",
-  "engines.order.moveUp": "{engine} für {name} nach oben verschieben",
-  "engines.order.moveDown": "{engine} für {name} nach unten verschieben",
+  "engines.order.chipLabel": "{engine}, Position {position} von {total}",
+  "engines.order.dragHint":
+    "Zum Verschieben ziehen. Mit der Tastatur: Leertaste zum Aufnehmen, Pfeiltasten zum Verschieben, Leertaste zum Ablegen, Esc zum Abbrechen.",
+  "engines.order.liftedAnnounce":
+    "{engine} aufgenommen, Position {position} von {total}. Pfeiltasten verschieben, Leertaste legt ab, Esc bricht ab.",
+  "engines.order.movedAnnounce":
+    "{engine} auf Position {position} von {total} verschoben.",
+  "engines.order.droppedAnnounce":
+    "{engine} auf Position {position} von {total} abgelegt.",
+  "engines.order.cancelledAnnounce":
+    "Verschieben abgebrochen. {engine} steht auf Position {position} von {total}.",
+  "engines.order.save": "Reihenfolge speichern",
+  "engines.order.saveLabel": "Neue Reihenfolge für {name} speichern",
+  "engines.order.discard": "Änderungen verwerfen",
+  "engines.order.discardLabel":
+    "Änderungen an der Reihenfolge von {name} verwerfen",
+  "engines.order.unsaved": "Noch nicht gespeichert",
   "engines.order.saveFailed":
     "Die Reihenfolge konnte nicht gespeichert werden.",
   "engines.claude.default": "Standard des Abonnements",
@@ -3596,7 +3611,7 @@ export const de: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Eigene Reihenfolge",
   "engines.list.apiBadge": "Anthropic-API an",
   "engines.list.hint":
-    "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Öffne ein Mitglied, um seine Reihenfolge, sein Modell oder das zu ändern, was passiert, wenn eine Engine aufgebraucht ist.",
+    "Jedes Mitglied und seine Engines, in der Reihenfolge, in der sie ausprobiert werden. Öffne ein Mitglied für sein Modell und das, was passiert, wenn eine Engine aufgebraucht ist.",
   "engines.list.chainAria": "Engines von {name}, in Reihenfolge",
   "engines.list.applyTo": "Übernehmen für…",
   "engines.list.applyToLabel":

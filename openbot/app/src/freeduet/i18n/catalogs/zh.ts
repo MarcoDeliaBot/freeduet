@@ -2186,7 +2186,7 @@ export const zh: Catalog<typeof EN> = {
   "engines.members.col.order": "引擎顺序",
   "engines.members.col.switching": "引擎用完时",
   "engines.order.note":
-    "用箭头把引擎移动一位。除非你另行选择，否则你自己的登录排在最前：如果某次移动会把免费或付费引擎放到它们前面，会先要求你确认。",
+    "拖动引擎来移动，然后保存顺序。除非你另行选择，否则你自己的登录排在最前：如果某次移动会把免费或付费引擎放到它们前面，会先要求你确认。",
   "engines.order.warnTitle.free_before_login": "免费引擎会先于你自己的登录应答",
   "engines.order.warnTitle.paid_before_free_or_login":
     "付费引擎会排在免费引擎或登录之前",
@@ -2203,8 +2203,22 @@ export const zh: Catalog<typeof EN> = {
   "engines.order.own": "你的顺序：登录不在最前",
   "engines.order.recommended": "使用推荐顺序",
   "engines.order.recommendedLabel": "为 {name} 使用推荐顺序",
-  "engines.order.moveUp": "为 {name} 上移 {engine}",
-  "engines.order.moveDown": "为 {name} 下移 {engine}",
+  "engines.order.chipLabel": "{engine}，第 {position} 个，共 {total} 个",
+  "engines.order.dragHint":
+    "拖动即可移动。使用键盘：空格键拿起，方向键移动，空格键放下，Esc 取消。",
+  "engines.order.liftedAnnounce":
+    "已拿起 {engine}，第 {position} 个，共 {total} 个。方向键移动，空格键放下，Esc 取消。",
+  "engines.order.movedAnnounce":
+    "{engine} 已移到第 {position} 个，共 {total} 个。",
+  "engines.order.droppedAnnounce":
+    "{engine} 已放在第 {position} 个，共 {total} 个。",
+  "engines.order.cancelledAnnounce":
+    "已取消移动。{engine} 在第 {position} 个，共 {total} 个。",
+  "engines.order.save": "保存顺序",
+  "engines.order.saveLabel": "保存 {name} 的新顺序",
+  "engines.order.discard": "放弃更改",
+  "engines.order.discardLabel": "放弃对 {name} 顺序的更改",
+  "engines.order.unsaved": "尚未保存",
   "engines.order.saveFailed": "无法保存顺序。",
   "engines.claude.default": "订阅默认值",
   "engines.claude.effort.low": "低",
@@ -3200,7 +3214,7 @@ export const zh: Catalog<typeof EN> = {
   "engines.list.ownBadge": "自定顺序",
   "engines.list.apiBadge": "Anthropic API 已开启",
   "engines.list.hint":
-    "每位助理及其引擎，按尝试的先后顺序列出。打开某位助理，即可更改顺序、模型，以及引擎用完时的处理方式。",
+    "每位助理及其引擎，按尝试的先后顺序列出。打开某位助理，可更改模型，以及引擎用完时的处理方式。",
   "engines.list.chainAria": "{name} 的引擎，按顺序排列",
   "engines.list.applyTo": "应用到…",
   "engines.list.applyToLabel": "把 {name} 的顺序应用到其他助理",
