@@ -49,14 +49,12 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   const requests = await store.list(owner);
-  await database
-    .delete(approvalRequests)
-    .where(
-      inArray(
-        approvalRequests.id,
-        requests.map((request) => request.id),
-      ),
-    );
+  await database.delete(approvalRequests).where(
+    inArray(
+      approvalRequests.id,
+      requests.map((request) => request.id),
+    ),
+  );
   await database.delete(users).where(eq(users.id, owner));
   await database.delete(agents).where(eq(agents.id, bot));
   resetBotLifecycleForTests();

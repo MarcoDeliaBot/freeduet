@@ -297,7 +297,14 @@ const SPECS: Record<string, Spec> = {
     paths: true,
     short: "aCdfFghilnNpqrsuvDxtU",
     shortArg: { L: "data", P: "data", I: "data" },
-    long: none("dirsfirst", "noreport", "du", "prune", "matchdirs", "ignore-case"),
+    long: none(
+      "dirsfirst",
+      "noreport",
+      "du",
+      "prune",
+      "matchdirs",
+      "ignore-case",
+    ),
   },
   basename: {
     paths: true,
@@ -373,7 +380,10 @@ const PRINTF_N = /%[-+ #0-9.*lhjzt']*n/;
 type Tokens = string[][];
 
 /** An own property only: a command called `constructor` is not on the list. */
-function own<T>(table: Record<string, T> | undefined, key: string): T | undefined {
+function own<T>(
+  table: Record<string, T> | undefined,
+  key: string,
+): T | undefined {
   return table && Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
@@ -459,7 +469,11 @@ function tokenise(text: string): Tokens | string {
 }
 
 /** Checks the words after a command name against its spec. Returns why not, or undefined. */
-function checkArgs(name: string, args: string[], spec: Spec): string | undefined {
+function checkArgs(
+  name: string,
+  args: string[],
+  spec: Spec,
+): string | undefined {
   const operands: string[] = [];
   let optionsOver = false;
   for (let i = 0; i < args.length; i++) {
@@ -608,7 +622,14 @@ function checkFind(args: string[]): string | undefined {
   return undefined;
 }
 
-const DATE_FLAGS = new Set(["-u", "--utc", "--universal", "-R", "--rfc-email", "-I"]);
+const DATE_FLAGS = new Set([
+  "-u",
+  "--utc",
+  "--universal",
+  "-R",
+  "--rfc-email",
+  "-I",
+]);
 
 function checkSimple(name: string, args: string[]): string | undefined {
   if (name === "pwd") {

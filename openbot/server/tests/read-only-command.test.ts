@@ -139,7 +139,7 @@ describe("the parser", () => {
     "a subshell or a group": ["(ls)", "{ ls; }", "ls; (cd x)"],
     "a variable, a brace or a tilde the parser cannot prove literal": [
       "ls $HOME",
-      "echo ${HOME}",
+      "echo $" + "{HOME}",
       "ls {a,b}",
       "ls ~",
       "ls ~/out",
@@ -257,9 +257,9 @@ describe("the parser", () => {
 
   test("only the command text and a timeout, only in the workspace scope of the computer", () => {
     const yes = { toolRef: "computer_run_command", scope: "workspace" };
-    expect(isReadOnlyWorkspaceCommand({ ...yes, args: { command: "ls" } })).toBe(
-      true,
-    );
+    expect(
+      isReadOnlyWorkspaceCommand({ ...yes, args: { command: "ls" } }),
+    ).toBe(true);
     expect(
       isReadOnlyWorkspaceCommand({
         ...yes,
@@ -273,7 +273,11 @@ describe("the parser", () => {
       }),
     ).toBe(false);
     expect(
-      isReadOnlyWorkspaceCommand({ ...yes, scope: "host", args: { command: "ls" } }),
+      isReadOnlyWorkspaceCommand({
+        ...yes,
+        scope: "host",
+        args: { command: "ls" },
+      }),
     ).toBe(false);
     expect(
       isReadOnlyWorkspaceCommand({
