@@ -3464,6 +3464,7 @@ export const pt: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "Trabalhando agora",
   "working.nobody": "Trabalhando agora: ninguém",
+  "working.ownTurn": "respondendo a você",
   "working.for": "trabalhando há {duration}",
   "working.underMinute": "menos de um minuto",
   "working.minutes": {

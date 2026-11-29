@@ -30,6 +30,9 @@ import {
 import { DEFAULT_MAX_ATTEMPTS, WORK_OFFERED_TOPIC } from "../work/queue";
 import { plainStalledReason } from "./stalled-reason";
 
+/** How long a busy claim lives (`announceBusy` in channels/routes.ts writes expiry = start + this). */
+const BUSY_CLAIM_MS = 15 * 60_000;
+
 export type ActivityKind =
   | "routine"
   | "responsibility"
@@ -659,6 +662,50 @@ export function createActivityStore(database: Database) {
         )
         .orderBy(desc(workItems.createdAt))
         .limit(50);
+    },
+
+    /**
+     * D233: the members whose OWN turn runs now in a conversation this person has with them, from the server's
+     * busy claims on the channel (`channels.busy_claims`, the record the roster's busy flag and the runtime's
+     * thread lock write). The claims a forward hand-off writes on the ASKING channel while a colleague works
+     * (`handoff:` owners, see `handoff-delivery.ts`) are left out: that work is the hop's, and the asking member
+     * is waiting, not working. A claim expires on its own after 15 minutes, so a run that vanished leaves at most
+     * that long; `since` is the claim's expiry minus that window, the oldest live claim. Narrowed to the person's own channels.
+     */
+    async ownTurns(
+      ownerUserId: string,
+    ): Promise<Array<{ agentId: string; since: number }>> {
+      const rows = await database
+        .select({
+          agentId: channelAgents.agentId,
+          claims: channels.busyClaims,
+          now: sql<number>`extract(epoch from statement_timestamp())::float8 * 1000`,
+        })
+        .from(channels)
+        .innerJoin(
+          channelMemberships,
+          and(
+            eq(channelMemberships.channelId, channels.id),
+            eq(channelMemberships.userId, ownerUserId),
+          ),
+        )
+        .innerJoin(channelAgents, eq(channelAgents.channelId, channels.id))
+        .where(sql`${channels.busyClaims} <> '{}'::jsonb`);
+      const since = new Map<string, number>();
+      for (const row of rows) {
+        const live = Object.entries(row.claims ?? {})
+          .filter(
+            ([owner, until]) =>
+              !owner.startsWith("handoff:") && until > row.now,
+          )
+          .map(([, until]) => until - BUSY_CLAIM_MS);
+        if (live.length === 0) continue;
+        const oldest = Math.min(...live);
+        const known = since.get(row.agentId);
+        if (known === undefined || oldest < known)
+          since.set(row.agentId, oldest);
+      }
+      return [...since].map(([agentId, at]) => ({ agentId, since: at }));
     },
 
     /** Per Bot: how many things wait on this person, and how many conversations have unread replies. */

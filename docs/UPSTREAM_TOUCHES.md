@@ -853,3 +853,4 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/audit.ts` | D227: two event types, `bot.work_taken_back` and `bot.work_resumed` | One audit record per press | M3 | No |
 | `openbot/server/src/auth/remote-limits.ts` | D227: `refused("take-back-control", ...)` for the new route | A paired phone does not stop or resume the whole team; it is done at this computer | M3 | No |
 | `openbot/server/src/app.ts`, `openbot/server/src/index.ts` | D227: the optional `takeBackControl` service on the coworker object, the route mounted at `/api/freeduet/take-back-control`, and the three stores built once in `index.ts`. About +30 lines | Wiring of the new route | M3 | No |
+| `openbot/server/src/app.ts` | D233: one line, `turns: coworker.lifecycle.activity.ownTurns`, in the sources of the work-status route | The server's work read also lists a member whose own turn runs, so the strip and the team column agree | M3 | No |

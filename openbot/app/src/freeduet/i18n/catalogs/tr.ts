@@ -3299,6 +3299,7 @@ export const tr: Catalog<typeof EN> = {
   // working-start (D188)
   "working.region": "Şu anda çalışanlar",
   "working.nobody": "Şu anda çalışan: kimse yok",
+  "working.ownTurn": "sana yanıt veriyor",
   "working.for": "{duration} süredir çalışıyor",
   "working.underMinute": "bir dakikadan az",
   "working.minutes": { one: "{count} dk", other: "{count} dk" },
