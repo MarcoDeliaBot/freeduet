@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import openai_bridge
+from . import gemini_live, openai_bridge
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -165,11 +165,15 @@ class SystemRoleProxy:
 
     def __init__(
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
-        openai_format: bool = False, thought_signatures: bool = False,
+        openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt)."""
         self._signatures = thought_signatures  # D276: Google's host only; a thought signature rides in the tool_use id
-        self._openai = openai_format  # D273: the upstream speaks Chat Completions; the hop translates (openai_bridge.py)
+        # D277: the upstream is Gemini Live (a WebSocket): the hop keeps the turn's Live sessions (gemini_live.py) and answers from them.
+        self._live = (
+            gemini_live.LiveHub(upstream, gemini_live_model, use_environment_proxy=use_environment_proxy) if gemini_live_model else None
+        )
+        self._openai = openai_format or self._live is not None  # D273: the upstream speaks Chat Completions; the hop translates (openai_bridge.py)
         self._pinned = pinned_model  # an OpenRouter free entry's one model (D107): every request is made to ask for it alone
         self._upstream = upstream.rstrip("/")
         parts = urlsplit(self._upstream)
@@ -199,6 +203,8 @@ class SystemRoleProxy:
             with suppress(asyncio.CancelledError, Exception):
                 await task
         await self._client.aclose()
+        if self._live is not None:
+            await self._live.aclose()
 
     def _accept(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         task = asyncio.get_running_loop().create_task(self._serve(reader, writer))
@@ -298,6 +304,9 @@ class SystemRoleProxy:
         except ValueError:
             await self._fail(writer, 400, "the request is not JSON", token)
             return
+        if self._live is not None:
+            await self._stream_live(request, writer, token)
+            return
         payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
         model = str(payload.get("model") or "")
         sent = {"content-type": "application/json", "accept": "text/event-stream"}
@@ -387,3 +396,38 @@ class SystemRoleProxy:
             await send(openai_bridge.sse("error", openai_bridge.error_body("api_error", text)))
         writer.write(b"0\r\n\r\n")
         await writer.drain()
+
+    # -- D277: an upstream that is Gemini Live -----------------------------------------------------
+
+    async def _stream_live(self, request: dict, writer: asyncio.StreamWriter, token: str) -> None:
+        """One request of the CLI, answered from a Live session. Nothing is sent before Google has answered, so a failure before that
+        is a plain HTTP error (the router reads its status); a failure after that is an ``error`` event, as in the OpenAI path."""
+        steps = self._live.step(request, token)
+
+        async def send(data: bytes) -> None:
+            writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+            await writer.drain()
+
+        try:
+            try:
+                first = await steps.__anext__()
+            except StopAsyncIteration:
+                first = None
+            except gemini_live.LiveError as error:
+                await self._reply(
+                    writer, error.status, json.dumps(openai_bridge.error_body(error.kind, error.message)).encode("utf-8")
+                )
+                return
+            writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncache-control: no-cache\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n")
+            if first is not None:
+                await send(first)
+            try:
+                async for event in steps:
+                    await send(event)
+            except gemini_live.LiveError as error:
+                text = error.message.replace(token, "[key]") if token else error.message
+                await send(openai_bridge.sse("error", openai_bridge.error_body(error.kind, text)))
+            writer.write(b"0\r\n\r\n")
+            await writer.drain()
+        finally:
+            await steps.aclose()

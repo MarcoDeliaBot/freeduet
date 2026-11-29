@@ -566,10 +566,11 @@ class CompatibleEngine(EngineAdapter):
             # refuses that. A loopback hop of this turn moves it into the top-level `system` field and changes nothing else.
             host = urlsplit(self._engine.base_url or "").hostname
             # D107: an OpenRouter entry that says free is pinned to its one model at the hop, with no fallback keys in the body.
+            live = self._engine.format == "gemini-live"  # D277: Gemini Live's WebSocket; the hop speaks it and keeps the turn's sessions
             openai_format = self._engine.format == "openai"  # D273: the hop translates; the model is pinned to the entry's one
             pinned = (
                 self._engine.model
-                if openai_format or (self._engine.billing == "free" and is_openrouter(self._engine.base_url))
+                if openai_format or live or (self._engine.billing == "free" and is_openrouter(self._engine.base_url))
                 else None
             )
             patience = first_answer_limit(self._engine)  # D108: None for anything that is not a local model
@@ -578,6 +579,7 @@ class CompatibleEngine(EngineAdapter):
                 use_environment_proxy=not (host and is_local_host(host)),
                 pinned_model=pinned,
                 openai_format=openai_format,
+                gemini_live_model=self._engine.model if live else None,
                 thought_signatures=openai_format and is_google_ai_studio(self._engine.base_url),  # D276
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
             ).__aenter__()
