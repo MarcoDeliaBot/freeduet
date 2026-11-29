@@ -23,6 +23,8 @@ from .open_handoffs import OpenHandoffs
 from .open_handoffs import from_props as open_handoffs_from_props
 from .person_language import PROP as PERSON_LANGUAGE_PROP
 from .person_language import from_props as person_language_from_props
+from .person_time_zone import PROP as PERSON_TIME_ZONE_PROP
+from .person_time_zone import from_props as person_time_zone_from_props
 from .person_tone import PROP as PERSON_TONE_PROP
 from .person_tone import from_props as person_tone_from_props
 
@@ -62,6 +64,7 @@ class RunInput:
     assertion: str = field(default="", repr=False)
     # The person's language as (two-letter code, English name), when the deployment set one (D26).
     person_language: tuple[str, str] | None = None
+    person_time_zone: str | None = None  # D241
     # The tone the person chose for this member, when it is not the plain default (person_tone.py).
     person_tone: str | None = None
     # What the person chose for this member on the Engines page, when they chose anything (engine_choices.py).
@@ -111,6 +114,7 @@ def parse_run_input(body) -> RunInput:
         deployment_tools=frozenset(_strings(props.get("openbotDeploymentTools"))),
         assertion=assertion if isinstance(assertion, str) else "",
         person_language=person_language_from_props(props.get(PERSON_LANGUAGE_PROP)),
+        person_time_zone=person_time_zone_from_props(props.get(PERSON_TIME_ZONE_PROP)),
         person_tone=person_tone_from_props(props.get(PERSON_TONE_PROP)),
         engine_choices=engine_choices_from_props(props.get(ENGINE_CHOICES_PROP)),
         open_handoffs=open_handoffs_from_props(props.get(OPEN_HANDOFFS_PROP)),

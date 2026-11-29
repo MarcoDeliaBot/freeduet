@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type AuditInitiator, PERSON_INITIATOR } from "../audit";
 import { sign, verify } from "../auth/signed-value";
+import type { HandedRequest } from "./handoff-request";
 
 /**
  * What an agent presents when it calls a tool back, and on whose behalf.
@@ -116,6 +117,13 @@ export type RunAssertion = {
   initiator?: AuditInitiator;
   /** The durable handoff claim under which a remote delivery may coordinate further work. */
   handoff?: { key: string; owner: string };
+  /**
+   * D234: this run is Iris's CONTINUATION of the person's request, started by the server when a colleague's
+   * reply came back (`handoff-continue.ts`). The request is the server's own mark of the person's message it
+   * continues, copied from the queue row the server wrote. It is carried so a hand-off made from this run is
+   * counted against the same request; it grants nothing and no approval reads it.
+   */
+  continues?: { request: HandedRequest };
 };
 
 type SignedRun = RunAssertion & { exp: number };
@@ -204,10 +212,30 @@ export function readRunAssertion(
       // minted before this existed carries none, and a person is what those runs were.
       initiator: readInitiator(payload.initiator),
       ...(payload.handoff ? { handoff: payload.handoff } : {}),
+      ...(readContinues(payload.continues)
+        ? { continues: readContinues(payload.continues) }
+        : {}),
     };
   } catch {
     return null;
   }
+}
+
+/** D234: the continuation mark of a signed run, read strictly; anything that is not exactly one is none. */
+function readContinues(value: unknown): RunAssertion["continues"] {
+  if (!value || typeof value !== "object") return undefined;
+  const request = (value as { request?: unknown }).request;
+  if (!request || typeof request !== "object") return undefined;
+  const mark = request as Record<string, unknown>;
+  const text = (field: unknown) =>
+    typeof field === "string" && field ? field : undefined;
+  const by = text(mark.by);
+  const threadId = text(mark.threadId);
+  const runId = text(mark.runId);
+  const messageId = text(mark.messageId);
+  const textHash = text(mark.textHash);
+  if (!by || !threadId || !runId || !messageId || !textHash) return undefined;
+  return { request: { by, threadId, runId, messageId, textHash } };
 }
 
 /**

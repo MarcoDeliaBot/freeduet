@@ -17,8 +17,15 @@ import {
   recordAuditEvent,
 } from "../audit";
 import { cutAtCodeUnits } from "../channels/text";
+import { markUntrusted } from "../untrusted-content";
 import { DEFAULT_MAX_ATTEMPTS, type WorkQueue } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
+import {
+  CONTINUATION_NOTE,
+  type Continuation,
+  continuationPrefix,
+  MAX_CONTINUATIONS,
+} from "./handoff-continue";
 import { ThreadBusyError } from "./handoff-delivery";
 import type { HandedRequest } from "./handoff-request";
 import { BOT_PAUSED_REASON, isBotPaused } from "./lifecycle";
@@ -47,6 +54,13 @@ export type HandoffWork = {
    * notice, and on any hop not made in the person's own live chat turn. See `handoff-request.ts`.
    */
   request?: HandedRequest;
+  /**
+   * D234. On a forward hop: it was made inside Iris's continuation of the person's request, which this names (the
+   * server's own mark, copied from the signed run). On a relay (`answerIn`): this relay is a CONTINUATION, a turn of
+   * the asking Bot started by the server because a colleague answered while the person's request was still open
+   * (`handoff-continue.ts`); `hop` is the key of the hop whose answer it carries. Written only by the server.
+   */
+  continues?: { request: HandedRequest; hop?: string };
   /** The asking Bot's display name, for the line a person reads. Absent falls back to its id. */
   fromName?: string;
   /** The addressed Bot's display name, for the same reason. */
@@ -147,6 +161,11 @@ export function createHandoffRunner(options: {
    * which is a matter of one duration outrunning another and does not care about the scale.
    */
   renewEveryMs?: number;
+  /**
+   * D234: decides whether a colleague's answer is relayed as a continuation (a turn in which the asking member
+   * may go on). Absent, every relay is the plain one, as upstream and every test written before D234 have it.
+   */
+  continuation?: Continuation;
 }) {
   const {
     queue,
@@ -184,14 +203,7 @@ export function createHandoffRunner(options: {
    * the relay's whole context window repeating it.
    */
   const relay = (work: HandoffWork, key: string, answer: string) =>
-    queue.offer({
-      kind: HANDOFF_KIND,
-      // Outside the run's fan-out prefix and keyed on the hop, for the same two reasons as the
-      // notice below: a relay is not a Bot this run asked for, and one run may legally ask the
-      // same Bot two different things.
-      key: `relay:${key}`,
-      payload: relayPayload(work, answer) as unknown as Record<string, unknown>,
-    });
+    offerRelay(queue, options.continuation, work, key, answer);
 
   const tell = (work: HandoffWork, key: string, reason: string) =>
     queue.offer({
@@ -371,6 +383,36 @@ export function createHandoffRunner(options: {
               reason: "the lease went elsewhere",
             });
             continue;
+          }
+
+          /*
+           * D234: a continuation waited in the queue, perhaps for minutes (a busy conversation is retried), so the
+           * person's request is asked about again now. If they have written since, or paused, it is not run as a
+           * continuation: the colleague's answer goes home the plain way, so it is not lost, and this row ends.
+           */
+          if (work.answerIn && work.continues) {
+            const open = await options.continuation
+              ?.stillOpen(work)
+              .catch(() => false);
+            if (!open) {
+              const plainHop = work.continues.hop ?? item.key;
+              await queue.offer({
+                kind: HANDOFF_KIND,
+                key: `relay:${plainHop}`,
+                payload: {
+                  ...work,
+                  depth: 1,
+                  continues: undefined,
+                } as unknown as Record<string, unknown>,
+              });
+              await queue.finish({ kind: HANDOFF_KIND, key: item.key, owner });
+              ours.delete(item.key);
+              report.skipped.push({
+                key: item.key,
+                reason: "the person's request is no longer open",
+              });
+              continue;
+            }
           }
 
           try {
@@ -603,18 +645,75 @@ function doneWhenOf(work: HandoffWork): string | undefined {
  * asked in. Pure, so the relay of an answer that arrives after a person's decision on a card
  * (`agents/handoff-resume.ts`, D48) is built exactly as the relay of one that came straight back.
  */
-export function relayPayload(work: HandoffWork, answer: string): HandoffWork {
+export function relayPayload(
+  work: HandoffWork,
+  answer: string,
+  /** D234: this relay is a continuation of the request `continues` names; or the cap of them was reached. */
+  extra: { continues?: HandoffWork["continues"]; capped?: boolean } = {},
+): HandoffWork {
   return {
     fromBotId: work.toBotId,
     toBotId: work.fromBotId,
     actorId: work.actorId,
     threadId: work.threadId,
     runId: work.runId,
-    depth: work.depth,
+    /*
+     * D234: a continuation is signed as the asking member's own turn (depth zero), which is what lets it hand work
+     * on; the hop it makes is then one deep like any hop of a person's turn. Every other relay keeps the hop's
+     * depth and so is never offered `message_bot`. The run still carries the hop's claim, so it is never the
+     * person's live turn (see `handoff-continue.ts`).
+     */
+    depth: extra.continues ? 0 : work.depth,
     ...(work.initiator ? { initiator: work.initiator } : {}),
+    ...(extra.continues ? { continues: extra.continues } : {}),
     answerIn: work.threadId,
-    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}`,
+    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}${extra.capped ? CAP_REACHED : ""}`,
   };
+}
+
+/** D234: said to the asking member when this request has used all its automatic continuations. */
+const CAP_REACHED = ` You have already gone on by yourself ${MAX_CONTINUATIONS} times for this request. Do not hand more work on in this turn: tell the person where the work stands and what you suggest, and let them decide.`;
+
+/**
+ * D234: queue the relay of a hop's answer, as a continuation when `continuation` says the person's request is
+ * still open, else the plain relay. The continuation is counted against the request in the same step as it is
+ * written (`atMost`); when the request has used them all, the plain relay goes with a sentence saying so.
+ * `key` is the hop's key. Shared with the relay after a card decision (`handoff-resume.ts`).
+ */
+export async function offerRelay(
+  queue: Pick<WorkQueue, "offer">,
+  continuation: Continuation | undefined,
+  work: HandoffWork,
+  key: string,
+  answer: string,
+): Promise<"queued" | "already" | "refused"> {
+  let capped = false;
+  const mark = continuation
+    ? await continuation.requestFor(work).catch(() => null)
+    : null;
+  if (mark) {
+    const prefix = continuationPrefix(work.actorId, mark);
+    const outcome = await queue.offer({
+      kind: HANDOFF_KIND,
+      key: `${prefix}${key}`,
+      payload: relayPayload(work, answer, {
+        continues: { request: mark, hop: key },
+      }) as unknown as Record<string, unknown>,
+      atMost: { keyPrefix: prefix, max: MAX_CONTINUATIONS },
+    });
+    if (outcome !== "refused") return outcome;
+    capped = true;
+  }
+  return queue.offer({
+    kind: HANDOFF_KIND,
+    // Outside the run's fan-out prefix and keyed on the hop, for the same two reasons as the notice: a relay is
+    // not a Bot this run asked for, and one run may legally ask the same Bot two different things.
+    key: `relay:${key}`,
+    payload: relayPayload(work, answer, { capped }) as unknown as Record<
+      string,
+      unknown
+    >,
+  });
 }
 
 /**
@@ -686,6 +785,8 @@ function attribute(work: HandoffWork): string {
    * asked has now asked it for something, which is the beginning of a loop rather than the end of
    * one.
    */
+  if (work.answerIn && work.continues)
+    return `${work.task}\n\n${CONTINUATION_NOTE}`;
   if (work.answerIn) {
     return `${work.task}\n\nSay this in your own words to the person in this conversation, in a sentence or two. Do not hand it to another Bot.`;
   }

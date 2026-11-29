@@ -17,6 +17,7 @@ import {
   type WorkOfferedListener,
 } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
+import { createContinuation } from "./handoff-continue";
 import { createHandoffDelivery } from "./handoff-delivery";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";
@@ -60,6 +61,8 @@ export async function startHandoffDelivery(deps: {
     queue: createWorkQueue(database),
     owner: workOwner("handoff"),
     auditStore: bootAuditStore,
+    // D234: a colleague's answer may let the asking member go on while the person's request is open.
+    continuation: createContinuation({ history: copilotRuntime.history }),
     /*
      * The signed statement of the run the addressed Bot is about to start, carrying how deep the
      * chain has gone. Minted here, where the key lives, and one deeper than the run that asked.

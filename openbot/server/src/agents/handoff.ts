@@ -414,6 +414,11 @@ export function createHandoffDesk(options: {
           // The person's own request this hop was made from, when there is one: the server's record,
           // read back by the gate that decides a new email. Not part of the key: the same ask is one hop.
           ...(request ? { request } : {}),
+          // D234: a hop made inside Iris's continuation keeps the request it continues, from the signed run
+          // (never from the tool's arguments), so its own answer is counted against the same request.
+          ...(from.continues
+            ? { continues: { request: from.continues.request } }
+            : {}),
         },
       });
 

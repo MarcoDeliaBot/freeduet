@@ -12,6 +12,7 @@ import {
 } from "../src/openduet/brief";
 
 const NOW = new Date("2026-10-22T14:30:00Z");
+import { NO_CALENDAR_TEXT } from "../src/plugins/google-imap";
 const INITIATOR = { kind: "person" } as const;
 const MAYA = "maya@marlowceramics.com";
 
@@ -203,6 +204,66 @@ describe("morning brief", () => {
         why: "The calendar could not be read (403).",
       },
     ]);
+  });
+
+  test("a person with no calendar at all is told so in their language, not in the tool's English", async () => {
+    const run = (
+      personLanguage: { code: string; name: string } | null,
+      calendar: () => never | Promise<{ text: string; isError: boolean }>,
+    ) =>
+      buildMorningBrief(
+        {
+          callTool: connector({ [CALENDAR_LIST]: calendar }).callTool,
+          model: "test-model",
+          complete: async () => '{"verdict":"can_wait","reason":"x"}',
+          personLanguage,
+        },
+        input,
+      );
+    const asResult = async () => ({ text: NO_CALENDAR_TEXT, isError: true });
+    const italian = await run({ code: "it", name: "Italian" }, asResult);
+    expect(italian.couldNotCheck).toEqual([
+      {
+        source: "Google Calendar",
+        why: "Calendario non collegato: collega Google Calendar nella pagina Connessioni, oppure aggiungi l'indirizzo segreto in formato iCal.",
+      },
+    ]);
+    const refused = await run({ code: "it", name: "Italian" }, async () => {
+      throw new Error(
+        "Refused. Gmail and Google Calendar is not connected for this person.",
+      );
+    });
+    expect(refused.couldNotCheck[0]?.why).toStartWith(
+      "Calendario non collegato",
+    );
+    const english = await run(null, asResult);
+    expect(english.couldNotCheck[0]?.why).toStartWith("No calendar connected");
+  });
+
+  test("the connected Google Calendar is read first; the iCal address answers only when it is refused", async () => {
+    const { callTool, calls } = connector({
+      [CALENDAR_LIST]: async () => {
+        throw new Error("Refused. Not granted.");
+      },
+      "google-imap/calendar_list_events": async () => ({
+        text: JSON.stringify({ events: EVENTS }),
+        isError: false,
+      }),
+    });
+    const brief = await buildMorningBrief(
+      {
+        callTool,
+        model: "test-model",
+        complete: async () => '{"verdict":"can_wait","reason":"x"}',
+      },
+      input,
+    );
+    expect(calls.filter((c) => c.endsWith("calendar_list_events"))).toEqual([
+      CALENDAR_LIST,
+      "google-imap/calendar_list_events",
+    ]);
+    expect(brief.calendar.length).toBe(1);
+    expect(brief.couldNotCheck).toEqual([]);
   });
 
   test("a message the model could not sort is shown as needing the person, and the failure is said", async () => {
