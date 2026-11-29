@@ -282,6 +282,22 @@ describe("a change", () => {
     });
   });
 
+  test("D273: a Google model without a free tier gets its own sentence from the closed list", async () => {
+    const stub = agent(() =>
+      Response.json({ error: "model_not_flash" }, { status: 400 }),
+    );
+    const { call, events } = setup(stub.reach);
+    const answer = await call("PUT", "/providers/google", {
+      enabled: true,
+      model: "gemini-3.8-pro",
+    });
+    const body = await answer.json();
+    expect(answer.status).toBe(400);
+    expect(body.code).toBe("model_not_flash");
+    expect(body.error).toContain("Flash");
+    expect(events).toHaveLength(0);
+  });
+
   test("that the agent refuses says one sentence from the closed list, and is not recorded", async () => {
     const stub = agent(() =>
       Response.json({ error: "model_not_free" }, { status: 400 }),
