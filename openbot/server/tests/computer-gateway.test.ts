@@ -975,6 +975,127 @@ describe("the computer gateway", () => {
     });
   });
 
+  describe("the finished-work zip (D244)", () => {
+    const LISTED = {
+      files: [
+        { path: "out/ok.txt", name: "ok.txt", bytes: 1, modifiedMs: 1 },
+        { path: "out/game/g.html", name: "g.html", bytes: 1, modifiedMs: 1 },
+        {
+          path: "out/secret/key.txt",
+          name: "key.txt",
+          bytes: 1,
+          modifiedMs: 1,
+        },
+        { path: "out/report.pdf", name: "report.pdf", bytes: 1, modifiedMs: 1 },
+      ],
+      truncated: false,
+    };
+    const zipRoutes = {
+      "/files/finished": () => Response.json(LISTED),
+      "/files/finished/zip": () =>
+        new Response(Uint8Array.from([80, 75, 3, 4]), {
+          headers: { "content-length": "4" },
+        }),
+    };
+
+    test("is one decision and one audit row, as a download of the folder, and asks the computer to zip only the allowed paths", async () => {
+      const { gateway, rows, requests } = await gatewayWith(
+        {
+          ...PERMISSIVE,
+          deny: [
+            'intent == "download_file" && contains(file.path, "out/secret/")',
+            'intent == "download_file" && file.extension == "pdf"',
+          ],
+        },
+        { token: "computer-secret", routes: zipRoutes },
+      );
+      const zip = await gateway.zipFinishedFiles("bot-1", ACTOR, {
+        folder: "out",
+      });
+      expect(zip.name).toBe("out.zip");
+      expect(zip.bytes).toBe(4);
+      expect(rows.length).toBe(1);
+      expect(rows[0]?.eventType).toBe("computer.action_allowed");
+      expect(rows[0]?.payload).toMatchObject({
+        action: "computer_download_file",
+        bot: "bot-1",
+        file: "out",
+      });
+      const asked = requests.find(({ url }) =>
+        url.includes("/files/finished/zip"),
+      );
+      expect(asked?.init?.method).toBe("POST");
+      expect(asked?.init?.headers).toMatchObject({
+        "x-openbot-computer-token": "computer-secret",
+      });
+      expect(JSON.parse(String(asked?.init?.body))).toEqual({
+        folder: "out",
+        paths: ["out/ok.txt", "out/game/g.html"],
+      });
+    });
+
+    test("a subfolder is audited as that folder and zips only what is inside it", async () => {
+      const { gateway, rows, requests } = await gatewayWith(PERMISSIVE, {
+        routes: zipRoutes,
+      });
+      const zip = await gateway.zipFinishedFiles("bot-1", ACTOR, {
+        folder: "out/game",
+      });
+      expect(zip.name).toBe("game.zip");
+      expect(rows[0]?.payload).toMatchObject({ file: "out/game" });
+      const asked = requests.find(({ url }) =>
+        url.includes("/files/finished/zip"),
+      );
+      expect(JSON.parse(String(asked?.init?.body))).toEqual({
+        folder: "out/game",
+        paths: ["out/game/g.html"],
+      });
+    });
+
+    test("a rule that keeps downloads out keeps the zip out, and the computer is not asked", async () => {
+      const denied = await gatewayWith(
+        { ...PERMISSIVE, deny: ['intent == "download_file"'] },
+        { routes: zipRoutes },
+      );
+      await expect(
+        denied.gateway.zipFinishedFiles("bot-1", ACTOR, { folder: "out" }),
+      ).rejects.toThrow(ActionRefusedError);
+      expect(
+        denied.requests.some(({ url }) => url.includes("/files/finished")),
+      ).toBe(false);
+      expect(denied.rows[0]?.eventType).toBe("computer.action_refused");
+      expect(denied.rows[0]?.payload.action).toBe("computer_download_file");
+    });
+
+    test("an absent policy refuses it", async () => {
+      const { gateway, requests } = await gatewayWith(undefined, {
+        routes: zipRoutes,
+      });
+      await expect(
+        gateway.zipFinishedFiles("bot-1", ACTOR, {}),
+      ).rejects.toThrow(ActionRefusedError);
+      expect(requests.some(({ url }) => url.includes("/files/finished"))).toBe(
+        false,
+      );
+    });
+
+    test("when no file may be downloaded there is nothing to zip, and the computer is not asked to zip", async () => {
+      const { gateway, requests } = await gatewayWith(
+        {
+          ...PERMISSIVE,
+          deny: ['intent == "download_file" && file.path != ""'],
+        },
+        { routes: zipRoutes },
+      );
+      await expect(
+        gateway.zipFinishedFiles("bot-1", ACTOR, { folder: "out" }),
+      ).rejects.toThrow();
+      expect(
+        requests.some(({ url }) => url.includes("/files/finished/zip")),
+      ).toBe(false);
+    });
+  });
+
   test("an absent policy refuses a download before the computer is asked", async () => {
     const { gateway, calls, rows } = await gatewayWith(undefined);
 

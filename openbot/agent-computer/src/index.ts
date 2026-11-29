@@ -1677,6 +1677,32 @@ serve<StreamData>({
         }
       }
 
+      // The finished work as one zip (D244): out/ or one subfolder, the same walk as the listing.
+      if (url.pathname === "/files/finished/zip" && request.method === "POST") {
+        const body = (await request.json().catch(() => null)) as {
+          folder?: unknown;
+          paths?: unknown;
+        } | null;
+        try {
+          const zip = await workspace.zipFinished(
+            typeof body?.folder === "string" ? body.folder : undefined,
+            Array.isArray(body?.paths)
+              ? body.paths.filter(
+                  (path): path is string => typeof path === "string",
+                )
+              : undefined,
+          );
+          return new Response(zip.body, {
+            headers: downloadHeaders(zip.name, zip.bytes),
+          });
+        } catch (error) {
+          return json(
+            { error: describe(error, "The files could not be zipped.") },
+            fileStatus(error),
+          );
+        }
+      }
+
       if (url.pathname === "/files/list" && request.method === "POST") {
         const body = (await request.json().catch(() => null)) as {
           path?: unknown;
