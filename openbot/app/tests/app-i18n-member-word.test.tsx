@@ -61,6 +61,26 @@ test("the consent card's button says member in English and membro in Italian", (
   );
 });
 
+test("D252: the consent card's all-members button and sentence say member, membro and membre, never Team Bot", () => {
+  expect(consent("en").getByText("Always allow for all members")).toBeTruthy();
+  cleanup();
+  const italian = consent("it");
+  expect(italian.getByText("Consenti sempre per tutti i membri")).toBeTruthy();
+  expect(italian.getByText(/Questo membro vuole usare/)).toBeTruthy();
+  expect(italian.container.textContent).not.toMatch(/Team Bot/);
+  cleanup();
+  const french = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AppLanguageValue language="fr">
+        <TeamBotConsentCard botId="b" serverId="s" />
+      </AppLanguageValue>
+    </QueryClientProvider>,
+  );
+  expect(
+    french.getByText("Toujours autoriser pour tous les membres"),
+  ).toBeTruthy();
+});
+
 test("the voice transcript names the speaker member, membro or, untranslated, English", () => {
   const english = render(
     <AppLanguageValue language="en">

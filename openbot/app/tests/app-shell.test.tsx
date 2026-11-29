@@ -9,7 +9,14 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Channel } from "@/components/app-sidebar/channel";
@@ -20,6 +27,7 @@ import {
   MenuSheet,
 } from "@/components/shell/menu-sheet";
 import { TabBar, tabForPath } from "@/components/shell/tab-bar";
+import { showsManageGroup } from "@/freeduet/manage-group";
 import { agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { deploymentKeys } from "@/lib/deployment/queries";
@@ -477,6 +485,53 @@ test("the drawer reads Everything, the channels, New channel, Archived folded, t
   expect(manageToggle(dialog).getAttribute("aria-expanded")).toBe("false");
   expect(within(dialog).queryByRole("link", { name: "Members" })).toBeNull();
 });
+
+/*
+ * D250: in FreeDuet's package the phone menu no longer lists Dashboard and the Team dashboard (they are cards in Settings);
+ * a small "Take back control" (D227) stands right above Settings instead, and its first press only asks.
+ */
+test.skipIf(showsManageGroup())(
+  "D250: FreeDuet's menu has no dashboard rows; Take back control stands right above Settings",
+  async () => {
+    serving();
+    const view = draw(
+      <MenuSheet onNewChannel={() => {}} onOpenChange={() => {}} open />,
+      seedMenu("admin", false),
+    );
+    const dialog = await view.findByRole("dialog");
+    const control = await within(dialog).findByTestId("take-back-button");
+    const hrefs = within(dialog)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/dashboard");
+    expect(hrefs).not.toContain("/team-dashboard");
+    const settings = within(dialog).getByRole("link", { name: "Settings" });
+    expect(
+      control.compareDocumentPosition(settings) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(control);
+    expect(within(dialog).getByTestId("take-back-confirm")).toBeTruthy();
+  },
+);
+
+test.skipIf(!showsManageGroup())(
+  "D250: where the Manage group is shown, the menu draws no dashboard rows and no Take back control",
+  async () => {
+    serving();
+    const view = draw(
+      <MenuSheet onNewChannel={() => {}} onOpenChange={() => {}} open />,
+      seedMenu("admin", false),
+    );
+    const dialog = await view.findByRole("dialog");
+    expect(within(dialog).queryByTestId("take-back-button")).toBeNull();
+    const hrefs = within(dialog)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/dashboard");
+    expect(hrefs).not.toContain("/team-dashboard");
+  },
+);
 
 test("Everything's own conversation is never a channel row", async () => {
   serving();

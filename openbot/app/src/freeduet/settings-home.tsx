@@ -12,18 +12,20 @@ export type SettingsHomeItem = {
   detail: string;
   icon: DuetIconName;
   to: LinkOptions["to"];
+  /** An anchor on the page, such as a section lower down (D250). */
+  hash?: string;
   adminOnly?: boolean;
   badge?: ReactNode;
 };
 
 export type SettingsHomeGroup = {
-  id: "team" | "connections" | "security" | "jobs" | "system";
+  id: "team" | "connections" | "security" | "jobs" | "progress" | "system";
   title: string;
   items: readonly SettingsHomeItem[];
 };
 
 /**
- * The groups of the approved design (D154), each row a link to the page that holds the setting. Every
+ * The groups of the approved design (D154; Progress holds the two dashboards, D250), each row a link to the page that holds the setting. Every
  * route is an existing one: a control stays on its own guarded page (approval rules and Full access
  * on `/settings/approvals`, credentials under `/admin`).
  */
@@ -75,6 +77,13 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
         to: "/settings/approvals",
       },
       {
+        label: "Automatic mode",
+        detail: "Full access for all members at once.",
+        icon: "bolt",
+        to: "/settings/approvals",
+        hash: "automatic-mode",
+      },
+      {
         label: "Passwords",
         detail: "Passwords your team may use.",
         icon: "key",
@@ -97,6 +106,26 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
         detail: "Where updates reach you.",
         icon: "bell",
         to: "/settings/notifications",
+      },
+    ],
+  },
+  {
+    id: "progress",
+    title: "Progress",
+    items: [
+      {
+        label: "Dashboard",
+        detail:
+          "Your team at a glance: what waits for you, tokens today and the engines.",
+        icon: "layout",
+        to: "/dashboard",
+      },
+      {
+        label: "Team dashboard",
+        detail:
+          "The team's work counted: hand-offs, approvals, time to finish and evals.",
+        icon: "activity",
+        to: "/team-dashboard",
       },
     ],
   },
@@ -126,6 +155,9 @@ export const ENGINES_ITEM: SettingsHomeItem = {
 };
 
 /** The ids of each row's words in the app's message catalogues (D181), by route; the literals above stay the English. */
+const textKey = (item: SettingsHomeItem) =>
+  `${String(item.to)}${item.hash ? `#${item.hash}` : ""}`;
+
 const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/bots": { label: "nav.bots", detail: "home.bots" },
   "/capabilities": { label: "nav.capabilities", detail: "home.capabilities" },
@@ -138,6 +170,10 @@ const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
     label: "home.approvalsLabel",
     detail: "home.approvals",
   },
+  "/settings/approvals#automatic-mode": {
+    label: "fullaccess.all.title",
+    detail: "home.automatic",
+  },
   "/settings/passwords": {
     label: "home.passwordsLabel",
     detail: "home.passwords",
@@ -146,6 +182,11 @@ const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/settings/notifications": {
     label: "profile.notifications",
     detail: "home.notifications",
+  },
+  "/dashboard": { label: "nav.dashboard", detail: "home.dashboard" },
+  "/team-dashboard": {
+    label: "nav.teamDashboard",
+    detail: "home.teamDashboard",
   },
   "/admin": { label: "nav.admin", detail: "home.admin" },
   "/admin/engines": { label: "dash.engines", detail: "home.engines" },
@@ -156,6 +197,7 @@ const GROUP_TITLE: Record<SettingsHomeGroup["id"], MessageId> = {
   connections: "nav.connections",
   security: "home.safety",
   jobs: "home.jobs",
+  progress: "home.progress",
   system: "home.system",
 };
 
@@ -169,11 +211,11 @@ export function SettingsHome({
 }) {
   const t = useT();
   const labelOf = (item: SettingsHomeItem) => {
-    const text = HOME_TEXT[item.to as string];
+    const text = HOME_TEXT[textKey(item)];
     return text ? t(text.label) : item.label;
   };
   const detailOf = (item: SettingsHomeItem) => {
-    const text = HOME_TEXT[item.to as string];
+    const text = HOME_TEXT[textKey(item)];
     return text ? t(text.detail) : item.detail;
   };
   const groups = SETTINGS_HOME_GROUPS.map((group) => ({
@@ -210,7 +252,12 @@ export function SettingsHome({
               {t(GROUP_TITLE[group.id])}
             </h2>
             {group.items.map((item) => (
-              <Link key={item.to} to={item.to} className="fdh-row">
+              <Link
+                key={textKey(item)}
+                to={item.to}
+                hash={item.hash}
+                className="fdh-row"
+              >
                 <span className="fdh-icon">
                   <DuetIcon name={item.icon} size={18} />
                 </span>

@@ -7,7 +7,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, cleanup, render, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { showsManageGroup } from "@/freeduet/manage-group";
 import {
@@ -24,11 +30,11 @@ import {
   mascotKeyOf,
 } from "@/freeduet/wide/mascot";
 import drawn from "@/freeduet/wide/mascot-drawn.json";
+import { memberStates, memberTarget, orderTeam } from "@/freeduet/wide/team";
 import {
   type WorkStatus,
   workStatusQueryOptions,
 } from "@/freeduet/work-status/status";
-import { memberStates, memberTarget, orderTeam } from "@/freeduet/wide/team";
 import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { approvalInboxOptions } from "@/lib/approvals";
 import { channelKeys } from "@/lib/channels/queries";
@@ -389,31 +395,12 @@ test("the order, the states and where a row goes", () => {
 void act;
 
 /*
- * D224: the wide column's places draw the two dashboards, the same rows the menu sheet draws (D154,
- * D191), right above Settings. Where the Manage group is shown (every package but FreeDuet's) the
- * menu sheet keeps them out of the menu, and so does the column.
+ * D250 (which replaces D224): the dashboards moved under Settings, so the wide column's places no longer list them.
+ * In FreeDuet's package a small "Take back control" (D227) stands right above Settings instead, and pressing it
+ * only asks. Where the Manage group is shown (every package but FreeDuet's) neither the rows nor the control are drawn.
  */
 test.skipIf(showsManageGroup())(
-  "D224: in FreeDuet's package the wide column's places list the dashboards, in order, right above Settings",
-  async () => {
-    const view = draw(1440);
-    await view.findByTestId("team-list");
-    const aside = view.container.querySelector("aside") as HTMLElement;
-    const hrefs = within(aside)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    expect(hrefs.filter((href) => href === "/dashboard")).toHaveLength(1);
-    const at = hrefs.indexOf("/dashboard");
-    expect(hrefs.slice(at, at + 3)).toEqual([
-      "/dashboard",
-      "/team-dashboard",
-      "/settings",
-    ]);
-  },
-);
-
-test.skipIf(!showsManageGroup())(
-  "D224: where the Manage group is shown, the wide column's places leave the dashboards out",
+  "D250: in FreeDuet's package the wide column has no dashboard rows, and Take back control stands right above Settings",
   async () => {
     const view = draw(1440);
     await view.findByTestId("team-list");
@@ -424,6 +411,33 @@ test.skipIf(!showsManageGroup())(
     expect(hrefs).not.toContain("/dashboard");
     expect(hrefs).not.toContain("/team-dashboard");
     expect(hrefs).toContain("/settings");
+    const control = await within(aside).findByTestId("take-back-button");
+    const settings = within(aside)
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "/settings") as HTMLElement;
+    expect(
+      control.compareDocumentPosition(settings) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The first press only asks; nothing is sent.
+    fireEvent.click(control);
+    expect(within(aside).getByTestId("take-back-confirm")).toBeTruthy();
+  },
+);
+
+test.skipIf(!showsManageGroup())(
+  "D250: where the Manage group is shown, the wide column's places leave the dashboards and the control out",
+  async () => {
+    const view = draw(1440);
+    await view.findByTestId("team-list");
+    const aside = view.container.querySelector("aside") as HTMLElement;
+    const hrefs = within(aside)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/dashboard");
+    expect(hrefs).not.toContain("/team-dashboard");
+    expect(hrefs).toContain("/settings");
+    expect(within(aside).queryByTestId("take-back-button")).toBeNull();
   },
 );
 
