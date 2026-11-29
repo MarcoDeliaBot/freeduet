@@ -96,12 +96,12 @@ test("the voice transcript names the speaker member, membro or, untranslated, En
   );
   expect(italian.getByText("Membro")).toBeTruthy();
   cleanup();
-  // A language whose value is empty (a translation round fills it) reads English.
+  // German is translated (D254), so it reads its own word, not English.
   const german = render(
     <AppLanguageValue language="de">
       <VoiceChatCard call={call} />
     </AppLanguageValue>,
   );
-  expect(german.getByText("Member")).toBeTruthy();
+  expect(german.getByText("Mitglied")).toBeTruthy();
   expect(enT("member.voice.speaker")).toBe("Member");
 });
