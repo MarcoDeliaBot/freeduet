@@ -2,10 +2,10 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ApprovalCard } from "@/components/approvals/approval-card";
 import { DuetCard } from "@/components/duet/kit";
-import { MicOrb } from "@/components/duet/mic-orb";
 import { MorningBriefCard } from "@/components/duet/morning-brief-card";
 import { TaskRow } from "@/components/duet/task-card";
 import { englishT } from "@/freeduet/i18n/provider";
+import { OnboardingMascot } from "@/freeduet/onboarding-mascot";
 import { type CardLanguage, cardDate } from "@/freeduet/person-language/cards";
 import {
   useCardLanguage,
@@ -136,11 +136,7 @@ export function CapabilityDemo({ kind }: { kind: CapabilityDemoKind }) {
     >
       <IllustrationFrame className="min-w-0 space-y-5 p-4 sm:p-6" label={label}>
         <div className="flex min-w-0 items-center gap-4 px-2 py-3">
-          <MicOrb
-            size={48}
-            state={done ? "done" : "thinking"}
-            still={reduced || !visible}
-          />
+          <OnboardingMascot size={48} />
           <p className="type-sub min-w-0 text-duet-ink-2">{caption}</p>
         </div>
         <motion.div
