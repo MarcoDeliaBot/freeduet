@@ -257,6 +257,17 @@ export interface ComputerGateway {
     actor: ActionActor,
     signal?: AbortSignal,
   ): Promise<FinishedFilesResult>;
+  /** The finished work as one zip (D244): `out/` or one subfolder of it. */
+  zipFinishedFiles(
+    botId: string,
+    actor: ActionActor,
+    input: { folder?: string },
+    signal?: AbortSignal,
+  ): Promise<{
+    body: ReadableStream<Uint8Array>;
+    bytes: number;
+    name: string;
+  }>;
   runCommand(
     botId: string,
     actor: ActionActor,
@@ -571,6 +582,36 @@ export function createComputerGateway(
       return undefined;
     }
     return stored.elements.get(ref);
+  }
+
+  /**
+   * The listed files a download of each would be allowed (D194), judged with exactly the context a
+   * download builds. Shared by the listing and the zip (D244), so a zip never holds a file the
+   * person's download of that path would have been refused.
+   */
+  async function downloadable<T extends { path: string }>(
+    botId: string,
+    actor: ActionActor,
+    files: T[],
+  ): Promise<T[]> {
+    const pageUrl = (await snapshots.load(botId))?.url ?? "";
+    const intent = intentOf("computer_download_file", undefined);
+    return files.filter(
+      (file) =>
+        evaluateActionPolicy(
+          options.policy(),
+          policyContextOf(
+            "computer_download_file",
+            botId,
+            actor,
+            {},
+            file.path,
+            intent,
+            undefined,
+            pageUrl,
+          ),
+        ).forward,
+    );
   }
 
   /**
@@ -1476,25 +1517,62 @@ export function createComputerGateway(
         { filePath: "out", ...(signal ? { signal } : {}) },
         () => post<FinishedFilesResult>(botId, "/files/finished", {}, signal),
       );
-      const pageUrl = (await snapshots.load(botId))?.url ?? "";
-      const intent = intentOf("computer_download_file", undefined);
-      const files = (listed.files ?? []).filter(
-        (file) =>
-          evaluateActionPolicy(
-            options.policy(),
-            policyContextOf(
-              "computer_download_file",
-              botId,
-              actor,
-              {},
-              file.path,
-              intent,
-              undefined,
-              pageUrl,
-            ),
-          ).forward,
-      );
+      const files = await downloadable(botId, actor, listed.files ?? []);
       return { ...listed, files };
+    },
+
+    /**
+     * The finished work as one zip (D244): `out/`, or one subfolder of it (`folder`).
+     *
+     * Decided and audited as ONE download, `computer_download_file` / `download_file`, on the folder
+     * (`out` or `out/site`): a rule that keeps downloads out keeps the zip out, and the computer is not
+     * asked. Inside that single decision the listing is read from the computer and each file is judged
+     * as the download of its own path would be (`downloadable`); the computer is then asked to zip
+     * exactly those paths, and it re-applies its own walk (only `out/`, no links, no hidden names,
+     * the caps). A folder none of whose files may be downloaded has nothing to zip.
+     */
+    zipFinishedFiles(
+      botId: string,
+      actor: ActionActor,
+      input: { folder?: string },
+      signal?: AbortSignal,
+    ) {
+      const folder = input.folder?.trim() || "out";
+      return govern(
+        "computer_download_file",
+        botId,
+        actor,
+        { filePath: folder, ...(signal ? { signal } : {}) },
+        async () => {
+          const listed = await post<FinishedFilesResult>(
+            botId,
+            "/files/finished",
+            {},
+            signal,
+          );
+          const inside = (listed.files ?? []).filter(
+            (file) => folder === "out" || file.path.startsWith(`${folder}/`),
+          );
+          const allowed = await downloadable(botId, actor, inside);
+          if (allowed.length === 0) {
+            throw new WorkspaceRequestError(
+              "There are no finished files to zip.",
+            );
+          }
+          const download = await transport.download(
+            await locate(botId),
+            botId,
+            "/files/finished/zip",
+            signal,
+            DOWNLOAD_BACKSTOP_MS,
+            { folder, paths: allowed.map((file) => file.path) },
+          );
+          return {
+            ...download,
+            name: `${folder.split("/").pop() || "out"}.zip`,
+          };
+        },
+      );
     },
 
     /**

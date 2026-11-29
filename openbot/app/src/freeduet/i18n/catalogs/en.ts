@@ -3338,6 +3338,20 @@ export const EN = {
     "{name} is waiting for a colleague (maybe from another conversation): {minutes} min",
   // working-end
   // files-start
+  "files.preview": "Preview",
+  "files.previewClose": "Close preview",
+  "files.previewLoading": "Getting the preview ready…",
+  "files.previewError": "Couldn't show a preview of that file.",
+  "files.previewTooBig": "Too big to preview, download it.",
+  "files.previewOtherFiles": "This page uses other files: download the zip.",
+  "files.previewTextCut":
+    "Only the start is shown. Download the file to read all of it.",
+  "files.previewFrame": "Preview of {name}",
+  "files.previewNote":
+    "Shown in a closed box: it cannot see this app or your data.",
+  "files.zip": "Download all (zip)",
+  "files.zipping": "Preparing the zip…",
+  "files.zipError": "Couldn't make the zip.",
   "files.title": "Files",
   "files.lead":
     "Finished work {name} saved to its out folder. You can only read and download it here.",
