@@ -3868,9 +3868,9 @@ export const ko: Catalog<typeof EN> = {
   "member.added.addedLine": "{name} 팀에 추가되었습니다.",
   "member.added.label": "{name} 추가됨",
   "member.added.undoWithSkills":
-    "{name} 제거 및 부여된 스킬 제거. 7일 이내이고, 사용·공유·변경되지 않은 경우에만 되돌릴 수 있습니다.",
+    "{name} 및 부여된 스킬을 제거합니다. 7일 이내, {name} 사용·공유·변경 전에만 되돌릴 수 있습니다.",
   "member.added.undoOnly":
-    "{name} 제거. 7일 이내이고, 사용·공유·변경되지 않은 경우에만 되돌릴 수 있습니다.",
+    "{name} 제거합니다. 7일 이내, {name} 사용·공유·변경 전에만 되돌릴 수 있습니다.",
   "member.added.open": "{name} 열기",
   "member.added.couldNotUndo":
     "지금은 실행 취소할 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -3931,7 +3931,7 @@ export const ko: Catalog<typeof EN> = {
   "detail.title": "세부 정보",
   "detail.close": "세부 정보 닫기",
   "selfHost.label": "{product} 직접 호스팅",
-  "selfHost.lead": "조직용 {product} 직접 호스팅.",
+  "selfHost.lead": "조직을 위해 {product} 직접 호스팅하세요.",
   "selfHost.talk": "엔지니어와 상담하기",
   "selfHost.dismiss": "닫기",
   "sidebar.hide": "사이드바 숨기기",

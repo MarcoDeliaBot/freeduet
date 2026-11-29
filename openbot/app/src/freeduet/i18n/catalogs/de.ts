@@ -4030,7 +4030,7 @@ export const de: Catalog<typeof EN> = {
   "member.added.undoing": "Wird rückgängig gemacht…",
   "member.added.details": "Details",
   "member.added.name": "Name",
-  "member.added.job": "Aufgabe",
+  "member.added.job": "Rolle",
   "member.added.skills": "Skills",
   "member.added.none": "Keine",
   "member.added.undoneLine":
@@ -4061,9 +4061,10 @@ export const de: Catalog<typeof EN> = {
   "workCard.openLabel": "{line}. Unterhaltung mit {name} öffnen.",
   "mirror.loadFallback": "Diese Ansicht konnte nicht geladen werden.",
   "bot.newChat": "Neuer Chat",
-  "bot.askLead": "Lass ihn eine Seite öffnen und schau ihm bei der Arbeit zu.",
+  "bot.askLead":
+    "Bitte ihn, eine Seite zu öffnen, und schau ihm bei der Arbeit zu.",
   "skills.newSkill": "Neuer Skill",
-  "skills.yourTitle": "Deine Fähigkeiten",
+  "skills.yourTitle": "Deine Skills",
   "skills.loadError":
     "Deine Skills konnten nicht geladen werden. Lade die Seite neu.",
   "skills.emptyLead": "Noch keine Skills. Schreib einen über „Neuer Skill“.",

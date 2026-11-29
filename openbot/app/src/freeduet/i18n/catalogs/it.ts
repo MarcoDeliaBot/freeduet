@@ -4009,9 +4009,8 @@ export const it: Catalog<typeof EN> = {
   "bot.newChat": "Nuova chat",
   "bot.askLead": "Chiedigli di aprire una pagina e guardalo lavorare.",
   "skills.newSkill": "Nuova skill",
-  "skills.yourTitle": "Le tue competenze",
-  "skills.loadError":
-    "Non riesco a caricare le tue competenze. Ricarica la pagina.",
+  "skills.yourTitle": "Le tue skill",
+  "skills.loadError": "Non riesco a caricare le tue skill. Ricarica la pagina.",
   "skills.emptyLead": "Ancora nessuna skill. Scrivine una con «Nuova skill».",
   "skills.edit": "Modifica",
   "skills.deleteNamed": "Elimina /{slug}",
@@ -4036,7 +4035,7 @@ export const it: Catalog<typeof EN> = {
     "Quando un amministratore pubblica un componente, comparirà qui.",
   "setup.lead": "Ciò che è pronto e ciò che resta da configurare.",
   "setup.connectFailed": "Non riesco a collegare Gmail e Calendar. Riprova.",
-  "capabilities.tabSkills": "Competenze",
+  "capabilities.tabSkills": "Skill",
   "capabilities.tabMemory": "Memoria",
   "preview.loadFailed": "Non riesco a caricare l'anteprima.",
   "preview.publishToSee":

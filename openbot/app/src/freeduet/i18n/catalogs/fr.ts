@@ -4126,7 +4126,7 @@ export const fr: Catalog<typeof EN> = {
   "gallery.backToGallery": "Retour à la galerie",
   "gallery.details": "Détails",
   "gallery.kind": "Type",
-  "gallery.calledAs": "Appelé",
+  "gallery.calledAs": "Nom d'appel",
   "gallery.emptyTitle": "Rien n'est encore publié",
   "gallery.emptyLead":
     "Dès qu'un administrateur publie un composant, il apparaîtra ici.",

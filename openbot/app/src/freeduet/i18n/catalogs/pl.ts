@@ -4132,13 +4132,13 @@ export const pl: Catalog<typeof EN> = {
   "member.added.skills": "Umiejętności",
   "member.added.none": "Brak",
   "member.added.undoneLine":
-    "{name} został dodany, a potem usunięty. Cofnięto.",
-  "member.added.addedLine": "{name} został dodany do Twojego zespołu.",
+    "Najpierw dodano {name}, potem usunięto. Cofnięto.",
+  "member.added.addedLine": "Dodano {name} do Twojego zespołu.",
   "member.added.label": "Dodano: {name}",
   "member.added.undoWithSkills":
-    "Usuwa {name} i umiejętności, które mu nadano. Działa tylko przez siedem dni i tylko wtedy, gdy {name} nie był używany, udostępniany ani zmieniany.",
+    "Usuwa {name} wraz z nadanymi umiejętnościami. Działa tylko przez siedem dni i tylko przed pierwszym użyciem, udostępnieniem lub zmianą {name}.",
   "member.added.undoOnly":
-    "Usuwa {name}. Działa tylko przez siedem dni i tylko wtedy, gdy {name} nie był używany, udostępniany ani zmieniany.",
+    "Usuwa {name}. Działa tylko przez siedem dni i tylko przed pierwszym użyciem, udostępnieniem lub zmianą {name}.",
   "member.added.open": "Otwórz {name}",
   "member.added.couldNotUndo":
     "Nie udało się teraz cofnąć. Spróbuj ponownie za chwilę.",
@@ -4163,7 +4163,7 @@ export const pl: Catalog<typeof EN> = {
   "skills.newSkill": "Nowa umiejętność",
   "skills.yourTitle": "Twoje umiejętności",
   "skills.loadError":
-    "Nie udało się wczytać twoich umiejętności. Odśwież stronę.",
+    "Nie udało się wczytać Twoich umiejętności. Odśwież stronę.",
   "skills.emptyLead":
     "Nie ma jeszcze umiejętności. Napisz pierwszą, klikając „Nowa umiejętność”.",
   "skills.edit": "Edytuj",
@@ -4214,11 +4214,11 @@ export const pl: Catalog<typeof EN> = {
     "Otwarte zgłoszenia przypisane do mnie i pytania czekające na moją odpowiedź",
   "signRequest.title": "Zaloguj się",
   "signRequest.titleFor": "Zaloguj się do {origin}",
-  "fullaccess.loadError": "Nie udało się wczytać twoich ustawień Full access.",
+  "fullaccess.loadError": "Nie udało się wczytać Twoich ustawień Full access.",
   "fullaccess.saveOneError":
-    "Nie udało się zapisać twojego ustawienia Full access.",
+    "Nie udało się zapisać Twojego ustawienia Full access.",
   "fullaccess.saveAllError":
-    "Nie udało się zapisać twoich ustawień Full access.",
+    "Nie udało się zapisać Twoich ustawień Full access.",
   "plugin.title": "Wtyczka",
   // D274-settings-end
 };

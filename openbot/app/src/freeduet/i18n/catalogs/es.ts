@@ -4087,7 +4087,7 @@ export const es: Catalog<typeof EN> = {
   "group.fallbackName": "Grupo",
   "onboarding.example.research": "Analista de investigación",
   "onboarding.example.data": "Analista de datos",
-  "onboarding.example.support": "Mesa de soporte",
+  "onboarding.example.support": "Mesa de ayuda",
   "start.heading": "Empezar una conversación",
   "start.failed": "No se pudo iniciar la conversación. Inténtalo de nuevo.",
   "gallery.loadError":
@@ -4104,7 +4104,7 @@ export const es: Catalog<typeof EN> = {
     "Cuando un administrador publique un componente, aparecerá aquí.",
   "setup.lead": "Lo que ya está listo y lo que aún falta configurar.",
   "setup.connectFailed":
-    "No se pudieron conectar tu Gmail y tu Calendario. Inténtalo de nuevo.",
+    "No se pudieron conectar tu Gmail y tu calendario. Inténtalo de nuevo.",
   "capabilities.tabSkills": "Habilidades",
   "capabilities.tabMemory": "Memoria",
   "preview.loadFailed": "No se pudo cargar la vista previa.",
