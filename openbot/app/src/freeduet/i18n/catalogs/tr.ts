@@ -3353,6 +3353,18 @@ export const tr: Catalog<typeof EN> = {
     "{name} bir iş arkadaşını bekliyor (belki başka bir konuşmadan): {minutes} dk",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "Dosyalar",
   "files.lead":
     "{name} çıktı klasörüne kaydettiği tamamlanmış iş. Burada yalnızca okuyabilir ve indirebilirsin.",

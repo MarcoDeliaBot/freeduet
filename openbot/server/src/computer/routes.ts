@@ -733,6 +733,47 @@ export function createComputerRoutes(
     }
   });
 
+  /**
+   * The finished work as one zip (D244): `?folder=out` (the default) or `?folder=out/site`.
+   *
+   * Same person check as the download and the listing (the `/:botId/*` middleware: anyone else gets
+   * the answer a Bot that does not exist gets), the same gateway decision and audit
+   * (`computer_download_file`), and the same opaque attachment headers as a download. The folder is
+   * checked here (only `out` and folders below it, no `..`, no hidden part, no backslash) and again by
+   * the computer, which also refuses a link; the file list inside it is the computer's own walk.
+   */
+  routes.get("/:botId/files/finished/zip", async (context) => {
+    const folder = (context.req.query("folder") ?? "out").trim();
+    const parts = folder.split("/");
+    if (
+      parts[0] !== "out" ||
+      parts.length > 9 ||
+      parts.slice(1).some((part) => !part || part.startsWith(".")) ||
+      folder.includes("\\") ||
+      folder.includes("\0")
+    ) {
+      return context.json(
+        {
+          error: "Only the out folder and the folders inside it can be zipped.",
+        },
+        400,
+      );
+    }
+    try {
+      const file = await gateway.zipFinishedFiles(
+        context.req.param("botId"),
+        actorOf(context.var.actor),
+        { folder },
+        context.req.raw.signal,
+      );
+      return new Response(file.body, {
+        headers: downloadHeaders(file.name, file.bytes),
+      });
+    } catch (error) {
+      return actionFailure(context, error);
+    }
+  });
+
   routes.post("/:botId/files/read", (context) =>
     act(context, (botId, actor, body) => {
       if (typeof body?.path !== "string" || !body.path.trim()) {

@@ -3587,6 +3587,18 @@ export const pl: Catalog<typeof EN> = {
     "{name} czeka na współpracownika (może z innej rozmowy): {minutes} min",
   // working-end
   // files-start
+  "files.preview": "",
+  "files.previewClose": "",
+  "files.previewLoading": "",
+  "files.previewError": "",
+  "files.previewTooBig": "",
+  "files.previewOtherFiles": "",
+  "files.previewTextCut": "",
+  "files.previewFrame": "",
+  "files.previewNote": "",
+  "files.zip": "",
+  "files.zipping": "",
+  "files.zipError": "",
   "files.title": "Pliki",
   "files.lead":
     "Gotowa praca, którą {name} zapisał w swoim folderze out. Tutaj możesz ją tylko czytać i pobierać.",
