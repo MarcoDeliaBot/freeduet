@@ -415,6 +415,13 @@ describe("a key", () => {
 });
 
 describe("Test and Load list", () => {
+  test("D276: an overloaded provider is its own word, busy, and the Test passes it on", async () => {
+    const stub = agent(() => ok({ ok: false, code: "busy", status: 503 }));
+    const { call } = setup(stub.reach);
+    const answer = await call("POST", "/providers/google/test");
+    expect(await answer.json()).toEqual({ ok: false, code: "busy" });
+  });
+
   test("answer a closed shape: nothing the agent adds gets through", async () => {
     const stub = agent((_request, path) =>
       path.endsWith("/test")

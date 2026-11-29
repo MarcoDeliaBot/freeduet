@@ -32,6 +32,7 @@ COPY agent-freeduet/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY agent-freeduet/freeduet ./freeduet
+COPY agent-freeduet/scripts ./scripts
 COPY agent-freeduet/engines.example.yaml agent-freeduet/prices.example.yaml agent-freeduet/LICENSE-APACHE-2.0 ./
 
 # A user of its own. The CLI's config folder and the data folder are created here, owned by that
