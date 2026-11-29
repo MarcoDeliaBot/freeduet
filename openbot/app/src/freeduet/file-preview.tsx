@@ -209,11 +209,10 @@ export function FilePreview({
   }, [botId, path, bytes, type]);
 
   return (
-    <div
+    <section
       aria-label={t("files.previewFrame", { name })}
       className="mt-3 rounded-2xl bg-duet-card p-3 shadow-[inset_0_0_0_1px_var(--duet-hair)]"
       data-testid="file-preview"
-      role="region"
     >
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="type-label min-w-0 text-duet-ink-3 [overflow-wrap:anywhere]">
@@ -289,7 +288,7 @@ export function FilePreview({
           ) : null}
         </>
       )}
-    </div>
+    </section>
   );
 }
 

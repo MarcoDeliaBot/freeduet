@@ -50,7 +50,7 @@ function dosTime(ms: number): { time: number; date: number } {
   };
 }
 
-export function zipOf(entries: ZipEntry[]): Uint8Array {
+export function zipOf(entries: ZipEntry[]): Uint8Array<ArrayBuffer> {
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
