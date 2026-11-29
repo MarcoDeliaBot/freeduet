@@ -46,6 +46,7 @@ export default defineConfig({
     "./src/db/schema/browser-pairings.ts",
     "./src/db/schema/handoff-files.ts",
     "./src/db/schema/programs.ts",
+    "./src/db/schema/saved-messages.ts",
   ],
   out: "./drizzle",
   dbCredentials: {

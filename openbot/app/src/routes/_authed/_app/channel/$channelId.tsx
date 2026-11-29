@@ -7,6 +7,11 @@ import {
 } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ChannelChat } from "@/components/channels/channel-chat";
+import {
+  copyText,
+  readConversationText,
+  useFlash,
+} from "@/components/channels/message-tools";
 import { ComputerViewPanel } from "@/components/computer/computer-panel";
 import { DuetIcon } from "@/components/duet/icons";
 import { useServerWork } from "@/components/shell/chat-presence";
@@ -38,6 +43,7 @@ import {
   channelQueryOptions,
 } from "@/lib/channels/queries";
 import { tryClient } from "@/lib/client";
+import { searchTextEntry } from "@/lib/search-text";
 
 /**
  * A conversation other than Chat's one thread, opened from the menu or from a link on another page.
@@ -49,6 +55,9 @@ import { tryClient } from "@/lib/client";
  * foot of the screen with nothing under it.
  */
 export const Route = createFileRoute("/_authed/_app/channel/$channelId")({
+  // D262: "Apri" on the page Salvati names the message to bring into view.
+  validateSearch: (search: Record<string, unknown>): { message?: string } =>
+    searchTextEntry("message", search.message),
   /*
    * Before anything draws: a conversation with two or more Bots is a group, with its own shared
    * transcript, so it goes there without this page's chrome flashing first. And a conversation that
@@ -200,9 +209,10 @@ function PageNotice({ children, alert }: { children: string; alert: boolean }) {
  * The "…" disc: the conversation's Bot, and the Bot's computer, which OpenBot's own bar for a
  * conversation used to hold. The computer opens in a sheet over the conversation.
  */
-function ConversationMore({ agentId }: { agentId: string }) {
+export function ConversationMore({ agentId }: { agentId: string }) {
   const t = useT();
   const [watching, setWatching] = useState(false);
+  const [copied, flashCopied] = useFlash();
   return (
     <>
       <DropdownMenu>
@@ -220,6 +230,16 @@ function ConversationMore({ agentId }: { agentId: string }) {
           >
             {t("shell.newConversation")}
           </DropdownMenuItem>
+          {/* D261: the whole visible conversation as plain text, "Name — HH:MM" over each run. */}
+          <DropdownMenuItem
+            className="type-sub min-h-11"
+            onClick={async () => {
+              const text = readConversationText();
+              if (text && (await copyText(text))) flashCopied();
+            }}
+          >
+            {t("msg.copyConversation")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             className="type-sub min-h-11"
             onClick={() => setWatching(true)}
@@ -228,6 +248,14 @@ function ConversationMore({ agentId }: { agentId: string }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {copied ? (
+        <p
+          className="type-label duet-glass fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-duet-ink shadow-duet-glass"
+          role="status"
+        >
+          {t("msg.copied")}
+        </p>
+      ) : null}
       {/*
        * A page-sheet (parity-spec 2.9): it rises over the conversation with a 38px top radius, and
        * its close is a 44px disc in its own top bar.

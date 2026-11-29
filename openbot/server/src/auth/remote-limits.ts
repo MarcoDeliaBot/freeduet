@@ -268,6 +268,8 @@ export const LEDGER: readonly LedgerEntry[] = [
     "POST /api/copilotkit/agent/:agentId/stop/:threadId",
     "GET /api/copilotkit/threads",
     "GET /api/copilotkit/threads/:threadId/messages",
+    // D260: when each message was said; a subset of what `messages` already gives this session.
+    "GET /api/copilotkit/threads/:threadId/message-times",
     "POST /api/route",
     "POST /api/threads/mint",
     "GET /api/threads/:threadId",
@@ -335,6 +337,12 @@ export const LEDGER: readonly LedgerEntry[] = [
     "handoff-files",
     "ALL /api/freeduet/handoff-files",
     "ALL /api/freeduet/handoff-files/*",
+  ),
+  // D262: the starred messages are the person's own saved text, read and changed at this computer or from a paired browser, not from a remote session.
+  ...refused(
+    "saved-messages",
+    "ALL /api/freeduet/saved-messages",
+    "ALL /api/freeduet/saved-messages/*",
   ),
   ...refused("settings", "ALL /api/settings/*", "ALL /api/settings-changes/*"),
   ...refused(
