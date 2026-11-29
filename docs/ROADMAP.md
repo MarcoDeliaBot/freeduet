@@ -265,6 +265,7 @@ What a reader can check for themselves about FreeDuet and how it is run, and wha
 | 190 | **The brief reads the connected Google Calendar (D236)** | The morning brief reads the connected Google Calendar first, the pasted iCal address when that is not available, and says "calendar not connected" (in your language) only when neither is. | Built (PR #723); not yet run live ([M1_PLAN.md](M1_PLAN.md), section 182) |
 | 195 | **The limit notice in the person's own time (D241)** | The line "Claude has reached its limit until 06:00 UTC" now says the time in the person's own time zone (07:00 in Rome), and "UTC" after the time when no zone is known. | Built (PR #TBD); not yet run live |
 | 196 | **The person's time zone travels with the run (D242)** | The app sends the browser's time zone with each run and the server passes it on, so the limit notice names the reset in your own time. Routines and hand-offs keep UTC. | Built (PR #TBD); not yet run live | Section 188 of [M1_PLAN.md](M1_PLAN.md) |
+| 197 | **Read-only commands in a member's own computer run without a card (D243)** | `ls`, `cat`, `wc`, `grep`, `find` and the like, checked by a strict parser and naming only places in the workspace, run without a card and without the reviewer, so a Claude limit no longer turns every `ls` into a card. Everything else asks as before. | Built (PR #TBD); waits for an independent review; not yet run live | Section 189 of [M1_PLAN.md](M1_PLAN.md) |
 
 ## Proposed, not yet decided (25 November 2026)
 

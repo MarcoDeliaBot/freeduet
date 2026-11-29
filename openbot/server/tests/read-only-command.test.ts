@@ -52,6 +52,8 @@ describe("the parser", () => {
       "head -5 notes.txt",
       "tail -n 5 log.txt",
       "wc -l a.txt b.txt",
+      "egrep -n foo a.txt",
+      "fgrep -c foo a.txt",
       'grep -rn "TODO" src',
       "grep -c needle haystack.txt | head -3",
       'find . -name "*.html" -type f',

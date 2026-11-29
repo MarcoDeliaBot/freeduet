@@ -75,6 +75,53 @@ const opt = (...names: string[]): Record<string, LongKind> =>
 const req = (...names: string[]): Record<string, LongKind> =>
   Object.fromEntries(names.map((name) => [name, "req" as const]));
 
+const GREP: Spec = {
+  // No -R (it follows symlinks) and no -f (a patterns file).
+  paths: true,
+  short: "EFGiIvwxcLlnobqshHTUzaZry",
+  shortArg: { e: "data", A: "data", B: "data", C: "data", m: "data" },
+  long: {
+    ...none(
+      "ignore-case",
+      "no-ignore-case",
+      "invert-match",
+      "word-regexp",
+      "line-regexp",
+      "count",
+      "files-with-matches",
+      "files-without-match",
+      "line-number",
+      "only-matching",
+      "quiet",
+      "silent",
+      "no-messages",
+      "with-filename",
+      "no-filename",
+      "text",
+      "recursive",
+      "extended-regexp",
+      "fixed-strings",
+      "basic-regexp",
+      "null",
+      "null-data",
+      "byte-offset",
+      "initial-tab",
+    ),
+    ...opt("color", "colour"),
+    ...req(
+      "regexp",
+      "after-context",
+      "before-context",
+      "context",
+      "max-count",
+      "include",
+      "exclude",
+      "exclude-dir",
+      "binary-files",
+    ),
+  },
+};
+
 const SPECS: Record<string, Spec> = {
   // `cd`, `pwd`, `true`, `echo` and `printf` are handled in `checkSimple`; these are the options.
   ls: {
@@ -134,52 +181,9 @@ const SPECS: Record<string, Spec> = {
     short: "lwcmL",
     long: none("lines", "words", "bytes", "chars", "max-line-length"),
   },
-  grep: {
-    // No -R (it follows symlinks) and no -f outside the workspace (checked as a place).
-    paths: true,
-    short: "EFGiIvwxcLlnobqshHTUzaZry",
-    shortArg: { e: "data", A: "data", B: "data", C: "data", m: "data" },
-    long: {
-      ...none(
-        "ignore-case",
-        "no-ignore-case",
-        "invert-match",
-        "word-regexp",
-        "line-regexp",
-        "count",
-        "files-with-matches",
-        "files-without-match",
-        "line-number",
-        "only-matching",
-        "quiet",
-        "silent",
-        "no-messages",
-        "with-filename",
-        "no-filename",
-        "text",
-        "recursive",
-        "extended-regexp",
-        "fixed-strings",
-        "basic-regexp",
-        "null",
-        "null-data",
-        "byte-offset",
-        "initial-tab",
-      ),
-      ...opt("color", "colour"),
-      ...req(
-        "regexp",
-        "after-context",
-        "before-context",
-        "context",
-        "max-count",
-        "include",
-        "exclude",
-        "exclude-dir",
-        "binary-files",
-      ),
-    },
-  },
+  grep: GREP,
+  egrep: GREP,
+  fgrep: GREP,
   file: {
     // No -L (follows symlinks), no -C (writes a file), no -m, no -f.
     paths: true,
