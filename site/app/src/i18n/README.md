@@ -49,6 +49,11 @@ These six rules hold for every language, on the site and in the app. They are wr
 
 These rules also govern the app's texts (`openbot/app/src/freeduet/i18n/catalogs/*.ts`).
 
+**Language notes (29 November 2026).**
+
+- French texts address the reader with "tu", on the site and in the app.
+- Portuguese texts use Brazilian Portuguese as the base, with neutral words where they exist; a European Portuguese file comes only when a native volunteer from Portugal appears.
+
 ## Translators
 
 Santiago Agudelo ([@SantiagoAgudelo369](https://github.com/SantiagoAgudelo369)), Spanish (Colombia), read the Spanish site on 29 November 2026 (issue #667). To be listed here, open a [translation review](https://github.com/MarcoDeliaBot/freeduet/issues/new?template=translation-review.yml) issue and say yes to the credit question; see [docs/TRANSLATORS.md](../../../../docs/TRANSLATORS.md). The other languages have not been read by a native speaker yet.
