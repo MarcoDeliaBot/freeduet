@@ -3617,11 +3617,13 @@ export const ru: Catalog<typeof EN> = {
   "files.size": "Размер {size}",
   "files.modified": "Изменено {when}",
   "files.purpose": "Только чтение: готовая работа, сохранённая этим коллегой.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Файлы",
+  "files.allDetail": "Готовая работа всех помощников в одном месте.",
+  "files.allPurpose":
+    "Только чтение: готовая работа всех твоих помощников в одном месте.",
+  "files.allEmpty": "Готовой работы пока нет",
+  "files.allOff":
+    "{name}: сейчас ни один компьютер не включён, поэтому показать нечего.",
   // files-end
   // mirror-start
   "mirror.title": "Наблюдение за {name}",
@@ -3699,8 +3701,10 @@ export const ru: Catalog<typeof EN> = {
     "Что помощнику говорят, когда используешь команду. Пиши это как инструкцию для помощника.",
   "member.skill.listTitle": "Помощники",
   "member.skill.noneOwned": "У тебя пока нет собственного помощника.",
-  "member.skill.pickLead": "Помощники, которых выбираешь здесь, предлагают",
-  "member.skill.pickTail": "когда печатаешь",
+  "member.skill.pickSentence":
+    "Помощники, которых выбираешь здесь, предлагают {skill}, когда печатаешь {slash}.",
+  "member.skill.typeSentence":
+    "Введите {slash} и название навыка, чтобы дать помощнику эту инструкцию. Свои видишь только ты, и они работают с помощниками, которые тебе принадлежат.",
   "member.skill.keepIt": "Помощники, у которых он уже есть, сохраняют его.",
   "member.skill.namingNoAccess":
     "Упоминание инструмента не даёт доступа. Помощник может пользоваться ими, только если они у него уже есть.",
@@ -3713,8 +3717,6 @@ export const ru: Catalog<typeof EN> = {
     "{ref}: использует то приложение для исследований, которое есть у помощника",
   "member.skill.loadsTools":
     "Использование этого навыка подключает эти инструменты для ответа. Доступа это не даёт. Помощник может пользоваться только теми инструментами, которые у него уже есть.",
-  "member.skill.typeSlash":
-    "и название навыка, чтобы дать помощнику эту инструкцию. Свои видишь только ты, и они работают с помощниками, которые тебе принадлежат.",
   "member.skill.workspaceDesc":
     "Администратор пишет их для всех и выбирает, какие помощники ими пользуются.",
   "member.handoff.desc":
@@ -3734,6 +3736,43 @@ export const ru: Catalog<typeof EN> = {
     "У этого помощника есть ключ, поэтому может пользоваться своими инструментами. Если создать новый ключ, старый сразу перестанет работать.",
   "member.key.none":
     "У этого помощника пока нет ключа: может разговаривать, но не пользоваться инструментами. Создай ключ и добавь его в настройки агента.",
+  "member.title.freeduet": "Правая рука",
+  "member.title.creator": "Создание",
+  "member.title.inbox": "Почта",
+  "member.title.counsel": "Юридическая помощь",
+  "member.title.bookkeeper": "Бухгалтерия",
+  "member.title.concierge": "Консьерж-служба",
+  "member.title.writer": "Написание текстов",
+  "member.title.fixer": "Ремонт",
+  "member.title.chef": "Кухня",
+  "member.title.reviewer": "Проверка",
+  "member.title.marketer": "Маркетинг",
+  "member.title.video": "Видео",
+  "member.title.trainer": "Обучение моделей",
+  "member.title.webdev": "Веб-разработка",
+  "member.title.gamedev": "Разработка игр и приложений",
+  "member.title.designer": "Графический дизайн",
+  "member.owner.yours": "ты",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "кто-то другой",
+  "member.proposed.done": "Готово",
+  "member.proposed.waiting": "Ждёт тебя",
+  "member.proposed.badgeNotCreated": "Не создан",
+  "member.proposed.nothingUntil":
+    "Ничего не создаётся, пока ты не нажмёшь «{button}».",
+  "member.proposed.createIt": "Создать",
+  "member.proposed.creating": "Создание…",
+  "member.proposed.dontCreate": "Не создавать",
+  "member.proposed.labelName": "Имя",
+  "member.proposed.labelJob": "Должность",
+  "member.proposed.labelSkills": "Навыки",
+  "member.proposed.none": "Нет",
+  "member.proposed.instructions":
+    "Его инструкции. Он следует им в каждом ответе.",
+  "member.proposed.startsPrivate":
+    "Сначала закрытый, без приложений. Приложения добавляются потом, на его странице.",
+  "member.proposed.titleNew": "Создать: {name}",
+  "member.proposed.titleAgain": "Создать {name} снова",
   "member.proposed.writing": "Пишем помощника…",
   "member.proposed.notCreated": "Помощник не создан.",
   "member.proposed.clash":
@@ -4042,17 +4081,19 @@ export const ru: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Блокнот",
+  "notebook.lead":
+    "После каждой законченной задачи {name} записывает одну короткую заметку. Перед следующей задачей {name} читает последние три. Здесь ты можешь их читать и удалять любую. Заметка никогда не является правилом.",
+  "notebook.empty":
+    "Заметок пока нет. {name} пишет одну после каждой законченной задачи.",
+  "notebook.loading": "Загрузка заметок…",
+  "notebook.loadError": "Не удалось загрузить блокнот.",
+  "notebook.worked": "Что сработало: {text}",
+  "notebook.corrected": "Твои исправления: {text}",
+  "notebook.delete": "Удалить",
+  "notebook.deleteAll": "Удалить все",
+  "notebook.confirmAll": "Да, удалить все",
+  "notebook.cancel": "Отмена",
+  "notebook.deleteError": "Не удалось удалить заметки.",
   // d267-end
 };

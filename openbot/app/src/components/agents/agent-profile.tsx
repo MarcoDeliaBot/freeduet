@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AbstractAvatar } from "@/components/agents/abstract-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 import { agentQueryOptions } from "@/lib/agents/queries";
 
@@ -80,7 +81,7 @@ export function AgentProfile({ agentId }: { agentId: string }) {
             {profile.name}
           </h1>
           <p className="w-full text-balance text-sm text-muted-foreground">
-            {profile.title}
+            {memberTitle(t, profile)}
           </p>
         </div>
 

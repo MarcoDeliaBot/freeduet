@@ -3632,11 +3632,13 @@ export const pl: Catalog<typeof EN> = {
   "files.modified": "Zmieniono {when}",
   "files.purpose":
     "Tylko do odczytu: gotowa praca zapisana przez tego współpracownika.",
-  "files.allLabel": "",
-  "files.allDetail": "",
-  "files.allPurpose": "",
-  "files.allEmpty": "",
-  "files.allOff": "",
+  "files.allLabel": "Pliki",
+  "files.allDetail": "Gotowa praca wszystkich asystentów w jednym miejscu.",
+  "files.allPurpose":
+    "Tylko do odczytu: gotowa praca wszystkich Twoich asystentów w jednym miejscu.",
+  "files.allEmpty": "Nie ma jeszcze gotowej pracy",
+  "files.allOff":
+    "{name}: żaden komputer nie jest teraz włączony, więc nie ma czego pokazać.",
   // files-end
   // mirror-start
   "mirror.title": "Obserwowanie: {name}",
@@ -3713,8 +3715,10 @@ export const pl: Catalog<typeof EN> = {
     "Co asystent dostaje, gdy użyjesz polecenia. Napisz to jako instrukcję dla asystenta.",
   "member.skill.listTitle": "Asystenci",
   "member.skill.noneOwned": "Nie masz jeszcze własnego asystenta.",
-  "member.skill.pickLead": "Asystenci, których tu wybierzesz, oferują",
-  "member.skill.pickTail": "po wpisaniu",
+  "member.skill.pickSentence":
+    "Asystenci, których tu wybierzesz, oferują {skill} po wpisaniu {slash}.",
+  "member.skill.typeSentence":
+    "Wpisz {slash} i nazwę umiejętności, żeby dać asystentowi tę instrukcję. Widzisz je tylko Ty, a działają na asystentach, których masz.",
   "member.skill.keepIt": "Asystenci, którzy już ją mają, zachowują ją.",
   "member.skill.namingNoAccess":
     "Wymienienie narzędzia nie daje dostępu. Asystent może z nich korzystać tylko wtedy, gdy już je ma.",
@@ -3727,8 +3731,6 @@ export const pl: Catalog<typeof EN> = {
     "{ref}: używa dowolnej aplikacji do badań, jaką ma asystent",
   "member.skill.loadsTools":
     "Użycie tej umiejętności wczytuje te narzędzia do tej odpowiedzi. Nie daje dostępu. Asystent może używać tylko narzędzi, które już ma.",
-  "member.skill.typeSlash":
-    "i nazwę umiejętności, żeby dać asystentowi tę instrukcję. Widzisz je tylko Ty, a działają na asystentach, których masz.",
   "member.skill.workspaceDesc":
     "Administrator pisze je dla wszystkich i wybiera, którzy asystenci z nich korzystają.",
   "member.handoff.desc":
@@ -3748,6 +3750,43 @@ export const pl: Catalog<typeof EN> = {
     "Ten asystent ma klucz, więc może używać swoich narzędzi. Jeśli zrobisz nowy klucz, stary przestanie działać od razu.",
   "member.key.none":
     "Ten asystent nie ma jeszcze klucza. Może rozmawiać, ale nie może używać narzędzi. Wygeneruj klucz i dodaj go do konfiguracji agenta.",
+  "member.title.freeduet": "Prawa ręka",
+  "member.title.creator": "Kreacja",
+  "member.title.inbox": "Poczta",
+  "member.title.counsel": "Doradztwo prawne",
+  "member.title.bookkeeper": "Księgowość",
+  "member.title.concierge": "Konsjerżeria",
+  "member.title.writer": "Pisanie tekstów",
+  "member.title.fixer": "Naprawy",
+  "member.title.chef": "Kuchnia",
+  "member.title.reviewer": "Weryfikacja",
+  "member.title.marketer": "Marketing",
+  "member.title.video": "Wideo",
+  "member.title.trainer": "Trenowanie modeli",
+  "member.title.webdev": "Programowanie WWW",
+  "member.title.gamedev": "Tworzenie gier i aplikacji",
+  "member.title.designer": "Projektowanie graficzne",
+  "member.owner.yours": "ciebie",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "innej osoby",
+  "member.proposed.done": "Gotowe",
+  "member.proposed.waiting": "Czeka na ciebie",
+  "member.proposed.badgeNotCreated": "Nie utworzono",
+  "member.proposed.nothingUntil":
+    "Nic nie powstaje, dopóki nie klikniesz {button}.",
+  "member.proposed.createIt": "Utwórz",
+  "member.proposed.creating": "Tworzenie…",
+  "member.proposed.dontCreate": "Nie tworzyć",
+  "member.proposed.labelName": "Nazwa",
+  "member.proposed.labelJob": "Stanowisko",
+  "member.proposed.labelSkills": "Umiejętności",
+  "member.proposed.none": "Brak",
+  "member.proposed.instructions":
+    "Jego instrukcje. Stosuje się do nich przy każdej odpowiedzi.",
+  "member.proposed.startsPrivate":
+    "Zaczyna jako prywatny, bez aplikacji. Aplikacje dodaje się później, na jego stronie.",
+  "member.proposed.titleNew": "Utwórz: {name}",
+  "member.proposed.titleAgain": "Utwórz {name} ponownie",
   "member.proposed.writing": "Pisanie asystenta…",
   "member.proposed.notCreated": "Asystent nie został utworzony.",
   "member.proposed.clash":
@@ -4055,17 +4094,19 @@ export const pl: Catalog<typeof EN> = {
   "saved.from": "{name}, {date}",
   // d260-end
   // d267-start
-  "notebook.title": "",
-  "notebook.lead": "",
-  "notebook.empty": "",
-  "notebook.loading": "",
-  "notebook.loadError": "",
-  "notebook.worked": "",
-  "notebook.corrected": "",
-  "notebook.delete": "",
-  "notebook.deleteAll": "",
-  "notebook.confirmAll": "",
-  "notebook.cancel": "",
-  "notebook.deleteError": "",
+  "notebook.title": "Notatnik",
+  "notebook.lead":
+    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta trzy ostatnie. Tutaj możesz je przeczytać i usunąć dowolną z nich. Notatka nigdy nie jest zasadą.",
+  "notebook.empty":
+    "Na razie brak notatek. {name} pisze jedną po każdym zakończonym zadaniu.",
+  "notebook.loading": "Wczytywanie notatek…",
+  "notebook.loadError": "Nie udało się wczytać notatnika.",
+  "notebook.worked": "Co się sprawdziło: {text}",
+  "notebook.corrected": "Twoje poprawki: {text}",
+  "notebook.delete": "Usuń",
+  "notebook.deleteAll": "Usuń wszystkie",
+  "notebook.confirmAll": "Tak, usuń wszystkie",
+  "notebook.cancel": "Anuluj",
+  "notebook.deleteError": "Nie udało się usunąć notatek.",
   // d267-end
 };

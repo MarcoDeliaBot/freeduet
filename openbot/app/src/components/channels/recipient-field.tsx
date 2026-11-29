@@ -13,6 +13,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 
@@ -92,7 +93,9 @@ export function RecipientField({
               >
                 <ChannelAvatar participantIds={[profile.id]} size={18} />
                 <span>{profile.name}</span>
-                <span className="text-muted-foreground">{profile.title}</span>
+                <span className="text-muted-foreground">
+                  {memberTitle(t, profile)}
+                </span>
               </button>
             </li>
           ))}

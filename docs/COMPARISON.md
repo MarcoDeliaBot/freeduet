@@ -79,7 +79,7 @@ FreeDuet is the only project that combines **all three**:
 
 1. **Your subscriptions, no API key**, with automatic switching between them (built, not yet run live).
 2. **Real-world actions made safe**: a payment that the fixed rule's words find needs your approval, unless you turn on plain Full access for that member, and permits bound to the shop and the total, and spending caps, are planned for v0.4.
-3. **A ready-made, tested team**, led by a Chief of Staff who delegates.
+3. **A ready-made, tested team**, led by a right hand who delegates.
 
 ## Sources
 

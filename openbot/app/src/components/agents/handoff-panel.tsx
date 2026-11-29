@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 import { handoffRoster } from "@/lib/agents/handoff-roster";
 import { setHandoffGrantMutationOptions } from "@/lib/agents/mutations";
@@ -120,8 +121,10 @@ export function HandoffPanel({ agentId }: { agentId: string }) {
                    */}
                   <ItemDescription>
                     {candidate.hidden
-                      ? t("member.handoff.hidden", { title: candidate.title })
-                      : candidate.title}
+                      ? t("member.handoff.hidden", {
+                          title: memberTitle(t, candidate),
+                        })
+                      : memberTitle(t, candidate)}
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>

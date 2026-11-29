@@ -4533,6 +4533,41 @@ Added on 2026-11-29. **D267 (the maintainer, 29 November 2026, 14:21):** build t
 | Notes read for every task of the person, not only "similar" ones | A. last three always (as decided); B. match by the ask's words | A | D267 says the last three; B costs nothing in tokens but can miss a useful note |
 | Old notes | A. none removed; B. keep the last 50 | B later | The list shows 50 and the read looks at 30 files; a note the person never deletes stays on the computer |
 
+## 209. Member titles in the person's language (D266 app part, D271)
+
+**Decision (D266 app part; D271).** The sixteen shipped member titles show in the app in the person's language, wherever the app shows a member's title. A title that the person or an admin changed is shown exactly as stored. Iris's shipped title is "Right hand" (it was "Chief of Staff"), and the old English title is still translated, so an install seeded before this change reads "Braccio destro" too. In the other eleven languages the title is a field or area noun ("Posta", "Video", "動画"), not a person noun, so it fits any member whatever the member's gender. Iris keeps her own phrase in every language. Roadmap rows 213 and 217.
+
+**Why.** Section 204 (D266) asks that Iris's role read "Braccio destro" in Italian, on the site and in the app together. The site part is PR #758, now on main. Before this change the app drew each member's stored title, which is English for the shipped members, whatever the person's language.
+
+**Built.**
+
+- One helper, `openbot/app/src/freeduet/i18n/member-title.ts` (`memberTitle(t, member)`). It translates the stored title only when the member's id is one of the sixteen shipped ids and the stored text equals that id's shipped English title. Otherwise it returns the stored text.
+- Sixteen keys `member.title.<id>` in the twelve catalogues. Person nouns ("Revisore", "Grafico") were replaced by field nouns, because they are gendered and several members are women.
+- Render sites: the member's profile header, the team column, the roster row, the handoff panel, the recipient field, the setup line and the picker of a new channel. The pickers fed by `toAgentOptions` (start, group chat, channel chat) also use the helper.
+- Two sentences that held English fragments are one key each: the skills page's sentence about "Type" and the skill panel's sentence about picking members. `codeSentence` (`openbot/app/src/freeduet/i18n/code-sentence.tsx`) draws the code as `<code>` by splitting on two private-use marks that it builds at run time. The proposed-member card's English literals (badges, caption, field labels, buttons, owner words) are keys. The fragment keys replaced are removed from all twelve catalogues.
+- The twelve `notebook.*` keys of PR #753 and the five `files.all*` keys were empty in nine languages. They are translated here, 153 values in all, so no catalogue has an empty value.
+- `openbot/examples/freeduet/agents.yaml`: Iris's `title:` is "Right hand". No system prompt and no `brand.yaml` changed.
+
+**Left as stored, on purpose.** The title field of the edit form keeps the stored text, because translating the field value would save a translation as the stored title. The coworker listing that the model reads (`describeBots` and `describeBot` in `openbot/app/src/lib/agents/proposal.ts`) stays in English: it is a tool answer, not a screen. The clash caption names the clashing member, not its title.
+
+**Limits.**
+
+- The rule compares the stored text, so a title typed again as the shipped English text is translated as well.
+- The translations are by AI. Each new value was checked against the catalogue's own style and against the D258 rules, and the new values were read once more in a second pass that changed nothing. No native speaker has read them.
+- `openbot/app/tests/wide-layout.test.tsx` changes one pin (Iris's title). That file is FreeDuet's own, so it has no row in the upstream table.
+
+**Verified.**
+
+- Sixteen new tests in four files (`app-i18n-member-titles`, `app-i18n-member-titles-wide`, `app-i18n-capabilities`, `app-i18n-proposed-bot`): on the branch base, 12 fail and 4 pass; after the change, 16 pass. The four that pass before guard behaviour that must not change: a changed title stored as it is, a blank title left untranslated, the English column, and the English skills sentence.
+- `bun test app/tests/app-i18n`: 92 pass, 0 fail (24 files).
+- Whole app suite on the merged tree, after the translations: 3580 pass, 2 skip, 0 fail (395 files).
+- Ten server test files that read the team file (the three integration files among them excluded): 254 pass, 0 fail.
+- App `tsc`, `typecheck:tests` (against its baseline), `biome lint --error-on-warnings` (six pre-existing infos, none in changed files) and `format:check`: clean. No empty value in the twelve catalogues. Text-safety check: 0 blocked.
+
+**Not verified.** Not seen on the maintainer's installation; the look waits for his yes. The three `.integration.test.ts` files that read the team file need a real Postgres and were not run here. No native speaker has read the eleven languages.
+
+**Left to the maintainer.** Whether the edit form should show the translated title (now: no, the stored text).
+
 ## 210. Finished whiteboards are cleared after 30 days (D269)
 
 Added on 2026-11-29. **D269 (the maintainer, 29 November 2026):** a task's whiteboard (D190), kept as a checkpoint file in the member's workspace (D248), goes 30 days after its task finished, so finished plans do not pile up on the member's computer.

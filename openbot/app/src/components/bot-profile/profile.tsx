@@ -44,6 +44,7 @@ import {
 import { queryClient } from "@/query-client";
 import { BotActivitySections } from "./activity";
 import { BotPausedBanner } from "./pause-banner";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 
 /** A Bot's own page: its state for you, what it is doing, its settings, and what can be done to it. */
@@ -87,7 +88,7 @@ export function BotProfile({
           size={40}
         />
         <div className="min-w-0">
-          <p className="truncate font-medium">{agent.title}</p>
+          <p className="truncate font-medium">{memberTitle(t, agent)}</p>
           <p className="line-clamp-2 text-muted-foreground text-sm">
             {agent.roleDescription}
           </p>

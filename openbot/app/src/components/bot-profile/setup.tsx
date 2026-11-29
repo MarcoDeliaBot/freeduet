@@ -40,6 +40,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useAppLanguage, useT } from "@/freeduet/i18n/provider";
 import {
   type AgentFormValues,
@@ -105,7 +106,9 @@ export function SetupSections({ agent }: { agent: AgentProfile }) {
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{t(label)}</ItemTitle>
-                  <ItemDescription>{agent[field]}</ItemDescription>
+                  <ItemDescription>
+                    {field === "title" ? memberTitle(t, agent) : agent[field]}
+                  </ItemDescription>
                 </ItemContent>
                 {agent.canManage ? (
                   <ItemActions>

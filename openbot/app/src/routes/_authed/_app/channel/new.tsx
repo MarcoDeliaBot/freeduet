@@ -23,6 +23,7 @@ import {
   ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 import {
   type AgentProfile,
@@ -198,7 +199,7 @@ function RouteComponent() {
                 <ChannelAvatar participantIds={[item.id]} size={24} />
                 {item.name}
                 <span className="truncate text-muted-foreground ml-1">
-                  {item.title}
+                  {memberTitle(t, item)}
                 </span>
               </ComboboxItem>
             )}

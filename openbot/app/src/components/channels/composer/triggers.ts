@@ -1,6 +1,7 @@
 import type { TriggerConfig, TriggerSuggestion } from "prompt-area/helpers";
 import { commandTrigger, mentionTrigger } from "prompt-area/helpers";
-import { englishT } from "@/freeduet/i18n/provider";
+import { memberTitle } from "@/freeduet/i18n/member-title";
+import { englishT, type T } from "@/freeduet/i18n/provider";
 import { AGENT_TRIGGER, COMMAND_TRIGGER, type CommandOption } from "./draft";
 
 /**
@@ -20,10 +21,12 @@ export type AgentOption = {
  * Narrows the agent roster to mention options, scoped to a channel's permitted agents when
  * `permittedIds` is given.
  *
- * Takes a structural shape so the composer stays independent of the queries module.
+ * Takes a structural shape so the composer stays independent of the queries module. `t` draws each
+ * member's title in the app's language (D271); a title somebody changed is shown as stored.
  */
 export function toAgentOptions(
   profiles: readonly { id: string; name: string; title?: string }[] | undefined,
+  t: T,
   permittedIds?: readonly string[],
 ): AgentOption[] {
   if (!profiles) {
@@ -35,7 +38,10 @@ export function toAgentOptions(
     .map((profile) => ({
       id: profile.id,
       name: profile.name,
-      description: profile.title,
+      description:
+        profile.title === undefined
+          ? undefined
+          : memberTitle(t, { id: profile.id, title: profile.title }),
     }));
 }
 
