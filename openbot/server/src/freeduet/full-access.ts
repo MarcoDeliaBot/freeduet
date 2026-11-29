@@ -121,6 +121,11 @@ export function createFullAccess(deps: {
   /** Whether this member is one the person can open. Asked only when turning it on. */
   known: (userId: string, botId: string) => Promise<boolean>;
   /**
+   * The members this person sees on the Full access page (not hidden, not deleted): the ones "all
+   * members at once" (D239) sets. Absent, setting all at once is refused.
+   */
+  members?: (userId: string) => Promise<string[]>;
+  /**
    * The person's own message a hop was made from, loaded from the conversation it was made in
    * (`agents/handoff-request.ts`). Absent, a hop never gets Full access.
    */
@@ -270,6 +275,104 @@ export function createFullAccess(deps: {
           },
         });
       return list(userId);
+    },
+
+    /**
+     * D239, "Modalità automatica": the same per-member setting, for every member this person sees, in
+     * one statement. It writes exactly what `set` writes for each member and nothing more: this person's
+     * own preference row only, no rule, no gate, no other person. `mode` is `off` or one of the two
+     * settings. Raising any member (off to a setting, or "without payments" to plain Full access)
+     * needs `confirmed`, as the per-member route does; moving down, or off, does not. A member that
+     * already has the chosen setting keeps its entry and its date. Off clears every entry of this
+     * person, hidden members included, because off only narrows. A member added later has no entry,
+     * so it starts off. One audit record lists the members that changed, and none is written when
+     * none did. Called by the person's route only.
+     */
+    async setAll(
+      userId: string,
+      mode: "off" | FullAccessMode,
+      confirmed: boolean,
+    ): Promise<{ setting: FullAccessSetting; changed: string[] }> {
+      if (mode !== "off" && mode !== "full" && mode !== NO_PAYMENTS)
+        throw new ApprovalRefusedError("Choose a kind of Full access.");
+      const current = await list(userId);
+      const key = FULL_ACCESS_PREFERENCE;
+      let changed: string[];
+      let statement: ReturnType<typeof sql>;
+      if (mode === "off") {
+        changed = Object.keys(current);
+        if (changed.length === 0) return { setting: current, changed };
+        const ids = sql.join(
+          changed.map((id) => sql`${id}::text`),
+          sql`, `,
+        );
+        statement = sql`${users.preferences} || jsonb_build_object(${key}::text, coalesce(${users.preferences} -> ${key}, '{}'::jsonb) - ARRAY[${ids}])`;
+      } else {
+        if (!deps.members)
+          throw new ApprovalRefusedError("Your members could not be listed.");
+        const members = [...new Set(await deps.members(userId))].filter(
+          (id) => id && id.length <= MAX_ID,
+        );
+        const target = members.filter((id) => {
+          const entry = current[id];
+          return !entry || modeOf(entry) !== mode;
+        });
+        const raises = target.some((id) => {
+          const entry = current[id];
+          return !entry || mode === "full";
+        });
+        if (raises && !confirmed)
+          throw new ApprovalRefusedError(
+            mode === "full"
+              ? "Confirm that every member may send, pay, sign, book and delete without asking."
+              : "Confirm that every member may send, sign, book and delete without asking. Payments and purchases still ask.",
+          );
+        if (
+          Object.keys(current).filter((id) => !members.includes(id)).length +
+            members.length >
+          MAX_MEMBERS
+        )
+          throw new ApprovalRefusedError(
+            "Too many members have Full access. Turn some off first.",
+          );
+        changed = target;
+        if (changed.length === 0) return { setting: current, changed };
+        const stamp = new Date().toISOString();
+        const entries = JSON.stringify(
+          Object.fromEntries(
+            changed.map((id) => [
+              id,
+              mode === NO_PAYMENTS
+                ? { mode: NO_PAYMENTS, at: stamp }
+                : { since: stamp },
+            ]),
+          ),
+        );
+        statement = sql`${users.preferences} || jsonb_build_object(${key}::text, coalesce(${users.preferences} -> ${key}, '{}'::jsonb) || ${entries}::text::jsonb)`;
+      }
+      const [saved] = await database
+        .update(users)
+        .set({ preferences: statement, updatedAt: new Date() })
+        .where(eq(users.id, userId))
+        .returning({ id: users.id });
+      if (!saved) throw new ApprovalRefusedError("That person was not found.");
+      if (deps.audit)
+        await recordAuditEvent(deps.audit, {
+          eventType: "configuration.changed",
+          targetType: "full_access",
+          targetId: "all_members",
+          actorUserId: userId,
+          payload: {
+            change:
+              mode === "off"
+                ? "full_access_all_off"
+                : mode === NO_PAYMENTS
+                  ? "full_access_all_no_payments_on"
+                  : "full_access_all_on",
+            bots: changed,
+          },
+        });
+      return { setting: await list(userId), changed };
     },
 
     /** The last actions members took without asking this person, newest first. */

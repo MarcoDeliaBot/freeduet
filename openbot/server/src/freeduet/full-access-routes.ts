@@ -30,6 +30,11 @@ const change = z.strictObject({
   confirm: z.boolean().optional(),
 });
 
+const changeAll = z.strictObject({
+  mode: z.enum(["off", "full", "no_payments"]),
+  confirm: z.boolean().optional(),
+});
+
 const CONFIRM: Record<FullAccessMode, string> = {
   full: "Confirm that this member may send, pay, sign, book and delete without asking.",
   no_payments:
@@ -67,6 +72,15 @@ export function createFullAccessRoutes(
       recent: await fullAccess.recent(context.var.actor.id),
     }),
   );
+  routes.put("/", async (context) => {
+    const input = changeAll.parse(await context.req.json());
+    const { setting, changed } = await fullAccess.setAll(
+      context.var.actor.id,
+      input.mode,
+      input.confirm === true,
+    );
+    return context.json({ bots: shown(setting), changed });
+  });
   routes.put("/:botId", async (context) => {
     const input = change.parse(await context.req.json());
     const actorId = context.var.actor.id;

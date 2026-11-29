@@ -19,6 +19,15 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
@@ -95,6 +104,150 @@ const setFullAccess = (
     fallback: "Your Full access setting could not be saved.",
   });
 
+/** The three words of "Modalità automatica" (D239), the same three values as one member's setting. */
+const ALL = {
+  off: "fullaccess.all.off",
+  no_payments: "fullaccess.all.noPayments",
+  full: "fullaccess.all.full",
+} as const;
+
+/**
+ * D239, "Modalità automatica": one place to set Full access for all of the person's members at once.
+ * It only calls the server's `PUT /api/approvals/full-access` with the same three values; the server
+ * checks the confirm and writes each member's own entry. "Without payments" is pre-selected. Choosing
+ * "Fully automatic" shows the Full access warning and needs the box ticked before the button works.
+ */
+function AutomaticForAll() {
+  const { t } = useAppLanguage();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState<FullAccessChoice>("no_payments");
+  const [understood, setUnderstood] = useState(false);
+  const apply = useMutation({
+    mutationFn: (input: { mode: FullAccessChoice }) =>
+      client(PATH, {
+        method: "PUT",
+        // `confirm` is the answer to the warning in the dialog; the server refuses a raise without it.
+        body:
+          input.mode === "off"
+            ? { mode: "off" }
+            : { mode: input.mode, confirm: true },
+        fallback: "Your Full access settings could not be saved.",
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: KEY });
+      setOpen(false);
+    },
+  });
+  const choose = (next: FullAccessChoice) => {
+    setChoice(next);
+    setUnderstood(false);
+  };
+  const close = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setChoice("no_payments");
+      setUnderstood(false);
+      apply.reset();
+    }
+  };
+  return (
+    <PageSection
+      description={t("fullaccess.all.description")}
+      title={t("fullaccess.all.title")}
+    >
+      <div className="mt-3">
+        <Button onClick={() => setOpen(true)} variant="outline">
+          {t("fullaccess.all.open")}
+        </Button>
+      </div>
+      <Dialog onOpenChange={close} open={open}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("fullaccess.all.title")}</DialogTitle>
+            <DialogDescription>
+              {t("fullaccess.all.dialogDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="mt-4 grid gap-3 overflow-y-auto">
+            <fieldset className="grid gap-2 text-sm">
+              <legend className="sr-only">{t("fullaccess.all.title")}</legend>
+              {(["off", "no_payments", "full"] as const).map((value) => (
+                <label className="flex items-center gap-2" key={value}>
+                  <input
+                    checked={choice === value}
+                    disabled={apply.isPending}
+                    name="full-access-all"
+                    onChange={() => choose(value)}
+                    type="radio"
+                    value={value}
+                  />
+                  {t(ALL[value])}
+                </label>
+              ))}
+            </fieldset>
+            {choice === "off" ? (
+              <p className="text-muted-foreground text-sm">
+                {t("fullaccess.all.offText")}
+              </p>
+            ) : null}
+            {choice === "no_payments" ? (
+              <>
+                <p className="text-sm">{t("fullaccess.all.noPayments.p1")}</p>
+                <p className="text-muted-foreground text-sm">
+                  {t("fullaccess.noPayments.p2")}
+                </p>
+              </>
+            ) : null}
+            {choice === "full" ? (
+              <section
+                aria-label={t("fullaccess.all.fullWarning")}
+                className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+              >
+                <p className="text-sm">{t("fullaccess.all.full.p1")}</p>
+                <p className="mt-1 font-medium text-sm">
+                  {t("fullaccess.full.p2")}
+                </p>
+                <p className="mt-1 text-muted-foreground text-sm">
+                  {t("fullaccess.full.p3")}
+                </p>
+                <label className="mt-3 flex items-center gap-2 text-sm">
+                  <input
+                    checked={understood}
+                    disabled={apply.isPending}
+                    onChange={(event) => setUnderstood(event.target.checked)}
+                    type="checkbox"
+                  />
+                  {t("fullaccess.all.understood")}
+                </label>
+              </section>
+            ) : null}
+            <p className="text-muted-foreground text-sm">
+              {t("fullaccess.all.later")}
+            </p>
+            {apply.error ? (
+              <p className="text-destructive text-sm" role="alert">
+                {apply.error.message}
+              </p>
+            ) : null}
+          </DialogBody>
+          <DialogFooter className="mt-4">
+            <Button onClick={() => close(false)} variant="outline">
+              {t("settings.cancel")}
+            </Button>
+            <Button
+              disabled={apply.isPending || (choice === "full" && !understood)}
+              onClick={() => apply.mutate({ mode: choice })}
+            >
+              {t("fullaccess.all.apply", { label: t(ALL[choice]) })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </PageSection>
+  );
+}
+
 export function FreeDuetFullAccess() {
   const { t, date } = useAppLanguage();
   const state = useQuery(fullAccessOptions());
@@ -148,6 +301,7 @@ export function FreeDuetFullAccess() {
 
   return (
     <>
+      <AutomaticForAll />
       <PageSection
         description={t("fullaccess.description")}
         title={t("fullaccess.label.full")}
