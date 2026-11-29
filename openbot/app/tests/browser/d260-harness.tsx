@@ -80,7 +80,7 @@ const times: Record<string, string> = {
 };
 
 const realFetch = window.fetch.bind(window);
-let saved: unknown[] = [
+const saved: unknown[] = [
   {
     id: "s1",
     channelId: "c1",
