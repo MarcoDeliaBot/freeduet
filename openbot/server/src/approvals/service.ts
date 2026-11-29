@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { isBotPaused } from "../agents/lifecycle";
 import { PERSON_INITIATOR } from "../audit";
 import { alwaysAskReason } from "../freeduet/always-ask";
 import type { FullAccess } from "../freeduet/full-access";
@@ -371,9 +372,16 @@ export function createApprovalService(
     const initiator = continuation?.initiator ?? candidate.initiator;
     const language =
       candidate.effect === "read" ? null : await languageOf(candidate.actorId);
+    // D243: a read-only command is let through by the list only while the work is not paused (D227).
+    // `isBotPaused` fails closed once the server has wired it, so a read that fails is "paused".
+    const botPaused =
+      candidate.toolRef === "computer_run_command"
+        ? await isBotPaused(candidate.actorId, candidate.botId)
+        : false;
     const outcome = await decideAction({
       candidate,
       fullAccess,
+      ...(botPaused ? { botPaused } : {}),
       ...(language ? { language } : {}),
       ...(alwaysAsk ? { alwaysAsk } : {}),
       // mail-organise: a change to a mailbox is judged against the person's typed words only.

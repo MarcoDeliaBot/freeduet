@@ -49,7 +49,9 @@ export type ApprovalPolicyOutcome = {
     /** An action asked about every time: "Always allow" is neither offered nor honoured for it. */
     | "always_ask"
     /** FreeDuet: the person switched this member to Full access (docs/FULL_ACCESS.md). */
-    | "full_access";
+    | "full_access"
+    /** FreeDuet, D243: a command in a member's own workspace that the read-only list proves harmless. */
+    | "read_only_command";
   reason: string;
   ruleId?: string;
   /** FreeDuet: which setting of Full access decided, when `source` is `full_access`. */

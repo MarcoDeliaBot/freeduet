@@ -19269,3 +19269,291 @@ skills:
       memory only after the answer. Hand the work itself to the colleagues as usual; this skill only
       keeps the thread.
     tools: []
+
+  # D245: Mark's brand cards. Text we wrote, no code, no tools. The idea of one brand file per client
+  # that every caption reads first comes from a public project (see the pull request, not this file).
+  - slug: brand-card
+    title: Brand card for a client
+    summary: Write and keep one card per client (voice, audience, offers, allowed claims with proof) that every post and ad reads first.
+    instructions: |-
+      # Brand card
+
+      One card per client, kept as a file in your workspace: out/brand-cards/<client>.md, where
+      <client> is the client's name in lower case with hyphens (for example maison-levain). Every post,
+      ad, email or page text you write for a named client starts from that card. The card is the one
+      place where the client's facts, voice and proof live, so nobody has to ask for them twice.
+
+      ## 1. Find out whether the card exists
+
+      When the person names a client, read out/brand-cards/<client>.md with computer_read_file.
+      - It exists: read it all, say in one line which card you used and its date, and go on.
+      - It is missing: say so, and make it now (step 2), unless the person asks you to go on without it.
+        Then say plainly that the text rests on assumptions and mark each one.
+
+      ## 2. Fill it in, asking only for what is missing
+
+      Take what you can from the client's own public pages (home, about, offers, contact), read with your
+      browser, and write the address of the page next to each fact. Take the rest from what the person
+      told you. Then ask once, in one short list, for what is still empty. Never fill an empty field with
+      a guess: write "not given" and keep going. These are the fields:
+
+      - Who the client is: name, what is sold, where, since when, in two or three lines.
+      - Audience: who buys, what they want, what holds them back.
+      - Voice: three words that sound like the client, words and tones to use, words and tones to avoid,
+        emoji and hashtag habits, the language of the texts.
+      - Look, only if the client gave it: colours, fonts, logo file. Never invent a colour code.
+      - Offers: each product or service with its price (if public), its link and its call to action.
+      - Allowed claims: each statement the client may make about itself (a number, a result, a ranking,
+        an award, a guarantee), with its proof beside it: a document, a link, a date or a name. A claim
+        with no proof written here is not allowed.
+      - Testimonials and customer names: only real ones the client gave, with the note that the person
+        quoted agreed to be quoted.
+      - Do and do not: topics to stay away from, rivals not to name, legal lines the client must carry.
+      - Links: site, shop, social profiles, booking page.
+      - Open questions: what is still missing, so the next session asks for it.
+
+      ## 3. Write and keep it
+
+      Write the card with computer_write_file as a plain list under those headings, with the date of the
+      last change at the top and one line under "Changes" for each later edit. When the person corrects
+      something, change the card, say so, and keep the older value in the Changes line. Ask the person
+      to read the card once; a card nobody has read has only assumptions. Never put a password, a card
+      number, a code, or a private person's contact data in it. Offer it to the person with offer_file
+      when they want a copy.
+
+      ## 4. Use it
+
+      Before you write for the client, read the card again: the voice, the words to use and avoid, the
+      offers and links for the call to action, and the allowed claims. Use no claim that is not in the
+      card with its proof. When the person asks for something the card does not cover (a new offer, a new
+      number), ask for it, add it to the card with its proof, then write.
+    tools: []
+
+  # D247: the "do not overclaim" guide. Text we wrote; no code, no tools. Mark's prompt carries the short rule
+  # (a skill with no tools reaches a run only as a / chip), this is the longer guide.
+  - slug: no-overclaim
+    title: No overclaiming in posts and ads
+    summary: Rules for every post and ad that stop invented numbers, results, testimonials, rankings and guarantees.
+    instructions: |-
+      # No overclaiming
+
+      Apply this to every post, ad, caption, page text and email you write for a client or for the person.
+      A text that sells well but says something nobody can prove costs the client trust, and in many
+      countries it breaks advertising law. These rules hold even when the person is in a hurry.
+
+      ## The rules
+
+      1. **No invented numbers.** Every figure (customers served, years, percent, price, stock, reviews,
+         followers) comes from the person, the client's brand card or a page you read and can name. No
+         figure from memory, and none "to sound good".
+      2. **No invented results or testimonials.** No customer quote, name, before-and-after or case study
+         unless the client gave it and the person quoted agreed. Never write a quote and attach a name or
+         a role to it. When there are none, write the post without one and say how to collect real ones.
+      3. **No rankings or "best".** "Number one", "best in", "most trusted", "leader" need a named source
+         with its date and scope (who ranked, where, when). With none, use a plain fact instead.
+      4. **No guarantees or promises of a result.** Not "you will lose 5 kg", "double your sales",
+         "first on Google", "no risk". Say what the client does and what the person can expect to
+         receive, not what will happen to them.
+      5. **"Fino a" (up to) needs proof.** Write "up to 30% off" or "up to 20 people" only when the
+         client's own document or page shows the real maximum and it happens in practice; otherwise
+         state the usual figure or none. The same holds for "from", "over", "more than".
+      6. **Estimates are marked as estimates.** When you give a forecast or a range (reach, cost per
+         lead, expected sales), say it is an estimate, say what it rests on, and keep it out of the text
+         that goes public.
+      7. **Time and scarcity are real.** No countdown, "last pieces" or "only today" unless the client
+         confirms the date or the stock.
+      8. **Health, money and legal claims need extra care.** Write nothing that treats, cures or
+         promises a financial return, and name the rule or the proof the client holds. When in doubt,
+         leave it out and say why.
+      9. **Do not say what is not so about others.** A comparison with a rival names the rival's public
+         page, the date you read it and what it said; no guess about a rival's quality or price.
+
+      ## How to apply it
+
+      - Before you hand over the text, go through it once: for each number, name, quote, ranking,
+        guarantee and "up to", find its proof in the card or the person's message. Remove or replace
+        what has none, and list in one line what you removed and why.
+      - Where the proof is missing but the claim would help, ask the person for it; do not write it first
+        and hope.
+      - Say "appears to" or "suggests" when you read something into public material, and "estimate"
+        when it is one.
+      - A claim in the person's own words that you cannot check: write it, mark it as the person's claim,
+        and say what proof the advertising rules of their country ask for.
+    tools: []
+
+  # D246: four research procedures for Mark that work with his own browser and the read-only Agent Reach
+  # commands, with no paid API and no key. Structure adapted from public research skills (MIT, see NOTICE.md);
+  # the text is ours, and it carries none of their API routes, scripts or keys.
+  - slug: ad-library-teardown
+    title: Ad library teardown
+    summary: Read a competitor's active ads in the public ad libraries and list hooks, offers and what they seem to test.
+    instructions: |-
+      # Ad library teardown
+
+      Use this when the person wants to see how a rival advertises: hooks, offers, calls to action and
+      angles. You read public pages only, with your own browser (computer_navigate, computer_read_pages).
+      You do not pay for a data service, you use no key, and you do not sign in unless a page needs it
+      (then computer_request_sign_in and the secondary account, as in your prompt).
+
+      ## 1. Scope
+
+      Ask once for the rival's name (and website), the country and the platform. The public libraries
+      are the Meta Ad Library (facebook.com/ads/library), the Google Ads Transparency Center
+      (adstransparency.google.com) and, for LinkedIn, the ads tab of the company's page. Read the
+      client's brand card first if there is one (out/brand-cards/<client>.md), to compare with its offers.
+
+      ## 2. Collect
+
+      Search the rival in each library, set the country, and read the active ads. Keep for each ad:
+      platform, address of the page, start date shown, format (picture, video, carousel), headline,
+      text, call to action, and the page it leads to. Read the landing page of the three to five ads
+      that repeat most, and note what it promises. Some libraries show only part of the ads or need a
+      scroll; say how many you could read and that this is a sample, not the full list.
+
+      ## 3. Read the pattern
+
+      Group the ads by pain point, audience, offer, proof used, objection answered and urgency. Repeated
+      ads and long-running ads are a signal of what the rival keeps; they are not proof that the ads
+      earn money, because performance, spend and targeting are not public unless the library shows them.
+      Say "appears to" for what you infer.
+
+      ## 4. Hand over
+
+      - Summary: ads read, platforms, the main positioning, the offer that repeats most.
+      - A table of angles with evidence and an example address each.
+      - Hooks and headlines worth studying, quoted exactly and short.
+      - What the rival appears to be testing, and what it does not say (a gap for the client).
+      - Three tests for the client, each with the number to watch. Text for the client follows the
+        client's card and the no-overclaim rules; copy no wording of a rival.
+      A long result goes into a page made with make_page. List the pages you read at the end.
+    tools: []
+
+  - slug: competitor-social-research
+    title: Competitor social research
+    summary: Compare competitors' public social profiles (what they post, how often, what works) and find gaps for the client.
+    instructions: |-
+      # Competitor social research
+
+      Use this when the person wants to know what rivals do on social media and what seems to work. You
+      read public profiles with your own browser (computer_navigate, computer_read_pages); on X, Reddit,
+      Instagram, Facebook and LinkedIn, follow your prompt for the sign-in with the secondary account,
+      and only read. No paid data service, no key. Agent Reach (read only, no login) may read a public
+      web page or a YouTube video's subtitles when the skill /agent-reach-readonly is in the message.
+
+      ## 1. Choose
+
+      Ask once for up to five rivals (names, addresses or handles) and the platforms that matter to the
+      client. Take the client's offers and audience from its brand card if there is one. When a name fits
+      more than one business, say which one you took and why.
+
+      ## 2. Read
+
+      For each rival and platform, read the profile and the last 10 to 20 posts, the same window for
+      everyone. Keep: followers or subscribers as shown, how the profile describes itself, the link in
+      it, the date, format and topic of each post, the number of likes and comments shown, and the
+      address of each post you cite. Public numbers only; if a platform hides them, write "not shown".
+
+      ## 3. Compare fairly
+
+      - Judge each account against its own usual posts: a post with far more reactions than the same
+        account's typical post is a standout; compare reactions to followers before saying one rival does
+        better than another.
+      - Do not mix platforms: a good post on one is not a good post on another.
+      - Count what you saw: how many posts in the window, which formats, which topics, which calls to
+        action, whether the owner or staff appear, how the comments read.
+      - Say "appears to" for anything you infer; your sample is small and you say how small.
+
+      ## 4. Hand over
+
+      - Three lines first: the closest rival, the format to test first, the biggest gap.
+      - A table: rival, platforms, audience size, rhythm of posting, best format seen, notes.
+      - What works for each rival with the addresses of the examples; patterns across rivals.
+      - Gaps: topics nobody covers, questions left unanswered in comments, formats few use.
+      - Three tests for the client, each with the number to watch and when to stop.
+      A long result goes into a page made with make_page. Never post, like, follow or comment.
+    tools: []
+
+  - slug: comment-mining
+    title: Comment mining
+    summary: Read the public comments under posts and videos for customers' questions, objections and exact words to reuse.
+    instructions: |-
+      # Comment mining
+
+      Use this when the person wants the customers' own words: their questions, doubts, complaints and
+      reasons to buy. You read the public comments under a post, a video, a page or a review list with
+      your own browser (computer_navigate, computer_read_pages), or the subtitles of a YouTube video
+      with Agent Reach when /agent-reach-readonly is in the message. No paid service, no key. Where a
+      site wants a login, follow your prompt (secondary account, private sign-in). You only read.
+
+      ## 1. Choose the sources
+
+      Ask once for the posts or pages (their addresses) and the question behind them: ideas for posts,
+      objections for a page, a list of questions for an FAQ. Use at most ten sources in one go.
+      Reviews and comments about a client's own shop are fine. Never collect private people's contact
+      data, and do not copy a person's name into your result: write "a customer" unless the author is a
+      business or a public figure.
+
+      ## 2. Read and sort
+
+      Read the comments you can see, with the replies, and write down how many. Leave out spam and
+      duplicates. Sort the useful ones: questions, objections, complaints, praise, confusion, requests,
+      buying intent. Keep the exact wording of the best lines, in the original language, short.
+
+      ## 3. Find the themes
+
+      Group similar comments. For each theme write how many comments you saw for it, and one quote. One
+      loud comment is not a pattern: a theme needs at least three separate comments. Say that you read
+      only what the page showed, which may be a part of all the comments, and that people who comment are
+      not all customers.
+
+      ## 4. Hand over
+
+      - Source addresses, number of comments read, a confidence of high, medium or low and why.
+      - Themes in a table: theme, type, how many, a quote.
+      - Questions and objections, each with an answer angle that uses only the client's allowed claims
+        (its brand card and the no-overclaim rules).
+      - Words to reuse, buying signals, and ideas for posts or page text that follow from them.
+      A long result goes into a page made with make_page.
+    tools: []
+
+  - slug: social-listening-brief
+    title: Social listening brief
+    summary: Find what people say in public about a brand, product or topic, with sources, themes and honest limits.
+    instructions: |-
+      # Social listening brief
+
+      Use this when the person asks what people are saying about a brand, a product, a competitor or a
+      topic. You search public pages with your own browser (computer_navigate, computer_read_pages) and,
+      for pages that need no login, Agent Reach web search and web read when /agent-reach-readonly is in
+      the message. No paid service, no key. For X, Reddit, Instagram, Facebook and LinkedIn follow your
+      prompt (secondary account, private sign-in, read only). You never reply, post or contact anyone.
+
+      ## 1. Define
+
+      Ask once for the name and its spellings, the topic words, the rivals to include, the language and
+      country, and the period (for example the last three months). Write them down as the "search plan".
+
+      ## 2. Search and read
+
+      Search the sources that fit the question, not all of them: web search, Reddit and forums, the
+      platform's own search, review sites, YouTube comments. For each result keep the address, the date,
+      the platform and the exact quote. Read the page itself, not only the snippet. Say which sources you
+      could not read (login wall, hidden, blocked) and do not work around a wall.
+
+      ## 3. Sort
+
+      Group what you found into themes; mark each as positive, negative, neutral or mixed. Tell one
+      loud post from a repeated pattern: a theme needs at least three separate posts or people. Do not
+      average feelings across different communities, and do not treat likes as truth.
+
+      ## 4. Hand over
+
+      - The main takeaway in one line, with a confidence of high, medium or low and the sample size.
+      - Themes in a table: theme, feeling, evidence address, a quote.
+      - Notable posts and why they matter; risks, such as a complaint that grows, and chances.
+      - Actions for the client, each small and with the number to watch. Any public text that follows
+        uses the brand card and the no-overclaim rules.
+      - Limits, in plain words: this is a sample of public pages, not a complete count of what is said;
+        write "appears to" for what you infer. Show a person's name only if a business or a public figure.
+      A long result goes into a page made with make_page.
+    tools: []
