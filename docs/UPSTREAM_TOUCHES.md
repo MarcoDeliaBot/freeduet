@@ -898,4 +898,5 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/app.ts` | D267: two imports and one mount, `/api/freeduet/notebook`, only with the computer gateway, behind `requireUser` and the computer's person check. +13 | The person reads and deletes the notes | D267 | No |
 | `openbot/server/src/index.ts` | D267: `notebookFiles: computerGateway` (when there is one) passed to `startHandoffDelivery`. +2 | The delivery reads and writes the notes | D267 | No |
 | `openbot/app/src/routes/_authed/_app/bots.$agentId.files.tsx` | D267: the Files page draws `MemberNotebook` under the Files panel. +6 | The notes are on the member's Files page | D267 | No |
-
+| `openbot/server/src/auth/remote-limits.ts` | D267: one line, `refused("notebook", "ALL /api/freeduet/notebook/*")`, and its comment. +2 | The notes are read and deleted at this computer, not from a paired phone | D267 | No |
+| `docs/design/phone-and-remote.md` | D267: one row, `notebook`, in the remote ledger table | The ledger test pins the table to the list | D267 | No |
