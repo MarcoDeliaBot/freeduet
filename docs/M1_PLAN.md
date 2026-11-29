@@ -3782,3 +3782,17 @@ All of these must hold, or the plain relay goes as before:
 **Built so far.** The brief now recognises that sentence (`NO_CALENDAR_TEXT`) and a "not connected" refusal and writes `brief.noCalendar` from the person-language table (it: "Calendario non collegato: collega Google Calendar nella pagina Connessioni, oppure aggiungi l'indirizzo segreto in formato iCal."). Order unchanged: connected Google Calendar, then the iCal address, then the sentence. Tests in `server/tests/openduet-brief.test.ts`. The tool's own English sentence for a member's call is unchanged.
 
 **Not verified.** Not run against a real account. If the maintainer's Google Calendar is connected through OAuth and the OAuth call is still refused (a grant missing on the Bot), the brief shows the sentence; that case needs the real account to see which refusal comes back.
+
+## 187. The limit notice in the person's own time (D241)
+
+Added on 2026-11-29. The D238 notice said the reset in UTC ("fino alle 06:00 UTC"); the maintainer is in Rome, where it is 07:00.
+
+**What was found.** OpenBot keeps no time zone per person (`person-team.ts`: "OpenBot keeps no time zone per person"); a routine carries its own zone, and the app reads the browser's only to fill that field. So the server has no zone to send with a run, and none is guessed, least of all from the language.
+
+**What changed.** `agent-freeduet/freeduet/person_time_zone.py` reads an IANA zone from the run (`forwardedProps.openbotPersonTimeZone`, optional; an older server sends none) and, when the run has none, from the deployment's `FREEDUET_PERSON_TIME_ZONE`. A name that is not a zone this machine knows is ignored. `engine_notices.when_of` and the notices that name a reset (`reason`, `switched`, `asked`, `waiting`, `pinned`, `all_limited`) take that zone: the clock time and the "today" test (which decides whether the date is added) are the person's. With no zone the text is as before, "06:00 UTC". The router passes the run's zone to each.
+
+**Verified.** `tests/test_limit_notice_time_zone.py` (Europe/Rome gives 07:00 for 06:00Z; no zone gives "06:00 UTC"; invalid zones fall back to UTC; the date follows the person's day; prop and variable), and the agent-freeduet suite.
+
+**Not verified.** Not run live. Nothing on the server or in the app sends the prop yet.
+
+**Decision left to the maintainer.** Where the zone comes from: (a) the variable `FREEDUET_PERSON_TIME_ZONE` in the install's env file (today; no code on the server), (b) the app sends the browser's zone with each run (needs an app and server change, and a person who travels gets the new zone), (c) a per-person setting. Recommendation: (b), because it is right without a setting. Until then set (a) to `Europe/Rome`.
