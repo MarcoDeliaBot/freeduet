@@ -3956,6 +3956,22 @@ Added on 2026-11-29. Recorded in [ROADMAP.md](ROADMAP.md) at once, as CLAUDE.md 
 
 **Not verified.** Docs only. No test was run against the app, and the site's translations are not built here.
 
+## 195. Globs in name-only read-only commands (D256)
+
+**Decision (the maintainer, 29 November 2026, "accetto il tuo consiglio").** D243 refused every unquoted glob, so `ls *.html` or `du -sh out/*` became a card. An unquoted glob (`*`, `?`, `[...]`) is now allowed only where the output is names, sizes or metadata and never the contents of a file: `ls`, `du`, `stat`, `tree` (as a place) and `find` (as a start place, or as the value of `-name`, `-iname` or `-path`). Every content reader (`cat`, `head`, `tail`, `grep`, `wc`, `diff`, `cmp`, `sort`, `uniq`, `nl`, `cut`, `tr`, `md5sum`, `sha256sum`, `file`, `printf`) stays refused with a glob, and so does `echo`, kept simple. A glob in an option, an option's value or any other `find` predicate is refused.
+
+**How.** `openbot/server/src/approvals/read-only-command.ts`: the tokeniser turns each unquoted `*`, `?`, `[`, `]` into a mark that cannot occur in the text (control characters are refused first), so a quoted `"*"` stays a plain literal. The pattern text then passes every path rule (`placeOk`): inside the workspace, no `..`, nothing that matches the secret-like words or parts (`ls .env*`, `ls *key*` stay refused), no `~`, no braces, no `**`, no component that starts with `.` (`.*` would match `..`), no `.` inside a bracket.
+
+**Option injection (found by the independent review).** The shell turns a glob into real file names before the command runs, so a workspace file named `-delete`, `-o` or `--files0-from=zz` would become an option the parser never saw (`du *` ran as `du -d elete`). So a glob word is accepted only when its first character is a literal that is not `-` (`a*`, `out/*`, `./*`): every name it can match then starts with that character. `ls *`, `du *`, `stat *`, `tree *`, `find . -name *` and `ls -- *` are refused; `ls ./*` is the way to write it.
+
+**Limit, said plainly.** A name-only listing can still show the NAME of a secret file (as `ls` without a glob already does) and never its contents. A glob can match a name the text does not show; that is accepted for these five commands only. A link inside the workspace that points outside it is not followed by the parser (as in D243).
+
+**Tests.** `openbot/server/tests/read-only-command.test.ts`: the accept list gains `ls *.html`, `ls -la out/*.png`, `du -sh out/*`, `find . -name *.md`, `stat out/*` and more (failed on main); new refusal groups: a glob in a content reader, and a glob that is not a plain place (`ls .env*`, `ls *key*`, `ls /etc/*`, `ls ../*`, `ls {a,b}`, `ls ~/*`, `ls .*`, `ls **`, find predicates other than the three).
+
+**Not verified.** Not run live: no member has run a globbed listing on a real workspace. The independent review is open.
+
+**Left to the maintainer.** None.
+
 ## 192. The whiteboard is an ai-continuity checkpoint in the member's computer (D248)
 
 Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 10:20, about where the whiteboard (D190) and the mirror's view of it (D189) are kept: "solo in memoria ... si perdono a ogni riavvio. Usa la skill ai-continuity?" The coordinator said yes.
