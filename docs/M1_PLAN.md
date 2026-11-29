@@ -3911,3 +3911,17 @@ Added on 2026-11-29. The maintainer's decision of 29 November 2026 at 08:56: yes
 **Not verified.** None of the six skill texts nor the prompt sentences has run live; whether Mark writes the card file with `computer_write_file` in a real workspace, and whether he reads it before each text, is untested. The whole server suite needs a test Postgres and was not run here; only `freeduet-package.test.ts` and `evals/team/run.test.ts` ran; the other `freeduet-*` server suites stop on a missing `TEST_DATABASE_URL` here, so they were not run.
 
 **Left to the maintainer.** None.
+
+## 196. The mascot in the onboarding presentation (D257)
+
+**Why.** On 29 November 2026 (10:28) the maintainer decided "sistema subito": the onboarding presentation still drew the upstream blue orb after D214 changed the sign-in page. It now shows FreeDuet's mascot, Iris's drawing, wherever the orb stood.
+
+**Built.** Four orbs are replaced, each at its old size so no step moves: the welcome slide (`WelcomeStep`, 72 px), the capability demo cards that the computer, local, agents and organization slides share (`components/onboarding/capability-demo.tsx`, 48 px), the notification preview of the notify slide (`components/onboarding/notify-step.tsx`, 30 px) and the setup slide (`SetupStep`, 56 px). The component is `openbot/app/src/freeduet/onboarding-mascot.tsx`: `MemberPicture` with `agentId="freeduet"`, in a `role="img"` span named from `sign.mascot.alt`, the key the sign-in page already uses, so no catalogue key is new. The setup slide keeps `data-state="finished"` on the mascot, the hook the orb's finish had. Two tests fail on `origin/main` and pass after: every slide that had an orb renders Iris's drawing and no canvas, and the name is translated in Italian and English.
+
+**Left out, asked.** Three things are not changed. The roster slide's avatars are `AbstractAvatar`, which draws a coloured orb for each Bot; that component is shared with the rest of the app, so changing it is a decision for the maintainer. `LaptopIllustration` and `OrganizationFlow` still import the orb, but nothing renders them, so the presentation never shows them. The capability demo's "thinking" and "done" orb states are gone with the orb: the mascot has no motion (as on the sign-in page, D214), and the caption still says what the demo is doing. The orb's glow at the finish of setup is gone too.
+
+**Verified.** `app/tests/onboarding-route.test.tsx` (the new presentation test) and `app/tests/app-i18n-onboarding.test.tsx` (the new name test) fail on `origin/main` (2 of 2) and pass after (29 of 29 across the two files, with the onboarding and sign-in tests). `bun test app/tests/app-i18n` passes 73 of 73; the app `tsc` is clean; `typecheck:tests` is clean against its baseline. Previews: Playwright, Italian, light, 1440x900 and 390x844, every slide that had the orb (seven slides, fourteen screenshots, `/tmp/d257-preview-*.png`). The sandbox names the product "OpenDuet", not FreeDuet.
+
+**Not verified.** Not seen on the maintainer's installation. The look waits for his yes on the previews. The Italian name is read by no native speaker; the other languages are empty and fall back to English, as on the sign-in page.
+
+**Left to the maintainer.** Whether the roster's avatars also become the mascot (they are the Bots' orbs, not Iris), and whether the setup slide should get a finish animation of its own.
