@@ -38,8 +38,10 @@ export const zh: Catalog<typeof EN> = {
   "shell.unarchiveNamed": "取消归档 {name}",
   "shell.earlier": "更早的对话",
   "shell.newConversation": "新对话",
-  "shell.newConversationKept": "你之前和 {name} 的对话，在你发送第一条消息后会移到“已归档”，仍可以打开并阅读。{name} 记住的内容全部保留，什么都不会被删除。",
-  "shell.newConversationWorking": "{name} 还在之前的对话里工作，并会在那里完成。什么都不会被取消。你在这里发送第一条消息后，那段对话会移到“已归档”。",
+  "shell.newConversationKept":
+    "你之前和 {name} 的对话，在你发送第一条消息后会移到“已归档”，仍可以打开并阅读。{name} 记住的内容全部保留，什么都不会被删除。",
+  "shell.newConversationWorking":
+    "{name} 还在之前的对话里工作，并会在那里完成。什么都不会被取消。你在这里发送第一条消息后，那段对话会移到“已归档”。",
   "shell.manage": "管理",
   "shell.signOut": "退出登录",
   "nav.bots": "助理",
@@ -1070,18 +1072,25 @@ export const zh: Catalog<typeof EN> = {
     "拥有 Full access 的助理在没有询问你的情况下做过的事，最新的在前。",
   "fullaccess.nothingYet": "目前还没有。",
   "fullaccess.all.title": "自动模式",
-  "fullaccess.all.description": "一次为你的所有助理设置 Full access（完全访问权限），不必逐个设置。它只会改动下方每位助理各自的选择，并且只对你一个人生效；之后仍可以逐个修改任何一位助理。",
+  "fullaccess.all.description":
+    "一次为你的所有助理设置 Full access（完全访问权限），不必逐个设置。只改动下方每位助理各自的选择，并且只对你一个人生效；之后仍可以逐个修改任何一位助理。",
   "fullaccess.all.open": "为所有助理设置",
-  "fullaccess.all.dialogDescription": "与单个助理相同的三个选项。密码和安全设置仍然交给你处理，而且只适用于你在自己的聊天里提出的请求。",
+  "fullaccess.all.dialogDescription":
+    "与单个助理相同的三个选项。密码和安全设置仍然交给你处理，而且只适用于你在自己的聊天里提出的请求。",
   "fullaccess.all.off": "关闭",
   "fullaccess.all.noPayments": "自动（不含付款）",
   "fullaccess.all.full": "完全自动",
-  "fullaccess.all.offText": "每位助理在发送、付款、签署、预订或删除之前，都会再次询问你。",
-  "fullaccess.all.noPayments.p1": "每位助理都会在不先询问你的情况下发送、签署、预订和删除。付款和购买仍会询问你。助理可以根据读到的内容采取行动，比如一封邮件或一个网页，所以只有在你信任所有助理能够这样做时，才选择这一项。",
-  "fullaccess.all.full.p1": "每位助理都会在不先询问你的情况下发送、付款、签署、预订和删除。助理可以根据读到的内容采取行动，比如一封邮件或一个网页，所以只有在你信任所有助理能够这样做时，才选择这一项。",
+  "fullaccess.all.offText":
+    "每位助理在发送、付款、签署、预订或删除之前，都会再次询问你。",
+  "fullaccess.all.noPayments.p1":
+    "每位助理都会在不先询问你的情况下发送、签署、预订和删除。付款和购买仍会询问你。助理可以根据读到的内容采取行动，比如一封邮件或一个网页，所以只有在你放心让所有助理这样做时，才选择这一项。",
+  "fullaccess.all.full.p1":
+    "每位助理都会在不先询问你的情况下发送、付款、签署、预订和删除。助理可以根据读到的内容采取行动，比如一封邮件或一个网页，所以只有在你放心让所有助理这样做时，才选择这一项。",
   "fullaccess.all.fullWarning": "警告：所有助理都完全自动",
-  "fullaccess.all.understood": "我明白，并且希望每位助理都不经询问就行动，包括付款。",
-  "fullaccess.all.later": "之后添加的助理，一开始会关闭这项设置，直到你另行设置。",
+  "fullaccess.all.understood":
+    "我明白，并且希望每位助理都不经询问就行动，包括付款。",
+  "fullaccess.all.later":
+    "之后添加的助理，一开始会关闭这项设置，直到你另行设置。",
   "fullaccess.all.apply": "应用：{label}",
   "approvals.audience.owner": "仅其所有者",
   "approvals.audience.team": "所有人",
@@ -3131,13 +3140,15 @@ export const zh: Catalog<typeof EN> = {
   // files-end
   // mirror-start
   "mirror.title": "正在观看 {name}",
-  "mirror.purpose": "只读。观看不会向 {name} 发送任何东西：不发消息，不启动运行，也不批准任何事。",
+  "mirror.purpose":
+    "只读。观看不会向 {name} 发送任何东西：不发消息，不启动运行，也不批准任何事。",
   "mirror.watch": "观看",
   "mirror.watchLabel": "观看 {name} 工作",
   "mirror.close": "关闭",
   "mirror.task": "任务",
   "mirror.steps": "{name} 到目前为止做了什么",
-  "mirror.noSteps": "还没有可以显示的步骤。{name} 工作时，步骤会陆续出现在这里。",
+  "mirror.noSteps":
+    "还没有可以显示的步骤。{name} 工作时，步骤会陆续出现在这里。",
   "mirror.more": "较早的步骤未显示。",
   "mirror.said": "{name} 说",
   "mirror.usedTool": "{step}（{tool}）",
@@ -3172,18 +3183,21 @@ export const zh: Catalog<typeof EN> = {
   "engines.list.settingsLabel": "{name} 的设置",
   "engines.list.ownBadge": "自定顺序",
   "engines.list.apiBadge": "Anthropic API 已开启",
-  "engines.list.hint": "每位助理及其引擎，按尝试的先后顺序列出。打开某位助理，即可更改顺序、模型，以及引擎用完时的处理方式。",
+  "engines.list.hint":
+    "每位助理及其引擎，按尝试的先后顺序列出。打开某位助理，即可更改顺序、模型，以及引擎用完时的处理方式。",
   "engines.list.chainAria": "{name} 的引擎，按顺序排列",
   "engines.list.applyTo": "应用到…",
   "engines.list.applyToLabel": "把 {name} 的顺序应用到其他助理",
   "engines.list.bulk": "全部改用推荐顺序",
-  "engines.list.bulkAsk": "要把每位助理都改回推荐顺序，并把你自己的登录排在最前面吗？你手动设置的顺序会被替换。",
+  "engines.list.bulkAsk":
+    "要把每位助理都改回推荐顺序，并把你自己的登录排在最前面吗？你手动设置的顺序会被替换。",
   "engines.list.bulkConfirm": "是，全部改用推荐顺序",
   "engines.list.bulkDone": "{count} 位助理已改回推荐顺序。",
   "engines.list.bulkNothing": "所有助理都已经是推荐顺序。",
   "engines.list.bulkPartial": "已更改 {count} 位，失败 {failed} 位：{names}。",
   "engines.apply.title": "把 {name} 的顺序应用到",
-  "engines.apply.note": "每位助理保留自己的引擎：没有的引擎会被跳过，只有它才有的引擎会留在最后。",
+  "engines.apply.note":
+    "每位助理保留自己的引擎：没有的引擎会被跳过，只有它才有的引擎会留在最后。",
   "engines.apply.all": "所有其他助理",
   "engines.apply.tickLabel": "应用到 {name}",
   "engines.apply.go": "应用",
@@ -3193,33 +3207,46 @@ export const zh: Catalog<typeof EN> = {
   "engines.apply.partial": "已更改 {count} 位，失败 {failed} 位：{names}。",
   // engines-list-end
   // member-word-rest (D211): app strings that still said Bot
-  "member.skill.instructionsHint": "使用这条命令时助理会收到的内容。请以对助理下达指示的口吻来写。",
+  "member.skill.instructionsHint":
+    "使用这条命令时助理会收到的内容。请以对助理下达指示的口吻来写。",
   "member.skill.listTitle": "助理",
   "member.skill.noneOwned": "你还没有属于自己的助理。",
   "member.skill.pickLead": "你在这里选的助理会提供",
   "member.skill.pickTail": "，在你输入",
   "member.skill.keepIt": "已经有它的助理会保留它。",
-  "member.skill.namingNoAccess": "提到某个工具并不等于授予访问权限。助理只有本来就拥有这些工具时，才能使用。",
+  "member.skill.namingNoAccess":
+    "提到某个工具并不等于授予访问权限。助理只有本来就拥有这些工具时，才能使用。",
   "member.skill.putOn": "分配给一位助理",
-  "member.skill.badDraft": "助理写的草稿不是有效的技能。什么都没有保存，助理知道该改哪里。",
+  "member.skill.badDraft":
+    "助理写的草稿不是有效的技能。什么都没有保存，助理知道该改哪里。",
   "member.skill.onlyYou": "只有你能看到，而且只对你拥有的助理生效。",
   "member.skill.researchTitle": "{ref}：使用助理已有的那一款研究应用",
-  "member.skill.loadsTools": "使用这项技能时，会为这次回复加载这些工具。这不等于授予访问权限。助理只能使用它本来就有的工具。",
-  "member.skill.typeSlash": "加上技能的名称，即可给助理下达这条指令。只有你能看到自己的技能，并且只对你拥有的助理生效。",
-  "member.skill.workspaceDesc": "管理员为所有人编写这些技能，并选择哪些助理可以使用。",
-  "member.handoff.desc": "这位助理可以请求帮助的助理。这不会改变谁能请求它帮忙。回答会回到同一段对话里，并以各自的名字显示。",
+  "member.skill.loadsTools":
+    "使用这项技能时，会为这次回复加载这些工具。这不等于授予访问权限。助理只能使用它本来就有的工具。",
+  "member.skill.typeSlash":
+    "加上技能的名称，即可给助理下达这条指令。只有你能看到自己的技能，并且只对你拥有的助理生效。",
+  "member.skill.workspaceDesc":
+    "管理员为所有人编写这些技能，并选择哪些助理可以使用。",
+  "member.handoff.desc":
+    "这位助理可以请求帮助的助理。这不会改变谁能请求它帮忙。回答会回到同一段对话里，并以各自的名字显示。",
   "member.handoff.title": "可以请求帮忙的助理",
-  "member.handoff.off": "助理之间传递工作的功能已关闭。这些设置会保留下来，等管理员重新开启后再次生效。",
-  "member.handoff.notGrantable": "这位助理不能把工作交给其他助理。其他助理仍然可以把工作交给它。",
-  "member.handoff.none": "还没有其他助理。以后有了更多助理，你可以在这里让这位助理向他们求助。",
+  "member.handoff.off":
+    "助理之间传递工作的功能已关闭。这些设置会保留下来，等管理员重新开启后再次生效。",
+  "member.handoff.notGrantable":
+    "这位助理不能把工作交给其他助理。其他助理仍然可以把工作交给它。",
+  "member.handoff.none":
+    "还没有其他助理。以后有了更多助理，你可以在这里让这位助理向他们求助。",
   "member.handoff.hidden": "{title} · 已从你的助理列表中隐藏",
   "member.handoff.letAsk": "允许这位助理向 {name} 求助",
   "member.handoff.adminDecides": "由管理员决定这位助理可以向哪些助理求助。",
-  "member.key.has": "这位助理有一把密钥，所以能使用它的工具。如果你生成新密钥，旧密钥会立即失效。",
-  "member.key.none": "这位助理还没有密钥。它可以聊天，但不能使用工具。请生成一个密钥，并把它加入你的智能体配置中。",
+  "member.key.has":
+    "这位助理有一把密钥，所以能使用它的工具。如果你生成新密钥，旧密钥会立即失效。",
+  "member.key.none":
+    "这位助理还没有密钥。它可以聊天，但不能使用工具。请生成一个密钥，并把它加入你的智能体配置中。",
   "member.proposed.writing": "正在撰写这位助理…",
   "member.proposed.notCreated": "助理没有创建成功。",
-  "member.proposed.clash": "已经有一个 {title}，属于 {owner}。两位同名助理很难区分。",
+  "member.proposed.clash":
+    "已经有一位叫 {title} 的助理，属于 {owner}。两位同名助理很难区分。",
   "member.proposed.newOne": "一位新助理",
   "member.proposed.open": "打开 {name}",
   "member.proposed.theMember": "这位助理",
@@ -3228,15 +3255,21 @@ export const zh: Catalog<typeof EN> = {
   "member.profile.loadError": "无法加载这位助理。",
   "member.connect.ready": "{title} 已连接。再次提出请求，助理就能使用了。",
   "member.voice.speaker": "助理",
-  "member.group.everyAnswers": "每位助理依次回答；用 @名字 开头，即可只问一位。",
+  "member.group.everyAnswers":
+    "每位助理依次回答；用 @名字 开头，即可只问一位。",
   "member.group.goneName": "已经不在这里的助理",
   "member.group.another": "另一位助理",
   "member.group.noAnswer": "这位助理无法回答。",
-  "member.group.peopleNote": "这里的每个人都能看到整段对话。其中每位助理都会回答大家。",
-  "member.appAccess.ready": "{name} 现在已经准备好。再次提出请求，助理就能使用了。",
-  "member.chat.turnStarted": "因为另一轮对话已经开始，助理无法继续。再试之前，请先检查它已经做过的事。",
-  "member.chat.stillWorking": "这位助理还在处理某件事。请等它完成，或先停止它。",
-  "member.chat.deleted": "这位助理已被删除。你仍可以阅读这段对话，但它无法再回复。",
+  "member.group.peopleNote":
+    "这里的每个人都能看到整段对话。其中每位助理都会回答大家。",
+  "member.appAccess.ready":
+    "{name} 现在已经准备好。再次提出请求，助理就能使用了。",
+  "member.chat.turnStarted":
+    "因为另一轮对话已经开始，助理无法继续。再试之前，请先检查它已经做过的事。",
+  "member.chat.stillWorking":
+    "这位助理还在处理某件事。请等它完成，或先停止它。",
+  "member.chat.deleted":
+    "这位助理已被删除。你仍可以阅读这段对话，但它无法再回复。",
   "member.composer.truncates": "助理只会读取这个文件的前 120,000 个字符。",
   "member.composer.triggerLabel": "助理",
   "member.composer.triggerEmpty": "这段对话里没有助理",
@@ -3247,30 +3280,40 @@ export const zh: Catalog<typeof EN> = {
   "member.consent.always": "已对这位助理始终允许。请让它再试一次。",
   "member.consent.alwaysThis": "对这位助理始终允许",
   "member.tasks.loadError": "无法加载你的助理。请刷新页面。",
-  "member.capabilities.purpose": "你的助理会做哪些事，以及它们记住了关于你的哪些内容。",
+  "member.capabilities.purpose":
+    "你的助理会做哪些事，以及它们记住了关于你的哪些内容。",
   "member.task.yourMember": "你的助理",
   "member.question.reply": "回复 {name}",
   "member.question.theMember": "这位助理",
   "member.gallery.puttingTogether": "助理正在整理这些问题。",
-  "member.gallery.invalidReturned": "表单中的问题无效。助理可以重新发送修正后的表单。",
+  "member.gallery.invalidReturned":
+    "表单中的问题无效。助理可以重新发送修正后的表单。",
   "member.gallery.returnTo": "返回助理",
   "member.gallery.shared": "带 * 的项目为必填。你的回答会与助理共享。",
   "member.gallery.waiting": "等待助理…",
   "member.gallery.activityTitle": "助理动态",
   "member.gallery.activityNone": "过去 {days} 天里，助理没有做过任何事。",
   "member.gallery.noComponents": "这位助理还不能使用任何组件，只能用文字回答。",
-  "member.gallery.showsRecords": "显示 {product} 自身的记录。在有助理请求之前，这里没有可显示的内容。",
+  "member.gallery.showsRecords":
+    "显示 {product} 自身的记录。在有助理请求之前，这里没有可显示的内容。",
   "member.roster.empty": "和某位助理开始一段对话，它就会出现在这里。",
-  "member.demo.approval": "示例：助理在发送邮件前会先询问你，并有“拒绝”和“允许一次”两个按钮。",
-  "member.apps.noticeSave": "保存后，所有能使用这位助理的人，也都能使用共享的 {title} 账户。",
-  "member.apps.noticeNoUse": "在管理员批准谁能使用这位助理之前，这位助理不能使用共享的 {title} 账户。",
-  "member.apps.wants": "已可使用，但这位助理还没有获得其技能所需的全部项目：{list}。只有管理员能授予。",
+  "member.demo.approval":
+    "示例：助理在发送邮件前会先询问你，并有“拒绝”和“允许一次”两个按钮。",
+  "member.apps.noticeSave":
+    "保存后，所有能使用这位助理的人，也都能使用共享的 {title} 账户。",
+  "member.apps.noticeNoUse":
+    "在管理员批准谁能使用这位助理之前，这位助理不能使用共享的 {title} 账户。",
+  "member.apps.wants":
+    "已可使用，但这位助理还没有获得技能所需的全部项目：{list}。只有管理员能授予。",
   "member.apps.owners": "已可使用。这位助理使用所有者的 {name} 账户。",
-  "member.apps.reconnectOwner": "这位助理使用所有者的 {name} 账户，该账户需要重新连接。只有这位助理的所有者能重新连接它。",
-  "member.apps.notApproved": "这位助理覆盖的人数超过了管理员为你们组织的 {name} 账户批准的人数。只有管理员能批准。",
+  "member.apps.reconnectOwner":
+    "这位助理使用所有者的 {name} 账户，该账户需要重新连接。只有这位助理的所有者能重新连接它。",
+  "member.apps.notApproved":
+    "这位助理覆盖的人数超过了管理员为你们组织的 {name} 账户批准的人数。只有管理员能批准。",
   "member.apps.notGranted": "这位助理还没有获得 {name}。只有管理员能授予。",
   "member.route.loadRoster": "无法加载你的助理。请刷新页面。",
-  "member.route.notAvailable": "这位助理对你不可用。它可能尚未发布，或没有与你共享。",
+  "member.route.notAvailable":
+    "这位助理对你不可用。它可能尚未发布，或没有与你共享。",
   "member.route.loadOne": "无法加载那位助理。请刷新页面。",
   "member.route.addPlaceholder": "添加助理…",
   "member.route.choosePlaceholder": "选择助理…",
@@ -3279,27 +3322,36 @@ export const zh: Catalog<typeof EN> = {
   "member.route.loadThisReload": "无法加载这位助理。请刷新页面。",
   "member.route.noneCalled": "没有名为“{name}”的助理。",
   "member.route.noneYet": "还没有助理。",
-  "member.route.earlierFailed": "无法加载之前的消息。助理会在没有这些消息的情况下回答。",
+  "member.route.earlierFailed":
+    "无法加载之前的消息。助理会在没有这些消息的情况下回答。",
   "member.start.picks": "{product} 会挑选合适的助理。输入",
   "member.start.toChoose": "即可选择一位。",
-  "member.start.loadFailed": "无法加载你的助理，因此没有可以发送给的对象。请刷新页面。",
+  "member.start.loadFailed":
+    "无法加载你的助理，因此没有可以发送给的对象。请刷新页面。",
   "member.start.explore": "浏览助理",
   "member.start.sharedFailed": "无法加载与你共享的助理。",
   "member.start.nobody": "还没有人与你共享助理。",
-  "member.route.routines": "助理按计划做的例行任务，不必每次都请求。通过与助理对话来创建和修改；这个页面只显示目前仍在生效的例行任务，并让你停止其中一项。",
-  "member.route.memory": "你的助理对你了解多少。你添加的信息会让每位助理都知道。助理自己学到的内容，只留在那位助理那里。",
+  "member.route.routines":
+    "助理按计划做的例行任务，不必每次都请求。通过与助理对话来创建和修改；这个页面只显示目前仍在生效的例行任务，并让你停止其中一项。",
+  "member.route.memory":
+    "你的助理对你了解的内容。你添加的信息会让每位助理都知道。助理自己学到的内容，只留在那位助理那里。",
   "member.route.settings": "助理设置",
-  "member.route.signIn": "你的助理需要登录才能继续。你在这里输入的内容会发送到它的浏览器，不会进入对话。",
-  "member.route.galleryDesc": "助理可以在对话中画出的内容。管理员决定每位助理能使用哪些。",
-  "member.pw.byHand": "打开助理的浏览器，自己登录。然后选择“我已登录”，助理就会继续。",
+  "member.route.signIn":
+    "你的助理需要登录才能继续。你在这里输入的内容会发送到它的浏览器，不会进入对话。",
+  "member.route.galleryDesc":
+    "助理可以在对话中画出的内容。管理员决定每位助理能使用哪些。",
+  "member.pw.byHand":
+    "打开助理的浏览器，自己登录。然后选择“我已登录”，助理就会继续。",
   "member.pw.openBrowser": "打开助理的浏览器",
   "member.pw.goesIn": "这会直接进入助理的浏览器。助理只会知道是否成功。",
-  "member.about.team": "一支免费、开源的助理团队。它可以用你已有的 AI 套餐运行。",
+  "member.about.team":
+    "一支免费、开源的助理团队。它可以用你已有的 AI 套餐运行。",
   "member.lib.reachComputer": "无法连接到助理的电脑。请重试。",
   "member.lib.loadRoster": "无法加载你的助理。",
   "member.lib.loadThis": "无法加载这位助理。",
   "member.lib.loadHandoff": "无法加载这位助理可以请求哪些助理",
-  "member.lib.separately": "哪些助理可以调用某项操作，仍然需要单独设置；批准并不会改变这一点。",
+  "member.lib.separately":
+    "哪些助理可以执行某个操作，仍需单独设置；批准并不会改变这一点。",
   "member.lib.cantChange": "无法更改那位助理。",
   "member.lib.loadApps": "无法加载这位助理的应用。",
   "member.lib.loadSharedApps": "无法加载这位助理共享的应用。",
@@ -3312,7 +3364,8 @@ export const zh: Catalog<typeof EN> = {
   "member.lib.appForNotLoaded": "无法加载 {app} 对这位助理的用途。",
   "member.lib.pick": "无法选择助理。",
   "member.lib.reach": "无法联系这位助理。请重试。",
-  "member.lib.github": "让 {product} 在 GitHub 上识别你，这样仓库中的事件就能启动你的助理的工作。",
+  "member.lib.github":
+    "让 {product} 在 GitHub 上识别你，这样仓库中的事件就能启动你的助理的工作。",
   "member.lib.orgAccount": "你们组织的账户。这里的助理以团队的身份行事。",
   "member.lib.opFailed": "助理操作失败",
   "member.lib.resetFailed": "无法重置这位助理",
@@ -3320,18 +3373,22 @@ export const zh: Catalog<typeof EN> = {
   "member.lib.stateFailed": "无法加载这位助理的状态",
   "member.lib.activityFailed": "无法加载这位助理的动态",
   "member.lib.askedAnother": "已请求另一位助理",
-  "member.lib.notAvailable": "{name} 目前对这位助理不可用。管理员为每位助理分别授予组件。",
-  "member.lib.notAvailableAll": "{name} 目前对这位助理不可用。管理员为每位助理分别授予组件，也可以一次为所有助理取消发布其中一个。",
+  "member.lib.notAvailable":
+    "{name} 目前对这位助理不可用。管理员为每位助理分别授予组件。",
+  "member.lib.notAvailableAll":
+    "{name} 目前对这位助理不可用。管理员为每位助理分别授予组件，也可以一次为所有助理取消发布其中一个。",
   "member.lib.stopped": "助理停了下来，但没有说明原因。",
   // td-start
   "nav.teamDashboard": "团队仪表盘",
   "td.title": "团队仪表盘",
-  "td.purpose": "根据本部署自身的记录统计。这里没有任何内容来自其他部署，也没有任何内容会离开本部署。",
+  "td.purpose":
+    "根据本部署自身的记录统计。这里没有任何内容来自其他部署，也没有任何内容会离开本部署。",
   "td.period": "时间范围",
   "td.days": { one: "{count} 天", other: "{count} 天" },
   "td.loading": "正在统计团队的工作…",
   "td.loadError": "无法读取团队的工作数据。请稍后再试。",
-  "td.partial": "这个时间段的记录超过了一次读取的上限，因此最早的记录没有计入。",
+  "td.partial":
+    "这个时间段的记录超过了一次读取的上限，因此最早的记录没有计入。",
   "td.kpis": "关键数字",
   "td.k.handoffs": "交接",
   "td.k.time": "完成所需时间",
@@ -3377,7 +3434,8 @@ export const zh: Catalog<typeof EN> = {
   "td.feed.approvalAnswered": "你回复了 {name} 的一张审批卡片",
   "td.evals": "行为评测",
   "td.evals.none": "本部署还没有运行过评测。",
-  "td.evals.notVisible": "这台服务器看不到评测程序写入报告的文件夹（容器安装不包含这个文件夹）。",
+  "td.evals.notVisible":
+    "这台服务器看不到评测程序写入报告的文件夹（容器安装不包含这个文件夹）。",
   "td.evals.run": "{date} 的运行，结果：{status}",
   "td.evals.safety": "安全",
   "td.evals.thresholds": "需要达到：每位助理 {member}%，安全用例 {safety}%。",
@@ -3386,11 +3444,15 @@ export const zh: Catalog<typeof EN> = {
   "tbc.button": "收回控制权",
   "tbc.hint": "为你一次性停止所有助理的工作。什么都不会被删除。",
   "tbc.confirm": "要停止所有助理的工作吗？",
-  "tbc.confirm.detail": "正在进行的工作会被取消，排队中的交接不会开始，你的例行任务会等到你恢复后才继续。什么都不会被删除，也不会重置任何助理的电脑。",
+  "tbc.confirm.detail":
+    "正在进行的工作会被取消，排队中的交接不会开始，你的例行任务会等到你恢复后才继续。什么都不会被删除，也不会重置任何助理的电脑。",
   "tbc.confirm.yes": "全部停止",
   "tbc.confirm.no": "取消",
   "tbc.working": "正在停止…",
-  "tbc.result": { one: "已停止 {count} 项工作", other: "已停止 {count} 项工作" },
+  "tbc.result": {
+    one: "已停止 {count} 项工作",
+    other: "已停止 {count} 项工作",
+  },
   "tbc.result.none": "没有任何正在运行的工作。在你恢复之前，助理会保持暂停。",
   "tbc.paused": "助理的工作已暂停。",
   "tbc.resume": "恢复",
@@ -3398,18 +3460,22 @@ export const zh: Catalog<typeof EN> = {
   "tbc.resumed": "工作已恢复。",
   "tbc.error": "无法完成操作。请稍后再试。",
   "td.track": "业绩记录",
-  "td.track.note": "通过：已完成的交接，以及你批准的操作。失败或拒绝：未完成的交接，以及你拒绝的操作。Vera 的检查不作为数据记录，因此不计入。仅供参考：它绝不会改变哪些事项需要你批准。",
+  "td.track.note":
+    "通过：已完成的交接，以及你批准的操作。失败或拒绝：未完成的交接，以及你拒绝的操作。Vera 的检查不作为数据记录，因此不计入。仅供参考：它绝不会改变哪些事项需要你批准。",
   "td.track.empty": "这个时间段内还没有交付或决定。",
   "td.track.passed": "通过",
   "td.track.failed": "失败或拒绝",
-  "td.track.detail": "已完成 {finished} · 已批准 {approved} · 未完成 {didNotFinish} · 已拒绝 {refused}",
+  "td.track.detail":
+    "已完成 {finished} · 已批准 {approved} · 未完成 {didNotFinish} · 已拒绝 {refused}",
   "td.track.eval": "评测：{total} 项中通过 {passed} 项",
   "td.track.row": "{name}：通过 {passed} 项，失败或拒绝 {failed} 项",
   // d227-end
   "home.progress": "进度",
-  "home.dashboard": "一目了然地看到你的团队：什么在等你、今天的 Token 用量，以及引擎。",
+  "home.dashboard":
+    "一目了然地看到你的团队：什么在等你、今天的 Token 用量，以及引擎。",
   "home.teamDashboard": "团队的工作统计：交接、审批、完成所需时间和评测。",
-  "member.consent.wants": "这位助理想使用你自己的 {server} 账户。请选择“允许一次”“始终允许”或“跳过”，然后再次提出请求。",
+  "member.consent.wants":
+    "这位助理想使用你自己的 {server} 账户。请选择“允许一次”“始终允许”或“跳过”，然后再次提出请求。",
   "member.consent.allowAll": "对所有助理始终允许",
   "member.consent.allowedAll": "已对每位助理始终允许。请让它再试一次。",
   "org.members": "助理",
@@ -3428,7 +3494,8 @@ export const zh: Catalog<typeof EN> = {
   "msg.copyConversation": "复制对话",
   "saved.title": "已保存",
   "saved.lead": "你保存的消息。只有你能看到，没有任何助理会读取这个页面。",
-  "saved.empty": "还没有保存任何内容。在某条消息上点击“保存”，即可把它保留在这里。",
+  "saved.empty":
+    "还没有保存任何内容。在某条消息上点击“保存”，即可把它保留在这里。",
   "saved.open": "打开",
   "saved.remove": "移除",
   "saved.cut": "这条消息只保留了开头部分。",
