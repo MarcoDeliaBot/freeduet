@@ -2521,6 +2521,52 @@ export const EN = {
     "The limit or the credit is used up for now. Try again later.",
   "engines.providers.check.other":
     "Nothing answered, or the answer was not understood.",
+  "engines.providers.check.busy":
+    "The provider is overloaded right now: try again later, or pick a lighter model.",
+  "engines.providers.refusal.paid":
+    "This engine costs money. It cannot be switched on here until spending caps exist.",
+  "engines.providers.refusal.trial_needs_card":
+    "Its free tier is a trial that needs a card, so it is not offered as free. It cannot be switched on here.",
+  "engines.providers.refusal.key_first":
+    "Save a key first. Nothing was changed.",
+  "engines.providers.refusal.address_host":
+    "That address is not allowed. A key goes only to the provider's own address, and a local engine only to this computer or your own network. Nothing was changed.",
+  "engines.providers.refusal.members_shape":
+    "Those members cannot be chosen. Nothing was changed.",
+  "engines.providers.refusal.switch_on_first":
+    "Switch the engine on before choosing members. Nothing was changed.",
+  "engines.providers.refusal.model_first":
+    "Choose a model first. Nothing was changed.",
+  "engines.providers.refusal.address_first":
+    "Write the server address first (for Cloudflare, with your own account in it). Nothing was changed.",
+  "engines.providers.refusal.address_shape":
+    "That server address is not valid. Nothing was changed.",
+  "engines.providers.refusal.address_fixed":
+    "This provider's address cannot be changed. Nothing was changed.",
+  "engines.providers.refusal.model_shape":
+    "That model name is not valid. Nothing was changed.",
+  "engines.providers.refusal.model_not_free":
+    "Only a free model is accepted here: one that ends in :free, or openrouter/free. Nothing was changed.",
+  "engines.providers.refusal.model_not_listed_free":
+    "Only a free model is accepted at this provider: kilo-auto/free or an id ending in :free at Kilo Gateway, glm-4.7-flash or glm-4.5-flash at Z.ai. Nothing was changed.",
+  "engines.providers.refusal.model_not_flash":
+    "Only a Flash model (for example gemini-3.8-flash) has a free tier at Google AI Studio. Nothing was changed.",
+  "engines.providers.refusal.key_shape":
+    "That does not look like a key. Nothing was saved.",
+  "engines.providers.refusal.no_key_needed": "This engine takes no key.",
+  "engines.providers.refusal.file_is_yours":
+    "You wrote an engines file of your own, so this page leaves it alone. Change it there.",
+  "engines.providers.refusal.unknown_provider": "There is no such provider.",
+  "engines.providers.refusal.invalid":
+    "That change is not accepted. Nothing was changed.",
+  "engines.providers.refusal.file_unreadable":
+    "The engines file could not be read. Nothing was changed.",
+  "engines.providers.refusal.file_not_written":
+    "The change could not be saved. Nothing was changed.",
+  "engines.providers.refusal.no_audit":
+    "This installation cannot record the change, so nothing was changed.",
+  "engines.providers.refusal.unreachable":
+    "FreeDuet's engine service did not answer. Nothing was changed.",
   "engines.providers.freeNote":
     "\u201cFree\u201d is FreeDuet's label, taken from the provider's terms. Some providers (Google, for one) bill you if billing is switched on for your project.",
   "engines.providers.googleData":

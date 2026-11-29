@@ -2689,6 +2689,52 @@ export const fr: Catalog<typeof EN> = {
     "La limite ou le crédit est épuisé pour le moment. Réessaie plus tard.",
   "engines.providers.check.other":
     "Rien n'a répondu, ou la réponse n'a pas été comprise.",
+  "engines.providers.check.busy":
+    "Le fournisseur est surchargé en ce moment : réessaie plus tard, ou choisis un modèle plus léger.",
+  "engines.providers.refusal.paid":
+    "Ce moteur est payant. On ne peut pas l'activer ici tant que les plafonds de dépense n'existent pas.",
+  "engines.providers.refusal.trial_needs_card":
+    "Son offre gratuite est un essai qui demande une carte, elle n'est donc pas présentée comme gratuite. On ne peut pas l'activer ici.",
+  "engines.providers.refusal.key_first":
+    "Enregistre d'abord une clé. Rien n'a été modifié.",
+  "engines.providers.refusal.address_host":
+    "Cette adresse n'est pas autorisée. La clé va seulement à l'adresse du fournisseur, et un moteur local seulement à cet ordinateur ou à ton propre réseau. Rien n'a été modifié.",
+  "engines.providers.refusal.members_shape":
+    "Ces membres ne peuvent pas être choisis. Rien n'a été modifié.",
+  "engines.providers.refusal.switch_on_first":
+    "Active le moteur avant de choisir des membres. Rien n'a été modifié.",
+  "engines.providers.refusal.model_first":
+    "Choisis d'abord un modèle. Rien n'a été modifié.",
+  "engines.providers.refusal.address_first":
+    "Écris d'abord l'adresse du serveur (pour Cloudflare, avec ton propre compte dedans). Rien n'a été modifié.",
+  "engines.providers.refusal.address_shape":
+    "Cette adresse de serveur n'est pas valide. Rien n'a été modifié.",
+  "engines.providers.refusal.address_fixed":
+    "L'adresse de ce fournisseur ne peut pas être modifiée. Rien n'a été modifié.",
+  "engines.providers.refusal.model_shape":
+    "Ce nom de modèle n'est pas valide. Rien n'a été modifié.",
+  "engines.providers.refusal.model_not_free":
+    "Seul un modèle gratuit est accepté ici : un nom qui finit par :free, ou openrouter/free. Rien n'a été modifié.",
+  "engines.providers.refusal.model_not_listed_free":
+    "Chez ce fournisseur, seul un modèle gratuit est accepté : kilo-auto/free ou un id qui finit par :free sur Kilo Gateway, glm-4.7-flash ou glm-4.5-flash sur Z.ai. Rien n'a été modifié.",
+  "engines.providers.refusal.model_not_flash":
+    "Seul un modèle Flash (par exemple gemini-3.8-flash) a une offre gratuite sur Google AI Studio. Rien n'a été modifié.",
+  "engines.providers.refusal.key_shape":
+    "Ceci ne ressemble pas à une clé. Rien n'a été enregistré.",
+  "engines.providers.refusal.no_key_needed": "Ce moteur n'utilise pas de clé.",
+  "engines.providers.refusal.file_is_yours":
+    "Tu as écrit ton propre fichier de moteurs, donc cette page n'y touche pas. Modifie-le là-bas.",
+  "engines.providers.refusal.unknown_provider": "Ce fournisseur n'existe pas.",
+  "engines.providers.refusal.invalid":
+    "Cette modification n'est pas acceptée. Rien n'a été modifié.",
+  "engines.providers.refusal.file_unreadable":
+    "Le fichier des moteurs n'a pas pu être lu. Rien n'a été modifié.",
+  "engines.providers.refusal.file_not_written":
+    "La modification n'a pas pu être enregistrée. Rien n'a été modifié.",
+  "engines.providers.refusal.no_audit":
+    "Cette installation ne peut pas enregistrer la modification, donc rien n'a été modifié.",
+  "engines.providers.refusal.unreachable":
+    "Le service des moteurs de FreeDuet n'a pas répondu. Rien n'a été modifié.",
   "engines.providers.freeNote":
     "« Gratuit » est l'étiquette de FreeDuet, tirée des conditions du fournisseur. Certains fournisseurs (Google, par exemple) te facturent si la facturation est activée pour ton projet.",
   "engines.providers.googleData":

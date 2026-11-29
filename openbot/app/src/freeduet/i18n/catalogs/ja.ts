@@ -2605,6 +2605,53 @@ export const ja: Catalog<typeof EN> = {
     "上限またはクレジットを今は使い切っています。後でもう一度お試しください。",
   "engines.providers.check.other":
     "応答がなかったか、応答を理解できませんでした。",
+  "engines.providers.check.busy":
+    "提供元は今、混み合っています。しばらくしてからもう一度試すか、もっと軽いモデルを選んでください。",
+  "engines.providers.refusal.paid":
+    "このエンジンは有料です。利用上限が用意されるまで、ここでは有効にできません。",
+  "engines.providers.refusal.trial_needs_card":
+    "無料枠はカードが必要なお試しのため、無料としては扱いません。ここでは有効にできません。",
+  "engines.providers.refusal.key_first":
+    "先にキーを保存してください。何も変更していません。",
+  "engines.providers.refusal.address_host":
+    "このアドレスは使えません。キーは提供元自身のアドレスにだけ送られ、ローカルのエンジンはこのコンピューターか自分のネットワークにだけつながります。何も変更していません。",
+  "engines.providers.refusal.members_shape":
+    "このメンバーは選べません。何も変更していません。",
+  "engines.providers.refusal.switch_on_first":
+    "メンバーを選ぶ前に、エンジンをオンにしてください。何も変更していません。",
+  "engines.providers.refusal.model_first":
+    "先にモデルを選んでください。何も変更していません。",
+  "engines.providers.refusal.address_first":
+    "先にサーバーのアドレスを入力してください（Cloudflareでは自分のアカウントを含めます）。何も変更していません。",
+  "engines.providers.refusal.address_shape":
+    "このサーバーアドレスは正しくありません。何も変更していません。",
+  "engines.providers.refusal.address_fixed":
+    "この提供元のアドレスは変更できません。何も変更していません。",
+  "engines.providers.refusal.model_shape":
+    "このモデル名は正しくありません。何も変更していません。",
+  "engines.providers.refusal.model_not_free":
+    "ここで使えるのは無料モデルだけです。末尾が :free のもの、または openrouter/free です。何も変更していません。",
+  "engines.providers.refusal.model_not_listed_free":
+    "この提供元で使えるのは無料モデルだけです。Kilo Gateway では kilo-auto/free か末尾が :free のID、Z.ai では glm-4.7-flash か glm-4.5-flash です。何も変更していません。",
+  "engines.providers.refusal.model_not_flash":
+    "Google AI Studioで無料枠があるのはFlashモデル（例：gemini-3.8-flash）だけです。何も変更していません。",
+  "engines.providers.refusal.key_shape":
+    "キーのようには見えません。何も保存していません。",
+  "engines.providers.refusal.no_key_needed": "このエンジンにキーは要りません。",
+  "engines.providers.refusal.file_is_yours":
+    "自分で書いたエンジンのファイルがあるため、このページでは手を加えません。変更はそのファイルで行ってください。",
+  "engines.providers.refusal.unknown_provider":
+    "そのような提供元はありません。",
+  "engines.providers.refusal.invalid":
+    "この変更は受け付けられません。何も変更していません。",
+  "engines.providers.refusal.file_unreadable":
+    "エンジンのファイルを読み込めませんでした。何も変更していません。",
+  "engines.providers.refusal.file_not_written":
+    "変更を保存できませんでした。何も変更していません。",
+  "engines.providers.refusal.no_audit":
+    "このインストールでは変更を記録できないため、何も変更していません。",
+  "engines.providers.refusal.unreachable":
+    "FreeDuetのエンジンサービスから応答がありませんでした。何も変更していません。",
   "engines.providers.freeNote":
     "「無料」は FreeDuet の表示で、プロバイダーの規約に基づいています。一部のプロバイダー（たとえば Google）は、プロジェクトで課金がオンになっていると料金を請求します。",
   "engines.providers.googleData":

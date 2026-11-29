@@ -2535,6 +2535,52 @@ export const ko: Catalog<typeof EN> = {
   "engines.providers.check.rate_limited":
     "지금은 한도 또는 크레딧을 다 썼습니다. 나중에 다시 시도하세요.",
   "engines.providers.check.other": "응답이 없거나 응답을 이해하지 못했습니다.",
+  "engines.providers.check.busy":
+    "제공업체가 지금 몹시 붐빕니다. 나중에 다시 시도하거나 더 가벼운 모델을 고르세요.",
+  "engines.providers.refusal.paid":
+    "이 엔진은 유료입니다. 지출 한도가 생기기 전에는 여기서 켤 수 없습니다.",
+  "engines.providers.refusal.trial_needs_card":
+    "무료 구간은 카드가 필요한 체험판이라 무료로 제공하지 않습니다. 여기서 켤 수 없습니다.",
+  "engines.providers.refusal.key_first":
+    "먼저 키를 저장하세요. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.address_host":
+    "허용되지 않는 주소입니다. 키는 제공업체의 주소로만 가고, 로컬 엔진은 이 컴퓨터나 내 네트워크로만 연결됩니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.members_shape":
+    "이 멤버는 선택할 수 없습니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.switch_on_first":
+    "멤버를 고르기 전에 엔진을 켜세요. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.model_first":
+    "먼저 모델을 고르세요. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.address_first":
+    "먼저 서버 주소를 쓰세요(Cloudflare는 내 계정이 들어간 주소). 바뀐 것은 없습니다.",
+  "engines.providers.refusal.address_shape":
+    "올바르지 않은 서버 주소입니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.address_fixed":
+    "이 제공업체의 주소는 바꿀 수 없습니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.model_shape":
+    "올바르지 않은 모델 이름입니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.model_not_free":
+    "여기서는 무료 모델만 쓸 수 있습니다. 이름이 :free로 끝나거나 openrouter/free여야 합니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.model_not_listed_free":
+    "이 제공업체에서는 무료 모델만 쓸 수 있습니다. Kilo Gateway는 kilo-auto/free 또는 :free로 끝나는 ID, Z.ai는 glm-4.7-flash 또는 glm-4.5-flash입니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.model_not_flash":
+    "Google AI Studio에서 무료 구간이 있는 것은 Flash 모델(예: gemini-3.8-flash)뿐입니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.key_shape":
+    "키처럼 보이지 않습니다. 저장된 것은 없습니다.",
+  "engines.providers.refusal.no_key_needed": "이 엔진은 키가 필요 없습니다.",
+  "engines.providers.refusal.file_is_yours":
+    "직접 만든 엔진 파일이 있어서 이 페이지는 건드리지 않습니다. 그 파일에서 바꾸세요.",
+  "engines.providers.refusal.unknown_provider": "그런 제공업체는 없습니다.",
+  "engines.providers.refusal.invalid":
+    "이 변경은 받아들일 수 없습니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.file_unreadable":
+    "엔진 파일을 읽을 수 없었습니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.file_not_written":
+    "변경을 저장할 수 없었습니다. 바뀐 것은 없습니다.",
+  "engines.providers.refusal.no_audit":
+    "이 설치에서는 변경을 기록할 수 없어서 바뀐 것이 없습니다.",
+  "engines.providers.refusal.unreachable":
+    "FreeDuet의 엔진 서비스가 응답하지 않았습니다. 바뀐 것은 없습니다.",
   "engines.providers.freeNote":
     "'무료'는 제공업체의 약관을 바탕으로 한 FreeDuet의 표시입니다. 일부 제공업체(예: Google)는 프로젝트에 결제가 켜져 있으면 요금을 청구합니다.",
   "engines.providers.googleData":

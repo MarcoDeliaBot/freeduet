@@ -2333,6 +2333,46 @@ export const zh: Catalog<typeof EN> = {
     "服务器不认识这个模型。请检查模型名称。",
   "engines.providers.check.rate_limited": "限额或额度暂时已用完。请稍后再试。",
   "engines.providers.check.other": "没有任何应答，或者无法理解应答内容。",
+  "engines.providers.check.busy":
+    "服务商现在负载过高：请稍后再试，或选一个更轻量的模型。",
+  "engines.providers.refusal.paid":
+    "这个引擎要收费。在有支出上限之前，不能在这里开启。",
+  "engines.providers.refusal.trial_needs_card":
+    "它的免费档是需要绑定银行卡的试用，所以不按免费提供。不能在这里开启。",
+  "engines.providers.refusal.key_first": "请先保存一个密钥。没有任何改动。",
+  "engines.providers.refusal.address_host":
+    "这个地址不允许使用。密钥只会发往服务商自己的地址，本地引擎只连接这台电脑或你自己的网络。没有任何改动。",
+  "engines.providers.refusal.members_shape": "不能选择这些成员。没有任何改动。",
+  "engines.providers.refusal.switch_on_first":
+    "请先开启引擎，再选择成员。没有任何改动。",
+  "engines.providers.refusal.model_first": "请先选择一个模型。没有任何改动。",
+  "engines.providers.refusal.address_first":
+    "请先填写服务器地址（Cloudflare 的地址里要包含你自己的账号）。没有任何改动。",
+  "engines.providers.refusal.address_shape":
+    "这个服务器地址无效。没有任何改动。",
+  "engines.providers.refusal.address_fixed":
+    "这个服务商的地址不能修改。没有任何改动。",
+  "engines.providers.refusal.model_shape": "这个模型名称无效。没有任何改动。",
+  "engines.providers.refusal.model_not_free":
+    "这里只接受免费模型：以 :free 结尾的，或 openrouter/free。没有任何改动。",
+  "engines.providers.refusal.model_not_listed_free":
+    "这个服务商只接受免费模型：Kilo Gateway 用 kilo-auto/free 或以 :free 结尾的 ID，Z.ai 用 glm-4.7-flash 或 glm-4.5-flash。没有任何改动。",
+  "engines.providers.refusal.model_not_flash":
+    "在 Google AI Studio，只有 Flash 模型（例如 gemini-3.8-flash）有免费档。没有任何改动。",
+  "engines.providers.refusal.key_shape": "这看起来不像密钥。没有保存任何内容。",
+  "engines.providers.refusal.no_key_needed": "这个引擎不需要密钥。",
+  "engines.providers.refusal.file_is_yours":
+    "你写了自己的引擎文件，所以这个页面不会改动它。请在那个文件里修改。",
+  "engines.providers.refusal.unknown_provider": "没有这个服务商。",
+  "engines.providers.refusal.invalid": "这项改动不被接受。没有任何改动。",
+  "engines.providers.refusal.file_unreadable":
+    "无法读取引擎文件。没有任何改动。",
+  "engines.providers.refusal.file_not_written":
+    "无法保存这项改动。没有任何改动。",
+  "engines.providers.refusal.no_audit":
+    "这个安装无法记录改动，所以没有任何改动。",
+  "engines.providers.refusal.unreachable":
+    "FreeDuet 的引擎服务没有响应。没有任何改动。",
   "engines.providers.freeNote":
     "“免费”是 FreeDuet 的标注，依据提供商的条款而定。有些提供商（例如 Google）在你的项目开启计费时会向你收费。",
   "engines.providers.googleData":

@@ -2624,6 +2624,53 @@ export const it: Catalog<typeof EN> = {
     "Il limite o il credito è esaurito per ora. Riprova più tardi.",
   "engines.providers.check.other":
     "Nessuno ha risposto, oppure la risposta non è stata capita.",
+  "engines.providers.check.busy":
+    "Il provider è sovraccarico in questo momento: riprova più tardi, oppure scegli un modello più leggero.",
+  "engines.providers.refusal.paid":
+    "Questo motore è a pagamento. Non si può attivare qui finché non esistono i limiti di spesa.",
+  "engines.providers.refusal.trial_needs_card":
+    "Il livello gratuito è una prova che richiede una carta, quindi non viene proposto come gratuito. Non si può attivare qui.",
+  "engines.providers.refusal.key_first":
+    "Salva prima una chiave. Non è cambiato nulla.",
+  "engines.providers.refusal.address_host":
+    "Questo indirizzo non è consentito. La chiave va solo all'indirizzo del provider, e un motore locale solo a questo computer o alla tua rete. Non è cambiato nulla.",
+  "engines.providers.refusal.members_shape":
+    "Questi membri non si possono scegliere. Non è cambiato nulla.",
+  "engines.providers.refusal.switch_on_first":
+    "Attiva il motore prima di scegliere i membri. Non è cambiato nulla.",
+  "engines.providers.refusal.model_first":
+    "Scegli prima un modello. Non è cambiato nulla.",
+  "engines.providers.refusal.address_first":
+    "Scrivi prima l'indirizzo del server (per Cloudflare, con il tuo account dentro). Non è cambiato nulla.",
+  "engines.providers.refusal.address_shape":
+    "Questo indirizzo del server non è valido. Non è cambiato nulla.",
+  "engines.providers.refusal.address_fixed":
+    "L'indirizzo di questo provider non si può cambiare. Non è cambiato nulla.",
+  "engines.providers.refusal.model_shape":
+    "Questo nome di modello non è valido. Non è cambiato nulla.",
+  "engines.providers.refusal.model_not_free":
+    "Qui si accetta solo un modello gratuito: uno che finisce con :free, oppure openrouter/free. Non è cambiato nulla.",
+  "engines.providers.refusal.model_not_listed_free":
+    "Presso questo provider si accetta solo un modello gratuito: kilo-auto/free o un id che finisce con :free su Kilo Gateway, glm-4.7-flash o glm-4.5-flash su Z.ai. Non è cambiato nulla.",
+  "engines.providers.refusal.model_not_flash":
+    "Solo un modello Flash (per esempio gemini-3.8-flash) ha un livello gratuito su Google AI Studio. Non è cambiato nulla.",
+  "engines.providers.refusal.key_shape":
+    "Questa non sembra una chiave. Non è stato salvato nulla.",
+  "engines.providers.refusal.no_key_needed":
+    "Questo motore non usa nessuna chiave.",
+  "engines.providers.refusal.file_is_yours":
+    "Hai scritto un file dei motori tutto tuo, quindi questa pagina non lo tocca. Modificalo lì.",
+  "engines.providers.refusal.unknown_provider": "Questo provider non esiste.",
+  "engines.providers.refusal.invalid":
+    "Questa modifica non è accettata. Non è cambiato nulla.",
+  "engines.providers.refusal.file_unreadable":
+    "Il file dei motori non si è potuto leggere. Non è cambiato nulla.",
+  "engines.providers.refusal.file_not_written":
+    "La modifica non si è potuta salvare. Non è cambiato nulla.",
+  "engines.providers.refusal.no_audit":
+    "Questa installazione non può registrare la modifica, quindi non è cambiato nulla.",
+  "engines.providers.refusal.unreachable":
+    "Il servizio dei motori di FreeDuet non ha risposto. Non è cambiato nulla.",
   "engines.providers.freeNote":
     "\u201cGratuito\u201d è l'etichetta di FreeDuet, presa dai termini del provider. Alcuni provider (Google, per esempio) ti fatturano se la fatturazione è attiva per il tuo progetto.",
   "engines.providers.googleData":

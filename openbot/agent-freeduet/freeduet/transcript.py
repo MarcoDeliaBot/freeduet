@@ -30,6 +30,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from .openai_bridge import unpack_id
 from .members import Member, bot_row_owner, is_other_bots_row
 from .stream_json import MCP_PREFIX
 
@@ -490,6 +491,7 @@ def render(
                 if text:
                     parts.append(_escape(text))
                 for call_id, name, arguments in _tool_calls(message):
+                    call_id = unpack_id(call_id)[0]  # D276: a Gemini signature in the id is for the Google hop only
                     name = names[call_id] = _called_as(name, served)
                     parts.append(
                         f'<tool_call id="{_attr(call_id)}" name="{_attr(name)}">{_escape(arguments)}</tool_call>'
@@ -497,7 +499,7 @@ def render(
                 if parts:
                     blocks.append("<assistant>\n" + "\n".join(parts) + "\n</assistant>")
             else:
-                call_id = _as_text(message.get("toolCallId"))
+                call_id = unpack_id(_as_text(message.get("toolCallId")))[0]
                 status = ' status="error"' if message.get("error") else ""
                 blocks.append(
                     f'<tool_result id="{_attr(call_id)}" name="{_attr(names.get(call_id, ""))}"{status}>\n'

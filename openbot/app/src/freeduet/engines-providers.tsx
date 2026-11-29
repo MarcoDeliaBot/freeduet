@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { agentListQueryOptions } from "@/lib/agents/queries";
-import { client } from "@/lib/client";
+import { type ClientOptions, tryClient } from "@/lib/client";
 import {
   checkText,
   freeModelsSourceText,
@@ -15,13 +15,14 @@ import {
   PROVIDER_TEXT,
   type ProviderView,
   providerBlurb,
+  refusalText,
   tagText,
   usersText,
   warningFor,
 } from "./engines-providers-text";
 import { WorkspacePicker } from "./workspace";
 import { blockText, type EnginesReading } from "./engines-text";
-import { useAppLanguage } from "./i18n/provider";
+import { type T, useAppLanguage } from "./i18n/provider";
 
 /**
  * The provider cards of the Engines page (D109, docs/design/engines-three-clicks.md): one card per provider, with a switch, the
@@ -42,12 +43,26 @@ type FreeModels = { models: string[]; source: string };
 const FREE_CHOICE_ID = "openrouter";
 const FREE_ROUTER = "openrouter/free";
 
-async function put(id: string, path: string, body: unknown, fallback: string) {
-  return client(`${PROVIDERS_PATH}/${encodeURIComponent(id)}${path}`, {
-    method: "PUT",
-    body,
-    fallback,
-  });
+/**
+ * D276. The server answers a refused request with `{ error, code }`: the sentence is English, the code is one word of a closed
+ * list. The card shows the code in the person's language (`refusalText`), and the card's own fallback sentence for a word it does
+ * not know, never the server's English sentence.
+ */
+async function panelCall(
+  path: string,
+  options: ClientOptions & { fallback: string },
+  t: T,
+): Promise<Response> {
+  const response = await tryClient(path, options);
+  if (response.ok) return response;
+  const code = await response
+    .json()
+    .then((body: { code?: unknown }) => body.code)
+    .catch(() => undefined);
+  throw new Error(
+    (typeof code === "string" ? refusalText(code, t) : null) ??
+      options.fallback,
+  );
 }
 
 function ProviderCard({
@@ -62,6 +77,14 @@ function ProviderCard({
   onChanged: () => void;
 }) {
   const { t } = useAppLanguage();
+  const call = (path: string, options: ClientOptions & { fallback: string }) =>
+    panelCall(path, options, t);
+  const put = (id: string, path: string, body: unknown, fallback: string) =>
+    call(`${PROVIDERS_PATH}/${encodeURIComponent(id)}${path}`, {
+      method: "PUT",
+      body,
+      fallback,
+    });
   const text = PROVIDER_TEXT[card.id];
   const tag = tagText(card.tag, t);
   const ids = useId();
@@ -82,7 +105,7 @@ function ProviderCard({
     enabled: freeChoice && card.blocked === null,
     staleTime: 10 * 60 * 1000,
     queryFn: async (): Promise<FreeModels> => {
-      const response = await client(
+      const response = await call(
         `${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/free-models`,
         { method: "POST", fallback: t("engines.providers.listFailed") },
       );
@@ -151,7 +174,7 @@ function ProviderCard({
   });
   const removeKey = useMutation({
     mutationFn: async () => {
-      await client(`${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/key`, {
+      await call(`${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/key`, {
         method: "DELETE",
         fallback: t("engines.providers.keyRemoveFailed"),
       });
@@ -180,7 +203,7 @@ function ProviderCard({
   });
   const load = useMutation({
     mutationFn: async () => {
-      const response = await client(
+      const response = await call(
         `${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/models`,
         { method: "POST", fallback: t("engines.providers.listFailed") },
       );
@@ -195,7 +218,7 @@ function ProviderCard({
   const test = useMutation({
     mutationFn: async () => {
       setCheck(null);
-      const response = await client(
+      const response = await call(
         `${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/test`,
         { method: "POST", fallback: t("engines.providers.testFailed") },
       );

@@ -165,9 +165,10 @@ class SystemRoleProxy:
 
     def __init__(
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
-        openai_format: bool = False,
+        openai_format: bool = False, thought_signatures: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt)."""
+        self._signatures = thought_signatures  # D276: Google's host only; a thought signature rides in the tool_use id
         self._openai = openai_format  # D273: the upstream speaks Chat Completions; the hop translates (openai_bridge.py)
         self._pinned = pinned_model  # an OpenRouter free entry's one model (D107): every request is made to ask for it alone
         self._upstream = upstream.rstrip("/")
@@ -297,7 +298,7 @@ class SystemRoleProxy:
         except ValueError:
             await self._fail(writer, 400, "the request is not JSON", token)
             return
-        payload = openai_bridge.to_openai(request, self._pinned)
+        payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
         model = str(payload.get("model") or "")
         sent = {"content-type": "application/json", "accept": "text/event-stream"}
         if token:
@@ -338,7 +339,7 @@ class SystemRoleProxy:
             yield line
 
     async def _stream_openai(self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str) -> None:
-        translator = openai_bridge.StreamTranslator(model)
+        translator = openai_bridge.StreamTranslator(model, signatures=self._signatures)
 
         async def send(data: bytes) -> None:
             writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")

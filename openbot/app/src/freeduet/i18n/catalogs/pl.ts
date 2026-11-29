@@ -2719,6 +2719,52 @@ export const pl: Catalog<typeof EN> = {
     "Limit lub środki są na razie wyczerpane. Spróbuj ponownie później.",
   "engines.providers.check.other":
     "Nic nie odpowiedziało albo odpowiedź nie została zrozumiana.",
+  "engines.providers.check.busy":
+    "Dostawca jest teraz przeciążony: spróbuj później albo wybierz lżejszy model.",
+  "engines.providers.refusal.paid":
+    "Ten silnik jest płatny. Nie można go tu włączyć, dopóki nie ma limitów wydatków.",
+  "engines.providers.refusal.trial_needs_card":
+    "Jego darmowy poziom to okres próbny wymagający karty, więc nie jest podawany jako darmowy. Nie można go tu włączyć.",
+  "engines.providers.refusal.key_first":
+    "Najpierw zapisz klucz. Nic nie zostało zmienione.",
+  "engines.providers.refusal.address_host":
+    "Ten adres jest niedozwolony. Klucz trafia tylko pod adres samego dostawcy, a silnik lokalny tylko na ten komputer albo do twojej sieci. Nic nie zostało zmienione.",
+  "engines.providers.refusal.members_shape":
+    "Tych członków nie można wybrać. Nic nie zostało zmienione.",
+  "engines.providers.refusal.switch_on_first":
+    "Włącz silnik, zanim wybierzesz członków. Nic nie zostało zmienione.",
+  "engines.providers.refusal.model_first":
+    "Najpierw wybierz model. Nic nie zostało zmienione.",
+  "engines.providers.refusal.address_first":
+    "Najpierw wpisz adres serwera (w Cloudflare razem z twoim kontem). Nic nie zostało zmienione.",
+  "engines.providers.refusal.address_shape":
+    "Ten adres serwera jest nieprawidłowy. Nic nie zostało zmienione.",
+  "engines.providers.refusal.address_fixed":
+    "Adresu tego dostawcy nie można zmienić. Nic nie zostało zmienione.",
+  "engines.providers.refusal.model_shape":
+    "Ta nazwa modelu jest nieprawidłowa. Nic nie zostało zmienione.",
+  "engines.providers.refusal.model_not_free":
+    "Tu przyjmowany jest tylko model darmowy: kończący się na :free albo openrouter/free. Nic nie zostało zmienione.",
+  "engines.providers.refusal.model_not_listed_free":
+    "U tego dostawcy przyjmowany jest tylko model darmowy: kilo-auto/free lub identyfikator kończący się na :free w Kilo Gateway, glm-4.7-flash albo glm-4.5-flash w Z.ai. Nic nie zostało zmienione.",
+  "engines.providers.refusal.model_not_flash":
+    "Tylko model Flash (na przykład gemini-3.8-flash) ma darmowy poziom w Google AI Studio. Nic nie zostało zmienione.",
+  "engines.providers.refusal.key_shape":
+    "To nie wygląda na klucz. Nic nie zostało zapisane.",
+  "engines.providers.refusal.no_key_needed": "Ten silnik nie używa klucza.",
+  "engines.providers.refusal.file_is_yours":
+    "Masz własny plik silników, więc ta strona go nie rusza. Zmień go tam.",
+  "engines.providers.refusal.unknown_provider": "Nie ma takiego dostawcy.",
+  "engines.providers.refusal.invalid":
+    "Ta zmiana nie jest przyjmowana. Nic nie zostało zmienione.",
+  "engines.providers.refusal.file_unreadable":
+    "Nie udało się odczytać pliku silników. Nic nie zostało zmienione.",
+  "engines.providers.refusal.file_not_written":
+    "Nie udało się zapisać zmiany. Nic nie zostało zmienione.",
+  "engines.providers.refusal.no_audit":
+    "Ta instalacja nie może zapisać zmiany, więc nic nie zostało zmienione.",
+  "engines.providers.refusal.unreachable":
+    "Usługa silników FreeDuet nie odpowiedziała. Nic nie zostało zmienione.",
   "engines.providers.freeNote":
     "„Darmowy” to etykieta FreeDuet, wzięta z warunków dostawcy. Niektórzy dostawcy (na przykład Google) naliczą Ci opłatę, jeśli dla Twojego projektu włączone jest rozliczanie.",
   "engines.providers.googleData":

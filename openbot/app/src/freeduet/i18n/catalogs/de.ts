@@ -2634,6 +2634,54 @@ export const de: Catalog<typeof EN> = {
     "Das Limit oder das Guthaben ist vorerst aufgebraucht. Versuche es später erneut.",
   "engines.providers.check.other":
     "Nichts hat geantwortet, oder die Antwort wurde nicht verstanden.",
+  "engines.providers.check.busy":
+    "Der Anbieter ist gerade überlastet: versuche es später noch einmal oder wähle ein leichteres Modell.",
+  "engines.providers.refusal.paid":
+    "Diese Engine kostet Geld. Sie lässt sich hier erst einschalten, wenn es Ausgabenlimits gibt.",
+  "engines.providers.refusal.trial_needs_card":
+    "Ihr kostenloser Tarif ist eine Testphase, die eine Karte verlangt, deshalb wird sie nicht als kostenlos angeboten. Sie lässt sich hier nicht einschalten.",
+  "engines.providers.refusal.key_first":
+    "Speichere zuerst einen Schlüssel. Es wurde nichts geändert.",
+  "engines.providers.refusal.address_host":
+    "Diese Adresse ist nicht erlaubt. Ein Schlüssel geht nur an die eigene Adresse des Anbieters, eine lokale Engine nur an diesen Computer oder dein eigenes Netzwerk. Es wurde nichts geändert.",
+  "engines.providers.refusal.members_shape":
+    "Diese Mitglieder lassen sich nicht auswählen. Es wurde nichts geändert.",
+  "engines.providers.refusal.switch_on_first":
+    "Schalte die Engine ein, bevor du Mitglieder auswählst. Es wurde nichts geändert.",
+  "engines.providers.refusal.model_first":
+    "Wähle zuerst ein Modell. Es wurde nichts geändert.",
+  "engines.providers.refusal.address_first":
+    "Schreibe zuerst die Serveradresse (bei Cloudflare mit deinem eigenen Konto darin). Es wurde nichts geändert.",
+  "engines.providers.refusal.address_shape":
+    "Diese Serveradresse ist nicht gültig. Es wurde nichts geändert.",
+  "engines.providers.refusal.address_fixed":
+    "Die Adresse dieses Anbieters lässt sich nicht ändern. Es wurde nichts geändert.",
+  "engines.providers.refusal.model_shape":
+    "Dieser Modellname ist nicht gültig. Es wurde nichts geändert.",
+  "engines.providers.refusal.model_not_free":
+    "Hier wird nur ein kostenloses Modell akzeptiert: eines, das auf :free endet, oder openrouter/free. Es wurde nichts geändert.",
+  "engines.providers.refusal.model_not_listed_free":
+    "Bei diesem Anbieter wird nur ein kostenloses Modell akzeptiert: kilo-auto/free oder eine ID, die bei Kilo Gateway auf :free endet, glm-4.7-flash oder glm-4.5-flash bei Z.ai. Es wurde nichts geändert.",
+  "engines.providers.refusal.model_not_flash":
+    "Nur ein Flash-Modell (zum Beispiel gemini-3.8-flash) hat bei Google AI Studio einen kostenlosen Tarif. Es wurde nichts geändert.",
+  "engines.providers.refusal.key_shape":
+    "Das sieht nicht nach einem Schlüssel aus. Es wurde nichts gespeichert.",
+  "engines.providers.refusal.no_key_needed":
+    "Diese Engine braucht keinen Schlüssel.",
+  "engines.providers.refusal.file_is_yours":
+    "Du hast eine eigene Engines-Datei geschrieben, deshalb lässt diese Seite sie in Ruhe. Ändere sie dort.",
+  "engines.providers.refusal.unknown_provider":
+    "Diesen Anbieter gibt es nicht.",
+  "engines.providers.refusal.invalid":
+    "Diese Änderung wird nicht akzeptiert. Es wurde nichts geändert.",
+  "engines.providers.refusal.file_unreadable":
+    "Die Engines-Datei konnte nicht gelesen werden. Es wurde nichts geändert.",
+  "engines.providers.refusal.file_not_written":
+    "Die Änderung konnte nicht gespeichert werden. Es wurde nichts geändert.",
+  "engines.providers.refusal.no_audit":
+    "Diese Installation kann die Änderung nicht aufzeichnen, deshalb wurde nichts geändert.",
+  "engines.providers.refusal.unreachable":
+    "Der Engine-Dienst von FreeDuet hat nicht geantwortet. Es wurde nichts geändert.",
   "engines.providers.freeNote":
     "„Kostenlos“ ist die Bezeichnung von FreeDuet, übernommen aus den Bedingungen des Anbieters. Manche Anbieter (zum Beispiel Google) stellen dir etwas in Rechnung, wenn die Abrechnung für dein Projekt eingeschaltet ist.",
   "engines.providers.googleData":
