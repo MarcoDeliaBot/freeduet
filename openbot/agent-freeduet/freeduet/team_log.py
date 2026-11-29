@@ -18,6 +18,9 @@ complete report, so the turn ended without one. `cannot_guard` is present only w
 the second turn made a tool call, "unchanged" when it did not, "failed" when it could not run.
 `handoff_claim_guard` (freeduet/handoff_claim_guard.py, D184) is present only when that guard asked the member
 again after it said a colleague had the work with no hand-off made, with the same three values.
+`iron_rule` (freeduet/iron_rule.py, D265) is present only when the rule asked Iris again after she answered a colleague's work
+herself with no hand-off: "retried" when the second turn made a hand-off, "unchanged" when it did not (the person then saw the
+first reply with one fixed line), "failed" when the second turn could not run.
 
 Each line is written whole, with O_APPEND and under a lock, so segments running side by side never
 interleave. Past 10 MB the file moves to `team-log.1.jsonl` (replacing the one before) and a new one
@@ -58,10 +61,11 @@ def _root() -> Path:
 REPORT_GUARD_VALUES = ("added", "failed")
 CANNOT_GUARD_VALUES = ("retried", "unchanged", "failed")  # cannot_guard.py (D128)
 HANDOFF_CLAIM_GUARD_VALUES = ("retried", "unchanged", "failed")  # handoff_claim_guard.py (D184)
+IRON_RULE_VALUES = ("retried", "unchanged", "failed")  # iron_rule.py (D265)
 
 
 def make_entry(*, member, thread, run, outcome, summary, from_iris, approvals, report_guard=None, cannot_guard=None,
-               handoff_claim_guard=None) -> dict:
+               handoff_claim_guard=None, iron_rule=None) -> dict:
     if outcome not in LOG_OUTCOMES:
         raise ValueError(f"outcome must be one of {', '.join(LOG_OUTCOMES)}")
     if report_guard is not None and report_guard not in REPORT_GUARD_VALUES:
@@ -70,6 +74,8 @@ def make_entry(*, member, thread, run, outcome, summary, from_iris, approvals, r
         raise ValueError(f"cannot_guard must be null or one of {', '.join(CANNOT_GUARD_VALUES)}")
     if handoff_claim_guard is not None and handoff_claim_guard not in HANDOFF_CLAIM_GUARD_VALUES:
         raise ValueError(f"handoff_claim_guard must be null or one of {', '.join(HANDOFF_CLAIM_GUARD_VALUES)}")
+    if iron_rule is not None and iron_rule not in IRON_RULE_VALUES:
+        raise ValueError(f"iron_rule must be null or one of {', '.join(IRON_RULE_VALUES)}")
     if isinstance(approvals, list):
         approvals = [checkpoints.redact(value) for value in approvals]
     entry = {
@@ -87,6 +93,8 @@ def make_entry(*, member, thread, run, outcome, summary, from_iris, approvals, r
         entry["cannot_guard"] = cannot_guard
     if handoff_claim_guard is not None:  # only when the hand-off claim guard asked again (D184)
         entry["handoff_claim_guard"] = handoff_claim_guard
+    if iron_rule is not None:  # only when the iron rule asked Iris again (D265)
+        entry["iron_rule"] = iron_rule
     return entry
 
 

@@ -48,6 +48,11 @@ and a colleague has the capability, the cannot guard (cannot_guard.py, D128) ask
 same segment: a second turn of the same engine on the same bridge, with a reminder that names the colleague.
 `SegmentNotes.cannot_guard` tells the team log.
 
+When Iris's own reply to the person is a colleague's work (a long answer in a colleague's field, with no hand-off), the iron
+rule (iron_rule.py, D265) holds that reply back, asks Iris once more with a fixed note, and shows only the second turn; when the
+second turn hands nothing over, the person sees the first reply with one fixed line. It shares the one retry below.
+`SegmentNotes.iron_rule` tells the team log.
+
 When the final answer says a named colleague has the work and no message_bot call was made and no hand-off to that
 colleague is open, the hand-off claim guard (handoff_claim_guard.py, D184) asks once more in the same way, with a
 reminder that says nothing was handed over. The two guards share the one retry; `SegmentNotes.handoff_claim_guard`
@@ -82,6 +87,7 @@ from . import (
     cannot_guard,
     delivery_guard,
     handoff_claim_guard,
+    iron_rule,
     report_guard,
     team_list,
     team_log,
@@ -103,6 +109,8 @@ CONTEXT_TOO_SMALL = "FREEDUET_CONTEXT_TOO_SMALL"  # D121: the code of the RUN_ER
 SETTLE_SECONDS = 0.3
 MATCH_SECONDS = 1.0
 SEGMENT_TIMEOUT_SECONDS = 1800.0
+IRON_SWAP = "FREEDUET_IRON_SWAP"  # inner event: the held first reply is set aside, the second turn is held next (never leaves this module)
+IRON_FALLBACK = "FREEDUET_IRON_FALLBACK"  # inner event: the second turn handed nothing over; show the first reply and this line
 TIMER_PASSES = 10  # loop passes a timer waits after it fires: a pipe's line needs 1, a bridge call 4 (_later)
 
 
@@ -113,6 +121,7 @@ class SegmentNotes:
     report_guard: str | None = None  # report_guard.ADDED or FAILED once the guard asked
     cannot_guard: str | None = None  # cannot_guard.UNCHANGED, RETRIED or FAILED once the cannot guard asked again
     handoff_claim_guard: str | None = None  # the same three values once the hand-off claim guard (D184) asked again
+    iron_rule: str | None = None  # the same three values once the iron rule (D265) asked Iris again
 
 
 def _same(a: dict, b: dict) -> bool:
@@ -292,6 +301,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     async def on_call(call: ipc.BridgeCall) -> None:
         await inbox.put(("call", call))
 
+    iron_for: str | None = None  # the colleague the iron rule named when it asked Iris again
     cannot_asked = False  # the cannot guard or the hand-off claim guard started its one second turn (only one does)
     asked_by = ""  # "cannot" or "claim": which of the two asked
 
@@ -331,6 +341,11 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             notes.report_guard = report_guard.ADDED
         return added
 
+    try:
+        holding = iron_rule.could_apply(member.id, run.messages, run.assertion, offered)  # D265: hold the first reply back
+    except Exception:  # noqa: BLE001 - the rule never fails a turn
+        log.warning("iron rule failed", exc_info=True)
+        holding = False
     host = ipc.BridgeHost(ipc.mcp_tools(run.tools) + (local.definitions() if local else []), on_call)
     engine_task: asyncio.Task | None = None
     diagnostics = Diagnostics(
@@ -364,6 +379,10 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                 """The second turn made a call (a hand-off, even one that then paused for the person)."""
                 if asked_by == "delivery":
                     return
+                if asked_by == "iron":
+                    if notes.iron_rule == iron_rule.UNCHANGED:
+                        notes.iron_rule = iron_rule.RETRIED
+                    return
                 if asked_by == "claim":
                     if notes.handoff_claim_guard == handoff_claim_guard.UNCHANGED:
                         notes.handoff_claim_guard = handoff_claim_guard.RETRIED
@@ -373,6 +392,9 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             def mark_failed() -> None:
                 if asked_by == "delivery":
                     return
+                if asked_by == "iron":
+                    notes.iron_rule = iron_rule.FAILED
+                    return
                 if asked_by == "claim":
                     notes.handoff_claim_guard = handoff_claim_guard.FAILED
                 else:
@@ -380,17 +402,23 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
 
             async def retry(story: report_guard.Story, generation: int) -> bool:
                 """The cannot guard (cannot_guard.py): start the one second turn when it applies. Never raises."""
-                nonlocal engine_task, cannot_asked, asked_by
+                nonlocal engine_task, cannot_asked, asked_by, iron_for
                 if cannot_asked:
                     return False
                 try:
                     kind, closing, who = "cannot", None, None
-                    lacking = undelivered_kind(story)
+                    named = (  # D265: Iris answered a colleague's work herself
+                        iron_rule.applies(member.id, run.messages, story.messages, story.reply(), run.assertion, offered, called=story.called)
+                        if iron_rule.enabled() else None
+                    )
+                    lacking = undelivered_kind(story) if named is None else None
                     found = (
                         cannot_guard.applies(run.messages, story.reply(), story.called, run.assertion, offered, member.id)
-                        if lacking is None and cannot_guard.enabled() else None
+                        if named is None and lacking is None and cannot_guard.enabled() else None
                     )
-                    if lacking is not None:
+                    if named is not None:
+                        kind, closing, who = "iron", iron_rule.reminder(named), named
+                    elif lacking is not None:
                         kind, closing, who = "delivery", delivery_guard.reminder(lacking), member.id
                     elif found is not None:
                         closing, who = cannot_guard.reminder(*found), found[1]
@@ -439,7 +467,15 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                         notes.handoff_claim_guard = handoff_claim_guard.UNCHANGED
                     elif kind == "cannot":
                         notes.cannot_guard = cannot_guard.UNCHANGED
-                    if kind == "delivery":
+                    elif kind == "iron":
+                        notes.iron_rule = iron_rule.UNCHANGED
+                        iron_for = who
+                    if kind == "iron":
+                        log.info(
+                            "iron rule: Iris answered %s's work herself; asked her once more (thread %s, run %s)",
+                            who, run.thread_id, run.run_id,
+                        )
+                    elif kind == "delivery":
                         log.info(
                             "delivery guard: asked %s again for a turn with no file (%s; thread %s, run %s)",
                             member.id, lacking, run.thread_id, run.run_id,
@@ -460,7 +496,10 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                     log.warning("cannot guard failed", exc_info=True)
                     return False
 
-            async for event in _drive(run, offered, inbox, spawn, failed_exit, local, guard, handed_over, retry, mark_failed, mark_called, undelivered):
+            async for event in _drive(
+                run, offered, inbox, spawn, failed_exit, local, guard, handed_over, retry, mark_failed, mark_called, undelivered,
+                lambda: iron_for, hold=holding,
+            ):
                 yield event
         finally:
             if engine_task is not None:
@@ -478,14 +517,52 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             usage_counter.note_turn(member.id, engine.key, diagnostics.health, usage_counter.monotonic() - attempt_started, usage_counter.source_of(run.messages, run.assertion))  # D102/D126: what the engine reported and the time it took, counts only
 
 
-async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, failed_exit,
+async def _drive(*args, hold: bool = False, **kwargs):
+    """`_drive_events`, with the iron rule's holding (D265). While `hold` is true Iris's events are kept, not sent: the turn
+    may be replaced by a second one. They are released at the first tool call (the turn then is not the plain answer the
+    rule is about), at an error and at the end. The inner state machine says what to do with two markers: IRON_SWAP (the
+    held first reply is set aside, the second turn is held next) and IRON_FALLBACK (the second turn handed nothing over:
+    the first reply, then one fixed line). A hand-off call in the second turn releases it and drops the first reply."""
+    if not hold:
+        async for event in _drive_events(*args, **kwargs):
+            yield event
+        return
+    held: list[dict] = []
+    first: list[dict] | None = None
+    holding = True
+    async for event in _drive_events(*args, **kwargs):
+        kind = event.get("type")
+        if kind == IRON_SWAP:
+            first, held = held, []
+        elif kind == IRON_FALLBACK:
+            message_id = agui.new_id("msg-")
+            for item in [*(first or []), agui.text_start(message_id),
+                         agui.text_content(message_id, "\n\n" + event["text"]), agui.text_end(message_id)]:
+                yield item
+            held, first, holding = [], None, False
+        elif not holding:
+            yield event
+        elif kind in ("TOOL_CALL_START", "RUN_ERROR", "RUN_FINISHED"):
+            first, holding = None, False
+            for item in held:
+                yield item
+            held = []
+            yield event
+        else:
+            held.append(event)
+    for item in held:  # the inner machine always ends with RUN_FINISHED or RUN_ERROR; nothing stays held
+        yield item
+
+
+async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, failed_exit,
                  local: iris_tools.IrisTools | None = None,
                  guard: Callable[[report_guard.Story], Awaitable[str | None]] | None = None,
                  handed_over: list[str] | None = None,
                  retry: Callable[[report_guard.Story, int], Awaitable[bool]] | None = None,
                  cannot_failed: Callable[[], None] = lambda: None,
                  cannot_called: Callable[[], None] = lambda: None,
-                 undelivered: Callable[[report_guard.Story], tuple[str, str] | None] | None = None):
+                 undelivered: Callable[[report_guard.Story], tuple[str, str] | None] | None = None,
+                 iron_for: Callable[[], str | None] = lambda: None):
     """The segment's state machine. Ends with exactly one RUN_FINISHED or RUN_ERROR."""
     handed_over = handed_over if handed_over is not None else []
     local_names = local.names if local is not None else frozenset()
@@ -531,6 +608,15 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
             )
             events.extend(text.append(report_guard.no_answer_text(run.messages, story)))
         return events
+
+    def iron_fallback() -> list[dict]:
+        """D265: the iron rule's second turn ended and made no hand-off: the marker that tells `_drive` to show the first reply
+        and one fixed line (never nothing). Empty when the rule did not ask, or the second turn handed over."""
+        name = iron_for()
+        if name and generation > 0 and not story.called:  # any call in the second turn (the first made none) means it stands as it is
+            log.warning("iron rule: the second turn handed nothing over; the first reply stands with a line (thread %s)", run.thread_id)
+            return [{"type": IRON_FALLBACK, "text": iron_rule.fallback(name, (getattr(run, "person_language", None) or ("en",))[0])}]
+        return []
 
     def claim(call: ipc.BridgeCall) -> ToolUse | None:
         for use in seen:
@@ -609,6 +695,11 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
                     # and already shown, so the turn ends with it (cannot_guard.py: it never breaks a turn).
                     log.warning("cannot guard: the second turn failed; the first answer stands (thread %s)", run.thread_id)
                     cannot_failed()
+                    fallback = iron_fallback()
+                    if fallback:
+                        yield fallback[0]
+                        yield agui.run_finished(run)
+                        return
                     for event in await ending():
                         yield event
                     for event in text.close():
@@ -631,9 +722,16 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
                         generation += 1
                         for event in text.close():
                             yield event
+                        if iron_for():
+                            yield {"type": IRON_SWAP}
                         text = _Text()  # a new answer is a new message; its CLI ids may repeat the first turn's
                         story.next_turn()
                         continue
+                    fallback = iron_fallback()
+                    if fallback:
+                        yield fallback[0]
+                        yield agui.run_finished(run)
+                        return
                     # A turn that did work closes with its report (report_guard.py).
                     for event in await ending():
                         yield event
@@ -701,6 +799,11 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
             if payload != generation:
                 continue
             # The second turn could not run: the first answer stands, as if the guard had not asked.
+            fallback = iron_fallback()
+            if fallback:
+                yield fallback[0]
+                yield agui.run_finished(run)
+                return
             for event in await ending():
                 yield event
             for event in text.close():
@@ -719,6 +822,11 @@ async def _drive(run: RunInput, offered: set[str], inbox: asyncio.Queue, spawn, 
                 # The second turn ended with no result line: the first answer stands.
                 log.warning("cannot guard: the second turn gave no result; the first answer stands (thread %s)", run.thread_id)
                 cannot_failed()
+                fallback = iron_fallback()
+                if fallback:
+                    yield fallback[0]
+                    yield agui.run_finished(run)
+                    return
                 for event in await ending():
                     yield event
                 for event in text.close():
