@@ -24,6 +24,7 @@ import { MakeScreen } from "@/components/shell/make-screen";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { AppLanguageValue, englishT } from "@/freeduet/i18n/provider";
 import { createTranslator } from "@/freeduet/i18n/translate";
+import { appConfig } from "@/lib/generated/application-config";
 import { countRoutines, dayHeading } from "@/lib/routines/schedule-view";
 import { blockLabel } from "@/lib/routines/week-view";
 import { nextRunWords } from "@/lib/routines/chat-card";
@@ -94,7 +95,10 @@ function inLanguage(language: "it" | "en", node: ReactNode) {
   return <AppLanguageValue language={language}>{node}</AppLanguageValue>;
 }
 
-function openOnboarding(language: "it" | "en") {
+function openOnboarding(
+  language: "it" | "en",
+  path = "/onboarding?step=roster",
+) {
   const rootRoute = createRootRouteWithContext<RouterContext>()({
     component: Outlet,
   });
@@ -115,7 +119,7 @@ function openOnboarding(language: "it" | "en") {
   const router = createRouter({
     routeTree: rootRoute.addChildren([authedRoute.addChildren([wired])]),
     history: createMemoryHistory({
-      initialEntries: ["/onboarding?step=roster"],
+      initialEntries: [path],
     }),
     context: { queryClient },
   });
@@ -208,4 +212,17 @@ test("the Claude card's words in the catalogue say what the English constants sa
     // The command to copy is never translated: it is typed into a terminal.
     expect(cardWordsOf(problem, t).command).toBe(CARD_WORDS[problem].command);
   }
+});
+
+test("the mascot on the onboarding page has its screen-reader name translated (D257)", async () => {
+  const product = appConfig.brand.productName;
+  const it = openOnboarding("it", "/onboarding?step=welcome");
+  expect(
+    await it.findByRole("img", { name: `Iris, la mascotte di ${product}` }),
+  ).toBeTruthy();
+  cleanup();
+  const en = openOnboarding("en", "/onboarding?step=welcome");
+  expect(
+    await en.findByRole("img", { name: `Iris, the mascot of ${product}` }),
+  ).toBeTruthy();
 });

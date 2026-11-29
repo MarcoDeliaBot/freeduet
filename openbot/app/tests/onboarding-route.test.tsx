@@ -523,3 +523,30 @@ test("finishing plays the orb's finish before entering Chat", async () => {
     timeout: 3000,
   });
 });
+
+/*
+ * D257: the presentation shows FreeDuet's mascot (Iris's drawing, as on /sign, D214) wherever the blue
+ * orb stood, and no orb. Every step that drew one is opened here; the drawing is an SVG with the face
+ * attribute and an orb is a canvas.
+ */
+test("the onboarding presentation shows FreeDuet's mascot, not the orb, on every step that had one", async () => {
+  localEvaluation = true;
+  for (const step of [
+    "welcome",
+    "computer",
+    "local",
+    "agents",
+    "organization",
+    "notify",
+    "setup",
+  ]) {
+    const view = open(`/onboarding?step=${step}`);
+    await waitFor(() =>
+      expect(
+        view.container.querySelector('svg[data-face="iris"]'),
+      ).not.toBeNull(),
+    );
+    expect(view.container.querySelector("canvas")).toBeNull();
+    cleanup();
+  }
+});
