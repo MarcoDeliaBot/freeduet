@@ -35,3 +35,20 @@ Plurals: `bento.routines.one` and `bento.routines.other` are the singular and pl
   must say the same as English (`status.*`, `bento.*`, `faq.*`, `team.lead`). Do not soften, shorten or strengthen a claim.
 - The five actions (Send, Pay, Sign, Book, Delete: `act.*`) are one word each and are reused on buttons; use the same word everywhere.
 - Weekday letters in the demo come from `site/src/site.json`, not from here.
+
+### Rules for every language (D258)
+
+These six rules hold for every language, on the site and in the app. They are written only here.
+
+1. Neutral words, valid in every country where the language is spoken (Spanish: "computadora", not a word of one region).
+2. No word-for-word translation from English ("your yes", "politely"): write as a native speaker would speak.
+3. No needless subject pronouns in languages that drop them.
+4. Short punchy phrases are fine in headlines; running text uses the normal forms.
+5. English feature names ("Full access") stay, but the first time one is explained, put its meaning in brackets in the language.
+6. Simple, spoken words, not bookish ones.
+
+These rules also govern the app's texts (`openbot/app/src/freeduet/i18n/catalogs/*.ts`).
+
+## Translators
+
+Santiago Agudelo ([@SantiagoAgudelo369](https://github.com/SantiagoAgudelo369)), Spanish (Colombia), read the Spanish site on 29 November 2026 (issue #667). To be listed here, open a [translation review](https://github.com/MarcoDeliaBot/freeduet/issues/new?template=translation-review.yml) issue and say yes to the credit question; see [docs/TRANSLATORS.md](../../../../docs/TRANSLATORS.md). The other languages have not been read by a native speaker yet.
