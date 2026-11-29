@@ -93,10 +93,10 @@ describe("Row", () => {
 describe("StatusLine", () => {
   test("names the four states as Duet does", () => {
     expect(STATUS_WORDS).toEqual({
-      done: "Ready for review",
-      needs: "Needs input",
-      working: "Working",
-      problem: "Couldn't finish",
+      done: "duet.kit.readyForReview",
+      needs: "duet.kit.needsInput",
+      working: "mirror.state.working",
+      problem: "duet.kit.couldntFinish",
     });
   });
 

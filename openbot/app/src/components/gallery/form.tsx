@@ -80,7 +80,7 @@ export function FormCard(props: Record<string, unknown>) {
   const parsed = FormCardArgs.safeParse(props.args);
   if (props.status === "inProgress") {
     return (
-      <GalleryFrame title="Preparing your form…">
+      <GalleryFrame title={t("gallery.form.preparing")}>
         <p className="text-sm text-muted-foreground">
           {t("member.gallery.puttingTogether")}
         </p>
@@ -137,11 +137,11 @@ function InvalidForm({
     void returnToBot();
   }, [returnToBot]);
   return (
-    <GalleryFrame title="Form unavailable">
+    <GalleryFrame title={t("gallery.form.unavailable")}>
       <p role="alert" className="text-sm text-muted-foreground">
         {returned
           ? t("member.gallery.invalidReturned")
-          : "The form has invalid questions, so it can't be shown."}
+          : t("gallery.form.invalid")}
       </p>
       {failed && (
         <Button className="mt-3" size="sm" onClick={() => void returnToBot()}>
@@ -181,29 +181,32 @@ function FormEntry({
     for (const field of args.fields) {
       const control = form.elements.namedItem(field.id);
       if (control instanceof HTMLInputElement && control.validity.badInput) {
-        problems.set(field.id, "Enter a valid number.");
+        problems.set(field.id, t("gallery.form.numberInvalid"));
         continue;
       }
       const value = (values.get(field.id) ?? "").trim();
       if (!value) {
         if (field.required)
-          problems.set(field.id, `${field.label} is required.`);
+          problems.set(
+            field.id,
+            t("gallery.form.required", { label: field.label }),
+          );
         continue;
       }
       if (value.length > 2000)
-        problems.set(field.id, "Use 2,000 characters or fewer.");
+        problems.set(field.id, t("gallery.form.tooLong"));
       else if (field.type === "email" && !z.email().safeParse(value).success)
-        problems.set(field.id, "Enter a valid email address.");
+        problems.set(field.id, t("gallery.form.emailInvalid"));
       else if (field.type === "select" && !field.options?.includes(value))
-        problems.set(field.id, "Choose one of the listed options.");
+        problems.set(field.id, t("gallery.form.notListed"));
       else if (field.type === "number") {
         const number = Number(value);
         if (!Number.isFinite(number))
-          problems.set(field.id, "Enter a valid number.");
+          problems.set(field.id, t("gallery.form.numberInvalid"));
         else if (field.min !== undefined && number < field.min)
-          problems.set(field.id, `Enter ${field.min} or more.`);
+          problems.set(field.id, t("gallery.form.atLeast", { min: field.min }));
         else if (field.max !== undefined && number > field.max)
-          problems.set(field.id, `Enter ${field.max} or less.`);
+          problems.set(field.id, t("gallery.form.atMost", { max: field.max }));
       }
       entries.push([field.id, field.type === "number" ? Number(value) : value]);
     }
@@ -238,7 +241,9 @@ function FormEntry({
       caption={args.description}
       action={
         <Badge tone={finished ? "positive" : "caution"}>
-          {finished ? "Submitted" : "Waiting on you"}
+          {finished
+            ? t("gallery.form.submitted")
+            : t("member.proposed.waiting")}
         </Badge>
       }
     >
@@ -255,14 +260,14 @@ function FormEntry({
                   <dd className="whitespace-pre-wrap break-words font-medium">
                     {Object.hasOwn(answer.values, field.id)
                       ? answer.values[field.id]
-                      : "Not provided"}
+                      : t("gallery.form.notProvided")}
                   </dd>
                 </div>
               ))}
             </dl>
           ) : (
             <p className="text-sm text-muted-foreground">
-              This form has been completed. Its saved answers are unavailable.
+              {t("gallery.form.completed")}
             </p>
           )}
         </div>
@@ -328,7 +333,7 @@ function FormEntry({
                     className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
                     onChange={(event) => change(event.target.value)}
                   >
-                    <option value="">Choose an option</option>
+                    <option value="">{t("gallery.form.chooseOption")}</option>
                     {field.options?.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -368,12 +373,14 @@ function FormEntry({
           })}
           {failure && (
             <p role="alert" className="text-sm text-destructive">
-              Couldn't send your answers. Try again.
+              {t("gallery.form.sendFailed")}
             </p>
           )}
           <div className="flex justify-end border-t border-border pt-3">
             <Button type="submit" size="sm" disabled={sending || !respond}>
-              {sending ? "Sending…" : (args.submitLabel ?? "Submit answers")}
+              {sending
+                ? t("gallery.form.sending")
+                : (args.submitLabel ?? t("gallery.form.submit"))}
             </Button>
           </div>
         </form>

@@ -68,7 +68,7 @@ export function TasksScreen() {
            * the last row can always scroll clear of it.
            */
           <button
-            aria-label="Add a task"
+            aria-label={t("tasks.addTask")}
             className="absolute right-[16px] bottom-[calc(var(--duet-tab-space,0px)+14px)] z-20 grid size-[56px] place-items-center rounded-full bg-duet-black text-duet-on-black shadow-duet-raised transition-[filter,transform] hover:brightness-125 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40 active:scale-95"
             onClick={() => setAdding(true)}
             type="button"
@@ -172,9 +172,10 @@ function TasksSwitch({
   onQuery: (query: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const field = useRef<HTMLInputElement>(null);
   const sortLabel =
-    order === "newest" ? "Sort: newest first" : "Sort: oldest first";
+    order === "newest" ? t("tasks.sortNewest") : t("tasks.sortOldest");
   return (
     <div
       className={cn(
@@ -186,15 +187,15 @@ function TasksSwitch({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
-          aria-label="Tasks"
+          aria-label={t("tab.tasks")}
           className="flex min-w-0 flex-wrap items-baseline gap-x-4"
           role="tablist"
         >
           <SwitchTab id="active" onView={onView} view={view}>
-            Active
+            {t("tasks.tab.active")}
           </SwitchTab>
           <SwitchTab id="up_next" onView={onView} view={view}>
-            Up next
+            {t("tasks.tab.upNext")}
           </SwitchTab>
         </div>
         <div className="ml-auto flex shrink-0 gap-1">
@@ -202,7 +203,7 @@ function TasksSwitch({
           <IconButton
             expanded={searching}
             icon="search"
-            label="Search tasks"
+            label={t("tasks.searchTasks")}
             onClick={() => {
               if (searching) {
                 field.current?.focus();
@@ -218,7 +219,7 @@ function TasksSwitch({
         <div className="duet-glass mt-2.5 flex h-11 items-center gap-2 rounded-full pr-1 pl-4 shadow-duet-glass animate-in fade-in duration-[var(--duet-dur-swap)] ease-[var(--duet-ease-out)] motion-safe:slide-in-from-top-1">
           <DuetIcon className="text-duet-ink-3" name="search" size={18} />
           <input
-            aria-label="Search tasks"
+            aria-label={t("tasks.searchTasks")}
             // biome-ignore lint/a11y/noAutofocus: opened by the search button, so focus belongs here.
             autoFocus
             className="type-sub min-w-0 flex-1 bg-transparent text-duet-ink outline-none placeholder:text-duet-ink-3"
@@ -226,13 +227,13 @@ function TasksSwitch({
             onKeyDown={(event) => {
               if (event.key === "Escape") onClose();
             }}
-            placeholder="Search tasks"
+            placeholder={t("tasks.searchTasks")}
             ref={field}
             type="search"
             value={query}
           />
           <button
-            aria-label="Close search"
+            aria-label={t("tasks.closeSearch")}
             className="grid size-9 shrink-0 place-items-center rounded-full text-duet-ink-2 transition-colors hover:bg-duet-tile focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-violet/40"
             onClick={onClose}
             type="button"

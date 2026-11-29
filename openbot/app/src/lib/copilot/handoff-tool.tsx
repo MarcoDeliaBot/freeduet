@@ -2,7 +2,7 @@ import { useRenderTool } from "@copilotkit/react-core/v2";
 import { readDoneWhen } from "@openbot/shared/handoff-done-when";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
-import { englishT } from "@/freeduet/i18n/provider";
+import { useT } from "@/freeduet/i18n/provider";
 import { HANDED_OVER } from "@/lib/copilot/markers";
 import { saidItWentAhead } from "@/lib/plugins/tool-result";
 
@@ -42,62 +42,85 @@ export function HandoffTool() {
   useRenderTool({
     name: "message_bot",
     parameters,
-    render: ({ parameters: given, result, status }) => {
-      const asked = given?.bot?.trim();
-      const running = status !== "complete" && result === undefined;
-      const turnedAway = !running && refused(result);
-      const row = (
-        <ToolLine
-          label={asked ? `Asked ${asked}` : englishT("member.lib.askedAnother")}
-          detail={given?.task}
-          running={running}
-          refused={turnedAway}
-        >
-          {/*
-           * The parts, kept as parts. The asking model was made to name them so the receiving one
-           * need not infer them, and a person reading the conversation gets the same benefit: what
-           * was asked, what bounded it, and what was wanted back.
-           */}
-          <div className="space-y-1 text-sm">
-            {given?.task ? <p>{given.task}</p> : null}
-            {given?.constraints ? (
-              <p className="text-muted-foreground">
-                Constraints: {given.constraints}
-              </p>
-            ) : null}
-            {given?.expecting ? (
-              <p className="text-muted-foreground">
-                Wanted back: {given.expecting}
-              </p>
-            ) : null}
-            {typeof result === "string" ? (
-              <p className="text-muted-foreground">{result}</p>
-            ) : null}
-          </div>
-        </ToolLine>
-      );
-      /*
-       * What counts as done, in the words of the Bot that asked, under the row where a person sees it
-       * without opening anything. Read by the function the server reads it with, so a line the server
-       * would refuse is not drawn; and drawn as a text node, so a line with markup or a link in it is
-       * shown as the characters it is. A hand-off that was turned away shows none: nothing was asked.
-       * Without a line the row is returned as it always was.
-       */
-      const finish = readDoneWhen(given?.done_when);
-      if (!finish.ok || !finish.line || turnedAway) return row;
-      return (
-        <div className="min-w-0">
-          {row}
-          <p
-            className="-mt-2 type-caption break-words pb-1 pl-[49px] text-duet-ink-3"
-            data-done-when
-          >
-            Done when: {finish.line}
-          </p>
-        </div>
-      );
-    },
+    render: ({ parameters: given, result, status }) => (
+      <HandoffLine given={given} result={result} status={status} />
+    ),
   });
 
   return null;
+}
+
+/**
+ * One hand-off in the transcript, in the person's language. A component rather than code in the
+ * render function above, because the translator is a hook.
+ */
+function HandoffLine({
+  given,
+  result,
+  status,
+}: {
+  given: z.infer<typeof parameters> | undefined;
+  result: unknown;
+  status: string;
+}) {
+  const t = useT();
+  const asked = given?.bot?.trim();
+  const running = status !== "complete" && result === undefined;
+  const turnedAway = !running && refused(result);
+  const row = (
+    <ToolLine
+      label={
+        asked
+          ? t("copilot.handoff.asked", { asked })
+          : t("member.lib.askedAnother")
+      }
+      detail={given?.task}
+      running={running}
+      refused={turnedAway}
+    >
+      {/*
+       * The parts, kept as parts. The asking model was made to name them so the receiving one
+       * need not infer them, and a person reading the conversation gets the same benefit: what
+       * was asked, what bounded it, and what was wanted back.
+       */}
+      <div className="space-y-1 text-sm">
+        {given?.task ? <p>{given.task}</p> : null}
+        {given?.constraints ? (
+          <p className="text-muted-foreground">
+            {t("copilot.handoff.constraints", {
+              constraints: given.constraints,
+            })}
+          </p>
+        ) : null}
+        {given?.expecting ? (
+          <p className="text-muted-foreground">
+            {t("copilot.handoff.wantedBack", { expecting: given.expecting })}
+          </p>
+        ) : null}
+        {typeof result === "string" ? (
+          <p className="text-muted-foreground">{result}</p>
+        ) : null}
+      </div>
+    </ToolLine>
+  );
+  /*
+   * What counts as done, in the words of the Bot that asked, under the row where a person sees it
+   * without opening anything. Read by the function the server reads it with, so a line the server
+   * would refuse is not drawn; and drawn as a text node, so a line with markup or a link in it is
+   * shown as the characters it is. A hand-off that was turned away shows none: nothing was asked.
+   * Without a line the row is returned as it always was.
+   */
+  const finish = readDoneWhen(given?.done_when);
+  if (!finish.ok || !finish.line || turnedAway) return row;
+  return (
+    <div className="min-w-0">
+      {row}
+      <p
+        className="-mt-2 type-caption break-words pb-1 pl-[49px] text-duet-ink-3"
+        data-done-when
+      >
+        {t("copilot.handoff.doneWhen", { line: finish.line })}
+      </p>
+    </div>
+  );
 }

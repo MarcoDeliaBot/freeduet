@@ -5,6 +5,7 @@ import {
   IconTable,
 } from "@tabler/icons-react";
 import type { ComponentProps } from "react";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 
 /**
  * Shared markdown rendering for Bot prose and tool results.
@@ -27,12 +28,16 @@ import type { ComponentProps } from "react";
  * is not something to claim about a URL a model wrote.
  */
 const DRIVE_KINDS = [
-  { match: "/document/", icon: IconFileText, label: "Doc" },
-  { match: "/spreadsheets/", icon: IconTable, label: "Sheet" },
-  { match: "/presentation/", icon: IconPresentation, label: "Slides" },
+  { match: "/document/", icon: IconFileText, label: "markdown.doc" },
+  { match: "/spreadsheets/", icon: IconTable, label: "markdown.sheet" },
+  {
+    match: "/presentation/",
+    icon: IconPresentation,
+    label: "make.kind.slides",
+  },
 ] as const;
 
-export function documentChipKind(href: string | undefined) {
+export function documentChipKind(href: string | undefined, t: T = englishT) {
   if (!href) return null;
 
   let url: URL;
@@ -54,10 +59,12 @@ export function documentChipKind(href: string | undefined) {
       url.pathname.includes(entry.match),
     );
     // A docs.google.com URL of some other shape is still a Drive document, just not one of the three.
-    return kind ?? { match: "", icon: IconFile, label: "Drive" };
+    return kind
+      ? { ...kind, label: t(kind.label) }
+      : { match: "", icon: IconFile, label: t("markdown.drive") };
   }
   if (url.hostname === "drive.google.com") {
-    return { match: "", icon: IconFile, label: "Drive" };
+    return { match: "", icon: IconFile, label: t("markdown.drive") };
   }
   /*
    * Same exact-host rule as Drive: a chip asserts "this is a document in a system you have
@@ -71,7 +78,8 @@ export function documentChipKind(href: string | undefined) {
 
 export const markdownComponents = {
   a: ({ href, children, ...rest }: ComponentProps<"a">) => {
-    const kind = documentChipKind(href);
+    const t = useT();
+    const kind = documentChipKind(href, t);
 
     if (kind) {
       const Icon = kind.icon;

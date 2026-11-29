@@ -1,3 +1,4 @@
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { describeApproval } from "@/lib/approval-view";
 import type {
   ReportDecision,
@@ -32,14 +33,20 @@ const weekdayFormat = new Intl.DateTimeFormat(undefined, {
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 /** "today at 9:41 AM", "yesterday at 9:41 AM", or "on Oct 20". Empty for a time that is not one. */
-export function whenLine(iso: string, now = new Date()): string {
+export function whenLine(
+  iso: string,
+  now = new Date(),
+  t: T = englishT,
+): string {
   const at = new Date(iso);
   if (!Number.isFinite(at.getTime())) return "";
-  if (sameDay(at, now)) return `today at ${timeFormat.format(at)}`;
+  if (sameDay(at, now))
+    return t("duet.when.today", { time: timeFormat.format(at) });
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (sameDay(at, yesterday)) return `yesterday at ${timeFormat.format(at)}`;
-  return `on ${dayFormat.format(at)}`;
+  if (sameDay(at, yesterday))
+    return t("duet.when.yesterday", { time: timeFormat.format(at) });
+  return t("duet.when.on", { day: dayFormat.format(at) });
 }
 
 /**
@@ -49,12 +56,15 @@ export function whenLine(iso: string, now = new Date()): string {
 export function noticedLine(
   task: Pick<TaskRecord, "origin" | "createdAt" | "why">,
   now = new Date(),
+  t: T = englishT,
 ): string {
-  const when = whenLine(task.createdAt, now);
-  const how = task.origin === "asked" ? "You asked" : "Noticed";
-  const opening = when ? `${how} ${when}` : how;
+  const when = whenLine(task.createdAt, now, t);
+  const asked = task.origin === "asked";
+  const opening = when
+    ? t(asked ? "duet.report.asked" : "duet.report.noticed", { when })
+    : t(asked ? "duet.report.askedAlone" : "duet.report.noticedAlone");
   const why = task.why?.trim();
-  return why ? `${opening} · ${why}` : opening;
+  return why ? t("duet.report.withWhy", { opening, why }) : opening;
 }
 
 /** A stamp on a timeline row: the time today, the day before that. Empty when no ledger saw it. */
@@ -113,29 +123,32 @@ export function TaskReportView({
   onToggleConversation: () => void;
   now?: Date;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-6 pb-2">
       <section aria-labelledby="report-timeline">
         <ReportHeading id="report-timeline">
-          Decisions and updates
+          {t("duet.report.decisions")}
         </ReportHeading>
         {pending ? null : error || !report ? (
           <p className="type-sub px-1 text-duet-red" role="alert">
-            Couldn't load this task's report. Close it and try again.
+            {t("duet.report.loadError")}
           </p>
         ) : report.entries.length === 0 ? (
           <p className="type-sub px-1 text-duet-ink-2">
-            Nothing yet. What {botName} decides and finds shows up here.
+            {t("duet.report.empty", { name: botName })}
           </p>
         ) : (
           <Timeline entries={report.entries} now={now} />
         )}
       </section>
       <section aria-labelledby="report-resources">
-        <ReportHeading id="report-resources">Resources</ReportHeading>
+        <ReportHeading id="report-resources">
+          {t("duet.report.resources")}
+        </ReportHeading>
         {pending || error || !report ? null : report.resources.length === 0 ? (
           <p className="type-sub px-1 text-duet-ink-2">
-            No emails or events read yet.
+            {t("duet.report.noResources")}
           </p>
         ) : (
           <ul className="flex flex-col overflow-hidden rounded-[18px] bg-duet-tile">
@@ -156,7 +169,9 @@ export function TaskReportView({
         onClick={onToggleConversation}
         type="button"
       >
-        {conversationShown ? "Hide conversation" : "Show conversation"}
+        {conversationShown
+          ? t("duet.report.hideConversation")
+          : t("duet.report.showConversation")}
         <DuetIcon
           className={cn(
             "text-duet-ink-3 transition-transform duration-200 motion-reduce:transition-none",
@@ -206,8 +221,9 @@ function Timeline({
   entries: readonly ReportEntry[];
   now: Date | undefined;
 }) {
+  const t = useT();
   return (
-    <ol aria-label="Decisions and updates" className="flex flex-col">
+    <ol aria-label={t("duet.report.decisions")} className="flex flex-col">
       {entries.map((entry, index) => {
         const look = lookOf(entry);
         const stamp = stampOf(entry.at, now);
@@ -240,7 +256,9 @@ function Timeline({
                     {decisionLine(entry)}
                   </p>
                   <p className="type-label mt-0.5 text-duet-ink-3">
-                    {stamp ? `By you · ${stamp}` : "By you"}
+                    {stamp
+                      ? t("duet.report.byYouAt", { stamp })
+                      : t("duet.report.byYou")}
                   </p>
                 </>
               ) : (
@@ -254,7 +272,7 @@ function Timeline({
                     {entry.kind === "reply" ? (
                       <>
                         <span className="font-semibold text-duet-ink">
-                          You:
+                          {t("duet.report.youLabel")}
                         </span>{" "}
                         {entry.text}
                       </>
@@ -283,12 +301,13 @@ function ResourceRow({
   resource: ReportResource;
   now: Date | undefined;
 }) {
+  const t = useT();
   const email = resource.kind === "email";
   const primary = email
-    ? senderName(resource.from) || "Unknown sender"
+    ? senderName(resource.from) || t("duet.report.unknownSender")
     : resource.title;
   const secondary = email
-    ? resource.subject || "(no subject)"
+    ? resource.subject || t("duet.report.noSubject")
     : [eventTime(resource.start), resource.location]
         .filter(Boolean)
         .join(" · ");
@@ -325,7 +344,11 @@ function ResourceRow({
   const row = "flex min-h-[60px] items-center gap-3 px-3.5 py-2.5";
   return resource.link ? (
     <a
-      aria-label={`${email ? "Open the email from" : "Open"} ${primary}: ${secondary}`}
+      aria-label={
+        email
+          ? t("duet.report.openEmail", { primary, secondary })
+          : t("duet.report.open", { primary, secondary })
+      }
       className={cn(
         row,
         "outline-none transition-colors hover:bg-duet-hair-2 focus-visible:ring-3 focus-visible:ring-duet-violet/40 focus-visible:ring-inset",
