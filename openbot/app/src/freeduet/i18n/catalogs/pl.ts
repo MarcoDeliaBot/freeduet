@@ -3906,4 +3906,18 @@ export const pl: Catalog<typeof EN> = {
   "org.members": "",
   "home.automatic": "",
   // d250-end
+  // d267-start
+  "notebook.title": "",
+  "notebook.lead": "",
+  "notebook.empty": "",
+  "notebook.loading": "",
+  "notebook.loadError": "",
+  "notebook.worked": "",
+  "notebook.corrected": "",
+  "notebook.delete": "",
+  "notebook.deleteAll": "",
+  "notebook.confirmAll": "",
+  "notebook.cancel": "",
+  "notebook.deleteError": "",
+  // d267-end
 };

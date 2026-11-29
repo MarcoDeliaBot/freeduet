@@ -3956,4 +3956,20 @@ export const fr: Catalog<typeof EN> = {
   "org.members": "Membres",
   "home.automatic": "Accès complet pour tous les membres d'un coup.",
   // d250-end
+  // d267-start
+  "notebook.title": "Carnet de notes",
+  "notebook.lead":
+    "Après chaque tâche terminée, {name} écrit une note courte. Avant la tâche suivante, {name} lit les trois dernières. Tu peux les lire ici et les supprimer. Une note n'est jamais une règle.",
+  "notebook.empty":
+    "Aucune note pour l'instant. {name} en écrit une après chaque tâche terminée.",
+  "notebook.loading": "Chargement des notes…",
+  "notebook.loadError": "Impossible de charger le carnet.",
+  "notebook.worked": "Ce qui a marché : {text}",
+  "notebook.corrected": "Ce que tu as corrigé : {text}",
+  "notebook.delete": "Supprimer",
+  "notebook.deleteAll": "Tout supprimer",
+  "notebook.confirmAll": "Oui, tout supprimer",
+  "notebook.cancel": "Annuler",
+  "notebook.deleteError": "Impossible de supprimer les notes.",
+  // d267-end
 };

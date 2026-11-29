@@ -3704,6 +3704,21 @@ export const EN = {
   "org.members": "Members",
   "home.automatic": "Full access for all members at once.",
   // d250-end
+  // d267-start
+  "notebook.title": "Notebook",
+  "notebook.lead":
+    "After each finished task {name} keeps one short note. Before the next task {name} reads the last three. You can read them here and delete any of them. A note is never a rule.",
+  "notebook.empty": "No notes yet. {name} writes one after each finished task.",
+  "notebook.loading": "Loading the notes…",
+  "notebook.loadError": "Couldn't load the notebook.",
+  "notebook.worked": "What worked: {text}",
+  "notebook.corrected": "What you corrected: {text}",
+  "notebook.delete": "Delete",
+  "notebook.deleteAll": "Delete all",
+  "notebook.confirmAll": "Yes, delete all",
+  "notebook.cancel": "Cancel",
+  "notebook.deleteError": "Couldn't delete the notes.",
+  // d267-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

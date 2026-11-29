@@ -3873,4 +3873,20 @@ export const it: Catalog<typeof EN> = {
   "org.members": "Membri",
   "home.automatic": "Accesso completo per tutti i membri in una volta.",
   // d250-end
+  // d267-start
+  "notebook.title": "Taccuino",
+  "notebook.lead":
+    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge le ultime tre. Qui puoi leggerle e cancellarle. Una nota non è mai una regola.",
+  "notebook.empty":
+    "Ancora nessuna nota. {name} ne scrive una dopo ogni lavoro finito.",
+  "notebook.loading": "Carico le note…",
+  "notebook.loadError": "Non riesco a caricare il taccuino.",
+  "notebook.worked": "Cosa ha funzionato: {text}",
+  "notebook.corrected": "Cosa hai corretto: {text}",
+  "notebook.delete": "Cancella",
+  "notebook.deleteAll": "Cancella tutte",
+  "notebook.confirmAll": "Sì, cancella tutte",
+  "notebook.cancel": "Annulla",
+  "notebook.deleteError": "Non riesco a cancellare le note.",
+  // d267-end
 };
