@@ -841,6 +841,11 @@ const fullAccess = createFullAccess({
         .get(await actorFor(userId), botId)
         .catch(() => null),
     ),
+  // D239: the members the Full access page lists (not hidden), for "all members at once".
+  members: async (userId) =>
+    (await agentProfileStore.list(await actorFor(userId))).map(
+      (profile) => profile.id,
+    ),
 });
 const approvalService = createServerApprovalService({
   fullAccess,
