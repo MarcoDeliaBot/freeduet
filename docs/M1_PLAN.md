@@ -3813,6 +3813,29 @@ Added on 2026-11-29. The maintainer's decision of D241, option (b), built.
 
 **Narrowed.** Hand-offs do not carry the zone (see above). Ho fatto bene?
 
+## 186. A new conversation with a member (D240)
+
+**Decided by the maintainer on 29 November 2026, 01:18** ("9 sì", to "How do I make a clean new chat?"): build [ROADMAP.md](ROADMAP.md) row 99 as D124 designed it (section 82). The look waits for his yes: the previews are in the pull request.
+
+**What the code already did.** A conversation is a channel row with its own thread; the app's blank composer, `/channel/new?agent=<member>`, makes one at the first message, and "the" conversation with a member (Chat for Iris, the team column for the others) is the newest one with that member alone (`ongoingChannel`, `memberTarget`, the channel store's `direct`). A conversation with something said in it and no look of its own is listed under Archived as an "Earlier conversation", opens at `/channel/<id>` and reads as it was. So nothing in the server had to change: a new conversation is the blank composer, and the old one is archived by being no longer the newest.
+
+**Built.** (1) A control "New conversation" (`shell.newConversation`): in the "…" menu of a member's conversation page, in the phone's menu under the channels, and in the computer's left column foot. Each is a link to the blank composer with that member (`freshConversation`, `app/src/lib/channels/fresh.ts`); pressing it makes and deletes nothing. (2) On the blank composer, one line says what happens to the conversation before it (`earlierConversationState`): it moves to Archived and the member keeps everything remembered, or, when the member is still working in it (the roster's `busy` flag), the member finishes there and nothing is cancelled. Nobody is asked: the running work is not touched. No line when there is no earlier conversation, or for a group. (3) Words in English, Italian and French (the other nine empty and falling back to English).
+
+**What it does not delete.** Memories, lessons, routines and files belong to the person and the member, not to a conversation (unlike "Reset", which deletes them). The old conversation's thread, messages and summary are untouched.
+
+**Intelligence.** The same with it off (the default) or on: a conversation is a channel row and a thread mapping in both modes, and the new one gets a new thread. Not run with it on; with it on the platform keeps its own copy of a thread, and what it does with an unused older one was not read.
+
+**Row 100 (offer a fresh conversation when a chat is cut) is not built.** It needs the notice that D121's cut happened to be a message in the chat, which is a change to the run and to the member's text, not a link: it stays Planned, and it can now reuse `freshConversation` for its one click.
+
+**Verified.** `app/tests/new-conversation.test.tsx` (the link, the three states of the line, the words in en, it and fr, the line on the real `/channel/new` route) and the new drawer test in `app/tests/app-shell.test.tsx` (the control in the drawer and the old conversation listed under Archived opening at its own address) fail on `origin/main` and pass. The two older pins of the drawer's rows now include the new row, and the one that said "New conversation went away" now says it is back. `server/tests/new-conversation.integration.test.ts` (real PostgreSQL) pins what the person is promised: the new conversation is the member's newest, the old one stays whole and listed as earlier, memories are unchanged, another member's and another person's conversations do not move. **It passes on `origin/main` too**, because no server code changed: it guards behaviour that already held. **Not verified:** run live on the maintainer's installation; the look (the previews wait for his yes); Intelligence on; the page title of the blank composer is still English ("New conversation", an existing text outside this change).
+
+**Not done: the new empty conversation is not shown in the list.** It is made at the first message, as D124 said. A member's current conversation also appears under Archived in the drawer today (every conversation with something said in it and no look is listed there, except Iris's current one); this change does not alter that.
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| Hide a member's current conversation from Archived | Leave as is; or list only the earlier ones | Leave, for now | It changes a list that exists today and the team column opens the newest anyway; a separate small change if it confuses |
+| Row 100 | Build after this; or leave | After the look is approved | It changes the member's text and the run, so it needs the team evals |
+
 
 ## 189. Read-only commands in a member's own computer run without a card (D243)
 
