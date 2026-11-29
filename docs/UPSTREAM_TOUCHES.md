@@ -904,3 +904,6 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/routes/_authed/_app/bots.$agentId.files.tsx` | D267: the Files page draws `MemberNotebook` under the Files panel. +6 | The notes are on the member's Files page | D267 | No |
 | `openbot/server/src/auth/remote-limits.ts` | D267: one line, `refused("notebook", "ALL /api/freeduet/notebook/*")`, and its comment. +2 | The notes are read and deleted at this computer, not from a paired phone | D267 | No |
 | `docs/design/phone-and-remote.md` | D267: one row, `notebook`, in the remote ledger table | The ledger test pins the table to the list | D267 | No |
+| `openbot/server/src/agents/handoff-delivery.ts` | D269: new optional `whiteboardPruner` option; one call, `maybeSweep(...)`, after `boards.open(...)`. +11 | Clears whiteboard files finished 30 days ago, in the background | D269 | No |
+| `openbot/server/src/agents/handoff-wiring.ts` | D269: optional `whiteboardPrune` dep; builds the pruner from the queue and the gateway. +16 | Wiring for the row above | D269 | With the row above |
+| `openbot/server/src/index.ts` | D269: `whiteboardPrune: computerGateway` (when there is one) passed to `startHandoffDelivery`. +1 | Wiring for the rows above | D269 | No |
