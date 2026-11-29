@@ -77,8 +77,9 @@ async def main(model: str | None) -> int:
             ]
             status2, events2, took2, _ = await post(client, hop.url, key, {**first_request, "messages": history})
             summary("step 2", status2, events2, took2, key)
-            worked = status2 == 200 and any(n == "message_stop" for n, _ in events2)
-            print(f"step 2 (tool_result answered): {'yes' if worked else 'no'}")
+            said = any(n == "content_block_delta" and d.get("delta", {}).get("type") == "text_delta" and d["delta"].get("text") for n, d in events2)
+            worked = status2 == 200 and said and any(n == "message_stop" for n, _ in events2)  # an answer with no words is not an answer
+            print(f"step 2 (tool_result answered with text): {'yes' if worked else 'no'}")
             # A request that is not the earlier history plus the tool results: a new session with the whole history.
             changed = {**first_request, "messages": [{"role": "user", "content": "Say hello in one word."}]}
             status3, events3, took3, _ = await post(client, hop.url, key, changed)

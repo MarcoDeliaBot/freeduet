@@ -39,7 +39,7 @@ def test_the_smoke_script_makes_three_steps_on_two_sessions_and_prints_only_the_
 
     code, connections = asyncio.run(asyncio.wait_for(go(), 30))
     out = capsys.readouterr().out
-    assert code == 0 and "tool_use came back: yes" in out and "step 2 (tool_result answered): yes" in out
+    assert code == 0 and "tool_use came back: yes" in out and "step 2 (tool_result answered with text): yes" in out
     assert "tokens of step 2: same session, tokens prompt 320" in out and "Live sessions opened: 2" in out
     assert KEY not in out and AUDIO not in out and max(len(line) for line in out.splitlines()) < 200
     assert len(connections) == 2 and connections[0]["headers"]["x-goog-api-key"] == KEY

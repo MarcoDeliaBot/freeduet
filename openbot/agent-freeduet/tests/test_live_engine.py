@@ -61,8 +61,9 @@ def done(prompt=100, response=5):
 
 
 def calls(*pairs, prompt=100, response=3):
+    """What Google sent, measured live: the toolCall, then the SAME generation's generationComplete and turnComplete with its usage."""
     functions = [{"id": i, "name": n, "args": a} for i, n, a in pairs]
-    return [{"toolCall": {"functionCalls": functions}, "usageMetadata": {"promptTokenCount": prompt, "responseTokenCount": response, "totalTokenCount": prompt + response}}]
+    return [{"toolCall": {"functionCalls": functions}}, *done(prompt, response)]
 
 
 class Close:
@@ -163,6 +164,7 @@ class Rig:
 
     async def __aenter__(self):
         self.hop = await SystemRoleProxy(self.live.url, gemini_live_model="gemini-3.8-live", pinned_model="gemini-3.8-live").__aenter__()
+        self.hop._live._grace = 0.1
         for name, value in self.hub.items():
             setattr(self.hop._live, name, value)
         self.client = httpx.AsyncClient(trust_env=False, timeout=15)
@@ -198,8 +200,10 @@ def test_the_session_is_set_up_with_audio_output_a_transcription_the_system_text
     assert setup["systemInstruction"] == {"parts": [{"text": "You are Leo."}]}
     declarations = setup["tools"][0]["functionDeclarations"]
     assert [d["name"] for d in declarations] == ["get_time", "ping"]
-    assert "$schema" not in declarations[0]["parameters"] and declarations[0]["parameters"]["required"] == ["zone"]
-    assert "parameters" not in declarations[1]  # a function with no arguments carries none
+    assert "parameters" not in declarations[0] and "parameters" not in declarations[1]  # `parameters` refuses additionalProperties (measured)
+    schema = declarations[0]["parametersJsonSchema"]
+    assert schema == {k: v for k, v in TOOL["input_schema"].items() if k != "$schema"} and schema["additionalProperties"] is False
+    assert "parametersJsonSchema" not in declarations[1]  # a function with no arguments carries none
     assert connections[0]["path"].endswith("/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
     history = connections[0]["messages"][1]["clientContent"]
     assert history == {"turns": [{"role": "user", "parts": [{"text": "What time is it in Rome?"}]}], "turnComplete": True}
@@ -682,3 +686,19 @@ def test_the_test_for_a_chat_model_still_uses_the_chat_route(data, monkeypatch):
     monkeypatch.setattr(panel, "_ask_first_chunk", fake)
     monkeypatch.setattr(panel, "_configured", lambda provider_id, environ: (panel.PROVIDERS["google"], GOOGLE, "gemini-3.8-flash", KEY))
     assert asyncio.run(panel.test_provider("google"))["ok"] is True and seen == [f"{GOOGLE}/chat/completions"]
+
+
+def test_the_generation_that_made_a_tool_call_is_read_to_its_end_so_the_next_step_gets_the_real_answer():
+    first, second, _ = turn_requests()
+
+    async def go():
+        stale = calls(("c1", "get_time", {"zone": "Europe/Rome"}), prompt=645, response=14)
+        async with FakeLive(stale, words("It is 22:30.") + done(prompt=700, response=6)) as live, Rig(live) as rig:
+            await rig.post(first)
+            status, text, events = await rig.post(second)
+            return events, rig.hop._live.stats
+
+    events, stats = run(go())
+    assert "".join(d["delta"]["text"] for n, d in events if n == "content_block_delta") == "It is 22:30."
+    assert events[-2][1]["usage"] == {"output_tokens": 6, "input_tokens": 700} and names(events)[-1] == "message_stop"
+    assert [(s.prompt_tokens, s.response_tokens) for s in stats] == [(645, 14), (700, 6)]

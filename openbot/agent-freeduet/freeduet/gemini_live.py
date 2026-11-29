@@ -162,7 +162,9 @@ def _declarations(tools: Any) -> list[dict]:
             declaration["description"] = tool["description"]
         schema = bridge._schema(tool.get("input_schema"))
         if isinstance(schema.get("properties"), dict) and schema["properties"]:
-            declaration["parameters"] = schema  # a function with no arguments carries no `parameters`
+            # Measured live (29 Nov 2026): `parameters` refuses `additionalProperties` ("Unknown name"); `parametersJsonSchema` takes the
+            # JSON schema as the CLI wrote it. A function with no arguments carries neither.
+            declaration["parametersJsonSchema"] = schema
         out.append(declaration)
     return out
 
@@ -304,6 +306,7 @@ class LiveHub:
         self._idle = idle_seconds
         self._life = max_session_seconds
         self._first = first_byte_seconds
+        self._grace = GENERATION_GRACE_SECONDS
         self.sessions: list[Session] = []
         self.stats: list[StepStats] = []
         self.opened = 0
@@ -448,7 +451,7 @@ class LiveHub:
             started_events = False
             generation_done = False
             while True:
-                limit = GENERATION_GRACE_SECONDS if generation_done else None
+                limit = self._grace if generation_done else None
                 try:
                     message = await self._receive(session, key, limit)
                 except LiveError as error:
@@ -485,7 +488,10 @@ class LiveHub:
                         calls.append((call_id, call["name"], args))
                         piece = {"index": len(calls) - 1, "id": call_id, "function": {"name": call["name"], "arguments": json.dumps(args, ensure_ascii=False)}}
                         events += list(translator.feed(json.dumps({"choices": [{"delta": {"tool_calls": [piece]}}]})))
-                    finished = bool(calls)
+                    if calls:
+                        # Measured live: the same generation then sends generationComplete and turnComplete with its usage. Read them
+                        # before this step ends (a short grace, never a hang), or the next step would take them for its own answer.
+                        generation_done = True
                 if not started_events and (events or finished):
                     started_events = True
                     yield translator.start()
@@ -502,6 +508,8 @@ class LiveHub:
             # What the session now knows: the request's messages and this reply, so the CLI's next request can be matched.
             session.known = [entry.digest() for entry in plan.entries] + [Entry("model", text="".join(text_parts), calls=calls).digest()]
             session.pending = {call_id: name for call_id, name, _ in calls}
+            if not finished and calls:
+                session.reusable = False  # its turnComplete never came: what is still to arrive cannot be told from the next answer
             session.last_used = time.monotonic()
             session.busy = False
             if calls and session.reusable:
