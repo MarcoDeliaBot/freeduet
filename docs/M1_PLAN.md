@@ -4449,7 +4449,9 @@ No model call decides this (no classifier on a local or free assistant): the tes
 
 **D269 (to be built).** Finished whiteboards are deleted automatically after 30 days. Roadmap row 215.
 
-**D270 (to be built).** The "glib" Dependabot alert is fixed in a small pull request. Roadmap row 216.
+**D270 (closed).** The "glib" Dependabot alert is fixed in a small pull request. Roadmap row 216.
+
+**D270, update (29 November 2026).** Dependabot alert #14 (GHSA-wrw7-89jp-8q8g) covers glib `>= 0.15.0, < 0.20.0`, first patched in 0.20.0. It cannot be fixed with a small pull request. The desktop lock file (`openbot/desktop/src-tauri/Cargo.lock`) has one glib, 0.18.5. Only the Linux GTK 3 stack of Tauri depends on it: gtk 0.18.2, webkit2gtk 2.0.2 and the other crates of that stack. gtk 0.18 requires glib ^0.18, and no 0.18.x fix exists (RUSTSEC-2024-0429). FreeDuet's code never calls `VariantStrIter` or `array_iter_str`. The coordinator proposed dismissing the alert. The maintainer dismissed it personally on 29 November 2026 as "vulnerable code is not actually used" (GitHub reason: "not used", recorded at 15:33 UTC). At 16:45 the maintainer confirmed the change away from "a small pull request". Revisit this when Tauri moves to gtk 0.19 or later (the Tauri 2.13 line). That line also needs a Rust newer than the 1.77 that `openbot/desktop/src-tauri/Cargo.toml` declares.
 
 **Accepted without a D-number.**
 
@@ -4461,7 +4463,7 @@ No model call decides this (no classifier on a local or free assistant): the tes
 
 **Built and verified here.** Documents only: three roadmap rows (213, 215, 216), the proposed items above marked decided, and the language notes. No code changed.
 
-**Not verified.** D266, D267, D269 and D270 are not built. Row 214 is reserved for D267 and is not written yet.
+**Not verified.** D266, D267 and D269 are not built. Row 214 is reserved for D267 and is not written yet.
 
 ## 196. The mascot in the onboarding presentation (D257)
 
