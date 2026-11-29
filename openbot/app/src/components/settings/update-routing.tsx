@@ -42,11 +42,15 @@ const KIND_LABEL: Record<
   },
 };
 
-const TRANSPORTS: { id: UpdateTransport; label: string }[] = [
-  { id: "push", label: "Push" },
+/*
+ * Slack and Microsoft Teams are product names and stay as they are. Push and SMS are words, so each
+ * carries the key of its translated name.
+ */
+const TRANSPORTS: { id: UpdateTransport; label: string; key?: MessageId }[] = [
+  { id: "push", label: "Push", key: "settings.transportPush" },
   { id: "slack", label: "Slack" },
   { id: "teams", label: "Microsoft Teams" },
-  { id: "sms", label: "SMS" },
+  { id: "sms", label: "SMS", key: "settings.transportSms" },
 ];
 
 /**
@@ -67,6 +71,8 @@ export function UpdateRoutingSection() {
    */
   const configured = (transport: UpdateTransport) =>
     reach.data ? reach.data.available[transport] : true;
+  const nameOf = (transport: (typeof TRANSPORTS)[number]) =>
+    transport.key ? t(transport.key) : transport.label;
   return (
     <PageSection
       description={t("settings.routingDescription", {
@@ -106,7 +112,7 @@ export function UpdateRoutingSection() {
                         <Switch
                           aria-label={t("settings.switchLabel", {
                             kind: t(KIND_LABEL[kind].title),
-                            transport: transport.label,
+                            transport: nameOf(transport),
                           })}
                           checked={
                             configured(transport.id) && allowed(transport.id)
@@ -128,7 +134,7 @@ export function UpdateRoutingSection() {
                           size="sm"
                         />
                         <span className="flex flex-col leading-tight whitespace-nowrap">
-                          {transport.label}
+                          {nameOf(transport)}
                           {configured(transport.id) ? null : (
                             <span className="text-muted-foreground text-xs">
                               {t("settings.notSetUp")}

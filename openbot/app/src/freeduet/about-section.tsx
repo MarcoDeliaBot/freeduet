@@ -7,7 +7,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { englishT } from "@/freeduet/i18n/provider";
+import { useT } from "@/freeduet/i18n/provider";
 import { useBuildLabel } from "./build-label";
 
 /**
@@ -15,30 +15,28 @@ import { useBuildLabel } from "./build-label";
  * independent project. Kept in app/src/freeduet/ so the upstream page only gains one line
  * (docs/UPSTREAM_TOUCHES.md).
  */
-const ABOUT: readonly { title: string; description: string }[] = [
-  {
-    title: "FreeDuet",
-    description: englishT("member.about.team"),
-  },
-  {
-    title: "Built on",
-    description:
-      "OpenDuet and OpenBot by CopilotKit, under the MIT license. Thank you to their authors.",
-  },
-  {
-    title: "Independent project",
-    description:
-      "FreeDuet isn't affiliated with Anthropic, OpenAI, Google, xAI, Z.ai or CopilotKit.",
-  },
-];
-
 export function FreeDuetAbout() {
+  const t = useT();
   const build = useBuildLabel();
+  const about = [
+    {
+      title: "FreeDuet",
+      description: t("member.about.team"),
+    },
+    {
+      title: t("about.builtOn"),
+      description: t("about.builtOnText"),
+    },
+    {
+      title: t("about.independent"),
+      description: t("about.independentText"),
+    },
+  ];
   const rows = build
-    ? [...ABOUT, { title: "This build", description: build }]
-    : ABOUT;
+    ? [...about, { title: t("about.thisBuild"), description: build }]
+    : about;
   return (
-    <PageSection title="About">
+    <PageSection title={t("about.title")}>
       <PageRows>
         {rows.map((row, index) => (
           <React.Fragment key={row.title}>

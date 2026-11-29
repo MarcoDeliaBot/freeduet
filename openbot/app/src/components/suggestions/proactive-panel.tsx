@@ -391,7 +391,7 @@ function TurnOnResearchDialog({
                   maxLength={1000}
                   value={focus}
                   onChange={(event) => setFocus(event.target.value)}
-                  placeholder="Open issues assigned to me and questions waiting on me"
+                  placeholder={t("suggestions.focusPlaceholder")}
                 />
               </Field>
             </FieldGroup>

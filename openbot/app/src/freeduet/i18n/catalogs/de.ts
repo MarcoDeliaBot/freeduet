@@ -4013,4 +4013,118 @@ export const de: Catalog<typeof EN> = {
   "notebook.cancel": "Abbrechen",
   "notebook.deleteError": "Die Notizen konnten nicht gelöscht werden.",
   // d267-end
+  // D274-settings-start
+  "about.title": "Info",
+  "about.builtOn": "Basiert auf",
+  "about.builtOnText":
+    "OpenDuet und OpenBot von CopilotKit, unter der MIT-Lizenz. Danke an ihre Autorinnen und Autoren.",
+  "about.independent": "Unabhängiges Projekt",
+  "about.independentText":
+    "FreeDuet steht in keiner Verbindung zu Anthropic, OpenAI, Google, xAI, Z.ai oder CopilotKit.",
+  "about.thisBuild": "Dieser Build",
+  "build.unreadable": "Der Build konnte nicht gelesen werden.",
+  "handoff.filesUnreadable": "Die Dateien konnten nicht gelesen werden.",
+  "light.backToSettings": "← Einstellungen",
+  "light.whereYouAre": "Du bist hier",
+  "member.added.undo": "Rückgängig",
+  "member.added.undoing": "Wird rückgängig gemacht…",
+  "member.added.details": "Details",
+  "member.added.name": "Name",
+  "member.added.job": "Rolle",
+  "member.added.skills": "Skills",
+  "member.added.none": "Keine",
+  "member.added.undoneLine":
+    "{name} wurde hinzugefügt und dann wieder entfernt. Rückgängig gemacht.",
+  "member.added.addedLine": "{name} wurde zu deinem Team hinzugefügt.",
+  "member.added.label": "{name} hinzugefügt",
+  "member.added.undoWithSkills":
+    "Entfernt {name} und die Skills, die {name} bekommen hat. Das geht nur innerhalb von sieben Tagen und nur, solange {name} nicht benutzt, geteilt oder geändert wurde.",
+  "member.added.undoOnly":
+    "Entfernt {name}. Das geht nur innerhalb von sieben Tagen und nur, solange {name} nicht benutzt, geteilt oder geändert wurde.",
+  "member.added.open": "{name} öffnen",
+  "member.added.couldNotUndo":
+    "Das ließ sich gerade nicht rückgängig machen. Versuch es gleich noch einmal.",
+  "settings.workspaceTools": "Werkzeuge im Arbeitsbereich",
+  "settings.groupAutomation": "Automatisierung",
+  "settings.groupAccount": "Konto und Zugriff",
+  "settings.standingPlaceholder":
+    "Wir sind zwei Personen, kein Team. Schreib auf britischem Englisch und nenn unser Produkt nie eine Plattform.",
+  "settings.transportPush": "Push",
+  "settings.transportSms": "SMS",
+  "team.fileUnprepared": "Die Team-Datei konnte nicht vorbereitet werden.",
+  "team.download": "Team-Datei herunterladen",
+  "team.preparing": "Team-Datei wird vorbereitet…",
+  "team.saved": "{file} gespeichert.",
+  "voice.microphoneLevel": "Mikrofonpegel",
+  "workCard.open": "Öffnen",
+  "workCard.why": "Warum: {reason}.",
+  "workCard.openLabel": "{line}. Unterhaltung mit {name} öffnen.",
+  "mirror.loadFallback": "Diese Ansicht konnte nicht geladen werden.",
+  "bot.newChat": "Neuer Chat",
+  "bot.askLead":
+    "Bitte ihn, eine Seite zu öffnen, und schau ihm bei der Arbeit zu.",
+  "skills.newSkill": "Neuer Skill",
+  "skills.yourTitle": "Deine Skills",
+  "skills.loadError":
+    "Deine Skills konnten nicht geladen werden. Lade die Seite neu.",
+  "skills.emptyLead": "Noch keine Skills. Schreib einen über „Neuer Skill“.",
+  "skills.edit": "Bearbeiten",
+  "skills.deleteNamed": "/{slug} löschen",
+  "skills.workspaceTitle": "Skills des Arbeitsbereichs",
+  "group.fallbackName": "Gruppe",
+  "onboarding.example.research": "Recherche-Analyst",
+  "onboarding.example.data": "Datenanalyst",
+  "onboarding.example.support": "Support-Desk",
+  "start.heading": "Unterhaltung beginnen",
+  "start.failed":
+    "Die Unterhaltung konnte nicht gestartet werden. Versuch es noch einmal.",
+  "gallery.loadError":
+    "Komponenten konnten nicht geladen werden. Lade die Seite neu.",
+  "gallery.noSuchTitle": "Keine solche Komponente",
+  "gallery.noSuchLead": "Es gibt keine Komponente mit diesem Namen.",
+  "gallery.removed": "Vielleicht wurde sie entfernt oder nicht veröffentlicht.",
+  "gallery.backToGallery": "Zurück zur Galerie",
+  "gallery.details": "Details",
+  "gallery.kind": "Art",
+  "gallery.calledAs": "Aufgerufen als",
+  "gallery.emptyTitle": "Noch nichts veröffentlicht",
+  "gallery.emptyLead":
+    "Sobald ein Admin eine Komponente veröffentlicht, erscheint sie hier.",
+  "setup.lead": "Was fertig ist und was noch eingerichtet werden muss.",
+  "setup.connectFailed":
+    "Gmail und Kalender konnten nicht verbunden werden. Versuch es noch einmal.",
+  "capabilities.tabSkills": "Skills",
+  "capabilities.tabMemory": "Gedächtnis",
+  "preview.loadFailed": "Die Vorschau konnte nicht geladen werden.",
+  "preview.publishToSee":
+    "Im Playground veröffentlichen, um eine Vorschau zu sehen.",
+  "preview.publishedTitle":
+    "Veröffentlichte Komponente mit gespeicherten Beispielargumenten",
+  "preview.onlyConversation":
+    "Diese wird nur in einer Unterhaltung gezeichnet.",
+  "preview.publishedPlayground": "Im Playground veröffentlicht.",
+  "preview.cannotDraw": "Diese Version kann das nicht zeichnen.",
+  "computer.demo.inputsPlaceholder": "input_1: Rechnungen vom letzten Monat",
+  "detail.title": "Details",
+  "detail.close": "Details schließen",
+  "selfHost.label": "{product} selbst hosten",
+  "selfHost.lead": "Betreibe {product} selbst für deine Organisation.",
+  "selfHost.talk": "Mit einem Ingenieur sprechen",
+  "selfHost.dismiss": "Ausblenden",
+  "sidebar.hide": "Seitenleiste ausblenden",
+  "sidebar.show": "Seitenleiste einblenden",
+  "memory.sourceExample": "Meine Projektdokumente",
+  "triggers.kind.webhook": "Webhook",
+  "suggestions.focusPlaceholder":
+    "Offene Aufgaben, die mir zugewiesen sind, und Fragen, die auf meine Antwort warten",
+  "signRequest.title": "Anmelden",
+  "signRequest.titleFor": "Bei {origin} anmelden",
+  "fullaccess.loadError":
+    "Deine Einstellungen für Full access konnten nicht geladen werden.",
+  "fullaccess.saveOneError":
+    "Deine Einstellung für Full access konnte nicht gespeichert werden.",
+  "fullaccess.saveAllError":
+    "Deine Einstellungen für Full access konnten nicht gespeichert werden.",
+  "plugin.title": "Plugin",
+  // D274-settings-end
 };

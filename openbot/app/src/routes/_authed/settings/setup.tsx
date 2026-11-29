@@ -6,6 +6,7 @@ import {
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
 import { SetupChecklist } from "@/components/onboarding/setup-checklist";
+import { useT } from "@/freeduet/i18n/provider";
 
 export const Route = createFileRoute("/_authed/settings/setup")({
   /*
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authed/settings/setup")({
  * Connect comes back here, not to Connections.
  */
 function SetupPage() {
+  const t = useT();
   const router = useRouter();
   const navigate = useNavigate();
   const search = Route.useSearch();
@@ -36,17 +38,10 @@ function SetupPage() {
     navigate({ to: "/settings/setup", search: {}, replace: true });
   }, [navigate, search.connected]);
   return (
-    <PageShell
-      description="What's ready, and what still needs setting up."
-      title="Setup"
-    >
+    <PageShell description={t("setup.lead")} title={t("settings.setup")}>
       <div className="mt-8">
         <SetupChecklist
-          notice={
-            failed
-              ? "Couldn't connect your Gmail and Calendar. Try again."
-              : undefined
-          }
+          notice={failed ? t("setup.connectFailed") : undefined}
           openPage={(path) => router.history.push(path)}
           returnTo="settings-setup"
         />

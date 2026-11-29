@@ -32,18 +32,18 @@ function RouteComponent() {
   return (
     <PageShell
       description={t("member.route.galleryDesc")}
-      title="Components gallery"
+      title={t("settings.componentsGallery")}
     >
       {components.isPending ? null : components.error ? (
         <p className="mt-12 text-destructive text-sm" role="alert">
-          Couldn't load components. Reload the page.
+          {t("gallery.loadError")}
         </p>
       ) : published?.length === 0 ? (
         <Empty className="mt-12 min-h-[30dvh] border border-dashed">
           <EmptyHeader>
-            <EmptyTitle>Nothing published yet</EmptyTitle>
+            <EmptyTitle>{t("gallery.emptyTitle")}</EmptyTitle>
             <EmptyDescription className="text-pretty">
-              When an admin publishes a component, it will show up here.
+              {t("gallery.emptyLead")}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
