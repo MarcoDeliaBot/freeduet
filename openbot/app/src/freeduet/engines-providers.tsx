@@ -274,6 +274,16 @@ function ProviderCard({
               {t("engines.providers.freeNote")}
             </p>
           ) : null}
+          {card.id === "kilo" ? (
+            <p className="type-label text-duet-amber" role="note">
+              {t("engines.providers.kiloData")}
+            </p>
+          ) : null}
+          {card.id === "zai" ? (
+            <p className="type-label text-duet-amber" role="note">
+              {t("engines.providers.zaiData")}
+            </p>
+          ) : null}
           {card.id === "google" ? (
             <p className="type-label text-duet-amber" role="note">
               {t("engines.providers.googleData")}

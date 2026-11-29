@@ -298,6 +298,24 @@ describe("a change", () => {
     expect(events).toHaveLength(0);
   });
 
+  test("D273 phase 2: a Kilo or Z.ai model that is not free gets its own sentence, and the three new cards are known", async () => {
+    const stub = agent(() =>
+      Response.json({ error: "model_not_listed_free" }, { status: 400 }),
+    );
+    const { call, events } = setup(stub.reach);
+    for (const id of ["kilo", "zai"]) {
+      const answer = await call("PUT", `/providers/${id}`, {
+        enabled: true,
+        model: "paid-model",
+      });
+      const body = await answer.json();
+      expect(answer.status).toBe(400);
+      expect(body.code).toBe("model_not_listed_free");
+      expect(body.error).toContain("kilo-auto/free");
+    }
+    expect(events).toHaveLength(0);
+  });
+
   test("that the agent refuses says one sentence from the closed list, and is not recorded", async () => {
     const stub = agent(() =>
       Response.json({ error: "model_not_free" }, { status: 400 }),
