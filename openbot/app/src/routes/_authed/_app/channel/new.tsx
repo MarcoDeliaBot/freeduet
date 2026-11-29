@@ -127,7 +127,7 @@ function RouteComponent() {
    * A page pushed over the app, in Chat's column (parity-spec 2.9): the back disc, "New conversation"
    * in the title pill, the To field at the head of the thread and Chat's own docked glass reply box.
    */
-  usePageChrome({ title: "New conversation", column: "phone" });
+  usePageChrome({ title: t("shell.newConversation"), column: "phone" });
 
   if (profiles === undefined && !rosterError) return null;
 

@@ -204,3 +204,14 @@ test("no earlier conversation, no note", async () => {
   await view.findByText("To:");
   expect(view.queryByTestId("fresh-note")).toBeNull();
 });
+
+test("the blank conversation's title is the translated words, not fixed English", async () => {
+  const view = open([]);
+  await view.findByText("To:");
+  // The chrome is the shell's; the title is claimed through the catalogue, same key as the control.
+  const source = await Bun.file(
+    new URL("../src/routes/_authed/_app/channel/new.tsx", import.meta.url),
+  ).text();
+  expect(source).toContain('title: t("shell.newConversation")');
+  expect(source).not.toContain('title: "New conversation"');
+});
