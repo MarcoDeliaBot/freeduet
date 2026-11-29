@@ -251,7 +251,7 @@
  "member.leo.prompt": "I need someone who tracks my domain renewals.",
  "safety.eyebrow": "You stay the boss",
  "safety.h2": "Five buttons wait ==for your yes.==",
- "safety.lead": "Would you hand a brand-new assistant your wallet on day one? Neither would we. By default these five ask for your approval card first. A fixed rule and a reviewer model decide when, and neither is perfect.",
+ "safety.lead": "Would you hand a brand-new assistant your wallet on day one? Neither would we. By default these five stop and wait at your approval card first. A fixed rule and a reviewer model decide when, and neither is perfect.",
  "safety.tabs_aria": "Five approval-gated actions",
  "safety.held": "Held",
  "safety.yes": "Yes!",
