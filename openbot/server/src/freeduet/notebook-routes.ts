@@ -6,9 +6,9 @@
  * decision and audit row.
  */
 import { Hono, type MiddlewareHandler } from "hono";
-import type { AppVariables } from "../auth/guards";
 import type { BotAccessCheck } from "../agents/profile-policy";
-import { isNoteId, NotebookUnreachable, type Notebook } from "./notebook";
+import type { AppVariables } from "../auth/guards";
+import { isNoteId, type Notebook, NotebookUnreachable } from "./notebook";
 
 const DEV_ACTOR_EMAIL = "dev@openbot.local";
 

@@ -4,20 +4,6 @@ import "./telemetry";
 import "./freeduet/telemetry-off";
 // FreeDuet: before anything reads the model environment (docs/UPSTREAM_TOUCHES.md).
 import "./freeduet/plan-token";
-// FreeDuet: the team's hub grants and each person's conversations (docs/UPSTREAM_TOUCHES.md).
-import { applyAutomaticGrants } from "./freeduet/automatic-grants";
-import { applyIrisRoutines } from "./freeduet/iris-routines";
-import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
-import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
-import { selfHostBannerOptions } from "./freeduet/no-promotions";
-import { pinModelBaseToRouter } from "./freeduet/model-base";
-import { withFreeDuetTeam } from "./freeduet/person-team";
-import { personLanguageReaderFor } from "./freeduet/person-language-choice";
-import { openHandoffsReaderFor } from "./freeduet/open-handoffs";
-import { personToneReaderFor } from "./freeduet/person-tone";
-// FreeDuet: CopilotKit Intelligence optional (#42, docs/UPSTREAM_TOUCHES.md).
-import { createThreadBackend } from "./freeduet/backend";
-import { guardThreadRoutes } from "./freeduet/thread-routes";
 import type { AbstractAgent } from "@ag-ui/client";
 import { COMPUTER_GUIDANCE } from "@openbot/shared/bot-prompt";
 import { LISTEN_HOST_VARIABLE } from "@openbot/shared/listen-host";
@@ -48,25 +34,11 @@ import { canUseComputer } from "./agents/computer-access";
 import { wireCoordination } from "./agents/coordination-wiring";
 import { createAgentFetch } from "./agents/endpoint";
 import { createHandoffDesk } from "./agents/handoff";
-import { createHandedRequestLoader } from "./agents/handoff-request";
 import { createContinuation } from "./agents/handoff-continue";
+import { createHandedRequestLoader } from "./agents/handoff-request";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
-import { createStuckNotices } from "./freeduet/stuck-notice";
-import {
-  createEngineChoices,
-  useEngineChoices,
-} from "./freeduet/engine-choices";
-import { useTeamFile } from "./freeduet/team-file-routes";
-import { createFullAccess, withFullAccess } from "./freeduet/full-access";
-import {
-  createHandoffFileStore,
-  handoffFileRecorder,
-  offeredNote,
-} from "./freeduet/handoff-files";
-import { memberFileTools } from "./freeduet/member-files";
-import { relayComputerTools } from "./freeduet/relay-computer";
 import {
   configureBotLifecycle,
   createBotLifecycleStore,
@@ -82,13 +54,13 @@ import {
   wakeUpTools,
 } from "./agents/wake-up";
 import { createApp } from "./app";
+import { signallingBusy } from "./approvals/busy-runner";
 import { createApprovedActionExecutor } from "./approvals/execute";
 import { createPersonResponseTick } from "./approvals/person-response-sweep";
 import {
   type PersonQuestion,
   questionConversationBot,
 } from "./approvals/questions";
-import { signallingBusy } from "./approvals/busy-runner";
 import { createApprovalResumeTick } from "./approvals/resume-sweep";
 import { createApprovalStore } from "./approvals/store";
 import { ApprovalRefusedError } from "./approvals/types";
@@ -104,19 +76,19 @@ import {
 } from "./audit";
 import { startRetentionSweeps } from "./audit-retention";
 import { createAuth } from "./auth";
-import { DEV_ACTOR, initializeDevActorUser } from "./auth/dev-actor";
 import {
   createBrowserPairings,
   createPgPairingStore,
   pairingSecureNotice,
 } from "./auth/browser-pairings";
-import { INSTALL_SECRET_VARIABLE, signInGate } from "./auth/install-secret";
-import { remoteRunQuestion } from "./auth/remote-limits";
+import { DEV_ACTOR, initializeDevActorUser } from "./auth/dev-actor";
 import type { AuthService } from "./auth/guards";
 import { createRoleRepository } from "./auth/guards";
 import { createIdentityProviderStore } from "./auth/identity-provider-store";
+import { INSTALL_SECRET_VARIABLE, signInGate } from "./auth/install-secret";
 import { createOrganizationAuth } from "./auth/organization";
 import { organizationUserStore } from "./auth/organization-store";
+import { remoteRunQuestion } from "./auth/remote-limits";
 import type { OpenBotRole } from "./auth/roles";
 import {
   loadAttachmentForTurn,
@@ -197,23 +169,45 @@ import type { DeliveryScope } from "./delivery/types";
 import { DeliveryRefusedError } from "./delivery/types";
 import { createDemonstrationRecorder } from "./demonstrations/recording";
 import { createDemonstrationStore } from "./demonstrations/store";
+// FreeDuet: the team's hub grants and each person's conversations (docs/UPSTREAM_TOUCHES.md).
+import { applyAutomaticGrants } from "./freeduet/automatic-grants";
+// FreeDuet: CopilotKit Intelligence optional (#42, docs/UPSTREAM_TOUCHES.md).
+import { createThreadBackend } from "./freeduet/backend";
+import {
+  createEngineChoices,
+  useEngineChoices,
+} from "./freeduet/engine-choices";
+import { createFullAccess, withFullAccess } from "./freeduet/full-access";
+import {
+  createHandoffFileStore,
+  handoffFileRecorder,
+  offeredNote,
+} from "./freeduet/handoff-files";
+import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
+import { applyIrisRoutines } from "./freeduet/iris-routines";
+import { memberFileTools } from "./freeduet/member-files";
+import { pinModelBaseToRouter } from "./freeduet/model-base";
+import { selfHostBannerOptions } from "./freeduet/no-promotions";
+import { openHandoffsReaderFor } from "./freeduet/open-handoffs";
+import { personLanguageReaderFor } from "./freeduet/person-language-choice";
+import { withFreeDuetTeam } from "./freeduet/person-team";
+import { personToneReaderFor } from "./freeduet/person-tone";
+import { relayComputerTools } from "./freeduet/relay-computer";
+import { createStuckNotices } from "./freeduet/stuck-notice";
+import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
+import { useTeamFile } from "./freeduet/team-file-routes";
+import { guardThreadRoutes } from "./freeduet/thread-routes";
 import {
   createHostAccessBroker,
   HostAccessRefusedError,
 } from "./host-access/broker";
 import { hostAccessTools } from "./host-access/tools";
-import { createProgramsBroker } from "./programs/broker";
-import { createProgramsSwitch } from "./programs/switch";
-import {
-  offeredProgramsTools,
-  programsTools,
-  type ProgramsToolsInput,
-} from "./programs/tools";
 import { startHttpServer } from "./http-server";
 import { githubCallbackRoutes } from "./identity/github-callback";
 import { retireIdentityLinks, retireOwnedAccounts } from "./identity/retire";
 import { slackCodeRedeemer } from "./identity/slack-redeem";
 import { createIdentityStore } from "./identity/store";
+import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
 import {
   createLearningAutoAssign,
   probeLearningContainer,
@@ -231,35 +225,55 @@ import { createLearningSettingsStore } from "./learning/settings";
 import { createMemoryDefaults } from "./memory/defaults";
 import { createMemoryIngestion } from "./memory/ingestion";
 import { createMemoryStore } from "./memory/store";
-import { reportModelAvailability } from "./model-availability-check";
 import { memoryTools } from "./memory/tools";
-import { appAccessTools } from "./plugins/app-access-tool";
+import { reportModelAvailability } from "./model-availability-check";
+import {
+  createChannelHello,
+  createDuetChannelStore,
+} from "./openduet/channels";
+import { createComputerCheck } from "./openduet/computer-check";
+import { createPageStore } from "./openduet/pages";
+import { withRunChannels } from "./openduet/run-channel";
+import {
+  createSetupSources,
+  modelKeyOf,
+  primaryBotIdOf,
+} from "./openduet/setup";
+import { createTaskReplyContext } from "./openduet/task-reply-context";
+import {
+  createTaskReportReader,
+  intelligenceHistory,
+} from "./openduet/task-report";
+import { createTaskStore } from "./openduet/task-store";
+import { createTaskThreads, createTaskTurn } from "./openduet/task-threads";
+import type { TaskStarter } from "./openduet/tasks";
+import { createOpenDuetTools, createTaskIntake } from "./openduet/wiring";
 import { createSignInNotifier, createSignInResumer } from "./passwords/resume";
 import { createSignInService } from "./passwords/service";
 import { createPasswordStore } from "./passwords/store";
 import { createOnboardingStore } from "./people/onboarding";
 import { createPeopleStore } from "./people/store";
-import { createAccountModeSwitch } from "./plugins/account-mode";
-import { assertActivatable, providerDecision } from "./plugins/broker";
 import { BROKERED_PROFILE } from "./plugins/access";
+import { createAccountModeSwitch } from "./plugins/account-mode";
+import { appAccessTools } from "./plugins/app-access-tool";
+import { useArcadeClient } from "./plugins/arcade";
+import { createArcadeClient } from "./plugins/arcade-adapter";
+import { assertActivatable, providerDecision } from "./plugins/broker";
 import { useRoutineTools } from "./plugins/builtin-routines";
 import { useSettingsTools } from "./plugins/builtin-settings";
-import { useArcadeClient } from "./plugins/arcade";
-import { createSettingChanges } from "./settings-in-chat/changes";
-import { createArcadeClient } from "./plugins/arcade-adapter";
 import { useComposioClient } from "./plugins/composio";
 import { createComposioClient } from "./plugins/composio-adapter";
 import { backfillBrokeredLogos } from "./plugins/logos";
 import { redirectUriFor } from "./plugins/oauth";
 import {
-  createSharedUseGate,
-  createSharedUseStore,
-} from "./plugins/shared-use-store";
-import {
   arcadeVerifierNotice,
   selectProviderWiring,
   storedProvider,
 } from "./plugins/provider-wiring";
+import {
+  createSharedUseGate,
+  createSharedUseStore,
+} from "./plugins/shared-use-store";
 import { createPluginStore } from "./plugins/store";
 import {
   calendarConnectedFor,
@@ -281,6 +295,13 @@ import {
   restrictToolsForRun,
 } from "./proactive/restriction";
 import { createProactiveStore } from "./proactive/store";
+import { createProgramsBroker } from "./programs/broker";
+import { createProgramsSwitch } from "./programs/switch";
+import {
+  offeredProgramsTools,
+  type ProgramsToolsInput,
+  programsTools,
+} from "./programs/tools";
 import { createProviderOAuthProxy } from "./provider-oauth";
 import { createResponsibilityBindingStore } from "./responsibilities/bindings";
 import {
@@ -306,29 +327,8 @@ import { createRoutineRunner } from "./routines/runner";
 import { createRoutineStore } from "./routines/store";
 import { createIntentRouter } from "./routing/classify";
 import { createModelCompleter } from "./routing/model";
-import {
-  createChannelHello,
-  createDuetChannelStore,
-} from "./openduet/channels";
-import { createComputerCheck } from "./openduet/computer-check";
-import { createPageStore } from "./openduet/pages";
-import { withRunChannels } from "./openduet/run-channel";
-import {
-  createSetupSources,
-  modelKeyOf,
-  primaryBotIdOf,
-} from "./openduet/setup";
-import {
-  createTaskReportReader,
-  intelligenceHistory,
-} from "./openduet/task-report";
-import { createTaskStore } from "./openduet/task-store";
-import { createTaskReplyContext } from "./openduet/task-reply-context";
-import { createTaskThreads, createTaskTurn } from "./openduet/task-threads";
-import type { TaskStarter } from "./openduet/tasks";
-import { createOpenDuetTools, createTaskIntake } from "./openduet/wiring";
-import { reportIntelligenceEntitlement } from "./intelligence-entitlement-check";
 import { createSelfHostBanner } from "./self-host-banner";
+import { createSettingChanges } from "./settings-in-chat/changes";
 import { createTeamBots } from "./team-bots/team-bots";
 import {
   createPackageStatusReader,

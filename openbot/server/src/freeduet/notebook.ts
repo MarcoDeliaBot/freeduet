@@ -30,8 +30,9 @@
  * (`kind: "member-note-deleted"`, the time); the text is gone from the computer, the file name (a time and a hash) stays, and
  * a marker is never listed and never read. A true removal would need a new call on the computer (left to the maintainer).
  */
-import { z } from "zod";
+
 import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
+import { z } from "zod";
 import type { ComputerGateway } from "../computer/gateway";
 import { REFUSAL_MARKER } from "../plugins/tools";
 import { markUntrusted } from "../untrusted-content";
@@ -83,10 +84,7 @@ export function cleanNote(input: Partial<Record<keyof NoteTexts, unknown>>) {
 
 /** `yyyymmddhhmmss`, UTC. */
 export function noteStamp(at: Date): string {
-  return at
-    .toISOString()
-    .replace(/[-:T]/g, "")
-    .slice(0, 14);
+  return at.toISOString().replace(/[-:T]/g, "").slice(0, 14);
 }
 
 const NOTE_FILE = /^\.ai\/notes\/(\d{14})-(hop-[0-9a-f]{24})\.json$/;
@@ -260,7 +258,13 @@ export function createNotebook(gateway: NotebookGateway) {
     /** The last three notes for a task's brief. Never throws: nothing to read is an empty list. */
     async recent(who: Who, actor: ActorLike): Promise<Note[]> {
       try {
-        return await mine(who.botId, actor, who.ownerId, NOTES_READ, NOTES_SCAN);
+        return await mine(
+          who.botId,
+          actor,
+          who.ownerId,
+          NOTES_READ,
+          NOTES_SCAN,
+        );
       } catch {
         return [];
       }
@@ -365,7 +369,9 @@ export function noteTool(input: {
       },
     },
     async execute(args) {
-      const texts = cleanNote(args as Partial<Record<keyof NoteTexts, unknown>>);
+      const texts = cleanNote(
+        args as Partial<Record<keyof NoteTexts, unknown>>,
+      );
       if (!texts.asked && !texts.worked && !texts.corrected)
         return `${REFUSAL_MARKER} The note is empty. Nothing was saved.`;
       return (await input.keep(texts))
