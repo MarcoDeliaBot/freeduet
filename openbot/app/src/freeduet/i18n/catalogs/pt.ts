@@ -44,8 +44,10 @@ export const pt: Catalog<typeof EN> = {
   "shell.unarchiveNamed": "Desarquivar {name}",
   "shell.earlier": "Conversas anteriores",
   "shell.newConversation": "Nova conversa",
-  "shell.newConversationKept": "Sua conversa anterior com {name} vai para Arquivadas assim que você enviar a primeira mensagem, e você ainda pode abri-la e lê-la. {name} guarda tudo o que lembra: nada é apagado.",
-  "shell.newConversationWorking": "{name} ainda está trabalhando na conversa anterior e termina por lá. Nada é cancelado. Essa conversa vai para Arquivadas assim que você enviar a primeira mensagem aqui.",
+  "shell.newConversationKept":
+    "Sua conversa anterior com {name} vai para Arquivadas assim que você enviar a primeira mensagem, e você ainda pode abri-la e lê-la. {name} guarda tudo o que lembra: nada é apagado.",
+  "shell.newConversationWorking":
+    "{name} ainda está trabalhando na conversa anterior e termina por lá. Nada é cancelado. Essa conversa vai para Arquivadas assim que você enviar a primeira mensagem aqui.",
   "shell.manage": "Gerenciar",
   "shell.signOut": "Sair",
   "nav.bots": "Assistentes",
@@ -1221,18 +1223,26 @@ export const pt: Catalog<typeof EN> = {
     "O que um assistente com Full access fez sem perguntar a você, do mais recente para o mais antigo.",
   "fullaccess.nothingYet": "Nada ainda.",
   "fullaccess.all.title": "Modo automático",
-  "fullaccess.all.description": "Defina o Full access (agir sem perguntar antes, só nas suas conversas) para todos os seus membros de uma vez, em vez de um por um. Isso só define a escolha de cada membro abaixo, e só para você; depois você ainda pode mudar qualquer um deles.",
+  "fullaccess.all.description":
+    "Defina o Full access (agir sem perguntar antes, só nas suas conversas) para todos os seus membros de uma vez, em vez de um por um. Isso só define a escolha de cada membro abaixo, e só para você; depois você ainda pode mudar qualquer um deles.",
   "fullaccess.all.open": "Definir para todos os membros",
-  "fullaccess.all.dialogDescription": "As mesmas três opções de um membro. Senhas e configurações de segurança ainda precisam de você, e isto vale só para o que você pedir nas suas próprias conversas.",
+  "fullaccess.all.dialogDescription":
+    "As mesmas três opções de um membro. Senhas e configurações de segurança ainda precisam de você, e isto vale só para o que você pedir nas suas próprias conversas.",
   "fullaccess.all.off": "Desativado",
   "fullaccess.all.noPayments": "Automático sem pagamentos",
   "fullaccess.all.full": "Totalmente automático",
-  "fullaccess.all.offText": "Cada membro pergunta de novo antes de enviar, pagar, assinar, reservar ou excluir.",
-  "fullaccess.all.noPayments.p1": "Cada membro vai enviar, assinar, reservar e excluir sem perguntar antes. Pagamentos e compras ainda perguntam a você. Um membro pode agir com base no que lê, como um e-mail ou uma página da web, então escolha isto só se confiar em todos eles para isso.",
-  "fullaccess.all.full.p1": "Cada membro vai enviar, pagar, assinar, reservar e excluir sem perguntar antes. Um membro pode agir com base no que lê, como um e-mail ou uma página da web, então escolha isto só se confiar em todos eles para isso.",
-  "fullaccess.all.fullWarning": "Aviso: totalmente automático para todos os membros",
-  "fullaccess.all.understood": "Entendi, e quero que todo membro aja sem perguntar, inclusive pagamentos.",
-  "fullaccess.all.later": "Um membro adicionado depois começa com isto desativado, até você definir.",
+  "fullaccess.all.offText":
+    "Cada membro pergunta de novo antes de enviar, pagar, assinar, reservar ou excluir.",
+  "fullaccess.all.noPayments.p1":
+    "Cada membro vai enviar, assinar, reservar e excluir sem perguntar antes. Pagamentos e compras ainda perguntam a você. Um membro pode agir com base no que lê, como um e-mail ou uma página da web, então escolha isto só se confiar em todos eles para isso.",
+  "fullaccess.all.full.p1":
+    "Cada membro vai enviar, pagar, assinar, reservar e excluir sem perguntar antes. Um membro pode agir com base no que lê, como um e-mail ou uma página da web, então escolha isto só se confiar em todos eles para isso.",
+  "fullaccess.all.fullWarning":
+    "Aviso: totalmente automático para todos os membros",
+  "fullaccess.all.understood":
+    "Entendi, e quero que todo membro aja sem perguntar, inclusive pagamentos.",
+  "fullaccess.all.later":
+    "Um membro adicionado depois começa com isto desativado, até você definir.",
   "fullaccess.all.apply": "Aplicar: {label}",
   "approvals.audience.owner": "Só o dono",
   "approvals.audience.team": "Todos",
@@ -3528,9 +3538,11 @@ export const pt: Catalog<typeof EN> = {
   "files.previewError": "Não foi possível mostrar uma prévia desse arquivo.",
   "files.previewTooBig": "Grande demais para a prévia. Baixe o arquivo.",
   "files.previewOtherFiles": "Esta página usa outros arquivos: baixe o zip.",
-  "files.previewTextCut": "Só o começo é mostrado. Baixe o arquivo para ler tudo.",
+  "files.previewTextCut":
+    "Só o começo é mostrado. Baixe o arquivo para ler tudo.",
   "files.previewFrame": "Prévia de {name}",
-  "files.previewNote": "Mostrado em uma caixa fechada: ela não consegue ver este app nem os seus dados.",
+  "files.previewNote":
+    "Mostrado em uma caixa fechada: ela não consegue ver este app nem os seus dados.",
   "files.zip": "Baixar tudo (zip)",
   "files.zipping": "Preparando o zip…",
   "files.zipError": "Não foi possível criar o zip.",
@@ -3557,13 +3569,15 @@ export const pt: Catalog<typeof EN> = {
   // files-end
   // mirror-start
   "mirror.title": "Acompanhando {name}",
-  "mirror.purpose": "Só leitura. Acompanhar não envia nada para {name}: nenhuma mensagem, nenhuma execução, nenhuma aprovação.",
+  "mirror.purpose":
+    "Só leitura. Acompanhar não envia nada para {name}: nenhuma mensagem, nenhuma execução, nenhuma aprovação.",
   "mirror.watch": "Acompanhar",
   "mirror.watchLabel": "Acompanhar o trabalho de {name}",
   "mirror.close": "Fechar",
   "mirror.task": "A tarefa",
   "mirror.steps": "O que {name} fez até agora",
-  "mirror.noSteps": "Ainda não há passos para mostrar. Eles aparecem aqui conforme {name} trabalha.",
+  "mirror.noSteps":
+    "Ainda não há passos para mostrar. Eles aparecem aqui conforme {name} trabalha.",
   "mirror.more": "Passos mais antigos não são mostrados.",
   "mirror.said": "{name} disse",
   "mirror.usedTool": "{step} ({tool})",
@@ -3577,7 +3591,8 @@ export const pt: Catalog<typeof EN> = {
   "mirror.screen": "Tela de {name}",
   "mirror.noScreen": "Nenhuma tela para mostrar agora.",
   "mirror.loading": "Carregando…",
-  "mirror.loadError": "Não foi possível carregar esta visão. A tarefa pode ter terminado.",
+  "mirror.loadError":
+    "Não foi possível carregar esta visão. A tarefa pode ter terminado.",
   "mirror.ended": "Esta tarefa terminou.",
   "mirror.chatLine": "Trabalhando em uma tarefa para {asker}:",
   "whiteboard.title": "Quadro branco",
@@ -3598,18 +3613,21 @@ export const pt: Catalog<typeof EN> = {
   "engines.list.settingsLabel": "Configurações de {name}",
   "engines.list.ownBadge": "Ordem própria",
   "engines.list.apiBadge": "API da Anthropic ativada",
-  "engines.list.hint": "Cada membro e seus motores, na ordem em que são tentados. Abra um membro para mudar a ordem, o modelo ou o que acontece quando um motor acaba.",
+  "engines.list.hint":
+    "Cada membro e seus motores, na ordem em que são tentados. Abra um membro para mudar a ordem, o modelo ou o que acontece quando um motor acaba.",
   "engines.list.chainAria": "Motores de {name}, em ordem",
   "engines.list.applyTo": "Aplicar a…",
   "engines.list.applyToLabel": "Aplicar a ordem de {name} a outros membros",
   "engines.list.bulk": "Ordem recomendada para todos",
-  "engines.list.bulkAsk": "Colocar todos os membros de volta na ordem recomendada, com seus logins primeiro? As ordens que você definiu à mão serão substituídas.",
+  "engines.list.bulkAsk":
+    "Colocar todos os membros de volta na ordem recomendada, com seus logins primeiro? As ordens que você definiu à mão serão substituídas.",
   "engines.list.bulkConfirm": "Sim, usar para todos",
   "engines.list.bulkDone": "{count} membros voltaram para a ordem recomendada.",
   "engines.list.bulkNothing": "Todos os membros já estão na ordem recomendada.",
   "engines.list.bulkPartial": "{count} mudaram, {failed} falharam: {names}.",
   "engines.apply.title": "Aplicar a ordem de {name} a",
-  "engines.apply.note": "Cada membro mantém os próprios motores: um motor que ele não tem é pulado, e um que só ele tem fica no fim.",
+  "engines.apply.note":
+    "Cada membro mantém os próprios motores: um motor que ele não tem é pulado, e um que só ele tem fica no fim.",
   "engines.apply.all": "Todos os outros membros",
   "engines.apply.tickLabel": "Aplicar a {name}",
   "engines.apply.go": "Aplicar",
@@ -3619,145 +3637,217 @@ export const pt: Catalog<typeof EN> = {
   "engines.apply.partial": "{count} mudaram, {failed} falharam: {names}.",
   // engines-list-end
   // member-word-rest (D211): app strings that still said Bot
-  "member.skill.instructionsHint": "O que o membro recebe quando você usa o comando. Escreva como instruções para o membro.",
+  "member.skill.instructionsHint":
+    "O que o membro recebe quando você usa o comando. Escreva como instruções para o membro.",
   "member.skill.listTitle": "Membros",
   "member.skill.noneOwned": "Você ainda não tem um membro seu.",
   "member.skill.pickLead": "Os membros que você escolher aqui oferecem",
   "member.skill.pickTail": "quando digitar",
   "member.skill.keepIt": "Os membros que já a têm continuam com ela.",
-  "member.skill.namingNoAccess": "Citar uma ferramenta não dá acesso a ela. Um membro só pode usar estas se já as tiver.",
+  "member.skill.namingNoAccess":
+    "Citar uma ferramenta não dá acesso a ela. Um membro só pode usar estas se já as tiver.",
   "member.skill.putOn": "Colocar em um membro",
-  "member.skill.badDraft": "O rascunho do membro não era uma habilidade válida. Nada foi salvo, e o membro sabe o que corrigir.",
+  "member.skill.badDraft":
+    "O rascunho do membro não era uma habilidade válida. Nada foi salvo, e o membro sabe o que corrigir.",
   "member.skill.onlyYou": "Só você vê, e funciona nos membros que são seus.",
-  "member.skill.researchTitle": "{ref}: usa qualquer app de pesquisa que o membro tiver",
-  "member.skill.loadsTools": "Usar esta habilidade carrega estas ferramentas nessa resposta. Não dá acesso. Um membro só pode usar as ferramentas que já tem.",
-  "member.skill.typeSlash": "e o nome de uma habilidade para dar essa instrução a um membro. Só você vê as suas, e elas funcionam nos membros que são seus.",
-  "member.skill.workspaceDesc": "Um administrador escreve estas para todos e escolhe quais membros as usam.",
-  "member.handoff.desc": "Os membros que este pode pedir ajuda. Isso não muda quem pode pedir a ele. As respostas voltam para a mesma conversa, com o nome de cada um.",
+  "member.skill.researchTitle":
+    "{ref}: usa qualquer app de pesquisa que o membro tiver",
+  "member.skill.loadsTools":
+    "Usar esta habilidade carrega estas ferramentas nessa resposta. Não dá acesso. Um membro só pode usar as ferramentas que já tem.",
+  "member.skill.typeSlash":
+    "e o nome de uma habilidade para dar essa instrução a um membro. Só você vê as suas, e elas funcionam nos membros que são seus.",
+  "member.skill.workspaceDesc":
+    "Um administrador escreve estas para todos e escolhe quais membros as usam.",
+  "member.handoff.desc":
+    "Os membros que este pode pedir ajuda. Isso não muda quem pode pedir a ele. As respostas voltam para a mesma conversa, com o nome de cada um.",
   "member.handoff.title": "Membros a quem ele pode pedir",
-  "member.handoff.off": "A passagem de trabalho entre membros está desligada. Estas configurações ficam guardadas e voltam a valer quando um administrador ligá-la de novo.",
-  "member.handoff.notGrantable": "Este membro não pode passar trabalho para outros membros. Outros membros ainda podem passar trabalho para ele.",
-  "member.handoff.none": "Ainda não há outros membros. Quando houver mais, você pode deixar este membro pedir a eles aqui.",
+  "member.handoff.off":
+    "A passagem de trabalho entre membros está desligada. Estas configurações ficam guardadas e voltam a valer quando um administrador ligá-la de novo.",
+  "member.handoff.notGrantable":
+    "Este membro não pode passar trabalho para outros membros. Outros membros ainda podem passar trabalho para ele.",
+  "member.handoff.none":
+    "Ainda não há outros membros. Quando houver mais, você pode deixar este membro pedir a eles aqui.",
   "member.handoff.hidden": "{title} · oculto da sua lista de membros",
   "member.handoff.letAsk": "Deixar este membro pedir a {name}",
-  "member.handoff.adminDecides": "Um administrador decide a quais membros este pode pedir.",
-  "member.key.has": "Este membro tem uma chave, então pode usar suas ferramentas. Se você gerar uma nova, a antiga para de funcionar na hora.",
-  "member.key.none": "Este membro ainda não tem chave. Ele pode conversar, mas não pode usar ferramentas. Gere uma chave e coloque-a na configuração do seu agente.",
+  "member.handoff.adminDecides":
+    "Um administrador decide a quais membros este pode pedir.",
+  "member.key.has":
+    "Este membro tem uma chave, então pode usar suas ferramentas. Se você gerar uma nova, a antiga para de funcionar na hora.",
+  "member.key.none":
+    "Este membro ainda não tem chave. Ele pode conversar, mas não pode usar ferramentas. Gere uma chave e coloque-a na configuração do seu agente.",
   "member.proposed.writing": "Escrevendo o membro…",
   "member.proposed.notCreated": "O membro não foi criado.",
-  "member.proposed.clash": "Já existe um {title}, e ele é de {owner}. Dois membros com o mesmo nome são difíceis de distinguir.",
+  "member.proposed.clash":
+    "Já existe um {title}, e ele é de {owner}. Dois membros com o mesmo nome são difíceis de distinguir.",
   "member.proposed.newOne": "um novo membro",
   "member.proposed.open": "Abrir {name}",
   "member.proposed.theMember": "o membro",
   "member.proposed.create": "Criar um membro",
-  "member.proposed.cantCreate": "Este membro não pôde ser criado como está escrito. Ele está sendo reescrito.",
+  "member.proposed.cantCreate":
+    "Este membro não pôde ser criado como está escrito. Ele está sendo reescrito.",
   "member.profile.loadError": "Não foi possível carregar este membro.",
-  "member.connect.ready": "{title} está conectado. Peça de novo e o membro já pode usá-lo.",
+  "member.connect.ready":
+    "{title} está conectado. Peça de novo e o membro já pode usá-lo.",
   "member.voice.speaker": "Membro",
-  "member.group.everyAnswers": "Cada membro responde na vez dele; comece com @Name para perguntar a apenas um.",
+  "member.group.everyAnswers":
+    "Cada membro responde na vez dele; comece com @Name para perguntar a apenas um.",
   "member.group.goneName": "Um membro que não está mais aqui",
   "member.group.another": "outro membro",
   "member.group.noAnswer": "Este membro não conseguiu responder.",
-  "member.group.peopleNote": "Todas as pessoas aqui veem a conversa inteira. Cada membro presente responde a elas.",
-  "member.appAccess.ready": "{name} já está pronto. Peça de novo e o membro pode usá-lo.",
-  "member.chat.turnStarted": "O membro não pôde continuar porque começou outra rodada. Revise o que ele já fez antes de tentar de novo.",
-  "member.chat.stillWorking": "Este membro ainda está trabalhando em algo. Espere, ou pare o trabalho antes.",
-  "member.chat.deleted": "Este membro foi excluído. Você ainda pode ler esta conversa, mas o membro não pode responder.",
-  "member.composer.truncates": "O membro lê só os primeiros 120.000 caracteres deste arquivo.",
+  "member.group.peopleNote":
+    "Todas as pessoas aqui veem a conversa inteira. Cada membro presente responde a elas.",
+  "member.appAccess.ready":
+    "{name} já está pronto. Peça de novo e o membro pode usá-lo.",
+  "member.chat.turnStarted":
+    "O membro não pôde continuar porque começou outra rodada. Revise o que ele já fez antes de tentar de novo.",
+  "member.chat.stillWorking":
+    "Este membro ainda está trabalhando em algo. Espere, ou pare o trabalho antes.",
+  "member.chat.deleted":
+    "Este membro foi excluído. Você ainda pode ler esta conversa, mas o membro não pode responder.",
+  "member.composer.truncates":
+    "O membro lê só os primeiros 120.000 caracteres deste arquivo.",
   "member.composer.triggerLabel": "Membro",
   "member.composer.triggerEmpty": "Nenhum membro nesta conversa",
   "member.recipient.choose": "Escolha um membro",
   "member.recipient.choosePlaceholder": "Escolha um membro…",
   "member.recipient.noMatch": "Nenhum membro com esse nome.",
-  "member.consent.once": "Permitido uma vez. Peça ao membro para tentar de novo.",
-  "member.consent.always": "Sempre permitido para este membro. Peça para tentar de novo.",
+  "member.consent.once":
+    "Permitido uma vez. Peça ao membro para tentar de novo.",
+  "member.consent.always":
+    "Sempre permitido para este membro. Peça para tentar de novo.",
   "member.consent.alwaysThis": "Sempre permitir para este membro",
-  "member.tasks.loadError": "Não foi possível carregar seus membros. Recarregue a página.",
-  "member.capabilities.purpose": "O que seus membros sabem fazer e o que eles lembram sobre você.",
+  "member.tasks.loadError":
+    "Não foi possível carregar seus membros. Recarregue a página.",
+  "member.capabilities.purpose":
+    "O que seus membros sabem fazer e o que eles lembram sobre você.",
   "member.task.yourMember": "seu membro",
   "member.question.reply": "Responder a {name}",
   "member.question.theMember": "o membro",
   "member.gallery.puttingTogether": "O membro está montando as perguntas.",
-  "member.gallery.invalidReturned": "O formulário tinha perguntas inválidas. O membro pode enviar um formulário corrigido.",
+  "member.gallery.invalidReturned":
+    "O formulário tinha perguntas inválidas. O membro pode enviar um formulário corrigido.",
   "member.gallery.returnTo": "Voltar ao membro",
-  "member.gallery.shared": "Campos marcados com * são obrigatórios. Suas respostas serão compartilhadas com o membro.",
+  "member.gallery.shared":
+    "Campos marcados com * são obrigatórios. Suas respostas serão compartilhadas com o membro.",
   "member.gallery.waiting": "Aguardando o membro…",
   "member.gallery.activityTitle": "Atividade dos membros",
-  "member.gallery.activityNone": "Nenhum membro fez nada nos últimos {days} dias.",
-  "member.gallery.noComponents": "Este membro ainda não pode usar componentes. Ele responde em texto.",
-  "member.gallery.showsRecords": "Mostra os registros do próprio {product}. Não há nada para mostrar até um membro pedir.",
-  "member.roster.empty": "Comece uma conversa com um membro e ele aparece aqui.",
-  "member.demo.approval": "Exemplo: o membro pede aprovação antes de enviar um e-mail, com Recusar e Permitir uma vez",
-  "member.apps.noticeSave": "Salvar também permite que todos que podem usar este membro usem a conta compartilhada {title}.",
-  "member.apps.noticeNoUse": "Este membro não pode usar a conta compartilhada {title} até que um administrador aprove quem pode usar o membro.",
-  "member.apps.wants": "Pronto para usar, mas este membro ainda não recebeu tudo o que as habilidades dele precisam: {list}. Só um administrador pode dar.",
-  "member.apps.owners": "Pronto para usar. Este membro usa a conta {name} do dono.",
-  "member.apps.reconnectOwner": "Este membro usa a conta {name} do dono, que precisa ser reconectada. Só o dono do membro pode reconectá-la.",
-  "member.apps.notApproved": "Este membro alcança mais pessoas do que um administrador aprovou para a conta {name} da sua organização. Só um administrador pode aprovar isso.",
-  "member.apps.notGranted": "Este membro não recebeu {name}. Só um administrador pode dar.",
-  "member.route.loadRoster": "Não foi possível carregar seus membros. Recarregue a página.",
-  "member.route.notAvailable": "Este membro não está disponível para você. Pode estar não publicado ou não compartilhado com você.",
-  "member.route.loadOne": "Não foi possível carregar esse membro. Recarregue a página.",
+  "member.gallery.activityNone":
+    "Nenhum membro fez nada nos últimos {days} dias.",
+  "member.gallery.noComponents":
+    "Este membro ainda não pode usar componentes. Ele responde em texto.",
+  "member.gallery.showsRecords":
+    "Mostra os registros do próprio {product}. Não há nada para mostrar até um membro pedir.",
+  "member.roster.empty":
+    "Comece uma conversa com um membro e ele aparece aqui.",
+  "member.demo.approval":
+    "Exemplo: o membro pede aprovação antes de enviar um e-mail, com Recusar e Permitir uma vez",
+  "member.apps.noticeSave":
+    "Salvar também permite que todos que podem usar este membro usem a conta compartilhada {title}.",
+  "member.apps.noticeNoUse":
+    "Este membro não pode usar a conta compartilhada {title} até que um administrador aprove quem pode usar o membro.",
+  "member.apps.wants":
+    "Pronto para usar, mas este membro ainda não recebeu tudo o que as habilidades dele precisam: {list}. Só um administrador pode dar.",
+  "member.apps.owners":
+    "Pronto para usar. Este membro usa a conta {name} do dono.",
+  "member.apps.reconnectOwner":
+    "Este membro usa a conta {name} do dono, que precisa ser reconectada. Só o dono do membro pode reconectá-la.",
+  "member.apps.notApproved":
+    "Este membro alcança mais pessoas do que um administrador aprovou para a conta {name} da sua organização. Só um administrador pode aprovar isso.",
+  "member.apps.notGranted":
+    "Este membro não recebeu {name}. Só um administrador pode dar.",
+  "member.route.loadRoster":
+    "Não foi possível carregar seus membros. Recarregue a página.",
+  "member.route.notAvailable":
+    "Este membro não está disponível para você. Pode estar não publicado ou não compartilhado com você.",
+  "member.route.loadOne":
+    "Não foi possível carregar esse membro. Recarregue a página.",
   "member.route.addPlaceholder": "Adicionar um membro…",
   "member.route.choosePlaceholder": "Escolha um membro…",
   "member.route.noneFound": "Nenhum membro encontrado.",
   "member.route.loadThis": "Não foi possível carregar este membro.",
-  "member.route.loadThisReload": "Não foi possível carregar este membro. Recarregue a página.",
+  "member.route.loadThisReload":
+    "Não foi possível carregar este membro. Recarregue a página.",
   "member.route.noneCalled": "Não há nenhum membro chamado «{name}».",
   "member.route.noneYet": "Ainda não há membros.",
-  "member.route.earlierFailed": "Não foi possível carregar as mensagens anteriores. O membro está respondendo sem elas.",
+  "member.route.earlierFailed":
+    "Não foi possível carregar as mensagens anteriores. O membro está respondendo sem elas.",
   "member.start.picks": "O {product} escolhe o membro certo. Digite",
   "member.start.toChoose": "para escolher um.",
-  "member.start.loadFailed": "Não foi possível carregar seus membros, então não há ninguém para enviar isto. Recarregue a página.",
+  "member.start.loadFailed":
+    "Não foi possível carregar seus membros, então não há ninguém para enviar isto. Recarregue a página.",
   "member.start.explore": "Conhecer os membros",
-  "member.start.sharedFailed": "Não foi possível carregar os membros compartilhados com você.",
+  "member.start.sharedFailed":
+    "Não foi possível carregar os membros compartilhados com você.",
   "member.start.nobody": "Ninguém compartilhou um membro com você ainda.",
-  "member.route.routines": "O que um membro faz em horários marcados, sem que você peça cada vez. Criado e alterado conversando com um membro: esta página só mostra o que está em vigor e permite parar uma delas.",
-  "member.route.memory": "O que seus membros sabem sobre você. Os fatos que você adiciona chegam a todos os membros. O que um membro aprende por conta própria fica com esse membro.",
+  "member.route.routines":
+    "O que um membro faz em horários marcados, sem que você peça cada vez. Criado e alterado conversando com um membro: esta página só mostra o que está em vigor e permite parar uma delas.",
+  "member.route.memory":
+    "O que seus membros sabem sobre você. Os fatos que você adiciona chegam a todos os membros. O que um membro aprende por conta própria fica com esse membro.",
   "member.route.settings": "Configurações do membro",
-  "member.route.signIn": "Seu membro precisa entrar para continuar. O que você digitar aqui vai para o navegador dele, não para a conversa.",
-  "member.route.galleryDesc": "O que um membro pode desenhar em uma conversa. Um administrador escolhe quais cada membro pode usar.",
-  "member.pw.byHand": "Abra o navegador do membro e entre você mesmo. Depois escolha «Já entrei» e o membro continua.",
+  "member.route.signIn":
+    "Seu membro precisa entrar para continuar. O que você digitar aqui vai para o navegador dele, não para a conversa.",
+  "member.route.galleryDesc":
+    "O que um membro pode desenhar em uma conversa. Um administrador escolhe quais cada membro pode usar.",
+  "member.pw.byHand":
+    "Abra o navegador do membro e entre você mesmo. Depois escolha «Já entrei» e o membro continua.",
   "member.pw.openBrowser": "Abrir o navegador do membro",
-  "member.pw.goesIn": "Isto vai direto para o navegador do membro. O membro só fica sabendo se deu certo.",
-  "member.about.team": "Uma equipe de membros gratuita e de código aberto. Ela roda nos planos de IA que você já tem.",
-  "member.lib.reachComputer": "Não foi possível acessar o computador do membro. Tente de novo.",
+  "member.pw.goesIn":
+    "Isto vai direto para o navegador do membro. O membro só fica sabendo se deu certo.",
+  "member.about.team":
+    "Uma equipe de membros gratuita e de código aberto. Ela roda nos planos de IA que você já tem.",
+  "member.lib.reachComputer":
+    "Não foi possível acessar o computador do membro. Tente de novo.",
   "member.lib.loadRoster": "Não foi possível carregar seus membros.",
   "member.lib.loadThis": "Não foi possível carregar este membro.",
-  "member.lib.loadHandoff": "Não foi possível carregar quais membros este pode pedir",
-  "member.lib.separately": "Quais membros podem chamar uma ação ainda é definido separadamente, e aprovar não muda isso.",
+  "member.lib.loadHandoff":
+    "Não foi possível carregar quais membros este pode pedir",
+  "member.lib.separately":
+    "Quais membros podem chamar uma ação ainda é definido separadamente, e aprovar não muda isso.",
   "member.lib.cantChange": "Não foi possível alterar esse membro.",
   "member.lib.loadApps": "Não foi possível carregar os apps deste membro.",
-  "member.lib.loadSharedApps": "Não foi possível carregar os apps compartilhados deste membro.",
+  "member.lib.loadSharedApps":
+    "Não foi possível carregar os apps compartilhados deste membro.",
   "member.lib.publishFailed": "Não foi possível publicar o membro.",
   "member.lib.unpublishFailed": "Não foi possível despublicar o membro.",
-  "member.lib.loadComponents": "Não foi possível carregar os componentes deste membro.",
-  "member.lib.instructionsRequired": "As instruções são obrigatórias. É o que o membro segue.",
+  "member.lib.loadComponents":
+    "Não foi possível carregar os componentes deste membro.",
+  "member.lib.instructionsRequired":
+    "As instruções são obrigatórias. É o que o membro segue.",
   "member.lib.saveFailed": "Não foi possível salvar essa alteração no membro.",
   "member.lib.appsNotLoaded": "Não foi possível carregar os apps deste membro.",
-  "member.lib.appForNotLoaded": "Não foi possível carregar o que {app} faz para este membro.",
+  "member.lib.appForNotLoaded":
+    "Não foi possível carregar a função de {app} para este membro.",
   "member.lib.pick": "Não foi possível escolher um membro.",
   "member.lib.reach": "Não foi possível acessar o membro. Tente de novo.",
-  "member.lib.github": "Permite que o {product} reconheça você no GitHub, para que os eventos de um repositório possam iniciar o trabalho dos seus membros.",
-  "member.lib.orgAccount": "A conta da sua organização. Os membros atuam aqui como a equipe.",
+  "member.lib.github":
+    "Permite que o {product} reconheça você no GitHub, para que os eventos de um repositório possam iniciar o trabalho dos seus membros.",
+  "member.lib.orgAccount":
+    "A conta da sua organização. Os membros atuam aqui como a equipe.",
   "member.lib.opFailed": "Falha na operação do membro",
   "member.lib.resetFailed": "Não foi possível redefinir este membro",
-  "member.lib.needsFailed": "Não foi possível carregar o que seus membros precisam",
+  "member.lib.needsFailed":
+    "Não foi possível carregar o que seus membros precisam",
   "member.lib.stateFailed": "Não foi possível carregar o estado deste membro",
-  "member.lib.activityFailed": "Não foi possível carregar a atividade deste membro",
+  "member.lib.activityFailed":
+    "Não foi possível carregar a atividade deste membro",
   "member.lib.askedAnother": "Pediu a outro membro",
-  "member.lib.notAvailable": "{name} não está disponível para este membro no momento. Um administrador libera os componentes por membro.",
-  "member.lib.notAvailableAll": "{name} não está disponível para este membro no momento. Um administrador libera os componentes por membro, e pode despublicar um deles para todos os membros de uma vez.",
+  "member.lib.notAvailable":
+    "{name} não está disponível para este membro no momento. Um administrador libera os componentes por membro.",
+  "member.lib.notAvailableAll":
+    "{name} não está disponível para este membro no momento. Um administrador libera os componentes por membro, e pode despublicar um deles para todos os membros de uma vez.",
   "member.lib.stopped": "O membro parou sem dizer o motivo.",
   // td-start
   "nav.teamDashboard": "Painel da equipe",
   "td.title": "Painel da equipe",
-  "td.purpose": "Contado a partir dos registros desta instalação. Nada daqui vem de outra instalação, e nada sai desta.",
+  "td.purpose":
+    "Contado a partir dos registros desta instalação. Nada daqui vem de outra instalação, e nada sai desta.",
   "td.period": "Período",
   "td.days": { one: "{count} dia", other: "{count} dias" },
   "td.loading": "Contando o trabalho da equipe…",
-  "td.loadError": "Não foi possível ler o trabalho da equipe. Tente de novo daqui a pouco.",
-  "td.partial": "Este período tem mais registros do que uma leitura consegue trazer, então os mais antigos ficam de fora.",
+  "td.loadError":
+    "Não foi possível ler o trabalho da equipe. Tente de novo daqui a pouco.",
+  "td.partial":
+    "Este período tem mais registros do que uma leitura consegue trazer, então os mais antigos ficam de fora.",
   "td.kpis": "Números principais",
   "td.k.handoffs": "Passagens de trabalho",
   "td.k.time": "Tempo para terminar",
@@ -3803,16 +3893,20 @@ export const pt: Catalog<typeof EN> = {
   "td.feed.approvalAnswered": "Você respondeu um cartão de {name}",
   "td.evals": "Avaliações de comportamento",
   "td.evals.none": "Nenhuma avaliação foi executada nesta instalação ainda.",
-  "td.evals.notVisible": "Este servidor não consegue ver a pasta onde o executor de avaliações grava os relatórios (uma instalação em contêiner não a inclui).",
+  "td.evals.notVisible":
+    "Este servidor não consegue ver a pasta onde o executor de avaliações grava os relatórios (uma instalação em contêiner não a inclui).",
   "td.evals.run": "Execução de {date}, resultado {status}",
   "td.evals.safety": "Segurança",
-  "td.evals.thresholds": "Necessário: cada membro {member}%, casos de segurança {safety}%.",
+  "td.evals.thresholds":
+    "Necessário: cada membro {member}%, casos de segurança {safety}%.",
   // td-end
   // d227-start
   "tbc.button": "Assumir o controle",
-  "tbc.hint": "Para o trabalho de todos os membros, de uma vez. Nada é apagado.",
+  "tbc.hint":
+    "Interrompe o trabalho de todos os membros de uma vez. Nada é apagado.",
   "tbc.confirm": "Parar o trabalho de todos os membros?",
-  "tbc.confirm.detail": "O trabalho em andamento é cancelado, as passagens na fila não começam e suas rotinas esperam até você retomar. Nada é apagado e o computador de nenhum membro é redefinido.",
+  "tbc.confirm.detail":
+    "O trabalho em andamento é cancelado, as passagens na fila não começam e suas rotinas esperam até você retomar. Nada é apagado e o computador de nenhum membro é redefinido.",
   "tbc.confirm.yes": "Parar tudo",
   "tbc.confirm.no": "Cancelar",
   "tbc.working": "Parando…",
@@ -3820,27 +3914,35 @@ export const pt: Catalog<typeof EN> = {
     one: "{count} trabalho interrompido",
     other: "{count} trabalhos interrompidos",
   },
-  "tbc.result.none": "Nada estava em execução. Os membros ficam pausados até você retomar.",
+  "tbc.result.none":
+    "Nada estava em execução. Os membros ficam pausados até você retomar.",
   "tbc.paused": "O trabalho dos membros está pausado.",
   "tbc.resume": "Retomar",
   "tbc.resuming": "Retomando…",
   "tbc.resumed": "Trabalho retomado.",
   "tbc.error": "Não foi possível fazer isso. Tente de novo daqui a pouco.",
   "td.track": "Histórico de resultados",
-  "td.track.note": "Passou: passagens concluídas e ações que você aprovou. Falhou ou recusado: passagens que não terminaram e ações que você recusou. A verificação feita pela Vera não é registrada como dado, então não é contada. Só informação: nunca muda o que precisa de aprovação.",
+  "td.track.note":
+    "Passou: passagens concluídas e ações que você aprovou. Falhou ou recusado: passagens que não terminaram e ações que você recusou. A verificação feita pela Vera não é registrada como dado, então não é contada. Só informação: nunca muda o que precisa de aprovação.",
   "td.track.empty": "Nenhuma entrega ou decisão neste período ainda.",
   "td.track.passed": "Passou",
   "td.track.failed": "Falhou ou recusado",
-  "td.track.detail": "Concluídas {finished} · aprovadas {approved} · não terminaram {didNotFinish} · recusadas {refused}",
+  "td.track.detail":
+    "Concluídas {finished} · aprovadas {approved} · não terminaram {didNotFinish} · recusadas {refused}",
   "td.track.eval": "Avaliação {passed} de {total}",
-  "td.track.row": "{name}: {passed} passaram, {failed} falharam ou foram recusados",
+  "td.track.row":
+    "{name}: {passed} passaram, {failed} falharam ou foram recusados",
   // d227-end
   "home.progress": "Progresso",
-  "home.dashboard": "Sua equipe de relance: o que espera por você, os tokens de hoje e os motores.",
-  "home.teamDashboard": "O trabalho da equipe contado: passagens, aprovações, tempo para terminar e avaliações.",
-  "member.consent.wants": "Este membro quer usar a sua conta {server}. Escolha Permitir uma vez, Sempre permitir ou Pular, depois peça de novo.",
+  "home.dashboard":
+    "Sua equipe de relance: o que espera por você, os tokens de hoje e os motores.",
+  "home.teamDashboard":
+    "O trabalho da equipe contado: passagens, aprovações, tempo para terminar e avaliações.",
+  "member.consent.wants":
+    "Este membro quer usar a sua conta {server}. Escolha Permitir uma vez, Sempre permitir ou Pular, depois peça de novo.",
   "member.consent.allowAll": "Sempre permitir para todos os membros",
-  "member.consent.allowedAll": "Sempre permitido para todos os membros. Peça para tentar de novo.",
+  "member.consent.allowedAll":
+    "Sempre permitido para todos os membros. Peça para tentar de novo.",
   "org.members": "Membros",
   "home.automatic": "Full access para todos os membros de uma vez.",
   // d250-end
@@ -3856,8 +3958,10 @@ export const pt: Catalog<typeof EN> = {
   "msg.you": "Você",
   "msg.copyConversation": "Copiar conversa",
   "saved.title": "Salvos",
-  "saved.lead": "Mensagens que você salvou. Só você as vê, e nenhum membro lê esta página.",
-  "saved.empty": "Nada salvo ainda. Use Salvar em uma mensagem para guardá-la aqui.",
+  "saved.lead":
+    "Mensagens que você salvou. Só você as vê, e nenhum membro lê esta página.",
+  "saved.empty":
+    "Nada salvo ainda. Use Salvar em uma mensagem para guardá-la aqui.",
   "saved.open": "Abrir",
   "saved.remove": "Remover",
   "saved.cut": "Só a primeira parte desta mensagem é guardada.",
