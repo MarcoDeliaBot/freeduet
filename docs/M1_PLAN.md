@@ -4381,3 +4381,25 @@ No model call decides this (no classifier on a local or free assistant): the tes
 **Not verified.** Not run live: the evals above must run on the free engine (iris-46, iris-47, and iris-45 again). The field list is words, not meaning: a long request about something that only looks like a field ("design" in a talk about software design) can be nudged once, and the fallback line then says the colleague who does it; a request the list does not know is not caught. The fixed line has Italian, English and French texts, not checked by a native speaker. Whether the held reply feels slow on a long answer is not measured.
 
 **Decisions left to the maintainer.** None blocks the work. To say: the 600-character budget, and whether the fixed line should follow the person's language (one more sentence per language).
+
+## 193. Dashboard and Cruscotto under Settings; Team Bot becomes member (D250, D252)
+
+**Why.** On 29 November 2026 (10:20) the maintainer decided two things. D250: "Dashboard e cruscotto mettili sotto impostazioni". D252: "Team Bot" shows the member word of D187 (section 150) in English, Italian and French. This changes how the app looks, so the maintainer's yes comes before the merge (preview below).
+
+**D250. Built so far.**
+
+- **Sidebar.** The Dashboard (`/dashboard`, D154) and Team dashboard (`/team-dashboard`, D191) rows are gone from the phone menu (`menu-sheet.tsx`) and from the wide column's `Places` (`wide/team-column.tsx`, where D224 section 170 had put them; D224's two rows are replaced, and its test by a D250 one). They were drawn only in FreeDuet's package, so no other package changes.
+- **Settings.** A new group "Progress" (Italian "Andamento", French "Suivi") in `settings-home.tsx`, between Jobs and System, with the two rows, each with a one-line description (`home.progress`, `home.dashboard`, `home.teamDashboard`; the row names are the existing `nav.dashboard` and `nav.teamDashboard`). The routes did not change, so old links work.
+- **Automatic mode row (added the same morning).** The maintainer could not find "Modalità automatica" (low on `/settings/approvals`). The Safety card in Settings has a row "Automatic mode" ("Full access for all members at once", `home.automatic`, title from `fullaccess.all.title`) linking to `/settings/approvals#automatic-mode`; `full-access-section.tsx` wraps its section in `<div id="automatic-mode">`. The scroll to the anchor is the router's default and is not checked in a browser.
+- **Take back control.** D227 (section 173) had the control in the Team dashboard's header and in the "Working now" strip only, so it moved one page deeper. A third place of the same component: `TakeBackControl variant="foot"` in the sidebar foot, right above Settings, in the wide column and the phone menu, in FreeDuet's package only. Same route, same one confirmation ("Fermo tutto il lavoro dei membri?"), same result line, and it reads whether the pause is on, so "Resume" is there after a reload. No new behaviour, no new route.
+- **Tests.** `wide-layout.test.tsx` and `app-shell.test.tsx` (no dashboard links; the control stands before Settings; the first press only asks; where Manage is shown, neither is drawn), `settings-home.test.tsx` (the card links to both in order, with a line each; the old routes are in the route tree), `freeduet-take-back-control.test.tsx` (the foot control asks once, posts `stop` once, and offers Resume when paused).
+
+**D252. Built so far.** The places in the app that said "Team Bot": the consent card's button and its answer ("Always allow for all members", "Always allowed for every member. Ask it to try again."), and the card's sentence, which was the server's English text (`This Team Bot wants to use your own <server> account...`): the card now says its own catalogue sentence, `member.consent.wants` (en, it, fr), so the server's text is no longer shown; the onboarding diagram's "Team Bots" pill (`org.members`: Members, Membri, Membres); one error fallback in `lib/team-bots.ts`. Code names (`TeamBotConsentCard`, `allow_all_team_bots`, `/api/team-bots`, the server's sentence and its tests) do not change. The test `app-i18n-no-team-bot.test.ts` scans the three catalogues and every non-test source line outside comments.
+
+**Words.** Seven new ids in the twelve catalogues (section "d250"): en, it and fr filled, the nine others empty for a later round.
+
+**Verified.** The new and changed tests fail on `origin/main` and pass after (run under FreeDuet's package, `TENANT_PACKAGE_DIR=../examples/freeduet`, because the D250 rows draw there only). Five tests of `app-shell.test.tsx` that expect the Manage group fail under that package on plain main as well; CI builds the default package, where they pass.
+
+**Not verified.** The look in a real browser beyond the preview screenshots (Italian, light: 1440x900 and 390x844); the sidebar control's confirmation box in the narrow column (it wraps under the button).
+
+**Left to the maintainer.** The look (preview). The French name of the Team dashboard (`nav.teamDashboard`) is still empty in French, so the new card shows it in English there; the translation round fills it.
