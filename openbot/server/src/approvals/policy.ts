@@ -2,6 +2,10 @@ import type { Message } from "@ag-ui/client";
 import { approvalText } from "@openbot/shared/approval-text";
 import { z } from "zod";
 import {
+  isReadOnlyWorkspaceCommand,
+  READ_ONLY_COMMAND_REASON,
+} from "./read-only-command";
+import {
   type CompiledWords,
   CREDENTIALS_OTHER_LANGUAGES,
   foldWords,
@@ -764,6 +768,11 @@ export async function decideAction(input: {
    * still answers it, and a D35 `alwaysAsk` is stricter and comes first.
    */
   mailboxChange?: { request: string | null };
+  /**
+   * D243: this member, or all of the person's work, is paused (D227). A read-only command is then not let
+   * through by the list in `read-only-command.ts`: it goes the ordinary way, which asks. Absent is not paused.
+   */
+  botPaused?: boolean;
 }): Promise<ApprovalPolicyOutcome> {
   const { candidate } = input;
   const safety = safetyRequirement(candidate);
@@ -784,6 +793,33 @@ export async function decideAction(input: {
   const mailboxIn = standingRule
     ? (input.mailboxChange ?? { request: null })
     : input.mailboxChange;
+  /*
+   * D243 (docs/M1_PLAN.md section 189): a command of the member's own computer that the parser in
+   * `read-only-command.ts` proves read-only runs without a card and without the reviewer, so a limit on the
+   * reviewer's engine does not turn every `ls` into a card. Only when nothing stricter holds: no D35 reason
+   * (a routine's command, a standing rule), no pause, and no rule of the team or of the person that asks,
+   * hands off or waits on the reviewer. Full access is not needed and is not looked at. Everything the
+   * parser does not prove goes on to the layers below, unchanged.
+   */
+  if (
+    !alwaysAsk &&
+    !standingRule &&
+    !input.botPaused &&
+    isReadOnlyWorkspaceCommand(candidate)
+  ) {
+    const strictest = strictestRule(
+      candidate,
+      input.team,
+      input.customRulesEnabled ? input.personal : [],
+    );
+    if (!strictest || strictest.rule.behaviour === "allow")
+      return {
+        behaviour: "allow",
+        source: "read_only_command",
+        reason: READ_ONLY_COMMAND_REASON,
+        ...(strictest ? { ruleId: strictest.rule.id } : {}),
+      };
+  }
   if (input.fullAccess && !alwaysAsk && !standingRule) {
     const granted = fullAccessOutcome(
       candidate,
