@@ -3713,8 +3713,10 @@ export const pl: Catalog<typeof EN> = {
     "Co asystent dostaje, gdy użyjesz polecenia. Napisz to jako instrukcję dla asystenta.",
   "member.skill.listTitle": "Asystenci",
   "member.skill.noneOwned": "Nie masz jeszcze własnego asystenta.",
-  "member.skill.pickLead": "Asystenci, których tu wybierzesz, oferują",
-  "member.skill.pickTail": "po wpisaniu",
+  "member.skill.pickSentence":
+    "Asystenci, których tu wybierzesz, oferują {skill} po wpisaniu {slash}.",
+  "member.skill.typeSentence":
+    "Wpisz {slash} i nazwę umiejętności, żeby dać asystentowi tę instrukcję. Widzisz je tylko Ty, a działają na asystentach, których masz.",
   "member.skill.keepIt": "Asystenci, którzy już ją mają, zachowują ją.",
   "member.skill.namingNoAccess":
     "Wymienienie narzędzia nie daje dostępu. Asystent może z nich korzystać tylko wtedy, gdy już je ma.",
@@ -3727,8 +3729,6 @@ export const pl: Catalog<typeof EN> = {
     "{ref}: używa dowolnej aplikacji do badań, jaką ma asystent",
   "member.skill.loadsTools":
     "Użycie tej umiejętności wczytuje te narzędzia do tej odpowiedzi. Nie daje dostępu. Asystent może używać tylko narzędzi, które już ma.",
-  "member.skill.typeSlash":
-    "i nazwę umiejętności, żeby dać asystentowi tę instrukcję. Widzisz je tylko Ty, a działają na asystentach, których masz.",
   "member.skill.workspaceDesc":
     "Administrator pisze je dla wszystkich i wybiera, którzy asystenci z nich korzystają.",
   "member.handoff.desc":
@@ -3748,6 +3748,43 @@ export const pl: Catalog<typeof EN> = {
     "Ten asystent ma klucz, więc może używać swoich narzędzi. Jeśli zrobisz nowy klucz, stary przestanie działać od razu.",
   "member.key.none":
     "Ten asystent nie ma jeszcze klucza. Może rozmawiać, ale nie może używać narzędzi. Wygeneruj klucz i dodaj go do konfiguracji agenta.",
+  "member.title.freeduet": "Prawa ręka",
+  "member.title.creator": "Twórca",
+  "member.title.inbox": "Obsługa poczty",
+  "member.title.counsel": "Doradca prawny",
+  "member.title.bookkeeper": "Obsługa księgowa",
+  "member.title.concierge": "Konsjerż",
+  "member.title.writer": "Autor tekstów",
+  "member.title.fixer": "Złota rączka",
+  "member.title.chef": "Kucharz",
+  "member.title.reviewer": "Recenzent",
+  "member.title.marketer": "Specjalista ds. marketingu",
+  "member.title.video": "Twórca wideo",
+  "member.title.trainer": "Trener modeli",
+  "member.title.webdev": "Programowanie WWW",
+  "member.title.gamedev": "Tworzenie gier i aplikacji",
+  "member.title.designer": "Projektowanie graficzne",
+  "member.owner.yours": "ciebie",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "innej osoby",
+  "member.proposed.done": "Gotowe",
+  "member.proposed.waiting": "Czeka na ciebie",
+  "member.proposed.badgeNotCreated": "Nie utworzono",
+  "member.proposed.nothingUntil":
+    "Nic nie powstaje, dopóki nie klikniesz {button}.",
+  "member.proposed.createIt": "Utwórz",
+  "member.proposed.creating": "Tworzenie…",
+  "member.proposed.dontCreate": "Nie tworzyć",
+  "member.proposed.labelName": "Nazwa",
+  "member.proposed.labelJob": "Stanowisko",
+  "member.proposed.labelSkills": "Umiejętności",
+  "member.proposed.none": "Brak",
+  "member.proposed.instructions":
+    "Jego instrukcje. Stosuje się do nich przy każdej odpowiedzi.",
+  "member.proposed.startsPrivate":
+    "Zaczyna jako prywatny, bez aplikacji. Aplikacje dodaje się później, na jego stronie.",
+  "member.proposed.titleNew": "Utwórz: {name}",
+  "member.proposed.titleAgain": "Utwórz {name} ponownie",
   "member.proposed.writing": "Pisanie asystenta…",
   "member.proposed.notCreated": "Asystent nie został utworzony.",
   "member.proposed.clash":

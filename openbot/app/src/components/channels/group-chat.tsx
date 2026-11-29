@@ -100,7 +100,7 @@ export function GroupChat({ channelId }: { channelId: string }) {
           </p>
         ) : null}
         <Composer
-          agents={toAgentOptions(bots)}
+          agents={toAgentOptions(bots, t)}
           className="mt-auto w-full"
           commands={[]}
           compact

@@ -3616,8 +3616,10 @@ export const de: Catalog<typeof EN> = {
     "Was dem Mitglied gesagt wird, wenn du den Befehl nutzt. Schreib es als Anweisung an das Mitglied.",
   "member.skill.listTitle": "Mitglieder",
   "member.skill.noneOwned": "Du hast noch kein eigenes Mitglied.",
-  "member.skill.pickLead": "Mitglieder, die du hier auswählst, bieten",
-  "member.skill.pickTail": "an, wenn du eintippst:",
+  "member.skill.pickSentence":
+    "Mitglieder, die du hier auswählst, bieten {skill} an, wenn du {slash} eintippst.",
+  "member.skill.typeSentence":
+    "Tippe {slash} und den Namen einer Fähigkeit, um einem Mitglied diese Anweisung zu geben. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
   "member.skill.keepIt": "Mitglieder, die sie schon haben, behalten sie.",
   "member.skill.namingNoAccess":
     "Ein Werkzeug zu nennen, gibt keinen Zugriff. Ein Mitglied kann Werkzeuge nur nutzen, wenn es sie schon hat.",
@@ -3630,8 +3632,6 @@ export const de: Catalog<typeof EN> = {
     "{ref}: nutzt die Recherche-App, die das Mitglied hat",
   "member.skill.loadsTools":
     "Diese Fähigkeit lädt für diese Antwort diese Werkzeuge. Sie gibt keinen Zugriff. Ein Mitglied kann nur Werkzeuge nutzen, die es schon hat.",
-  "member.skill.typeSlash":
-    "und der Name einer Fähigkeit gibt einem Mitglied diese Anweisung. Nur du siehst deine, und sie wirken auf Mitglieder, die dir gehören.",
   "member.skill.workspaceDesc":
     "Ein Administrator schreibt sie für alle und wählt aus, welche Mitglieder sie nutzen.",
   "member.handoff.desc":
@@ -3651,6 +3651,43 @@ export const de: Catalog<typeof EN> = {
     "Dieses Mitglied hat einen Schlüssel und kann daher seine Werkzeuge nutzen. Wenn du einen neuen Schlüssel erstellst, hört der alte sofort auf zu funktionieren.",
   "member.key.none":
     "Dieses Mitglied hat noch keinen Schlüssel. Es kann sprechen, aber keine Werkzeuge nutzen. Erstelle einen Schlüssel und füge ihn in die Konfiguration deines Agenten ein.",
+  "member.title.freeduet": "Rechte Hand",
+  "member.title.creator": "Ersteller",
+  "member.title.inbox": "E-Mail-Assistent",
+  "member.title.counsel": "Rechtsberater",
+  "member.title.bookkeeper": "Buchhalter",
+  "member.title.concierge": "Concierge",
+  "member.title.writer": "Texter",
+  "member.title.fixer": "Handwerker",
+  "member.title.chef": "Koch",
+  "member.title.reviewer": "Prüfer",
+  "member.title.marketer": "Marketing-Fachkraft",
+  "member.title.video": "Videoproduzent",
+  "member.title.trainer": "Modelltrainer",
+  "member.title.webdev": "Webentwicklung",
+  "member.title.gamedev": "Spiele- und App-Entwicklung",
+  "member.title.designer": "Grafikdesign",
+  "member.owner.yours": "dir",
+  "member.owner.builtIn": "zu {product}",
+  "member.owner.other": "jemand anderem",
+  "member.proposed.done": "Erledigt",
+  "member.proposed.waiting": "Wartet auf dich",
+  "member.proposed.badgeNotCreated": "Nicht erstellt",
+  "member.proposed.nothingUntil":
+    "Nichts wird erstellt, bis du {button} drückst.",
+  "member.proposed.createIt": "Erstellen",
+  "member.proposed.creating": "Wird erstellt…",
+  "member.proposed.dontCreate": "Nicht erstellen",
+  "member.proposed.labelName": "Name",
+  "member.proposed.labelJob": "Funktion",
+  "member.proposed.labelSkills": "Skills",
+  "member.proposed.none": "Keine",
+  "member.proposed.instructions":
+    "Seine Anweisungen. Er hält sich bei jeder Antwort daran.",
+  "member.proposed.startsPrivate":
+    "Er startet privat, ohne Apps. Apps werden danach auf seiner Seite hinzugefügt.",
+  "member.proposed.titleNew": "{name} erstellen",
+  "member.proposed.titleAgain": "{name} erneut erstellen",
   "member.proposed.writing": "Das Mitglied wird ausgearbeitet…",
   "member.proposed.notCreated": "Das Mitglied wurde nicht angelegt.",
   "member.proposed.clash":

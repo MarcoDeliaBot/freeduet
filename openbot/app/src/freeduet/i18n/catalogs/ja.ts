@@ -3564,8 +3564,10 @@ export const ja: Catalog<typeof EN> = {
     "コマンドを使ったとき、メンバーに伝えることです。メンバーへの指示として書いてください。",
   "member.skill.listTitle": "メンバー",
   "member.skill.noneOwned": "まだ、あなたのメンバーはいません。",
-  "member.skill.pickLead": "ここで選んだメンバーは、",
-  "member.skill.pickTail": "を提供します。入力するときは",
+  "member.skill.pickSentence":
+    "ここで選んだメンバーは、{slash}と入力すると{skill}を提供します。",
+  "member.skill.typeSentence":
+    "{slash}に続けてスキル名を入力すると、メンバーにその指示を与えられます。見えるのはあなたのものだけで、あなたが所有するメンバーで動きます。",
   "member.skill.keepIt": "そのスキルを持つメンバーは、それを保ちます。",
   "member.skill.namingNoAccess":
     "ツール名を指定しても、アクセス権は与えられません。メンバーは、すでに持っているものしか使えません。",
@@ -3578,8 +3580,6 @@ export const ja: Catalog<typeof EN> = {
     "{ref}：メンバーが持っている調査用アプリを使います",
   "member.skill.loadsTools":
     "このスキルを使うと、その返信のためにこれらのツールを読み込みます。アクセス権は与えません。メンバーは、すでに持っているツールしか使えません。",
-  "member.skill.typeSlash":
-    "に続けてスキル名を入力すると、メンバーにその指示を与えられます。見えるのはあなたのものだけで、あなたが所有するメンバーで動きます。",
   "member.skill.workspaceDesc":
     "管理者が全員向けにこれを作成し、どのメンバーが使うかを選びます。",
   "member.handoff.desc":
@@ -3599,6 +3599,42 @@ export const ja: Catalog<typeof EN> = {
     "このメンバーはキーを持っているので、ツールを使えます。新しいキーを作ると、古いキーはすぐに使えなくなります。",
   "member.key.none":
     "このメンバーにはまだキーがありません。会話はできますが、ツールは使えません。キーを作成し、エージェントの設定に追加してください。",
+  "member.title.freeduet": "右腕",
+  "member.title.creator": "クリエイター",
+  "member.title.inbox": "メール係",
+  "member.title.counsel": "法務顧問",
+  "member.title.bookkeeper": "経理担当",
+  "member.title.concierge": "コンシェルジュ",
+  "member.title.writer": "ライター",
+  "member.title.fixer": "修理担当",
+  "member.title.chef": "シェフ",
+  "member.title.reviewer": "レビュー担当",
+  "member.title.marketer": "マーケター",
+  "member.title.video": "動画クリエイター",
+  "member.title.trainer": "モデルトレーナー",
+  "member.title.webdev": "Web開発",
+  "member.title.gamedev": "ゲーム・アプリ開発",
+  "member.title.designer": "グラフィックデザイン",
+  "member.owner.yours": "あなた",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "ほかの人",
+  "member.proposed.done": "完了",
+  "member.proposed.waiting": "あなたの確認待ち",
+  "member.proposed.badgeNotCreated": "未作成",
+  "member.proposed.nothingUntil":
+    "「{button}」を押すまで、何も作成されません。",
+  "member.proposed.createIt": "作成",
+  "member.proposed.creating": "作成中…",
+  "member.proposed.dontCreate": "作成しない",
+  "member.proposed.labelName": "名前",
+  "member.proposed.labelJob": "役職",
+  "member.proposed.labelSkills": "スキル",
+  "member.proposed.none": "なし",
+  "member.proposed.instructions": "その指示。返信のたびにこれに従います。",
+  "member.proposed.startsPrivate":
+    "最初は非公開で、アプリはありません。アプリは後からそのページで追加します。",
+  "member.proposed.titleNew": "{name}を作成",
+  "member.proposed.titleAgain": "{name}をもう一度作成",
   "member.proposed.writing": "メンバーを作成しています…",
   "member.proposed.notCreated": "メンバーは作成されませんでした。",
   "member.proposed.clash":

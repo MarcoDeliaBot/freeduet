@@ -3477,8 +3477,10 @@ export const tr: Catalog<typeof EN> = {
     "Komutu kullandığında asistana ne söylenir. Bunu asistana talimat olarak yaz.",
   "member.skill.listTitle": "Asistanlar",
   "member.skill.noneOwned": "Henüz kendi asistanın yok.",
-  "member.skill.pickLead": "Burada seçtiğin asistanlar",
-  "member.skill.pickTail": "önerir, yazdığında",
+  "member.skill.pickSentence":
+    "Burada seçtiğin asistanlar, {slash} yazdığında {skill} önerir.",
+  "member.skill.typeSentence":
+    "{slash} yazıp bir becerinin adını ekle; böylece o talimatı bir asistana vermiş olursun. Bunları yalnızca sen görürsün; sahip olduğun asistanlarda çalışırlar.",
   "member.skill.keepIt": "Buna sahip olan asistanlar onu korur.",
   "member.skill.namingNoAccess":
     "Bir aracın adını yazmak erişim vermez. Asistan, bunlara zaten sahipse yalnızca bunları kullanabilir.",
@@ -3491,8 +3493,6 @@ export const tr: Catalog<typeof EN> = {
     "{ref}: asistanın sahip olduğu araştırma uygulamasını kullanır",
   "member.skill.loadsTools":
     "Bu beceriyi kullanmak, o yanıt için bu araçları yükler. Erişim vermez. Asistan yalnızca zaten sahip olduğu araçları kullanabilir.",
-  "member.skill.typeSlash":
-    "ve bir becerinin adını, o talimatı bir asistana vermek için. Bunları yalnızca sen görürsün; sahip olduğun asistanlarda çalışırlar.",
   "member.skill.workspaceDesc":
     "Bir yönetici bunları herkes için yazar ve hangi asistanların bunları kullanacağını seçer.",
   "member.handoff.desc":
@@ -3513,6 +3513,42 @@ export const tr: Catalog<typeof EN> = {
     "Bu asistanın bir anahtarı var, bu yüzden araçlarını kullanabilir. Yeni bir anahtar oluşturursan eski anahtar hemen çalışmayı bırakır.",
   "member.key.none":
     "Bu asistanın henüz anahtarı yok. Konuşabilir ama araçları kullanamaz. Bir anahtar üret ve bunu ajanının ayarlarına ekle.",
+  "member.title.freeduet": "Sağ kol",
+  "member.title.creator": "Yaratıcı",
+  "member.title.inbox": "Posta düzenleyici",
+  "member.title.counsel": "Hukuk danışmanı",
+  "member.title.bookkeeper": "Muhasebeci",
+  "member.title.concierge": "Konsiyerj",
+  "member.title.writer": "Metin yazarı",
+  "member.title.fixer": "Tamirci",
+  "member.title.chef": "Aşçı",
+  "member.title.reviewer": "Gözden geçirici",
+  "member.title.marketer": "Pazarlama uzmanı",
+  "member.title.video": "Video yapımcısı",
+  "member.title.trainer": "Model eğitmeni",
+  "member.title.webdev": "Web geliştirme",
+  "member.title.gamedev": "Oyun ve uygulama geliştirme",
+  "member.title.designer": "Grafik tasarım",
+  "member.owner.yours": "sen",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "başka biri",
+  "member.proposed.done": "Tamamlandı",
+  "member.proposed.waiting": "Senin onayını bekliyor",
+  "member.proposed.badgeNotCreated": "Oluşturulmadı",
+  "member.proposed.nothingUntil":
+    "{button} düğmesine basana kadar hiçbir şey oluşturulmaz.",
+  "member.proposed.createIt": "Oluştur",
+  "member.proposed.creating": "Oluşturuluyor…",
+  "member.proposed.dontCreate": "Oluşturma",
+  "member.proposed.labelName": "Ad",
+  "member.proposed.labelJob": "Unvan",
+  "member.proposed.labelSkills": "Beceriler",
+  "member.proposed.none": "Yok",
+  "member.proposed.instructions": "Talimatları. Her yanıtında bunlara uyar.",
+  "member.proposed.startsPrivate":
+    "Özel olarak başlar, uygulamasız. Uygulamalar sonra sayfasından eklenir.",
+  "member.proposed.titleNew": "{name} oluştur",
+  "member.proposed.titleAgain": "{name} yeniden oluştur",
   "member.proposed.writing": "Asistan yazılıyor…",
   "member.proposed.notCreated": "Asistan oluşturulmadı.",
   "member.proposed.clash":

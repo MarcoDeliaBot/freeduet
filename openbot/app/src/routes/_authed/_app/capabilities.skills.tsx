@@ -26,6 +26,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { codeSentence } from "@/freeduet/i18n/code-sentence";
 import { useT } from "@/freeduet/i18n/provider";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { removeSkillMutationOptions } from "@/lib/plugins/mutations";
@@ -129,11 +130,9 @@ function SkillsPage() {
               New skill
             </Button>
           }
-          description={
-            <>
-              Type <code>/</code> {t("member.skill.typeSlash")}
-            </>
-          }
+          description={codeSentence(t, "member.skill.typeSentence", {
+            slash: "/",
+          })}
           title="Your skills"
         >
           {/*

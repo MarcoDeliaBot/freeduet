@@ -31,6 +31,7 @@ import {
   botAttentionQueryOptions,
 } from "@/lib/bot-lifecycle/queries";
 import { wantFirstUnread } from "@/lib/channels/first-unread";
+import { memberTitle } from "@/freeduet/i18n/member-title";
 import { useT } from "@/freeduet/i18n/provider";
 
 /**
@@ -174,7 +175,9 @@ function RosterRows({
             </ItemMedia>
             <ItemContent>
               <ItemTitle>{agent.name}</ItemTitle>
-              <ItemDescription>{summary || agent.title}</ItemDescription>
+              <ItemDescription>
+                {summary || memberTitle(t, agent)}
+              </ItemDescription>
             </ItemContent>
             <ItemActions>
               {state && needsInput(state) > 0 ? (

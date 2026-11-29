@@ -3471,8 +3471,10 @@ export const ko: Catalog<typeof EN> = {
     "이 명령을 쓸 때 멤버에게 전달되는 내용입니다. 멤버에게 하는 지시처럼 쓰세요.",
   "member.skill.listTitle": "멤버",
   "member.skill.noneOwned": "아직 직접 만든 멤버가 없습니다.",
-  "member.skill.pickLead": "여기서 고른 멤버에게는 명령",
-  "member.skill.pickTail": "을(를) 붙입니다. 입력할 때 쓰는 키는",
+  "member.skill.pickSentence":
+    "여기서 고른 멤버에게는 명령 {skill}을(를) 붙입니다. 입력할 때 쓰는 키는 {slash}입니다.",
+  "member.skill.typeSentence":
+    "{slash} 다음에 스킬 이름을 적으면 멤버에게 그 지시를 줍니다. 나만 볼 수 있으며, 직접 만든 멤버에게만 작동합니다.",
   "member.skill.keepIt": "이미 가진 멤버는 그대로 유지합니다.",
   "member.skill.namingNoAccess":
     "도구 이름을 적는다고 접근 권한이 생기지는 않습니다. 멤버는 이미 가지고 있는 도구만 쓸 수 있습니다.",
@@ -3483,8 +3485,6 @@ export const ko: Catalog<typeof EN> = {
   "member.skill.researchTitle": "{ref}: 멤버가 가진 리서치 앱 중 하나를 씁니다",
   "member.skill.loadsTools":
     "이 스킬을 쓰면 그 답변에 이 도구들이 불러와집니다. 접근 권한을 주지는 않습니다. 멤버는 이미 가진 도구만 쓸 수 있습니다.",
-  "member.skill.typeSlash":
-    "다음에 스킬 이름을 적으면 멤버에게 그 지시를 줍니다. 나만 볼 수 있으며, 직접 만든 멤버에게만 작동합니다.",
   "member.skill.workspaceDesc":
     "관리자가 모두를 위해 이것을 작성하고, 어떤 멤버가 쓸지 고릅니다.",
   "member.handoff.desc":
@@ -3504,6 +3504,43 @@ export const ko: Catalog<typeof EN> = {
     "이 멤버에게 키가 있어서 도구를 쓸 수 있습니다. 새 키를 만들면 예전 키는 바로 작동을 멈춥니다.",
   "member.key.none":
     "이 멤버에게는 아직 키가 없습니다. 대화는 할 수 있지만 도구는 쓸 수 없습니다. 키를 만들어 에이전트 설정에 추가하세요.",
+  "member.title.freeduet": "오른팔",
+  "member.title.creator": "크리에이터",
+  "member.title.inbox": "메일 담당",
+  "member.title.counsel": "법률 고문",
+  "member.title.bookkeeper": "회계 담당",
+  "member.title.concierge": "컨시어지",
+  "member.title.writer": "작가",
+  "member.title.fixer": "수리 담당",
+  "member.title.chef": "요리사",
+  "member.title.reviewer": "검토 담당",
+  "member.title.marketer": "마케터",
+  "member.title.video": "영상 제작자",
+  "member.title.trainer": "모델 트레이너",
+  "member.title.webdev": "웹 개발",
+  "member.title.gamedev": "게임·앱 개발",
+  "member.title.designer": "그래픽 디자인",
+  "member.owner.yours": "당신",
+  "member.owner.builtIn": "{product}",
+  "member.owner.other": "다른 사람",
+  "member.proposed.done": "완료",
+  "member.proposed.waiting": "확인 대기 중",
+  "member.proposed.badgeNotCreated": "만들어지지 않음",
+  "member.proposed.nothingUntil":
+    "{button}을(를) 누르기 전에는 아무것도 만들어지지 않습니다.",
+  "member.proposed.createIt": "만들기",
+  "member.proposed.creating": "만드는 중…",
+  "member.proposed.dontCreate": "만들지 않기",
+  "member.proposed.labelName": "이름",
+  "member.proposed.labelJob": "직책",
+  "member.proposed.labelSkills": "스킬",
+  "member.proposed.none": "없음",
+  "member.proposed.instructions":
+    "이 멤버의 지침입니다. 답변할 때마다 이 지침을 따릅니다.",
+  "member.proposed.startsPrivate":
+    "처음에는 비공개이고 앱이 없습니다. 앱은 나중에 그 페이지에서 추가합니다.",
+  "member.proposed.titleNew": "{name} 만들기",
+  "member.proposed.titleAgain": "{name} 다시 만들기",
   "member.proposed.writing": "멤버를 작성하는 중…",
   "member.proposed.notCreated": "멤버가 만들어지지 않았습니다.",
   "member.proposed.clash":

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
-import { englishT, useT } from "@/freeduet/i18n/provider";
+import { type T, useT } from "@/freeduet/i18n/provider";
 import type { AgentFormValues } from "@/lib/agents/form";
 import {
   botCardAnswer,
@@ -94,8 +94,8 @@ export function ProposedBotCard({
     const madeId = wasCreated(result) ? createdBotIdIn(result) : null;
     const completed = (
       <GalleryFrame
-        action={<Badge tone="neutral">Done</Badge>}
-        title={titleFor(args.name, clashes)}
+        action={<Badge tone="neutral">{t("member.proposed.done")}</Badge>}
+        title={titleFor(args.name, clashes, t)}
       >
         <p className="text-sm">{result}</p>
         {madeId ? <TalkToIt agentId={madeId} name={args.name} /> : null}
@@ -106,7 +106,7 @@ export function ProposedBotCard({
 
   if (!respond) {
     return (
-      <GalleryFrame title={titleFor(args.name, clashes)}>
+      <GalleryFrame title={titleFor(args.name, clashes, t)}>
         <p className="text-muted-foreground text-sm">
           {t("member.proposed.writing")}
         </p>
@@ -150,39 +150,46 @@ export function ProposedBotCard({
 
   return (
     <GalleryFrame
-      action={<Badge tone="caution">Waiting on you</Badge>}
+      action={<Badge tone="caution">{t("member.proposed.waiting")}</Badge>}
       caption={
         clashes
           ? t("member.proposed.clash", {
               title: clashes.title,
-              owner:
-                clashes.ownership === "the deployment's"
-                  ? `built into ${appConfig.brand.productName}`
-                  : clashes.ownership,
+              owner: ownerWords(clashes.ownership, t),
             })
-          : "Nothing is created until you press Create it."
+          : t("member.proposed.nothingUntil", {
+              button: t("member.proposed.createIt"),
+            })
       }
-      title={titleFor(values.name, clashes)}
+      title={titleFor(values.name, clashes, t)}
     >
       <dl className="grid grid-cols-[minmax(0,7rem)_1fr] gap-x-4 gap-y-1.5 text-sm">
-        <dt className="truncate text-muted-foreground">Name</dt>
+        <dt className="truncate text-muted-foreground">
+          {t("member.proposed.labelName")}
+        </dt>
         <dd className="min-w-0 break-words font-medium">{values.name}</dd>
-        <dt className="truncate text-muted-foreground">Job</dt>
+        <dt className="truncate text-muted-foreground">
+          {t("member.proposed.labelJob")}
+        </dt>
         <dd className="min-w-0 break-words">{values.title}</dd>
-        <dt className="truncate text-muted-foreground">Skills</dt>
+        <dt className="truncate text-muted-foreground">
+          {t("member.proposed.labelSkills")}
+        </dt>
         <dd className="min-w-0 break-words">
           {skills.length > 0 ? (
             <span className="font-mono text-xs">
               {skills.map((slug) => `/${slug}`).join(", ")}
             </span>
           ) : (
-            <span className="text-muted-foreground">None</span>
+            <span className="text-muted-foreground">
+              {t("member.proposed.none")}
+            </span>
           )}
         </dd>
       </dl>
 
       <p className="mt-3 text-muted-foreground text-xs">
-        Its instructions. It follows these every time it replies.
+        {t("member.proposed.instructions")}
       </p>
       {/*
        * Scrolled rather than clamped, and the distinction is the whole point of the card. A clamp
@@ -194,7 +201,7 @@ export function ProposedBotCard({
       </p>
 
       <p className="mt-2 text-muted-foreground text-xs">
-        It starts private, with no apps. Apps are added on its page afterwards.
+        {t("member.proposed.startsPrivate")}
       </p>
 
       {refusal ? (
@@ -209,7 +216,9 @@ export function ProposedBotCard({
           onClick={() => void make()}
           size="sm"
         >
-          {sending === "create" ? "Creating…" : "Create it"}
+          {sending === "create"
+            ? t("member.proposed.creating")
+            : t("member.proposed.createIt")}
         </Button>
         <Button
           disabled={Boolean(sending)}
@@ -217,21 +226,37 @@ export function ProposedBotCard({
           size="sm"
           variant="outline"
         >
-          {sending === "decline" ? "…" : "Don't create"}
+          {sending === "decline" ? "…" : t("member.proposed.dontCreate")}
         </Button>
       </div>
     </GalleryFrame>
   );
 }
 
+/**
+ * Whose the clashing member is, in the app's words. `ownershipOf` names three owners, and the
+ * deployment's is written "built into" the product's name.
+ */
+function ownerWords(ownership: string, t: T): string {
+  if (ownership === "the deployment's")
+    return t("member.owner.builtIn", { product: appConfig.brand.productName });
+  return ownership === "yours"
+    ? t("member.owner.yours")
+    : t("member.owner.other");
+}
+
 function titleFor(
   name: string | undefined,
   clashes: { title: string } | undefined,
+  t: T,
 ): string {
-  const called = name?.trim()
-    ? name.trim()
-    : englishT("member.proposed.newOne");
-  return clashes ? `Create ${called}, again` : `Create ${called}`;
+  const called = name?.trim() ? name.trim() : t("member.proposed.newOne");
+  return t(
+    clashes ? "member.proposed.titleAgain" : "member.proposed.titleNew",
+    {
+      name: called,
+    },
+  );
 }
 
 /**
@@ -293,7 +318,9 @@ function Unwritable({
 
   return (
     <GalleryFrame
-      action={<Badge tone="neutral">Not created</Badge>}
+      action={
+        <Badge tone="neutral">{t("member.proposed.badgeNotCreated")}</Badge>
+      }
       title={t("member.proposed.create")}
     >
       <p className="text-sm">{t("member.proposed.cantCreate")}</p>

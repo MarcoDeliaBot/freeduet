@@ -3643,8 +3643,10 @@ export const es: Catalog<typeof EN> = {
     "Lo que se le dice al miembro cuando usas el comando. Escríbelo como instrucciones para el miembro.",
   "member.skill.listTitle": "Miembros",
   "member.skill.noneOwned": "Todavía no tienes un miembro propio.",
-  "member.skill.pickLead": "Los miembros que elijas aquí ofrecen",
-  "member.skill.pickTail": "cuando escribes",
+  "member.skill.pickSentence":
+    "Los miembros que elijas aquí ofrecen {skill} cuando escribes {slash}.",
+  "member.skill.typeSentence":
+    "Escribe {slash} y el nombre de una habilidad para dar esa instrucción a un miembro. Solo tú ves las tuyas, y funcionan con los miembros que son tuyos.",
   "member.skill.keepIt": "Los miembros que ya lo tienen lo conservan.",
   "member.skill.namingNoAccess":
     "Nombrar una herramienta no da acceso. Un miembro solo puede usar estas si ya las tiene.",
@@ -3657,8 +3659,6 @@ export const es: Catalog<typeof EN> = {
     "{ref}: usa la app de investigación que tenga el miembro",
   "member.skill.loadsTools":
     "Usar esta habilidad carga estas herramientas para esa respuesta. No da acceso. Un miembro solo puede usar las herramientas que ya tiene.",
-  "member.skill.typeSlash":
-    "y el nombre de una habilidad para dar esa instrucción a un miembro. Solo tú ves las tuyas, y funcionan con los miembros que son tuyos.",
   "member.skill.workspaceDesc":
     "Un administrador las escribe para todos y elige qué miembros las usan.",
   "member.handoff.desc":
@@ -3678,10 +3678,46 @@ export const es: Catalog<typeof EN> = {
     "Este miembro tiene una clave, así que puede usar sus herramientas. Si creas una clave nueva, la anterior deja de funcionar de inmediato.",
   "member.key.none":
     "Este miembro todavía no tiene clave. Puede conversar, pero no usar herramientas. Genera una clave y añádela a la configuración de tu agente.",
+  "member.title.freeduet": "Mano derecha",
+  "member.title.creator": "Creador",
+  "member.title.inbox": "Gestor de correo",
+  "member.title.counsel": "Asesor legal",
+  "member.title.bookkeeper": "Contable",
+  "member.title.concierge": "Conserje",
+  "member.title.writer": "Redactor",
+  "member.title.fixer": "Reparador",
+  "member.title.chef": "Cocinero",
+  "member.title.reviewer": "Revisor",
+  "member.title.marketer": "Experto en marketing",
+  "member.title.video": "Creador de vídeos",
+  "member.title.trainer": "Entrenador de modelos",
+  "member.title.webdev": "Desarrollo web",
+  "member.title.gamedev": "Desarrollo de juegos y apps",
+  "member.title.designer": "Diseño gráfico",
+  "member.owner.yours": "tuyo",
+  "member.owner.builtIn": "de {product}",
+  "member.owner.other": "de otra persona",
+  "member.proposed.done": "Hecho",
+  "member.proposed.waiting": "Espera tu decisión",
+  "member.proposed.badgeNotCreated": "No creado",
+  "member.proposed.nothingUntil": "No se crea nada hasta que pulses {button}.",
+  "member.proposed.createIt": "Crear",
+  "member.proposed.creating": "Creando…",
+  "member.proposed.dontCreate": "No crear",
+  "member.proposed.labelName": "Nombre",
+  "member.proposed.labelJob": "Puesto",
+  "member.proposed.labelSkills": "Habilidades",
+  "member.proposed.none": "Ninguna",
+  "member.proposed.instructions":
+    "Sus instrucciones. Las sigue cada vez que responde.",
+  "member.proposed.startsPrivate":
+    "Empieza en privado y sin apps. Las apps se añaden después, en su página.",
+  "member.proposed.titleNew": "Crear {name}",
+  "member.proposed.titleAgain": "Crear {name} de nuevo",
   "member.proposed.writing": "Redactando al miembro…",
   "member.proposed.notCreated": "No se creó el miembro.",
   "member.proposed.clash":
-    "Ya hay un {title}, y es de {owner}. Dos miembros con el mismo nombre son difíciles de distinguir.",
+    "Ya hay un {title}, y es {owner}. Dos miembros con el mismo nombre son difíciles de distinguir.",
   "member.proposed.newOne": "un miembro nuevo",
   "member.proposed.open": "Abrir a {name}",
   "member.proposed.theMember": "el miembro",

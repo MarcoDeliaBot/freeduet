@@ -264,7 +264,8 @@ test("at 1280 the column lists all sixteen members, plus one of the person's own
   expect(names[16]).toBe("Pip");
   // Otto has a card waiting in the inbox: his state says so, the others show their job.
   expect(within(list).getByText("Waiting for you")).toBeTruthy();
-  expect(within(list).getByText("Chief of Staff")).toBeTruthy();
+  // Iris's title was "Chief of Staff" before D266; a shipped member with that title reads "Right hand" (D271).
+  expect(within(list).getByText("Right hand")).toBeTruthy();
   const column = view.container.querySelector("aside");
   expect(column?.getAttribute("data-band")).toBe("full");
 });

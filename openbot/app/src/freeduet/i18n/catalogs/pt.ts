@@ -3646,8 +3646,10 @@ export const pt: Catalog<typeof EN> = {
     "O que o membro recebe quando você usa o comando. Escreva como instruções para o membro.",
   "member.skill.listTitle": "Membros",
   "member.skill.noneOwned": "Você ainda não tem um membro seu.",
-  "member.skill.pickLead": "Os membros que você escolher aqui oferecem",
-  "member.skill.pickTail": "quando digitar",
+  "member.skill.pickSentence":
+    "Os membros que você escolher aqui oferecem {skill} ao digitar {slash}.",
+  "member.skill.typeSentence":
+    "Digite {slash} e o nome de uma habilidade para dar essa instrução a um membro. Só você vê as suas, e elas funcionam nos membros que são seus.",
   "member.skill.keepIt": "Os membros que já a têm continuam com ela.",
   "member.skill.namingNoAccess":
     "Citar uma ferramenta não dá acesso a ela. Um membro só pode usar estas se já as tiver.",
@@ -3659,8 +3661,6 @@ export const pt: Catalog<typeof EN> = {
     "{ref}: usa qualquer app de pesquisa que o membro tiver",
   "member.skill.loadsTools":
     "Usar esta habilidade carrega estas ferramentas nessa resposta. Não dá acesso. Um membro só pode usar as ferramentas que já tem.",
-  "member.skill.typeSlash":
-    "e o nome de uma habilidade para dar essa instrução a um membro. Só você vê as suas, e elas funcionam nos membros que são seus.",
   "member.skill.workspaceDesc":
     "Um administrador escreve estas para todos e escolhe quais membros as usam.",
   "member.handoff.desc":
@@ -3680,10 +3680,46 @@ export const pt: Catalog<typeof EN> = {
     "Este membro tem uma chave, então pode usar suas ferramentas. Se você gerar uma nova, a antiga para de funcionar na hora.",
   "member.key.none":
     "Este membro ainda não tem chave. Ele pode conversar, mas não pode usar ferramentas. Gere uma chave e coloque-a na configuração do seu agente.",
+  "member.title.freeduet": "Braço direito",
+  "member.title.creator": "Criador",
+  "member.title.inbox": "Gestor de e-mails",
+  "member.title.counsel": "Consultor jurídico",
+  "member.title.bookkeeper": "Contador",
+  "member.title.concierge": "Concierge",
+  "member.title.writer": "Redator",
+  "member.title.fixer": "Faz-tudo",
+  "member.title.chef": "Cozinheiro",
+  "member.title.reviewer": "Revisor",
+  "member.title.marketer": "Especialista em marketing",
+  "member.title.video": "Videomaker",
+  "member.title.trainer": "Treinador de modelos",
+  "member.title.webdev": "Desenvolvimento web",
+  "member.title.gamedev": "Desenvolvimento de jogos e apps",
+  "member.title.designer": "Design gráfico",
+  "member.owner.yours": "seu",
+  "member.owner.builtIn": "do {product}",
+  "member.owner.other": "de outra pessoa",
+  "member.proposed.done": "Feito",
+  "member.proposed.waiting": "Aguardando você",
+  "member.proposed.badgeNotCreated": "Não criado",
+  "member.proposed.nothingUntil": "Nada é criado até você clicar em {button}.",
+  "member.proposed.createIt": "Criar",
+  "member.proposed.creating": "Criando…",
+  "member.proposed.dontCreate": "Não criar",
+  "member.proposed.labelName": "Nome",
+  "member.proposed.labelJob": "Cargo",
+  "member.proposed.labelSkills": "Habilidades",
+  "member.proposed.none": "Nenhuma",
+  "member.proposed.instructions":
+    "As instruções dele. Ele as segue em cada resposta.",
+  "member.proposed.startsPrivate":
+    "Começa privado, sem apps. Os apps são adicionados depois, na página dele.",
+  "member.proposed.titleNew": "Criar {name}",
+  "member.proposed.titleAgain": "Criar {name} de novo",
   "member.proposed.writing": "Escrevendo o membro…",
   "member.proposed.notCreated": "O membro não foi criado.",
   "member.proposed.clash":
-    "Já existe um {title}, e ele é de {owner}. Dois membros com o mesmo nome são difíceis de distinguir.",
+    "Já existe um {title}, e ele é {owner}. Dois membros com o mesmo nome são difíceis de distinguir.",
   "member.proposed.newOne": "um novo membro",
   "member.proposed.open": "Abrir {name}",
   "member.proposed.theMember": "o membro",

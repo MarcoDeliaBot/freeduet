@@ -56,7 +56,7 @@ function RouteComponent() {
       <h1 className="sr-only">Start a conversation</h1>
       <div className="mt-8 w-full flex flex-col items-center">
         <Composer
-          agents={toAgentOptions(agents)}
+          agents={toAgentOptions(agents, t)}
           className="w-full max-w-2xl"
           disabled={!fallback}
           onSubmit={async (draft) => {

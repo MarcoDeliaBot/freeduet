@@ -3422,8 +3422,10 @@ export const EN = {
     "What the member is told when you use the command. Write it as instructions to the member.",
   "member.skill.listTitle": "Members",
   "member.skill.noneOwned": "You don't have a member of your own yet.",
-  "member.skill.pickLead": "Members you pick here offer",
-  "member.skill.pickTail": "when you type",
+  "member.skill.pickSentence":
+    "Members you pick here offer {skill} when you type {slash}.",
+  "member.skill.typeSentence":
+    "Type {slash} and a skill's name to give a member that instruction. Only you see yours, and they work on members you own.",
   "member.skill.keepIt": "Members that have it keep it.",
   "member.skill.namingNoAccess":
     "Naming a tool doesn't give access. A member can only use these if it already has them.",
@@ -3435,8 +3437,6 @@ export const EN = {
     "{ref}: uses whichever research app the member has",
   "member.skill.loadsTools":
     "Using this skill loads these tools for that reply. It doesn't give access. A member can only use tools it already has.",
-  "member.skill.typeSlash":
-    "and a skill's name to give a member that instruction. Only you see yours, and they work on members you own.",
   "member.skill.workspaceDesc":
     "An admin writes these for everyone and picks which members use them.",
   "member.handoff.desc":
@@ -3456,6 +3456,43 @@ export const EN = {
     "This member has a key, so it can use its tools. If you make a new key, the old one stops working right away.",
   "member.key.none":
     "This member has no key yet. It can talk but can't use tools. Generate a key and add it to your agent's configuration.",
+  "member.title.freeduet": "Right hand",
+  "member.title.creator": "Creator",
+  "member.title.inbox": "Inbox",
+  "member.title.counsel": "Counsel",
+  "member.title.bookkeeper": "Bookkeeper",
+  "member.title.concierge": "Concierge",
+  "member.title.writer": "Writer",
+  "member.title.fixer": "Fixer",
+  "member.title.chef": "Chef",
+  "member.title.reviewer": "Reviewer",
+  "member.title.marketer": "Marketer",
+  "member.title.video": "Video maker",
+  "member.title.trainer": "Model trainer",
+  "member.title.webdev": "Web developer",
+  "member.title.gamedev": "Game and app developer",
+  "member.title.designer": "Graphic designer",
+  "member.owner.yours": "yours",
+  "member.owner.builtIn": "built into {product}",
+  "member.owner.other": "somebody else's",
+  "member.proposed.done": "Done",
+  "member.proposed.waiting": "Waiting on you",
+  "member.proposed.badgeNotCreated": "Not created",
+  "member.proposed.nothingUntil":
+    "Nothing is created until you press {button}.",
+  "member.proposed.createIt": "Create it",
+  "member.proposed.creating": "Creating…",
+  "member.proposed.dontCreate": "Don't create",
+  "member.proposed.labelName": "Name",
+  "member.proposed.labelJob": "Job",
+  "member.proposed.labelSkills": "Skills",
+  "member.proposed.none": "None",
+  "member.proposed.instructions":
+    "Its instructions. It follows these every time it replies.",
+  "member.proposed.startsPrivate":
+    "It starts private, with no apps. Apps are added on its page afterwards.",
+  "member.proposed.titleNew": "Create {name}",
+  "member.proposed.titleAgain": "Create {name}, again",
   "member.proposed.writing": "Writing the member…",
   "member.proposed.notCreated": "The member wasn't created.",
   "member.proposed.clash":

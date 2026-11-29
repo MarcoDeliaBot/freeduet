@@ -3572,8 +3572,10 @@ export const it: Catalog<typeof EN> = {
     "Cosa viene detto al membro quando usi il comando. Scrivilo come istruzioni per il membro.",
   "member.skill.listTitle": "Membri",
   "member.skill.noneOwned": "Non hai ancora un membro tuo.",
-  "member.skill.pickLead": "I membri che scegli qui propongono",
-  "member.skill.pickTail": "quando scrivi",
+  "member.skill.pickSentence":
+    "I membri che scegli qui propongono {skill} quando scrivi {slash}.",
+  "member.skill.typeSentence":
+    "Scrivi {slash} e il nome di una competenza per dare quell'istruzione a un membro. Solo tu vedi le tue, e funzionano sui membri che possiedi.",
   "member.skill.keepIt": "I membri che ce l'hanno la mantengono.",
   "member.skill.namingNoAccess":
     "Nominare uno strumento non dà accesso. Un membro può usarli solo se li ha già.",
@@ -3584,8 +3586,6 @@ export const it: Catalog<typeof EN> = {
   "member.skill.researchTitle": "{ref}: usa l'app di ricerca che ha il membro",
   "member.skill.loadsTools":
     "Usare questa competenza carica questi strumenti per quella risposta. Non dà accesso. Un membro può usare solo gli strumenti che ha già.",
-  "member.skill.typeSlash":
-    "e il nome di una competenza per dare quell'istruzione a un membro. Solo tu vedi le tue e funzionano sui membri che possiedi.",
   "member.skill.workspaceDesc":
     "Un amministratore le scrive per tutti e sceglie quali membri le usano.",
   "member.handoff.desc":
@@ -3605,6 +3605,43 @@ export const it: Catalog<typeof EN> = {
     "Questo membro ha una chiave, quindi può usare i suoi strumenti. Se ne crei una nuova, quella vecchia smette subito di funzionare.",
   "member.key.none":
     "Questo membro non ha ancora una chiave. Può parlare ma non può usare strumenti. Genera una chiave e aggiungila alla configurazione del tuo agente.",
+  "member.title.freeduet": "Braccio destro",
+  "member.title.creator": "Creatore",
+  "member.title.inbox": "Addetto posta",
+  "member.title.counsel": "Consulente legale",
+  "member.title.bookkeeper": "Contabile",
+  "member.title.concierge": "Concierge",
+  "member.title.writer": "Redattore",
+  "member.title.fixer": "Tuttofare",
+  "member.title.chef": "Cuoco",
+  "member.title.reviewer": "Revisore",
+  "member.title.marketer": "Esperto di marketing",
+  "member.title.video": "Videomaker",
+  "member.title.trainer": "Addestratore di modelli",
+  "member.title.webdev": "Sviluppo web",
+  "member.title.gamedev": "Sviluppo giochi e app",
+  "member.title.designer": "Grafico",
+  "member.owner.yours": "tuo",
+  "member.owner.builtIn": "integrato in {product}",
+  "member.owner.other": "di qualcun altro",
+  "member.proposed.done": "Fatto",
+  "member.proposed.waiting": "In attesa di te",
+  "member.proposed.badgeNotCreated": "Non creato",
+  "member.proposed.nothingUntil":
+    "Non si crea nulla finché non premi {button}.",
+  "member.proposed.createIt": "Crea",
+  "member.proposed.creating": "Creazione…",
+  "member.proposed.dontCreate": "Non creare",
+  "member.proposed.labelName": "Nome",
+  "member.proposed.labelJob": "Ruolo",
+  "member.proposed.labelSkills": "Skill",
+  "member.proposed.none": "Nessuna",
+  "member.proposed.instructions":
+    "Le sue istruzioni. Le segue ogni volta che risponde.",
+  "member.proposed.startsPrivate":
+    "Parte privato, senza app. Le app si aggiungono dopo, nella sua pagina.",
+  "member.proposed.titleNew": "Crea {name}",
+  "member.proposed.titleAgain": "Crea di nuovo {name}",
   "member.proposed.writing": "Sto scrivendo il membro…",
   "member.proposed.notCreated": "Il membro non è stato creato.",
   "member.proposed.clash":

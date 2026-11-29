@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { codeSentence } from "@/freeduet/i18n/code-sentence";
 import { useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { setPluginGrantMutationOptions } from "@/lib/plugins/mutations";
@@ -68,8 +69,10 @@ export function SkillAgents({
             })}
           </div>
           <p className="text-muted-foreground text-xs">
-            {t("member.skill.pickLead")} <code>/{slug}</code>{" "}
-            {t("member.skill.pickTail")} <code>/</code>.
+            {codeSentence(t, "member.skill.pickSentence", {
+              skill: `/${slug}`,
+              slash: "/",
+            })}
           </p>
         </>
       )}

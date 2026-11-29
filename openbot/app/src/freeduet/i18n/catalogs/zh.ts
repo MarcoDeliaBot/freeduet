@@ -3216,8 +3216,10 @@ export const zh: Catalog<typeof EN> = {
     "使用这条命令时助理会收到的内容。请以对助理下达指示的口吻来写。",
   "member.skill.listTitle": "助理",
   "member.skill.noneOwned": "你还没有属于自己的助理。",
-  "member.skill.pickLead": "你在这里选的助理会提供",
-  "member.skill.pickTail": "，在你输入",
+  "member.skill.pickSentence":
+    "你在这里选的助理，会在你输入 {slash} 时提供 {skill}。",
+  "member.skill.typeSentence":
+    "输入 {slash} 后加上技能的名称，即可给助理下达这条指令。只有你能看到自己的技能，并且只对你拥有的助理生效。",
   "member.skill.keepIt": "已经有它的助理会保留它。",
   "member.skill.namingNoAccess":
     "提到某个工具并不等于授予访问权限。助理只有本来就拥有这些工具时，才能使用。",
@@ -3228,8 +3230,6 @@ export const zh: Catalog<typeof EN> = {
   "member.skill.researchTitle": "{ref}：使用助理已有的那一款研究应用",
   "member.skill.loadsTools":
     "使用这项技能时，会为这次回复加载这些工具。这不等于授予访问权限。助理只能使用它本来就有的工具。",
-  "member.skill.typeSlash":
-    "加上技能的名称，即可给助理下达这条指令。只有你能看到自己的技能，并且只对你拥有的助理生效。",
   "member.skill.workspaceDesc":
     "管理员为所有人编写这些技能，并选择哪些助理可以使用。",
   "member.handoff.desc":
@@ -3248,10 +3248,45 @@ export const zh: Catalog<typeof EN> = {
     "这位助理有一把密钥，所以能使用它的工具。如果你生成新密钥，旧密钥会立即失效。",
   "member.key.none":
     "这位助理还没有密钥。它可以聊天，但不能使用工具。请生成一个密钥，并把它加入你的智能体配置中。",
+  "member.title.freeduet": "得力助手",
+  "member.title.creator": "创建者",
+  "member.title.inbox": "邮件助理",
+  "member.title.counsel": "法律顾问",
+  "member.title.bookkeeper": "记账员",
+  "member.title.concierge": "礼宾员",
+  "member.title.writer": "撰稿人",
+  "member.title.fixer": "维修员",
+  "member.title.chef": "厨师",
+  "member.title.reviewer": "审核员",
+  "member.title.marketer": "营销专员",
+  "member.title.video": "视频制作员",
+  "member.title.trainer": "模型训练员",
+  "member.title.webdev": "网页开发",
+  "member.title.gamedev": "游戏与应用开发",
+  "member.title.designer": "平面设计",
+  "member.owner.yours": "属于你",
+  "member.owner.builtIn": "属于 {product}",
+  "member.owner.other": "属于别人",
+  "member.proposed.done": "已完成",
+  "member.proposed.waiting": "等你处理",
+  "member.proposed.badgeNotCreated": "未创建",
+  "member.proposed.nothingUntil": "在你按下“{button}”之前，什么都不会创建。",
+  "member.proposed.createIt": "创建",
+  "member.proposed.creating": "创建中…",
+  "member.proposed.dontCreate": "不创建",
+  "member.proposed.labelName": "名称",
+  "member.proposed.labelJob": "职位",
+  "member.proposed.labelSkills": "技能",
+  "member.proposed.none": "无",
+  "member.proposed.instructions": "它的指示。它每次回复都会遵循这些指示。",
+  "member.proposed.startsPrivate":
+    "一开始是私有的，没有应用。之后可以在它的页面上添加应用。",
+  "member.proposed.titleNew": "创建{name}",
+  "member.proposed.titleAgain": "再次创建{name}",
   "member.proposed.writing": "正在撰写这位助理…",
   "member.proposed.notCreated": "助理没有创建成功。",
   "member.proposed.clash":
-    "已经有一位叫 {title} 的助理，属于 {owner}。两位同名助理很难区分。",
+    "已经有一位叫 {title} 的助理，{owner}。两位同名助理很难区分。",
   "member.proposed.newOne": "一位新助理",
   "member.proposed.open": "打开 {name}",
   "member.proposed.theMember": "这位助理",
