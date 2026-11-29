@@ -159,7 +159,7 @@ export function ChoiceCard(props: Waiting<ChoiceArgs>) {
   if (status === "inProgress") {
     return (
       <GalleryFrame title={args.title ?? t("member.gallery.waiting")}>
-        <p className="text-sm text-muted-foreground">Preparing the question…</p>
+        <p className="text-sm text-muted-foreground">{t("gallery.choice.preparing")}</p>
       </GalleryFrame>
     );
   }
@@ -170,9 +170,9 @@ export function ChoiceCard(props: Waiting<ChoiceArgs>) {
     <GalleryFrame
       action={
         chosen ? (
-          <Badge tone="positive">Answered</Badge>
+          <Badge tone="positive">{t("gallery.choice.answered")}</Badge>
         ) : (
-          <Badge tone="caution">Waiting on you</Badge>
+          <Badge tone="caution">{t("member.proposed.waiting")}</Badge>
         )
       }
       caption={args.summary}
