@@ -259,3 +259,16 @@ def test_the_free_models_are_accepted_on_that_kind_too(base, model):
 
 def test_a_paid_model_on_that_kind_loads_only_as_metered():
     assert load(assist(KILO, "anthropic/claude-sonnet-4", billing="metered")).engines["g"].billing == "metered"
+
+
+@pytest.mark.parametrize("base", [KILO, "https://openrouter.ai/api/v1", "https://generativelanguage.googleapis.com/v1beta/openai", ZAI])
+@pytest.mark.parametrize("model", ["0" * 10_000, "0/" * 5_000 + ":fre", "a/" + "0" * 10_000 + ":free", "gemini-" + "0" * 10_000])
+def test_a_ten_thousand_character_model_id_is_refused_fast(base, model):
+    import time
+
+    started = time.monotonic()
+    for kind in ("anthropic-compatible", "openai-compatible"):
+        raw = entry(base, model) if kind == "anthropic-compatible" else assist(base, model)
+        with pytest.raises(EnginesFileError):
+            load(raw)
+    assert time.monotonic() - started < 2.0

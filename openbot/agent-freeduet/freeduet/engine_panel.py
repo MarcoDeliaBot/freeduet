@@ -73,7 +73,7 @@ KEYS_DIR_NAME = "keys"
 REQUEST_TIMEOUT_S = 8.0
 MAX_MODELS = 300
 _MODEL = re.compile(r"[@A-Za-z0-9][A-Za-z0-9._:/@\-]{0,119}")
-_FREE_SUFFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]*(/[A-Za-z0-9][A-Za-z0-9._\-]*)+:free")
+_FREE_SUFFIX = re.compile(r"(?=[^/]*/)[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}:free")
 #: The first line of a file the Engines page wrote. The page recognises its own file by this line and by nothing else: a file
 #: without it is the person's, whatever its name or place, and is never written (B1 of the review of PR #414).
 MARKER = "# FreeDuet Engines page file (D109): written by the page, replaced on each change. Backups: engines.yaml.bak-*"

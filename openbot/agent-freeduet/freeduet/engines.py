@@ -460,7 +460,8 @@ def _compatible_problems(
 #: so the entry names ONE model, and nothing here or in the CLI's command line ever sends a list of them.
 OPENROUTER_HOST = "openrouter.ai"
 OPENROUTER_FREE_ROUTER = "openrouter/free"
-_FREE_MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]*(/[A-Za-z0-9][A-Za-z0-9._\-]*)+:free")
+# One bounded character class, no nested quantifier (CodeQL, D273 review): a model id of any length is refused in linear time.
+_FREE_MODEL_ID = re.compile(r"(?=[^/]*/)[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}:free")
 
 
 def is_openrouter(base_url: str | None) -> bool:
@@ -495,7 +496,7 @@ def openrouter_free_problem(where: str, base_url: str | None, billing: Any, mode
 #: FreeDuet cannot see whether the person's Google project has billing switched on (then Google bills even a Flash model): that
 #: stays the person's own statement, and the card says so.
 GOOGLE_AI_STUDIO_HOST = "generativelanguage.googleapis.com"
-_GEMINI_FREE_MODEL = re.compile(r"gemini-[0-9]+(\.[0-9]+)?-flash(-lite)?")
+_GEMINI_FREE_MODEL = re.compile(r"gemini-[0-9]{1,4}(\.[0-9]{1,4})?-flash(-lite)?")
 
 
 def is_google_ai_studio(base_url: str | None) -> bool:
@@ -523,7 +524,7 @@ def google_free_problem(where: str, base_url: str | None, billing: Any, model: s
 #: `kilo-auto/free` and ids that end in `:free`; any other id may be billed. Z.ai: the two free flash models of the general API.
 KILO_HOST = "kilo.ai"
 KILO_FREE_ROUTER = "kilo-auto/free"
-_KILO_FREE_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._\-]*(/[A-Za-z0-9][A-Za-z0-9._\-]*)*:free")
+_KILO_FREE_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}:free")
 ZAI_HOST = "z.ai"
 ZAI_PATH = "/api/paas/v4"  # the general API; the Coding Plan's routes (`/api/anthropic`, the coding endpoints) are a subscription route that stays off
 ZAI_FREE_MODELS = frozenset({"glm-4.7-flash", "glm-4.5-flash"})
