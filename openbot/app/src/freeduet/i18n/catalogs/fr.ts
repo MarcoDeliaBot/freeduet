@@ -2517,7 +2517,7 @@ export const fr: Catalog<typeof EN> = {
   "engines.members.col.order": "Ordre des moteurs",
   "engines.members.col.switching": "Quand un moteur est épuisé",
   "engines.order.note":
-    "Utilise les flèches pour déplacer un moteur d'un cran. Tes propres connexions passent en premier sauf si tu choisis autrement : si un déplacement place un moteur gratuit ou payant avant elles, on te demande d'abord de le confirmer.",
+    "Fais glisser un moteur pour le déplacer, puis enregistre l'ordre. Tes propres connexions passent en premier sauf si tu choisis autrement : si un déplacement place un moteur gratuit ou payant avant elles, on te demande d'abord de le confirmer.",
   "engines.order.warnTitle.free_before_login":
     "Un moteur gratuit répondrait avant ta propre connexion",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2535,8 +2535,22 @@ export const fr: Catalog<typeof EN> = {
   "engines.order.own": "Ton ordre : les connexions ne passent pas en premier",
   "engines.order.recommended": "Utiliser l'ordre recommandé",
   "engines.order.recommendedLabel": "Utiliser l'ordre recommandé pour {name}",
-  "engines.order.moveUp": "Monter {engine} pour {name}",
-  "engines.order.moveDown": "Descendre {engine} pour {name}",
+  "engines.order.chipLabel": "{engine}, position {position} sur {total}",
+  "engines.order.dragHint":
+    "Fais glisser pour déplacer. Au clavier : Espace pour prendre, flèches pour déplacer, Espace pour déposer, Échap pour annuler.",
+  "engines.order.liftedAnnounce":
+    "{engine} pris, position {position} sur {total}. Les flèches le déplacent, Espace le dépose, Échap annule.",
+  "engines.order.movedAnnounce":
+    "{engine} déplacé en position {position} sur {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} déposé en position {position} sur {total}.",
+  "engines.order.cancelledAnnounce":
+    "Déplacement annulé. {engine} est en position {position} sur {total}.",
+  "engines.order.save": "Enregistrer l'ordre",
+  "engines.order.saveLabel": "Enregistrer le nouvel ordre pour {name}",
+  "engines.order.discard": "Annuler les changements",
+  "engines.order.discardLabel": "Annuler les changements de l'ordre de {name}",
+  "engines.order.unsaved": "Pas encore enregistré",
   "engines.order.saveFailed": "Impossible d'enregistrer l'ordre.",
   "engines.claude.default": "Par défaut de l'abonnement",
   "engines.claude.effort.low": "Faible",
@@ -3654,7 +3668,7 @@ export const fr: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Ton ordre",
   "engines.list.apiBadge": "API Anthropic activée",
   "engines.list.hint":
-    "Chaque membre et ses moteurs, dans l'ordre où ils sont essayés. Ouvre un membre pour changer son ordre, son modèle ou ce qui se passe quand un moteur est épuisé.",
+    "Chaque membre et ses moteurs, dans l'ordre où ils sont essayés. Ouvre un membre pour son modèle et ce qui se passe quand un moteur est épuisé.",
   "engines.list.chainAria": "Moteurs de {name}, dans l'ordre",
   "engines.list.applyTo": "Appliquer à…",
   "engines.list.applyToLabel": "Appliquer l'ordre de {name} aux autres membres",

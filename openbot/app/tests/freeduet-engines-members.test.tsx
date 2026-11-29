@@ -18,6 +18,7 @@ import type {
   MemberSummary,
   OrderBreakKind,
 } from "@/freeduet/engines-text";
+import { chipOf, moveAndSave, moveChip } from "./engines-order-helper";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -599,8 +600,8 @@ test("the only controls on the page are the two answers for each member, the arr
   const view = draw();
   await view.findByText("Iris");
   const before = Array.from(view.container.querySelectorAll(INTERACTIVE));
-  // Four answers, and two arrows for Iris's two engines (Leo has one: nothing to move).
-  expect(before).toHaveLength(6);
+  // Four answers, and one draggable chip for each of Iris's two engines (Leo has one: nothing to move, but a chip is shown).
+  expect(before).toHaveLength(7);
   expect(before.filter((control) => control.tagName === "INPUT")).toHaveLength(
     4,
   );
@@ -610,17 +611,21 @@ test("the only controls on the page are the two answers for each member, the arr
     before
       .filter((control) => control.tagName !== "INPUT")
       .map((control) => control.getAttribute("aria-label")),
-  ).toEqual(["Move Claude Code down for Iris", "Move Codex up for Iris"]);
+  ).toEqual([
+    "Claude Code, position 1 of 2",
+    "Codex, position 2 of 2",
+    "Claude Code, position 1 of 1",
+  ]);
   const user = userEvent.setup({ document });
   await user.click(radio(view, "Ask me first", "Iris"));
   await view.findByRole("button", { name: "Undo the change for Iris" });
   const after = Array.from(view.container.querySelectorAll(INTERACTIVE));
-  expect(after).toHaveLength(7);
+  expect(after).toHaveLength(8);
   expect(
     after
       .filter((control) => control.tagName !== "INPUT")
       .map((control) => control.tagName),
-  ).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
+  ).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
   expect(view.container.querySelector('input[type="password"]')).toBeNull();
   expect(view.container.querySelector('input[type="text"]')).toBeNull();
   expect(view.container.querySelector("textarea")).toBeNull();
@@ -721,7 +726,7 @@ const order = (view: View, memberIndex: number) => {
     .map((item) => item.textContent?.replace(/^\d/, ""));
 };
 
-test("each engine has an arrow up and an arrow down, except that the first has no Up and the last no Down", async () => {
+test("each engine is one small chip with its position, and there are no arrows and no Save until a chip is moved", async () => {
   server.members = [member({ id: "iris", chain: THREE })];
   const view = draw();
   await view.findByText("Iris");
@@ -729,10 +734,9 @@ test("each engine has an arrow up and an arrow down, except that the first has n
     .getAllByRole("button")
     .map((button) => button.getAttribute("aria-label"));
   expect(labels).toEqual([
-    "Move Claude Code down for Iris",
-    "Move Codex up for Iris",
-    "Move Codex down for Iris",
-    "Move A gateway up for Iris",
+    "Claude Code, position 1 of 3",
+    "Codex, position 2 of 3",
+    "A gateway, position 3 of 3",
   ]);
 });
 
@@ -741,9 +745,7 @@ test("an arrow sends the member and the whole new order, nothing else, says when
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   await waitFor(() =>
     expect(sent).toEqual([
       {
@@ -769,9 +771,7 @@ test("Undo puts the previous order back with one more request and goes away", as
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move Claude Code down for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "Claude Code", 1);
   await user.click(
     await view.findByRole("button", { name: "Undo the change for Iris" }),
   );
@@ -799,25 +799,35 @@ test("a move the server refuses is said in its words and the order stays", async
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move Codex up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "Codex", -1);
   await view.findByRole("alert");
   expect(view.getByRole("alert").textContent).toContain(
     "That order is not accepted",
+  );
+  // The draft is still there to retry or to discard; discarding shows the saved order, which the server kept.
+  await user.click(
+    view.getByRole("button", {
+      name: "Discard the changes to the order of Iris",
+    }),
   );
   expect(order(view, 0)).toEqual(["Claude Code", "Codex", "A gateway"]);
   expect(view.queryByRole("button", { name: /Undo/ })).toBeNull();
 });
 
-test("away from the computer the arrows are not offered and nothing is sent", async () => {
+test("away from the computer the chips cannot be picked up and nothing is sent", async () => {
   server.canChange = false;
   server.cannotChange = "not_at_the_computer";
   server.members = [member({ id: "iris", chain: THREE })];
   const view = draw();
   await view.findByText("Iris");
   for (const button of view.getAllByRole("button"))
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+  // A chip that cannot be picked up does nothing, even when the keyboard is tried.
+  const user = userEvent.setup({ document });
+  await moveChip(user, view, "iris", "Codex", -1);
+  expect(
+    view.queryByRole("button", { name: "Save the new order for Iris" }),
+  ).toBeNull();
   expect(sent).toEqual([]);
 });
 
@@ -825,7 +835,10 @@ test("a member with one engine has nothing to move", async () => {
   server.members = [member({ id: "leo", chain: ["claude"] })];
   const view = draw();
   await view.findByText("Leo");
-  expect(view.queryAllByRole("button")).toHaveLength(0);
+  expect(view.queryAllByRole("button")).toHaveLength(1);
+  const user = userEvent.setup({ document });
+  await moveChip(user, view, "leo", "Claude Code", 1);
+  expect(view.queryByRole("button", { name: /Save the new order/ })).toBeNull();
 });
 
 test("the arrows and Undo stay disabled until the list has been read again after a move", async () => {
@@ -846,27 +859,24 @@ test("the arrows and Undo stay disabled until the list has been read again after
     { preconnect: originalFetch.preconnect },
   );
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move Codex up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "Codex", -1);
   await waitFor(() => expect(sent).toHaveLength(1));
   // The save went through; the list is still being read: the row is still the old chain, and nothing can be pressed.
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(order(view, 0)).toEqual(["Claude Code", "Codex", "A gateway"]);
   for (const button of view.getAllByRole("button"))
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (button as HTMLButtonElement).disabled ||
+        button.getAttribute("aria-disabled") === "true",
+    ).toBe(true);
   release();
   await waitFor(() =>
     expect(order(view, 0)).toEqual(["Codex", "Claude Code", "A gateway"]),
   );
   await waitFor(() =>
     expect(
-      (
-        view.getByRole("button", {
-          name: "Move Claude Code up for Iris",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(false),
+      chipOf(view, "iris", "Claude Code").getAttribute("aria-disabled"),
+    ).toBe("false"),
   );
   global.fetch = before;
 });
@@ -884,9 +894,7 @@ test("a move that leaves the group order shows a warning in the row, not an aler
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   await view.findByRole("group", { name: "Confirm the new order for Iris" });
   expect(view.queryByRole("alert")).toBeNull();
   const box = warning(view);
@@ -906,7 +914,8 @@ test("a move that leaves the group order shows a warning in the row, not an aler
       body: { order: ["claude", "gateway", "codex"] },
     },
   ]);
-  expect(order(view, 0)).toEqual(["Claude Code", "Codex", "A gateway"]);
+  // The chips still show the draft; nothing is saved until the tick and Confirm, and Cancel puts the saved order back.
+  expect(order(view, 0)).toEqual(["Claude Code", "A gateway", "Codex"]);
 });
 
 test("a paid-first move says every message may cost money from the first one", async () => {
@@ -915,9 +924,7 @@ test("a paid-first move says every message may cost money from the first one", a
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   const box = await view.findByRole("group", {
     name: "Confirm the new order for Iris",
   });
@@ -936,9 +943,7 @@ test("Confirm stays disabled until the box is ticked, then sends the same order 
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   await view.findByRole("group", { name: "Confirm the new order for Iris" });
   const tick = view.getByRole("checkbox", {
     name: "I understand, use this order for Iris",
@@ -974,9 +979,7 @@ test("Cancel leaves the order as it was and sends nothing more", async () => {
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   await view.findByRole("group", { name: "Confirm the new order for Iris" });
   await user.click(
     view.getByRole("checkbox", {
@@ -992,9 +995,7 @@ test("Cancel leaves the order as it was and sends nothing more", async () => {
   expect(sent).toHaveLength(1);
   expect(order(view, 0)).toEqual(["Claude Code", "Codex", "A gateway"]);
   // a new move starts with an empty box
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway up for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
   await view.findByRole("group", { name: "Confirm the new order for Iris" });
   expect(
     (
@@ -1022,6 +1023,11 @@ test("a member on an own order says so and goes back to the recommended order in
   const user = userEvent.setup({ document });
   await user.click(
     view.getByRole("button", { name: "Use the recommended order for Iris" }),
+  );
+  // The recommended order is a draft too: nothing is written until "Save the order".
+  expect(sent).toEqual([]);
+  await user.click(
+    view.getByRole("button", { name: "Save the new order for Iris" }),
   );
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]?.body).toEqual({ order: THREE });
@@ -1080,9 +1086,7 @@ async function undoIntoOwnOrder() {
   const view = draw();
   await view.findByText("Iris");
   const user = userEvent.setup({ document });
-  await user.click(
-    view.getByRole("button", { name: "Move A gateway down for Iris" }),
-  );
+  await moveAndSave(user, view, "iris", "Iris", "A gateway", 1);
   await waitFor(() => expect(order(view, 0)).toEqual(THREE.map(nameOf)));
   await user.click(
     await view.findByRole("button", { name: "Undo the change for Iris" }),
@@ -1162,9 +1166,7 @@ test("a 409 with a missing or unknown kind is an ordinary error: the server's se
     const view = draw();
     await view.findByText("Iris");
     const user = userEvent.setup({ document });
-    await user.click(
-      view.getByRole("button", { name: "Move A gateway up for Iris" }),
-    );
+    await moveAndSave(user, view, "iris", "Iris", "A gateway", -1);
     const alert = await view.findByRole("alert");
     expect(alert.textContent).toContain("Not saved.");
     expect(

@@ -236,6 +236,8 @@ const EXPECTED: Record<keyof typeof PAGES, string[]> = {
     "button",
   ],
   engines: [
+    "button Claude (subscription), position 1 of 1",
+    "button Claude (subscription), position 1 of 1",
     "button Load list",
     "button Test",
     "input",

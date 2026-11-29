@@ -2542,7 +2542,7 @@ export const ru: Catalog<typeof EN> = {
   "engines.members.col.order": "Порядок движков",
   "engines.members.col.switching": "Когда движок исчерпан",
   "engines.order.note":
-    "Стрелками можно сдвинуть движок на одно место. Твои собственные входы идут первыми, пока ты не выберешь иначе: если после перемещения бесплатный или платный движок окажется перед ними, сначала нужно будет это подтвердить.",
+    "Перетащи движок на новое место, потом сохрани порядок. Твои собственные входы идут первыми, пока ты не выберешь иначе: если после перемещения бесплатный или платный движок окажется перед ними, сначала нужно будет это подтвердить.",
   "engines.order.warnTitle.free_before_login":
     "Бесплатный движок ответит раньше твоего входа",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2562,8 +2562,22 @@ export const ru: Catalog<typeof EN> = {
   "engines.order.recommended": "Использовать рекомендуемый порядок",
   "engines.order.recommendedLabel":
     "Использовать рекомендуемый порядок для {name}",
-  "engines.order.moveUp": "Поднять {engine} выше для {name}",
-  "engines.order.moveDown": "Опустить {engine} ниже для {name}",
+  "engines.order.chipLabel": "{engine}, позиция {position} из {total}",
+  "engines.order.dragHint":
+    "Перетащи, чтобы переместить. С клавиатуры: пробел берёт, стрелки двигают, пробел отпускает, Esc отменяет.",
+  "engines.order.liftedAnnounce":
+    "{engine} взят, позиция {position} из {total}. Стрелки двигают, пробел отпускает, Esc отменяет.",
+  "engines.order.movedAnnounce":
+    "{engine} перемещён на позицию {position} из {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} отпущен на позиции {position} из {total}.",
+  "engines.order.cancelledAnnounce":
+    "Перемещение отменено. {engine} на позиции {position} из {total}.",
+  "engines.order.save": "Сохранить порядок",
+  "engines.order.saveLabel": "Сохранить новый порядок для {name}",
+  "engines.order.discard": "Отменить изменения",
+  "engines.order.discardLabel": "Отменить изменения порядка для {name}",
+  "engines.order.unsaved": "Ещё не сохранено",
   "engines.order.saveFailed": "Не удалось сохранить порядок.",
   "engines.claude.default": "По умолчанию для подписки",
   "engines.claude.effort.low": "Низкое",
@@ -3683,7 +3697,7 @@ export const ru: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Свой порядок",
   "engines.list.apiBadge": "Anthropic API включён",
   "engines.list.hint":
-    "Каждый помощник и его движки в том порядке, в котором они пробуются. Открой помощника, чтобы поменять порядок, модель или то, что происходит, когда у движка кончается лимит.",
+    "Каждый помощник и его движки в том порядке, в котором они пробуются. Открой помощника, чтобы выбрать модель и посмотреть, что происходит, когда у движка кончается лимит.",
   "engines.list.chainAria": "Движки: {name}, по порядку",
   "engines.list.applyTo": "Применить к…",
   "engines.list.applyToLabel": "Применить порядок {name} к другим помощникам",

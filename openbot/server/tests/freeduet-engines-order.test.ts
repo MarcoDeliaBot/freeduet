@@ -243,6 +243,37 @@ describe("D115: an order outside the logins-first group needs the person's confi
     },
   );
 
+  test("D275: a saved draft that leaves the group order is refused until the person confirms, and the server never adds the confirmation itself", async () => {
+    // The agent answers 409 to the first two asks (no confirmed) and accepts the third (confirmed:true).
+    let asked = 0;
+    const stub = agent(() => {
+      asked += 1;
+      return asked > 2
+        ? ok({ ...DONE, chain: FREE_FIRST })
+        : Response.json(
+            { error: "order_needs_confirmation", kind: "free_before_login" },
+            { status: 409 },
+          );
+    });
+    const { call, events } = setup(stub.reach);
+    // The page's "Save the order" sends the draft with no confirmed; asking again does not turn into a confirmation.
+    for (let tries = 0; tries < 2; tries += 1) {
+      const answer = await call("PUT", URL_ORDER, { order: FREE_FIRST });
+      expect(answer.status).toBe(409);
+      expect((await answer.json()).code).toBe("order_needs_confirmation");
+    }
+    expect(events).toHaveLength(0);
+    expect(
+      stub.panelCalls().map((sent) => JSON.parse(sent.body).confirmed),
+    ).toEqual([undefined, undefined]);
+    // Only the person's own boolean true goes through, and then the order is written.
+    const done = await call("PUT", URL_ORDER, {
+      order: FREE_FIRST,
+      confirmed: true,
+    });
+    expect(done.status).toBe(200);
+  });
+
   test("a kind outside the closed pair is not passed on", async () => {
     const stub = agent(() =>
       Response.json(

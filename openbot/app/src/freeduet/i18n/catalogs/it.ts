@@ -2429,7 +2429,7 @@ export const it: Catalog<typeof EN> = {
   "engines.members.col.order": "Ordine dei motori",
   "engines.members.col.switching": "Quando un motore si esaurisce",
   "engines.order.note":
-    "Usa le frecce per spostare un motore di una posizione. I tuoi accessi vengono per primi a meno che tu non scelga diversamente: se uno spostamento mette un motore gratuito o a pagamento prima di loro, ti viene chiesto di confermarlo prima.",
+    "Trascina un motore per spostarlo, poi salva l'ordine. I tuoi accessi vengono per primi a meno che tu non scelga diversamente: se uno spostamento mette un motore gratuito o a pagamento prima di loro, ti viene chiesto di confermarlo prima.",
   "engines.order.warnTitle.free_before_login":
     "Un motore gratuito risponderebbe prima del tuo accesso",
   "engines.order.warnTitle.paid_before_free_or_login":
@@ -2447,8 +2447,22 @@ export const it: Catalog<typeof EN> = {
   "engines.order.own": "Il tuo ordine: gli accessi non sono i primi",
   "engines.order.recommended": "Usa l'ordine consigliato",
   "engines.order.recommendedLabel": "Usa l'ordine consigliato per {name}",
-  "engines.order.moveUp": "Sposta {engine} su per {name}",
-  "engines.order.moveDown": "Sposta {engine} giù per {name}",
+  "engines.order.chipLabel": "{engine}, posizione {position} di {total}",
+  "engines.order.dragHint":
+    "Trascina per spostare. Con la tastiera: Spazio per prendere, frecce per spostare, Spazio per lasciare, Esc per annullare.",
+  "engines.order.liftedAnnounce":
+    "{engine} preso, posizione {position} di {total}. Le frecce lo spostano, Spazio lo lascia, Esc annulla.",
+  "engines.order.movedAnnounce":
+    "{engine} spostato in posizione {position} di {total}.",
+  "engines.order.droppedAnnounce":
+    "{engine} lasciato in posizione {position} di {total}.",
+  "engines.order.cancelledAnnounce":
+    "Spostamento annullato. {engine} è in posizione {position} di {total}.",
+  "engines.order.save": "Salva l'ordine",
+  "engines.order.saveLabel": "Salva il nuovo ordine per {name}",
+  "engines.order.discard": "Annulla le modifiche",
+  "engines.order.discardLabel": "Annulla le modifiche all'ordine di {name}",
+  "engines.order.unsaved": "Non ancora salvato",
   "engines.order.saveFailed": "Non è stato possibile salvare l'ordine.",
   "engines.claude.default": "Predefinito dell'abbonamento",
   "engines.claude.effort.low": "Basso",
@@ -2471,7 +2485,7 @@ export const it: Catalog<typeof EN> = {
   "engines.list.ownBadge": "Ordine tuo",
   "engines.list.apiBadge": "Anthropic API attiva",
   "engines.list.hint":
-    "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Apri un membro per cambiare l'ordine, il modello o cosa succede quando un motore si esaurisce.",
+    "Ogni membro e i suoi motori, nell'ordine in cui vengono provati. Apri un membro per il modello e per cosa succede quando un motore si esaurisce.",
   "engines.list.chainAria": "Motori di {name}, in ordine",
   "engines.list.applyTo": "Applica a…",
   "engines.list.applyToLabel": "Applica l'ordine di {name} ad altri membri",

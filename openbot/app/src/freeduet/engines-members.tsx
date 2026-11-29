@@ -1,4 +1,3 @@
-import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
@@ -6,13 +5,13 @@ import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client, tryClient } from "@/lib/client";
+import { liveDraft, OrderEditor } from "./engines-order-editor";
 import {
   aloneText,
   blockText,
   CLAUDE_ENGINE_ID,
   CLAUDE_MODEL_OPTIONS,
   type ClaudeChoice,
-  chainText,
   claudeEffortLabel,
   claudeEffortOptions,
   claudeModelLabel,
@@ -23,18 +22,9 @@ import {
   type MemberSummary,
   modeControlLabel,
   modeGroupLabel,
-  moveDownLabel,
-  moveUpLabel,
   ORDER_BREAK_KINDS,
   type OrderBreakKind,
-  orderCancelLabel,
-  orderConfirmLabel,
-  orderTickLabel,
-  orderWarningGroupLabel,
-  orderWarningText,
-  orderWarningTitle,
   pinText,
-  recommendedOrderLabel,
   sourceText,
   undoLabel,
 } from "./engines-text";
@@ -154,19 +144,6 @@ type PendingOrder = {
   undoing: boolean;
 };
 
-/** `chain` with the engine at `at` moved one place, or null when there is no such place. */
-export function moved(
-  chain: string[],
-  at: number,
-  by: -1 | 1,
-): string[] | null {
-  const to = at + by;
-  if (to < 0 || to >= chain.length) return null;
-  const next = [...chain];
-  [next[at], next[to]] = [next[to] as string, next[at] as string];
-  return next;
-}
-
 export async function undoChange(
   changeId: string,
   t: T = englishT,
@@ -196,6 +173,13 @@ export function EngineMembers({
   const [pending, setPending] = useState<Record<string, PendingOrder>>({});
   /** The "I understand" box of each pending move. It starts empty every time. */
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  /** D275: the order each member would have after "Save the order": moves only change this, nothing is written. */
+  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
+  const setDraft = (memberId: string, order: string[] | null) =>
+    setDrafts((now) => {
+      const { [memberId]: _gone, ...rest } = now;
+      return order ? { ...rest, [memberId]: order } : rest;
+    });
   const clearPending = (memberId: string) => {
     setPending((now) => {
       const { [memberId]: _gone, ...rest } = now;
@@ -260,6 +244,7 @@ export function EngineMembers({
     },
     onSuccess: (outcome, input) => {
       clearPending(input.memberId);
+      setDraft(input.memberId, null);
       setUndoable((now) => {
         const { [input.memberId]: _mode, ...rest } = now;
         return rest;
@@ -327,29 +312,14 @@ export function EngineMembers({
     claude.mutate({ memberId: member.id, choice });
   };
 
-  const move = (member: MemberSummary, at: number, by: -1 | 1) => {
-    const order = moved(member.chain, at, by);
-    if (!usable || busy || !order) return;
-    change.reset();
-    undo.reset();
-    clearPending(member.id);
-    reorder.mutate({
-      memberId: member.id,
-      order,
-      before: member.chain,
-      undoing: false,
-      confirmed: false,
-    });
-  };
-
-  const goRecommended = (member: MemberSummary) => {
+  const saveOrder = (member: MemberSummary, order: string[]) => {
     if (!usable || busy) return;
     change.reset();
     undo.reset();
     clearPending(member.id);
     reorder.mutate({
       memberId: member.id,
-      order: member.recommendedChain,
+      order,
       before: member.chain,
       undoing: false,
       confirmed: false,
@@ -415,10 +385,6 @@ export function EngineMembers({
                   waiting && waiting.before.join() === member.chain.join()
                     ? waiting
                     : undefined;
-                const offRecommended =
-                  member.ownOrder &&
-                  member.recommendedChain.length === member.chain.length &&
-                  member.recommendedChain.join() !== member.chain.join();
                 return (
                   <tr
                     className="border-duet-hair-2 border-t align-top"
@@ -434,63 +400,41 @@ export function EngineMembers({
                       className="px-3 py-4"
                       data-label={t("engines.members.col.order")}
                     >
-                      {member.chain.length > 0 ? (
-                        <ol
-                          aria-label={chainText(member.chain, engineName, t)}
-                          className="flex flex-wrap gap-1.5"
-                        >
-                          {member.chain.map((id, at) => (
-                            <li
-                              className="inline-flex items-center gap-1.5 rounded-full border border-duet-hair bg-duet-tile px-2.5 py-1 text-duet-ink"
-                              key={id}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="font-semibold text-duet-ink-2"
-                              >
-                                {at + 1}
-                              </span>
-                              <span>{engineName(id)}</span>
-                              <span className="-mr-1 inline-flex">
-                                {at > 0 ? (
-                                  <Button
-                                    aria-label={moveUpLabel(
-                                      engineName(id),
-                                      name,
-                                      t,
-                                    )}
-                                    disabled={!usable || busy}
-                                    onClick={() => move(member, at, -1)}
-                                    size="icon-xs"
-                                    variant="ghost"
-                                  >
-                                    <IconChevronUp />
-                                  </Button>
-                                ) : null}
-                                {at < member.chain.length - 1 ? (
-                                  <Button
-                                    aria-label={moveDownLabel(
-                                      engineName(id),
-                                      name,
-                                      t,
-                                    )}
-                                    disabled={!usable || busy}
-                                    onClick={() => move(member, at, 1)}
-                                    size="icon-xs"
-                                    variant="ghost"
-                                  >
-                                    <IconChevronDown />
-                                  </Button>
-                                ) : null}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      ) : (
-                        <p className="text-duet-ink-2">
-                          {chainText(member.chain, engineName, t)}
-                        </p>
-                      )}
+                      <OrderEditor
+                        busy={busy}
+                        draft={liveDraft(drafts[member.id], member.chain)}
+                        engineName={engineName}
+                        member={member}
+                        name={name}
+                        onCancelPending={() => {
+                          reorder.reset();
+                          clearPending(member.id);
+                        }}
+                        onConfirm={(isTicked) => {
+                          if (!waitingNow || !isTicked) return;
+                          if (ticked[member.id] !== true) return;
+                          reorder.mutate({
+                            memberId: member.id,
+                            order: waitingNow.order,
+                            before: waitingNow.before,
+                            undoing: waitingNow.undoing,
+                            confirmed: true,
+                          });
+                        }}
+                        onSave={(order) => saveOrder(member, order)}
+                        pending={
+                          waitingNow
+                            ? { order: waitingNow.order, kind: waitingNow.kind }
+                            : undefined
+                        }
+                        setDraft={(order) => setDraft(member.id, order)}
+                        setTicked={(value) =>
+                          setTicked((now) => ({ ...now, [member.id]: value }))
+                        }
+                        t={t}
+                        ticked={ticked[member.id] === true}
+                        usable={usable}
+                      />
                       {member.chain.includes(CLAUDE_ENGINE_ID) ? (
                         <div className="mt-2 text-sm">
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -561,88 +505,6 @@ export function EngineMembers({
                             {t("engines.claude.note")}
                           </p>
                         </div>
-                      ) : null}
-                      {offRecommended ? (
-                        <p className="mt-2 flex flex-wrap items-center gap-2 text-duet-ink-2 text-sm">
-                          <span>{t("engines.order.own")}</span>
-                          <Button
-                            aria-label={recommendedOrderLabel(name, t)}
-                            disabled={!usable || busy}
-                            onClick={() => goRecommended(member)}
-                            size="sm"
-                            variant="outline"
-                          >
-                            {t("engines.order.recommended")}
-                          </Button>
-                        </p>
-                      ) : null}
-                      {waitingNow ? (
-                        <fieldset
-                          aria-label={orderWarningGroupLabel(name, t)}
-                          className="mt-3 min-w-0 rounded-md border border-amber-500/60 bg-amber-500/10 px-3 py-3 text-sm"
-                        >
-                          <p className="font-semibold">
-                            {orderWarningTitle(waitingNow.kind, t)}
-                          </p>
-                          <p className="mt-1">
-                            {orderWarningText(waitingNow.kind, t)}
-                          </p>
-                          <p className="mt-1 text-duet-ink-2">
-                            {t("engines.order.newLabel")}{" "}
-                            {waitingNow.order
-                              .map(engineName)
-                              .join(t("engines.chain.then"))}
-                          </p>
-                          <label className="mt-2 flex min-h-11 items-start gap-2">
-                            <input
-                              aria-label={orderTickLabel(name, t)}
-                              checked={ticked[member.id] === true}
-                              className="mt-1 size-4"
-                              disabled={!usable || busy}
-                              onChange={(event) =>
-                                setTicked((now) => ({
-                                  ...now,
-                                  [member.id]: event.target.checked,
-                                }))
-                              }
-                              type="checkbox"
-                            />
-                            <span>{t("engines.order.tick")}</span>
-                          </label>
-                          <div className="mt-1 flex gap-2">
-                            <Button
-                              aria-label={orderConfirmLabel(name, t)}
-                              disabled={
-                                !usable || busy || ticked[member.id] !== true
-                              }
-                              onClick={() => {
-                                if (ticked[member.id] !== true) return;
-                                reorder.mutate({
-                                  memberId: member.id,
-                                  order: waitingNow.order,
-                                  before: waitingNow.before,
-                                  undoing: waitingNow.undoing,
-                                  confirmed: true,
-                                });
-                              }}
-                              size="sm"
-                            >
-                              {t("engines.order.confirm")}
-                            </Button>
-                            <Button
-                              aria-label={orderCancelLabel(name, t)}
-                              disabled={busy}
-                              onClick={() => {
-                                reorder.reset();
-                                clearPending(member.id);
-                              }}
-                              size="sm"
-                              variant="outline"
-                            >
-                              {t("settings.cancel")}
-                            </Button>
-                          </div>
-                        </fieldset>
                       ) : null}
                       {member.leftOut.map((entry) => (
                         <p
