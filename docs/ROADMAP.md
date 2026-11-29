@@ -264,6 +264,7 @@ What a reader can check for themselves about FreeDuet and how it is run, and wha
 | 189 | **Iris passes the work to the colleague whose field it is (D235)** | Iris answers herself only questions about the team, the work in progress and her own coordination; a request in a colleague's field (cooking to Basil, mail to Otto, and so on) goes to that colleague with a brief, and she says in one line whom she passed it to. | Built (PR #723); not yet run live ([M1_PLAN.md](M1_PLAN.md), section 181); case iris-45 |
 | 190 | **The brief reads the connected Google Calendar (D236)** | The morning brief reads the connected Google Calendar first, the pasted iCal address when that is not available, and says "calendar not connected" (in your language) only when neither is. | Built (PR #723); not yet run live ([M1_PLAN.md](M1_PLAN.md), section 182) |
 | 195 | **The limit notice in the person's own time (D241)** | The line "Claude has reached its limit until 06:00 UTC" now says the time in the person's own time zone (07:00 in Rome), and "UTC" after the time when no zone is known. | Built (PR #TBD); not yet run live |
+| 196 | **The person's time zone travels with the run (D242)** | The app sends the browser's time zone with each run and the server passes it on, so the limit notice names the reset in your own time. Routines and hand-offs keep UTC. | Built (PR #TBD); not yet run live | Section 188 of [M1_PLAN.md](M1_PLAN.md) |
 
 ## Proposed, not yet decided (25 November 2026)
 

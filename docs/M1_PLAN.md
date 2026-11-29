@@ -3796,3 +3796,20 @@ Added on 2026-11-29. The D238 notice said the reset in UTC ("fino alle 06:00 UTC
 **Not verified.** Not run live. Nothing on the server or in the app sends the prop yet.
 
 **Decision left to the maintainer.** Where the zone comes from: (a) the variable `FREEDUET_PERSON_TIME_ZONE` in the install's env file (today; no code on the server), (b) the app sends the browser's zone with each run (needs an app and server change, and a person who travels gets the new zone), (c) a per-person setting. Recommendation: (b), because it is right without a setting. Until then set (a) to `Europe/Rome`.
+
+## 188. The person's time zone travels with the run (D242)
+
+Added on 2026-11-29. The maintainer's decision of D241, option (b), built.
+
+**What changed.** The app (`app/src/lib/copilot/person-time-zone.ts`, `provider.tsx`) sends the browser's IANA zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) as a provider property, which CopilotKit sends as the run's `forwardedProps.openbotPersonTimeZone`. The server (`server/src/freeduet/person-time-zone.ts`, applied in `runWith` of `server/src/copilot.ts`) keeps the key when the value is a real zone name of at most 64 characters and removes it otherwise; it is never an error and never refuses a turn. agent-freeduet already reads the prop (D241) and is unchanged.
+
+**Stored?** No. The zone is read again from the browser with each run; no existing per-person settings table was used, so nothing new is kept.
+
+**Hand-offs and routines.** A hand-off hop is started with `forwardedProps: { openbotRun }` only (`agents/handoff-delivery.ts`), so it does not carry the person's run props, and was left as it is: a hop's limit notice says UTC. Routines, check-ins and the brief send no zone and keep UTC (or `FREEDUET_PERSON_TIME_ZONE`). Approvals, engines and run authentication are unchanged.
+
+**Verified.** `app/tests/person-time-zone.test.ts`; `server/tests/freeduet-person-time-zone.test.ts`; `server/tests/copilot.test.ts` (a valid zone reaches the endpoint, an invalid one and none are dropped; the invalid case fails on main); the agent side is covered by `agent-freeduet/tests/test_limit_notice_time_zone.py` (D241).
+
+**Not verified.** Not run live in a browser against a real limit.
+
+**Narrowed.** Hand-offs do not carry the zone (see above). Ho fatto bene?
+
