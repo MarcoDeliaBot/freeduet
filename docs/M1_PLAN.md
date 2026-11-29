@@ -3676,6 +3676,20 @@ The two rows in `team-column.tsx` and the two tests. Verified with `TENANT_PACKA
 
 **Verified.** `server/tests/freeduet-work-one-truth.integration.test.ts` (real PostgreSQL): a hand-off through the desk, a running hop, Iris's own turn and the `handoff:` claim, each appearing and leaving, and another person's work never shown; the two own-turn tests fail on the old code. `app/tests/freeduet-one-truth.test.tsx`: strip and column agree for the same data, and a busy roster makes the work read ask again. **Not verified:** run live on the maintainer's installation; Otto checking the spam (a hand-off, so it should light now); the roster's own busy flag still can show a conversation busy that is not (claims live up to 15 minutes), now only in that it triggers asking, not in what is said.
 
+
+## 183. The chat keeps its place (D237)
+
+**Why.** On 29 November 2026 the maintainer asked why the chat often climbs up. A report-only read named four suspects; each was measured on the real `ConversationView` (shell layout, 1440x900, network stubbed) with `openbot/app/tests/browser/d237-chat-keeps-place.ts`, which prints the distance from the bottom (`scrollHeight - clientHeight - scrollTop`) for a reader at the bottom, and the offset of one message for a reader scrolled up.
+
+**Measured.**
+- Confirmed, fixed: the composer dock. When the strip "Working now" gains rows the dock grows (72 px to 267 px with three rows) and `--duet-dock` pads the transcript bottom, but `scrollTop` stays, so a reader at the bottom is left 195 px from it and the last message sits behind the dock. Before: 0 to 195. After: 0 to 0.
+- Not a defect for a reader at the bottom: a strip that shrinks (the browser clamps to the nearer end: 0 to 0), a pinned approval card appearing or leaving (0 to 0), the thinking line going at the first token (0 to 0). The suspected causes 2 and 3 therefore did not reproduce for that reader and nothing was changed there.
+- Rejected: index keys (cause 4). The parts of one reply and of the first-day answer are an append-only list that is only ever extended while it streams, so an index is the identity of a part and a refetch does not remount a row; no change.
+- Seen and not changed: a reader a little above the bottom (within the dock's own padding) is clamped when the padding under them shrinks, and when a pinned card leaves the viewport grows; nothing is left to scroll, so the message must move. A reader scrolled far up is taken back to the new turn when a reply starts: that is the scroller's own anchor rule (`anchorRowIds`) and its design, so it is left to the maintainer if he wants it to wait for the reader.
+
+**What changed.** `dock-follow.ts` (`dockScrollDelta`, pure): a reader within 2 px of the bottom is moved down by the dock's growth; a reader who scrolled up is not moved. `conversation-view.tsx` reads the reader's distance before it writes `--duet-dock` and applies the delta. No visual change.
+
+**Verified.** `app/tests/dock-follow.test.ts` (4 tests); the browser check (run by hand, see its header; a harness page `d237-harness.html` renders the real `ConversationView`; the approval card is a portal into the real pinned slot, not a real approval). **Not verified:** on the maintainer's installation with real hand-offs; a real approval card pinned out of the flow.
 ## 185. Automatic mode for all members at once (D239)
 
 **Why.** On 29 November 2026, 01:18, the maintainer asked for "la modalità auto completa": one place to set Full access for all of his members, instead of member by member.
