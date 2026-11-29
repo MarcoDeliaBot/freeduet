@@ -2321,6 +2321,8 @@ export const zh: Catalog<typeof EN> = {
   "engines.providers.check.other": "没有任何应答，或者无法理解应答内容。",
   "engines.providers.freeNote":
     "“免费”是 FreeDuet 的标注，依据提供商的条款而定。有些提供商（例如 Google）在你的项目开启计费时会向你收费。",
+  "engines.providers.googleData":
+    "在 Google 的免费额度下，你发送的内容可能被用于改进 Google 的产品，也可能被人工阅读。在欧洲经济区、瑞士和英国不适用。",
   "engines.providers.useFor": "用于",
   "engines.providers.useForNone":
     "还没有成员使用它。帮手 lite 在使用。请勾选可以把工作发送到此服务的成员。",

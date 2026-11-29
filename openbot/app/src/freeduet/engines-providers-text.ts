@@ -97,7 +97,7 @@ export const PROVIDER_TEXT: Record<
   google: {
     name: "Google AI Studio",
     blurb: englishT("engines.providers.blurb.google"),
-    suggestedModel: "gemini-2.0-flash",
+    suggestedModel: "gemini-3.8-flash",
   },
   mistral: {
     name: "Mistral",
@@ -235,6 +235,8 @@ export function checkText(code: string, t: T = englishT): string {
 }
 
 export const FREE_NOTE = englishT("engines.providers.freeNote");
+/** D273: under the Google AI Studio card only. */
+export const GOOGLE_DATA_NOTE = englishT("engines.providers.googleData");
 export const USE_FOR_TITLE = englishT("engines.providers.useFor");
 export const USE_FOR_NONE = englishT("engines.providers.useForNone");
 

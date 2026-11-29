@@ -1,0 +1,337 @@
+"""FreeDuet's own translation between Anthropic Messages and OpenAI Chat Completions (D273), for the loopback hop.
+
+WHY. A member runs on the unmodified Claude Code CLI, which speaks Anthropic Messages. Some free providers (Google AI Studio
+and others) speak only the OpenAI Chat Completions format. The loopback hop (``system_role_proxy``, D105) translates: the CLI
+sends Messages to the hop, the hop sends ``POST {base_url}/chat/completions`` upstream with ``stream: true``, and the
+answer goes back as Anthropic server-sent events.
+
+WRITTEN FROM THE PUBLIC SPECIFICATIONS. The Anthropic Messages streaming format (platform.claude.com, "Streaming Messages"),
+Claude Code's gateway protocol (code.claude.com, "LLM gateway protocol") and the OpenAI Chat Completions reference
+(``messages``, ``tools``, ``tool_calls``, ``stream``, ``finish_reason``). No code of any gateway or proxy project was read or copied.
+
+REQUEST, what goes across. ``system`` (a string or blocks) becomes one ``system`` message. A user turn's text becomes a ``user``
+message; its ``image`` blocks become ``image_url`` parts (a data URI for base64). Each ``tool_result`` becomes a ``tool`` message
+(``tool_call_id``; text kept; an error result is prefixed ``Error: ``) placed before the rest of that user turn. An assistant
+turn's text becomes ``content`` and each ``tool_use`` a ``tool_calls`` entry (several in one turn are several entries).
+``tools`` become ``{"type": "function", ...}`` with the JSON schema as ``parameters``. ``max_tokens``, ``temperature``, ``top_p``,
+``stop_sequences`` (as ``stop``) and ``tool_choice`` cross.
+
+WHAT IS DROPPED. ``thinking`` and ``redacted_thinking`` blocks and the ``thinking`` setting, ``cache_control`` everywhere,
+``metadata``, ``top_k``, ``context_management``, ``anthropic_beta``, ``service_tier``, ``container``, ``mcp_servers`` and any other key
+not listed above; images inside a tool result move into the user message that follows. The ``anthropic-*`` and ``x-claude-code-*``
+headers are not sent upstream: the only headers sent are ``Authorization: Bearer <key>``, ``Content-Type`` and ``Accept``.
+
+RESPONSE, streamed and never buffered: ``message_start``; for text ``content_block_start``/``text_delta``/``content_block_stop``;
+for a tool call a ``tool_use`` block with ``input_json_delta`` pieces built from the streamed ``arguments``; then ``message_delta`` with
+``stop_reason`` (``stop`` -> ``end_turn``, ``length`` -> ``max_tokens``, ``tool_calls`` -> ``tool_use``, and ``tool_use`` whenever a call
+was made) and the usage, then ``message_stop``. A chunk that is not JSON, an ``error`` object, a silent upstream and a stream that
+ends before a finish reason each end the answer with an Anthropic ``error`` event, never with a hang.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from typing import Any
+
+#: Request keys that cross, from Anthropic's name to OpenAI's. Everything else is dropped.
+_SCALARS = {"temperature": "temperature", "top_p": "top_p", "max_tokens": "max_tokens"}
+
+
+def sse(event: str, data: dict) -> bytes:
+    """One server-sent event in Anthropic's framing."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n".encode()
+
+
+def error_body(kind: str, message: str) -> dict:
+    return {"type": "error", "error": {"type": kind, "message": message}}
+
+
+def _blocks(content: Any) -> list[dict]:
+    if isinstance(content, str):
+        return [{"type": "text", "text": content}] if content else []
+    if isinstance(content, list):
+        return [block for block in content if isinstance(block, dict)]
+    return []
+
+
+def _text(blocks: list[dict]) -> str:
+    return "\n\n".join(b["text"] for b in blocks if b.get("type") == "text" and isinstance(b.get("text"), str) and b["text"])
+
+
+def _image_part(block: dict) -> dict | None:
+    source = block.get("source")
+    if not isinstance(source, dict):
+        return None
+    if source.get("type") == "base64" and isinstance(source.get("data"), str):
+        return {"type": "image_url", "image_url": {"url": f"data:{source.get('media_type') or 'image/png'};base64,{source['data']}"}}
+    if source.get("type") == "url" and isinstance(source.get("url"), str):
+        return {"type": "image_url", "image_url": {"url": source["url"]}}
+    return None
+
+
+def _tool_result(block: dict) -> tuple[dict, list[dict]]:
+    """The ``tool`` message for one ``tool_result``, and the image parts that were inside it."""
+    inner = _blocks(block.get("content"))
+    text = _text(inner)
+    images = [part for b in inner if b.get("type") == "image" and (part := _image_part(b))]
+    if block.get("is_error") is True:
+        text = f"Error: {text}" if text else "Error"
+    elif not text and images:
+        text = "(the picture follows)"
+    return {"role": "tool", "tool_call_id": str(block.get("tool_use_id") or ""), "content": text}, images
+
+
+def _schema(schema: Any) -> dict:
+    if not isinstance(schema, dict):
+        return {"type": "object", "properties": {}}
+    return {key: value for key, value in schema.items() if key != "$schema"}
+
+
+def _tool_choice(choice: Any) -> Any:
+    if not isinstance(choice, dict):
+        return None
+    kind = choice.get("type")
+    if kind == "auto":
+        return "auto"
+    if kind == "any":
+        return "required"
+    if kind == "none":
+        return "none"
+    if kind == "tool" and isinstance(choice.get("name"), str):
+        return {"type": "function", "function": {"name": choice["name"]}}
+    return None
+
+
+def to_openai(body: dict, model: str | None = None) -> dict:
+    """The Chat Completions request for an Anthropic Messages request. ``model``, when given, replaces the request's own."""
+    messages: list[dict] = []
+    system = body.get("system")
+    system_text = system if isinstance(system, str) else _text(_blocks(system))
+    for message in body.get("messages") or []:
+        # The CLI may put its environment section in a "system"-role message (D105): it is system text here too.
+        if isinstance(message, dict) and message.get("role") in ("system", "developer"):
+            extra = _text(_blocks(message.get("content")))
+            system_text = f"{system_text}\n\n{extra}" if system_text and extra else system_text or extra
+    if system_text:
+        messages.append({"role": "system", "content": system_text})
+    pending_images: list[dict] = []
+    for message in body.get("messages") or []:
+        if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):
+            continue
+        blocks = _blocks(message.get("content"))
+        if message["role"] == "assistant":
+            calls = [
+                {
+                    "id": str(b.get("id") or ""),
+                    "type": "function",
+                    "function": {"name": str(b.get("name") or ""), "arguments": json.dumps(b.get("input") or {}, ensure_ascii=False)},
+                }
+                for b in blocks
+                if b.get("type") == "tool_use"
+            ]
+            text = _text(blocks)
+            if not text and not calls:
+                continue
+            entry: dict = {"role": "assistant", "content": text or None}
+            if calls:
+                entry["tool_calls"] = calls
+            messages.append(entry)
+            continue
+        parts: list[dict] = []
+        for block in blocks:
+            kind = block.get("type")
+            if kind == "tool_result":
+                tool, images = _tool_result(block)
+                messages.append(tool)
+                pending_images.extend(images)
+            elif kind == "text" and isinstance(block.get("text"), str) and block["text"]:
+                parts.append({"type": "text", "text": block["text"]})
+            elif kind == "image" and (part := _image_part(block)):
+                parts.append(part)
+        parts = pending_images + parts
+        pending_images = []
+        if parts:
+            only_text = all(p["type"] == "text" for p in parts)
+            messages.append({"role": "user", "content": "\n\n".join(p["text"] for p in parts) if only_text else parts})
+    request: dict = {"model": model or body.get("model"), "messages": messages, "stream": True}
+    for ours, theirs in _SCALARS.items():
+        if isinstance(body.get(ours), (int, float)) and not isinstance(body.get(ours), bool):
+            request[theirs] = body[ours]
+    stops = body.get("stop_sequences")
+    if isinstance(stops, list) and stops and all(isinstance(s, str) for s in stops):
+        request["stop"] = stops[:4]
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": tool["name"],
+                **({"description": tool["description"]} if isinstance(tool.get("description"), str) else {}),
+                "parameters": _schema(tool.get("input_schema")),
+            },
+        }
+        for tool in body.get("tools") or []
+        if isinstance(tool, dict) and isinstance(tool.get("name"), str)
+    ]
+    if tools:
+        request["tools"] = tools
+        choice = _tool_choice(body.get("tool_choice"))
+        if choice is not None:
+            request["tool_choice"] = choice
+    return request
+
+
+# ── The way back ─────────────────────────────────────────────────────────────────────────────────
+
+_STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use", "function_call": "tool_use", "content_filter": "end_turn"}
+
+
+def error_for(status: int, message: str) -> tuple[int, dict]:
+    """An upstream error as an Anthropic error body, with a status of the same class: 429 rate_limit_error, 401
+    authentication_error, 403 permission_error, 400 (and 422) invalid_request_error, 404 not_found_error, 5xx and a timeout
+    api_error (or overloaded_error for 503 and 529)."""
+    message = message or f"the provider answered {status}"
+    if status == 429:
+        return 429, error_body("rate_limit_error", message)
+    if status == 401:
+        return 401, error_body("authentication_error", message)
+    if status == 403:
+        return 403, error_body("permission_error", message)
+    if status in (400, 422):
+        return 400, error_body("invalid_request_error", message)
+    if status == 404:
+        return 404, error_body("not_found_error", message)
+    if status == 413:
+        return 413, error_body("request_too_large", message)
+    if status in (503, 529):
+        return 529, error_body("overloaded_error", message)
+    if status >= 500:
+        return status, error_body("api_error", message)
+    return 400, error_body("invalid_request_error", message)
+
+
+def message_of(raw: bytes) -> str:
+    """The provider's own sentence from an error body (``error.message``, or a list's first), else ``""``. Bounded."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return ""
+    if isinstance(data, list) and data:
+        data = data[0]
+    error = data.get("error") if isinstance(data, dict) else None
+    text = error.get("message") if isinstance(error, dict) else error if isinstance(error, str) else None
+    return text[:500] if isinstance(text, str) else ""
+
+
+class StreamTranslator:
+    """Feeds on upstream ``data:`` payloads (already split from the SSE lines) and yields Anthropic events as bytes."""
+
+    def __init__(self, model: str):
+        self.model = model
+        self.index = -1  # the index of the last block opened
+        self.open: str | None = None  # "text" or "tool" while a block is open
+        self.call: dict | None = None  # the tool call being written: id, upstream index, name, whether it had arguments
+        self.calls = 0
+        self.finish: str | None = None
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+        self.done = False
+
+    def start(self) -> bytes:
+        message = {"id": "msg_freeduet", "type": "message", "role": "assistant", "model": self.model, "content": [],
+                   "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 0, "output_tokens": 0}}
+        return sse("message_start", {"type": "message_start", "message": message})
+
+    def _close(self) -> Iterator[bytes]:
+        if self.open is None:
+            return
+        if self.open == "tool" and self.call is not None and not self.call["args"]:
+            yield sse("content_block_delta", {"type": "content_block_delta", "index": self.index,
+                                              "delta": {"type": "input_json_delta", "partial_json": "{}"}})
+        yield sse("content_block_stop", {"type": "content_block_stop", "index": self.index})
+        self.open = None
+        self.call = None
+
+    def _text(self, text: str) -> Iterator[bytes]:
+        if self.open != "text":
+            yield from self._close()
+            self.index += 1
+            self.open = "text"
+            yield sse("content_block_start", {"type": "content_block_start", "index": self.index,
+                                              "content_block": {"type": "text", "text": ""}})
+        yield sse("content_block_delta", {"type": "content_block_delta", "index": self.index,
+                                          "delta": {"type": "text_delta", "text": text}})
+
+    def _tool(self, piece: dict) -> Iterator[bytes]:
+        function = piece.get("function") if isinstance(piece.get("function"), dict) else {}
+        call_id = piece.get("id") if isinstance(piece.get("id"), str) and piece.get("id") else None
+        name = function.get("name") if isinstance(function.get("name"), str) and function.get("name") else None
+        at = piece.get("index") if isinstance(piece.get("index"), int) else 0
+        current = self.call
+        # A new call starts on a new id, a new upstream index, or a second name; arguments continue the one being written.
+        fresh = (
+            self.open != "tool"
+            or current is None
+            or (call_id is not None and call_id != current["id"])
+            or at != current["at"]
+            or (name is not None and current["named"])
+        )
+        if fresh:
+            yield from self._close()
+            self.index += 1
+            self.calls += 1
+            self.open = "tool"
+            self.call = {"id": call_id or f"toolu_{self.calls}", "at": at, "named": name is not None, "args": False}
+            yield sse("content_block_start", {"type": "content_block_start", "index": self.index,
+                                              "content_block": {"type": "tool_use", "id": self.call["id"], "name": name or "", "input": {}}})
+        arguments = function.get("arguments")
+        if isinstance(arguments, str) and arguments:
+            self.call["args"] = True
+            yield sse("content_block_delta", {"type": "content_block_delta", "index": self.index,
+                                              "delta": {"type": "input_json_delta", "partial_json": arguments}})
+
+    def feed(self, payload: str) -> Iterator[bytes]:
+        """One ``data:`` payload. Raises :class:`BadChunk` for what is not a Chat Completions chunk."""
+        if payload.strip() == "[DONE]":
+            self.done = True
+            return
+        try:
+            chunk = json.loads(payload)
+        except ValueError as error:
+            raise BadChunk("the provider sent a chunk that is not JSON") from error
+        if not isinstance(chunk, dict):
+            raise BadChunk("the provider sent a chunk that is not an object")
+        if "error" in chunk and "choices" not in chunk:
+            error = chunk["error"]
+            raise BadChunk((error.get("message") if isinstance(error, dict) else str(error))[:300] or "the provider sent an error")
+        usage = chunk.get("usage")
+        if isinstance(usage, dict):
+            for ours, theirs in (("input_tokens", "prompt_tokens"), ("output_tokens", "completion_tokens")):
+                if isinstance(usage.get(theirs), int):
+                    self.usage[ours] = usage[theirs]
+        choices = chunk.get("choices")
+        if not isinstance(choices, list):
+            raise BadChunk("the provider sent a chunk with no choices list")
+        for choice in choices[:1]:
+            if not isinstance(choice, dict):
+                raise BadChunk("the provider sent a malformed choice")
+            delta = choice.get("delta") if isinstance(choice.get("delta"), dict) else {}
+            text = delta.get("content")
+            if isinstance(text, str) and text:
+                yield from self._text(text)
+            for piece in delta.get("tool_calls") or []:
+                if isinstance(piece, dict):
+                    yield from self._tool(piece)
+            if isinstance(choice.get("finish_reason"), str):
+                self.finish = choice["finish_reason"]
+
+    def end(self) -> Iterator[bytes]:
+        """The stream ended well: close the block, then ``message_delta`` and ``message_stop``."""
+        yield from self._close()
+        reason = "tool_use" if self.calls else _STOP.get(self.finish or "stop", "end_turn")
+        yield sse("message_delta", {"type": "message_delta", "delta": {"stop_reason": reason, "stop_sequence": None},
+                                    "usage": {"output_tokens": self.usage["output_tokens"], "input_tokens": self.usage["input_tokens"]}})
+        yield sse("message_stop", {"type": "message_stop"})
+
+
+class BadChunk(ValueError):
+    """The upstream's stream is not a Chat Completions stream. Carries a sentence with no key and no address in it."""

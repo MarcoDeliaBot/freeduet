@@ -2707,6 +2707,8 @@ export const pl: Catalog<typeof EN> = {
     "Nic nie odpowiedziało albo odpowiedź nie została zrozumiana.",
   "engines.providers.freeNote":
     "„Darmowy” to etykieta FreeDuet, wzięta z warunków dostawcy. Niektórzy dostawcy (na przykład Google) naliczą Ci opłatę, jeśli dla Twojego projektu włączone jest rozliczanie.",
+  "engines.providers.googleData":
+    "W darmowym planie Google to, co wysyłasz, może służyć do ulepszania jego produktów i może być czytane przez ludzi. W Europejskim Obszarze Gospodarczym, Szwajcarii i Wielkiej Brytanii tak nie jest.",
   "engines.providers.useFor": "Używaj dla",
   "engines.providers.useForNone":
     "Żaden członek jeszcze go nie używa. Używają go pomocnicy lite. Zaznacz członków, którzy mogą wysyłać swoją pracę do tej usługi.",

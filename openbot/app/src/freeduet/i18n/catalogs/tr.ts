@@ -2531,6 +2531,8 @@ export const tr: Catalog<typeof EN> = {
     "Hiçbir şey yanıt vermedi ya da yanıt anlaşılamadı.",
   "engines.providers.freeNote":
     "“Ücretsiz”, FreeDuet'in sağlayıcının koşullarından aldığı etikettir. Bazı sağlayıcılar (örneğin Google), projen için faturalandırma açıksa sana fatura keser.",
+  "engines.providers.googleData":
+    "Google’ın ücretsiz katmanında gönderdiklerin ürünlerini geliştirmek için kullanılabilir ve insanlar tarafından okunabilir. AEA, İsviçre ve Birleşik Krallık’ta bu geçerli değil.",
   "engines.providers.useFor": "Kullanım alanı",
   "engines.providers.useForNone":
     "Henüz hiçbir üye kullanmıyor. Lite yardımcılar kullanıyor. Çalışmalarını bu hizmete göndermesine izin vereceğin üyeleri işaretle.",

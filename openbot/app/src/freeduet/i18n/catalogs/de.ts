@@ -2621,6 +2621,8 @@ export const de: Catalog<typeof EN> = {
     "Nichts hat geantwortet, oder die Antwort wurde nicht verstanden.",
   "engines.providers.freeNote":
     "„Kostenlos“ ist die Bezeichnung von FreeDuet, übernommen aus den Bedingungen des Anbieters. Manche Anbieter (zum Beispiel Google) stellen dir etwas in Rechnung, wenn die Abrechnung für dein Projekt eingeschaltet ist.",
+  "engines.providers.googleData":
+    "Im kostenlosen Angebot von Google darf Google das Gesendete nutzen, um seine Produkte zu verbessern, und Menschen dürfen es lesen. Das gilt nicht im EWR, in der Schweiz und im Vereinigten Königreich.",
   "engines.providers.useFor": "Verwenden für",
   "engines.providers.useForNone":
     "Noch kein Mitglied nutzt sie. Die Lite-Helfer schon. Hake die Mitglieder an, die ihre Arbeit an diesen Dienst senden dürfen.",

@@ -2593,6 +2593,8 @@ export const ja: Catalog<typeof EN> = {
     "応答がなかったか、応答を理解できませんでした。",
   "engines.providers.freeNote":
     "「無料」は FreeDuet の表示で、プロバイダーの規約に基づいています。一部のプロバイダー（たとえば Google）は、プロジェクトで課金がオンになっていると料金を請求します。",
+  "engines.providers.googleData":
+    "Googleの無料枠では、送った内容がGoogleの製品の改善に使われたり、人に読まれたりすることがあります。EEA、スイス、英国では当てはまりません。",
   "engines.providers.useFor": "使用するメンバー",
   "engines.providers.useForNone":
     "これを使っているメンバーはまだいません。ヘルパー lite は使っています。作業をこのサービスに送ってよいメンバーにチェックを入れてください。",

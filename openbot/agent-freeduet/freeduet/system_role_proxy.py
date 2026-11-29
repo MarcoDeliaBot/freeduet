@@ -31,6 +31,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from . import openai_bridge
+
 log = logging.getLogger("freeduet.system_role_proxy")
 
 SYSTEM_ROLES = frozenset({"system", "developer"})
@@ -162,9 +164,11 @@ class SystemRoleProxy:
     """One per turn: ``async with SystemRoleProxy(base_url) as proxy``, then point the CLI at ``proxy.url``."""
 
     def __init__(
-        self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0
+        self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
+        openai_format: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt)."""
+        self._openai = openai_format  # D273: the upstream speaks Chat Completions; the hop translates (openai_bridge.py)
         self._pinned = pinned_model  # an OpenRouter free entry's one model (D107): every request is made to ask for it alone
         self._upstream = upstream.rstrip("/")
         parts = urlsplit(self._upstream)
@@ -230,6 +234,9 @@ class SystemRoleProxy:
         if not _plain_target(target):
             await self._refuse(writer, "400 Bad Request", "the request target is not a plain path")
             return
+        if self._openai:
+            await self._forward_openai(method, target, headers, body, writer)
+            return
         path = urlsplit(target)
         if path.path.rstrip("/").endswith("/v1/messages"):
             body = rewrite(body, self._pinned)
@@ -254,3 +261,104 @@ class SystemRoleProxy:
             await writer.drain()
         finally:
             await response.aclose()
+
+    # -- D273: an upstream that speaks the OpenAI format ----------------------------------------------
+
+    @staticmethod
+    async def _reply(writer: asyncio.StreamWriter, status: int, body: bytes = b"", extra: tuple[tuple[str, str], ...] = ()) -> None:
+        head = [f"HTTP/1.1 {status} {'OK' if status < 400 else 'Error'}", "content-type: application/json", "connection: close"]
+        head += [f"{name}: {value}" for name, value in extra]
+        head.append(f"content-length: {len(body)}")
+        writer.write(("\r\n".join(head) + "\r\n\r\n").encode("latin-1") + body)
+        await writer.drain()
+
+    async def _fail(self, writer: asyncio.StreamWriter, status: int, message: str, token: str, extra=()) -> None:
+        code, body = openai_bridge.error_for(status, message.replace(token, "[key]") if token else message)
+        await self._reply(writer, code, json.dumps(body).encode(), tuple(extra))
+
+    async def _forward_openai(self, method: str, target: str, headers, body: bytes, writer: asyncio.StreamWriter) -> None:
+        """The three requests the CLI makes of a gateway: ``HEAD /api/hello`` (200), ``/v1/messages/count_tokens`` (404, which the
+        protocol allows: the CLI estimates by itself) and ``POST /v1/messages``, which is translated. Of the CLI's headers only
+        the bearer key is kept, and it goes to the one upstream this hop was built with and nowhere else."""
+        path = urlsplit(target).path.rstrip("/")
+        if path.endswith("/api/hello"):
+            await self._reply(writer, 200)
+            return
+        if method != "POST" or not path.endswith("/v1/messages"):
+            await self._reply(writer, 404, json.dumps(openai_bridge.error_body("not_found_error", "no such route")).encode())
+            return
+        lowered = {name.lower(): value for name, value in headers}
+        token = lowered.get("authorization", "")
+        token = token[7:].strip() if token.lower().startswith("bearer ") else lowered.get("x-api-key", "")
+        try:
+            request = json.loads(body)
+            if not isinstance(request, dict):
+                raise ValueError
+        except ValueError:
+            await self._fail(writer, 400, "the request is not JSON", token)
+            return
+        payload = openai_bridge.to_openai(request, self._pinned)
+        model = str(payload.get("model") or "")
+        sent = {"content-type": "application/json", "accept": "text/event-stream"}
+        if token:
+            sent["authorization"] = f"Bearer {token}"
+        try:
+            upstream = self._client.build_request(
+                "POST", self._base + "/chat/completions", headers=sent, content=json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            )
+            response = await self._client.send(upstream, stream=True)
+        except httpx.TimeoutException as error:
+            log.warning("system-role proxy: the provider timed out (%s)", type(error).__name__)
+            await self._fail(writer, 504, "the provider did not answer in time", token)
+            return
+        except httpx.HTTPError as error:
+            log.warning("system-role proxy: the provider could not be reached (%s)", type(error).__name__)
+            await self._fail(writer, 502, "the provider could not be reached", token)
+            return
+        try:
+            if response.status_code != 200:
+                raw = b""
+                async for part in response.aiter_raw():
+                    raw += part
+                    if len(raw) > 65536:
+                        break
+                extra = (("retry-after", response.headers["retry-after"]),) if response.status_code == 429 and "retry-after" in response.headers else ()
+                await self._fail(writer, response.status_code, openai_bridge.message_of(raw), token, extra)
+                return
+            await self._stream_openai(response, writer, model, token)
+        finally:
+            await response.aclose()
+
+    async def _stream_openai(self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str) -> None:
+        translator = openai_bridge.StreamTranslator(model)
+
+        async def send(data: bytes) -> None:
+            writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+            await writer.drain()
+
+        writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncache-control: no-cache\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n")
+        await send(translator.start())  # at once: the first byte does not wait for the provider's first word
+        problem: str | None = None
+        try:
+            async for line in response.aiter_lines():
+                if not line.startswith("data:"):
+                    continue  # comments, event names and blank lines
+                for event in translator.feed(line[5:].strip()):
+                    await send(event)
+                if translator.done:
+                    break
+            if not translator.done and translator.finish is None:
+                problem = "the provider's answer ended before it was finished"
+        except openai_bridge.BadChunk as error:
+            problem = str(error)
+        except httpx.HTTPError as error:
+            log.warning("system-role proxy: the provider's stream broke (%s)", type(error).__name__)
+            problem = "the provider's answer stopped"
+        if problem is None:
+            for event in translator.end():
+                await send(event)
+        else:
+            text = problem.replace(token, "[key]") if token else problem
+            await send(openai_bridge.sse("error", openai_bridge.error_body("api_error", text)))
+        writer.write(b"0\r\n\r\n")
+        await writer.drain()

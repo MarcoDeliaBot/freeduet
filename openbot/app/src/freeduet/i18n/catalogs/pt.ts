@@ -2652,6 +2652,8 @@ export const pt: Catalog<typeof EN> = {
     "Nada respondeu, ou a resposta não foi entendida.",
   "engines.providers.freeNote":
     "“Gratuito” é o rótulo do FreeDuet, tirado dos termos do provedor. Alguns provedores (o Google, por exemplo) cobram de você se o faturamento estiver ligado no seu projeto.",
+  "engines.providers.googleData":
+    "No plano gratuito do Google, o que você envia pode ser usado para melhorar os produtos dele e pode ser lido por pessoas. Isso não vale no Espaço Econômico Europeu, na Suíça e no Reino Unido.",
   "engines.providers.useFor": "Usar para",
   "engines.providers.useForNone":
     "Nenhum membro o usa ainda. Os ajudantes lite usam. Marque os membros que podem enviar o trabalho deles a este serviço.",
