@@ -311,7 +311,7 @@ describe("D234: the asking member goes on when a colleague answers", () => {
       const after = await rows();
       expect(after.some((row) => row.key.startsWith("cont:"))).toBe(false);
       const plain = after.find((row) => row.key === `relay:${hopKey}`);
-      expect((plain?.payload as unknown as HandoffWork).depth).toBe(1);
+      expect(((plain?.payload ?? {}) as unknown as HandoffWork).depth).toBe(1);
       expect(Object.keys(plain?.payload ?? {})).not.toContain("continues");
     }
   });
@@ -370,7 +370,7 @@ describe("D234: the asking member goes on when a colleague answers", () => {
     expect(delivered.filter((entry) => entry.work.continues)).toEqual([]);
     const plain = (await rows()).find((row) => row.key === `relay:${hopKey}`);
     expect(plain).toBeDefined();
-    expect((plain?.payload as unknown as HandoffWork).depth).toBe(1);
+    expect(((plain?.payload ?? {}) as unknown as HandoffWork).depth).toBe(1);
     expect(Object.keys(plain?.payload ?? {})).not.toContain("continues");
   });
 
