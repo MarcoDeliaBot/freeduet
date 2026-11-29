@@ -513,7 +513,7 @@ describe("D234: untrusted answer and server-written lines", () => {
     await offerHop(forwardHop());
     await runnerFor().sweep();
     const row = (await rows()).find((each) => each.key.startsWith("cont:"));
-    const task = (row?.payload as unknown as HandoffWork).task;
+    const task = ((row?.payload ?? {}) as unknown as HandoffWork).task;
     expect(task).toContain("<untrusted_data");
     expect(task.indexOf("<untrusted_data")).toBeLessThan(task.indexOf(evil));
     expect(task.indexOf(evil)).toBeLessThan(task.indexOf("</untrusted_data"));
