@@ -17,6 +17,7 @@ import {
   recordAuditEvent,
 } from "../audit";
 import { cutAtCodeUnits } from "../channels/text";
+import { markUntrusted } from "../untrusted-content";
 import { DEFAULT_MAX_ATTEMPTS, type WorkQueue } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
 import {
@@ -666,7 +667,7 @@ export function relayPayload(
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(extra.continues ? { continues: extra.continues } : {}),
     answerIn: work.threadId,
-    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}${extra.capped ? CAP_REACHED : ""}`,
+    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}${extra.capped ? CAP_REACHED : ""}`,
   };
 }
 
