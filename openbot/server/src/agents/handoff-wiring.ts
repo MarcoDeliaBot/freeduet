@@ -48,6 +48,8 @@ export async function startHandoffDelivery(deps: {
   whiteboardFiles?: Parameters<
     typeof createHandoffDelivery
   >[0]["whiteboardFiles"];
+  /** D267: the same calls, for a member's notebook. */
+  notebookFiles?: Parameters<typeof createHandoffDelivery>[0]["notebookFiles"];
 }): Promise<WorkOfferedListener> {
   const {
     config,
@@ -61,6 +63,7 @@ export async function startHandoffDelivery(deps: {
     toolsForTurn,
     offeredFiles,
     whiteboardFiles,
+    notebookFiles,
   } = deps;
   const runner = createHandoffRunner({
     queue: createWorkQueue(database),
@@ -81,6 +84,7 @@ export async function startHandoffDelivery(deps: {
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
+      ...(notebookFiles ? { notebookFiles } : {}),
       /*
        * Built as the person, WITH THEIR ROLE. The desk resolved it to decide the hop was allowed; a
        * delivery that then rebuilt them as an ordinary user could not find the Bot the desk had just

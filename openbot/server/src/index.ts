@@ -2713,6 +2713,8 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     offeredFiles: recordOfferedFiles,
     // D248: the whiteboard is kept as a checkpoint file in the member's computer.
     ...(computerGateway ? { whiteboardFiles: computerGateway } : {}),
+    // D267: the same calls keep a member's notebook (`freeduet/notebook.ts`).
+    ...(computerGateway ? { notebookFiles: computerGateway } : {}),
   });
 }
 

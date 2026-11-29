@@ -113,6 +113,8 @@ import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
+import { createNotebook } from "./freeduet/notebook";
+import { createNotebookRoutes } from "./freeduet/notebook-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -1623,6 +1625,17 @@ export function createApp(
       ),
     );
   }
+
+  // D267: the person's own notes of a member, read only, with delete; the same person check as the computer's routes.
+  if (computerGateway)
+    app.route(
+      "/api/freeduet/notebook",
+      createNotebookRoutes(
+        createNotebook(computerGateway),
+        requireUser,
+        agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
+      ),
+    );
 
   if (hostAccessBroker) {
     app.route(

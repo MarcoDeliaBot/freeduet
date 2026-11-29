@@ -26,6 +26,13 @@ import { keepLease } from "@openbot/toolkit/lease";
 import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
 import type { Observable } from "rxjs";
 import { type AuditInitiator, handoffInitiator } from "../audit";
+import {
+  createNotebook,
+  NOTEBOOK_NOTE,
+  type NotebookGateway,
+  noteTool,
+  notesBrief,
+} from "../freeduet/notebook";
 import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
 import {
   type CheckpointGateway,
@@ -227,6 +234,11 @@ export function createHandoffDelivery(options: {
    * again when a task is tried again. Absent, the board is in memory only, as before.
    */
   whiteboardFiles?: CheckpointGateway;
+  /**
+   * D267: the computer's file calls, for the member's notebook: the last three notes are put in the brief of a task the
+   * person started, and the tool `write_note` keeps this task's note. Absent, no hop has a notebook.
+   */
+  notebookFiles?: NotebookGateway;
 }): HandoffDelivery {
   const {
     admission,
@@ -246,6 +258,9 @@ export function createHandoffDelivery(options: {
     offeredFiles,
   } = options;
   const boards = options.whiteboards;
+  const notebook = options.notebookFiles
+    ? createNotebook(options.notebookFiles)
+    : undefined;
   const boardFiles = options.whiteboardFiles
     ? createBoardFiles(options.whiteboardFiles)
     : undefined;
@@ -490,6 +505,26 @@ export function createHandoffDelivery(options: {
           } else if (boards.has(who.key)) {
             const mine = boards.get(who.key, who.ownerId);
             if (mine) runMessage = `${message}\n\n${resumeText(mine)}`;
+          }
+          /*
+           * D267, THE NOTEBOOK. Only for a task the person started themselves (a routine, a check-in, a trigger or a memory
+           * run neither reads nor writes a note). The last three notes of this member go into the brief as outside data
+           * (D205) after the server's own fixed paragraph, and the tool keeps this task's note. A note grants nothing.
+           */
+          if (
+            notebook &&
+            (work.initiator === undefined || work.initiator.kind === "person")
+          ) {
+            const actor = hopActor(work);
+            const recent = await notebook.recent(who, actor);
+            const brief = notesBrief(recent);
+            runMessage = `${runMessage}\n\n${NOTEBOOK_NOTE}${brief ? `\n\n${brief}` : ""}`;
+            computer.push(
+              noteTool({
+                who,
+                keep: (texts) => notebook.save(who, actor, texts),
+              }),
+            );
           }
           computer.push(
             whiteboardTool({
