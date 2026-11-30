@@ -2441,6 +2441,8 @@ export const tr: Catalog<typeof EN> = {
     "ücretli bir ağ geçidi; FreeDuet bunları henüz çalıştırmıyor",
   "engines.leftOut.metered_off": "ücretli motorlar kapalı",
   "engines.leftOut.cap_zero": "harcama sınırı sıfır",
+  "engines.leftOut.refused_free":
+    "ücretsiz olmayan bir model adı veriyor, bu yüzden FreeDuet onu kullanmaz: ücretsiz bir model seçin",
   "engines.leftOut.not_set_up": "bu kurulumda ayarlanmamış",
   "engines.leftOut.other": "çalışmayacak",
   "engines.chain.none": "Şu an bu üye için yanıt verebilecek motor yok.",

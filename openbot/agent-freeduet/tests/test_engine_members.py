@@ -236,6 +236,7 @@ def test_no_address_key_reference_or_path_is_in_the_members(client, fake_cli, tm
 _SENTENCE_FOR = {
     "locked": "locked: ",
     "disabled": "disabled in engines.yaml",
+    "refused_free": "names a model that is not free",
     "paid_gateway": "is a paid gateway",
     "metered_off": "metered engines are off",
     "cap_zero": "a metered cap is 0",
@@ -246,17 +247,17 @@ def test_the_word_and_the_sentence_say_the_same_thing_for_every_combination():
     """`exclusion_reason` (the sentence the router and the adapters use) and `exclusion_code` (the word the page uses)
     are two functions with the same decisions. Every combination of what decides them: the same answer."""
     seen = set()
-    for locked, enabled, kind, billing, metered_on, daily, monthly in itertools.product(
+    for locked, enabled, kind, billing, metered_on, daily, monthly, refused in itertools.product(
         (None, "terms"), (True, False), ("cli", "anthropic-compatible", "anthropic-api"),
-        ("subscription", "free", "metered"), (True, False), (0, 2), (0, 3),
+        ("subscription", "free", "metered"), (True, False), (0, 2), (0, 3), (False, True),
     ):
-        engine = Engine(id="e", kind=kind, billing=billing, tier="C", enabled=enabled, locked_reason=locked)
+        engine = Engine(id="e", kind=kind, billing=billing, tier="C", enabled=enabled, locked_reason=locked, refused_free=refused)
         config = EnginesConfig(
             engines={"e": engine}, metered=Metered(enabled=metered_on, daily_cap=daily, monthly_cap=monthly),
             chains={"default": ("e",)}, quality_floor={}, assistants=Assistants(),
         )
         code, sentence = exclusion_code(engine, config), exclusion_reason(engine, config)
-        where = (locked, enabled, kind, billing, metered_on, daily, monthly)
+        where = (locked, enabled, kind, billing, metered_on, daily, monthly, refused)
         assert (code is None) == (sentence is None), where
         if code is None:
             continue

@@ -2610,6 +2610,8 @@ export const ru: Catalog<typeof EN> = {
     "это платный шлюз, а FreeDuet пока такие не запускает",
   "engines.leftOut.metered_off": "платные движки выключены",
   "engines.leftOut.cap_zero": "его лимит расходов равен нулю",
+  "engines.leftOut.refused_free":
+    "в нём указана модель, которая не бесплатна, поэтому FreeDuet её не использует: выберите бесплатную модель",
   "engines.leftOut.not_set_up": "он не настроен в этой установке",
   "engines.leftOut.other": "он не будет запущен",
   "engines.chain.none":

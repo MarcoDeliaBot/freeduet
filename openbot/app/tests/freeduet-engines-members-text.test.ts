@@ -78,6 +78,8 @@ describe("an engine that will not run", () => {
   const WHY: Record<LeftOutWhy, string> = {
     locked: "the installation's file does not allow it",
     disabled: "it is switched off",
+    refused_free:
+      "it names a model that is not free, so FreeDuet will not use it: choose a free model",
     paid_gateway: "it is a paid gateway, which FreeDuet does not run yet",
     metered_off: "paid engines are switched off",
     cap_zero: "its spending cap is zero",
@@ -167,6 +169,7 @@ describe("why the controls do not work, and what a change says", () => {
       ...Object.keys({
         locked: 1,
         disabled: 1,
+        refused_free: 1,
         paid_gateway: 1,
         metered_off: 1,
         cap_zero: 1,

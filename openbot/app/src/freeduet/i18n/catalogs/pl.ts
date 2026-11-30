@@ -2616,6 +2616,8 @@ export const pl: Catalog<typeof EN> = {
     "to płatna bramka, której FreeDuet jeszcze nie uruchamia",
   "engines.leftOut.metered_off": "płatne silniki są wyłączone",
   "engines.leftOut.cap_zero": "jego limit wydatków wynosi zero",
+  "engines.leftOut.refused_free":
+    "wskazuje model, który nie jest darmowy, więc FreeDuet go nie użyje: wybierz darmowy model",
   "engines.leftOut.not_set_up": "nie jest skonfigurowany w tej instalacji",
   "engines.leftOut.other": "nie zostanie uruchomiony",
   "engines.chain.none":

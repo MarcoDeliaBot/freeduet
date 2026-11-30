@@ -2528,6 +2528,8 @@ export const de: Catalog<typeof EN> = {
     "es ein kostenpflichtiges Gateway ist, das FreeDuet noch nicht ausführt",
   "engines.leftOut.metered_off": "kostenpflichtige Engines ausgeschaltet sind",
   "engines.leftOut.cap_zero": "ihr Ausgabenlimit null ist",
+  "engines.leftOut.refused_free":
+    "es nennt ein Modell, das nicht kostenlos ist, daher nutzt FreeDuet es nicht: Wähle ein kostenloses Modell",
   "engines.leftOut.not_set_up":
     "sie auf dieser Installation nicht eingerichtet ist",
   "engines.leftOut.other": "sie nicht laufen wird",

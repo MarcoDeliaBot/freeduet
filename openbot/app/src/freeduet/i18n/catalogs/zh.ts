@@ -2249,6 +2249,8 @@ export const zh: Catalog<typeof EN> = {
   "engines.leftOut.paid_gateway": "它是付费网关，FreeDuet 目前还不运行这类网关",
   "engines.leftOut.metered_off": "付费引擎已关闭",
   "engines.leftOut.cap_zero": "它的支出上限为零",
+  "engines.leftOut.refused_free":
+    "它指定的模型不是免费的，所以 FreeDuet 不会使用它：请选择免费模型",
   "engines.leftOut.not_set_up": "它没有在这个安装中设置",
   "engines.leftOut.other": "它不会运行",
   "engines.chain.none": "现在没有任何引擎可以为这位成员应答。",

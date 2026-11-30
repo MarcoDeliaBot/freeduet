@@ -12,13 +12,14 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from freeduet import claude_cli
 from freeduet import compatible_engine as ce
 from freeduet import engine_notices as notices
 from freeduet.engines import EnginesFileError, exclusion_reason, is_free_cloud, load_engines, parse_engines
 from fake_engines import NOW
-from gateway_support import CLAUDE_ENTRY, KEY, chain, config_with
+from gateway_support import CLAUDE_ENTRY, KEY, chain, config_with, strict_config_with
 from test_compatible_engine_file import commented_entries
 from helpers import post_run, run_body, standing, types
 from test_compatible_engine_chain import LIMIT, ASK, posted, said
@@ -30,7 +31,7 @@ HERE = Path(__file__).parent.parent
 
 def problems_of(entry: dict) -> list[str]:
     with pytest.raises(EnginesFileError) as caught:
-        config_with({**OPENROUTER, **entry})
+        strict_config_with({**OPENROUTER, **entry})
     return caught.value.problems
 
 
@@ -95,7 +96,7 @@ def test_the_guard_stops_the_file_from_loading_so_the_service_does_not_start_wit
         "chains: {default: [claude-code, gw]}\n"
     )
     with pytest.raises(EnginesFileError):
-        load_engines(path)
+        parse_engines(yaml.safe_load(path.read_text()), strict_guards=True)
 
 
 # ── The example file ─────────────────────────────────────────────────────────────────────────────
@@ -106,13 +107,13 @@ def example_entry() -> dict:
     return commented_entries()["openrouter-free-claude"]
 
 
-def file_with(entry: dict, **top):
+def file_with(entry: dict, *, strict_guards: bool = False, **top):
     data = {
         "engines": {"claude-code": dict(CLAUDE_ENTRY), "openrouter-free-claude": dict(entry)},
         "chains": {"default": ["claude-code"]},
     }
     data.update(top)
-    return parse_engines(data)
+    return parse_engines(data, strict_guards=strict_guards)
 
 
 def test_the_example_entry_loads_is_off_and_is_free_cloud():
@@ -143,7 +144,7 @@ def test_the_example_with_the_entry_switched_on_is_allowed_to_run_once_it_has_a_
 
 
 def test_the_example_entry_cannot_be_edited_into_a_paid_model_and_still_load():
-    assert pytest.raises(EnginesFileError, file_with, {**example_entry(), "model": "anthropic/claude-sonnet-4.5"})
+    assert pytest.raises(EnginesFileError, file_with, {**example_entry(), "model": "anthropic/claude-sonnet-4.5"}, strict_guards=True)
 
 
 # ── What the CLI is given: one model, no fallback ────────────────────────────────────────────────

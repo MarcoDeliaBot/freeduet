@@ -371,10 +371,10 @@ def google_entry(**over):
             "model": "gemini-3.8-flash", "enabled": False, **over}
 
 
-@pytest.mark.parametrize("model", ["gemini-3.8-pro", "gemini-2.5-pro", "gemini-3.8-flash,gemini-3.8-pro", "gemma-3", "<model>"])
+@pytest.mark.parametrize("model", ["gemini-3.8-pro", "gemini-2.5-pro", "gemini-3.8-flash,gemini-3.8-pro", "gemma-3"])  # D278: a placeholder on an entry that is off is not judged
 def test_a_free_entry_at_google_that_names_a_model_without_a_free_tier_is_refused(model):
     with pytest.raises(EnginesFileError) as caught:
-        parse_engines({"engines": {"g": google_entry(model=model)}, "chains": {"default": ["g"]}})
+        parse_engines({"engines": {"g": google_entry(model=model)}, "chains": {"default": ["g"]}}, strict_guards=True)
     assert "Flash model" in str(caught.value)
 
 

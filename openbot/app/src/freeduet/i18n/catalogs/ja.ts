@@ -2502,6 +2502,8 @@ export const ja: Catalog<typeof EN> = {
     "有料のゲートウェイで、FreeDuet はまだ実行しないため",
   "engines.leftOut.metered_off": "有料のエンジンがオフになっているため",
   "engines.leftOut.cap_zero": "支出の上限がゼロのため",
+  "engines.leftOut.refused_free":
+    "無料ではないモデルが指定されていて FreeDuet は使わないため(無料のモデルを選んでください)",
   "engines.leftOut.not_set_up": "この環境で設定されていないため",
   "engines.leftOut.other": "動作しないため",
   "engines.chain.none": "今、このメンバーに応答できるエンジンはありません。",

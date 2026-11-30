@@ -259,7 +259,9 @@ def _backup(path: Path) -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     try:
         shutil.copy2(path, path.with_name(f"{path.name}.bak-{stamp}"))
-        olds = sorted(path.parent.glob(f"{path.name}.bak-*"))
+        # D279: only the page's own copies (its exact stamp) are counted and rotated; a copy with any other name is the person's.
+        own = re.compile(re.escape(path.name) + r"\.bak-\d{8}T\d{12}Z")
+        olds = sorted(f for f in path.parent.iterdir() if own.fullmatch(f.name))
         for old in olds[:-MAX_BACKUPS]:
             old.unlink()
     except OSError as error:
@@ -305,12 +307,44 @@ def _read_document(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
         return {}
 
 
+def _refuse_new_refused_entries(written: Any, document: Mapping[str, Any], environ: Mapping[str, str] | None) -> None:
+    """D278. The loader now keeps an entry that the free-model guards refuse (it never runs), so the page must not be the one
+    that writes it. An entry that was already refused in the file and is written back unchanged does not stop another change."""
+    refused = [engine_id for engine_id, engine in written.engines.items() if engine.refused_free]
+    if not refused:
+        return
+    def entries(source: Mapping[str, Any]) -> Mapping[str, Any]:
+        table = source.get("engines")
+        return table if isinstance(table, Mapping) else {}
+
+    before = entries(_read_document(environ))
+    after = entries(document)
+    for engine_id in refused:
+        if before.get(engine_id) != after.get(engine_id):
+            raise PanelRefused("invalid")
+
+
+def _refuse_guard_locked_entry(provider: Provider, environ: Mapping[str, str] | None) -> None:
+    """D278. The Test button sends a real request with the saved key: it never does that for an entry the free-model guards keep
+    locked (a file written before the guards, or by hand, that names a model that may bill)."""
+    try:
+        config = parse_engines(_read_document(environ), source="the engines page")
+    except EnginesFileError:
+        return  # a file that is refused as a whole is not run either; the Test keeps to its own checks
+    if any(
+        (engine := config.engines.get(engine_id)) is not None and engine.refused_free
+        for engine_id in (provider.assist_id, provider.member_id)
+    ):
+        raise PanelRefused("model_not_free")
+
+
 def _write_document(document: dict[str, Any], environ: Mapping[str, str] | None = None) -> None:
     """Validate with the loader, then replace the file in one step. Nothing is written when the loader refuses."""
     try:
-        parse_engines(document, source="the engines page")
+        written = parse_engines(document, source="the engines page")
     except EnginesFileError as error:
         raise PanelRefused("invalid") from error
+    _refuse_new_refused_entries(written, document, environ)
     path = panel_file(environ)
     if path.exists() and not _is_marked(path):
         raise PanelRefused("file_is_yours", 409)  # never over a file the page did not write
@@ -976,6 +1010,7 @@ async def test_provider(
     _provider_checked, base, model, key = _configured(provider_id, environ)
     if not model:
         raise PanelRefused("model_first")
+    _refuse_guard_locked_entry(_provider_checked, environ)
     if _provider_checked.id == "google" and model in GEMINI_LIVE_MODELS:
         # D277: a Live model has no chat route: open a Live session and ask for "ok" through the transcript of the spoken answer.
         from . import gemini_live

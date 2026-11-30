@@ -2524,6 +2524,8 @@ export const it: Catalog<typeof EN> = {
     "è un gateway a pagamento, che FreeDuet non esegue ancora",
   "engines.leftOut.metered_off": "i motori a pagamento sono disattivati",
   "engines.leftOut.cap_zero": "il suo tetto di spesa è zero",
+  "engines.leftOut.refused_free":
+    "nomina un modello che non è gratuito e FreeDuet non lo usa: scegli un modello gratuito",
   "engines.leftOut.not_set_up": "non è configurato su questa installazione",
   "engines.leftOut.other": "non verrà eseguito",
   "engines.chain.none":
