@@ -214,8 +214,11 @@ def load_engines(
 # ── Validation ───────────────────────────────────────────────────────────────────────────────────
 
 
-def parse_engines(data: Any, source: str = "<memory>") -> EnginesConfig:
-    """Validate a parsed engines document. Pure: raises :class:`EnginesFileError` listing problems."""
+def parse_engines(data: Any, source: str = "<memory>", *, strict_guards: bool = False) -> EnginesConfig:
+    """Validate a parsed engines document. Pure: raises :class:`EnginesFileError` listing problems.
+
+    D278: an entry that only the free-model and path guards refuse is kept as ``refused_free`` and the file loads. ``strict_guards=True``
+    refuses the file for it, as before (for a caller that must not accept such an entry, and for the tests of the guards themselves)."""
     problems: list[str] = []
     if not isinstance(data, Mapping):
         raise EnginesFileError(source, ["the file must be a mapping with an `engines:` section"])
@@ -223,7 +226,7 @@ def parse_engines(data: Any, source: str = "<memory>") -> EnginesConfig:
     for key in sorted(set(data) - _TOP_KEYS, key=str):
         problems.append(f"unknown top-level key `{key}`")
 
-    engines = _parse_engine_table(data.get("engines"), problems)
+    engines = _parse_engine_table(data.get("engines"), problems, strict_guards)
     metered = _parse_metered(data.get("metered"), problems)
     chains = _parse_chains(data.get("chains"), engines, problems)
     floor = _parse_quality_floor(data.get("quality_floor"), problems)
@@ -604,7 +607,7 @@ def zai_problem(where: str, base_url: str | None, billing: Any, model: str | Non
     return None
 
 
-def _parse_engine_table(raw: Any, problems: list[str]) -> dict[str, Engine]:
+def _parse_engine_table(raw: Any, problems: list[str], strict_guards: bool = False) -> dict[str, Engine]:
     if not isinstance(raw, Mapping) or not raw:
         problems.append("`engines` must be a non-empty mapping of engine id to settings")
         return {}
@@ -613,13 +616,13 @@ def _parse_engine_table(raw: Any, problems: list[str]) -> dict[str, Engine]:
         if not isinstance(engine_id, str) or not engine_id.strip():
             problems.append(f"engine id {engine_id!r} must be a non-empty string")
             continue
-        engine = _parse_engine(engine_id, entry, problems)
+        engine = _parse_engine(engine_id, entry, problems, strict_guards)
         if engine is not None:
             engines[engine_id] = engine
     return engines
 
 
-def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | None:
+def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards: bool = False) -> Engine | None:
     where = f"engine `{engine_id}`"
     if not isinstance(entry, Mapping):
         problems.append(f"{where}: settings must be a mapping")
@@ -757,9 +760,10 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
     if enabled is True and model is not None and _PLACEHOLDER.match(model):
         problems.append(f"{where}: replace the placeholder model {model!r} before enabling it")
 
-    if len(problems) > before:
+    if strict_guards or len(problems) > before:
         problems.extend(guard_problems)  # a file that is refused anyway tells the whole story
-        return None
+        if len(problems) > before:
+            return None
     if guard_problems:
         _warn_refused_free(engine_id)
     return Engine(

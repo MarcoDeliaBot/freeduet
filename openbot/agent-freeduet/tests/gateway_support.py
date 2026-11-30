@@ -139,6 +139,11 @@ def config_with(entry: dict | None = None, *, extra: dict | None = None, **top) 
     return parse_engines(data_with(entry, extra=extra, **top))
 
 
+def strict_config_with(entry: dict | None = None, *, extra: dict | None = None, **top) -> EnginesConfig:
+    """D278: the loader keeps an entry the free-model guards refuse; the tests of the guards themselves ask for the strict reading."""
+    return parse_engines(data_with(entry, extra=extra, **top), strict_guards=True)
+
+
 def rig(tmp_path: Path, monkeypatch, entry: dict | None = None, *, key: str | None = KEY, **top) -> Rig:
     """A compatible engine named `gw` with the key in the environment (or none, with `key=None`)."""
     if key is None:

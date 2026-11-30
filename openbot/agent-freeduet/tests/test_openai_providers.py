@@ -55,6 +55,11 @@ def load(engine):
     return parse_engines({"engines": {"g": engine}, "chains": {"default": ["g"]}})
 
 
+def strict_load(engine):
+    """D278: the loader keeps an entry the free-model guards refuse (`refused_free`); these tests read the guards' own refusal."""
+    return parse_engines({"engines": {"g": engine}, "chains": {"default": ["g"]}}, strict_guards=True)
+
+
 # ── Defaults ─────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -108,10 +113,10 @@ def test_a_free_entry_at_kilo_may_name_the_free_router_or_a_free_id(model):
     assert load(entry(KILO, model)).engines["g"].format == "openai"
 
 
-@pytest.mark.parametrize("model", ["kilo-auto/balanced", "anthropic/claude-sonnet-4", "x:free,y", "kilo-auto/free,x", "<model>"])
+@pytest.mark.parametrize("model", ["kilo-auto/balanced", "anthropic/claude-sonnet-4", "x:free,y", "kilo-auto/free,x"])  # D278: a placeholder on an entry that is off is not judged
 def test_a_free_entry_at_kilo_naming_any_other_model_is_refused(model):
     with pytest.raises(EnginesFileError) as caught:
-        load(entry(KILO, model))
+        strict_load(entry(KILO, model))
     assert "Kilo Gateway" in str(caught.value) and "`:free`" in str(caught.value)
 
 
@@ -123,7 +128,7 @@ def test_a_free_entry_at_zai_may_name_a_free_flash_model(model):
 @pytest.mark.parametrize("model", ["glm-4.7", "glm-4.6", "glm-4.7-flash,glm-4.7", "glm-5"])
 def test_a_free_entry_at_zai_naming_a_paid_model_is_refused(model):
     with pytest.raises(EnginesFileError) as caught:
-        load(entry(ZAI, model))
+        strict_load(entry(ZAI, model))
     assert "glm-4.7-flash" in str(caught.value)
 
 
@@ -138,7 +143,7 @@ def test_a_free_entry_at_zai_naming_a_paid_model_is_refused(model):
 )
 def test_the_glm_coding_plan_routes_and_the_wrong_format_are_refused_at_z_ai(bad):
     with pytest.raises(EnginesFileError) as caught:
-        load(bad)
+        strict_load(bad)
     assert "general API" in str(caught.value)
 
 
@@ -244,7 +249,7 @@ def assist(base, model, **over):
 )
 def test_an_openai_compatible_entry_that_says_free_follows_the_same_host_rules(base, model, words):
     with pytest.raises(EnginesFileError) as caught:
-        load(assist(base, model))
+        strict_load(assist(base, model))
     assert words in str(caught.value)
 
 
@@ -270,5 +275,5 @@ def test_a_ten_thousand_character_model_id_is_refused_fast(base, model):
     for kind in ("anthropic-compatible", "openai-compatible"):
         raw = entry(base, model) if kind == "anthropic-compatible" else assist(base, model)
         with pytest.raises(EnginesFileError):
-            load(raw)
+            strict_load(raw)
     assert time.monotonic() - started < 2.0
