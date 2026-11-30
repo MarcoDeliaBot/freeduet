@@ -18,3 +18,6 @@ Moved out of `CLAUDE.md`. Read it before updating or restarting the stack on the
   folder. Inline SQL with `||` through PowerShell breaks: write it in a `.sh` file.
 - Seen on one installation on 16 November 2026: the shared documents folder, mounted at `/workspace/documenti`, is a read-only 9p mount of a Windows drive, so a member never writes there.
   It writes in its own `/workspace` volume (`openbot/supervisor/src/docker.ts:462`) and hands a file to the person with `offer_file`, so `user.*` extended attributes matter only inside that volume.
+- Before an update, check the person's engines file against the incoming code first: `git archive origin/main openbot/agent-freeduet/freeduet`
+  and `load_engines` in the agent image. Stop when it is refused (30 November 2026: a stricter engine check took the stack down for 8
+  minutes; since D278 the free-model guards lock an entry instead of refusing the file, but every other problem still does).

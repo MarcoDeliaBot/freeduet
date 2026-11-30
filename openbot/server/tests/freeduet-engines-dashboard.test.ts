@@ -1176,6 +1176,17 @@ describe("nothing secret is in any response", () => {
     for (const secret of SECRETS) expect(kept).not.toContain(secret);
   });
 
+  test("D278: an entry the free-model guards keep locked keeps its own word", () => {
+    const row = memberOf({
+      id: "iris",
+      chain: ["claude"],
+      left_out: [{ id: "openrouter-free", why: "refused_free" }],
+      mode: "automatic",
+      pin: null,
+    });
+    expect(row?.leftOut).toEqual([{ id: "openrouter-free", why: "refused_free" }]);
+  });
+
   test("the member list is built from ids and words alone, however the agent spells a row", () => {
     const row = memberOf({
       id: "iris",
