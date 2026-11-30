@@ -2714,6 +2714,8 @@ export const pt: Catalog<typeof EN> = {
     "“Gratuito” é o rótulo do FreeDuet, tirado dos termos do provedor. Alguns provedores (o Google, por exemplo) cobram de você se o faturamento estiver ligado no seu projeto.",
   "engines.providers.googleData":
     "No plano gratuito do Google, o que você envia pode ser usado para melhorar os produtos dele e pode ser lido por pessoas. Isso não vale no Espaço Econômico Europeu, na Suíça e no Reino Unido.",
+  "engines.providers.liveNote":
+    "Modelo Live: um modelo de voz. O FreeDuet lê a transcrição escrita da resposta falada e não guarda o áudio.",
   "engines.providers.blurb.kilo":
     "Modelos gratuitos de vários provedores, pelo Kilo Gateway.",
   "engines.providers.blurb.anonrouter":

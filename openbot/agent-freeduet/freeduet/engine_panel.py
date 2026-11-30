@@ -52,6 +52,7 @@ from .engines import (
     OPENROUTER_FREE_ROUTER,
     EnginesFileError,
     _GEMINI_FREE_MODEL,
+    GEMINI_LIVE_MODELS,
     kilo_model_is_free,
     ZAI_FREE_MODELS,
     MAX_CONTEXT_TOKENS,
@@ -544,7 +545,7 @@ def _checked_model(provider: Provider, value: Any) -> str:
     if provider.free_model_only and not (text == OPENROUTER_FREE_ROUTER or _FREE_SUFFIX.fullmatch(text)):
         # D107: only `openrouter/free` or one id ending in `:free` costs nothing; the loader refuses anything else.
         raise PanelRefused("model_not_free")
-    if provider.id == "google" and not _GEMINI_FREE_MODEL.fullmatch(text):
+    if provider.id == "google" and not (_GEMINI_FREE_MODEL.fullmatch(text) or text in GEMINI_LIVE_MODELS):
         # D273: only a Flash model has a free tier; the loader refuses anything else on a free entry there.
         raise PanelRefused("model_not_flash")
     if provider.id == "kilo" and not kilo_model_is_free(text):
@@ -644,7 +645,9 @@ def apply_change(
     current = table.get(provider.assist_id) if isinstance(table.get(provider.assist_id), dict) else {}
     address = checked_address(provider, base_url, environ) if base_url is not None else current.get("base_url", provider.base_url)
     chosen_model = _checked_model(provider, model) if model is not None else current.get("model")
-    switched_on = enabled if enabled is not None else bool(current.get("enabled") is True)
+    earlier_member = table.get(provider.member_id) if isinstance(table.get(provider.member_id), dict) else {}
+    # D277: a Live model writes the assistants' entry off, so "on" is read from either entry.
+    switched_on = enabled if enabled is not None else bool(current.get("enabled") is True or earlier_member.get("enabled") is True)
 
     chosen_members: list[str] | None = None
     if members is not None:
@@ -678,7 +681,10 @@ def apply_change(
     shared: dict[str, Any] = {"billing": "free", "tier": "C", "enabled": bool(switched_on)}
     if isinstance(chosen_model, str) and chosen_model:
         shared["model"] = chosen_model
+    live = provider.id == "google" and chosen_model in GEMINI_LIVE_MODELS  # D277: a Live model answers a member through the Live route only
     assist: dict[str, Any] = {"kind": "openai-compatible", "base_url": address, **shared}
+    if live:
+        assist["enabled"] = False  # the light assistants make a plain chat request, which a Live model does not answer
     if provider.own_address:
         assist["router"] = True
     if reference:
@@ -687,7 +693,9 @@ def apply_change(
     member_address = _member_address(provider, address)
     if member_address is not None:
         member: dict[str, Any] = {"kind": COMPATIBLE_KIND, "base_url": member_address, **shared}
-        if provider.member_format is not None:
+        if live:
+            member["format"] = "gemini-live"
+        elif provider.member_format is not None:
             member["format"] = provider.member_format
         if provider.own_address:
             # D113: a router to cloud models is not a small local model: the loader reads `router` and gives it the router's
@@ -968,6 +976,12 @@ async def test_provider(
     _provider_checked, base, model, key = _configured(provider_id, environ)
     if not model:
         raise PanelRefused("model_first")
+    if _provider_checked.id == "google" and model in GEMINI_LIVE_MODELS:
+        # D277: a Live model has no chat route: open a Live session and ask for "ok" through the transcript of the spoken answer.
+        from . import gemini_live
+
+        failure = await gemini_live.check(base, model, key or "", first_byte_seconds=FIRST_BYTE_S)
+        return {"ok": failure is None, "code": "ok" if failure is None else _classify(failure.status, failure.message)}
     payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": True}
     code = await _ask_first_chunk(f"{base}/chat/completions", key, payload, transport)
     return {"ok": code == "ok", "code": code}
@@ -983,6 +997,8 @@ def _google_chat_model(name: str) -> bool:
     """A text-chat model the card may also select: not one of the kinds above, and (the free guard of `_checked_model`) a Flash or
     Flash-Lite id, since the card writes `billing: free`."""
     lowered = name.lower()
+    if name in GEMINI_LIVE_MODELS:
+        return True  # D277: the one Live id that was measured to take AUDIO with a transcription (gemini_live.py)
     return not any(word in lowered for word in _GOOGLE_NOT_CHAT) and _GEMINI_FREE_MODEL.fullmatch(name) is not None
 
 

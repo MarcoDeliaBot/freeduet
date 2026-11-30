@@ -263,7 +263,8 @@ def test_the_model_list_for_google_holds_only_text_chat_models_the_free_guard_al
     ]
     body = {"data": [{"id": i} for i in ids]}
     result = asyncio.run(panel.list_models("google", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body))))
-    assert result["models"] == ["gemini-3.1-flash-lite", "gemini-3.8-flash"]
+    # D277: `gemini-3.8-live`, the one Live id measured to take AUDIO with a transcription, is offered; no other `*-live` id is.
+    assert result["models"] == ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.8-live"]
 
 
 # ── the router and the classifier ────────────────────────────────────────────────────────────────

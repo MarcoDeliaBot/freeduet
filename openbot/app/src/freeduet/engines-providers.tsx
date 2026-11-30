@@ -312,6 +312,11 @@ function ProviderCard({
               {t("engines.providers.googleData")}
             </p>
           ) : null}
+          {card.id === "google" && model.endsWith("-live") ? (
+            <p className="type-label text-duet-ink-2" role="note">
+              {t("engines.providers.liveNote")}
+            </p>
+          ) : null}
         </>
       ) : null}
       {card.useFor && card.enabled ? (

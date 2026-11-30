@@ -35,7 +35,7 @@ import yaml
 from .claude_choice import EFFORTS, MODELS, ClaudeChoice
 
 COMPATIBLE_KIND = "anthropic-compatible"
-FORMATS = ("anthropic", "openai")
+FORMATS = ("anthropic", "openai", "gemini-live")
 KINDS = ("cli", "app-server", "acp", "anthropic-api", "openai-compatible", COMPATIBLE_KIND)
 BILLINGS = ("subscription", "free", "metered")
 TIERS = ("A", "B", "C")
@@ -129,7 +129,7 @@ class Engine:
     context_tokens: int | None = None
     # D273. What the endpoint speaks: "anthropic" (the default: the CLI's Messages format goes straight through) or "openai"
     # (Chat Completions: the loopback hop translates, openai_bridge.py). Only an `anthropic-compatible` entry may say it.
-    format: str = "anthropic"
+    format: str = "anthropic"  # D277: "gemini-live" is Google's Live WebSocket (gemini_live.py), for the Live ids in GEMINI_LIVE_MODELS only
 
 
 @dataclass(frozen=True)
@@ -508,12 +508,33 @@ def is_google_ai_studio(base_url: str | None) -> bool:
     return host == GOOGLE_AI_STUDIO_HOST
 
 
-def google_free_problem(where: str, base_url: str | None, billing: Any, model: str | None) -> str | None:
+#: D277. The Live ids measured to take AUDIO output with `outputAudioTranscription` (29 Nov 2026, 23:28 Berlin time). A member runs on one
+#: through `format: gemini-live`, which reads the written transcript of its spoken answer. Any other `*-live` id is not accepted.
+GEMINI_LIVE_MODELS = frozenset({"gemini-3.8-live"})
+
+
+def gemini_live_problem(where: str, base_url: str | None, model: str | None, wire: str, chat: bool = True) -> str | None:
+    """Why an entry that says `format: gemini-live`, or that names a Live model at Google, is refused, or None (D277). The key goes
+    only to Google's own host, and only the measured Live ids are used through the Live route."""
+    live_id = model in GEMINI_LIVE_MODELS
+    if wire == "gemini-live":
+        if not is_google_ai_studio(base_url):
+            return f"{where}: `format: gemini-live` is only for Google AI Studio (`{GOOGLE_AI_STUDIO_HOST}`)"
+        if not live_id:
+            return f"{where}: `format: gemini-live` needs one of the Live models that were tested ({', '.join(sorted(GEMINI_LIVE_MODELS))})"
+    elif chat and live_id and is_google_ai_studio(base_url):
+        return f"{where}: the Live model `{model}` is only used through `format: gemini-live`; it does not answer a chat request"
+    return None
+
+
+def google_free_problem(where: str, base_url: str | None, billing: Any, model: str | None, wire: str = "openai") -> str | None:
     """Why an `anthropic-compatible` entry at Google AI Studio that says `billing: free` is refused, or None (D273)."""
     if billing != "free" or not is_google_ai_studio(base_url):
         return None
     if model is not None and _GEMINI_FREE_MODEL.fullmatch(model):
         return None
+    if wire == "gemini-live" and model in GEMINI_LIVE_MODELS:
+        return None  # D277: the Live model is free in the AI Studio quota (65K tokens a minute, no request limit)
     return (
         f"{where}: an entry at Google AI Studio that says `billing: free` must name one Flash model (for example "
         "`gemini-3.8-flash`): the other models have no free tier. Write `billing: metered` for any other model"
@@ -697,7 +718,13 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         # these hosts is the same, and an entry that says free must name a model that costs nothing. That kind is OpenAI format by nature.
         for refused in (
             openrouter_free_problem(where, base_url, billing, model),
-            google_free_problem(where, base_url, billing, model),
+            None
+            if kind == "openai-compatible" and enabled is not True and model in GEMINI_LIVE_MODELS
+            else google_free_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
+            gemini_live_problem(
+                where, base_url, model, wire if kind == COMPATIBLE_KIND else "openai",
+                chat=kind == COMPATIBLE_KIND or enabled is True,  # a disabled light-assistant entry sends nothing
+            ),
             kilo_free_problem(where, base_url, billing, model),
             zai_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
         ):

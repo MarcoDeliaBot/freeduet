@@ -2571,6 +2571,8 @@ export const EN = {
     "\u201cFree\u201d is FreeDuet's label, taken from the provider's terms. Some providers (Google, for one) bill you if billing is switched on for your project.",
   "engines.providers.googleData":
     "On Google’s free tier, Google may use what is sent to improve its products, and people may read it. This does not apply in the EEA, Switzerland and the UK.",
+  "engines.providers.liveNote":
+    "Live model: a voice model. FreeDuet reads the written transcript of its spoken answer and keeps no audio.",
   "engines.providers.blurb.kilo":
     "Free models from many providers, through Kilo Gateway.",
   "engines.providers.blurb.anonrouter":
