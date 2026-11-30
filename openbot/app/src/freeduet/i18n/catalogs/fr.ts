@@ -2583,6 +2583,8 @@ export const fr: Catalog<typeof EN> = {
     "c'est une passerelle payante, que FreeDuet ne fait pas encore tourner",
   "engines.leftOut.metered_off": "les moteurs payants sont désactivés",
   "engines.leftOut.cap_zero": "son plafond de dépenses est à zéro",
+  "engines.leftOut.refused_free":
+    "il nomme un modèle qui n'est pas gratuit, donc FreeDuet ne l'utilisera pas : choisissez un modèle gratuit",
   "engines.leftOut.not_set_up": "il n'est pas configuré sur cette installation",
   "engines.leftOut.other": "il ne tournera pas",
   "engines.chain.none":

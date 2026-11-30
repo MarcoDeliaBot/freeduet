@@ -152,6 +152,7 @@ export type EnginesReading = {
 export const LEFT_OUT_WHY = [
   "locked",
   "disabled",
+  "refused_free",
   "paid_gateway",
   "metered_off",
   "cap_zero",

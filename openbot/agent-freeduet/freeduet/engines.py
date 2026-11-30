@@ -21,6 +21,7 @@ I/O is reading the one YAML file in :func:`load_engines`.
 from __future__ import annotations
 
 import ipaddress
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -87,6 +88,8 @@ ENFORCEMENTS = (NO_ENFORCEMENT, LEDGER)
 _ASSISTANT_KEYS = frozenset(
     {"enabled", "chain", "max_calls_per_turn", "max_input_tokens", "tasks"}
 )
+log = logging.getLogger(__name__)
+
 _PLACEHOLDER = re.compile(r"^<.*>$")
 
 
@@ -130,6 +133,10 @@ class Engine:
     # D273. What the endpoint speaks: "anthropic" (the default: the CLI's Messages format goes straight through) or "openai"
     # (Chat Completions: the loopback hop translates, openai_bridge.py). Only an `anthropic-compatible` entry may say it.
     format: str = "anthropic"  # D277: "gemini-live" is Google's Live WebSocket (gemini_live.py), for the Live ids in GEMINI_LIVE_MODELS only
+    # D278. True when the free-model or path guards (`openrouter_free_problem`, `google_free_problem`, `kilo_free_problem`, `zai_problem`)
+    # refuse this entry: it names a model that may bill. The file still loads (a stricter check never takes an install down), the entry is
+    # kept but never runs (`exclusion_reason`, `exclusion_code` "refused_free"). Set by the loader only; not a key of the file.
+    refused_free: bool = False
 
 
 @dataclass(frozen=True)
@@ -713,23 +720,33 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
             problems.append(f"{where}: `base_url` must start with http:// or https://")
     if kind == COMPATIBLE_KIND:
         problems.extend(_compatible_problems(where, base_url, secret_ref, command, no_key is True))
+    guard_problems: list[str] = []
     if kind in (COMPATIBLE_KIND, "openai-compatible"):
         # D273 review: the free-model and path guards hold for the light assistants' `openai-compatible` entries too: what is sent to
         # these hosts is the same, and an entry that says free must name a model that costs nothing. That kind is OpenAI format by nature.
-        for refused in (
-            openrouter_free_problem(where, base_url, billing, model),
-            None
-            if kind == "openai-compatible" and enabled is not True and model in GEMINI_LIVE_MODELS
-            else google_free_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
-            gemini_live_problem(
-                where, base_url, model, wire if kind == COMPATIBLE_KIND else "openai",
-                chat=kind == COMPATIBLE_KIND or enabled is True,  # a disabled light-assistant entry sends nothing
-            ),
-            kilo_free_problem(where, base_url, billing, model),
-            zai_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
-        ):
-            if refused is not None:
-                problems.append(refused)
+        # D278: a placeholder model on an entry that is off names no model, so nothing can be billed: the guards skip it (an enabled
+        # placeholder is refused below, as before). An entry refused ONLY by these four guards does not invalidate the file: it is kept as
+        # `refused_free` and never runs.
+        idle_placeholder = enabled is not True and model is not None and _PLACEHOLDER.match(model) is not None
+        if not idle_placeholder:
+            guard_problems.extend(
+                refused
+                for refused in (
+                    openrouter_free_problem(where, base_url, billing, model),
+                    None
+                    if kind == "openai-compatible" and enabled is not True and model in GEMINI_LIVE_MODELS
+                    else google_free_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
+                    kilo_free_problem(where, base_url, billing, model),
+                    zai_problem(where, base_url, billing, model, wire if kind == COMPATIBLE_KIND else "openai"),
+                )
+                if refused is not None
+            )
+        gemini_refused = gemini_live_problem(
+            where, base_url, model, wire if kind == COMPATIBLE_KIND else "openai",
+            chat=kind == COMPATIBLE_KIND or enabled is True,  # a disabled light-assistant entry sends nothing
+        )
+        if gemini_refused is not None:
+            problems.append(gemini_refused)
     if first_answer is not None and _is_number(first_answer) and not (
         kind == COMPATIBLE_KIND and _local_endpoint(billing, base_url, no_key is True)
     ):
@@ -741,7 +758,10 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         problems.append(f"{where}: replace the placeholder model {model!r} before enabling it")
 
     if len(problems) > before:
+        problems.extend(guard_problems)  # a file that is refused anyway tells the whole story
         return None
+    if guard_problems:
+        _warn_refused_free(engine_id)
     return Engine(
         id=engine_id,
         kind=kind,
@@ -760,7 +780,19 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str]) -> Engine | N
         router=router is True,
         context_tokens=context_tokens if isinstance(context_tokens, int) and not isinstance(context_tokens, bool) else None,
         format=wire if wire in FORMATS else "anthropic",
+        refused_free=bool(guard_problems),
     )
+
+
+_WARNED_REFUSED_FREE: set[str] = set()
+
+
+def _warn_refused_free(engine_id: str) -> None:
+    """D278: one line a process for each refused entry, naming only its id (the person's other text is not repeated)."""
+    if engine_id in _WARNED_REFUSED_FREE:
+        return
+    _WARNED_REFUSED_FREE.add(engine_id)
+    log.warning("engine `%s` names a model that is not free: FreeDuet will not use it until the model is changed", engine_id)
 
 
 def _parse_metered(raw: Any, problems: list[str]) -> Metered:
@@ -1089,6 +1121,8 @@ def exclusion_reason(engine: Engine, config: EnginesConfig) -> str | None:
         return f"locked: {engine.locked_reason}"
     if not engine.enabled:
         return "disabled in engines.yaml"
+    if engine.refused_free:
+        return "this entry names a model that is not free (D278)"
     if is_paid_gateway(engine):
         gap = paid_gateway_gap(engine, config)
         if gap is not None:
@@ -1104,7 +1138,7 @@ def exclusion_reason(engine: Engine, config: EnginesConfig) -> str | None:
 #: The closed list of words ``exclusion_code`` answers with. `GET /engines` sends these instead of the sentences of
 #: ``exclusion_reason``: a sentence can carry what the person wrote in the file (``locked_reason``, an engine's name),
 #: and a code cannot, so the server and the page choose the words.
-EXCLUSION_CODES = ("locked", "disabled", "paid_gateway", "metered_off", "cap_zero")
+EXCLUSION_CODES = ("locked", "disabled", "refused_free", "paid_gateway", "metered_off", "cap_zero")
 
 
 def exclusion_code(engine: Engine, config: EnginesConfig) -> str | None:
@@ -1116,6 +1150,8 @@ def exclusion_code(engine: Engine, config: EnginesConfig) -> str | None:
         return "locked"
     if not engine.enabled:
         return "disabled"
+    if engine.refused_free:
+        return "refused_free"
     if is_paid_gateway(engine) and paid_gateway_gap(engine, config) is not None:
         return "paid_gateway"  # a gateway that meets every condition to run is not left out: the ledger holds it to the limits
     if engine.billing == "metered":

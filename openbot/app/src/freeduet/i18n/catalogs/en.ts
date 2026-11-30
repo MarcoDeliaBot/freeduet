@@ -2425,6 +2425,8 @@ export const EN = {
     "it is a paid gateway, which FreeDuet does not run yet",
   "engines.leftOut.metered_off": "paid engines are switched off",
   "engines.leftOut.cap_zero": "its spending cap is zero",
+  "engines.leftOut.refused_free":
+    "it names a model that is not free, so FreeDuet will not use it: choose a free model",
   "engines.leftOut.not_set_up": "it is not set up on this installation",
   "engines.leftOut.other": "it will not run",
   "engines.chain.none": "No engine can answer for this member now.",

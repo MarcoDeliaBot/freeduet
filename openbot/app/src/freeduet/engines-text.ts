@@ -54,6 +54,7 @@ export type EngineMode = "automatic" | "ask-first";
 export type LeftOutWhy =
   | "locked"
   | "disabled"
+  | "refused_free"
   | "paid_gateway"
   | "metered_off"
   | "cap_zero"
@@ -482,6 +483,7 @@ export function modeLabel(mode: EngineMode, t: T = englishT): string {
 const LEFT_OUT_IDS: Record<LeftOutWhy, MessageId> = {
   locked: "engines.leftOut.locked",
   disabled: "engines.leftOut.disabled",
+  refused_free: "engines.leftOut.refused_free",
   paid_gateway: "engines.leftOut.paid_gateway",
   metered_off: "engines.leftOut.metered_off",
   cap_zero: "engines.leftOut.cap_zero",
