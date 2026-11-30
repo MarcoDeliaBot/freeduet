@@ -271,3 +271,38 @@ def test_a_change_to_another_card_is_not_blocked_by_an_entry_that_was_refused_be
     panel.apply_change("groq", enabled=True, model="llama-3.3-70b-versatile")
     config = engines.load_engines()
     assert config.engines["openrouter-assist"].refused_free and not config.engines["groq-assist"].refused_free and config.engines["groq-assist"].enabled
+
+
+# ── D279: the page rotates only its own backups ────────────────────────────────────────────────────
+
+
+def _stamp(day: int) -> str:
+    return f"engines.yaml.bak-202611{day:02d}T000000000000Z"
+
+
+def test_hand_made_copies_are_never_deleted_and_the_new_backup_stays(data_dir):
+    panel.save_key("openrouter", "sk-or-v1-CANARYkey0123456789")
+    panel.apply_change("openrouter", enabled=True, model="meta-llama/llama-3.3-70b-instruct:free")
+    mine = [
+        "engines.yaml.bak-pre-d121-20261121", "engines.yaml.bak-pre-gemma-20261122", "engines.yaml.bak-pre-nemotron-20261123",
+        "engines.yaml.bak-pre-recommended-20261128", "engines.yaml.bak-pre-update-20261125", "engines.yaml.bak-20261130-0013",
+    ]
+    for name in mine:
+        (data_dir / name).write_text("hand")
+    before = set(data_dir.glob("engines.yaml.bak-*"))
+    panel.apply_change("openrouter", model="meta-llama/llama-3.3-70b-instruct:free", enabled=False)
+    after = set(data_dir.glob("engines.yaml.bak-*"))
+    assert all((data_dir / name).exists() for name in mine)
+    assert len(after - before) == 1 and before <= after  # the page's new copy is there, nothing was deleted
+
+
+def test_with_seven_page_backups_the_oldest_two_go_and_the_newest_stays(data_dir):
+    panel.save_key("openrouter", "sk-or-v1-CANARYkey0123456789")
+    panel.apply_change("openrouter", enabled=True, model="meta-llama/llama-3.3-70b-instruct:free")
+    old = [data_dir / _stamp(day) for day in range(1, 8)]
+    for f in old:
+        f.write_text("x")
+    panel.apply_change("openrouter", enabled=False)
+    left = sorted(f.name for f in data_dir.glob("engines.yaml.bak-*"))
+    assert len(left) == panel.MAX_BACKUPS
+    assert old[0].name not in left and old[1].name not in left and old[6].name in left

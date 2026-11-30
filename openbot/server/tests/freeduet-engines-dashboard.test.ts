@@ -1184,7 +1184,9 @@ describe("nothing secret is in any response", () => {
       mode: "automatic",
       pin: null,
     });
-    expect(row?.leftOut).toEqual([{ id: "openrouter-free", why: "refused_free" }]);
+    expect(row?.leftOut).toEqual([
+      { id: "openrouter-free", why: "refused_free" },
+    ]);
   });
 
   test("the member list is built from ids and words alone, however the agent spells a row", () => {

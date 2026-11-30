@@ -148,7 +148,9 @@ test("a plain engines function called with an Italian t says the Italian sentenc
     "Non usato: Groq, perché il suo tetto di spesa è zero.",
   );
   // D278: an entry the free-model guards keep locked is named on the page, in Italian too.
-  expect(leftOutText({ id: "x", why: "refused_free" }, () => "OpenRouter", it)).toBe(
+  expect(
+    leftOutText({ id: "x", why: "refused_free" }, () => "OpenRouter", it),
+  ).toBe(
     "Non usato: OpenRouter, perché nomina un modello che non è gratuito e FreeDuet non lo usa: scegli un modello gratuito.",
   );
   // Without a t it is English, as before.

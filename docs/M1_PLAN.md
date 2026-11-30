@@ -4785,3 +4785,9 @@ Added on 2026-11-29. **D272 (the maintainer, 29 November 2026, 19:34):** he answ
 **Narrowed or noted.** The word and the Italian sentence say "a model that is not free"; a Z.ai entry refused for its address path (not its model) gets the same word. Not run live: the real update on the maintainer's computer.
 
 **Built so far.** Tests: `openbot/agent-freeduet/tests/test_engines_guard_locked.py` (25; 16 fail on main), the word/sentence agreement test, the server dashboard test and the app text tests.
+
+## 219. The Engines page keeps its own backups, and only those rotate (D279)
+
+**Measured on the maintainer's computer, 30 November 2026, 01:07.** `engine_panel._backup` rotated with `sorted(path.parent.glob("engines.yaml.bak-*"))` and deleted all but the last five by NAME. His folder held five hand-made copies (`bak-pre-d121-...`, `bak-pre-gemma-...`, `bak-pre-nemotron-...`, `bak-pre-recommended-...`, `bak-pre-update-...`) and a copy made by the coordinator (`bak-20261130-0013`). One change on the page wrote `bak-20261130T00...Z`, which sorts before `bak-pre-...`, so the rotation deleted the two oldest by name: the coordinator's copy and the backup it had just made. On that install no change on the page kept a copy of the state before it.
+
+**Decision D279.** The page writes and rotates only its own copies, recognised by the exact stamp `engines.yaml.bak-YYYYMMDDTHHMMSSffffffZ` (fullmatch), ordered by that stamp, keeping the newest `MAX_BACKUPS` (5). A copy with any other name is never deleted. Tests in `tests/test_engines_guard_locked.py`: five `bak-pre-*` files and the `bak-20261130-0013` copy survive a change and the new backup stays; with seven page backups the oldest two go and the newest stays (both fail on main).

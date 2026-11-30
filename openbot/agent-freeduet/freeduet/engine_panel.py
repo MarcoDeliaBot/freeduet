@@ -259,7 +259,9 @@ def _backup(path: Path) -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     try:
         shutil.copy2(path, path.with_name(f"{path.name}.bak-{stamp}"))
-        olds = sorted(path.parent.glob(f"{path.name}.bak-*"))
+        # D279: only the page's own copies (its exact stamp) are counted and rotated; a copy with any other name is the person's.
+        own = re.compile(re.escape(path.name) + r"\.bak-\d{8}T\d{12}Z")
+        olds = sorted(f for f in path.parent.iterdir() if own.fullmatch(f.name))
         for old in olds[:-MAX_BACKUPS]:
             old.unlink()
     except OSError as error:
