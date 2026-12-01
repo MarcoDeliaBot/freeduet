@@ -261,6 +261,16 @@ class EngineState:
             self._refused.pop(engine_id, None)
             self._retired.add(engine_id)
 
+    def reset(self, engine_id: str) -> None:
+        """D280. The person changed this engine's model, format or address on the Engines page: its breaker record and its notes start
+        clean, so a new model does not inherit the old one's lock. Never raises (recording must not break a change)."""
+        try:
+            self._registry.reset(engine_id)
+        except Exception:  # noqa: BLE001
+            log.warning("engine state: a breaker was not reset", exc_info=True)
+        with self._lock:
+            self._notes.pop(engine_id, None)
+
     def engine_ids(self) -> set[str]:
         with self._lock:
             return set(self._engines)

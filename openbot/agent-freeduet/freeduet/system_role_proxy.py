@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import gemini_live, openai_bridge
+from . import gemini_live, google_limits, openai_bridge
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -166,8 +166,10 @@ class SystemRoleProxy:
     def __init__(
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
+        google_limits: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt)."""
+        self._google = google_limits  # D280: Google AI Studio's host only: its quota answers are limits, never credits (google_limits.py)
         self._signatures = thought_signatures  # D276: Google's host only; a thought signature rides in the tool_use id
         # D277: the upstream is Gemini Live (a WebSocket): the hop keeps the turn's Live sessions (gemini_live.py) and answers from them.
         self._live = (
@@ -333,7 +335,8 @@ class SystemRoleProxy:
                     if len(raw) > 65536:
                         break
                 extra = (("retry-after", response.headers["retry-after"]),) if response.status_code == 429 and "retry-after" in response.headers else ()
-                await self._fail(writer, response.status_code, openai_bridge.message_of(raw), token, extra)
+                said = google_limits.limit_from_body(raw) if self._google and response.status_code == 429 else openai_bridge.message_of(raw)
+                await self._fail(writer, response.status_code, said, token, extra)
                 return
             await self._stream_openai(response, writer, model, token)
         finally:
@@ -357,6 +360,7 @@ class SystemRoleProxy:
         writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncache-control: no-cache\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n")
         await send(translator.start())  # at once: the first byte does not wait for the provider's first word
         problem: str | None = None
+        problem_kind = "api_error"
         try:
             if response.headers.get("content-type", "").lower().startswith("application/json"):
                 # The provider ignored `stream: true` and sent one completion: the same events, from that body.
@@ -385,6 +389,8 @@ class SystemRoleProxy:
                 problem = "the provider's answer ended before it was finished"
         except openai_bridge.BadChunk as error:
             problem = str(error)
+            if self._google and google_limits.is_quota_text(problem):
+                problem, problem_kind = google_limits.rate_limit_text(problem), "rate_limit_error"
         except httpx.HTTPError as error:
             log.warning("system-role proxy: the provider's stream broke (%s)", type(error).__name__)
             problem = "the provider's answer stopped"
@@ -393,7 +399,7 @@ class SystemRoleProxy:
                 await send(event)
         else:
             text = problem.replace(token, "[key]") if token else problem
-            await send(openai_bridge.sse("error", openai_bridge.error_body("api_error", text)))
+            await send(openai_bridge.sse("error", openai_bridge.error_body(problem_kind, text)))
         writer.write(b"0\r\n\r\n")
         await writer.drain()
 

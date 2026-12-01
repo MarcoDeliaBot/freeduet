@@ -581,6 +581,7 @@ class CompatibleEngine(EngineAdapter):
                 openai_format=openai_format,
                 gemini_live_model=self._engine.model if live else None,
                 thought_signatures=openai_format and is_google_ai_studio(self._engine.base_url),  # D276
+                google_limits=(openai_format or live) and is_google_ai_studio(self._engine.base_url),  # D280
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url

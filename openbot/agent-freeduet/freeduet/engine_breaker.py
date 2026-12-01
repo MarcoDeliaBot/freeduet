@@ -485,6 +485,14 @@ class EngineBreaker:
             self._commit()
             return ticket
 
+    def reset(self) -> None:
+        """D280: forget everything the breaker knew (state ready, counters 0, no failure kind). For an engine whose settings the
+        person changed: a new model, format or address starts clean. A ticket already out is ignored when it reports."""
+        with self._lock:
+            self._to_ready()
+            self._epoch += 1
+            self._commit()
+
     def signed_in(self) -> bool:
         """Tell the breaker the engine is signed in again (its ``probe()`` saw it, or the person did it).
         Only ``signed_out`` listens: it returns to ``ready`` with the counters zeroed. True when it did."""
@@ -671,6 +679,10 @@ class BreakerRegistry:
                         key, now=self._now, store=self._store, timing=self._timing
                     )
             return breaker
+
+    def reset(self, engine_id: str) -> None:
+        """D280: start this engine's breaker clean (see :meth:`EngineBreaker.reset`)."""
+        self.get(engine_id).reset()
 
     def snapshots(self) -> tuple[Snapshot, ...]:
         """Every engine asked about so far, by id."""
