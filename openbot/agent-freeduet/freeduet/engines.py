@@ -772,6 +772,9 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         )
         if gemini_refused is not None:
             problems.append(gemini_refused)
+        if kind == COMPATIBLE_KIND and wire == "gemini-live" and billing == "metered":
+            # D287 review: the Live route has no spend guard and no usage count, so a paid Live entry could not be held to the limits.
+            problems.append(f"{where}: `format: gemini-live` cannot be `billing: metered`: FreeDuet cannot count what a Live session costs, so it does not run one that spends your money")
     if first_answer is not None and _is_number(first_answer) and not (
         kind == COMPATIBLE_KIND and _local_endpoint(billing, base_url, no_key is True)
     ):

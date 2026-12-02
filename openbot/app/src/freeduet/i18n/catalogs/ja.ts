@@ -4579,7 +4579,7 @@ export const ja: Catalog<typeof EN> = {
     "キーは保存済みです。置き換えるときだけ新しいキーを貼り付けてください。",
   "engines.paid.cap": "月の上限（{currency}）",
   "engines.paid.capHint":
-    "必須で、初期値はありません。有料エンジンすべての合計に適用されます。FreeDuet は、その10分の1の1日あたりの上限も守ります。",
+    "必須で、初期値はありません。有料エンジンすべての合計に適用されます。FreeDuet は、その10分の1の1日あたりの上限も守ります。複数の作業を同時に行うと、実行中の作業ごとに最大で1回のリクエスト分の費用だけ上限を超えることがあります。",
   "engines.paid.model": "モデル",
   "engines.paid.modelChoose": "モデルを選んでください",
   "engines.paid.prices":

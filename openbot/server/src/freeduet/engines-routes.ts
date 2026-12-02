@@ -1688,11 +1688,16 @@ export function createEnginesRoutes(
       const failure = panelRefusal(answer);
       return context.json(failure.body, failure.status);
     }
+    const rawCleared = (answer.body as { cleared?: unknown } | null)?.cleared;
+    const cleared =
+      typeof rawCleared === "number" && Number.isFinite(rawCleared)
+        ? Math.min(Math.max(Math.floor(rawCleared), 0), 1_000_000)
+        : 0;
     await recordProvider(
       context.var.actor.id,
       id,
       "engine_paid_unknown_cleared",
-      {},
+      { cleared },
       viaTunnel,
     );
     return context.json({ provider: card }, 200, noStore);

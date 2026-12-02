@@ -356,11 +356,11 @@ async def engines_panel_clear_unknown(provider: str):
             from .engine_state import ledger_file
             from .ledger import shared
 
-            cleared = shared(ledger_file()).clear_unknown()
+            cleared = shared(ledger_file()).clear_unknown({provider_card.assist_id, provider_card.member_id})
             card = next(c for c in engine_panel.panel_state()["providers"] if c["id"] == provider)
     except engine_panel.PanelRefused as error:
         return _refusal(error)
-    log.warning("engine panel: the person cleared %d unknown paid turn(s) of this month (the cost of those turns stays uncounted)", cleared)
+    log.warning("engine panel: the person cleared %d unknown paid turn(s) of this month of %s (the cost of those turns stays uncounted)", cleared, provider)
     return JSONResponse({"provider": card, "cleared": cleared}, headers={"Cache-Control": "no-store"})
 
 

@@ -4461,7 +4461,7 @@ export const tr: Catalog<typeof EN> = {
     "Bir anahtar kayıtlı. Yalnızca değiştirmek istersen yenisini yapıştır.",
   "engines.paid.cap": "Aylık sınır ({currency})",
   "engines.paid.capHint":
-    "Zorunlu, varsayılan değer yok. Tüm ücretli motorlarını birlikte kapsar. FreeDuet ayrıca bunun onda biri kadar günlük bir sınır da tutar.",
+    "Zorunlu, varsayılan değer yok. Tüm ücretli motorlarını birlikte kapsar. FreeDuet ayrıca bunun onda biri kadar günlük bir sınır da tutar. Aynı anda birden çok iş çalışırken limit, çalışan iş başına en fazla bir isteğin maliyeti kadar aşılabilir.",
   "engines.paid.model": "Model",
   "engines.paid.modelChoose": "Bir model seç",
   "engines.paid.prices":

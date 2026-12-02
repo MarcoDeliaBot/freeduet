@@ -4390,7 +4390,7 @@ export const EN = {
   "engines.paid.keyKept": "A key is saved. Paste a new one only to replace it.",
   "engines.paid.cap": "Monthly limit ({currency})",
   "engines.paid.capHint":
-    "Required, no default. It covers all your paid engines together. FreeDuet also keeps a daily limit of a tenth of it.",
+    "Required, no default. It covers all your paid engines together. FreeDuet also keeps a daily limit of a tenth of it. With several jobs at once, the limit can be passed by the cost of one request per running job.",
   "engines.paid.model": "Model",
   "engines.paid.modelChoose": "Choose a model",
   "engines.paid.prices":

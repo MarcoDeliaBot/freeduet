@@ -309,7 +309,9 @@ test("a limit shared with another paid engine is shown, and a different one need
   await waitFor(() => expect(save.disabled).toBe(false));
   fireEvent.click(save);
   await waitFor(() => expect(calls.length).toBe(1));
-  expect((calls[0]?.body as { replaceCap: boolean }).replaceCap).toBe(true);
+  expect(
+    (calls[0]?.body as { replaceCap: boolean } | undefined)?.replaceCap,
+  ).toBe(true);
 });
 
 test("the same limit as the one in force needs no tick", async () => {

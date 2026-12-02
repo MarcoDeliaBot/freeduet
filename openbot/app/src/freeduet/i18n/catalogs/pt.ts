@@ -4659,7 +4659,7 @@ export const pt: Catalog<typeof EN> = {
     "Já há uma chave salva. Cole outra só para substituí-la.",
   "engines.paid.cap": "Limite mensal ({currency})",
   "engines.paid.capHint":
-    "Obrigatório, sem valor padrão. Vale para todos os seus motores pagos juntos. O FreeDuet também mantém um limite diário de um décimo.",
+    "Obrigatório, sem valor padrão. Vale para todos os seus motores pagos juntos. O FreeDuet também mantém um limite diário de um décimo. Com vários trabalhos em simultâneo, o limite pode ser ultrapassado, no máximo, pelo custo de um pedido por trabalho em curso.",
   "engines.paid.model": "Modelo",
   "engines.paid.modelChoose": "Escolha um modelo",
   "engines.paid.prices":

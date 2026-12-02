@@ -45,7 +45,7 @@ import logging
 import os
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -442,9 +442,9 @@ class Ledger:
         for period in [period for period in self._months if period < oldest_month and period != month]:
             del self._months[period]
 
-    def clear_unknown(self) -> int:
-        """D287. The person read why the engine is held ("a turn did not report its cost") and chose to start again: the unknown turns
-        of this month stop holding it. Their cost stays unknown and is not added; the real figure is on the provider's own usage page.
+    def clear_unknown(self, engine_ids: Collection[str]) -> int:
+        """D287. The person read why the engine is held (\"a turn did not report its cost\") and chose to start again: the unknown turns
+        of this month of THESE engines (the pressed card's, never another's) stop holding it. Their cost stays unknown and is not added; the real figure is on the provider's own usage page.
         Returns how many turns were cleared. A damaged file or one in another currency is not mended by this."""
         with self._lock:
             if self._problem:
@@ -452,12 +452,12 @@ class Ledger:
             cleared = 0
             for engines in self._months.values():
                 for name, totals in list(engines.items()):
-                    if totals.cost_unknown_turns:
+                    if name in engine_ids and totals.cost_unknown_turns:
                         cleared += totals.cost_unknown_turns
                         engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
             for engines in self._days.values():
                 for name, totals in list(engines.items()):
-                    if totals.cost_unknown_turns:
+                    if name in engine_ids and totals.cost_unknown_turns:
                         engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
             if cleared:
                 self._flush()

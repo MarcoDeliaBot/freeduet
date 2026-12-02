@@ -23,6 +23,7 @@ from freeduet.claude_engine import ClaudeEngine
 from freeduet.compatible_engine import CompatibleEngine
 from freeduet.engine_router import Router
 from freeduet.engine_state import EngineState
+from freeduet import engines as engines_mod
 from freeduet.engines import ordered_chain, parse_engines
 from freeduet.ledger import Ledger
 from fake_engines import NOW
@@ -402,3 +403,16 @@ def test_a_paid_engine_the_router_did_not_attach_to_the_ledger_is_never_started(
         events = go(client, team)
         assert events[-1]["type"] == "RUN_ERROR" and "not held to your limits" in events[-1]["message"]
         assert up.requests == [] and not (team.dir / "count").exists()  # no CLI started, nothing asked of the provider
+
+
+def test_a_paid_entry_that_says_gemini_live_is_refused_with_a_plain_sentence():
+    # D287 review 2: the Live route has no spend guard and no usage count
+    data = {
+        "engines": {"live": {"kind": "anthropic-compatible", "base_url": "https://generativelanguage.googleapis.com", "format": "gemini-live",
+                             "billing": "metered", "model": sorted(engines_mod.GEMINI_LIVE_MODELS)[0], "enabled": True,
+                             "credential_secret_ref": "env:SOME_KEY_NAME"}},
+        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": 5, "enforce": "ledger"},
+    }
+    with pytest.raises(engines_mod.EnginesFileError) as caught:
+        parse_engines(data)
+    assert "cannot be `billing: metered`" in str(caught.value) and "Live session" in str(caught.value)

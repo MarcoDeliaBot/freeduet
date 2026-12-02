@@ -446,3 +446,17 @@ def test_the_output_limit_goes_under_the_name_each_provider_documents(base, fiel
     from freeduet.engine_prices import limit_field
 
     assert limit_field(base) == field != other
+
+
+def test_the_clear_button_clears_only_the_pressed_cards_engines(data, client):
+    from freeduet.engine_adapter import Usage
+    from freeduet.ledger import shared
+
+    client.put("/engines/panel/google-paid/paid", json={"key": KEY, "monthlyCap": 9, "model": GOOGLE}, headers=AUTH)
+    ledger = shared(data / "engine-ledger.json")
+    ledger.record("google-paid-member", Usage(input_tokens=5, output_tokens=5), "USD")
+    ledger.record("zai-paid-member", Usage(input_tokens=5, output_tokens=5), "USD")
+    answer = client.post("/engines/panel/google-paid/paid/clear-unknown", headers=AUTH)
+    assert answer.json()["cleared"] == 1  # the other card's unknown turn was not touched
+    assert card("google-paid")["paid"]["unknownTurns"] == 1  # the month's figure still shows the other engine's turn
+    assert client.post("/engines/panel/zai-paid/paid/clear-unknown", headers=AUTH).json()["cleared"] == 1  # its own turn, cleared by its own button

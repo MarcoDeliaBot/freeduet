@@ -4451,7 +4451,7 @@ export const ko: Catalog<typeof EN> = {
     "키가 저장되어 있습니다. 바꾸려는 경우에만 새 키를 붙여 넣으세요.",
   "engines.paid.cap": "월 한도 ({currency})",
   "engines.paid.capHint":
-    "필수이며 기본값이 없습니다. 유료 엔진 전체를 합쳐서 적용됩니다. FreeDuet은 그 10분의 1인 하루 한도도 함께 지킵니다.",
+    "필수이며 기본값이 없습니다. 유료 엔진 전체를 합쳐서 적용됩니다. FreeDuet은 그 10분의 1인 하루 한도도 함께 지킵니다. 여러 작업을 동시에 실행하면 실행 중인 작업마다 최대 요청 1건의 비용만큼 한도를 넘을 수 있습니다.",
   "engines.paid.model": "모델",
   "engines.paid.modelChoose": "모델을 고르세요",
   "engines.paid.prices":

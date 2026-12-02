@@ -4688,7 +4688,7 @@ export const fr: Catalog<typeof EN> = {
     "Une clé est déjà enregistrée. Colles-en une nouvelle seulement pour la remplacer.",
   "engines.paid.cap": "Limite mensuelle ({currency})",
   "engines.paid.capHint":
-    "Obligatoire, sans valeur par défaut. Elle vaut pour tous tes moteurs payants ensemble. FreeDuet garde aussi une limite quotidienne d'un dixième.",
+    "Obligatoire, sans valeur par défaut. Elle vaut pour tous tes moteurs payants ensemble. FreeDuet garde aussi une limite quotidienne d'un dixième. Avec plusieurs tâches en même temps, la limite peut être dépassée au plus du coût d'une requête par tâche en cours.",
   "engines.paid.model": "Modèle",
   "engines.paid.modelChoose": "Choisis un modèle",
   "engines.paid.prices":

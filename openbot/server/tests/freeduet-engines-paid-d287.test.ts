@@ -426,6 +426,7 @@ describe("D287 review", () => {
       path: "/engines/panel/google-paid/paid/clear-unknown",
     });
     expect(JSON.stringify(events[0])).toContain("engine_paid_unknown_cleared");
+    expect(JSON.stringify(events[0])).toContain('"cleared":2'); // how many turns were cleared is in the audit row
   });
 
   test("hosted FreeDuet does not run a person's own paid engines: the three routes answer 404 and nothing reaches the agent", async () => {

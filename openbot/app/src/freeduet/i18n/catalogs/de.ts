@@ -4659,7 +4659,7 @@ export const de: Catalog<typeof EN> = {
     "Ein Schlüssel ist gespeichert. Füge nur einen neuen ein, wenn du ihn ersetzen willst.",
   "engines.paid.cap": "Monatslimit ({currency})",
   "engines.paid.capHint":
-    "Pflichtfeld, ohne Vorgabe. Es gilt für alle deine bezahlten Engines zusammen. FreeDuet führt außerdem ein Tageslimit von einem Zehntel.",
+    "Pflichtfeld, ohne Vorgabe. Es gilt für alle deine bezahlten Engines zusammen. FreeDuet führt außerdem ein Tageslimit von einem Zehntel. Bei mehreren gleichzeitigen Aufgaben kann das Limit höchstens um die Kosten einer Anfrage pro laufender Aufgabe überschritten werden.",
   "engines.paid.model": "Modell",
   "engines.paid.modelChoose": "Modell wählen",
   "engines.paid.prices":

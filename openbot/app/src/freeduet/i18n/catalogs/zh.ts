@@ -4131,7 +4131,7 @@ export const zh: Catalog<typeof EN> = {
   "engines.paid.keyKept": "已保存一个密钥。只有想替换时才粘贴新的。",
   "engines.paid.cap": "每月上限（{currency}）",
   "engines.paid.capHint":
-    "必填，没有默认值。它对你所有付费引擎合计生效。FreeDuet 还会保留相当于它十分之一的每日上限。",
+    "必填，没有默认值。它对你所有付费引擎合计生效。FreeDuet 还会保留相当于它十分之一的每日上限。同时运行多个任务时，每个运行中的任务最多可使额度超出一次请求的费用。",
   "engines.paid.model": "模型",
   "engines.paid.modelChoose": "选择一个模型",
   "engines.paid.prices":

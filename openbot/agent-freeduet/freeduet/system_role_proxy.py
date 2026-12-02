@@ -163,6 +163,11 @@ async def _read_request(reader: asyncio.StreamReader) -> tuple[str, str, list[tu
     return method, target, headers, await reader.readexactly(length) if length else b""
 
 
+def _may_have_been_billed(error: Exception) -> bool:
+    """D287. False when nothing was sent (the connection was never made, or no pool slot came): the provider cannot have billed it."""
+    return not isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.UnsupportedProtocol, httpx.InvalidURL))
+
+
 def _max_tokens(body: bytes) -> Any:
     try:
         data = json.loads(body)
@@ -279,6 +284,8 @@ class SystemRoleProxy:
             upstream = self._client.build_request(method, self._base + path.path + (f"?{path.query}" if path.query else ""), headers=sent, content=body)
             response = await self._client.send(upstream, stream=True)
         except httpx.HTTPError as error:
+            if counting and _may_have_been_billed(error):
+                self._meter.unknown(bound)  # D287: sent, and no answer came back: counted at the most it could have cost
             log.warning("system-role proxy: the endpoint could not be reached (%s)", type(error).__name__)
             await self._refuse(writer, "502 Bad Gateway", "the endpoint could not be reached")
             return
@@ -375,10 +382,14 @@ class SystemRoleProxy:
             )
             response = await self._client.send(upstream, stream=True)
         except httpx.TimeoutException as error:
+            if self._meter is not None and _may_have_been_billed(error):
+                self._meter.unknown(bound)  # D287: the request was sent: the provider may have billed it
             log.warning("system-role proxy: the provider timed out (%s)", type(error).__name__)
             await self._fail(writer, 504, "the provider did not answer in time", token)
             return
         except httpx.HTTPError as error:
+            if self._meter is not None and _may_have_been_billed(error):
+                self._meter.unknown(bound)
             log.warning("system-role proxy: the provider could not be reached (%s)", type(error).__name__)
             await self._fail(writer, 502, "the provider could not be reached", token)
             return

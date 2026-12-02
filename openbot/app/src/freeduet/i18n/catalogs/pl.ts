@@ -4735,7 +4735,7 @@ export const pl: Catalog<typeof EN> = {
     "Klucz jest już zapisany. Wklej nowy tylko po to, żeby go zastąpić.",
   "engines.paid.cap": "Limit miesięczny ({currency})",
   "engines.paid.capHint":
-    "Wymagane, bez wartości domyślnej. Obejmuje wszystkie Twoje płatne silniki razem. FreeDuet pilnuje też limitu dziennego równego jednej dziesiątej.",
+    "Wymagane, bez wartości domyślnej. Obejmuje wszystkie Twoje płatne silniki razem. FreeDuet pilnuje też limitu dziennego równego jednej dziesiątej. Przy kilku zadaniach naraz limit może zostać przekroczony najwyżej o koszt jednego żądania na każde działające zadanie.",
   "engines.paid.model": "Model",
   "engines.paid.modelChoose": "Wybierz model",
   "engines.paid.prices":

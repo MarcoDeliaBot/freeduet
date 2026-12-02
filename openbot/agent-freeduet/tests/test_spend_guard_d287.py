@@ -166,7 +166,7 @@ def test_the_unknown_turns_the_person_has_read_about_can_be_cleared_and_the_engi
     limits = Limits("USD", Decimal(100), Decimal("10"))
     ledger.record("gw", Usage(input_tokens=1, output_tokens=1), "USD")  # answered, no cost: unknown
     assert ledger.hold(limits).kind == "unknown"
-    assert ledger.clear_unknown() == 1
+    assert ledger.clear_unknown({"gw"}) == 1
     assert ledger.hold(limits) is None
     assert Ledger(tmp_path / "l.json").hold(limits) is None  # written to the file, not only in memory
 
@@ -182,3 +182,96 @@ def test_the_hop_sends_the_output_limit_under_the_providers_documented_name(monk
 
     sent = asyncio.run(run())
     assert "max_completion_tokens" in sent and "max_tokens" not in sent and sent["stream_options"] == {"include_usage": True}
+
+
+def test_clearing_one_engines_unknown_turns_leaves_another_engines_held(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("10"))
+    ledger.record("a-member", Usage(input_tokens=1, output_tokens=1), "USD")
+    ledger.record("b-member", Usage(input_tokens=1, output_tokens=1), "USD")
+    assert ledger.clear_unknown({"a-member", "a-assist"}) == 1
+    assert ledger.hold(limits).kind == "unknown"  # b's turn still counts: the shared verdict holds
+    assert ledger.view("b-member", limits)["month"]["engine"]["cost_unknown_turns"] == 1
+    assert ledger.clear_unknown({"b-member"}) == 1 and ledger.hold(limits) is None
+
+
+# ── D287 review 2: a timeout or error AFTER the request was sent may have been billed ─────────────────────────
+
+
+class _Hang:
+    """A provider that accepts the request and never answers, or a port nobody listens on."""
+
+
+async def _one_request(url, meter, read_seconds=0.3):
+    async with SystemRoleProxy(url, openai_format=True, pinned_model="m1", meter=meter, read_seconds=read_seconds) as proxy:
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+            return (await client.post(f"{proxy.url}/v1/messages?beta=true", json=messages_request(), headers=CLI_HEADERS)).status_code
+
+
+def test_a_timeout_after_the_request_was_sent_is_counted_at_its_bound_on_the_openai_path():
+    async def run():
+        meter = UsageMeter()
+
+        async def silent(reader, writer):
+            await reader.read(65536)
+            await asyncio.sleep(5)
+
+        server = await asyncio.start_server(silent, "127.0.0.1", 0)
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}/v1"
+        status = await _one_request(url, meter)
+        server.close()
+        return status, meter
+
+    status, meter = asyncio.run(run())
+    assert status == 504 and meter.bounded == 1 and meter.complete
+    assert meter.output == messages_request()["max_tokens"] and meter.input > 0
+
+
+def test_a_connect_error_is_not_counted_nothing_was_sent():
+    async def run():
+        meter = UsageMeter()
+        probe = await asyncio.start_server(lambda r, w: None, "127.0.0.1", 0)
+        port = probe.sockets[0].getsockname()[1]
+        probe.close()
+        await probe.wait_closed()
+        status = await _one_request(f"http://127.0.0.1:{port}/v1", meter)
+        return status, meter
+
+    status, meter = asyncio.run(run())
+    assert status == 502 and meter.requests == 0 and meter.bounded == 0
+
+
+def test_a_timeout_after_the_request_was_sent_is_counted_at_its_bound_on_the_anthropic_path():
+    async def run():
+        meter = UsageMeter()
+
+        async def silent(reader, writer):
+            await reader.read(65536)
+            await asyncio.sleep(5)
+
+        server = await asyncio.start_server(silent, "127.0.0.1", 0)
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        async with SystemRoleProxy(url, pinned_model="m1", meter=meter, read_seconds=0.3) as proxy:
+            async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+                status = (await client.post(f"{proxy.url}/v1/messages", json=messages_request(), headers=CLI_HEADERS)).status_code
+        server.close()
+        return status, meter
+
+    status, meter = asyncio.run(run())
+    assert status == 502 and meter.bounded == 1 and meter.complete and meter.output == messages_request()["max_tokens"]
+
+
+def test_a_connect_error_is_not_counted_on_the_anthropic_path():
+    async def run():
+        meter = UsageMeter()
+        probe = await asyncio.start_server(lambda r, w: None, "127.0.0.1", 0)
+        port = probe.sockets[0].getsockname()[1]
+        probe.close()
+        await probe.wait_closed()
+        async with SystemRoleProxy(f"http://127.0.0.1:{port}", pinned_model="m1", meter=meter) as proxy:
+            async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+                status = (await client.post(f"{proxy.url}/v1/messages", json=messages_request(), headers=CLI_HEADERS)).status_code
+        return status, meter
+
+    status, meter = asyncio.run(run())
+    assert status == 502 and meter.requests == 0
