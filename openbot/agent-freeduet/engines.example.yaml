@@ -133,6 +133,11 @@ engines:
   # a light turn: the member's own prompt, four tools (message_bot, ask_person and the two memory tools) and none of the long
   # notes about skills and connected systems. Write `first_answer_seconds: 1800` for a slower machine (10 to 7200; refused for
   # a cloud entry, whose limit is never lengthened) and `light: false` to send the full turn, with every tool, instead.
+  # `pictures: true` or `false` (D281) says whether a picture you attach in the chat is sent to this entry's model; it goes to the
+  # same provider the text goes to. Left out, it is true for a Google AI Studio entry of format `openai` or `gemini-live` and
+  # false for every other entry. A model that does not take images refuses the request once and the next engine answers, told
+  # that the picture could not be shown. `FREEDUET_PICTURES=off` turns pictures off for every engine. A value that is not
+  # true or false is read as false (one warning in the log); the file stays valid.
   # local-models:
   #   kind: anthropic-compatible
   #   base_url: http://host.docker.internal:11434

@@ -42,7 +42,7 @@ from urllib.parse import urlsplit
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
 
-from . import openai_bridge as bridge
+from . import google_limits, openai_bridge as bridge
 from .engines import GEMINI_LIVE_MODELS
 
 log = logging.getLogger("freeduet.gemini_live")
@@ -65,6 +65,14 @@ FIRST_BYTE_SECONDS = 60.0  # how long Google may be silent after a send: a stuck
 GENERATION_GRACE_SECONDS = 2.0  # after ``generationComplete``, how long to wait for ``turnComplete`` and the late transcription
 MAX_MESSAGE_BYTES = 32 * 1024 * 1024  # one server message (audio comes in pieces; this is far above any)
 
+#: D280. The most input tokens one request may carry, by model: the free tier lists 65K tokens a minute for gemini-3.8-live
+#: (AI Studio's limits page, read by the maintainer on 30 November 2026), and a request of about 70,000 tokens was refused at once
+#: while one of about 30,000 was answered. 60,000 is that limit less a margin for the estimate. A model that is not here has no
+#: check. The hop estimates the tokens before it opens a session; a request over the limit is never sent to Google.
+LIVE_INPUT_TOKEN_LIMITS = {"gemini-3.8-live": 60_000}
+CHARS_PER_TOKEN = 3.5  # a rough, slightly cautious estimate for English and JSON text; an image counts IMAGE_TOKENS
+IMAGE_TOKENS = 1_000
+
 LIVE_NOTE = "Live (voice model; FreeDuet uses the written transcript of its spoken answer)"
 
 
@@ -82,9 +90,11 @@ def endpoint(base_url: str) -> str:
 class LiveError(Exception):
     """A failure with the Anthropic error it maps to. ``message`` never holds the key or an address."""
 
-    def __init__(self, status: int, kind: str, message: str):
+    def __init__(self, status: int, kind: str, message: str, *, quota: bool = False):
         super().__init__(message)
         self.status, self.kind, self.message = status, kind, message
+        #: D280: Google closed with a quota or limit sentence (not a bad key, not a bad request).
+        self.quota = quota
 
 
 _QUOTA = re.compile(r"quota|rate.?limit|resource.?exhausted|too many|limit exceeded|\blimit\b", re.IGNORECASE)
@@ -101,7 +111,12 @@ def error_from_close(code: int | None, reason: str, key: str = "") -> LiveError:
     """A WebSocket close as an Anthropic error the router understands. 1007 (a bad setup or message) is a bad request and is not retried;
     1008 is read by Google's own words (a quota or limit switches engines, a key or permission problem is a key problem, anything
     else is a bad request); 1011, 1013, 1001, 1006 and every other close in the middle of a turn say the service is overloaded or
-    gone, which switches to the next engine."""
+    gone, which switches to the next engine.
+
+    D280: Google's quota sentence ("You exceeded your current quota ...") closed a session with a code other than 1008 on 30 November
+    2026 (a request of about 70,000 tokens against a 65K-a-minute limit). Whatever the code, such a sentence is a RATE LIMIT, with
+    the credit words taken out (`google_limits`): `engine_errors` reads those words as "no credits". ``quota`` says so, so `step` can
+    tell a turn too big for Live from a limit reached in the middle of a turn."""
     text = _clean(reason, key)
     if code == 1007:
         return LiveError(400, "invalid_request_error", text or "Gemini Live refused the request")
@@ -109,10 +124,12 @@ def error_from_close(code: int | None, reason: str, key: str = "") -> LiveError:
         if _AUTH.search(text):
             return LiveError(401, "authentication_error", text)
         if _QUOTA.search(text):
-            return LiveError(429, "rate_limit_error", text)
+            return LiveError(429, "rate_limit_error", google_limits.rate_limit_text(text, "Gemini Live"), quota=True)
         if _DENIED.search(text):
             return LiveError(403, "permission_error", text)
         return LiveError(400, "invalid_request_error", text or "Gemini Live refused the request")
+    if google_limits.is_quota_text(text):
+        return LiveError(429, "rate_limit_error", google_limits.rate_limit_text(text, "Gemini Live"), quota=True)
     return LiveError(529, "overloaded_error", text or "Gemini Live closed the session (overloaded)")
 
 
@@ -209,6 +226,26 @@ def plan_of(body: dict, model: str) -> Plan:
     return Plan(system_text, declarations, entries, _digest([model, system_text, declarations]))
 
 
+def estimate_tokens(plan: Plan) -> int:
+    """D280. A rough count of the input tokens that opening a session with this plan sends: the system text, the tool declarations and
+    every message (text, tool calls and results as JSON), by `CHARS_PER_TOKEN`, and `IMAGE_TOKENS` for each image."""
+    chars = len(plan.system) + len(json.dumps(plan.declarations, ensure_ascii=False))
+    images = 0
+    for entry in plan.entries:
+        chars += len(entry.text)
+        chars += sum(len(name) + len(json.dumps(args, ensure_ascii=False)) for _, name, args in entry.calls)
+        chars += sum(len(text) for _, text, _ in entry.results)
+        images += len(entry.images)
+    return int(chars / CHARS_PER_TOKEN) + images * IMAGE_TOKENS
+
+
+def too_big(detail: str) -> LiveError:
+    """D280. The error for a turn that Live cannot take at the size it has: an invalid request (400), which the classifier reads as
+    ``rejected``: the breaker counts nothing, and the router moves on to the next engine (this request is never sent to Google
+    again in the turn). The words hold no limit, credit or timeout wording on purpose."""
+    return LiveError(400, "invalid_request_error", f"Gemini Live cannot take this turn: it is too large for the input one request may carry ({detail}).")
+
+
 def setup_message(plan: Plan, model: str) -> dict:
     setup: dict = {
         "model": model if model.startswith("models/") else f"models/{model}",
@@ -298,7 +335,11 @@ class LiveHub:
         idle_seconds: float = IDLE_SECONDS,
         max_session_seconds: float = MAX_SESSION_SECONDS,
         first_byte_seconds: float = FIRST_BYTE_SECONDS,
+        max_input_tokens: int | None = None,
+        quota_on_first_is_too_big: bool = True,
     ):
+        self._max_input = max_input_tokens if max_input_tokens is not None else LIVE_INPUT_TOKEN_LIMITS.get(model)  # D280
+        self._first_quota_is_too_big = quota_on_first_is_too_big  # D280; the card's Test turns it off: it says "rate limited" as before
         self._uri = endpoint(base_url)
         self._model = model
         self._environment_proxy = use_environment_proxy
@@ -433,11 +474,19 @@ class LiveHub:
         text_parts: list[str] = []
         calls: list[tuple[str, str, dict]] = []
         finished = False
+        started_events = False
         try:
             if session is None:
                 last = plan.entries[-1]
                 if last.role != "user":
                     raise LiveError(400, "invalid_request_error", "the request does not end with a user message")
+                if self._max_input is not None:
+                    # D280: opening a session sends the whole history. Over the model's per-minute input limit, Google would refuse it
+                    # (and would count it against the engine): do not ask, and let the router go on to the next engine.
+                    estimate = estimate_tokens(plan)
+                    if estimate > self._max_input:
+                        log.warning("Gemini Live not asked: about %d input tokens, over the %d set for this model", estimate, self._max_input)
+                        raise too_big(f"about {estimate} tokens, over the {self._max_input} set for this model")
                 session = await self._open(plan, key)
                 session.busy = True
                 await session.ws.send(json.dumps(history_message(plan.entries)))
@@ -448,7 +497,6 @@ class LiveHub:
                     session.timer = None
                 await session.ws.send(json.dumps(tool_response_message(reuse, session.pending)))
             session.pending = {}
-            started_events = False
             generation_done = False
             while True:
                 limit = self._grace if generation_done else None
@@ -517,6 +565,13 @@ class LiveHub:
             else:
                 self._drop(session)  # the model finished its turn (or Google is closing): nothing is waiting on this session
             session = None
+        except LiveError as error:
+            if error.quota and self._first_quota_is_too_big and stats.new_session and not started_events:
+                # D280: Google closed a NEW session with its quota sentence before it answered a word: the request is bigger than the
+                # free tier takes in a minute. It is not the account running dry, so it is no breaker failure and never retried here.
+                log.warning("Gemini Live closed a new session with a limit sentence before answering: %s", error.message)
+                raise too_big("Google closed the session with a limit before the first word") from None
+            raise
         finally:
             stats.seconds = time.monotonic() - started
             self.stats.append(stats)
@@ -527,7 +582,8 @@ class LiveHub:
 async def check(base_url: str, model: str, key: str, *, environment_proxy: bool = False, first_byte_seconds: float = 30.0) -> LiveError | None:
     """The card's Test for a Live model: open a session, ask for "ok", wait for the transcript. ``None`` when the model answered in
     words; otherwise the :class:`LiveError`. No audio is kept, and nothing the provider wrote is returned."""
-    hub = LiveHub(base_url, model, use_environment_proxy=environment_proxy, max_sessions=1, first_byte_seconds=first_byte_seconds)
+    hub = LiveHub(base_url, model, use_environment_proxy=environment_proxy, max_sessions=1, first_byte_seconds=first_byte_seconds,
+                  quota_on_first_is_too_big=False)
     request = {"system": "", "messages": [{"role": "user", "content": "Reply with the word ok."}]}
     try:
         text = ""

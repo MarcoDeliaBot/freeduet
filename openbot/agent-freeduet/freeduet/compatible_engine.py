@@ -73,7 +73,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import agui, claude_cli
-from .claude_engine import MAX_STDERR, PIPE_DRAIN_SECONDS, mcp_state
+from .claude_engine import MAX_STDERR, PIPE_DRAIN_SECONDS, _not_the_engines, mcp_state, pictures_on
 from .engine_adapter import (
     COULD_NOT_RUN,
     NOT_ANSWERING,
@@ -304,23 +304,25 @@ def _reported(parser: StreamParser) -> str:
     return " ".join(parts)
 
 
-def note_result(health: Health, parser: StreamParser, openrouter: bool = False) -> None:
+def note_result(health: Health, parser: StreamParser, openrouter: bool = False, pictures=()) -> None:
     """The CLI's result line was read: say how the turn went. Only notes; whatever goes wrong here is swallowed, because
     the turn must run exactly as it would have before anyone recorded it (as ``claude_engine.note_result``)."""
     try:
         failure = turn_verdict(parser, openrouter=openrouter)
     except Exception:  # noqa: BLE001
         return
-    health.failure = failure
+    health.failure = _not_the_engines(failure, pictures)  # D281: a turn with pictures that failed is a refused request
     health.answered = health.answered or failure is None
 
 
-def note_stream_end(health: Health, parser: StreamParser, said: str, exit_code: int | None, openrouter: bool = False) -> None:
+def note_stream_end(
+    health: Health, parser: StreamParser, said: str, exit_code: int | None, openrouter: bool = False, pictures=()
+) -> None:
     """The output ended with no result line: the verdict is what the CLI said on stderr and how it exited."""
     try:
         if parser.final is not None:
             return  # the result line already said how it went
-        health.failure = turn_verdict(parser, said, exit_code, openrouter)
+        health.failure = _not_the_engines(turn_verdict(parser, said, exit_code, openrouter), pictures)
     except Exception:  # noqa: BLE001
         return
 
@@ -340,7 +342,7 @@ def note_usage(health: Health, parser: StreamParser) -> None:
 
 def failure_event(
     parser: StreamParser, label: str, scrub: Scrubber, stderr: str = "", exit_code: int | None = None, *, keyless: bool = False,
-    openrouter: bool = False,
+    openrouter: bool = False, pictures=(),
 ) -> dict | None:
     """The RUN_ERROR this turn ended in, or None when it answered. The verdict is :func:`turn_verdict`, so what the
     person is told and what the breaker records are one; the words are this engine's label and the gateway's,
@@ -349,7 +351,8 @@ def failure_event(
     failure = turn_verdict(parser, stderr, exit_code, openrouter)
     if failure is None:
         return None
-    reported = _reported(parser)
+    reported = claude_cli.without_pictures(_reported(parser), pictures)  # D281: never a byte of a picture in what the chat shows
+    stderr = claude_cli.without_pictures(stderr, pictures)
     if failure.kind == AUTH:
         if keyless:
             message = (
@@ -532,12 +535,19 @@ class CompatibleEngine(EngineAdapter):
         process = None
         proxy: SystemRoleProxy | None = None
 
+        # D281: the same rule as Claude Code: pictures only when the turn has them to show, the switch is on, and the entry says so.
+        pictures = ctx.pictures if ctx.picture_prompt is not None and pictures_on() and self._engine.pictures else ()
+
         def said() -> str:
-            return scrub.text(bytes(stderr).decode("utf-8", errors="replace"))
+            # The picture's bytes are taken out before the key is scrubbed and before anything logs or shows the text.
+            return scrub.text(claude_cli.without_pictures(bytes(stderr).decode("utf-8", errors="replace"), pictures))
 
         def log_the_end() -> None:
             if stderr and parser.final is None:
-                log.info("%s stderr: %s", self.key, said()[-2000:])
+                if pictures:
+                    log.info("%s wrote %d bytes on stderr (not logged: the turn carried pictures)", self.key, len(stderr))
+                else:
+                    log.info("%s stderr: %s", self.key, said()[-2000:])
             if parser.unavailable:
                 # The call went nowhere: the CLI answered it itself, so no stored transcript shows it.
                 about = ctx.diagnostics
@@ -559,7 +569,7 @@ class CompatibleEngine(EngineAdapter):
         try:
             config = claude_cli.write_mcp_config(ctx.directory, gate.port, gate.secret)
             command = claude_cli.build_command(
-                self._binary or claude_cli.claude_bin(), config, ctx.system, ctx.directory, replace_system=ctx.light
+                self._binary or claude_cli.claude_bin(), config, ctx.system, ctx.directory, pictures=bool(pictures), replace_system=ctx.light
             )
             env = {**self._environment(os.environ, key), **_private_homes(ctx.directory)}
             # D105: the CLI sends its environment section as a message with role "system"; an endpoint such as Ollama
@@ -581,6 +591,7 @@ class CompatibleEngine(EngineAdapter):
                 openai_format=openai_format,
                 gemini_live_model=self._engine.model if live else None,
                 thought_signatures=openai_format and is_google_ai_studio(self._engine.base_url),  # D276
+                google_limits=(openai_format or live) and is_google_ai_studio(self._engine.base_url),  # D280
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
@@ -590,10 +601,20 @@ class CompatibleEngine(EngineAdapter):
             except OSError:
                 return Outcome(agui.run_error(f"{self.label} cannot start: the Claude Code CLI is not installed in this service."))
             sink.started()
+            if pictures:
+                # Counts and types only: never a byte of a picture, and never a name the person gave it.
+                log.info(
+                    "%s gets %d picture(s) as stream-json input (%s, %d bytes; thread %s, run %s)",
+                    self.key, len(pictures), ", ".join(sorted({p.media_type for p in pictures})),
+                    sum(p.size for p in pictures), ctx.diagnostics.thread_id, ctx.diagnostics.run_id,
+                )
 
             async def feed_stdin():
                 with suppress(BrokenPipeError, ConnectionError):
-                    process.stdin.write(ctx.prompt.encode("utf-8"))
+                    # stdin only (D7): the pictures are in this one write and in no file, argument or variable of the CLI.
+                    process.stdin.write(
+                        claude_cli.picture_input(ctx.picture_prompt, pictures) if pictures else ctx.prompt.encode("utf-8")
+                    )
                     await process.stdin.drain()
                     process.stdin.close()
 
@@ -602,8 +623,8 @@ class CompatibleEngine(EngineAdapter):
                     while line := await process.stdout.readline():
                         for item in parser.feed(scrub.data(line)):
                             if isinstance(item, Final):
-                                note_result(health, parser, via_openrouter)
-                                item = Finished(item.text, lambda: failure_event(parser, self.label, scrub, keyless=keyless, openrouter=via_openrouter))
+                                note_result(health, parser, via_openrouter, pictures)
+                                item = Finished(item.text, lambda: failure_event(parser, self.label, scrub, keyless=keyless, openrouter=via_openrouter, pictures=pictures))
                             else:
                                 health.answered = True  # a message started, text came, or a tool was called
                             await sink.put(item)
@@ -625,9 +646,9 @@ class CompatibleEngine(EngineAdapter):
                 await asyncio.wait_for(process.wait(), 5)
             with suppress(TimeoutError, asyncio.CancelledError):
                 await asyncio.wait_for(asyncio.shield(stderr_task), 2)
-            note_stream_end(health, parser, said(), process.returncode, via_openrouter)
+            note_stream_end(health, parser, said(), process.returncode, via_openrouter, pictures)
             return Outcome(
-                failure_event(parser, self.label, scrub, said(), process.returncode, keyless=keyless, openrouter=via_openrouter)
+                failure_event(parser, self.label, scrub, said(), process.returncode, keyless=keyless, openrouter=via_openrouter, pictures=pictures)
                 or agui.run_error(f"{self.label} ended without an answer.")
             )
         finally:

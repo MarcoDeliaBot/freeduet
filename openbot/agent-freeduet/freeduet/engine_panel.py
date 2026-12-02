@@ -740,6 +740,8 @@ def apply_change(
             member["credential_secret_ref"] = reference
         else:
             member["no_key"] = True
+        if "pictures" in earlier_member:
+            member["pictures"] = earlier_member["pictures"]  # D281: the person's own setting stays whatever the panel rewrites
         known = _known_context(provider, chosen_model, context_tokens)
         before = table.get(provider.member_id)
         if known is None and isinstance(before, Mapping) and before.get("model") == chosen_model:
@@ -750,6 +752,26 @@ def apply_change(
     _set_chains(document, provider, bool(switched_on), chosen_members)
     _write_document(document, environ)
     return _card(provider, document, environ)
+
+
+def engine_settings(environ: Mapping[str, str] | None = None) -> dict[str, tuple[Any, Any, Any]]:
+    """D280. What decides which engine an entry is, by entry id: its address, model and format, as the file holds them now. An
+    unreadable file gives nothing (the change that follows then reports its own refusal)."""
+    try:
+        table = _engines(copy.deepcopy(_load_document(environ)))
+    except PanelRefused:
+        return {}
+    return {
+        str(name): (entry.get("base_url"), entry.get("model"), entry.get("format"))
+        for name, entry in table.items()
+        if isinstance(entry, Mapping)
+    }
+
+
+def changed_engines(before: Mapping[str, tuple[Any, Any, Any]], after: Mapping[str, tuple[Any, Any, Any]]) -> set[str]:
+    """D280. The entries whose address, model or format differ between two `engine_settings` (one only in `after` is new: it has no
+    record to reset, and the reset of a missing record is harmless). An entry that did not change is not in the answer."""
+    return {name for name, settings in after.items() if name in before and before[name] != settings}
 
 
 def _known_context(provider: Provider, model: Any, given: Any) -> int | None:

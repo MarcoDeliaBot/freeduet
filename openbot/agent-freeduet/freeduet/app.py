@@ -14,7 +14,7 @@ import importlib.util
 import logging
 import os
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -167,8 +167,13 @@ async def engines_usage():
 # The server calls these with the deployment token after it has decided WHO may (D106). A key arrives only in
 # `PUT /engines/panel/{id}/key` and is never returned, logged or put in an error. A change takes effect from the next
 # message: the router is rebuilt from the file, and the light assistants read the file again.
-def _apply_file_change() -> None:
+def _apply_file_change(changed: Iterable[str] = ()) -> None:
+    """Rebuild the router from the file. `changed` (D280) names the entries whose address, model or format the change altered: their
+    breaker records start clean, so a new model does not inherit the old one's lock. A record of any other engine is kept."""
     state = getattr(app.state, "engine_state", None)
+    if state is not None:
+        for engine_id in changed:
+            state.reset(engine_id)
     before = state.engine_ids() if state is not None else set()
     app.state.engine_router = _build_router(app)
     router = app.state.engine_router
@@ -211,11 +216,12 @@ async def engines_panel_change(provider: str, request: Request):
         context = await engine_panel.local_context(provider, body.get("model"), body.get("baseUrl"))
     try:
         async with engine_panel._lock:
+            settings = engine_panel.engine_settings()
             card = engine_panel.apply_change(
                 provider, enabled=body.get("enabled"), base_url=body.get("baseUrl"), model=body.get("model"),
                 members=body.get("members"), context_tokens=context,
             )
-            _apply_file_change()
+            _apply_file_change(engine_panel.changed_engines(settings, engine_panel.engine_settings()))
     except engine_panel.PanelRefused as error:
         return _refusal(error)
     return JSONResponse({"provider": card}, headers={"Cache-Control": "no-store"})

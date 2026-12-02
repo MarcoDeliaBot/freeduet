@@ -75,6 +75,7 @@ _ENGINE_KEYS = frozenset(
         "router",
         "context_tokens",
         "format",
+        "pictures",
     }
 )
 _TOP_KEYS = frozenset({"engines", "metered", "chains", "quality_floor", "assistants", "switching", "own_order", "claude"})
@@ -137,6 +138,10 @@ class Engine:
     # refuse this entry: it names a model that may bill. The file still loads (a stricter check never takes an install down), the entry is
     # kept but never runs (`exclusion_reason`, `exclusion_code` "refused_free"). Set by the loader only; not a key of the file.
     refused_free: bool = False
+    # D281. Whether a picture the person attaches is sent to this entry's model (the Messages image block, which the hop translates for
+    # `openai` and `gemini-live`). The loader fills it: the file's own boolean when there is one, else True for a Google AI Studio entry
+    # of format `openai` or `gemini-live` and False for every other entry.
+    pictures: bool = False
 
 
 @dataclass(frozen=True)
@@ -785,7 +790,24 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         context_tokens=context_tokens if isinstance(context_tokens, int) and not isinstance(context_tokens, bool) else None,
         format=wire if wire in FORMATS else "anthropic",
         refused_free=bool(guard_problems),
+        pictures=_pictures_setting(engine_id, entry.get("pictures"), wire, base_url),
     )
+
+
+_WARNED_PICTURES: set[str] = set()
+
+
+def _pictures_setting(engine_id: str, value: Any, wire: Any, base_url: str | None) -> bool:
+    """D281. The entry's `pictures`: an explicit boolean wins; absent, True only for a Google AI Studio entry of format `openai` or
+    `gemini-live`. Anything else is read as False with one warning naming the entry, and never makes the file invalid (D278)."""
+    if value is None:
+        return wire in ("openai", "gemini-live") and is_google_ai_studio(base_url)
+    if _is_bool(value):
+        return value
+    if engine_id not in _WARNED_PICTURES:
+        _WARNED_PICTURES.add(engine_id)
+        log.warning("engine `%s`: `pictures` must be true or false; it is read as false (no picture is sent to this engine)", engine_id)
+    return False
 
 
 _WARNED_REFUSED_FREE: set[str] = set()

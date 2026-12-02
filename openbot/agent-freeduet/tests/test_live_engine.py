@@ -449,7 +449,7 @@ def test_a_goaway_message_stops_the_reuse_of_that_session():
     [
         (Close(1007, "The requested combination of response modalities (TEXT) is not supported by the model"), 400, "invalid_request_error"),
         (Close(1011, "Internal error"), 529, "overloaded_error"),
-        (Close(1008, "Quota exceeded for this model"), 429, "rate_limit_error"),
+        (Close(1008, "Quota exceeded for this model"), 400, "invalid_request_error"),  # D280: a limit on the first generation: this turn is too big
         (Close(1008, "API key not valid"), 401, "authentication_error"),
         (Close(1008, "Operation is not implemented, or supported, or enabled"), 400, "invalid_request_error"),
         (Close(1013, "try again later"), 529, "overloaded_error"),
