@@ -58,6 +58,8 @@
 #   2  -Check found something missing. Nothing was changed by -Check
 #   3  one step is left for you: create your Ubuntu user. Run this again afterwards.
 #      install.sh's own status 3 (log out and in, then run it again) also comes out as 3.
+#   5  FreeDuet is already installed in that Ubuntu (found before anything was installed): nothing was changed,
+#      open it at http://localhost:3010. install.sh's own status 5 comes out as 5 too (D289).
 #   4  restart Windows first (one is pending, or the install needs one), then run this again.
 #      Windows does not run this script again by itself.
 #   Any other number is install.sh's own status, passed through.
@@ -95,7 +97,7 @@ function Get-InstallerSettings {
 function Get-InstallerExitCode {
     param(
         [Parameter(Mandatory = $true)]
-        [ValidateSet('Done', 'Stopped', 'Gap', 'PersonStep', 'Restart')]
+        [ValidateSet('Done', 'Stopped', 'Gap', 'PersonStep', 'Restart', 'AlreadyInstalled')]
         [string]$Name
     )
     switch ($Name) {
@@ -104,6 +106,7 @@ function Get-InstallerExitCode {
         'Gap'        { return 2 }
         'PersonStep' { return 3 }
         'Restart'    { return 4 }
+        'AlreadyInstalled' { return 5 }
     }
 }
 
@@ -192,7 +195,7 @@ function Get-DockerKind {
 }
 
 function Select-UbuntuDistro {
-    # The distribution the hand-over goes to: Ubuntu-24.04, else Ubuntu-22.04, else a plain "Ubuntu" (its release is checked by install.sh).
+    # The distribution the hand-over goes to: Ubuntu-24.04, else Ubuntu-22.04, else a plain "Ubuntu" (a plain "Ubuntu" is 24.04 or 26.04 today; its release is checked by install.sh).
     param([AllowNull()]$Distributions)
     foreach ($wanted in @('Ubuntu-24.04', 'Ubuntu-22.04', 'Ubuntu')) {
         foreach ($distribution in @($Distributions)) {
@@ -410,7 +413,7 @@ function Get-InstallerPlan {
         [void]$findings.Add(@{ Area = 'WSL'; State = 'ok'; Detail = "installed; default version $versionText" })
     }
     if ($null -eq $ubuntu) {
-        [void]$findings.Add(@{ Area = 'Ubuntu'; State = 'MISSING'; Detail = "no Ubuntu 22.04 or 24.04 distribution; $installDistro will be installed" })
+        [void]$findings.Add(@{ Area = 'Ubuntu'; State = 'MISSING'; Detail = "no Ubuntu distribution; $installDistro will be installed" })
     }
     else {
         if ($null -eq $ubuntu.DefaultUid -or $ubuntu.DefaultUid -eq 0) {
@@ -435,6 +438,20 @@ function Get-InstallerPlan {
     }
     else {
         [void]$findings.Add(@{ Area = 'systemd'; State = 'note'; Detail = 'not read: Ubuntu is not running, and this script does not start it to look' })
+    }
+
+    # A FreeDuet that is installed in Ubuntu already: stop before any step, whatever else is missing.
+    $alreadyInstalled = $false
+    $alreadyEvidence = ''
+    $alreadyCondition = 'running'
+    if ($null -ne $Facts.FreeduetInUbuntu -and $Facts.FreeduetInUbuntu.Found -eq $true) {
+        $alreadyInstalled = $true
+        $alreadyEvidence = [string]$Facts.FreeduetInUbuntu.Evidence
+        if ($Facts.FreeduetInUbuntu.Condition -eq 'not running' -or $Facts.FreeduetInUbuntu.Condition -eq 'unknown') { $alreadyCondition = [string]$Facts.FreeduetInUbuntu.Condition }
+        $foundWord = 'already installed in Ubuntu'
+        if ($alreadyCondition -eq 'not running') { $foundWord = 'installed in Ubuntu before, not running' }
+        if ($alreadyCondition -eq 'unknown') { $foundWord = 'may already be installed in Ubuntu (not known whether it runs)' }
+        [void]$findings.Add(@{ Area = 'FreeDuet'; State = 'FOUND'; Detail = "${foundWord}: $alreadyEvidence" })
     }
 
     # The steps that are missing, in order. Only these commands are ever run; each one is named here.
@@ -504,7 +521,10 @@ function Get-InstallerPlan {
         if ($step.NeedsAdmin) { $adminSteps++ }
     }
     $status = 'Ready'
-    if ($blocks.Count -gt 0) {
+    if ($alreadyInstalled) {
+        $status = 'AlreadyInstalled'
+    }
+    elseif ($blocks.Count -gt 0) {
         $status = 'Blocked'
     }
     elseif ($Facts.RestartPending -eq $true -and $adminSteps -gt 0) {
@@ -517,6 +537,8 @@ function Get-InstallerPlan {
 
     return @{
         Status              = $status
+        Evidence            = $alreadyEvidence
+        Condition           = $alreadyCondition
         Blocks              = @($blocks.ToArray())
         Findings            = @($findings.ToArray())
         Steps               = @($steps.ToArray())
@@ -543,6 +565,19 @@ function Format-InstallerPlan {
     [void]$lines.Add('This computer')
     foreach ($finding in $Plan.Findings) {
         [void]$lines.Add(('  {0,-14} {1,-9} {2}' -f $finding.Area, $finding.State, $finding.Detail))
+    }
+    if ($Plan.Status -eq 'AlreadyInstalled') {
+        [void]$lines.Add('')
+        if ($Plan.Condition -eq 'unknown') {
+            [void]$lines.Add("FreeDuet may already be installed in Ubuntu on this computer ($($Plan.Evidence)). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed.")
+            return ,$lines.ToArray()
+        }
+        if ($Plan.Condition -eq 'not running') {
+            [void]$lines.Add("FreeDuet seems to have been installed here before ($($Plan.Evidence)), but it is not running. Start it from that folder, or remove the leftover, then run this again. Nothing was changed.")
+            return ,$lines.ToArray()
+        }
+        [void]$lines.Add("FreeDuet is already installed in Ubuntu on this computer ($($Plan.Evidence)). Open it at http://localhost:3010, or use 'FreeDuet is already installed on this computer'. Nothing was changed.")
+        return ,$lines.ToArray()
     }
     if ($Plan.Status -eq 'Blocked') {
         [void]$lines.Add('')
@@ -734,6 +769,21 @@ function Get-InstallerFacts {
         }
     }
 
+    # A FreeDuet that is installed in that Ubuntu already (D289): install.sh --find-existing reads only. Asked only when
+    # Ubuntu runs already and the folder is one Ubuntu can see. $null: not read.
+    $facts.FreeduetInUbuntu = $null
+    $wslCheckoutForFind = ConvertTo-WslPath -WindowsPath $CheckoutRoot
+    if ($null -ne $ubuntu -and ($facts.RunningDistributions -contains $ubuntu.Name) -and $null -ne $wslCheckoutForFind) {
+        $existing = Invoke-WslCommand -Arguments @('--distribution', [string]$ubuntu.Name, 'bash', "$wslCheckoutForFind/openbot/scripts/install.sh", '--find-existing')
+        if ($existing.ExitCode -eq 5) {
+            $existingLines = @($existing.Text.Trim() -split "`n" | ForEach-Object { $_.Trim() })
+            $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = $existingLines[0]; Condition = $(if ($existingLines -contains 'unknown') { 'unknown' } elseif ($existingLines -contains 'not running') { 'not running' } else { 'running' }) }
+        }
+        elseif ($existing.ExitCode -eq 0) {
+            $facts.FreeduetInUbuntu = @{ Found = $false; Evidence = '' }
+        }
+    }
+
     $facts.RestartPending = $false
     try {
         $facts.RestartPending = [bool](Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
@@ -865,6 +915,7 @@ function Invoke-Installer {
     $plan = Get-InstallerPlan -Facts $Facts -IgnoreResources:$IgnoreResources -Yes:$Yes -Service:$Service
     foreach ($line in (Format-InstallerPlan -Plan $plan -Check:$Check)) { Write-Host $line }
 
+    if ($plan.Status -eq 'AlreadyInstalled') { return (Get-InstallerExitCode -Name 'AlreadyInstalled') }
     if ($plan.Status -eq 'Blocked') { return (Get-InstallerExitCode -Name 'Stopped') }
     if ($Check) {
         Write-Host ''

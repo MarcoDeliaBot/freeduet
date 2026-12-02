@@ -58,6 +58,7 @@ Describe 'Exit codes' {
         Get-InstallerExitCode -Name 'Gap' | Should -Be 2
         Get-InstallerExitCode -Name 'PersonStep' | Should -Be 3
         Get-InstallerExitCode -Name 'Restart' | Should -Be 4
+        Get-InstallerExitCode -Name 'AlreadyInstalled' | Should -Be 5
     }
     It 'refuses a name it does not know' {
         { Get-InstallerExitCode -Name 'Maybe' } | Should -Throw
@@ -365,6 +366,109 @@ Describe 'Invoke-Installer: the one question, -Check, and the exit codes' {
         $facts = New-TestFacts @{ Distributions = @(@{ Name = 'Ubuntu-24.04'; Version = 2; DefaultUid = 0 }) }
         Invoke-Installer -Yes -Facts $facts | Should -Be 3
         Should -Invoke -CommandName Invoke-Handover -Times 0 -Exactly
+    }
+}
+
+Describe 'A FreeDuet that is already installed in Ubuntu (D289)' {
+    BeforeAll {
+        function New-FoundFacts {
+            return (New-TestFacts @{
+                    RunningDistributions = @('Ubuntu-24.04')
+                    FreeduetInUbuntu     = @{ Found = $true; Evidence = 'a container named freeduet-server-1' }
+                })
+        }
+    }
+    BeforeEach {
+        Mock Write-Host {}
+        Mock Invoke-WslVisible { return 0 }
+        Mock Invoke-ElevatedWsl { return 0 }
+        Mock Invoke-Handover { return 0 }
+        Mock Read-InstallerAnswer { return 'y' }
+    }
+    It 'shows a FOUND finding row and the plain sentence, and nothing else to do' {
+        $plan = Get-InstallerPlan -Facts (New-FoundFacts)
+        $plan.Status | Should -Be 'AlreadyInstalled'
+        $plan.ReachesHandover | Should -BeFalse
+        $row = @($plan.Findings | Where-Object { $_.State -eq 'FOUND' })
+        $row.Count | Should -Be 1
+        $row[0].Area | Should -Be 'FreeDuet'
+        $text = (Format-InstallerPlan -Plan $plan) -join "`n"
+        $text | Should -Match 'FreeDuet is already installed in Ubuntu on this computer \(a container named freeduet-server-1\)'
+        $text | Should -Match 'http://localhost:3010'
+        $text | Should -Match 'Nothing was changed\.'
+        $text | Should -Not -Match 'What I will do'
+    }
+    It '-Check, -Yes and a plain run all return 5 and run no step, no hand-over and ask nothing' {
+        Invoke-Installer -Check -Facts (New-FoundFacts) | Should -Be 5
+        Invoke-Installer -Yes -Facts (New-FoundFacts) | Should -Be 5
+        Invoke-Installer -Yes -Service -Facts (New-FoundFacts) | Should -Be 5
+        Should -Invoke -CommandName Invoke-ElevatedWsl -Times 0 -Exactly
+        Should -Invoke -CommandName Invoke-WslVisible -Times 0 -Exactly
+        Should -Invoke -CommandName Invoke-Handover -Times 0 -Exactly
+        Should -Invoke -CommandName Read-InstallerAnswer -Times 0 -Exactly
+    }
+    It 'wins over a missing step too, so nothing is installed beside it' {
+        $facts = New-FoundFacts
+        $facts.WslDefaultVersion = 1
+        (Get-InstallerPlan -Facts $facts).Status | Should -Be 'AlreadyInstalled'
+        Invoke-Installer -Yes -Facts $facts | Should -Be 5
+        Should -Invoke -CommandName Invoke-WslVisible -Times 0 -Exactly
+    }
+    It 'a leftover that is not running says so, offers no "open it" sentence, still returns 5, and never mentions the flag that skips it' {
+        $facts = New-FoundFacts
+        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Condition = 'not running' }
+        $plan = Get-InstallerPlan -Facts $facts
+        $plan.Status | Should -Be 'AlreadyInstalled'
+        $text = (Format-InstallerPlan -Plan $plan) -join "`n"
+        $text | Should -Match 'seems to have been installed here before \(a FreeDuet folder at /srv/fd/old\), but it is not running'
+        $text | Should -Not -Match 'Open it at'
+        Invoke-Installer -Yes -Facts $facts | Should -Be 5
+        $script:Source2 = Get-Content -LiteralPath $script:InstallerPath -Raw
+        $script:Source2 | Should -Not -Match 'ignore-existing'
+        ($plan.Handover.Arguments -join ' ') | Should -Not -Match 'ignore-existing'
+    }
+    It 'a folder found while Docker could not be listed is unknown: its own row and sentence, status 5, no "Open it" and no flag' {
+        $facts = New-FoundFacts
+        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Condition = 'unknown' }
+        $plan = Get-InstallerPlan -Facts $facts
+        $plan.Status | Should -Be 'AlreadyInstalled'
+        $plan.Condition | Should -Be 'unknown'
+        @($plan.Findings | Where-Object { $_.State -eq 'FOUND' })[0].Detail | Should -Match 'not known whether it runs'
+        $text = (Format-InstallerPlan -Plan $plan) -join "`n"
+        $text | Should -Match 'FreeDuet may already be installed in Ubuntu on this computer \(a FreeDuet folder at /srv/fd/old\)\. This check could not tell whether it is running'
+        $text | Should -Not -Match 'Open it at'
+        Invoke-Installer -Yes -Facts $facts | Should -Be 5
+    }
+    It 'a computer where nothing was found, or nothing was read, goes on as before' {
+        (Get-InstallerPlan -Facts (New-TestFacts @{ FreeduetInUbuntu = @{ Found = $false; Evidence = '' } })).Status | Should -Be 'Ready'
+        (Get-InstallerPlan -Facts (New-TestFacts @{ FreeduetInUbuntu = $null })).Status | Should -Be 'Ready'
+        (Get-InstallerPlan -Facts (New-TestFacts)).Status | Should -Be 'Ready'
+    }
+    It 'the facts ask install.sh --find-existing, only in a running Ubuntu, and read its status 5 and its line' {
+        Mock Get-InstalledWslDistributions { return @(@{ Name = 'Ubuntu'; Version = 2; DefaultUid = 1000 }) }
+        Mock Get-Command { return 'wsl.exe' }
+        Mock Invoke-WslCommand {
+            $joined = $Arguments -join ' '
+            if ($joined -like '*--find-existing') { return @{ ExitCode = 5; Text = "a container named freeduet-app-1`n" } }
+            if ($joined -eq '--status') { return @{ ExitCode = 0; Text = 'Default Version: 2' } }
+            if ($joined -like '--list --running*') { return @{ ExitCode = 0; Text = 'Ubuntu' } }
+            return @{ ExitCode = 1; Text = '' }
+        }
+        $facts = Get-InstallerFacts -CheckoutRoot 'C:\Users\Test\freeduet'
+        $facts.FreeduetInUbuntu.Found | Should -BeTrue
+        $facts.FreeduetInUbuntu.Evidence | Should -Be 'a container named freeduet-app-1'
+        Should -Invoke -CommandName Invoke-WslCommand -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -eq '--distribution Ubuntu bash /mnt/c/Users/Test/freeduet/openbot/scripts/install.sh --find-existing' }
+    }
+    It 'Ubuntu that is not running is not started to look' {
+        Mock Get-InstalledWslDistributions { return @(@{ Name = 'Ubuntu'; Version = 2; DefaultUid = 1000 }) }
+        Mock Get-Command { return 'wsl.exe' }
+        Mock Invoke-WslCommand {
+            if (($Arguments -join ' ') -eq '--status') { return @{ ExitCode = 0; Text = 'Default Version: 2' } }
+            return @{ ExitCode = 0; Text = '' }
+        }
+        $facts = Get-InstallerFacts -CheckoutRoot 'C:\Users\Test\freeduet'
+        $facts.FreeduetInUbuntu | Should -BeNullOrEmpty
+        Should -Invoke -CommandName Invoke-WslCommand -Times 0 -Exactly -ParameterFilter { ($Arguments -join ' ') -like '*--find-existing' }
     }
 }
 

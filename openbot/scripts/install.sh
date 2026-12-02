@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# FreeDuet installer for Ubuntu 22.04 and 24.04 (docs/design/installer.md, stage S).
+# FreeDuet installer for Ubuntu 22.04, 24.04 and 26.04 (docs/design/installer.md, stage S).
 #
 # One command for a machine with nothing installed: it checks what is there, installs only what is
 # missing, then runs scripts/start.sh. It is NOT yet "download one file and double-click": you need
@@ -11,6 +11,7 @@
 #   bash openbot/scripts/install.sh --yes                the same, without the question (the plan is still printed)
 #   bash openbot/scripts/install.sh --ignore-resources   go on although disk or memory is under the minimum
 #   bash openbot/scripts/install.sh --service            also make FreeDuet start by itself at every boot (install-service.sh)
+#   bash openbot/scripts/install.sh --find-existing      only look for a FreeDuet that is already installed here (read-only; exit 5 if found)
 #
 # WHAT IT LOOKS FOR, AND WHERE A MISSING ONE COMES FROM
 #   git curl openssl lsof unzip   Ubuntu's own archive, with apt. apt checks every package's signature.
@@ -28,6 +29,10 @@
 # Only what is missing is installed. A tool already there, in another version, is left alone and named.
 #
 # WHAT IT NEVER DOES
+#   - Install a second FreeDuet beside one that is already here. Before anything else it looks, read-only,
+#     for a container named freeduet-* that is not this folder's own, a FreeDuet answering on the app or the
+#     server port while this folder was never started, and a started checkout in the home folder that is not
+#     this one. If it finds one it stops with status 5 and changes, stops and removes nothing (D289).
 #   - Touch the Claude sign-in. That stays your own step, after the start (start.sh says how).
 #   - Read or write a credential. It creates openbot/.env from openbot/.env.example when you have no .env
 #     (the README's `cp .env.example .env`) and writes no value into it. From an existing .env it reads
@@ -40,7 +45,8 @@
 # Safe to rerun: with everything in place it installs nothing and goes straight to start.sh.
 #
 # Exit status: 0 done (a start hands over with exec, so it is then start.sh's own status), 1 stopped and
-# said why, 2 --check found something missing, 3 installed, but you must log out and in once, then rerun.
+# said why, 2 --check found something missing, 3 installed, but you must log out and in once, then rerun,
+# 5 FreeDuet is already installed on this computer (another copy than this folder): nothing was changed (D289).
 #
 # FREEDUET_INSTALL_ROOT exists for the tests. It moves where this file reads system files
 # (/etc/os-release, /proc/...) and where Bun goes. Leave it unset.
@@ -83,15 +89,17 @@ MEM_MIN_MIB=3500
 MEM_REC_MIB=7000
 
 CHECK=false
+FIND_EXISTING=false
+IGNORE_EXISTING=false
 ASSUME_YES=false
 IGNORE_RESOURCES=false
 SERVICE=false
 
 usage() {
   cat <<'EOF'
-Usage: bash openbot/scripts/install.sh [--check] [--yes] [--ignore-resources] [--service]
+Usage: bash openbot/scripts/install.sh [--check] [--yes] [--ignore-resources] [--service] [--find-existing] [--ignore-existing]
 
-Installs what FreeDuet needs on Ubuntu 22.04 or 24.04, then starts it (scripts/start.sh).
+Installs what FreeDuet needs on Ubuntu 22.04, 24.04 or 26.04, then starts it (scripts/start.sh).
 
   --check             Only report what is missing. Changes nothing and asks nothing.
                       Exit status 0 when FreeDuet can start now, 2 when something is missing.
@@ -99,11 +107,19 @@ Installs what FreeDuet needs on Ubuntu 22.04 or 24.04, then starts it (scripts/s
   --ignore-resources  Go on although free disk space or memory is under the minimum.
   --service           Also install a systemd service that starts FreeDuet after Docker at every boot, running as
                       you (scripts/install-service.sh; off unless you ask). Needs systemd.
+  --find-existing     Only look for a FreeDuet that is already installed on this computer (not this folder's own).
+                      Changes nothing. Exit status 5 and one line of evidence when there is one (and a second line: running,
+                      not running or unknown), 0 when not.
+  --ignore-existing   Go on although a leftover was found (one you know is dead). It goes past a leftover only when the
+                      check could list Docker's containers and saw none running. Type it yourself: install.ps1 and
+                      the app never pass it.
   -h, --help          This text.
 
 It never touches your Claude sign-in: that stays your own step, after the start.
+Before it installs anything it looks for a FreeDuet that is already here, and stops if there is one.
 Exit status: 0 done, 1 stopped (it says why), 2 --check found something missing,
-3 installed, but you must log out and in once and run it again.
+3 installed, but you must log out and in once and run it again,
+5 FreeDuet is already installed on this computer: nothing was changed.
 EOF
 }
 
@@ -113,6 +129,8 @@ for arg in "$@"; do
     --yes|-y) ASSUME_YES=true ;;
     --ignore-resources) IGNORE_RESOURCES=true ;;
     --service) SERVICE=true ;;
+    --find-existing) FIND_EXISTING=true ;;
+    --ignore-existing) IGNORE_EXISTING=true ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n\n' "$arg" >&2; usage >&2; exit 1 ;;
   esac
@@ -191,8 +209,8 @@ check_platform() {
   id="$(os_release_value ID)"
   UBUNTU_VERSION="$(os_release_value VERSION_ID)"
   pretty="$(os_release_value PRETTY_NAME)"
-  if [ "$id" != ubuntu ] || { [ "$UBUNTU_VERSION" != 22.04 ] && [ "$UBUNTU_VERSION" != 24.04 ]; }; then
-    die 1 "This installer supports Ubuntu 22.04 and 24.04 only. This is ${pretty:-an unknown system}." \
+  if [ "$id" != ubuntu ] || { [ "$UBUNTU_VERSION" != 22.04 ] && [ "$UBUNTU_VERSION" != 24.04 ] && [ "$UBUNTU_VERSION" != 26.04 ]; }; then
+    die 1 "This installer supports Ubuntu 22.04, 24.04 and 26.04 only. This is ${pretty:-an unknown system}." \
       "A system counts as supported only after a test run on it, and this one has not had one." \
       "To go on by hand: install Docker with the Compose plugin ($MIN_COMPOSE or newer), the Bun version in openbot/package.json," \
       "openssl, curl, lsof and git, then run: bash scripts/start.sh (README.md, Quick start)."
@@ -242,6 +260,143 @@ read_bun_pin() {
     die 1 "I cannot read the Bun version this repository pins (\"packageManager\" in openbot/package.json)." \
       "Without it I cannot know which Bun to install."
   fi
+}
+
+# ------------------------------------------------------------------------------------------------
+# A FreeDuet that is already installed here (D289). Reads only: `docker ps`, a port, a folder name.
+# ------------------------------------------------------------------------------------------------
+# On 2 December 2026 the Windows installer handed over to an Ubuntu where FreeDuet already ran every day, and only
+# the version check stopped a second copy. The evidence, each piece read-only (never sudo) and none of it this
+# folder's own:
+#   1. a container whose name starts with freeduet- (running or stopped) that Compose did not start from THIS
+#      folder: start.sh names the project freeduet (COMPOSE_PROJECT_NAME in .env.example), so a copy's
+#      containers are freeduet-<service>-1, and Docker labels each with the folder it was started from;
+#   2. FreeDuet's own app or server ANSWERING on APP_PORT or SERVER_PORT (the same markers start.sh looks for),
+#      while this folder has never been started (it has no openbot/.env yet), so whatever answers is not this
+#      folder's. The answer alone decides: lsof cannot see a listener that root owns, such as docker-proxy;
+#   3. a checkout one level down in the home folder that has been started (it has openbot/.env) and is not this one.
+# A folder that has been started before is the person running this again: its own containers and ports are
+# not evidence, so "run it again" keeps working. When `docker ps` itself fails (not in the docker group, no
+# daemon) one note line says so, and the check relies on the ports and the folders.
+# When something is found but nothing runs (only a stopped container or a folder), the stop says "installed here
+# before, but not running" (Docker's list worked and showed none running), and --ignore-existing, typed by the person, goes on anyway. install.ps1 and the app
+# never pass it.
+EXISTING_EVIDENCE=()
+EXISTING_RUNNING=false
+# False when `docker ps` failed: then nothing can be said about what runs in Docker (the state is "unknown").
+EXISTING_DOCKER_LISTED=true
+EXISTING_QUIET=false
+FREEDUET_APP_URL="http://localhost:3010"
+
+# This folder, by any of three tests: the same file, the same text, or the same resolved path. drvfs (/mnt/c)
+# does not always give two paths to one folder the same inode.
+is_this_folder() {
+  local dir="$1" a b
+  [ -n "$dir" ] || return 1
+  if [ "$dir" -ef "$OPENBOT_DIR" ] 2>/dev/null; then return 0; fi
+  if [ "${dir%/}" = "${OPENBOT_DIR%/}" ]; then return 0; fi
+  a="$(readlink -f "$dir" 2>/dev/null || true)"
+  b="$(readlink -f "$OPENBOT_DIR" 2>/dev/null || true)"
+  [ -n "$a" ] && [ "$a" = "$b" ]
+}
+
+existing_container_evidence() {
+  have docker || return 0
+  local listing name dir state found=false
+  if ! listing="$(docker_run ps -a --filter "name=freeduet-" --format '{{.Names}}|{{.Label "com.docker.compose.project.working_dir"}}|{{.State}}' 2>&1)"; then
+    EXISTING_DOCKER_LISTED=false
+    if ! $EXISTING_QUIET; then
+      printf '%s\n' "Could not list Docker containers ($(printf '%s' "$listing" | head -n 1 | cut -c1-120)): the check relies on the ports and folders." >&2
+    fi
+    return 0
+  fi
+  [ -n "$listing" ] || return 0
+  while IFS='|' read -r name dir state; do
+    case "$name" in freeduet-*) ;; *) continue ;; esac
+    if is_this_folder "$dir"; then continue; fi
+    if ! $found; then EXISTING_EVIDENCE+=("a container named $name"); found=true; fi
+    if [ "$state" = running ]; then EXISTING_RUNNING=true; fi
+  done <<<"$listing"
+  return 0
+}
+
+existing_port_evidence() {
+  [ -f "$OPENBOT_DIR/.env" ] && return 0
+  have curl || return 0
+  local port
+  port="$(setting_of APP_PORT 3010)"
+  case "$port" in ''|*[!0-9]*) ;; *)
+    if curl -fsS --max-time 3 "http://localhost:$port/" 2>/dev/null \
+         | grep -iE '<meta name="openbot" content="app"|<title>[^<]*OpenBot' >/dev/null; then
+      EXISTING_EVIDENCE+=("a FreeDuet app answering on port $port")
+      EXISTING_RUNNING=true
+      return 0
+    fi ;;
+  esac
+  port="$(setting_of SERVER_PORT 3001)"
+  case "$port" in ''|*[!0-9]*) return 0 ;; esac
+  if curl -fsS --max-time 3 "http://localhost:$port/api/capabilities" 2>/dev/null \
+       | grep '"durableHistory"' >/dev/null; then
+    EXISTING_EVIDENCE+=("a FreeDuet server answering on port $port")
+    EXISTING_RUNNING=true
+  fi
+  return 0
+}
+
+existing_checkout_evidence() {
+  local home_dir dir
+  home_dir=~
+  [ -d "$home_dir" ] || return 0
+  for dir in "$home_dir"/*/; do
+    dir="${dir%/}"
+    [ -f "$dir/openbot/docker-compose.yml" ] && [ -f "$dir/scripts/start.sh" ] && [ -f "$dir/openbot/.env" ] || continue
+    if [ "$dir" -ef "$REPO_ROOT" ] || [ "$dir" = "${REPO_ROOT%/}" ]; then continue; fi
+    EXISTING_EVIDENCE+=("a FreeDuet folder at $dir")
+    return 0
+  done
+  return 0
+}
+
+# "running", "not running" or "unknown". Running: a running freeduet-* container from another folder, or an answering
+# port. Not running: Docker's list worked and showed none, and no port answered. Unknown: the list failed, so a
+# folder that was found may well be running in Docker.
+existing_state() {
+  if $EXISTING_RUNNING; then printf 'running'
+  elif $EXISTING_DOCKER_LISTED; then printf 'not running'
+  else printf 'unknown'; fi
+}
+
+# Fills EXISTING_EVIDENCE and EXISTING_RUNNING. Changes nothing.
+find_existing_freeduet() {
+  EXISTING_EVIDENCE=()
+  EXISTING_RUNNING=false
+  EXISTING_DOCKER_LISTED=true
+  existing_container_evidence
+  existing_port_evidence
+  existing_checkout_evidence
+}
+
+# The evidence as one line, "a; b; c".
+existing_evidence_line() {
+  local item out=""
+  for item in "${EXISTING_EVIDENCE[@]}"; do out="${out:+$out; }$item"; done
+  printf '%s' "$out"
+}
+
+# Stops with status 5 when FreeDuet is already installed here. Before anything else is decided, and for every
+# mode, --check included. --ignore-existing (typed by the person) goes past a leftover only when the check could list
+# Docker's containers and saw none running: never past one that runs, never past one it cannot tell about.
+refuse_if_already_installed() {
+  find_existing_freeduet
+  [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ] || return 0
+  if $EXISTING_RUNNING; then
+    die 5 "FreeDuet is already installed in Ubuntu on this computer ($(existing_evidence_line)). Open it at $FREEDUET_APP_URL, or use 'FreeDuet is already installed on this computer'. Nothing was changed."
+  fi
+  if ! $EXISTING_DOCKER_LISTED; then
+    die 5 "FreeDuet may already be installed in Ubuntu on this computer ($(existing_evidence_line)). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed."
+  fi
+  if $IGNORE_EXISTING; then return 0; fi
+  die 5 "FreeDuet seems to have been installed here before ($(existing_evidence_line)), but it is not running. Start it from that folder, or remove the leftover, then run this again. If you know the leftover is dead, run this again with --ignore-existing. Nothing was changed."
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -614,7 +769,7 @@ describe_step() {
         say "  \$ sudo systemctl enable --now docker"
       else
         say "Start Docker: this Ubuntu does not run systemd, so I cannot start Docker here, and this step stops."
-        say "  Ubuntu's docker.io, as this installer installs it on 22.04 and 24.04, has no service script for \"service\" to run."
+        say "  Ubuntu's docker.io, as this installer installs it (checked on 22.04 and 24.04; 26.04 not checked, the stop is the safe side), has no service script for \"service\" to run."
         say "  Turn systemd on first (on WSL 2, see the WSL note above). Nothing is changed by this step."
       fi ;;
     service)
@@ -744,11 +899,11 @@ run_step() {
       hash -r ;;
     docker-start)
       # Without systemd there is no way to start this package's daemon: its docker.io has no service script
-      # (checked in the 22.04 and 24.04 -updates archives), and `service docker start` says "unrecognized
+      # (checked in the 22.04 and 24.04 -updates archives; not checked on 26.04, where stopping here is the safe side), and `service docker start` says "unrecognized
       # service". So this stops before any command, with the reason, and the steps before it stay done.
       if ! systemd_is_running; then
         die 1 "The Docker service is not running, and I cannot start it: this Ubuntu does not run systemd." \
-          "Ubuntu's docker.io, as this installer installs it on 22.04 and 24.04, has no service script for \"service\" to run." \
+          "Ubuntu's docker.io, as this installer installs it (checked on 22.04 and 24.04; 26.04 not checked, the stop is the safe side), has no service script for \"service\" to run." \
           "Turn systemd on for this Ubuntu, then run this again. On WSL 2: put [boot] systemd=true in /etc/wsl.conf, run wsl --shutdown in Windows, and open Ubuntu again." \
           "What the steps before this one did stays done; running this again picks up here."
       fi
@@ -805,9 +960,21 @@ ensure_env_file() {
 # ------------------------------------------------------------------------------------------------
 # Main.
 # ------------------------------------------------------------------------------------------------
+if $FIND_EXISTING; then
+  check_layout
+  EXISTING_QUIET=true
+  find_existing_freeduet
+  if [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ]; then
+    existing_evidence_line; printf '\n'
+    printf '%s\n' "$(existing_state)"
+    exit 5
+  fi
+  exit 0
+fi
 check_platform
 check_not_root
 check_layout
+refuse_if_already_installed
 read_bun_pin
 USER_NAME="$(id -un)"
 export PATH="$ROOTFS/usr/local/bin:$PATH"

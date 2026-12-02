@@ -166,6 +166,10 @@ case "$1" in
     if [ "$2" = --format ]; then echo "$DOCKER_ROOT"; fi
     exit 0 ;;
   ps)
+    if [ -f "$STATE/docker_ps_fails" ]; then
+      echo "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: connect: permission denied" >&2
+      exit 1
+    fi
     cat "$STATE/docker_ps" 2>/dev/null
     exit 0 ;;
 esac
@@ -243,7 +247,11 @@ echo "fake sudo: not on the whitelist: $1" >&2
 exit 99
 `,
   curl: String.raw`#!/bin/sh
-printf '%s\n' "$*" >> "$STATE/curl.log"
+case "$*" in
+  *--output*) printf '%s\n' "$*" >> "$STATE/curl.log" ;;
+  *api/capabilities*) printf '%s\n' "$*" >> "$STATE/identity.log"; if [ -f "$STATE/curl_server" ]; then cat "$STATE/curl_server"; exit 0; fi; exit 22 ;;
+  *) printf '%s\n' "$*" >> "$STATE/identity.log"; if [ -f "$STATE/curl_app" ]; then cat "$STATE/curl_app"; exit 0; fi; exit 22 ;;
+esac
 out=""; prev=""
 for a in "$@"; do
   if [ "$prev" = --output ]; then out="$a"; fi
@@ -751,7 +759,7 @@ describe("refusals: nothing is installed and nothing is started", () => {
   test("an Ubuntu that has not had a test run is refused with its name", async () => {
     const result = await refused({ osRelease: ubuntu("20.04") });
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("22.04 and 24.04 only");
+    expect(result.stderr).toContain("22.04, 24.04 and 26.04 only");
     expect(result.stderr).toContain("Ubuntu 20.04 LTS");
   });
 
@@ -792,6 +800,382 @@ describe("refusals: nothing is installed and nothing is started", () => {
     const result = await machine.run(["--check"]);
     expect(outcome(result)).toMatchObject({ exitCode: 0 });
     expect(result.stdout).toContain("Ubuntu 22.04");
+  });
+});
+
+describe("Ubuntu 26.04 LTS (D289)", () => {
+  test("is accepted, and plans the same Docker packages as 24.04", async () => {
+    const machine = await build({
+      osRelease: ubuntu("26.04"),
+      missing: ["docker"],
+      dpkg: [],
+      groupMembers: null,
+    });
+    const before = await machine.snapshots();
+
+    const result = await machine.run(["--check"]);
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stdout).toContain("Ubuntu 26.04");
+    expect(result.stdout).toContain(
+      "Ubuntu packages: docker.io, docker-compose-v2, docker-buildx",
+    );
+    expect(await machine.snapshots()).toEqual(before);
+  });
+
+  test("a machine that is ready on 26.04 is ready", async () => {
+    const machine = await build({ osRelease: ubuntu("26.04") });
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("26.10 and 25.10 are still refused, by name", async () => {
+    for (const version of ["25.10", "26.10"]) {
+      const machine = await build({ osRelease: ubuntu(version) });
+      const result = await machine.run(["--check"]);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain("22.04, 24.04 and 26.04 only");
+    }
+  });
+});
+
+describe("a FreeDuet that is already installed here is found first and left alone (D289)", () => {
+  const SENTENCE = "FreeDuet is already installed in Ubuntu on this computer";
+  const APP_HEAD = '<head><meta name="openbot" content="app"></head>';
+  const SERVER_JSON = '{"durableHistory":true}';
+
+  /** Nothing is installed, started, stopped, removed or written, whatever the mode. */
+  async function stopped(
+    machine: Awaited<ReturnType<typeof build>>,
+    args: string[],
+  ) {
+    const before = await machine.snapshots();
+    const result = await machine.run(args, "y\n");
+    expect(await machine.snapshots()).toEqual(before);
+    expect(await machine.sudo()).toEqual([]);
+    expect(await machine.log("apt.log")).toEqual([]);
+    expect(await machine.log("systemctl.log")).toEqual([]);
+    expect(await machine.log("usermod.log")).toEqual([]);
+    expect(await machine.started()).toBe("");
+    for (const call of await machine.log("docker.log")) {
+      expect(call).toMatch(
+        /^(compose version --short|info( --format .*)?|ps( -a)? --filter .*)$/,
+      );
+    }
+    return result;
+  }
+
+  for (const args of [[], ["--check"], ["--yes", "--service"]]) {
+    test(
+      `a container named freeduet-* from another folder stops it with status 5 (${args.join(" ") || "no options"})`,
+      async () => {
+        const machine = await build({
+          dockerPs: "freeduet-server-1|/srv/other/freeduet/openbot|running",
+          missing: ["git", "bun"],
+        });
+        const result = await stopped(machine, args);
+        expect(outcome(result)).toMatchObject({ exitCode: 5 });
+        expect(result.stderr).toContain(SENTENCE);
+        expect(result.stderr).toContain("a container named freeduet-server-1");
+        expect(result.stderr).toContain("http://localhost:3010");
+        expect(result.stderr).toContain("Nothing was changed.");
+        expect(result.stdout).not.toContain("Step 1");
+      },
+      slow,
+    );
+  }
+
+  test("a container with no folder label counts too (a stopped one is listed by ps -a)", async () => {
+    const machine = await build({ dockerPs: "freeduet-postgres-1||running" });
+    const result = await stopped(machine, ["--check"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain("freeduet-postgres-1");
+  });
+
+  test("this folder's own containers are not evidence: running it again still works", async () => {
+    const machine = await build({ dockerPs: "" });
+    await machine.write(
+      "docker_ps",
+      `freeduet-server-1|${machine.repo}/openbot`,
+    );
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+    expect(result.stderr).not.toContain(SENTENCE);
+  });
+
+  test("a container that only looks similar is not evidence", async () => {
+    const machine = await build({
+      dockerPs: "my-freeduet-notes-1|/srv/other/x\nfreeduetx|",
+    });
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("a FreeDuet app answering on port 3010 while this folder was never started", async () => {
+    const machine = await build({ busy: { 3010: "bun" } });
+    await machine.write("curl_app", APP_HEAD);
+    const result = await stopped(machine, ["--check"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain("a FreeDuet app answering on port 3010");
+  });
+
+  test("a FreeDuet server answering on the server port counts too", async () => {
+    const machine = await build({ busy: { 3001: "bun" } });
+    await machine.write("curl_server", SERVER_JSON);
+    const result = await stopped(machine, ["--check"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain("a FreeDuet server answering on port 3001");
+  });
+
+  test("the app port of a folder that was started before is its own: not evidence", async () => {
+    const machine = await build({
+      busy: { 3010: "bun" },
+      envFile: "FREEDUET_ROUTER=on\n",
+    });
+    await machine.write("curl_app", APP_HEAD);
+    const result = await machine.run(["--check"]);
+    expect(result.stderr).not.toContain(SENTENCE);
+  });
+
+  test("a stranger on port 3010 is a port clash, not an installed FreeDuet", async () => {
+    const machine = await build({ busy: { 3010: "nginx" } });
+    const result = await machine.run(["--check"]);
+    expect(result.stderr).not.toContain(SENTENCE);
+    expect(result.exitCode).not.toBe(5);
+  });
+
+  test("a started FreeDuet folder in the home folder, that is not this one", async () => {
+    const machine = await build();
+    const other = join(machine.home, "freeduet");
+    await mkdir(join(other, "openbot"), { recursive: true });
+    await mkdir(join(other, "scripts"), { recursive: true });
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await writeFile(join(other, "openbot/.env"), "FREEDUET_ROUTER=on\n");
+    await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
+    const result = await stopped(machine, ["--yes"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain(`a FreeDuet folder at ${other}`);
+  });
+
+  test("a folder that was never started, or has no compose file, is not an installation", async () => {
+    const machine = await build();
+    const other = join(machine.home, "freeduet");
+    await mkdir(join(other, "openbot"), { recursive: true });
+    await mkdir(join(other, "scripts"), { recursive: true });
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("this very folder, reached through a link in the home folder, is not another copy", async () => {
+    const machine = await build({ envFile: "FREEDUET_ROUTER=on\n" });
+    await writeFile(
+      join(machine.repo, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await symlink(machine.repo, join(machine.home, "mine"));
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("docker ps that fails prints one note and never uses sudo; a FreeDuet that answers on its port is still found", async () => {
+    const machine = await build({ flags: ["docker_ps_fails"] });
+    await machine.write("curl_app", APP_HEAD);
+    const result = await stopped(machine, ["--check"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain("Could not list Docker containers");
+    expect(result.stderr).toContain("relies on the ports and folders");
+    expect(result.stderr).toContain(SENTENCE);
+    expect(result.stderr).toContain("a FreeDuet app answering on port 3010");
+  });
+
+  test("docker ps that fails and nothing that answers: a note, then it goes on", async () => {
+    const machine = await build({ flags: ["docker_ps_fails"] });
+    const result = await machine.run(["--check"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+    expect(result.stderr).toContain("Could not list Docker containers");
+    expect(
+      result.stderr.match(/Could not list Docker containers/g),
+    ).toHaveLength(1);
+    expect(result.stderr).not.toContain(SENTENCE);
+  });
+
+  test('--find-existing adds a line "not running" when nothing answers', async () => {
+    const machine = await build({
+      dockerPs: "freeduet-app-1|/elsewhere|exited",
+    });
+    const result = await machine.run(["--find-existing"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stdout).toBe(
+      "a container named freeduet-app-1\nnot running\n",
+    );
+  });
+
+  test("docker ps fails and only a folder is found: unknown, status 5, and --ignore-existing does not go past it", async () => {
+    const machine = await build({ flags: ["docker_ps_fails"] });
+    const other = join(machine.home, "old");
+    await mkdir(join(other, "openbot"), { recursive: true });
+    await mkdir(join(other, "scripts"), { recursive: true });
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await writeFile(join(other, "openbot/.env"), "FREEDUET_ROUTER=on\n");
+    await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
+    for (const args of [
+      ["--check"],
+      ["--check", "--ignore-existing"],
+      ["--yes", "--ignore-existing"],
+    ]) {
+      const result = await stopped(machine, args);
+      expect(result.exitCode).toBe(5);
+      expect(result.stderr).toContain(
+        "FreeDuet may already be installed in Ubuntu on this computer",
+      );
+      expect(result.stderr).toContain("could not tell whether it is running");
+      expect(result.stderr).toContain("could not list Docker's containers");
+      expect(result.stderr).toContain("Nothing was changed.");
+      expect(result.stderr).not.toContain("Open it at");
+      expect(result.stderr).not.toContain("not running.");
+    }
+    const found = await machine.run(["--find-existing"]);
+    expect(found.exitCode).toBe(5);
+    expect(found.stdout).toBe(`a FreeDuet folder at ${other}\nunknown\n`);
+  });
+
+  test("docker lists fine with nothing running and a folder is found: a leftover, and the flag goes on", async () => {
+    const machine = await build({ dockerPs: "" });
+    const other = join(machine.home, "old");
+    await mkdir(join(other, "openbot"), { recursive: true });
+    await mkdir(join(other, "scripts"), { recursive: true });
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await writeFile(join(other, "openbot/.env"), "FREEDUET_ROUTER=on\n");
+    await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
+    const refusal = await machine.run(["--check"]);
+    expect(refusal.exitCode).toBe(5);
+    expect(refusal.stderr).toContain("but it is not running");
+    expect((await machine.run(["--find-existing"])).stdout).toBe(
+      `a FreeDuet folder at ${other}\nnot running\n`,
+    );
+    expect(
+      outcome(await machine.run(["--check", "--ignore-existing"])),
+    ).toMatchObject({ exitCode: 0 });
+  });
+
+  test("--find-existing keeps its output to the evidence line, even when docker ps fails", async () => {
+    const machine = await build({ flags: ["docker_ps_fails"] });
+    await machine.write("curl_server", SERVER_JSON);
+    const result = await machine.run(["--find-existing"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stdout).toBe(
+      "a FreeDuet server answering on port 3001\nrunning\n",
+    );
+    expect(result.stderr).toBe("");
+  });
+
+  test("a label that names this folder in another spelling is this folder's own", async () => {
+    const machine = await build();
+    await symlink(join(machine.repo, "openbot"), join(machine.home, "link"));
+    for (const label of [
+      `${machine.repo}/openbot/`,
+      `${machine.repo}/openbot/../openbot`,
+      join(machine.home, "link"),
+    ]) {
+      await machine.write("docker_ps", `freeduet-server-1|${label}|running`);
+      const result = await machine.run(["--check"]);
+      expect(outcome(result)).toMatchObject({ exitCode: 0 });
+    }
+  });
+
+  test("only a stopped container, and nothing answers: installed before but not running, still status 5", async () => {
+    const machine = await build({
+      dockerPs: "freeduet-server-1|/srv/other/freeduet/openbot|exited",
+    });
+    const result = await stopped(machine, ["--yes"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain("seems to have been installed here before");
+    expect(result.stderr).toContain("but it is not running");
+    expect(result.stderr).toContain("Nothing was changed.");
+    expect(result.stderr).not.toContain("Open it at");
+  });
+
+  test("a stopped container while the app answers is a FreeDuet that runs", async () => {
+    const machine = await build({
+      dockerPs: "freeduet-server-1|/srv/other/freeduet/openbot|exited",
+    });
+    await machine.write("curl_app", APP_HEAD);
+    const result = await machine.run(["--check"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain(SENTENCE);
+    expect(result.stderr).toContain("Open it at");
+  });
+
+  test("a leftover folder alone says it is not running, and --ignore-existing goes on", async () => {
+    const machine = await build();
+    const other = join(machine.home, "old");
+    await mkdir(join(other, "openbot"), { recursive: true });
+    await mkdir(join(other, "scripts"), { recursive: true });
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
+    await writeFile(join(other, "openbot/.env"), "FREEDUET_ROUTER=on\n");
+    await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
+    const refusal = await machine.run(["--check"]);
+    expect(refusal.exitCode).toBe(5);
+    expect(refusal.stderr).toContain("but it is not running");
+    expect(refusal.stderr).toContain("--ignore-existing");
+    const goesOn = await machine.run(["--check", "--ignore-existing"]);
+    expect(outcome(goesOn)).toMatchObject({ exitCode: 0 });
+  });
+
+  test("--ignore-existing never goes past a FreeDuet that runs", async () => {
+    const machine = await build({
+      dockerPs: "freeduet-server-1|/srv/other/freeduet/openbot|running",
+    });
+    const result = await machine.run(["--check", "--ignore-existing"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stderr).toContain(SENTENCE);
+  });
+
+  test("--ignore-existing is in the usage, and the Windows scripts never pass it", async () => {
+    const machine = await build();
+    const help = await machine.run(["--help"]);
+    expect(help.stdout).toContain("--ignore-existing");
+    for (const file of ["install.ps1"]) {
+      expect(
+        await readFile(join(scriptsDirectory, file), "utf8"),
+      ).not.toContain("ignore-existing");
+    }
+  });
+
+  test("--find-existing prints one line of evidence and exits 5, and changes nothing", async () => {
+    const machine = await build({
+      dockerPs: "freeduet-app-1|/elsewhere|running",
+    });
+    const before = await machine.snapshots();
+    const result = await machine.run(["--find-existing"]);
+    expect(result.exitCode).toBe(5);
+    expect(result.stdout).toBe("a container named freeduet-app-1\nrunning\n");
+    expect(await machine.snapshots()).toEqual(before);
+    expect(await machine.sudo()).toEqual([]);
+  });
+
+  test("--find-existing on a clean machine prints nothing and exits 0, even on an Ubuntu it does not install on", async () => {
+    const machine = await build({ osRelease: ubuntu("20.04") });
+    const result = await machine.run(["--find-existing"]);
+    expect(outcome(result)).toMatchObject({ exitCode: 0 });
+    expect(result.stdout).toBe("");
   });
 });
 
@@ -857,7 +1241,7 @@ describe("--check changes nothing", () => {
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) {
         expect(call).toMatch(
-          /^(compose version --short|info( --format .*)?|ps --filter .*)$/,
+          /^(compose version --short|info( --format .*)?|ps( -a)? --filter .*)$/,
         );
       }
     },

@@ -428,6 +428,50 @@ fn every_line_the_parser_waits_for_is_still_in_the_script() {
         }
     }
     assert!(script.contains("return 4") && script.contains("'Restart'    { return 4 }"));
+    assert!(script.contains("'AlreadyInstalled' { return 5 }"));
+    assert!(script.contains("FreeDuet is already installed in Ubuntu on this computer ("));
+}
+
+#[test]
+fn an_installed_freeduet_is_found_in_a_check_and_offers_open_not_a_retry() {
+    let fake = Fake::new(
+        vec![
+            "This computer",
+            "  WSL            ok        installed; default version 2",
+            "  FreeDuet       FOUND     already installed in Ubuntu: a container named freeduet-server-1",
+            "",
+            "FreeDuet is already installed in Ubuntu on this computer (a container named freeduet-server-1). Open it at http://localhost:3010, or use 'FreeDuet is already installed on this computer'. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.exit_code, Some(5));
+    // Not a failure: no failed step, so no "Try this step again".
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.steps.iter().all(|s| s.state != StepState::Failed));
+    assert_eq!(state(&snap, StepId::Freeduet), StepState::Skipped);
+    assert!(snap
+        .findings
+        .iter()
+        .any(|f| f.state == "FOUND" && f.area == "FreeDuet"));
+    assert!(snap.reason.unwrap().contains("freeduet-server-1"));
+}
+
+#[test]
+fn install_sh_status_five_after_the_hand_over_is_the_same_stop() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet is already installed in Ubuntu on this computer (a FreeDuet folder at /srv/fd/freeduet). Open it at http://localhost:3010, or use 'FreeDuet is already installed on this computer'. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, true);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("/srv/fd/freeduet"));
+    assert_eq!(Outcome::from_exit(6), Outcome::Other);
 }
 
 #[test]
@@ -793,4 +837,63 @@ fn a_stamp_with_invalid_utf8_counts_as_old_an_install_overlays_and_keeps_env() {
         "SECRET=kept"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn status_five_with_no_installed_text_is_a_failure_not_an_installed_freeduet() {
+    // Windows' ACCESS_DENIED: a failing wsl.exe or powershell.exe.
+    let fake = Fake::new(vec!["Access is denied."], 5);
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::Other));
+    assert!(snap.failed_step.is_some());
+    assert!(snap.steps.iter().any(|s| s.state == StepState::Failed));
+    assert_eq!(Outcome::from_exit(5), Outcome::Other);
+}
+
+#[test]
+fn a_leftover_that_is_not_running_is_the_same_stop_with_its_own_words() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet seems to have been installed here before (a FreeDuet folder at /srv/fd/old), but it is not running. Start it from that folder, or remove the leftover, then run this again. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("but it is not running"));
+}
+
+#[test]
+fn a_found_row_with_status_five_counts_and_a_found_row_with_another_status_does_not() {
+    let rows = vec!["  FreeDuet       FOUND     already installed in Ubuntu: a container named freeduet-app-1"];
+    let (snap, _, _) = run(&Fake::new(rows.clone(), 5), Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    let (snap, _, _) = run(&Fake::new(rows, 1), Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::Stopped));
+}
+
+#[test]
+fn the_app_and_the_windows_script_never_pass_the_flag_that_skips_a_leftover() {
+    let app = include_str!("../first_run.rs");
+    let script = include_str!("../../../../scripts/install.ps1");
+    let flag = ["--ignore", "-existing"].concat();
+    assert!(!app.contains(&flag) && !script.contains("ignore-existing"));
+    assert!(!switches(Mode::Install, true).iter().any(|s| s.contains("ignore-existing")));
+}
+
+#[test]
+fn a_freeduet_that_may_be_installed_is_the_same_stop_with_its_own_words() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet may already be installed in Ubuntu on this computer (a FreeDuet folder at /srv/fd/old). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("could not tell whether it is running"));
 }
