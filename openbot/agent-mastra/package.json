@@ -9,6 +9,7 @@
     "mastra": "*"
   },
   "overrides": {
-    "rollup": "4.68.5"
+    "rollup": "4.68.5",
+    "cross-spawn": "7.1.2"
   }
 }
