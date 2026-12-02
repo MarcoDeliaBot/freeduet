@@ -399,8 +399,9 @@ class Ledger:
             log.warning("engine ledger: a turn could not be counted", exc_info=True)
             self._unsaved = True
         finally:
-            if usage is not None and usage.settles is not None:
-                settle(usage.settles)  # its cost is in the totals now (or the ledger holds the engine): not counted twice
+            settles = getattr(usage, "settles", None)
+            if settles is not None:
+                settle(settles)  # its cost is in the totals now (or the ledger holds the engine): not counted twice
 
     def _record(self, engine_id: str, usage: Usage | None, currency: str, at: datetime | None) -> None:
         moment = self._clock() if at is None else at.astimezone(UTC) if at.tzinfo is not None else at.replace(tzinfo=UTC)
