@@ -103,11 +103,11 @@ Describe 'Text readers and path helpers' {
         ConvertTo-WslPath -WindowsPath '\\server\share\freeduet' | Should -BeNullOrEmpty
     }
     It 'keeps a space and non-ASCII letters in a user name as they are' {
-        ConvertTo-WslPath -WindowsPath 'C:\Users\John Smith\AppData\Local\com.freeduet.desktop\freeduet' | Should -Be '/mnt/c/Users/John Smith/AppData/Local/com.freeduet.desktop/freeduet'
-        $zoe = 'C:\Users\Zo' + [char]0x00EB + '\freeduet'
-        ConvertTo-WslPath -WindowsPath $zoe | Should -Be ('/mnt/c/Users/Zo' + [char]0x00EB + '/freeduet')
-        $niccolo = 'D:\Users\Niccol' + [char]0x00F2 + ' Rossi\freeduet'
-        ConvertTo-WslPath -WindowsPath $niccolo | Should -Be ('/mnt/d/Users/Niccol' + [char]0x00F2 + ' Rossi/freeduet')
+        ConvertTo-WslPath -WindowsPath 'C:\Users\Test User\AppData\Local\com.freeduet.desktop\freeduet' | Should -Be '/mnt/c/Users/Test User/AppData/Local/com.freeduet.desktop/freeduet'
+        $accented = 'C:\Users\T' + [char]0x00EB + 'st\freeduet'
+        ConvertTo-WslPath -WindowsPath $accented | Should -Be ('/mnt/c/Users/T' + [char]0x00EB + 'st/freeduet')
+        $both = 'D:\Users\T' + [char]0x00F2 + 'st User\freeduet'
+        ConvertTo-WslPath -WindowsPath $both | Should -Be ('/mnt/d/Users/T' + [char]0x00F2 + 'st User/freeduet')
     }
     It 'quotes only the arguments that contain a space or a double quote' {
         Join-CommandLine -Arguments @('--install', '-d', 'Ubuntu-24.04', '--no-launch') | Should -Be '--install -d Ubuntu-24.04 --no-launch'

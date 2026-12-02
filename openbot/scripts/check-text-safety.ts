@@ -168,6 +168,27 @@ export const ALLOWLIST: readonly AllowEntry[] = [
     reason: "test fixture: a generic home folder name, not a person",
   },
   {
+    file: "openbot/scripts/install.Tests.ps1",
+    kind: "personal-path",
+    text: "C:\\Users\\Test User\\",
+    reason:
+      "test fixture (D288): a generic home folder name with a space, not a person",
+  },
+  {
+    file: "openbot/scripts/install.Tests.ps1",
+    kind: "personal-path",
+    text: "C:\\Users\\T' + [char]0x00EB + 'st\\",
+    reason:
+      "test fixture (D288): a generic home folder name with a non-ASCII letter, not a person",
+  },
+  {
+    file: "openbot/scripts/install.Tests.ps1",
+    kind: "personal-path",
+    text: "D:\\Users\\T' + [char]0x00F2 + 'st User\\",
+    reason:
+      "test fixture (D288): a generic home folder name with a space and a non-ASCII letter, not a person",
+  },
+  {
     file: "openbot/scripts/programs-helper/FreeDuetProgramsHelper.Tests.ps1",
     kind: "personal-path",
     text: "C:\\Users\\Test\\",

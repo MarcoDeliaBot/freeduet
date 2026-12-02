@@ -280,9 +280,7 @@ test("the steps follow the script's lines as they arrive", async () => {
 });
 
 test("a newer bundled FreeDuet offers Update, which runs the install and keeps the ready card otherwise", async () => {
-  responses.first_run_install = [
-    snapshot({ outcome: "done", exit_code: 0 }),
-  ];
+  responses.first_run_install = [snapshot({ outcome: "done", exit_code: 0 })];
   const view = render(<FirstRun installed={true} updateAvailable={true} />);
   await view.findByText("FreeDuet is installed");
   fireEvent.click(view.getByText("Update FreeDuet"));

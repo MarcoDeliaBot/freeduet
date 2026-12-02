@@ -22,7 +22,8 @@ export function Root() {
       .catch(() => setStatus({ windows: false, installed: false, folder: "" }));
   }, []);
   if (!status) return null;
-  if (status.windows) return (
+  if (status.windows)
+    return (
       <FirstRun
         installed={status.installed}
         updateAvailable={status.update_available === true}
