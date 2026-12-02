@@ -51,7 +51,7 @@ test("tabs open on demand, support the keyboard and keep an unsaved field", asyn
   expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("Draft");
 });
 
-test("the engine browser shows one provider at a time and every member at once and keeps the server's read-only state", async () => {
+test("the engines page shows every provider card and every member at once and keeps the server's read-only state", async () => {
   const provider = (id: ProviderView["id"]): ProviderView => ({
     id,
     tag: "local",
@@ -137,22 +137,20 @@ test("the engine browser shows one provider at a time and every member at once a
       />
     </QueryClientProvider>,
   );
-  const user = userEvent.setup({ document });
-  expect(view.getByRole("heading", { name: "Local engine" })).toBeTruthy();
-  await user.click(view.getByRole("tab", { name: "Providers" }));
-  await user.selectOptions(view.getByLabelText("Provider"), "lmstudio");
+  // D286: no tabs and no picker: every provider is a card on the page, every member is a row, and the server's read-only
+  // state keeps every button disabled.
+  expect(view.queryByRole("tab")).toBeNull();
+  expect(view.queryByLabelText("Provider")).toBeNull();
   expect(view.getByRole("heading", { name: "LM Studio" })).toBeTruthy();
-  expect(view.queryByRole("heading", { name: "Ollama" })).toBeNull();
-  expect(
-    view
-      .getByRole("switch", { name: "Switch on LM Studio" })
-      .hasAttribute("data-disabled"),
-  ).toBe(true);
-  await user.click(view.getByRole("tab", { name: "Member assignments" }));
+  expect(view.getByRole("heading", { name: "Ollama" })).toBeTruthy();
+  for (const name of ["LM Studio", "Ollama"]) {
+    const card = view.getByRole("heading", { name }).closest("article");
+    const turnOn = card?.querySelector("button");
+    expect(turnOn?.textContent).toBe("Turn on");
+    expect((turnOn as HTMLButtonElement).disabled).toBe(true);
+  }
   // D204: every member is listed at once, with no member to pick first.
   expect(view.queryByLabelText("Member")).toBeNull();
   expect(view.getByRole("button", { name: "Settings for Iris" })).toBeTruthy();
   expect(view.getByRole("button", { name: "Settings for Wren" })).toBeTruthy();
-  await user.click(view.getByRole("tab", { name: "Providers" }));
-  expect(view.getByRole("heading", { name: "LM Studio" })).toBeTruthy();
 });

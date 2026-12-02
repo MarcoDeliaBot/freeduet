@@ -42,8 +42,17 @@ const card = (id: string, tag: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const providers = [
-  card("ollama", "local", { enabled: true, model: "qwen2.5:7b", forMembers: true, addressFixed: false }),
-  card("groq", "free", { enabled: true, keySaved: true, model: "llama-3.1-8b-instant" }),
+  card("ollama", "local", {
+    enabled: true,
+    model: "qwen2.5:7b",
+    forMembers: true,
+    addressFixed: false,
+  }),
+  card("groq", "free", {
+    enabled: true,
+    keySaved: true,
+    model: "llama-3.1-8b-instant",
+  }),
   card("google", "free"),
   card("zai", "free", { keySaved: true, model: "glm-4.7-flash" }),
   card("mistral", "free"),
@@ -70,7 +79,12 @@ const team: [string, string, string[]][] = [
   ["writer", "Wren", ["claude-code", "ollama-member"]],
 ];
 const engine = (id: string, name: string, kind: string) => ({
-  id, name, kind, state: "ready", until: null, refusal: null,
+  id,
+  name,
+  kind,
+  state: "ready",
+  until: null,
+  refusal: null,
 });
 const reading = {
   reason: null,
@@ -90,19 +104,55 @@ const usage = {
   timezone: "UTC",
   windowDays: 7,
   rows: [
-    { member: "freeduet", engine: "claude-code", class: "login", today: counts(9800, 4100), week: counts(40000, 20000) },
-    { member: "inbox", engine: "groq-assist", class: "free_cloud", today: counts(2200, 600), week: counts(9000, 3000) },
+    {
+      member: "freeduet",
+      engine: "claude-code",
+      class: "login",
+      today: counts(9800, 4100),
+      week: counts(40000, 20000),
+    },
+    {
+      member: "inbox",
+      engine: "groq-assist",
+      class: "free_cloud",
+      today: counts(2200, 600),
+      week: counts(9000, 3000),
+    },
   ],
   engines: [
-    { member: null, engine: "groq-assist", class: "free_cloud", today: counts(2200, 600), week: counts(9000, 3000) },
-    { member: null, engine: "ollama-member", class: "local", today: counts(1500, 700), week: counts(4000, 2000) },
+    {
+      member: null,
+      engine: "groq-assist",
+      class: "free_cloud",
+      today: counts(2200, 600),
+      week: counts(9000, 3000),
+    },
+    {
+      member: null,
+      engine: "ollama-member",
+      class: "local",
+      today: counts(1500, 700),
+      week: counts(4000, 2000),
+    },
   ],
   problem: false,
 };
 const agents = team.map(([id, name]) => ({
-  id, name, title: "", roleDescription: "", avatarSeed: id, visibility: "public",
-  endpoint: null, builtIn: true, hasAuth: false, hasCallbackToken: false, hidden: false,
-  pinned: false, systemOwned: false, canManage: false, mine: false,
+  id,
+  name,
+  title: "",
+  roleDescription: "",
+  avatarSeed: id,
+  visibility: "public",
+  endpoint: null,
+  builtIn: true,
+  hasAuth: false,
+  hasCallbackToken: false,
+  hidden: false,
+  pinned: false,
+  systemOwned: false,
+  canManage: false,
+  mine: false,
 }));
 
 const realFetch = window.fetch.bind(window);

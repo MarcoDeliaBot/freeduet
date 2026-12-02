@@ -52,7 +52,10 @@ for (const [width, height, name, touch] of [
   await page.waitForTimeout(300);
   await page.locator('[data-provider="google"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `/tmp/d286-preview-key-${name}.png` });
-  await page.locator('[data-testid="member-today"], .fde-order, [data-member]').first().scrollIntoViewIfNeeded();
+  await page
+    .locator('[data-testid="member-today"], .fde-order, [data-member]')
+    .first()
+    .scrollIntoViewIfNeeded();
   await page.screenshot({ path: `/tmp/d286-preview-order-${name}.png` });
   await context.close();
 }
