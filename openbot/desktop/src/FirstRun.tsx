@@ -289,19 +289,25 @@ export function FirstRun({ installed }: { installed: boolean }) {
               Continue
             </button>
           )}
-          {!busy && snap && !failed && !waiting && snap.outcome !== "restart" && (
-            <button
-              type="button"
-              className="fdr-primary"
-              onClick={() => void run("install", service)}
-            >
-              Install FreeDuet
-            </button>
-          )}
+          {!busy &&
+            snap &&
+            !failed &&
+            !waiting &&
+            snap.outcome !== "restart" && (
+              <button
+                type="button"
+                className="fdr-primary"
+                onClick={() => void run("install", service)}
+              >
+                Install FreeDuet
+              </button>
+            )}
         </div>
 
         {snap?.log_path && (
-          <p className="fdr-log">Log file, to send if something goes wrong: {snap.log_path}</p>
+          <p className="fdr-log">
+            Log file, to send if something goes wrong: {snap.log_path}
+          </p>
         )}
         {!busy && (
           <button

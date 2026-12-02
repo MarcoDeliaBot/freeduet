@@ -92,7 +92,9 @@ const gap = snapshot(
 
 test("it checks first, says the administrator prompt in plain words before the button, and installs on one click", async () => {
   responses.first_run_check = [gap];
-  responses.first_run_install = [snapshot({ outcome: "restart", exit_code: 4 })];
+  responses.first_run_install = [
+    snapshot({ outcome: "restart", exit_code: 4 }),
+  ];
   const view = render(<FirstRun installed={false} />);
   await view.findByText(/Windows will ask for your permission once/);
   expect(calls[0]).toEqual({
@@ -134,15 +136,25 @@ test("a failure shows the step, the reason, one retry for that step and the log 
     {
       check: { state: "done" },
       wsl: { state: "done" },
-      freeduet: { state: "failed", detail: "Docker is not running and systemd is off." },
+      freeduet: {
+        state: "failed",
+        detail: "Docker is not running and systemd is off.",
+      },
     },
   );
   responses.first_run_check = [gap];
-  responses.first_run_install = [failed, snapshot({ outcome: "done", exit_code: 0 })];
+  responses.first_run_install = [
+    failed,
+    snapshot({ outcome: "done", exit_code: 0 }),
+  ];
   const view = render(<FirstRun installed={false} />);
-  fireEvent.click(await view.findByRole("button", { name: "Install FreeDuet" }));
+  fireEvent.click(
+    await view.findByRole("button", { name: "Install FreeDuet" }),
+  );
   const alert = await view.findByRole("alert");
-  expect(alert.textContent).toContain("Install FreeDuet inside Ubuntu did not finish.");
+  expect(alert.textContent).toContain(
+    "Install FreeDuet inside Ubuntu did not finish.",
+  );
   expect(alert.textContent).toContain("systemd is off");
   expect(view.getByText(/C:\\logs\\install-1.log/)).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Show the log file" }));
@@ -152,20 +164,31 @@ test("a failure shows the step, the reason, one retry for that step and the log 
   });
   fireEvent.click(view.getByRole("button", { name: "Try this step again" }));
   await view.findByText("FreeDuet is installed");
-  expect(calls.filter((c) => c.command === "first_run_install")).toHaveLength(2);
+  expect(calls.filter((c) => c.command === "first_run_install")).toHaveLength(
+    2,
+  );
 });
 
 test("a failed check retries the check, not the install", async () => {
   responses.first_run_check = [
     snapshot(
-      { outcome: "stopped", exit_code: 1, failed_step: "check", reason: "Virtualisation is off." },
+      {
+        outcome: "stopped",
+        exit_code: 1,
+        failed_step: "check",
+        reason: "Virtualisation is off.",
+      },
       { check: { state: "failed", detail: "Virtualisation is off." } },
     ),
   ];
   const view = render(<FirstRun installed={false} />);
-  fireEvent.click(await view.findByRole("button", { name: "Try this step again" }));
+  fireEvent.click(
+    await view.findByRole("button", { name: "Try this step again" }),
+  );
   await waitFor(() =>
-    expect(calls.filter((c) => c.command === "first_run_check")).toHaveLength(2),
+    expect(calls.filter((c) => c.command === "first_run_check")).toHaveLength(
+      2,
+    ),
   );
   expect(calls.some((c) => c.command === "first_run_install")).toBe(false);
 });
@@ -174,7 +197,13 @@ test("the restart is said in words and Check again carries on after it", async (
   responses.first_run_check = [
     snapshot(
       { outcome: "restart", exit_code: 4 },
-      { wsl: { state: "done" }, restart: { state: "waiting", detail: "Restart Windows, then open FreeDuet again." } },
+      {
+        wsl: { state: "done" },
+        restart: {
+          state: "waiting",
+          detail: "Restart Windows, then open FreeDuet again.",
+        },
+      },
     ),
   ];
   const view = render(<FirstRun installed={false} />);
@@ -182,7 +211,9 @@ test("the restart is said in words and Check again carries on after it", async (
   expect(view.queryByRole("button", { name: "Install FreeDuet" })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "Check again" }));
   await waitFor(() =>
-    expect(calls.filter((c) => c.command === "first_run_check")).toHaveLength(2),
+    expect(calls.filter((c) => c.command === "first_run_check")).toHaveLength(
+      2,
+    ),
   );
 });
 
@@ -201,7 +232,9 @@ test("the Ubuntu user step opens Ubuntu's own window and never asks for a passwo
   });
   expect(view.container.querySelector("input[type=password]")).toBeNull();
   expect(view.container.querySelector("input[type=text]")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: "I created my user: continue" }));
+  fireEvent.click(
+    view.getByRole("button", { name: "I created my user: continue" }),
+  );
   await waitFor(() => expect(calls.at(-1)?.command).toBe("first_run_install"));
 });
 
@@ -209,7 +242,9 @@ test("a finished install says so and offers the Connect your AI page", async () 
   responses.first_run_check = [gap];
   responses.first_run_install = [snapshot({ outcome: "done", exit_code: 0 })];
   const view = render(<FirstRun installed={false} />);
-  fireEvent.click(await view.findByRole("button", { name: "Install FreeDuet" }));
+  fireEvent.click(
+    await view.findByRole("button", { name: "Install FreeDuet" }),
+  );
   await view.findByText("FreeDuet is installed");
   const link = view.getByRole("link", { name: "Open FreeDuet" });
   expect(link.getAttribute("href")).toBe(CONNECT_URL);
@@ -221,7 +256,9 @@ test("an installed computer opens on the ready card and checks nothing until ask
   await view.findByText("FreeDuet is installed");
   expect(calls).toEqual([]);
   responses.first_run_check = [gap];
-  fireEvent.click(view.getByRole("button", { name: "Check this computer again" }));
+  fireEvent.click(
+    view.getByRole("button", { name: "Check this computer again" }),
+  );
   await view.findByText(/Windows will ask for your permission once/);
 });
 
@@ -232,7 +269,10 @@ test("the steps follow the script's lines as they arrive", async () => {
   expect(listeners.length).toBeGreaterThan(0);
   act(() =>
     listeners[0]({
-      payload: snapshot({}, { wsl: { state: "running", detail: "Install WSL" } }),
+      payload: snapshot(
+        {},
+        { wsl: { state: "running", detail: "Install WSL" } },
+      ),
     }),
   );
   expect(view.getByText("Install WSL")).toBeTruthy();
