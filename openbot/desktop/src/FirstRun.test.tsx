@@ -181,7 +181,8 @@ test("an installed FreeDuet is shown with Open FreeDuet, and no install button, 
           {
             area: "FreeDuet",
             state: "FOUND",
-            detail: "already installed in Ubuntu: a container named freeduet-server-1",
+            detail:
+              "already installed in Ubuntu: a container named freeduet-server-1",
           },
         ],
       },
@@ -193,7 +194,9 @@ test("an installed FreeDuet is shown with Open FreeDuet, and no install button, 
   const open = view.getByText("Open FreeDuet").closest("a");
   expect(open?.getAttribute("href")).toBe(APP_URL);
   expect(view.queryByRole("button", { name: "Install FreeDuet" })).toBeNull();
-  expect(view.queryByRole("button", { name: "Try this step again" })).toBeNull();
+  expect(
+    view.queryByRole("button", { name: "Try this step again" }),
+  ).toBeNull();
   expect(view.queryByRole("checkbox")).toBeNull();
   expect(calls.some((c) => c.command === "first_run_install")).toBe(false);
   expect(

@@ -215,13 +215,18 @@ export function FirstRun({
           </p>
         )}
 
-        {!busy && snap && !failed && !waiting && !already && snap.admin_prompt && (
-          <p className="fdr-note">
-            Windows will ask for your permission once, in its own window, to
-            turn on its Linux part (WSL 2). Answer it yourself. This app never
-            sees your Windows password and never answers it for you.
-          </p>
-        )}
+        {!busy &&
+          snap &&
+          !failed &&
+          !waiting &&
+          !already &&
+          snap.admin_prompt && (
+            <p className="fdr-note">
+              Windows will ask for your permission once, in its own window, to
+              turn on its Linux part (WSL 2). Answer it yourself. This app never
+              sees your Windows password and never answers it for you.
+            </p>
+          )}
         {waiting?.id === "restart" && (
           <p className="fdr-note">
             Restart Windows now. Then open FreeDuet from the Start menu: this
@@ -240,15 +245,15 @@ export function FirstRun({
           !waiting &&
           !already &&
           snap?.outcome !== "restart" && (
-          <label className="fdr-tick">
-            <input
-              type="checkbox"
-              checked={service}
-              onChange={(e) => setService(e.target.checked)}
-            />
-            Start FreeDuet by itself every time Ubuntu starts
-          </label>
-        )}
+            <label className="fdr-tick">
+              <input
+                type="checkbox"
+                checked={service}
+                onChange={(e) => setService(e.target.checked)}
+              />
+              Start FreeDuet by itself every time Ubuntu starts
+            </label>
+          )}
 
         <div className="fdr-actions">
           {busy && (

@@ -842,7 +842,10 @@ describe("a FreeDuet that is already installed here is found first and left alon
   const SERVER_JSON = '{"durableHistory":true}';
 
   /** Nothing is installed, started, stopped, removed or written, whatever the mode. */
-  async function stopped(machine: Awaited<ReturnType<typeof build>>, args: string[]) {
+  async function stopped(
+    machine: Awaited<ReturnType<typeof build>>,
+    args: string[],
+  ) {
     const before = await machine.snapshots();
     const result = await machine.run(args, "y\n");
     expect(await machine.snapshots()).toEqual(before);
@@ -852,7 +855,9 @@ describe("a FreeDuet that is already installed here is found first and left alon
     expect(await machine.log("usermod.log")).toEqual([]);
     expect(await machine.started()).toBe("");
     for (const call of await machine.log("docker.log")) {
-      expect(call).toMatch(/^(compose version --short|info( --format .*)?|ps( -a)? --filter .*)$/);
+      expect(call).toMatch(
+        /^(compose version --short|info( --format .*)?|ps( -a)? --filter .*)$/,
+      );
     }
     return result;
   }
@@ -886,14 +891,19 @@ describe("a FreeDuet that is already installed here is found first and left alon
 
   test("this folder's own containers are not evidence: running it again still works", async () => {
     const machine = await build({ dockerPs: "" });
-    await machine.write("docker_ps", `freeduet-server-1|${machine.repo}/openbot`);
+    await machine.write(
+      "docker_ps",
+      `freeduet-server-1|${machine.repo}/openbot`,
+    );
     const result = await machine.run(["--check"]);
     expect(outcome(result)).toMatchObject({ exitCode: 0 });
     expect(result.stderr).not.toContain(SENTENCE);
   });
 
   test("a container that only looks similar is not evidence", async () => {
-    const machine = await build({ dockerPs: "my-freeduet-notes-1|/srv/other/x\nfreeduetx|" });
+    const machine = await build({
+      dockerPs: "my-freeduet-notes-1|/srv/other/x\nfreeduetx|",
+    });
     const result = await machine.run(["--check"]);
     expect(outcome(result)).toMatchObject({ exitCode: 0 });
   });
@@ -915,7 +925,10 @@ describe("a FreeDuet that is already installed here is found first and left alon
   });
 
   test("the app port of a folder that was started before is its own: not evidence", async () => {
-    const machine = await build({ busy: { 3010: "bun" }, envFile: "FREEDUET_ROUTER=on\n" });
+    const machine = await build({
+      busy: { 3010: "bun" },
+      envFile: "FREEDUET_ROUTER=on\n",
+    });
     await machine.write("curl_app", APP_HEAD);
     const result = await machine.run(["--check"]);
     expect(result.stderr).not.toContain(SENTENCE);
@@ -933,7 +946,10 @@ describe("a FreeDuet that is already installed here is found first and left alon
     const other = join(machine.home, "freeduet");
     await mkdir(join(other, "openbot"), { recursive: true });
     await mkdir(join(other, "scripts"), { recursive: true });
-    await writeFile(join(other, "openbot/docker-compose.yml"), "services: {}\n");
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
     await writeFile(join(other, "openbot/.env"), "FREEDUET_ROUTER=on\n");
     await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
     const result = await stopped(machine, ["--yes"]);
@@ -946,7 +962,10 @@ describe("a FreeDuet that is already installed here is found first and left alon
     const other = join(machine.home, "freeduet");
     await mkdir(join(other, "openbot"), { recursive: true });
     await mkdir(join(other, "scripts"), { recursive: true });
-    await writeFile(join(other, "openbot/docker-compose.yml"), "services: {}\n");
+    await writeFile(
+      join(other, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
     await writeFile(join(other, "scripts/start.sh"), "#!/bin/sh\n");
     const result = await machine.run(["--check"]);
     expect(outcome(result)).toMatchObject({ exitCode: 0 });
@@ -954,7 +973,10 @@ describe("a FreeDuet that is already installed here is found first and left alon
 
   test("this very folder, reached through a link in the home folder, is not another copy", async () => {
     const machine = await build({ envFile: "FREEDUET_ROUTER=on\n" });
-    await writeFile(join(machine.repo, "openbot/docker-compose.yml"), "services: {}\n");
+    await writeFile(
+      join(machine.repo, "openbot/docker-compose.yml"),
+      "services: {}\n",
+    );
     await symlink(machine.repo, join(machine.home, "mine"));
     const result = await machine.run(["--check"]);
     expect(outcome(result)).toMatchObject({ exitCode: 0 });
