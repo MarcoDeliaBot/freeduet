@@ -73,20 +73,16 @@ the hands"): plan, brief executors, verify with numbers, merge, report.
   must never own the same file.
 - **No scheduling from executors (17 November 2026).** No executor or reviewer calls a scheduling, trigger or reminder tool: two Haiku executors created one-shot "placeholder" reminders by mistake on 17 November, and they fired into the coordinator's session. The same rule is in `.claude/agents/executor-haiku.md`, `executor-sonnet.md` and `reviewer.md`. Each of those files also has a `tools:` allowlist with no scheduling, trigger, Agent or MCP tool (24 November 2026), and says that a blocked command is reported, not retried in another form.
 - **Token limits (16–17 November 2026).** A Haiku executor can stop with a weekly-limit error (HTTP 429) in the middle of a task. Its work so far stays in its worktree, uncommitted. Briefs ask every executor to commit early, so the coordinator resumes the same executor rather than starting a new one.
-- **Haiku swarm (rule of 2026-11-15).** For humble work, send four to six Haiku executors at a time
-  with maximum effort, never twenty: the sandbox has 2 CPUs and 7 GB, every executor runs tests, and
-  each delivery must still be read and checked with numbers. Humble work is work whose files do not
-  overlap: one site language per executor, new eval cases, extra tests on existing code, sweeps
-  (broken links, counts in the docs). Approvals, mail, payments and data stay with Sonnet and a
-  review. More code is not the bottleneck when what was merged has not been run live.
-- **Haiku always on (rule of 2026-11-16).** While a session works on FreeDuet, Haiku executors at maximum
-  effort are always at work on humble tasks, four to six at a time as the swarm rule says; when one
-  delivers, the coordinator starts the next. When no humble task with files of its own is free (open
-  pull requests own the files), an idle Haiku executor does a report-only sweep that edits nothing
-  (broken links, stale counts, missing tests), and its report feeds the next pull request. When choosing the
-  next humble task, prefer one that helps a built item run live (a script, a checklist, a measurement) over a
-  new feature (D97, 18 November 2026): the roadmap holds dozens of items built and not run live. Sonnet and
-  a review stay for approvals, mail, payments, data and security.
+- **Fewer pull requests and less spend (rule of 2026-12-02, D283).** Related work goes in one pull request, at most
+  one a day per topic. An independent review is made only for security, money and stored data (approvals, mail,
+  payments, credentials, data). When several executors run at once they still own separate files, and each
+  delivery is still read and checked with numbers (the sandbox has 2 CPUs and 7 GB: never twenty at once).
+  Approvals, mail, payments and data stay with Sonnet. More code is not the bottleneck when what was merged has
+  not been run live: for two weeks from 2 December 2026 the work is live runs and fixes (D282).
+- **No executor is kept always at work; translations through the local model (rule of 2026-12-02, D283).** It
+  replaces the rules "Haiku swarm (2026-11-15)" and "Haiku always on (2026-11-16)". The coordinator starts an
+  executor when there is a task with files of its own, not to keep one busy, and an idle one does no sweep.
+  Translations go through the local model on the maintainer's computer (handy-llm) when it is reachable.
 - **Decision numbers.** When several executors work in parallel, the brief assigns each one its D-numbers,
   so no two executors pick the same number. The same goes for sections of `docs/M1_PLAN.md`: parallel pull
   requests that each append a section conflict, so the brief gives each its section number, and the later one
