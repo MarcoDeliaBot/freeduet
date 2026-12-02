@@ -4643,9 +4643,9 @@ export const ru: Catalog<typeof EN> = {
     "Gemini отвечает лёгким помощникам. Участник команды использует его, только если ты отметишь его на странице Движки.",
   "connect.grok.line": "Используй ключ xAI.",
   "connect.grok.note":
-    "Ключ Grok мог бы запускать только лёгких помощников, а не участника команды, если только xAI не даёт адрес в формате Claude. Это не проверено. Вход по коду устройства появится позже.",
+    "Ключ Grok платный. Он мог бы запускать только лёгких помощников, потому что адрес xAI в формате Claude не проверялся с Claude Code. Он остаётся выключенным, пока нельзя обеспечить месячный лимит.",
   "connect.grok.soon":
-    "Grok здесь пока недоступен: в FreeDuet нет карточки Grok, поэтому ключ сохранить нельзя.",
+    "Grok пока недоступен. Карточка его ключа на странице «Движки», выключена: FreeDuet ещё не умеет останавливать платный движок на заданном вами месячном лимите.",
   "connect.glm.line": "Используй ключ Z.ai.",
   "connect.glm.s1":
     "Создай ключ в общем API Z.ai. Coding Plan не используется.",
@@ -4678,4 +4678,33 @@ export const ru: Catalog<typeof EN> = {
   "connect.look.soon":
     "«Сначала осмотреться» будет следующим шагом. Пока не сделано.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Движки",
+  "engines.page.on": "Включён",
+  "engines.page.off": "Выключен",
+  "engines.page.needsKey": "Нужен ключ",
+  "engines.page.unavailable": "Недоступно",
+  "engines.page.turnOn": "Включить",
+  "engines.page.turnOff": "Выключить",
+  "engines.page.details": "Подробности",
+  "engines.page.usageToday": "{count} сегодня",
+  "engines.page.noUsage": "Сегодня ничего",
+  "engines.page.paidWhy":
+    "Платные кредиты. Пока выключено: FreeDuet ещё не умеет останавливать платный движок на заданном вами месячном лимите, поэтому никогда его не запускает.",
+  "engines.page.orderTitle": "Порядок движков для каждого участника",
+  "engines.page.orderNote":
+    "Перетащите метку, чтобы изменить порядок, затем нажмите «Сохранить порядок». Необычный порядок запрашивает ваше подтверждение.",
+  "engines.page.col.first": "1-й",
+  "engines.page.col.second": "2-й",
+  "engines.page.col.third": "3-й",
+  "engines.page.moreTitle": "Использование и состояния",
+  "connect.chat.title": "Подключите свой ИИ",
+  "connect.chat.body":
+    "FreeDuet нужен ИИ для ответов. Выберите один: каждый в одном клике.",
+  "connect.chat.choices": "Способы подключить ИИ",
+  "engines.providers.blurb.xai": "Grok на ваших кредитах xAI.",
+  "engines.providers.blurb.openai-api": "API OpenAI на ваших кредитах.",
+  "engines.providers.blurb.zai-paid": "Платные модели Z.ai на ваших кредитах.",
+  "engines.providers.blurb.google-paid": "Gemini в проекте Google с биллингом.",
+  // D286-engines-end
 };

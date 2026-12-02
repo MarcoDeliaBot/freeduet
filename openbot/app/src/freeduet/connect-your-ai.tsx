@@ -599,6 +599,16 @@ export function tileIsOn(
   }
 }
 
+/** D286: the chat's card opens this page on the tile the person pressed (`?tile=glm`); anything else is Claude, as before. */
+function tileFromAddress(): TileId {
+  try {
+    const wanted = new URLSearchParams(window.location.search).get("tile");
+    return TILES.find((item) => item.id === wanted)?.id ?? "claude";
+  } catch {
+    return "claude";
+  }
+}
+
 /** The page's body, drawn from a reading. Split from the route so a test can draw it with a reading of its own. */
 export function ConnectYourAiBody({
   reading,
@@ -608,7 +618,7 @@ export function ConnectYourAiBody({
   onChanged: () => void;
 }) {
   const { t } = useAppLanguage();
-  const [picked, setPicked] = useState<TileId>("claude");
+  const [picked, setPicked] = useState<TileId>(tileFromAddress);
   const usable =
     reading?.canChange === true && reading.providersLocked !== "file_is_yours";
   const block = reading?.cannotChange ?? null;

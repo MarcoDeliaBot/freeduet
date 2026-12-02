@@ -203,7 +203,8 @@ describe("the seven tiles", () => {
     expect(words("free")).toContain("Free");
     expect(words("free")).toContain("2 clicks");
     expect(words("look")).toContain("Try");
-    expect(words("look")).toContain("1 click");
+    // D286: "Look around first" is not built, so its count line says it comes next, not "1 click".
+    expect(words("look")).toContain("Not available yet");
   });
 
   test("the counts come from one table", () => {
@@ -214,7 +215,7 @@ describe("the seven tiles", () => {
       "Not available yet",
       "2 clicks + 1 paste",
       "2 clicks",
-      "1 click",
+      "Not available yet",
     ]);
   });
 });
@@ -241,7 +242,7 @@ describe("a tile with no flow built says so and offers nothing to press", () => 
     const view = draw(reading());
     const chosen = await pick(view, "grok");
     expect(chosen.textContent).toContain("light assistants only");
-    expect(chosen.textContent).toContain("has not been checked");
+    expect(chosen.textContent).toContain("has not been tried with Claude Code");
   });
 });
 
@@ -477,5 +478,24 @@ describe("where it is reached from", () => {
     );
     const link = await view.findByTestId("claude-connect-other-ways");
     expect(link.getAttribute("href")).toBe("/settings/connect");
+  });
+});
+
+describe("D286: the chat's card opens the page on the tile the person pressed", () => {
+  test("?tile=glm picks the GLM tile, and an unknown word picks Claude as before", async () => {
+    window.history.pushState({}, "", "/settings/connect?tile=glm");
+    const view = draw(reading());
+    await waitFor(() => view.getByTestId("connect-chosen"));
+    expect(view.getByTestId("connect-chosen").getAttribute("data-tile")).toBe(
+      "glm",
+    );
+    view.unmount();
+    window.history.pushState({}, "", "/settings/connect?tile=nonsense");
+    const again = draw(reading());
+    await waitFor(() => again.getByTestId("connect-chosen"));
+    expect(again.getByTestId("connect-chosen").getAttribute("data-tile")).toBe(
+      "claude",
+    );
+    window.history.pushState({}, "", "/");
   });
 });

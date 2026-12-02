@@ -4584,9 +4584,9 @@ export const de: Catalog<typeof EN> = {
     "Gemini antwortet den leichten Assistenten. Ein Teammitglied nutzt es nur, wenn du es auf der Seite Engines ankreuzt.",
   "connect.grok.line": "Nutze einen xAI-Schlüssel.",
   "connect.grok.note":
-    "Ein Grok-Schlüssel könnte nur die leichten Assistenten antreiben, kein Teammitglied, außer xAI bietet eine Adresse im Format von Claude an. Das ist nicht geprüft. Die Anmeldung mit Gerätecode kommt später.",
+    "Ein Grok-Schlüssel ist kostenpflichtig. Er könnte nur die leichten Assistenten antreiben, weil die Claude-Format-Adresse von xAI nicht mit Claude Code getestet wurde. Er bleibt aus, bis eine Monatsgrenze durchgesetzt werden kann.",
   "connect.grok.soon":
-    "Grok ist hier noch nicht verfügbar: FreeDuet hat keine Grok-Karte, also lässt sich kein Schlüssel speichern.",
+    "Grok ist noch nicht verfügbar. Seine Schlüsselkarte steht auf der Seite Engines, ausgeschaltet: FreeDuet kann eine bezahlte Engine noch nicht an einer von dir gesetzten Monatsgrenze stoppen.",
   "connect.glm.line": "Nutze einen Z.ai-Schlüssel.",
   "connect.glm.s1":
     "Erstelle einen Schlüssel in der allgemeinen API von Z.ai. Der Coding Plan wird nicht genutzt.",
@@ -4620,4 +4620,36 @@ export const de: Catalog<typeof EN> = {
   "connect.look.soon":
     "Erst mal umsehen kommt als Nächstes. Es ist noch nicht gebaut.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Engines",
+  "engines.page.on": "An",
+  "engines.page.off": "Aus",
+  "engines.page.needsKey": "Braucht einen Schlüssel",
+  "engines.page.unavailable": "Nicht verfügbar",
+  "engines.page.turnOn": "Einschalten",
+  "engines.page.turnOff": "Ausschalten",
+  "engines.page.details": "Details",
+  "engines.page.usageToday": "{count} heute",
+  "engines.page.noUsage": "Heute nichts",
+  "engines.page.paidWhy":
+    "Bezahlte Guthaben. Vorerst aus: FreeDuet kann eine bezahlte Engine noch nicht an einer von dir gesetzten Monatsgrenze stoppen und startet deshalb nie eine.",
+  "engines.page.orderTitle": "Reihenfolge der Engines je Mitglied",
+  "engines.page.orderNote":
+    "Ziehe einen Chip, um die Reihenfolge zu ändern, und drücke dann Reihenfolge speichern. Eine ungewöhnliche Reihenfolge fragt nach deiner Bestätigung.",
+  "engines.page.col.first": "1.",
+  "engines.page.col.second": "2.",
+  "engines.page.col.third": "3.",
+  "engines.page.moreTitle": "Nutzung und Zustände",
+  "connect.chat.title": "Verbinde deine KI",
+  "connect.chat.body":
+    "FreeDuet braucht eine KI zum Antworten. Wähle eine: jede ist einen Klick entfernt.",
+  "connect.chat.choices": "Wege, eine KI zu verbinden",
+  "engines.providers.blurb.xai": "Grok mit deinem eigenen xAI-Guthaben.",
+  "engines.providers.blurb.openai-api":
+    "Die OpenAI-API mit deinem eigenen Guthaben.",
+  "engines.providers.blurb.zai-paid":
+    "Die bezahlten Modelle von Z.ai mit deinem eigenen Guthaben.",
+  "engines.providers.blurb.google-paid":
+    "Gemini in einem Google-Projekt mit Abrechnung.",
+  // D286-engines-end
 };

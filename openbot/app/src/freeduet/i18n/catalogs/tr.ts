@@ -4389,9 +4389,9 @@ export const tr: Catalog<typeof EN> = {
     "Gemini hafif asistanlara cevap verir. Bir ekip üyesi onu ancak sen Motorlar sayfasında işaretlersen kullanır.",
   "connect.grok.line": "xAI anahtarı kullan.",
   "connect.grok.note":
-    "Bir Grok anahtarı yalnızca hafif asistanları çalıştırabilir, ekip üyesini değil; xAI Claude biçiminde bir adres sunmuyorsa. Bu denetlenmedi. Cihaz koduyla giriş sonra gelecek.",
+    "Bir Grok anahtarı ücretlidir. xAI'nin Claude biçimli adresi Claude Code ile denenmediği için yalnızca hafif asistanları çalıştırabilir. Aylık bir sınır uygulanabilene kadar kapalı kalır.",
   "connect.grok.soon":
-    "Grok burada henüz kullanılamıyor: FreeDuet'te Grok kartı yok, bu yüzden anahtar kaydedilemez.",
+    "Grok henüz kullanılamıyor. Anahtar kartı Motorlar sayfasında, kapalı: FreeDuet ücretli bir motoru senin belirlediğin aylık sınırda henüz durduramaz.",
   "connect.glm.line": "Z.ai anahtarı kullan.",
   "connect.glm.s1":
     "Z.ai'nin genel API'sinde bir anahtar oluştur. Coding Plan kullanılmaz.",
@@ -4423,4 +4423,35 @@ export const tr: Catalog<typeof EN> = {
     "Hazır cevaplı bir örnek kipi ayrı bir adım. Henüz bu sayfanın parçası değil.",
   "connect.look.soon": "Önce bir göz at sonra gelecek. Henüz yapılmadı.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Motorlar",
+  "engines.page.on": "Açık",
+  "engines.page.off": "Kapalı",
+  "engines.page.needsKey": "Anahtar gerekir",
+  "engines.page.unavailable": "Kullanılamıyor",
+  "engines.page.turnOn": "Aç",
+  "engines.page.turnOff": "Kapat",
+  "engines.page.details": "Ayrıntılar",
+  "engines.page.usageToday": "Bugün {count}",
+  "engines.page.noUsage": "Bugün hiçbir şey",
+  "engines.page.paidWhy":
+    "Ücretli krediler. Şimdilik kapalı: FreeDuet ücretli bir motoru senin belirlediğin aylık sınırda henüz durduramaz, bu yüzden hiçbirini çalıştırmaz.",
+  "engines.page.orderTitle": "Her üye için motor sırası",
+  "engines.page.orderNote":
+    "Sırayı değiştirmek için bir etiketi sürükle, sonra Sırayı kaydet'e bas. Alışılmışın dışındaki bir sıra onayını ister.",
+  "engines.page.col.first": "1.",
+  "engines.page.col.second": "2.",
+  "engines.page.col.third": "3.",
+  "engines.page.moreTitle": "Kullanım ve durumlar",
+  "connect.chat.title": "Yapay zekânı bağla",
+  "connect.chat.body":
+    "FreeDuet'in yanıt vermesi için bir yapay zekâya ihtiyacı var. Birini seç: hepsi bir tık uzakta.",
+  "connect.chat.choices": "Bir yapay zekâyı bağlama yolları",
+  "engines.providers.blurb.xai": "Kendi xAI kredilerinle Grok.",
+  "engines.providers.blurb.openai-api": "Kendi kredilerinle OpenAI API'si.",
+  "engines.providers.blurb.zai-paid":
+    "Kendi kredilerinle Z.ai'nin ücretli modelleri.",
+  "engines.providers.blurb.google-paid":
+    "Faturalandırılan bir Google projesinde Gemini.",
+  // D286-engines-end
 };

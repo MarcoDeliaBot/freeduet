@@ -1,0 +1,180 @@
+/*
+ * The Engines page (D286), the approved "Impostazioni" artboard (D154) in the light tokens (D174): a settings column on the
+ * left, then the engine cards and the order card. On a narrow screen the column folds into one line above the page.
+ */
+.fde {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+@media (min-width: 62rem) {
+  .fde {
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.fde-rail {
+  border: 1px solid var(--fdl-line);
+  border-radius: 12px;
+  background: var(--fdl-card);
+  padding: 0.5rem 0.75rem;
+}
+.fde-rail > summary {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (min-width: 62rem) {
+  .fde-rail > summary {
+    display: none;
+  }
+}
+.fde-rail-group {
+  margin: 0.5rem 0 0.75rem;
+}
+.fde-rail-title {
+  margin: 0 0 0.25rem;
+  color: var(--fdl-ink-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fde-rail-link {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 8px;
+  color: var(--fdl-ink-2);
+  font-weight: 600;
+}
+.fde-rail-link:hover {
+  background: var(--fdl-line-2);
+}
+.fde-rail-link[aria-current="page"] {
+  background: var(--fdl-accent-soft);
+  color: var(--fdl-accent-ink);
+}
+.fde-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.fde-h {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+}
+.fde-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fde-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--fdl-line);
+  border-radius: 12px;
+  background: var(--fdl-card);
+  padding: 0.9rem 1rem;
+}
+.fde-card[data-state="on"] {
+  border-color: var(--fdl-accent-line);
+}
+.fde-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fde-name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.fde-kind {
+  color: var(--fdl-ink-3);
+  font-size: 0.75rem;
+}
+.fde-badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  background: var(--fdl-line-2);
+  color: var(--fdl-ink-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.fde-badge[data-state="on"] {
+  background: var(--fdl-ok-soft);
+  color: var(--fdl-ok);
+}
+.fde-badge[data-state="key"] {
+  background: #fff4e0;
+  color: var(--fdl-wait);
+}
+.fde-blurb {
+  margin: 0;
+  color: var(--fdl-ink-2);
+  font-size: 0.8125rem;
+}
+.fde-mono {
+  font-family: var(--fdl-mono);
+  font-size: 0.75rem;
+  color: var(--fdl-ink-3);
+}
+.fde-key {
+  display: flex;
+  gap: 0.5rem;
+}
+.fde-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.fde-details > summary {
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  color: var(--fdl-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fde-details-body {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.fde-today {
+  font-family: var(--fdl-mono);
+  font-size: 0.75rem;
+  color: var(--fdl-ink-3);
+  white-space: nowrap;
+}
+.fde-more > summary {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* The first engine of an order is the filled chip (the artboard's coloured first column). */
+[data-slot="engine-chip"][data-position="1"] {
+  background: var(--fdl-accent-soft);
+  border-color: var(--fdl-accent-line);
+  color: var(--fdl-accent-ink);
+}

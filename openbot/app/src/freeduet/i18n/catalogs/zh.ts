@@ -4065,9 +4065,9 @@ export const zh: Catalog<typeof EN> = {
     "Gemini 回答轻量助手。只有你在“引擎”页面勾选某位成员，该成员才会使用它。",
   "connect.grok.line": "使用 xAI 的密钥。",
   "connect.grok.note":
-    "Grok 密钥只能驱动轻量助手，不能驱动团队成员，除非 xAI 提供 Claude 格式的地址。这一点尚未核实。设备码登录以后再做。",
+    "Grok 密钥是付费的。因为 xAI 的 Claude 格式地址没有用 Claude Code 试过，它只能运行轻量助手。在能执行月度上限之前保持关闭。",
   "connect.grok.soon":
-    "Grok 在这里暂不可用：FreeDuet 还没有 Grok 卡片，所以无法保存密钥。",
+    "Grok 暂不可用。它的密钥卡片在“引擎”页，处于关闭状态：FreeDuet 还不能把付费引擎限制在你设定的月度上限内。",
   "connect.glm.line": "使用 Z.ai 的密钥。",
   "connect.glm.s1": "在 Z.ai 的通用 API 上创建密钥。不使用 Coding Plan。",
   "connect.glm.s2": "粘贴密钥并点“保存”。保存时会一并测试。",
@@ -4095,4 +4095,34 @@ export const zh: Catalog<typeof EN> = {
     "带预设回答的示例模式是单独的一步，目前还不在这个页面里。",
   "connect.look.soon": "“先随便看看”会在后面做。目前还没做。",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "引擎",
+  "engines.page.on": "已开启",
+  "engines.page.off": "已关闭",
+  "engines.page.needsKey": "需要密钥",
+  "engines.page.unavailable": "暂不可用",
+  "engines.page.turnOn": "开启",
+  "engines.page.turnOff": "关闭",
+  "engines.page.details": "详情",
+  "engines.page.usageToday": "今天 {count}",
+  "engines.page.noUsage": "今天没有",
+  "engines.page.paidWhy":
+    "付费额度。暂时关闭：FreeDuet 还不能把付费引擎限制在你设定的月度上限内，所以从不运行付费引擎。",
+  "engines.page.orderTitle": "每位成员的引擎顺序",
+  "engines.page.orderNote":
+    "拖动标签重新排序，然后按“保存顺序”。与平常不同的顺序会请你确认。",
+  "engines.page.col.first": "第 1",
+  "engines.page.col.second": "第 2",
+  "engines.page.col.third": "第 3",
+  "engines.page.moreTitle": "用量与状态",
+  "connect.chat.title": "连接你的 AI",
+  "connect.chat.body":
+    "FreeDuet 需要一个 AI 来回答。选一个：每个都只需点一下。",
+  "connect.chat.choices": "连接 AI 的方式",
+  "engines.providers.blurb.xai": "用你自己的 xAI 额度使用 Grok。",
+  "engines.providers.blurb.openai-api": "用你自己的额度使用 OpenAI API。",
+  "engines.providers.blurb.zai-paid": "用你自己的额度使用 Z.ai 的付费模型。",
+  "engines.providers.blurb.google-paid":
+    "在已开通计费的 Google 项目上使用 Gemini。",
+  // D286-engines-end
 };

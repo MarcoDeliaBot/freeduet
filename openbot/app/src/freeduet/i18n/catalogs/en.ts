@@ -4323,9 +4323,9 @@ export const EN = {
     "Gemini answers the light assistants. A team member uses it only when you tick that member on the Engines page.",
   "connect.grok.line": "Use an xAI key.",
   "connect.grok.note":
-    "A Grok key could run the light assistants only, not a team member, unless xAI offers an address in Claude's format. That has not been checked. Signing in with a device code comes later.",
+    "A Grok key is paid. It could run the light assistants only, because xAI's Claude-format address has not been tried with Claude Code. It stays off until a monthly cap can be enforced.",
   "connect.grok.soon":
-    "Grok is not available here yet: FreeDuet has no Grok card, so a key cannot be saved.",
+    "Grok is not available yet. Its key card is on the Engines page, switched off: FreeDuet cannot yet stop a paid engine at a monthly cap you set.",
   "connect.glm.line": "Use a Z.ai key.",
   "connect.glm.s1":
     "Create a key on Z.ai's general API. The Coding Plan is not used.",
@@ -4355,6 +4355,35 @@ export const EN = {
     "A sample mode with prepared answers is a separate step. It is not part of this page yet.",
   "connect.look.soon": "Look around first comes next. It is not built yet.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Engines",
+  "engines.page.on": "On",
+  "engines.page.off": "Off",
+  "engines.page.needsKey": "Needs a key",
+  "engines.page.unavailable": "Not available",
+  "engines.page.turnOn": "Turn on",
+  "engines.page.turnOff": "Turn off",
+  "engines.page.details": "Details",
+  "engines.page.usageToday": "{count} today",
+  "engines.page.noUsage": "Nothing today",
+  "engines.page.paidWhy":
+    "Paid credits. Off for now: FreeDuet cannot yet stop a paid engine at a monthly cap you set, so it never runs one.",
+  "engines.page.orderTitle": "Engine order for each member",
+  "engines.page.orderNote":
+    "Drag a chip to reorder, then press Save the order. An order that is not the usual one asks for your confirmation.",
+  "engines.page.col.first": "1st",
+  "engines.page.col.second": "2nd",
+  "engines.page.col.third": "3rd",
+  "engines.page.moreTitle": "Usage and states",
+  "connect.chat.title": "Connect your AI",
+  "connect.chat.body":
+    "FreeDuet needs an AI to answer. Pick one: each is one click away.",
+  "connect.chat.choices": "Ways to connect an AI",
+  "engines.providers.blurb.xai": "Grok on your own xAI credits.",
+  "engines.providers.blurb.openai-api": "OpenAI's API on your own credits.",
+  "engines.providers.blurb.zai-paid": "Z.ai's paid models on your own credits.",
+  "engines.providers.blurb.google-paid": "Gemini on a billed Google project.",
+  // D286-engines-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

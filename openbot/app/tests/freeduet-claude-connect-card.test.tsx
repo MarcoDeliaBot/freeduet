@@ -92,6 +92,35 @@ describe("claudeProblemOf: the card shows only when Claude is missing", () => {
   });
 });
 
+describe("D286: the card is for any AI, not only Claude", () => {
+  test("its title is Connect your AI, and the seven ways are one click away; Claude is one of them", async () => {
+    const view = card();
+    await waitFor(() => view.getByTestId("claude-connect-card"));
+    expect(view.getByTestId("connect-chat-title").textContent).toBe(
+      "Connect your AI",
+    );
+    const ways = Array.from(
+      view.getByTestId("connect-chat-choices").querySelectorAll("a[data-tile]"),
+    );
+    expect(ways.map((link) => link.getAttribute("data-tile"))).toEqual([
+      "claude",
+      "chatgpt",
+      "gemini",
+      "grok",
+      "glm",
+      "free",
+      "look",
+    ]);
+    // Each opens the connect page on its own tile.
+    expect(ways.map((link) => link.getAttribute("href"))).toEqual(
+      ways.map(
+        (link) => `/settings/connect?tile=${link.getAttribute("data-tile")}`,
+      ),
+    );
+    expect(ways.length).toBeGreaterThan(1);
+  });
+});
+
 describe("the card", () => {
   test("says in plain words that Claude is not connected and shows the exact command", async () => {
     const view = card();

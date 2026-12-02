@@ -4381,9 +4381,9 @@ export const ko: Catalog<typeof EN> = {
     "Gemini는 가벼운 어시스턴트에 답해요. 팀 멤버는 엔진 페이지에서 그 멤버를 체크했을 때만 사용해요.",
   "connect.grok.line": "xAI 키를 사용해요.",
   "connect.grok.note":
-    "Grok 키로는 가벼운 어시스턴트만 움직일 수 있고 팀 멤버는 안 돼요. xAI가 Claude 형식의 주소를 제공하면 다를 수 있지만 확인하지 않았어요. 기기 코드로 로그인하는 방법은 나중에 추가돼요.",
+    "Grok 키는 유료입니다. xAI의 Claude 형식 주소는 Claude Code로 시험하지 않았으므로 가벼운 어시스턴트만 돌릴 수 있습니다. 월 한도를 지킬 수 있을 때까지 꺼 둡니다.",
   "connect.grok.soon":
-    "Grok는 여기서 아직 사용할 수 없어요. FreeDuet에 Grok 카드가 없어서 키를 저장할 수 없어요.",
+    "Grok은 아직 사용할 수 없습니다. 키 카드는 엔진 페이지에 있고 꺼져 있습니다. FreeDuet은 당신이 정한 월 한도에서 유료 엔진을 멈추는 기능이 아직 없습니다.",
   "connect.glm.line": "Z.ai 키를 사용해요.",
   "connect.glm.s1":
     "Z.ai의 일반 API에서 키를 만드세요. Coding Plan은 쓰지 않아요.",
@@ -4414,4 +4414,34 @@ export const ko: Catalog<typeof EN> = {
     "준비된 답을 보여주는 샘플 모드는 별도 단계예요. 아직 이 페이지에는 없어요.",
   "connect.look.soon": "먼저 둘러보기는 다음 단계예요. 아직 만들지 않았어요.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "엔진",
+  "engines.page.on": "켜짐",
+  "engines.page.off": "꺼짐",
+  "engines.page.needsKey": "키 필요",
+  "engines.page.unavailable": "사용 불가",
+  "engines.page.turnOn": "켜기",
+  "engines.page.turnOff": "끄기",
+  "engines.page.details": "자세히",
+  "engines.page.usageToday": "오늘 {count}",
+  "engines.page.noUsage": "오늘은 없음",
+  "engines.page.paidWhy":
+    "유료 크레딧입니다. 지금은 꺼 둡니다. FreeDuet은 당신이 정한 월 한도에서 유료 엔진을 멈추는 기능이 아직 없어서 유료 엔진을 실행하지 않습니다.",
+  "engines.page.orderTitle": "멤버별 엔진 순서",
+  "engines.page.orderNote":
+    "칩을 끌어 순서를 바꾼 뒤 '순서 저장'을 누르세요. 평소와 다른 순서는 확인을 요청합니다.",
+  "engines.page.col.first": "1번째",
+  "engines.page.col.second": "2번째",
+  "engines.page.col.third": "3번째",
+  "engines.page.moreTitle": "사용량과 상태",
+  "connect.chat.title": "AI 연결하기",
+  "connect.chat.body":
+    "FreeDuet이 답하려면 AI가 필요합니다. 하나를 고르세요. 모두 한 번의 클릭입니다.",
+  "connect.chat.choices": "AI를 연결하는 방법",
+  "engines.providers.blurb.xai": "내 xAI 크레딧으로 쓰는 Grok.",
+  "engines.providers.blurb.openai-api": "내 크레딧으로 쓰는 OpenAI API.",
+  "engines.providers.blurb.zai-paid": "내 크레딧으로 쓰는 Z.ai 유료 모델.",
+  "engines.providers.blurb.google-paid":
+    "결제가 설정된 Google 프로젝트의 Gemini.",
+  // D286-engines-end
 };

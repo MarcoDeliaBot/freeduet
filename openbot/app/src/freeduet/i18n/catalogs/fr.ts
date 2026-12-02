@@ -4615,9 +4615,9 @@ export const fr: Catalog<typeof EN> = {
     "Gemini répond aux assistants légers. Un membre de l'équipe ne l'utilise que si tu le coches sur la page Moteurs.",
   "connect.grok.line": "Utilise une clé xAI.",
   "connect.grok.note":
-    "Une clé Grok ne pourrait faire tourner que les assistants légers, pas un membre de l'équipe, sauf si xAI propose une adresse au format de Claude. Ce n'est pas vérifié. La connexion par code d'appareil viendra plus tard.",
+    "Une clé Grok est payante. Elle ne pourrait faire tourner que les assistants légers, car l'adresse au format Claude de xAI n'a pas été essayée avec Claude Code. Elle reste éteinte tant qu'un plafond mensuel ne peut pas être appliqué.",
   "connect.grok.soon":
-    "Grok n'est pas encore disponible ici : FreeDuet n'a pas de carte Grok, donc on ne peut pas enregistrer de clé.",
+    "Grok n'est pas encore disponible. Sa carte de clé est sur la page Moteurs, éteinte : FreeDuet ne sait pas encore arrêter un moteur payant à un plafond mensuel que tu fixes.",
   "connect.glm.line": "Utilise une clé Z.ai.",
   "connect.glm.s1":
     "Crée une clé sur l'API générale de Z.ai. Le Coding Plan n'est pas utilisé.",
@@ -4650,4 +4650,35 @@ export const fr: Catalog<typeof EN> = {
   "connect.look.soon":
     "Jeter un coup d'œil arrive ensuite. Ce n'est pas encore fait.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Moteurs",
+  "engines.page.on": "Actif",
+  "engines.page.off": "Éteint",
+  "engines.page.needsKey": "Demande une clé",
+  "engines.page.unavailable": "Indisponible",
+  "engines.page.turnOn": "Activer",
+  "engines.page.turnOff": "Désactiver",
+  "engines.page.details": "Détails",
+  "engines.page.usageToday": "{count} aujourd'hui",
+  "engines.page.noUsage": "Rien aujourd'hui",
+  "engines.page.paidWhy":
+    "Crédits payants. Éteint pour l'instant : FreeDuet ne sait pas encore arrêter un moteur payant à un plafond mensuel que tu fixes, donc il n'en lance jamais.",
+  "engines.page.orderTitle": "Ordre des moteurs pour chaque membre",
+  "engines.page.orderNote":
+    "Fais glisser une pastille pour réordonner, puis appuie sur Enregistrer l'ordre. Un ordre inhabituel demande ta confirmation.",
+  "engines.page.col.first": "1er",
+  "engines.page.col.second": "2e",
+  "engines.page.col.third": "3e",
+  "engines.page.moreTitle": "Usage et états",
+  "connect.chat.title": "Connecte ton IA",
+  "connect.chat.body":
+    "FreeDuet a besoin d'une IA pour répondre. Choisis-en une : chacune est à un clic.",
+  "connect.chat.choices": "Façons de connecter une IA",
+  "engines.providers.blurb.xai": "Grok avec tes propres crédits xAI.",
+  "engines.providers.blurb.openai-api":
+    "L'API d'OpenAI avec tes propres crédits.",
+  "engines.providers.blurb.zai-paid":
+    "Les modèles payants de Z.ai avec tes propres crédits.",
+  "engines.providers.blurb.google-paid": "Gemini sur un projet Google facturé.",
+  // D286-engines-end
 };

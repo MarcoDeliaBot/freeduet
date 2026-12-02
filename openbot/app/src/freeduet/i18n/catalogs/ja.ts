@@ -4504,9 +4504,9 @@ export const ja: Catalog<typeof EN> = {
     "Gemini は軽いアシスタントに答えます。メンバーが使うのは、「エンジン」ページでそのメンバーにチェックを入れたときだけです。",
   "connect.grok.line": "xAI のキーを使います。",
   "connect.grok.note":
-    "Grok のキーで動かせるのは軽いアシスタントだけで、チームのメンバーは動かせません。xAI が Claude 形式のアドレスを用意している場合は別です。未確認です。デバイスコードでのサインインは後で入ります。",
+    "Grok のキーは有料です。xAI の Claude 形式のアドレスは Claude Code で試していないため、軽いアシスタントだけを動かせます。月の上限を守れるようになるまでオフのままです。",
   "connect.grok.soon":
-    "Grok はここではまだ使えません。FreeDuet には Grok のカードがないので、キーを保存できません。",
+    "Grok はまだ利用できません。キーのカードはエンジンのページにあり、オフです。FreeDuet は、あなたが決めた月の上限で有料エンジンを止める仕組みがまだありません。",
   "connect.glm.line": "Z.ai のキーを使います。",
   "connect.glm.s1":
     "Z.ai の一般 API でキーを作ります。Coding Plan は使いません。",
@@ -4541,4 +4541,35 @@ export const ja: Catalog<typeof EN> = {
     "用意した答えを返すサンプルモードは別のステップです。このページにはまだ入っていません。",
   "connect.look.soon": "「まず見てみる」は次に作ります。まだできていません。",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "エンジン",
+  "engines.page.on": "オン",
+  "engines.page.off": "オフ",
+  "engines.page.needsKey": "キーが必要",
+  "engines.page.unavailable": "利用できません",
+  "engines.page.turnOn": "オンにする",
+  "engines.page.turnOff": "オフにする",
+  "engines.page.details": "詳細",
+  "engines.page.usageToday": "今日 {count}",
+  "engines.page.noUsage": "今日はなし",
+  "engines.page.paidWhy":
+    "有料クレジット。今は無効です。FreeDuet は、あなたが決めた月の上限で有料エンジンを止める仕組みがまだないため、有料エンジンは実行しません。",
+  "engines.page.orderTitle": "メンバーごとのエンジンの順番",
+  "engines.page.orderNote":
+    "チップをドラッグして並べ替え、「順番を保存」を押します。いつもと違う順番は確認を求めます。",
+  "engines.page.col.first": "1番目",
+  "engines.page.col.second": "2番目",
+  "engines.page.col.third": "3番目",
+  "engines.page.moreTitle": "使用状況と状態",
+  "connect.chat.title": "AIをつなぐ",
+  "connect.chat.body":
+    "FreeDuet が答えるには AI が必要です。ひとつ選んでください。どれもワンクリックです。",
+  "connect.chat.choices": "AIをつなぐ方法",
+  "engines.providers.blurb.xai": "自分の xAI クレジットで使う Grok。",
+  "engines.providers.blurb.openai-api": "自分のクレジットで使う OpenAI API。",
+  "engines.providers.blurb.zai-paid":
+    "自分のクレジットで使う Z.ai の有料モデル。",
+  "engines.providers.blurb.google-paid":
+    "課金設定済みの Google プロジェクトで使う Gemini。",
+  // D286-engines-end
 };

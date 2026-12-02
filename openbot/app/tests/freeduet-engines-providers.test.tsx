@@ -42,9 +42,19 @@ afterEach(() => {
 const KEY = "gsk_CANARYkey0123456789abcdef";
 const sent: { method: string; path: string; body: unknown }[] = [];
 let cards: ProviderView[];
+let usageEngines: unknown[] = [];
 let testAnswer: { ok: boolean; code: string };
 let freeAnswer: { models: string[]; source: string };
 const freeCalls: { method: string; path: string }[] = [];
+
+const PAID_IDS = [
+  "anthropic-api",
+  "anonrouter",
+  "xai",
+  "openai-api",
+  "zai-paid",
+  "google-paid",
+];
 
 function card(id: ProviderId, over: Partial<ProviderView> = {}): ProviderView {
   const local = id === "ollama" || id === "llamacpp" || id === "lmstudio";
@@ -54,7 +64,7 @@ function card(id: ProviderId, over: Partial<ProviderView> = {}): ProviderView {
       ? "local"
       : id === "cerebras"
         ? "trial"
-        : id === "anthropic-api" || id === "anonrouter"
+        : PAID_IDS.includes(id)
           ? "paid"
           : id === "freellmapi"
             ? "router"
@@ -75,11 +85,11 @@ function card(id: ProviderId, over: Partial<ProviderView> = {}): ProviderView {
       id === "freellmapi" ||
       id === "kilo" ||
       id === "zai",
-    forAssistants: id !== "cerebras" && id !== "anthropic-api",
+    forAssistants: id !== "cerebras" && !PAID_IDS.includes(id),
     blocked:
       id === "cerebras"
         ? "trial_needs_card"
-        : id === "anthropic-api" || id === "anonrouter"
+        : PAID_IDS.includes(id)
           ? "paid"
           : null,
     addressFixed: id === "openrouter" || id === "groq",
@@ -104,6 +114,7 @@ function reading(over: Partial<EnginesReading> = {}): EnginesReading {
 
 beforeEach(() => {
   sent.length = 0;
+  usageEngines = [];
   freeCalls.length = 0;
   cards = PROVIDER_ORDER.map((id) => card(id));
   testAnswer = { ok: true, code: "ok" };
@@ -117,6 +128,15 @@ beforeEach(() => {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       if (url.pathname === "/api/agents") return Response.json([]); // the names of the members
+      if (url.pathname === "/api/freeduet/engines/usage")
+        return Response.json({
+          reason: null,
+          timezone: "UTC",
+          windowDays: 7,
+          rows: [],
+          engines: usageEngines,
+          problem: false,
+        }); // D286: today's use shown on each card; a read, kept out of `sent`
       if (url.pathname.endsWith("/free-models")) {
         freeCalls.push({ method, path: url.pathname });
         return Response.json(freeAnswer); // read when the card is drawn: kept apart so the cases below read `sent` from the click
@@ -208,6 +228,10 @@ test("every provider is a card with its tag, in the order of the design", () => 
     "Cloudflare Workers AI",
     "Cerebras",
     "Anthropic API",
+    "Grok (xAI)",
+    "OpenAI API",
+    "Z.ai (paid models)",
+    "Google AI (paid)",
   ]);
   expect(cardOf(view, "Ollama").getByText("Local")).toBeTruthy();
   expect(cardOf(view, "Groq").getByText("Free with limits")).toBeTruthy();
@@ -215,6 +239,14 @@ test("every provider is a card with its tag, in the order of the design", () => 
     cardOf(view, "Cerebras").getByText("Trial, needs a card"),
   ).toBeTruthy();
   expect(cardOf(view, "Anthropic API").getByText("Paid")).toBeTruthy();
+  // D286: the paid-credit cards are shown, each with its own name and the one word Paid.
+  for (const name of [
+    "Grok (xAI)",
+    "OpenAI API",
+    "Z.ai (paid models)",
+    "Google AI (paid)",
+  ])
+    expect(cardOf(view, name).getByText("Paid")).toBeTruthy();
 });
 
 test("a cloud card warns that data leaves the computer, a local one does not, and each says who can use it", () => {
@@ -303,11 +335,15 @@ test("a free cloud engine a member can run on is used by nobody until members ar
 test("a paid card and a trial card cannot be switched on and say why, with no field to fill", () => {
   const view = draw();
   for (const [name, why] of [
-    ["Anthropic API", /spending caps exist/],
+    ["Anthropic API", /cannot yet stop a paid engine at a monthly cap/],
+    ["Grok (xAI)", /cannot yet stop a paid engine at a monthly cap/],
+    ["OpenAI API", /cannot yet stop a paid engine at a monthly cap/],
+    ["Z.ai (paid models)", /cannot yet stop a paid engine at a monthly cap/],
+    ["Google AI (paid)", /cannot yet stop a paid engine at a monthly cap/],
     ["Cerebras", /needs a card, so FreeDuet does not offer it as free/],
   ] as const) {
     const one = cardOf(view, name);
-    expect(one.getByRole("switch").hasAttribute("data-disabled")).toBe(true);
+    expect(one.queryByRole("switch")).toBeNull();
     expect(one.getByText(why)).toBeTruthy();
     expect(one.queryByRole("textbox")).toBeNull();
     expect(one.queryByRole("button")).toBeNull();
@@ -317,32 +353,26 @@ test("a paid card and a trial card cannot be switched on and say why, with no fi
   }
 });
 
-test("three clicks: switch on, paste the key and Save, Test", async () => {
+test("two clicks: Turn on, paste the key and Save (Save also tests); then one Test", async () => {
   const user = userEvent.setup({ document });
   const view = draw();
   const groq = cardOf(view, "Groq");
 
-  await user.click(groq.getByRole("switch"));
+  await user.click(groq.getByRole("button", { name: "Turn on" }));
   expect(sent).toHaveLength(0); // nothing is sent while the key is missing
-  expect(
-    groq.getByText("Not on yet. Paste the key and press Save."),
-  ).toBeTruthy();
-  expect(
-    (groq.getByRole("button", { name: "Test" }) as HTMLButtonElement).disabled,
-  ).toBe(true);
 
   await user.type(groq.getByLabelText("Key"), KEY);
   await user.click(groq.getByRole("button", { name: "Save" }));
-  await waitFor(() => groq.getByText("Key saved. It is never shown again."));
+  await waitFor(() => groq.getByText("It answered. It works."));
   expect(
     sent.map((call) => `${call.method} ${call.path.split("/providers/")[1]}`),
-  ).toEqual(["PUT groq/key", "PUT groq"]);
+  ).toEqual(["PUT groq/key", "PUT groq", "POST groq/test"]);
   expect(sent[0]?.body).toEqual({ key: KEY });
   expect(sent[1]?.body).toMatchObject({
     enabled: true,
     model: "llama-3.1-8b-instant",
   });
-  expect(groq.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  expect(groq.getByText("On")).toBeTruthy();
 
   // The key is never drawn back: no field holds it, and no text says it.
   expect(view.container.textContent).not.toContain(KEY);
@@ -353,8 +383,11 @@ test("three clicks: switch on, paste the key and Save, Test", async () => {
   ).toBe(false);
   expect(groq.queryByLabelText("Key")).toBeNull();
 
+  // The one main button of a card that is on is Test.
+  sent.length = 0;
   await user.click(groq.getByRole("button", { name: "Test" }));
-  await waitFor(() => groq.getByText("It answered. It works."));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ method: "POST" });
 });
 
 test("Test says why it failed in words and never shows a key", async () => {
@@ -387,7 +420,7 @@ test("a local card with no key is switched on by choosing a model and saving", a
   const view = draw();
   const ollama = cardOf(view, "Ollama");
   expect(ollama.queryByLabelText("Key")).toBeNull();
-  await user.click(ollama.getByRole("switch"));
+  await user.click(ollama.getByRole("button", { name: "Turn on" }));
   expect(
     ollama.getByText("Not on yet. Choose a model and press Save settings."),
   ).toBeTruthy();
@@ -432,14 +465,18 @@ test("Remove deletes the key and the card goes off", async () => {
   await user.click(groq.getByRole("button", { name: "Remove" }));
   await waitFor(() => groq.getByText("Key removed. The engine is off."));
   expect(sent[0]).toMatchObject({ method: "DELETE" });
-  expect(groq.getByRole("switch").getAttribute("aria-checked")).toBe("false");
-  expect(groq.getByLabelText("Key")).toBeTruthy();
+  expect(groq.getByText("Needs a key")).toBeTruthy();
+  expect(groq.getByRole("button", { name: "Turn on" })).toBeTruthy();
 });
 
 test("a page that may not change anything disables every control and says why", () => {
   const view = draw({ canChange: false, cannotChange: "not_at_the_computer" });
   expect(
-    cardOf(view, "Groq").getByRole("switch").hasAttribute("data-disabled"),
+    (
+      cardOf(view, "Groq").getByRole("button", {
+        name: "Turn on",
+      }) as HTMLButtonElement
+    ).disabled,
   ).toBe(true);
   expect(
     (
@@ -455,7 +492,11 @@ test("with an engines file of the person's own the cards only show it", () => {
   const view = draw({ providersLocked: "file_is_yours" });
   expect(view.getByText(/engines file of your own/)).toBeTruthy();
   expect(
-    cardOf(view, "Groq").getByRole("switch").hasAttribute("data-disabled"),
+    (
+      cardOf(view, "Groq").getByRole("button", {
+        name: "Turn on",
+      }) as HTMLButtonElement
+    ).disabled,
   ).toBe(true);
 });
 
@@ -550,11 +591,8 @@ test("the FreeLLMAPI card is an advanced option with the data warning, no addres
   const address = router.getByLabelText("Server address") as HTMLInputElement;
   expect(address.value).toBe("");
   expect(address.placeholder).toBe("http://localhost:3002/v1");
-  expect(
-    (router.getByRole("switch") as HTMLInputElement).getAttribute(
-      "aria-checked",
-    ),
-  ).toBe("false");
+  expect(router.getByText("Needs a key")).toBeTruthy();
+  expect(router.getByRole("button", { name: "Turn on" })).toBeTruthy();
   expect(router.queryByText("Use for")).toBeNull(); // off: no member list yet
 });
 
@@ -594,7 +632,7 @@ test("the FreeLLMAPI card suggests the model auto and saves address, model and t
     router.getByLabelText("Server address"),
     "http://localhost:3002/v1",
   );
-  await user.click(router.getByRole("switch"));
+  await user.click(router.getByRole("button", { name: "Turn on" }));
   await user.type(
     router.getByLabelText("Key"),
     "freellmapi-CANARYtoken0123456789",
@@ -618,4 +656,42 @@ test("the FreeLLMAPI card suggests the model auto and saves address, model and t
     model: "auto",
   });
   expect(view.container.innerHTML).not.toContain("CANARYtoken");
+});
+
+test("D286: each card shows today's use in one line, summed from the usage reading, and 'Nothing today' when there is none", async () => {
+  const counts = (input: number, output: number) => ({
+    turns: 1,
+    reportedTurns: 1,
+    inputTokens: input,
+    outputTokens: output,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    seconds: 1,
+  });
+  usageEngines = [
+    {
+      member: null,
+      engine: "groq-assist",
+      class: "free_cloud",
+      today: counts(1200, 300),
+      week: counts(1200, 300),
+    },
+    {
+      // The paid Google card never takes the free card's use: only its own ids count.
+      member: null,
+      engine: "google-paid-assist",
+      class: "metered",
+      today: counts(5, 5),
+      week: counts(5, 5),
+    },
+  ];
+  const view = draw();
+  await waitFor(() =>
+    expect(cardOf(view, "Groq").getByTestId("provider-today").textContent).toBe(
+      "1,500 today",
+    ),
+  );
+  expect(
+    cardOf(view, "Google AI Studio").getByTestId("provider-today").textContent,
+  ).toBe("Nothing today");
 });

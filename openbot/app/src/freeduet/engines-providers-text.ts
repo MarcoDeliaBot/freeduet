@@ -22,7 +22,11 @@ export type ProviderId =
   | "mistral"
   | "openrouter"
   | "cloudflare"
-  | "anthropic-api";
+  | "anthropic-api"
+  | "xai"
+  | "openai-api"
+  | "zai-paid"
+  | "google-paid";
 
 export type ProviderTag = "local" | "router" | "free" | "trial" | "paid";
 
@@ -60,6 +64,10 @@ export const PROVIDER_ORDER: readonly ProviderId[] = [
   "cloudflare",
   "cerebras",
   "anthropic-api",
+  "xai",
+  "openai-api",
+  "zai-paid",
+  "google-paid",
 ];
 
 /** A model written in the box before the person chooses one, so the three clicks work. It is a suggestion: Test says if it is wrong. */
@@ -143,6 +151,27 @@ export const PROVIDER_TEXT: Record<
   "anthropic-api": {
     name: "Anthropic API",
     blurb: englishT("engines.providers.blurb.anthropic-api"),
+    suggestedModel: "",
+  },
+  // D286: paid API credits, shown and blocked until FreeDuet can hold them to the person's cap.
+  xai: {
+    name: "Grok (xAI)",
+    blurb: englishT("engines.providers.blurb.xai"),
+    suggestedModel: "",
+  },
+  "openai-api": {
+    name: "OpenAI API",
+    blurb: englishT("engines.providers.blurb.openai-api"),
+    suggestedModel: "",
+  },
+  "zai-paid": {
+    name: "Z.ai (paid models)",
+    blurb: englishT("engines.providers.blurb.zai-paid"),
+    suggestedModel: "",
+  },
+  "google-paid": {
+    name: "Google AI (paid)",
+    blurb: englishT("engines.providers.blurb.google-paid"),
     suggestedModel: "",
   },
 };

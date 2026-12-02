@@ -326,6 +326,12 @@ const selected = (view: View, name: string) =>
 const INTERACTIVE =
   'button, a:not([data-testid="back-to-settings"]), input, select, textarea, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"], [contenteditable]';
 
+/** The page's controls, not the settings column's links (D286: that column is navigation, and changes nothing). */
+const controlsOf = (view: { container: HTMLElement }) =>
+  Array.from(view.container.querySelectorAll(INTERACTIVE)).filter(
+    (control) => !control.closest('[data-testid="engines-rail"]'),
+  );
+
 test("each member is a row: its engines in order by name, what is left out and why, and two answers with one sentence each", async () => {
   const view = draw();
   await view.findByRole("heading", { name: "Who uses what" });
@@ -578,7 +584,7 @@ test("a server that keeps no choices gives the read-only page of before: the eng
   const view = draw();
   await view.findByText("Claude Code");
   expect(view.queryByRole("heading", { name: "Who uses what" })).toBeNull();
-  expect(view.container.querySelectorAll(INTERACTIVE).length).toBe(0);
+  expect(controlsOf(view).length).toBe(0);
   // It asks for what it asked for before, plus (D102) the token counts and the names for their table. Nothing that changes anything.
   expect(reads).toEqual([
     "/api/freeduet/engines",
@@ -592,14 +598,14 @@ test("with no list to show there is no member section", async () => {
   const view = draw();
   await view.findByText(/did not answer/);
   expect(view.queryByRole("heading", { name: "Who uses what" })).toBeNull();
-  expect(view.container.querySelectorAll(INTERACTIVE).length).toBe(0);
+  expect(controlsOf(view).length).toBe(0);
   expect(reads).toEqual(["/api/freeduet/engines"]);
 });
 
 test("the only controls on the page are the two answers for each member, the arrows that move an engine, and an Undo: no text field, no key field, no switch, no link", async () => {
   const view = draw();
   await view.findByText("Iris");
-  const before = Array.from(view.container.querySelectorAll(INTERACTIVE));
+  const before = controlsOf(view);
   // Four answers, and one draggable chip for each of Iris's two engines (Leo has one: nothing to move, but a chip is shown).
   expect(before).toHaveLength(7);
   expect(before.filter((control) => control.tagName === "INPUT")).toHaveLength(
@@ -619,7 +625,7 @@ test("the only controls on the page are the two answers for each member, the arr
   const user = userEvent.setup({ document });
   await user.click(radio(view, "Ask me first", "Iris"));
   await view.findByRole("button", { name: "Undo the change for Iris" });
-  const after = Array.from(view.container.querySelectorAll(INTERACTIVE));
+  const after = controlsOf(view);
   expect(after).toHaveLength(8);
   expect(
     after
@@ -631,9 +637,9 @@ test("the only controls on the page are the two answers for each member, the arr
   expect(view.container.querySelector("textarea")).toBeNull();
   // The only link is the light header's way back to the settings home (D174).
   expect(
-    Array.from(view.container.querySelectorAll("a")).map((link) =>
-      link.getAttribute("data-testid"),
-    ),
+    Array.from(view.container.querySelectorAll("a"))
+      .filter((link) => !link.closest('[data-testid="engines-rail"]'))
+      .map((link) => link.getAttribute("data-testid")),
   ).toEqual(["back-to-settings"]);
 });
 

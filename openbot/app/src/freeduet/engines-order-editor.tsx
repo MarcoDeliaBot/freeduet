@@ -140,6 +140,7 @@ function Chip({
             : "border-duet-hair"
         } ${disabled ? "opacity-70" : "cursor-grab active:cursor-grabbing"}`}
         data-engine={id}
+        data-slot="engine-chip"
         data-position={position}
         type="button"
         onKeyDown={(event) => onKeyDown(event, id)}

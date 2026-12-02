@@ -266,6 +266,11 @@ export const PROVIDER_IDS = [
   "openrouter",
   "cloudflare",
   "anthropic-api",
+  // D286: the person's own API credits, shown as blocked paid cards (engine_panel.py).
+  "xai",
+  "openai-api",
+  "zai-paid",
+  "google-paid",
 ] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 const PROVIDER_TAGS = ["local", "router", "free", "trial", "paid"] as const;

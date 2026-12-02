@@ -1,10 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { DuetCard, OutcomePill } from "@/components/duet/kit";
-import { PageSection } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { type ClientOptions, tryClient } from "@/lib/client";
 import {
@@ -22,7 +19,8 @@ import {
 } from "./engines-providers-text";
 import { blockText, type EnginesReading } from "./engines-text";
 import { type T, useAppLanguage } from "./i18n/provider";
-import { WorkspacePicker } from "./workspace";
+import { formatNumber } from "./i18n/translate";
+import { tokensQueryOptions } from "./engines-tokens";
 
 /**
  * The provider cards of the Engines page (D109, docs/design/engines-three-clicks.md): one card per provider, with a switch, the
@@ -70,13 +68,16 @@ function ProviderCard({
   canChange,
   memberName,
   onChanged,
+  usageToday,
 }: {
   card: ProviderView;
   canChange: boolean;
   memberName: (id: string) => string;
   onChanged: () => void;
+  /** Tokens this engine's turns used today (given and written), from the usage reading; 0 when none. */
+  usageToday: number;
 }) {
-  const { t } = useAppLanguage();
+  const { t, language } = useAppLanguage();
   const call = (path: string, options: ClientOptions & { fallback: string }) =>
     panelCall(path, options, t);
   const put = (id: string, path: string, body: unknown, fallback: string) =>
@@ -167,6 +168,12 @@ function ProviderCard({
           t("engines.providers.changeFailed"),
         );
         setWantOn(false);
+        // D286: Save also tests, so "turn on, paste, Save" is the whole job and the card says at once whether it works.
+        const response = await call(
+          `${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/test`,
+          { method: "POST", fallback: t("engines.providers.testFailed") },
+        ).catch(() => null);
+        setCheck(response ? ((await response.json()) as Check) : null);
       }
       setSaid(null);
       onChanged();
@@ -242,323 +249,361 @@ function ProviderCard({
     saveSettings.error ??
     load.error ??
     test.error;
-  const on = card.enabled || wantOn;
+  const on = card.enabled;
   const needsKeyNow = wantOn && card.needsKey && !card.keySaved;
   const needsSettingsNow = wantOn && !needsKeyNow && !card.enabled;
   const canTest = !locked && ready && card.model !== "" && !settingsChanged;
+  const state: "on" | "key" | "off" | "blocked" =
+    card.blocked !== null
+      ? "blocked"
+      : on
+        ? "on"
+        : wantOn || (card.needsKey && !card.keySaved)
+          ? "key"
+          : "off";
+  const stateLabel = {
+    on: t("engines.page.on"),
+    key: t("engines.page.needsKey"),
+    off: t("engines.page.off"),
+    blocked: t("engines.page.unavailable"),
+  }[state];
+  const [more, setMore] = useState(false);
+  const warnings = card.cloud && card.blocked === null;
 
   return (
-    <DuetCard
-      className="flex flex-col gap-4 p-5"
-      data-slot="provider"
+    <article
+      aria-label={text.name}
+      className="fde-card"
       data-provider={card.id}
+      data-slot="provider"
+      data-state={state}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="fde-card-head">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="type-body font-semibold">{text.name}</h3>
-            <OutcomePill icon={null} tone={tag.tone}>
-              {tag.label}
-            </OutcomePill>
-          </div>
-          <p className="type-label mt-1 text-duet-ink-2">
-            {providerBlurb(card.id, t)}
-          </p>
+          <h3 className="fde-name">{text.name}</h3>
+          <span className="fde-kind">{tag.label}</span>
         </div>
-        <Switch
-          aria-label={t("engines.providers.switchOn", { name: text.name })}
-          checked={on}
-          disabled={locked || busy}
-          onCheckedChange={(next) => {
-            if (!next && !card.enabled) {
-              setWantOn(false);
-              return;
-            }
-            toggle.mutate(next);
-          }}
-        />
+        <span className="fde-badge" data-state={state}>
+          {stateLabel}
+        </span>
       </div>
-
-      <p className="type-label text-duet-ink-2">{usersText(card, t)}</p>
-      {card.tag === "router" ? (
-        <p className="type-label text-duet-ink-2" role="note">
-          {t("engines.providers.routerAdvanced")}
+      <p className="fde-blurb">{providerBlurb(card.id, t)}</p>
+      <p className="fde-mono" data-testid="provider-today">
+        {usageToday > 0
+          ? t("engines.page.usageToday", {
+              count: formatNumber(usageToday, language),
+            })
+          : t("engines.page.noUsage")}
+      </p>
+      {card.blocked === "paid" ? (
+        <p className="fde-blurb" role="note">
+          {t("engines.page.paidWhy")}
+        </p>
+      ) : card.blocked === "trial_needs_card" ? (
+        <p className="fde-blurb" role="note">
+          {usersText(card, t)}
         </p>
       ) : null}
-      {card.cloud && card.blocked === null ? (
+      {needsKeyNow ? (
         <>
-          <p className="type-label text-duet-amber" role="note">
-            {card.tag === "router"
-              ? t("engines.providers.routerWarning")
-              : t("engines.providers.cloudWarning")}
-          </p>
-          {card.tag === "free" ? (
-            <p className="type-label text-duet-ink-2">
-              {t("engines.providers.freeNote")}
-            </p>
-          ) : null}
-          {card.id === "kilo" ? (
-            <p className="type-label text-duet-amber" role="note">
-              {t("engines.providers.kiloData")}
-            </p>
-          ) : null}
-          {card.id === "zai" ? (
-            <p className="type-label text-duet-amber" role="note">
-              {t("engines.providers.zaiData")}
-            </p>
-          ) : null}
-          {card.id === "google" ? (
-            <p className="type-label text-duet-amber" role="note">
-              {t("engines.providers.googleData")}
-            </p>
-          ) : null}
-          {card.id === "google" && model.endsWith("-live") ? (
-            <p className="type-label text-duet-ink-2" role="note">
-              {t("engines.providers.liveNote")}
+          <div className="fde-key">
+            <Input
+              aria-label={t("triggers.key")}
+              autoComplete="off"
+              disabled={locked}
+              id={`${ids}-key`}
+              onChange={(event) => setKey(event.target.value)}
+              placeholder={t("engines.providers.keyPlaceholder")}
+              spellCheck={false}
+              type="password"
+              value={key}
+            />
+            <Button
+              disabled={locked || busy || key.trim() === ""}
+              onClick={() => saveKey.mutate()}
+            >
+              {t("settings.save")}
+            </Button>
+          </div>
+          {warnings ? (
+            <p className="fde-blurb text-duet-amber" role="note">
+              {card.tag === "router"
+                ? t("engines.providers.routerWarning")
+                : t("engines.providers.cloudWarning")}
             </p>
           ) : null}
         </>
       ) : null}
-      {card.useFor && card.enabled ? (
-        <fieldset className="grid gap-1.5" disabled={locked || busy}>
-          <legend className="type-label text-duet-ink-2">
-            {t("engines.providers.useFor")}
-          </legend>
-          {card.useFor.available.map((id) => {
-            const ticked = card.useFor?.chosen.includes(id) ?? false;
-            const warning = ticked ? warningFor(id, t) : null;
-            return (
-              <div key={id}>
-                <label className="type-label flex items-center gap-2">
-                  <input
-                    checked={ticked}
-                    onChange={() => {
-                      const now = card.useFor?.chosen ?? [];
-                      choose.mutate(
-                        ticked
-                          ? now.filter((item) => item !== id)
-                          : [...now, id],
-                      );
-                    }}
-                    type="checkbox"
-                  />
-                  {memberName(id)}
-                </label>
-                {warning ? (
-                  <p className="type-label ml-6 text-duet-amber" role="note">
-                    {warning}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
-          {card.useFor.chosen.length === 0 ? (
-            <p className="type-label text-duet-ink-2">
-              {t("engines.providers.useForNone")}
-            </p>
-          ) : null}
-        </fieldset>
-      ) : null}
-
-      {card.blocked === null ? (
-        <div className="grid gap-3">
-          <label className="grid gap-1" htmlFor={`${ids}-address`}>
-            <span className="type-label text-duet-ink-2">
-              {t("engines.providers.address")}
-            </span>
-            <Input
-              disabled={locked || card.addressFixed}
-              id={`${ids}-address`}
-              onChange={(event) => setAddress(event.target.value)}
-              placeholder={text.addressPlaceholder}
-              value={address}
-            />
-          </label>
-          {card.tag === "router" ? (
-            <p className="type-label text-duet-ink-2">
-              {t("engines.providers.routerAddress")}
-            </p>
-          ) : null}
-
-          {freeChoice ? (
-            <div className="grid gap-1">
-              <label
-                className="type-label text-duet-ink-2"
-                htmlFor={`${ids}-model`}
-              >
-                {t("admin.credentials.model")}
-              </label>
-              <select
-                className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30"
-                disabled={locked}
-                id={`${ids}-model`}
-                onChange={(event) => setModel(event.target.value)}
-                value={model.trim() || FREE_ROUTER}
-              >
-                {freeOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name === FREE_ROUTER
-                      ? t("engines.providers.freeRouterLabel")
-                      : name}
-                  </option>
-                ))}
-              </select>
-              {sourceLine ? (
-                <p className="type-label text-duet-ink-2">{sourceLine}</p>
-              ) : null}
-              <p className="type-label text-duet-ink-2">
-                {t("engines.providers.freeModelsNote")}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-1">
-              <label
-                className="type-label text-duet-ink-2"
-                htmlFor={`${ids}-model`}
-              >
-                {t("admin.credentials.model")}
-              </label>
-              <div className="flex gap-2">
-                <Input
-                  disabled={locked}
-                  id={`${ids}-model`}
-                  list={`${ids}-models`}
-                  onChange={(event) => setModel(event.target.value)}
-                  value={model}
-                />
-                <datalist id={`${ids}-models`}>
-                  {models.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-                <Button
-                  disabled={locked || load.isPending || !ready}
-                  onClick={() => load.mutate()}
-                  variant="outline"
-                >
-                  {t("engines.providers.loadList")}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {card.needsKey ? (
-            <div className="grid gap-1">
-              <label
-                className="type-label text-duet-ink-2"
-                htmlFor={`${ids}-key`}
-              >
-                {t("triggers.key")}
-              </label>
-              {card.keySaved ? (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="type-label text-duet-green">
-                    {t("engines.providers.keySaved")}
-                  </p>
-                  <Button
-                    disabled={locked || busy}
-                    onClick={() => removeKey.mutate()}
-                    variant="outline"
-                  >
-                    {t("admin.boundaries.remove")}
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Input
-                    autoComplete="off"
-                    disabled={locked}
-                    id={`${ids}-key`}
-                    onChange={(event) => setKey(event.target.value)}
-                    placeholder={t("engines.providers.keyPlaceholder")}
-                    spellCheck={false}
-                    type="password"
-                    value={key}
-                  />
-                  <Button
-                    disabled={locked || busy || key.trim() === ""}
-                    onClick={() => saveKey.mutate()}
-                  >
-                    {t("settings.save")}
-                  </Button>
-                </div>
-              )}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {needsKeyNow ? (
-        <p className="type-label text-duet-ink-2" role="status">
-          {t("engines.providers.notOnKey")}
-        </p>
-      ) : null}
       {needsSettingsNow ? (
-        <p className="type-label text-duet-ink-2" role="status">
+        <p className="fde-blurb" role="status">
           {t("engines.providers.notOnSettings")}
         </p>
       ) : null}
       {said ? (
-        <p className="type-label text-duet-ink-2" role="status">
+        <p className="fde-blurb" role="status">
           {said}
         </p>
       ) : null}
+      {check ? (
+        <p
+          className={`fde-blurb ${check.ok ? "text-duet-green" : "text-destructive"}`}
+          role="status"
+        >
+          {checkText(check.code, t)}
+        </p>
+      ) : null}
       {failure ? (
-        <p className="type-label text-destructive" role="alert">
+        <p className="fde-blurb text-destructive" role="alert">
           {failure.message}
         </p>
       ) : null}
 
       {card.blocked === null ? (
-        <div className="mt-auto flex flex-wrap items-center gap-3 border-duet-hair-2 border-t pt-3">
+        <div className="fde-actions">
+          {on ? (
+            <Button
+              disabled={!canTest || test.isPending}
+              onClick={() => test.mutate()}
+            >
+              {t("engines.providers.test")}
+            </Button>
+          ) : (
+            <Button
+              disabled={locked || busy || wantOn}
+              onClick={() => toggle.mutate(true)}
+            >
+              {t("engines.page.turnOn")}
+            </Button>
+          )}
           {settingsChanged && ready ? (
             <Button
               disabled={locked || busy || model.trim() === ""}
               onClick={() => saveSettings.mutate()}
+              variant="outline"
             >
               {t("engines.providers.saveSettings")}
             </Button>
           ) : null}
-          <Button
-            disabled={!canTest || test.isPending}
-            onClick={() => test.mutate()}
-            variant="outline"
-          >
-            {t("engines.providers.test")}
-          </Button>
-          {check ? (
-            <p
-              className={
-                check.ok
-                  ? "type-label text-duet-green"
-                  : "type-label text-destructive"
-              }
-              role="status"
-            >
-              {checkText(check.code, t)}
-            </p>
-          ) : null}
         </div>
       ) : null}
-    </DuetCard>
+
+      {card.blocked === null ? (
+        <details
+          className="fde-details"
+          onToggle={(event) => setMore(event.currentTarget.open)}
+          open={more || needsSettingsNow}
+        >
+          <summary>{t("engines.page.details")}</summary>
+          <div className="fde-details-body">
+            <p className="fde-blurb">{usersText(card, t)}</p>
+            {card.tag === "router" ? (
+              <p className="fde-blurb" role="note">
+                {t("engines.providers.routerAdvanced")}
+              </p>
+            ) : null}
+            {warnings ? (
+              <>
+                {needsKeyNow ? null : (
+                  <p className="fde-blurb text-duet-amber" role="note">
+                    {card.tag === "router"
+                      ? t("engines.providers.routerWarning")
+                      : t("engines.providers.cloudWarning")}
+                  </p>
+                )}
+                {card.tag === "free" ? (
+                  <p className="fde-blurb">{t("engines.providers.freeNote")}</p>
+                ) : null}
+                {card.id === "kilo" ? (
+                  <p className="fde-blurb text-duet-amber" role="note">
+                    {t("engines.providers.kiloData")}
+                  </p>
+                ) : null}
+                {card.id === "zai" ? (
+                  <p className="fde-blurb text-duet-amber" role="note">
+                    {t("engines.providers.zaiData")}
+                  </p>
+                ) : null}
+                {card.id === "google" ? (
+                  <p className="fde-blurb text-duet-amber" role="note">
+                    {t("engines.providers.googleData")}
+                  </p>
+                ) : null}
+                {card.id === "google" && model.endsWith("-live") ? (
+                  <p className="fde-blurb" role="note">
+                    {t("engines.providers.liveNote")}
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+            {card.useFor && card.enabled ? (
+              <fieldset className="grid gap-1.5" disabled={locked || busy}>
+                <legend className="type-label text-duet-ink-2">
+                  {t("engines.providers.useFor")}
+                </legend>
+                {card.useFor.available.map((id) => {
+                  const ticked = card.useFor?.chosen.includes(id) ?? false;
+                  const warning = ticked ? warningFor(id, t) : null;
+                  return (
+                    <div key={id}>
+                      <label className="type-label flex items-center gap-2">
+                        <input
+                          checked={ticked}
+                          onChange={() => {
+                            const now = card.useFor?.chosen ?? [];
+                            choose.mutate(
+                              ticked
+                                ? now.filter((item) => item !== id)
+                                : [...now, id],
+                            );
+                          }}
+                          type="checkbox"
+                        />
+                        {memberName(id)}
+                      </label>
+                      {warning ? (
+                        <p
+                          className="type-label ml-6 text-duet-amber"
+                          role="note"
+                        >
+                          {warning}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })}
+                {card.useFor.chosen.length === 0 ? (
+                  <p className="type-label text-duet-ink-2">
+                    {t("engines.providers.useForNone")}
+                  </p>
+                ) : null}
+              </fieldset>
+            ) : null}
+            <label className="grid gap-1" htmlFor={`${ids}-address`}>
+              <span className="type-label text-duet-ink-2">
+                {t("engines.providers.address")}
+              </span>
+              <Input
+                disabled={locked || card.addressFixed}
+                id={`${ids}-address`}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder={text.addressPlaceholder}
+                value={address}
+              />
+            </label>
+            {card.tag === "router" ? (
+              <p className="fde-blurb">
+                {t("engines.providers.routerAddress")}
+              </p>
+            ) : null}
+            {freeChoice ? (
+              <div className="grid gap-1">
+                <label
+                  className="type-label text-duet-ink-2"
+                  htmlFor={`${ids}-model`}
+                >
+                  {t("admin.credentials.model")}
+                </label>
+                <select
+                  className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                  disabled={locked}
+                  id={`${ids}-model`}
+                  onChange={(event) => setModel(event.target.value)}
+                  value={model.trim() || FREE_ROUTER}
+                >
+                  {freeOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name === FREE_ROUTER
+                        ? t("engines.providers.freeRouterLabel")
+                        : name}
+                    </option>
+                  ))}
+                </select>
+                {sourceLine ? <p className="fde-blurb">{sourceLine}</p> : null}
+                <p className="fde-blurb">
+                  {t("engines.providers.freeModelsNote")}
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-1">
+                <label
+                  className="type-label text-duet-ink-2"
+                  htmlFor={`${ids}-model`}
+                >
+                  {t("admin.credentials.model")}
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    disabled={locked}
+                    id={`${ids}-model`}
+                    list={`${ids}-models`}
+                    onChange={(event) => setModel(event.target.value)}
+                    value={model}
+                  />
+                  <datalist id={`${ids}-models`}>
+                    {models.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                  <Button
+                    disabled={locked || load.isPending || !ready}
+                    onClick={() => load.mutate()}
+                    variant="outline"
+                  >
+                    {t("engines.providers.loadList")}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {card.needsKey && card.keySaved ? (
+              <div className="flex items-center justify-between gap-2">
+                <p className="type-label text-duet-green">
+                  {t("engines.providers.keySaved")}
+                </p>
+                <Button
+                  disabled={locked || busy}
+                  onClick={() => removeKey.mutate()}
+                  variant="outline"
+                >
+                  {t("admin.boundaries.remove")}
+                </Button>
+              </div>
+            ) : null}
+            {on ? (
+              <div>
+                <Button
+                  disabled={locked || busy}
+                  onClick={() => toggle.mutate(false)}
+                  variant="outline"
+                >
+                  {t("engines.page.turnOff")}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+    </article>
   );
 }
 
 export function EngineProviders({
   reading,
   onChanged,
-  browse = false,
 }: {
   reading: EnginesReading;
   onChanged: () => void;
-  browse?: boolean;
 }) {
   const { t } = useAppLanguage();
-  const [picked, setPicked] = useState("");
   const cards = reading.providers ?? [];
   const agents = useQuery({
     ...agentListQueryOptions(),
     enabled: cards.length > 0 && !reading.reason,
+  });
+  // D286: today's use per card, read from the usage reading the Usage section already asks for (the same cache).
+  const usage = useQuery({
+    ...tokensQueryOptions(t),
+    enabled: cards.length > 0 && !reading.reason,
+    staleTime: 30_000,
   });
   const memberName = (id: string) =>
     agents.data?.find((agent) => agent.id === id)?.name ?? id;
@@ -570,56 +615,41 @@ export function EngineProviders({
   const ordered = PROVIDER_ORDER.flatMap((id) =>
     cards.filter((card) => card.id === id),
   );
-
-  const selected =
-    ordered.find((card) => card.id === picked) ??
-    ordered.find((card) => card.enabled) ??
-    ordered[0];
+  const todayOf = (id: string) =>
+    (usage.data?.engines ?? [])
+      .filter(
+        (row) => row.engine === `${id}-assist` || row.engine === `${id}-member`,
+      )
+      .reduce(
+        (sum, row) => sum + row.today.inputTokens + row.today.outputTokens,
+        0,
+      );
   return (
-    <PageSection
-      className="mt-0"
-      description={t("engines.providers.description")}
-      title={t("engines.providers.title")}
-    >
+    <section aria-labelledby="fde-cards-title">
+      <h2 className="fde-h" id="fde-cards-title">
+        {t("engines.page.cardsTitle")}
+      </h2>
       {locked ? (
-        <p className="mt-3 text-duet-ink-2 text-sm">
+        <p className="mb-3 text-duet-ink-2 text-sm">
           {t("engines.providers.lockedOwnFile")}
         </p>
       ) : null}
       {!usable && !locked && block && block !== "choices_unreadable" ? (
-        <p className="mt-3 text-duet-ink-2 text-sm">{blockText(block, t)}</p>
+        <p className="mb-3 text-duet-ink-2 text-sm">{blockText(block, t)}</p>
       ) : null}
-      {browse && selected && (
-        <WorkspacePicker
-          label={t("engines.providers.pickerLabel")}
-          value={selected.id}
-          onChange={setPicked}
-          options={ordered.map((card) => ({
-            id: card.id,
-            label: PROVIDER_TEXT[card.id].name,
-          }))}
-        />
-      )}
-      <ul
-        className={
-          browse ? "fd-provider-list" : "mt-4 grid gap-4 lg:grid-cols-2"
-        }
-      >
+      <ul className="fde-grid">
         {ordered.map((card) => (
-          <li
-            className="min-w-0"
-            key={card.id}
-            hidden={browse && card.id !== selected?.id}
-          >
+          <li className="min-w-0" key={card.id}>
             <ProviderCard
               canChange={usable}
               card={card}
               memberName={memberName}
               onChanged={onChanged}
+              usageToday={todayOf(card.id)}
             />
           </li>
         ))}
       </ul>
-    </PageSection>
+    </section>
   );
 }

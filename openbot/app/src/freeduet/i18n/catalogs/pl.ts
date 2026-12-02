@@ -4665,9 +4665,9 @@ export const pl: Catalog<typeof EN> = {
     "Gemini odpowiada lekkim asystentom. Członek zespołu używa go tylko wtedy, gdy zaznaczysz go na stronie Silniki.",
   "connect.grok.line": "Użyj klucza xAI.",
   "connect.grok.note":
-    "Klucz Grok mógłby uruchomić tylko lekkich asystentów, nie członka zespołu, chyba że xAI udostępnia adres w formacie Claude. Tego nie sprawdzono. Logowanie kodem urządzenia pojawi się później.",
+    "Klucz Grok jest płatny. Mógłby uruchamiać tylko lekkich asystentów, bo adres xAI w formacie Claude nie był sprawdzony z Claude Code. Pozostaje wyłączony, dopóki nie da się egzekwować miesięcznego limitu.",
   "connect.grok.soon":
-    "Grok nie jest tu jeszcze dostępny: FreeDuet nie ma karty Grok, więc nie da się zapisać klucza.",
+    "Grok nie jest jeszcze dostępny. Jego karta klucza jest na stronie Silniki, wyłączona: FreeDuet nie umie jeszcze zatrzymać płatnego silnika na miesięcznym limicie, który ustawiasz.",
   "connect.glm.line": "Użyj klucza Z.ai.",
   "connect.glm.s1":
     "Utwórz klucz w ogólnym API Z.ai. Coding Plan nie jest używany.",
@@ -4698,4 +4698,34 @@ export const pl: Catalog<typeof EN> = {
   "connect.look.soon":
     "Najpierw się rozejrzyj pojawi się później. Jeszcze tego nie zbudowano.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.cardsTitle": "Silniki",
+  "engines.page.on": "Włączony",
+  "engines.page.off": "Wyłączony",
+  "engines.page.needsKey": "Potrzebuje klucza",
+  "engines.page.unavailable": "Niedostępny",
+  "engines.page.turnOn": "Włącz",
+  "engines.page.turnOff": "Wyłącz",
+  "engines.page.details": "Szczegóły",
+  "engines.page.usageToday": "{count} dziś",
+  "engines.page.noUsage": "Dziś nic",
+  "engines.page.paidWhy":
+    "Płatne środki. Na razie wyłączone: FreeDuet nie umie jeszcze zatrzymać płatnego silnika na miesięcznym limicie, który ustawiasz, więc nigdy go nie uruchamia.",
+  "engines.page.orderTitle": "Kolejność silników dla każdego członka",
+  "engines.page.orderNote":
+    "Przeciągnij znacznik, by zmienić kolejność, potem naciśnij Zapisz kolejność. Nietypowa kolejność prosi o Twoje potwierdzenie.",
+  "engines.page.col.first": "1.",
+  "engines.page.col.second": "2.",
+  "engines.page.col.third": "3.",
+  "engines.page.moreTitle": "Użycie i stany",
+  "connect.chat.title": "Połącz swoje AI",
+  "connect.chat.body":
+    "FreeDuet potrzebuje AI, by odpowiadać. Wybierz jedno: każde jest o jedno kliknięcie stąd.",
+  "connect.chat.choices": "Sposoby połączenia AI",
+  "engines.providers.blurb.xai": "Grok na Twoich środkach xAI.",
+  "engines.providers.blurb.openai-api": "API OpenAI na Twoich środkach.",
+  "engines.providers.blurb.zai-paid": "Płatne modele Z.ai na Twoich środkach.",
+  "engines.providers.blurb.google-paid":
+    "Gemini w projekcie Google z rozliczeniami.",
+  // D286-engines-end
 };
