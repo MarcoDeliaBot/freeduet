@@ -32,6 +32,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from . import gemini_live, google_limits, openai_bridge
+from .engine_prices import AnthropicUsageReader, UsageMeter
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -166,9 +167,12 @@ class SystemRoleProxy:
     def __init__(
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
-        google_limits: bool = False,
+        google_limits: bool = False, meter: UsageMeter | None = None,
     ):
-        """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt)."""
+        """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt).
+        `meter` (D287): a paid engine's turn. Every request that reaches the provider adds the usage the provider returned to it, and
+        a request that returned none marks it incomplete (the cost is then unknown, never zero)."""
+        self._meter = meter
         self._google = google_limits  # D280: Google AI Studio's host only: its quota answers are limits, never credits (google_limits.py)
         self._signatures = thought_signatures  # D276: Google's host only; a thought signature rides in the tool_use id
         # D277: the upstream is Gemini Live (a WebSocket): the hop keeps the turn's Live sessions (gemini_live.py) and answers from them.
@@ -250,6 +254,10 @@ class SystemRoleProxy:
         if path.path.rstrip("/").endswith("/v1/messages"):
             body = rewrite(body, self._pinned)
         sent = [(name, value) for name, value in headers if name.lower() not in _HOP]
+        counting = self._meter is not None and method == "POST" and path.path.rstrip("/").endswith("/v1/messages")
+        if counting:
+            # D287: the usage is read from the answer's own bytes, so they must not be compressed.
+            sent = [(name, value) for name, value in sent if name.lower() != "accept-encoding"] + [("accept-encoding", "identity")]
         try:
             upstream = self._client.build_request(method, self._base + path.path + (f"?{path.query}" if path.query else ""), headers=sent, content=body)
             response = await self._client.send(upstream, stream=True)
@@ -262,12 +270,19 @@ class SystemRoleProxy:
             head += [f"{name}: {value}" for name, value in response.headers.multi_items() if name.lower() not in _HOP]
             head += ["transfer-encoding: chunked", "connection: close"]
             writer.write(("\r\n".join(head) + "\r\n\r\n").encode("latin-1"))
-            async for chunk in response.aiter_raw():
-                if chunk:
-                    writer.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
-                    await writer.drain()
-            writer.write(b"0\r\n\r\n")
-            await writer.drain()
+            reader = AnthropicUsageReader() if counting and response.status_code == 200 else None
+            try:
+                async for chunk in response.aiter_raw():
+                    if chunk:
+                        if reader is not None:
+                            reader.feed(chunk)
+                        writer.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
+                        await writer.drain()
+                writer.write(b"0\r\n\r\n")
+                await writer.drain()
+            finally:
+                if reader is not None:
+                    reader.finish(self._meter)  # also when the answer broke off: what was billed is then not known
         finally:
             await response.aclose()
 
@@ -310,6 +325,8 @@ class SystemRoleProxy:
             await self._stream_live(request, writer, token)
             return
         payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
+        if self._meter is not None:
+            payload["stream_options"] = {"include_usage": True}  # D287: without it a provider may send no usage, and the cost is unknown
         model = str(payload.get("model") or "")
         sent = {"content-type": "application/json", "accept": "text/event-stream"}
         if token:
@@ -352,6 +369,14 @@ class SystemRoleProxy:
 
     async def _stream_openai(self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str) -> None:
         translator = openai_bridge.StreamTranslator(model, signatures=self._signatures)
+        try:
+            await self._stream_openai_with(response, writer, translator, token)
+        finally:
+            self._count_openai(translator)  # D287: whatever way the answer ended, the provider billed what it billed
+
+    async def _stream_openai_with(
+        self, response: httpx.Response, writer: asyncio.StreamWriter, translator: openai_bridge.StreamTranslator, token: str
+    ) -> None:
 
         async def send(data: bytes) -> None:
             writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
@@ -402,6 +427,21 @@ class SystemRoleProxy:
             await send(openai_bridge.sse("error", openai_bridge.error_body(problem_kind, text)))
         writer.write(b"0\r\n\r\n")
         await writer.drain()
+
+    def _count_openai(self, translator: openai_bridge.StreamTranslator) -> None:
+        """D287. This request's usage, as the provider reported it, to the meter. The output count is the larger of the provider's
+        `completion_tokens` and `total_tokens - prompt_tokens`, so thinking tokens that a provider lists in the total and not in
+        the completion are counted too; the cached count is part of the prompt count, as in the OpenAI format."""
+        if self._meter is None:
+            return
+        got = translator.reported
+        if got is None or not isinstance(got["prompt"], int) or not isinstance(got["completion"], int):
+            self._meter.unknown()
+            return
+        output = got["completion"]
+        if isinstance(got["total"], int) and not isinstance(got["total"], bool):
+            output = max(output, got["total"] - got["prompt"])
+        self._meter.add(got["prompt"], output, got["cached"] or 0, 0)
 
     # -- D277: an upstream that is Gemini Live -----------------------------------------------------
 
