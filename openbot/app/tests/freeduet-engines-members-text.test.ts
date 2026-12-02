@@ -80,6 +80,8 @@ describe("an engine that will not run", () => {
     disabled: "it is switched off",
     refused_free:
       "it names a model that is not free, so FreeDuet will not use it: choose a free model",
+    refused_path:
+      "its address is not one FreeDuet supports for this provider, so it will not use it: change the address",
     paid_gateway: "it is a paid gateway, which FreeDuet does not run yet",
     metered_off: "paid engines are switched off",
     cap_zero: "its spending cap is zero",
@@ -170,6 +172,7 @@ describe("why the controls do not work, and what a change says", () => {
         locked: 1,
         disabled: 1,
         refused_free: 1,
+        refused_path: 1,
         paid_gateway: 1,
         metered_off: 1,
         cap_zero: 1,

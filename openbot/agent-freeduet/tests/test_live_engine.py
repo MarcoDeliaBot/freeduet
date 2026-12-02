@@ -305,6 +305,44 @@ def test_a_tool_result_goes_back_as_a_tool_response_on_the_same_session_and_only
     assert [(s.new_session, s.prompt_tokens, s.response_tokens) for s in stats] == [(True, 300, 3), (False, 330, 6)]
 
 
+def usage_only(prompt, response):
+    return {"usageMetadata": {"promptTokenCount": prompt, "responseTokenCount": response, "totalTokenCount": prompt + response}}
+
+
+def test_the_usage_of_a_later_step_that_comes_in_its_own_message_after_turn_complete_is_counted_for_that_step():
+    """D282: measured live on 30 Nov 2026, step 2 of a turn was recorded as 0 input and 0 output. Its usage is read for the step
+    even when it is not on the turnComplete message, and is not left to the next step."""
+    first, second, _ = turn_requests()
+    later = [*words("It is 22:30."), {"serverContent": {"generationComplete": True}}, {"serverContent": {"turnComplete": True}}, usage_only(330, 6)]
+
+    async def go():
+        async with FakeLive(calls(("c1", "get_time", {"zone": "Europe/Rome"}), prompt=300), later) as live, Rig(live) as rig:
+            await rig.post(first)
+            status, _, events = await rig.post(second)
+            return status, events, rig.hop._live.stats
+
+    status, events, stats = run(go())
+    assert status == 200 and names(events)[-1] == "message_stop"
+    assert [(s.new_session, s.prompt_tokens, s.response_tokens) for s in stats] == [(True, 300, 3), (False, 330, 6)]
+    stops = [d for n, d in events if n == "message_delta"]
+    assert stops and stops[-1]["usage"]["output_tokens"] == 6
+
+
+def test_a_step_whose_usage_never_comes_still_ends_after_a_short_wait_and_counts_zero():
+    first, second, _ = turn_requests()
+    later = [*words("It is 22:30."), {"serverContent": {"generationComplete": True}}, {"serverContent": {"turnComplete": True}}]
+
+    async def go():
+        async with FakeLive(calls(("c1", "get_time", {"zone": "Europe/Rome"}), prompt=300), later) as live, Rig(live) as rig:
+            await rig.post(first)
+            status, _, events = await rig.post(second)
+            return status, events, rig.hop._live.stats
+
+    status, events, stats = run(go())
+    assert status == 200 and names(events)[-1] == "message_stop"
+    assert [(s.prompt_tokens, s.response_tokens) for s in stats] == [(300, 3), (0, 0)]
+
+
 def test_an_error_result_goes_back_as_an_error_response():
     first, _, _ = turn_requests()
     second = request(first["messages"] + [use(), result(text="no such zone", error=True)])

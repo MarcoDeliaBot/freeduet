@@ -2443,6 +2443,8 @@ export const tr: Catalog<typeof EN> = {
   "engines.leftOut.cap_zero": "harcama sınırı sıfır",
   "engines.leftOut.refused_free":
     "ücretsiz olmayan bir model adı veriyor, bu yüzden FreeDuet onu kullanmaz: ücretsiz bir model seçin",
+  "engines.leftOut.refused_path":
+    "adresi, FreeDuet'in bu sağlayıcı için desteklediği bir adres değil, bu yüzden FreeDuet onu kullanmaz: adresi değiştirin",
   "engines.leftOut.not_set_up": "bu kurulumda ayarlanmamış",
   "engines.leftOut.other": "çalışmayacak",
   "engines.chain.none": "Şu an bu üye için yanıt verebilecek motor yok.",

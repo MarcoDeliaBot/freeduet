@@ -2436,7 +2436,9 @@ export const ko: Catalog<typeof EN> = {
   "engines.leftOut.metered_off": "유료 엔진이 꺼져 있기",
   "engines.leftOut.cap_zero": "지출 한도가 0이기",
   "engines.leftOut.refused_free":
-    "무료가 아닌 모델을 지정하고 있어 FreeDuet이 사용하지 않기(무료 모델을 선택하세요)",
+    "무료가 아닌 모델이 지정되어 있어 무료 모델로 바꿔야 하기",
+  "engines.leftOut.refused_path":
+    "주소가 이 제공업체에서 FreeDuet이 지원하는 주소가 아니어서 주소를 바꿔야 하기",
   "engines.leftOut.not_set_up": "이 설치에 설정되어 있지 않기",
   "engines.leftOut.other": "실행되지 않기",
   "engines.chain.none": "지금은 이 멤버에게 응답할 수 있는 엔진이 없습니다.",

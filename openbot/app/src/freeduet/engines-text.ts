@@ -55,6 +55,7 @@ export type LeftOutWhy =
   | "locked"
   | "disabled"
   | "refused_free"
+  | "refused_path"
   | "paid_gateway"
   | "metered_off"
   | "cap_zero"
@@ -484,6 +485,7 @@ const LEFT_OUT_IDS: Record<LeftOutWhy, MessageId> = {
   locked: "engines.leftOut.locked",
   disabled: "engines.leftOut.disabled",
   refused_free: "engines.leftOut.refused_free",
+  refused_path: "engines.leftOut.refused_path",
   paid_gateway: "engines.leftOut.paid_gateway",
   metered_off: "engines.leftOut.metered_off",
   cap_zero: "engines.leftOut.cap_zero",

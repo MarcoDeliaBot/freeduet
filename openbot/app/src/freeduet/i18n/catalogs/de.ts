@@ -2530,6 +2530,8 @@ export const de: Catalog<typeof EN> = {
   "engines.leftOut.cap_zero": "ihr Ausgabenlimit null ist",
   "engines.leftOut.refused_free":
     "es nennt ein Modell, das nicht kostenlos ist, daher nutzt FreeDuet es nicht: Wähle ein kostenloses Modell",
+  "engines.leftOut.refused_path":
+    "seine Adresse ist keine, die FreeDuet für diesen Anbieter unterstützt, daher nutzt FreeDuet sie nicht: Ändere die Adresse",
   "engines.leftOut.not_set_up":
     "sie auf dieser Installation nicht eingerichtet ist",
   "engines.leftOut.other": "sie nicht laufen wird",
