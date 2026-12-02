@@ -311,6 +311,7 @@ async def engines_panel_save_paid(provider: str, request: Request):
             settings = engine_panel.engine_settings()
             card = engine_panel.apply_paid(
                 provider, key=body.get("key"), monthly_cap=body.get("monthlyCap"), model=body.get("model"), members=body.get("members"),
+                replace_cap=body.get("replaceCap"),
             )
             _apply_file_change(engine_panel.changed_engines(settings, engine_panel.engine_settings()))
     except engine_panel.PanelRefused as error:
@@ -340,6 +341,27 @@ async def engines_panel_switch_off_paid(provider: str):
     except engine_panel.PanelRefused as error:
         return _refusal(error)
     return JSONResponse({"provider": card}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/engines/panel/{provider}/paid/clear-unknown")
+async def engines_panel_clear_unknown(provider: str):
+    """D287 review. The person read why a paid engine is held ("a turn did not report what it cost") and chose to start again: the unknown turns
+    of this month stop holding it. Nothing is added to the spend (the real figure is on the provider's own usage page), and the router is not
+    rebuilt: the ledger is shared, so the next turn sees it."""
+    try:
+        provider_card = engine_panel._provider(provider)
+        if not provider_card.paid or provider_card.blocked is not None:
+            raise engine_panel.PanelRefused("not_paid_card")
+        async with engine_panel._lock:
+            from .engine_state import ledger_file
+            from .ledger import shared
+
+            cleared = shared(ledger_file()).clear_unknown()
+            card = next(c for c in engine_panel.panel_state()["providers"] if c["id"] == provider)
+    except engine_panel.PanelRefused as error:
+        return _refusal(error)
+    log.warning("engine panel: the person cleared %d unknown paid turn(s) of this month (the cost of those turns stays uncounted)", cleared)
+    return JSONResponse({"provider": card, "cleared": cleared}, headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/engines/panel/{provider}/key")

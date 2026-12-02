@@ -523,6 +523,37 @@ def _entry_on(entry: Any) -> bool:
     return isinstance(entry, Mapping) and entry.get("enabled") is True
 
 
+def _other_paid_live(document: Mapping[str, Any], provider: Provider) -> tuple[list[str], int]:
+    """D287 review. The OTHER paid engines that are on: the paid cards (their ids) and the entries written by hand (a count). The `metered:` block
+    is one block for all of them, so what they share is the cap, and a Save that changes it must say so."""
+    table = document.get("engines") if isinstance(document.get("engines"), Mapping) else {}
+    ours = {provider.assist_id, provider.member_id}
+    cards: list[str] = []
+    claimed: set[str] = set()
+    for other in PROVIDERS.values():
+        if not other.paid:
+            continue
+        claimed |= {other.assist_id, other.member_id}
+        if other.id != provider.id and any(
+            isinstance(table.get(name), Mapping) and table[name].get("enabled") is True and table[name].get("billing") == "metered"
+            for name in (other.assist_id, other.member_id)
+        ):
+            cards.append(other.id)
+    by_hand = sum(
+        1 for name, entry in table.items()
+        if name not in ours and name not in claimed and isinstance(entry, Mapping) and entry.get("enabled") is True and entry.get("billing") == "metered"
+    )
+    return cards, by_hand
+
+
+def _shared_cap(document: Mapping[str, Any]) -> float | None:
+    metered = document.get("metered") if isinstance(document.get("metered"), Mapping) else {}
+    value = metered.get("monthly_cap")
+    if metered.get("enabled") is True and isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return None
+
+
 def _paid_view(provider: Provider, document: Mapping[str, Any], on: bool) -> dict[str, Any]:
     """What a paid card shows about money: the models that have a price, the caps the person wrote, and what all paid engines together
     have spent today and this month (UTC), read from the spend ledger. Numbers and words from a closed list; no key, no path."""
@@ -544,6 +575,11 @@ def _paid_view(provider: Provider, document: Mapping[str, Any], on: bool) -> dic
         "capDaily": number("daily_cap") if on else None,
         "spentMonth": None, "spentToday": None, "unknownTurns": 0, "held": None, "heldUntil": None,
     }
+    # D287 review: the limit is ONE for all paid engines. The card says so, with the value now in force and who shares it.
+    shares, by_hand = _other_paid_live(document, provider)
+    view["sharedCap"] = _shared_cap(document) if (shares or by_hand) else None
+    view["sharedWith"] = shares
+    view["sharedByHand"] = by_hand
     if not on or metered.get("enforce") != "ledger" or view["capMonthly"] is None or view["capDaily"] is None:
         return view
     try:
@@ -884,6 +920,7 @@ def apply_paid(
     monthly_cap: Any = None,
     model: Any = None,
     members: Any = None,
+    replace_cap: Any = None,
     environ: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """D287. SAVE on a paid card: the key (its own file, never shown again), the entry with `billing: metered`, and the person's own
@@ -924,6 +961,12 @@ def apply_paid(
 
     document = copy.deepcopy(_load_document(environ))
     table = _engines(document)
+    # D287 review: the `metered:` block is one block for all paid engines. A Save that would change a cap other paid engines live under is
+    # not made silently: it needs the person's tick (`replaceCap`), and the card shows the value that is in force.
+    shares, by_hand = _other_paid_live(document, provider)
+    in_force = _shared_cap(document)
+    if (shares or by_hand) and in_force is not None and Decimal(str(in_force)) != cap and replace_cap is not True:
+        raise PanelRefused("cap_replace")
     earlier_member = table.get(provider.member_id) if isinstance(table.get(provider.member_id), dict) else {}
     reference = f"file:{key_file(provider, environ)}"
     shared: dict[str, Any] = {"billing": "metered", "tier": "C", "enabled": True, "model": chosen_model, "credential_secret_ref": reference}

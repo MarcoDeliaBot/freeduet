@@ -160,12 +160,43 @@ def test_members_are_the_teams_and_none_by_default_and_a_new_cap_keeps_the_ones_
     assert card("google-paid")["useFor"]["chosen"] == ["inbox"]
 
 
-def test_the_two_paid_cards_share_one_limit_and_one_cap_is_the_last_the_person_typed(data):
+def test_the_two_paid_cards_share_one_limit_and_a_different_cap_is_never_written_silently(data):
     panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE)
-    panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI)
+    # the card that is not saved yet shows the shared limit now in force and who shares it
+    shown = card("zai-paid")["paid"]
+    assert shown["sharedCap"] == 9.0 and shown["sharedWith"] == ["google-paid"] and shown["capMonthly"] is None
+    # D287 review: a different cap would replace the one the other paid engine lives under: refused, nothing written, until the person ticks
+    before = (data / "engines.yaml").read_text()
+    with pytest.raises(panel.PanelRefused) as caught:
+        panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI)
+    assert caught.value.code == "cap_replace" and (data / "engines.yaml").read_text() == before
+    assert not (data / "keys" / "zai-paid").exists()  # not even the key
+    with pytest.raises(panel.PanelRefused):
+        panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI, replace_cap="yes")  # only a real tick
+    panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI, replace_cap=True)
     assert written(data)["metered"]["monthly_cap"] == 20.0
     assert card("google-paid")["paid"]["capMonthly"] == 20.0 and card("zai-paid")["paid"]["capMonthly"] == 20.0
     assert panel.PROVIDERS["google-paid"].base_url != panel.PROVIDERS["zai-paid"].base_url
+
+
+def test_the_same_cap_needs_no_tick_and_the_only_paid_card_changes_its_own_cap_freely(data):
+    panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE)
+    panel.apply_paid("google-paid", key=None, monthly_cap=15, model=GOOGLE)  # no other paid engine lives under it
+    panel.apply_paid("zai-paid", key=KEY2, monthly_cap=15, model=ZAI)  # the same value: nothing is replaced
+    assert written(data)["metered"]["monthly_cap"] == 15.0
+
+
+def test_a_paid_entry_written_by_hand_counts_as_sharing_the_cap(data):
+    (data / "engines.yaml").write_text(yaml.safe_dump({
+        "engines": {"my-gw": {"kind": "openai-compatible", "base_url": "https://api.example.test/v1", "billing": "metered", "enabled": True,
+                              "model": "x", "credential_secret_ref": "env:SOME_KEY_NAME"}},
+        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": 5, "enforce": "ledger"},
+    }))
+    shown = card("google-paid")["paid"]
+    assert shown["sharedCap"] == 5.0 and shown["sharedByHand"] == 1
+    with pytest.raises(panel.PanelRefused) as caught:
+        panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE)
+    assert caught.value.code in ("cap_replace", "file_is_yours")  # a file with entries of the person's own is theirs: the panel never writes it
 
 
 def test_the_free_google_card_is_unchanged_and_the_paid_one_has_its_own_key(data):
@@ -367,3 +398,18 @@ def test_the_route_writes_the_save_tests_cost_into_the_ledger(data, monkeypatch)
 
     month = shared(data / "engine-ledger.json").view(panel._provider("google-paid").assist_id, Limits("USD", Decimal(100), Decimal(100)))["month"]
     assert Decimal(str(month["spent"])) == expected
+
+
+def test_the_clear_button_ends_an_unknown_cost_hold_and_only_that_one(data, client):
+    from freeduet.engine_adapter import Usage
+    from freeduet.ledger import shared
+
+    client.put("/engines/panel/google-paid/paid", json={"key": KEY, "monthlyCap": 9, "model": GOOGLE}, headers=AUTH)
+    ledger = shared(data / "engine-ledger.json")
+    ledger.record("google-paid-member", Usage(input_tokens=5, output_tokens=5), "USD")  # answered, no cost: unknown
+    assert card("google-paid")["paid"]["held"] == "unknown" and card("google-paid")["paid"]["unknownTurns"] == 1
+    assert client.post("/engines/panel/google-paid/paid/clear-unknown").status_code == 401  # the deployment token is required
+    answer = client.post("/engines/panel/google-paid/paid/clear-unknown", headers=AUTH)
+    assert answer.status_code == 200 and answer.json()["cleared"] == 1
+    assert answer.json()["provider"]["paid"]["held"] is None and card("google-paid")["paid"]["unknownTurns"] == 0
+    assert client.post("/engines/panel/google/paid/clear-unknown", headers=AUTH).status_code in (400, 409, 422)  # not a paid card

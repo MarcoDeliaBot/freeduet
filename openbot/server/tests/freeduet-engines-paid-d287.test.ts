@@ -46,6 +46,9 @@ const CARD = {
     unknownTurns: 0,
     held: "weird",
     heldUntil: null,
+    sharedCap: 9,
+    sharedWith: ["zai-paid", "not-a-card", 5],
+    sharedByHand: 2,
     secretPath: "/data/keys/google-paid",
     key: KEY,
   },
@@ -169,6 +172,7 @@ describe("Save on a paid card", () => {
       key: KEY,
       monthlyCap: 9,
       model: "gemini-2.5-flash",
+      replaceCap: false, // D287 review: no tick, no replacement of a shared limit
       members: ["chef"],
     });
     expect(stub.calls()[0]?.path).toBe("/engines/panel/google-paid/paid");
@@ -234,6 +238,7 @@ describe("Save on a paid card", () => {
       key: null,
       monthlyCap: null,
       model: null,
+      replaceCap: false,
     });
   });
 
@@ -356,5 +361,58 @@ describe("the list", () => {
     ]);
     expect(body.providers[1].paid).toBeNull();
     expect(body.providers[0].paid.capMonthly).toBe(9);
+  });
+});
+
+describe("D287 review", () => {
+  test("a replaced shared limit needs a real tick: only the boolean true is forwarded, anything else is false", async () => {
+    const stub = agent(() => Response.json({ provider: CARD, test: { ok: true, code: "ok" } }));
+    const { call } = setup(stub.reach);
+    await call("PUT", "/providers/google-paid/paid", { ...SAVE, replaceCap: "yes" });
+    await call("PUT", "/providers/google-paid/paid", { ...SAVE, replaceCap: true });
+    const sent = stub.calls().map((c) => JSON.parse(c.body).replaceCap);
+    expect(sent).toEqual([false, true]);
+  });
+
+  test("the agent's cap_replace word is answered with its sentence, and the shared-limit facts of a card are closed lists and numbers", async () => {
+    const stub = agent((_request, path) =>
+      path.endsWith("/paid")
+        ? Response.json({ error: "cap_replace", code: "cap_replace" }, { status: 409 })
+        : Response.json({}),
+    );
+    const { call } = setup(stub.reach);
+    const answer = await call("PUT", "/providers/google-paid/paid", SAVE);
+    expect(answer.status).toBe(409);
+    expect(JSON.stringify(await answer.json())).toContain("share one monthly limit");
+    const listing = agent(() => Response.json({ editable: true, reason: null, providers: [CARD] }));
+    const view = setup(listing.reach);
+    const list = await (await view.call("GET", "")).json();
+    const paid = list.providers.find((c: { id: string }) => c.id === "google-paid").paid;
+    expect(paid.sharedCap).toBe(9);
+    expect(paid.sharedWith).toEqual(["zai-paid"]);
+    expect(paid.sharedByHand).toBe(2);
+  });
+
+  test("the clear button is one POST, recorded, and answered with the card", async () => {
+    const stub = agent(() => Response.json({ provider: CARD, cleared: 2 }));
+    const { call, events } = setup(stub.reach);
+    const answer = await call("POST", "/providers/google-paid/paid/clear-unknown");
+    expect(answer.status).toBe(200);
+    expect(stub.calls()[0]).toMatchObject({ method: "POST", path: "/engines/panel/google-paid/paid/clear-unknown" });
+    expect(JSON.stringify(events[0])).toContain("engine_paid_unknown_cleared");
+  });
+
+  test("hosted FreeDuet does not run a person's own paid engines: the three routes answer 404 and nothing reaches the agent", async () => {
+    const stub = agent(() => Response.json({ provider: CARD }));
+    const hosted = { ...stub.reach, environment: { FREEDUET_DEPLOYMENT: "hosted" } };
+    const { call, events } = setup(hosted);
+    for (const [method, path, body] of [
+      ["PUT", "/providers/google-paid/paid", SAVE],
+      ["DELETE", "/providers/google-paid/paid", undefined],
+      ["POST", "/providers/google-paid/paid/clear-unknown", undefined],
+    ] as const)
+      expect((await call(method, path, body)).status).toBe(404);
+    expect(stub.calls()).toEqual([]);
+    expect(events).toEqual([]);
   });
 });

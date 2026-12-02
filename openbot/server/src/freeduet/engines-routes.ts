@@ -300,6 +300,10 @@ export type PaidView = {
   unknownTurns: number;
   held: "daily" | "monthly" | "unknown" | null;
   heldUntil: string | null;
+  /** D287 review: the limit is one for all paid engines. The value in force when another paid engine is on, and which cards share it. */
+  sharedCap: number | null;
+  sharedWith: string[];
+  sharedByHand: number;
 };
 const PAID_HELD = ["daily", "monthly", "unknown"] as const;
 
@@ -340,6 +344,8 @@ export const PANEL_SENTENCES: Record<string, string> = {
     "The monthly limit must be a number above 0 with at most two decimals. Nothing was saved.",
   model_no_price:
     "FreeDuet has no price for that model, so it cannot count what it costs. Choose a model from the list. Nothing was saved.",
+  cap_replace:
+    "Your paid engines share one monthly limit, and this Save would change it. Tick the box to replace it. Nothing was saved.",
   paid_not_ready:
     "FreeDuet could not hold this engine to your limit, so it did not save it. Nothing was changed.",
   trial_needs_card:
@@ -468,6 +474,14 @@ function paidOf(value: unknown): PaidView | null {
         ? Math.min(Math.floor(raw.unknownTurns), 1_000_000)
         : 0,
     held: PAID_HELD.find((known) => known === raw.held) ?? null,
+    sharedCap: money("sharedCap"),
+    sharedWith: (Array.isArray(raw.sharedWith) ? raw.sharedWith : [])
+      .filter((id): id is ProviderId => PROVIDER_IDS.some((known) => known === id))
+      .slice(0, 16),
+    sharedByHand:
+      typeof raw.sharedByHand === "number" && raw.sharedByHand >= 0
+        ? Math.min(Math.floor(raw.sharedByHand), 1000)
+        : 0,
     heldUntil: text("heldUntil", 40),
   };
 }
@@ -1549,6 +1563,9 @@ export function createEnginesRoutes(
   // the members it may serve. Agent-freeduet writes the key, the entry and the person's own `metered:` words, then asks the provider one
   // small question with the saved key. The same guards and the same audit as a card change; the key is not in the audit row.
   routes.put("/providers/:providerId/paid", async (context) => {
+    // Hosted FreeDuet does not run a person's own paid engines (the spend ledger and its limits are one file of one install): not there.
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
     const { refused, viaTunnel, id } = await providerGuard(context);
     if (refused || !id) return refused as Response;
     if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
@@ -1580,6 +1597,7 @@ export function createEnginesRoutes(
           ? body.model
           : null,
     };
+    send.replaceCap = body.replaceCap === true; // D287 review: only a real tick replaces a limit other paid engines live under
     if ("members" in body)
       send.members = Array.isArray(body.members)
         ? body.members.slice(0, 64)
@@ -1625,6 +1643,9 @@ export function createEnginesRoutes(
 
   // D287. The one button that switches a paid card off: the next message cannot use it.
   routes.delete("/providers/:providerId/paid", async (context) => {
+    // Hosted FreeDuet does not run a person's own paid engines (the spend ledger and its limits are one file of one install): not there.
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
     const { refused, viaTunnel, id } = await providerGuard(context);
     if (refused || !id) return refused as Response;
     if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
@@ -1640,6 +1661,31 @@ export function createEnginesRoutes(
       context.var.actor.id,
       id,
       "engine_paid_switched_off",
+      {},
+      viaTunnel,
+    );
+    return context.json({ provider: card }, 200, noStore);
+  });
+
+  // D287 review. After reading why a paid engine is held ("a turn did not report its cost"), the person starts it again: one button.
+  routes.post("/providers/:providerId/paid/clear-unknown", async (context) => {
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
+    const { refused, viaTunnel, id } = await providerGuard(context);
+    if (refused || !id) return refused as Response;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    const answer = await callPanel(reach(), "POST", `/${id}/paid/clear-unknown`);
+    const card = providerOf(
+      (answer?.body as { provider?: unknown } | null)?.provider,
+    );
+    if (answer?.status !== 200 || !card) {
+      const failure = panelRefusal(answer);
+      return context.json(failure.body, failure.status);
+    }
+    await recordProvider(
+      context.var.actor.id,
+      id,
+      "engine_paid_unknown_cleared",
       {},
       viaTunnel,
     );

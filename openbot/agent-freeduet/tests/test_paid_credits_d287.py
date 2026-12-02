@@ -373,3 +373,32 @@ def test_a_paid_assistant_that_failed_before_it_was_billed_records_nothing_and_o
     with pytest.raises(Exception):
         asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
     assert recorded[0] is not None and recorded[0].cost is not None and recorded[0].cost > 0  # it may have been billed: counted at the most it could cost
+
+
+# ── D287 review: an old hand-written paid entry is live after the upgrade, so the start says so ───────────────
+
+
+def test_each_live_paid_engine_is_named_in_the_log_once_at_start(tmp_path, monkeypatch, caplog):
+    from freeduet import engine_router
+
+    monkeypatch.setattr(engine_router, "_ANNOUNCED_PAID", set())
+    with Provider(reply(usage())) as up:
+        with caplog.at_level("WARNING", logger="freeduet.engine_router"):
+            build(tmp_path, monkeypatch, up)
+            # a router rebuilt by a card change does not repeat the line
+            monkeypatch.setattr(engine_router, "_ANNOUNCED_PAID", engine_router._ANNOUNCED_PAID)
+            second = tmp_path / "second"
+            second.mkdir()
+            build(second, monkeypatch, up)
+    lines = [r.getMessage() for r in caplog.records if "is live" in r.getMessage()]
+    assert len(lines) == 1 and lines[0].startswith("paid engine gw is live") and "10" in lines[0] and "USD" in lines[0]
+    assert KEY not in lines[0]
+
+
+def test_a_paid_engine_the_router_did_not_attach_to_the_ledger_is_never_started(client, fake_cli, tmp_path, monkeypatch):
+    with Provider(reply(usage())) as up:
+        team = build(tmp_path, monkeypatch, up, chain_ids=("gw",), pin="gw")
+        team.router.adapters["gw"]._spend = None  # nothing holds it to the limits
+        events = go(client, team)
+        assert events[-1]["type"] == "RUN_ERROR" and "not held to your limits" in events[-1]["message"]
+        assert up.requests == [] and not (team.dir / "count").exists()  # no CLI started, nothing asked of the provider
