@@ -350,7 +350,7 @@ Use a clean Windows 11 (a snapshot, or a PC with no WSL). A normal user account,
 10. When all rows are Done, expect the browser to open at "Connect your AI" (`http://localhost:3010/settings/connect`). If it does not open, press "Open FreeDuet". Write down whether `localhost:3010` answers from Windows.
 11. Choose a way to connect your AI (any one), open the chat and send "hello". Expect Iris's answer: the first chat.
 12. Close the app, open it again: expect "FreeDuet is installed". Press "Check this computer again": expect the same rows Done and no prompt.
-13. Optional, on a second pass with the tick on: untick nothing, press Install on a fresh machine and write down whether `systemctl status freeduet` inside Ubuntu shows the service after `wsl --shutdown` and a new Ubuntu start.
+13. Optional, on a second clean machine or snapshot, with the service tick ticked before "Install FreeDuet": write down whether `systemctl status freeduet` inside Ubuntu shows the service after `wsl --shutdown` and a new Ubuntu start.
 14. Send the maintainer: the log files in `%LOCALAPPDATA%\com.freeduet.desktop\logs`, the output of `wsl --status` and `wsl --list --verbose`, and the screens of steps 4 to 6 and 10.
 
 ### Live test checklist for an agency client's PC
@@ -379,4 +379,4 @@ Before the visit: a Windows 10 (version 2004 or newer) or 11 PC with 16 GB of me
 | Where the checkout lives | (a) `%LOCALAPPDATA%\com.freeduet.desktop\freeduet` (a `/mnt/c` path in Ubuntu), as built; (b) inside Ubuntu's own disk | (b) once the first run shows how slow (a) is | Docker builds and node_modules are far faster on the Linux disk, but (b) needs `install.ps1` to copy into Ubuntu, which is a change to a script that cannot run here. |
 | The service by default | as section 12 | unchanged | A real Windows run must show it works first. |
 
-Reported as narrowed (rule of 28 November 2026): the restart resume (the person reopens the app), the page opens in the browser, and the screen is English only. Ho fatto bene?
+Reported as narrowed (rule of 28 November 2026): the restart resume (the person reopens the app), the page opens in the browser, and the screen is English only.
