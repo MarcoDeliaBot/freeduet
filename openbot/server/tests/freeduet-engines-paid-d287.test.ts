@@ -193,6 +193,9 @@ describe("Save on a paid card", () => {
       unknownTurns: 0,
       held: null,
       heldUntil: null,
+      sharedCap: 9,
+      sharedWith: ["zai-paid"], // the card's own list is closed: an id that is not a card, and a number, are dropped
+      sharedByHand: 2,
     });
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
