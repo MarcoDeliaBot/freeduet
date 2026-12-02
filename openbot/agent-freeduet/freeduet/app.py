@@ -110,6 +110,27 @@ def _engine_hold(engine_id: str) -> str | None:
         return None
 
 
+def _paid_hold(engine_id: str) -> str | None:
+    """D287: the spend ledger's verdict on a paid light assistant, as a sentence, or None when it may be called. A state that cannot be
+    read is a hold: nothing paid is called without the ledger."""
+    try:
+        state = getattr(app.state, "engine_state", None)
+        if state is None:
+            return "FreeDuet cannot read what paid engines have cost, so it does not call it."
+        if not state.is_ledgered(engine_id):
+            return "FreeDuet is not holding it to your limits, so it does not call it."
+        hold = state.hold_of(engine_id)
+        return hold.sentence(engine_id) if hold is not None else None
+    except Exception:  # noqa: BLE001
+        return "FreeDuet cannot read what paid engines have cost, so it does not call it."
+
+
+def _paid_record(engine_id: str, usage) -> None:
+    state = getattr(app.state, "engine_state", None)
+    if state is not None:
+        state.record_spend(engine_id, usage)
+
+
 def _engine_for_a_turn() -> EngineAdapter | None:
     """Claude Code with its turns recorded. If the state cannot be had the turn runs unrecorded (None is
     the segment's own default engine): recording is never a reason to fail it."""
@@ -279,6 +300,39 @@ async def engines_panel_save_key(provider: str, request: Request):
     return JSONResponse({"keySaved": True}, headers={"Cache-Control": "no-store"})
 
 
+@app.put("/engines/panel/{provider}/paid")
+async def engines_panel_save_paid(provider: str, request: Request):
+    """D287. SAVE on a paid card: {"key": text|null, "monthlyCap": number, "model": text, "members": [ids]|null}. Writes the key, the entry and
+    the person's own `metered:` words, then asks the provider one small question with the saved key. The key is never in the answer."""
+    body = await _json_body(request)
+    try:
+        async with engine_panel._lock:
+            settings = engine_panel.engine_settings()
+            card = engine_panel.apply_paid(
+                provider, key=body.get("key"), monthly_cap=body.get("monthlyCap"), model=body.get("model"), members=body.get("members"),
+            )
+            _apply_file_change(engine_panel.changed_engines(settings, engine_panel.engine_settings()))
+    except engine_panel.PanelRefused as error:
+        return _refusal(error)
+    try:
+        checked = await engine_panel.test_provider(provider)
+    except engine_panel.PanelRefused as error:
+        checked = {"ok": False, "code": error.code}
+    return JSONResponse({"provider": card, "test": checked}, headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/engines/panel/{provider}/paid")
+async def engines_panel_switch_off_paid(provider: str):
+    """D287. The one button that switches a paid card off: the next message cannot use it."""
+    try:
+        async with engine_panel._lock:
+            card = engine_panel.switch_off_paid(provider)
+            _apply_file_change()
+    except engine_panel.PanelRefused as error:
+        return _refusal(error)
+    return JSONResponse({"provider": card}, headers={"Cache-Control": "no-store"})
+
+
 @app.delete("/engines/panel/{provider}/key")
 async def engines_panel_remove_key(provider: str):
     try:
@@ -287,7 +341,10 @@ async def engines_panel_remove_key(provider: str):
             # A cloud engine with no key cannot answer, so the card goes off with it.
             card = next((c for c in engine_panel.panel_state()["providers"] if c["id"] == provider), None)
             if card is not None and card["enabled"] and card["needsKey"] and not engine_panel.own_file_in_use():
-                engine_panel.apply_change(provider, enabled=False)
+                if card.get("paid") is not None:
+                    engine_panel.switch_off_paid(provider)  # D287: a paid card goes off through its own button's path
+                else:
+                    engine_panel.apply_change(provider, enabled=False)
                 _apply_file_change()
     except engine_panel.PanelRefused as error:
         return _refusal(error)
@@ -515,6 +572,10 @@ def mount_server_calls(target: FastAPI, module_name: str = SERVER_CALLS_MODULE) 
     # D238: the server's own short calls (the reviewer, titles, routing) do not start an engine the breaker already holds.
     if hasattr(runtime, "engine_hold"):
         runtime.engine_hold = _engine_hold
+    # D287: a paid light assistant asks the spend ledger before a call and writes the call's cost down after it.
+    if hasattr(runtime, "paid_hold"):
+        runtime.paid_hold = _paid_hold
+        runtime.paid_record = _paid_record
     target.include_router(module.router)
     return True
 

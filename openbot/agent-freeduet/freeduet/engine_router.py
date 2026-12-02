@@ -87,6 +87,7 @@ from .engines import (
     exclusion_reason,
     is_free_cloud,
     ledger_engine_ids,
+    paid_assistant_ids,
     claude_choice_for,
     order_logins_first,
     ordered_chain,
@@ -99,7 +100,7 @@ from .engines import (
 )
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT, Failure
 from .tools_as_text import NOTE as TOOLS_AS_TEXT_NOTE, TOOLS_AS_TEXT, looks_like_tool_call_text
-from .ledger import DAILY, Ledger, Limits
+from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
 from .segment import CONTEXT_TOO_SMALL, SegmentNotes, run_segment
 
@@ -286,9 +287,9 @@ class Router:
         # The engines that cost money and that the person put under `metered.enforce: ledger` are held to the limits by a
         # ledger, which is made here so that none of them can ever run without one (`ledger` is for tests). A default
         # install has none of them: no ledger is made, no file is read, and nothing below runs.
-        held = ledger_engine_ids(config) & set(self.adapters)
+        held = ledger_engine_ids(config) & (set(self.adapters) | paid_assistant_ids(config))
         if held:
-            state.attach_ledger(ledger if ledger is not None else Ledger(ledger_file()), Limits.of(config.metered), frozenset(held))
+            state.attach_ledger(ledger if ledger is not None else shared_ledger(ledger_file()), Limits.of(config.metered), frozenset(held))
         # A paid gateway the person switched on and that does not run (it has no adapter): `GET /engines` lists it as
         # refused, with the reason, so the person can see it did not simply vanish.
         for engine in refused_paid_gateways(config):

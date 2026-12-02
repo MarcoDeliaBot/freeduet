@@ -20,6 +20,8 @@ from threading import Lock
 from typing import Any
 from urllib.parse import urlsplit
 
+from .engine_adapter import Usage
+
 PRICES_FILE = Path(__file__).resolve().parent / "paid_prices.json"
 MILLION = Decimal(1_000_000)
 _MAX_TOKENS = 10**12
@@ -241,3 +243,16 @@ class AnthropicUsageReader:
             meter.unknown()
             return
         meter.add(plain + read + write, output, read, write)
+
+
+def paid_usage(meter: UsageMeter, base_url: str | None, model: str | None) -> Usage | None:
+    """D287. What a paid turn reports to the spend ledger: the tokens the provider returned and the cost worked out from them with the
+    price of this exact model (None, so "cost unknown", when there is no row or a request returned no usage). None when no request
+    reached the provider with success: nothing was billed, so there is no turn to count."""
+    if meter.requests == 0:
+        return None
+    cost = turn_cost(price_row(base_url, model), meter)
+    return Usage(
+        input_tokens=meter.input, output_tokens=meter.output, cost=cost, currency=table_currency() if cost is not None else None,
+        cache_read_tokens=meter.cache_read, cache_write_tokens=meter.cache_write,
+    )

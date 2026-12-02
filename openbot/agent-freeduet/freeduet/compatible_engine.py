@@ -90,7 +90,7 @@ from .engine_adapter import (
     Usage,
 )
 from .engine_errors import EngineLimit, describe
-from .engine_prices import UsageMeter, price_row, turn_cost, table_currency
+from .engine_prices import UsageMeter, paid_usage
 from .engines import (
     COMPATIBLE_KIND,
     Engine,
@@ -343,18 +343,13 @@ def note_usage(health: Health, parser: StreamParser) -> None:
 
 def note_paid_usage(health: Health, meter: UsageMeter, engine: Engine) -> None:
     """D287. A PAID engine's turn: what the provider returned for every request of the turn (``meter``, filled by the hop), and the
-    cost worked out from it with the price of this exact model (``engine_prices.turn_cost``). A turn in which no request reached the
-    provider with success reports nothing (nothing was billed). A request that returned no usage, or a model with no price, leaves the
-    cost unknown (None), and the ledger holds the engine. Swallows whatever goes wrong, as ``note_usage`` does."""
+    cost worked out from it with the price of this exact model (:func:`engine_prices.paid_usage`). A turn in which no request reached
+    the provider with success reports nothing (nothing was billed). A request that returned no usage, or a model with no price, leaves
+    the cost unknown, and the ledger holds the engine. Swallows whatever goes wrong, as ``note_usage`` does."""
     try:
-        if meter.requests == 0:
-            return
-        cost = turn_cost(price_row(engine.base_url, engine.model), meter)
-        health.usage = Usage(
-            input_tokens=meter.input, output_tokens=meter.output, cost=cost,
-            currency=table_currency() if cost is not None else None,
-            cache_read_tokens=meter.cache_read, cache_write_tokens=meter.cache_write,
-        )
+        used = paid_usage(meter, engine.base_url, engine.model)
+        if used is not None:
+            health.usage = used
     except Exception:  # noqa: BLE001
         return
 

@@ -518,3 +518,21 @@ def _parse_document(data: bytes) -> tuple[list[dict[str, Any]], Buckets, Buckets
     if turns is None or days is None or months is None:
         return None
     return turns, days, months, currency
+
+
+# ── One ledger for one file in one process (D287) ──────────────────────────────────────────────────
+
+_SHARED: dict[str, Ledger] = {}
+_SHARED_LOCK = threading.Lock()
+
+
+def shared(path: str | os.PathLike[str]) -> Ledger:
+    """The one ledger of this process for this file. The router is rebuilt each time the Engines page saves a card, and a turn
+    that is still running ends in the OLD router: two ledgers on one file would each write the file whole and lose what the other
+    counted. So every router, and the page's own spend figures, share one."""
+    key = os.path.realpath(os.fspath(path))
+    with _SHARED_LOCK:
+        found = _SHARED.get(key)
+        if found is None:
+            found = _SHARED[key] = Ledger(path)
+        return found

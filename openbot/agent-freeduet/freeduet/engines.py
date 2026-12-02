@@ -1257,6 +1257,12 @@ def ledger_engine_ids(config: EnginesConfig) -> frozenset[str]:
     )
 
 
+def paid_assistant_ids(config: EnginesConfig) -> frozenset[str]:
+    """D287. The paid light assistants that may run (:func:`assistant_chain`): they have no adapter, so the router adds them to
+    the engines the spend ledger holds to the limits by this list."""
+    return frozenset(engine.id for engine in assistant_chain(config) if is_paid_assistant(engine))
+
+
 def order_logins_first(engines: Iterable[Engine]) -> list[Engine]:
     """Subscription, then free, then metered. Stable, so the file's order holds within a group."""
     return sorted(engines, key=lambda engine: BILLING_RANK[engine.billing])
