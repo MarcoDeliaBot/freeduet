@@ -500,6 +500,8 @@ def _checked_cap(value: Any) -> "Decimal":
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise PanelRefused("cap_shape")
     text = value.strip() if isinstance(value, str) else str(value)
+    if isinstance(value, str) and not re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,2})?", text):
+        raise PanelRefused("cap_shape")  # digits and at most two decimals: no sign, no exponent, no word
     try:
         amount = Decimal(text)
     except InvalidOperation as error:

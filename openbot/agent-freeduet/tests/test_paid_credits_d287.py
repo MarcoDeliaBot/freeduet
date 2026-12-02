@@ -264,3 +264,110 @@ def test_a_paid_engine_is_after_the_logins_and_free_engines_whatever_order_the_f
     # Only the person's own, confirmed order (`own_order`) keeps a paid engine first.
     config = parse_engines({"engines": engines, "chains": {"default": ["login"], "chef": ["paid", "login"]}, "metered": metered, "own_order": ["chef"]})
     assert [e.id for e in ordered_chain("chef", config)] == ["paid", "login"]
+
+
+# ── The light assistants: the same limits, the same ledger, always after the logins and the free engines ──
+
+import httpx
+
+from freeduet import server_calls as aux
+from freeduet.assistants import AssistantClient
+from freeduet.server_calls import TextRequest
+
+
+def assistants_config(monthly=10, extra_free=True):
+    engines = {
+        "login": {"kind": "cli", "command": "claude", "billing": "subscription", "tier": "A", "enabled": True},
+        "paid": {"kind": "openai-compatible", "base_url": "https://api.z.ai/api/paas/v4", "billing": "metered", "model": "glm-4.5-air", "tier": "C",
+                 "credential_secret_ref": "env:K_D287", "enabled": True},
+    }
+    chain = ["paid"]
+    if extra_free:
+        engines["free"] = {"kind": "openai-compatible", "base_url": "https://api.groq.com/openai/v1", "billing": "free", "model": "x", "tier": "C", "enabled": True}
+        chain = ["paid", "free"]  # the file lists the paid one first
+    return parse_engines({
+        "engines": engines, "chains": {"default": ["login"]}, "assistants": {"enabled": True, "chain": chain},
+        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": monthly, "enforce": "ledger"},
+    })
+
+
+def test_a_paid_assistant_is_planned_last_after_the_free_engines_and_the_logins_whatever_order_the_file_lists():
+    config = assistants_config()
+    planned = [e.id for e in aux.plan(aux.Purpose.TITLE, config)]
+    assert planned.index("free") < planned.index("login") < planned.index("paid") and planned[-1] == "paid"
+
+
+def make_runtime(config, replies, *, hold=None, record=None):
+    seen = []
+
+    def handler(request: httpx.Request):
+        seen.append(json.loads(request.content))
+        status, body = replies.pop(0)
+        return httpx.Response(status, json=body)
+
+    runtime = aux.AuxRuntime(
+        engines=config, assistant=AssistantClient(transport=httpx.MockTransport(handler)),
+        resolve_secret=lambda ref: KEY, paid_hold=hold, paid_record=record,
+    )
+    return runtime, seen
+
+
+def good(prompt=1000, completion=500, cached=200):
+    return (200, {"choices": [{"message": {"content": "Hello."}}], "usage": {
+        "prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion,
+        "prompt_tokens_details": {"cached_tokens": cached}}})
+
+
+def paid_request():
+    return TextRequest(model="x", system="s", messages=(("user", "hi"),), max_tokens=50)
+
+
+def test_a_paid_assistant_call_writes_its_cost_down_with_the_usage_the_provider_returned():
+    config, recorded = assistants_config(), []
+    runtime, seen = make_runtime(config, [good()], hold=lambda _id: None, record=lambda engine, used: recorded.append((engine, used)))
+    text = asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert text == "Hello." and "stream_options" not in seen[0]
+    (engine, used), = recorded
+    # glm-4.5-air: input 0.2, cached 0.03, output 1.1 per million: (800 * 0.2 + 200 * 0.03 + 500 * 1.1) / 1e6 = 0.000716
+    assert engine == "paid" and (used.input_tokens, used.output_tokens) == (1000, 500) and used.cost == Decimal("0.000716") and used.currency == "USD"
+
+
+def test_a_paid_assistant_the_ledger_holds_is_not_called_at_all():
+    config, recorded = assistants_config(), []
+    runtime, seen = make_runtime(config, [good()], hold=lambda _id: "paid reached the monthly limit you set (10.00 USD).", record=lambda *a: recorded.append(a))
+    with pytest.raises(aux.EngineUnavailable) as caught:
+        asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert "monthly limit" in str(caught.value) and seen == [] and recorded == []
+
+
+def test_a_paid_assistant_with_no_ledger_wired_is_refused_as_before_and_nothing_is_sent():
+    config = assistants_config()
+    runtime, seen = make_runtime(config, [good()])
+    with pytest.raises(aux.EngineUnavailable):
+        asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert seen == []
+
+
+def test_a_paid_assistant_answer_with_no_usage_is_recorded_as_a_cost_unknown_never_zero():
+    config, recorded = assistants_config(), []
+    runtime, _ = make_runtime(config, [(200, {"choices": [{"message": {"content": "Hello."}}]})], hold=lambda _id: None, record=lambda e, u: recorded.append(u))
+    asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert recorded[0].cost is None  # the ledger counts it as unknown and holds the engine
+
+
+def test_a_paid_assistant_that_failed_before_it_was_billed_records_nothing_and_one_that_timed_out_after_sending_is_unknown():
+    config, recorded = assistants_config(), []
+    runtime, _ = make_runtime(config, [(401, {"error": "bad"})], hold=lambda _id: None, record=lambda e, u: recorded.append(u))
+    with pytest.raises(Exception):
+        asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert recorded == [None]  # refused: nothing billed, so no turn
+
+    def slow(request):
+        raise httpx.ReadTimeout("slow", request=request)
+
+    recorded.clear()
+    runtime = aux.AuxRuntime(engines=config, assistant=AssistantClient(transport=httpx.MockTransport(slow)), resolve_secret=lambda ref: KEY,
+                             paid_hold=lambda _id: None, paid_record=lambda e, u: recorded.append(u))
+    with pytest.raises(Exception):
+        asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
+    assert recorded[0] is not None and recorded[0].cost is None  # it may have been billed and nobody can say how much
