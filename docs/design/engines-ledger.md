@@ -152,3 +152,7 @@ now lists the new `usage` field and pins the four fields of `Usage`.
 
 Not built: the `freeduet_usage` table, the savings card, the dashboard's numbers, the person's price table, per-member and
 per-model figures, and any real check. Nothing in the server or the app changed.
+
+### D287 (2 December 2026): the switch is opened
+
+Decision 1 (the switch) is taken: "Sì crediti API". `PAID_GATEWAYS_OPEN` is True and `COST_REPORTING_KINDS` lists `anthropic-compatible` and `openai-compatible` (USD). The cost of a turn is computed at the loopback hop from the provider's own usage figures times a dated row of `paid_prices.json` (`engine_prices.py`); the CLI's `total_cost_usd` is still not used. A model without a row is refused (`GAP_PRICE`); a request answered with no usage makes the cost unknown and the ledger holds the engine. `ledger.shared` gives one ledger per file, so a rebuilt router cannot lose a running turn's spend. Light assistants (`assistants.chain`) may hold a metered `openai-compatible` entry under `enforce: ledger`, planned last and checked by `paid_hold` before and `paid_record` after. The cards: Z.ai paid and Google paid are open; Anthropic API, OpenAI and xAI are blocked (`no_price`). The daily cap the card writes is a tenth of the monthly cap, rounded up to the cent (this document's own rule, to confirm). Not verified live; see [M1_PLAN.md](../M1_PLAN.md) section 226.
