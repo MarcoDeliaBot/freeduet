@@ -604,12 +604,6 @@ export function EngineMembersList({
         </fieldset>
       ) : null}
       <DuetCard className="mt-4">
-        <div aria-hidden="true" className="fde-order-cols">
-          <span>{t("engines.page.col.first")}</span>
-          <span>{t("engines.page.col.second")}</span>
-          <span>{t("engines.page.col.third")}</span>
-          <span className="ml-auto">{t("engines.today")}</span>
-        </div>
         <ul
           aria-label={t("engines.list.label")}
           className="divide-y divide-duet-hair-2"
@@ -642,7 +636,9 @@ export function EngineMembersList({
               ticked={ticked[member.id] === true}
               today={
                 todayOf(member.id) > 0
-                  ? formatNumber(todayOf(member.id), language)
+                  ? t("engines.page.usageToday", {
+                      count: formatNumber(todayOf(member.id), language),
+                    })
                   : "—"
               }
               undoLast={undoLast}
