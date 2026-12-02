@@ -300,6 +300,7 @@ impl Session {
             // The sentence of install.ps1 and of install.sh (D289): it is the reason the screen shows.
             if text.starts_with("FreeDuet is already installed")
                 || text.starts_with("FreeDuet seems to have been installed")
+                || text.starts_with("FreeDuet may already be installed")
             {
                 self.said_installed = true;
                 if self.snapshot.reason.is_none() {

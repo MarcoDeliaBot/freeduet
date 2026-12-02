@@ -882,3 +882,18 @@ fn the_app_and_the_windows_script_never_pass_the_flag_that_skips_a_leftover() {
     assert!(!app.contains(&flag) && !script.contains("ignore-existing"));
     assert!(!switches(Mode::Install, true).iter().any(|s| s.contains("ignore-existing")));
 }
+
+#[test]
+fn a_freeduet_that_may_be_installed_is_the_same_stop_with_its_own_words() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet may already be installed in Ubuntu on this computer (a FreeDuet folder at /srv/fd/old). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("could not tell whether it is running"));
+}

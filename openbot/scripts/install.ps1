@@ -443,13 +443,14 @@ function Get-InstallerPlan {
     # A FreeDuet that is installed in Ubuntu already: stop before any step, whatever else is missing.
     $alreadyInstalled = $false
     $alreadyEvidence = ''
-    $alreadyRunning = $true
+    $alreadyCondition = 'running'
     if ($null -ne $Facts.FreeduetInUbuntu -and $Facts.FreeduetInUbuntu.Found -eq $true) {
         $alreadyInstalled = $true
         $alreadyEvidence = [string]$Facts.FreeduetInUbuntu.Evidence
-        $alreadyRunning = ($Facts.FreeduetInUbuntu.Running -ne $false)
+        if ($Facts.FreeduetInUbuntu.Condition -eq 'not running' -or $Facts.FreeduetInUbuntu.Condition -eq 'unknown') { $alreadyCondition = [string]$Facts.FreeduetInUbuntu.Condition }
         $foundWord = 'already installed in Ubuntu'
-        if (-not $alreadyRunning) { $foundWord = 'installed in Ubuntu before, not running' }
+        if ($alreadyCondition -eq 'not running') { $foundWord = 'installed in Ubuntu before, not running' }
+        if ($alreadyCondition -eq 'unknown') { $foundWord = 'may already be installed in Ubuntu (not known whether it runs)' }
         [void]$findings.Add(@{ Area = 'FreeDuet'; State = 'FOUND'; Detail = "${foundWord}: $alreadyEvidence" })
     }
 
@@ -537,7 +538,7 @@ function Get-InstallerPlan {
     return @{
         Status              = $status
         Evidence            = $alreadyEvidence
-        Running             = [bool]$alreadyRunning
+        Condition           = $alreadyCondition
         Blocks              = @($blocks.ToArray())
         Findings            = @($findings.ToArray())
         Steps               = @($steps.ToArray())
@@ -567,7 +568,11 @@ function Format-InstallerPlan {
     }
     if ($Plan.Status -eq 'AlreadyInstalled') {
         [void]$lines.Add('')
-        if ($Plan.Running -eq $false) {
+        if ($Plan.Condition -eq 'unknown') {
+            [void]$lines.Add("FreeDuet may already be installed in Ubuntu on this computer ($($Plan.Evidence)). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed.")
+            return ,$lines.ToArray()
+        }
+        if ($Plan.Condition -eq 'not running') {
             [void]$lines.Add("FreeDuet seems to have been installed here before ($($Plan.Evidence)), but it is not running. Start it from that folder, or remove the leftover, then run this again. Nothing was changed.")
             return ,$lines.ToArray()
         }
@@ -772,7 +777,7 @@ function Get-InstallerFacts {
         $existing = Invoke-WslCommand -Arguments @('--distribution', [string]$ubuntu.Name, 'bash', "$wslCheckoutForFind/openbot/scripts/install.sh", '--find-existing')
         if ($existing.ExitCode -eq 5) {
             $existingLines = @($existing.Text.Trim() -split "`n" | ForEach-Object { $_.Trim() })
-            $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = $existingLines[0]; Running = (-not ($existingLines -contains 'not running')) }
+            $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = $existingLines[0]; Condition = $(if ($existingLines -contains 'unknown') { 'unknown' } elseif ($existingLines -contains 'not running') { 'not running' } else { 'running' }) }
         }
         elseif ($existing.ExitCode -eq 0) {
             $facts.FreeduetInUbuntu = @{ Found = $false; Evidence = '' }

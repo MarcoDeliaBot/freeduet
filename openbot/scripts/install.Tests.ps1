@@ -416,7 +416,7 @@ Describe 'A FreeDuet that is already installed in Ubuntu (D289)' {
     }
     It 'a leftover that is not running says so, offers no "open it" sentence, still returns 5, and never mentions the flag that skips it' {
         $facts = New-FoundFacts
-        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Running = $false }
+        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Condition = 'not running' }
         $plan = Get-InstallerPlan -Facts $facts
         $plan.Status | Should -Be 'AlreadyInstalled'
         $text = (Format-InstallerPlan -Plan $plan) -join "`n"
@@ -426,6 +426,18 @@ Describe 'A FreeDuet that is already installed in Ubuntu (D289)' {
         $script:Source2 = Get-Content -LiteralPath $script:InstallerPath -Raw
         $script:Source2 | Should -Not -Match 'ignore-existing'
         ($plan.Handover.Arguments -join ' ') | Should -Not -Match 'ignore-existing'
+    }
+    It 'a folder found while Docker could not be listed is unknown: its own row and sentence, status 5, no "Open it" and no flag' {
+        $facts = New-FoundFacts
+        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Condition = 'unknown' }
+        $plan = Get-InstallerPlan -Facts $facts
+        $plan.Status | Should -Be 'AlreadyInstalled'
+        $plan.Condition | Should -Be 'unknown'
+        @($plan.Findings | Where-Object { $_.State -eq 'FOUND' })[0].Detail | Should -Match 'not known whether it runs'
+        $text = (Format-InstallerPlan -Plan $plan) -join "`n"
+        $text | Should -Match 'FreeDuet may already be installed in Ubuntu on this computer \(a FreeDuet folder at /srv/fd/old\)\. This check could not tell whether it is running'
+        $text | Should -Not -Match 'Open it at'
+        Invoke-Installer -Yes -Facts $facts | Should -Be 5
     }
     It 'a computer where nothing was found, or nothing was read, goes on as before' {
         (Get-InstallerPlan -Facts (New-TestFacts @{ FreeduetInUbuntu = @{ Found = $false; Evidence = '' } })).Status | Should -Be 'Ready'

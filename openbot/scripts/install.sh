@@ -108,10 +108,11 @@ Installs what FreeDuet needs on Ubuntu 22.04, 24.04 or 26.04, then starts it (sc
   --service           Also install a systemd service that starts FreeDuet after Docker at every boot, running as
                       you (scripts/install-service.sh; off unless you ask). Needs systemd.
   --find-existing     Only look for a FreeDuet that is already installed on this computer (not this folder's own).
-                      Changes nothing. Exit status 5 and one line of evidence when there is one (and a line "not running" when
-                      nothing answers), 0 when not.
-  --ignore-existing   Go on although a FreeDuet that is not running was found (a leftover you know is dead). Type it
-                      yourself: install.ps1 and the app never pass it. It does not skip the check for a FreeDuet that runs.
+                      Changes nothing. Exit status 5 and one line of evidence when there is one (and a second line: running,
+                      not running or unknown), 0 when not.
+  --ignore-existing   Go on although a leftover was found (one you know is dead). It goes past a leftover only when the
+                      check could list Docker's containers and saw none running. Type it yourself: install.ps1 and
+                      the app never pass it.
   -h, --help          This text.
 
 It never touches your Claude sign-in: that stays your own step, after the start.
@@ -278,10 +279,12 @@ read_bun_pin() {
 # not evidence, so "run it again" keeps working. When `docker ps` itself fails (not in the docker group, no
 # daemon) one note line says so, and the check relies on the ports and the folders.
 # When something is found but nothing runs (only a stopped container or a folder), the stop says "installed here
-# before, but not running", and --ignore-existing, typed by the person, goes on anyway. install.ps1 and the app
+# before, but not running" (Docker's list worked and showed none running), and --ignore-existing, typed by the person, goes on anyway. install.ps1 and the app
 # never pass it.
 EXISTING_EVIDENCE=()
 EXISTING_RUNNING=false
+# False when `docker ps` failed: then nothing can be said about what runs in Docker (the state is "unknown").
+EXISTING_DOCKER_LISTED=true
 EXISTING_QUIET=false
 FREEDUET_APP_URL="http://localhost:3010"
 
@@ -301,6 +304,7 @@ existing_container_evidence() {
   have docker || return 0
   local listing name dir state found=false
   if ! listing="$(docker_run ps -a --filter "name=freeduet-" --format '{{.Names}}|{{.Label "com.docker.compose.project.working_dir"}}|{{.State}}' 2>&1)"; then
+    EXISTING_DOCKER_LISTED=false
     if ! $EXISTING_QUIET; then
       printf '%s\n' "Could not list Docker containers ($(printf '%s' "$listing" | head -n 1 | cut -c1-120)): the check relies on the ports and folders." >&2
     fi
@@ -353,10 +357,20 @@ existing_checkout_evidence() {
   return 0
 }
 
+# "running", "not running" or "unknown". Running: a running freeduet-* container from another folder, or an answering
+# port. Not running: Docker's list worked and showed none, and no port answered. Unknown: the list failed, so a
+# folder that was found may well be running in Docker.
+existing_state() {
+  if $EXISTING_RUNNING; then printf 'running'
+  elif $EXISTING_DOCKER_LISTED; then printf 'not running'
+  else printf 'unknown'; fi
+}
+
 # Fills EXISTING_EVIDENCE and EXISTING_RUNNING. Changes nothing.
 find_existing_freeduet() {
   EXISTING_EVIDENCE=()
   EXISTING_RUNNING=false
+  EXISTING_DOCKER_LISTED=true
   existing_container_evidence
   existing_port_evidence
   existing_checkout_evidence
@@ -370,13 +384,16 @@ existing_evidence_line() {
 }
 
 # Stops with status 5 when FreeDuet is already installed here. Before anything else is decided, and for every
-# mode, --check included. --ignore-existing (typed by the person) goes on past a leftover that is not running, never
-# past one that runs.
+# mode, --check included. --ignore-existing (typed by the person) goes past a leftover only when the check could list
+# Docker's containers and saw none running: never past one that runs, never past one it cannot tell about.
 refuse_if_already_installed() {
   find_existing_freeduet
   [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ] || return 0
   if $EXISTING_RUNNING; then
     die 5 "FreeDuet is already installed in Ubuntu on this computer ($(existing_evidence_line)). Open it at $FREEDUET_APP_URL, or use 'FreeDuet is already installed on this computer'. Nothing was changed."
+  fi
+  if ! $EXISTING_DOCKER_LISTED; then
+    die 5 "FreeDuet may already be installed in Ubuntu on this computer ($(existing_evidence_line)). This check could not tell whether it is running, because it could not list Docker's containers. Make sure that copy is stopped and removed, then run this again. Nothing was changed."
   fi
   if $IGNORE_EXISTING; then return 0; fi
   die 5 "FreeDuet seems to have been installed here before ($(existing_evidence_line)), but it is not running. Start it from that folder, or remove the leftover, then run this again. If you know the leftover is dead, run this again with --ignore-existing. Nothing was changed."
@@ -949,7 +966,7 @@ if $FIND_EXISTING; then
   find_existing_freeduet
   if [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ]; then
     existing_evidence_line; printf '\n'
-    if ! $EXISTING_RUNNING; then printf 'not running\n'; fi
+    printf '%s\n' "$(existing_state)"
     exit 5
   fi
   exit 0
