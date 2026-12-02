@@ -322,6 +322,15 @@ class StepStats:
     seconds: float = 0.0
 
 
+def _read_usage(message: dict, stats: StepStats) -> None:
+    """Take Google's ``usageMetadata`` of a message, when it has one, into the step's numbers (a field it leaves out keeps its value)."""
+    usage = message.get("usageMetadata")
+    if isinstance(usage, dict):
+        stats.prompt_tokens = int(usage.get("promptTokenCount") or stats.prompt_tokens)
+        stats.response_tokens = int(usage.get("responseTokenCount") or stats.response_tokens)
+        stats.total_tokens = int(usage.get("totalTokenCount") or stats.total_tokens)
+
+
 class LiveHub:
     """The Live sessions of ONE turn (one per hop). ``step`` serves one request of the CLI as a stream of Anthropic events."""
 
@@ -438,6 +447,18 @@ class LiveHub:
 
     # -- reading ---------------------------------------------------------------------------------
 
+    async def _trailing_usage(self, session: Session, key: str, stats: StepStats) -> None:
+        """D282. After a ``turnComplete`` with no usage: up to two more messages, each within the grace, looking for a ``usageMetadata``.
+        A timeout or an error ends the wait quietly (the step is complete, only its count is missing); what else arrives is dropped."""
+        for _ in range(2):
+            try:
+                message = await self._receive(session, key, self._grace)
+            except LiveError:
+                return
+            _read_usage(message, stats)
+            if stats.total_tokens or stats.prompt_tokens or stats.response_tokens:
+                return
+
     async def _receive(self, session: Session, key: str, timeout: float | None = None) -> dict:
         """The next server message as a dict. Raises :class:`LiveError` for a close, a silent session or an unreadable message."""
         try:
@@ -506,11 +527,7 @@ class LiveHub:
                     if generation_done and error.status == 504:
                         break  # the late ``turnComplete`` never came: the answer is complete
                     raise
-                usage = message.get("usageMetadata")
-                if isinstance(usage, dict):
-                    stats.prompt_tokens = int(usage.get("promptTokenCount") or stats.prompt_tokens)
-                    stats.response_tokens = int(usage.get("responseTokenCount") or stats.response_tokens)
-                    stats.total_tokens = int(usage.get("totalTokenCount") or stats.total_tokens)
+                _read_usage(message, stats)
                 if "goAway" in message:
                     session.reusable = False  # Google is about to end this connection
                 events: list[bytes] = []
@@ -547,6 +564,11 @@ class LiveHub:
                     yield event
                 if finished:
                     break
+            if finished and not stats.total_tokens and not stats.prompt_tokens and not stats.response_tokens:
+                # D282: the step's usage did not come with its turnComplete (measured live on 30 Nov 2026: the usage of step 2 of a turn
+                # was recorded as 0). Google may send it in a message of its own right after: read it, for a short grace, so that it is
+                # counted for this step and is not left for the next one.
+                await self._trailing_usage(session, key, stats)
             if not started_events:
                 yield translator.start()
             translator.usage = {"input_tokens": stats.prompt_tokens, "output_tokens": stats.response_tokens}
