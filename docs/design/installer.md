@@ -291,7 +291,7 @@ Written 2026-11-16. What changed since sections 10 and 11: the stack can now be 
 
 ## 13. Built so far (Windows phase 1: the file a person double-clicks, D288)
 
-Written 2 December 2026, the day the maintainer decided to sell FreeDuet as a service of his web agency (installation on the client's computer, then monthly support) and said "installazione sul PC: dobbiamo sviluppare l'app". It follows the decision of 14 November 2026 (D1, option c): the double-click installer reuses the desktop app. **Built, never run on a real Windows machine and never run as a person would run it.** What ran is listed at the end of this section.
+Written 2 December 2026, the day the maintainer asked for an installer a person can double-click ("installazione sul PC: dobbiamo sviluppare l'app"). It follows the decision of 14 November 2026 (D1, option c): the double-click installer reuses the desktop app. **Built, never run on a real Windows machine and never run as a person would run it.** What ran is listed at the end of this section.
 
 **What was built**
 
@@ -366,7 +366,7 @@ Use a clean Windows 11 (a snapshot, or a PC with no WSL). A normal user account,
 16. A user name with a non-ASCII letter: the same with an account named "Zoë" (and one named "Niccolò"). Expect the same path inside Ubuntu with the letter intact, and the log file to show it readably. Note where it turns to question marks, if anywhere.
 17. Send the maintainer: the log files in `%LOCALAPPDATA%\com.freeduet.desktop\logs`, the output of `wsl --status` and `wsl --list --verbose`, and the screens of steps 4 to 6 and 10.
 
-### Live test checklist for an agency client's PC
+### Live test checklist for someone else's PC (installed by a helper)
 
 Before the visit: a Windows 10 (version 2004 or newer) or 11 PC with 16 GB of memory preferred (8 GB is the minimum), 30 GB free on `C:`, virtualisation on, and the client's own Windows account (not "Administrator"). Bring the file on a USB stick or download it in front of the client, and the SHA-256 from the job summary.
 
@@ -381,7 +381,7 @@ Before the visit: a Windows 10 (version 2004 or newer) or 11 PC with 16 GB of me
 9. The client sends one chat message and gets an answer. Show them where to open FreeDuet again (Start menu, "FreeDuet", then "Open FreeDuet").
 10. Decide with the client about the tick "Start FreeDuet by itself every time Ubuntu starts" (the PC then uses memory and ports without anyone at the keyboard). Do it only after a first run that worked.
 11. If the client's Windows user name has a space or a letter such as ë or ò, do not rename the account: it is allowed, but it is the untested case (maintainer's checklist, steps 15 and 16). Tick the service only if there is no space; keep the log file at once.
-12. Leave the client the monthly-support contact and the log folder path; copy the log to your own notes with the client's agreement, since it holds paths with their Windows user name.
+12. Leave the client a contact for help and the log folder path; copy the log to your own notes with the client's agreement, since it holds paths with their Windows user name.
 
 **Decisions left to the maintainer**
 
