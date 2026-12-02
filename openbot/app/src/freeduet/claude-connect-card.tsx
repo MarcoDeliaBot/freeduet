@@ -14,6 +14,7 @@ import {
   OUTCOME_TONE,
   outcomeWordsOf,
 } from "./claude-connect";
+import { TILES, tileName } from "./connect-tiles";
 
 /*
  * The card under a failed turn when Claude is not connected or not installed (docs/design/first-start.md, slice S5,
@@ -97,7 +98,41 @@ export function ClaudeConnectCard({
       data-testid="claude-connect-card"
       role="region"
     >
-      <p className="type-row font-semibold">{words.title}</p>
+      <p className="type-row font-semibold" data-testid="connect-chat-title">
+        {t("connect.chat.title")}
+      </p>
+      <p className="type-label mt-1 text-duet-ink-3">
+        {t("connect.chat.body")}
+      </p>
+      <ul
+        aria-label={t("connect.chat.choices")}
+        className="mt-2 flex list-none flex-wrap gap-2 p-0"
+        data-testid="connect-chat-choices"
+      >
+        {TILES.map((tile) => (
+          <li key={tile.id}>
+            {inRouter ? (
+              <Link
+                className="type-label inline-flex min-h-11 items-center rounded-full bg-duet-black/5 px-4 py-2 font-semibold hover:brightness-95"
+                data-tile={tile.id}
+                search={{ tile: tile.id }}
+                to="/settings/connect"
+              >
+                {tileName(tile, t)}
+              </Link>
+            ) : (
+              <a
+                className="type-label inline-flex min-h-11 items-center rounded-full bg-duet-black/5 px-4 py-2 font-semibold hover:brightness-95"
+                data-tile={tile.id}
+                href={`/settings/connect?tile=${tile.id}`}
+              >
+                {tileName(tile, t)}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="type-row mt-3 font-semibold">{words.title}</p>
       <p className="type-label mt-1 text-duet-ink-3">{words.body}</p>
       <pre
         className="type-label mt-2 overflow-x-auto rounded-lg bg-duet-black/5 px-3 py-2 [overflow-wrap:anywhere] whitespace-pre-wrap"

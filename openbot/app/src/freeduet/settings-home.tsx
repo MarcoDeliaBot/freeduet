@@ -219,6 +219,13 @@ const GROUP_TITLE: Record<SettingsHomeGroup["id"], MessageId> = {
   system: "home.system",
 };
 
+/** D286: the Engines page's settings column reads the same words (label by route) and group titles. */
+export const SETTINGS_HOME_LABELS: Record<string, MessageId> =
+  Object.fromEntries(
+    Object.entries(HOME_TEXT).map(([route, text]) => [route, text.label]),
+  );
+export const SETTINGS_HOME_TITLES = GROUP_TITLE;
+
 export function SettingsHome({
   isAdmin,
   badges = {},

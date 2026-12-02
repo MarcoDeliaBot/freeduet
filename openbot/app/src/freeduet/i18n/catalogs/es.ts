@@ -4581,9 +4581,9 @@ export const es: Catalog<typeof EN> = {
     "Gemini responde a los asistentes ligeros. Un miembro del equipo lo usa solo si lo marcas en la página Motores.",
   "connect.grok.line": "Usa una clave de xAI.",
   "connect.grok.note":
-    "Una clave de Grok solo podría mover los asistentes ligeros, no a un miembro del equipo, salvo que xAI ofrezca una dirección en el formato de Claude. No se ha comprobado. El inicio de sesión con código de dispositivo llegará después.",
+    "Una clave de Grok es de pago. Solo podría mover los asistentes ligeros, porque la dirección en formato Claude de xAI no se ha probado con Claude Code. Sigue apagada hasta que se pueda hacer cumplir un tope mensual.",
   "connect.grok.soon":
-    "Grok aún no está disponible aquí: FreeDuet no tiene una tarjeta de Grok, así que no se puede guardar una clave.",
+    "Grok aún no está disponible. Su ficha de clave está en la página Motores, apagada: FreeDuet aún no puede detener un motor de pago en un tope mensual que tú fijes.",
   "connect.glm.line": "Usa una clave de Z.ai.",
   "connect.glm.s1":
     "Crea una clave en la API general de Z.ai. El Coding Plan no se usa.",
@@ -4613,4 +4613,38 @@ export const es: Catalog<typeof EN> = {
     "Un modo de muestra con respuestas preparadas es un paso aparte. Todavía no forma parte de esta página.",
   "connect.look.soon": "Echar un vistazo viene después. Aún no está hecho.",
   // D285-connect-end
+  // D286-engines-begin
+  "engines.page.line":
+    "Quién responde por cada miembro. Activa un motor con su clave y arrastra para fijar el orden.",
+  "engines.page.cardsTitle": "Motores",
+  "engines.page.on": "Activo",
+  "engines.page.off": "Apagado",
+  "engines.page.needsKey": "Necesita una clave",
+  "engines.page.unavailable": "No disponible",
+  "engines.page.turnOn": "Activar",
+  "engines.page.turnOff": "Desactivar",
+  "engines.page.details": "Detalles",
+  "engines.page.usageToday": "{count} hoy",
+  "engines.page.noUsage": "Nada hoy",
+  "engines.page.paidWhy":
+    "Créditos de pago. Apagado por ahora: FreeDuet aún no puede detener un motor de pago en un tope mensual que tú fijes, así que nunca ejecuta uno.",
+  "engines.page.orderTitle": "Orden de motores por miembro",
+  "engines.page.orderNote":
+    "Arrastra una ficha para reordenar y pulsa Guardar el orden. Un orden distinto del habitual pide tu confirmación.",
+  "engines.page.col.first": "1.º",
+  "engines.page.col.second": "2.º",
+  "engines.page.col.third": "3.º",
+  "engines.page.moreTitle": "Uso y estados",
+  "connect.chat.title": "Conecta tu IA",
+  "connect.chat.body":
+    "FreeDuet necesita una IA para responder. Elige una: cada una está a un clic.",
+  "connect.chat.choices": "Formas de conectar una IA",
+  "engines.providers.blurb.xai": "Grok con tus propios créditos de xAI.",
+  "engines.providers.blurb.openai-api":
+    "La API de OpenAI con tus propios créditos.",
+  "engines.providers.blurb.zai-paid":
+    "Los modelos de pago de Z.ai con tus propios créditos.",
+  "engines.providers.blurb.google-paid":
+    "Gemini en un proyecto de Google con facturación.",
+  // D286-engines-end
 };

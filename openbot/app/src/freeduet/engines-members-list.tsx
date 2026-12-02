@@ -12,6 +12,7 @@ import {
   undoChange,
 } from "./engines-members";
 import { liveDraft, OrderEditor } from "./engines-order-editor";
+import { tokensQueryOptions } from "./engines-tokens";
 import {
   aloneText,
   blockText,
@@ -36,6 +37,7 @@ import {
   undoLabel,
 } from "./engines-text";
 import { type T, useAppLanguage } from "./i18n/provider";
+import { formatNumber } from "./i18n/translate";
 import { MemberPicture } from "./wide/mascot";
 
 /**
@@ -93,8 +95,17 @@ export function EngineMembersList({
   reading: EnginesReading;
   onChanged: () => unknown;
 }) {
-  const { t } = useAppLanguage();
+  const { t, language } = useAppLanguage();
   const agents = useQuery(agentListQueryOptions());
+  // D286: the "Today" of each row, from the usage reading (the same cache as the Usage section and the cards).
+  const usage = useQuery({ ...tokensQueryOptions(t), staleTime: 30_000 });
+  const todayOf = (memberId: string) =>
+    (usage.data?.rows ?? [])
+      .filter((row) => row.member === memberId)
+      .reduce(
+        (sum, row) => sum + row.today.inputTokens + row.today.outputTokens,
+        0,
+      );
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -382,8 +393,8 @@ export function EngineMembersList({
   return (
     <PageSection
       className="mt-0"
-      description={t("engines.list.hint")}
-      title={t("engines.members.title")}
+      description={t("engines.page.orderNote")}
+      title={t("engines.page.orderTitle")}
     >
       {reading.choices?.state === "unreadable" ? (
         <p
@@ -593,6 +604,12 @@ export function EngineMembersList({
         </fieldset>
       ) : null}
       <DuetCard className="mt-4">
+        <div aria-hidden="true" className="fde-order-cols">
+          <span>{t("engines.page.col.first")}</span>
+          <span>{t("engines.page.col.second")}</span>
+          <span>{t("engines.page.col.third")}</span>
+          <span className="ml-auto">{t("engines.today")}</span>
+        </div>
         <ul
           aria-label={t("engines.list.label")}
           className="divide-y divide-duet-hair-2"
@@ -623,6 +640,11 @@ export function EngineMembersList({
               }
               t={t}
               ticked={ticked[member.id] === true}
+              today={
+                todayOf(member.id) > 0
+                  ? formatNumber(todayOf(member.id), language)
+                  : "—"
+              }
               undoLast={undoLast}
               undoShown={Boolean(undoable[member.id] || orderBefore[member.id])}
               usable={usable}
@@ -656,8 +678,10 @@ function MemberRow({
   chooseClaude,
   undoLast,
   undoShown,
+  today,
   t,
 }: {
+  today: string;
   member: MemberSummary;
   name: string;
   engineName: (id: string) => string;
@@ -716,6 +740,9 @@ function MemberRow({
           </span>
         </button>
         <span className="flex flex-wrap items-center gap-1.5">
+          <span className="fde-today" data-testid="member-today">
+            {today}
+          </span>
           {member.ownOrder ? (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs">
               {t("engines.list.ownBadge")}
