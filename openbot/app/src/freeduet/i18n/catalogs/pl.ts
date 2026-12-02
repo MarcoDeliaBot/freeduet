@@ -4643,7 +4643,6 @@ export const pl: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} kliknięć + terminal",
   "connect.count.one": "1 kliknięcie",
   "connect.count.soon": "Jeszcze niedostępne",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Użyj swojego planu Claude.",
   "connect.claude.s1":
     "Skopiuj polecenie i uruchom je w terminalu na komputerze, na którym działa FreeDuet.",
@@ -4653,12 +4652,10 @@ export const pl: Catalog<typeof EN> = {
   "connect.claude.note":
     "Logowanie zostaje na twoim komputerze, przechowywane przez program Claude. FreeDuet go nie czyta.",
   "connect.claude.connected": "Claude jest połączony.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Użyj swojego planu ChatGPT.",
   "connect.chatgpt.note":
     "Silnik ChatGPT, który potrafi uruchomić członka zespołu, jeszcze nie powstał, więc nie ma się gdzie logować i nic nie jest zapisywane. Na razie wybierz inny kafelek.",
   "connect.chatgpt.soon": "ChatGPT nie jest jeszcze dostępny.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Użyj klucza z Google AI Studio.",
   "connect.gemini.s1": "Otwórz Google AI Studio i utwórz klucz.",
   "connect.gemini.s2":
@@ -4666,13 +4663,11 @@ export const pl: Catalog<typeof EN> = {
   "connect.gemini.s3": "Naciśnij Testuj.",
   "connect.gemini.note":
     "Gemini odpowiada lekkim asystentom. Członek zespołu używa go tylko wtedy, gdy zaznaczysz go na stronie Silniki.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Użyj klucza xAI.",
   "connect.grok.note":
     "Klucz Grok mógłby uruchomić tylko lekkich asystentów, nie członka zespołu, chyba że xAI udostępnia adres w formacie Claude. Tego nie sprawdzono. Logowanie kodem urządzenia pojawi się później.",
   "connect.grok.soon":
     "Grok nie jest tu jeszcze dostępny: FreeDuet nie ma karty Grok, więc nie da się zapisać klucza.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Użyj klucza Z.ai.",
   "connect.glm.s1":
     "Utwórz klucz w ogólnym API Z.ai. Coding Plan nie jest używany.",

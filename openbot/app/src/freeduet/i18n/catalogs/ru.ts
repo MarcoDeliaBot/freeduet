@@ -4621,7 +4621,6 @@ export const ru: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} кликов + терминал",
   "connect.count.one": "1 клик",
   "connect.count.soon": "Пока недоступно",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Используй свой тариф Claude.",
   "connect.claude.s1":
     "Скопируй команду и выполни её в терминале на компьютере, где работает FreeDuet.",
@@ -4631,12 +4630,10 @@ export const ru: Catalog<typeof EN> = {
   "connect.claude.note":
     "Вход остаётся на твоём компьютере, его хранит программа Claude. FreeDuet его не читает.",
   "connect.claude.connected": "Claude подключён.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Используй свой тариф ChatGPT.",
   "connect.chatgpt.note":
     "Движка ChatGPT, который мог бы запускать участника команды, пока нет, поэтому входить некуда и ничего не сохраняется. Пока выбери другую плитку.",
   "connect.chatgpt.soon": "ChatGPT пока недоступен.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Используй ключ Google AI Studio.",
   "connect.gemini.s1": "Открой Google AI Studio и создай ключ.",
   "connect.gemini.s2":
@@ -4644,13 +4641,11 @@ export const ru: Catalog<typeof EN> = {
   "connect.gemini.s3": "Нажми «Проверить».",
   "connect.gemini.note":
     "Gemini отвечает лёгким помощникам. Участник команды использует его, только если ты отметишь его на странице Движки.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Используй ключ xAI.",
   "connect.grok.note":
     "Ключ Grok мог бы запускать только лёгких помощников, а не участника команды, если только xAI не даёт адрес в формате Claude. Это не проверено. Вход по коду устройства появится позже.",
   "connect.grok.soon":
     "Grok здесь пока недоступен: в FreeDuet нет карточки Grok, поэтому ключ сохранить нельзя.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Используй ключ Z.ai.",
   "connect.glm.s1":
     "Создай ключ в общем API Z.ai. Coding Plan не используется.",

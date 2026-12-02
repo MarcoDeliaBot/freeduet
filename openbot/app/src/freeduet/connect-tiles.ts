@@ -35,7 +35,9 @@ export type TileCount =
 export type Tile = {
   id: TileId;
   tag: TileTag;
-  name: MessageId;
+  /** A product's name is never translated, so it is written here; the two tiles that are sentences read the catalogue. */
+  product?: string;
+  name?: MessageId;
   line: MessageId;
   count: TileCount;
 };
@@ -49,35 +51,35 @@ export const TILES: readonly Tile[] = [
   {
     id: "claude",
     tag: "plan",
-    name: "connect.claude.name",
+    product: "Claude",
     line: "connect.claude.line",
     count: { kind: "clicksTerminal", n: 4 },
   },
   {
     id: "chatgpt",
     tag: "plan",
-    name: "connect.chatgpt.name",
+    product: "ChatGPT",
     line: "connect.chatgpt.line",
     count: { kind: "soon" },
   },
   {
     id: "gemini",
     tag: "key",
-    name: "connect.gemini.name",
+    product: "Gemini",
     line: "connect.gemini.line",
     count: { kind: "clicksPaste", n: 3 },
   },
   {
     id: "grok",
     tag: "key",
-    name: "connect.grok.name",
+    product: "Grok",
     line: "connect.grok.line",
     count: { kind: "soon" },
   },
   {
     id: "glm",
     tag: "key",
-    name: "connect.glm.name",
+    product: "GLM",
     line: "connect.glm.line",
     count: { kind: "clicksPaste", n: 2 },
   },
@@ -103,6 +105,11 @@ const TAG_IDS: Record<TileTag, MessageId> = {
   free: "connect.tag.free",
   try: "connect.tag.try",
 };
+
+/** The tile's name: a product's own name, or the catalogue's sentence for "I have none" and "Look around first". */
+export function tileName(tile: Tile, t: T): string {
+  return tile.product ?? (tile.name ? t(tile.name) : tile.id);
+}
 
 export function tagLabel(tag: TileTag, t: T): string {
   return t(TAG_IDS[tag]);

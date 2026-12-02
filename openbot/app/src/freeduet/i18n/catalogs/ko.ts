@@ -4359,7 +4359,6 @@ export const ko: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n}번 클릭 + 터미널",
   "connect.count.one": "1번 클릭",
   "connect.count.soon": "아직 사용할 수 없음",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "내 Claude 요금제를 사용해요.",
   "connect.claude.s1":
     "명령을 복사해서 FreeDuet이 실행되는 컴퓨터의 터미널에서 실행하세요.",
@@ -4369,12 +4368,10 @@ export const ko: Catalog<typeof EN> = {
   "connect.claude.note":
     "로그인 정보는 내 컴퓨터에 남고 Claude 자체 프로그램이 보관해요. FreeDuet은 읽지 않아요.",
   "connect.claude.connected": "Claude가 연결되었어요.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "내 ChatGPT 요금제를 사용해요.",
   "connect.chatgpt.note":
     "팀 멤버를 움직일 수 있는 ChatGPT 엔진은 아직 없어서 로그인할 것도, 저장되는 것도 없어요. 지금은 다른 타일을 고르세요.",
   "connect.chatgpt.soon": "ChatGPT는 아직 사용할 수 없어요.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Google AI Studio 키를 사용해요.",
   "connect.gemini.s1": "Google AI Studio를 열어 키를 만드세요.",
   "connect.gemini.s2":
@@ -4382,13 +4379,11 @@ export const ko: Catalog<typeof EN> = {
   "connect.gemini.s3": "테스트를 누르세요.",
   "connect.gemini.note":
     "Gemini는 가벼운 어시스턴트에 답해요. 팀 멤버는 엔진 페이지에서 그 멤버를 체크했을 때만 사용해요.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "xAI 키를 사용해요.",
   "connect.grok.note":
     "Grok 키로는 가벼운 어시스턴트만 움직일 수 있고 팀 멤버는 안 돼요. xAI가 Claude 형식의 주소를 제공하면 다를 수 있지만 확인하지 않았어요. 기기 코드로 로그인하는 방법은 나중에 추가돼요.",
   "connect.grok.soon":
     "Grok는 여기서 아직 사용할 수 없어요. FreeDuet에 Grok 카드가 없어서 키를 저장할 수 없어요.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Z.ai 키를 사용해요.",
   "connect.glm.s1":
     "Z.ai의 일반 API에서 키를 만드세요. Coding Plan은 쓰지 않아요.",

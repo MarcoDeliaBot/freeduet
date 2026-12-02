@@ -4562,7 +4562,6 @@ export const de: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} Klicks + ein Terminal",
   "connect.count.one": "1 Klick",
   "connect.count.soon": "Noch nicht verfügbar",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Nutze deinen Claude-Tarif.",
   "connect.claude.s1":
     "Kopiere den Befehl und führe ihn in einem Terminal auf dem Computer aus, auf dem FreeDuet läuft.",
@@ -4572,12 +4571,10 @@ export const de: Catalog<typeof EN> = {
   "connect.claude.note":
     "Die Anmeldung bleibt auf deinem Computer, verwahrt vom Programm von Claude. FreeDuet liest sie nicht.",
   "connect.claude.connected": "Claude ist verbunden.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Nutze deinen ChatGPT-Tarif.",
   "connect.chatgpt.note":
     "Eine ChatGPT-Engine, die ein Teammitglied antreiben kann, gibt es noch nicht. Darum gibt es nichts anzumelden und nichts wird gespeichert. Wähle vorerst eine andere Kachel.",
   "connect.chatgpt.soon": "ChatGPT ist noch nicht verfügbar.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Nutze einen Schlüssel von Google AI Studio.",
   "connect.gemini.s1": "Öffne Google AI Studio und erstelle einen Schlüssel.",
   "connect.gemini.s2":
@@ -4585,13 +4582,11 @@ export const de: Catalog<typeof EN> = {
   "connect.gemini.s3": "Drücke Testen.",
   "connect.gemini.note":
     "Gemini antwortet den leichten Assistenten. Ein Teammitglied nutzt es nur, wenn du es auf der Seite Engines ankreuzt.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Nutze einen xAI-Schlüssel.",
   "connect.grok.note":
     "Ein Grok-Schlüssel könnte nur die leichten Assistenten antreiben, kein Teammitglied, außer xAI bietet eine Adresse im Format von Claude an. Das ist nicht geprüft. Die Anmeldung mit Gerätecode kommt später.",
   "connect.grok.soon":
     "Grok ist hier noch nicht verfügbar: FreeDuet hat keine Grok-Karte, also lässt sich kein Schlüssel speichern.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Nutze einen Z.ai-Schlüssel.",
   "connect.glm.s1":
     "Erstelle einen Schlüssel in der allgemeinen API von Z.ai. Der Coding Plan wird nicht genutzt.",

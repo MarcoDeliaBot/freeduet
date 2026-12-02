@@ -4367,7 +4367,6 @@ export const tr: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} tık + bir terminal",
   "connect.count.one": "1 tık",
   "connect.count.soon": "Henüz yok",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Claude planını kullan.",
   "connect.claude.s1":
     "Komutu kopyala ve FreeDuet'in çalıştığı bilgisayarda bir terminalde çalıştır.",
@@ -4377,12 +4376,10 @@ export const tr: Catalog<typeof EN> = {
   "connect.claude.note":
     "Giriş bilgisayarında kalır, Claude'un kendi programı tarafından saklanır. FreeDuet onu okumaz.",
   "connect.claude.connected": "Claude bağlı.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "ChatGPT planını kullan.",
   "connect.chatgpt.note":
     "Bir ekip üyesini çalıştırabilen bir ChatGPT motoru henüz yok; bu yüzden giriş yapılacak bir şey yok ve hiçbir şey saklanmaz. Şimdilik başka bir kutu seç.",
   "connect.chatgpt.soon": "ChatGPT henüz kullanılamıyor.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Google AI Studio anahtarı kullan.",
   "connect.gemini.s1": "Google AI Studio'yu aç ve bir anahtar oluştur.",
   "connect.gemini.s2":
@@ -4390,13 +4387,11 @@ export const tr: Catalog<typeof EN> = {
   "connect.gemini.s3": "Test'e bas.",
   "connect.gemini.note":
     "Gemini hafif asistanlara cevap verir. Bir ekip üyesi onu ancak sen Motorlar sayfasında işaretlersen kullanır.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "xAI anahtarı kullan.",
   "connect.grok.note":
     "Bir Grok anahtarı yalnızca hafif asistanları çalıştırabilir, ekip üyesini değil; xAI Claude biçiminde bir adres sunmuyorsa. Bu denetlenmedi. Cihaz koduyla giriş sonra gelecek.",
   "connect.grok.soon":
     "Grok burada henüz kullanılamıyor: FreeDuet'te Grok kartı yok, bu yüzden anahtar kaydedilemez.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Z.ai anahtarı kullan.",
   "connect.glm.s1":
     "Z.ai'nin genel API'sinde bir anahtar oluştur. Coding Plan kullanılmaz.",

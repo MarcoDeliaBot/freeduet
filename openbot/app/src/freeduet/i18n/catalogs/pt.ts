@@ -4565,7 +4565,6 @@ export const pt: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} cliques + um terminal",
   "connect.count.one": "1 clique",
   "connect.count.soon": "Ainda não disponível",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Use seu plano do Claude.",
   "connect.claude.s1":
     "Copie o comando e execute em um terminal no computador em que o FreeDuet roda.",
@@ -4575,12 +4574,10 @@ export const pt: Catalog<typeof EN> = {
   "connect.claude.note":
     "O login fica no seu computador, guardado pelo programa do Claude. O FreeDuet não o lê.",
   "connect.claude.connected": "O Claude está conectado.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Use seu plano do ChatGPT.",
   "connect.chatgpt.note":
     "Ainda não existe um motor do ChatGPT que consiga fazer um membro da equipe trabalhar, então não há onde entrar e nada é guardado. Por enquanto, escolha outro cartão.",
   "connect.chatgpt.soon": "O ChatGPT ainda não está disponível.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Use uma chave do Google AI Studio.",
   "connect.gemini.s1": "Abra o Google AI Studio e crie uma chave.",
   "connect.gemini.s2":
@@ -4588,13 +4585,11 @@ export const pt: Catalog<typeof EN> = {
   "connect.gemini.s3": "Aperte Testar.",
   "connect.gemini.note":
     "O Gemini responde aos assistentes leves. Um membro da equipe só o usa se você marcar esse membro na página Motores.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Use uma chave da xAI.",
   "connect.grok.note":
     "Uma chave do Grok só poderia fazer rodar os assistentes leves, não um membro da equipe, a menos que a xAI ofereça um endereço no formato do Claude. Isso não foi verificado. O login com código de dispositivo vem depois.",
   "connect.grok.soon":
     "O Grok ainda não está disponível aqui: o FreeDuet não tem um cartão do Grok, então não dá para salvar uma chave.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Use uma chave da Z.ai.",
   "connect.glm.s1":
     "Crie uma chave na API geral da Z.ai. O Coding Plan não é usado.",

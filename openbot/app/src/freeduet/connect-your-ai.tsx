@@ -23,6 +23,7 @@ import {
   type Tile,
   type TileId,
   tagLabel,
+  tileName,
 } from "./connect-tiles";
 import "./connect-your-ai.css";
 import { PROVIDERS_PATH, panelCall } from "./engines-providers";
@@ -53,9 +54,9 @@ import { LightPageShell } from "./light/light-page";
  * password and never reads the provider's page, it only opens it.
  */
 
-const KEY_PAGE_NAME: Partial<Record<ProviderId, MessageId>> = {
-  google: "connect.gemini.name",
-  zai: "connect.glm.name",
+const KEY_PAGE_NAME: Partial<Record<ProviderId, string>> = {
+  google: "Gemini",
+  zai: "GLM",
 };
 
 function cardOf(
@@ -485,7 +486,7 @@ function Chosen({
       <>
         <PageLink href={KEY_PAGES[keyed]}>
           {t("connect.openKeyPage", {
-            name: t(KEY_PAGE_NAME[keyed] ?? "connect.gemini.name"),
+            name: KEY_PAGE_NAME[keyed] ?? keyed,
           })}
         </PageLink>
         <KeyFlow
@@ -517,7 +518,7 @@ function Chosen({
       <p className="fdc-eyebrow" id="fdc-chose">
         {t("connect.youChose")}
       </p>
-      <h2 className="fdc-chosen-name">{t(tile.name)}</h2>
+      <h2 className="fdc-chosen-name">{tileName(tile, t)}</h2>
       {detail.steps.length > 0 ? (
         <ol className="fdc-steps">
           {detail.steps.map((id) => (
@@ -559,7 +560,7 @@ function TileButton({
       type="button"
     >
       <span className="fdc-tile-top">
-        <strong>{t(tile.name)}</strong>
+        <strong>{tileName(tile, t)}</strong>
         <span className="fdc-tag" data-tag={tile.tag}>
           {tagLabel(tile.tag, t)}
         </span>
@@ -629,7 +630,19 @@ export function ConnectYourAiBody({
             <li key={item.id}>
               <TileButton
                 on={tileIsOn(item.id, reading)}
-                onPick={() => setPicked(item.id)}
+                onPick={() => {
+                  setPicked(item.id);
+                  // On a narrow screen the steps sit under the tiles: bring them into view.
+                  setTimeout(() => {
+                    if (window.matchMedia?.("(max-width: 899px)").matches)
+                      document
+                        .getElementById("fdc-chose")
+                        ?.scrollIntoView?.({
+                          block: "start",
+                          behavior: "smooth",
+                        });
+                  }, 0);
+                }}
                 picked={item.id === picked}
                 t={t}
                 tile={item}

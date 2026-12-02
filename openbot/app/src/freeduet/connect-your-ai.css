@@ -130,14 +130,22 @@
   flex-direction: column;
   gap: 0.4rem;
   margin: 0;
-  padding-left: 1.2rem;
+  padding-left: 1.4rem;
+  list-style: decimal;
   color: var(--fdl-ink-2);
+}
+.fdc-steps li::marker {
+  color: var(--fdl-accent);
+  font-weight: 700;
 }
 .fdc-flow {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
+}
+.fdc-flow > button {
+  align-self: flex-start;
 }
 .fdc-row {
   display: flex;

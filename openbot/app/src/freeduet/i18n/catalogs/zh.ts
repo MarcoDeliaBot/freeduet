@@ -4046,7 +4046,6 @@ export const zh: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} 次点击 + 一个终端",
   "connect.count.one": "1 次点击",
   "connect.count.soon": "暂不可用",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "使用你的 Claude 套餐。",
   "connect.claude.s1": "复制命令，在运行 FreeDuet 的电脑上的终端里执行。",
   "connect.claude.s2": "在 Claude 自己的页面登录。FreeDuet 看不到你的密码。",
@@ -4054,25 +4053,21 @@ export const zh: Catalog<typeof EN> = {
   "connect.claude.note":
     "登录信息留在你的电脑上，由 Claude 自己的程序保管。FreeDuet 不会读取。",
   "connect.claude.connected": "Claude 已连接。",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "使用你的 ChatGPT 套餐。",
   "connect.chatgpt.note":
     "还没有能驱动团队成员的 ChatGPT 引擎，所以没有可登录的内容，也不会保存任何东西。现在请先选别的。",
   "connect.chatgpt.soon": "ChatGPT 暂不可用。",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "使用 Google AI Studio 的密钥。",
   "connect.gemini.s1": "打开 Google AI Studio，创建一个密钥。",
   "connect.gemini.s2": "粘贴密钥并点“保存”。密钥留在你的电脑上，不会再次显示。",
   "connect.gemini.s3": "点“测试”。",
   "connect.gemini.note":
     "Gemini 回答轻量助手。只有你在“引擎”页面勾选某位成员，该成员才会使用它。",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "使用 xAI 的密钥。",
   "connect.grok.note":
     "Grok 密钥只能驱动轻量助手，不能驱动团队成员，除非 xAI 提供 Claude 格式的地址。这一点尚未核实。设备码登录以后再做。",
   "connect.grok.soon":
     "Grok 在这里暂不可用：FreeDuet 还没有 Grok 卡片，所以无法保存密钥。",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "使用 Z.ai 的密钥。",
   "connect.glm.s1": "在 Z.ai 的通用 API 上创建密钥。不使用 Coding Plan。",
   "connect.glm.s2": "粘贴密钥并点“保存”。保存时会一并测试。",

@@ -4301,7 +4301,6 @@ export const EN = {
   "connect.count.clicksTerminal": "{n} clicks + a terminal",
   "connect.count.one": "1 click",
   "connect.count.soon": "Not available yet",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Use your Claude plan.",
   "connect.claude.s1":
     "Copy the command and run it in a terminal on the computer FreeDuet runs on.",
@@ -4311,12 +4310,10 @@ export const EN = {
   "connect.claude.note":
     "The sign-in stays on your computer, kept by Claude's own program. FreeDuet does not read it.",
   "connect.claude.connected": "Claude is connected.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Use your ChatGPT plan.",
   "connect.chatgpt.note":
     "A ChatGPT engine that can run a team member is not built yet, so there is nothing to sign in to and nothing is stored. Pick another tile for now.",
   "connect.chatgpt.soon": "ChatGPT is not available yet.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Use a Google AI Studio key.",
   "connect.gemini.s1": "Open Google AI Studio and create a key.",
   "connect.gemini.s2":
@@ -4324,13 +4321,11 @@ export const EN = {
   "connect.gemini.s3": "Press Test.",
   "connect.gemini.note":
     "Gemini answers the light assistants. A team member uses it only when you tick that member on the Engines page.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Use an xAI key.",
   "connect.grok.note":
     "A Grok key could run the light assistants only, not a team member, unless xAI offers an address in Claude's format. That has not been checked. Signing in with a device code comes later.",
   "connect.grok.soon":
     "Grok is not available here yet: FreeDuet has no Grok card, so a key cannot be saved.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Use a Z.ai key.",
   "connect.glm.s1":
     "Create a key on Z.ai's general API. The Coding Plan is not used.",

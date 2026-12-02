@@ -4498,7 +4498,6 @@ export const it: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} clic + un terminale",
   "connect.count.one": "1 clic",
   "connect.count.soon": "Non ancora disponibile",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Usa il tuo piano Claude.",
   "connect.claude.s1":
     "Copia il comando ed eseguilo in un terminale sul computer su cui gira FreeDuet.",
@@ -4508,12 +4507,10 @@ export const it: Catalog<typeof EN> = {
   "connect.claude.note":
     "L'accesso resta sul tuo computer, custodito dal programma di Claude. FreeDuet non lo legge.",
   "connect.claude.connected": "Claude è collegato.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Usa il tuo piano ChatGPT.",
   "connect.chatgpt.note":
     "Un motore ChatGPT in grado di far lavorare un membro del team non è ancora pronto: non c'è nessun accesso da fare e non viene salvato nulla. Per ora scegli un'altra scheda.",
   "connect.chatgpt.soon": "ChatGPT non è ancora disponibile.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Usa una chiave di Google AI Studio.",
   "connect.gemini.s1": "Apri Google AI Studio e crea una chiave.",
   "connect.gemini.s2":
@@ -4521,13 +4518,11 @@ export const it: Catalog<typeof EN> = {
   "connect.gemini.s3": "Premi Prova.",
   "connect.gemini.note":
     "Gemini risponde agli assistenti leggeri. Un membro del team lo usa solo se lo selezioni nella pagina Motori.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Usa una chiave xAI.",
   "connect.grok.note":
     "Una chiave Grok potrebbe far girare solo gli assistenti leggeri, non un membro del team, a meno che xAI offra un indirizzo nel formato di Claude. Non è stato verificato. L'accesso con codice dispositivo arriverà dopo.",
   "connect.grok.soon":
     "Grok non è ancora disponibile qui: FreeDuet non ha una scheda Grok, quindi non si può salvare una chiave.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Usa una chiave Z.ai.",
   "connect.glm.s1":
     "Crea una chiave sull'API generale di Z.ai. Il Coding Plan non viene usato.",

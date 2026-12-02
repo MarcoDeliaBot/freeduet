@@ -4482,7 +4482,6 @@ export const ja: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} クリック + ターミナル",
   "connect.count.one": "1 クリック",
   "connect.count.soon": "まだ使えません",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Claude のプランを使います。",
   "connect.claude.s1":
     "コマンドをコピーして、FreeDuet が動いているコンピューターのターミナルで実行します。",
@@ -4492,12 +4491,10 @@ export const ja: Catalog<typeof EN> = {
   "connect.claude.note":
     "サインインはあなたのコンピューターに残り、Claude 自身のプログラムが保管します。FreeDuet は読みません。",
   "connect.claude.connected": "Claude はつながっています。",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "ChatGPT のプランを使います。",
   "connect.chatgpt.note":
     "チームのメンバーを動かせる ChatGPT エンジンはまだないので、サインインするものも保存されるものもありません。今は別のタイルを選んでください。",
   "connect.chatgpt.soon": "ChatGPT はまだ使えません。",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Google AI Studio のキーを使います。",
   "connect.gemini.s1": "Google AI Studio を開いて、キーを作ります。",
   "connect.gemini.s2":
@@ -4505,13 +4502,11 @@ export const ja: Catalog<typeof EN> = {
   "connect.gemini.s3": "「テスト」を押します。",
   "connect.gemini.note":
     "Gemini は軽いアシスタントに答えます。メンバーが使うのは、「エンジン」ページでそのメンバーにチェックを入れたときだけです。",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "xAI のキーを使います。",
   "connect.grok.note":
     "Grok のキーで動かせるのは軽いアシスタントだけで、チームのメンバーは動かせません。xAI が Claude 形式のアドレスを用意している場合は別です。未確認です。デバイスコードでのサインインは後で入ります。",
   "connect.grok.soon":
     "Grok はここではまだ使えません。FreeDuet には Grok のカードがないので、キーを保存できません。",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Z.ai のキーを使います。",
   "connect.glm.s1":
     "Z.ai の一般 API でキーを作ります。Coding Plan は使いません。",

@@ -4559,7 +4559,6 @@ export const es: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} clics + una terminal",
   "connect.count.one": "1 clic",
   "connect.count.soon": "Aún no disponible",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Usa tu plan de Claude.",
   "connect.claude.s1":
     "Copia el comando y ejecútalo en una terminal de la computadora donde corre FreeDuet.",
@@ -4569,12 +4568,10 @@ export const es: Catalog<typeof EN> = {
   "connect.claude.note":
     "La sesión se queda en tu computadora, guardada por el programa de Claude. FreeDuet no la lee.",
   "connect.claude.connected": "Claude está conectado.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Usa tu plan de ChatGPT.",
   "connect.chatgpt.note":
     "Aún no existe un motor de ChatGPT que pueda hacer trabajar a un miembro del equipo, así que no hay nada donde iniciar sesión y no se guarda nada. Por ahora elige otra opción.",
   "connect.chatgpt.soon": "ChatGPT aún no está disponible.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Usa una clave de Google AI Studio.",
   "connect.gemini.s1": "Abre Google AI Studio y crea una clave.",
   "connect.gemini.s2":
@@ -4582,13 +4579,11 @@ export const es: Catalog<typeof EN> = {
   "connect.gemini.s3": "Pulsa Probar.",
   "connect.gemini.note":
     "Gemini responde a los asistentes ligeros. Un miembro del equipo lo usa solo si lo marcas en la página Motores.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Usa una clave de xAI.",
   "connect.grok.note":
     "Una clave de Grok solo podría mover los asistentes ligeros, no a un miembro del equipo, salvo que xAI ofrezca una dirección en el formato de Claude. No se ha comprobado. El inicio de sesión con código de dispositivo llegará después.",
   "connect.grok.soon":
     "Grok aún no está disponible aquí: FreeDuet no tiene una tarjeta de Grok, así que no se puede guardar una clave.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Usa una clave de Z.ai.",
   "connect.glm.s1":
     "Crea una clave en la API general de Z.ai. El Coding Plan no se usa.",

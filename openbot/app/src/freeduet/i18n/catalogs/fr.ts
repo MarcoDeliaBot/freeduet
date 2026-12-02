@@ -4593,7 +4593,6 @@ export const fr: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} clics + un terminal",
   "connect.count.one": "1 clic",
   "connect.count.soon": "Pas encore disponible",
-  "connect.claude.name": "Claude",
   "connect.claude.line": "Utilise ton abonnement Claude.",
   "connect.claude.s1":
     "Copie la commande et lance-la dans un terminal sur l'ordinateur où tourne FreeDuet.",
@@ -4603,12 +4602,10 @@ export const fr: Catalog<typeof EN> = {
   "connect.claude.note":
     "La connexion reste sur ton ordinateur, gardée par le programme de Claude. FreeDuet ne la lit pas.",
   "connect.claude.connected": "Claude est connecté.",
-  "connect.chatgpt.name": "ChatGPT",
   "connect.chatgpt.line": "Utilise ton abonnement ChatGPT.",
   "connect.chatgpt.note":
     "Un moteur ChatGPT capable de faire travailler un membre de l'équipe n'existe pas encore : il n'y a rien où se connecter et rien n'est enregistré. Choisis une autre tuile pour l'instant.",
   "connect.chatgpt.soon": "ChatGPT n'est pas encore disponible.",
-  "connect.gemini.name": "Gemini",
   "connect.gemini.line": "Utilise une clé Google AI Studio.",
   "connect.gemini.s1": "Ouvre Google AI Studio et crée une clé.",
   "connect.gemini.s2":
@@ -4616,13 +4613,11 @@ export const fr: Catalog<typeof EN> = {
   "connect.gemini.s3": "Appuie sur Tester.",
   "connect.gemini.note":
     "Gemini répond aux assistants légers. Un membre de l'équipe ne l'utilise que si tu le coches sur la page Moteurs.",
-  "connect.grok.name": "Grok",
   "connect.grok.line": "Utilise une clé xAI.",
   "connect.grok.note":
     "Une clé Grok ne pourrait faire tourner que les assistants légers, pas un membre de l'équipe, sauf si xAI propose une adresse au format de Claude. Ce n'est pas vérifié. La connexion par code d'appareil viendra plus tard.",
   "connect.grok.soon":
     "Grok n'est pas encore disponible ici : FreeDuet n'a pas de carte Grok, donc on ne peut pas enregistrer de clé.",
-  "connect.glm.name": "GLM",
   "connect.glm.line": "Utilise une clé Z.ai.",
   "connect.glm.s1":
     "Crée une clé sur l'API générale de Z.ai. Le Coding Plan n'est pas utilisé.",
