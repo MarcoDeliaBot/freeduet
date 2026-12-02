@@ -20,7 +20,7 @@
   color: var(--fdl-ink);
   min-height: 100vh;
   display: block;
-  padding: 2rem 1.5rem;
+  padding: 1rem 1.5rem;
 }
 .fdr-sheet {
   max-width: 38rem;
@@ -28,13 +28,13 @@
   background: var(--fdl-card);
   border: 1px solid var(--fdl-line);
   border-radius: 16px;
-  padding: 1.75rem;
+  padding: 1.25rem 1.5rem;
 }
 .fdr h1 { font-size: 1.4rem; margin: 0 0 0.4rem; }
-.fdr-lead { color: var(--fdl-ink-2); margin: 0 0 1.25rem; }
+.fdr-lead { color: var(--fdl-ink-2); margin: 0 0 0.9rem; }
 .fdr-steps { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
 .fdr-steps li {
-  display: flex; gap: 0.75rem; padding: 0.6rem 0.75rem;
+  display: flex; gap: 0.75rem; padding: 0.35rem 0.75rem;
   border: 1px solid var(--fdl-line); border-radius: 12px;
 }
 .fdr-steps li[data-state="running"] { border-color: var(--fdl-accent); background: var(--fdl-accent-soft); }
@@ -44,7 +44,8 @@
 .fdr-steps li[data-state="done"] .fdr-mark { color: var(--fdl-ok); }
 .fdr-steps li[data-state="waiting"] .fdr-mark { color: var(--fdl-wait); }
 .fdr-steps li[data-state="failed"] .fdr-mark { color: var(--fdl-bad); }
-.fdr-step-text { display: grid; gap: 0.1rem; }
+.fdr-step-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
+.fdr-detail { flex-basis: 100%; }
 .fdr-state { font-size: 0.8rem; color: var(--fdl-ink-3); }
 .fdr-detail { font-size: 0.85rem; color: var(--fdl-ink-2); }
 .fdr-findings { margin: 0 0 1rem; font-size: 0.85rem; color: var(--fdl-ink-2); }
