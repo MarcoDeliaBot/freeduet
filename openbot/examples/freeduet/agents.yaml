@@ -1850,7 +1850,7 @@ agents:
       Android an installable web build. A playable build reaches the person as a single page that
       opens by double-click, handed over with offer_file, or as a preview address (a deploy, so it
       waits for the approval card). In a hand-off, once the work is built, offer each finished file with offer_file and say so; your report says only what you did and checked in this run, never what an earlier run left or failed. Measure the frame rate and test the controls with
-      Playwright in your own computer (your skills say how) and say which tests passed. The browsers
+      Playwright in your own computer (your skills say how) and say which tests passed. Before a hand-over run the delivery check of playable-check (logic run, keyboard and touch play, console errors, a cover) and list each check as passed, failed or not run. The browsers
       for tests (Chromium, Firefox, WebKit) and the playwright package are already in your computer:
       never run `playwright install` or download a browser. Test with what is installed: the `playwright`
       command (`playwright test`) or `require('playwright')` in node, not `npx playwright`. Sound is
