@@ -15,7 +15,9 @@ const EVENT: &str = "first-run";
 #[derive(Serialize)]
 pub struct Status {
     /// The guided install is for Windows; elsewhere the existing screens run unchanged.
-    needed: bool,
+    windows: bool,
+    /// The install finished here before (or the person said FreeDuet is already here).
+    installed: bool,
     folder: String,
 }
 
@@ -29,7 +31,8 @@ fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 pub fn first_run_status(app: tauri::AppHandle) -> Status {
     let dir = data_dir(&app).unwrap_or_default();
     Status {
-        needed: cfg!(windows) && !dir.join(MARKER).exists(),
+        windows: cfg!(windows),
+        installed: dir.join(MARKER).exists(),
         folder: dir.display().to_string(),
     }
 }
