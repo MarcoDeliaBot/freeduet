@@ -336,9 +336,10 @@ def test_the_local_router_example_uses_another_port_than_the_servers_and_says_wh
     assert "neither ships nor installs it" in text
 
 
-def test_the_example_says_plainly_that_a_paid_endpoint_is_not_run_yet():
+def test_the_example_says_plainly_when_a_paid_endpoint_runs():
+    # D287 opened the switch: the example now names the conditions instead of "not run yet"
     text = example_text()
-    assert "A PAID ENDPOINT IS NOT RUN YET" in text and "is refused whatever the `metered:` block below says" in text
+    assert "A PAID ENDPOINT RUNS ONLY UNDER YOUR LIMITS" in text and "a price row" in text
     assert "still read and checked" in text
     assert "written down but not enforced" not in text  # the old promise, of a paid endpoint that ran with caps nobody checked
 
