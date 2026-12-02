@@ -137,13 +137,19 @@ pub fn initial_steps(service: bool) -> Vec<Step> {
     let mut steps = vec![
         step(StepId::Check, "Look at this computer"),
         step(StepId::Source, "Unpack FreeDuet"),
-        step(StepId::Wsl, "Turn on Windows' Linux part (WSL 2) and Ubuntu"),
+        step(
+            StepId::Wsl,
+            "Turn on Windows' Linux part (WSL 2) and Ubuntu",
+        ),
         step(StepId::Restart, "Restart Windows, if it asks"),
         step(StepId::UbuntuUser, "Create your Ubuntu user"),
         step(StepId::Freeduet, "Install FreeDuet inside Ubuntu"),
     ];
     if service {
-        steps.push(step(StepId::Service, "Start FreeDuet by itself with Ubuntu"));
+        steps.push(step(
+            StepId::Service,
+            "Start FreeDuet by itself with Ubuntu",
+        ));
     }
     steps.push(step(StepId::Open, "Open FreeDuet at \"Connect your AI\""));
     steps
@@ -182,7 +188,11 @@ pub fn parse_line(raw: &str) -> Line {
         return Line::StepStarts(title.to_string());
     }
     if let Some(rest) = trimmed.strip_prefix("Handing over to install.sh inside ") {
-        let distro = rest.split(". ").next().unwrap_or(rest).trim_end_matches('.');
+        let distro = rest
+            .split(". ")
+            .next()
+            .unwrap_or(rest)
+            .trim_end_matches('.');
         return Line::HandOver(distro.to_string());
     }
     if trimmed.starts_with("Administrator rights: yes") {
@@ -305,9 +315,13 @@ impl Session {
                 self.set(StepId::Wsl, StepState::Done, "");
                 self.set(StepId::Restart, StepState::Skipped, "");
                 self.set(StepId::UbuntuUser, StepState::Done, "");
-                self.set(StepId::Freeduet, StepState::Running, "install.sh is running inside Ubuntu");
+                self.set(
+                    StepId::Freeduet,
+                    StepState::Running,
+                    "install.sh is running inside Ubuntu",
+                );
             }
-            Line::Reason(_) | Line::Plain(_) => {}
+            Line::Plain(_) => {}
         }
     }
 
@@ -326,9 +340,17 @@ impl Session {
             .collect();
         match (self.mode, outcome) {
             (_, Outcome::Done) if self.mode == Mode::Check => {
-                self.set(StepId::Wsl, StepState::Skipped, "WSL 2 and Ubuntu are in place");
+                self.set(
+                    StepId::Wsl,
+                    StepState::Skipped,
+                    "WSL 2 and Ubuntu are in place",
+                );
                 self.set(StepId::Restart, StepState::Skipped, "");
-                self.set(StepId::UbuntuUser, StepState::Skipped, "Your Ubuntu user exists");
+                self.set(
+                    StepId::UbuntuUser,
+                    StepState::Skipped,
+                    "Your Ubuntu user exists",
+                );
             }
             (Mode::Check, Outcome::Gap) => {
                 let what = if missing.is_empty() {
@@ -426,9 +448,12 @@ pub fn switches(mode: Mode, service: bool) -> Vec<&'static str> {
 /// a drive path, with no space (the unit file cannot carry one) and not in a OneDrive folder.
 pub fn check_folder(path: &str, service: bool) -> Result<(), String> {
     let bytes = path.as_bytes();
-    let drive = bytes.len() > 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\';
+    let drive =
+        bytes.len() > 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\';
     if !drive {
-        return Err(format!("FreeDuet needs a folder on a local drive, not {path}."));
+        return Err(format!(
+            "FreeDuet needs a folder on a local drive, not {path}."
+        ));
     }
     if path.to_ascii_lowercase().contains("onedrive") {
         return Err("FreeDuet cannot be unpacked into a OneDrive folder.".to_string());
@@ -445,28 +470,43 @@ pub fn check_folder(path: &str, service: bool) -> Result<(), String> {
 /// it is the person's and is never overwritten. Returns the checkout folder.
 pub fn ensure_source(archive: &Path, parent: &Path) -> Result<PathBuf, String> {
     let target = parent.join("freeduet");
-    if target.join("openbot").join("scripts").join("install.ps1").is_file() {
+    if target
+        .join("openbot")
+        .join("scripts")
+        .join("install.ps1")
+        .is_file()
+    {
         return Ok(target);
     }
     let partial = parent.join("freeduet.partial");
     if partial.exists() {
-        std::fs::remove_dir_all(&partial).map_err(|e| format!("Could not clear {}: {e}", partial.display()))?;
+        std::fs::remove_dir_all(&partial)
+            .map_err(|e| format!("Could not clear {}: {e}", partial.display()))?;
     }
-    std::fs::create_dir_all(&partial).map_err(|e| format!("Could not create {}: {e}", partial.display()))?;
-    let file = std::fs::File::open(archive)
-        .map_err(|e| format!("The bundle has no {SOURCE_ARCHIVE} ({e}). Download the installer again."))?;
+    std::fs::create_dir_all(&partial)
+        .map_err(|e| format!("Could not create {}: {e}", partial.display()))?;
+    let file = std::fs::File::open(archive).map_err(|e| {
+        format!("The bundle has no {SOURCE_ARCHIVE} ({e}). Download the installer again.")
+    })?;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
     // `unpack` refuses entries that would leave the folder.
     tar.unpack(&partial)
         .map_err(|e| format!("Could not unpack FreeDuet: {e}"))?;
     let inner = partial.join("freeduet");
-    if !inner.join("openbot").join("scripts").join("install.ps1").is_file() {
+    if !inner
+        .join("openbot")
+        .join("scripts")
+        .join("install.ps1")
+        .is_file()
+    {
         return Err("The bundled FreeDuet has no install.ps1.".to_string());
     }
     if target.exists() {
-        std::fs::remove_dir_all(&target).map_err(|e| format!("Could not replace {}: {e}", target.display()))?;
+        std::fs::remove_dir_all(&target)
+            .map_err(|e| format!("Could not replace {}: {e}", target.display()))?;
     }
-    std::fs::rename(&inner, &target).map_err(|e| format!("Could not move FreeDuet into place: {e}"))?;
+    std::fs::rename(&inner, &target)
+        .map_err(|e| format!("Could not move FreeDuet into place: {e}"))?;
     let _ = std::fs::remove_dir_all(&partial);
     Ok(target)
 }
@@ -502,7 +542,11 @@ pub fn drive(
             session.snapshot.outcome = Some(Outcome::Stopped);
             session.snapshot.reason = Some(format!("Could not start the installer: {e}"));
             session.snapshot.failed_step = Some(StepId::Check);
-            session.set(StepId::Check, StepState::Failed, &format!("Could not start: {e}"));
+            session.set(
+                StepId::Check,
+                StepState::Failed,
+                &format!("Could not start: {e}"),
+            );
         }
     }
     emit(&session.snapshot);
