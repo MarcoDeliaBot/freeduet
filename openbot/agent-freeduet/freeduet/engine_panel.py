@@ -164,6 +164,18 @@ PROVIDERS: Mapping[str, Provider] = {
             address_to_fill=True,
         ),
         Provider("anthropic-api", PAID, "https://api.anthropic.com/v1", True, blocked="paid", address_fixed=True),
+        # D286. The person's own API credits, shown as cards and BLOCKED, like the Anthropic API: a paid engine runs only when
+        # `PAID_GATEWAYS_OPEN` is true (the maintainer's money switch) and a kind reports a verified cost (`COST_REPORTING_KINDS`,
+        # empty), and the light assistants take free engines only. None of that holds, so a card that wrote a key and a cap would
+        # write words that run nothing and say otherwise. The id is the card's; the key file is its own, so the free Google card
+        # and the paid one never share a key. xAI documents an Anthropic-format address (`https://api.x.ai`) that has not been
+        # tried with Claude Code, so there is no member entry: `member_base` stays None.
+        Provider("xai", PAID, "https://api.x.ai/v1", True, blocked="paid", address_fixed=True),
+        Provider("openai-api", PAID, "https://api.openai.com/v1", True, blocked="paid", address_fixed=True),
+        Provider("zai-paid", PAID, "https://api.z.ai/api/paas/v4", True, blocked="paid", address_fixed=True),
+        Provider(
+            "google-paid", PAID, "https://generativelanguage.googleapis.com/v1beta/openai", True, blocked="paid", address_fixed=True,
+        ),
     )
 }
 
