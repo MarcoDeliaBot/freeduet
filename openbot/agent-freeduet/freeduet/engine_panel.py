@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import ipaddress
+import json
 import os
 import re
 import stat
@@ -45,6 +46,7 @@ import httpx
 import yaml
 
 from .claude_choice import EFFORTS, MODELS, ClaudeChoice
+from .engine_prices import UsageMeter
 from .members import load_prompts
 from .engines import (
     COMPATIBLE_KIND,
@@ -118,6 +120,11 @@ class Provider:
         return self.tag != LOCAL
 
     @property
+    def paid(self) -> bool:
+        """D287: the person's own API credits: saved with `apply_paid` (a key, a monthly cap and a model), never with `apply_change`."""
+        return self.tag == PAID
+
+    @property
     def assist_id(self) -> str:
         return f"{self.id}-assist"
 
@@ -163,18 +170,26 @@ PROVIDERS: Mapping[str, Provider] = {
             "cloudflare", FREE, "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/v1", True,
             address_to_fill=True,
         ),
-        Provider("anthropic-api", PAID, "https://api.anthropic.com/v1", True, blocked="paid", address_fixed=True),
-        # D286. The person's own API credits, shown as cards and BLOCKED, like the Anthropic API: a paid engine runs only when
-        # `PAID_GATEWAYS_OPEN` is true (the maintainer's money switch) and a kind reports a verified cost (`COST_REPORTING_KINDS`,
-        # empty), and the light assistants take free engines only. None of that holds, so a card that wrote a key and a cap would
-        # write words that run nothing and say otherwise. The id is the card's; the key file is its own, so the free Google card
-        # and the paid one never share a key. xAI documents an Anthropic-format address (`https://api.x.ai`) that has not been
-        # tried with Claude Code, so there is no member entry: `member_base` stays None.
-        Provider("xai", PAID, "https://api.x.ai/v1", True, blocked="paid", address_fixed=True),
-        Provider("openai-api", PAID, "https://api.openai.com/v1", True, blocked="paid", address_fixed=True),
-        Provider("zai-paid", PAID, "https://api.z.ai/api/paas/v4", True, blocked="paid", address_fixed=True),
+        # D287. The person's own API credits (the maintainer's decision of 2 December 2026, "Sì crediti API"). A paid card opens only for a
+        # provider whose price page FreeDuet could read and whose models have a row in `paid_prices.json`: Z.ai (paid models) and Google
+        # AI Studio's paid key, and (review of PR #784) OpenAI and xAI, whose rows are the highest tier read through a search on 2 December
+        # 2026 and must be re-read. The Anthropic API stays BLOCKED (`no_price`): its page was not read and its kind has no adapter. A paid card is saved with `apply_paid` (key, monthly cap,
+        # model), never with `apply_change`; its member entry speaks the OpenAI format through the hop (like the free Google and Z.ai cards).
+        Provider("anthropic-api", PAID, "https://api.anthropic.com/v1", True, blocked="no_price", address_fixed=True),
         Provider(
-            "google-paid", PAID, "https://generativelanguage.googleapis.com/v1beta/openai", True, blocked="paid", address_fixed=True,
+            "xai", PAID, "https://api.x.ai/v1", True, member_base="https://api.x.ai/v1", member_format="openai", address_fixed=True,
+        ),
+        Provider(
+            "openai-api", PAID, "https://api.openai.com/v1", True,
+            member_base="https://api.openai.com/v1", member_format="openai", address_fixed=True,
+        ),
+        Provider(
+            "zai-paid", PAID, "https://api.z.ai/api/paas/v4", True,
+            member_base="https://api.z.ai/api/paas/v4", member_format="openai", address_fixed=True,
+        ),
+        Provider(
+            "google-paid", PAID, "https://generativelanguage.googleapis.com/v1beta/openai", True,
+            member_base="https://generativelanguage.googleapis.com/v1beta/openai", member_format="openai", address_fixed=True,
         ),
     )
 }
@@ -458,6 +473,137 @@ def remove_key(provider_id: str, environ: Mapping[str, str] | None = None) -> No
 # ── Reading the cards ────────────────────────────────────────────────────────────────────────────
 
 
+# ── Paid cards: the person's own API credits (D287) ──────────────────────────────────────────────
+
+#: The currency of every paid card: the providers bill in US dollars and FreeDuet never converts money, so the cap is written in
+#: the currency of the price table (`engine_prices.table_currency`). The engines file says it in `metered.currency`.
+DAILY_SHARE = 10  # the daily cap is a tenth of the monthly one (decision of D287, listed for the maintainer)
+MAX_CAP = 100_000
+
+
+def paid_models(provider: Provider) -> list[str]:
+    """The models of this provider that have a row in the price table: the only ones a paid card accepts."""
+    from . import engine_prices
+
+    host = engine_prices.host_of(provider.base_url)
+    return sorted(model for table_host, model in engine_prices.load_table()[1] if table_host == host)
+
+
+def _price_date(provider: Provider) -> str | None:
+    from . import engine_prices
+
+    host = engine_prices.host_of(provider.base_url)
+    dates = [row.read_on for (table_host, _model), row in engine_prices.load_table()[1].items() if table_host == host]
+    return min(dates) if dates else None
+
+
+def _checked_cap(value: Any) -> "Decimal":
+    """The monthly cap the person typed, as an exact amount with at most two decimals: a number above 0 and at most MAX_CAP. There is
+    no default: nothing typed is `cap_first`, anything else that is not such a number is `cap_shape`."""
+    from decimal import Decimal, InvalidOperation
+
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise PanelRefused("cap_first")
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise PanelRefused("cap_shape")
+    text = value.strip() if isinstance(value, str) else str(value)
+    if isinstance(value, str) and not re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,2})?", text):
+        raise PanelRefused("cap_shape")  # digits and at most two decimals: no sign, no exponent, no word
+    try:
+        amount = Decimal(text)
+    except InvalidOperation as error:
+        raise PanelRefused("cap_shape") from error
+    if not amount.is_finite() or amount != amount.quantize(Decimal("0.01")) or not Decimal("0.01") <= amount <= MAX_CAP:
+        raise PanelRefused("cap_shape")
+    return amount.quantize(Decimal("0.01"))
+
+
+def _daily_cap(monthly: "Decimal") -> "Decimal":
+    from decimal import ROUND_UP, Decimal
+
+    return max(Decimal("0.01"), (monthly / DAILY_SHARE).quantize(Decimal("0.01"), rounding=ROUND_UP))
+
+
+def _entry_on(entry: Any) -> bool:
+    return isinstance(entry, Mapping) and entry.get("enabled") is True
+
+
+def _other_paid_live(document: Mapping[str, Any], provider: Provider) -> tuple[list[str], int]:
+    """D287 review. The OTHER paid engines that are on: the paid cards (their ids) and the entries written by hand (a count). The `metered:` block
+    is one block for all of them, so what they share is the cap, and a Save that changes it must say so."""
+    table = document.get("engines") if isinstance(document.get("engines"), Mapping) else {}
+    ours = {provider.assist_id, provider.member_id}
+    cards: list[str] = []
+    claimed: set[str] = set()
+    for other in PROVIDERS.values():
+        if not other.paid:
+            continue
+        claimed |= {other.assist_id, other.member_id}
+        if other.id != provider.id and any(
+            isinstance(table.get(name), Mapping) and table[name].get("enabled") is True and table[name].get("billing") == "metered"
+            for name in (other.assist_id, other.member_id)
+        ):
+            cards.append(other.id)
+    by_hand = sum(
+        1 for name, entry in table.items()
+        if name not in ours and name not in claimed and isinstance(entry, Mapping) and entry.get("enabled") is True and entry.get("billing") == "metered"
+    )
+    return cards, by_hand
+
+
+def _shared_cap(document: Mapping[str, Any]) -> float | None:
+    metered = document.get("metered") if isinstance(document.get("metered"), Mapping) else {}
+    value = metered.get("monthly_cap")
+    if metered.get("enabled") is True and isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return None
+
+
+def _paid_view(provider: Provider, document: Mapping[str, Any], on: bool) -> dict[str, Any]:
+    """What a paid card shows about money: the models that have a price, the caps the person wrote, and what all paid engines together
+    have spent today and this month (UTC), read from the spend ledger. Numbers and words from a closed list; no key, no path."""
+    from . import engine_prices
+    from .engine_state import ledger_file
+    from .ledger import Limits, shared
+
+    metered = document.get("metered") if isinstance(document.get("metered"), Mapping) else {}
+
+    def number(name: str) -> float | None:
+        value = metered.get(name)
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
+
+    view: dict[str, Any] = {
+        "models": paid_models(provider),
+        "currency": engine_prices.table_currency(),
+        "priceReadOn": _price_date(provider),
+        "capMonthly": number("monthly_cap") if on else None,
+        "capDaily": number("daily_cap") if on else None,
+        "spentMonth": None, "spentToday": None, "unknownTurns": 0, "held": None, "heldUntil": None,
+    }
+    # D287 review: the limit is ONE for all paid engines. The card says so, with the value now in force and who shares it.
+    shares, by_hand = _other_paid_live(document, provider)
+    view["sharedCap"] = _shared_cap(document) if (shares or by_hand) else None
+    view["sharedWith"] = shares
+    view["sharedByHand"] = by_hand
+    if not on or metered.get("enforce") != "ledger" or view["capMonthly"] is None or view["capDaily"] is None:
+        return view
+    try:
+        from decimal import Decimal
+
+        limits = Limits(str(metered.get("currency") or "").strip().upper(), Decimal(str(view["capDaily"])), Decimal(str(view["capMonthly"])))
+        ledger = shared(ledger_file())
+        shown = ledger.view(provider.member_id, limits)
+        hold = ledger.hold(limits)
+        view["spentMonth"], view["spentToday"] = shown["month"]["spent"], shown["day"]["spent"]
+        view["unknownTurns"] = int(shown["month"]["cost_unknown_turns"])
+        if hold is not None:
+            view["held"] = {"daily": "daily", "monthly": "monthly"}.get(hold.kind, "unknown")
+            view["heldUntil"] = hold.until.strftime("%Y-%m-%d %H:%M UTC") if hold.until is not None else None
+    except Exception:  # noqa: BLE001 - a ledger that cannot be read is shown as "held: unknown", never as nothing spent
+        view["held"] = "unknown"
+    return view
+
+
 def _card(provider: Provider, document: Mapping[str, Any], environ: Mapping[str, str] | None) -> dict[str, Any]:
     table = document.get("engines") if isinstance(document.get("engines"), Mapping) else {}
     assist = table.get(provider.assist_id) if isinstance(table.get(provider.assist_id), Mapping) else {}
@@ -469,6 +615,10 @@ def _card(provider: Provider, document: Mapping[str, Any], environ: Mapping[str,
         "id": provider.id,
         "tag": provider.tag,
         "enabled": bool(assist.get("enabled") is True or member.get("enabled") is True) and provider.blocked is None,
+        "paid": (
+            None if not provider.paid or provider.blocked is not None
+            else _paid_view(provider, document, bool(assist.get("enabled") is True or member.get("enabled") is True))
+        ),
         "baseUrl": base,
         "model": model,
         "keySaved": key_saved(provider, environ),
@@ -683,6 +833,8 @@ def apply_change(
         raise PanelRefused("file_is_yours", 409)
     if provider.blocked is not None:
         raise PanelRefused(provider.blocked)
+    if provider.paid:
+        raise PanelRefused("paid_card")  # D287: a paid card is saved with `apply_paid` (a cap is required), never as a free one
     if enabled is not None and not isinstance(enabled, bool):
         raise PanelRefused("enabled_shape")
 
@@ -762,6 +914,113 @@ def apply_change(
             member["context_tokens"] = known
         table[provider.member_id] = member
     _set_chains(document, provider, bool(switched_on), chosen_members)
+    _write_document(document, environ)
+    return _card(provider, document, environ)
+
+
+def apply_paid(
+    provider_id: str,
+    *,
+    key: Any = None,
+    monthly_cap: Any = None,
+    model: Any = None,
+    members: Any = None,
+    replace_cap: Any = None,
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """D287. SAVE on a paid card: the key (its own file, never shown again), the entry with `billing: metered`, and the person's own
+    `metered:` words (enabled, the monthly cap the person typed, a daily cap of a tenth of it, `enforce: ledger`, the currency of the
+    price table), all through the panel's writer with its backup. Raises :class:`PanelRefused` and writes nothing for a missing or
+    malformed cap, a model with no price, a missing key, or members that are not the team's. The key is written only when every
+    other check has passed. A paid engine joins the chains after the logins and the free engines (the router sorts every chain
+    that way unless the person confirmed their own order, D115); `members` are the members it may serve, none by default. The loader
+    and the paid gate are asked before anything is written: a change the router would then refuse is refused here."""
+    from decimal import Decimal
+
+    from . import engine_prices
+    from .engines import paid_gateway_gap
+
+    provider = _provider(provider_id)
+    if provider.blocked is not None:
+        raise PanelRefused(provider.blocked)
+    if not provider.paid:
+        raise PanelRefused("not_paid_card")
+    if own_file_in_use(environ):
+        raise PanelRefused("file_is_yours", 409)
+    cap = _checked_cap(monthly_cap)
+    if not isinstance(model, str) or not _MODEL.fullmatch(model.strip()):
+        raise PanelRefused("model_first")
+    chosen_model = model.strip()
+    if chosen_model not in paid_models(provider):
+        raise PanelRefused("model_no_price")
+    if members is None:
+        members = _chosen_members(provider, _read_document(environ))  # a change of the cap alone keeps the members already chosen
+    known = _available_members()
+    if not isinstance(members, list) or not all(isinstance(item, str) and item in known for item in members):
+        raise PanelRefused("members_shape")
+    given = isinstance(key, str) and key.strip() != ""
+    if key is not None and not isinstance(key, str):
+        raise PanelRefused("key_shape")
+    if not given and not key_saved(provider, environ):
+        raise PanelRefused("key_first")
+
+    document = copy.deepcopy(_load_document(environ))
+    table = _engines(document)
+    # D287 review: the `metered:` block is one block for all paid engines. A Save that would change a cap other paid engines live under is
+    # not made silently: it needs the person's tick (`replaceCap`), and the card shows the value that is in force.
+    shares, by_hand = _other_paid_live(document, provider)
+    in_force = _shared_cap(document)
+    if (shares or by_hand) and in_force is not None and Decimal(str(in_force)) != cap and replace_cap is not True:
+        raise PanelRefused("cap_replace")
+    earlier_member = table.get(provider.member_id) if isinstance(table.get(provider.member_id), dict) else {}
+    reference = f"file:{key_file(provider, environ)}"
+    shared: dict[str, Any] = {"billing": "metered", "tier": "C", "enabled": True, "model": chosen_model, "credential_secret_ref": reference}
+    table[provider.assist_id] = {"kind": "openai-compatible", "base_url": provider.base_url, **shared}
+    member: dict[str, Any] = {"kind": COMPATIBLE_KIND, "base_url": provider.member_base, "format": provider.member_format or "openai", **shared}
+    if "pictures" in earlier_member:
+        member["pictures"] = earlier_member["pictures"]
+    table[provider.member_id] = member
+    document["metered"] = {
+        "enabled": True, "currency": engine_prices.table_currency(), "daily_cap": float(_daily_cap(cap)), "monthly_cap": float(cap),
+        "enforce": "ledger",
+    }
+    _set_chains(document, provider, True, sorted(set(members)))
+    try:
+        loaded = parse_engines(document, source="the engines page")
+    except EnginesFileError as error:
+        raise PanelRefused("invalid") from error
+    for engine_id in (provider.member_id, provider.assist_id):
+        written = loaded.engines.get(engine_id)
+        if written is None or paid_gateway_gap(written, loaded) is not None or written.refused_free or written.refused_path:
+            raise PanelRefused("paid_not_ready")  # the router would refuse it: nothing is written
+    if given:
+        save_key(provider_id, key, environ)
+    _write_document(document, environ)
+    return _card(provider, document, environ)
+
+
+def switch_off_paid(provider_id: str, environ: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """D287. The one button that switches a paid card off: both entries are written `enabled: false` and leave every chain, and the
+    router is rebuilt by the caller, so the next message cannot use it. The key and the cap words stay (switching it on again asks
+    for a cap anyway). `metered.enabled` goes false when no paid entry is on any more."""
+    provider = _provider(provider_id)
+    if not provider.paid or provider.blocked is not None:
+        raise PanelRefused("not_paid_card")
+    if own_file_in_use(environ):
+        raise PanelRefused("file_is_yours", 409)
+    document = copy.deepcopy(_load_document(environ))
+    table = _engines(document)
+    for engine_id in (provider.assist_id, provider.member_id):
+        if isinstance(table.get(engine_id), dict):
+            table[engine_id]["enabled"] = False
+    _set_chains(document, provider, False, [])
+    still_on = any(
+        _entry_on(table.get(other.member_id)) or _entry_on(table.get(other.assist_id))
+        for other in PROVIDERS.values() if other.paid and other.id != provider.id
+    )
+    metered = document.get("metered")
+    if not still_on and isinstance(metered, dict):
+        metered["enabled"] = False
     _write_document(document, environ)
     return _card(provider, document, environ)
 
@@ -1009,6 +1268,67 @@ async def _ask_first_chunk(
         return "unreachable"
 
 
+#: D287. A thinking model may spend more than `max_tokens` on thoughts before it answers: when the provider's usage cannot be read, the
+#: Save's test request is counted at this many output tokens, which is more than any answer to it can be.
+TEST_OUTPUT_BOUND = 2048
+
+
+async def _ask_counted(url: str, key: str | None, body: dict[str, Any], transport: httpx.AsyncBaseTransport | None, meter: UsageMeter) -> str:
+    """D287. Like :func:`_ask_first_chunk`, but the whole (short) stream is read, so the provider's `usage` reaches `meter`. A request that was
+    answered and whose usage was not read is counted at its bound; one that never reached the provider (no connection) is not counted."""
+    headers = {"content-type": "application/json", "accept": "text/event-stream"}
+    if key:
+        headers["authorization"] = f"Bearer {key}"
+    sent = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    bound = (len(sent), TEST_OUTPUT_BOUND)
+    timeout = httpx.Timeout(connect=REQUEST_TIMEOUT_S, read=FIRST_BYTE_S, write=REQUEST_TIMEOUT_S, pool=REQUEST_TIMEOUT_S)
+    reached = False
+    got: Any = None
+    code = "unreachable"
+    try:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport, trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", url, content=sent, headers=headers) as response:
+                if response.status_code != 200:
+                    raw = b""
+                    async for piece in response.aiter_bytes():
+                        raw += piece
+                        if len(raw) >= 4096:
+                            break
+                    return _classify(response.status_code, raw.decode("utf-8", "replace"))  # refused: nothing was billed
+                reached = True
+                seen = False
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    seen = True
+                    text = line[5:].strip()
+                    if text == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(text)
+                    except ValueError:
+                        continue
+                    if isinstance(event, dict) and isinstance(event.get("usage"), dict):
+                        got = event["usage"]
+                code = "ok" if seen else "unreachable"
+    except Exception as error:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+        code = "unreachable"
+        if isinstance(error, (httpx.ReadTimeout, httpx.ReadError, httpx.RemoteProtocolError)):
+            reached = True  # the request was sent and no answer came back: the provider may have billed it
+    if reached:
+        prompt, output = (got or {}).get("prompt_tokens"), (got or {}).get("completion_tokens")
+        if isinstance(prompt, int) and isinstance(output, int) and not isinstance(prompt, bool) and not isinstance(output, bool):
+            total = got.get("total_tokens")
+            if isinstance(total, int) and not isinstance(total, bool):
+                output = max(output, total - prompt)
+            details = got.get("prompt_tokens_details")
+            cached = details.get("cached_tokens") if isinstance(details, dict) else 0
+            meter.add(prompt, output, cached or 0, 0)
+        else:
+            meter.unknown(bound)
+    return code
+
+
 def _configured(provider_id: str, environ: Mapping[str, str] | None) -> tuple[Provider, str, str, str | None]:
     provider = _provider(provider_id)
     if provider.blocked is not None:
@@ -1038,9 +1358,12 @@ async def test_provider(
     provider_id: str,
     environ: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    meter: UsageMeter | None = None,
 ) -> dict[str, Any]:
     """A tiny real request with the saved key, streamed and read to its first chunk or error (D276): one word from a closed list
-    (ok, key_rejected, model_missing, rate_limited, busy, unreachable). Never a key, a body or the provider's own status."""
+    (ok, key_rejected, model_missing, rate_limited, busy, unreachable). Never a key, a body or the provider's own status.
+    `meter` (D287): a PAID card's Save. The request costs money like any other, so it is read to its end, with the provider's own usage
+    counted into `meter` (a request whose usage cannot be read is counted at the most it could cost), and the caller writes it down."""
     _provider_checked, base, model, key = _configured(provider_id, environ)
     if not model:
         raise PanelRefused("model_first")
@@ -1052,6 +1375,14 @@ async def test_provider(
         failure = await gemini_live.check(base, model, key or "", first_byte_seconds=FIRST_BYTE_S)
         return {"ok": failure is None, "code": "ok" if failure is None else _classify(failure.status, failure.message)}
     payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": True}
+    if meter is not None:
+        payload["stream_options"] = {"include_usage": True}
+        from .engine_prices import limit_field
+
+        if limit_field(base) != "max_tokens":
+            payload[limit_field(base)] = payload.pop("max_tokens")  # OpenAI's and xAI's current models take the documented replacement
+        code = await _ask_counted(f"{base}/chat/completions", key, payload, transport, meter)
+        return {"ok": code == "ok", "code": code}
     code = await _ask_first_chunk(f"{base}/chat/completions", key, payload, transport)
     return {"ok": code == "ok", "code": code}
 

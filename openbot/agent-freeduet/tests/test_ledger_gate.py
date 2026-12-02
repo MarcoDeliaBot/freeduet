@@ -41,11 +41,15 @@ def gateway(config):
 # ── The release as it is ───────────────────────────────────────────────────────────────────────────
 
 
-def test_in_this_release_the_switch_is_closed_and_no_kind_reports_a_cost_it_can_vouch_for():
-    # The two places the maintainer changes to open paid gateways. Pinned so that opening them is a visible edit with a
-    # review of its own, not a side effect: see docs/design/engines-ledger.md ("Decisions left to the maintainer").
-    assert engines.PAID_GATEWAYS_OPEN is False
-    assert dict(engines.COST_REPORTING_KINDS) == {}
+def test_in_this_release_the_switch_is_open_by_d287_and_the_kinds_report_a_cost_in_the_currency_of_the_price_table():
+    # The two places the maintainer changes to open paid gateways. D287 (2 December 2026) changed this test, which pinned them closed
+    # and empty: the switch is open, and the two API kinds report a cost worked out from the provider's usage and a dated price.
+    from conftest import REAL_GATE
+    from freeduet import engine_prices
+
+    assert REAL_GATE[0] is True
+    assert REAL_GATE[1] == {"anthropic-compatible": "USD", "openai-compatible": "USD"}
+    assert set(REAL_GATE[1].values()) == {engine_prices.table_currency()}
 
 
 def test_a_gateway_with_all_of_the_persons_words_is_still_refused_while_the_switch_is_closed(monkeypatch):

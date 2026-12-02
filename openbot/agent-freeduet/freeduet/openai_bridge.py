@@ -287,6 +287,9 @@ class StreamTranslator:
         self.calls = 0
         self.finish: str | None = None
         self.usage = {"input_tokens": 0, "output_tokens": 0}
+        #: D287. What the provider's last `usage` object said, as it said it (prompt, completion, total, cached prompt tokens), or
+        #: None when no chunk carried one. The spend meter (engine_prices.py) reads it; nothing else does.
+        self.reported: dict[str, int | None] | None = None
         self.done = False
 
     def start(self) -> bytes:
@@ -398,6 +401,13 @@ class StreamTranslator:
             for ours, theirs in (("input_tokens", "prompt_tokens"), ("output_tokens", "completion_tokens")):
                 if isinstance(usage.get(theirs), int):
                     self.usage[ours] = usage[theirs]
+            details = usage.get("prompt_tokens_details")
+            self.reported = {
+                "prompt": usage.get("prompt_tokens"),
+                "completion": usage.get("completion_tokens"),
+                "total": usage.get("total_tokens"),
+                "cached": details.get("cached_tokens") if isinstance(details, dict) else None,
+            }
         choices = chunk.get("choices")
         if not isinstance(choices, list):
             raise BadChunk("the provider sent a chunk with no choices list")

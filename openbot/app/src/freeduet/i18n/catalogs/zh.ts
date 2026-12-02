@@ -4124,5 +4124,57 @@ export const zh: Catalog<typeof EN> = {
   "engines.providers.blurb.zai-paid": "用你自己的额度使用 Z.ai 的付费模型。",
   "engines.providers.blurb.google-paid":
     "在已开通计费的 Google 项目上使用 Gemini。",
+  // D287-paid-card
+  "engines.paid.spends":
+    "这张卡片会花你自己在 {provider} 的钱。达到你填写的每月上限后，FreeDuet 就会停下。",
+  "engines.paid.key": "API 密钥",
+  "engines.paid.keyKept": "已保存一个密钥。只有想替换时才粘贴新的。",
+  "engines.paid.cap": "每月上限（{currency}）",
+  "engines.paid.capHint":
+    "必填，没有默认值。它对你所有付费引擎合计生效。FreeDuet 还会保留相当于它十分之一的每日上限。同时运行多个任务时，每个运行中的任务最多可使额度超出一次请求的费用。",
+  "engines.paid.model": "模型",
+  "engines.paid.modelChoose": "选择一个模型",
+  "engines.paid.prices":
+    "价格读自服务商自己的页面，日期 {date}。没有价格的模型永远不会运行。",
+  "engines.paid.members": "可以使用它的成员",
+  "engines.paid.membersNone":
+    "没有勾选任何人。只有轻量助手会用它，排在免费引擎之后。",
+  "engines.paid.save": "保存并测试",
+  "engines.paid.saved": "已保存。从下一条消息起生效。",
+  "engines.paid.summary":
+    "上限：每月 {month} {currency}，每天 {day} {currency}，所有付费引擎合计。",
+  "engines.paid.spent": "已花费：本月 {month}，今天 {today}。",
+  "engines.paid.heldDaily": "今天已停止：达到了每日上限。从 {until} 起恢复。",
+  "engines.paid.heldMonthly": "本月已停止：达到了每月上限。从 {until} 起恢复。",
+  "engines.paid.heldUnknown":
+    "已停止：FreeDuet 无法得知一轮花了多少钱，所以无法遵守你的上限。月份更替后恢复。",
+  "engines.paid.switchedOff": "已关闭。它不能再运行。",
+  "engines.paid.change": "修改上限或模型",
+  "engines.page.noPriceWhy":
+    "付费额度。已关闭：FreeDuet 无法读取该服务商的价格页面，所以算不出一轮的费用，也不会运行它。",
+  "engines.providers.users.noPrice":
+    "在 FreeDuet 拿到该服务商的价格之前保持关闭。",
+  "engines.providers.refusal.cap_first":
+    "请先填写每月上限。没有默认值，也没有保存任何内容。",
+  "engines.providers.refusal.cap_shape":
+    "每月上限必须是大于 0 的数字，最多两位小数。没有保存任何内容。",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet 没有这个模型的价格，所以算不出它的费用。请从列表中选一个模型。没有保存任何内容。",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet 无法把这个引擎限制在你的上限内，所以没有保存。没有任何更改。",
+  "engines.providers.refusal.no_price":
+    "FreeDuet 无法读取该服务商的价格页面，所以不会运行它。没有任何更改。",
+  "engines.providers.refusal.paid_card":
+    "这张卡片会花你的钱：请填写每月上限后使用它的“保存”按钮。没有任何更改。",
+  // D287-review
+  "engines.paid.shared":
+    "你的付费引擎共用同一个月度额度。当前生效：每月 {cap} {currency}。",
+  "engines.paid.replace":
+    "把共用额度 {old} {currency} 替换为 {new} {currency}。",
+  "engines.paid.clear": "我已了解它停止的原因：重新启动",
+  "engines.paid.cleared":
+    "已重新启动。未报告费用的回合不计入：请查看服务商自己的用量页面。",
+  "engines.providers.refusal.cap_replace":
+    "你的付费引擎共用同一个月度额度，此次保存会更改它。勾选方框以替换。未保存任何内容。",
   // D286-engines-end
 };

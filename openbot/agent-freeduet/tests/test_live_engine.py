@@ -633,11 +633,13 @@ def test_a_live_entry_is_refused_on_another_host_with_another_model_or_the_wrong
     assert problem in str(caught.value)
 
 
-def test_metered_stays_refused_without_the_persons_words_for_a_live_entry():
-    from freeduet.compatible_engine import adapters_from_config
+def test_metered_is_refused_outright_for_a_live_entry():
+    # D287 review 2: the Live route has no spend guard and no usage count, so the file itself is refused (it used to load and get no adapter)
+    from freeduet.engines import EnginesFileError
 
-    paid = parse_engines({"engines": {"g": google_entry(billing="metered", enabled=True)}, "chains": {"default": ["g"]}})
-    assert adapters_from_config(paid) == {}
+    with pytest.raises(EnginesFileError) as caught:
+        parse_engines({"engines": {"g": google_entry(billing="metered", enabled=True)}, "chains": {"default": ["g"]}})
+    assert "cannot be `billing: metered`" in str(caught.value)
 
 
 @pytest.fixture

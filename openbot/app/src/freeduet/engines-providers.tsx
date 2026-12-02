@@ -17,6 +17,7 @@ import {
   usersText,
   warningFor,
 } from "./engines-providers-text";
+import { PaidCard } from "./engines-paid";
 import { blockText, type EnginesReading } from "./engines-text";
 import { type T, useAppLanguage } from "./i18n/provider";
 import { formatNumber } from "./i18n/translate";
@@ -298,6 +299,10 @@ function ProviderCard({
       {card.blocked === "paid" ? (
         <p className="fde-blurb" role="note">
           {t("engines.page.paidWhy")}
+        </p>
+      ) : card.blocked === "no_price" ? (
+        <p className="fde-blurb" role="note">
+          {t("engines.page.noPriceWhy")}
         </p>
       ) : card.blocked === "trial_needs_card" ? (
         <p className="fde-blurb" role="note">
@@ -640,13 +645,25 @@ export function EngineProviders({
       <ul className="fde-grid">
         {ordered.map((card) => (
           <li className="min-w-0" key={card.id}>
-            <ProviderCard
-              canChange={usable}
-              card={card}
-              memberName={memberName}
-              onChanged={onChanged}
-              usageToday={todayOf(card.id)}
-            />
+            {card.paid ? (
+              <PaidCard
+                basePath={PROVIDERS_PATH}
+                call={(path, options) => panelCall(path, options, t)}
+                canChange={usable}
+                card={card}
+                memberName={memberName}
+                onChanged={onChanged}
+                paid={card.paid}
+              />
+            ) : (
+              <ProviderCard
+                canChange={usable}
+                card={card}
+                memberName={memberName}
+                onChanged={onChanged}
+                usageToday={todayOf(card.id)}
+              />
+            )}
           </li>
         ))}
       </ul>

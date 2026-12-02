@@ -4453,5 +4453,60 @@ export const tr: Catalog<typeof EN> = {
     "Kendi kredilerinle Z.ai'nin ücretli modelleri.",
   "engines.providers.blurb.google-paid":
     "Faturalandırılan bir Google projesinde Gemini.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Bu kart, {provider} üzerinde kendi paranı harcar. FreeDuet, yazdığın aylık sınıra ulaşınca durur.",
+  "engines.paid.key": "API anahtarı",
+  "engines.paid.keyKept":
+    "Bir anahtar kayıtlı. Yalnızca değiştirmek istersen yenisini yapıştır.",
+  "engines.paid.cap": "Aylık sınır ({currency})",
+  "engines.paid.capHint":
+    "Zorunlu, varsayılan değer yok. Tüm ücretli motorlarını birlikte kapsar. FreeDuet ayrıca bunun onda biri kadar günlük bir sınır da tutar. Aynı anda birden çok iş çalışırken limit, çalışan iş başına en fazla bir isteğin maliyeti kadar aşılabilir.",
+  "engines.paid.model": "Model",
+  "engines.paid.modelChoose": "Bir model seç",
+  "engines.paid.prices":
+    "Fiyatlar, sağlayıcının kendi sayfasından {date} tarihinde okundu. Fiyatı olmayan model hiç çalıştırılmaz.",
+  "engines.paid.members": "Kullanabilecek üyeler",
+  "engines.paid.membersNone":
+    "Kimse işaretli değil. Yalnızca hafif asistanlar kullanır, ücretsiz motorlardan sonra.",
+  "engines.paid.save": "Kaydet ve dene",
+  "engines.paid.saved": "Kaydedildi. Bir sonraki mesajdan itibaren geçerli.",
+  "engines.paid.summary":
+    "Sınır: ayda {month} {currency} ve günde {day} {currency}, tüm ücretli motorların birlikte.",
+  "engines.paid.spent": "Harcanan: bu ay {month}, bugün {today}.",
+  "engines.paid.heldDaily":
+    "Bugünlük durdu: günlük sınıra ulaşıldı. {until} tarihinden itibaren yeniden çalışır.",
+  "engines.paid.heldMonthly":
+    "Bu aylık durdu: aylık sınıra ulaşıldı. {until} tarihinden itibaren yeniden çalışır.",
+  "engines.paid.heldUnknown":
+    "Durdu: FreeDuet bir turun neye mal olduğunu bilemiyor, bu yüzden sınırını koruyamaz. Ay değişince yeniden çalışır.",
+  "engines.paid.switchedOff": "Kapatıldı. Artık çalışamaz.",
+  "engines.paid.change": "Sınırı veya modeli değiştir",
+  "engines.page.noPriceWhy":
+    "Ücretli krediler. Kapalı: FreeDuet bu sağlayıcının fiyat sayfasını okuyamadı, bu yüzden bir turun maliyetini sayamaz ve çalıştırmaz.",
+  "engines.providers.users.noPrice":
+    "FreeDuet bu sağlayıcının fiyatlarını bulana kadar kapalı.",
+  "engines.providers.refusal.cap_first":
+    "Önce aylık bir sınır yaz. Varsayılan değer yok ve hiçbir şey kaydedilmedi.",
+  "engines.providers.refusal.cap_shape":
+    "Aylık sınır, en çok iki ondalık basamaklı ve 0'dan büyük bir sayı olmalı. Hiçbir şey kaydedilmedi.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet'in bu model için bir fiyatı yok, bu yüzden maliyetini sayamaz. Listeden bir model seç. Hiçbir şey kaydedilmedi.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet bu motoru sınırın içinde tutamadı, bu yüzden kaydetmedi. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet bu sağlayıcının fiyat sayfasını okuyamadı, bu yüzden çalıştırmıyor. Hiçbir şey değişmedi.",
+  "engines.providers.refusal.paid_card":
+    "Bu kart paranı harcar: Kaydet düğmesini aylık bir sınırla kullan. Hiçbir şey değişmedi.",
+  // D287-review
+  "engines.paid.shared":
+    "Ücretli motorlarınız TEK bir aylık limiti paylaşır. Şu an geçerli: ayda {cap} {currency}.",
+  "engines.paid.replace":
+    "{old} {currency} olan ortak limiti {new} {currency} ile değiştir.",
+  "engines.paid.clear": "Neden durduğunu okudum: yeniden başlat",
+  "engines.paid.cleared":
+    "Yeniden başlatıldı. Maliyetini bildirmeyen turlar sayılmaz: sağlayıcının kendi kullanım sayfasına bakın.",
+  "engines.providers.refusal.cap_replace":
+    "Ücretli motorlarınız tek bir aylık limiti paylaşır ve bu kayıt onu değiştirir. Değiştirmek için kutuyu işaretleyin. Hiçbir şey kaydedilmedi.",
   // D286-engines-end
 };

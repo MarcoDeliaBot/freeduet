@@ -4585,5 +4585,60 @@ export const it: Catalog<typeof EN> = {
     "I modelli a pagamento di Z.ai con i tuoi crediti.",
   "engines.providers.blurb.google-paid":
     "Gemini su un progetto Google con fatturazione.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Questa scheda spende i tuoi soldi presso {provider}. FreeDuet si ferma quando raggiunge il limite mensile che scrivi.",
+  "engines.paid.key": "Chiave API",
+  "engines.paid.keyKept":
+    "Una chiave è già salvata. Incollane una nuova solo per sostituirla.",
+  "engines.paid.cap": "Limite mensile ({currency})",
+  "engines.paid.capHint":
+    "Obbligatorio, senza valore predefinito. Vale per tutti i tuoi motori a pagamento insieme. FreeDuet tiene anche un limite giornaliero pari a un decimo. Con più lavori insieme, il limite può essere superato al massimo del costo di una richiesta per lavoro in corso.",
+  "engines.paid.model": "Modello",
+  "engines.paid.modelChoose": "Scegli un modello",
+  "engines.paid.prices":
+    "Prezzi letti dalla pagina del fornitore il {date}. Un modello senza prezzo non viene mai eseguito.",
+  "engines.paid.members": "Membri che possono usarlo",
+  "engines.paid.membersNone":
+    "Nessuno è selezionato. Lo usano solo gli assistenti leggeri, dopo i motori gratuiti.",
+  "engines.paid.save": "Salva e prova",
+  "engines.paid.saved": "Salvato. Vale dal prossimo messaggio.",
+  "engines.paid.summary":
+    "Limite: {month} {currency} al mese e {day} {currency} al giorno, per tutti i tuoi motori a pagamento insieme.",
+  "engines.paid.spent": "Speso: {month} questo mese, {today} oggi.",
+  "engines.paid.heldDaily":
+    "Fermo per oggi: il limite giornaliero è stato raggiunto. Riparte da {until}.",
+  "engines.paid.heldMonthly":
+    "Fermo per questo mese: il limite mensile è stato raggiunto. Riparte da {until}.",
+  "engines.paid.heldUnknown":
+    "Fermo: FreeDuet non sa quanto è costato un turno, quindi non può rispettare il tuo limite. Riparte quando cambia il mese.",
+  "engines.paid.switchedOff": "Spento. Non può più funzionare.",
+  "engines.paid.change": "Cambia il limite o il modello",
+  "engines.page.noPriceWhy":
+    "Crediti a pagamento. Spento: FreeDuet non ha potuto leggere la pagina dei prezzi di questo fornitore, quindi non può contare quanto costa un turno e non lo esegue.",
+  "engines.providers.users.noPrice":
+    "Spento finché FreeDuet non ha i prezzi di questo fornitore.",
+  "engines.providers.refusal.cap_first":
+    "Scrivi prima un limite mensile. Non c'è un valore predefinito e non è stato salvato nulla.",
+  "engines.providers.refusal.cap_shape":
+    "Il limite mensile deve essere un numero maggiore di 0 con al massimo due decimali. Non è stato salvato nulla.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet non ha un prezzo per quel modello, quindi non può contare quanto costa. Scegli un modello dall'elenco. Non è stato salvato nulla.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet non è riuscito a tenere questo motore entro il tuo limite, quindi non l'ha salvato. Non è cambiato nulla.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet non ha potuto leggere la pagina dei prezzi di questo fornitore, quindi non lo esegue. Non è cambiato nulla.",
+  "engines.providers.refusal.paid_card":
+    "Questa scheda spende i tuoi soldi: usa il suo pulsante Salva con un limite mensile. Non è cambiato nulla.",
+  // D287-review
+  "engines.paid.shared":
+    "I tuoi motori a pagamento condividono UN solo limite mensile. In vigore ora: {cap} {currency} al mese.",
+  "engines.paid.replace":
+    "Sostituisci il limite condiviso di {old} {currency} con {new} {currency}.",
+  "engines.paid.clear": "Ho letto perché si è fermato: fallo ripartire",
+  "engines.paid.cleared":
+    "Ripartito. I turni che non hanno dichiarato il costo non sono contati: controlla la pagina di utilizzo del fornitore.",
+  "engines.providers.refusal.cap_replace":
+    "I tuoi motori a pagamento condividono un solo limite mensile e questo salvataggio lo cambierebbe. Spunta la casella per sostituirlo. Non è stato salvato nulla.",
   // D286-engines-end
 };

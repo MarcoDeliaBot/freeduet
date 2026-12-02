@@ -79,7 +79,7 @@ from pathlib import Path
 from typing import Any
 
 from . import checkpoints
-from .engine_adapter import COULD_NOT_RUN, EngineAdapter, Gate, Health, Outcome, ProbeResult, Sink, TurnContext
+from .engine_adapter import COULD_NOT_RUN, EngineAdapter, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
 from .engine_breaker import DEGRADED, HALF_OPEN, READY, SIGNED_OUT, BreakerRegistry, FileStore, Store, Ticket, Timing  # noqa: F401 - SIGNED_OUT is read through here (engine_router.py)
 from .failure_classifier import UNKNOWN, Failure
 from .ledger import Hold, Ledger, Limits
@@ -331,6 +331,20 @@ class EngineState:
         except Exception:  # noqa: BLE001
             log.warning("engine state: a turn was not recorded at its end", exc_info=True)
         self._count_spend(key, health)
+
+    def is_ledgered(self, key: str) -> bool:
+        """Whether the spend ledger holds this engine to the limits. A paid call is made only when it does (server_calls.py)."""
+        return self._ledger is not None and self._limits is not None and key in self._ledgered
+
+    def record_spend(self, key: str, usage: Usage | None) -> None:
+        """D287. A paid light assistant's call (server_calls.py) ended: write down what it reported, as a turn's end does. Nothing for an
+        engine the ledger does not hold to the limits. Never raises."""
+        try:
+            if self._ledger is None or self._limits is None or key not in self._ledgered:
+                return
+            self._ledger.record(key, usage, self._limits.currency)
+        except Exception:  # noqa: BLE001
+            log.warning("engine state: a call's spend was not recorded", exc_info=True)
 
     def _count_spend(self, key: str, health: Health) -> None:
         """An engine the ledger holds to the limits has ended a turn: write down what it reported. A turn that reported

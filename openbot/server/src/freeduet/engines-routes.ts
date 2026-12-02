@@ -266,7 +266,7 @@ export const PROVIDER_IDS = [
   "openrouter",
   "cloudflare",
   "anthropic-api",
-  // D286: the person's own API credits, shown as blocked paid cards (engine_panel.py).
+  // D286, opened by D287 for the providers whose price page was read: the person's own API credits (engine_panel.py).
   "xai",
   "openai-api",
   "zai-paid",
@@ -285,6 +285,28 @@ const FREE_MODEL =
 const FREE_ROUTER = "openrouter/free";
 const FREE_SOURCES = ["live", "cached", "stale", "fallback"] as const;
 
+/**
+ * D287. What a paid card shows about money: the models that have a price, the caps the person wrote, and what all paid engines
+ * together have spent today and this month (UTC). Numbers and words from closed lists; no key, no path.
+ */
+export type PaidView = {
+  models: string[];
+  currency: string;
+  priceReadOn: string | null;
+  capMonthly: number | null;
+  capDaily: number | null;
+  spentMonth: number | null;
+  spentToday: number | null;
+  unknownTurns: number;
+  held: "daily" | "monthly" | "unknown" | null;
+  heldUntil: string | null;
+  /** D287 review: the limit is one for all paid engines. The value in force when another paid engine is on, and which cards share it. */
+  sharedCap: number | null;
+  sharedWith: string[];
+  sharedByHand: number;
+};
+const PAID_HELD = ["daily", "monthly", "unknown"] as const;
+
 /** One card as the page draws it. No key, no path: `keySaved` is all the page ever learns about a key. */
 export type ProviderView = {
   id: ProviderId;
@@ -297,8 +319,10 @@ export type ProviderView = {
   cloud: boolean;
   forMembers: boolean;
   forAssistants: boolean;
-  blocked: "paid" | "trial_needs_card" | null;
+  blocked: "paid" | "trial_needs_card" | "no_price" | null;
   addressFixed: boolean;
+  /** D287: set for a paid card that can be switched on (its provider's price page was read); null for every other card. */
+  paid: PaidView | null;
   /**
    * For a free cloud engine a member can run on (OpenRouter): the members the person may choose from, and the ones chosen.
    * Null for every other card (a local engine joins every member; an OpenAI-format-only engine joins none).
@@ -309,6 +333,21 @@ export type ProviderView = {
 /** The words agent-freeduet refuses a card change with, and the sentence the person reads for each. */
 export const PANEL_SENTENCES: Record<string, string> = {
   paid: "This engine costs money. It cannot be switched on here until spending caps exist.",
+  no_price:
+    "FreeDuet could not read this provider's price page, so it cannot count what a turn costs and does not run it. Nothing was changed.",
+  paid_card:
+    "This card spends your money: save it with a monthly limit, using the Save button of the card. Nothing was changed.",
+  not_paid_card: "This is not a paid card. Nothing was changed.",
+  cap_first:
+    "Type a monthly limit first. There is no default, and nothing was saved.",
+  cap_shape:
+    "The monthly limit must be a number above 0 with at most two decimals. Nothing was saved.",
+  model_no_price:
+    "FreeDuet has no price for that model, so it cannot count what it costs. Choose a model from the list. Nothing was saved.",
+  cap_replace:
+    "Your paid engines share one monthly limit, and this Save would change it. Tick the box to replace it. Nothing was saved.",
+  paid_not_ready:
+    "FreeDuet could not hold this engine to your limit, so it did not save it. Nothing was changed.",
   trial_needs_card:
     "Its free tier is a trial that needs a card, so it is not offered as free. It cannot be switched on here.",
   key_first: "Save a key first. Nothing was changed.",
@@ -391,11 +430,61 @@ function providerOf(value: unknown): ProviderView | null {
     forMembers: flag("forMembers"),
     forAssistants: flag("forAssistants"),
     blocked:
-      raw.blocked === "paid" || raw.blocked === "trial_needs_card"
+      raw.blocked === "paid" ||
+      raw.blocked === "trial_needs_card" ||
+      raw.blocked === "no_price"
         ? raw.blocked
         : null,
     addressFixed: flag("addressFixed"),
+    paid: paidOf(raw.paid),
     useFor: useForOf(raw.useFor),
+  };
+}
+
+function paidOf(value: unknown): PaidView | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const money = (name: string) =>
+    typeof raw[name] === "number" && Number.isFinite(raw[name] as number)
+      ? Math.min(Math.max(raw[name] as number, 0), 1e9)
+      : null;
+  const text = (name: string, limit: number) =>
+    typeof raw[name] === "string"
+      ? (raw[name] as string).slice(0, limit)
+      : null;
+  return {
+    models: (Array.isArray(raw.models) ? raw.models : [])
+      .filter(
+        (name): name is string =>
+          typeof name === "string" && name.length <= MAX_MODEL_CHARACTERS,
+      )
+      .slice(0, MAX_MODELS),
+    currency: /^[A-Z]{3}$/.test(String(raw.currency))
+      ? String(raw.currency)
+      : "USD",
+    priceReadOn: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.priceReadOn))
+      ? String(raw.priceReadOn)
+      : null,
+    capMonthly: money("capMonthly"),
+    capDaily: money("capDaily"),
+    spentMonth: money("spentMonth"),
+    spentToday: money("spentToday"),
+    unknownTurns:
+      typeof raw.unknownTurns === "number" && raw.unknownTurns >= 0
+        ? Math.min(Math.floor(raw.unknownTurns), 1_000_000)
+        : 0,
+    held: PAID_HELD.find((known) => known === raw.held) ?? null,
+    sharedCap: money("sharedCap"),
+    sharedWith: (Array.isArray(raw.sharedWith) ? raw.sharedWith : [])
+      .filter((id): id is ProviderId =>
+        PROVIDER_IDS.some((known) => known === id),
+      )
+      .slice(0, 16),
+    sharedByHand:
+      typeof raw.sharedByHand === "number" && raw.sharedByHand >= 0
+        ? Math.min(Math.floor(raw.sharedByHand), 1000)
+        : 0,
+    heldUntil: text("heldUntil", 40),
   };
 }
 
@@ -1470,6 +1559,148 @@ export function createEnginesRoutes(
       viaTunnel,
     );
     return context.json({ keySaved: false }, 200, noStore);
+  });
+
+  // D287. SAVE on a paid card: the key (once; never shown again), a monthly limit that the person must type, a model that has a price, and
+  // the members it may serve. Agent-freeduet writes the key, the entry and the person's own `metered:` words, then asks the provider one
+  // small question with the saved key. The same guards and the same audit as a card change; the key is not in the audit row.
+  routes.put("/providers/:providerId/paid", async (context) => {
+    // Hosted FreeDuet does not run a person's own paid engines (the spend ledger and its limits are one file of one install): not there.
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
+    const { refused, viaTunnel, id } = await providerGuard(context);
+    if (refused || !id) return refused as Response;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    let body: Record<string, unknown> = {};
+    try {
+      const text = await context.req.text();
+      if (text.length <= MAX_KEY_BODY_CHARACTERS + 4_096) {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object")
+          body = parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Not JSON: nothing to save, and the agent says what is missing.
+    }
+    const send: Record<string, unknown> = {
+      key:
+        typeof body.key === "string" &&
+        body.key.length <= MAX_KEY_BODY_CHARACTERS
+          ? body.key
+          : null,
+      monthlyCap:
+        typeof body.monthlyCap === "number" ||
+        (typeof body.monthlyCap === "string" && body.monthlyCap.length <= 16)
+          ? body.monthlyCap
+          : null,
+      model:
+        typeof body.model === "string" &&
+        body.model.length <= MAX_MODEL_CHARACTERS
+          ? body.model
+          : null,
+    };
+    send.replaceCap = body.replaceCap === true; // D287 review: only a real tick replaces a limit other paid engines live under
+    if ("members" in body)
+      send.members = Array.isArray(body.members)
+        ? body.members.slice(0, 64)
+        : body.members;
+    const answer = await callPanel(reach(), "PUT", `/${id}/paid`, send);
+    const card = providerOf(
+      (answer?.body as { provider?: unknown } | null)?.provider,
+    );
+    if (answer?.status !== 200 || !card) {
+      const failure = panelRefusal(answer);
+      return context.json(failure.body, failure.status);
+    }
+    const checked = (answer.body as { test?: { code?: unknown } } | null)?.test;
+    const code =
+      CHECK_CODES.find((known) => known === checked?.code) ?? "unreachable";
+    await recordProvider(
+      context.var.actor.id,
+      id,
+      "engine_paid_saved",
+      {
+        // The limit the person typed is money, not a secret; the key is never in the row.
+        monthlyCap: card.paid?.capMonthly ?? null,
+        model: card.model,
+        ...(Array.isArray(send.members)
+          ? {
+              members: send.members
+                .filter(
+                  (member): member is string =>
+                    typeof member === "string" && MEMBER_ID_LIST.test(member),
+                )
+                .slice(0, 64),
+            }
+          : {}),
+      },
+      viaTunnel,
+    );
+    return context.json(
+      { provider: card, test: { ok: code === "ok", code } },
+      200,
+      noStore,
+    );
+  });
+
+  // D287. The one button that switches a paid card off: the next message cannot use it.
+  routes.delete("/providers/:providerId/paid", async (context) => {
+    // Hosted FreeDuet does not run a person's own paid engines (the spend ledger and its limits are one file of one install): not there.
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
+    const { refused, viaTunnel, id } = await providerGuard(context);
+    if (refused || !id) return refused as Response;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    const answer = await callPanel(reach(), "DELETE", `/${id}/paid`);
+    const card = providerOf(
+      (answer?.body as { provider?: unknown } | null)?.provider,
+    );
+    if (answer?.status !== 200 || !card) {
+      const failure = panelRefusal(answer);
+      return context.json(failure.body, failure.status);
+    }
+    await recordProvider(
+      context.var.actor.id,
+      id,
+      "engine_paid_switched_off",
+      {},
+      viaTunnel,
+    );
+    return context.json({ provider: card }, 200, noStore);
+  });
+
+  // D287 review. After reading why a paid engine is held ("a turn did not report its cost"), the person starts it again: one button.
+  routes.post("/providers/:providerId/paid/clear-unknown", async (context) => {
+    if (isHosted(reach().environment))
+      return context.json({ error: "Not found" }, 404);
+    const { refused, viaTunnel, id } = await providerGuard(context);
+    if (refused || !id) return refused as Response;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    const answer = await callPanel(
+      reach(),
+      "POST",
+      `/${id}/paid/clear-unknown`,
+    );
+    const card = providerOf(
+      (answer?.body as { provider?: unknown } | null)?.provider,
+    );
+    if (answer?.status !== 200 || !card) {
+      const failure = panelRefusal(answer);
+      return context.json(failure.body, failure.status);
+    }
+    const rawCleared = (answer.body as { cleared?: unknown } | null)?.cleared;
+    const cleared =
+      typeof rawCleared === "number" && Number.isFinite(rawCleared)
+        ? Math.min(Math.max(Math.floor(rawCleared), 0), 1_000_000)
+        : 0;
+    await recordProvider(
+      context.var.actor.id,
+      id,
+      "engine_paid_unknown_cleared",
+      { cleared },
+      viaTunnel,
+    );
+    return context.json({ provider: card }, 200, noStore);
   });
 
   // Load list and Test use the SAVED key inside agent-freeduet; nothing is stored, so no audit row (like "Check again").

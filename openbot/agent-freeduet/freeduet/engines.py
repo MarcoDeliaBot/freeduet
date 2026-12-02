@@ -5,14 +5,16 @@ are always tried first, then free engines, then metered engines, whatever order 
 in. A metered engine joins a chain only while ``metered.enabled`` is true and both caps are above 0.
 A disabled engine, or one carrying a ``locked_reason``, is never chosen.
 
-ONE EXCEPTION, STRICTER: a metered ``anthropic-compatible`` gateway (a paid gateway) runs only when FreeDuet can hold
-it to the limits the person set (the spend ledger, ledger.py, docs/ENGINES_PLAN.md slice 12). Caps that are written and
-not enforced must not let money be spent. Four things must hold: the maintainer's switch is open (``PAID_GATEWAYS_OPEN``,
-closed); the person wrote ``metered.enabled: true``, both caps above 0 and ``metered.enforce: ledger``; the kind of the
-engine reports what each turn costs, in the currency of the limits (``COST_REPORTING_KINDS``, empty: none is verified);
-and the entry is on and not locked. Until they do, the gateway gets no adapter, so nothing can start it, and the person
-is told why (:func:`paid_gateway_gap`, :func:`paid_gateway_refusal`, :func:`exclusion_reason`). The ``metered:`` block was
-always read and checked, so the file format did not change when the ledger arrived.
+ONE EXCEPTION, STRICTER: a metered ``anthropic-compatible`` gateway or ``openai-compatible`` API (a paid engine) runs only when
+FreeDuet can hold it to the limits the person set (the spend ledger, ledger.py, docs/ENGINES_PLAN.md slice 12). Caps that are
+written and not enforced must not let money be spent. Five things must hold: the maintainer's switch is open
+(``PAID_GATEWAYS_OPEN``, opened by D287 on 2 December 2026); the person wrote ``metered.enabled: true``, both caps above 0 and
+``metered.enforce: ledger``; the kind of the engine reports what each turn costs, in the currency of the limits
+(``COST_REPORTING_KINDS``: the cost is worked out from the usage the provider returned times a dated price, engine_prices.py);
+the model has a row in the price table (``paid_prices.json``), otherwise it is refused before it runs; and the entry is on and
+not locked. Until they do, the engine gets no adapter, so nothing can start it, and the person is told why
+(:func:`paid_gateway_gap`, :func:`paid_gateway_refusal`, :func:`exclusion_reason`). The ``metered:`` block was always read and
+checked, so the file format did not change when the ledger arrived.
 
 Everything here is a pure function of the parsed file. Nothing is started, probed or called; the only
 I/O is reading the one YAML file in :func:`load_engines`.
@@ -34,6 +36,7 @@ import httpx
 import yaml
 
 from .claude_choice import EFFORTS, MODELS, ClaudeChoice
+from .engine_prices import price_row
 
 COMPATIBLE_KIND = "anthropic-compatible"
 FORMATS = ("anthropic", "openai", "gemini-live")
@@ -239,7 +242,7 @@ def parse_engines(data: Any, source: str = "<memory>", *, strict_guards: bool = 
     metered = _parse_metered(data.get("metered"), problems)
     chains = _parse_chains(data.get("chains"), engines, problems)
     floor = _parse_quality_floor(data.get("quality_floor"), problems)
-    assistants = _parse_assistants(data.get("assistants"), engines, problems)
+    assistants = _parse_assistants(data.get("assistants"), engines, problems, metered.enforce == LEDGER)
     switching = _parse_switching(data.get("switching"), engines, problems)
     own_order = _parse_own_order(data.get("own_order"), problems)
     claude = _parse_claude(data.get("claude"), problems)
@@ -769,6 +772,9 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         )
         if gemini_refused is not None:
             problems.append(gemini_refused)
+        if kind == COMPATIBLE_KIND and wire == "gemini-live" and billing == "metered":
+            # D287 review: the Live route has no spend guard and no usage count, so a paid Live entry could not be held to the limits.
+            problems.append(f"{where}: `format: gemini-live` cannot be `billing: metered`: FreeDuet cannot count what a Live session costs, so it does not run one that spends your money")
     if first_answer is not None and _is_number(first_answer) and not (
         kind == COMPATIBLE_KIND and _local_endpoint(billing, base_url, no_key is True)
     ):
@@ -996,7 +1002,7 @@ def _positive_int(raw: Mapping[str, Any], key: str, default: int, problems: list
 
 
 def _parse_assistants(
-    raw: Any, engines: Mapping[str, Engine], problems: list[str]
+    raw: Any, engines: Mapping[str, Engine], problems: list[str], ledger_on: bool = False
 ) -> Assistants:
     if raw is None:
         return Assistants()
@@ -1012,7 +1018,9 @@ def _parse_assistants(
     chain = _engine_id_list(raw.get("chain"), "assistants `chain`", engines, problems)
     for engine_id in chain:
         billing = engines[engine_id].billing
-        if billing != "free":
+        # D287: a paid `openai-compatible` entry may be a light assistant when the person put the limits under the ledger
+        # (`metered.enforce: ledger`); whether it may actually run is the paid gate's (`assistant_chain`), not the loader's.
+        if billing != "free" and not (billing == "metered" and ledger_on and engines[engine_id].kind == "openai-compatible"):
             # ARCHITECTURE.md §3.5: this check covers the assistant chain only, which takes free
             # engines. The server's own short calls (not auto-review or unknown) try that chain,
             # then the subscription logins (server_calls.plan).
@@ -1075,27 +1083,27 @@ def metered_allowed(config: EnginesConfig) -> bool:
     return metered.enabled and metered.daily_cap > 0 and metered.monthly_cap > 0
 
 
-#: THE ONE SWITCH for paid gateways, and it is the maintainer's, not the code's (docs/ENGINES_PLAN.md E3). False: a paid
-#: gateway is refused whatever engines.yaml says, which is the behaviour of every release so far. Opening it is a
-#: decision about money, so it is made by changing this value and nothing else; it still runs nothing by itself, because
-#: a gateway must also meet :func:`paid_gateway_gap`'s other two conditions (the person's words, and cost reporting).
-PAID_GATEWAYS_OPEN = False
+#: THE ONE SWITCH for paid gateways, and it is the maintainer's, not the code's (docs/ENGINES_PLAN.md E3). OPEN since D287: on
+#: 2 December 2026 at 15:58 the maintainer wrote "Sì crediti API", and his own API credits may be used. Open, it still runs nothing
+#: by itself: a paid engine must also meet :func:`paid_gateway_gap`'s other conditions (the person's own `metered:` words with
+#: both caps above 0, a kind that reports a cost, and a price row for the exact model). False would refuse every paid engine
+#: whatever engines.yaml says, which was the behaviour of every release before D287.
+PAID_GATEWAYS_OPEN = True
 
 #: What each kind of engine reports about what a turn cost, as a fact checked against public documentation or a recorded
-#: stream: kind -> the currency it reports in. A kind is listed only when its own report states a cost that can be taken
-#: as what it charged. EMPTY: none qualifies yet. `anthropic-compatible` (the Claude Code CLI pointed at a gateway) prints
-#: `total_cost_usd`, and Anthropic's documentation calls it a "client-side estimate, not authoritative billing data", worked
-#: out from a price table bundled with the CLI, and says not to bill users or trigger financial decisions from it
-#: (https://code.claude.com/docs/en/agent-sdk/cost-tracking, read 14 November 2026). Seen with CLI 2.1.325 against a loopback
-#: test double: a model name the CLI does not know still got a cost (`costBasis: "unknown"`); a Claude model name got
-#: Anthropic's list price whatever the gateway charges (`costBasis: "list"`); and a segment that ends on a tool never reads the
-#: result line that carries it (segment.py, D4). So it does not qualify (docs/design/engines-ledger.md has the evidence).
-COST_REPORTING_KINDS: Mapping[str, str] = MappingProxyType({})
+#: stream: kind -> the currency it reports in. D287: both API kinds are listed, in USD, the currency of the price table
+#: (`engine_prices.table_currency`, and a test holds the two together). The cost is NOT the CLI's own `total_cost_usd`, which its
+#: vendor calls "a client-side estimate" (docs/design/engines-ledger.md has the evidence, read 14 November 2026): it is the tokens
+#: the PROVIDER returned for each request, counted at the hop that every request passes through, times the price of the exact
+#: model from a dated table that names the provider's public pricing page (`paid_prices.json`). A turn with a request that
+#: returned no usage has an unknown cost, and the ledger holds the engine. Never a cost estimated from the length of a text.
+COST_REPORTING_KINDS: Mapping[str, str] = MappingProxyType({COMPATIBLE_KIND: "USD", "openai-compatible": "USD"})
 
 #: Why a paid gateway does not run (:func:`paid_gateway_gap`).
 GAP_CLOSED = "closed"  # the maintainer's switch is closed
 GAP_SETUP = "setup"  # engines.yaml does not yet say how the limits are kept
 GAP_COST = "cost"  # the kind does not report what a turn costs, in the currency of the limits
+GAP_PRICE = "price"  # D287: the model has no row in the price table of that provider
 
 
 #: Said to the person, in the log and by ``GET /engines`` when a gateway they switched on is paid and the switch is closed.
@@ -1114,6 +1122,11 @@ PAID_GATEWAY_NO_COST = (
     "It does not report what each turn costs, in the currency of your limits, so FreeDuet cannot hold it to a money limit. "
     "Free gateways and your own logins work."
 )
+#: D287. The same, for a model that has no row in FreeDuet's price table: without the price, the cost of a turn cannot be counted.
+PAID_GATEWAY_NO_PRICE = (
+    "FreeDuet has no price for this model at this provider, so it cannot count what a turn costs and does not run it before it "
+    "has one. Choose a model from the list the card offers. Free gateways and your own logins work."
+)
 
 
 def paid_gateway_refusal(label: str, gap: str = GAP_CLOSED) -> str:
@@ -1121,6 +1134,8 @@ def paid_gateway_refusal(label: str, gap: str = GAP_CLOSED) -> str:
         return f"{label} is a paid gateway. {PAID_GATEWAY_SETUP}"
     if gap == GAP_COST:
         return f"{label} is a paid gateway. {PAID_GATEWAY_NO_COST}"
+    if gap == GAP_PRICE:
+        return f"{label} is a paid gateway. {PAID_GATEWAY_NO_PRICE}"
     return f"{label} is a paid gateway. {PAID_GATEWAY_NOT_RUN}"
 
 
@@ -1129,10 +1144,17 @@ def is_paid_gateway(engine: Engine) -> bool:
     return engine.kind == COMPATIBLE_KIND and engine.billing == "metered"
 
 
+def is_paid_assistant(engine: Engine) -> bool:
+    """D287. An ``openai-compatible`` entry whose billing is ``metered``: a light assistant that may charge the person per use. It
+    is allowed in the assistants' chain only when it meets every condition of :func:`paid_gateway_gap` (:func:`assistant_chain`)."""
+    return engine.kind == "openai-compatible" and engine.billing == "metered"
+
+
 def paid_gateway_gap(engine: Engine, config: EnginesConfig) -> str | None:
     """Why a paid gateway does not run, or None when it may: the first of the switch (``GAP_CLOSED``), the person's words
-    (``GAP_SETUP``: ``metered.enabled``, both caps above 0, ``metered.enforce: ledger``) and the kind's cost reporting
-    (``GAP_COST``: it reports in the currency of the limits) that does not hold. Says nothing of being on or locked."""
+    (``GAP_SETUP``: ``metered.enabled``, both caps above 0, ``metered.enforce: ledger``), the kind's cost reporting
+    (``GAP_COST``: it reports in the currency of the limits) and the price of the exact model (``GAP_PRICE``, D287) that does not
+    hold. Says nothing of being on or locked."""
     if not PAID_GATEWAYS_OPEN:
         return GAP_CLOSED
     if not metered_allowed(config) or config.metered.enforce != LEDGER:
@@ -1140,6 +1162,8 @@ def paid_gateway_gap(engine: Engine, config: EnginesConfig) -> str | None:
     reported = COST_REPORTING_KINDS.get(engine.kind)
     if reported is None or reported.strip().upper() != config.metered.currency.strip().upper():
         return GAP_COST
+    if price_row(engine.base_url, engine.model) is None:
+        return GAP_PRICE
     return None
 
 
@@ -1238,6 +1262,12 @@ def ledger_engine_ids(config: EnginesConfig) -> frozenset[str]:
     )
 
 
+def paid_assistant_ids(config: EnginesConfig) -> frozenset[str]:
+    """D287. The paid light assistants that may run (:func:`assistant_chain`): they have no adapter, so the router adds them to
+    the engines the spend ledger holds to the limits by this list."""
+    return frozenset(engine.id for engine in assistant_chain(config) if is_paid_assistant(engine))
+
+
 def order_logins_first(engines: Iterable[Engine]) -> list[Engine]:
     """Subscription, then free, then metered. Stable, so the file's order holds within a group."""
     return sorted(engines, key=lambda engine: BILLING_RANK[engine.billing])
@@ -1303,14 +1333,19 @@ def order_break(engines: Iterable[Engine]) -> str | None:
 
 
 def assistant_chain(config: EnginesConfig | None = None) -> list[Engine]:
-    """The free engines assistants may use, in file order; empty when assistants are off."""
+    """The engines assistants may use, in file order; empty when assistants are off. Free engines, and (D287) a paid one only when it
+    meets every condition of :func:`paid_gateway_gap`, so the spend ledger holds it to the person's limits."""
     cfg = config if config is not None else load_engines()
     if not cfg.assistants.enabled:
         return []
     return [
         cfg.engines[engine_id]
         for engine_id in cfg.assistants.chain
-        if cfg.engines[engine_id].billing == "free" and is_allowed(cfg.engines[engine_id], cfg)
+        if is_allowed(cfg.engines[engine_id], cfg)
+        and (
+            cfg.engines[engine_id].billing == "free"
+            or (is_paid_assistant(cfg.engines[engine_id]) and paid_gateway_gap(cfg.engines[engine_id], cfg) is None)
+        )
     ]
 
 

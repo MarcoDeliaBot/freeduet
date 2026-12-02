@@ -45,13 +45,14 @@ import logging
 import os
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .engine_adapter import Usage
+from .spend_guard import in_flight, settle
 
 log = logging.getLogger("freeduet.ledger")
 
@@ -397,6 +398,10 @@ class Ledger:
         except Exception:  # noqa: BLE001
             log.warning("engine ledger: a turn could not be counted", exc_info=True)
             self._unsaved = True
+        finally:
+            settles = getattr(usage, "settles", None)
+            if settles is not None:
+                settle(settles)  # its cost is in the totals now (or the ledger holds the engine): not counted twice
 
     def _record(self, engine_id: str, usage: Usage | None, currency: str, at: datetime | None) -> None:
         moment = self._clock() if at is None else at.astimezone(UTC) if at.tzinfo is not None else at.replace(tzinfo=UTC)
@@ -437,6 +442,27 @@ class Ledger:
         for period in [period for period in self._months if period < oldest_month and period != month]:
             del self._months[period]
 
+    def clear_unknown(self, engine_ids: Collection[str]) -> int:
+        """D287. The person read why the engine is held (\"a turn did not report its cost\") and chose to start again: the unknown turns
+        of this month of THESE engines (the pressed card's, never another's) stop holding it. Their cost stays unknown and is not added; the real figure is on the provider's own usage page.
+        Returns how many turns were cleared. A damaged file or one in another currency is not mended by this."""
+        with self._lock:
+            if self._problem:
+                return 0
+            cleared = 0
+            for engines in self._months.values():
+                for name, totals in list(engines.items()):
+                    if name in engine_ids and totals.cost_unknown_turns:
+                        cleared += totals.cost_unknown_turns
+                        engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
+            for engines in self._days.values():
+                for name, totals in list(engines.items()):
+                    if name in engine_ids and totals.cost_unknown_turns:
+                        engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
+            if cleared:
+                self._flush()
+            return cleared
+
     # -- the verdict ----------------------------------------------------------------------------
 
     def hold(self, limits: Limits) -> Hold | None:
@@ -458,11 +484,12 @@ class Ledger:
             if self._currency is not None and self._currency != limits.currency:
                 return Hold(UNKNOWN, None, why=CURRENCY, **kept)
             this_month = self._together(self._months, month)
+            running = in_flight()  # D287: turns that are still running (or ended and not yet written down) count too
             if this_month.cost_unknown_turns:
                 return Hold(UNKNOWN, end_of_month, why=TURN_COST, **kept)
-            if this_month.cost >= limits.monthly:
+            if this_month.cost + running >= limits.monthly:
                 return Hold(MONTHLY, end_of_month, cap=limits.monthly, **kept)
-            if self._together(self._days, day).cost >= limits.daily:
+            if self._together(self._days, day).cost + running >= limits.daily:
                 return Hold(DAILY, end_of_day, cap=limits.daily, **kept)
             return None
 
@@ -518,3 +545,21 @@ def _parse_document(data: bytes) -> tuple[list[dict[str, Any]], Buckets, Buckets
     if turns is None or days is None or months is None:
         return None
     return turns, days, months, currency
+
+
+# ── One ledger for one file in one process (D287) ──────────────────────────────────────────────────
+
+_SHARED: dict[str, Ledger] = {}
+_SHARED_LOCK = threading.Lock()
+
+
+def shared(path: str | os.PathLike[str]) -> Ledger:
+    """The one ledger of this process for this file. The router is rebuilt each time the Engines page saves a card, and a turn
+    that is still running ends in the OLD router: two ledgers on one file would each write the file whole and lose what the other
+    counted. So every router, and the page's own spend figures, share one."""
+    key = os.path.realpath(os.fspath(path))
+    with _SHARED_LOCK:
+        found = _SHARED.get(key)
+        if found is None:
+            found = _SHARED[key] = Ledger(path)
+        return found
