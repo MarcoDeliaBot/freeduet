@@ -1,4 +1,8 @@
-"""D286: the paid-credit cards (xAI, OpenAI API, Z.ai paid, Google paid, Anthropic API) are shown and stay blocked.
+"""D286, as D287 changed it: the paid-credit cards are shown. D287 (2 December 2026) opened Z.ai (paid) and Google (paid), whose pricing
+pages were read; the Anthropic API, OpenAI and xAI stay BLOCKED with the word `no_price` (their pricing pages could not be read), which
+these tests pin. The cards that opened are tested in test_paid_credits_d287.py and test_paid_card_d287.py. What follows is the text of D286.
+
+The paid-credit cards (xAI, OpenAI API, Z.ai paid, Google paid, Anthropic API) are shown and stay blocked.
 
 A paid engine runs only when the maintainer's switch is open (`PAID_GATEWAYS_OPEN`), the person's own `metered:` words hold and a kind
 reports a verified cost (`COST_REPORTING_KINDS`). None of that is true in this release, so a card that wrote a key, an entry and a cap
@@ -17,7 +21,7 @@ from freeduet import engine_panel as panel
 from freeduet import engines as engines_mod
 from freeduet.engines import ordered_chain, parse_engines
 
-PAID_IDS = ("anthropic-api", "xai", "openai-api", "zai-paid", "google-paid")
+PAID_IDS = ("anthropic-api",)  # D287: only the Anthropic API stays blocked (no adapter, page not read); xAI and OpenAI opened in the review of PR #784
 KEY = "canary-" + "d286-key-" + "5b2e90c4a7d13f68"
 
 
@@ -36,7 +40,7 @@ def card(id_):
 def test_a_paid_card_is_shown_paid_and_blocked_and_never_on(data, id_):
     c = card(id_)
     assert (c["tag"], c["blocked"], c["enabled"], c["forMembers"], c["forAssistants"], c["keySaved"]) == (
-        "paid", "paid", False, False, False, False)
+        "paid", "no_price", False, False, False, False)
     assert json.dumps(c).count(KEY) == 0
 
 
@@ -51,23 +55,19 @@ def test_a_paid_card_refuses_a_key_a_switch_a_cap_and_a_test_and_writes_nothing(
         with pytest.raises((panel.PanelRefused, TypeError)) as caught:
             call()
         if isinstance(caught.value, panel.PanelRefused):
-            assert caught.value.code == "paid"
+            assert caught.value.code == "no_price"
     with pytest.raises(panel.PanelRefused) as caught:
         asyncio.run(panel.test_provider(id_))
-    assert caught.value.code == "paid"
+    assert caught.value.code == "no_price"
     assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
 
 
 def test_the_two_google_cards_have_their_own_key_file_and_the_paid_one_is_not_the_free_one(data):
     free, paid = panel.PROVIDERS["google"], panel.PROVIDERS["google-paid"]
-    assert free.base_url == paid.base_url and free.blocked is None and paid.blocked == "paid"
+    assert free.base_url == paid.base_url and free.blocked is None and paid.blocked is None and paid.paid and not free.paid
     assert panel.key_file(free) != panel.key_file(paid)
     panel.save_key("google", KEY)
     assert card("google")["keySaved"] is True and card("google-paid")["keySaved"] is False
-
-
-def test_xai_has_light_assistants_only_no_member_entry_because_its_anthropic_address_was_not_tried_with_claude_code():
-    assert panel.PROVIDERS["xai"].member_base is None and panel.PROVIDERS["xai"].base_url == "https://api.x.ai/v1"
 
 
 @pytest.mark.parametrize("billing_first", [True, False])
@@ -96,5 +96,5 @@ def test_a_paid_gateway_does_not_run_even_with_the_persons_words_and_caps_in_thi
         "chains": {"default": ["paid"]},
         "metered": {"enabled": True, "daily_cap": 2, "monthly_cap": 9, "enforce": "ledger", "currency": "USD"},
     })
-    assert engines_mod.PAID_GATEWAYS_OPEN is False and dict(engines_mod.COST_REPORTING_KINDS) == {}
+    assert engines_mod.PAID_GATEWAYS_OPEN is False and dict(engines_mod.COST_REPORTING_KINDS) == {}  # the closed gate of D286 (conftest)
     assert engines_mod.exclusion_reason(config.engines["paid"], config) is not None

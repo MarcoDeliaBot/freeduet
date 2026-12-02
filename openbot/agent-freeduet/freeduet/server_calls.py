@@ -38,7 +38,9 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import engines as engines_mod
+from . import spend_guard
 from .assistants import AssistantClient, AssistantError
+from .engine_prices import UsageMeter, paid_usage
 from .engines import Engine, EnginesConfig, EnginesFileError
 
 log = logging.getLogger("freeduet.server_calls")
@@ -260,6 +262,10 @@ class AuxRuntime:
     #: D238: what the engine breaker says of an engine now: a short sentence when it holds it (a usage limit that has not ended, a sign-in
     #: that is gone), else None. The service wires it to its engine state; without it every engine is tried, as before.
     engine_hold: Callable[[str], str | None] | None = None
+    #: D287: a paid light assistant is called only with both of these (the spend ledger's verdict, and where its cost is written down).
+    #: `paid_hold` answers a sentence when the person's limits hold the engine now, else None; `paid_record` takes the call's usage.
+    paid_hold: Callable[[str], str | None] | None = None
+    paid_record: Callable[[str, Any], None] | None = None
 
     def engines_config(self) -> EnginesConfig:
         if self.engines is None:
@@ -328,7 +334,9 @@ def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
         for engine in engines_mod.ordered_chain(engines_mod.DEFAULT_CHAIN, config)
         if engine.billing == "subscription"
     ]
-    free = engines_mod.assistant_chain(config)
+    assistants = engines_mod.assistant_chain(config)
+    free = [engine for engine in assistants if engine.billing == "free"]
+    paid = [engine for engine in assistants if engine.billing == "metered"]  # D287: the person's own credits, always LAST
     planned = [*free, *(engine for engine in logins if engine not in free)]
     # D238: last, the person's own local models of the default chain (on this machine, free): when the free assistants and the
     # logins are all out (Claude at its weekly limit, a free router answering 503), a title, a route or a tool choice still gets an answer,
@@ -338,7 +346,7 @@ def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
         for engine in engines_mod.ordered_chain(engines_mod.DEFAULT_CHAIN, config)
         if engines_mod.is_local_model(engine) and engine not in planned
     ]
-    return [*planned, *local]
+    return [*planned, *local, *paid]
 
 
 def _is_claude_code(engine: Engine) -> bool:
@@ -370,7 +378,7 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
     if engine.billing == "metered":
-        raise EngineUnavailable("metered engines are not run before caps are enforced (M3)")
+        return await _run_paid(runtime, engine, request)
     if _is_claude_code(engine):
         return await _call_claude(
             runtime.run_claude_text,
@@ -413,6 +421,44 @@ async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest)
             max_tokens=request.max_tokens,
         )
     raise EngineUnavailable(f"the `{engine.kind}` engine is not available in this version")
+
+
+async def _run_paid(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
+    """D287. A paid light assistant: only one that meets every condition of the paid gate (the maintainer's switch, the person's caps and
+    `enforce: ledger`, a price for the exact model), only while the spend ledger does not hold it, and every call's cost is written down
+    with the usage the provider returned. Anything less is the old refusal: nothing is sent."""
+    config = runtime.engines_config()
+    if (
+        engine.kind != "openai-compatible"
+        or engines_mod.paid_gateway_gap(engine, config) is not None
+        or engine.id not in engines_mod.paid_assistant_ids(config)
+        or runtime.paid_hold is None
+        or runtime.paid_record is None
+    ):
+        raise EngineUnavailable("metered engines are not run before caps are enforced (M3)")
+    held = runtime.paid_hold(engine.id)
+    if held:
+        raise EngineUnavailable(held)
+    resolve = runtime.resolve_secret
+    api_key = resolve(engine.credential_secret_ref) if resolve and engine.credential_secret_ref else None
+    if not api_key:
+        raise EngineUnavailable("its credential is not available to agent-freeduet")
+    meter = UsageMeter()
+    entry = spend_guard.track(meter, engine.base_url, engine.model)  # D287: the ledger's verdict counts this call while it runs
+    try:
+        return await runtime.assistant.complete(
+            base_url=engine.base_url or "", model=engine.model or "", system=request.system, messages=request.messages,
+            api_key=api_key, max_tokens=request.max_tokens, meter=meter,
+        )
+    finally:
+        try:
+            used = paid_usage(meter, engine.base_url, engine.model, entry)
+            runtime.paid_record(engine.id, used)
+        except Exception:  # noqa: BLE001 - writing the cost down must never hide the answer
+            log.warning("server call: a paid call's spend was not recorded", exc_info=True)
+        finally:
+            spend_guard.ended(entry)
+            spend_guard.settle(entry)  # recorded above (or nothing to record): it is not in flight any more
 
 
 def _describe(error: Exception) -> str:

@@ -7,12 +7,17 @@ definitions and ignores anything but the answer's text.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Iterable, Mapping
 
 import httpx
 
+from .engine_prices import UsageMeter, bound_of, limit_field
+
 DEFAULT_TIMEOUT_S = 8.0
+#: D287: the output a paid light assistant call may use when its caller named no limit (a cost always has an upper bound).
+PAID_DEFAULT_MAX_TOKENS = 4096
 
 # Small local reasoning models put their thinking inline. The server's callers look for the first
 # brace of a JSON answer, and a brace inside the thinking would be read instead.
@@ -83,17 +88,24 @@ class AssistantClient:
         messages: Iterable[tuple[str, str]],
         api_key: str | None = None,
         max_tokens: int | None = None,
+        meter: UsageMeter | None = None,
     ) -> str:
+        """`meter` (D287): a PAID entry's call. The usage the provider returned is added to it; a request that may have been billed and
+        returned no usage (a timeout after it was sent, a body that is not JSON) marks it incomplete, so its cost is unknown."""
         payload: dict[str, Any] = {
             "model": model,
             "messages": build_messages(system, messages),
             "stream": False,
         }
+        field = limit_field(base_url) if meter is not None else "max_tokens"
         if max_tokens is not None:
-            payload["max_tokens"] = max_tokens
+            payload[field] = max_tokens
+        elif meter is not None:
+            payload[field] = PAID_DEFAULT_MAX_TOKENS  # D287: a paid call always has an upper bound on what it can cost
         headers = {"content-type": "application/json"}
         if api_key:
             headers["authorization"] = f"Bearer {api_key}"
+        bound = bound_of(json.dumps(payload, ensure_ascii=False), payload.get(field)) if meter is not None else None
         try:
             # trust_env=False: no proxy or certificate settings picked up from the environment, and
             # nothing read from the home directory. A free engine is a direct call to a known host.
@@ -107,15 +119,23 @@ class AssistantClient:
                     chat_completions_url(base_url), json=payload, headers=headers
                 )
         except httpx.TimeoutException as error:
+            if meter is not None and not isinstance(error, httpx.ConnectTimeout):
+                meter.unknown(bound)  # the request was sent: the provider may have billed it, so it counts at the most it could cost
             raise AssistantError(f"no answer within {self.timeout_s:g} s") from error
         except httpx.HTTPError as error:
+            if meter is not None and not isinstance(error, httpx.ConnectError):
+                meter.unknown(bound)
             raise AssistantError(f"unreachable ({type(error).__name__})") from error
         if response.status_code != 200:
             raise AssistantError(f"answered {response.status_code}")
         try:
             body = response.json()
         except ValueError as error:
+            if meter is not None:
+                meter.unknown(bound)
             raise AssistantError("the engine's answer was not JSON") from error
+        if meter is not None:
+            _meter_openai(meter, body, bound)
         return _answer_text(body)
 
     async def complete_anthropic(
@@ -157,6 +177,21 @@ class AssistantClient:
         except ValueError as error:
             raise AssistantError("the engine's answer was not JSON") from error
         return _anthropic_text(body)
+
+
+def _meter_openai(meter: UsageMeter, body: Any, bound: tuple[int, int] | None = None) -> None:
+    """D287. The usage of one plain Chat Completions answer, as the provider returned it (the output count is the larger of
+    `completion_tokens` and `total_tokens - prompt_tokens`, so thinking tokens listed only in the total are counted)."""
+    usage = body.get("usage") if isinstance(body, Mapping) else None
+    if not isinstance(usage, Mapping) or not isinstance(usage.get("prompt_tokens"), int) or not isinstance(usage.get("completion_tokens"), int):
+        meter.unknown(bound)
+        return
+    prompt, output, total = usage["prompt_tokens"], usage["completion_tokens"], usage.get("total_tokens")
+    if isinstance(total, int) and not isinstance(total, bool):
+        output = max(output, total - prompt)
+    details = usage.get("prompt_tokens_details")
+    cached = details.get("cached_tokens") if isinstance(details, Mapping) else 0
+    meter.add(prompt, output, cached or 0, 0)
 
 
 def messages_url(base_url: str) -> str:

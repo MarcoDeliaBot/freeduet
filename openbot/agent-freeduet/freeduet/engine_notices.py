@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from . import person_time_zone
-from .engines import GAP_CLOSED, GAP_COST, GAP_SETUP, PAID_GATEWAY_NO_COST, PAID_GATEWAY_NOT_RUN, PAID_GATEWAY_SETUP
+from .engines import GAP_CLOSED, GAP_COST, GAP_PRICE, GAP_SETUP, PAID_GATEWAY_NO_COST, PAID_GATEWAY_NO_PRICE, PAID_GATEWAY_NOT_RUN, PAID_GATEWAY_SETUP
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT
 from .tools_as_text import TOOLS_AS_TEXT
 from .ledger import DAILY, MONTHLY
@@ -291,10 +291,17 @@ _PAID_NO_COST_IT = (
     "Non indica quanto costa ogni turno, nella valuta dei tuoi limiti, quindi FreeDuet non può tenerlo entro un limite di spesa. "
     "I gateway gratuiti e i motori su cui hai effettuato l'accesso funzionano."
 )
+#: D287. The Italian of `engines.PAID_GATEWAY_NO_PRICE`: the model has no row in FreeDuet's price table.
+_PAID_NO_PRICE_IT = (
+    "FreeDuet non ha un prezzo per questo modello presso questo fornitore, quindi non può contare quanto costa un turno e non lo "
+    "esegue finché non lo ha. Scegli un modello dall'elenco della scheda. I gateway gratuiti e i motori su cui hai effettuato "
+    "l'accesso funzionano."
+)
 _PAID_WHY = {
     GAP_CLOSED: (PAID_GATEWAY_NOT_RUN, _PAID_NOT_RUN_IT),
     GAP_SETUP: (PAID_GATEWAY_SETUP, _PAID_SETUP_IT),
     GAP_COST: (PAID_GATEWAY_NO_COST, _PAID_NO_COST_IT),
+    GAP_PRICE: (PAID_GATEWAY_NO_PRICE, _PAID_NO_PRICE_IT),
 }
 
 

@@ -63,9 +63,9 @@ engines:
   # dot), never the key itself. `billing` has no default and is never guessed: say whether the endpoint is free or
   # paid. It is your own statement, because FreeDuet cannot see what an endpoint charges: write `metered` for anything
   # that can charge you.
-  # A PAID ENDPOINT IS NOT RUN YET. FreeDuet keeps the limits you set with a spend ledger (see `metered:` below), but the
-  # lock in front of it is closed in this release, so a `billing: metered` endpoint
-  # is refused whatever the `metered:` block below says: nothing starts it, and the log, the chat and the engine list say so.
+  # A PAID ENDPOINT RUNS ONLY UNDER YOUR LIMITS (D287). The Engines page's paid cards (Z.ai paid, Google paid) write these entries for you.
+  # By hand, a `billing: metered` endpoint runs only with `metered.enforce: ledger` below, both caps above 0, and a price row
+  # for its exact model (`paid_prices.json`); otherwise it is refused, and the log, the chat and the engine list say so.
   # The `metered:` block is still read and checked, so what you write now keeps its meaning when the lock is opened.
   # Free endpoints and your own logins work.
   # It is not first in a chain unless you chose that order for the member (logins come first; D115), and `tier` is C unless you say otherwise: the quality floor
@@ -95,7 +95,7 @@ engines:
   #   tier: C
   #   enabled: false
   #
-  # A paid gateway, as it would be written once its limits can be kept (with `metered.enforce: ledger` below). Refused for now.
+  # A paid gateway, as it would be written once its limits can be kept (with `metered.enforce: ledger` below). Needs a price row for the model.
   # my-gateway:
   #   kind: anthropic-compatible
   #   base_url: https://openrouter.ai/api               # the address a Claude Code client is given, without /v1/messages

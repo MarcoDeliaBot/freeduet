@@ -4644,5 +4644,61 @@ export const es: Catalog<typeof EN> = {
     "Los modelos de pago de Z.ai con tus propios créditos.",
   "engines.providers.blurb.google-paid":
     "Gemini en un proyecto de Google con facturación.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Esta tarjeta gasta tu propio dinero en {provider}. FreeDuet se detiene cuando se alcanza el límite mensual que escribas.",
+  "engines.paid.key": "Clave de API",
+  "engines.paid.keyKept":
+    "Ya hay una clave guardada. Pega otra solo para reemplazarla.",
+  "engines.paid.cap": "Límite mensual ({currency})",
+  "engines.paid.capHint":
+    "Obligatorio, sin valor por defecto. Vale para todos tus motores de pago juntos. FreeDuet también mantiene un límite diario de una décima parte. Con varios trabajos a la vez, el límite puede superarse como máximo por el coste de una petición por trabajo en curso.",
+  "engines.paid.model": "Modelo",
+  "engines.paid.modelChoose": "Elige un modelo",
+  "engines.paid.prices":
+    "Precios leídos de la página del proveedor el {date}. Un modelo sin precio nunca se ejecuta.",
+  "engines.paid.members": "Miembros que pueden usarlo",
+  "engines.paid.membersNone":
+    "No hay nadie marcado. Solo lo usan los asistentes ligeros, después de los motores gratuitos.",
+  "engines.paid.save": "Guardar y probar",
+  "engines.paid.saved": "Guardado. Se aplica desde el próximo mensaje.",
+  "engines.paid.summary":
+    "Límite: {month} {currency} al mes y {day} {currency} al día, para todos tus motores de pago juntos.",
+  "engines.paid.spent": "Gastado: {month} este mes, {today} hoy.",
+  "engines.paid.heldDaily":
+    "Detenido por hoy: se alcanzó el límite diario. Vuelve a funcionar desde {until}.",
+  "engines.paid.heldMonthly":
+    "Detenido por este mes: se alcanzó el límite mensual. Vuelve a funcionar desde {until}.",
+  "engines.paid.heldUnknown":
+    "Detenido: FreeDuet no sabe cuánto costó un turno, así que no puede respetar tu límite. Vuelve a funcionar cuando cambie el mes.",
+  "engines.paid.switchedOff": "Apagado. Ya no puede funcionar.",
+  "engines.paid.change": "Cambiar el límite o el modelo",
+  "engines.page.noPriceWhy":
+    "Créditos de pago. Apagado: FreeDuet no pudo leer la página de precios de este proveedor, así que no puede contar cuánto cuesta un turno y no lo ejecuta.",
+  "engines.providers.users.noPrice":
+    "Apagado hasta que FreeDuet tenga los precios de este proveedor.",
+  "engines.providers.refusal.cap_first":
+    "Escribe primero un límite mensual. No hay valor por defecto y no se guardó nada.",
+  "engines.providers.refusal.cap_shape":
+    "El límite mensual debe ser un número mayor que 0 con un máximo de dos decimales. No se guardó nada.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet no tiene un precio para ese modelo, así que no puede contar cuánto cuesta. Elige un modelo de la lista. No se guardó nada.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet no pudo mantener este motor dentro de tu límite, así que no lo guardó. No se cambió nada.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet no pudo leer la página de precios de este proveedor, así que no lo ejecuta. No se cambió nada.",
+  "engines.providers.refusal.paid_card":
+    "Esta tarjeta gasta tu dinero: usa su botón Guardar con un límite mensual. No se cambió nada.",
+  // D287-review
+  "engines.paid.shared":
+    "Tus motores de pago comparten UN solo límite mensual. Vigente ahora: {cap} {currency} al mes.",
+  "engines.paid.replace":
+    "Sustituir el límite compartido de {old} {currency} por {new} {currency}.",
+  "engines.paid.clear":
+    "He leído por qué se detuvo: ponerlo en marcha de nuevo",
+  "engines.paid.cleared":
+    "En marcha de nuevo. Los turnos que no informaron de su coste no se cuentan: revisa la página de uso del proveedor.",
+  "engines.providers.refusal.cap_replace":
+    "Tus motores de pago comparten un solo límite mensual y este guardado lo cambiaría. Marca la casilla para sustituirlo. No se guardó nada.",
   // D286-engines-end
 };

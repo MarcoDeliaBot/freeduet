@@ -4651,5 +4651,61 @@ export const de: Catalog<typeof EN> = {
     "Die bezahlten Modelle von Z.ai mit deinem eigenen Guthaben.",
   "engines.providers.blurb.google-paid":
     "Gemini in einem Google-Projekt mit Abrechnung.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Diese Karte gibt dein eigenes Geld bei {provider} aus. FreeDuet hält an, sobald das monatliche Limit erreicht ist, das du eingibst.",
+  "engines.paid.key": "API-Schlüssel",
+  "engines.paid.keyKept":
+    "Ein Schlüssel ist gespeichert. Füge nur einen neuen ein, wenn du ihn ersetzen willst.",
+  "engines.paid.cap": "Monatslimit ({currency})",
+  "engines.paid.capHint":
+    "Pflichtfeld, ohne Vorgabe. Es gilt für alle deine bezahlten Engines zusammen. FreeDuet führt außerdem ein Tageslimit von einem Zehntel. Bei mehreren gleichzeitigen Aufgaben kann das Limit höchstens um die Kosten einer Anfrage pro laufender Aufgabe überschritten werden.",
+  "engines.paid.model": "Modell",
+  "engines.paid.modelChoose": "Modell wählen",
+  "engines.paid.prices":
+    "Preise von der Seite des Anbieters, gelesen am {date}. Ein Modell ohne Preis läuft nie.",
+  "engines.paid.members": "Mitglieder, die sie nutzen dürfen",
+  "engines.paid.membersNone":
+    "Niemand ist angehakt. Nur die leichten Assistenten nutzen sie, nach den kostenlosen Engines.",
+  "engines.paid.save": "Speichern und testen",
+  "engines.paid.saved": "Gespeichert. Gilt ab der nächsten Nachricht.",
+  "engines.paid.summary":
+    "Limit: {month} {currency} im Monat und {day} {currency} am Tag, für alle deine bezahlten Engines zusammen.",
+  "engines.paid.spent": "Ausgegeben: {month} in diesem Monat, {today} heute.",
+  "engines.paid.heldDaily":
+    "Für heute gestoppt: Das Tageslimit ist erreicht. Ab {until} läuft sie wieder.",
+  "engines.paid.heldMonthly":
+    "Für diesen Monat gestoppt: Das Monatslimit ist erreicht. Ab {until} läuft sie wieder.",
+  "engines.paid.heldUnknown":
+    "Gestoppt: FreeDuet weiß nicht, was ein Durchgang gekostet hat, und kann dein Limit deshalb nicht einhalten. Sie läuft wieder, wenn der Monat wechselt.",
+  "engines.paid.switchedOff": "Ausgeschaltet. Sie kann nicht mehr laufen.",
+  "engines.paid.change": "Limit oder Modell ändern",
+  "engines.page.noPriceWhy":
+    "Bezahlte Guthaben. Aus: FreeDuet konnte die Preisseite dieses Anbieters nicht lesen, kann also nicht zählen, was ein Durchgang kostet, und führt sie nicht aus.",
+  "engines.providers.users.noPrice":
+    "Aus, bis FreeDuet die Preise dieses Anbieters hat.",
+  "engines.providers.refusal.cap_first":
+    "Gib zuerst ein Monatslimit ein. Es gibt keine Vorgabe, und nichts wurde gespeichert.",
+  "engines.providers.refusal.cap_shape":
+    "Das Monatslimit muss eine Zahl über 0 mit höchstens zwei Nachkommastellen sein. Nichts wurde gespeichert.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet hat keinen Preis für dieses Modell und kann deshalb nicht zählen, was es kostet. Wähle ein Modell aus der Liste. Nichts wurde gespeichert.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet konnte diese Engine nicht an dein Limit binden und hat sie deshalb nicht gespeichert. Nichts wurde geändert.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet konnte die Preisseite dieses Anbieters nicht lesen und führt sie deshalb nicht aus. Nichts wurde geändert.",
+  "engines.providers.refusal.paid_card":
+    "Diese Karte gibt dein Geld aus: Nutze ihre Schaltfläche Speichern mit einem Monatslimit. Nichts wurde geändert.",
+  // D287-review
+  "engines.paid.shared":
+    "Deine kostenpflichtigen Engines teilen sich EIN Monatslimit. Aktuell gültig: {cap} {currency} pro Monat.",
+  "engines.paid.replace":
+    "Das gemeinsame Limit von {old} {currency} durch {new} {currency} ersetzen.",
+  "engines.paid.clear":
+    "Ich habe gelesen, warum sie angehalten hat: wieder starten",
+  "engines.paid.cleared":
+    "Wieder gestartet. Durchläufe, die ihre Kosten nicht gemeldet haben, werden nicht gezählt: Prüfe die Nutzungsseite des Anbieters.",
+  "engines.providers.refusal.cap_replace":
+    "Deine kostenpflichtigen Engines teilen sich ein Monatslimit, und dieses Speichern würde es ändern. Setze den Haken, um es zu ersetzen. Es wurde nichts gespeichert.",
   // D286-engines-end
 };
