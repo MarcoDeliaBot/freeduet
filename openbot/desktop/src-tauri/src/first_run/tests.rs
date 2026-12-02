@@ -762,3 +762,35 @@ fn an_update_never_writes_through_a_link_in_the_target() {
     assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_stamp_with_invalid_utf8_counts_as_old_an_install_overlays_and_keeps_env() {
+    let (dir, tgz, parent) = unpacked("badutf8", &[(SCRIPT, "# v1")]);
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    let good = std::fs::read_to_string(root.join(STAMP_FILE)).unwrap();
+    std::fs::write(root.join("openbot/.env"), "SECRET=kept").unwrap();
+    std::fs::write(root.join("openbot/scripts/install.ps1"), "# edited").unwrap();
+    let junk: &[u8] = &[0xff, 0xfe, 0x00, 0xc3, 0x28, 0x80];
+    std::fs::write(root.join(STAMP_FILE), junk).unwrap();
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Stale);
+    ensure_source(&tgz, &parent, false).unwrap();
+    assert_eq!(std::fs::read(root.join(STAMP_FILE)).unwrap(), junk);
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+        "# edited"
+    );
+    ensure_source(&tgz, &parent, true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join(STAMP_FILE)).unwrap(),
+        good
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+        "# v1"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+        "SECRET=kept"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

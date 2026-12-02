@@ -477,8 +477,8 @@ pub enum SourceState {
     Missing,
     /// Unpacked by this app from this very bundle.
     Current,
-    /// A folder with a stamp that is not this bundle's (an older or a newer installer, an
-    /// unreadable stamp, or `install.ps1` gone): an Install run lays the bundle over it.
+    /// A folder with a stamp that is not this bundle's (an older or a newer installer, a
+    /// stamp that is empty or not text, or `install.ps1` gone): an Install run lays the bundle over it.
     Stale,
     /// A folder with `install.ps1` and no stamp: the person's own checkout. Never touched.
     Own,
@@ -511,11 +511,14 @@ pub fn source_state(archive: &Path, parent: &Path) -> Result<SourceState, String
     if std::fs::symlink_metadata(&target).is_err() {
         return Ok(SourceState::Missing);
     }
-    match std::fs::read_to_string(target.join(STAMP_FILE)) {
+    // Bytes, not text: a stamp with invalid UTF-8 is read lossily and so differs from the bundle's.
+    match std::fs::read(target.join(STAMP_FILE)) {
         Err(_) if script_in(&target).is_file() => Ok(SourceState::Own),
         Err(_) => Ok(SourceState::Incomplete),
         Ok(found) => Ok(
-            if found.trim() == bundle_stamp(archive)? && script_in(&target).is_file() {
+            if String::from_utf8_lossy(&found).trim() == bundle_stamp(archive)?
+                && script_in(&target).is_file()
+            {
                 SourceState::Current
             } else {
                 SourceState::Stale
