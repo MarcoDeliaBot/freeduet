@@ -645,3 +645,120 @@ fn powershell_is_started_by_its_absolute_path() {
         );
     }
 }
+
+#[test]
+fn a_stamped_folder_whose_script_is_gone_is_restored_by_an_install_and_never_deleted() {
+    let (dir, tgz, parent) = unpacked("gone", &[(SCRIPT, "# v1"), ("freeduet/README.md", "one")]);
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    std::fs::write(root.join("openbot/.env"), "SECRET=kept").unwrap();
+    std::fs::create_dir_all(root.join("openbot/node_modules")).unwrap();
+    std::fs::write(root.join("openbot/node_modules/i.js"), "kept").unwrap();
+    std::fs::remove_file(root.join("openbot/scripts/install.ps1")).unwrap();
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Stale);
+    // A check changes nothing.
+    ensure_source(&tgz, &parent, false).unwrap();
+    assert!(!root.join("openbot/scripts/install.ps1").exists());
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+        "SECRET=kept"
+    );
+    // An install restores the script and keeps everything else.
+    ensure_source(&tgz, &parent, true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+        "# v1"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+        "SECRET=kept"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/node_modules/i.js")).unwrap(),
+        "kept"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_folder_with_no_stamp_and_no_script_is_an_error_and_nothing_changes() {
+    let (dir, tgz, parent) = unpacked("incomplete", &[(SCRIPT, "# v1")]);
+    let root = parent.join("freeduet");
+    std::fs::create_dir_all(root.join("openbot")).unwrap();
+    std::fs::write(root.join("openbot/.env"), "SECRET=kept").unwrap();
+    assert_eq!(
+        source_state(&tgz, &parent).unwrap(),
+        SourceState::Incomplete
+    );
+    for update in [false, true] {
+        let err = ensure_source(&tgz, &parent, update).unwrap_err();
+        assert!(err.contains("exists but is incomplete. Move it elsewhere and start again."));
+        assert_eq!(
+            std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+            "SECRET=kept"
+        );
+        assert!(!root.join("openbot/scripts").exists());
+        assert!(!root.join(STAMP_FILE).exists());
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_garbage_stamp_counts_as_old_an_install_overlays_and_a_check_changes_nothing() {
+    for (n, garbage) in ["", "abc", "not a hash \u{1F600}\n\n"].iter().enumerate() {
+        let (dir, tgz, parent) = unpacked(&format!("garbage{n}"), &[(SCRIPT, "# v1")]);
+        let root = ensure_source(&tgz, &parent, true).unwrap();
+        let good = std::fs::read_to_string(root.join(STAMP_FILE)).unwrap();
+        std::fs::write(root.join("openbot/.env"), "SECRET=kept").unwrap();
+        std::fs::write(root.join("openbot/scripts/install.ps1"), "# edited").unwrap();
+        std::fs::write(root.join(STAMP_FILE), garbage).unwrap();
+        assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Stale);
+        ensure_source(&tgz, &parent, false).unwrap();
+        assert_eq!(
+            &std::fs::read_to_string(root.join(STAMP_FILE)).unwrap(),
+            garbage
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+            "# edited"
+        );
+        ensure_source(&tgz, &parent, true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.join(STAMP_FILE)).unwrap(),
+            good
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+            "# v1"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+            "SECRET=kept"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_update_never_writes_through_a_link_in_the_target() {
+    let (dir, tgz, parent) = unpacked("link", &[(SCRIPT, "# v1"), ("freeduet/README.md", "one")]);
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    archive(&tgz, &[(SCRIPT, "# v2"), ("freeduet/README.md", "two")]);
+    // README.md in the target becomes a link to a file outside the folder.
+    let outside = dir.join("outside.txt");
+    std::fs::write(&outside, "outside").unwrap();
+    std::fs::remove_file(root.join("README.md")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("README.md")).unwrap();
+    let err = ensure_source(&tgz, &parent, true).unwrap_err();
+    assert!(err.contains("link"), "{err}");
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "outside");
+    // A folder in the target that is a link is refused too.
+    std::fs::remove_file(root.join("README.md")).unwrap();
+    let elsewhere = dir.join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::remove_dir_all(root.join("openbot")).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, root.join("openbot")).unwrap();
+    assert!(ensure_source(&tgz, &parent, true).is_err());
+    assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -473,14 +473,17 @@ pub const STAMP_FILE: &str = ".freeduet-bundle-stamp";
 /// What the folder `<parent>\freeduet` is, compared with the bundle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceState {
-    /// No folder, or one without `install.ps1`: the bundle is unpacked into it.
+    /// No folder at all: the bundle is unpacked into a new one.
     Missing,
     /// Unpacked by this app from this very bundle.
     Current,
-    /// Unpacked by this app from another bundle (an older or a newer installer).
+    /// A folder with a stamp that is not this bundle's (an older or a newer installer, an
+    /// unreadable stamp, or `install.ps1` gone): an Install run lays the bundle over it.
     Stale,
     /// A folder with `install.ps1` and no stamp: the person's own checkout. Never touched.
     Own,
+    /// A folder with neither a stamp nor `install.ps1`: nothing is changed and the person is told.
+    Incomplete,
 }
 
 fn script_in(folder: &Path) -> PathBuf {
@@ -505,23 +508,56 @@ pub fn bundle_stamp(archive: &Path) -> Result<String, String> {
 
 pub fn source_state(archive: &Path, parent: &Path) -> Result<SourceState, String> {
     let target = parent.join("freeduet");
-    if !script_in(&target).is_file() {
+    if std::fs::symlink_metadata(&target).is_err() {
         return Ok(SourceState::Missing);
     }
     match std::fs::read_to_string(target.join(STAMP_FILE)) {
-        Err(_) => Ok(SourceState::Own),
-        Ok(found) => Ok(if found.trim() == bundle_stamp(archive)? {
-            SourceState::Current
-        } else {
-            SourceState::Stale
-        }),
+        Err(_) if script_in(&target).is_file() => Ok(SourceState::Own),
+        Err(_) => Ok(SourceState::Incomplete),
+        Ok(found) => Ok(
+            if found.trim() == bundle_stamp(archive)? && script_in(&target).is_file() {
+                SourceState::Current
+            } else {
+                SourceState::Stale
+            },
+        ),
     }
+}
+
+/// True for a symbolic link, and on Windows for any reparse point (a junction too).
+fn is_link(path: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return false;
+    };
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const REPARSE_POINT: u32 = 0x400;
+        return meta.file_attributes() & REPARSE_POINT != 0;
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+/// A destination that is a link is never written through: it could lead out of the folder.
+fn refuse_link(path: &Path) -> std::io::Result<()> {
+    if is_link(path) {
+        return Err(std::io::Error::other(format!(
+            "{} is a link, and FreeDuet does not write through links",
+            path.display()
+        )));
+    }
+    Ok(())
 }
 
 /// Copies every file of `from` over `into`, creating folders as needed. It deletes nothing and
 /// skips links, so what the install made in the folder and the archive does not hold (`openbot/.env`,
 /// `node_modules`, data, logs) stays where it is.
 fn overlay(from: &Path, into: &Path) -> std::io::Result<()> {
+    refuse_link(into)?;
     std::fs::create_dir_all(into)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
@@ -530,6 +566,7 @@ fn overlay(from: &Path, into: &Path) -> std::io::Result<()> {
         if kind.is_dir() {
             overlay(&entry.path(), &dest)?;
         } else if kind.is_file() {
+            refuse_link(&dest)?;
             std::fs::copy(entry.path(), &dest)?;
         }
     }
@@ -537,12 +574,20 @@ fn overlay(from: &Path, into: &Path) -> std::io::Result<()> {
 }
 
 /// Unpacks the bundled source to `<parent>\freeduet`. A folder with `install.ps1` and no stamp is
-/// the person's own checkout and is never touched. A folder this app unpacked earlier carries the
-/// stamp of its bundle: when `update` is true and the stamp differs from this bundle, the new files
-/// are laid over it (nothing deleted). Returns the checkout folder.
+/// the person's own checkout and is not touched. A folder with a stamp is this app's: when
+/// `update` is true and the stamp differs from this bundle (or is unreadable, or `install.ps1` is
+/// gone), the new files are laid over it, and no file or folder is deleted. A folder with neither
+/// stamp nor `install.ps1` is an error and is not changed. Only a folder that does not exist gets
+/// the first unpack. Returns the checkout folder.
 pub fn ensure_source(archive: &Path, parent: &Path, update: bool) -> Result<PathBuf, String> {
     let target = parent.join("freeduet");
     let state = source_state(archive, parent)?;
+    if state == SourceState::Incomplete {
+        return Err(format!(
+            "The FreeDuet folder {} exists but is incomplete. Move it elsewhere and start again.",
+            target.display()
+        ));
+    }
     match state {
         SourceState::Current | SourceState::Own => return Ok(target),
         SourceState::Stale if !update => return Ok(target),
@@ -572,15 +617,12 @@ pub fn ensure_source(archive: &Path, parent: &Path, update: bool) -> Result<Path
         overlay(&inner, &target)
             .map_err(|e| format!("Could not update FreeDuet in {}: {e}", target.display()))?;
         // The stamp last: a stop in the middle leaves the old one, and the next run tries again.
-        std::fs::write(target.join(STAMP_FILE), &stamp)
+        refuse_link(&target.join(STAMP_FILE))
+            .and_then(|()| std::fs::write(target.join(STAMP_FILE), &stamp))
             .map_err(|e| format!("Could not write the update stamp: {e}"))?;
     } else {
         std::fs::write(inner.join(STAMP_FILE), &stamp)
             .map_err(|e| format!("Could not write the stamp: {e}"))?;
-        if target.exists() {
-            std::fs::remove_dir_all(&target)
-                .map_err(|e| format!("Could not replace {}: {e}", target.display()))?;
-        }
         std::fs::rename(&inner, &target)
             .map_err(|e| format!("Could not move FreeDuet into place: {e}"))?;
     }
