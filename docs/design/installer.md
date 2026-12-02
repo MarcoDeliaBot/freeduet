@@ -1,6 +1,6 @@
 # Installer plan: from "set up Docker, Bash and Bun by hand" to one file
 
-Plan plus a first small step, written 2026-11-14 for the roadmap item "One-file installer" ([ROADMAP.md](../ROADMAP.md), top priority). What ships with it is `openbot/scripts/install.sh` and its test, for Ubuntu 22.04 and 24.04 only. For Windows, `openbot/scripts/install.ps1` and its Pester test are written but have never run on Windows (section 10). The maintainer has decided nothing in this plan yet; section 7 lists what must be decided.
+Plan plus a first small step, written 2026-11-14 for the roadmap item "One-file installer" ([ROADMAP.md](../ROADMAP.md), top priority). What ships with it is `openbot/scripts/install.sh` and its test, for Ubuntu 22.04, 24.04 and 26.04 only (26.04 since D289; see section 13, Live runs). For Windows, `openbot/scripts/install.ps1` and its Pester test are written but have never run on Windows (section 10). The maintainer has decided nothing in this plan yet; section 7 lists what must be decided.
 
 Tags: **[code]** read in this repository (`path:line`). **[doc]** stated by an official page or index of the vendor or distribution (section 9, read 2026-11-14). **[assumed]** my inference, not checked. **[verify]** unknown; a run on a real clean machine must settle it. Nothing tagged [assumed] or [verify] may be built on as if it were true.
 
@@ -31,7 +31,7 @@ The compose file already names each image it builds so that a release could be p
 
 | Step | The person | We must build | State |
 |---|---|---|---|
-| **S1 Ubuntu 22.04, 24.04** | Gets the repository, runs `bash openbot/scripts/install.sh`, answers y once, logs out and in once if the docker group was just added, then signs in to Claude. | `install.sh` and its fake-command tests | This PR. Not run on a clean machine. |
+| **S1 Ubuntu 22.04, 24.04, 26.04** | Gets the repository, runs `bash openbot/scripts/install.sh`, answers y once, logs out and in once if the docker group was just added, then signs in to Claude. | `install.sh` and its fake-command tests | This PR. Not run on a clean machine. |
 | **S2 Windows** | Runs one PowerShell command. Windows turns on WSL 2 and Ubuntu, restarts once, and `install.sh` runs inside Ubuntu: the maintainer's own setup [code: README.md:172]. | A PowerShell script: checks the Windows build and virtualisation, runs `wsl --install` (needs elevation [code: openbot/desktop/src-tauri/src/acquire.rs:7-11]), survives the restart and Ubuntu's first-run user name [verify: can both be scripted]. | Written, never run on Windows: `openbot/scripts/install.ps1` and `openbot/scripts/install.Tests.ps1` (section 10). No restart resume: the person runs the script again after the restart. |
 | **S3 macOS** | One command in Terminal. | A separate program, since there is no apt: a container engine (Docker Desktop, Colima or Podman), Bun's macOS build, the tool checks [verify]. Needs a Mac to test; today there is no macOS run of the start [code: README.md:172]. | Not started. `install.sh` refuses macOS and points to the README [code: openbot/scripts/install.sh:173-176]. |
 
@@ -50,7 +50,7 @@ The compose file already names each image it builds so that a release could be p
 
 1. Each Bun bump needs three new digests; a drift test fails until they are in (about ten minutes [assumed]).
 2. A new published port needs `port_list` updated [code: openbot/scripts/install.sh:500-518].
-3. Each new Ubuntu LTS needs a test run before the version check accepts it [code: openbot/scripts/install.sh:189-194]. 26.04 LTS is already out (Docker's install page lists it [doc]) and its archive carries the same three versions [doc: archive index], so adding it is small; `install.sh` refuses it until a clean run exists.
+3. Each new Ubuntu LTS needs a test run before the version check accepts it [code: openbot/scripts/install.sh:189-194]. 26.04 LTS is already out (Docker's install page lists it [doc]); its archive carries docker.io 29.1.3, docker-compose-v2 2.40.3 and docker-buildx 0.30.1 (read on packages.ubuntu.com on 2 December 2026 [doc]). `install.sh` accepts it since D289, because the maintainer's own computer runs FreeDuet every day on 26.04 with those packages; the CI leg for it is new and not yet read (section 13, Live runs).
 4. The test file is the real cost: about 2,000 lines of fake commands that must keep matching real ones. Docker's error wording already changed between releases. The real CLI here (29.9.2) says "failed to connect to the docker API at unix:///var/run/docker.sock", older ones "Cannot connect to the Docker daemon", so the script matches the part both keep [code: openbot/scripts/install.sh:344-355].
 5. S2 and S3 each add a program in another language and a platform to test, with no CI machine for macOS.
 
@@ -105,7 +105,7 @@ D1 chooses (c), so the desktop app is the installer a double-click reaches, and 
 
 ## 8. What a real run must still show
 
-The tests put fake commands on a private PATH [code: openbot/scripts/install.test.ts]. They prove what the script decides and in what order: nothing is changed by `--check`, no sudo comes before the yes, each missing tool triggers its own step and nothing else, a wrong checksum stops the install, root and unsupported systems are refused, and a second run does nothing. They cannot prove that apt, Docker, Bun's download or a real group change behave as the fakes say. On a clean Ubuntu 22.04 VM and a clean 24.04 VM, as a normal user with sudo:
+The tests put fake commands on a private PATH [code: openbot/scripts/install.test.ts]. They prove what the script decides and in what order: nothing is changed by `--check`, no sudo comes before the yes, each missing tool triggers its own step and nothing else, a wrong checksum stops the install, root and unsupported systems are refused, and a second run does nothing. They cannot prove that apt, Docker, Bun's download or a real group change behave as the fakes say. On a clean Ubuntu 22.04 VM, a clean 24.04 VM and, since D289, a clean 26.04 VM, as a normal user with sudo:
 
 1. `bash openbot/scripts/install.sh --check` exits 2, lists the gaps, and changes nothing.
 2. A full run: read the plan, answer y, see the apt install finish and the line saying the Bun SHA-256 matches.
@@ -172,7 +172,7 @@ Every line of this section is unverified until that check has been done.
 
 ## 11. Built so far (Ubuntu, S1)
 
-**Ubuntu 22.04 and 24.04: `install.sh` runs in CI on fresh containers.** The job `installer-clean-machine` [code: .github/workflows/ci.yml:514-659] has one leg per release. It runs on main and on pull requests labelled `full-ci`, with clean-start's gate, and `verify` requires it where it runs. Each leg starts `ubuntu:22.04` or `ubuntu:24.04` with `--pull always`, with no privilege, no Docker socket, no systemd and no Docker daemon, and the checkout mounted read-only. A green run means the four steps below behaved as written. It does not mean FreeDuet installs.
+**Ubuntu 22.04, 24.04 and 26.04: `install.sh` runs in CI on fresh containers** (the 26.04 leg was added by D289 and has not run yet when this is written). The job `installer-clean-machine` [code: .github/workflows/ci.yml:514-659] has one leg per release. It runs on main and on pull requests labelled `full-ci`, with clean-start's gate, and `verify` requires it where it runs. Each leg starts `ubuntu:22.04`, `ubuntu:24.04` or `ubuntu:26.04` with `--pull always`, with no privilege, no Docker socket, no systemd and no Docker daemon, and the checkout mounted read-only. A green run means the four steps below behaved as written. It does not mean FreeDuet installs.
 
 The setup a real machine does not have. These are the only lines the job adds to the image:
 
@@ -197,7 +197,7 @@ The four steps, as the job asserts them:
 - The docker group step and the new login (exit 3). The group step never runs in CI, because the Docker step stops first.
 - The first start of FreeDuet: `start.sh`, the images, Postgres and the members.
 - A VM, WSL or Windows (`install.ps1` is in section 10).
-- The base images: `ubuntu:22.04` and `ubuntu:24.04` are pulled by tag, so a base image update can change a result.
+- The base images: `ubuntu:22.04`, `ubuntu:24.04` and `ubuntu:26.04` (the tag exists on Docker Hub: `26.04`, `resolute`) are pulled by tag, so a base image update can change a result.
 - The apt sources the images ship with. The job adds the archive only when a pocket or universe is missing.
 - A VM run of section 8. Items 1 and 2 of section 8 now run in containers, and the VM run is still needed.
 
@@ -393,3 +393,12 @@ Before the visit: a Windows 10 (version 2004 or newer) or 11 PC with 16 GB of me
 | The service by default | as section 12 | unchanged | A real Windows run must show it works first. |
 
 Reported as narrowed (rule of 28 November 2026): the restart resume (the person reopens the app), the page opens in the browser, and the screen is English only.
+
+### Live runs
+
+**2 December 2026, 22:45, the maintainer's main PC (the first run of the D288 installer on a computer where FreeDuet already ran).** FreeDuet ran every day there in WSL "Ubuntu" (26.04 LTS, Ubuntu's own docker.io 29.1.3 and Docker Compose 2.40.3, systemd on). `install.ps1 -Check` said everything was in order, and it handed over to `install.sh --yes --service` in that Ubuntu. `install.sh` stopped with "This installer supports Ubuntu 22.04 and 24.04 only. This is Ubuntu 26.04 LTS." Nothing was changed, and the running FreeDuet stayed healthy. Two faults:
+
+1. **Safety.** Nothing had noticed that FreeDuet was already installed there (the stack in the home folder, containers named `freeduet-*`, the app on port 3010). Only the version check stopped a second copy. D289 adds the check, before anything else, in `install.sh` (also as `--find-existing`) and in `install.ps1 -Check` (a `FOUND` row on the first-run screen). Exit status 5 on both; the screen offers "Open FreeDuet" and no retry. The detection is read-only: (a) a container named `freeduet-*` (running or stopped, `docker ps -a`) whose Compose folder label is not this folder; (b) the app or the server answering as FreeDuet on its port while this folder has no `openbot/.env` (a folder that was started before owns its own ports, so running the installer again keeps working); (c) a folder one level down in the home folder with `openbot/docker-compose.yml`, `scripts/start.sh` and `openbot/.env` that is not this folder. It never stops, removes or changes the existing installation. It looks inside Ubuntu only when Ubuntu is running already (the script never starts it to look); `install.sh` itself repeats the check, so a hand-over to a stopped Ubuntu is covered too.
+2. **Ubuntu 26.04.** `install.sh` now accepts it. The release is branched on in one place only (the version check); the Docker packages are the same three names (`docker.io`, `docker-compose-v2`, `docker-buildx`, all in the 26.04 archive), Bun's install and the service script do not read the release. The one claim not carried over: that docker.io ships no service script was checked on 22.04 and 24.04 only; on 26.04 the stop without systemd stays, as the safe side. CI gets a 26.04 leg (the image tag exists).
+
+**Not verified:** the Windows hand-over and the `FOUND` row on the maintainer's PC after this change (Pester and the Windows job run in CI, not here); a clean 26.04 container run (the new CI leg); `docker ps` with a Docker that answers "permission denied" is covered only by the fake that returns nothing.

@@ -5,6 +5,8 @@ import { ExternalLink } from "./ExternalLink";
 
 /** The page the first run ends on: "Connect your AI" (D285). */
 export const CONNECT_URL = "http://localhost:3010/settings/connect";
+/** Where FreeDuet answers when it is already installed in Ubuntu (D289). */
+export const APP_URL = "http://localhost:3010";
 
 export type StepState =
   | "pending"
@@ -109,6 +111,8 @@ export function FirstRun({
 
   const failed = snap?.steps.find((s) => s.state === "failed");
   const waiting = snap?.steps.find((s) => s.state === "waiting");
+  // D289: FreeDuet is already installed in that Ubuntu. Nothing was changed; open it, never install a second copy.
+  const already = snap?.outcome === "already-installed";
 
   if (ready && !busy) {
     return (
@@ -203,7 +207,15 @@ export function FirstRun({
           </div>
         )}
 
-        {!busy && snap && !failed && !waiting && snap.admin_prompt && (
+        {!busy && already && (
+          <p className="fdr-note" role="status">
+            {snap?.reason ??
+              "FreeDuet is already installed in Ubuntu on this computer."}{" "}
+            Nothing was installed or changed.
+          </p>
+        )}
+
+        {!busy && snap && !failed && !waiting && !already && snap.admin_prompt && (
           <p className="fdr-note">
             Windows will ask for your permission once, in its own window, to
             turn on its Linux part (WSL 2). Answer it yourself. This app never
@@ -223,7 +235,11 @@ export function FirstRun({
           </p>
         )}
 
-        {!busy && !failed && !waiting && snap?.outcome !== "restart" && (
+        {!busy &&
+          !failed &&
+          !waiting &&
+          !already &&
+          snap?.outcome !== "restart" && (
           <label className="fdr-tick">
             <input
               type="checkbox"
@@ -309,10 +325,16 @@ export function FirstRun({
               Continue
             </button>
           )}
+          {!busy && already && (
+            <ExternalLink className="fdr-primary" href={APP_URL}>
+              Open FreeDuet
+            </ExternalLink>
+          )}
           {!busy &&
             snap &&
             !failed &&
             !waiting &&
+            !already &&
             snap.outcome !== "restart" && (
               <button
                 type="button"

@@ -10,7 +10,7 @@
 //! window, and the person answers it); restart Windows; download anything. The only thing it starts
 //! is `powershell.exe -File <the checkout's install.ps1>` with a fixed list of switches. The
 //! script's text is read as it is printed, so nothing here depends on the script's internals except
-//! its documented exit codes (0 done, 1 stopped, 2 gap, 3 one step is the person's, 4 restart) and
+//! its documented exit codes (0 done, 1 stopped, 2 gap, 3 one step is the person's, 4 restart, 5 already installed) and
 //! four printed lines that the tests pin.
 //!
 //! The pure parts (`Session`, `ensure_source`, `check_folder`) run in the Linux tests. Starting
@@ -38,6 +38,8 @@ pub enum Outcome {
     Gap,
     PersonStep,
     Restart,
+    /// FreeDuet is already installed in that Ubuntu (D289): nothing was changed, and the screen offers "Open FreeDuet".
+    AlreadyInstalled,
     Other,
 }
 
@@ -49,6 +51,7 @@ impl Outcome {
             2 => Outcome::Gap,
             3 => Outcome::PersonStep,
             4 => Outcome::Restart,
+            5 => Outcome::AlreadyInstalled,
             _ => Outcome::Other,
         }
     }
@@ -173,8 +176,8 @@ pub enum Line {
 }
 
 /// The states `install.ps1` prints in the findings (`State =` in `Get-InstallerPlan`, plus `LOW`).
-const FINDING_STATES: [&str; 10] = [
-    "ok", "MISSING", "STOP", "FIX", "YOU", "none", "note", "pending", "unknown", "LOW",
+const FINDING_STATES: [&str; 11] = [
+    "ok", "MISSING", "STOP", "FIX", "YOU", "none", "note", "pending", "unknown", "LOW", "FOUND",
 ];
 
 /// Reads one printed line. Findings are printed as two spaces, the area (14 wide), the state (9
@@ -290,6 +293,10 @@ impl Session {
             if text == "Stopped before changing anything:" {
                 self.in_stop_block = true;
             }
+            // The sentence of install.ps1 and of install.sh (D289): it is the reason the screen shows.
+            if text.starts_with("FreeDuet is already installed in Ubuntu") && self.snapshot.reason.is_none() {
+                self.snapshot.reason = Some(text.clone());
+            }
         }
         match line {
             Line::Finding(f) => self.snapshot.findings.push(f),
@@ -351,6 +358,28 @@ impl Session {
                     StepState::Skipped,
                     "Your Ubuntu user exists",
                 );
+            }
+            (_, Outcome::AlreadyInstalled) => {
+                // Not a failure and nothing to retry: the screen offers "Open FreeDuet" (D289).
+                self.set(StepId::Wsl, StepState::Done, "");
+                self.set(StepId::Restart, StepState::Skipped, "");
+                self.set(StepId::UbuntuUser, StepState::Done, "");
+                self.set(
+                    StepId::Freeduet,
+                    StepState::Skipped,
+                    "FreeDuet is already installed in Ubuntu on this computer. Nothing was changed.",
+                );
+                if self.snapshot.reason.is_none() {
+                    let found = self
+                        .snapshot
+                        .findings
+                        .iter()
+                        .find(|f| f.state == "FOUND")
+                        .map(|f| f.detail.clone());
+                    self.snapshot.reason = Some(found.unwrap_or_else(|| {
+                        "FreeDuet is already installed in Ubuntu on this computer.".to_string()
+                    }));
+                }
             }
             (Mode::Check, Outcome::Gap) => {
                 let what = if missing.is_empty() {

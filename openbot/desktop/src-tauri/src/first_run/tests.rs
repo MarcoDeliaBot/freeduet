@@ -428,6 +428,51 @@ fn every_line_the_parser_waits_for_is_still_in_the_script() {
         }
     }
     assert!(script.contains("return 4") && script.contains("'Restart'    { return 4 }"));
+    assert!(script.contains("'AlreadyInstalled' { return 5 }"));
+    assert!(script.contains("FreeDuet is already installed in Ubuntu on this computer ("));
+}
+
+#[test]
+fn an_installed_freeduet_is_found_in_a_check_and_offers_open_not_a_retry() {
+    let fake = Fake::new(
+        vec![
+            "This computer",
+            "  WSL            ok        installed; default version 2",
+            "  FreeDuet       FOUND     already installed in Ubuntu: a container named freeduet-server-1",
+            "",
+            "FreeDuet is already installed in Ubuntu on this computer (a container named freeduet-server-1). Open it at http://localhost:3010, or use 'FreeDuet is already installed on this computer'. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.exit_code, Some(5));
+    // Not a failure: no failed step, so no "Try this step again".
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.steps.iter().all(|s| s.state != StepState::Failed));
+    assert_eq!(state(&snap, StepId::Freeduet), StepState::Skipped);
+    assert!(snap
+        .findings
+        .iter()
+        .any(|f| f.state == "FOUND" && f.area == "FreeDuet"));
+    assert!(snap.reason.unwrap().contains("freeduet-server-1"));
+}
+
+#[test]
+fn install_sh_status_five_after_the_hand_over_is_the_same_stop() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet is already installed in Ubuntu on this computer (a FreeDuet folder at /srv/fd/freeduet). Open it at http://localhost:3010, or use 'FreeDuet is already installed on this computer'. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, true);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("/srv/fd/freeduet"));
+    assert_eq!(Outcome::from_exit(5), Outcome::AlreadyInstalled);
+    assert_eq!(Outcome::from_exit(6), Outcome::Other);
 }
 
 #[test]

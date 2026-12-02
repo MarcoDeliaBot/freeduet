@@ -31,7 +31,7 @@ mock.module("@tauri-apps/api/event", () => ({
   },
 }));
 
-const { FirstRun, CONNECT_URL } = await import("./FirstRun");
+const { FirstRun, CONNECT_URL, APP_URL } = await import("./FirstRun");
 
 beforeAll(() =>
   GlobalRegistrator.register({
@@ -167,6 +167,40 @@ test("a failure shows the step, the reason, one retry for that step and the log 
   expect(calls.filter((c) => c.command === "first_run_install")).toHaveLength(
     2,
   );
+});
+
+test("an installed FreeDuet is shown with Open FreeDuet, and no install button, no retry and no tick (D289)", async () => {
+  responses.first_run_check = [
+    snapshot(
+      {
+        outcome: "already-installed",
+        exit_code: 5,
+        reason:
+          "FreeDuet is already installed in Ubuntu on this computer (a container named freeduet-server-1).",
+        findings: [
+          {
+            area: "FreeDuet",
+            state: "FOUND",
+            detail: "already installed in Ubuntu: a container named freeduet-server-1",
+          },
+        ],
+      },
+      { check: { state: "done" }, freeduet: { state: "skipped" } },
+    ),
+  ];
+  const view = render(<FirstRun installed={false} />);
+  await view.findByText(/already installed in Ubuntu on this computer/);
+  const open = view.getByText("Open FreeDuet").closest("a");
+  expect(open?.getAttribute("href")).toBe(APP_URL);
+  expect(view.queryByRole("button", { name: "Install FreeDuet" })).toBeNull();
+  expect(view.queryByRole("button", { name: "Try this step again" })).toBeNull();
+  expect(view.queryByRole("checkbox")).toBeNull();
+  expect(calls.some((c) => c.command === "first_run_install")).toBe(false);
+  expect(
+    view.getByRole("button", {
+      name: "FreeDuet is already installed on this computer",
+    }),
+  ).toBeTruthy();
 });
 
 test("a failed check retries the check, not the install", async () => {

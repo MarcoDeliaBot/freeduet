@@ -585,7 +585,7 @@ jobs:
         run: bash scripts/stop.sh || true
 
   # The installer (openbot/scripts/install.sh, docs/design/installer.md) on a machine with nothing installed: a
-  # fresh ubuntu:22.04 and ubuntu:24.04 container, no privilege, no systemd, no Docker daemon, as a user with sudo.
+  # fresh ubuntu:22.04, ubuntu:24.04 and ubuntu:26.04 container, no privilege, no systemd, no Docker daemon, as a user with sudo.
   # It runs `--check` (it must change nothing), then `--yes` (the real apt packages and the real Bun download, the
   # SHA-256 compared, then the stop at the Docker service, which cannot run here), then `--yes` again (nothing new
   # is installed, the same stop). What it cannot prove: a working Docker, the first start of FreeDuet, or WSL
@@ -603,7 +603,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ubuntu: ["22.04", "24.04"]
+        ubuntu: ["22.04", "24.04", "26.04"]
     defaults:
       run:
         working-directory: ${{ github.workspace }}
