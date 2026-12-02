@@ -4334,4 +4334,89 @@ export const ko: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product}이(가) 아직 무언가를 끝내는 중입니다. 끝나면 다시 보내 주세요.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "내 AI 연결하기",
+  "connect.purpose":
+    "이미 가진 것을 고르세요. FreeDuet은 어느 것과도, 아무것도 없어도 작동합니다.",
+  "home.connect":
+    "Claude, ChatGPT, Gemini, Grok, GLM 중에서 고르거나 무료로 시작하세요.",
+  "connect.otherWays": "AI를 연결하는 다른 방법",
+  "connect.tilesLabel": "연결 방법",
+  "connect.youChose": "선택한 항목",
+  "connect.on": "켜짐",
+  "connect.readOnly":
+    "여기서는 상태만 볼 수 있어요. 연결은 FreeDuet이 실행되는 컴퓨터에서 관리자가 합니다.",
+  "connect.engineLink": "모든 엔진과 각 멤버의 순서는 엔진 페이지에 있어요.",
+  "connect.openKeyPage": "{name} 키 페이지 열기",
+  "connect.planTerms":
+    "일부 제공업체는 요금제를 제3자 앱에서 쓰는 것을 금지할 수 있어요. 선택은 직접 하세요. API 키나 무료 모델을 쓰면 이 문제가 없어요.",
+  "connect.tag.plan": "요금제",
+  "connect.tag.key": "키",
+  "connect.tag.free": "무료",
+  "connect.tag.try": "체험",
+  "connect.count.clicks": "{n}번 클릭",
+  "connect.count.clicksPaste": "{n}번 클릭 + 붙여넣기 1번",
+  "connect.count.clicksTerminal": "{n}번 클릭 + 터미널",
+  "connect.count.one": "1번 클릭",
+  "connect.count.soon": "아직 사용할 수 없음",
+  "connect.claude.name": "Claude",
+  "connect.claude.line": "내 Claude 요금제를 사용해요.",
+  "connect.claude.s1":
+    "명령을 복사해서 FreeDuet이 실행되는 컴퓨터의 터미널에서 실행하세요.",
+  "connect.claude.s2":
+    "Claude 자체 페이지에서 로그인하세요. FreeDuet은 비밀번호를 보지 않아요.",
+  "connect.claude.s3": "다시 확인을 누르세요.",
+  "connect.claude.note":
+    "로그인 정보는 내 컴퓨터에 남고 Claude 자체 프로그램이 보관해요. FreeDuet은 읽지 않아요.",
+  "connect.claude.connected": "Claude가 연결되었어요.",
+  "connect.chatgpt.name": "ChatGPT",
+  "connect.chatgpt.line": "내 ChatGPT 요금제를 사용해요.",
+  "connect.chatgpt.note":
+    "팀 멤버를 움직일 수 있는 ChatGPT 엔진은 아직 없어서 로그인할 것도, 저장되는 것도 없어요. 지금은 다른 타일을 고르세요.",
+  "connect.chatgpt.soon": "ChatGPT는 아직 사용할 수 없어요.",
+  "connect.gemini.name": "Gemini",
+  "connect.gemini.line": "Google AI Studio 키를 사용해요.",
+  "connect.gemini.s1": "Google AI Studio를 열어 키를 만드세요.",
+  "connect.gemini.s2":
+    "키를 붙여넣고 저장을 누르세요. 키는 내 컴퓨터에 남고 다시 표시되지 않아요.",
+  "connect.gemini.s3": "테스트를 누르세요.",
+  "connect.gemini.note":
+    "Gemini는 가벼운 어시스턴트에 답해요. 팀 멤버는 엔진 페이지에서 그 멤버를 체크했을 때만 사용해요.",
+  "connect.grok.name": "Grok",
+  "connect.grok.line": "xAI 키를 사용해요.",
+  "connect.grok.note":
+    "Grok 키로는 가벼운 어시스턴트만 움직일 수 있고 팀 멤버는 안 돼요. xAI가 Claude 형식의 주소를 제공하면 다를 수 있지만 확인하지 않았어요. 기기 코드로 로그인하는 방법은 나중에 추가돼요.",
+  "connect.grok.soon":
+    "Grok는 여기서 아직 사용할 수 없어요. FreeDuet에 Grok 카드가 없어서 키를 저장할 수 없어요.",
+  "connect.glm.name": "GLM",
+  "connect.glm.line": "Z.ai 키를 사용해요.",
+  "connect.glm.s1":
+    "Z.ai의 일반 API에서 키를 만드세요. Coding Plan은 쓰지 않아요.",
+  "connect.glm.s2": "키를 붙여넣고 저장을 누르세요. 저장하면서 테스트도 해요.",
+  "connect.glm.note":
+    "여기서는 Z.ai의 무료 flash 모델만 써요. Z.ai의 Coding Plan은 Z.ai가 정한 도구 안에서만 쓸 수 있어서 이 페이지는 제공하지 않아요.",
+  "connect.free.name": "가진 게 없어요: 무료로 시작",
+  "connect.free.line": "이 컴퓨터의 Ollama 또는 무료 모델.",
+  "connect.free.note": "유료인 것은 저절로 켜지지 않아요.",
+  "connect.free.members":
+    "무료 클라우드 모델은 가벼운 어시스턴트에 답해요. 팀 멤버는 엔진 페이지에서 그 멤버를 체크했을 때만 사용해요.",
+  "connect.free.noCards":
+    "엔진 서비스가 아직 이 엔진들을 목록에 올리지 않았어요.",
+  "connect.free.ollamaOn":
+    "Ollama가 켜져 있어요. 팀이 이 컴퓨터에서 답할 수 있어요.",
+  "connect.free.looking": "이 컴퓨터에서 Ollama를 찾는 중…",
+  "connect.free.found": "FreeDuet이 이 컴퓨터에서 Ollama를 찾았어요.",
+  "connect.free.useOllama": "이 컴퓨터의 Ollama 사용",
+  "connect.free.noModel":
+    "Ollama는 실행 중이지만 아직 모델이 없어요. 터미널에서 모델 이름과 함께 ollama pull을 실행한 뒤 다시 찾기를 누르세요.",
+  "connect.free.missing": "이 컴퓨터에서 Ollama를 찾지 못했어요.",
+  "connect.free.installOllama": "Ollama 설치",
+  "connect.free.lookAgain": "다시 찾기",
+  "connect.free.openRouter": "또는 OpenRouter를 열어 무료 키를 만드세요",
+  "connect.look.name": "먼저 둘러보기",
+  "connect.look.line": "팀이 일하는 모습을 보세요. 아무것도 전송되지 않아요.",
+  "connect.look.note":
+    "준비된 답을 보여주는 샘플 모드는 별도 단계예요. 아직 이 페이지에는 없어요.",
+  "connect.look.soon": "먼저 둘러보기는 다음 단계예요. 아직 만들지 않았어요.",
+  // D285-connect-end
 };

@@ -4536,4 +4536,93 @@ export const de: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product} schließt noch etwas ab. Schick es noch einmal, wenn es fertig ist.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "Verbinde deine KI",
+  "connect.purpose":
+    "Wähle, was du schon hast. FreeDuet funktioniert mit jedem davon oder mit keinem.",
+  "home.connect":
+    "Wähle Claude, ChatGPT, Gemini, Grok, GLM oder einen kostenlosen Start.",
+  "connect.otherWays": "Weitere Wege, deine KI zu verbinden",
+  "connect.tilesLabel": "Wege zur Verbindung",
+  "connect.youChose": "Du hast gewählt",
+  "connect.on": "An",
+  "connect.readOnly":
+    "Hier siehst du den Status. Verbunden wird vom Administrator an dem Computer, auf dem FreeDuet läuft.",
+  "connect.engineLink":
+    "Alle Engines und die Reihenfolge jedes Mitglieds findest du auf der Seite Engines.",
+  "connect.openKeyPage": "Öffne die Schlüsselseite von {name}",
+  "connect.planTerms":
+    "Manche Anbieter verbieten vielleicht, einen Tarif in Apps von Dritten zu nutzen: Die Entscheidung liegt bei dir. Ein API-Schlüssel oder ein kostenloses Modell umgeht das.",
+  "connect.tag.plan": "Tarif",
+  "connect.tag.key": "Schlüssel",
+  "connect.tag.free": "Gratis",
+  "connect.tag.try": "Testen",
+  "connect.count.clicks": "{n} Klicks",
+  "connect.count.clicksPaste": "{n} Klicks + 1 Einfügen",
+  "connect.count.clicksTerminal": "{n} Klicks + ein Terminal",
+  "connect.count.one": "1 Klick",
+  "connect.count.soon": "Noch nicht verfügbar",
+  "connect.claude.name": "Claude",
+  "connect.claude.line": "Nutze deinen Claude-Tarif.",
+  "connect.claude.s1":
+    "Kopiere den Befehl und führe ihn in einem Terminal auf dem Computer aus, auf dem FreeDuet läuft.",
+  "connect.claude.s2":
+    "Melde dich auf der Seite von Claude an. FreeDuet sieht nie dein Passwort.",
+  "connect.claude.s3": "Drücke Erneut prüfen.",
+  "connect.claude.note":
+    "Die Anmeldung bleibt auf deinem Computer, verwahrt vom Programm von Claude. FreeDuet liest sie nicht.",
+  "connect.claude.connected": "Claude ist verbunden.",
+  "connect.chatgpt.name": "ChatGPT",
+  "connect.chatgpt.line": "Nutze deinen ChatGPT-Tarif.",
+  "connect.chatgpt.note":
+    "Eine ChatGPT-Engine, die ein Teammitglied antreiben kann, gibt es noch nicht. Darum gibt es nichts anzumelden und nichts wird gespeichert. Wähle vorerst eine andere Kachel.",
+  "connect.chatgpt.soon": "ChatGPT ist noch nicht verfügbar.",
+  "connect.gemini.name": "Gemini",
+  "connect.gemini.line": "Nutze einen Schlüssel von Google AI Studio.",
+  "connect.gemini.s1": "Öffne Google AI Studio und erstelle einen Schlüssel.",
+  "connect.gemini.s2":
+    "Füge den Schlüssel ein und drücke Speichern. Er bleibt auf deinem Computer und wird nie wieder angezeigt.",
+  "connect.gemini.s3": "Drücke Testen.",
+  "connect.gemini.note":
+    "Gemini antwortet den leichten Assistenten. Ein Teammitglied nutzt es nur, wenn du es auf der Seite Engines ankreuzt.",
+  "connect.grok.name": "Grok",
+  "connect.grok.line": "Nutze einen xAI-Schlüssel.",
+  "connect.grok.note":
+    "Ein Grok-Schlüssel könnte nur die leichten Assistenten antreiben, kein Teammitglied, außer xAI bietet eine Adresse im Format von Claude an. Das ist nicht geprüft. Die Anmeldung mit Gerätecode kommt später.",
+  "connect.grok.soon":
+    "Grok ist hier noch nicht verfügbar: FreeDuet hat keine Grok-Karte, also lässt sich kein Schlüssel speichern.",
+  "connect.glm.name": "GLM",
+  "connect.glm.line": "Nutze einen Z.ai-Schlüssel.",
+  "connect.glm.s1":
+    "Erstelle einen Schlüssel in der allgemeinen API von Z.ai. Der Coding Plan wird nicht genutzt.",
+  "connect.glm.s2":
+    "Füge den Schlüssel ein und drücke Speichern. Speichern testet ihn auch.",
+  "connect.glm.note":
+    "Hier werden nur die kostenlosen Flash-Modelle von Z.ai genutzt. Der Coding Plan von Z.ai darf nur in den dort aufgelisteten Werkzeugen verwendet werden, darum bietet diese Seite ihn nie an.",
+  "connect.free.name": "Ich habe nichts: kostenlos starten",
+  "connect.free.line": "Ollama auf diesem Computer oder kostenlose Modelle.",
+  "connect.free.note": "Nichts Kostenpflichtiges schaltet sich von selbst ein.",
+  "connect.free.members":
+    "Ein kostenloses Cloud-Modell antwortet den leichten Assistenten. Ein Teammitglied nutzt es nur, wenn du es auf der Seite Engines ankreuzt.",
+  "connect.free.noCards": "Der Engine-Dienst listet diese Engines noch nicht.",
+  "connect.free.ollamaOn":
+    "Ollama ist an. Das Team kann von diesem Computer aus antworten.",
+  "connect.free.looking": "Suche Ollama auf diesem Computer…",
+  "connect.free.found": "FreeDuet hat Ollama auf diesem Computer gefunden.",
+  "connect.free.useOllama": "Ollama auf diesem Computer nutzen",
+  "connect.free.noModel":
+    "Ollama läuft, hat aber noch kein Modell. Führe in einem Terminal ollama pull mit einem Modellnamen aus und drücke dann Erneut suchen.",
+  "connect.free.missing": "Ollama wurde auf diesem Computer nicht gefunden.",
+  "connect.free.installOllama": "Ollama installieren",
+  "connect.free.lookAgain": "Erneut suchen",
+  "connect.free.openRouter":
+    "Oder öffne OpenRouter und erstelle einen kostenlosen Schlüssel",
+  "connect.look.name": "Erst mal umsehen",
+  "connect.look.line":
+    "Sieh dem Team bei der Arbeit zu. Es wird nichts gesendet.",
+  "connect.look.note":
+    "Ein Beispielmodus mit vorbereiteten Antworten ist ein eigener Schritt. Er ist noch nicht Teil dieser Seite.",
+  "connect.look.soon":
+    "Erst mal umsehen kommt als Nächstes. Es ist noch nicht gebaut.",
+  // D285-connect-end
 };

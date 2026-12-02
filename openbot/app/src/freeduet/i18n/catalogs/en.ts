@@ -4276,6 +4276,90 @@ export const EN = {
   "channel.stillFinishing":
     "{product} is still finishing something. Send this again when it's done.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "Connect your AI",
+  "connect.purpose":
+    "Pick what you already have. FreeDuet works with any of them, or with none.",
+  "home.connect": "Choose Claude, ChatGPT, Gemini, Grok, GLM or a free start.",
+  "connect.otherWays": "Other ways to connect your AI",
+  "connect.tilesLabel": "Ways to connect",
+  "connect.youChose": "You chose",
+  "connect.on": "On",
+  "connect.readOnly":
+    "You can see the status here. Connecting is done by the administrator at the computer FreeDuet runs on.",
+  "connect.engineLink":
+    "Every engine and each member's order are on the Engines page.",
+  "connect.openKeyPage": "Open the {name} key page",
+  "connect.planTerms":
+    "Some providers may forbid using a plan in third-party apps: the choice is yours. An API key or a free model avoids it.",
+  "connect.tag.plan": "Plan",
+  "connect.tag.key": "Key",
+  "connect.tag.free": "Free",
+  "connect.tag.try": "Try",
+  "connect.count.clicks": "{n} clicks",
+  "connect.count.clicksPaste": "{n} clicks + 1 paste",
+  "connect.count.clicksTerminal": "{n} clicks + a terminal",
+  "connect.count.one": "1 click",
+  "connect.count.soon": "Not available yet",
+  "connect.claude.name": "Claude",
+  "connect.claude.line": "Use your Claude plan.",
+  "connect.claude.s1":
+    "Copy the command and run it in a terminal on the computer FreeDuet runs on.",
+  "connect.claude.s2":
+    "Sign in on Claude's own page. FreeDuet never sees your password.",
+  "connect.claude.s3": "Press Check again.",
+  "connect.claude.note":
+    "The sign-in stays on your computer, kept by Claude's own program. FreeDuet does not read it.",
+  "connect.claude.connected": "Claude is connected.",
+  "connect.chatgpt.name": "ChatGPT",
+  "connect.chatgpt.line": "Use your ChatGPT plan.",
+  "connect.chatgpt.note":
+    "A ChatGPT engine that can run a team member is not built yet, so there is nothing to sign in to and nothing is stored. Pick another tile for now.",
+  "connect.chatgpt.soon": "ChatGPT is not available yet.",
+  "connect.gemini.name": "Gemini",
+  "connect.gemini.line": "Use a Google AI Studio key.",
+  "connect.gemini.s1": "Open Google AI Studio and create a key.",
+  "connect.gemini.s2":
+    "Paste the key and press Save. It stays on your computer and is never shown again.",
+  "connect.gemini.s3": "Press Test.",
+  "connect.gemini.note":
+    "Gemini answers the light assistants. A team member uses it only when you tick that member on the Engines page.",
+  "connect.grok.name": "Grok",
+  "connect.grok.line": "Use an xAI key.",
+  "connect.grok.note":
+    "A Grok key could run the light assistants only, not a team member, unless xAI offers an address in Claude's format. That has not been checked. Signing in with a device code comes later.",
+  "connect.grok.soon":
+    "Grok is not available here yet: FreeDuet has no Grok card, so a key cannot be saved.",
+  "connect.glm.name": "GLM",
+  "connect.glm.line": "Use a Z.ai key.",
+  "connect.glm.s1":
+    "Create a key on Z.ai's general API. The Coding Plan is not used.",
+  "connect.glm.s2": "Paste the key and press Save. Save tests it.",
+  "connect.glm.note":
+    "Only Z.ai's free flash models are used here. Z.ai's Coding Plan may be used only inside its own listed tools, so this page never offers it.",
+  "connect.free.name": "I have none: start free",
+  "connect.free.line": "Ollama on this computer, or free models.",
+  "connect.free.note": "Nothing paid turns on by itself.",
+  "connect.free.members":
+    "A free cloud model answers the light assistants. A team member uses it only when you tick that member on the Engines page.",
+  "connect.free.noCards": "The engine service does not list these engines yet.",
+  "connect.free.ollamaOn":
+    "Ollama is on. The team can answer from this computer.",
+  "connect.free.looking": "Looking for Ollama on this computer…",
+  "connect.free.found": "FreeDuet found Ollama on this computer.",
+  "connect.free.useOllama": "Use Ollama on this computer",
+  "connect.free.noModel":
+    "Ollama is running but has no model yet. Run ollama pull with a model name in a terminal, then press Look again.",
+  "connect.free.missing": "Ollama was not found on this computer.",
+  "connect.free.installOllama": "Install Ollama",
+  "connect.free.lookAgain": "Look again",
+  "connect.free.openRouter": "Or open OpenRouter and create a free key",
+  "connect.look.name": "Look around first",
+  "connect.look.line": "See the team at work. Nothing is sent.",
+  "connect.look.note":
+    "A sample mode with prepared answers is a separate step. It is not part of this page yet.",
+  "connect.look.soon": "Look around first comes next. It is not built yet.",
+  // D285-connect-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

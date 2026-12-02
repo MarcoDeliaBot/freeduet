@@ -4617,4 +4617,90 @@ export const pl: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product} wciąż coś kończy. Wyślij to ponownie, gdy skończy.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "Podłącz swoją AI",
+  "connect.purpose":
+    "Wybierz to, co już masz. FreeDuet działa z każdą z tych opcji albo z żadną.",
+  "home.connect":
+    "Wybierz Claude, ChatGPT, Gemini, Grok, GLM albo darmowy start.",
+  "connect.otherWays": "Inne sposoby podłączenia AI",
+  "connect.tilesLabel": "Sposoby podłączenia",
+  "connect.youChose": "Wybrano",
+  "connect.on": "Włączone",
+  "connect.readOnly":
+    "Tutaj widzisz stan. Podłączenia dokonuje administrator na komputerze, na którym działa FreeDuet.",
+  "connect.engineLink":
+    "Wszystkie silniki i kolejność każdego członka są na stronie Silniki.",
+  "connect.openKeyPage": "Otwórz stronę kluczy {name}",
+  "connect.planTerms":
+    "Niektórzy dostawcy mogą zabraniać używania planu w aplikacjach firm trzecich: decyzja należy do ciebie. Klucz API albo darmowy model to omija.",
+  "connect.tag.plan": "Plan",
+  "connect.tag.key": "Klucz",
+  "connect.tag.free": "Za darmo",
+  "connect.tag.try": "Próba",
+  "connect.count.clicks": "{n} kliknięć",
+  "connect.count.clicksPaste": "{n} kliknięć + 1 wklejenie",
+  "connect.count.clicksTerminal": "{n} kliknięć + terminal",
+  "connect.count.one": "1 kliknięcie",
+  "connect.count.soon": "Jeszcze niedostępne",
+  "connect.claude.name": "Claude",
+  "connect.claude.line": "Użyj swojego planu Claude.",
+  "connect.claude.s1":
+    "Skopiuj polecenie i uruchom je w terminalu na komputerze, na którym działa FreeDuet.",
+  "connect.claude.s2":
+    "Zaloguj się na stronie Claude. FreeDuet nigdy nie widzi twojego hasła.",
+  "connect.claude.s3": "Naciśnij Sprawdź ponownie.",
+  "connect.claude.note":
+    "Logowanie zostaje na twoim komputerze, przechowywane przez program Claude. FreeDuet go nie czyta.",
+  "connect.claude.connected": "Claude jest połączony.",
+  "connect.chatgpt.name": "ChatGPT",
+  "connect.chatgpt.line": "Użyj swojego planu ChatGPT.",
+  "connect.chatgpt.note":
+    "Silnik ChatGPT, który potrafi uruchomić członka zespołu, jeszcze nie powstał, więc nie ma się gdzie logować i nic nie jest zapisywane. Na razie wybierz inny kafelek.",
+  "connect.chatgpt.soon": "ChatGPT nie jest jeszcze dostępny.",
+  "connect.gemini.name": "Gemini",
+  "connect.gemini.line": "Użyj klucza z Google AI Studio.",
+  "connect.gemini.s1": "Otwórz Google AI Studio i utwórz klucz.",
+  "connect.gemini.s2":
+    "Wklej klucz i naciśnij Zapisz. Zostaje na twoim komputerze i nigdy więcej nie jest pokazywany.",
+  "connect.gemini.s3": "Naciśnij Testuj.",
+  "connect.gemini.note":
+    "Gemini odpowiada lekkim asystentom. Członek zespołu używa go tylko wtedy, gdy zaznaczysz go na stronie Silniki.",
+  "connect.grok.name": "Grok",
+  "connect.grok.line": "Użyj klucza xAI.",
+  "connect.grok.note":
+    "Klucz Grok mógłby uruchomić tylko lekkich asystentów, nie członka zespołu, chyba że xAI udostępnia adres w formacie Claude. Tego nie sprawdzono. Logowanie kodem urządzenia pojawi się później.",
+  "connect.grok.soon":
+    "Grok nie jest tu jeszcze dostępny: FreeDuet nie ma karty Grok, więc nie da się zapisać klucza.",
+  "connect.glm.name": "GLM",
+  "connect.glm.line": "Użyj klucza Z.ai.",
+  "connect.glm.s1":
+    "Utwórz klucz w ogólnym API Z.ai. Coding Plan nie jest używany.",
+  "connect.glm.s2": "Wklej klucz i naciśnij Zapisz. Zapis od razu go testuje.",
+  "connect.glm.note":
+    "Używane są tu tylko darmowe modele flash Z.ai. Coding Plan Z.ai wolno stosować tylko w wymienionych przez niego narzędziach, dlatego ta strona nigdy go nie oferuje.",
+  "connect.free.name": "Nie mam nic: zacznij za darmo",
+  "connect.free.line": "Ollama na tym komputerze albo darmowe modele.",
+  "connect.free.note": "Nic płatnego nie włącza się samo.",
+  "connect.free.members":
+    "Darmowy model w chmurze odpowiada lekkim asystentom. Członek zespołu używa go tylko wtedy, gdy zaznaczysz go na stronie Silniki.",
+  "connect.free.noCards": "Usługa silników jeszcze nie wymienia tych silników.",
+  "connect.free.ollamaOn":
+    "Ollama jest włączona. Zespół może odpowiadać z tego komputera.",
+  "connect.free.looking": "Szukam Ollamy na tym komputerze…",
+  "connect.free.found": "FreeDuet znalazł Ollamę na tym komputerze.",
+  "connect.free.useOllama": "Użyj Ollamy na tym komputerze",
+  "connect.free.noModel":
+    "Ollama działa, ale nie ma jeszcze żadnego modelu. Uruchom w terminalu ollama pull z nazwą modelu, a potem naciśnij Szukaj ponownie.",
+  "connect.free.missing": "Nie znaleziono Ollamy na tym komputerze.",
+  "connect.free.installOllama": "Zainstaluj Ollamę",
+  "connect.free.lookAgain": "Szukaj ponownie",
+  "connect.free.openRouter": "Albo otwórz OpenRouter i utwórz darmowy klucz",
+  "connect.look.name": "Najpierw się rozejrzyj",
+  "connect.look.line": "Zobacz zespół przy pracy. Nic nie jest wysyłane.",
+  "connect.look.note":
+    "Tryb próbny z gotowymi odpowiedziami to osobny krok. Nie jest jeszcze częścią tej strony.",
+  "connect.look.soon":
+    "Najpierw się rozejrzyj pojawi się później. Jeszcze tego nie zbudowano.",
+  // D285-connect-end
 };

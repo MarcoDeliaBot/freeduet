@@ -59,6 +59,13 @@ export const SETTINGS_HOME_GROUPS: readonly SettingsHomeGroup[] = [
     title: "Connections",
     items: [
       {
+        label: "Connect your AI",
+        detail: "Choose Claude, ChatGPT, Gemini, Grok, GLM or a free start.",
+        icon: "bolt",
+        to: "/settings/connect",
+        adminOnly: true,
+      },
+      {
         label: "Accounts, apps and mail rules",
         detail: "Connect an account, an app or your mail.",
         icon: "plug",
@@ -168,6 +175,10 @@ const HOME_TEXT: Record<string, { label: MessageId; detail: MessageId }> = {
   "/bots": { label: "nav.bots", detail: "home.bots" },
   "/capabilities": { label: "nav.capabilities", detail: "home.capabilities" },
   "/files": { label: "files.allLabel", detail: "files.allDetail" },
+  "/settings/connect": {
+    label: "connect.title",
+    detail: "home.connect",
+  },
   "/connections": {
     label: "home.connectionsLabel",
     detail: "home.connections",
