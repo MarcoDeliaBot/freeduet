@@ -7,6 +7,7 @@ used: the key is invented, and built at run time. What is NOT run here: a real G
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 
@@ -498,3 +499,34 @@ def test_a_plain_body_that_is_not_a_completion_ends_with_an_error():
 
     _, _, events = asyncio.run(go())
     assert names(events)[-1] == "error"
+
+
+def test_the_panel_keeps_a_pictures_setting_when_it_rewrites_the_member_entry(data):
+    """D281: `pictures` is a field of the person's own file that the panel has no switch for; a model change must not drop it."""
+    panel.save_key("google", KEY)
+    panel.apply_change("google", enabled=True, model="gemini-3.8-flash")
+    path = data / "engines.yaml"
+    document = yaml.safe_load(path.read_text())
+    document["engines"]["google-member"]["pictures"] = False
+    path.write_text(panel._HEADER + yaml.safe_dump(document, sort_keys=False))  # the page's own marker line stays, as in a file it wrote
+    panel.apply_change("google", model="gemini-3.8-flash-lite")
+    member = yaml.safe_load(path.read_text())["engines"]["google-member"]
+    assert member["model"] == "gemini-3.8-flash-lite" and member["pictures"] is False
+    assert parse_engines(yaml.safe_load(path.read_text())).engines["google-member"].pictures is False
+
+
+def test_a_large_picture_in_a_messages_request_reaches_the_upstream_as_one_image_url_data_uri():
+    """D281: the whole hop, with a picture near the per-picture limit (5 MiB, about 7 MB as base64): MAX_BODY does not cut it."""
+    data = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * (5 * 1024 * 1024 - 8)).decode()
+    request = messages_request(messages=[{"role": "user", "content": [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}}, {"type": "text", "text": "look"}]}])
+
+    async def go():
+        async with Upstream((200, TEXT)) as up:
+            status, _, events = await ask(up, request)
+            return status, up.requests[0][2]
+
+    status, body = asyncio.run(go())
+    assert status == 200
+    (content,) = [m["content"] for m in body["messages"] if m["role"] == "user"]
+    assert {"type": "image_url", "image_url": {"url": "data:image/png;base64," + data}} in content

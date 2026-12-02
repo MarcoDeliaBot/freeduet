@@ -740,6 +740,8 @@ def apply_change(
             member["credential_secret_ref"] = reference
         else:
             member["no_key"] = True
+        if "pictures" in earlier_member:
+            member["pictures"] = earlier_member["pictures"]  # D281: the person's own setting stays whatever the panel rewrites
         known = _known_context(provider, chosen_model, context_tokens)
         before = table.get(provider.member_id)
         if known is None and isinstance(before, Mapping) and before.get("model") == chosen_model:
