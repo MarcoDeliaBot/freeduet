@@ -242,9 +242,6 @@ async function draw() {
     </QueryClientProvider>,
   );
   const user = userEvent.setup({ document });
-  await user.click(
-    await view.findByRole("tab", { name: "Member assignments" }),
-  );
   await view.findByRole("button", { name: "Settings for Iris" });
   return { view, user };
 }

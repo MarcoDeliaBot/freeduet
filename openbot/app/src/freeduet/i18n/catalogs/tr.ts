@@ -4424,8 +4424,6 @@ export const tr: Catalog<typeof EN> = {
   "connect.look.soon": "Önce bir göz at sonra gelecek. Henüz yapılmadı.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Her üye için kim yanıt verir. Bir motoru anahtarıyla aç, sonra sırayı belirlemek için sürükle.",
   "engines.page.cardsTitle": "Motorlar",
   "engines.page.on": "Açık",
   "engines.page.off": "Kapalı",

@@ -393,3 +393,47 @@ test("a gateway row and a refused row have nothing clickable either", async () =
     ).toBe(0);
   }
 });
+
+test("D286: the page has the settings column, with Engines marked as the page you are on, and no link inside the cards", async () => {
+  answer = {
+    status: 200,
+    body: {
+      reason: null,
+      engines: [],
+      providers: [
+        {
+          id: "groq",
+          tag: "free",
+          enabled: false,
+          baseUrl: "https://api.groq.com/openai/v1",
+          model: "",
+          keySaved: false,
+          needsKey: true,
+          cloud: true,
+          forMembers: false,
+          forAssistants: true,
+          blocked: null,
+          addressFixed: true,
+          useFor: null,
+        },
+      ],
+      canChange: true,
+      cannotChange: null,
+    },
+  };
+  const view = draw();
+  await waitFor(() => view.getByTestId("engines-rail"));
+  const rail = view.getByTestId("engines-rail");
+  const current = rail.querySelector('[aria-current="page"]');
+  expect(current?.getAttribute("href")).toBe("/admin/engines");
+  expect(rail.querySelectorAll("a").length).toBeGreaterThan(8);
+  // A card has one main button when it is off: Turn on. Its details are closed until asked for.
+  const groq = view.container.querySelector('[data-provider="groq"]');
+  expect(groq).toBeTruthy();
+  const direct = Array.from(groq?.querySelectorAll("button") ?? []).filter(
+    (button) => !button.closest("details"),
+  );
+  expect(direct.map((button) => button.textContent)).toEqual(["Turn on"]);
+  expect(groq?.querySelector("details")?.hasAttribute("open")).toBe(false);
+  expect(groq?.querySelectorAll("a").length).toBe(0);
+});

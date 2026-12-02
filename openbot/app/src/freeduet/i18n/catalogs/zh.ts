@@ -4096,8 +4096,6 @@ export const zh: Catalog<typeof EN> = {
   "connect.look.soon": "“先随便看看”会在后面做。目前还没做。",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "由哪个引擎替每位成员作答。用密钥打开引擎，再拖动来决定顺序。",
   "engines.page.cardsTitle": "引擎",
   "engines.page.on": "已开启",
   "engines.page.off": "已关闭",

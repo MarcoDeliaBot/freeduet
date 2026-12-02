@@ -4356,8 +4356,6 @@ export const EN = {
   "connect.look.soon": "Look around first comes next. It is not built yet.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Who answers for each member. Turn an engine on with its key, then drag to set the order.",
   "engines.page.cardsTitle": "Engines",
   "engines.page.on": "On",
   "engines.page.off": "Off",

@@ -4651,8 +4651,6 @@ export const fr: Catalog<typeof EN> = {
     "Jeter un coup d'œil arrive ensuite. Ce n'est pas encore fait.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Qui répond pour chaque membre. Active un moteur avec sa clé, puis fais glisser pour fixer l'ordre.",
   "engines.page.cardsTitle": "Moteurs",
   "engines.page.on": "Actif",
   "engines.page.off": "Éteint",

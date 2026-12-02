@@ -3,6 +3,7 @@ import { DuetCard, OutcomePill } from "@/components/duet/kit";
 import { PageEmpty } from "@/components/layout/page-shell";
 import { StaggerItem } from "@/components/layout/stagger";
 import { client } from "@/lib/client";
+import { EngineMembers } from "./engines-members";
 import { EngineMembersList } from "./engines-members-list";
 import { EngineProviders } from "./engines-providers";
 import {
@@ -99,7 +100,7 @@ export function FreeDuetEngines() {
   return (
     <LightPageShell
       className={workspace ? "fd-workspace" : undefined}
-      purpose={t("engines.page.line")}
+      purpose={t("engines.intro")}
       title={t("dash.engines")}
       width="wide"
     >
@@ -111,11 +112,12 @@ export function FreeDuetEngines() {
 export function EngineSections({
   reading,
   now,
+  workspace = false,
   onChanged,
 }: {
   reading: EnginesReading;
   now: Date;
-  /** Kept for the callers that still pass it: the page has one layout now (D286). */
+  /** The FreeDuet app draws the members as a list of rows (D204); the classic admin keeps its table. */
   workspace?: boolean;
   onChanged: () => unknown;
 }) {
@@ -143,7 +145,11 @@ export function EngineSections({
         <EngineProviders onChanged={onChanged} reading={reading} />
       ) : null}
       {reading.members?.length ? (
-        <EngineMembersList onChanged={onChanged} reading={reading} />
+        workspace ? (
+          <EngineMembersList onChanged={onChanged} reading={reading} />
+        ) : (
+          <EngineMembers onChanged={onChanged} reading={reading} />
+        )
       ) : null}
       <details className="fde-more">
         <summary>{t("engines.page.moreTitle")}</summary>

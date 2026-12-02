@@ -4556,8 +4556,6 @@ export const it: Catalog<typeof EN> = {
   "connect.look.soon": "Dai un'occhiata arriva dopo. Non è ancora pronto.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Chi risponde per ogni membro. Accendi un motore con la sua chiave, poi trascina per decidere l'ordine.",
   "engines.page.cardsTitle": "Motori",
   "engines.page.on": "Acceso",
   "engines.page.off": "Spento",

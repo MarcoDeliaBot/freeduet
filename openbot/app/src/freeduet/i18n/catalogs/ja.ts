@@ -4542,8 +4542,6 @@ export const ja: Catalog<typeof EN> = {
   "connect.look.soon": "「まず見てみる」は次に作ります。まだできていません。",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "各メンバーの返答を担当するのはどれか。エンジンをキーでオンにして、ドラッグで順番を決めます。",
   "engines.page.cardsTitle": "エンジン",
   "engines.page.on": "オン",
   "engines.page.off": "オフ",

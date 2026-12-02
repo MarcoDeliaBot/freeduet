@@ -4614,8 +4614,6 @@ export const es: Catalog<typeof EN> = {
   "connect.look.soon": "Echar un vistazo viene después. Aún no está hecho.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Quién responde por cada miembro. Activa un motor con su clave y arrastra para fijar el orden.",
   "engines.page.cardsTitle": "Motores",
   "engines.page.on": "Activo",
   "engines.page.off": "Apagado",

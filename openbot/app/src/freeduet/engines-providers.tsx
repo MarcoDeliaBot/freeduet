@@ -403,11 +403,13 @@ function ProviderCard({
             ) : null}
             {warnings ? (
               <>
-                <p className="fde-blurb text-duet-amber" role="note">
-                  {card.tag === "router"
-                    ? t("engines.providers.routerWarning")
-                    : t("engines.providers.cloudWarning")}
-                </p>
+                {needsKeyNow ? null : (
+                  <p className="fde-blurb text-duet-amber" role="note">
+                    {card.tag === "router"
+                      ? t("engines.providers.routerWarning")
+                      : t("engines.providers.cloudWarning")}
+                  </p>
+                )}
                 {card.tag === "free" ? (
                   <p className="fde-blurb">{t("engines.providers.freeNote")}</p>
                 ) : null}

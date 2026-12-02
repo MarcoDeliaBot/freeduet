@@ -4699,8 +4699,6 @@ export const pl: Catalog<typeof EN> = {
     "Najpierw się rozejrzyj pojawi się później. Jeszcze tego nie zbudowano.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Kto odpowiada za każdego członka. Włącz silnik jego kluczem, potem przeciągnij, by ustawić kolejność.",
   "engines.page.cardsTitle": "Silniki",
   "engines.page.on": "Włączony",
   "engines.page.off": "Wyłączony",

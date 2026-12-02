@@ -4621,8 +4621,6 @@ export const de: Catalog<typeof EN> = {
     "Erst mal umsehen kommt als Nächstes. Es ist noch nicht gebaut.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Wer für jedes Mitglied antwortet. Schalte eine Engine mit ihrem Schlüssel ein und ziehe dann, um die Reihenfolge festzulegen.",
   "engines.page.cardsTitle": "Engines",
   "engines.page.on": "An",
   "engines.page.off": "Aus",

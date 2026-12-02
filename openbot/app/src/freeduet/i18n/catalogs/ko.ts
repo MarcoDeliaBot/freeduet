@@ -4415,8 +4415,6 @@ export const ko: Catalog<typeof EN> = {
   "connect.look.soon": "먼저 둘러보기는 다음 단계예요. 아직 만들지 않았어요.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "각 멤버의 답변을 맡는 엔진입니다. 키로 엔진을 켜고, 끌어서 순서를 정하세요.",
   "engines.page.cardsTitle": "엔진",
   "engines.page.on": "켜짐",
   "engines.page.off": "꺼짐",

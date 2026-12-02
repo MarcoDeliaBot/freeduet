@@ -4679,8 +4679,6 @@ export const ru: Catalog<typeof EN> = {
     "«Сначала осмотреться» будет следующим шагом. Пока не сделано.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Кто отвечает за каждого участника. Включите движок его ключом, затем перетащите, чтобы задать порядок.",
   "engines.page.cardsTitle": "Движки",
   "engines.page.on": "Включён",
   "engines.page.off": "Выключен",

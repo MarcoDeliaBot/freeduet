@@ -4621,8 +4621,6 @@ export const pt: Catalog<typeof EN> = {
   "connect.look.soon": "Dar uma olhada vem em seguida. Ainda não foi feito.",
   // D285-connect-end
   // D286-engines-begin
-  "engines.page.line":
-    "Quem responde por cada membro. Liga um motor com a chave dele e arrasta para definir a ordem.",
   "engines.page.cardsTitle": "Motores",
   "engines.page.on": "Ligado",
   "engines.page.off": "Desligado",
