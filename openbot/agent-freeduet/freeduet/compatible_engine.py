@@ -90,6 +90,7 @@ from .engine_adapter import (
     Usage,
 )
 from .engine_errors import EngineLimit, describe
+from . import spend_guard
 from .engine_prices import UsageMeter, paid_usage
 from .engines import (
     COMPATIBLE_KIND,
@@ -341,13 +342,13 @@ def note_usage(health: Health, parser: StreamParser) -> None:
         return
 
 
-def note_paid_usage(health: Health, meter: UsageMeter, engine: Engine) -> None:
+def note_paid_usage(health: Health, meter: UsageMeter, engine: Engine, entry: object = None) -> None:
     """D287. A PAID engine's turn: what the provider returned for every request of the turn (``meter``, filled by the hop), and the
     cost worked out from it with the price of this exact model (:func:`engine_prices.paid_usage`). A turn in which no request reached
     the provider with success reports nothing (nothing was billed). A request that returned no usage, or a model with no price, leaves
     the cost unknown, and the ledger holds the engine. Swallows whatever goes wrong, as ``note_usage`` does."""
     try:
-        used = paid_usage(meter, engine.base_url, engine.model)
+        used = paid_usage(meter, engine.base_url, engine.model, entry)
         if used is not None:
             health.usage = used
     except Exception:  # noqa: BLE001
@@ -434,6 +435,12 @@ class CompatibleEngine(EngineAdapter):
         self.key = engine.id
         self.label = engine.id  # the person's own name for it, as written in engines.yaml
         self._engine, self._config, self._binary = engine, config, binary
+        self._spend: tuple | None = None  # D287: (ledger, limits), set by the router for a paid engine
+        self._stopped: str | None = None
+
+    def hold_to(self, ledger, limits) -> None:
+        """D287. The router attaches the ledger and the limits this paid engine is held to; the hop asks it before every request."""
+        self._spend = (ledger, limits)
 
     # -- the process's environment ---------------------------------------------------------------
 
@@ -544,6 +551,11 @@ class CompatibleEngine(EngineAdapter):
         scrub = Scrubber(None if keyless else key)
         paid = self._engine.billing == "metered"
         meter = UsageMeter() if paid else None  # D287: every request of this turn is counted at the hop
+        if paid and self._spend is None:
+            # D287: a paid engine the ledger does not hold to the limits (the router attaches it) is never started.
+            return Outcome(agui.run_error(f"{self.label} is not held to your limits, so FreeDuet did not start it."))
+        entry = spend_guard.track(meter, self._engine.base_url, self._engine.model) if meter is not None else None
+        guard = (lambda: spend_guard.stop_reason(self._spend[0], self._spend[1], self.label)) if entry is not None else None
         parser = StreamParser()
         stderr = bytearray()  # raw, bounded, and only ever read through said()
         tasks: set[asyncio.Task] = set()
@@ -581,6 +593,10 @@ class CompatibleEngine(EngineAdapter):
                     about.run_id,
                 )
 
+        def cap_event():
+            # D287: the hop refused a request because the cap was reached during this turn: the person is told that, in its words.
+            return agui.run_error(proxy.stopped) if proxy is not None and proxy.stopped else None
+
         ctx.diagnostics.at_close.append(log_the_end)
         try:
             config = claude_cli.write_mcp_config(ctx.directory, gate.port, gate.secret)
@@ -610,6 +626,7 @@ class CompatibleEngine(EngineAdapter):
                 google_limits=(openai_format or live) and is_google_ai_studio(self._engine.base_url),  # D280
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
                 meter=meter,
+                guard=guard,
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
             _bypass_proxy(env, "127.0.0.1")
@@ -641,7 +658,7 @@ class CompatibleEngine(EngineAdapter):
                         for item in parser.feed(scrub.data(line)):
                             if isinstance(item, Final):
                                 note_result(health, parser, via_openrouter, pictures)
-                                item = Finished(item.text, lambda: failure_event(parser, self.label, scrub, keyless=keyless, openrouter=via_openrouter, pictures=pictures))
+                                item = Finished(item.text, lambda: cap_event() or failure_event(parser, self.label, scrub, keyless=keyless, openrouter=via_openrouter, pictures=pictures))
                             else:
                                 health.answered = True  # a message started, text came, or a tool was called
                             await sink.put(item)
@@ -665,7 +682,8 @@ class CompatibleEngine(EngineAdapter):
                 await asyncio.wait_for(asyncio.shield(stderr_task), 2)
             note_stream_end(health, parser, said(), process.returncode, via_openrouter, pictures)
             return Outcome(
-                failure_event(parser, self.label, scrub, said(), process.returncode, keyless=keyless, openrouter=via_openrouter, pictures=pictures)
+                cap_event()
+                or failure_event(parser, self.label, scrub, said(), process.returncode, keyless=keyless, openrouter=via_openrouter, pictures=pictures)
                 or agui.run_error(f"{self.label} ended without an answer.")
             )
         finally:
@@ -688,7 +706,10 @@ class CompatibleEngine(EngineAdapter):
                 # D287: the hop's own count, read once the hop has closed (a request still open then counts as unknown). The CLI's
                 # stream is not used for a paid engine: it can miss the small background requests the CLI makes, which the provider
                 # bills all the same.
-                note_paid_usage(health, meter, self._engine)
+                note_paid_usage(health, meter, self._engine, entry)
+                spend_guard.ended(entry)
+                if health.usage is None or getattr(health.usage, "settles", None) is None:
+                    spend_guard.settle(entry)  # nothing to write down: it is not in flight any more
 
 
 def adapters_from_config(config: EnginesConfig, binary: str | None = None) -> dict[str, EngineAdapter]:

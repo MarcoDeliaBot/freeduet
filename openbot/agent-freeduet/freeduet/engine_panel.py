@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import ipaddress
+import json
 import os
 import re
 import stat
@@ -45,6 +46,7 @@ import httpx
 import yaml
 
 from .claude_choice import EFFORTS, MODELS, ClaudeChoice
+from .engine_prices import UsageMeter
 from .members import load_prompts
 from .engines import (
     COMPATIBLE_KIND,
@@ -1218,6 +1220,67 @@ async def _ask_first_chunk(
         return "unreachable"
 
 
+#: D287. A thinking model may spend more than `max_tokens` on thoughts before it answers: when the provider's usage cannot be read, the
+#: Save's test request is counted at this many output tokens, which is more than any answer to it can be.
+TEST_OUTPUT_BOUND = 2048
+
+
+async def _ask_counted(url: str, key: str | None, body: dict[str, Any], transport: httpx.AsyncBaseTransport | None, meter: UsageMeter) -> str:
+    """D287. Like :func:`_ask_first_chunk`, but the whole (short) stream is read, so the provider's `usage` reaches `meter`. A request that was
+    answered and whose usage was not read is counted at its bound; one that never reached the provider (no connection) is not counted."""
+    headers = {"content-type": "application/json", "accept": "text/event-stream"}
+    if key:
+        headers["authorization"] = f"Bearer {key}"
+    sent = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    bound = (len(sent), TEST_OUTPUT_BOUND)
+    timeout = httpx.Timeout(connect=REQUEST_TIMEOUT_S, read=FIRST_BYTE_S, write=REQUEST_TIMEOUT_S, pool=REQUEST_TIMEOUT_S)
+    reached = False
+    got: Any = None
+    code = "unreachable"
+    try:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport, trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", url, content=sent, headers=headers) as response:
+                if response.status_code != 200:
+                    raw = b""
+                    async for piece in response.aiter_bytes():
+                        raw += piece
+                        if len(raw) >= 4096:
+                            break
+                    return _classify(response.status_code, raw.decode("utf-8", "replace"))  # refused: nothing was billed
+                reached = True
+                seen = False
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    seen = True
+                    text = line[5:].strip()
+                    if text == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(text)
+                    except ValueError:
+                        continue
+                    if isinstance(event, dict) and isinstance(event.get("usage"), dict):
+                        got = event["usage"]
+                code = "ok" if seen else "unreachable"
+    except Exception as error:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+        code = "unreachable"
+        if isinstance(error, (httpx.ReadTimeout, httpx.ReadError, httpx.RemoteProtocolError)):
+            reached = True  # the request was sent and no answer came back: the provider may have billed it
+    if reached:
+        prompt, output = (got or {}).get("prompt_tokens"), (got or {}).get("completion_tokens")
+        if isinstance(prompt, int) and isinstance(output, int) and not isinstance(prompt, bool) and not isinstance(output, bool):
+            total = got.get("total_tokens")
+            if isinstance(total, int) and not isinstance(total, bool):
+                output = max(output, total - prompt)
+            details = got.get("prompt_tokens_details")
+            cached = details.get("cached_tokens") if isinstance(details, dict) else 0
+            meter.add(prompt, output, cached or 0, 0)
+        else:
+            meter.unknown(bound)
+    return code
+
+
 def _configured(provider_id: str, environ: Mapping[str, str] | None) -> tuple[Provider, str, str, str | None]:
     provider = _provider(provider_id)
     if provider.blocked is not None:
@@ -1247,9 +1310,12 @@ async def test_provider(
     provider_id: str,
     environ: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    meter: UsageMeter | None = None,
 ) -> dict[str, Any]:
     """A tiny real request with the saved key, streamed and read to its first chunk or error (D276): one word from a closed list
-    (ok, key_rejected, model_missing, rate_limited, busy, unreachable). Never a key, a body or the provider's own status."""
+    (ok, key_rejected, model_missing, rate_limited, busy, unreachable). Never a key, a body or the provider's own status.
+    `meter` (D287): a PAID card's Save. The request costs money like any other, so it is read to its end, with the provider's own usage
+    counted into `meter` (a request whose usage cannot be read is counted at the most it could cost), and the caller writes it down."""
     _provider_checked, base, model, key = _configured(provider_id, environ)
     if not model:
         raise PanelRefused("model_first")
@@ -1261,6 +1327,10 @@ async def test_provider(
         failure = await gemini_live.check(base, model, key or "", first_byte_seconds=FIRST_BYTE_S)
         return {"ok": failure is None, "code": "ok" if failure is None else _classify(failure.status, failure.message)}
     payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": True}
+    if meter is not None:
+        payload["stream_options"] = {"include_usage": True}
+        code = await _ask_counted(f"{base}/chat/completions", key, payload, transport, meter)
+        return {"ok": code == "ok", "code": code}
     code = await _ask_first_chunk(f"{base}/chat/completions", key, payload, transport)
     return {"ok": code == "ok", "code": code}
 

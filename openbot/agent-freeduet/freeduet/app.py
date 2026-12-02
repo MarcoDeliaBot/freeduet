@@ -33,6 +33,7 @@ SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
 
 log = logging.getLogger("freeduet")
+from .engine_prices import UsageMeter, paid_usage  # noqa: E402
 
 
 def _build_router(target: FastAPI):
@@ -314,10 +315,18 @@ async def engines_panel_save_paid(provider: str, request: Request):
             _apply_file_change(engine_panel.changed_engines(settings, engine_panel.engine_settings()))
     except engine_panel.PanelRefused as error:
         return _refusal(error)
+    meter = UsageMeter()
     try:
-        checked = await engine_panel.test_provider(provider)
+        checked = await engine_panel.test_provider(provider, meter=meter)
     except engine_panel.PanelRefused as error:
         checked = {"ok": False, "code": error.code}
+    try:
+        # D287 review: the test request costs money like any other (a thinking model can bill more than its max_tokens), so it is written down.
+        used = paid_usage(meter, card.get("baseUrl"), card.get("model"))
+        if used is not None:
+            _paid_record(engine_panel._provider(provider).assist_id, used)
+    except Exception:  # noqa: BLE001 - writing the cost down must never hide the answer
+        log.warning("engine panel: a paid card's test was not written down", exc_info=True)
     return JSONResponse({"provider": card, "test": checked}, headers={"Cache-Control": "no-store"})
 
 

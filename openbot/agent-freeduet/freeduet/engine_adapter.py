@@ -16,7 +16,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from .failure_classifier import Failure
 
@@ -54,6 +54,8 @@ class Usage:
     #: The cached part of `input_tokens`, when the engine said (the token counter shows them; the ledger ignores them).
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
+    #: D287: the in-flight entry (spend_guard.py) this turn's cost replaces once the ledger has written it down; never compared or shown.
+    settles: Any = field(default=None, compare=False, repr=False)
 
 
 @dataclass

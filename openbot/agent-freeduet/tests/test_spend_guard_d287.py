@@ -1,0 +1,171 @@
+"""D287 review: the cap is a limit DURING a turn, not only before it.
+
+A member's turn is a tool loop of many requests. The hop asks the guard before each upstream request of a paid turn: recorded spend plus the
+running spend of every turn in flight (this one included) against both caps. The bound that is guaranteed: each turn in flight can pass a cap by
+at most ONE request (the one already sent when the cap was crossed). Real here: the hop, its meter, the price table (a file of this test's own),
+the ledger and its file, the in-flight list. Made up: the provider (a fake on 127.0.0.1) and its numbers. No real provider, key or address.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from decimal import Decimal
+
+import httpx
+import pytest
+
+from freeduet import engine_prices, spend_guard
+from freeduet.engine_adapter import Usage
+from freeduet.engine_prices import UsageMeter, paid_usage
+from freeduet.ledger import Ledger, Limits
+from freeduet.system_role_proxy import SystemRoleProxy
+from test_openai_format import CLI_HEADERS, Upstream, chunk, messages_request
+
+#: One request below costs (100_000 * 1 + 100_000 * 2) / 1e6 = 0.30 USD.
+STEP = Decimal("0.3")
+NUMBERS = {"prompt_tokens": 100_000, "completion_tokens": 100_000, "total_tokens": 200_000}
+
+
+def answer():
+    return (200, [chunk({"role": "assistant", "content": "Hi"}), chunk({}, "stop", NUMBERS), "data: [DONE]\n\n"])
+
+
+@pytest.fixture(autouse=True)
+def table(tmp_path, monkeypatch):
+    file = tmp_path / "prices.json"
+    file.write_text(json.dumps({"currency": "USD", "rows": [{
+        "host": "127.0.0.1", "model": "m1", "input": "1", "cached_input": "0.5", "cache_write": None, "output": "2",
+        "source": "https://prices.example.test/page", "read_on": "2026-12-02"}]}))
+    monkeypatch.setattr(engine_prices, "PRICES_FILE", file)
+    engine_prices.forget()
+    spend_guard._entries.clear()
+    yield
+    spend_guard._entries.clear()
+    engine_prices.forget()
+
+
+def hop(up, meter, guard):
+    return SystemRoleProxy(up.url, openai_format=True, pinned_model="m1", meter=meter, guard=guard)
+
+
+async def loop_of_requests(proxy, count):
+    """A tool loop: `count` requests, one after the other, as a member's turn makes them. Returns the status of each."""
+    statuses = []
+    async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+        for _ in range(count):
+            response = await client.post(f"{proxy.url}/v1/messages?beta=true", json=messages_request(), headers=CLI_HEADERS)
+            statuses.append(response.status_code)
+    return statuses
+
+
+def test_a_loop_that_would_cross_the_cap_is_stopped_before_the_request_that_crosses_it(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("1.0"))  # 0.30 a request: the 4th would start at 0.90 (< 1.0), the 5th at 1.20 (>= 1.0)
+
+    async def go():
+        meter = UsageMeter()
+        entry = spend_guard.track(meter, up.url, "m1")
+        async with hop(up, meter, lambda: spend_guard.stop_reason(ledger, limits, "gw")) as proxy:
+            statuses = await loop_of_requests(proxy, 10)
+            stopped = proxy.stopped
+        return statuses, stopped, entry
+
+    async def run():
+        nonlocal up
+        async with Upstream(*[answer() for _ in range(10)]) as up:
+            result = await go()
+            return result, len(up.requests)
+
+    up = None
+    (statuses, stopped, entry), reached = asyncio.run(run())
+    assert reached == 4  # 0.30 * 4 = 1.20 >= 1.0: the fifth request was never sent. Without the guard all ten would be (3.00 USD).
+    assert statuses[:4] == [200] * 4 and set(statuses[4:]) == {400}
+    assert stopped is not None and "monthly limit" in stopped and "1.00 USD" in stopped
+    assert entry.cost() == Decimal("1.2")
+    # the overshoot is the one request that was already on its way when the cap was crossed: at most one request's cost
+    assert Decimal("1.2") - Decimal("1.0") <= STEP
+
+
+def test_two_turns_at_once_cannot_together_pass_the_cap_by_more_than_one_request_each(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("1.0"))
+
+    async def one_turn(up):
+        meter = UsageMeter()
+        spend_guard.track(meter, up.url, "m1")
+        async with hop(up, meter, lambda: spend_guard.stop_reason(ledger, limits, "gw")) as proxy:
+            await loop_of_requests(proxy, 8)
+
+    async def run():
+        async with Upstream(*[answer() for _ in range(16)]) as up:
+            await asyncio.gather(one_turn(up), one_turn(up))
+            return len(up.requests)
+
+    sent = asyncio.run(run())
+    # cap 1.0 at 0.30 a request: sequentially 4 requests are enough to pass it (1.20). Two turns, each passes it by at most one request:
+    # the total sent costs at most cap + 2 * 0.30 = 1.60 USD, which is at most 5 requests; unguarded they would send all 16 (4.80 USD).
+    assert sent * STEP <= Decimal("1.0") + 2 * STEP
+    assert sent >= 4
+
+
+def test_the_verdict_before_a_turn_counts_the_turns_that_are_still_running(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("1.0"))
+    assert ledger.hold(limits) is None  # nothing recorded, nothing running
+    meter = UsageMeter()
+    entry = spend_guard.track(meter, "http://127.0.0.1:1", "m1")
+    for _ in range(4):
+        meter.add(100_000, 100_000)  # 1.20 USD of a turn that has not ended: the ledger still reads 0
+    hold = ledger.hold(limits)
+    assert hold is not None and hold.kind == "monthly"
+    spend_guard.settle(entry)
+    assert ledger.hold(limits) is None
+
+
+def test_an_ended_turn_stays_counted_until_the_ledger_has_written_it_down_and_is_never_counted_twice(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("10"))
+    meter = UsageMeter()
+    entry = spend_guard.track(meter, "http://127.0.0.1:1", "m1")
+    meter.add(100_000, 100_000)
+    used = paid_usage(meter, "http://127.0.0.1:1", "m1", entry)
+    spend_guard.ended(entry)
+    assert spend_guard.in_flight() == STEP  # between the end of the turn and the ledger's write: still counted, no gap
+    ledger.record("gw", used, "USD")
+    assert spend_guard.in_flight() == 0  # written down: counted once, in the totals
+    assert Decimal(str(ledger.view("gw", limits)["month"]["spent"])) == STEP
+
+
+def test_an_ended_turn_that_is_never_written_down_does_not_hold_the_engine_for_ever(tmp_path, monkeypatch):
+    meter = UsageMeter()
+    entry = spend_guard.track(meter, "http://127.0.0.1:1", "m1")
+    meter.add(100_000, 100_000)
+    spend_guard.ended(entry)
+    assert spend_guard.in_flight() == STEP
+    entry.ended_at -= spend_guard.PENDING_SECONDS + 1
+    assert spend_guard.in_flight() == 0
+
+
+def test_a_guard_that_cannot_answer_stops_the_request_nothing_paid_is_sent_blind(tmp_path):
+    def broken():
+        raise RuntimeError("no ledger")
+
+    async def run():
+        async with Upstream(answer()) as up:
+            async with hop(up, UsageMeter(), broken) as proxy:
+                statuses = await loop_of_requests(proxy, 1)
+            return statuses, len(up.requests)
+
+    statuses, sent = asyncio.run(run())
+    assert statuses == [400] and sent == 0
+
+
+def test_the_unknown_turns_the_person_has_read_about_can_be_cleared_and_the_engine_runs_again(tmp_path):
+    ledger = Ledger(tmp_path / "l.json")
+    limits = Limits("USD", Decimal(100), Decimal("10"))
+    ledger.record("gw", Usage(input_tokens=1, output_tokens=1), "USD")  # answered, no cost: unknown
+    assert ledger.hold(limits).kind == "unknown"
+    assert ledger.clear_unknown() == 1
+    assert ledger.hold(limits) is None
+    assert Ledger(tmp_path / "l.json").hold(limits) is None  # written to the file, not only in memory

@@ -26,13 +26,15 @@ import json
 import logging
 import os
 import ssl
+from collections.abc import Callable
 from contextlib import suppress
+from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
 
 from . import gemini_live, google_limits, openai_bridge
-from .engine_prices import AnthropicUsageReader, UsageMeter
+from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -161,18 +163,30 @@ async def _read_request(reader: asyncio.StreamReader) -> tuple[str, str, list[tu
     return method, target, headers, await reader.readexactly(length) if length else b""
 
 
+def _max_tokens(body: bytes) -> Any:
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    return data.get("max_tokens") if isinstance(data, dict) else None
+
+
 class SystemRoleProxy:
     """One per turn: ``async with SystemRoleProxy(base_url) as proxy``, then point the CLI at ``proxy.url``."""
 
     def __init__(
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
-        google_limits: bool = False, meter: UsageMeter | None = None,
+        google_limits: bool = False, meter: UsageMeter | None = None, guard: Callable[[], str | None] | None = None,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt).
         `meter` (D287): a paid engine's turn. Every request that reaches the provider adds the usage the provider returned to it, and
         a request that returned none marks it incomplete (the cost is then unknown, never zero)."""
         self._meter = meter
+        #: D287: asked before each upstream request of a paid turn; a sentence means the cap was reached and the request is not sent.
+        self._guard = guard
+        #: The sentence of the cap, once a request was refused; the engine ends the turn with it.
+        self.stopped: str | None = None
         self._google = google_limits  # D280: Google AI Studio's host only: its quota answers are limits, never credits (google_limits.py)
         self._signatures = thought_signatures  # D276: Google's host only; a thought signature rides in the tool_use id
         # D277: the upstream is Gemini Live (a WebSocket): the hop keeps the turn's Live sessions (gemini_live.py) and answers from them.
@@ -255,6 +269,9 @@ class SystemRoleProxy:
             body = rewrite(body, self._pinned)
         sent = [(name, value) for name, value in headers if name.lower() not in _HOP]
         counting = self._meter is not None and method == "POST" and path.path.rstrip("/").endswith("/v1/messages")
+        if counting and await self._stopped(writer):
+            return
+        bound = bound_of(body, _max_tokens(body)) if counting else None
         if counting:
             # D287: the usage is read from the answer's own bytes, so they must not be compressed.
             sent = [(name, value) for name, value in sent if name.lower() != "accept-encoding"] + [("accept-encoding", "identity")]
@@ -282,9 +299,23 @@ class SystemRoleProxy:
                 await writer.drain()
             finally:
                 if reader is not None:
-                    reader.finish(self._meter)  # also when the answer broke off: what was billed is then not known
+                    reader.finish(self._meter, bound)  # also when the answer broke off: what was billed is then not known
         finally:
             await response.aclose()
+
+    async def _stopped(self, writer: asyncio.StreamWriter) -> bool:
+        """D287. True (and the request answered with the cap's sentence, never sent) when the guard says the cap was reached."""
+        if self._guard is None:
+            return False
+        try:
+            why = self._guard()
+        except Exception:  # noqa: BLE001 - a guard that cannot answer stops the request: nothing paid is sent blind
+            why = "FreeDuet cannot read what paid engines have cost, so it stopped this turn."
+        if not why:
+            return False
+        self.stopped = why
+        await self._refuse(writer, "400 Bad Request", why)
+        return True
 
     # -- D273: an upstream that speaks the OpenAI format ----------------------------------------------
 
@@ -328,12 +359,16 @@ class SystemRoleProxy:
         if self._meter is not None:
             payload["stream_options"] = {"include_usage": True}  # D287: without it a provider may send no usage, and the cost is unknown
         model = str(payload.get("model") or "")
+        if self._meter is not None and await self._stopped(writer):
+            return
+        serialized = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        bound = bound_of(serialized, request.get("max_tokens")) if self._meter is not None else None
         sent = {"content-type": "application/json", "accept": "text/event-stream"}
         if token:
             sent["authorization"] = f"Bearer {token}"
         try:
             upstream = self._client.build_request(
-                "POST", self._base + "/chat/completions", headers=sent, content=json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                "POST", self._base + "/chat/completions", headers=sent, content=serialized
             )
             response = await self._client.send(upstream, stream=True)
         except httpx.TimeoutException as error:
@@ -355,7 +390,7 @@ class SystemRoleProxy:
                 said = google_limits.limit_from_body(raw) if self._google and response.status_code == 429 else openai_bridge.message_of(raw)
                 await self._fail(writer, response.status_code, said, token, extra)
                 return
-            await self._stream_openai(response, writer, model, token)
+            await self._stream_openai(response, writer, model, token, bound)
         finally:
             await response.aclose()
 
@@ -367,12 +402,14 @@ class SystemRoleProxy:
         async for line in response.aiter_lines():
             yield line
 
-    async def _stream_openai(self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str) -> None:
+    async def _stream_openai(
+        self, response: httpx.Response, writer: asyncio.StreamWriter, model: str, token: str, bound: tuple[int, int] | None = None
+    ) -> None:
         translator = openai_bridge.StreamTranslator(model, signatures=self._signatures)
         try:
             await self._stream_openai_with(response, writer, translator, token)
         finally:
-            self._count_openai(translator)  # D287: whatever way the answer ended, the provider billed what it billed
+            self._count_openai(translator, bound)  # D287: whatever way the answer ended, the provider billed what it billed
 
     async def _stream_openai_with(
         self, response: httpx.Response, writer: asyncio.StreamWriter, translator: openai_bridge.StreamTranslator, token: str
@@ -428,7 +465,7 @@ class SystemRoleProxy:
         writer.write(b"0\r\n\r\n")
         await writer.drain()
 
-    def _count_openai(self, translator: openai_bridge.StreamTranslator) -> None:
+    def _count_openai(self, translator: openai_bridge.StreamTranslator, bound: tuple[int, int] | None = None) -> None:
         """D287. This request's usage, as the provider reported it, to the meter. The output count is the larger of the provider's
         `completion_tokens` and `total_tokens - prompt_tokens`, so thinking tokens that a provider lists in the total and not in
         the completion are counted too; the cached count is part of the prompt count, as in the OpenAI format."""
@@ -436,7 +473,7 @@ class SystemRoleProxy:
             return
         got = translator.reported
         if got is None or not isinstance(got["prompt"], int) or not isinstance(got["completion"], int):
-            self._meter.unknown()
+            self._meter.unknown(bound)
             return
         output = got["completion"]
         if isinstance(got["total"], int) and not isinstance(got["total"], bool):

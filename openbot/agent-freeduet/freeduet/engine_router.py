@@ -276,6 +276,10 @@ class _TextGuard:
 _RANK = {notices.NONE: 0, notices.TEXT: 1, notices.TOOL: 2}
 
 
+#: D287: the paid engines already named in the log in this process (one line each, at the first start).
+_ANNOUNCED_PAID: set[str] = set()
+
+
 class Router:
     def __init__(self, state: EngineState, adapters: Mapping[str, EngineAdapter], config: EnginesConfig,
                  clock=time.monotonic, ledger: Ledger | None = None, sleep=asyncio.sleep):
@@ -289,7 +293,20 @@ class Router:
         # install has none of them: no ledger is made, no file is read, and nothing below runs.
         held = ledger_engine_ids(config) & (set(self.adapters) | paid_assistant_ids(config))
         if held:
-            state.attach_ledger(ledger if ledger is not None else shared_ledger(ledger_file()), Limits.of(config.metered), frozenset(held))
+            the_ledger = ledger if ledger is not None else shared_ledger(ledger_file())
+            limits = Limits.of(config.metered)
+            state.attach_ledger(the_ledger, limits, frozenset(held))
+            for engine_id in sorted(held):
+                adapter = self.adapters.get(engine_id)
+                if hasattr(adapter, "hold_to"):
+                    adapter.hold_to(the_ledger, limits)  # D287: the engine asks the ledger before every request of a turn, not only before it
+                if engine_id not in _ANNOUNCED_PAID:
+                    _ANNOUNCED_PAID.add(engine_id)
+                    log.warning(
+                        "paid engine %s is live: it spends your own money at its provider, under the limits you set (%s %s a month, "
+                        "%s a day). Switch it off on the Engines page if you did not mean this.",
+                        engine_id, limits.monthly, limits.currency, limits.daily,
+                    )
         # A paid gateway the person switched on and that does not run (it has no adapter): `GET /engines` lists it as
         # refused, with the reason, so the person can see it did not simply vanish.
         for engine in refused_paid_gateways(config):

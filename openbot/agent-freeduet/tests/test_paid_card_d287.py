@@ -300,3 +300,70 @@ def test_the_card_shows_what_was_spent_today_and_this_month_and_why_it_is_held(d
     assert shown["heldUntil"] and shown["heldUntil"].endswith("UTC")
     ledger.record("google-paid-member", Usage(input_tokens=10, output_tokens=5), "USD")  # a turn with no stated cost
     assert card("google-paid")["paid"]["unknownTurns"] == 1
+
+
+# ── D287 review: the Save's own test request costs money and is written down ───────────────────────
+
+
+def test_the_save_test_request_is_counted_from_the_providers_usage_and_written_to_the_ledger(data, monkeypatch):
+    import httpx
+
+    from freeduet.engine_prices import UsageMeter
+
+    body = (
+        'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n'
+        'data: {"choices":[],"usage":{"prompt_tokens":9,"completion_tokens":3,"total_tokens":1500}}\n\n'
+        "data: [DONE]\n\n"
+    )
+    seen = []
+
+    def serve(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, content=body.encode(), headers={"content-type": "text/event-stream"})
+
+    panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE, members=None)
+    meter = UsageMeter()
+    import asyncio
+
+    result = asyncio.run(panel.test_provider("google-paid", transport=httpx.MockTransport(serve), meter=meter))
+    assert result == {"ok": True, "code": "ok"}
+    assert seen[0]["stream_options"] == {"include_usage": True}
+    # a thinking model lists its thoughts in the total only: 1500 - 9 = 1491 output tokens, not 3
+    assert (meter.input, meter.output, meter.complete) == (9, 1491, True)
+
+
+def test_a_save_test_whose_usage_cannot_be_read_is_counted_at_its_bound_never_at_8_tokens(data):
+    import asyncio
+
+    import httpx
+
+    from freeduet.engine_prices import UsageMeter
+
+    def serve(request):
+        return httpx.Response(200, content=b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n',
+                              headers={"content-type": "text/event-stream"})
+
+    panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE, members=None)
+    meter = UsageMeter()
+    asyncio.run(panel.test_provider("google-paid", transport=httpx.MockTransport(serve), meter=meter))
+    assert meter.complete and meter.bounded == 1 and meter.output == panel.TEST_OUTPUT_BOUND
+
+
+def test_the_route_writes_the_save_tests_cost_into_the_ledger(data, monkeypatch):
+    from freeduet.engine_prices import UsageMeter
+    from freeduet.ledger import shared
+
+    async def fake_test(provider_id, *args, meter: UsageMeter | None = None, **kwargs):
+        meter.add(1_000_000, 100_000)  # 1M tokens in and 100k out
+        return {"ok": True, "code": "ok"}
+
+    monkeypatch.setattr(panel, "test_provider", fake_test)
+    with TestClient(app) as client:
+        answer = client.put("/engines/panel/google-paid/paid", json={"key": KEY, "monthlyCap": 9, "model": GOOGLE}, headers=AUTH)
+        assert answer.status_code == 200
+    row = price_row(card("google-paid")["baseUrl"], GOOGLE)
+    expected = (Decimal(1_000_000) * row.input + Decimal(100_000) * row.output) / Decimal(1_000_000)
+    from freeduet.ledger import Limits
+
+    month = shared(data / "engine-ledger.json").view(panel._provider("google-paid").assist_id, Limits("USD", Decimal(100), Decimal(100)))["month"]
+    assert Decimal(str(month["spent"])) == expected

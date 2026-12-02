@@ -219,14 +219,16 @@ def test_a_pinned_member_stops_at_the_limit_and_says_so_it_never_falls_to_anothe
         assert len(up.requests) == 1 and not (fake_cli.dir / 'count').exists()  # Claude Code was never started
 
 
-def test_a_provider_answer_without_usage_holds_the_engine_the_cost_is_unknown_never_zero(client, fake_cli, tmp_path, monkeypatch):
+def test_a_provider_answer_without_usage_is_counted_at_the_most_it_could_cost_so_nothing_locks_for_a_month(client, fake_cli, tmp_path, monkeypatch):
+    # D287 review: a request that returned no usage is counted at its bound (its whole prompt at the input price and every output token its
+    # `max_tokens` allowed), never zero and never "unknown until the 1st of the month". The fake CLI's request has max_tokens 10.
     with Provider(reply(None)) as up:
         team = build(tmp_path, monkeypatch, up, chain_ids=("gw", "claude-code"), own_order=True)
         go(client, team, "run-1")
         row = team.row()
-        assert row["spend"]["month"]["engine"]["cost_unknown_turns"] == 1 and row["spend"]["held"] == "unknown"
-        fake_cli.plan([{"text": "Claude Code answered."}])
-        assert said(go(client, team, "run-2")).endswith("Claude Code answered.") and len(up.requests) == 1
+        assert row["spend"]["month"]["engine"]["cost_unknown_turns"] == 0 and row["spend"]["held"] is None
+        spent = Decimal(str(row["spend"]["month"]["spent"]))
+        assert Decimal("0.00002") <= spent < Decimal("0.001")  # 10 output tokens at 2 USD per million plus about 150 bytes at 1 USD
 
 
 # ── A model with no price never runs ─────────────────────────────────────────────────────────────
@@ -348,14 +350,14 @@ def test_a_paid_assistant_with_no_ledger_wired_is_refused_as_before_and_nothing_
     assert seen == []
 
 
-def test_a_paid_assistant_answer_with_no_usage_is_recorded_as_a_cost_unknown_never_zero():
+def test_a_paid_assistant_answer_with_no_usage_is_recorded_at_its_bound_never_zero_and_never_unknown():
     config, recorded = assistants_config(), []
     runtime, _ = make_runtime(config, [(200, {"choices": [{"message": {"content": "Hello."}}]})], hold=lambda _id: None, record=lambda e, u: recorded.append(u))
     asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
-    assert recorded[0].cost is None  # the ledger counts it as unknown and holds the engine
+    assert recorded[0].cost is not None and recorded[0].cost > 0  # D287 review: its bound (prompt bytes + max_tokens, priced), so nothing locks
 
 
-def test_a_paid_assistant_that_failed_before_it_was_billed_records_nothing_and_one_that_timed_out_after_sending_is_unknown():
+def test_a_paid_assistant_that_failed_before_it_was_billed_records_nothing_and_one_that_timed_out_after_sending_is_counted_at_its_bound():
     config, recorded = assistants_config(), []
     runtime, _ = make_runtime(config, [(401, {"error": "bad"})], hold=lambda _id: None, record=lambda e, u: recorded.append(u))
     with pytest.raises(Exception):
@@ -370,4 +372,4 @@ def test_a_paid_assistant_that_failed_before_it_was_billed_records_nothing_and_o
                              paid_hold=lambda _id: None, paid_record=lambda e, u: recorded.append(u))
     with pytest.raises(Exception):
         asyncio.run(aux._run_engine(runtime, config.engines["paid"], paid_request()))
-    assert recorded[0] is not None and recorded[0].cost is None  # it may have been billed and nobody can say how much
+    assert recorded[0] is not None and recorded[0].cost is not None and recorded[0].cost > 0  # it may have been billed: counted at the most it could cost

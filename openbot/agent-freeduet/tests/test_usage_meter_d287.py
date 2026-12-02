@@ -67,7 +67,14 @@ def test_two_requests_of_one_turn_are_added():
     assert totals(meter) == (30, 3, 0, 0, 2, 0)
 
 
-def test_an_answer_that_carries_no_usage_makes_the_turn_unmetered_so_its_cost_is_unknown():
+def _without_max_tokens():
+    request = messages_request()
+    request.pop("max_tokens", None)
+    return request
+
+
+def test_an_answer_that_carries_no_usage_is_counted_at_its_bound_when_the_request_had_a_max_tokens():
+    # D287 review: the whole prompt (in bytes, never fewer than its tokens) at the input price and every output token the request allowed.
     meter = UsageMeter()
 
     async def go():
@@ -75,18 +82,31 @@ def test_an_answer_that_carries_no_usage_makes_the_turn_unmetered_so_its_cost_is
             await ask_openai(up, meter)
 
     asyncio.run(go())
-    assert meter.unmetered == 1 and not meter.complete
+    assert meter.complete and meter.bounded == 1 and meter.requests == 1
+    assert meter.output == messages_request()["max_tokens"] and meter.input > 0
 
 
-def test_a_stream_that_breaks_off_before_the_usage_is_unmetered():
+def test_an_answer_that_carries_no_usage_and_no_bound_makes_the_turn_unmetered_so_its_cost_is_unknown():
     meter = UsageMeter()
 
     async def go():
-        async with Upstream((200, [chunk({"role": "assistant", "content": "Hi"})])) as up:  # the connection closes, no usage, no [DONE]
-            await ask_openai(up, meter)
+        async with Upstream((200, answer(None))) as up:
+            await ask_openai(up, meter, _without_max_tokens())
 
     asyncio.run(go())
-    assert not meter.complete
+    assert meter.unmetered == 1 and not meter.complete and meter.bounded == 0
+
+
+def test_a_stream_that_breaks_off_before_the_usage_is_counted_at_its_bound_or_unmetered_without_one():
+    for request, complete in ((None, True), (_without_max_tokens(), False)):
+        meter = UsageMeter()
+
+        async def go():
+            async with Upstream((200, [chunk({"role": "assistant", "content": "Hi"})])) as up:  # closes: no usage, no [DONE]
+                await ask_openai(up, meter, request)
+
+        asyncio.run(go())
+        assert meter.complete is complete
 
 
 def test_a_request_the_provider_refused_is_not_counted_and_costs_nothing():

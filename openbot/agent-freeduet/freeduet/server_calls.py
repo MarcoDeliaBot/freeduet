@@ -38,6 +38,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import engines as engines_mod
+from . import spend_guard
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
 from .engines import Engine, EnginesConfig, EnginesFileError
@@ -443,6 +444,7 @@ async def _run_paid(runtime: AuxRuntime, engine: Engine, request: TextRequest) -
     if not api_key:
         raise EngineUnavailable("its credential is not available to agent-freeduet")
     meter = UsageMeter()
+    entry = spend_guard.track(meter, engine.base_url, engine.model)  # D287: the ledger's verdict counts this call while it runs
     try:
         return await runtime.assistant.complete(
             base_url=engine.base_url or "", model=engine.model or "", system=request.system, messages=request.messages,
@@ -450,9 +452,13 @@ async def _run_paid(runtime: AuxRuntime, engine: Engine, request: TextRequest) -
         )
     finally:
         try:
-            runtime.paid_record(engine.id, paid_usage(meter, engine.base_url, engine.model))
+            used = paid_usage(meter, engine.base_url, engine.model, entry)
+            runtime.paid_record(engine.id, used)
         except Exception:  # noqa: BLE001 - writing the cost down must never hide the answer
             log.warning("server call: a paid call's spend was not recorded", exc_info=True)
+        finally:
+            spend_guard.ended(entry)
+            spend_guard.settle(entry)  # recorded above (or nothing to record): it is not in flight any more
 
 
 def _describe(error: Exception) -> str:

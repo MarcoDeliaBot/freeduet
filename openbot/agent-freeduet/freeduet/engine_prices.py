@@ -126,6 +126,7 @@ class UsageMeter:
         self.input = self.cache_read = self.cache_write = self.output = 0
         self.requests = 0
         self.unmetered = 0
+        self.bounded = 0  # requests counted at a conservative bound, because the provider returned no usage for them
 
     @staticmethod
     def _count(value: Any) -> int | None:
@@ -145,8 +146,18 @@ class UsageMeter:
         self.cache_read += read
         self.cache_write += write
 
-    def unknown(self) -> None:
-        """A request the provider accepted and returned no usage for (or whose answer broke off before it)."""
+    def unknown(self, bound: tuple[int, int] | None = None) -> None:
+        """A request the provider accepted and returned no usage for (or whose answer broke off before it, or that timed out after it
+        was sent). With a `bound` (D287 review: the request's prompt size in bytes, which is never fewer than its tokens, and its
+        `max_tokens`) the request is counted at the most it could have cost: the whole prompt at the plain input price and every
+        output token the request allowed, so the turn's cost is a figure that is never too low and nothing locks for a month. With no
+        bound (no `max_tokens` was sent) nothing can be said and the cost is unknown."""
+        if bound is not None and bound[0] >= 0 and bound[1] > 0:
+            self.requests += 1
+            self.bounded += 1
+            self.input += min(bound[0], _MAX_TOKENS)
+            self.output += min(bound[1], _MAX_TOKENS)
+            return
         self.requests += 1
         self.unmetered += 1
 
@@ -170,6 +181,29 @@ def turn_cost(row: PriceRow | None, meter: UsageMeter) -> Decimal | None:
         + meter.output * row.output
     ) / MILLION
     return total
+
+
+def running_cost(row: PriceRow | None, meter: UsageMeter) -> Decimal:
+    """What the turn has cost so far, for the mid-turn guard: every request counted so far, at its price, never too low. A request
+    with no usage is not in the figure (its bound, when there is one, is); cache-write tokens with no price are taken at the plain
+    input price. With no row there is nothing to price, and no request can have been sent."""
+    if row is None:
+        return Decimal(0)
+    plain = meter.input - meter.cache_read - meter.cache_write
+    return (
+        plain * row.input
+        + meter.cache_read * row.cached_input
+        + meter.cache_write * (row.cache_write if row.cache_write is not None else row.input)
+        + meter.output * row.output
+    ) / MILLION
+
+
+def bound_of(body: bytes | str, max_tokens: Any) -> tuple[int, int] | None:
+    """The most one request can have cost, as (prompt units, output tokens): the size of what was sent in bytes (a token is never
+    fewer than one byte) and the `max_tokens` it carried. None when it carried no usable `max_tokens`."""
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
+        return None
+    return len(body if isinstance(body, bytes) else body.encode("utf-8")), max_tokens
 
 
 class AnthropicUsageReader:
@@ -220,8 +254,8 @@ class AnthropicUsageReader:
             if isinstance(usage, dict) and usage.get("output_tokens") is not None:
                 self._output = usage["output_tokens"]
 
-    def finish(self, meter: UsageMeter) -> None:
-        """Add this answer's usage to the meter, or mark the request unmetered when the answer said none."""
+    def finish(self, meter: UsageMeter, bound: tuple[int, int] | None = None) -> None:
+        """Add this answer's usage to the meter, or count the request at its `bound` (unmetered when there is none) when the answer said none."""
         if self._buffer.strip():
             self._line(self._buffer.strip())
         usage = self._start
@@ -234,18 +268,18 @@ class AnthropicUsageReader:
             usage = body.get("usage") if isinstance(body, dict) and isinstance(body.get("usage"), dict) else None
             output = usage.get("output_tokens") if usage else None
         if not isinstance(usage, dict):
-            meter.unknown()
+            meter.unknown(bound)
             return
         counts = [usage.get(name) for name in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")]
         read, write = (0 if value is None else value for value in counts[1:])
         plain = counts[0]
         if not all(isinstance(v, int) and not isinstance(v, bool) for v in (plain, read, write)):
-            meter.unknown()
+            meter.unknown(bound)
             return
         meter.add(plain + read + write, output, read, write)
 
 
-def paid_usage(meter: UsageMeter, base_url: str | None, model: str | None) -> Usage | None:
+def paid_usage(meter: UsageMeter, base_url: str | None, model: str | None, settles: Any = None) -> Usage | None:
     """D287. What a paid turn reports to the spend ledger: the tokens the provider returned and the cost worked out from them with the
     price of this exact model (None, so "cost unknown", when there is no row or a request returned no usage). None when no request
     reached the provider with success: nothing was billed, so there is no turn to count."""
@@ -254,5 +288,5 @@ def paid_usage(meter: UsageMeter, base_url: str | None, model: str | None) -> Us
     cost = turn_cost(price_row(base_url, model), meter)
     return Usage(
         input_tokens=meter.input, output_tokens=meter.output, cost=cost, currency=table_currency() if cost is not None else None,
-        cache_read_tokens=meter.cache_read, cache_write_tokens=meter.cache_write,
+        cache_read_tokens=meter.cache_read, cache_write_tokens=meter.cache_write, settles=settles,
     )

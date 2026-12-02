@@ -52,6 +52,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .engine_adapter import Usage
+from .spend_guard import in_flight, settle
 
 log = logging.getLogger("freeduet.ledger")
 
@@ -397,6 +398,9 @@ class Ledger:
         except Exception:  # noqa: BLE001
             log.warning("engine ledger: a turn could not be counted", exc_info=True)
             self._unsaved = True
+        finally:
+            if usage is not None and usage.settles is not None:
+                settle(usage.settles)  # its cost is in the totals now (or the ledger holds the engine): not counted twice
 
     def _record(self, engine_id: str, usage: Usage | None, currency: str, at: datetime | None) -> None:
         moment = self._clock() if at is None else at.astimezone(UTC) if at.tzinfo is not None else at.replace(tzinfo=UTC)
@@ -437,6 +441,27 @@ class Ledger:
         for period in [period for period in self._months if period < oldest_month and period != month]:
             del self._months[period]
 
+    def clear_unknown(self) -> int:
+        """D287. The person read why the engine is held ("a turn did not report its cost") and chose to start again: the unknown turns
+        of this month stop holding it. Their cost stays unknown and is not added; the real figure is on the provider's own usage page.
+        Returns how many turns were cleared. A damaged file or one in another currency is not mended by this."""
+        with self._lock:
+            if self._problem:
+                return 0
+            cleared = 0
+            for engines in self._months.values():
+                for name, totals in list(engines.items()):
+                    if totals.cost_unknown_turns:
+                        cleared += totals.cost_unknown_turns
+                        engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
+            for engines in self._days.values():
+                for name, totals in list(engines.items()):
+                    if totals.cost_unknown_turns:
+                        engines[name] = Totals(totals.turns, totals.input_tokens, totals.output_tokens, totals.cost, 0)
+            if cleared:
+                self._flush()
+            return cleared
+
     # -- the verdict ----------------------------------------------------------------------------
 
     def hold(self, limits: Limits) -> Hold | None:
@@ -458,11 +483,12 @@ class Ledger:
             if self._currency is not None and self._currency != limits.currency:
                 return Hold(UNKNOWN, None, why=CURRENCY, **kept)
             this_month = self._together(self._months, month)
+            running = in_flight()  # D287: turns that are still running (or ended and not yet written down) count too
             if this_month.cost_unknown_turns:
                 return Hold(UNKNOWN, end_of_month, why=TURN_COST, **kept)
-            if this_month.cost >= limits.monthly:
+            if this_month.cost + running >= limits.monthly:
                 return Hold(MONTHLY, end_of_month, cap=limits.monthly, **kept)
-            if self._together(self._days, day).cost >= limits.daily:
+            if self._together(self._days, day).cost + running >= limits.daily:
                 return Hold(DAILY, end_of_day, cap=limits.daily, **kept)
             return None
 
