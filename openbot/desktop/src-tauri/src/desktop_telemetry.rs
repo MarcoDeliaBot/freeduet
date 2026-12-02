@@ -11,6 +11,10 @@ pub struct DesktopTelemetry {
 }
 
 pub fn initialize<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    // The FreeDuet bundle (D288) sends no setup telemetry: no emitter, so `record` and the rest find no state.
+    if !telemetry::setup_telemetry_allowed(&app.config().identifier) {
+        return;
+    }
     let initialized = (|| {
         let context = context(&app.package_info().version.to_string())?;
         let emitter = telemetry::Telemetry::open(

@@ -1,0 +1,171 @@
+/*
+ * The first-run screen (D288) in FreeDuet's light design: the D174 tokens (background #F6F7FB, accent
+ * #6430AB, Plus Jakarta Sans). The tokens are copied from `openbot/app/src/freeduet/light/tokens.css`
+ * because this window is a separate bundle; change both together.
+ */
+.fdr {
+  --fdl-bg: #f6f7fb;
+  --fdl-card: #ffffff;
+  --fdl-line: #e2e8f0;
+  --fdl-ink: #1e293b;
+  --fdl-ink-2: #475569;
+  --fdl-ink-3: #64748b;
+  --fdl-accent: #6430ab;
+  --fdl-accent-soft: #f0ebfa;
+  --fdl-ok: #147a3a;
+  --fdl-wait: #a34a06;
+  --fdl-bad: #b3261e;
+  font-family:
+    "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--fdl-bg);
+  color: var(--fdl-ink);
+  min-height: 100vh;
+  display: block;
+  padding: 1rem 1.5rem;
+}
+.fdr-sheet {
+  max-width: 38rem;
+  margin: 0 auto;
+  background: var(--fdl-card);
+  border: 1px solid var(--fdl-line);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+}
+.fdr h1 {
+  font-size: 1.4rem;
+  margin: 0 0 0.4rem;
+}
+.fdr-lead {
+  color: var(--fdl-ink-2);
+  margin: 0 0 0.9rem;
+}
+.fdr-steps {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.fdr-steps li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--fdl-line);
+  border-radius: 12px;
+}
+.fdr-steps li[data-state="running"] {
+  border-color: var(--fdl-accent);
+  background: var(--fdl-accent-soft);
+}
+.fdr-steps li[data-state="waiting"] {
+  border-color: var(--fdl-wait);
+}
+.fdr-steps li[data-state="failed"] {
+  border-color: var(--fdl-bad);
+}
+.fdr-mark {
+  width: 1.4rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--fdl-ink-3);
+}
+.fdr-steps li[data-state="done"] .fdr-mark {
+  color: var(--fdl-ok);
+}
+.fdr-steps li[data-state="waiting"] .fdr-mark {
+  color: var(--fdl-wait);
+}
+.fdr-steps li[data-state="failed"] .fdr-mark {
+  color: var(--fdl-bad);
+}
+.fdr-step-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+}
+.fdr-detail {
+  flex-basis: 100%;
+}
+.fdr-state {
+  font-size: 0.8rem;
+  color: var(--fdl-ink-3);
+}
+.fdr-detail {
+  font-size: 0.85rem;
+  color: var(--fdl-ink-2);
+}
+.fdr-findings {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--fdl-ink-2);
+}
+.fdr-problem {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--fdl-bad);
+  border-radius: 12px;
+  color: var(--fdl-bad);
+}
+.fdr-note {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--fdl-accent-soft);
+}
+.fdr-tick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+.fdr-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.fdr-primary {
+  background: var(--fdl-accent);
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  padding: 0.65rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.fdr-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.fdr-quiet {
+  background: transparent;
+  color: var(--fdl-accent);
+  border: 1px solid var(--fdl-accent);
+  border-radius: 12px;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.fdr-link {
+  background: none;
+  border: 0;
+  color: var(--fdl-ink-3);
+  text-decoration: underline;
+  margin-top: 1.25rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0;
+}
+.fdr-log {
+  font-size: 0.8rem;
+  color: var(--fdl-ink-3);
+  margin: 1rem 0 0;
+  word-break: break-all;
+}

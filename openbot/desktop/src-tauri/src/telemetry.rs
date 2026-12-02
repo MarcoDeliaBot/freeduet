@@ -784,6 +784,15 @@ pub enum SetupErrorClass {
     Unknown,
 }
 
+/// The identifier of the FreeDuet bundle (`tauri.freeduet.conf.json`, D288).
+pub const FREEDUET_IDENTIFIER: &str = "com.freeduet.desktop";
+
+/// Whether the desktop app may start the setup emitter. The FreeDuet bundle never does: it sends no
+/// setup telemetry to any third party, and without the emitter nothing is recorded or queued.
+pub fn setup_telemetry_allowed(identifier: &str) -> bool {
+    identifier != FREEDUET_IDENTIFIER
+}
+
 pub fn schema_json() -> serde_json::Value {
     serde_json::json!({
         "schema_version": STATE_SCHEMA_VERSION,
@@ -893,6 +902,24 @@ fn new_uuid() -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_freeduet_bundle_never_starts_the_setup_emitter() {
+        assert!(!super::setup_telemetry_allowed("com.freeduet.desktop"));
+        assert!(!super::setup_telemetry_allowed(super::FREEDUET_IDENTIFIER));
+        assert!(super::setup_telemetry_allowed(
+            "ai.copilotkit.openbot.desktop"
+        ));
+    }
+
+    #[test]
+    fn the_override_config_carries_the_identifier_that_turns_it_off() {
+        let config = include_str!("../tauri.freeduet.conf.json");
+        assert!(config.contains(&format!(
+            "\"identifier\": \"{}\"",
+            super::FREEDUET_IDENTIFIER
+        )));
+    }
+
     use super::*;
     use std::fs;
     use std::io::{Read, Write};

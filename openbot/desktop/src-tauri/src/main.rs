@@ -7,6 +7,7 @@ use std::sync::Mutex;
 mod desktop_connection;
 mod desktop_host_access;
 mod desktop_telemetry;
+mod first_run_commands;
 
 #[cfg(test)]
 mod test_support;
@@ -3769,6 +3770,12 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Shell::default())
         .invoke_handler(tauri::generate_handler![
+            first_run_commands::first_run_status,
+            first_run_commands::first_run_skip,
+            first_run_commands::first_run_check,
+            first_run_commands::first_run_install,
+            first_run_commands::first_run_open_ubuntu,
+            first_run_commands::first_run_show_log,
             record_setup_event,
             detect_engine,
             windows_blocker,

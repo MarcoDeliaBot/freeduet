@@ -1,0 +1,127 @@
+name: desktop / Windows bundle
+
+# Builds the one file a person double-clicks on Windows (D288, docs/design/installer.md section 13): the
+# desktop app's NSIS installer (`FreeDuet_<version>_x64-setup.exe`), carrying the tagged source of FreeDuet
+# inside it, and uploads it as the artifact `freeduet-windows-installer`.
+#
+# NSIS, not MSI: the NSIS installer installs for the person alone (`installMode: currentUser`), so it needs no
+# administrator rights, which install.ps1 requires (it refuses to run elevated). An MSI installs for the whole
+# machine and needs them.
+#
+# UNSIGNED. Windows SmartScreen will say "Windows protected your PC" on the first run until the file is signed.
+# Signing is a later step with the maintainer's certificate and is not in this workflow: it needs a code-signing
+# certificate (in Azure Key Vault, the way `openbot/desktop/scripts/sign-windows.ps1` expects) and the repository
+# settings that name it. No secret is in this repository and none is read here.
+#
+# Runs by hand (Actions > "desktop / Windows bundle" > Run workflow), on a tag `v*`, and on a pull request that
+# changes the desktop app, the installer scripts or this file. It does not publish a release.
+#
+# What a green run proves: the app and its frontend build on a hosted Windows runner, the installer is made, and a
+# silent per-user install puts the app and the bundled source where the app looks for them. It does not prove that
+# the app starts, that the installer runs on a person's PC, or anything after it (docs/design/installer.md).
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "openbot/desktop/**"
+      - "openbot/scripts/install.ps1"
+      - "openbot/scripts/install.sh"
+      - "openbot/scripts/install-service.sh"
+      - ".github/workflows/desktop-windows-bundle.yml"
+
+concurrency:
+  group: desktop-windows-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: NSIS installer (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust 1.88.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          echo "RUSTUP_TOOLCHAIN=1.88.0" >> "$GITHUB_ENV"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.3
+          # This job publishes an artifact, so it keeps no cache that a pull request could poison (zizmor, cache-poisoning).
+          no-cache: true
+      - name: Desktop dependencies
+        working-directory: openbot/desktop
+        shell: bash
+        run: bun install --frozen-lockfile
+      # The source of this commit, which the app unpacks on the person's computer. `git archive` writes the
+      # committed files only (no secret, no build output). The one symbolic link in the tree (.env.example at the
+      # root) is left out: unpacking a link on Windows needs a privilege a standard user does not have.
+      - name: Bundle the source of this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p openbot/desktop/src-tauri/resources
+          git archive --format=tar.gz --prefix=freeduet/ \
+            -o openbot/desktop/src-tauri/resources/freeduet-source.tar.gz \
+            HEAD -- . ':(exclude).env.example'
+          ls -l openbot/desktop/src-tauri/resources/freeduet-source.tar.gz
+      - name: Build the NSIS installer (unsigned)
+        working-directory: openbot/desktop
+        shell: bash
+        run: bun run tauri build --config src-tauri/tauri.freeduet.conf.json --bundles nsis
+      - name: Find the installer
+        id: find
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=openbot/desktop/src-tauri/target/release/bundle/nsis
+          ls -l "$dir"
+          exe="$(ls "$dir"/FreeDuet_*_x64-setup.exe | head -n 1)"
+          test -s "$exe"
+          echo "exe=$exe" >> "$GITHUB_OUTPUT"
+          sum="$(sha256sum "$exe" | cut -d' ' -f1)"
+          {
+            echo "### FreeDuet Windows installer (unsigned)"
+            echo
+            echo "- File: \`$(basename "$exe")\`, $(stat -c %s "$exe") bytes"
+            echo "- SHA-256: \`$sum\`"
+            echo "- Runner image: \`${ImageOS:-unknown}\` \`${ImageVersion:-unknown}\`"
+            echo "- Unsigned: Windows SmartScreen shows \"Windows protected your PC\" until it is signed."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # A real Windows install of the file, silent and for this user only: the app and the bundled source must
+      # land where the app looks (next to the program). The app is not started.
+      - name: Silent per-user install, then look for the files
+        shell: pwsh
+        env:
+          EXE: ${{ steps.find.outputs.exe }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = Join-Path $env:RUNNER_TEMP 'fd-app'
+          $process = Start-Process -FilePath (Resolve-Path $env:EXE).Path -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "The installer exited with $($process.ExitCode)." }
+          Get-ChildItem $target | Format-Table Name, Length | Out-String | Write-Host
+          $app = Get-ChildItem $target -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
+          if (-not $app) { throw 'No program was installed.' }
+          $source = Join-Path $target 'freeduet-source.tar.gz'
+          if (-not (Test-Path $source)) { throw 'The bundled source is not next to the program.' }
+          "- Silent per-user install: ``$($app.Name)`` and ``freeduet-source.tar.gz`` ($((Get-Item $source).Length) bytes) are in place." | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: freeduet-windows-installer
+          path: ${{ steps.find.outputs.exe }}
+          if-no-files-found: error
+          retention-days: 30
