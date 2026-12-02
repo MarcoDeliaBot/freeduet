@@ -4826,3 +4826,34 @@ Added on 2026-11-29. **D272 (the maintainer, 29 November 2026, 19:34):** he answ
 **Limits.** A model that does not see images costs one refused request, then the next engine answers with the note. The default is only for Google; every other entry is written by the person (`pictures: true`). The Engines page has no switch for the field yet, so it is set in engines.yaml. A picture goes to the same provider as the text (`docs/PROVIDERS.md`, "Pictures follow the text").
 
 **Built so far.** `engines.py` (field, default, warning), `compatible_engine.py`, `engine_panel.py` (keeps the field), `engines.example.yaml`. Tests: `tests/test_compatible_pictures.py` (23; 22 fail without the change), and two in `tests/test_openai_format.py` (the panel keeps the field; a picture of 5 MiB reaches the upstream as an `image_url` data URI; the translation itself is covered by `test_a_system_role_message_a_picture_and_a_thinking_block_are_translated_or_dropped` and, for Live, `test_live_engine.py`). **Not verified:** nothing was run against a real model with a picture; whether Gemini 3.8 Flash and Gemini 3.8 Live read an image through the hop is to be tried by the maintainer in his chat. The team evals were not run.
+
+
+## 223. Kai plays the game before he delivers it (D284)
+
+**Decided** by the maintainer on 2 December 2026 ("procedi" to the proposal of 1 December: game skills for Kai and a check of the game before delivery, in one pull request).
+
+**Premise narrowed.** The proposal said Kai needs a game library and QA skills. The library is already in his computer (D151: `awesome-gamedev-agent-skills` at `/opt/gamedev-skills`, pinned `c6ca6c41`), and he already holds `game-build` and `playable-check` (D148) and D207. The real work was the gap below.
+
+**Gap, measured against the `playable-check` of main and the QA loop of an Apache-2.0 game studio project (read at its head `4e51e6f5`; its game-gates reference describes a fixed-seed logic simulation with a skilled, a weak and an idle player, browser playtests that run the game's own self-tests, and a cover capture).**
+
+| Check | Kai before | After |
+|---|---|---|
+| Keyboard, mouse and touch events change the state | yes | yes (keyboard run and touch-emulation run, each reported) |
+| Frame rate over 30 s, memory growth, sound after a tap, resize and rotate, manifest, icons, service worker | yes | unchanged |
+| Build exit code reported | no | yes |
+| Logic run with no browser for N ticks with scripted input | no | yes, at least 3,000 ticks, fixed seed, no throw, no NaN or infinite number |
+| Win or goal reachable (skilled run), loss reached when idle, random input does not crash | no | yes where the game has a goal; a game with no goal gets only the first two checks and says so |
+| Console errors and page errors read | no | yes, any error fails the check, warnings listed |
+| Cover screenshot | no | yes, one after about two seconds of play, offered with `offer_file` |
+| Each check reported passed, failed or not run; no "finished" with a failed check | partly (passed, failed, not run) | yes, in the prompt and the skill |
+| Self-tests inside the game (`runSelfTests`), contact sheets, trailer, publish | no | not built (see below) |
+
+**Library.** The upstream head (`93d39af1`, 30 November 2026) is 20 commits after the pin: documentation and version refreshes, and edits to nine scripts (asset report, preview sheet, platformer jump tuner, tower-defence curve check, Defold, Unity and Ebitengine checks) and one test. No skill was added (no added file in the range). At the pin the library already holds 79 skills and a router; `NOTICE.md` said 77 and is corrected to 79 (the catalogue row already said 79). Nothing Kai needs changed, so the pin did not move and the Dockerfile and its test are untouched.
+
+**Built.** (1) `playable-check` (`openbot/examples/freeduet/skills.yaml`) gains a "Delivery check" paragraph with five steps (build; logic run; keyboard and touch play with console; cover; frame rate as before); its summary is shortened to 103 characters (limit 112). (2) `game-build` asks that the state module import no DOM and export a step function and a seeded start, so node can run it. (3) One sentence in Kai's prompt: before a hand-over, run the delivery check and list each check as passed, failed or not run. Everything is in Kai's own computer: no network and no upload. No code was copied from any of the projects, so `NOTICE.md` gets no new row and `docs/UPSTREAM_TOUCHES.md` none (no upstream file changed beyond the two example files already listed).
+
+**Sizes (characters, `yaml` parse).** Kai's prompt 11,429 to 11,601 (172 more); he stays on the pinned not-fitting list of `freeduet-team-file.test.ts`, no cap raised. `playable-check` 1,292 to 2,733; `game-build` 1,192 to 1,321.
+
+**Not built, and why.** No eval case: a case cannot send a skill picked with `/` and a new case moves counts in a dozen files, so it is not cheap; the run-live list is kai-1 to kai-8 on the changed prompt. Self-tests in the game, a balance simulation beyond the three scripted players, a trailer capture and any publishing were left out. Two other repositories the maintainer sent (GPL-3.0 and non-commercial) were not used, not even read for code.
+
+**Built so far.** The text above. **Verified:** the YAML loads, the package tests below. **Not verified:** nothing was run live; no real game was checked with the new steps (whether the model follows the paragraph, and whether a two-minute command limit is enough for 3,000 ticks plus two browser runs, is to be seen). Run kai-1, kai-5, kai-7 and a Pong job live.

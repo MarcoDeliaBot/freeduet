@@ -19068,7 +19068,7 @@ skills:
     instructions: >-
       Start with one sentence for the game and a list of its controls. Build the smallest version that
       plays, in TypeScript with Canvas or Phaser and Vite; keep game state, drawing and input in separate
-      files so a test can drive the state without a screen. Step the game at a fixed rate and draw from the
+      files so a test can drive the state without a screen (the state module imports no DOM and exports a step function and a seeded start, so that node can run it for thousands of ticks). Step the game at a fixed rate and draw from the
       state, so that speed does not change with the screen. Controls: keyboard and touch both, with the
       touch areas drawn and large enough for a thumb, and the page must not scroll or zoom while playing.
       Sound with Web Audio, started by the first tap or key, and a mute control. Score, a game-over state
@@ -19082,7 +19082,7 @@ skills:
 
   - slug: playable-check
     title: Measure and test a game before handing it over
-    summary: Control tests, a measured frame rate and a controls list, with the conditions of each measurement.
+    summary: Logic run, keyboard and touch play, console errors, a cover shot and frame rate, each passed or failed.
     instructions: >-
       Test with Playwright in Chromium, already installed in this computer with the playwright package: never
       run `playwright install` or download a browser, and use `playwright test` or `require('playwright')`, not `npx
@@ -19094,7 +19094,23 @@ skills:
       the run, that sound starts only after a tap or key, that resizing and turning the screen keep the
       game playable, and that the installable build has its manifest, its icons and a service worker that
       works offline. Report what passed, what failed and what did not run (a real device, a store build,
-      iOS). If a published game-development skill would help, ask Iris to have Leo look: he checks the
+      iOS).
+
+      Delivery check (D284), run before you hand a game over, all inside this computer, with no network and
+      no upload, and each step reported as passed, failed or not run, with its numbers. (1) Build it, and
+      report the build's exit code. (2) Logic run with no browser: import the game's state module in node
+      and step it a fixed number of ticks (at least 3,000) with scripted input from a fixed seed; assert
+      that nothing throws and that no number becomes NaN or infinite. Where the game has a goal, a
+      scripted skilled run must reach it (a win, a set score or the last level), an idle run must end in a
+      loss or game over within a stated number of ticks, and a random-input run must not crash: report the
+      outcome and the tick of each. A game with no goal gets only the no-exception and finite-number
+      checks, and you say so. Never loosen a limit or let the script read hidden state just to turn a
+      check green. (3) Play it in Chromium twice, once with the keyboard and once with touch emulation
+      (a phone-sized window with hasTouch, taps and swipes): the state must change as the controls list
+      says. Collect console messages and page errors in both runs; any error fails the check, and a
+      warning is listed. (4) Take one screenshot after about two seconds of play, as the cover, look at it,
+      and offer it with offer_file. (5) Report the frame rate as above. A failed check is fixed or reported
+      as failed: never say a game is finished while one is failed. If a published game-development skill would help, ask Iris to have Leo look: he checks the
       licence and says what it could reach, and nothing is installed until the person says yes. Record the
       skill chosen, why, its licence and its number of installs, taken from the source, never from memory.
     tools: []
