@@ -58,14 +58,44 @@ def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_
     assert len(raw["rows"]) == len(rows)  # no row was dropped for being malformed
     for item in raw["rows"]:
         assert item["source"].startswith("https://") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["read_on"])
-        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com")
+        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.x.ai")
         assert Decimal(item["input"]) > 0 and Decimal(item["output"]) > 0 and Decimal(item["cached_input"]) >= 0
 
 
-def test_the_providers_whose_page_could_not_be_read_have_no_row_and_say_why():
+def test_the_provider_whose_page_could_not_be_read_has_no_row_and_says_why():
     raw = json.loads(prices.PRICES_FILE.read_text())
-    assert {item["host"] for item in raw["unread"]} == {"api.anthropic.com", "api.openai.com", "api.x.ai"}
-    assert not prices.priced_hosts() & {"api.anthropic.com", "api.openai.com", "api.x.ai"}
+    assert {item["host"] for item in raw["unread"]} == {"api.anthropic.com"}
+    assert not prices.priced_hosts() & {"api.anthropic.com"}
+
+
+def test_the_openai_and_xai_rows_are_the_highest_tier_read_through_a_search_and_say_they_must_be_re_read():
+    # D287 review: read on 2 December 2026 through a web search (the provider's own page could not be opened), highest value for each field.
+    raw = json.loads(prices.PRICES_FILE.read_text())
+    assert {item["host"] for item in raw["provisional"]} == {"api.openai.com", "api.x.ai"}
+    assert all("MUST be re-read" in item["how"] for item in raw["provisional"])
+    expected = {
+        ("api.openai.com", "gpt-6-astra"): ("20.00", "2.00", "25.00", "75.00"),
+        ("api.openai.com", "gpt-6.1-sol"): ("4.00", "0.40", "5.00", "15.00"),
+        ("api.openai.com", "gpt-6.1-terra"): ("1.00", "0.05", "2.50", "5.00"),
+        ("api.openai.com", "gpt-6-luna"): ("0.20", "0.02", "0.25", "0.75"),
+        ("api.x.ai", "grok-4.7"): ("4.40", "1.10", None, "13.20"),
+        ("api.x.ai", "grok-4.6"): ("4.00", "1.00", None, "12.00"),
+        ("api.x.ai", "grok-4.3"): ("2.50", "0.40", None, "5.00"),
+    }
+    _currency, rows = prices.load_table()
+    for key, (given, cached, write, output) in expected.items():
+        row = rows[key]
+        assert (row.input, row.cached_input, row.output) == (Decimal(given), Decimal(cached), Decimal(output))
+        assert row.cache_write == (Decimal(write) if write is not None else None) and row.read_on == "2026-12-02"
+    assert prices.price_row("https://api.openai.com/v1", "gpt-6-luna") is not None and prices.price_row("https://api.x.ai/v1", "grok-4.3") is not None
+
+
+def test_the_google_rows_take_the_highest_value_on_the_page_the_audio_column_for_flash_and_the_long_prompt_tier_for_pro():
+    _currency, rows = prices.load_table()
+    host = "generativelanguage.googleapis.com"
+    assert (rows[(host, "gemini-2.5-flash")].input, rows[(host, "gemini-2.5-flash")].cached_input) == (Decimal("1.00"), Decimal("0.10"))
+    assert rows[(host, "gemini-2.5-pro")].input == Decimal("2.50") and rows[(host, "gemini-2.5-pro")].output == Decimal("15.00")
+    assert rows[(host, "gemini-3.1-pro-preview")].input == Decimal("4.00")
 
 
 def test_the_currency_the_kinds_report_in_is_the_currency_of_the_table():

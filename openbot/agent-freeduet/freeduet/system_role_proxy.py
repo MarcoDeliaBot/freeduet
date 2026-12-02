@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from . import gemini_live, google_limits, openai_bridge
-from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of
+from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of, limit_field
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -357,7 +357,10 @@ class SystemRoleProxy:
             return
         payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
         if self._meter is not None:
-            payload["stream_options"] = {"include_usage": True}  # D287: without it a provider may send no usage, and the cost is unknown
+            payload["stream_options"] = {"include_usage": True}
+            field = limit_field(self._base)
+            if field != "max_tokens" and "max_tokens" in payload:
+                payload[field] = payload.pop("max_tokens")  # D287 review: OpenAI's and xAI's current models take the documented replacement  # D287: without it a provider may send no usage, and the cost is unknown
         model = str(payload.get("model") or "")
         if self._meter is not None and await self._stopped(writer):
             return

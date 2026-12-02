@@ -111,6 +111,16 @@ def price_row(base_url: str | None, model: str | None, path: Path | None = None)
     return load_table(path)[1].get((host_of(base_url), model))
 
 
+#: D287 review. Providers whose current chat models refuse `max_tokens` and take its documented replacement `max_completion_tokens`
+#: (OpenAI's reasoning models answer 400 to `max_tokens`; xAI lists the same replacement). Everything else keeps `max_tokens`.
+_COMPLETION_LIMIT_HOSTS = frozenset({"api.openai.com", "api.x.ai"})
+
+
+def limit_field(base_url: str | None) -> str:
+    """The name of the output-limit field in a Chat Completions request to this provider."""
+    return "max_completion_tokens" if host_of(base_url) in _COMPLETION_LIMIT_HOSTS else "max_tokens"
+
+
 def priced_hosts(path: Path | None = None) -> frozenset[str]:
     return frozenset(host for host, _model in load_table(path)[1])
 

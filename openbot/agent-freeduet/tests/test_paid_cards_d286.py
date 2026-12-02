@@ -21,7 +21,7 @@ from freeduet import engine_panel as panel
 from freeduet import engines as engines_mod
 from freeduet.engines import ordered_chain, parse_engines
 
-PAID_IDS = ("anthropic-api", "xai", "openai-api")  # D287: the three whose price page could not be read stay blocked
+PAID_IDS = ("anthropic-api",)  # D287: only the Anthropic API stays blocked (no adapter, page not read); xAI and OpenAI opened in the review of PR #784
 KEY = "canary-" + "d286-key-" + "5b2e90c4a7d13f68"
 
 
@@ -68,10 +68,6 @@ def test_the_two_google_cards_have_their_own_key_file_and_the_paid_one_is_not_th
     assert panel.key_file(free) != panel.key_file(paid)
     panel.save_key("google", KEY)
     assert card("google")["keySaved"] is True and card("google-paid")["keySaved"] is False
-
-
-def test_xai_has_light_assistants_only_no_member_entry_because_its_anthropic_address_was_not_tried_with_claude_code():
-    assert panel.PROVIDERS["xai"].member_base is None and panel.PROVIDERS["xai"].base_url == "https://api.x.ai/v1"
 
 
 @pytest.mark.parametrize("billing_first", [True, False])

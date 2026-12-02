@@ -219,8 +219,8 @@ def test_a_paid_card_cannot_be_written_as_a_free_one(data):
     assert caught.value.code == "not_paid_card"
 
 
-@pytest.mark.parametrize("id_", ["anthropic-api", "xai", "openai-api"])
-def test_the_providers_whose_price_page_could_not_be_read_stay_blocked(data, id_):
+@pytest.mark.parametrize("id_", ["anthropic-api"])
+def test_the_provider_whose_price_page_was_not_read_and_whose_kind_has_no_adapter_stays_blocked(data, id_):
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_paid(id_, key=KEY, monthly_cap=9, model="m")
     assert caught.value.code == "no_price" and card(id_)["blocked"] == "no_price" and card(id_)["paid"] is None
@@ -413,3 +413,36 @@ def test_the_clear_button_ends_an_unknown_cost_hold_and_only_that_one(data, clie
     assert answer.status_code == 200 and answer.json()["cleared"] == 1
     assert answer.json()["provider"]["paid"]["held"] is None and card("google-paid")["paid"]["unknownTurns"] == 0
     assert client.post("/engines/panel/google/paid/clear-unknown", headers=AUTH).status_code in (400, 409, 422)  # not a paid card
+
+
+# ── D287 review: OpenAI and xAI open like Z.ai and Google paid ───────────────────────────────────────────
+
+
+@pytest.mark.parametrize("id_, model, base", [("openai-api", "gpt-6-luna", "https://api.openai.com/v1"), ("xai", "grok-4.3", "https://api.x.ai/v1")])
+def test_openai_and_xai_open_like_the_other_paid_cards_with_a_key_a_cap_and_a_priced_model(data, id_, model, base):
+    assert card(id_)["blocked"] is None and card(id_)["paid"]["models"] and model in card(id_)["paid"]["models"]
+    assert refused_for(id_, key=KEY, monthly_cap=None, model=model) == "cap_first" and not (data / "engines.yaml").exists()
+    assert refused_for(id_, key=KEY, monthly_cap=9, model="gpt-0-unpriced") == "model_no_price"
+    panel.apply_paid(id_, key=KEY, monthly_cap=9, model=model)
+    shown = written(data)
+    assert shown["engines"][f"{id_}-member"]["base_url"] == base and shown["engines"][f"{id_}-member"]["format"] == "openai"
+    assert shown["engines"][f"{id_}-assist"]["billing"] == "metered" and shown["metered"]["enforce"] == "ledger"
+    assert KEY not in json.dumps(card(id_))
+    assert price_row(base, model) is not None
+
+
+def refused_for(id_, **kwargs):
+    with pytest.raises(panel.PanelRefused) as caught:
+        panel.apply_paid(id_, **kwargs)
+    return caught.value.code
+
+
+@pytest.mark.parametrize("base, field, other", [
+    ("https://api.openai.com/v1", "max_completion_tokens", "max_tokens"), ("https://api.x.ai/v1", "max_completion_tokens", "max_tokens"),
+    ("https://api.z.ai/api/paas/v4", "max_tokens", "max_completion_tokens"),
+    ("https://generativelanguage.googleapis.com/v1beta/openai", "max_tokens", "max_completion_tokens"),
+])
+def test_the_output_limit_goes_under_the_name_each_provider_documents(base, field, other):
+    from freeduet.engine_prices import limit_field
+
+    assert limit_field(base) == field != other

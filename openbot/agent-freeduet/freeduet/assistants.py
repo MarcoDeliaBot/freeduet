@@ -13,7 +13,7 @@ from typing import Any, Iterable, Mapping
 
 import httpx
 
-from .engine_prices import UsageMeter, bound_of
+from .engine_prices import UsageMeter, bound_of, limit_field
 
 DEFAULT_TIMEOUT_S = 8.0
 #: D287: the output a paid light assistant call may use when its caller named no limit (a cost always has an upper bound).
@@ -97,14 +97,15 @@ class AssistantClient:
             "messages": build_messages(system, messages),
             "stream": False,
         }
+        field = limit_field(base_url) if meter is not None else "max_tokens"
         if max_tokens is not None:
-            payload["max_tokens"] = max_tokens
+            payload[field] = max_tokens
         elif meter is not None:
-            payload["max_tokens"] = PAID_DEFAULT_MAX_TOKENS  # D287: a paid call always has an upper bound on what it can cost
+            payload[field] = PAID_DEFAULT_MAX_TOKENS  # D287: a paid call always has an upper bound on what it can cost
         headers = {"content-type": "application/json"}
         if api_key:
             headers["authorization"] = f"Bearer {api_key}"
-        bound = bound_of(json.dumps(payload, ensure_ascii=False), payload.get("max_tokens")) if meter is not None else None
+        bound = bound_of(json.dumps(payload, ensure_ascii=False), payload.get(field)) if meter is not None else None
         try:
             # trust_env=False: no proxy or certificate settings picked up from the environment, and
             # nothing read from the home directory. A free engine is a direct call to a known host.

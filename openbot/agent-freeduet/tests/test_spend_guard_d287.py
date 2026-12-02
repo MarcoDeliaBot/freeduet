@@ -169,3 +169,16 @@ def test_the_unknown_turns_the_person_has_read_about_can_be_cleared_and_the_engi
     assert ledger.clear_unknown() == 1
     assert ledger.hold(limits) is None
     assert Ledger(tmp_path / "l.json").hold(limits) is None  # written to the file, not only in memory
+
+
+def test_the_hop_sends_the_output_limit_under_the_providers_documented_name(monkeypatch):
+    monkeypatch.setattr(engine_prices, "_COMPLETION_LIMIT_HOSTS", frozenset({"127.0.0.1"}))  # stands for api.openai.com / api.x.ai
+
+    async def run():
+        async with Upstream(answer()) as up:
+            async with hop(up, UsageMeter(), None) as proxy:
+                await loop_of_requests(proxy, 1)
+            return up.requests[0][2]
+
+    sent = asyncio.run(run())
+    assert "max_completion_tokens" in sent and "max_tokens" not in sent and sent["stream_options"] == {"include_usage": True}

@@ -172,12 +172,17 @@ PROVIDERS: Mapping[str, Provider] = {
         ),
         # D287. The person's own API credits (the maintainer's decision of 2 December 2026, "Sì crediti API"). A paid card opens only for a
         # provider whose price page FreeDuet could read and whose models have a row in `paid_prices.json`: Z.ai (paid models) and Google
-        # AI Studio's paid key. The Anthropic API, OpenAI and xAI stay BLOCKED (`no_price`): their pricing pages could not be read on
-        # 2 December 2026, and a paid engine without a verified price is refused. A paid card is saved with `apply_paid` (key, monthly cap,
+        # AI Studio's paid key, and (review of PR #784) OpenAI and xAI, whose rows are the highest tier read through a search on 2 December
+        # 2026 and must be re-read. The Anthropic API stays BLOCKED (`no_price`): its page was not read and its kind has no adapter. A paid card is saved with `apply_paid` (key, monthly cap,
         # model), never with `apply_change`; its member entry speaks the OpenAI format through the hop (like the free Google and Z.ai cards).
         Provider("anthropic-api", PAID, "https://api.anthropic.com/v1", True, blocked="no_price", address_fixed=True),
-        Provider("xai", PAID, "https://api.x.ai/v1", True, blocked="no_price", address_fixed=True),
-        Provider("openai-api", PAID, "https://api.openai.com/v1", True, blocked="no_price", address_fixed=True),
+        Provider(
+            "xai", PAID, "https://api.x.ai/v1", True, member_base="https://api.x.ai/v1", member_format="openai", address_fixed=True,
+        ),
+        Provider(
+            "openai-api", PAID, "https://api.openai.com/v1", True,
+            member_base="https://api.openai.com/v1", member_format="openai", address_fixed=True,
+        ),
         Provider(
             "zai-paid", PAID, "https://api.z.ai/api/paas/v4", True,
             member_base="https://api.z.ai/api/paas/v4", member_format="openai", address_fixed=True,
@@ -1372,6 +1377,10 @@ async def test_provider(
     payload = {"model": model, "messages": [{"role": "user", "content": "Reply with the word ok."}], "max_tokens": 8, "stream": True}
     if meter is not None:
         payload["stream_options"] = {"include_usage": True}
+        from .engine_prices import limit_field
+
+        if limit_field(base) != "max_tokens":
+            payload[limit_field(base)] = payload.pop("max_tokens")  # OpenAI's and xAI's current models take the documented replacement
         code = await _ask_counted(f"{base}/chat/completions", key, payload, transport, meter)
         return {"ok": code == "ok", "code": code}
     code = await _ask_first_chunk(f"{base}/chat/completions", key, payload, transport)
