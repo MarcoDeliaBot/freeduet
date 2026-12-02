@@ -443,7 +443,9 @@ function paidOf(value: unknown): PaidView | null {
       ? Math.min(Math.max(raw[name] as number, 0), 1e9)
       : null;
   const text = (name: string, limit: number) =>
-    typeof raw[name] === "string" ? (raw[name] as string).slice(0, limit) : null;
+    typeof raw[name] === "string"
+      ? (raw[name] as string).slice(0, limit)
+      : null;
   return {
     models: (Array.isArray(raw.models) ? raw.models : [])
       .filter(
@@ -451,7 +453,9 @@ function paidOf(value: unknown): PaidView | null {
           typeof name === "string" && name.length <= MAX_MODEL_CHARACTERS,
       )
       .slice(0, MAX_MODELS),
-    currency: /^[A-Z]{3}$/.test(String(raw.currency)) ? String(raw.currency) : "USD",
+    currency: /^[A-Z]{3}$/.test(String(raw.currency))
+      ? String(raw.currency)
+      : "USD",
     priceReadOn: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.priceReadOn))
       ? String(raw.priceReadOn)
       : null,
@@ -1561,7 +1565,8 @@ export function createEnginesRoutes(
     }
     const send: Record<string, unknown> = {
       key:
-        typeof body.key === "string" && body.key.length <= MAX_KEY_BODY_CHARACTERS
+        typeof body.key === "string" &&
+        body.key.length <= MAX_KEY_BODY_CHARACTERS
           ? body.key
           : null,
       monthlyCap:
@@ -1570,7 +1575,8 @@ export function createEnginesRoutes(
           ? body.monthlyCap
           : null,
       model:
-        typeof body.model === "string" && body.model.length <= MAX_MODEL_CHARACTERS
+        typeof body.model === "string" &&
+        body.model.length <= MAX_MODEL_CHARACTERS
           ? body.model
           : null,
     };

@@ -4443,5 +4443,50 @@ export const ko: Catalog<typeof EN> = {
   "engines.providers.blurb.zai-paid": "내 크레딧으로 쓰는 Z.ai 유료 모델.",
   "engines.providers.blurb.google-paid":
     "결제가 설정된 Google 프로젝트의 Gemini.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "이 카드는 {provider}에서 당신의 돈을 직접 씁니다. 입력한 월 한도에 닿으면 FreeDuet이 멈춥니다.",
+  "engines.paid.key": "API 키",
+  "engines.paid.keyKept":
+    "키가 저장되어 있습니다. 바꾸려는 경우에만 새 키를 붙여 넣으세요.",
+  "engines.paid.cap": "월 한도 ({currency})",
+  "engines.paid.capHint":
+    "필수이며 기본값이 없습니다. 유료 엔진 전체를 합쳐서 적용됩니다. FreeDuet은 그 10분의 1인 하루 한도도 함께 지킵니다.",
+  "engines.paid.model": "모델",
+  "engines.paid.modelChoose": "모델을 고르세요",
+  "engines.paid.prices":
+    "가격은 제공업체의 페이지에서 {date}에 읽은 것입니다. 가격이 없는 모델은 절대 실행되지 않습니다.",
+  "engines.paid.members": "사용할 수 있는 멤버",
+  "engines.paid.membersNone":
+    "선택된 사람이 없습니다. 무료 엔진 다음에 가벼운 도우미만 사용합니다.",
+  "engines.paid.save": "저장하고 테스트",
+  "engines.paid.saved": "저장했습니다. 다음 메시지부터 적용됩니다.",
+  "engines.paid.summary":
+    "한도: 한 달 {month} {currency}, 하루 {day} {currency}, 유료 엔진 전체를 합쳐서입니다.",
+  "engines.paid.spent": "사용액: 이번 달 {month}, 오늘 {today}.",
+  "engines.paid.heldDaily":
+    "오늘은 멈춤: 하루 한도에 닿았습니다. {until}부터 다시 작동합니다.",
+  "engines.paid.heldMonthly":
+    "이번 달은 멈춤: 월 한도에 닿았습니다. {until}부터 다시 작동합니다.",
+  "engines.paid.heldUnknown":
+    "멈춤: FreeDuet이 한 번의 처리에 얼마가 들었는지 알 수 없어 한도를 지킬 수 없습니다. 달이 바뀌면 다시 작동합니다.",
+  "engines.paid.switchedOff": "껐습니다. 더 이상 작동하지 않습니다.",
+  "engines.paid.change": "한도나 모델 바꾸기",
+  "engines.page.noPriceWhy":
+    "유료 크레딧입니다. 꺼짐: FreeDuet이 이 제공업체의 가격 페이지를 읽지 못해 한 번의 처리 비용을 셀 수 없으므로 실행하지 않습니다.",
+  "engines.providers.users.noPrice":
+    "FreeDuet이 이 제공업체의 가격을 알기 전까지 꺼져 있습니다.",
+  "engines.providers.refusal.cap_first":
+    "먼저 월 한도를 입력하세요. 기본값이 없고, 아무것도 저장되지 않았습니다.",
+  "engines.providers.refusal.cap_shape":
+    "월 한도는 0보다 크고 소수점 둘째 자리까지인 숫자여야 합니다. 아무것도 저장되지 않았습니다.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet에 그 모델의 가격이 없어 비용을 셀 수 없습니다. 목록에서 모델을 고르세요. 아무것도 저장되지 않았습니다.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet이 이 엔진을 한도 안에 둘 수 없어 저장하지 않았습니다. 아무것도 바뀌지 않았습니다.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet이 이 제공업체의 가격 페이지를 읽지 못해 실행하지 않습니다. 아무것도 바뀌지 않았습니다.",
+  "engines.providers.refusal.paid_card":
+    "이 카드는 당신의 돈을 씁니다. 월 한도를 입력하고 카드의 저장 버튼을 사용하세요. 아무것도 바뀌지 않았습니다.",
   // D286-engines-end
 };

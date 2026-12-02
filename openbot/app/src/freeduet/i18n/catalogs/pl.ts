@@ -4727,5 +4727,50 @@ export const pl: Catalog<typeof EN> = {
   "engines.providers.blurb.zai-paid": "Płatne modele Z.ai na Twoich środkach.",
   "engines.providers.blurb.google-paid":
     "Gemini w projekcie Google z rozliczeniami.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Ta karta wydaje Twoje własne pieniądze u dostawcy {provider}. FreeDuet zatrzymuje się, gdy osiągnie miesięczny limit, który wpiszesz.",
+  "engines.paid.key": "Klucz API",
+  "engines.paid.keyKept":
+    "Klucz jest już zapisany. Wklej nowy tylko po to, żeby go zastąpić.",
+  "engines.paid.cap": "Limit miesięczny ({currency})",
+  "engines.paid.capHint":
+    "Wymagane, bez wartości domyślnej. Obejmuje wszystkie Twoje płatne silniki razem. FreeDuet pilnuje też limitu dziennego równego jednej dziesiątej.",
+  "engines.paid.model": "Model",
+  "engines.paid.modelChoose": "Wybierz model",
+  "engines.paid.prices":
+    "Ceny odczytane ze strony dostawcy dnia {date}. Model bez ceny nigdy się nie uruchamia.",
+  "engines.paid.members": "Członkowie, którzy mogą go używać",
+  "engines.paid.membersNone":
+    "Nikt nie jest zaznaczony. Używają go tylko lekcy asystenci, po silnikach darmowych.",
+  "engines.paid.save": "Zapisz i sprawdź",
+  "engines.paid.saved": "Zapisano. Działa od następnej wiadomości.",
+  "engines.paid.summary":
+    "Limit: {month} {currency} miesięcznie i {day} {currency} dziennie, dla wszystkich Twoich płatnych silników razem.",
+  "engines.paid.spent": "Wydano: {month} w tym miesiącu, {today} dzisiaj.",
+  "engines.paid.heldDaily":
+    "Zatrzymany na dziś: osiągnięto limit dzienny. Znów działa od {until}.",
+  "engines.paid.heldMonthly":
+    "Zatrzymany na ten miesiąc: osiągnięto limit miesięczny. Znów działa od {until}.",
+  "engines.paid.heldUnknown":
+    "Zatrzymany: FreeDuet nie wie, ile kosztowała tura, więc nie może dotrzymać Twojego limitu. Znów działa, gdy zmieni się miesiąc.",
+  "engines.paid.switchedOff": "Wyłączony. Nie może już działać.",
+  "engines.paid.change": "Zmień limit lub model",
+  "engines.page.noPriceWhy":
+    "Płatne środki. Wyłączony: FreeDuet nie mógł odczytać strony z cennikiem tego dostawcy, więc nie umie policzyć kosztu tury i go nie uruchamia.",
+  "engines.providers.users.noPrice":
+    "Wyłączony, dopóki FreeDuet nie ma cen tego dostawcy.",
+  "engines.providers.refusal.cap_first":
+    "Najpierw wpisz limit miesięczny. Nie ma wartości domyślnej i nic nie zapisano.",
+  "engines.providers.refusal.cap_shape":
+    "Limit miesięczny musi być liczbą większą od 0 z najwyżej dwoma miejscami po przecinku. Nic nie zapisano.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet nie ma ceny tego modelu, więc nie umie policzyć, ile kosztuje. Wybierz model z listy. Nic nie zapisano.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet nie mógł utrzymać tego silnika w Twoim limicie, więc go nie zapisał. Nic nie zmieniono.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet nie mógł odczytać strony z cennikiem tego dostawcy, więc go nie uruchamia. Nic nie zmieniono.",
+  "engines.providers.refusal.paid_card":
+    "Ta karta wydaje Twoje pieniądze: użyj jej przycisku Zapisz z limitem miesięcznym. Nic nie zmieniono.",
   // D286-engines-end
 };

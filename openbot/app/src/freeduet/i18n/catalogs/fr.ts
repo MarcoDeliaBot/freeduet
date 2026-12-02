@@ -4680,5 +4680,51 @@ export const fr: Catalog<typeof EN> = {
   "engines.providers.blurb.zai-paid":
     "Les modèles payants de Z.ai avec tes propres crédits.",
   "engines.providers.blurb.google-paid": "Gemini sur un projet Google facturé.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Cette carte dépense ton propre argent chez {provider}. FreeDuet s'arrête quand la limite mensuelle que tu écris est atteinte.",
+  "engines.paid.key": "Clé API",
+  "engines.paid.keyKept":
+    "Une clé est déjà enregistrée. Colles-en une nouvelle seulement pour la remplacer.",
+  "engines.paid.cap": "Limite mensuelle ({currency})",
+  "engines.paid.capHint":
+    "Obligatoire, sans valeur par défaut. Elle vaut pour tous tes moteurs payants ensemble. FreeDuet garde aussi une limite quotidienne d'un dixième.",
+  "engines.paid.model": "Modèle",
+  "engines.paid.modelChoose": "Choisis un modèle",
+  "engines.paid.prices":
+    "Prix lus sur la page du fournisseur le {date}. Un modèle sans prix n'est jamais lancé.",
+  "engines.paid.members": "Membres qui peuvent l'utiliser",
+  "engines.paid.membersNone":
+    "Personne n'est coché. Seuls les assistants légers l'utilisent, après les moteurs gratuits.",
+  "engines.paid.save": "Enregistrer et tester",
+  "engines.paid.saved":
+    "Enregistré. C'est pris en compte dès le prochain message.",
+  "engines.paid.summary":
+    "Limite : {month} {currency} par mois et {day} {currency} par jour, pour tous tes moteurs payants ensemble.",
+  "engines.paid.spent": "Dépensé : {month} ce mois-ci, {today} aujourd'hui.",
+  "engines.paid.heldDaily":
+    "Arrêté pour aujourd'hui : la limite quotidienne est atteinte. Il repart à partir de {until}.",
+  "engines.paid.heldMonthly":
+    "Arrêté pour ce mois : la limite mensuelle est atteinte. Il repart à partir de {until}.",
+  "engines.paid.heldUnknown":
+    "Arrêté : FreeDuet ne sait pas combien un tour a coûté, donc il ne peut pas tenir ta limite. Il repart quand le mois change.",
+  "engines.paid.switchedOff": "Désactivé. Il ne peut plus fonctionner.",
+  "engines.paid.change": "Changer la limite ou le modèle",
+  "engines.page.noPriceWhy":
+    "Crédits payants. Désactivé : FreeDuet n'a pas pu lire la page des prix de ce fournisseur, donc il ne peut pas compter ce qu'un tour coûte et ne le lance pas.",
+  "engines.providers.users.noPrice":
+    "Désactivé tant que FreeDuet n'a pas les prix de ce fournisseur.",
+  "engines.providers.refusal.cap_first":
+    "Écris d'abord une limite mensuelle. Il n'y a pas de valeur par défaut et rien n'a été enregistré.",
+  "engines.providers.refusal.cap_shape":
+    "La limite mensuelle doit être un nombre supérieur à 0 avec au plus deux décimales. Rien n'a été enregistré.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet n'a pas de prix pour ce modèle, donc il ne peut pas compter ce qu'il coûte. Choisis un modèle dans la liste. Rien n'a été enregistré.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet n'a pas pu tenir ce moteur dans ta limite, donc il ne l'a pas enregistré. Rien n'a changé.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet n'a pas pu lire la page des prix de ce fournisseur, donc il ne le lance pas. Rien n'a changé.",
+  "engines.providers.refusal.paid_card":
+    "Cette carte dépense ton argent : utilise son bouton Enregistrer avec une limite mensuelle. Rien n'a changé.",
   // D286-engines-end
 };

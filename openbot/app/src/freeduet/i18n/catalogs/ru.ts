@@ -4706,5 +4706,50 @@ export const ru: Catalog<typeof EN> = {
   "engines.providers.blurb.openai-api": "API OpenAI на ваших кредитах.",
   "engines.providers.blurb.zai-paid": "Платные модели Z.ai на ваших кредитах.",
   "engines.providers.blurb.google-paid": "Gemini в проекте Google с биллингом.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "Эта карточка тратит твои собственные деньги у {provider}. FreeDuet останавливается, когда достигнут месячный лимит, который ты введёшь.",
+  "engines.paid.key": "Ключ API",
+  "engines.paid.keyKept":
+    "Ключ уже сохранён. Вставь новый, только чтобы заменить его.",
+  "engines.paid.cap": "Месячный лимит ({currency})",
+  "engines.paid.capHint":
+    "Обязательно, значения по умолчанию нет. Лимит общий для всех твоих платных движков. FreeDuet также держит дневной лимит в одну десятую от него.",
+  "engines.paid.model": "Модель",
+  "engines.paid.modelChoose": "Выбери модель",
+  "engines.paid.prices":
+    "Цены прочитаны со страницы поставщика {date}. Модель без цены никогда не запускается.",
+  "engines.paid.members": "Участники, которые могут её использовать",
+  "engines.paid.membersNone":
+    "Никто не отмечен. Её используют только лёгкие помощники, после бесплатных движков.",
+  "engines.paid.save": "Сохранить и проверить",
+  "engines.paid.saved": "Сохранено. Действует со следующего сообщения.",
+  "engines.paid.summary":
+    "Лимит: {month} {currency} в месяц и {day} {currency} в день, для всех твоих платных движков вместе.",
+  "engines.paid.spent": "Потрачено: {month} в этом месяце, {today} сегодня.",
+  "engines.paid.heldDaily":
+    "Остановлен на сегодня: достигнут дневной лимит. Снова заработает с {until}.",
+  "engines.paid.heldMonthly":
+    "Остановлен на этот месяц: достигнут месячный лимит. Снова заработает с {until}.",
+  "engines.paid.heldUnknown":
+    "Остановлен: FreeDuet не знает, сколько стоил ход, поэтому не может соблюдать твой лимит. Снова заработает, когда сменится месяц.",
+  "engines.paid.switchedOff": "Выключен. Больше не может работать.",
+  "engines.paid.change": "Изменить лимит или модель",
+  "engines.page.noPriceWhy":
+    "Платные кредиты. Выключено: FreeDuet не смог прочитать страницу цен этого поставщика, поэтому не может посчитать стоимость хода и не запускает его.",
+  "engines.providers.users.noPrice":
+    "Выключено, пока у FreeDuet нет цен этого поставщика.",
+  "engines.providers.refusal.cap_first":
+    "Сначала введи месячный лимит. Значения по умолчанию нет, и ничего не сохранено.",
+  "engines.providers.refusal.cap_shape":
+    "Месячный лимит должен быть числом больше 0 не больше чем с двумя знаками после запятой. Ничего не сохранено.",
+  "engines.providers.refusal.model_no_price":
+    "У FreeDuet нет цены для этой модели, поэтому он не может посчитать её стоимость. Выбери модель из списка. Ничего не сохранено.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet не смог удержать этот движок в твоём лимите, поэтому не сохранил его. Ничего не изменилось.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet не смог прочитать страницу цен этого поставщика, поэтому не запускает его. Ничего не изменилось.",
+  "engines.providers.refusal.paid_card":
+    "Эта карточка тратит твои деньги: используй её кнопку «Сохранить» с месячным лимитом. Ничего не изменилось.",
   // D286-engines-end
 };

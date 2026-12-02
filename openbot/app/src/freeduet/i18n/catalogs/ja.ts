@@ -4571,5 +4571,50 @@ export const ja: Catalog<typeof EN> = {
     "自分のクレジットで使う Z.ai の有料モデル。",
   "engines.providers.blurb.google-paid":
     "課金設定済みの Google プロジェクトで使う Gemini。",
+  // D287-paid-card
+  "engines.paid.spends":
+    "このカードは、{provider} であなた自身のお金を使います。入力した月の上限に達すると、FreeDuet は止まります。",
+  "engines.paid.key": "API キー",
+  "engines.paid.keyKept":
+    "キーは保存済みです。置き換えるときだけ新しいキーを貼り付けてください。",
+  "engines.paid.cap": "月の上限（{currency}）",
+  "engines.paid.capHint":
+    "必須で、初期値はありません。有料エンジンすべての合計に適用されます。FreeDuet は、その10分の1の1日あたりの上限も守ります。",
+  "engines.paid.model": "モデル",
+  "engines.paid.modelChoose": "モデルを選んでください",
+  "engines.paid.prices":
+    "価格は提供元のページから {date} に読み取ったものです。価格のないモデルは実行されません。",
+  "engines.paid.members": "使えるメンバー",
+  "engines.paid.membersNone":
+    "誰も選ばれていません。軽いアシスタントだけが、無料のエンジンのあとに使います。",
+  "engines.paid.save": "保存してテスト",
+  "engines.paid.saved": "保存しました。次のメッセージから反映されます。",
+  "engines.paid.summary":
+    "上限：月 {month} {currency}、1日 {day} {currency}。有料エンジンすべての合計です。",
+  "engines.paid.spent": "使用額：今月 {month}、今日 {today}。",
+  "engines.paid.heldDaily":
+    "今日は停止中：1日の上限に達しました。{until} から再開します。",
+  "engines.paid.heldMonthly":
+    "今月は停止中：月の上限に達しました。{until} から再開します。",
+  "engines.paid.heldUnknown":
+    "停止中：FreeDuet は1回の処理にいくらかかったか分からないため、上限を守れません。月が替わると再開します。",
+  "engines.paid.switchedOff": "オフにしました。もう動きません。",
+  "engines.paid.change": "上限やモデルを変更",
+  "engines.page.noPriceWhy":
+    "有料クレジットです。オフ：FreeDuet はこの提供元の価格ページを読めず、1回の処理の費用を数えられないため、実行しません。",
+  "engines.providers.users.noPrice":
+    "FreeDuet がこの提供元の価格を取得するまでオフです。",
+  "engines.providers.refusal.cap_first":
+    "先に月の上限を入力してください。初期値はなく、何も保存されていません。",
+  "engines.providers.refusal.cap_shape":
+    "月の上限は、0 より大きく小数点以下2桁までの数字にしてください。何も保存されていません。",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet にはそのモデルの価格がなく、費用を数えられません。一覧からモデルを選んでください。何も保存されていません。",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet はこのエンジンを上限内に収められなかったため、保存しませんでした。何も変更されていません。",
+  "engines.providers.refusal.no_price":
+    "FreeDuet はこの提供元の価格ページを読めなかったため、実行しません。何も変更されていません。",
+  "engines.providers.refusal.paid_card":
+    "このカードはお金を使います：月の上限を入力して、カードの「保存」ボタンを使ってください。何も変更されていません。",
   // D286-engines-end
 };

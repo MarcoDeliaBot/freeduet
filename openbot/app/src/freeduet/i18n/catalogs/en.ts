@@ -4383,6 +4383,50 @@ export const EN = {
   "engines.providers.blurb.openai-api": "OpenAI's API on your own credits.",
   "engines.providers.blurb.zai-paid": "Z.ai's paid models on your own credits.",
   "engines.providers.blurb.google-paid": "Gemini on a billed Google project.",
+  // D287-paid-card
+  "engines.paid.spends":
+    "This card spends your own money at {provider}. FreeDuet stops it when the monthly limit you type is reached.",
+  "engines.paid.key": "API key",
+  "engines.paid.keyKept": "A key is saved. Paste a new one only to replace it.",
+  "engines.paid.cap": "Monthly limit ({currency})",
+  "engines.paid.capHint":
+    "Required, no default. It covers all your paid engines together. FreeDuet also keeps a daily limit of a tenth of it.",
+  "engines.paid.model": "Model",
+  "engines.paid.modelChoose": "Choose a model",
+  "engines.paid.prices":
+    "Prices as read from the provider's own page on {date}. A model with no price is never run.",
+  "engines.paid.members": "Members who may use it",
+  "engines.paid.membersNone":
+    "Nobody is ticked. Only the light assistants use it, after the free engines.",
+  "engines.paid.save": "Save and test",
+  "engines.paid.saved": "Saved. It applies from the next message.",
+  "engines.paid.summary":
+    "Limit: {month} {currency} a month and {day} {currency} a day, for all your paid engines together.",
+  "engines.paid.spent": "Spent: {month} this month, {today} today.",
+  "engines.paid.heldDaily":
+    "Stopped for today: the daily limit was reached. It runs again from {until}.",
+  "engines.paid.heldMonthly":
+    "Stopped for this month: the monthly limit was reached. It runs again from {until}.",
+  "engines.paid.heldUnknown":
+    "Stopped: FreeDuet cannot tell what a turn cost, so it cannot keep your limit. It runs again when the month turns.",
+  "engines.paid.switchedOff": "Switched off. It cannot run any more.",
+  "engines.paid.change": "Change the limit or the model",
+  "engines.page.noPriceWhy":
+    "Paid credits. Off: FreeDuet could not read this provider's price page, so it cannot count what a turn costs and does not run it.",
+  "engines.providers.users.noPrice":
+    "Off until FreeDuet has this provider's prices.",
+  "engines.providers.refusal.cap_first":
+    "Type a monthly limit first. There is no default, and nothing was saved.",
+  "engines.providers.refusal.cap_shape":
+    "The monthly limit must be a number above 0 with at most two decimals. Nothing was saved.",
+  "engines.providers.refusal.model_no_price":
+    "FreeDuet has no price for that model, so it cannot count what it costs. Choose a model from the list. Nothing was saved.",
+  "engines.providers.refusal.paid_not_ready":
+    "FreeDuet could not hold this engine to your limit, so it did not save it. Nothing was changed.",
+  "engines.providers.refusal.no_price":
+    "FreeDuet could not read this provider's price page, so it does not run it. Nothing was changed.",
+  "engines.providers.refusal.paid_card":
+    "This card spends your money: use its Save button with a monthly limit. Nothing was changed.",
   // D286-engines-end
 } satisfies Entries;
 

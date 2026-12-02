@@ -30,6 +30,20 @@ export type ProviderId =
 
 export type ProviderTag = "local" | "router" | "free" | "trial" | "paid";
 
+/** D287. What a paid card shows about money (server/src/freeduet/engines-routes.ts, `PaidView`). Numbers and words from closed lists. */
+export type PaidView = {
+  models: string[];
+  currency: string;
+  priceReadOn: string | null;
+  capMonthly: number | null;
+  capDaily: number | null;
+  spentMonth: number | null;
+  spentToday: number | null;
+  unknownTurns: number;
+  held: "daily" | "monthly" | "unknown" | null;
+  heldUntil: string | null;
+};
+
 /** One card as the server sends it (server/src/freeduet/engines-routes.ts, `ProviderView`). Never a key. */
 export type ProviderView = {
   id: ProviderId;
@@ -42,8 +56,10 @@ export type ProviderView = {
   cloud: boolean;
   forMembers: boolean;
   forAssistants: boolean;
-  blocked: "paid" | "trial_needs_card" | null;
+  blocked: "paid" | "trial_needs_card" | "no_price" | null;
   addressFixed: boolean;
+  /** D287: set for a paid card that can be switched on (its provider's prices were read); null or absent for every other card. */
+  paid?: PaidView | null;
   /** A free cloud engine a member can run on: who may be chosen and who is. Null for every other card. */
   useFor: { available: string[]; chosen: string[] } | null;
 };
@@ -262,6 +278,7 @@ export function usersText(
   t: T = englishT,
 ): string {
   if (card.blocked === "paid") return t("engines.providers.users.paid");
+  if (card.blocked === "no_price") return t("engines.providers.users.noPrice");
   if (card.blocked === "trial_needs_card")
     return t("engines.providers.users.trial");
   if (card.forMembers) return t("engines.providers.users.members");
@@ -292,6 +309,13 @@ export function checkText(code: string, t: T = englishT): string {
  */
 const REFUSALS = {
   paid: "engines.providers.refusal.paid",
+  cap_first: "engines.providers.refusal.cap_first",
+  cap_shape: "engines.providers.refusal.cap_shape",
+  model_no_price: "engines.providers.refusal.model_no_price",
+  paid_not_ready: "engines.providers.refusal.paid_not_ready",
+  no_price: "engines.providers.refusal.no_price",
+  paid_card: "engines.providers.refusal.paid_card",
+  not_paid_card: "engines.providers.refusal.invalid",
   trial_needs_card: "engines.providers.refusal.trial_needs_card",
   key_first: "engines.providers.refusal.key_first",
   address_host: "engines.providers.refusal.address_host",
