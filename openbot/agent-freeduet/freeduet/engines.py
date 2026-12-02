@@ -242,7 +242,7 @@ def parse_engines(data: Any, source: str = "<memory>", *, strict_guards: bool = 
     metered = _parse_metered(data.get("metered"), problems)
     chains = _parse_chains(data.get("chains"), engines, problems)
     floor = _parse_quality_floor(data.get("quality_floor"), problems)
-    assistants = _parse_assistants(data.get("assistants"), engines, problems)
+    assistants = _parse_assistants(data.get("assistants"), engines, problems, metered.enforce == LEDGER)
     switching = _parse_switching(data.get("switching"), engines, problems)
     own_order = _parse_own_order(data.get("own_order"), problems)
     claude = _parse_claude(data.get("claude"), problems)
@@ -999,7 +999,7 @@ def _positive_int(raw: Mapping[str, Any], key: str, default: int, problems: list
 
 
 def _parse_assistants(
-    raw: Any, engines: Mapping[str, Engine], problems: list[str]
+    raw: Any, engines: Mapping[str, Engine], problems: list[str], ledger_on: bool = False
 ) -> Assistants:
     if raw is None:
         return Assistants()
@@ -1015,7 +1015,9 @@ def _parse_assistants(
     chain = _engine_id_list(raw.get("chain"), "assistants `chain`", engines, problems)
     for engine_id in chain:
         billing = engines[engine_id].billing
-        if billing != "free":
+        # D287: a paid `openai-compatible` entry may be a light assistant when the person put the limits under the ledger
+        # (`metered.enforce: ledger`); whether it may actually run is the paid gate's (`assistant_chain`), not the loader's.
+        if billing != "free" and not (billing == "metered" and ledger_on and engines[engine_id].kind == "openai-compatible"):
             # ARCHITECTURE.md §3.5: this check covers the assistant chain only, which takes free
             # engines. The server's own short calls (not auto-review or unknown) try that chain,
             # then the subscription logins (server_calls.plan).
