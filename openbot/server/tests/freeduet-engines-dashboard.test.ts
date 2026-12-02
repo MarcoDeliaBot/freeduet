@@ -1189,6 +1189,17 @@ describe("nothing secret is in any response", () => {
     ]);
   });
 
+  test("D282: an entry kept out for its address keeps its own word", () => {
+    const row = memberOf({
+      id: "iris",
+      chain: ["claude"],
+      left_out: [{ id: "zai-coding", why: "refused_path" }],
+      mode: "automatic",
+      pin: null,
+    });
+    expect(row?.leftOut).toEqual([{ id: "zai-coding", why: "refused_path" }]);
+  });
+
   test("the member list is built from ids and words alone, however the agent spells a row", () => {
     const row = memberOf({
       id: "iris",

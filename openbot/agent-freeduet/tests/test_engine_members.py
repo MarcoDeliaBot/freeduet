@@ -237,6 +237,7 @@ _SENTENCE_FOR = {
     "locked": "locked: ",
     "disabled": "disabled in engines.yaml",
     "refused_free": "names a model that is not free",
+    "refused_path": "address of this entry is not one FreeDuet supports",
     "paid_gateway": "is a paid gateway",
     "metered_off": "metered engines are off",
     "cap_zero": "a metered cap is 0",
@@ -249,9 +250,9 @@ def test_the_word_and_the_sentence_say_the_same_thing_for_every_combination():
     seen = set()
     for locked, enabled, kind, billing, metered_on, daily, monthly, refused in itertools.product(
         (None, "terms"), (True, False), ("cli", "anthropic-compatible", "anthropic-api"),
-        ("subscription", "free", "metered"), (True, False), (0, 2), (0, 3), (False, True),
+        ("subscription", "free", "metered"), (True, False), (0, 2), (0, 3), (0, 1, 2),
     ):
-        engine = Engine(id="e", kind=kind, billing=billing, tier="C", enabled=enabled, locked_reason=locked, refused_free=refused)
+        engine = Engine(id="e", kind=kind, billing=billing, tier="C", enabled=enabled, locked_reason=locked, refused_free=refused == 1, refused_path=refused == 2)
         config = EnginesConfig(
             engines={"e": engine}, metered=Metered(enabled=metered_on, daily_cap=daily, monthly_cap=monthly),
             chains={"default": ("e",)}, quality_floor={}, assistants=Assistants(),

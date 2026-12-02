@@ -2427,6 +2427,8 @@ export const EN = {
   "engines.leftOut.cap_zero": "its spending cap is zero",
   "engines.leftOut.refused_free":
     "it names a model that is not free, so FreeDuet will not use it: choose a free model",
+  "engines.leftOut.refused_path":
+    "its address is not one FreeDuet supports for this provider, so it will not use it: change the address",
   "engines.leftOut.not_set_up": "it is not set up on this installation",
   "engines.leftOut.other": "it will not run",
   "engines.chain.none": "No engine can answer for this member now.",

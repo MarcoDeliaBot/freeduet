@@ -117,6 +117,35 @@ def test_an_enabled_free_entry_with_a_paid_model_loads_as_excluded(name):
     assert exclusion_reason(engine, config) is not None and not engines.is_allowed(engine, config)
 
 
+def test_a_z_ai_entry_at_the_wrong_address_is_refused_for_its_path_not_for_its_model():
+    """D282: the path guard has its own word and sentence; the model guard keeps `refused_free`."""
+    path_entry = {"base_url": "https://api.z.ai/api/coding/paas/v4", "model": "glm-4.7-flash"}  # a free model, an address FreeDuet does not use
+    config = parse_engines(document("zai", **path_entry))
+    engine = config.engines["refused"]
+    assert engine.refused_path is True and engine.refused_free is False
+    assert exclusion_code(engine, config) == "refused_path" and "refused_path" in engines.EXCLUSION_CODES
+    reason = exclusion_reason(engine, config)
+    assert reason is not None and "address" in reason and "not free" not in reason and not engines.is_allowed(engine, config)
+
+
+def test_a_z_ai_entry_with_a_paid_model_at_the_right_address_is_still_refused_for_its_model():
+    config = parse_engines(document("zai"))
+    engine = config.engines["refused"]
+    assert engine.refused_free is True and engine.refused_path is False
+    assert exclusion_code(engine, config) == "refused_free" and "not free" in (exclusion_reason(engine, config) or "")
+
+
+def test_a_file_with_a_path_refused_entry_loads_and_keeps_it_out(data_dir):
+    path = data_dir / "engines.yaml"
+    panel.save_key("zai", "zai-CANARYkey0123456789abcdef")
+    panel.apply_change("zai", enabled=True, model="glm-4.7-flash")
+    text = path.read_text()
+    assert "api.z.ai/api/paas/v4" in text
+    path.write_text(text.replace("api.z.ai/api/paas/v4", "api.z.ai/api/coding/paas/v4"))
+    config = engines.load_engines()
+    assert any(e.refused_path for e in config.engines.values())  # the file loads, the entry is kept and never runs
+
+
 def test_the_warning_names_the_entry_id_once_and_not_the_persons_text(caplog):
     engines._WARNED_REFUSED_FREE.clear()
     data = document("openrouter")

@@ -2251,6 +2251,8 @@ export const zh: Catalog<typeof EN> = {
   "engines.leftOut.cap_zero": "它的支出上限为零",
   "engines.leftOut.refused_free":
     "它指定的模型不是免费的，所以 FreeDuet 不会使用它：请选择免费模型",
+  "engines.leftOut.refused_path":
+    "它的地址不是 FreeDuet 对这个服务商支持的地址，所以 FreeDuet 不会使用它：请更改地址",
   "engines.leftOut.not_set_up": "它没有在这个安装中设置",
   "engines.leftOut.other": "它不会运行",
   "engines.chain.none": "现在没有任何引擎可以为这位成员应答。",

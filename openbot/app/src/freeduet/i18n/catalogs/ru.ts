@@ -2612,6 +2612,8 @@ export const ru: Catalog<typeof EN> = {
   "engines.leftOut.cap_zero": "его лимит расходов равен нулю",
   "engines.leftOut.refused_free":
     "в нём указана модель, которая не бесплатна, поэтому FreeDuet её не использует: выберите бесплатную модель",
+  "engines.leftOut.refused_path":
+    "его адрес не поддерживается FreeDuet для этого провайдера, поэтому FreeDuet его не использует: измените адрес",
   "engines.leftOut.not_set_up": "он не настроен в этой установке",
   "engines.leftOut.other": "он не будет запущен",
   "engines.chain.none":

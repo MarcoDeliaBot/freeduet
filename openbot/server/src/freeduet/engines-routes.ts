@@ -153,6 +153,7 @@ export const LEFT_OUT_WHY = [
   "locked",
   "disabled",
   "refused_free",
+  "refused_path",
   "paid_gateway",
   "metered_off",
   "cap_zero",

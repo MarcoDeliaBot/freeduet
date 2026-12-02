@@ -310,7 +310,7 @@ def _read_document(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
 def _refuse_new_refused_entries(written: Any, document: Mapping[str, Any], environ: Mapping[str, str] | None) -> None:
     """D278. The loader now keeps an entry that the free-model guards refuse (it never runs), so the page must not be the one
     that writes it. An entry that was already refused in the file and is written back unchanged does not stop another change."""
-    refused = [engine_id for engine_id, engine in written.engines.items() if engine.refused_free]
+    refused = [engine_id for engine_id, engine in written.engines.items() if engine.refused_free or engine.refused_path]
     if not refused:
         return
     def entries(source: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -332,7 +332,7 @@ def _refuse_guard_locked_entry(provider: Provider, environ: Mapping[str, str] | 
     except EnginesFileError:
         return  # a file that is refused as a whole is not run either; the Test keeps to its own checks
     if any(
-        (engine := config.engines.get(engine_id)) is not None and engine.refused_free
+        (engine := config.engines.get(engine_id)) is not None and (engine.refused_free or engine.refused_path)
         for engine_id in (provider.assist_id, provider.member_id)
     ):
         raise PanelRefused("model_not_free")

@@ -138,6 +138,10 @@ class Engine:
     # refuse this entry: it names a model that may bill. The file still loads (a stricter check never takes an install down), the entry is
     # kept but never runs (`exclusion_reason`, `exclusion_code` "refused_free"). Set by the loader only; not a key of the file.
     refused_free: bool = False
+    # D282. The same, for the path guard (`zai_path_problem`: a Z.ai entry whose address is not the general `paas/v4` one, or not
+    # `format: openai`). The entry is kept and never runs, as for `refused_free`, but says so in its own words ("refused_path"): the
+    # model may be free, it is the address that FreeDuet does not support. Set by the loader only; not a key of the file.
+    refused_path: bool = False
     # D281. Whether a picture the person attaches is sent to this entry's model (the Messages image block, which the hop translates for
     # `openai` and `gemini-live`). The loader fills it: the file's own boolean when there is one, else True for a Google AI Studio entry
     # of format `openai` or `gemini-live` and False for every other entry.
@@ -589,10 +593,8 @@ def kilo_free_problem(where: str, base_url: str | None, billing: Any, model: str
     )
 
 
-def zai_problem(where: str, base_url: str | None, billing: Any, model: str | None, wire: Any) -> str | None:
-    """Why an `anthropic-compatible` entry at Z.ai is refused, or None (D273). Only the general API (`/api/paas/v4`, OpenAI format) is
-    used: the GLM Coding Plan and its Anthropic endpoint are a different, subscription route that stays off (docs/PROVIDERS.md). A free
-    entry names one of the two free flash models."""
+def zai_path_problem(where: str, base_url: str | None, wire: Any) -> str | None:
+    """Why an entry at Z.ai is refused for its ADDRESS (D282: the path guard, apart from the model guard), or None."""
     if not _host_in(base_url, ZAI_HOST):
         return None
     try:
@@ -604,7 +606,17 @@ def zai_problem(where: str, base_url: str | None, billing: Any, model: str | Non
             f"{where}: an entry at Z.ai must be `format: openai` at the general API address (path `{ZAI_PATH}`); the GLM Coding Plan "
             "endpoints are a different route that FreeDuet keeps off"
         )
-    if billing == "free" and model not in ZAI_FREE_MODELS:
+    return None
+
+
+def zai_problem(where: str, base_url: str | None, billing: Any, model: str | None, wire: Any) -> str | None:
+    """Why an `anthropic-compatible` entry at Z.ai is refused, or None (D273). Only the general API (`/api/paas/v4`, OpenAI format) is
+    used: the GLM Coding Plan and its Anthropic endpoint are a different, subscription route that stays off (docs/PROVIDERS.md). A free
+    entry names one of the two free flash models."""
+    path_problem = zai_path_problem(where, base_url, wire)
+    if path_problem is not None:
+        return path_problem
+    if _host_in(base_url, ZAI_HOST) and billing == "free" and model not in ZAI_FREE_MODELS:
         return (
             f"{where}: an entry at Z.ai that says `billing: free` must name `glm-4.7-flash` or `glm-4.5-flash`: the other models are "
             "paid. Write `billing: metered` for a paid model"
@@ -729,6 +741,7 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
     if kind == COMPATIBLE_KIND:
         problems.extend(_compatible_problems(where, base_url, secret_ref, command, no_key is True))
     guard_problems: list[str] = []
+    path_refused = False
     if kind in (COMPATIBLE_KIND, "openai-compatible"):
         # D273 review: the free-model and path guards hold for the light assistants' `openai-compatible` entries too: what is sent to
         # these hosts is the same, and an entry that says free must name a model that costs nothing. That kind is OpenAI format by nature.
@@ -749,6 +762,7 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
                 )
                 if refused is not None
             )
+        path_refused = not idle_placeholder and zai_path_problem(where, base_url, wire if kind == COMPATIBLE_KIND else "openai") is not None
         gemini_refused = gemini_live_problem(
             where, base_url, model, wire if kind == COMPATIBLE_KIND else "openai",
             chat=kind == COMPATIBLE_KIND or enabled is True,  # a disabled light-assistant entry sends nothing
@@ -770,7 +784,7 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         if len(problems) > before:
             return None
     if guard_problems:
-        _warn_refused_free(engine_id)
+        _warn_refused_free(engine_id, path_refused)
     return Engine(
         id=engine_id,
         kind=kind,
@@ -789,7 +803,8 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         router=router is True,
         context_tokens=context_tokens if isinstance(context_tokens, int) and not isinstance(context_tokens, bool) else None,
         format=wire if wire in FORMATS else "anthropic",
-        refused_free=bool(guard_problems),
+        refused_free=bool(guard_problems) and not path_refused,
+        refused_path=path_refused,
         pictures=_pictures_setting(engine_id, entry.get("pictures"), wire, base_url),
     )
 
@@ -813,11 +828,14 @@ def _pictures_setting(engine_id: str, value: Any, wire: Any, base_url: str | Non
 _WARNED_REFUSED_FREE: set[str] = set()
 
 
-def _warn_refused_free(engine_id: str) -> None:
+def _warn_refused_free(engine_id: str, path: bool = False) -> None:
     """D278: one line a process for each refused entry, naming only its id (the person's other text is not repeated)."""
     if engine_id in _WARNED_REFUSED_FREE:
         return
     _WARNED_REFUSED_FREE.add(engine_id)
+    if path:
+        log.warning("engine `%s` has an address FreeDuet does not support for this provider: it will not use it until the address is changed", engine_id)
+        return
     log.warning("engine `%s` names a model that is not free: FreeDuet will not use it until the model is changed", engine_id)
 
 
@@ -1149,6 +1167,8 @@ def exclusion_reason(engine: Engine, config: EnginesConfig) -> str | None:
         return "disabled in engines.yaml"
     if engine.refused_free:
         return "this entry names a model that is not free (D278)"
+    if engine.refused_path:
+        return "the address of this entry is not one FreeDuet supports for this provider (D282)"
     if is_paid_gateway(engine):
         gap = paid_gateway_gap(engine, config)
         if gap is not None:
@@ -1164,7 +1184,7 @@ def exclusion_reason(engine: Engine, config: EnginesConfig) -> str | None:
 #: The closed list of words ``exclusion_code`` answers with. `GET /engines` sends these instead of the sentences of
 #: ``exclusion_reason``: a sentence can carry what the person wrote in the file (``locked_reason``, an engine's name),
 #: and a code cannot, so the server and the page choose the words.
-EXCLUSION_CODES = ("locked", "disabled", "refused_free", "paid_gateway", "metered_off", "cap_zero")
+EXCLUSION_CODES = ("locked", "disabled", "refused_free", "refused_path", "paid_gateway", "metered_off", "cap_zero")
 
 
 def exclusion_code(engine: Engine, config: EnginesConfig) -> str | None:
@@ -1178,6 +1198,8 @@ def exclusion_code(engine: Engine, config: EnginesConfig) -> str | None:
         return "disabled"
     if engine.refused_free:
         return "refused_free"
+    if engine.refused_path:
+        return "refused_path"
     if is_paid_gateway(engine) and paid_gateway_gap(engine, config) is not None:
         return "paid_gateway"  # a gateway that meets every condition to run is not left out: the ledger holds it to the limits
     if engine.billing == "metered":
