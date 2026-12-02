@@ -1,6 +1,6 @@
 # Connect your AI: OpenBot's sign-in, any provider or none
 
-Design for decision D155 ([M1_PLAN.md](../M1_PLAN.md), section 109 ("Connect your AI: OpenBot's sign-in, any provider or none (D155)")). Written 2026-11-25. **Design only: no runtime code, nothing built, nothing run.** It supersedes the 16 November 2026 decision (wait for Anthropic's written answer) in [ROADMAP.md](../ROADMAP.md) row 15 and D5 of [first-start.md](first-start.md).
+Design for decision D155 ([M1_PLAN.md](../M1_PLAN.md), section 109 ("Connect your AI: OpenBot's sign-in, any provider or none (D155)")). Written 2026-11-25. **Written as a design: no runtime code, nothing run. Phase 1 was built on 2 December 2026 (section 12).** It supersedes the 16 November 2026 decision (wait for Anthropic's written answer) in [ROADMAP.md](../ROADMAP.md) row 15 and D5 of [first-start.md](first-start.md).
 
 Markers. **[up: ref]** read in the bare clone of upstream OpenBot (MIT), by commit and path. **[code: path]** read on `origin/main` at 9005392d. **[assumed]** my inference; nothing marked so may be built on as if true. **[not verified]** I could not check it.
 
@@ -182,4 +182,6 @@ Each pull request opens with "built, not run live" until the maintainer has run 
 
 ## 12. Built so far
 
-Nothing. This is a design. Not verified: every flow above (none was run), the behaviour of the providers' endpoints today, how a plan token is handed to `claude -p` and to Codex, whether xAI and Z.ai offer an Anthropic-format address, and the server half of upstream's plan sign-in (not in the clone).
+**Phase 1 (2 December 2026, D285, `docs/M1_PLAN.md` section 224): built, not run live.** The page at `/settings/connect` with the seven tiles of section 3, in the approved light design; it writes through the Engines page's own routes and adds no server or agent code. Claude leads to today's way (the Claude program's own sign-in in a terminal), counted honestly as four clicks and a terminal; ChatGPT and Grok say they are not available yet; Gemini and GLM write a key and switch the free card on; "I have none" finds Ollama or offers OpenRouter's free key; "Look around first" says it comes next. The six decisions of section 11 were taken as recommended.
+
+Not built: phases 2 to 6 (the encrypted store, every plan sign-in, a Grok key card, the sample mode, the Engines page's "Sign in again"). Not verified: every flow above against the real providers (no run live), the three key-page addresses (written from memory), how a plan token is handed to `claude -p` and to Codex, whether xAI and Z.ai offer an Anthropic-format address, and the server half of upstream's plan sign-in (not in the clone).

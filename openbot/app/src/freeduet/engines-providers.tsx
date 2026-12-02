@@ -20,9 +20,9 @@ import {
   usersText,
   warningFor,
 } from "./engines-providers-text";
-import { WorkspacePicker } from "./workspace";
 import { blockText, type EnginesReading } from "./engines-text";
 import { type T, useAppLanguage } from "./i18n/provider";
+import { WorkspacePicker } from "./workspace";
 
 /**
  * The provider cards of the Engines page (D109, docs/design/engines-three-clicks.md): one card per provider, with a switch, the
@@ -35,7 +35,7 @@ import { type T, useAppLanguage } from "./i18n/provider";
  * app/src/freeduet/ (docs/UPSTREAM_TOUCHES.md).
  */
 
-const PROVIDERS_PATH = "/api/freeduet/engines/providers";
+export const PROVIDERS_PATH = "/api/freeduet/engines/providers";
 
 type Check = { ok: boolean; code: string };
 type FreeModels = { models: string[]; source: string };
@@ -48,7 +48,7 @@ const FREE_ROUTER = "openrouter/free";
  * list. The card shows the code in the person's language (`refusalText`), and the card's own fallback sentence for a word it does
  * not know, never the server's English sentence.
  */
-async function panelCall(
+export async function panelCall(
   path: string,
   options: ClientOptions & { fallback: string },
   t: T,

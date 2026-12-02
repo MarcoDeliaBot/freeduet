@@ -4341,4 +4341,86 @@ export const tr: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product} hâlâ bir şeyi bitiriyor. Bittiğinde bunu yeniden gönder.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "Yapay zekânı bağla",
+  "connect.purpose":
+    "Elindekini seç. FreeDuet bunların herhangi biriyle ya da hiçbiriyle çalışır.",
+  "home.connect":
+    "Claude, ChatGPT, Gemini, Grok, GLM ya da ücretsiz bir başlangıç seç.",
+  "connect.otherWays": "Yapay zekânı bağlamanın diğer yolları",
+  "connect.tilesLabel": "Bağlanma yolları",
+  "connect.youChose": "Seçtiğin",
+  "connect.on": "Açık",
+  "connect.readOnly":
+    "Durumu burada görürsün. Bağlantıyı, FreeDuet'in çalıştığı bilgisayarda yönetici yapar.",
+  "connect.engineLink":
+    "Tüm motorlar ve her üyenin sırası Motorlar sayfasında.",
+  "connect.openKeyPage": "{name} anahtar sayfasını aç",
+  "connect.planTerms":
+    "Bazı sağlayıcılar bir planın üçüncü taraf uygulamalarda kullanılmasını yasaklayabilir: karar senin. API anahtarı ya da ücretsiz bir model bunu aşar.",
+  "connect.tag.plan": "Plan",
+  "connect.tag.key": "Anahtar",
+  "connect.tag.free": "Ücretsiz",
+  "connect.tag.try": "Dene",
+  "connect.count.clicks": "{n} tık",
+  "connect.count.clicksPaste": "{n} tık + 1 yapıştırma",
+  "connect.count.clicksTerminal": "{n} tık + bir terminal",
+  "connect.count.one": "1 tık",
+  "connect.count.soon": "Henüz yok",
+  "connect.claude.line": "Claude planını kullan.",
+  "connect.claude.s1":
+    "Komutu kopyala ve FreeDuet'in çalıştığı bilgisayarda bir terminalde çalıştır.",
+  "connect.claude.s2":
+    "Claude'un kendi sayfasında giriş yap. FreeDuet parolanı asla görmez.",
+  "connect.claude.s3": "Tekrar kontrol et'e bas.",
+  "connect.claude.note":
+    "Giriş bilgisayarında kalır, Claude'un kendi programı tarafından saklanır. FreeDuet onu okumaz.",
+  "connect.claude.connected": "Claude bağlı.",
+  "connect.chatgpt.line": "ChatGPT planını kullan.",
+  "connect.chatgpt.note":
+    "Bir ekip üyesini çalıştırabilen bir ChatGPT motoru henüz yok; bu yüzden giriş yapılacak bir şey yok ve hiçbir şey saklanmaz. Şimdilik başka bir kutu seç.",
+  "connect.chatgpt.soon": "ChatGPT henüz kullanılamıyor.",
+  "connect.gemini.line": "Google AI Studio anahtarı kullan.",
+  "connect.gemini.s1": "Google AI Studio'yu aç ve bir anahtar oluştur.",
+  "connect.gemini.s2":
+    "Anahtarı yapıştır ve Kaydet'e bas. Bilgisayarında kalır ve bir daha gösterilmez.",
+  "connect.gemini.s3": "Test'e bas.",
+  "connect.gemini.note":
+    "Gemini hafif asistanlara cevap verir. Bir ekip üyesi onu ancak sen Motorlar sayfasında işaretlersen kullanır.",
+  "connect.grok.line": "xAI anahtarı kullan.",
+  "connect.grok.note":
+    "Bir Grok anahtarı yalnızca hafif asistanları çalıştırabilir, ekip üyesini değil; xAI Claude biçiminde bir adres sunmuyorsa. Bu denetlenmedi. Cihaz koduyla giriş sonra gelecek.",
+  "connect.grok.soon":
+    "Grok burada henüz kullanılamıyor: FreeDuet'te Grok kartı yok, bu yüzden anahtar kaydedilemez.",
+  "connect.glm.line": "Z.ai anahtarı kullan.",
+  "connect.glm.s1":
+    "Z.ai'nin genel API'sinde bir anahtar oluştur. Coding Plan kullanılmaz.",
+  "connect.glm.s2":
+    "Anahtarı yapıştır ve Kaydet'e bas. Kaydet aynı zamanda test eder.",
+  "connect.glm.note":
+    "Burada yalnızca Z.ai'nin ücretsiz flash modelleri kullanılır. Z.ai'nin Coding Plan'ı yalnızca kendi listelediği araçların içinde kullanılabilir; bu yüzden bu sayfa onu hiç sunmaz.",
+  "connect.free.name": "Hiçbirim yok: ücretsiz başla",
+  "connect.free.line": "Bu bilgisayarda Ollama ya da ücretsiz modeller.",
+  "connect.free.note": "Ücretli hiçbir şey kendiliğinden açılmaz.",
+  "connect.free.members":
+    "Ücretsiz bir bulut modeli hafif asistanlara cevap verir. Bir ekip üyesi onu ancak sen Motorlar sayfasında işaretlersen kullanır.",
+  "connect.free.noCards": "Motor hizmeti bu motorları henüz listelemiyor.",
+  "connect.free.ollamaOn":
+    "Ollama açık. Ekip bu bilgisayardan cevap verebilir.",
+  "connect.free.looking": "Bu bilgisayarda Ollama aranıyor…",
+  "connect.free.found": "FreeDuet bu bilgisayarda Ollama'yı buldu.",
+  "connect.free.useOllama": "Bu bilgisayardaki Ollama'yı kullan",
+  "connect.free.noModel":
+    "Ollama çalışıyor ama henüz hiç modeli yok. Bir terminalde bir model adıyla ollama pull çalıştır, sonra Tekrar ara'ya bas.",
+  "connect.free.missing": "Bu bilgisayarda Ollama bulunamadı.",
+  "connect.free.installOllama": "Ollama'yı kur",
+  "connect.free.lookAgain": "Tekrar ara",
+  "connect.free.openRouter":
+    "Ya da OpenRouter'ı aç ve ücretsiz bir anahtar oluştur",
+  "connect.look.name": "Önce bir göz at",
+  "connect.look.line": "Ekibi iş başında gör. Hiçbir şey gönderilmez.",
+  "connect.look.note":
+    "Hazır cevaplı bir örnek kipi ayrı bir adım. Henüz bu sayfanın parçası değil.",
+  "connect.look.soon": "Önce bir göz at sonra gelecek. Henüz yapılmadı.",
+  // D285-connect-end
 };

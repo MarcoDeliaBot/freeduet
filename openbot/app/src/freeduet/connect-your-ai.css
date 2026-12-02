@@ -1,0 +1,198 @@
+/*
+ * "Connect your AI" (D285), in the light design approved on 2 December 2026 (D154, D174): the tokens come from
+ * `light/tokens.css` (Plus Jakarta Sans, accent #6430AB, background #F6F7FB, white cards with a #E2E8F0 border and a 12 px radius).
+ */
+.fdc {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--fdl-ink);
+  font-family: var(--fdl-font);
+}
+.fdc-banner {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--fdl-wait-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--fdl-wait);
+}
+.fdc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .fdc-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+.fdc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fdc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  height: 100%;
+  min-height: 6.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--fdl-line);
+  border-radius: 12px;
+  background: var(--fdl-card);
+  color: var(--fdl-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.fdc-tile:hover {
+  border-color: var(--fdl-accent-line);
+}
+.fdc-tile:focus-visible {
+  outline: 2px solid var(--fdl-accent);
+  outline-offset: 2px;
+}
+.fdc-tile[data-picked] {
+  border-color: var(--fdl-accent);
+  background: var(--fdl-accent-soft);
+  box-shadow: 0 0 0 1px var(--fdl-accent);
+}
+.fdc-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fdc-tile strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.fdc-tile small {
+  color: var(--fdl-ink-2);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.fdc-count {
+  margin-top: auto;
+  color: var(--fdl-ink-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.fdc-tile[data-on] .fdc-count {
+  color: var(--fdl-ok);
+}
+.fdc-tag {
+  flex-shrink: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--fdl-line-2);
+  color: var(--fdl-ink-2);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.fdc-tag[data-tag="plan"] {
+  background: var(--fdl-accent-soft);
+  color: var(--fdl-accent-ink);
+}
+.fdc-tag[data-tag="free"] {
+  background: var(--fdl-ok-soft);
+  color: var(--fdl-ok);
+}
+.fdc-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--fdl-line);
+  border-radius: 12px;
+  background: var(--fdl-card);
+  min-width: 0;
+}
+.fdc-eyebrow {
+  margin: 0;
+  color: var(--fdl-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fdc-chosen-name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.fdc-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  list-style: decimal;
+  color: var(--fdl-ink-2);
+}
+.fdc-steps li::marker {
+  color: var(--fdl-accent);
+  font-weight: 700;
+}
+.fdc-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.fdc-flow > button {
+  align-self: flex-start;
+}
+.fdc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fdc-wrap {
+  flex-wrap: wrap;
+}
+.fdc-command {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--fdl-line-2);
+  font-family: var(--fdl-mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fdc-note,
+.fdc-muted {
+  margin: 0;
+  color: var(--fdl-ink-3);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.fdc-ok {
+  margin: 0;
+  color: var(--fdl-ok);
+  font-weight: 600;
+}
+.fdc-bad {
+  margin: 0;
+  color: #b42318;
+  font-weight: 600;
+}
+.fdc-link {
+  color: var(--fdl-accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.fdc-foot {
+  margin: 0;
+  color: var(--fdl-ink-3);
+  font-size: 0.8rem;
+}
+.fdc-foot a {
+  color: var(--fdl-accent);
+  font-weight: 600;
+}

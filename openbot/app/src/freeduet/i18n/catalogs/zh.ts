@@ -4022,4 +4022,77 @@ export const zh: Catalog<typeof EN> = {
   "voiceCard.retrySummary": "重新生成摘要",
   "channel.stillFinishing": "{product}还在处理一件事。等它完成后再发送一次。",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "连接你的 AI",
+  "connect.purpose":
+    "选你已有的就行。FreeDuet 用其中任何一个都可以，一个都没有也可以。",
+  "home.connect": "选择 Claude、ChatGPT、Gemini、Grok、GLM，或者免费开始。",
+  "connect.otherWays": "连接 AI 的其他方式",
+  "connect.tilesLabel": "连接方式",
+  "connect.youChose": "你选了",
+  "connect.on": "已开启",
+  "connect.readOnly":
+    "这里只能查看状态。连接由运行 FreeDuet 的那台电脑上的管理员来做。",
+  "connect.engineLink": "所有引擎和每位成员的顺序都在“引擎”页面。",
+  "connect.openKeyPage": "打开 {name} 的密钥页面",
+  "connect.planTerms":
+    "有些服务商可能禁止在第三方应用里使用订阅套餐：由你自己决定。用 API 密钥或免费模型可以避开这个问题。",
+  "connect.tag.plan": "套餐",
+  "connect.tag.key": "密钥",
+  "connect.tag.free": "免费",
+  "connect.tag.try": "试试",
+  "connect.count.clicks": "{n} 次点击",
+  "connect.count.clicksPaste": "{n} 次点击 + 1 次粘贴",
+  "connect.count.clicksTerminal": "{n} 次点击 + 一个终端",
+  "connect.count.one": "1 次点击",
+  "connect.count.soon": "暂不可用",
+  "connect.claude.line": "使用你的 Claude 套餐。",
+  "connect.claude.s1": "复制命令，在运行 FreeDuet 的电脑上的终端里执行。",
+  "connect.claude.s2": "在 Claude 自己的页面登录。FreeDuet 看不到你的密码。",
+  "connect.claude.s3": "点“再次检查”。",
+  "connect.claude.note":
+    "登录信息留在你的电脑上，由 Claude 自己的程序保管。FreeDuet 不会读取。",
+  "connect.claude.connected": "Claude 已连接。",
+  "connect.chatgpt.line": "使用你的 ChatGPT 套餐。",
+  "connect.chatgpt.note":
+    "还没有能驱动团队成员的 ChatGPT 引擎，所以没有可登录的内容，也不会保存任何东西。现在请先选别的。",
+  "connect.chatgpt.soon": "ChatGPT 暂不可用。",
+  "connect.gemini.line": "使用 Google AI Studio 的密钥。",
+  "connect.gemini.s1": "打开 Google AI Studio，创建一个密钥。",
+  "connect.gemini.s2": "粘贴密钥并点“保存”。密钥留在你的电脑上，不会再次显示。",
+  "connect.gemini.s3": "点“测试”。",
+  "connect.gemini.note":
+    "Gemini 回答轻量助手。只有你在“引擎”页面勾选某位成员，该成员才会使用它。",
+  "connect.grok.line": "使用 xAI 的密钥。",
+  "connect.grok.note":
+    "Grok 密钥只能驱动轻量助手，不能驱动团队成员，除非 xAI 提供 Claude 格式的地址。这一点尚未核实。设备码登录以后再做。",
+  "connect.grok.soon":
+    "Grok 在这里暂不可用：FreeDuet 还没有 Grok 卡片，所以无法保存密钥。",
+  "connect.glm.line": "使用 Z.ai 的密钥。",
+  "connect.glm.s1": "在 Z.ai 的通用 API 上创建密钥。不使用 Coding Plan。",
+  "connect.glm.s2": "粘贴密钥并点“保存”。保存时会一并测试。",
+  "connect.glm.note":
+    "这里只使用 Z.ai 的免费 flash 模型。Z.ai 的 Coding Plan 只能在它列出的工具里使用，所以本页从不提供它。",
+  "connect.free.name": "我什么都没有：免费开始",
+  "connect.free.line": "本机上的 Ollama，或免费模型。",
+  "connect.free.note": "任何付费的东西都不会自己开启。",
+  "connect.free.members":
+    "免费云端模型回答轻量助手。只有你在“引擎”页面勾选某位成员，该成员才会使用它。",
+  "connect.free.noCards": "引擎服务还没有列出这些引擎。",
+  "connect.free.ollamaOn": "Ollama 已开启。团队可以在这台电脑上回答。",
+  "connect.free.looking": "正在这台电脑上查找 Ollama…",
+  "connect.free.found": "FreeDuet 在这台电脑上找到了 Ollama。",
+  "connect.free.useOllama": "使用这台电脑上的 Ollama",
+  "connect.free.noModel":
+    "Ollama 在运行，但还没有任何模型。在终端里用模型名运行 ollama pull，然后点“再次查找”。",
+  "connect.free.missing": "在这台电脑上没有找到 Ollama。",
+  "connect.free.installOllama": "安装 Ollama",
+  "connect.free.lookAgain": "再次查找",
+  "connect.free.openRouter": "或者打开 OpenRouter，创建一个免费密钥",
+  "connect.look.name": "先随便看看",
+  "connect.look.line": "看看团队怎么工作。不会发送任何东西。",
+  "connect.look.note":
+    "带预设回答的示例模式是单独的一步，目前还不在这个页面里。",
+  "connect.look.soon": "“先随便看看”会在后面做。目前还没做。",
+  // D285-connect-end
 };

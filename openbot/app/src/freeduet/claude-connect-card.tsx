@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
 import { useT } from "@/freeduet/i18n/provider";
-import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import { tryClient } from "@/lib/client";
+import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import {
-  cardWordsOf,
   type CheckAnswer,
   type CheckOutcome,
-  checkOutcome,
   type ClaudeProblem,
+  cardWordsOf,
+  checkOutcome,
   OUTCOME_TONE,
   outcomeWordsOf,
 } from "./claude-connect";
@@ -48,6 +49,8 @@ export function ClaudeConnectCard({
   reason: string;
 }) {
   const t = useT();
+  // Drawn with no router (a test of the card on its own) the link is a plain address; in the app it is a Link.
+  const inRouter = Boolean(useRouter({ warn: false }));
   const capabilities = useQuery(deploymentCapabilitiesQueryOptions());
   const [checking, setChecking] = useState(false);
   const [outcome, setOutcome] = useState<CheckOutcome | null>(null);
@@ -119,6 +122,25 @@ export function ClaudeConnectCard({
           {copied ? t("claude.copied") : t("claude.copy")}
         </button>
       </div>
+      <p className="type-label mt-2">
+        {inRouter ? (
+          <Link
+            className="font-semibold underline"
+            data-testid="claude-connect-other-ways"
+            to="/settings/connect"
+          >
+            {t("connect.otherWays")}
+          </Link>
+        ) : (
+          <a
+            className="font-semibold underline"
+            data-testid="claude-connect-other-ways"
+            href="/settings/connect"
+          >
+            {t("connect.otherWays")}
+          </a>
+        )}
+      </p>
       {outcome ? (
         <p
           className={`type-label mt-2 font-semibold ${OUTCOME_TONE[outcome]}`}

@@ -4595,4 +4595,87 @@ export const ru: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product} ещё что-то заканчивает. Отправь ещё раз, когда закончит.",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "Подключи свой ИИ",
+  "connect.purpose":
+    "Выбери то, что у тебя уже есть. FreeDuet работает с любым из них или без них.",
+  "home.connect":
+    "Выбери Claude, ChatGPT, Gemini, Grok, GLM или бесплатный старт.",
+  "connect.otherWays": "Другие способы подключить ИИ",
+  "connect.tilesLabel": "Способы подключения",
+  "connect.youChose": "Ты выбрал",
+  "connect.on": "Включено",
+  "connect.readOnly":
+    "Здесь виден статус. Подключает администратор на компьютере, где работает FreeDuet.",
+  "connect.engineLink":
+    "Все движки и порядок каждого участника на странице Движки.",
+  "connect.openKeyPage": "Открой страницу ключей {name}",
+  "connect.planTerms":
+    "Некоторые провайдеры могут запрещать использовать тариф в сторонних приложениях: решать тебе. Ключ API или бесплатная модель это обходят.",
+  "connect.tag.plan": "Тариф",
+  "connect.tag.key": "Ключ",
+  "connect.tag.free": "Бесплатно",
+  "connect.tag.try": "Проба",
+  "connect.count.clicks": "{n} кликов",
+  "connect.count.clicksPaste": "{n} кликов + 1 вставка",
+  "connect.count.clicksTerminal": "{n} кликов + терминал",
+  "connect.count.one": "1 клик",
+  "connect.count.soon": "Пока недоступно",
+  "connect.claude.line": "Используй свой тариф Claude.",
+  "connect.claude.s1":
+    "Скопируй команду и выполни её в терминале на компьютере, где работает FreeDuet.",
+  "connect.claude.s2":
+    "Войди на странице Claude. FreeDuet никогда не видит твой пароль.",
+  "connect.claude.s3": "Нажми «Проверить ещё раз».",
+  "connect.claude.note":
+    "Вход остаётся на твоём компьютере, его хранит программа Claude. FreeDuet его не читает.",
+  "connect.claude.connected": "Claude подключён.",
+  "connect.chatgpt.line": "Используй свой тариф ChatGPT.",
+  "connect.chatgpt.note":
+    "Движка ChatGPT, который мог бы запускать участника команды, пока нет, поэтому входить некуда и ничего не сохраняется. Пока выбери другую плитку.",
+  "connect.chatgpt.soon": "ChatGPT пока недоступен.",
+  "connect.gemini.line": "Используй ключ Google AI Studio.",
+  "connect.gemini.s1": "Открой Google AI Studio и создай ключ.",
+  "connect.gemini.s2":
+    "Вставь ключ и нажми «Сохранить». Он остаётся на твоём компьютере и больше не показывается.",
+  "connect.gemini.s3": "Нажми «Проверить».",
+  "connect.gemini.note":
+    "Gemini отвечает лёгким помощникам. Участник команды использует его, только если ты отметишь его на странице Движки.",
+  "connect.grok.line": "Используй ключ xAI.",
+  "connect.grok.note":
+    "Ключ Grok мог бы запускать только лёгких помощников, а не участника команды, если только xAI не даёт адрес в формате Claude. Это не проверено. Вход по коду устройства появится позже.",
+  "connect.grok.soon":
+    "Grok здесь пока недоступен: в FreeDuet нет карточки Grok, поэтому ключ сохранить нельзя.",
+  "connect.glm.line": "Используй ключ Z.ai.",
+  "connect.glm.s1":
+    "Создай ключ в общем API Z.ai. Coding Plan не используется.",
+  "connect.glm.s2":
+    "Вставь ключ и нажми «Сохранить». Сохранение заодно проверяет его.",
+  "connect.glm.note":
+    "Здесь используются только бесплатные flash-модели Z.ai. Coding Plan Z.ai можно применять только внутри перечисленных у неё инструментов, поэтому эта страница его не предлагает.",
+  "connect.free.name": "У меня ничего нет: начать бесплатно",
+  "connect.free.line": "Ollama на этом компьютере или бесплатные модели.",
+  "connect.free.note": "Ничего платного не включается само.",
+  "connect.free.members":
+    "Бесплатная облачная модель отвечает лёгким помощникам. Участник команды использует её, только если ты отметишь его на странице Движки.",
+  "connect.free.noCards": "Сервис движков пока не перечисляет эти движки.",
+  "connect.free.ollamaOn":
+    "Ollama включена. Команда может отвечать с этого компьютера.",
+  "connect.free.looking": "Ищу Ollama на этом компьютере…",
+  "connect.free.found": "FreeDuet нашёл Ollama на этом компьютере.",
+  "connect.free.useOllama": "Использовать Ollama на этом компьютере",
+  "connect.free.noModel":
+    "Ollama работает, но моделей пока нет. Выполни в терминале ollama pull с названием модели и нажми «Искать снова».",
+  "connect.free.missing": "Ollama на этом компьютере не найдена.",
+  "connect.free.installOllama": "Установить Ollama",
+  "connect.free.lookAgain": "Искать снова",
+  "connect.free.openRouter": "Или открой OpenRouter и создай бесплатный ключ",
+  "connect.look.name": "Сначала осмотреться",
+  "connect.look.line":
+    "Посмотри, как команда работает. Ничего не отправляется.",
+  "connect.look.note":
+    "Пробный режим с готовыми ответами — отдельный шаг. Пока его нет на этой странице.",
+  "connect.look.soon":
+    "«Сначала осмотреться» будет следующим шагом. Пока не сделано.",
+  // D285-connect-end
 };

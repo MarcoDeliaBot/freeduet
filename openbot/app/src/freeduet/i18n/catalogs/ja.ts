@@ -4456,4 +4456,89 @@ export const ja: Catalog<typeof EN> = {
   "channel.stillFinishing":
     "{product}はまだ作業中です。終わってからもう一度送ってください。",
   // D274-chat-end
+  // D285-connect-start
+  "connect.title": "AI をつなぐ",
+  "connect.purpose":
+    "すでに持っているものを選んでください。FreeDuet はどれでも、何もなくても使えます。",
+  "home.connect":
+    "Claude、ChatGPT、Gemini、Grok、GLM、または無料スタートを選びます。",
+  "connect.otherWays": "AI をつなぐほかの方法",
+  "connect.tilesLabel": "つなぎ方",
+  "connect.youChose": "選んだもの",
+  "connect.on": "オン",
+  "connect.readOnly":
+    "ここでは状態だけ見られます。接続は、FreeDuet が動いているコンピューターで管理者が行います。",
+  "connect.engineLink":
+    "すべてのエンジンと各メンバーの順番は「エンジン」ページにあります。",
+  "connect.openKeyPage": "{name} のキーのページを開く",
+  "connect.planTerms":
+    "プロバイダーによっては、プランをサードパーティのアプリで使うことを禁じている場合があります。判断はあなたです。API キーや無料モデルなら、この心配はありません。",
+  "connect.tag.plan": "プラン",
+  "connect.tag.key": "キー",
+  "connect.tag.free": "無料",
+  "connect.tag.try": "お試し",
+  "connect.count.clicks": "{n} クリック",
+  "connect.count.clicksPaste": "{n} クリック + 貼り付け 1 回",
+  "connect.count.clicksTerminal": "{n} クリック + ターミナル",
+  "connect.count.one": "1 クリック",
+  "connect.count.soon": "まだ使えません",
+  "connect.claude.line": "Claude のプランを使います。",
+  "connect.claude.s1":
+    "コマンドをコピーして、FreeDuet が動いているコンピューターのターミナルで実行します。",
+  "connect.claude.s2":
+    "Claude 自身のページでサインインします。FreeDuet はパスワードを見ません。",
+  "connect.claude.s3": "「もう一度確認」を押します。",
+  "connect.claude.note":
+    "サインインはあなたのコンピューターに残り、Claude 自身のプログラムが保管します。FreeDuet は読みません。",
+  "connect.claude.connected": "Claude はつながっています。",
+  "connect.chatgpt.line": "ChatGPT のプランを使います。",
+  "connect.chatgpt.note":
+    "チームのメンバーを動かせる ChatGPT エンジンはまだないので、サインインするものも保存されるものもありません。今は別のタイルを選んでください。",
+  "connect.chatgpt.soon": "ChatGPT はまだ使えません。",
+  "connect.gemini.line": "Google AI Studio のキーを使います。",
+  "connect.gemini.s1": "Google AI Studio を開いて、キーを作ります。",
+  "connect.gemini.s2":
+    "キーを貼り付けて「保存」を押します。キーはあなたのコンピューターに残り、二度と表示されません。",
+  "connect.gemini.s3": "「テスト」を押します。",
+  "connect.gemini.note":
+    "Gemini は軽いアシスタントに答えます。メンバーが使うのは、「エンジン」ページでそのメンバーにチェックを入れたときだけです。",
+  "connect.grok.line": "xAI のキーを使います。",
+  "connect.grok.note":
+    "Grok のキーで動かせるのは軽いアシスタントだけで、チームのメンバーは動かせません。xAI が Claude 形式のアドレスを用意している場合は別です。未確認です。デバイスコードでのサインインは後で入ります。",
+  "connect.grok.soon":
+    "Grok はここではまだ使えません。FreeDuet には Grok のカードがないので、キーを保存できません。",
+  "connect.glm.line": "Z.ai のキーを使います。",
+  "connect.glm.s1":
+    "Z.ai の一般 API でキーを作ります。Coding Plan は使いません。",
+  "connect.glm.s2":
+    "キーを貼り付けて「保存」を押します。保存と同時にテストもします。",
+  "connect.glm.note":
+    "ここで使うのは Z.ai の無料の flash モデルだけです。Z.ai の Coding Plan は、同社が挙げたツールの中でしか使えないため、このページでは扱いません。",
+  "connect.free.name": "何もない：無料で始める",
+  "connect.free.line": "このコンピューターの Ollama、または無料モデル。",
+  "connect.free.note": "有料のものが勝手にオンになることはありません。",
+  "connect.free.members":
+    "無料のクラウドモデルは軽いアシスタントに答えます。メンバーが使うのは、「エンジン」ページでそのメンバーにチェックを入れたときだけです。",
+  "connect.free.noCards":
+    "エンジンのサービスは、まだこれらのエンジンを一覧に出していません。",
+  "connect.free.ollamaOn":
+    "Ollama はオンです。チームはこのコンピューターから答えられます。",
+  "connect.free.looking": "このコンピューターで Ollama を探しています…",
+  "connect.free.found":
+    "FreeDuet がこのコンピューターで Ollama を見つけました。",
+  "connect.free.useOllama": "このコンピューターの Ollama を使う",
+  "connect.free.noModel":
+    "Ollama は動いていますが、まだモデルがありません。ターミナルでモデル名を付けて ollama pull を実行し、「もう一度探す」を押します。",
+  "connect.free.missing":
+    "このコンピューターでは Ollama が見つかりませんでした。",
+  "connect.free.installOllama": "Ollama をインストール",
+  "connect.free.lookAgain": "もう一度探す",
+  "connect.free.openRouter": "または OpenRouter を開いて無料のキーを作る",
+  "connect.look.name": "まず見てみる",
+  "connect.look.line":
+    "チームが働くところを見てみましょう。何も送信されません。",
+  "connect.look.note":
+    "用意した答えを返すサンプルモードは別のステップです。このページにはまだ入っていません。",
+  "connect.look.soon": "「まず見てみる」は次に作ります。まだできていません。",
+  // D285-connect-end
 };
