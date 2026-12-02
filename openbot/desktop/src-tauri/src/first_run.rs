@@ -466,18 +466,89 @@ pub fn check_folder(path: &str, service: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Unpacks the bundled source to `<parent>\freeduet` once. An existing folder with `install.ps1` in
-/// it is the person's and is never overwritten. Returns the checkout folder.
-pub fn ensure_source(archive: &Path, parent: &Path) -> Result<PathBuf, String> {
+/// The file inside the unpacked folder that says which bundle it came from (the SHA-256 of the
+/// bundled archive). It is written by this app only, last, once the files are in place.
+pub const STAMP_FILE: &str = ".freeduet-bundle-stamp";
+
+/// What the folder `<parent>\freeduet` is, compared with the bundle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceState {
+    /// No folder, or one without `install.ps1`: the bundle is unpacked into it.
+    Missing,
+    /// Unpacked by this app from this very bundle.
+    Current,
+    /// Unpacked by this app from another bundle (an older or a newer installer).
+    Stale,
+    /// A folder with `install.ps1` and no stamp: the person's own checkout. Never touched.
+    Own,
+}
+
+fn script_in(folder: &Path) -> PathBuf {
+    folder.join("openbot").join("scripts").join("install.ps1")
+}
+
+/// The stamp of a bundle: the SHA-256 of the archive file, in hex.
+pub fn bundle_stamp(archive: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(archive).map_err(|e| {
+        format!("The bundle has no {SOURCE_ARCHIVE} ({e}). Download the installer again.")
+    })?;
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut file, &mut hasher)
+        .map_err(|e| format!("Could not read {SOURCE_ARCHIVE}: {e}"))?;
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
+pub fn source_state(archive: &Path, parent: &Path) -> Result<SourceState, String> {
     let target = parent.join("freeduet");
-    if target
-        .join("openbot")
-        .join("scripts")
-        .join("install.ps1")
-        .is_file()
-    {
-        return Ok(target);
+    if !script_in(&target).is_file() {
+        return Ok(SourceState::Missing);
     }
+    match std::fs::read_to_string(target.join(STAMP_FILE)) {
+        Err(_) => Ok(SourceState::Own),
+        Ok(found) => Ok(if found.trim() == bundle_stamp(archive)? {
+            SourceState::Current
+        } else {
+            SourceState::Stale
+        }),
+    }
+}
+
+/// Copies every file of `from` over `into`, creating folders as needed. It deletes nothing and
+/// skips links, so what the install made in the folder and the archive does not hold (`openbot/.env`,
+/// `node_modules`, data, logs) stays where it is.
+fn overlay(from: &Path, into: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(into)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let dest = into.join(entry.file_name());
+        if kind.is_dir() {
+            overlay(&entry.path(), &dest)?;
+        } else if kind.is_file() {
+            std::fs::copy(entry.path(), &dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Unpacks the bundled source to `<parent>\freeduet`. A folder with `install.ps1` and no stamp is
+/// the person's own checkout and is never touched. A folder this app unpacked earlier carries the
+/// stamp of its bundle: when `update` is true and the stamp differs from this bundle, the new files
+/// are laid over it (nothing deleted). Returns the checkout folder.
+pub fn ensure_source(archive: &Path, parent: &Path, update: bool) -> Result<PathBuf, String> {
+    let target = parent.join("freeduet");
+    let state = source_state(archive, parent)?;
+    match state {
+        SourceState::Current | SourceState::Own => return Ok(target),
+        SourceState::Stale if !update => return Ok(target),
+        _ => {}
+    }
+    let stamp = bundle_stamp(archive)?;
     let partial = parent.join("freeduet.partial");
     if partial.exists() {
         std::fs::remove_dir_all(&partial)
@@ -489,26 +560,42 @@ pub fn ensure_source(archive: &Path, parent: &Path) -> Result<PathBuf, String> {
         format!("The bundle has no {SOURCE_ARCHIVE} ({e}). Download the installer again.")
     })?;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
-    // `unpack` refuses entries that would leave the folder.
+    // `unpack` skips entries with `..` and strips a leading `/`: nothing lands outside `partial`.
     tar.unpack(&partial)
         .map_err(|e| format!("Could not unpack FreeDuet: {e}"))?;
     let inner = partial.join("freeduet");
-    if !inner
-        .join("openbot")
-        .join("scripts")
-        .join("install.ps1")
-        .is_file()
-    {
+    if !script_in(&inner).is_file() {
+        let _ = std::fs::remove_dir_all(&partial);
         return Err("The bundled FreeDuet has no install.ps1.".to_string());
     }
-    if target.exists() {
-        std::fs::remove_dir_all(&target)
-            .map_err(|e| format!("Could not replace {}: {e}", target.display()))?;
+    if state == SourceState::Stale {
+        overlay(&inner, &target)
+            .map_err(|e| format!("Could not update FreeDuet in {}: {e}", target.display()))?;
+        // The stamp last: a stop in the middle leaves the old one, and the next run tries again.
+        std::fs::write(target.join(STAMP_FILE), &stamp)
+            .map_err(|e| format!("Could not write the update stamp: {e}"))?;
+    } else {
+        std::fs::write(inner.join(STAMP_FILE), &stamp)
+            .map_err(|e| format!("Could not write the stamp: {e}"))?;
+        if target.exists() {
+            std::fs::remove_dir_all(&target)
+                .map_err(|e| format!("Could not replace {}: {e}", target.display()))?;
+        }
+        std::fs::rename(&inner, &target)
+            .map_err(|e| format!("Could not move FreeDuet into place: {e}"))?;
     }
-    std::fs::rename(&inner, &target)
-        .map_err(|e| format!("Could not move FreeDuet into place: {e}"))?;
     let _ = std::fs::remove_dir_all(&partial);
     Ok(target)
+}
+
+/// PowerShell by its absolute path under the Windows folder, never by name through PATH (a folder
+/// earlier in PATH could hold another `powershell.exe`). `system_root` is `%SystemRoot%`.
+pub fn powershell_path(system_root: Option<&str>) -> String {
+    let root = system_root
+        .map(|r| r.trim().trim_end_matches(['\\', '/']))
+        .filter(|r| !r.is_empty())
+        .unwrap_or("C:\\Windows");
+    format!("{root}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
 }
 
 /// One run: the script, line by line, into the log and into `emit`. `unpacked` is the checkout.
@@ -568,7 +655,7 @@ impl ScriptRunner for PowerShell {
         use std::os::windows::process::CommandExt;
         use std::process::{Command, Stdio};
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let mut child = Command::new("powershell.exe")
+        let mut child = Command::new(powershell_path(std::env::var("SystemRoot").ok().as_deref()))
             .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
             .arg(script)
             .args(switches)

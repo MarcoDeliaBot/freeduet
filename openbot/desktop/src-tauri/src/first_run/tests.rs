@@ -367,16 +367,17 @@ fn the_bundled_source_is_unpacked_once_and_a_folder_that_is_there_is_never_overw
     );
     let parent = dir.join("FreeDuet");
     std::fs::create_dir_all(&parent).unwrap();
-    let root = ensure_source(&tgz, &parent).unwrap();
+    let root = ensure_source(&tgz, &parent, true).unwrap();
     assert_eq!(
         std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
         "# v1"
     );
     assert!(!parent.join("freeduet.partial").exists());
-    // The person edits it; a second start must not touch it.
+    // The person takes the folder over (no stamp, as a checkout of his own); a second start must not touch it.
+    std::fs::remove_file(root.join(STAMP_FILE)).unwrap();
     std::fs::write(root.join("openbot/scripts/install.ps1"), "# mine").unwrap();
     archive(&tgz, &[("freeduet/openbot/scripts/install.ps1", "# v2")]);
-    let again = ensure_source(&tgz, &parent).unwrap();
+    let again = ensure_source(&tgz, &parent, true).unwrap();
     assert_eq!(
         std::fs::read_to_string(again.join("openbot/scripts/install.ps1")).unwrap(),
         "# mine"
@@ -389,12 +390,12 @@ fn a_bundle_without_the_script_or_the_archive_fails_with_a_sentence() {
     let dir = scratch("broken");
     let parent = dir.join("FreeDuet");
     std::fs::create_dir_all(&parent).unwrap();
-    assert!(ensure_source(&dir.join("missing.tar.gz"), &parent)
+    assert!(ensure_source(&dir.join("missing.tar.gz"), &parent, true)
         .unwrap_err()
         .contains("Download the installer again"));
     let tgz = dir.join(SOURCE_ARCHIVE);
     archive(&tgz, &[("freeduet/README.md", "x")]);
-    assert!(ensure_source(&tgz, &parent)
+    assert!(ensure_source(&tgz, &parent, true)
         .unwrap_err()
         .contains("no install.ps1"));
     let _ = std::fs::remove_dir_all(&dir);
@@ -456,6 +457,191 @@ fn the_first_run_never_touches_a_login_a_password_or_a_windows_setting() {
         assert!(
             !outside_comments.contains(word),
             "first_run.rs code mentions {word}"
+        );
+    }
+}
+
+const SCRIPT: &str = "freeduet/openbot/scripts/install.ps1";
+
+fn unpacked(name: &str, files: &[(&str, &str)]) -> (PathBuf, PathBuf, PathBuf) {
+    let dir = scratch(name);
+    let tgz = dir.join(SOURCE_ARCHIVE);
+    archive(&tgz, files);
+    let parent = dir.join("FreeDuet");
+    std::fs::create_dir_all(&parent).unwrap();
+    (dir, tgz, parent)
+}
+
+#[test]
+fn a_different_stamp_updates_the_source_and_keeps_what_the_install_made() {
+    let (dir, tgz, parent) = unpacked("update", &[(SCRIPT, "# v1"), ("freeduet/README.md", "one")]);
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    // What install.sh and the stack leave in the folder: not in the archive.
+    std::fs::write(root.join("openbot/.env"), "SECRET=kept").unwrap();
+    std::fs::create_dir_all(root.join("openbot/node_modules/x")).unwrap();
+    std::fs::write(root.join("openbot/node_modules/x/i.js"), "kept").unwrap();
+    std::fs::create_dir_all(root.join("logs")).unwrap();
+    std::fs::write(root.join("logs/a.log"), "kept").unwrap();
+    let old_stamp = std::fs::read_to_string(root.join(STAMP_FILE)).unwrap();
+    archive(
+        &tgz,
+        &[
+            (SCRIPT, "# v2"),
+            ("freeduet/README.md", "two"),
+            ("freeduet/docs/new.md", "new"),
+        ],
+    );
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Stale);
+    // A check never changes the source.
+    ensure_source(&tgz, &parent, false).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("README.md")).unwrap(),
+        "one"
+    );
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+        "# v2"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("README.md")).unwrap(),
+        "two"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("docs/new.md")).unwrap(),
+        "new"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/.env")).unwrap(),
+        "SECRET=kept"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/node_modules/x/i.js")).unwrap(),
+        "kept"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("logs/a.log")).unwrap(),
+        "kept"
+    );
+    assert_ne!(
+        std::fs::read_to_string(root.join(STAMP_FILE)).unwrap(),
+        old_stamp
+    );
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Current);
+    assert!(!parent.join("freeduet.partial").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_folder_with_no_stamp_is_never_touched_even_when_asked_to_update() {
+    let (dir, tgz, parent) = unpacked("nostamp", &[(SCRIPT, "# bundle")]);
+    let own = parent.join("freeduet/openbot/scripts");
+    std::fs::create_dir_all(&own).unwrap();
+    std::fs::write(own.join("install.ps1"), "# my checkout").unwrap();
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Own);
+    ensure_source(&tgz, &parent, true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(own.join("install.ps1")).unwrap(),
+        "# my checkout"
+    );
+    assert!(!parent.join("freeduet").join(STAMP_FILE).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_same_stamp_unpacks_nothing() {
+    let (dir, tgz, parent) = unpacked("same", &[(SCRIPT, "# v1")]);
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    std::fs::write(root.join("openbot/scripts/install.ps1"), "# edited").unwrap();
+    assert_eq!(source_state(&tgz, &parent).unwrap(), SourceState::Current);
+    ensure_source(&tgz, &parent, true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("openbot/scripts/install.ps1")).unwrap(),
+        "# edited"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An archive whose entry names are written byte for byte, as a hostile one would be.
+fn raw_archive(path: &Path, files: &[(&[u8], &str)]) {
+    let gz = flate2::write::GzEncoder::new(
+        std::fs::File::create(path).unwrap(),
+        flate2::Compression::fast(),
+    );
+    let mut builder = tar::Builder::new(gz);
+    for (name, body) in files {
+        let mut header = tar::Header::new_gnu();
+        header.as_old_mut().name[..name.len()].copy_from_slice(name);
+        header.set_size(body.len() as u64);
+        header.set_mode(0o644);
+        header.set_entry_type(tar::EntryType::Regular);
+        header.set_cksum();
+        builder.append(&header, body.as_bytes()).unwrap();
+    }
+    builder.into_inner().unwrap().finish().unwrap();
+}
+
+#[test]
+fn a_hostile_archive_writes_nothing_outside_the_target() {
+    let dir = scratch("hostile");
+    let tgz = dir.join(SOURCE_ARCHIVE);
+    let parent = dir.join("FreeDuet");
+    std::fs::create_dir_all(&parent).unwrap();
+    let absolute = dir.join("absolute-escape.txt");
+    let absolute_name = absolute.to_str().unwrap().as_bytes().to_vec();
+    raw_archive(
+        &tgz,
+        &[
+            (SCRIPT.as_bytes(), "# v1"),
+            (b"freeduet/../../escape.txt", "x"),
+            (b"../escape2.txt", "x"),
+            (&absolute_name, "x"),
+        ],
+    );
+    let _ = ensure_source(&tgz, &parent, true);
+    assert!(!dir.join("escape.txt").exists());
+    assert!(!dir.join("escape2.txt").exists());
+    assert!(!parent.join("escape.txt").exists());
+    assert!(!parent.join("escape2.txt").exists());
+    assert!(
+        !absolute.exists(),
+        "an absolute entry wrote to its own path"
+    );
+    // Everything that exists under the scratch folder is inside the folders the app made.
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let name = entry.unwrap().file_name().to_string_lossy().to_string();
+        assert!(name == "FreeDuet" || name == SOURCE_ARCHIVE, "stray {name}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_partial_folder_left_by_a_crash_is_cleared_and_the_unpack_retried() {
+    let (dir, tgz, parent) = unpacked("partial", &[(SCRIPT, "# v1")]);
+    let partial = parent.join("freeduet.partial");
+    std::fs::create_dir_all(partial.join("freeduet/junk")).unwrap();
+    std::fs::write(partial.join("freeduet/junk/half.txt"), "half").unwrap();
+    let root = ensure_source(&tgz, &parent, true).unwrap();
+    assert!(root.join("openbot/scripts/install.ps1").is_file());
+    assert!(!root.join("junk").exists());
+    assert!(!partial.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn powershell_is_started_by_its_absolute_path() {
+    assert_eq!(
+        powershell_path(Some("D:\\Win")),
+        "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    );
+    assert_eq!(
+        powershell_path(Some("C:\\Windows\\")),
+        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    );
+    for missing in [None, Some(""), Some("  ")] {
+        assert_eq!(
+            powershell_path(missing),
+            "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
         );
     }
 }

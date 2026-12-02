@@ -3,7 +3,12 @@ import { useEffect, useState } from "react";
 import { App } from "./App";
 import { FirstRun } from "./FirstRun";
 
-type Status = { windows: boolean; installed: boolean; folder: string };
+type Status = {
+  windows: boolean;
+  installed: boolean;
+  folder: string;
+  update_available?: boolean;
+};
 
 /**
  * On Windows the app is FreeDuet's guided installer (D288): FirstRun is the whole window, before
@@ -17,6 +22,11 @@ export function Root() {
       .catch(() => setStatus({ windows: false, installed: false, folder: "" }));
   }, []);
   if (!status) return null;
-  if (status.windows) return <FirstRun installed={status.installed} />;
+  if (status.windows) return (
+      <FirstRun
+        installed={status.installed}
+        updateAvailable={status.update_available === true}
+      />
+    );
   return <App />;
 }

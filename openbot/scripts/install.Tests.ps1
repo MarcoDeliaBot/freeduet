@@ -102,6 +102,13 @@ Describe 'Text readers and path helpers' {
         ConvertTo-WslPath -WindowsPath 'D:\' | Should -Be '/mnt/d'
         ConvertTo-WslPath -WindowsPath '\\server\share\freeduet' | Should -BeNullOrEmpty
     }
+    It 'keeps a space and non-ASCII letters in a user name as they are' {
+        ConvertTo-WslPath -WindowsPath 'C:\Users\John Smith\AppData\Local\com.freeduet.desktop\freeduet' | Should -Be '/mnt/c/Users/John Smith/AppData/Local/com.freeduet.desktop/freeduet'
+        $zoe = 'C:\Users\Zo' + [char]0x00EB + '\freeduet'
+        ConvertTo-WslPath -WindowsPath $zoe | Should -Be ('/mnt/c/Users/Zo' + [char]0x00EB + '/freeduet')
+        $niccolo = 'D:\Users\Niccol' + [char]0x00F2 + ' Rossi\freeduet'
+        ConvertTo-WslPath -WindowsPath $niccolo | Should -Be ('/mnt/d/Users/Niccol' + [char]0x00F2 + ' Rossi/freeduet')
+    }
     It 'quotes only the arguments that contain a space or a double quote' {
         Join-CommandLine -Arguments @('--install', '-d', 'Ubuntu-24.04', '--no-launch') | Should -Be '--install -d Ubuntu-24.04 --no-launch'
         Join-CommandLine -Arguments @('--distribution', 'Ubuntu-24.04', 'bash', '/mnt/c/Users/John Smith/freeduet/openbot/scripts/install.sh', '--yes') | Should -Be '--distribution Ubuntu-24.04 bash "/mnt/c/Users/John Smith/freeduet/openbot/scripts/install.sh" --yes'

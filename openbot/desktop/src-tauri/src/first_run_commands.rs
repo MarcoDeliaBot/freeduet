@@ -19,6 +19,8 @@ pub struct Status {
     /// The install finished here before (or the person said FreeDuet is already here).
     installed: bool,
     folder: String,
+    /// The folder was unpacked by an older installer: this one carries a newer FreeDuet.
+    update_available: bool,
 }
 
 fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -30,10 +32,20 @@ fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 #[tauri::command]
 pub fn first_run_status(app: tauri::AppHandle) -> Status {
     let dir = data_dir(&app).unwrap_or_default();
+    let update_available = app
+        .path()
+        .resolve(
+            first_run::SOURCE_ARCHIVE,
+            tauri::path::BaseDirectory::Resource,
+        )
+        .ok()
+        .and_then(|archive| first_run::source_state(&archive, &dir).ok())
+        == Some(first_run::SourceState::Stale);
     Status {
         windows: cfg!(windows),
         installed: dir.join(MARKER).exists(),
         folder: dir.display().to_string(),
+        update_available,
     }
 }
 
@@ -63,7 +75,7 @@ fn run_blocking(app: tauri::AppHandle, mode: Mode, service: bool) -> Result<Snap
     let log_path = dir.join("logs").join(format!("install-{stamp}.log"));
     let mut log = std::fs::File::create(&log_path).map_err(|e| e.to_string())?;
     let log_text = log_path.display().to_string();
-    let checkout = match first_run::ensure_source(&archive, &dir) {
+    let checkout = match first_run::ensure_source(&archive, &dir, mode == Mode::Install) {
         Ok(path) => path,
         Err(reason) => {
             let mut session = first_run::Session::new(mode, service);

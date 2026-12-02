@@ -56,7 +56,13 @@ const WORD: Record<StepState, string> = {
  * state. The script does the work; this window says what is happening, in plain words, and keeps
  * every password and every Windows prompt with the person.
  */
-export function FirstRun({ installed }: { installed: boolean }) {
+export function FirstRun({
+  installed,
+  updateAvailable = false,
+}: {
+  installed: boolean;
+  updateAvailable?: boolean;
+}) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState<"check" | "install" | null>(null);
   const [service, setService] = useState(false);
@@ -111,11 +117,25 @@ export function FirstRun({ installed }: { installed: boolean }) {
           <h1 id="fdr-title">FreeDuet is installed</h1>
           <p className="fdr-lead">
             It runs inside Ubuntu on this computer. Open it to connect your AI.
+            {updateAvailable &&
+              " This installer carries a newer FreeDuet: Update puts its files over the old ones and keeps your settings and data."}
           </p>
           <div className="fdr-actions">
             <ExternalLink className="fdr-primary" href={CONNECT_URL}>
               Open FreeDuet
             </ExternalLink>
+            {updateAvailable && (
+              <button
+                type="button"
+                className="fdr-quiet"
+                onClick={() => {
+                  setReady(false);
+                  void run("install", service);
+                }}
+              >
+                Update FreeDuet
+              </button>
+            )}
             <button
               type="button"
               className="fdr-quiet"

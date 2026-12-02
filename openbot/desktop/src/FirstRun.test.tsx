@@ -278,3 +278,22 @@ test("the steps follow the script's lines as they arrive", async () => {
   expect(view.getByText("Install WSL")).toBeTruthy();
   expect(view.getByText("Working")).toBeTruthy();
 });
+
+test("a newer bundled FreeDuet offers Update, which runs the install and keeps the ready card otherwise", async () => {
+  responses.first_run_install = [
+    snapshot({ outcome: "done", exit_code: 0 }),
+  ];
+  const view = render(<FirstRun installed={true} updateAvailable={true} />);
+  await view.findByText("FreeDuet is installed");
+  fireEvent.click(view.getByText("Update FreeDuet"));
+  await waitFor(() =>
+    expect(calls.some((c) => c.command === "first_run_install")).toBe(true),
+  );
+  await view.findByText("FreeDuet is installed");
+});
+
+test("no Update button when the bundle is not newer", async () => {
+  const view = render(<FirstRun installed={true} />);
+  await view.findByText("FreeDuet is installed");
+  expect(view.queryByText("Update FreeDuet")).toBeNull();
+});
