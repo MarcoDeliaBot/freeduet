@@ -635,12 +635,10 @@ export function ConnectYourAiBody({
                   // On a narrow screen the steps sit under the tiles: bring them into view.
                   setTimeout(() => {
                     if (window.matchMedia?.("(max-width: 899px)").matches)
-                      document
-                        .getElementById("fdc-chose")
-                        ?.scrollIntoView?.({
-                          block: "start",
-                          behavior: "smooth",
-                        });
+                      document.getElementById("fdc-chose")?.scrollIntoView?.({
+                        block: "start",
+                        behavior: "smooth",
+                      });
                   }, 0);
                 }}
                 picked={item.id === picked}
