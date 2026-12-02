@@ -407,11 +407,6 @@ export function EngineMembersList({
       {!usable && block && block !== "choices_unreadable" ? (
         <p className="mt-3 text-duet-ink-2 text-sm">{blockText(block, t)}</p>
       ) : null}
-      {usable ? (
-        <p className="mt-3 text-duet-ink-2 text-sm">
-          {t("engines.order.note")}
-        </p>
-      ) : null}
       {failure ? (
         <p className="mt-3 mb-2 text-destructive text-sm" role="alert">
           {failure}
