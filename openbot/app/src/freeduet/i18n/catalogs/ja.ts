@@ -4616,5 +4616,15 @@ export const ja: Catalog<typeof EN> = {
     "FreeDuet はこの提供元の価格ページを読めなかったため、実行しません。何も変更されていません。",
   "engines.providers.refusal.paid_card":
     "このカードはお金を使います：月の上限を入力して、カードの「保存」ボタンを使ってください。何も変更されていません。",
+  // D287-review
+  "engines.paid.shared":
+    "有料エンジンは月額の上限を1つだけ共有します。現在の上限：月 {cap} {currency}。",
+  "engines.paid.replace":
+    "共有の上限 {old} {currency} を {new} {currency} に置き換える。",
+  "engines.paid.clear": "停止した理由を読みました：再開する",
+  "engines.paid.cleared":
+    "再開しました。費用が報告されなかったターンは数えません。プロバイダー自身の利用状況ページを確認してください。",
+  "engines.providers.refusal.cap_replace":
+    "有料エンジンは月額の上限を1つ共有しており、この保存で変更されます。置き換えるにはチェックを入れてください。何も保存されていません。",
   // D286-engines-end
 };

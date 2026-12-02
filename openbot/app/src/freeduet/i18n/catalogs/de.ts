@@ -4696,5 +4696,16 @@ export const de: Catalog<typeof EN> = {
     "FreeDuet konnte die Preisseite dieses Anbieters nicht lesen und führt sie deshalb nicht aus. Nichts wurde geändert.",
   "engines.providers.refusal.paid_card":
     "Diese Karte gibt dein Geld aus: Nutze ihre Schaltfläche Speichern mit einem Monatslimit. Nichts wurde geändert.",
+  // D287-review
+  "engines.paid.shared":
+    "Deine kostenpflichtigen Engines teilen sich EIN Monatslimit. Aktuell gültig: {cap} {currency} pro Monat.",
+  "engines.paid.replace":
+    "Das gemeinsame Limit von {old} {currency} durch {new} {currency} ersetzen.",
+  "engines.paid.clear":
+    "Ich habe gelesen, warum sie angehalten hat: wieder starten",
+  "engines.paid.cleared":
+    "Wieder gestartet. Durchläufe, die ihre Kosten nicht gemeldet haben, werden nicht gezählt: Prüfe die Nutzungsseite des Anbieters.",
+  "engines.providers.refusal.cap_replace":
+    "Deine kostenpflichtigen Engines teilen sich ein Monatslimit, und dieses Speichern würde es ändern. Setze den Haken, um es zu ersetzen. Es wurde nichts gespeichert.",
   // D286-engines-end
 };

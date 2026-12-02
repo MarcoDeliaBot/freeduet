@@ -4427,6 +4427,16 @@ export const EN = {
     "FreeDuet could not read this provider's price page, so it does not run it. Nothing was changed.",
   "engines.providers.refusal.paid_card":
     "This card spends your money: use its Save button with a monthly limit. Nothing was changed.",
+  // D287-review
+  "engines.paid.shared":
+    "Your paid engines share ONE monthly limit. In force now: {cap} {currency} a month.",
+  "engines.paid.replace":
+    "Replace the shared limit of {old} {currency} with {new} {currency}.",
+  "engines.paid.clear": "I read why it stopped: start it again",
+  "engines.paid.cleared":
+    "Started again. The turns that did not report their cost are not counted: check the provider's own usage page.",
+  "engines.providers.refusal.cap_replace":
+    "Your paid engines share one monthly limit, and this Save would change it. Tick the box to replace it. Nothing was saved.",
   // D286-engines-end
 } satisfies Entries;
 

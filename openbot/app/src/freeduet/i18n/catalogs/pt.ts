@@ -4696,5 +4696,15 @@ export const pt: Catalog<typeof EN> = {
     "O FreeDuet não conseguiu ler a página de preços deste fornecedor, então não o executa. Nada foi alterado.",
   "engines.providers.refusal.paid_card":
     "Este cartão gasta o seu dinheiro: use o botão Salvar dele com um limite mensal. Nada foi alterado.",
+  // D287-review
+  "engines.paid.shared":
+    "Os seus motores pagos partilham UM só limite mensal. Em vigor agora: {cap} {currency} por mês.",
+  "engines.paid.replace":
+    "Substituir o limite partilhado de {old} {currency} por {new} {currency}.",
+  "engines.paid.clear": "Li porque parou: voltar a iniciar",
+  "engines.paid.cleared":
+    "Iniciado de novo. Os turnos que não indicaram o seu custo não são contados: verifique a página de utilização do fornecedor.",
+  "engines.providers.refusal.cap_replace":
+    "Os seus motores pagos partilham um só limite mensal e esta gravação alterá-lo-ia. Assinale a caixa para o substituir. Nada foi guardado.",
   // D286-engines-end
 };

@@ -4166,5 +4166,15 @@ export const zh: Catalog<typeof EN> = {
     "FreeDuet 无法读取该服务商的价格页面，所以不会运行它。没有任何更改。",
   "engines.providers.refusal.paid_card":
     "这张卡片会花你的钱：请填写每月上限后使用它的“保存”按钮。没有任何更改。",
+  // D287-review
+  "engines.paid.shared":
+    "你的付费引擎共用同一个月度额度。当前生效：每月 {cap} {currency}。",
+  "engines.paid.replace":
+    "把共用额度 {old} {currency} 替换为 {new} {currency}。",
+  "engines.paid.clear": "我已了解它停止的原因：重新启动",
+  "engines.paid.cleared":
+    "已重新启动。未报告费用的回合不计入：请查看服务商自己的用量页面。",
+  "engines.providers.refusal.cap_replace":
+    "你的付费引擎共用同一个月度额度，此次保存会更改它。勾选方框以替换。未保存任何内容。",
   // D286-engines-end
 };

@@ -60,6 +60,8 @@ export function PaidCard({
   const [chosen, setChosen] = useState<string[]>(card.useFor?.chosen ?? []);
   const [check, setCheck] = useState<Check | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  // D287 review: the limit is one for all paid engines; a Save that would change one other engines live under needs a tick.
+  const [replace, setReplace] = useState(false);
   const money = (value: number) =>
     formatNumber(value, language, {
       style: "currency",
@@ -83,6 +85,7 @@ export function PaidCard({
             monthlyCap: cap.trim(),
             model,
             members: chosen,
+            replaceCap: replace,
           },
           fallback: t("engines.providers.saveFailed"),
         },
@@ -90,6 +93,17 @@ export function PaidCard({
       const answer = (await response.json()) as { test?: Check };
       setCheck(answer.test ?? null);
       setSaid(t("engines.paid.saved"));
+      onChanged();
+    },
+  });
+  const clear = useMutation({
+    mutationFn: async () => {
+      setCheck(null);
+      await call(
+        `${basePath}/${encodeURIComponent(card.id)}/paid/clear-unknown`,
+        { method: "POST", fallback: t("engines.providers.changeFailed") },
+      );
+      setSaid(t("engines.paid.cleared"));
       onChanged();
     },
   });
@@ -106,15 +120,23 @@ export function PaidCard({
   });
 
   const locked = !canChange;
-  const busy = save.isPending || off.isPending;
+  const busy = save.isPending || off.isPending || clear.isPending;
   const on = card.enabled;
+  const typed = Number(cap.trim().replace(",", "."));
+  // Another paid engine lives under a different limit than the one typed: the person must tick before it is replaced.
+  const replacing =
+    paid.sharedCap !== null &&
+    Number.isFinite(typed) &&
+    typed !== paid.sharedCap &&
+    cap.trim() !== "";
   const canSave =
     !locked &&
     !busy &&
     cap.trim() !== "" &&
     model !== "" &&
-    (card.keySaved || key.trim() !== "");
-  const failure = save.error ?? off.error;
+    (card.keySaved || key.trim() !== "") &&
+    (!replacing || replace);
+  const failure = save.error ?? off.error ?? clear.error;
   const stateLabel = on ? t("engines.page.on") : t("engines.page.off");
   const state = on ? "on" : "off";
   const until = paid.heldUntil ?? "";
@@ -156,7 +178,32 @@ export function PaidCard({
         <span className="type-label text-duet-ink-2">
           {t("engines.paid.capHint")}
         </span>
+        {paid.sharedCap !== null ? (
+          <span
+            className="type-label text-duet-amber"
+            data-testid="paid-shared"
+          >
+            {t("engines.paid.shared", {
+              cap: formatNumber(paid.sharedCap, language),
+              currency: paid.currency,
+            })}
+          </span>
+        ) : null}
       </label>
+      {replacing && paid.sharedCap !== null ? (
+        <label className="type-label flex items-center gap-2">
+          <input
+            checked={replace}
+            onChange={() => setReplace((now) => !now)}
+            type="checkbox"
+          />
+          {t("engines.paid.replace", {
+            old: formatNumber(paid.sharedCap, language),
+            new: formatNumber(typed, language),
+            currency: paid.currency,
+          })}
+        </label>
+      ) : null}
       <label className="grid gap-1" htmlFor={`${ids}-model`}>
         <span className="type-label text-duet-ink-2">
           {t("engines.paid.model")}
@@ -264,6 +311,17 @@ export function PaidCard({
                   ? t("engines.paid.heldMonthly", { until })
                   : t("engines.paid.heldUnknown")}
             </p>
+          ) : null}
+          {paid.held === "unknown" ? (
+            <div className="fde-actions">
+              <Button
+                disabled={locked || busy}
+                onClick={() => clear.mutate()}
+                variant="outline"
+              >
+                {t("engines.paid.clear")}
+              </Button>
+            </div>
           ) : null}
         </>
       ) : null}

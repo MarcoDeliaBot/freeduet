@@ -46,7 +46,7 @@ beforeEach(() => {
     async (path: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const url = new URL(String(path), "http://localhost");
       if (url.pathname === "/api/agents") return Response.json([]);
-      if (url.pathname.endsWith("/paid")) {
+      if (url.pathname.includes("/paid")) {
         calls.push({
           method: init?.method ?? "GET",
           path: url.pathname,
@@ -72,6 +72,9 @@ const paidView = (over: Partial<PaidView> = {}): PaidView => ({
   unknownTurns: 0,
   held: null,
   heldUntil: null,
+  sharedCap: null,
+  sharedWith: [],
+  sharedByHand: 0,
   ...over,
 });
 const card = (over: Partial<ProviderView> = {}): ProviderView => ({
@@ -148,7 +151,13 @@ test("Save is not possible without a limit, a model and a key, and sends all of 
   expect(calls[0]).toEqual({
     method: "PUT",
     path: "/api/freeduet/engines/providers/google-paid/paid",
-    body: { key: KEY, monthlyCap: "9", model: "gemini-2.5-flash", members: [] },
+    body: {
+      key: KEY,
+      monthlyCap: "9",
+      model: "gemini-2.5-flash",
+      members: [],
+      replaceCap: false,
+    },
   });
   await waitFor(() => expect(key.value).toBe("")); // emptied: the page never holds it again
   expect(view.container.innerHTML).not.toContain(KEY);
@@ -268,4 +277,114 @@ test("the paid card has its texts in all twelve languages, and every placeholder
       }
     }
   }
+});
+
+test("a limit shared with another paid engine is shown, and a different one needs a tick before Save", async () => {
+  const view = draw(
+    card({ paid: paidView({ sharedCap: 20, sharedWith: ["zai-paid"] }) }),
+  );
+  const shared =
+    within(view.container).getByTestId("paid-shared").textContent ?? "";
+  expect(shared).toContain("20");
+  const user = userEvent.setup({ document });
+  const key = view.container.querySelector<HTMLInputElement>(
+    "input[type='password']",
+  ) as HTMLInputElement;
+  const cap = view.container.querySelector<HTMLInputElement>(
+    "input[inputmode='decimal']",
+  ) as HTMLInputElement;
+  const model = view.container.querySelector("select") as HTMLSelectElement;
+  const save = within(view.container).getByRole("button", {
+    name: SOURCE["engines.paid.save"],
+  }) as HTMLButtonElement;
+  await user.type(key, KEY);
+  await user.selectOptions(model, "gemini-2.5-flash");
+  await user.type(cap, "9");
+  // 9 is not the 20 in force: the tick appears and Save waits for it
+  const tick = await within(view.container).findByRole("checkbox", {
+    name: /20.*9/,
+  });
+  expect(save.disabled).toBe(true);
+  fireEvent.click(tick);
+  await waitFor(() => expect(save.disabled).toBe(false));
+  fireEvent.click(save);
+  await waitFor(() => expect(calls.length).toBe(1));
+  expect((calls[0]?.body as { replaceCap: boolean }).replaceCap).toBe(true);
+});
+
+test("the same limit as the one in force needs no tick", async () => {
+  const view = draw(
+    card({ paid: paidView({ sharedCap: 9, sharedWith: ["zai-paid"] }) }),
+  );
+  const user = userEvent.setup({ document });
+  await user.type(
+    view.container.querySelector("input[type='password']") as HTMLInputElement,
+    KEY,
+  );
+  await user.selectOptions(
+    view.container.querySelector("select") as HTMLSelectElement,
+    "gemini-2.5-flash",
+  );
+  await user.type(
+    view.container.querySelector(
+      "input[inputmode='decimal']",
+    ) as HTMLInputElement,
+    "9",
+  );
+  expect(
+    within(view.container).queryAllByRole("checkbox", { name: /9/ }).length,
+  ).toBe(0);
+  const save = within(view.container).getByRole("button", {
+    name: SOURCE["engines.paid.save"],
+  }) as HTMLButtonElement;
+  await waitFor(() => expect(save.disabled).toBe(false));
+});
+
+test("a card held for an unknown cost has one button to start it again, after the person read the reason", async () => {
+  const view = draw(
+    card({
+      enabled: true,
+      keySaved: true,
+      model: "gemini-2.5-flash",
+      paid: paidView({
+        capMonthly: 9,
+        capDaily: 0.9,
+        spentMonth: 1,
+        spentToday: 0,
+        unknownTurns: 1,
+        held: "unknown",
+      }),
+    }),
+  );
+  fireEvent.click(
+    within(view.container).getByRole("button", {
+      name: SOURCE["engines.paid.clear"],
+    }),
+  );
+  await waitFor(() => expect(calls.length).toBe(1));
+  expect(calls[0]).toMatchObject({
+    method: "POST",
+    path: "/api/freeduet/engines/providers/google-paid/paid/clear-unknown",
+  });
+  // a held card for a daily or monthly limit has no such button: only the clock or the person's own limit ends those
+  const monthly = draw(
+    card({
+      enabled: true,
+      keySaved: true,
+      model: "gemini-2.5-flash",
+      paid: paidView({
+        capMonthly: 9,
+        capDaily: 0.9,
+        spentMonth: 9,
+        spentToday: 0,
+        held: "monthly",
+        heldUntil: "2026-12-31 23:59 UTC",
+      }),
+    }),
+  );
+  expect(
+    within(monthly.container).queryAllByRole("button", {
+      name: SOURCE["engines.paid.clear"],
+    }).length,
+  ).toBe(0);
 });

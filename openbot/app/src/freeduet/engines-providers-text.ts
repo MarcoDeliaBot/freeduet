@@ -42,6 +42,10 @@ export type PaidView = {
   unknownTurns: number;
   held: "daily" | "monthly" | "unknown" | null;
   heldUntil: string | null;
+  /** The one limit all paid engines share, when another paid engine is on (D287 review). */
+  sharedCap: number | null;
+  sharedWith: string[];
+  sharedByHand: number;
 };
 
 /** One card as the server sends it (server/src/freeduet/engines-routes.ts, `ProviderView`). Never a key. */
@@ -313,6 +317,7 @@ const REFUSALS = {
   cap_shape: "engines.providers.refusal.cap_shape",
   model_no_price: "engines.providers.refusal.model_no_price",
   paid_not_ready: "engines.providers.refusal.paid_not_ready",
+  cap_replace: "engines.providers.refusal.cap_replace",
   no_price: "engines.providers.refusal.no_price",
   paid_card: "engines.providers.refusal.paid_card",
   not_paid_card: "engines.providers.refusal.invalid",

@@ -4488,5 +4488,15 @@ export const ko: Catalog<typeof EN> = {
     "FreeDuet이 이 제공업체의 가격 페이지를 읽지 못해 실행하지 않습니다. 아무것도 바뀌지 않았습니다.",
   "engines.providers.refusal.paid_card":
     "이 카드는 당신의 돈을 씁니다. 월 한도를 입력하고 카드의 저장 버튼을 사용하세요. 아무것도 바뀌지 않았습니다.",
+  // D287-review
+  "engines.paid.shared":
+    "유료 엔진은 월 한도 하나를 함께 사용합니다. 현재 적용 중: 월 {cap} {currency}.",
+  "engines.paid.replace":
+    "공유 한도 {old} {currency}을(를) {new} {currency}(으)로 바꿉니다.",
+  "engines.paid.clear": "멈춘 이유를 읽었습니다: 다시 시작",
+  "engines.paid.cleared":
+    "다시 시작했습니다. 비용을 보고하지 않은 턴은 집계되지 않습니다. 제공업체의 사용량 페이지를 확인하세요.",
+  "engines.providers.refusal.cap_replace":
+    "유료 엔진은 월 한도 하나를 함께 사용하며, 이번 저장은 그것을 바꿉니다. 바꾸려면 상자를 선택하세요. 아무것도 저장되지 않았습니다.",
   // D286-engines-end
 };

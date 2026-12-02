@@ -4726,5 +4726,15 @@ export const fr: Catalog<typeof EN> = {
     "FreeDuet n'a pas pu lire la page des prix de ce fournisseur, donc il ne le lance pas. Rien n'a changé.",
   "engines.providers.refusal.paid_card":
     "Cette carte dépense ton argent : utilise son bouton Enregistrer avec une limite mensuelle. Rien n'a changé.",
+  // D287-review
+  "engines.paid.shared":
+    "Vos moteurs payants partagent UNE seule limite mensuelle. En vigueur : {cap} {currency} par mois.",
+  "engines.paid.replace":
+    "Remplacer la limite partagée de {old} {currency} par {new} {currency}.",
+  "engines.paid.clear": "J'ai lu pourquoi il s'est arrêté : le relancer",
+  "engines.paid.cleared":
+    "Relancé. Les tours qui n'ont pas indiqué leur coût ne sont pas comptés : vérifiez la page d'utilisation du fournisseur.",
+  "engines.providers.refusal.cap_replace":
+    "Vos moteurs payants partagent une seule limite mensuelle et cet enregistrement la changerait. Cochez la case pour la remplacer. Rien n'a été enregistré.",
   // D286-engines-end
 };

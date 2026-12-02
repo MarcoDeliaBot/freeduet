@@ -4772,5 +4772,16 @@ export const pl: Catalog<typeof EN> = {
     "FreeDuet nie mógł odczytać strony z cennikiem tego dostawcy, więc go nie uruchamia. Nic nie zmieniono.",
   "engines.providers.refusal.paid_card":
     "Ta karta wydaje Twoje pieniądze: użyj jej przycisku Zapisz z limitem miesięcznym. Nic nie zmieniono.",
+  // D287-review
+  "engines.paid.shared":
+    "Twoje płatne silniki dzielą JEDEN limit miesięczny. Obowiązuje teraz: {cap} {currency} miesięcznie.",
+  "engines.paid.replace":
+    "Zastąp wspólny limit {old} {currency} kwotą {new} {currency}.",
+  "engines.paid.clear":
+    "Przeczytałem, dlaczego się zatrzymał: uruchom ponownie",
+  "engines.paid.cleared":
+    "Uruchomiono ponownie. Tury, które nie podały swojego kosztu, nie są liczone: sprawdź stronę użycia u dostawcy.",
+  "engines.providers.refusal.cap_replace":
+    "Twoje płatne silniki dzielą jeden limit miesięczny, a ten zapis by go zmienił. Zaznacz pole, aby go zastąpić. Nic nie zapisano.",
   // D286-engines-end
 };

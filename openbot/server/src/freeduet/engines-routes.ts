@@ -476,7 +476,9 @@ function paidOf(value: unknown): PaidView | null {
     held: PAID_HELD.find((known) => known === raw.held) ?? null,
     sharedCap: money("sharedCap"),
     sharedWith: (Array.isArray(raw.sharedWith) ? raw.sharedWith : [])
-      .filter((id): id is ProviderId => PROVIDER_IDS.some((known) => known === id))
+      .filter((id): id is ProviderId =>
+        PROVIDER_IDS.some((known) => known === id),
+      )
       .slice(0, 16),
     sharedByHand:
       typeof raw.sharedByHand === "number" && raw.sharedByHand >= 0
@@ -1674,7 +1676,11 @@ export function createEnginesRoutes(
     const { refused, viaTunnel, id } = await providerGuard(context);
     if (refused || !id) return refused as Response;
     if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
-    const answer = await callPanel(reach(), "POST", `/${id}/paid/clear-unknown`);
+    const answer = await callPanel(
+      reach(),
+      "POST",
+      `/${id}/paid/clear-unknown`,
+    );
     const card = providerOf(
       (answer?.body as { provider?: unknown } | null)?.provider,
     );

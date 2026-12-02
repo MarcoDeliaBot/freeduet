@@ -4498,5 +4498,15 @@ export const tr: Catalog<typeof EN> = {
     "FreeDuet bu sağlayıcının fiyat sayfasını okuyamadı, bu yüzden çalıştırmıyor. Hiçbir şey değişmedi.",
   "engines.providers.refusal.paid_card":
     "Bu kart paranı harcar: Kaydet düğmesini aylık bir sınırla kullan. Hiçbir şey değişmedi.",
+  // D287-review
+  "engines.paid.shared":
+    "Ücretli motorlarınız TEK bir aylık limiti paylaşır. Şu an geçerli: ayda {cap} {currency}.",
+  "engines.paid.replace":
+    "{old} {currency} olan ortak limiti {new} {currency} ile değiştir.",
+  "engines.paid.clear": "Neden durduğunu okudum: yeniden başlat",
+  "engines.paid.cleared":
+    "Yeniden başlatıldı. Maliyetini bildirmeyen turlar sayılmaz: sağlayıcının kendi kullanım sayfasına bakın.",
+  "engines.providers.refusal.cap_replace":
+    "Ücretli motorlarınız tek bir aylık limiti paylaşır ve bu kayıt onu değiştirir. Değiştirmek için kutuyu işaretleyin. Hiçbir şey kaydedilmedi.",
   // D286-engines-end
 };
