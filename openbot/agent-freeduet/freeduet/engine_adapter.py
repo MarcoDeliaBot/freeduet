@@ -13,6 +13,7 @@ the adapter: a limit is a fact about one turn, so an engine states it through `D
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from decimal import Decimal
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -48,7 +49,7 @@ class Usage:
 
     input_tokens: int | None = None
     output_tokens: int | None = None
-    cost: float | None = None
+    cost: float | Decimal | None = None  # D287: an exact decimal when it is worked out from the provider's usage and a price
     currency: str | None = None
     #: The cached part of `input_tokens`, when the engine said (the token counter shows them; the ledger ignores them).
     cache_read_tokens: int | None = None

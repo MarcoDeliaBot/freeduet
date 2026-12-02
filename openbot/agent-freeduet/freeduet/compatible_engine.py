@@ -90,6 +90,7 @@ from .engine_adapter import (
     Usage,
 )
 from .engine_errors import EngineLimit, describe
+from .engine_prices import UsageMeter, price_row, turn_cost, table_currency
 from .engines import (
     COMPATIBLE_KIND,
     Engine,
@@ -340,6 +341,24 @@ def note_usage(health: Health, parser: StreamParser) -> None:
         return
 
 
+def note_paid_usage(health: Health, meter: UsageMeter, engine: Engine) -> None:
+    """D287. A PAID engine's turn: what the provider returned for every request of the turn (``meter``, filled by the hop), and the
+    cost worked out from it with the price of this exact model (``engine_prices.turn_cost``). A turn in which no request reached the
+    provider with success reports nothing (nothing was billed). A request that returned no usage, or a model with no price, leaves the
+    cost unknown (None), and the ledger holds the engine. Swallows whatever goes wrong, as ``note_usage`` does."""
+    try:
+        if meter.requests == 0:
+            return
+        cost = turn_cost(price_row(engine.base_url, engine.model), meter)
+        health.usage = Usage(
+            input_tokens=meter.input, output_tokens=meter.output, cost=cost,
+            currency=table_currency() if cost is not None else None,
+            cache_read_tokens=meter.cache_read, cache_write_tokens=meter.cache_write,
+        )
+    except Exception:  # noqa: BLE001
+        return
+
+
 def failure_event(
     parser: StreamParser, label: str, scrub: Scrubber, stderr: str = "", exit_code: int | None = None, *, keyless: bool = False,
     openrouter: bool = False, pictures=(),
@@ -528,6 +547,8 @@ class CompatibleEngine(EngineAdapter):
         keyless = self._engine.no_key
         via_openrouter = is_openrouter(self._engine.base_url)  # D121: only OpenRouter's wording of an upstream limit is read
         scrub = Scrubber(None if keyless else key)
+        paid = self._engine.billing == "metered"
+        meter = UsageMeter() if paid else None  # D287: every request of this turn is counted at the hop
         parser = StreamParser()
         stderr = bytearray()  # raw, bounded, and only ever read through said()
         tasks: set[asyncio.Task] = set()
@@ -580,8 +601,8 @@ class CompatibleEngine(EngineAdapter):
             openai_format = self._engine.format == "openai"  # D273: the hop translates; the model is pinned to the entry's one
             pinned = (
                 self._engine.model
-                if openai_format or live or (self._engine.billing == "free" and is_openrouter(self._engine.base_url))
-                else None
+                if openai_format or live or paid or (self._engine.billing == "free" and is_openrouter(self._engine.base_url))
+                else None  # D287: a paid engine asks for the one model that was priced, whatever the CLI asks for
             )
             patience = first_answer_limit(self._engine)  # D108: None for anything that is not a local model
             proxy = await SystemRoleProxy(
@@ -593,6 +614,7 @@ class CompatibleEngine(EngineAdapter):
                 thought_signatures=openai_format and is_google_ai_studio(self._engine.base_url),  # D276
                 google_limits=(openai_format or live) and is_google_ai_studio(self._engine.base_url),  # D280
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
+                meter=meter,
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
             _bypass_proxy(env, "127.0.0.1")
@@ -652,7 +674,8 @@ class CompatibleEngine(EngineAdapter):
                 or agui.run_error(f"{self.label} ended without an answer.")
             )
         finally:
-            note_usage(health, parser)  # whatever the stream said so far, even when the segment stops this engine early
+            if meter is None:
+                note_usage(health, parser)  # whatever the stream said so far, even when the segment stops this engine early
             await claude_cli.stop(process)
             # The CLI's process group is gone: let its pipes reach end of file, so the subprocess
             # transport closes with the segment rather than some time after it.
@@ -666,6 +689,11 @@ class CompatibleEngine(EngineAdapter):
                     await task
             if proxy is not None:
                 await proxy.__aexit__(None, None, None)
+            if meter is not None:
+                # D287: the hop's own count, read once the hop has closed (a request still open then counts as unknown). The CLI's
+                # stream is not used for a paid engine: it can miss the small background requests the CLI makes, which the provider
+                # bills all the same.
+                note_paid_usage(health, meter, self._engine)
 
 
 def adapters_from_config(config: EnginesConfig, binary: str | None = None) -> dict[str, EngineAdapter]:

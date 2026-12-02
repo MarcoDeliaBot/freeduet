@@ -96,5 +96,5 @@ def test_a_paid_gateway_does_not_run_even_with_the_persons_words_and_caps_in_thi
         "chains": {"default": ["paid"]},
         "metered": {"enabled": True, "daily_cap": 2, "monthly_cap": 9, "enforce": "ledger", "currency": "USD"},
     })
-    assert engines_mod.PAID_GATEWAYS_OPEN is False and dict(engines_mod.COST_REPORTING_KINDS) == {}
+    assert engines_mod.PAID_GATEWAYS_OPEN is False and dict(engines_mod.COST_REPORTING_KINDS) == {}  # the closed gate of D286 (conftest)
     assert engines_mod.exclusion_reason(config.engines["paid"], config) is not None

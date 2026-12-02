@@ -19,6 +19,26 @@ from helpers import MANAGED_TOKEN, TOOL_TOKEN
 
 TESTS = Path(__file__).parent
 
+# D287. On 2 December 2026 the maintainer opened the paid-gateway switch (`engines.PAID_GATEWAYS_OPEN`) and the cost kinds were listed.
+# The tests written before that day pin the MECHANICS of the closed gate (what a refused paid engine says, how the ledger holds an
+# engine) and open the gate for themselves where they need it. So that they keep pinning exactly that, they run against the closed
+# gate of the earlier releases, unless a file is named in OPEN_GATE_FILES (the D287 tests: the real, open gate). `REAL_GATE` is what
+# the code says, read before any test changed it, for the tests that pin the release as it is.
+from freeduet import engines as _engines  # noqa: E402
+
+REAL_GATE = (_engines.PAID_GATEWAYS_OPEN, dict(_engines.COST_REPORTING_KINDS))
+OPEN_GATE_FILES = frozenset({"test_paid_credits_d287.py", "test_price_table_d287.py", "test_usage_meter_d287.py", "test_paid_card_d287.py"})
+
+
+@pytest.fixture(autouse=True)
+def _the_gate_of_the_earlier_releases(request, monkeypatch):
+    if request.node.path.name in OPEN_GATE_FILES:
+        return
+    from types import MappingProxyType
+
+    monkeypatch.setattr(_engines, "PAID_GATEWAYS_OPEN", False)
+    monkeypatch.setattr(_engines, "COST_REPORTING_KINDS", MappingProxyType({}))
+
 AGENTS_YAML = """\
 agents:
   - id: freeduet

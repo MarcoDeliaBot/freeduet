@@ -109,6 +109,8 @@ def open_the_gate(monkeypatch, currency: str = "EUR", *, switch: bool = True, re
     report what a turn costs (here, in `currency`)."""
     monkeypatch.setattr(engines, "PAID_GATEWAYS_OPEN", switch)
     monkeypatch.setattr(engines, "COST_REPORTING_KINDS", MappingProxyType({COMPATIBLE_KIND: currency} if reporting else {}))
+    # D287: these tests pin the ledger, not the price table: every model has a price for them (the price rule has its own tests).
+    monkeypatch.setattr(engines, "price_row", lambda base_url, model: object())
 
 
 def paid_team(
