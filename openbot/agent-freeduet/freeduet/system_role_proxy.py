@@ -283,6 +283,10 @@ class SystemRoleProxy:
         try:
             upstream = self._client.build_request(method, self._base + path.path + (f"?{path.query}" if path.query else ""), headers=sent, content=body)
             response = await self._client.send(upstream, stream=True)
+        except asyncio.CancelledError:
+            if counting:
+                self._meter.unknown(bound)  # D287: cancelled while the request may be on its way (it cannot be told): counted at its bound
+            raise
         except httpx.HTTPError as error:
             if counting and _may_have_been_billed(error):
                 self._meter.unknown(bound)  # D287: sent, and no answer came back: counted at the most it could have cost
@@ -381,6 +385,10 @@ class SystemRoleProxy:
                 "POST", self._base + "/chat/completions", headers=sent, content=serialized
             )
             response = await self._client.send(upstream, stream=True)
+        except asyncio.CancelledError:
+            if self._meter is not None:
+                self._meter.unknown(bound)  # D287: as on the Anthropic path; the cancellation is never swallowed
+            raise
         except httpx.TimeoutException as error:
             if self._meter is not None and _may_have_been_billed(error):
                 self._meter.unknown(bound)  # D287: the request was sent: the provider may have billed it

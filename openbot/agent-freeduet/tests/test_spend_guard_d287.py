@@ -275,3 +275,55 @@ def test_a_connect_error_is_not_counted_on_the_anthropic_path():
 
     status, meter = asyncio.run(run())
     assert status == 502 and meter.requests == 0
+
+
+# ── D287 review 3: a task cancelled while the request is on its way ───────────────────────────────────────────
+
+
+def _cancelled_during_send(anthropic: bool):
+    """Drives the hop's own request handler for one request to a provider that never answers and cancels it mid-send; returns the meter
+    and whether the CancelledError reached the caller."""
+    async def run():
+        meter = UsageMeter()
+
+        async def silent(reader, writer):
+            await reader.read(65536)
+            await asyncio.sleep(2)
+
+        server = await asyncio.start_server(silent, "127.0.0.1", 0)
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}" + ("" if anthropic else "/v1")
+        body = json.dumps(messages_request()).encode()
+        request = ("POST", "/v1/messages", [("content-type", "application/json"), ("authorization", "Bearer k")], body)
+
+        class Sink:
+            def write(self, _data):
+                pass
+
+            async def drain(self):
+                pass
+
+        async with SystemRoleProxy(url, openai_format=not anthropic, pinned_model="m1", meter=meter, read_seconds=20) as proxy:
+            task = asyncio.create_task(proxy._forward(request, Sink()))
+            await asyncio.sleep(0.5)  # the request is sent and nothing comes back
+            task.cancel()
+            try:
+                await task
+                propagated = False
+            except asyncio.CancelledError:
+                propagated = True
+        server.close()
+        return meter, propagated
+
+    return asyncio.run(run())
+
+
+def test_a_task_cancelled_during_the_send_is_counted_at_its_bound_and_the_cancellation_still_propagates_openai_path():
+    meter, propagated = _cancelled_during_send(anthropic=False)
+    assert propagated and meter.bounded == 1 and meter.requests == 1 and meter.complete
+    assert meter.output == messages_request()["max_tokens"]
+
+
+def test_a_task_cancelled_during_the_send_is_counted_at_its_bound_and_the_cancellation_still_propagates_anthropic_path():
+    meter, propagated = _cancelled_during_send(anthropic=True)
+    assert propagated and meter.bounded == 1 and meter.requests == 1 and meter.complete
+    assert meter.output == messages_request()["max_tokens"]
