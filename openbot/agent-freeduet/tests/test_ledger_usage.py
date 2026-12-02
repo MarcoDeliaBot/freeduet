@@ -216,7 +216,10 @@ def test_a_gateway_turn_is_recorded_with_its_tokens_and_no_cost_so_the_ledger_ho
     assert "Hello from the test gateway." in "".join(e.get("delta", "") for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
     row = next(row for row in team.state.snapshot().as_json()["engines"] if row["id"] == "gw")
     engine = row["spend"]["month"]["engine"]
-    assert (engine["turns"], engine["input_tokens"], engine["output_tokens"]) == (1, 1264, 56)
+    # D287 changed this test: it pinned (1, 1264, 56), the tokens of the CLI's stream. A PAID engine's usage is now what the provider
+    # returned at the hop (engine_prices.UsageMeter), and the fake CLI never calls the hop, so nothing was metered: the stream's numbers
+    # are not read at all, and the turn that answered with no usage of the provider's is "cost unknown", as before.
+    assert (engine["turns"], engine["input_tokens"], engine["output_tokens"]) == (1, 0, 0)
     assert engine["cost"] == 0 and engine["cost_unknown_turns"] == 1  # the CLI printed 0.0045..: none of it is in the ledger
     assert row["spend"]["held"] == UNKNOWN and row["state"] == "refused" and row["available"] is False
     second = run_pinned(client, team, "run-2")
@@ -233,6 +236,6 @@ def test_the_file_a_gateway_turn_leaves_holds_numbers_only(client, fake_cli, tmp
     written = (tmp_path / "data" / "engine-ledger.json").read_text()  # next to where the engine state would be (FREEDUET_DATA_DIR)
     document = json.loads(written)
     assert set(document["turns"][0]) == {"at", "engine", "input_tokens", "output_tokens", "cost"}
-    assert document["turns"][0]["cost"] is None and document["turns"][0]["input_tokens"] == 1264
+    assert document["turns"][0]["cost"] is None and document["turns"][0]["input_tokens"] is None  # D287: the CLI's stream is not read
     for private in ("Hello from the test gateway", "Say hello", "freeduet", "canary", str(tmp_path)):
         assert private not in written  # no text of the turn, no member, no key, no path
