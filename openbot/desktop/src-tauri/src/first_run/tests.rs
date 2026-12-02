@@ -471,7 +471,6 @@ fn install_sh_status_five_after_the_hand_over_is_the_same_stop() {
     assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
     assert_eq!(snap.failed_step, None);
     assert!(snap.reason.unwrap().contains("/srv/fd/freeduet"));
-    assert_eq!(Outcome::from_exit(5), Outcome::AlreadyInstalled);
     assert_eq!(Outcome::from_exit(6), Outcome::Other);
 }
 
@@ -838,4 +837,48 @@ fn a_stamp_with_invalid_utf8_counts_as_old_an_install_overlays_and_keeps_env() {
         "SECRET=kept"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn status_five_with_no_installed_text_is_a_failure_not_an_installed_freeduet() {
+    // Windows' ACCESS_DENIED: a failing wsl.exe or powershell.exe.
+    let fake = Fake::new(vec!["Access is denied."], 5);
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::Other));
+    assert!(snap.failed_step.is_some());
+    assert!(snap.steps.iter().any(|s| s.state == StepState::Failed));
+    assert_eq!(Outcome::from_exit(5), Outcome::Other);
+}
+
+#[test]
+fn a_leftover_that_is_not_running_is_the_same_stop_with_its_own_words() {
+    let fake = Fake::new(
+        vec![
+            "Handing over to install.sh inside Ubuntu. Its output follows.",
+            "FreeDuet seems to have been installed here before (a FreeDuet folder at /srv/fd/old), but it is not running. Start it from that folder, or remove the leftover, then run this again. Nothing was changed.",
+        ],
+        5,
+    );
+    let (snap, _, _) = run(&fake, Mode::Install, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    assert_eq!(snap.failed_step, None);
+    assert!(snap.reason.unwrap().contains("but it is not running"));
+}
+
+#[test]
+fn a_found_row_with_status_five_counts_and_a_found_row_with_another_status_does_not() {
+    let rows = vec!["  FreeDuet       FOUND     already installed in Ubuntu: a container named freeduet-app-1"];
+    let (snap, _, _) = run(&Fake::new(rows.clone(), 5), Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::AlreadyInstalled));
+    let (snap, _, _) = run(&Fake::new(rows, 1), Mode::Check, false);
+    assert_eq!(snap.outcome, Some(Outcome::Stopped));
+}
+
+#[test]
+fn the_app_and_the_windows_script_never_pass_the_flag_that_skips_a_leftover() {
+    let app = include_str!("../first_run.rs");
+    let script = include_str!("../../../../scripts/install.ps1");
+    let flag = ["--ignore", "-existing"].concat();
+    assert!(!app.contains(&flag) && !script.contains("ignore-existing"));
+    assert!(!switches(Mode::Install, true).iter().any(|s| s.contains("ignore-existing")));
 }

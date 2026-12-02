@@ -90,13 +90,14 @@ MEM_REC_MIB=7000
 
 CHECK=false
 FIND_EXISTING=false
+IGNORE_EXISTING=false
 ASSUME_YES=false
 IGNORE_RESOURCES=false
 SERVICE=false
 
 usage() {
   cat <<'EOF'
-Usage: bash openbot/scripts/install.sh [--check] [--yes] [--ignore-resources] [--service] [--find-existing]
+Usage: bash openbot/scripts/install.sh [--check] [--yes] [--ignore-resources] [--service] [--find-existing] [--ignore-existing]
 
 Installs what FreeDuet needs on Ubuntu 22.04, 24.04 or 26.04, then starts it (scripts/start.sh).
 
@@ -107,7 +108,10 @@ Installs what FreeDuet needs on Ubuntu 22.04, 24.04 or 26.04, then starts it (sc
   --service           Also install a systemd service that starts FreeDuet after Docker at every boot, running as
                       you (scripts/install-service.sh; off unless you ask). Needs systemd.
   --find-existing     Only look for a FreeDuet that is already installed on this computer (not this folder's own).
-                      Changes nothing. Exit status 5 and one line of evidence when there is one, 0 when not.
+                      Changes nothing. Exit status 5 and one line of evidence when there is one (and a line "not running" when
+                      nothing answers), 0 when not.
+  --ignore-existing   Go on although a FreeDuet that is not running was found (a leftover you know is dead). Type it
+                      yourself: install.ps1 and the app never pass it. It does not skip the check for a FreeDuet that runs.
   -h, --help          This text.
 
 It never touches your Claude sign-in: that stays your own step, after the start.
@@ -125,6 +129,7 @@ for arg in "$@"; do
     --ignore-resources) IGNORE_RESOURCES=true ;;
     --service) SERVICE=true ;;
     --find-existing) FIND_EXISTING=true ;;
+    --ignore-existing) IGNORE_EXISTING=true ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n\n' "$arg" >&2; usage >&2; exit 1 ;;
   esac
@@ -260,52 +265,76 @@ read_bun_pin() {
 # A FreeDuet that is already installed here (D289). Reads only: `docker ps`, a port, a folder name.
 # ------------------------------------------------------------------------------------------------
 # On 2 December 2026 the Windows installer handed over to an Ubuntu where FreeDuet already ran every day, and only
-# the version check stopped a second copy. The evidence, each piece read-only and none of it this folder's own:
+# the version check stopped a second copy. The evidence, each piece read-only (never sudo) and none of it this
+# folder's own:
 #   1. a container whose name starts with freeduet- (running or stopped) that Compose did not start from THIS
 #      folder: start.sh names the project freeduet (COMPOSE_PROJECT_NAME in .env.example), so a copy's
 #      containers are freeduet-<service>-1, and Docker labels each with the folder it was started from;
-#   2. FreeDuet's own app or server answering on APP_PORT or SERVER_PORT, while this folder has never been
-#      started (it has no openbot/.env yet), so whatever answers is not this folder's;
+#   2. FreeDuet's own app or server ANSWERING on APP_PORT or SERVER_PORT (the same markers start.sh looks for),
+#      while this folder has never been started (it has no openbot/.env yet), so whatever answers is not this
+#      folder's. The answer alone decides: lsof cannot see a listener that root owns, such as docker-proxy;
 #   3. a checkout one level down in the home folder that has been started (it has openbot/.env) and is not this one.
 # A folder that has been started before is the person running this again: its own containers and ports are
-# not evidence, so "run it again" keeps working. Docker that answers "permission denied" simply adds nothing.
+# not evidence, so "run it again" keeps working. When `docker ps` itself fails (not in the docker group, no
+# daemon) one note line says so, and the check relies on the ports and the folders.
+# When something is found but nothing runs (only a stopped container or a folder), the stop says "installed here
+# before, but not running", and --ignore-existing, typed by the person, goes on anyway. install.ps1 and the app
+# never pass it.
 EXISTING_EVIDENCE=()
+EXISTING_RUNNING=false
+EXISTING_QUIET=false
 FREEDUET_APP_URL="http://localhost:3010"
+
+# This folder, by any of three tests: the same file, the same text, or the same resolved path. drvfs (/mnt/c)
+# does not always give two paths to one folder the same inode.
+is_this_folder() {
+  local dir="$1" a b
+  [ -n "$dir" ] || return 1
+  if [ "$dir" -ef "$OPENBOT_DIR" ] 2>/dev/null; then return 0; fi
+  if [ "${dir%/}" = "${OPENBOT_DIR%/}" ]; then return 0; fi
+  a="$(readlink -f "$dir" 2>/dev/null || true)"
+  b="$(readlink -f "$OPENBOT_DIR" 2>/dev/null || true)"
+  [ -n "$a" ] && [ "$a" = "$b" ]
+}
 
 existing_container_evidence() {
   have docker || return 0
-  local listing name dir
-  listing="$(docker_run ps -a --filter "name=freeduet-" --format '{{.Names}}|{{.Label "com.docker.compose.project.working_dir"}}' 2>/dev/null || true)"
-  [ -n "$listing" ] || return 0
-  while IFS='|' read -r name dir; do
-    case "$name" in freeduet-*) ;; *) continue ;; esac
-    if [ -n "$dir" ] && [ "$dir" -ef "$OPENBOT_DIR" ] 2>/dev/null; then continue; fi
-    EXISTING_EVIDENCE+=("a container named $name")
+  local listing name dir state found=false
+  if ! listing="$(docker_run ps -a --filter "name=freeduet-" --format '{{.Names}}|{{.Label "com.docker.compose.project.working_dir"}}|{{.State}}' 2>&1)"; then
+    if ! $EXISTING_QUIET; then
+      printf '%s\n' "Could not list Docker containers ($(printf '%s' "$listing" | head -n 1 | cut -c1-120)): the check relies on the ports and folders." >&2
+    fi
     return 0
+  fi
+  [ -n "$listing" ] || return 0
+  while IFS='|' read -r name dir state; do
+    case "$name" in freeduet-*) ;; *) continue ;; esac
+    if is_this_folder "$dir"; then continue; fi
+    if ! $found; then EXISTING_EVIDENCE+=("a container named $name"); found=true; fi
+    if [ "$state" = running ]; then EXISTING_RUNNING=true; fi
   done <<<"$listing"
   return 0
 }
 
 existing_port_evidence() {
   [ -f "$OPENBOT_DIR/.env" ] && return 0
-  have lsof || return 0
   have curl || return 0
-  local port who
+  local port
   port="$(setting_of APP_PORT 3010)"
   case "$port" in ''|*[!0-9]*) ;; *)
-    who="$(holder "$port")"
-    if [ -n "$who" ] && curl -fsS --max-time 3 "http://localhost:$port/" 2>/dev/null \
+    if curl -fsS --max-time 3 "http://localhost:$port/" 2>/dev/null \
          | grep -iE '<meta name="openbot" content="app"|<title>[^<]*OpenBot' >/dev/null; then
       EXISTING_EVIDENCE+=("a FreeDuet app answering on port $port")
+      EXISTING_RUNNING=true
       return 0
     fi ;;
   esac
   port="$(setting_of SERVER_PORT 3001)"
   case "$port" in ''|*[!0-9]*) return 0 ;; esac
-  who="$(holder "$port")"
-  if [ -n "$who" ] && curl -fsS --max-time 3 "http://localhost:$port/api/capabilities" 2>/dev/null \
+  if curl -fsS --max-time 3 "http://localhost:$port/api/capabilities" 2>/dev/null \
        | grep '"durableHistory"' >/dev/null; then
     EXISTING_EVIDENCE+=("a FreeDuet server answering on port $port")
+    EXISTING_RUNNING=true
   fi
   return 0
 }
@@ -317,16 +346,17 @@ existing_checkout_evidence() {
   for dir in "$home_dir"/*/; do
     dir="${dir%/}"
     [ -f "$dir/openbot/docker-compose.yml" ] && [ -f "$dir/scripts/start.sh" ] && [ -f "$dir/openbot/.env" ] || continue
-    if [ "$dir" -ef "$REPO_ROOT" ]; then continue; fi
+    if [ "$dir" -ef "$REPO_ROOT" ] || [ "$dir" = "${REPO_ROOT%/}" ]; then continue; fi
     EXISTING_EVIDENCE+=("a FreeDuet folder at $dir")
     return 0
   done
   return 0
 }
 
-# Fills EXISTING_EVIDENCE. Changes nothing.
+# Fills EXISTING_EVIDENCE and EXISTING_RUNNING. Changes nothing.
 find_existing_freeduet() {
   EXISTING_EVIDENCE=()
+  EXISTING_RUNNING=false
   existing_container_evidence
   existing_port_evidence
   existing_checkout_evidence
@@ -340,11 +370,16 @@ existing_evidence_line() {
 }
 
 # Stops with status 5 when FreeDuet is already installed here. Before anything else is decided, and for every
-# mode, --check included.
+# mode, --check included. --ignore-existing (typed by the person) goes on past a leftover that is not running, never
+# past one that runs.
 refuse_if_already_installed() {
   find_existing_freeduet
   [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ] || return 0
-  die 5 "FreeDuet is already installed in Ubuntu on this computer ($(existing_evidence_line)). Open it at $FREEDUET_APP_URL, or use 'FreeDuet is already installed on this computer'. Nothing was changed."
+  if $EXISTING_RUNNING; then
+    die 5 "FreeDuet is already installed in Ubuntu on this computer ($(existing_evidence_line)). Open it at $FREEDUET_APP_URL, or use 'FreeDuet is already installed on this computer'. Nothing was changed."
+  fi
+  if $IGNORE_EXISTING; then return 0; fi
+  die 5 "FreeDuet seems to have been installed here before ($(existing_evidence_line)), but it is not running. Start it from that folder, or remove the leftover, then run this again. If you know the leftover is dead, run this again with --ignore-existing. Nothing was changed."
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -910,8 +945,13 @@ ensure_env_file() {
 # ------------------------------------------------------------------------------------------------
 if $FIND_EXISTING; then
   check_layout
+  EXISTING_QUIET=true
   find_existing_freeduet
-  if [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ]; then existing_evidence_line; printf '\n'; exit 5; fi
+  if [ "${#EXISTING_EVIDENCE[@]}" -gt 0 ]; then
+    existing_evidence_line; printf '\n'
+    if ! $EXISTING_RUNNING; then printf 'not running\n'; fi
+    exit 5
+  fi
   exit 0
 fi
 check_platform

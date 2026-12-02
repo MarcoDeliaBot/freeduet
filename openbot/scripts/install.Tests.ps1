@@ -414,6 +414,19 @@ Describe 'A FreeDuet that is already installed in Ubuntu (D289)' {
         Invoke-Installer -Yes -Facts $facts | Should -Be 5
         Should -Invoke -CommandName Invoke-WslVisible -Times 0 -Exactly
     }
+    It 'a leftover that is not running says so, offers no "open it" sentence, still returns 5, and never mentions the flag that skips it' {
+        $facts = New-FoundFacts
+        $facts.FreeduetInUbuntu = @{ Found = $true; Evidence = 'a FreeDuet folder at /srv/fd/old'; Running = $false }
+        $plan = Get-InstallerPlan -Facts $facts
+        $plan.Status | Should -Be 'AlreadyInstalled'
+        $text = (Format-InstallerPlan -Plan $plan) -join "`n"
+        $text | Should -Match 'seems to have been installed here before \(a FreeDuet folder at /srv/fd/old\), but it is not running'
+        $text | Should -Not -Match 'Open it at'
+        Invoke-Installer -Yes -Facts $facts | Should -Be 5
+        $script:Source2 = Get-Content -LiteralPath $script:InstallerPath -Raw
+        $script:Source2 | Should -Not -Match 'ignore-existing'
+        ($plan.Handover.Arguments -join ' ') | Should -Not -Match 'ignore-existing'
+    }
     It 'a computer where nothing was found, or nothing was read, goes on as before' {
         (Get-InstallerPlan -Facts (New-TestFacts @{ FreeduetInUbuntu = @{ Found = $false; Evidence = '' } })).Status | Should -Be 'Ready'
         (Get-InstallerPlan -Facts (New-TestFacts @{ FreeduetInUbuntu = $null })).Status | Should -Be 'Ready'

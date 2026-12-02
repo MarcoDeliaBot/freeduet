@@ -10,7 +10,7 @@
 //! window, and the person answers it); restart Windows; download anything. The only thing it starts
 //! is `powershell.exe -File <the checkout's install.ps1>` with a fixed list of switches. The
 //! script's text is read as it is printed, so nothing here depends on the script's internals except
-//! its documented exit codes (0 done, 1 stopped, 2 gap, 3 one step is the person's, 4 restart, 5 already installed) and
+//! its documented exit codes (0 done, 1 stopped, 2 gap, 3 one step is the person's, 4 restart, 5 already installed only when the output says so: 5 is also Windows' "access denied") and
 //! four printed lines that the tests pin.
 //!
 //! The pure parts (`Session`, `ensure_source`, `check_folder`) run in the Linux tests. Starting
@@ -44,6 +44,8 @@ pub enum Outcome {
 }
 
 impl Outcome {
+    /// `AlreadyInstalled` is never read from the number alone: 5 is also Windows' ACCESS_DENIED, which a failing
+    /// `wsl.exe` or `powershell.exe` can return. `Session::finish` reads 5 as installed only when the output said so.
     pub fn from_exit(code: i32) -> Outcome {
         match code {
             0 => Outcome::Done,
@@ -51,7 +53,6 @@ impl Outcome {
             2 => Outcome::Gap,
             3 => Outcome::PersonStep,
             4 => Outcome::Restart,
-            5 => Outcome::AlreadyInstalled,
             _ => Outcome::Other,
         }
     }
@@ -231,6 +232,8 @@ pub struct Session {
     service: bool,
     handed_over: bool,
     in_stop_block: bool,
+    /// The output carried a FOUND row or the fixed start of the "already installed" sentences (D289).
+    said_installed: bool,
     tail: Vec<String>,
 }
 
@@ -252,6 +255,7 @@ impl Session {
             service,
             handed_over: false,
             in_stop_block: false,
+            said_installed: false,
             tail: Vec::new(),
         }
     }
@@ -294,12 +298,22 @@ impl Session {
                 self.in_stop_block = true;
             }
             // The sentence of install.ps1 and of install.sh (D289): it is the reason the screen shows.
-            if text.starts_with("FreeDuet is already installed in Ubuntu") && self.snapshot.reason.is_none() {
-                self.snapshot.reason = Some(text.clone());
+            if text.starts_with("FreeDuet is already installed")
+                || text.starts_with("FreeDuet seems to have been installed")
+            {
+                self.said_installed = true;
+                if self.snapshot.reason.is_none() {
+                    self.snapshot.reason = Some(text.clone());
+                }
             }
         }
         match line {
-            Line::Finding(f) => self.snapshot.findings.push(f),
+            Line::Finding(f) => {
+                if f.state == "FOUND" {
+                    self.said_installed = true;
+                }
+                self.snapshot.findings.push(f);
+            }
             Line::AdminYes => self.snapshot.admin_prompt = true,
             Line::Reason(r) => {
                 if self.in_stop_block {
@@ -334,7 +348,11 @@ impl Session {
 
     /// Closes the run with the script's exit code and says what each step ended as.
     pub fn finish(&mut self, code: i32) {
-        let outcome = Outcome::from_exit(code);
+        let outcome = if code == 5 && self.said_installed {
+            Outcome::AlreadyInstalled
+        } else {
+            Outcome::from_exit(code)
+        };
         self.snapshot.outcome = Some(outcome);
         self.snapshot.exit_code = Some(code);
         self.set(StepId::Check, StepState::Done, "");
