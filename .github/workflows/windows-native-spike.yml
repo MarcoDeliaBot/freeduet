@@ -1,0 +1,353 @@
+name: windows native spike
+
+# D290 phase 1 (docs/design/windows-native.md, section 9): the first real question of FreeDuet running
+# natively on Windows, with no WSL, no Ubuntu and no Docker. Does the TypeScript part (the server and the
+# app) install, build and start on a hosted Windows runner, against a Postgres that is not in a container?
+#
+# It is a spike: its purpose is information. A red run is expected at first, and the report in the job
+# summary says which step worked and which did not, with the error. Every step below keeps going after a
+# failure so the report shows everything the runner could show; the last step then fails the job if a
+# step failed, so the job is never green when something in it was not.
+#
+# Runs by hand and on a pull request that changes this file or the design document. It is not part of
+# `verify`, uses no secret, and publishes nothing.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-native-spike.yml"
+      - "docs/design/windows-native.md"
+
+concurrency:
+  group: windows-native-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    name: server and app on a hosted Windows runner
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: openbot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # What this machine is, so every later line can be read against it.
+      - name: The runner
+        id: runner
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $spike = Join-Path $env:RUNNER_TEMP 'spike'
+          New-Item -ItemType Directory -Force -Path $spike | Out-Null
+          Add-Content -Path $env:GITHUB_ENV -Value "SPIKE=$spike" -Encoding utf8
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cs = Get-CimInstance Win32_ComputerSystem
+          $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+          $elevated = ([System.Security.Principal.WindowsPrincipal]$identity).IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+          $facts = @(
+            "runner image (ImageOS / ImageVersion): $env:ImageOS / $env:ImageVersion",
+            "Windows: $($os.Caption), version $($os.Version), build $($os.BuildNumber)",
+            "user: $($identity.Name), elevated: $elevated",
+            "logical processors: $($cs.NumberOfLogicalProcessors); memory: $([math]::Round($cs.TotalPhysicalMemory / 1GB, 1)) GB",
+            "PowerShell: $($PSVersionTable.PSVersion)",
+            "PGBIN: $env:PGBIN; PGROOT: $env:PGROOT"
+          )
+          $facts | Set-Content -Path (Join-Path $spike 'runner.txt') -Encoding utf8
+          $facts | ForEach-Object { Write-Host $_ }
+
+      # The Bun version the repository pins (openbot/package.json `packageManager`, and every job of ci.yml).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        id: bun
+        continue-on-error: true
+        with:
+          bun-version: 1.4.3
+          # Nothing here publishes, but a cache is still not wanted in a spike that reads a pull request's files.
+          no-cache: true
+
+      - name: bun install --frozen-lockfile
+        id: install
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          bun --version
+          bun install --frozen-lockfile 2>&1 | Tee-Object -FilePath (Join-Path $env:SPIKE 'install.log')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # What the server image builds (server/Dockerfile): the app, with Vite. start.sh itself builds no
+      # TypeScript: it starts the server from source and the app through Vite's dev server. The branded
+      # config the app reads is generated first, from the FreeDuet tenant package, as `bun run build` does.
+      - name: Build the app
+        id: build
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'build.log'
+          $env:TENANT_PACKAGE_DIR = '../examples/freeduet'
+          bun scripts/generate-app-config.ts 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          bun run --cwd app build 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path -LiteralPath (Join-Path (Get-Location) 'app\dist\index.html'))) {
+            Write-Host 'app\dist\index.html is missing after the build'
+            exit 1
+          }
+
+      # A Postgres that is not in a container. The Windows runner image ships PostgreSQL (its service is not
+      # running); this step makes a cluster of its own from those binaries, so nothing depends on how the
+      # image set the service up: its own data folder, loopback only, its own port, a password made now.
+      # The binaries are the runner's, not FreeDuet's, and they do not hold pgvector (see the next steps).
+      - name: Start a Postgres
+        id: postgres
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'postgres.log'
+          $bin = $null
+          if ($env:PGBIN -and (Test-Path -LiteralPath (Join-Path $env:PGBIN 'initdb.exe'))) { $bin = $env:PGBIN }
+          if (-not $bin) {
+            $found = Get-ChildItem -Path 'C:\Program Files\PostgreSQL\*\bin\initdb.exe' -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+            if ($found) { $bin = $found.DirectoryName }
+          }
+          if (-not $bin) {
+            "No initdb.exe in PGBIN or C:\Program Files\PostgreSQL\*\bin. On PATH: $((Get-Command initdb, pg_ctl -ErrorAction SilentlyContinue | ForEach-Object Source) -join ', ')" | Tee-Object -FilePath $log
+            exit 1
+          }
+          Write-Host "PostgreSQL binaries: $bin"
+          & (Join-Path $bin 'postgres.exe') --version 2>&1 | Tee-Object -FilePath $log
+          $password = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+          Write-Host "::add-mask::$password"
+          $pwfile = Join-Path $env:SPIKE 'pgpass.txt'
+          Set-Content -Path $pwfile -Value $password -NoNewline -Encoding ascii
+          $data = Join-Path $env:RUNNER_TEMP 'pgdata'
+          $port = 54329
+          & (Join-Path $bin 'initdb.exe') -D $data -U openbot -E UTF8 --auth=scram-sha-256 "--pwfile=$pwfile" 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # pg_ctl on Windows starts the server with a restricted token when the user is an administrator,
+          # which the runner's user is. That is a fact about Windows the design document uses.
+          & (Join-Path $bin 'pg_ctl.exe') start -D $data -w -t 60 -l (Join-Path $env:SPIKE 'postgres-server.log') -o "-p $port -c listen_addresses=127.0.0.1" 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $env:PGPASSWORD = $password
+          & (Join-Path $bin 'createdb.exe') -h 127.0.0.1 -p $port -U openbot openbot 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $version = & (Join-Path $bin 'psql.exe') -h 127.0.0.1 -p $port -U openbot -d openbot -tAc 'show server_version' 2>&1
+          $vector = & (Join-Path $bin 'psql.exe') -h 127.0.0.1 -p $port -U openbot -d openbot -tAc "select count(*) from pg_available_extensions where name = 'vector'" 2>&1
+          "server_version: $version; pgvector available: $(if ($vector -eq '1') { 'yes' } else { 'no' })" | Tee-Object -FilePath $log -Append
+          Add-Content -Path $env:GITHUB_ENV -Value "PGBIN_USED=$bin" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "PGDATA_USED=$data" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "DATABASE_URL=postgres://openbot:$password@127.0.0.1:$port/openbot" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_AVAILABLE=$vector" -Encoding utf8
+
+      # The migrations as they are. The first one runs `CREATE EXTENSION vector` (and the 0010 one drops it),
+      # so on a Postgres with no pgvector this is expected to fail, and that is the finding: a native
+      # Postgres has to carry pgvector, or the migration has to change (design document, section 4.2).
+      - name: Migrate (as shipped)
+        id: migrate
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if (-not $env:DATABASE_URL) { Write-Host 'No DATABASE_URL: the Postgres step did not finish.'; exit 1 }
+          bun server/scripts/migrate.ts 2>&1 | Tee-Object -FilePath (Join-Path $env:SPIKE 'migrate.log')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # Only when the step above failed: the same migrations with the one extension line and the one vector
+      # column of 0000 turned into plain text, in a copy of the folder. It is not a fix and it is not what
+      # would ship. It exists so the spike can still ask the next question (does the server start?) and
+      # list what else a native Windows run finds.
+      - name: Migrate (spike only, without pgvector)
+        id: migrate-nvec
+        if: steps.migrate.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'migrate-nvec.log'
+          if (-not $env:DATABASE_URL) { Write-Host 'No DATABASE_URL.'; exit 1 }
+          # The first attempt may have left a half-made schema behind: start from an empty one.
+          $env:PGPASSWORD = ([System.Uri]$env:DATABASE_URL.Replace('postgres://', 'http://')).UserInfo.Split(':')[1]
+          $port = ([System.Uri]$env:DATABASE_URL.Replace('postgres://', 'http://')).Port
+          $psql = Join-Path $env:PGBIN_USED 'psql.exe'
+          & $psql -h 127.0.0.1 -p $port -U openbot -d openbot -v ON_ERROR_STOP=1 -c 'drop schema public cascade; drop schema if exists drizzle cascade; create schema public;' 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $copy = Join-Path $env:RUNNER_TEMP 'drizzle-no-vector'
+          Copy-Item -Recurse -Force -Path 'server\drizzle' -Destination $copy
+          $first = Join-Path $copy '0000_schema.sql'
+          $text = Get-Content -Raw -LiteralPath $first
+          $text = $text.Replace('CREATE EXTENSION IF NOT EXISTS vector;', '').Replace('vector(1536)', 'text')
+          Set-Content -LiteralPath $first -Value $text -NoNewline -Encoding utf8
+          # Written inside the checkout so Bun resolves `postgres` as the repository does; it is not committed.
+          $runner = 'server\scripts\.spike-migrate.ts'
+          $folder = $copy.Replace('\', '/')
+          @"
+          import postgres from "postgres";
+          import { runMigrations } from "./migrate";
+          const client = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+          await runMigrations(client, "$folder");
+          "@ | Set-Content -LiteralPath $runner -Encoding utf8
+          bun $runner 2>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # The server, started the way start.sh starts it (`bun src/production-entry.ts` from server/, settings in
+      # the environment), serving the app that was built above. Placeholders, not secrets: a key made now, for
+      # this run only, and no sign-in (the single-user switch, as the image-boot job of ci.yml uses).
+      - name: Start the server
+        id: server
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'server.log'
+          if (-not $env:DATABASE_URL) { Write-Host 'No DATABASE_URL: the Postgres step did not finish.'; exit 1 }
+          $bytes = New-Object byte[] 32
+          [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+          $env:KEY_ENCRYPTION_KEY = [Convert]::ToBase64String($bytes)
+          $env:OPENBOT_SINGLE_USER = 'true'
+          $env:FREEDUET_INTELLIGENCE = 'off'
+          $env:TENANT_PACKAGE_DIR = '../examples/freeduet'
+          $env:TRUSTED_ORIGINS = 'http://localhost:3001'
+          $env:PORT = '3001'
+          $env:APP_DIST_DIR = (Join-Path (Get-Location) 'app\dist')
+          $env:COPILOTKIT_TELEMETRY_DISABLED = 'true'
+          $bun = (Get-Command bun).Source
+          $proc = Start-Process -FilePath $bun -ArgumentList 'src/production-entry.ts' -WorkingDirectory (Join-Path (Get-Location) 'server') `
+            -RedirectStandardOutput $log -RedirectStandardError (Join-Path $env:SPIKE 'server.err.log') -PassThru -WindowStyle Hidden
+          Add-Content -Path $env:GITHUB_ENV -Value "SERVER_PID=$($proc.Id)" -Encoding utf8
+          $answer = $null
+          for ($i = 1; $i -le 90; $i++) {
+            if ($proc.HasExited) { Write-Host "The server exited with code $($proc.ExitCode) after $i s."; break }
+            try {
+              $answer = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:3001/health' -TimeoutSec 3
+              Write-Host "/health answered $($answer.StatusCode) after $i s: $($answer.Content)"
+              break
+            } catch { Start-Sleep -Seconds 1 }
+          }
+          if ($null -eq $answer) {
+            Write-Host '--- server stdout (tail) ---'
+            if (Test-Path $log) { Get-Content $log -Tail 40 }
+            Write-Host '--- server stderr (tail) ---'
+            Get-Content (Join-Path $env:SPIKE 'server.err.log') -Tail 40
+            exit 1
+          }
+
+      - name: Ask the server what it serves
+        id: serves
+        if: steps.server.outcome == 'success'
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'serves.log'
+          $failed = $false
+          foreach ($path in '/health', '/api/capabilities', '/') {
+            try {
+              $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:3001$path" -TimeoutSec 10
+              $body = $r.Content
+              if ($body.Length -gt 300) { $body = $body.Substring(0, 300) + '...' }
+              "GET $path -> $($r.StatusCode) ($($r.Content.Length) bytes) $body" | Tee-Object -FilePath $log -Append
+            } catch {
+              "GET $path -> FAILED: $($_.Exception.Message)" | Tee-Object -FilePath $log -Append
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      # Stopped by the process id this job started, never by name.
+      - name: Stop what this job started
+        if: always()
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if ($env:SERVER_PID) { Stop-Process -Id ([int]$env:SERVER_PID) -Force -ErrorAction SilentlyContinue }
+          if ($env:PGBIN_USED -and $env:PGDATA_USED) {
+            & (Join-Path $env:PGBIN_USED 'pg_ctl.exe') stop -D $env:PGDATA_USED -m fast 2>&1 | Out-Host
+          }
+          exit 0
+
+      - name: Report
+        if: always()
+        id: report
+        run: |
+          $ErrorActionPreference = 'Continue'
+          function Tail([string]$name, [int]$lines = 15) {
+            $file = Join-Path $env:SPIKE $name
+            if (Test-Path -LiteralPath $file) { return ((Get-Content -LiteralPath $file -Tail $lines) -join "`n") }
+            return '(no log was written)'
+          }
+          $rows = @(
+            @('The runner', '${{ steps.runner.outcome }}', 'runner.txt'),
+            @('Bun 1.4.3 (the version the repository pins)', '${{ steps.bun.outcome }}', $null),
+            @('bun install --frozen-lockfile', '${{ steps.install.outcome }}', 'install.log'),
+            @('Build the app (generate the config, then Vite)', '${{ steps.build.outcome }}', 'build.log'),
+            @('A Postgres from the runner image, started without Docker', '${{ steps.postgres.outcome }}', 'postgres.log'),
+            @('Migrations, as shipped (needs pgvector)', '${{ steps.migrate.outcome }}', 'migrate.log'),
+            @('Migrations, spike only, without pgvector', '${{ steps.migrate-nvec.outcome }}', 'migrate-nvec.log'),
+            @('The server starts and answers /health', '${{ steps.server.outcome }}', 'server.err.log'),
+            @('The server serves /health, /api/capabilities and the app', '${{ steps.serves.outcome }}', 'serves.log')
+          )
+          $out = New-Object System.Collections.Generic.List[string]
+          $out.Add('## windows native spike (D290 phase 1)')
+          $out.Add('')
+          $out.Add('Information, not a gate: a red run is expected at first. `skipped` means the step was not needed or an earlier step it needs failed.')
+          $out.Add('')
+          $out.Add('| Step | Result |')
+          $out.Add('|---|---|')
+          foreach ($row in $rows) { $out.Add("| $($row[0]) | $($row[1]) |") }
+          $out.Add('')
+          $out.Add('Postgres pgvector available on the runner: ' + $(if ($env:PGVECTOR_AVAILABLE -eq '1') { 'yes' } elseif ($env:PGVECTOR_AVAILABLE) { 'no' } else { 'unknown' }))
+          $out.Add('')
+          $out.Add('```')
+          $out.Add((Tail 'runner.txt' 10))
+          $out.Add('```')
+          foreach ($row in $rows) {
+            if ($row[1] -eq 'failure' -and $row[2]) {
+              $out.Add('')
+              $out.Add("### $($row[0]): the last lines")
+              $out.Add('```')
+              $out.Add((Tail $row[2] 15))
+              if ($row[2] -eq 'server.err.log') { $out.Add('--- stdout ---'); $out.Add((Tail 'server.log' 15)) }
+              $out.Add('```')
+            }
+          }
+          $serves = Join-Path $env:SPIKE 'serves.log'
+          if (Test-Path -LiteralPath $serves) {
+            $out.Add('')
+            $out.Add('### What the server answered')
+            $out.Add('```')
+            $out.Add((Tail 'serves.log' 10))
+            $out.Add('```')
+          }
+          $out -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-native-spike-logs
+          path: ${{ runner.temp }}\spike
+          retention-days: 14
+          if-no-files-found: warn
+
+      # The job is honest: it fails when a step that the question needs failed. The two migration steps count
+      # as one: the shipped migrations may fail on a Postgres with no pgvector as long as the spike-only
+      # copy let the rest run, and the report above names that.
+      - name: Verdict
+        if: always()
+        run: |
+          $failed = @()
+          if ('${{ steps.bun.outcome }}' -eq 'failure') { $failed += 'bun' }
+          if ('${{ steps.install.outcome }}' -eq 'failure') { $failed += 'bun install' }
+          if ('${{ steps.build.outcome }}' -eq 'failure') { $failed += 'app build' }
+          if ('${{ steps.postgres.outcome }}' -eq 'failure') { $failed += 'postgres' }
+          if ('${{ steps.migrate.outcome }}' -eq 'failure' -and '${{ steps.migrate-nvec.outcome }}' -ne 'success') { $failed += 'migrations' }
+          if ('${{ steps.server.outcome }}' -ne 'success') { $failed += 'server start' }
+          if ('${{ steps.serves.outcome }}' -eq 'failure') { $failed += 'server answers' }
+          if ($failed.Count -gt 0) {
+            Write-Host "::error::Failed: $($failed -join ', '). The job summary has the report."
+            exit 1
+          }
+          Write-Host 'Every step the question needs passed.'
