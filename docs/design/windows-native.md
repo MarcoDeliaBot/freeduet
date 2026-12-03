@@ -313,7 +313,7 @@ It runs on `workflow_dispatch` and on a pull request that changes the workflow o
 **Not verified in this pull request**
 
 - (Phase 1 text.) Nothing had run on Windows when this was written; section 12 has the phase 2 runs.
-- Every Windows, Microsoft and Python-on-Windows statement still marked [Microsoft, from memory] (sections 3 to 6) is unchecked. Only the Windows Sandbox facts and the Claude Code native Windows facts were checked, by the coordinator's web search. The first task of phase 2 is to read the other pages and correct this document. Also not run: that `--tools ""` offers no tool at all on native Windows.
+- Every Windows, Microsoft and Python-on-Windows statement still marked [Microsoft, from memory] (sections 3 to 6) is unchecked. Only the Windows Sandbox facts and the Claude Code native Windows facts were checked, by the coordinator's web search. The first task of phase 2 is to read the other pages and correct this document. That `--tools ""` offers no tool on native Windows was run in phase 3 (section 14.2).
 - The memory and size budgets are estimates; the server's memory has never been measured.
 - Whether the server needs langgraph with the router on (4.7).
 - Whether `whisper.cpp` publishes Windows binaries at the pinned tag, or CI has to build it.
@@ -437,3 +437,76 @@ Ten of those 29 files failed only because that run's database had no pgvector (`
 ### Built so far in phase 2b
 
 The workflow `.github/workflows/windows-native-suite.yml` (two jobs, `suite` and `pgvector`) and its scripts in `.github/windows/`; small changes to ten test files and one test helper (Group A); the sections of this document, `docs/M1_PLAN.md` and `docs/ROADMAP.md`. No server code and no migration changed, so no row in `docs/UPSTREAM_TOUCHES.md`.
+
+## 14. Phase 3 results (D293, 3 December 2026)
+
+Run on `windows-latest` by `.github/workflows/windows-native-suite.yml` of pull request 791, Python 3.12.10 (the `actions/setup-python` build, pinned by commit), Claude Code 2.1.311. A hosted runner is not a person's PC. Figures were read from job logs; the run ids are given so they can be checked.
+
+### 14.1 The Python service (`agent-freeduet`) on Windows
+
+**How it runs.** A job installs a hashed lock (`openbot/agent-freeduet/requirements-windows.txt`, made with `uv pip compile --python-platform windows --python-version 3.12 --generate-hashes`; `pip install --require-hashes --no-deps --only-binary :all:`) and runs the whole `pytest` suite with `PYTHONUTF8=1`.
+
+**Numbers.** First run: 3,321 tests, 659 failed. Second: 155 failed of 3,327. Third: 101 failed of 3,314 (3,213 passed, 13 skipped). The run before the last fixes (run 47113965733): 3,329 tests, 3,224 passed, 15 skipped, 90 failed, and all 90 were the same two files of recorded goldens (49 in `test_engine_goldens`, 41 in `test_engine_state_neutral`), failing in the test code that compares the Linux record (a test-only portability error in the comparison, fixed afterwards; see group 2). On Linux the whole suite passes (3,322 passed, 7 skipped) after every change.
+
+**Group 1, real behaviour that was wrong on Windows (fixed, each behind a platform check, Linux unchanged):**
+
+| Finding | What it did on Windows | Fix |
+|---|---|---|
+| `os.killpg` and `start_new_session` | Neither exists: a member's `claude -p` and its helpers would not be stopped as a tree | New `freeduet/proc_tree.py`: `CREATE_NEW_PROCESS_GROUP \| CREATE_NO_WINDOW`, the child put in a Job Object with `KILL_ON_JOB_CLOSE` (through `ctypes`), and `TerminateJobObject` to stop; `taskkill /T /F` if the job cannot be made. Linux keeps `start_new_session=True` and `os.killpg(SIGKILL)` |
+| `PASSED_ENV` | The `claude` process got no `SystemRoot`, no profile, no temp folder | `_WINDOWS_ENV` added on win32 only (SystemRoot, windir, SystemDrive, USERPROFILE, HOMEDRIVE, HOMEPATH, USERNAME, APPDATA, LOCALAPPDATA, ProgramData, TEMP, TMP, PATHEXT, COMSPEC, ProgramFiles and its two variants). `ANTHROPIC_*` and the plan token are still stripped. Names are matched without regard to case there (one value per name) |
+| `connect_read_pipe(sys.stdin)` in the bridge | Raises on a Windows pipe | A daemon thread reads `stdin` and feeds the same `StreamReader` (`feed_from_thread`); other platforms keep `connect_read_pipe`. The real CLI started it and listed it as `connected` |
+| The bridge's text encoding | Windows defaults to a code page | `PYTHONUTF8=1` in the bridge's `mcp.json` env, on Windows only |
+| File locking across processes | `fcntl` does not exist | `msvcrt.locking` on one byte, retried every 10 ms |
+| Checkpoints | A hard link shares the read-only attribute, so the published file could not be removed | No `chmod` of the temp before `os.link` on Windows; `0o400` on the published path after the temp is unlinked |
+| A key-file path in a hidden login folder (`in_hidden_folder`) | A security guard: it split on `/` only, so a key file under a hidden folder written with `\` would have passed | It splits on `[\\/]` on Windows; a drive-letter path is a valid absolute path there and a `//` network path is refused (`_absolute_secret_path`) |
+| A path "inside" a folder (`compatible_engine._inside`) | Case and separators | `normcase` and backslashes on win32 |
+| `zoneinfo` | No time zone database on Windows | `tzdata==2026.6; sys_platform == "win32"` in `requirements.txt` (a new dependency, on Windows only) |
+| The member text on the command line | `CreateProcess` allows 32,767 characters in all, and a quote or backslash costs two | `MAX_INLINE_SYSTEM_BYTES` is 12,000 on win32 (100,000 elsewhere): a longer text goes through `--append-system-prompt-file` |
+| That file's line ends | `write_text` made every `\n` a `\r\n`, so the member's text was changed | `newline=""` (the same bytes as before on Linux) |
+
+**Group 2, tests that cannot apply or must be written the Windows way (test-only, no product change):** stand-in CLIs and gateways were `#!/bin/sh` scripts, so on Windows each is a registered placeholder that an autouse shim starts as `python fake_claude.py` (`tests/wrapper_support.py`); `os.kill(pid, 0)` is `alive()` (it raises `WinError 87` there); `select` on a pipe became a thread; file-mode assertions are `assert WINDOWS or (...)`; `read_text` calls name UTF-8; a few tests are skipped on Windows for a stated reason (a lowercase `no_proxy`, `os.waitid`, `expanduser`, a `/bin/sh` stand-in, the ledger's path-under-a-file error, which Windows reports at the first write). The two stand-ins that ended with `os.execv` (it returns at once on Windows and splits the arguments) run the program as a child instead. The goldens are the Linux record and are compared after reading separators, environment names and file modes the Windows way.
+
+**Every runtime change, in one list.** `proc_tree.py` (new), `claude_cli.py` (`PASSED_ENV`, `_WINDOWS_ENV`, `child_env`, `_BRIDGE_EXTRA_ENV`, process start and stop, `MAX_INLINE_SYSTEM_BYTES`, `newline=""`), `bridge/mcp_server.py` (`feed_from_thread`), `locking.py`, `checkpoints.py`, `engines.py` (`in_hidden_folder`, `_absolute_secret_path`, `parse_secret_ref`), `compatible_engine.py` (`_inside`), `requirements.txt` (`tzdata`). Each branch is on `sys.platform` (or the helper's own `windows` argument), and `tests/test_windows_native.py` tests every helper on Linux, including a Linux simulation of the Windows branch and two real process-tree stops.
+
+### 14.2 `claude -p` on Windows, without a login
+
+A job installs Claude Code **2.1.311** (`win32-x64`) with the official native installer (`irm https://claude.ai/install.ps1`, given the version), then checks the SHA-256 of the binary against the release manifest (matched: `966f4b2c...`) and the manifest's GPG signature against the published fingerprint `31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE` (valid). It signs in nowhere. All five checks of `tests/test_real_cli_native.py` passed:
+
+1. `claude --version` runs, and `auth status` says it is not signed in.
+2. With **FreeDuet's exact lock-down flags** (the same argv the service builds) it **exits 1 with a clean refusal**: the init event has `apiKeySource: none`, then one assistant message "Not logged in" with `error: authentication_failed`, which FreeDuet reads as AUTH_REQUIRED and answers with the sign-in message.
+3. **No built-in tool is offered with `--tools ""`**: the init event lists `"tools":[]`. It does list built-in agents (`claude`, `Explore`, ...) and `powershell_path`, but no tool.
+4. The `freeduet` MCP server **connected** through the Windows bridge (the thread-fed `stdin`), so the bridge starts under the real CLI.
+5. It also works with Git removed from `PATH` (an approximation of a PC without Git) and with a long member text through `--append-system-prompt-file`.
+
+### 14.3 Server findings (real differences) and fixes
+
+| Where | Finding | Fix |
+|---|---|---|
+| `single-user-adoption-backup` | NTFS has no Unix mode bits, so "readable by you alone" was never true or false there | `freeduet/adopt/backup.ts`: on Windows the file's access list is restricted with `icacls /inheritance:r /grant:r *<SID>:(F)` right after the file is created and before the dump writes a byte, and read back (PowerShell 5.1 through .NET `GetAccessControl`, output as SID lines, not SDDL, whose aliases such as `LA` are not SIDs). It is owner-only when the list is protected, every entry is an own allow entry, the person is in it, and the only others are the system (`S-1-5-18`) and the Administrators group (`S-1-5-32-544`): what root is on Linux, where mode 0600 does not keep root out either. A real run showed that `icacls` on a hosted runner leaves exactly those two besides the user. Otherwise the backup is removed and refused ("not readable by you alone"). Linux is unchanged (mode bits) |
+| `freeduet-notebook`, `freeduet-whiteboard-prune` ("not found") | `realpath` on Windows returns `\` paths while the walks joined and compared with `/` | `agent-computer/src/workspace.ts`: exported `underRoot(root, full, separator)` turns separators into `/` only when the separator is not `/` (a row in `docs/UPSTREAM_TOUCHES.md`). Both files pass |
+| Build info | `new URL(import.meta.url).pathname` is `/D:/...` | `fileURLToPath` (two places) |
+| `support/source-scan` and `ts-expect-error-coverage` | The scan helper's names used `\` | Test-side: the expected names are `/`-joined literals; `isCovered` normalises `\` |
+| `member-files.integration` | A file name Windows forbids | Not created there, the two dependent tests skipped there |
+
+### 14.4 The server suite on Windows after the fixes
+
+Run 47113965733 (the last full run before the final fixes): **642 files, 638 pass, 3 fail, 1 times out; tests: 10,969 pass, 58 fail; 17.7 minutes**. The 3 failures: `single-user-adoption-backup` (2 tests, the real `icacls` check, see 14.3: it was the rule that did not yet admit the system and Administrators, fixed afterwards and then 24 pass of 24 on Windows in run 47119780270), and the **vault re-key** pair, `vault-rekey-command.integration` and `vault-rekey-settings`: their stand-ins are `/bin/sh` shell scripts and `start.sh` functions (the settings test asserts a trailing newline and a mode of 0600). They are test portability, left alone, and a real finding for phase 4: **the Windows launcher cannot reuse `start.sh`**. The one timeout is `openduet-task-threads.integration` (a 180-second limit; it passed in other runs: a flake on Windows, not understood). The final head's full run is in the pull request's checks.
+
+### 14.5 What is not verified
+
+No real PC, no standard (non-administrator) user, no Windows 10 and no ARM. Python was the installer build, not the embeddable build with its `._pth` file (the bundle would use that). No login: the answers of a signed-in `claude -p` on Windows were not seen, only its refusal. Git-less is approximated by removing Git from `PATH` on a runner that has it. The access lists of the key files and of `mcp.json` (written by the service) are the folder's inherited ones, not made owner-only as the backup's is (a decision below). The vault re-key tests. The goldens are the Linux record, so their Windows comparison is a reading, not a record made on Windows. The Windows CI minutes used by this phase went past the budget of 150 (a hosted runner spends minutes at the Windows rate); the cause was the number of focused runs needed to find the access-list and golden problems one at a time.
+
+### 14.6 Decisions for the maintainer
+
+| # | Decision | Options | Recommendation | Why |
+|---|---|---|---|---|
+| 7 | The member text inline limit on Windows | a) 12,000 bytes, longer goes by file (built); b) always by file | a) | The 32,767-character `CreateProcess` limit; one flag exists for it already. Changes nothing visible |
+| 8 | `tzdata` as a dependency on Windows | a) a pinned wheel (built); b) none | a) | `zoneinfo` fails without it |
+| 9 | `PYTHONUTF8=1` in the launcher and the bridge | a) yes (built for the bridge; the launcher is phase 4) | a) | Windows' code page changes the text |
+| 10 | Access lists for key files and `mcp.json` | a) inherited from the person's folder (now); b) owner-only with the same `icacls` rule as the backup | b) before it ships | These hold secrets; it changes stored data permissions, so it needs a review |
+| 11 | The backup's "private" on Windows | a) the person plus the system and Administrators (built, as root on Linux); b) the person alone, removing the other two | a) | b) can lock the system's own tools out and is stricter than Linux |
+| 12 | The Windows launcher | a) its own script; b) reuse `start.sh` through a shell | a) | The re-key tests show the shell's differences |
+
+### 14.7 Built so far in phase 3
+
+Built: `proc_tree.py` and the runtime changes of 14.1, the Windows lock and hashed lock of the Python service, the backup's access-list rule, the workspace listing fix, the build-info fix, the test fixes, the Windows CI jobs for `agent-freeduet` and `claude -p`, and this section. Verified: the runs named above, and on Linux the whole `agent-freeduet` suite (3,322 passed, 7 skipped), the backup test file, the agent-computer workspace tests, `typecheck:tests`, biome and the text-safety check. `bun run test:server:sharded` was **not** run: no file, table or route was added under `openbot/server/src`. Not verified: 14.5. The runtime and backup changes need an independent review before they are merged.
