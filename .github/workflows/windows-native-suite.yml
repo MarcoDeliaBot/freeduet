@@ -421,7 +421,7 @@ jobs:
       - name: Cache the model
         id: cache
         if: inputs.only != 'brain-build'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}\brain-model
           key: brain-model-${{ steps.pin.outputs.sha }}
@@ -441,6 +441,14 @@ jobs:
           Write-Host "downloaded $((Get-Item $part).Length) bytes, sha256 $got, pinned $($c.sha256)"
           if ($got -ne $c.sha256) { Remove-Item -Force $part; Write-Host '::error::the downloaded model does not match its pinned SHA-256'; exit 1 }
           Move-Item -LiteralPath $part -Destination (Join-Path $dir $c.file)
+
+      # Saved here and not at the end of the job, so a later failure does not lose a 6 GB download.
+      - name: Save the model in the cache
+        if: inputs.only != 'brain-build' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\brain-model
+          key: brain-model-${{ steps.pin.outputs.sha }}
 
       - name: Unpack the program, checking the zip's SHA-256 first
         if: inputs.only != 'brain-build'

@@ -40,16 +40,16 @@ Write-Line ("machine: {0}, {1} cores, {2} logical, {3:n1} GB" -f $report.machine
 
 $script:Server = $null
 function Start-Brain {
-    param([string]$Bin, [int]$Thread, [string]$Tag)
+    param([string]$Bin, [int]$Thread, [string]$Tag, [string[]]$Extra = @())
     $log = Join-Path $env:RUNNER_TEMP "brain-$Tag"
     $argsList = @('-m', "`"$ModelFile`"", '-t', "$Thread", '-c', '4096', '-ub', '256', '-np', '1', '--cache-ram', '0', '--ctx-checkpoints', '1',
-        '--reasoning', 'off', '--host', '127.0.0.1', '--port', "$Port", '--no-webui', '--alias', $catalog.alias)
+        '--reasoning', 'off', '--host', '127.0.0.1', '--port', "$Port", '--no-webui', '--alias', $catalog.alias) + $Extra
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $script:Server = Start-Process -FilePath (Join-Path $Bin 'llama-server.exe') -ArgumentList $argsList -WorkingDirectory $Bin `
         -RedirectStandardOutput "$log.out.log" -RedirectStandardError "$log.err.log" -PassThru -WindowStyle Hidden
     $null = $script:Server.Handle
     for ($i = 0; $i -lt 600; $i++) {
-        if ($script:Server.HasExited) { Write-Host "::error::llama-server exited ($($script:Server.ExitCode)); tail of its logs:"; foreach ($f in "$log.out.log", "$log.err.log") { Write-Host "--- $f"; if (Test-Path $f) { Get-Content $f -Tail 40 | ForEach-Object { Write-Host $_ } } }; throw 'llama-server did not start' }
+        if ($script:Server.HasExited) { Write-Host "::error::llama-server exited ($($script:Server.ExitCode)); tail of its logs:"; foreach ($f in "$log.out.log", "$log.err.log") { Write-Host "--- $f"; if (Test-Path $f) { Get-Content $f -Tail 40 | ForEach-Object { Write-Host $_ } } }; Write-Host '--- Windows error reports of the last 5 minutes'; try { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -MaxEvents 6 -ErrorAction Stop | Where-Object { $_.ProviderName -match 'Error|Hang' } | ForEach-Object { Write-Host $_.Message } } catch { Write-Host "(none: $($_.Exception.Message))" }; throw 'llama-server did not start' }
         try { $h = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/health" -UseBasicParsing -NoProxy -TimeoutSec 3; if ($h.StatusCode -eq 200) { break } } catch { }
         Start-Sleep -Seconds 1
     }
@@ -80,11 +80,31 @@ function Measure-Prompt {
 }
 $long = ((1..300 | ForEach-Object { "Sentence $_ of the long prompt: the quick brown fox jumps over the lazy dog near the river bank." }) -join ' ') + ' Now say OK.'
 
+# -- does it start? If not, try the ways that might (kept honest in the report) -------------------------------------------
+$avx512 = @(Get-ChildItem -LiteralPath $BinDir -Filter 'ggml-cpu-*.dll' | Where-Object { $_.Name -match 'skylakex|icelake|sapphirerapids|cannonlake|cooperlake|zen4|cascadelake' })
+$avx2Dir = Join-Path $env:RUNNER_TEMP 'brain-avx2'
+if (Test-Path -LiteralPath $avx2Dir) { Remove-Item -Recurse -Force -LiteralPath $avx2Dir }
+Copy-Item -Recurse -LiteralPath $BinDir -Destination $avx2Dir
+foreach ($f in $avx512) { Remove-Item -Force -LiteralPath (Join-Path $avx2Dir $f.Name) }
+$candidates = @(
+    @{ name = 'as is'; dir = $BinDir; extra = @() },
+    @{ name = '--no-mmap'; dir = $BinDir; extra = @('--no-mmap') },
+    @{ name = 'AVX2 kernels only'; dir = $avx2Dir; extra = @() },
+    @{ name = 'AVX2 kernels only and --no-mmap'; dir = $avx2Dir; extra = @('--no-mmap') }
+)
+$script:BinDirUsed = $null; $script:ExtraUsed = @(); $report.startAttempts = @()
+foreach ($c in $candidates) {
+    try { $null = Start-Brain -Bin $c.dir -Thread 2 -Tag 'probe' -Extra $c.extra; Stop-Brain; $report.startAttempts += "$($c.name): started"; $script:BinDirUsed = $c.dir; $script:ExtraUsed = $c.extra; Write-Line "start attempt '$($c.name)': ok"; break }
+    catch { Stop-Brain; $report.startAttempts += "$($c.name): failed ($($_.Exception.Message))"; Write-Line "start attempt '$($c.name)': failed" }
+}
+if ($null -eq $script:BinDirUsed) { $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutFile -Encoding utf8; Write-Host '::error::llama-server does not start with any of the four ways tried'; exit 1 }
+$BinDir = $script:BinDirUsed
+
 # -- speed at several thread counts -------------------------------------------------------------------------------
 $report.runs = @()
 foreach ($t in $Threads) {
     Write-Line "--- threads $t ---"
-    $loadSec = Start-Brain -Bin $BinDir -Thread $t -Tag "t$t"
+    $loadSec = Start-Brain -Bin $BinDir -Thread $t -Tag "t$t" -Extra $script:ExtraUsed
     $row = [ordered]@{ threads = $t; loadSec = $loadSec; kernel = $null }
     $loaded = (Select-String -Path (Join-Path $env:RUNNER_TEMP "brain-t$t.err.log") -Pattern 'ggml-cpu-[a-z0-9_]+\.dll' | Select-Object -First 1)
     if ($loaded) { $row.kernel = $loaded.Matches[0].Value }
@@ -115,16 +135,11 @@ foreach ($t in $Threads) {
 }
 
 # -- an AVX2-only PC from the same build: take the AVX-512 kernel files away ---------------------------------------
-$avx512 = @(Get-ChildItem -LiteralPath $BinDir -Filter 'ggml-cpu-*.dll' | Where-Object { $_.Name -match 'skylakex|icelake|sapphirerapids|cannonlake|cooperlake|zen4' })
 $report.kernelFiles = @(Get-ChildItem -LiteralPath $BinDir -Filter 'ggml-cpu-*.dll' | ForEach-Object { $_.Name })
 if ($avx512.Count -gt 0 -and $report.runs.Count -gt 0 -and $report.runs[0].kernel -match 'skylakex|icelake|sapphirerapids|cannonlake|cooperlake|zen4') {
-    $avx2Dir = Join-Path $env:RUNNER_TEMP 'brain-avx2'
-    if (Test-Path -LiteralPath $avx2Dir) { Remove-Item -Recurse -Force -LiteralPath $avx2Dir }
-    Copy-Item -Recurse -LiteralPath $BinDir -Destination $avx2Dir
-    foreach ($f in $avx512) { Remove-Item -Force -LiteralPath (Join-Path $avx2Dir $f.Name) }
     $t = [int]$report.machine.cores
     Write-Line "--- AVX2-only (AVX-512 kernel files removed), threads $t ---"
-    $loadSec = Start-Brain -Bin $avx2Dir -Thread $t -Tag 'avx2'
+    $loadSec = Start-Brain -Bin $avx2Dir -Thread $t -Tag 'avx2' -Extra $script:ExtraUsed
     $row = [ordered]@{ threads = $t; loadSec = $loadSec; kernel = $null }
     $loaded = (Select-String -Path (Join-Path $env:RUNNER_TEMP 'brain-avx2.err.log') -Pattern 'ggml-cpu-[a-z0-9_]+\.dll' | Select-Object -First 1)
     if ($loaded) { $row.kernel = $loaded.Matches[0].Value }
