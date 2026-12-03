@@ -137,25 +137,27 @@ jobs:
           $port = 54329
           & (Join-Path $bin 'initdb.exe') -D $data -U openbot -E UTF8 --auth=scram-sha-256 "--pwfile=$pwfile" 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # The server is started as a process of its own with Start-Process and its output in files. The
-          # first run of this spike piped `pg_ctl start` through Tee-Object: the postgres.exe it left behind
-          # inherited the pipe, PowerShell waited for the pipe to close, and the step hung for 36 minutes.
-          # A command that leaves a background process is never piped. postgres.exe is started directly (no
-          # pg_ctl), so this step owns its process id and no pipe handle can leak into it.
-          $pgout = Join-Path $env:SPIKE 'postgres-server.log'
-          $pgerr = Join-Path $env:SPIKE 'postgres-server.err.log'
-          $pg = Start-Process -FilePath (Join-Path $bin 'postgres.exe') -ArgumentList @('-D', "`"$data`"", '-p', "$port", '-c', 'listen_addresses=127.0.0.1') `
+          # pg_ctl, started as a process of its own with Start-Process and its output in files. The first run of
+          # this spike piped `pg_ctl start` through Tee-Object: the postgres.exe it left behind inherited the
+          # pipe, PowerShell waited for the pipe to close, and the step hung for 36 minutes. A command that
+          # leaves a background process is never piped. pg_ctl is needed (postgres.exe started directly
+          # refuses to run as an administrator, which the runner's user is: pg_ctl starts it with a restricted
+          # token). Readiness is asked with pg_isready, not with pg_ctl -w.
+          $pgout = Join-Path $env:SPIKE 'pg_ctl.out.log'
+          $pgerr = Join-Path $env:SPIKE 'pg_ctl.err.log'
+          $ctl = Start-Process -FilePath (Join-Path $bin 'pg_ctl.exe') `
+            -ArgumentList @('start', '-D', "`"$data`"", '-l', "`"$(Join-Path $env:SPIKE 'postgres-server.log')`"", '-o', "`"-p $port -c listen_addresses=127.0.0.1`"") `
             -RedirectStandardOutput $pgout -RedirectStandardError $pgerr -PassThru -WindowStyle Hidden
-          Add-Content -Path $env:GITHUB_ENV -Value "PG_PID=$($pg.Id)" -Encoding utf8
+          if (-not $ctl.WaitForExit(30000)) { Write-Host 'pg_ctl start did not return in 30 s'; }
+          Get-Content $pgout, $pgerr -ErrorAction SilentlyContinue | Write-Host
           $ready = $false
           for ($i = 1; $i -le 60; $i++) {
-            if ($pg.HasExited) { Write-Host "postgres.exe exited with code $($pg.ExitCode)"; break }
             & (Join-Path $bin 'pg_isready.exe') -h 127.0.0.1 -p $port *> $null
             if ($LASTEXITCODE -eq 0) { $ready = $true; Write-Host "Postgres ready after $i s"; break }
             Start-Sleep -Seconds 1
           }
           if (-not $ready) {
-            if (Test-Path $pgerr) { Get-Content $pgerr -Tail 30 }
+            Get-Content (Join-Path $env:SPIKE 'postgres-server.log') -Tail 30 -ErrorAction SilentlyContinue
             exit 1
           }
           $env:PGPASSWORD = $password
@@ -291,7 +293,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           if ($env:SERVER_PID) { Stop-Process -Id ([int]$env:SERVER_PID) -Force -ErrorAction SilentlyContinue }
-          if ($env:PG_PID) { Stop-Process -Id ([int]$env:PG_PID) -Force -ErrorAction SilentlyContinue }
+          if ($env:PGBIN_USED -and $env:PGDATA_USED) {
+            $stop = Start-Process -FilePath (Join-Path $env:PGBIN_USED 'pg_ctl.exe') -ArgumentList @('stop', '-D', "`"$env:PGDATA_USED`"", '-m', 'fast') `
+              -RedirectStandardOutput (Join-Path $env:SPIKE 'pg_stop.out.log') -RedirectStandardError (Join-Path $env:SPIKE 'pg_stop.err.log') -PassThru -WindowStyle Hidden
+            if (-not $stop.WaitForExit(30000)) { Write-Host 'pg_ctl stop did not return in 30 s' }
+          }
           exit 0
 
       - name: Report
