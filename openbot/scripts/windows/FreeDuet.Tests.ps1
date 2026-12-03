@@ -29,8 +29,8 @@ BeforeAll {
     function New-TestSettings {
         return [pscustomobject]@{
             OpenbotRoot  = 'C:\fd\openbot'
-            DataDir      = 'C:\Users\p\AppData\Local\FreeDuet'
-            TempDir      = 'C:\Users\p\AppData\Local\FreeDuet\tmp'
+            DataDir      = 'D:\fd\data'
+            TempDir      = 'D:\fd\data\tmp'
             AppDist      = 'C:\fd\openbot\app\dist'
             ServerPort   = 3101
             PostgresPort = 5532
@@ -213,8 +213,8 @@ Describe 'what each child is given' {
     }
     It 'puts the CLI''s config folder inside the data folder, never in the person''s own profile' {
         $e = Get-AgentEnv -Settings $script:Settings -Map $script:Map
-        $e['CLAUDE_CONFIG_DIR'] | Should -Be 'C:\Users\p\AppData\Local\FreeDuet\claude'
-        $e['TEMP'] | Should -Be 'C:\Users\p\AppData\Local\FreeDuet\tmp'
+        $e['CLAUDE_CONFIG_DIR'] | Should -Be 'D:\fd\data\claude'
+        $e['TEMP'] | Should -Be 'D:\fd\data\tmp'
     }
 }
 

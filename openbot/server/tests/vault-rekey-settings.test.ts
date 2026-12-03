@@ -303,43 +303,46 @@ suite("the environment the shell gave", () => {
   });
 });
 
-suite("the way to finish by hand, on a machine whose default umask is 022", () => {
-  test("makes the new file private from the moment it exists: it holds every secret in .env", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "rekey-umask-"));
-    try {
-      const shims = join(directory, "shims");
-      await mkdir(shims);
-      // The mode the new file has when `chmod` is first run on it is the mode it has had until then,
-      // so it is the one thing that tells whether anybody else could have read it in between.
-      await writeFile(
-        join(shims, "chmod"),
-        `#!/bin/sh\n(stat -c %a "$2" || stat -f %Lp "$2") > "${directory}/mode-before-chmod.txt" 2>/dev/null\nexec /bin/chmod "$@"\n`,
-        { mode: 0o755 },
-      );
-      const env = join(directory, ".env");
-      const keyFile = join(directory, ".env.vault-new-key-1");
-      await writeFile(env, "A=1\nKEY_ENCRYPTION_KEY=old\n", { mode: 0o600 });
-      await writeFile(keyFile, "the-new-key-value=\n", { mode: 0o600 });
+suite(
+  "the way to finish by hand, on a machine whose default umask is 022",
+  () => {
+    test("makes the new file private from the moment it exists: it holds every secret in .env", async () => {
+      const directory = await mkdtemp(join(tmpdir(), "rekey-umask-"));
+      try {
+        const shims = join(directory, "shims");
+        await mkdir(shims);
+        // The mode the new file has when `chmod` is first run on it is the mode it has had until then,
+        // so it is the one thing that tells whether anybody else could have read it in between.
+        await writeFile(
+          join(shims, "chmod"),
+          `#!/bin/sh\n(stat -c %a "$2" || stat -f %Lp "$2") > "${directory}/mode-before-chmod.txt" 2>/dev/null\nexec /bin/chmod "$@"\n`,
+          { mode: 0o755 },
+        );
+        const env = join(directory, ".env");
+        const keyFile = join(directory, ".env.vault-new-key-1");
+        await writeFile(env, "A=1\nKEY_ENCRYPTION_KEY=old\n", { mode: 0o600 });
+        await writeFile(keyFile, "the-new-key-value=\n", { mode: 0o600 });
 
-      const ran = await inBash(
-        `umask 022; PATH="${shims}:$PATH"; ${manualRecoveryCommand(env, keyFile)}`,
-      );
+        const ran = await inBash(
+          `umask 022; PATH="${shims}:$PATH"; ${manualRecoveryCommand(env, keyFile)}`,
+        );
 
-      expect(ran.code).toBe(0);
-      expect(
-        (
-          await readFile(join(directory, "mode-before-chmod.txt"), "utf8")
-        ).trim(),
-      ).toBe("600");
-      expect(await readFile(env, "utf8")).toBe(
-        "A=1\nKEY_ENCRYPTION_KEY=the-new-key-value=\n",
-      );
-      expect((await stat(env)).mode & 0o777).toBe(0o600);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-});
+        expect(ran.code).toBe(0);
+        expect(
+          (
+            await readFile(join(directory, "mode-before-chmod.txt"), "utf8")
+          ).trim(),
+        ).toBe("600");
+        expect(await readFile(env, "utf8")).toBe(
+          "A=1\nKEY_ENCRYPTION_KEY=the-new-key-value=\n",
+        );
+        expect((await stat(env)).mode & 0o777).toBe(0o600);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    });
+  },
+);
 
 suite("the arguments", () => {
   test("--yes and --apply are the only options, in either order", () => {

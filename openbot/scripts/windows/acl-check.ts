@@ -23,10 +23,7 @@ import {
 } from "../../server/src/freeduet/adopt/backup";
 
 const [mode, path] = process.argv.slice(2);
-if (
-  !path ||
-  !["folder", "file", "strict", "restrict"].includes(mode ?? "")
-) {
+if (!path || !["folder", "file", "strict", "restrict"].includes(mode ?? "")) {
   console.error("usage: acl-check.ts folder|file|strict|restrict <path>");
   process.exit(2);
 }
