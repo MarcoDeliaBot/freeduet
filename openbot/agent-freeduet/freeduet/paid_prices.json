@@ -296,9 +296,9 @@
   ],
   "unread": [
     {
-      "host": "api.anthropic.com",
-      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "why": "The page could not be read on 2026-12-02 (the fetch was not approved in time), so no row was written from memory."
+      "host": "api.moonshot.ai",
+      "source": "https://platform.kimi.ai/docs/pricing/chat",
+      "why": "Read on 2026-12-03 but its price tables came back empty; only kimi-k3's input (3.00), cache hit (0.30) and cache write (3.00) were found, on the context-caching page, not its output price. No row was written, so the Kimi card stays blocked."
     }
   ],
   "provisional": [
