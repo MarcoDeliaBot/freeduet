@@ -241,6 +241,10 @@ jobs:
             [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
             return [Convert]::ToBase64String($bytes)
           }
+          # Whole-machine memory in use before and after, which does not count Postgres's shared memory once
+          # per process the way a sum of working sets does.
+          function UsedMb() { $o = Get-CimInstance Win32_OperatingSystem; return [math]::Round(($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1KB) }
+          $usedBefore = UsedMb
           $env:KEY_ENCRYPTION_KEY = Secret 32
           $env:WORKER_SHARED_SECRET = (Secret 32)
           $env:OPENBOT_SINGLE_USER = 'true'
@@ -294,6 +298,7 @@ jobs:
           $rows += Row 'server (bun)' @(Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)
           $rows += Row 'worker (bun)' @(Get-Process -Id $worker.Id -ErrorAction SilentlyContinue)
           $rows += Row 'Postgres (all postgres.exe)' @(Get-Process -Name postgres -ErrorAction SilentlyContinue)
+          $rows += "machine memory in use: $usedBefore MB before the server and the worker started (Postgres already running), $(UsedMb) MB now"
           $rows | Tee-Object -FilePath $mem
           foreach ($f in 'server.log', 'server.err.log', 'worker.log', 'worker.err.log') {
             Write-Host "--- $f (tail) ---"
@@ -321,6 +326,33 @@ jobs:
             "GET /health -> FAILED: $($_.Exception.Message)" | Tee-Object -FilePath $log -Append
             exit 1
           }
+
+      # A sample of the server's own tests on Windows: the ones about settings, paths, files and the listen
+      # address, and one that uses the database. Not the whole suite (that is an hour of Windows time and a
+      # later phase): a file at a time, each with its own result, so the failures that are about Windows
+      # (path separators, line endings, a Linux path) show by name. Information, not a gate.
+      - name: A sample of the server tests
+        id: tests
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'tests.log'
+          $env:TEST_DATABASE_URL = $env:DATABASE_URL
+          $env:FREEDUET_INTELLIGENCE = 'off'
+          $files = 'config.test.ts', 'listen-host.test.ts', 'computer-stream-path.test.ts', 'freeduet-team-file.test.ts', 'freeduet-team-file-export.test.ts', 'member-files.test.ts', 'tenant-package-agent-files.test.ts', 'freeduet-intelligence-config.test.ts', 'learning-config.test.ts', 'agent-profile-policy.test.ts', 'agent-profile-store.integration.test.ts'
+          $bad = 0
+          foreach ($f in $files) {
+            $out = bun test --timeout 20000 "server/tests/$f" 2>&1 | Out-String
+            $pass = [regex]::Match($out, '(\d+) pass').Groups[1].Value
+            $fail = [regex]::Match($out, '(\d+) fail').Groups[1].Value
+            "$f -> pass: $pass, fail: $fail (exit $LASTEXITCODE)" | Tee-Object -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) {
+              $bad++
+              ($out -split "`n" | Where-Object { $_ -match '\(fail\)|error:|Error' } | Select-Object -First 6) | ForEach-Object { "    $_" } | Tee-Object -FilePath $log -Append
+            }
+          }
+          if ($bad -gt 0) { exit 1 }
 
       # Stopped by the process id this job started, never by name.
       - name: Stop what this job started
@@ -358,7 +390,8 @@ jobs:
             @('Migrations, as shipped (needs pgvector)', '${{ steps.migrate.outcome }}', 'migrate.log'),
             @('Migrations, spike only, without pgvector', '${{ steps.migrate-nvec.outcome }}', 'migrate-nvec.log'),
             @('The server and the worker start; the server serves /health, /api/capabilities and the app', '${{ steps.server.outcome }}', 'server.err.log'),
-            @('The server is still there in a later step', '${{ steps.later.outcome }}', 'later.log')
+            @('The server is still there in a later step', '${{ steps.later.outcome }}', 'later.log'),
+            @('A sample of the server tests', '${{ steps.tests.outcome }}', 'tests.log')
           )
           $out = New-Object System.Collections.Generic.List[string]
           $out.Add('## windows native spike (D290 phase 1, D291 phase 2)')
