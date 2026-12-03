@@ -30,18 +30,20 @@ jobs:
   spike:
     name: server and app on a hosted Windows runner
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
         working-directory: openbot
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
         with:
           persist-credentials: false
 
       # What this machine is, so every later line can be read against it.
       - name: The runner
+        timeout-minutes: 2
         id: runner
         continue-on-error: true
         run: |
@@ -66,6 +68,7 @@ jobs:
 
       # The Bun version the repository pins (openbot/package.json `packageManager`, and every job of ci.yml).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 3
         id: bun
         continue-on-error: true
         with:
@@ -74,6 +77,7 @@ jobs:
           no-cache: true
 
       - name: bun install --frozen-lockfile
+        timeout-minutes: 8
         id: install
         continue-on-error: true
         run: |
@@ -86,6 +90,7 @@ jobs:
       # TypeScript: it starts the server from source and the app through Vite's dev server. The branded
       # config the app reads is generated first, from the FreeDuet tenant package, as `bun run build` does.
       - name: Build the app
+        timeout-minutes: 8
         id: build
         continue-on-error: true
         run: |
@@ -106,6 +111,7 @@ jobs:
       # image set the service up: its own data folder, loopback only, its own port, a password made now.
       # The binaries are the runner's, not FreeDuet's, and they do not hold pgvector (see the next steps).
       - name: Start a Postgres
+        timeout-minutes: 4
         id: postgres
         continue-on-error: true
         run: |
@@ -131,10 +137,29 @@ jobs:
           $port = 54329
           & (Join-Path $bin 'initdb.exe') -D $data -U openbot -E UTF8 --auth=scram-sha-256 "--pwfile=$pwfile" 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # pg_ctl on Windows starts the server with a restricted token when the user is an administrator,
-          # which the runner's user is. That is a fact about Windows the design document uses.
-          & (Join-Path $bin 'pg_ctl.exe') start -D $data -w -t 60 -l (Join-Path $env:SPIKE 'postgres-server.log') -o "-p $port -c listen_addresses=127.0.0.1" 2>&1 | Tee-Object -FilePath $log -Append
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # pg_ctl, started as a process of its own with Start-Process and its output in files. The first run of
+          # this spike piped `pg_ctl start` through Tee-Object: the postgres.exe it left behind inherited the
+          # pipe, PowerShell waited for the pipe to close, and the step hung for 36 minutes. A command that
+          # leaves a background process is never piped. pg_ctl is needed (postgres.exe started directly
+          # refuses to run as an administrator, which the runner's user is: pg_ctl starts it with a restricted
+          # token). Readiness is asked with pg_isready, not with pg_ctl -w.
+          $pgout = Join-Path $env:SPIKE 'pg_ctl.out.log'
+          $pgerr = Join-Path $env:SPIKE 'pg_ctl.err.log'
+          $ctl = Start-Process -FilePath (Join-Path $bin 'pg_ctl.exe') `
+            -ArgumentList @('start', '-D', "`"$data`"", '-l', "`"$(Join-Path $env:SPIKE 'postgres-server.log')`"", '-o', "`"-p $port -c listen_addresses=127.0.0.1`"") `
+            -RedirectStandardOutput $pgout -RedirectStandardError $pgerr -PassThru -WindowStyle Hidden
+          if (-not $ctl.WaitForExit(30000)) { Write-Host 'pg_ctl start did not return in 30 s'; }
+          Get-Content $pgout, $pgerr -ErrorAction SilentlyContinue | Write-Host
+          $ready = $false
+          for ($i = 1; $i -le 60; $i++) {
+            & (Join-Path $bin 'pg_isready.exe') -h 127.0.0.1 -p $port *> $null
+            if ($LASTEXITCODE -eq 0) { $ready = $true; Write-Host "Postgres ready after $i s"; break }
+            Start-Sleep -Seconds 1
+          }
+          if (-not $ready) {
+            Get-Content (Join-Path $env:SPIKE 'postgres-server.log') -Tail 30 -ErrorAction SilentlyContinue
+            exit 1
+          }
           $env:PGPASSWORD = $password
           & (Join-Path $bin 'createdb.exe') -h 127.0.0.1 -p $port -U openbot openbot 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -150,6 +175,7 @@ jobs:
       # so on a Postgres with no pgvector this is expected to fail, and that is the finding: a native
       # Postgres has to carry pgvector, or the migration has to change (design document, section 4.2).
       - name: Migrate (as shipped)
+        timeout-minutes: 4
         id: migrate
         continue-on-error: true
         run: |
@@ -163,6 +189,7 @@ jobs:
       # would ship. It exists so the spike can still ask the next question (does the server start?) and
       # list what else a native Windows run finds.
       - name: Migrate (spike only, without pgvector)
+        timeout-minutes: 4
         id: migrate-nvec
         if: steps.migrate.outcome == 'failure'
         continue-on-error: true
@@ -194,24 +221,38 @@ jobs:
           bun $runner 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      # The server, started the way start.sh starts it (`bun src/production-entry.ts` from server/, settings in
-      # the environment), serving the app that was built above. Placeholders, not secrets: a key made now, for
-      # this run only, and no sign-in (the single-user switch, as the image-boot job of ci.yml uses).
-      - name: Start the server
+      # The server and the worker, started the way start.sh starts them (`bun src/production-entry.ts` from
+      # server/, `bun worker/src/index.ts`, settings in the environment), serving the app that was built
+      # above. Placeholders, not secrets: a key and a shared secret made now, for this run only, and no
+      # sign-in (the single-user switch, as the image-boot job of ci.yml uses). Everything that needs the
+      # server runs in this one step: the first run of this step showed the server answering /health and
+      # then not being there in the next step, so what a later step sees is asked separately below.
+      - name: Start the server and the worker, ask what they serve
         id: server
+        timeout-minutes: 6
         continue-on-error: true
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:SPIKE 'server.log'
+          $serves = Join-Path $env:SPIKE 'serves.log'
           if (-not $env:DATABASE_URL) { Write-Host 'No DATABASE_URL: the Postgres step did not finish.'; exit 1 }
-          $bytes = New-Object byte[] 32
-          [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-          $env:KEY_ENCRYPTION_KEY = [Convert]::ToBase64String($bytes)
+          function Secret([int]$n) {
+            $bytes = New-Object byte[] $n
+            [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+            return [Convert]::ToBase64String($bytes)
+          }
+          # Whole-machine memory in use before and after, which does not count Postgres's shared memory once
+          # per process the way a sum of working sets does.
+          function UsedMb() { $o = Get-CimInstance Win32_OperatingSystem; return [math]::Round(($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1KB) }
+          $usedBefore = UsedMb
+          $env:KEY_ENCRYPTION_KEY = Secret 32
+          $env:WORKER_SHARED_SECRET = (Secret 32)
           $env:OPENBOT_SINGLE_USER = 'true'
           $env:FREEDUET_INTELLIGENCE = 'off'
           $env:TENANT_PACKAGE_DIR = '../examples/freeduet'
           $env:TRUSTED_ORIGINS = 'http://localhost:3001'
           $env:PORT = '3001'
+          $env:SERVER_INTERNAL_URL = 'http://127.0.0.1:3001'
           $env:APP_DIST_DIR = (Join-Path (Get-Location) 'app\dist')
           $env:COPILOTKIT_TELEMETRY_DISABLED = 'true'
           $bun = (Get-Command bun).Source
@@ -227,48 +268,120 @@ jobs:
               break
             } catch { Start-Sleep -Seconds 1 }
           }
-          if ($null -eq $answer) {
-            Write-Host '--- server stdout (tail) ---'
-            if (Test-Path $log) { Get-Content $log -Tail 40 }
-            Write-Host '--- server stderr (tail) ---'
-            Get-Content (Join-Path $env:SPIKE 'server.err.log') -Tail 40
-            exit 1
-          }
-
-      - name: Ask the server what it serves
-        id: serves
-        if: steps.server.outcome == 'success'
-        continue-on-error: true
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $log = Join-Path $env:SPIKE 'serves.log'
+          $worker = Start-Process -FilePath $bun -ArgumentList 'worker/src/index.ts' -WorkingDirectory (Get-Location) `
+            -RedirectStandardOutput (Join-Path $env:SPIKE 'worker.log') -RedirectStandardError (Join-Path $env:SPIKE 'worker.err.log') -PassThru -WindowStyle Hidden
+          Add-Content -Path $env:GITHUB_ENV -Value "WORKER_PID=$($worker.Id)" -Encoding utf8
+          Start-Sleep -Seconds 15
+          Write-Host "server exited: $($proc.HasExited); worker exited: $($worker.HasExited)"
           $failed = $false
           foreach ($path in '/health', '/api/capabilities', '/') {
             try {
               $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:3001$path" -TimeoutSec 10
               $body = $r.Content
               if ($body.Length -gt 300) { $body = $body.Substring(0, 300) + '...' }
-              "GET $path -> $($r.StatusCode) ($($r.Content.Length) bytes) $body" | Tee-Object -FilePath $log -Append
+              "GET $path -> $($r.StatusCode) ($($r.Content.Length) bytes) $body" | Tee-Object -FilePath $serves -Append
             } catch {
-              "GET $path -> FAILED: $($_.Exception.Message)" | Tee-Object -FilePath $log -Append
+              "GET $path -> FAILED: $($_.Exception.Message)" | Tee-Object -FilePath $serves -Append
               $failed = $true
             }
           }
-          if ($failed) { exit 1 }
+          # Memory, as Windows counts it: working set (what is in RAM) and private bytes (what only this
+          # process holds). Postgres is a family of processes, so it is summed. After the requests above.
+          $mem = Join-Path $env:SPIKE 'memory.log'
+          function Row([string]$what, $procs) {
+            $ws = ($procs | Measure-Object -Property WorkingSet64 -Sum).Sum
+            $pv = ($procs | Measure-Object -Property PrivateMemorySize64 -Sum).Sum
+            $n = @($procs).Count
+            return ('{0}: {1} process(es), working set {2} MB, private {3} MB' -f $what, $n, [math]::Round($ws / 1MB), [math]::Round($pv / 1MB))
+          }
+          $rows = @()
+          $rows += Row 'server (bun)' @(Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)
+          $rows += Row 'worker (bun)' @(Get-Process -Id $worker.Id -ErrorAction SilentlyContinue)
+          $rows += Row 'Postgres (all postgres.exe)' @(Get-Process -Name postgres -ErrorAction SilentlyContinue)
+          $rows += "machine memory in use: $usedBefore MB before the server and the worker started (Postgres already running), $(UsedMb) MB now"
+          $rows | Tee-Object -FilePath $mem
+          foreach ($f in 'server.log', 'server.err.log', 'worker.log', 'worker.err.log') {
+            Write-Host "--- $f (tail) ---"
+            $path = Join-Path $env:SPIKE $f
+            if (Test-Path $path) { Get-Content $path -Tail 25 }
+          }
+          if ($null -eq $answer -or $failed) { exit 1 }
+
+      # What a LATER step sees of the server: the first run showed it answering in its own step and gone in the
+      # next one. Whether the runner ends a step's processes, or the server stops by itself, is the question.
+      - name: Is the server still there in a later step
+        id: later
+        if: steps.server.outcome != 'skipped'
+        timeout-minutes: 2
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'later.log'
+          $alive = @(Get-Process -Id ([int]$env:SERVER_PID), ([int]$env:WORKER_PID) -ErrorAction SilentlyContinue | ForEach-Object { "$($_.ProcessName) $($_.Id)" })
+          "processes still there: $($alive -join ', ')" | Tee-Object -FilePath $log
+          try {
+            $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:3001/health' -TimeoutSec 5
+            "GET /health -> $($r.StatusCode)" | Tee-Object -FilePath $log -Append
+          } catch {
+            "GET /health -> FAILED: $($_.Exception.Message)" | Tee-Object -FilePath $log -Append
+            exit 1
+          }
+
+      # A sample of the server's own tests on Windows: the ones about settings, paths, files and the listen
+      # address, and one that uses the database. Not the whole suite (that is an hour of Windows time and a
+      # later phase): a file at a time, each with its own result, so the failures that are about Windows
+      # (path separators, line endings, a Linux path) show by name. Information, not a gate.
+      - name: A sample of the server tests
+        id: tests
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:SPIKE 'tests.log'
+          $env:FREEDUET_INTELLIGENCE = 'off'
+          # The suite refuses the live database: a dedicated `openbot_test`, migrated with the spike-only copy
+          # (the one without pgvector) that the migration step above wrote.
+          $uri = [System.Uri]$env:DATABASE_URL.Replace('postgres://', 'http://')
+          $env:PGPASSWORD = $uri.UserInfo.Split(':')[1]
+          & (Join-Path $env:PGBIN_USED 'createdb.exe') -h 127.0.0.1 -p $uri.Port -U openbot openbot_test 2>&1 | Tee-Object -FilePath $log -Append
+          $live = $env:DATABASE_URL
+          $env:DATABASE_URL = ($live -replace '/openbot$', '/openbot_test')
+          $env:TEST_DATABASE_URL = $env:DATABASE_URL
+          if (Test-Path 'server\scripts\.spike-migrate.ts') { bun server\scripts\.spike-migrate.ts 2>&1 | Tee-Object -FilePath $log -Append }
+          else { bun server/scripts/migrate.ts 2>&1 | Tee-Object -FilePath $log -Append }
+          "test database migrated (exit $LASTEXITCODE)" | Tee-Object -FilePath $log -Append
+          $files = 'config.test.ts', 'listen-host.test.ts', 'computer-stream-path.test.ts', 'freeduet-team-file.test.ts', 'freeduet-team-file-export.test.ts', 'member-files.test.ts', 'tenant-package-agent-files.test.ts', 'freeduet-intelligence-config.test.ts', 'learning-config.test.ts', 'agent-profile-policy.test.ts', 'agent-profile-store.integration.test.ts', 'member-files.integration.test.ts', 'handoff-files.integration.test.ts', 'freeduet-team-file-export.integration.test.ts'
+          $bad = 0
+          foreach ($f in $files) {
+            $out = bun test --timeout 20000 "server/tests/$f" 2>&1 | Out-String
+            $pass = [regex]::Match($out, '(\d+) pass').Groups[1].Value
+            $fail = [regex]::Match($out, '(\d+) fail').Groups[1].Value
+            "$f -> pass: $pass, fail: $fail (exit $LASTEXITCODE)" | Tee-Object -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) {
+              $bad++
+              ($out -split "`n" | Where-Object { $_ -match '\(fail\)|rror|ENOENT|EPERM|EEXIST|ymlink|Expected|Received|expect\(' } | Select-Object -First 14) | ForEach-Object { "    $_" } | Tee-Object -FilePath $log -Append
+            }
+          }
+          if ($bad -gt 0) { exit 1 }
 
       # Stopped by the process id this job started, never by name.
       - name: Stop what this job started
+        timeout-minutes: 3
         if: always()
         continue-on-error: true
         run: |
           $ErrorActionPreference = 'Continue'
+          if ($env:WORKER_PID) { Stop-Process -Id ([int]$env:WORKER_PID) -Force -ErrorAction SilentlyContinue }
           if ($env:SERVER_PID) { Stop-Process -Id ([int]$env:SERVER_PID) -Force -ErrorAction SilentlyContinue }
           if ($env:PGBIN_USED -and $env:PGDATA_USED) {
-            & (Join-Path $env:PGBIN_USED 'pg_ctl.exe') stop -D $env:PGDATA_USED -m fast 2>&1 | Out-Host
+            $stop = Start-Process -FilePath (Join-Path $env:PGBIN_USED 'pg_ctl.exe') -ArgumentList @('stop', '-D', "`"$env:PGDATA_USED`"", '-m', 'fast') `
+              -RedirectStandardOutput (Join-Path $env:SPIKE 'pg_stop.out.log') -RedirectStandardError (Join-Path $env:SPIKE 'pg_stop.err.log') -PassThru -WindowStyle Hidden
+            if (-not $stop.WaitForExit(30000)) { Write-Host 'pg_ctl stop did not return in 30 s' }
           }
           exit 0
 
       - name: Report
+        timeout-minutes: 3
         if: always()
         id: report
         run: |
@@ -286,11 +399,12 @@ jobs:
             @('A Postgres from the runner image, started without Docker', '${{ steps.postgres.outcome }}', 'postgres.log'),
             @('Migrations, as shipped (needs pgvector)', '${{ steps.migrate.outcome }}', 'migrate.log'),
             @('Migrations, spike only, without pgvector', '${{ steps.migrate-nvec.outcome }}', 'migrate-nvec.log'),
-            @('The server starts and answers /health', '${{ steps.server.outcome }}', 'server.err.log'),
-            @('The server serves /health, /api/capabilities and the app', '${{ steps.serves.outcome }}', 'serves.log')
+            @('The server and the worker start; the server serves /health, /api/capabilities and the app', '${{ steps.server.outcome }}', 'server.err.log'),
+            @('The server is still there in a later step', '${{ steps.later.outcome }}', 'later.log'),
+            @('A sample of the server tests', '${{ steps.tests.outcome }}', 'tests.log')
           )
           $out = New-Object System.Collections.Generic.List[string]
-          $out.Add('## windows native spike (D290 phase 1)')
+          $out.Add('## windows native spike (D290 phase 1, D291 phase 2)')
           $out.Add('')
           $out.Add('Information, not a gate: a red run is expected at first. `skipped` means the step was not needed or an earlier step it needs failed.')
           $out.Add('')
@@ -313,17 +427,20 @@ jobs:
               $out.Add('```')
             }
           }
-          $serves = Join-Path $env:SPIKE 'serves.log'
-          if (Test-Path -LiteralPath $serves) {
-            $out.Add('')
-            $out.Add('### What the server answered')
-            $out.Add('```')
-            $out.Add((Tail 'serves.log' 10))
-            $out.Add('```')
+          foreach ($pair in @(@('What the server answered', 'serves.log'), @('Memory (Windows working set and private bytes)', 'memory.log'), @('A later step', 'later.log'), @('The worker, last lines', 'worker.log'))) {
+            $file = Join-Path $env:SPIKE $pair[1]
+            if (Test-Path -LiteralPath $file) {
+              $out.Add('')
+              $out.Add("### $($pair[0])")
+              $out.Add('```')
+              $out.Add((Tail $pair[1] 12))
+              $out.Add('```')
+            }
           }
           $out -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - name: Upload the logs
+        timeout-minutes: 3
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -336,6 +453,7 @@ jobs:
       # as one: the shipped migrations may fail on a Postgres with no pgvector as long as the spike-only
       # copy let the rest run, and the report above names that.
       - name: Verdict
+        timeout-minutes: 2
         if: always()
         run: |
           $failed = @()
@@ -344,8 +462,7 @@ jobs:
           if ('${{ steps.build.outcome }}' -eq 'failure') { $failed += 'app build' }
           if ('${{ steps.postgres.outcome }}' -eq 'failure') { $failed += 'postgres' }
           if ('${{ steps.migrate.outcome }}' -eq 'failure' -and '${{ steps.migrate-nvec.outcome }}' -ne 'success') { $failed += 'migrations' }
-          if ('${{ steps.server.outcome }}' -ne 'success') { $failed += 'server start' }
-          if ('${{ steps.serves.outcome }}' -eq 'failure') { $failed += 'server answers' }
+          if ('${{ steps.server.outcome }}' -ne 'success') { $failed += 'server and worker start, answers' }
           if ($failed.Count -gt 0) {
             Write-Host "::error::Failed: $($failed -join ', '). The job summary has the report."
             exit 1

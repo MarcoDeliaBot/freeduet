@@ -118,7 +118,7 @@ This is the one part where the code has a hard requirement. Facts from the code:
 
 **Recommendation: A**, with pgvector, and as a decision for the maintainer: whether to keep pgvector at all. The only use of the extension is a column dropped by migration 0010. A new native install could start from a migration file in which migration 0000 no longer asks for the extension. That would change a migration that every existing database has already run, and the migrator stamps migrations, so it is a data-and-migrations decision for a review, not something this pull request does. The spike measures the effect: it runs the shipped migrations first (expected to fail where pgvector is missing) and then a copy without the extension line, to see whether anything else is wrong. Decision 2 in section 10.
 
-Security: Postgres on Windows refuses to run with administrator rights. `initdb` and `pg_ctl` drop to a restricted token when started by an administrator, and a standard user needs nothing [Microsoft/Postgres, from memory]; the spike runs as the runner's administrator and prints that.
+Security: Postgres on Windows refuses to run with administrator rights. `pg_ctl` drops to a restricted token when started by an administrator, and `postgres.exe` started directly is refused (measured in phase 2, section 12); a standard user needs nothing [Microsoft/Postgres, from memory].
 
 ### 4.3 The Python service
 
@@ -312,7 +312,7 @@ It runs on `workflow_dispatch` and on a pull request that changes the workflow o
 
 **Not verified in this pull request**
 
-- Nothing has run on Windows. The workflow's first run is the first test.
+- (Phase 1 text.) Nothing had run on Windows when this was written; section 12 has the phase 2 runs.
 - Every Windows, Microsoft and Python-on-Windows statement still marked [Microsoft, from memory] (sections 3 to 6) is unchecked. Only the Windows Sandbox facts and the Claude Code native Windows facts were checked, by the coordinator's web search. The first task of phase 2 is to read the other pages and correct this document. Also not run: that `--tools ""` offers no tool at all on native Windows.
 - The memory and size budgets are estimates; the server's memory has never been measured.
 - Whether the server needs langgraph with the router on (4.7).
@@ -333,3 +333,55 @@ It runs on `workflow_dispatch` and on a pull request that changes the workflow o
 ## 11. Built so far
 
 This pull request builds the spike workflow and this document, and nothing else. No code of the product changed, so no row in `docs/UPSTREAM_TOUCHES.md` is added. Verified: the workflow parses as YAML and passes `zizmor --offline`; the format and lint checks and the text-safety check ran on the repository. Not verified: the workflow on a real runner (its first run is the test); every claim marked [Microsoft, from memory]; every number marked [estimate].
+
+## 12. Phase 2 results (D291, 3 December 2026)
+
+Run on `windows-latest` (Windows Server, the runner's administrator, PowerShell 7, Bun 1.4.3, the image's PostgreSQL 17.12), by the spike workflow of this pull request, which now does more than section 9 says. Each line below was read from a job log of that run, not guessed. A hosted runner is not a person's PC (section 9, "What the spike does not check").
+
+**What runs natively now, with no WSL, no Ubuntu and no Docker**
+
+| Step | Result |
+|---|---|
+| `bun install --frozen-lockfile` | works (Bun 1.4.3) |
+| The app build (branded config, then Vite) | works, 36 s |
+| Postgres 17.12 from the runner image: `initdb`, `pg_ctl start`, `pg_isready`, `createdb` | works, ready in 1 s |
+| Migrations as shipped | **fail** at migration 0000: `extension "vector" is not available` (`vector.control` not in the image's `share/extension`) |
+| Migrations, spike-only copy without the vector line and with `vector(1536)` as `text` | work, all of them |
+| The server, `bun src/production-entry.ts` from `server/`, settings in the environment | starts, `/health` answers 200 `{"status":"ok"}` after 2 s |
+| The worker, `bun worker/src/index.ts` | starts, runs its routine sweep against the server (`routine-sweep`, `routine-sweep-purge` in its log) |
+| `GET /api/capabilities` | 200, the single-user capabilities JSON |
+| `GET /` | 200, the built app's `index.html` (title "FreeDuet"), served by the server from `APP_DIST_DIR` |
+| A sample of 14 server test files (including 4 that use the database) | 12 files pass in full (config, listen host, paths, team files, intelligence config and others; 361 tests); 2 files have a failure of the kind in item 4 (1 test of 16 and a file that stops before its first test) |
+
+**Server code changed: none.** The server's start path needed no change on Windows. I looked for the calls the brief names (signals, `sh -c`, fork, Unix sockets, chmod, `/tmp`) in `server/src/index.ts` and `server/src/config.ts`: the only signal use is `process.on("SIGINT"/"SIGTERM")`, which Bun on Windows accepts, and the server ran and answered. Where the code does Linux-only things (`chmod` in `start.sh`, `/proc`, `sh -c` in the computers and the learning container), it is outside the start path and belongs to phases 3 and 4. So there is no path helper to test on Linux in this pull request.
+
+**What the runs showed, and what it means**
+
+1. **A command that leaves a background process is never piped.** The first spike run piped `pg_ctl start` through `Tee-Object`: the `postgres.exe` it left behind inherited the pipe, PowerShell waited for it, and the step hung 36 minutes. Fixed by starting `pg_ctl` with `Start-Process` and its output in files, and asking readiness with `pg_isready`. Every step now has its own `timeout-minutes`.
+2. **`postgres.exe` refuses to start under an administrator** ("Execution of PostgreSQL by a user with administrative permissions is not permitted"). `pg_ctl` is what drops the rights (a restricted token), so the launcher starts Postgres through `pg_ctl`, never `postgres.exe` itself. This corrects section 4.2, which said only that `pg_ctl` drops rights: the direct start is refused. A person's standard account needs no drop.
+3. **The runner ends a step's own child processes when the step ends.** The server and the worker were gone in the next step (the `Is the server still there` step); the Postgres that `pg_ctl` started stayed. So on a runner everything that needs the server runs in one step. For the app it means the supervisor (the desktop app's process) must own the lifetime of the server, the worker and Postgres: they are not detached daemons.
+4. **Test files that fail on Windows are about the files, not the server.** `member-files.integration.test.ts` creates a file whose name holds a `"` and a line break, which Windows forbids (`ENOENT ... evil"`). `handoff-files.integration.test.ts` has one test that checks `file.startsWith("in/<member>/")` against paths the walk returns with `\`. Both are test fixtures and expectations written for Linux. Nothing was changed: the whole server suite on Windows is a later piece of phase 2 and has to decide, file by file, whether the test or the code is made portable.
+5. `bun --env-file`, line endings and path separators did not stop anything in the start path.
+
+**Memory, measured** (one run, idle server after three requests, Windows counters; `Get-Process`)
+
+| Process | Working set | Private bytes |
+|---|---|---|
+| Server (Bun) | 239 to 242 MB | 459 to 479 MB |
+| Worker (Bun) | 55 to 56 MB | 135 MB |
+| Postgres (30 `postgres.exe`, default settings, `shared_buffers` 128 MB) | 511 to 512 MB, which counts the shared memory once per process | 137 to 138 MB |
+
+The whole machine's memory in use rose by about 330 to 380 MB when the server and the worker started (Postgres already running), which is the number that does not count the shared memory more than once. So server, worker and Postgres together are on the order of **0.4 to 0.7 GB** on a runner with an empty database, which is inside the 1 to 1.5 GB budget of section 1 for the TypeScript half and Postgres; the Python service, the model engine and a closed computer are not in this number. Two things move it: Postgres with the default 100 connections started 30 processes (a pool setting and `shared_buffers` can lower it), and the server's private bytes are about twice its working set, so a PC under memory pressure will page some of it. One run on a runner is not a measurement of real use.
+
+**pgvector for Windows (the migration question)**
+
+- The runner's PostgreSQL has **no pgvector**: `pg_available_extensions` has no `vector` row, and migration 0000 stops on the missing `vector.control`. Measured.
+- Is there an official Windows build? A web search of 3 December 2026 found, for Windows, only the pgvector project's own instructions (build from source with Visual Studio's C++ tools and `nmake`, against an installed PostgreSQL) and unofficial prebuilt copies kept by third parties on GitHub and in blog posts. I found no prebuilt Windows download from the pgvector project itself. The project's own README page could not be fetched (the fetch tool asked for a permission that nobody answered), so the build steps are [from memory] and the absence of an official binary is "found no", not "confirmed". The Windows installers page of postgresql.org came up in the search but was not read, so whether any installer carries pgvector is not known.
+- Consequence for the native bundle: we would **build pgvector ourselves in CI** (a Windows job with the C++ build tools, against the exact PostgreSQL version we ship, the extension's licence being permissive and listed in `NOTICE.md` when it ships) and put its `vector.dll`, `vector.control` and the SQL file in the Postgres zip. That is a build step to own for each Postgres update. A third party's binary is not an option: it would be code we ship without building it.
+- The alternative stays the one in 4.2: a reviewed change so that migration 0000 no longer asks for an extension that 0010 drops. It touches a migration every existing database has run, so it is a data-and-migrations review and **not done here**.
+
+**Not done in this phase, and why:** the Python service, `claude -p`, `whisper.cpp` and the computers (phases 3 and 4); the whole server suite on Windows; a standard user's account (the runner is an administrator); a person's PC; the Microsoft statements still marked "from memory" in sections 3 to 6 (this phase did not read those pages: the fetch tool needs a permission that nobody answered, and a search returns titles only).
+
+### Built so far in phase 2
+
+The spike workflow now starts Postgres without the pipe, has a timeout on every step, runs the shipped migrations and the spike-only copy, starts the server and the worker, asks `/health`, `/api/capabilities` and `/`, measures memory, and runs a sample of server tests, all printed in the job summary. No product code changed, so there is no row in `docs/UPSTREAM_TOUCHES.md`. Verified: the runs of pull request 788 on `windows-latest` (section 12). **Not verified:** a person's PC; a standard user; the whole server suite on Windows; the sections marked "from memory". The migration is unchanged.
