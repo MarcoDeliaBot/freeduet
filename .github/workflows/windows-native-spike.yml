@@ -338,9 +338,19 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:SPIKE 'tests.log'
-          $env:TEST_DATABASE_URL = $env:DATABASE_URL
           $env:FREEDUET_INTELLIGENCE = 'off'
-          $files = 'config.test.ts', 'listen-host.test.ts', 'computer-stream-path.test.ts', 'freeduet-team-file.test.ts', 'freeduet-team-file-export.test.ts', 'member-files.test.ts', 'tenant-package-agent-files.test.ts', 'freeduet-intelligence-config.test.ts', 'learning-config.test.ts', 'agent-profile-policy.test.ts', 'agent-profile-store.integration.test.ts'
+          # The suite refuses the live database: a dedicated `openbot_test`, migrated with the spike-only copy
+          # (the one without pgvector) that the migration step above wrote.
+          $uri = [System.Uri]$env:DATABASE_URL.Replace('postgres://', 'http://')
+          $env:PGPASSWORD = $uri.UserInfo.Split(':')[1]
+          & (Join-Path $env:PGBIN_USED 'createdb.exe') -h 127.0.0.1 -p $uri.Port -U openbot openbot_test 2>&1 | Tee-Object -FilePath $log -Append
+          $live = $env:DATABASE_URL
+          $env:DATABASE_URL = ($live -replace '/openbot$', '/openbot_test')
+          $env:TEST_DATABASE_URL = $env:DATABASE_URL
+          if (Test-Path 'server\scripts\.spike-migrate.ts') { bun server\scripts\.spike-migrate.ts 2>&1 | Tee-Object -FilePath $log -Append }
+          else { bun server/scripts/migrate.ts 2>&1 | Tee-Object -FilePath $log -Append }
+          "test database migrated (exit $LASTEXITCODE)" | Tee-Object -FilePath $log -Append
+          $files = 'config.test.ts', 'listen-host.test.ts', 'computer-stream-path.test.ts', 'freeduet-team-file.test.ts', 'freeduet-team-file-export.test.ts', 'member-files.test.ts', 'tenant-package-agent-files.test.ts', 'freeduet-intelligence-config.test.ts', 'learning-config.test.ts', 'agent-profile-policy.test.ts', 'agent-profile-store.integration.test.ts', 'member-files.integration.test.ts', 'handoff-files.integration.test.ts', 'freeduet-team-file-export.integration.test.ts'
           $bad = 0
           foreach ($f in $files) {
             $out = bun test --timeout 20000 "server/tests/$f" 2>&1 | Out-String
