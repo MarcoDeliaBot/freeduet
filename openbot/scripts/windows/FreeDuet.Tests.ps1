@@ -420,12 +420,14 @@ Describe 'review fixes of 3 December 2026' {
             $env:HTTPS_PROXY = 'http://proxy.test:8080'
             $env:NO_PROXY = 'localhost'
             $env:SSL_CERT_FILE = 'D:\fd\ca.pem'
-            $env:ANTHROPIC_API_KEY = 'x' + 'y' + 'z'
+            $shellKey = 'x' + 'y' + 'z' + [guid]::NewGuid().ToString('N')
+            $env:ANTHROPIC_API_KEY = $shellKey
             foreach ($e in (Get-AgentEnv -Settings $settings -Map $map), (Get-ServerEnv -Settings $settings -Map $map), (Get-WorkerEnv -Settings $settings -Map $map)) {
                 $e['HTTPS_PROXY'] | Should -Be 'http://proxy.test:8080'
                 $e['NO_PROXY'] | Should -Be 'localhost'
                 $e['SSL_CERT_FILE'] | Should -Be 'D:\fd\ca.pem'
-                (@($e.Keys) | Where-Object { $_ -like 'ANTHROPIC_API*' }).Count | Should -Be 0 -Because 'the key of the launcher''s shell is not given on'
+                # The server has an ANTHROPIC_API_KEY of its own (the local key for the router); the shell's is never passed on.
+                (@($e.Values) | Where-Object { "$_" -eq $shellKey }).Count | Should -Be 0 -Because 'the key of the launcher''s shell is not given on'
             }
         } finally {
             foreach ($n in $before.Keys) { [System.Environment]::SetEnvironmentVariable($n, $before[$n], 'Process') }
