@@ -220,8 +220,8 @@ def test_a_paid_card_cannot_be_written_as_a_free_one(data):
     assert caught.value.code == "not_paid_card"
 
 
-@pytest.mark.parametrize("id_", ["anthropic-api"])
-def test_the_provider_whose_price_page_was_not_read_and_whose_kind_has_no_adapter_stays_blocked(data, id_):
+@pytest.mark.parametrize("id_", ["kimi-api"])
+def test_the_provider_whose_price_page_could_not_be_read_stays_blocked(data, id_):
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_paid(id_, key=KEY, monthly_cap=9, model="m")
     assert caught.value.code == "no_price" and card(id_)["blocked"] == "no_price" and card(id_)["paid"] is None

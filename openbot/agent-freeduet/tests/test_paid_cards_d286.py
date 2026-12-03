@@ -21,7 +21,7 @@ from freeduet import engine_panel as panel
 from freeduet import engines as engines_mod
 from freeduet.engines import ordered_chain, parse_engines
 
-PAID_IDS = ("anthropic-api",)  # D287: only the Anthropic API stays blocked (no adapter, page not read); xAI and OpenAI opened in the review of PR #784
+PAID_IDS = ("kimi-api",)  # D299: only Kimi stays blocked (output price not readable from its page); Anthropic opened through the compatibility layer
 KEY = "canary-" + "d286-key-" + "5b2e90c4a7d13f68"
 
 

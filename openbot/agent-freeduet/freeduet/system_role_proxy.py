@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from . import gemini_live, google_limits, openai_bridge
-from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of, limit_field
+from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of, host_of, limit_field
 
 log = logging.getLogger("freeduet.system_role_proxy")
 
@@ -367,6 +367,8 @@ class SystemRoleProxy:
             await self._stream_live(request, writer, token)
             return
         payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
+        if host_of(self._base) == openai_bridge.ANTHROPIC_LAYER_HOST:
+            openai_bridge.for_anthropic_layer(payload)  # D299
         if self._meter is not None:
             payload["stream_options"] = {"include_usage": True}
             field = limit_field(self._base)
