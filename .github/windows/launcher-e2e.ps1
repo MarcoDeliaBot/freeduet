@@ -215,6 +215,7 @@ foreach ($name in $parts.Keys) { $m = Get-Memory $parts[$name]; Number "idle mem
 Number 'idle memory, the whole machine, more than before start' "$((Get-UsedMb) - $usedBefore) MB"
 $statusRun = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
 Check 'status says every part runs and says there is no computer' { ($statusRun.Code -eq 0) -and ($statusRun.Output -like '*computers*none*') }
+Check 'status answers about the claude sign-in in under its time limit, by asking the CLI (yes, no or unknown), and prints no login detail' { ($statusRun.Seconds -lt 40) -and ($statusRun.Output -match 'claude +(signed in|NOT signed in|unknown)') }
 
 # --- stop, and nothing of ours is left -------------------------------------------------------------------------------------
 $before = @($parts.Values | ForEach-Object { $_ }) | Sort-Object -Unique

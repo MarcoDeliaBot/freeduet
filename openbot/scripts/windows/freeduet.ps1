@@ -477,7 +477,35 @@ function Get-ClaudeLine {
     param($Context)
     $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
     if (-not $claude) { return 'claude         unknown (no claude.exe was given or found)' }
-    $answer = Invoke-Tool -Exe $claude -ArgumentList @('auth', 'status', '--json') -Environment @{ CLAUDE_CONFIG_DIR = (Join-Path $Context.DataDir 'claude'); DISABLE_AUTOUPDATER = '1' }
+    # Run with its input closed (an empty file) and a time limit, its output in a file of ours: a CLI that waits for
+    # input, or for a network answer, must not hold `status` for ever. Only the process started here is ended.
+    $stamp = [guid]::NewGuid().ToString('N')
+    $inFile = Join-Path $Context.TempDir "claude-probe-$stamp.in"
+    $outFile = Join-Path $Context.TempDir "claude-probe-$stamp.out"
+    $errFile = Join-Path $Context.TempDir "claude-probe-$stamp.err"
+    $text = ''
+    try {
+        New-Folder $Context.TempDir
+        [System.IO.File]::WriteAllBytes($inFile, (New-Object byte[] 0))
+        $saved = Enter-ChildEnvironment -Environment @{ CLAUDE_CONFIG_DIR = (Join-Path $Context.DataDir 'claude'); DISABLE_AUTOUPDATER = '1'; TEMP = $Context.TempDir; TMP = $Context.TempDir }
+        try {
+            $probe = Start-Process -FilePath $claude -ArgumentList @('auth', 'status', '--json') -WorkingDirectory $Context.DataDir `\
+                -RedirectStandardInput $inFile -RedirectStandardOutput $outFile -RedirectStandardError $errFile -PassThru -WindowStyle Hidden
+        } finally {
+            Exit-ChildEnvironment -Saved $saved
+        }
+        $null = $probe.Handle
+        if (-not $probe.WaitForExit(15000)) {
+            Stop-OurTree -Entry ([pscustomobject](Get-ProcessIdentity -Process $probe))
+            return 'claude         unknown (the CLI did not answer in 15 s)'
+        }
+        if (Test-Path -LiteralPath $outFile) { $text = [System.IO.File]::ReadAllText($outFile) }
+    } catch {
+        return 'claude         unknown (the CLI could not be run)'
+    } finally {
+        Remove-Item -LiteralPath $inFile, $outFile, $errFile -Force -ErrorAction SilentlyContinue
+    }
+    $answer = @{ Output = $text }
     if ($answer.Output -match '"loggedIn"\s*:\s*true') { return 'claude         signed in' }
     if ($answer.Output -match '"loggedIn"\s*:\s*false') { return 'claude         NOT signed in (run: freeduet.ps1 login)' }
     return 'claude         unknown (the CLI did not say)'
