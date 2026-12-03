@@ -179,6 +179,11 @@ export type SetupFacts = {
   primaryBot: string;
   /** A Bot computer is configured. Absent, its routes are not mounted at all. */
   computer: boolean;
+  /**
+   * D294: this installation was told, by `FREEDUET_COMPUTERS=none`, that it has no computers for the members
+   * at all (the native Windows launcher, which has none yet). The row says so, and names no variable to set.
+   */
+  computersNone?: boolean;
   /** What the computer check last found, when one is configured. Absent, nobody has asked. */
   computerStatus?: ComputerVerdict;
   /** A broker for apps beyond the ones an admin adds, and which one this deployment would use. */
@@ -344,6 +349,14 @@ function computerRow(facts: SetupFacts): {
     docsUrl: `${DOCS}/configuration.md#computer-and-supervisor`,
   };
   const ready = "Bots can browse the web and work with files.";
+  if (!facts.computer && facts.computersNone)
+    return {
+      status: "needs_setup",
+      readyDetail: ready,
+      gapDetail:
+        "This version of FreeDuet has no computer for the team yet, so members can't browse the web or work with files.",
+      fix: null,
+    };
   if (!facts.computer)
     return {
       status: "needs_setup",
@@ -710,6 +723,8 @@ export function createSetupSources(input: {
   /** The Bot the first day runs on. See {@link primaryBotIdOf}. */
   primaryBot: string;
   computer: boolean;
+  /** D294: told by `FREEDUET_COMPUTERS=none` that there are no computers at all. See `SetupFacts`. */
+  computersNone?: boolean;
   /** Authenticated reachability and policy delivery, with per-operation deadlines and no wake. */
   computerCheck?: () => Promise<ComputerVerdict>;
   apps: { configured: boolean; provider: BrokerProvider };
@@ -816,6 +831,7 @@ export function createSetupSources(input: {
           : null,
         primaryBot: input.primaryBot,
         computer: input.computer,
+        ...(input.computersNone ? { computersNone: true } : {}),
         computerStatus: computerNow,
         apps: input.apps,
         chat: input.chat,

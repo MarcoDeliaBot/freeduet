@@ -1207,6 +1207,30 @@ describe("the Bot computer row", () => {
     );
   });
 
+  test("D294: told there are no computers at all, the row says this version has none and names no variable", () => {
+    const computer = row(
+      setupRows(
+        { ...UNSET, computersNone: true },
+        { productName: PRODUCT, audience: "admin" },
+      ),
+      "computer",
+    );
+    expect(computer.status).toBe("needs_setup");
+    expect(computer.detail).toBe(
+      "This version of FreeDuet has no computer for the team yet, so members can't browse the web or work with files.",
+    );
+    expect(computer.fix).toBeNull();
+    // A computer that is configured is still judged as it was, whatever the setting says.
+    const configured = row(
+      setupRows(
+        { ...UNSET, computer: true, computersNone: true },
+        { productName: PRODUCT, audience: "admin" },
+      ),
+      "computer",
+    );
+    expect(configured.detail).not.toContain("no computer for the team yet");
+  });
+
   test("a computer service that answers with nothing running is idle, and wakes nothing", async () => {
     let pushes = 0;
     const check = createComputerCheck({

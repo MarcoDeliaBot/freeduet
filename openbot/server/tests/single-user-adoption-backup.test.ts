@@ -695,6 +695,48 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
     not(`user ${SID}`, "protected True", "rule Allow S-1-1-0 False"); // Everyone
   });
 
+  test("D294: a folder of the person's own profile is owner-only with inherited entries of the three SIDs, and the default rule still refuses them", () => {
+    // What a folder under %LOCALAPPDATA% carries: not protected, entries inherited from its parent.
+    const folder = read(
+      `user ${SID}`,
+      "protected False",
+      `rule Allow ${SID} True`,
+      "rule Allow S-1-5-18 True",
+      "rule Allow S-1-5-32-544 True",
+    ) as NonNullable<ReturnType<typeof read>>;
+    expect(isOwnerOnlyAcl(folder, { allowInherited: true })).toBe(true);
+    expect(isOwnerOnlyAcl(folder)).toBe(false); // a backup file is still judged with no inheritance
+    const not = (...lines: string[]) => {
+      const got = read(...lines) as NonNullable<ReturnType<typeof read>>;
+      expect(isOwnerOnlyAcl(got, { allowInherited: true })).toBe(false);
+    };
+    not(`user ${SID}`, "protected False", "rule Allow S-1-5-18 True"); // the person is not in the list
+    not(
+      `user ${SID}`,
+      "protected False",
+      `rule Allow ${SID} True`,
+      "rule Allow S-1-5-32-545 True", // Users: anyone with an account can read it
+    );
+    not(
+      `user ${SID}`,
+      "protected False",
+      `rule Allow ${SID} True`,
+      "rule Allow S-1-1-0 True", // Everyone
+    );
+    not(
+      `user ${SID}`,
+      "protected False",
+      `rule Allow ${SID} True`,
+      "rule Deny S-1-5-32-544 True",
+    );
+    not(
+      `user ${SID}`,
+      "protected False",
+      `rule Allow ${SID} True`,
+      "rule Allow S-1-5-21-9-9-9-1 False", // another person, an entry of the folder's own
+    );
+  });
+
   test("what is not the lines asked for is not read at all", () => {
     expect(parseAclLines("")).toBeNull();
     expect(parseAclLines("protected True")).toBeNull(); // no user

@@ -3083,6 +3083,9 @@ const app = createApp(
           tenantPackage.tenantId,
         ),
         computer: Boolean(config.computer),
+        ...(process.env.FREEDUET_COMPUTERS?.trim().toLowerCase() === "none"
+          ? { computersNone: true }
+          : {}),
         computerCheck: createComputerCheck({
           provider: computerProvider,
           controls: enterpriseControls,
