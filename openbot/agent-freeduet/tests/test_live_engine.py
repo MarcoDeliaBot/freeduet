@@ -655,13 +655,13 @@ def data(tmp_path, monkeypatch):
 def test_choosing_the_live_model_writes_a_live_format_member_entry_and_no_chat_assistant(data):
     panel.save_key("google", KEY)
     panel.apply_change("google", enabled=True, model="gemini-3.8-live")
-    document = yaml.safe_load((data / "engines.yaml").read_text())
+    document = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     member, assist = document["engines"]["google-member"], document["engines"]["google-assist"]
     assert (member["format"], member["billing"], member["tier"], member["base_url"], member["model"]) == ("gemini-live", "free", "C", GOOGLE, "gemini-3.8-live")
-    assert assist["enabled"] is False and KEY not in (data / "engines.yaml").read_text()
+    assert assist["enabled"] is False and KEY not in (data / "engines.yaml").read_text(encoding="utf-8")
     assert [c for c in panel.panel_state()["providers"] if c["id"] == "google"][0]["enabled"] is True
     panel.apply_change("google", members=["chef"])
-    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text()))
+    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8")))
     ids = [engine.id for engine in ordered_chain("chef", config)]
     assert "google-member" in ids and ids[0] != "google-member"
 
@@ -670,7 +670,7 @@ def test_choosing_a_flash_model_afterwards_goes_back_to_the_chat_route(data):
     panel.save_key("google", KEY)
     panel.apply_change("google", enabled=True, model="gemini-3.8-live")
     panel.apply_change("google", model="gemini-3.8-flash")
-    document = yaml.safe_load((data / "engines.yaml").read_text())
+    document = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     assert document["engines"]["google-member"]["format"] == "openai" and document["engines"]["google-assist"]["enabled"] is True
 
 

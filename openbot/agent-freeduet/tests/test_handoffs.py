@@ -12,6 +12,7 @@ shape drifts from them):
 Before this, agent-freeduet required the standing role to be the first message and refused both.
 """
 
+from wrapper_support import alive
 import copy
 import json
 import os
@@ -49,12 +50,12 @@ def text_of(events):
 
 
 def recorded(name: str) -> dict:
-    return json.loads((FIXTURES / name).read_text())
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def with_penny(fake_cli) -> None:
     path = fake_cli.agents_file
-    path.write_text(path.read_text() + PENNY_ROW)
+    path.write_text(path.read_text(encoding="utf-8") + PENNY_ROW)
     stat = path.stat()
     os.utime(path, (stat.st_atime, stat.st_mtime + 5))
 
@@ -66,7 +67,7 @@ def system_of(run: dict) -> str:
 
 def team_log(fake_cli) -> list[dict]:
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 # ── the recorded hop payloads ─────────────────────────────────────────────────────────────────────
@@ -269,8 +270,7 @@ def test_a_handoff_that_needs_the_persons_approval_ends_the_turn_and_asks_them(c
     assert run["calls"] == [{"name": "message_bot", "arguments": TO_PENNY}]
     assert "results" not in run  # the CLI never heard back, so it could not retry or claim success
     time.sleep(0.2)
-    with pytest.raises(ProcessLookupError):
-        os.kill(run["pid"], 0)
+    assert not alive(run["pid"])
 
     [entry] = team_log(fake_cli)
     assert entry["outcome"] == "needs you"

@@ -86,7 +86,7 @@ def test_a_turn_on_a_paid_engine_is_written_down_with_what_the_engine_reported(c
     }
     assert team.totals["month"]["cap"] == 10.0 and team.totals["month"]["spent"] == 0.25
     assert (team.totals["currency"], team.totals["time_zone"], team.totals["held"]) == ("EUR", "UTC", None)
-    saved = json.loads(team.path.read_text())
+    saved = json.loads(team.path.read_text(encoding="utf-8"))
     assert [(turn["engine"], turn["input_tokens"], turn["output_tokens"], turn["cost"]) for turn in saved["turns"]] == [("paid", 1200, 300, "0.25")]
 
 
@@ -278,7 +278,7 @@ def test_a_damaged_ledger_file_holds_the_paid_engine_and_is_never_read_as_nothin
     team["paid"].plan([{"text": "Answered."}])
     events = go(client, team)
     assert events[-1]["message"] == CANNOT_TELL + PINNED and team["paid"].runs() == 0
-    assert path.read_text() == '{"version": 1, "days": 3'  # not written over: it may be what the person is mending
+    assert path.read_text(encoding="utf-8") == '{"version": 1, "days": 3'  # not written over: it may be what the person is mending
     shown = rows(client, team)["paid"]
     assert shown["state"] == "refused" and shown["available"] is False
     assert "Mend it, or delete it" in shown["refusal"] and "the next turn then runs" in shown["refusal"]
@@ -294,7 +294,7 @@ def test_deleting_the_damaged_file_frees_the_engine_on_the_next_turn_with_no_res
     assert go(client, team, "run-1")[-1]["message"] == CANNOT_TELL + PINNED
     path.unlink()  # the person's reset
     assert said(go(client, team, "run-2")) == "Back."
-    assert json.loads(path.read_text())["days"]["2026-11-14"]["paid"]["cost"] == "0.4"
+    assert json.loads(path.read_text(encoding="utf-8"))["days"]["2026-11-14"]["paid"]["cost"] == "0.4"
 
 
 def test_mending_the_damaged_file_keeps_what_it_said(client, fake_cli, tmp_path, monkeypatch):

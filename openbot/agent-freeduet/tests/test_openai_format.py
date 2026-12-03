@@ -414,14 +414,14 @@ def test_the_google_card_is_off_free_for_members_and_for_assistants_with_a_key_f
 def test_switching_it_on_writes_a_free_tier_c_openai_format_member_entry_that_is_in_no_chain_and_never_first(data):
     panel.save_key("google", KEY)
     panel.apply_change("google", enabled=True, model="gemini-3.8-flash")
-    document = yaml.safe_load((data / "engines.yaml").read_text())
+    document = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     member = document["engines"]["google-member"]
     assert (member["kind"], member["format"], member["billing"], member["tier"], member["base_url"]) == (
         "anthropic-compatible", "openai", "free", "C", GOOGLE)
-    assert member["credential_secret_ref"].startswith("file:") and KEY not in (data / "engines.yaml").read_text()
+    assert member["credential_secret_ref"].startswith("file:") and KEY not in (data / "engines.yaml").read_text(encoding="utf-8")
     assert "google-member" not in document["chains"]["default"]  # a cloud engine joins only the members the person ticks
     panel.apply_change("google", members=["chef"])
-    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text()))
+    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8")))
     ids = [engine.id for engine in ordered_chain("chef", config)]
     assert "google-member" in ids and ids[0] != "google-member"  # D115: logins first unless the person orders otherwise
 
@@ -438,7 +438,7 @@ def test_the_card_text_warns_about_data_and_the_free_tier_in_the_app_catalogue()
     import re
     from pathlib import Path
 
-    text = (Path(__file__).parents[2] / "app/src/freeduet/i18n/catalogs/en.ts").read_text()
+    text = (Path(__file__).parents[2] / "app/src/freeduet/i18n/catalogs/en.ts").read_text(encoding="utf-8")
     assert re.search(r'"engines\.providers\.googleData":\s*"On Google.s free tier, Google may use what is sent to improve its products, and people may read it', text)
     assert "engines.providers.cloudWarning" in text
 
@@ -506,13 +506,13 @@ def test_the_panel_keeps_a_pictures_setting_when_it_rewrites_the_member_entry(da
     panel.save_key("google", KEY)
     panel.apply_change("google", enabled=True, model="gemini-3.8-flash")
     path = data / "engines.yaml"
-    document = yaml.safe_load(path.read_text())
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
     document["engines"]["google-member"]["pictures"] = False
     path.write_text(panel._HEADER + yaml.safe_dump(document, sort_keys=False))  # the page's own marker line stays, as in a file it wrote
     panel.apply_change("google", model="gemini-3.8-flash-lite")
-    member = yaml.safe_load(path.read_text())["engines"]["google-member"]
+    member = yaml.safe_load(path.read_text(encoding="utf-8"))["engines"]["google-member"]
     assert member["model"] == "gemini-3.8-flash-lite" and member["pictures"] is False
-    assert parse_engines(yaml.safe_load(path.read_text())).engines["google-member"].pictures is False
+    assert parse_engines(yaml.safe_load(path.read_text(encoding="utf-8"))).engines["google-member"].pictures is False
 
 
 def test_a_large_picture_in_a_messages_request_reaches_the_upstream_as_one_image_url_data_uri():

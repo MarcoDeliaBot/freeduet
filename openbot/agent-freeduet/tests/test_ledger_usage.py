@@ -36,7 +36,7 @@ ASK = [standing(), {"id": "u1", "role": "user", "content": "Say hello."}]
 
 
 def lines_of(name: str) -> list[str]:
-    return (FIXTURES / name).read_text().splitlines()
+    return (FIXTURES / name).read_text(encoding="utf-8").splitlines()
 
 
 def parsed(lines) -> StreamParser:
@@ -233,7 +233,7 @@ def test_the_file_a_gateway_turn_leaves_holds_numbers_only(client, fake_cli, tmp
     team = chain(tmp_path, monkeypatch, {"billing": "metered"}, metered=SETUP, switching={"freeduet": {"pin": "gw"}})
     team.gw.plan([{"replay": "gateway_usage.jsonl"}])
     run_pinned(client, team, "run-1")
-    written = (tmp_path / "data" / "engine-ledger.json").read_text()  # next to where the engine state would be (FREEDUET_DATA_DIR)
+    written = (tmp_path / "data" / "engine-ledger.json").read_text(encoding="utf-8")  # next to where the engine state would be (FREEDUET_DATA_DIR)
     document = json.loads(written)
     assert set(document["turns"][0]) == {"at", "engine", "input_tokens", "output_tokens", "cost"}
     assert document["turns"][0]["cost"] is None and document["turns"][0]["input_tokens"] is None  # D287: the CLI's stream is not read

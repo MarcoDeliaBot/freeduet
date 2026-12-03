@@ -26,7 +26,7 @@ from freeduet.engine_adapter import Health
 from freeduet.engine_breaker import HALF_OPEN, OPEN, READY, SIGNED_OUT, FileStore
 from freeduet.engine_state import EngineState
 from freeduet.failure_classifier import AUTH, RATE_LIMIT, TRANSIENT, USAGE_LIMIT, Failure
-from golden_support import GOLDENS, LogTap, compare, pin_environment
+from golden_support import GOLDENS, LogTap, compare, pin_environment, read_for_windows
 from helpers import run_body
 from test_engine_goldens import ASK, SCENARIOS, Rig
 
@@ -165,7 +165,7 @@ def test_a_sign_in_failure_on_a_signed_out_engine_leaves_it_signed_out_and_the_t
 
 
 def stream_and_edges(snapshot: dict) -> dict:
-    return {key: value for key, value in snapshot.items() if key != "logs"}
+    return {key: value for key, value in read_for_windows(snapshot).items() if key != "logs"}  # D293: the Windows reading
 
 
 def golden(name: str) -> dict:

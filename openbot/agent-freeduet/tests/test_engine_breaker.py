@@ -505,7 +505,7 @@ def test_the_documented_defaults():
     assert timing.max_declared_wait == timedelta(days=30)
     assert timing.trip_after == 3
     assert timing.probe_lease == timedelta(hours=1)
-    assert "proposed, to be confirmed by the maintainer" in Path(engine_breaker.__file__).read_text()
+    assert "proposed, to be confirmed by the maintainer" in Path(engine_breaker.__file__).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -1024,7 +1024,7 @@ def test_a_breaker_restarts_from_the_file(tmp_path, clock):
 def test_the_file_holds_no_secret_and_no_engine_text(tmp_path):
     path = tmp_path / "breaker.json"
     FileStore(path).save("claude-code", SAMPLE)
-    document = json.loads(path.read_text())
+    document = json.loads(path.read_text(encoding="utf-8"))
     assert document == {
         "version": 1,
         "engines": {
@@ -1158,7 +1158,7 @@ def test_the_write_is_a_temp_file_in_the_same_directory_then_fsync_then_rename(t
     _, source_dir, destination, temp_bytes = events[names.index("replace")]
     assert source_dir == tmp_path and destination == path
     assert events[0][1] == len(temp_bytes) > 0  # the whole content was on disk before the rename
-    assert json.loads(path.read_text())["engines"]["x"]["state"] == "open"
+    assert json.loads(path.read_text(encoding="utf-8"))["engines"]["x"]["state"] == "open"
     assert [entry.name for entry in tmp_path.iterdir()] == ["breaker.json"]
 
 
@@ -1212,7 +1212,7 @@ def test_the_file_store_is_bounded_in_records(tmp_path):
     store = FileStore(tmp_path / "breaker.json")
     for number in range(engine_breaker.MAX_ENGINES + 20):
         store.save(f"e{number:03}", Record())
-    assert len(json.loads((tmp_path / "breaker.json").read_text())["engines"]) == engine_breaker.MAX_ENGINES
+    assert len(json.loads((tmp_path / "breaker.json").read_text(encoding="utf-8"))["engines"]) == engine_breaker.MAX_ENGINES
 
 
 # ── Hostile input ───────────────────────────────────────────────────────────────────────────────

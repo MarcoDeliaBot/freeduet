@@ -156,6 +156,7 @@ def a_loop_busy_past_the_deadline(monkeypatch):
     return stuck
 
 
+@pytest.mark.skipif(not hasattr(os, "waitid"), reason="the test watches the child with os.waitid, which Windows has not")
 def test_a_busy_loop_does_not_lose_the_second_refused_call(client, fake_cli, monkeypatch):
     # The settle window is the default here (0.1 s): the CLI wrote the second refusal before it ran out,
     # the loop only got to read it afterwards.

@@ -76,7 +76,7 @@ def test_a_model_the_subscription_cannot_use_is_a_refused_request_not_a_crash():
 
 
 def test_the_loader_reads_a_choice_and_refuses_a_word_off_the_lists():
-    base = yaml.safe_load(EXAMPLE_ENGINES_FILE.read_text())
+    base = yaml.safe_load(EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8"))
     ok = parse_engines({**base, "claude": {"chef": {"model": "sonnet", "effort": "low"}, "inbox": {"effort": "max"}}})
     assert ok.claude["chef"] == claude_choice.ClaudeChoice("sonnet", "low")
     assert ok.claude["inbox"] == claude_choice.ClaudeChoice(None, "max")
@@ -103,7 +103,7 @@ def data(fake_cli):
 
 
 def written(data):
-    return yaml.safe_load((Path(data) / "engines.yaml").read_text())
+    return yaml.safe_load((Path(data) / "engines.yaml").read_text(encoding="utf-8"))
 
 
 def test_the_choice_round_trips_through_the_panel_file(data):
@@ -137,7 +137,7 @@ def test_an_unknown_member_and_the_persons_own_file_are_refused(data, tmp_path, 
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_claude_choice("chef", "opus", None)
     assert (caught.value.code, caught.value.status) == ("file_is_yours", 409)
-    assert own.read_text().startswith("engines:")
+    assert own.read_text(encoding="utf-8").startswith("engines:")
 
 
 def test_the_route_needs_the_token_validates_and_shows_in_the_overview(client):

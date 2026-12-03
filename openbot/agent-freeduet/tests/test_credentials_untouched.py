@@ -15,6 +15,8 @@ Two checks:
 
 from __future__ import annotations
 
+import pytest
+from wrapper_support import WINDOWS
 import ast
 import json
 import os
@@ -280,6 +282,7 @@ def _decoys(tmp_path: Path) -> tuple[Path, dict]:
     return home, {"watch": watch, "env": env}
 
 
+@pytest.mark.skipif(WINDOWS, reason="its stand-in CLI is a /bin/sh script")
 def test_no_credential_directory_is_opened(tmp_path):
     _, setup = _decoys(tmp_path)
     script = tmp_path / "child_audit.py"

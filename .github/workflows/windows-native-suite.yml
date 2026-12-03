@@ -11,6 +11,10 @@ name: windows native suite
 #     artifact, installed into the runner's Postgres, and the migrations as shipped (0000 runs
 #     `CREATE EXTENSION vector`) run against it.
 #
+# D293 (phase 3) adds two jobs: `agent-freeduet` (the Python service's own tests on windows-latest, from a
+# hashed lock) and `claude-cli` (the official native Claude Code for Windows, pinned, started with
+# FreeDuet's lock-down flags and no login, `openbot/agent-freeduet/tests/test_real_cli_native.py`).
+#
 # Runs by hand and on a pull request that changes this file, its scripts or the design document. It is not
 # part of `verify`.
 
@@ -21,6 +25,7 @@ on:
       - ".github/workflows/windows-native-suite.yml"
       - ".github/windows/**"
       - "docs/design/windows-native.md"
+      - "openbot/agent-freeduet/requirements-windows.txt"
 
 concurrency:
   group: windows-native-suite-${{ github.ref }}
@@ -107,6 +112,12 @@ jobs:
           bun run generate:app-config
           ../.github/windows/run-suite-per-file.ps1 -LogDir (Join-Path $env:RUNNER_TEMP 'logs')
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # D293: the workspace listing is in agent-computer, which the server tests only reach through a fake.
+      - name: agent-computer workspace tests
+        timeout-minutes: 6
+        continue-on-error: true
+        run: bun test agent-computer/tests/workspace
 
       - name: Summarize
         if: always()
@@ -228,3 +239,105 @@ jobs:
           path: ${{ runner.temp }}\logs
           retention-days: 14
           if-no-files-found: warn
+
+  # D293. The Python service on Windows. Python is installed by actions/setup-python, pinned by commit and
+  # to an exact version (3.12.10), not the embeddable build the study recommends for the product: for a CI
+  # question the installer's build is the same interpreter, and the embeddable package (a `._pth` file, no pip)
+  # is a packaging step of phase 5. Dependencies come from the hashed lock, `--require-hashes`.
+  agent-freeduet:
+    name: agent-freeduet on a hosted Windows runner
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env:
+      # Empty: every test. A list of test files: only those (a focused re-run).
+      PYTEST_ARGS: ""
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: openbot/agent-freeduet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        timeout-minutes: 5
+        with:
+          python-version: "3.12.10"
+
+      - name: Install the hashed lock
+        timeout-minutes: 8
+        run: |
+          python --version
+          python -m pip install --require-hashes --no-deps --only-binary :all: --requirement requirements-windows.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -m pip list
+
+      - name: The service's own tests
+        id: tests
+        timeout-minutes: 35
+        continue-on-error: true
+        run: |
+          # PYTHONUTF8=1 is what the Windows launcher of the service sets (design document, section 4.5): the default
+          # file encoding of Python on Windows is the console's code page, not UTF-8.
+          $env:PYTHONUTF8 = '1'
+          python -m pytest -v -p no:cacheprovider --tb=short -o junit_family=xunit2 --junitxml (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml') "$env:PYTEST_ARGS".Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+
+      - name: Summarize
+        if: always()
+        timeout-minutes: 3
+        run: ../../.github/windows/pytest-summary.ps1 -Junit (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml') -Title 'agent-freeduet on Windows (D293)'
+
+      - name: Upload the results
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-native-agent-freeduet
+          path: ${{ runner.temp }}\agent-freeduet.xml
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Fail when a test failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
+
+  # D293. The real `claude` program, no login. No credential exists in this job or is ever put in it.
+  claude-cli:
+    name: claude -p on a hosted Windows runner, no login
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      CLAUDE_CODE_VERSION: 2.1.311
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: openbot/agent-freeduet
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        timeout-minutes: 5
+        with:
+          python-version: "3.12.10"
+
+      - name: Install the hashed lock
+        timeout-minutes: 8
+        run: |
+          python -m pip install --require-hashes --no-deps --only-binary :all: --requirement requirements-windows.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Install Claude Code (native, pinned) and check it against its signed manifest
+        timeout-minutes: 8
+        run: ../../.github/windows/install-claude.ps1 -Version $env:CLAUDE_CODE_VERSION
+
+      - name: claude --version, auth status, and the lock-down run with no login
+        timeout-minutes: 10
+        run: |
+          & $env:FREEDUET_REAL_CLAUDE_BIN --version
+          python -m pytest -v -s -p no:cacheprovider --tb=long tests/test_real_cli_native.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }

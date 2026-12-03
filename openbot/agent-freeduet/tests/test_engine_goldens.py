@@ -6,6 +6,7 @@ is normalised). The goldens come from the code as it was before the seam: a diff
 of behaviour, never a reason to regenerate.
 """
 
+from wrapper_support import alive
 import asyncio
 import copy
 import json
@@ -85,7 +86,7 @@ class Rig:
 
     def with_agents(self, text):
         path = self.fake_cli.agents_file
-        path.write_text(path.read_text() + text if text.startswith("  - ") else text)
+        path.write_text(path.read_text(encoding="utf-8") + text if text.startswith("  - ") else text)
         stat = path.stat()
         os.utime(path, (stat.st_atime, stat.st_mtime + 5))
 
@@ -113,14 +114,12 @@ class Rig:
         runs, followups, gone = [], [], []
         for name, sink in (("run", runs), ("followup", followups)):
             for path in sorted(self.fake_cli.dir.glob(f"{name}-*.json"), key=lambda p: int(p.stem.split("-")[1])):
-                record = json.loads(path.read_text())
+                record = json.loads(path.read_text(encoding="utf-8"))
                 sink.append(cli_view(record, self.norm))
                 if name == "run":
                     end = time.time() + 3
                     while time.time() < end:
-                        try:
-                            os.kill(record["pid"], 0)
-                        except ProcessLookupError:
+                        if not alive(record["pid"]):
                             break
                         time.sleep(0.05)
                     else:
@@ -130,10 +129,10 @@ class Rig:
         snapshot.update(cli_runs=runs, cli_followups=followups, cli_gone=gone)
         snapshot["callbacks"] = self.norm.data(self.callbacks)
         log = self.fake_cli.data_dir / "team-log.jsonl"
-        entries = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
         snapshot["team_log"] = [self.norm.data({k: v for k, v in entry.items() if k != "time"}) for entry in entries]
         history = sorted((self.fake_cli.data_dir / "handoff").glob("*/*/history/*.json"))
-        snapshot["checkpoints"] = [self.norm.data(json.loads(path.read_text())) for path in history]
+        snapshot["checkpoints"] = [self.norm.data(json.loads(path.read_text(encoding="utf-8"))) for path in history]
         return snapshot
 
 
@@ -271,7 +270,7 @@ def mcp_config_cannot_be_written(rig):
 @scenario
 def long_system_prompt_goes_through_a_file(rig):
     rig.plan([{"text": "Read it."}])
-    rig.post(run_body([standing("freeduet", "You are Iris. " + "x" * (claude_cli.MAX_INLINE_SYSTEM_BYTES + 10)), ASK[1]]))
+    rig.post(run_body([standing("freeduet", "You are Iris. " + "x" * 100_010), ASK[1]]))
 
 
 @scenario
@@ -486,7 +485,7 @@ for _name, _events in STREAMS.items():
 
 
 def recorded(name):
-    return json.loads((FIXTURES / name).read_text())
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 @scenario

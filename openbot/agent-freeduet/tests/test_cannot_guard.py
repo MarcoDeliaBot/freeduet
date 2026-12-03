@@ -59,7 +59,7 @@ def runs(fake_cli):
 
 def team_log_of(fake_cli):
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
 @pytest.fixture

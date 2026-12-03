@@ -10,6 +10,7 @@ these tests prove is what the service does around the CLI. Nothing here has been
 from __future__ import annotations
 
 import asyncio
+import sys
 import json
 import socket
 import time
@@ -49,6 +50,8 @@ ALLOWED_NAMES = (
     set(ce.PASSED_ENV) | set(claude_cli.FIXED_ENV) | set(ce.GATEWAY_ENV) | ANTHROPIC_NAMES | {"HOME", "CLAUDE_CONFIG_DIR"}
     | set(ce.PATIENCE_VARIABLES)  # D108: a local model's own waits
 )
+if sys.platform == "win32":  # D293: Windows writes the names of its environment in capitals
+    ALLOWED_NAMES |= {name.upper() for name in ALLOWED_NAMES}
 #: What a loopback server answers with: an HTTP status line and an empty JSON body.
 ANSWER = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"
 

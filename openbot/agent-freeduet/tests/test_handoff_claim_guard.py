@@ -73,7 +73,7 @@ def runs(fake_cli):
 
 def team_log_of(fake_cli):
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
 def call_to(bot, call_id="c1", name="message_bot"):
@@ -257,7 +257,7 @@ def test_the_claim_is_asked_again_once_and_the_second_turn_hands_over(client, te
     events, _ = post_run(client, body(conversation()))
     assert runs(team) == 2
     assert any(e["type"] == "TOOL_CALL_START" and e["toolCallName"] == "message_bot" for e in events)
-    second_prompt = sorted(team.dir.glob("run-*.json"))[1].read_text()
+    second_prompt = sorted(team.dir.glob("run-*.json"))[1].read_text(encoding="utf-8")
     assert "no hand-off to Kai is open" in second_prompt and "Kai" in second_prompt
     assert team_log_of(team)[-1]["handoff_claim_guard"] == "retried"
 

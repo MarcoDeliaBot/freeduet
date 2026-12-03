@@ -26,6 +26,7 @@ import ipaddress
 import logging
 import os
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -372,10 +373,31 @@ def is_light(engine: Engine) -> bool:
     return is_local_model(engine)
 
 
-def in_hidden_folder(path: str) -> bool:
+_WINDOWS_SEPARATORS = re.compile(r"[\\/]")
+_DRIVE_PATH = re.compile(r"[A-Za-z]:[\\/]")
+
+
+def in_hidden_folder(path: str, windows: bool | None = None) -> bool:
     """Whether a path has a part whose name starts with a dot. That is where a program keeps its own sign-in, so a
-    key is never read from there, whatever the file holds. Looks at the name only: it opens nothing."""
-    return any(part.startswith(".") for part in path.split("/") if part)
+    key is never read from there, whatever the file holds. Looks at the name only: it opens nothing.
+
+    D293. On Windows a part ends at a backslash as well as at a slash: without that, `C:\\Users\\x\\.claude\\key` would be
+    one part that does not start with a dot, and the guard would let the sign-in folder through. Elsewhere only `/`
+    ends a part, as before (a backslash is a letter of a name there)."""
+    windows = sys.platform == "win32" if windows is None else windows
+    parts = _WINDOWS_SEPARATORS.split(path) if windows else path.split("/")
+    return any(part.startswith(".") for part in parts if part)
+
+
+def _absolute_secret_path(rest: str, windows: bool | None = None) -> bool:
+    """`/absolute/path`; and, on Windows only (D293), `C:\\absolute\\path` or `C:/absolute/path` with a drive letter. A
+    path with no drive (`\\x`, `C:x`) and a network path (`\\\\server\\share`) are not accepted."""
+    windows = sys.platform == "win32" if windows is None else windows
+    if windows and re.match(r"[\\/]{2}", rest):
+        return False  # a network path, whichever way its two separators are written
+    if rest.startswith("/"):
+        return True
+    return windows and _DRIVE_PATH.match(rest) is not None
 
 
 def parse_secret_ref(reference: Any) -> tuple[str, str] | None:
@@ -392,7 +414,7 @@ def parse_secret_ref(reference: Any) -> tuple[str, str] | None:
         return "env", rest
     if (
         scheme == "file"
-        and rest.startswith("/")
+        and _absolute_secret_path(rest)
         and len(rest) <= _MAX_SECRET_PATH
         and rest.isprintable()
         and not in_hidden_folder(rest)

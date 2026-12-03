@@ -54,7 +54,7 @@ def _fresh_table():
 def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_prices():
     currency, rows = prices.load_table()
     assert currency == "USD" and len(rows) >= 10
-    raw = json.loads(prices.PRICES_FILE.read_text())
+    raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
     assert len(raw["rows"]) == len(rows)  # no row was dropped for being malformed
     for item in raw["rows"]:
         assert item["source"].startswith("https://") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["read_on"])
@@ -63,14 +63,14 @@ def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_
 
 
 def test_the_provider_whose_page_could_not_be_read_has_no_row_and_says_why():
-    raw = json.loads(prices.PRICES_FILE.read_text())
+    raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
     assert {item["host"] for item in raw["unread"]} == {"api.anthropic.com"}
     assert not prices.priced_hosts() & {"api.anthropic.com"}
 
 
 def test_the_openai_and_xai_rows_are_the_highest_tier_read_through_a_search_and_say_they_must_be_re_read():
     # D287 review: read on 2 December 2026 through a web search (the provider's own page could not be opened), highest value for each field.
-    raw = json.loads(prices.PRICES_FILE.read_text())
+    raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
     assert {item["host"] for item in raw["provisional"]} == {"api.openai.com", "api.x.ai"}
     assert all("MUST be re-read" in item["how"] for item in raw["provisional"])
     expected = {

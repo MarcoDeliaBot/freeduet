@@ -41,7 +41,7 @@ def test_a_proposal_is_pending_with_a_fresh_code(tmp_path):
     record = propose(tmp_path, evidence="token: abc123secret was in the draft")
     assert re.fullmatch(r"L-[A-Z2-9]{4}", record["code"]) and record["status"] == "pending"
     assert lessons.approval_sentence(record["code"]) == f"To approve, reply: approve {record['code']} (in Italian: approvo {record['code']})"
-    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text())
+    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text(encoding="utf-8"))
     assert stored["lessons"][0]["proposed_in"] == {"thread": "thread-1", "run": "run-1"}
     assert "abc123secret" not in json.dumps(stored)  # redacted
     assert lessons.active_for("bookkeeper", root=tmp_path) == []
@@ -69,7 +69,7 @@ def test_the_person_s_reply_activates_it(tmp_path):
     code = propose(tmp_path)["code"]
     assert activate(tmp_path, [user("Penny forgot the VAT again."), user(f"approve {code.lower()}")]) == [code]
     assert status(tmp_path, code) == "active"
-    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text())["lessons"][0]
+    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text(encoding="utf-8"))["lessons"][0]
     assert stored["approved_in"] == {"thread": "thread-2", "run": "run-2", "message": "u-9"}
     assert lessons.active_for("bookkeeper", root=tmp_path) == [f"Check the VAT number before drafting an invoice. ({code})"]
 
@@ -164,7 +164,7 @@ def test_remove_works_for_pending_and_active_and_keeps_a_record(tmp_path):
     assert lessons.remove(active, thread="t", run="r", now=NOW, root=tmp_path) is None
     with pytest.raises(lessons.LessonError):
         lessons.remove("drop table", thread="t", run="r", now=NOW, root=tmp_path)
-    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text())["lessons"]
+    stored = json.loads((tmp_path / "lessons" / "bookkeeper.json").read_text(encoding="utf-8"))["lessons"]
     assert [row["status"] for row in stored] == ["removed", "removed"] and stored[1]["removed_at"] == NOW
     # A removed lesson's code cannot be approved back to life.
     assert activate(tmp_path, [user(f"approve {pending}")]) == []

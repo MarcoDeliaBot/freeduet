@@ -44,7 +44,7 @@ def content_of(events):
 
 def team_log_of(fake_cli):
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
 # ── the rule, clause by clause (evals/team/checks.ts, isWork) ────────────────────────────────────
@@ -100,7 +100,7 @@ def test_which_turns_did_work():
 
 
 def test_the_fake_cli_knows_the_follow_up_by_the_instruction():
-    fake = (TESTS / "fake_claude.py").read_text()
+    fake = (TESTS / "fake_claude.py").read_text(encoding="utf-8")
     marker = fake.split('REPORT_GUARD_MARKER = "', 1)[1].split('"', 1)[0]
     assert marker in report_guard.INSTRUCTION
 

@@ -25,6 +25,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from freeduet import claude_cli, proc_tree
+
 GOLDENS = Path(__file__).parent / "goldens"
 UPDATE = os.environ.get("FREEDUET_UPDATE_GOLDENS") == "1"
 BLOB_OVER = 400
@@ -180,15 +182,27 @@ def launch_view(call: dict, norm: Normalizer) -> dict:
                 env["FREEDUET_BRIDGE_PORT"] = "<port>" if env["FREEDUET_BRIDGE_PORT"].isdigit() else env["FREEDUET_BRIDGE_PORT"]
                 env["FREEDUET_BRIDGE_SECRET"] = f"<secret of {len(env['FREEDUET_BRIDGE_SECRET'])} characters>"
                 env["PYTHONPATH"] = "<package root>"
+                for extra in claude_cli._BRIDGE_EXTRA_ENV:  # D293: the Windows-only variable of the bridge
+                    env.pop(extra, None)
             content = config
         else:
             content = blob(content)
         files[name] = {"mode": item["mode"], "content": content}
+    kwargs = dict(kwargs)
+    env = kwargs.get("env")
+    if proc_tree.is_windows():
+        # D293. A Windows child is made with a process group and a job object, where a Linux one gets a session; and its
+        # environment also holds the Windows names the programs need. The goldens are the Linux record of the same launch.
+        if kwargs.pop("creationflags", None) is not None:
+            kwargs["start_new_session"] = True
+        if env is not None:
+            windows_names = {name.upper() for name in claude_cli._WINDOWS_ENV}
+            env = {name: value for name, value in env.items() if name.upper() not in windows_names}
     view = {
         "argv": [blob(arg) for arg in args],
         "cwd": norm.text(str(cwd)) if cwd is not None else None,
         "kwargs": {key: ("PIPE" if value == asyncio.subprocess.PIPE else value) for key, value in kwargs.items() if key not in ("cwd", "env")},
-        "env": kwargs.get("env"),
+        "env": env,
         "files": files,
     }
     return json.loads(json.dumps(view, default=str))
@@ -224,7 +238,59 @@ def compare(name: str, snapshot: dict) -> None:
         return
     assert path.exists(), f"no golden for {name}: generate it from the unchanged code with FREEDUET_UPDATE_GOLDENS=1"
     expected = json.loads(path.read_text(encoding="utf-8"))
+    if proc_tree.is_windows():
+        # D293. The goldens are the Linux record. What a Windows run cannot say the same way is read the Windows way:
+        # no file modes, and environment names without regard to case.
+        snapshot, expected = _read_for_windows(snapshot), _read_for_windows(expected)
     for key in expected:
-        assert snapshot.get(key) == expected[key], f"{name}: {key} differs from its golden"
+        assert snapshot.get(key) == expected[key], f"{name}: {key} differs from its golden: {_first_difference(snapshot.get(key), expected[key])}"
     assert set(snapshot) == set(expected)
-    assert text == path.read_text(encoding="utf-8")
+    if not proc_tree.is_windows():
+        assert text == path.read_text(encoding="utf-8")
+
+
+_WINDOWS_ONLY_NAMES = {name.upper() for name in claude_cli._WINDOWS_ENV} - {name.upper() for name in claude_cli._POSIX_ENV}
+
+
+def read_for_windows(document: dict) -> dict:
+    """The Linux record, or a Windows snapshot, read the Windows way. The identity on any other platform."""
+    return _read_for_windows(document) if proc_tree.is_windows() else document
+
+
+def _read_for_windows(document: dict) -> dict:
+    document = json.loads(json.dumps(document))
+    for launch in document.get("launches", []):
+        launch["argv"] = [arg.replace("\\", "/") if isinstance(arg, str) else arg for arg in launch.get("argv", [])]
+        if isinstance(launch.get("cwd"), str):
+            launch["cwd"] = launch["cwd"].replace("\\", "/")
+        if isinstance(launch.get("env"), dict):
+            launch["env"] = {name.upper(): value for name, value in launch["env"].items()}
+        for item in (launch.get("files") or {}).values():
+            item.pop("mode", None)
+        for server in (launch.get("mcp_config") or {}).get("mcpServers", {}).values():
+            server.get("env", {}).pop("PYTHONUTF8", None)
+    for run in [*document.get("cli_runs", []), *document.get("cli_followups", [])]:
+        for server in (run.get("mcp_config") or {}).get("mcpServers", {}).values():
+            server.get("env", {}).pop("PYTHONUTF8", None)  # added on Windows only (the bridge reads UTF-8)
+        if "env_seen_of_interest" in run:
+            # Names are not told apart by case on Windows, and the names Windows adds (SYSTEMROOT, ...) are not in the record.
+            run["env_seen_of_interest"] = sorted({name.upper() for name in run["env_seen_of_interest"]} - _WINDOWS_ONLY_NAMES)
+    return document
+
+
+def _first_difference(got, want, where="") -> str:
+    """Where two documents first differ, for the message of a failed comparison."""
+    if type(got) is not type(want):
+        return f"{where or '.'}: {str(got)[:120]!r} is not {str(want)[:120]!r}"
+    if isinstance(got, dict):
+        for key in sorted(set(got) | set(want)):
+            if key not in got or key not in want:
+                return f"{where}/{key}: {'missing in the run' if key not in got else 'not in the golden'}"
+            if got[key] != want[key]:
+                return _first_difference(got[key], want[key], f"{where}/{key}")
+    if isinstance(got, list):
+        for index, (a, b) in enumerate(zip(got, want)):
+            if a != b:
+                return _first_difference(a, b, f"{where}[{index}]")
+        return f"{where}: {len(got)} items, the golden has {len(want)}"
+    return f"{where or '.'}: {str(got)[:160]!r} != {str(want)[:160]!r}"

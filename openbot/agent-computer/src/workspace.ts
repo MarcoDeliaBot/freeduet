@@ -262,7 +262,7 @@ export function createWorkspace(
           }
           const full = `${dir}/${item.name}`;
           // Relative to the workspace root, because that is the only form a Bot may name in a request.
-          const shown = full.slice(root.length + 1);
+          const shown = underRoot(root, full);
           if (item.isDirectory()) {
             entries.push({ path: shown, kind: "folder" });
             await walk(full);
@@ -578,6 +578,21 @@ export function createWorkspace(
   };
 }
 
+/**
+ * `full` as the workspace names it, relative to `root` with `/` between the parts (D293). The walks join
+ * with `/` below a start that `realpath` returned, which on Windows has `\` in it, so a folder asked for
+ * by name came back as `.ai\notes/x.json`, a path nobody asks for. Where the separator is already `/`
+ * the string is returned as it was.
+ */
+export function underRoot(
+  root: string,
+  full: string,
+  separator: string = sep,
+): string {
+  const shown = full.slice(root.length + 1);
+  return separator === "/" ? shown : shown.split(separator).join("/");
+}
+
 /** The one path a whiteboard removal may name (D272): the same rule is in the server's gateway. */
 const BOARD_PATH =
   /^\.ai\/handoff\/hop-[0-9a-f]{24}\/history\/whiteboard\.json$/;
@@ -687,7 +702,7 @@ async function walkFinishedIn(
       const info = await lstat(full).catch(() => null);
       if (!info?.isFile()) continue;
       files.push({
-        path: full.slice(root.length + 1),
+        path: underRoot(root, full),
         name: item.name,
         bytes: info.size,
         modifiedMs: Math.round(info.mtimeMs),

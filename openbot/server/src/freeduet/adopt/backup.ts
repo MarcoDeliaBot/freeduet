@@ -86,6 +86,8 @@ export type BackupRequest = {
   pgDump?: string;
   now?: Date;
   spawn?: Spawner;
+  /** Tests only: the platform the owner-only rule is judged for. Default `process.platform`. */
+  platform?: NodeJS.Platform;
 };
 
 export type BackupResult = {
@@ -255,6 +257,154 @@ function removeQuietly(path: string) {
   }
 }
 
+/**
+ * D293, native Windows. Unix mode bits mean nothing on NTFS (`statSync().mode` never says "private"), so
+ * there "private to the person" is an access list: allow entries of its own for the user who runs the server
+ * and, as root is on Linux, for the system (S-1-5-18) and the local Administrators group (S-1-5-32-544), whom
+ * no list keeps out; and no inherited entries (the folder's own list, which may name other users, does not
+ * apply). It is set with `icacls /inheritance:r /grant:r` and then READ BACK through .NET, as plain lines
+ * with the trustees as SIDs (not icacls' own text, which is in the system's language, and not SDDL, which
+ * writes some SIDs as two-letter aliases) and judged: the list must be protected (no inheritance), hold an
+ * allow entry for the user's SID, and hold no other entry than allow entries, none inherited, of those
+ * three SIDs. Anything else, or a failure of either program, is a refusal like the file system that cannot
+ * keep modes: the file is removed and nothing was changed.
+ */
+const SID = /^S-1-\d+(?:-\d+)+$/;
+
+const windowsProgram = (relative: string, fallback: string): string => {
+  const root = process.env.SystemRoot ?? process.env.SYSTEMROOT;
+  return root ? join(root, "System32", relative) : fallback;
+};
+
+/** What PowerShell says of a file's access list. */
+export type AclRead = {
+  /** The SID of the user who runs the server. */
+  user: string;
+  /** Inheritance from the folder is switched off. */
+  protectedList: boolean;
+  /** Every access entry the file has, inherited or not. */
+  rules: { type: string; sid: string; inherited: boolean }[];
+};
+
+/**
+ * The user's SID and the file's access list, from one PowerShell call. It reads the list through .NET
+ * (`FileInfo.GetAccessControl`), not `Get-Acl`: from a process that PowerShell 7 started, the 5.1 that this
+ * runs could not load the module `Get-Acl` lives in (seen on a hosted runner, 3 December 2026).
+ */
+export async function readAcl(path: string, run: Spawner): Promise<AclRead> {
+  const script =
+    "$ErrorActionPreference='Stop';" +
+    "$acl=(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl();" +
+    "'user '+[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
+    "'protected '+$acl.AreAccessRulesProtected;" +
+    "foreach($r in $acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])){'rule '+$r.AccessControlType+' '+$r.IdentityReference.Value+' '+$r.IsInherited}";
+  const answer = await run(
+    [
+      windowsProgram(
+        join("WindowsPowerShell", "v1.0", "powershell.exe"),
+        "powershell.exe",
+      ),
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      script,
+    ],
+    {
+      env: {
+        ...(process.env as Record<string, string>),
+        FREEDUET_ACL_PATH: path,
+      },
+    },
+  );
+  const read = parseAclLines(answer.stdout);
+  if (answer.code !== 0 || !read) {
+    throw new Error(
+      `the access list could not be read (${said(answer.stderr) || `code ${answer.code}`})`,
+    );
+  }
+  return read;
+}
+
+/** The lines `readAcl` asks PowerShell for, or null when they are not that. Pure. */
+export function parseAclLines(stdout: string): AclRead | null {
+  let user: string | undefined;
+  let protectedList: boolean | undefined;
+  const rules: AclRead["rules"] = [];
+  for (const raw of stdout.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "") continue;
+    const [word, ...rest] = line.split(" ");
+    if (word === "user" && rest.length === 1 && SID.test(rest[0])) {
+      user = rest[0];
+    } else if (word === "protected" && rest.length === 1) {
+      if (rest[0] !== "True" && rest[0] !== "False") return null;
+      protectedList = rest[0] === "True";
+    } else if (word === "rule" && rest.length === 3 && SID.test(rest[1])) {
+      if (rest[2] !== "True" && rest[2] !== "False") return null;
+      rules.push({
+        type: rest[0],
+        sid: rest[1],
+        inherited: rest[2] === "True",
+      });
+    } else {
+      return null;
+    }
+  }
+  if (user === undefined || protectedList === undefined) return null;
+  return { user, protectedList, rules };
+}
+
+/**
+ * The two principals of Windows that can always read a file of the person's: the system itself and the local
+ * Administrators group (its members can take ownership of any file). They are what root is on Linux, where a
+ * mode of 0600 does not keep root out either, so a list that holds them besides the person is still "private".
+ */
+const ALWAYS_ABLE = ["S-1-5-18", "S-1-5-32-544"];
+
+/**
+ * Whether an access list is the owner-only one: protected (nothing inherited from the folder), every entry an allow
+ * entry of its own, the user among them, and nobody else but the system and the Administrators group. Pure, so the
+ * rule can be tried with any list on any system.
+ */
+export function isOwnerOnlyAcl(read: AclRead): boolean {
+  if (!read.protectedList) return false;
+  if (!read.rules.some((rule) => rule.sid === read.user)) return false;
+  return read.rules.every(
+    (rule) =>
+      rule.type === "Allow" &&
+      !rule.inherited &&
+      (rule.sid === read.user || ALWAYS_ABLE.includes(rule.sid)),
+  );
+}
+
+/** Gives the file to the running user alone. Throws with the reason when it cannot. */
+export async function restrictToOwner(
+  path: string,
+  run: Spawner,
+): Promise<void> {
+  const { user: sid } = await readAcl(path, run);
+  const granted = await run([
+    windowsProgram("icacls.exe", "icacls.exe"),
+    path,
+    "/inheritance:r",
+    "/grant:r",
+    `*${sid}:(F)`,
+  ]);
+  if (granted.code !== 0) {
+    throw new Error(
+      `icacls said: ${said(granted.stderr || granted.stdout) || `it stopped with code ${granted.code}`}`,
+    );
+  }
+}
+
+/** Whether the file's access list is the owner-only one. Throws when it cannot be read. */
+export async function isOwnerOnly(
+  path: string,
+  run: Spawner,
+): Promise<boolean> {
+  return isOwnerOnlyAcl(await readAcl(path, run));
+}
+
 const stamp = (when: Date) =>
   when
     .toISOString()
@@ -293,6 +443,20 @@ export async function takeBackup(
     );
   }
 
+  const windows = (request.platform ?? process.platform) === "win32";
+  if (windows) {
+    // Private from the first moment on NTFS too: before the dump writes its first byte.
+    try {
+      await restrictToOwner(path, run);
+    } catch (error) {
+      closeSync(fd);
+      removeQuietly(path);
+      throw new Refusal(
+        `The backup file ${path} could not be made private to you (${error instanceof Error ? error.message : String(error)}), and the backup holds every secret in the database, so it was removed and nothing was changed.`,
+      );
+    }
+  }
+
   let finished: Spawned;
   try {
     finished = await run(route.command, {
@@ -324,6 +488,21 @@ export async function takeBackup(
     throw new Refusal(
       "The file the backup made is not a PostgreSQL dump, so it was removed and nothing was changed.",
     );
+  }
+  if (windows) {
+    let isPrivate: boolean;
+    try {
+      isPrivate = await isOwnerOnly(path, run);
+    } catch {
+      isPrivate = false;
+    }
+    if (!isPrivate) {
+      removeQuietly(path);
+      throw new Refusal(
+        `The backup file ${path} is not readable by you alone (its access list could not be set or read back), and the backup holds every secret in the database, so it was removed and nothing was changed. Give --backup-dir a folder on a drive that keeps file permissions (NTFS).`,
+      );
+    }
+    return { path, name, bytes, via: route.via };
   }
   const mode = statSync(path).mode & 0o777;
   if ((mode & 0o077) !== 0) {

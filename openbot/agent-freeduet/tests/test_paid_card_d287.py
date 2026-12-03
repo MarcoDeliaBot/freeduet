@@ -6,6 +6,7 @@ it), and every key is built at run time. The files written are in a folder of th
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS  # noqa: E402
 import json
 import logging
 import stat
@@ -47,7 +48,7 @@ def card(id_):
 
 
 def written(data):
-    return yaml.safe_load((data / "engines.yaml").read_text())
+    return yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
 
 
 def refused(**kwargs):
@@ -106,9 +107,9 @@ def test_the_card_offers_only_models_that_have_a_price_and_says_when_the_prices_
 def test_save_writes_the_key_to_its_own_file_the_entries_and_the_persons_own_metered_words(data):
     shown = panel.apply_paid("google-paid", key=f"  {KEY}\n", monthly_cap=9, model=GOOGLE, members=["chef"])
     key_path = data / "keys" / "google-paid"
-    assert stat.S_IMODE(key_path.stat().st_mode) == 0o600 and stat.S_IMODE(key_path.parent.stat().st_mode) == 0o700
+    assert WINDOWS or (stat.S_IMODE(key_path.stat().st_mode) == 0o600 and stat.S_IMODE(key_path.parent.stat().st_mode) == 0o700)  # D293: no mode bits on Windows
     document = written(data)
-    assert KEY not in (data / "engines.yaml").read_text() and document["engines"]["google-paid-member"]["credential_secret_ref"] == f"file:{key_path}"
+    assert KEY not in (data / "engines.yaml").read_text(encoding="utf-8") and document["engines"]["google-paid-member"]["credential_secret_ref"] == f"file:{key_path}"
     assert document["metered"] == {"enabled": True, "currency": "USD", "daily_cap": 0.9, "monthly_cap": 9.0, "enforce": "ledger"}
     member, assist = document["engines"]["google-paid-member"], document["engines"]["google-paid-assist"]
     assert (member["billing"], member["kind"], member["format"], member["model"]) == ("metered", "anthropic-compatible", "openai", GOOGLE)
@@ -166,10 +167,10 @@ def test_the_two_paid_cards_share_one_limit_and_a_different_cap_is_never_written
     shown = card("zai-paid")["paid"]
     assert shown["sharedCap"] == 9.0 and shown["sharedWith"] == ["google-paid"] and shown["capMonthly"] is None
     # D287 review: a different cap would replace the one the other paid engine lives under: refused, nothing written, until the person ticks
-    before = (data / "engines.yaml").read_text()
+    before = (data / "engines.yaml").read_text(encoding="utf-8")
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI)
-    assert caught.value.code == "cap_replace" and (data / "engines.yaml").read_text() == before
+    assert caught.value.code == "cap_replace" and (data / "engines.yaml").read_text(encoding="utf-8") == before
     assert not (data / "keys" / "zai-paid").exists()  # not even the key
     with pytest.raises(panel.PanelRefused):
         panel.apply_paid("zai-paid", key=KEY2, monthly_cap=20, model=ZAI, replace_cap="yes")  # only a real tick
@@ -206,7 +207,7 @@ def test_the_free_google_card_is_unchanged_and_the_paid_one_has_its_own_key(data
     assert card("google-paid")["keySaved"] is False
     panel.apply_paid("google-paid", key=KEY, monthly_cap=9, model=GOOGLE)
     assert written(data)["engines"]["google-member"]["billing"] == "free"
-    assert (data / "keys" / "google").read_text().strip() == KEY2 and (data / "keys" / "google-paid").read_text().strip() == KEY
+    assert (data / "keys" / "google").read_text(encoding="utf-8").strip() == KEY2 and (data / "keys" / "google-paid").read_text(encoding="utf-8").strip() == KEY
 
 
 def test_a_paid_card_cannot_be_written_as_a_free_one(data):
@@ -234,7 +235,7 @@ def test_a_file_the_person_wrote_themselves_is_never_touched(data, monkeypatch):
     assert refused(key=KEY, monthly_cap=9, model=GOOGLE) == "file_is_yours"
     with pytest.raises(panel.PanelRefused):
         panel.switch_off_paid("google-paid")
-    assert own.read_text() == "engines: {}\n" and not (data / "keys").exists()
+    assert own.read_text(encoding="utf-8") == "engines: {}\n" and not (data / "keys").exists()
 
 
 # ── The key is never shown ───────────────────────────────────────────────────────────────────────

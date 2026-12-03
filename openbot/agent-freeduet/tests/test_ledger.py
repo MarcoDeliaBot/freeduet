@@ -5,6 +5,7 @@ A made-up clock and made-up numbers; nothing here runs an engine. Each test name
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS
 import errno
 import json
 import os
@@ -56,7 +57,7 @@ def ledger(path, clock):
 
 
 def saved(path) -> dict:
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 # ── What is recorded ───────────────────────────────────────────────────────────────────────────────
@@ -236,7 +237,7 @@ def test_the_file_holds_no_message_key_path_or_member(path, ledger):
     assert set(document) == {"version", "currency", "turns", "days", "months"} and document["version"] == 1
     assert set(document["turns"][0]) == {"at", "engine", "input_tokens", "output_tokens", "cost"}
     assert set(document["days"]["2026-11-14"]["paid"]) == {"turns", "input_tokens", "output_tokens", "cost", "cost_unknown_turns"}
-    assert str(path.parent) not in path.read_text()
+    assert str(path.parent) not in path.read_text(encoding="utf-8")
 
 
 def test_the_retention_is_stated_and_kept(path, clock, monkeypatch):
@@ -393,6 +394,7 @@ def test_a_file_that_cannot_be_read_holds_the_engines(path, clock, monkeypatch):
     assert (hold.kind, hold.why) == (UNKNOWN, FILE)
 
 
+@pytest.mark.skipif(WINDOWS, reason="a path under a file is ENOENT on Windows, not ENOTDIR: the hold comes at the first write instead")
 def test_a_path_that_cannot_be_opened_at_all_holds_the_engines(tmp_path, clock):
     blocker = tmp_path / "blocker"
     blocker.write_text("a file where the folder should be")

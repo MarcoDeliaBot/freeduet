@@ -19,13 +19,12 @@ import asyncio
 import json
 import os
 import re
-import signal
 import sys
 import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from . import agui, claude_choice
+from . import agui, claude_choice, proc_tree
 from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
@@ -82,16 +81,30 @@ _VERSION = re.compile(r"\A(\d{1,4}(?:\.\d{1,4}){1,3})(?![\w.])")
 # One argument may not exceed 128 KiB on Linux (MAX_ARG_STRLEN). Past this, the member prompt goes
 # through the CLI's `--append-system-prompt-file` (present in 2.1.311, not listed by --help).
 MAX_INLINE_SYSTEM_BYTES = 100_000
+# D293. On Windows the whole command line of a process may not exceed 32,767 characters (CreateProcess), and a quote or a
+# backslash in the text costs a second one, so the text goes through the file from a size no member's turn needs to
+# exceed. Linux and macOS keep the limit above, exactly.
+if sys.platform == "win32":
+    MAX_INLINE_SYSTEM_BYTES = 12_000
 
 # What the CLI process may see of this service's environment. An allowlist, so ANTHROPIC_API_KEY,
 # CLAUDE_CODE_OAUTH_TOKEN, MANAGED_AGENT_TOKEN, AGENT_TOOL_TOKEN and FREEDUET_LOCAL_KEY never reach
 # it: the CLI must run on the person's own sign-in, never on a key (PROVIDERS.md, logins first).
-PASSED_ENV = (
+_POSIX_ENV = (
     "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR",
     "CLAUDE_CONFIG_DIR",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
 )
+# D293. A Windows program needs these to start at all (a Node program without SystemRoot cannot open its
+# network stack). They name folders and the shell, never a credential. Added on Windows only: on any other
+# platform PASSED_ENV is exactly the tuple above.
+_WINDOWS_ENV = (
+    "SystemRoot", "windir", "SystemDrive", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "USERNAME",
+    "APPDATA", "LOCALAPPDATA", "ProgramData", "TEMP", "TMP", "PATHEXT", "COMSPEC",
+    "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+)
+PASSED_ENV = _POSIX_ENV + (_WINDOWS_ENV if sys.platform == "win32" else ())
 FIXED_ENV = {
     # The image pins the CLI version; it must not replace itself.
     "DISABLE_AUTOUPDATER": "1",
@@ -107,7 +120,10 @@ def claude_bin() -> str:
     return os.environ.get("CLAUDE_BIN") or "claude"
 
 
-def _key_or_token(name: str) -> bool:
+def _key_or_token(name: str, windows: bool | None = None) -> bool:
+    windows = sys.platform == "win32" if windows is None else windows
+    if windows:
+        name = name.upper()  # D293: Windows does not tell names apart by case
     return name.startswith("ANTHROPIC_") or name == "CLAUDE_CODE_OAUTH_TOKEN"
 
 
@@ -117,7 +133,25 @@ def child_env(source: dict[str, str] | None = None) -> dict[str, str]:
     source = os.environ if source is None else source
     env = {name: source[name] for name in PASSED_ENV if source.get(name)}
     env.update(FIXED_ENV)
+    if sys.platform == "win32":
+        env = _one_per_name_ignoring_case(env)
     return {name: value for name, value in env.items() if not _key_or_token(name)}
+
+
+def _one_per_name_ignoring_case(env: dict[str, str]) -> dict[str, str]:
+    """D293. Windows names an environment variable without regard to case, so `HTTP_PROXY` and `http_proxy` are one
+    variable there, and the allowlist's two spellings would put one name in the block twice. The first spelling stays."""
+    seen: set[str] = set()
+    kept: dict[str, str] = {}
+    for name, value in env.items():
+        if name.upper() not in seen:
+            seen.add(name.upper())
+            kept[name] = value
+    return kept
+
+
+# D293. On Windows the bridge's pipes must be UTF-8, not the console code page. Nothing is added elsewhere.
+_BRIDGE_EXTRA_ENV = {"PYTHONUTF8": "1"} if sys.platform == "win32" else {}
 
 
 def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
@@ -133,6 +167,7 @@ def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
                     ipc.PORT_ENV: str(port),
                     ipc.SECRET_ENV: secret,
                     "PYTHONPATH": str(PACKAGE_ROOT),
+                    **_BRIDGE_EXTRA_ENV,
                 },
             }
         }
@@ -153,7 +188,7 @@ def _system_args(system_text: str, directory: Path, replace: bool = False) -> li
     if len(system_text.encode("utf-8")) <= MAX_INLINE_SYSTEM_BYTES:
         return [flag, system_text]
     path = directory / "system.txt"
-    path.write_text(system_text, encoding="utf-8")
+    path.write_text(system_text, encoding="utf-8", newline="")  # D293: no CRLF on Windows: the member text is written as it is
     return [f"{flag}-file", str(path)]
 
 
@@ -206,8 +241,9 @@ def build_text_command(executable: str, system_text: str, model: str | None, dir
 
 
 async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> asyncio.subprocess.Process:
-    # A session of its own, so stopping it stops the bridge it launched as well.
-    return await asyncio.create_subprocess_exec(
+    # A session of its own, so stopping it stops the bridge it launched as well (on Windows: a process
+    # group and a Job Object, proc_tree.py).
+    process = await asyncio.create_subprocess_exec(
         *command,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
@@ -215,8 +251,10 @@ async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None
         cwd=cwd,
         env=child_env() if env is None else env,
         limit=MAX_LINE,
-        start_new_session=True,
+        **proc_tree.new_group_kwargs(),
     )
+    proc_tree.adopt(process)
+    return process
 
 
 async def stop(process: asyncio.subprocess.Process | None) -> None:
@@ -225,8 +263,7 @@ async def stop(process: asyncio.subprocess.Process | None) -> None:
     # The whole session, even when the CLI has already exited on its own: the bridge it launched
     # is in the same process group, holds the CLI's stderr open and would otherwise outlive the
     # segment (the group id stays reserved while any member of it is alive).
-    with suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)
+    await proc_tree.kill_tree(process)
     if process.returncode is None:
         with suppress(ProcessLookupError):
             process.kill()

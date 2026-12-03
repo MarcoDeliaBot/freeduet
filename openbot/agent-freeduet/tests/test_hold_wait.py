@@ -274,7 +274,7 @@ def _upstream_parser(extra=" Try again in 20s."):
     from test_engine_state import FIXTURES
 
     parser = StreamParser()
-    for line in (FIXTURES / "gateway_429_upstream.jsonl").read_text().splitlines():
+    for line in (FIXTURES / "gateway_429_upstream.jsonl").read_text(encoding="utf-8").splitlines():
         parser.feed(line.replace("Please retry shortly", "Please retry shortly." + extra) + "\n")
     return parser
 

@@ -25,4 +25,4 @@ def test_the_check_route_ignores_a_body_and_never_echoes_it(client, fake_cli):
     assert response.status_code == 200, response.text
     assert CANARY not in response.text
     # Nothing the fake CLI was started with carries it either.
-    assert all(CANARY not in path.read_text() for path in fake_cli.dir.glob("*.json"))
+    assert all(CANARY not in path.read_text(encoding="utf-8") for path in fake_cli.dir.glob("*.json"))

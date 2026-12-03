@@ -50,8 +50,14 @@ import { createDatabase } from "../src/db/client";
 import {
   type BackupRequest,
   connectionOf,
+  isOwnerOnly,
+  isOwnerOnlyAcl,
+  parseAclLines,
+  readAcl,
+  restrictToOwner,
   type Spawned,
   type Spawner,
+  spawner,
   takeBackup,
 } from "../src/freeduet/adopt/backup";
 import { EXIT } from "../src/freeduet/adopt/command";
@@ -68,6 +74,8 @@ import {
 } from "./support/single-user-world";
 
 const SLOW = 120_000;
+/** D293: where mode bits mean nothing (NTFS), a test of mode bits is skipped; the access-list tests below cover it. */
+const WINDOWS = process.platform === "win32";
 const NOW = new Date("2026-11-14T12:00:00.123Z");
 const FILE_NAME = "single-user-backup-20261114T120000123Z.dump";
 const PASSWORD = "s3cr3t-pass";
@@ -80,11 +88,26 @@ type Call = {
   stdoutFd?: number;
 };
 
-/** A stand-in for the programs: each call is recorded, and `answer` says what the program did. */
-function programs(answer: (call: Call) => Spawned | Promise<Spawned>) {
+/**
+ * A stand-in for the programs: each call is recorded, and `answer` says what the program did.
+ *
+ * D293. On Windows the backup also runs PowerShell and `icacls` for the access list. These tests are about the
+ * choice of `pg_dump`, so there those two programs are answered here (owner-only, as a healthy computer would) and
+ * are not recorded: every other assertion on the calls reads as on Linux. `raw` turns that off, for the tests of the
+ * access list itself, which say what PowerShell and `icacls` answer.
+ */
+function programs(
+  answer: (call: Call) => Spawned | Promise<Spawned>,
+  raw = false,
+) {
   const calls: Call[] = [];
   const spawn: Spawner = async (command, options = {}) => {
     const call: Call = { command, ...options };
+    const program = command[0].toLowerCase();
+    if (process.platform === "win32" && !raw) {
+      if (program.endsWith("powershell.exe")) return ok(OWNER_ONLY);
+      if (program.endsWith("icacls.exe")) return ok();
+    }
     calls.push(call);
     return answer(call);
   };
@@ -130,35 +153,38 @@ describe("what the backup does, with the programs stood in for", () => {
     };
   }
 
-  test("the file exists, empty and private to the person, before the dump writes a byte, whatever the umask", async () => {
-    let atTheStart: { size: number; mode: number } | undefined;
-    const { spawn } = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      const fd = call.stdoutFd as number;
-      atTheStart = {
-        size: fstatSync(fd).size,
-        mode: fstatSync(fd).mode & 0o777,
-      };
-      writeDump(fd);
-      return ok();
-    });
+  test.skipIf(WINDOWS)(
+    "the file exists, empty and private to the person, before the dump writes a byte, whatever the umask",
+    async () => {
+      let atTheStart: { size: number; mode: number } | undefined;
+      const { spawn } = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        const fd = call.stdoutFd as number;
+        atTheStart = {
+          size: fstatSync(fd).size,
+          mode: fstatSync(fd).mode & 0o777,
+        };
+        writeDump(fd);
+        return ok();
+      });
 
-    const before = process.umask(0);
-    let made: Awaited<ReturnType<typeof takeBackup>>;
-    try {
-      made = await takeBackup(request(spawn));
-    } finally {
-      process.umask(before);
-    }
+      const before = process.umask(0);
+      let made: Awaited<ReturnType<typeof takeBackup>>;
+      try {
+        made = await takeBackup(request(spawn));
+      } finally {
+        process.umask(before);
+      }
 
-    expect(atTheStart).toEqual({ size: 0, mode: 0o600 });
-    expect(made.name).toBe(FILE_NAME);
-    expect(made.path).toBe(join(folder, "backups", FILE_NAME));
-    expect(made.via).toBe("pg_dump");
-    expect(made.bytes).toBe(2048);
-    expect(statSync(made.path).mode & 0o777).toBe(0o600);
-    expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
-  });
+      expect(atTheStart).toEqual({ size: 0, mode: 0o600 });
+      expect(made.name).toBe(FILE_NAME);
+      expect(made.path).toBe(join(folder, "backups", FILE_NAME));
+      expect(made.via).toBe("pg_dump");
+      expect(made.bytes).toBe(2048);
+      expect(statSync(made.path).mode & 0o777).toBe(0o600);
+      expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
+    },
+  );
 
   test("the dump goes to the file through the descriptor, as a whole custom-format archive, and asks for no password", async () => {
     const { calls, spawn } = programs((call) => {
@@ -331,17 +357,20 @@ describe("what the backup does, with the programs stood in for", () => {
     expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(0);
   });
 
-  test("a dump that came out with open permissions is made private again, and is then accepted", async () => {
-    const { spawn } = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      const fd = call.stdoutFd as number;
-      writeDump(fd);
-      fchmodSync(fd, 0o644);
-      return ok();
-    });
-    const made = await takeBackup(request(spawn));
-    expect(statSync(made.path).mode & 0o777).toBe(0o600);
-  });
+  test.skipIf(WINDOWS)(
+    "a dump that came out with open permissions is made private again, and is then accepted",
+    async () => {
+      const { spawn } = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        const fd = call.stdoutFd as number;
+        writeDump(fd);
+        fchmodSync(fd, 0o644);
+        return ok();
+      });
+      const made = await takeBackup(request(spawn));
+      expect(statSync(made.path).mode & 0o777).toBe(0o600);
+    },
+  );
 
   test("a folder it cannot make is a refusal that says so, with nothing written", async () => {
     // A file where the folder should be.
@@ -359,29 +388,32 @@ describe("what the backup does, with the programs stood in for", () => {
     expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(0);
   });
 
-  test("the folder it makes is private to the person, and the default one is a folder git ignores", () => {
-    chmodSync(folder, 0o755);
-    const probe = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      writeDump(call.stdoutFd as number);
-      return ok();
-    });
-    return takeBackup(request(probe.spawn)).then(() => {
-      expect(statSync(join(folder, "backups")).mode & 0o777).toBe(0o700);
-      // The repository root, from this file: openbot/server/tests -> the checkout.
-      const root = resolve(import.meta.dir, "..", "..", "..");
-      const ignored = Bun.spawnSync(
-        [
-          "git",
-          "check-ignore",
-          "-q",
-          "openbot/.logs/single-user-backup-x.dump",
-        ],
-        { cwd: root },
-      );
-      expect(ignored.exitCode).toBe(0);
-    });
-  });
+  test.skipIf(WINDOWS)(
+    "the folder it makes is private to the person, and the default one is a folder git ignores",
+    () => {
+      chmodSync(folder, 0o755);
+      const probe = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        writeDump(call.stdoutFd as number);
+        return ok();
+      });
+      return takeBackup(request(probe.spawn)).then(() => {
+        expect(statSync(join(folder, "backups")).mode & 0o777).toBe(0o700);
+        // The repository root, from this file: openbot/server/tests -> the checkout.
+        const root = resolve(import.meta.dir, "..", "..", "..");
+        const ignored = Bun.spawnSync(
+          [
+            "git",
+            "check-ignore",
+            "-q",
+            "openbot/.logs/single-user-backup-x.dump",
+          ],
+          { cwd: root },
+        );
+        expect(ignored.exitCode).toBe(0);
+      });
+    },
+  );
 });
 
 describe("reading DATABASE_URL for pg_dump", () => {
@@ -511,8 +543,10 @@ describe("with the real pg_dump and pg_restore of this computer", () => {
         });
 
         expect(made.via).toBe("pg_dump");
-        expect(statSync(made.path).mode & 0o777).toBe(0o600);
-        expect(statSync(join(folder, "archive")).mode & 0o777).toBe(0o700);
+        if (!WINDOWS) {
+          expect(statSync(made.path).mode & 0o777).toBe(0o600);
+          expect(statSync(join(folder, "archive")).mode & 0o777).toBe(0o700);
+        }
         expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
         expect(made.bytes).toBe(statSync(made.path).size);
 
@@ -588,5 +622,289 @@ describe("with the real pg_dump and pg_restore of this computer", () => {
       expect(await seenBy(again, DEV_ACTOR.id)).toEqual(wasSeen);
     },
     SLOW,
+  );
+});
+
+// D293: the owner-only rule on NTFS, where mode bits mean nothing. The rule is an access list read back as lines of SIDs.
+const SID = "S-1-5-21-1111111111-2222222222-3333333333-1001";
+const OWNER_ONLY = [
+  `user ${SID}`,
+  "protected True",
+  `rule Allow ${SID} False`,
+].join("\r\n");
+const read = (...lines: string[]) => parseAclLines(lines.join("\n"));
+
+describe("the owner-only rule on Windows (an access list, not mode bits)", () => {
+  test("an access list is owner-only when it is protected and holds allow entries of its own for the user (and, as root is on Linux, the system and the Administrators group)", () => {
+    const mine = read(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+    );
+    expect(mine).not.toBeNull();
+    expect(isOwnerOnlyAcl(mine as NonNullable<typeof mine>)).toBe(true);
+    expect(parseAclLines(OWNER_ONLY)).toEqual(mine);
+    // SYSTEM running the server: the same, with its own SID.
+    const system = read(
+      "user S-1-5-18",
+      "protected True",
+      "rule Allow S-1-5-18 False",
+    );
+    expect(isOwnerOnlyAcl(system as NonNullable<typeof system>)).toBe(true);
+    // What icacls leaves on a file of a normal account: the person, the system and the Administrators group.
+    const usual = read(
+      `user ${SID}`,
+      "protected True",
+      "rule Allow S-1-5-18 False",
+      "rule Allow S-1-5-32-544 False",
+      `rule Allow ${SID} False`,
+    );
+    expect(isOwnerOnlyAcl(usual as NonNullable<typeof usual>)).toBe(true);
+  });
+
+  test("anything else is not: inherited, a second entry, another person, a deny entry, no entry at all", () => {
+    const not = (...lines: string[]) => {
+      const got = read(...lines);
+      expect(got).not.toBeNull();
+      expect(isOwnerOnlyAcl(got as NonNullable<typeof got>)).toBe(false);
+    };
+    not(`user ${SID}`, "protected False", `rule Allow ${SID} False`); // inheritance on
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Allow S-1-5-32-544 True", // Administrators, but inherited
+    );
+    not(`user ${SID}`, "protected True", "rule Allow S-1-5-18 False"); // the system alone: the person is not in the list
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Deny S-1-5-32-544 False",
+    );
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Allow S-1-5-32-545 False",
+    );
+    not(`user ${SID}`, "protected True", "rule Allow S-1-5-21-9-9-9-1 False"); // another person
+    not(`user ${SID}`, "protected True", `rule Deny ${SID} False`);
+    not(`user ${SID}`, "protected True", `rule Allow ${SID} True`); // an inherited entry
+    not(`user ${SID}`, "protected True"); // no entry: nobody, the owner included, is let in by this list
+    not(`user ${SID}`, "protected True", "rule Allow S-1-1-0 False"); // Everyone
+  });
+
+  test("what is not the lines asked for is not read at all", () => {
+    expect(parseAclLines("")).toBeNull();
+    expect(parseAclLines("protected True")).toBeNull(); // no user
+    expect(parseAclLines(`user ${SID}`)).toBeNull(); // no protected line
+    expect(parseAclLines(`user not-a-sid\nprotected True`)).toBeNull();
+    expect(parseAclLines(`user ${SID}\nprotected Maybe`)).toBeNull();
+    expect(
+      parseAclLines(`user ${SID}\nprotected True\nrule Allow BA False`),
+    ).toBeNull(); // an alias, not a SID
+    expect(
+      parseAclLines(`user ${SID}\nprotected True\nsomething else`),
+    ).toBeNull();
+    expect(
+      parseAclLines(`user ${SID}\nprotected True\nrule Allow ${SID}`),
+    ).toBeNull();
+  });
+
+  describe("with the programs stood in for", () => {
+    let folder: string;
+    beforeEach(() => {
+      folder = mkdtempSync(join(tmpdir(), "adopt-backup-win-"));
+    });
+    afterEach(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+
+    const asked = (call: Call) =>
+      call.command[0].toLowerCase().endsWith("powershell.exe");
+    const icacls = (call: Call) =>
+      call.command[0].toLowerCase().endsWith("icacls.exe");
+
+    function windowsPrograms(readBack: string, icaclsCode = 0) {
+      const order: string[] = [];
+      const made = programs((call) => {
+        if (asked(call)) {
+          order.push("read-acl");
+          return ok(readBack);
+        }
+        if (icacls(call)) {
+          order.push("icacls");
+          return {
+            code: icaclsCode,
+            stdout: "",
+            stderr: icaclsCode ? "Access is denied." : "",
+          };
+        }
+        if (call.command.includes("--version")) return version(16);
+        order.push(
+          `dump (file already ${statSync(join(folder, "backups", FILE_NAME)).size} bytes)`,
+        );
+        writeDump(call.stdoutFd as number);
+        return ok();
+      }, true);
+      return { ...made, order };
+    }
+
+    const asWindows = (spawn: Spawner): BackupRequest => ({
+      databaseUrl: URL_WITH_PASSWORD,
+      serverMajor: 16,
+      serverStartedAt: "1700000000",
+      directory: join(folder, "backups"),
+      composeDirectory: folder,
+      now: NOW,
+      spawn,
+      platform: "win32",
+    });
+
+    test("the access list is set before the dump writes a byte, read back, and then the file is accepted", async () => {
+      const { calls, spawn, order } = windowsPrograms(OWNER_ONLY);
+      const made = await takeBackup(asWindows(spawn));
+      expect(order).toEqual([
+        "read-acl",
+        "icacls",
+        "dump (file already 0 bytes)",
+        "read-acl",
+      ]);
+      const grant = calls.find(icacls) as Call;
+      expect(grant.command.slice(1)).toEqual([
+        join(folder, "backups", FILE_NAME),
+        "/inheritance:r",
+        "/grant:r",
+        `*${SID}:(F)`,
+      ]);
+      expect(existsSync(made.path)).toBe(true);
+    });
+
+    test("the path reaches PowerShell in the environment, never inside the script", async () => {
+      const { calls, spawn } = windowsPrograms(OWNER_ONLY);
+      await takeBackup(asWindows(spawn));
+      for (const call of calls.filter(asked)) {
+        expect(call.env?.FREEDUET_ACL_PATH).toBe(
+          join(folder, "backups", FILE_NAME),
+        );
+        expect(call.command.join(" ")).not.toContain(FILE_NAME);
+      }
+    });
+
+    test("a list that is not owner-only after the dump is a refusal, and the file is removed", async () => {
+      const { spawn } = windowsPrograms(
+        [
+          `user ${SID}`,
+          "protected False",
+          `rule Allow ${SID} True`,
+          "rule Allow S-1-5-32-545 True",
+        ].join("\r\n"),
+      );
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect((error as Error).message).toContain("not readable by you alone");
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test("when the access list cannot be set, the dump never starts and nothing is left", async () => {
+      const { calls, spawn } = windowsPrograms(OWNER_ONLY, 5);
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect((error as Error).message).toContain("could not be made private");
+      expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(
+        0,
+      );
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test("a PowerShell that fails to answer is a refusal too, not an accepted file", async () => {
+      const { spawn } = programs((call) => {
+        if (asked(call)) return { code: 1, stdout: "", stderr: "denied" };
+        if (call.command.includes("--version")) return version(16);
+        writeDump(call.stdoutFd as number);
+        return ok();
+      }, true);
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test.skipIf(WINDOWS)(
+      "on any other platform the programs of the rule are never run, and the mode bits decide as before",
+      async () => {
+        const { calls, spawn } = windowsPrograms(OWNER_ONLY);
+        const made = await takeBackup({
+          ...asWindows(spawn),
+          platform: "linux",
+        });
+        expect(
+          calls.filter((call) => asked(call) || icacls(call)),
+        ).toHaveLength(0);
+        if (process.platform !== "win32")
+          expect(statSync(made.path).mode & 0o777).toBe(0o600);
+      },
+    );
+  });
+
+  // Real icacls and PowerShell: runs only in the Windows job of windows-native-suite.yml.
+  describe.skipIf(process.platform !== "win32")(
+    "with the real icacls and PowerShell",
+    () => {
+      let folder: string;
+      beforeEach(() => {
+        folder = mkdtempSync(join(tmpdir(), "adopt-backup-real-"));
+      });
+      afterEach(() => {
+        rmSync(folder, { recursive: true, force: true });
+      });
+
+      test("a new file inherits its folder's list, so it is not owner-only; restrictToOwner makes it so", async () => {
+        const file = join(folder, "secret.dump");
+        writeFileSync(file, "x");
+        expect(await isOwnerOnly(file, spawner)).toBe(false);
+        await restrictToOwner(file, spawner);
+        const after = await readAcl(file, spawner);
+        expect(
+          isOwnerOnlyAcl(after) ? "owner only" : JSON.stringify(after),
+        ).toBe("owner only");
+        expect(await isOwnerOnly(file, spawner)).toBe(true);
+        expect(readFileSync(file, "utf8")).toBe("x"); // the owner still reads it
+      });
+
+      test("a whole takeBackup, with a stand-in for pg_dump only, ends with an owner-only file", async () => {
+        const spawn: Spawner = async (command, options) => {
+          if (command.includes("--version")) return version(16);
+          if (options?.stdoutFd !== undefined) {
+            writeDump(options.stdoutFd);
+            return ok();
+          }
+          return spawner(command, options);
+        };
+        const made = await takeBackup({
+          databaseUrl: URL_WITH_PASSWORD,
+          serverMajor: 16,
+          serverStartedAt: "1700000000",
+          directory: join(folder, "backups"),
+          composeDirectory: folder,
+          now: NOW,
+          spawn,
+        });
+        expect(await isOwnerOnly(made.path, spawner)).toBe(true);
+      });
+
+      test("a file with an open list is refused by the final look", async () => {
+        const file = join(folder, "open.dump");
+        writeFileSync(file, "x");
+        const grantAll = await spawner([
+          "icacls.exe",
+          file,
+          "/grant",
+          "*S-1-1-0:(R)",
+        ]);
+        expect(grantAll.code).toBe(0);
+        expect(await isOwnerOnly(file, spawner)).toBe(false);
+      });
+    },
   );
 });

@@ -21,6 +21,7 @@ from freeduet.engine_router import Router
 from freeduet.engine_state import EngineState
 from freeduet.engines import EnginesConfig, parse_engines
 from fake_engines import NOW
+from wrapper_support import write_wrapper
 
 TESTS = Path(__file__).parent
 
@@ -66,6 +67,9 @@ with os.fdopen(handle, "w") as out:
         "config_entries": sorted(os.listdir(config)) if os.path.isdir(config) else None,
     }}, out)
 os.environ["FAKE_CLAUDE_DIR"] = STATE
+if os.name == "nt":  # D293: os.execv on Windows returns at once, with the arguments joined and no exit code
+    import subprocess
+    sys.exit(subprocess.call([sys.executable, FAKE, *sys.argv[1:]]))
 os.execv(sys.executable, [sys.executable, FAKE, *sys.argv[1:]])
 """
 
@@ -83,21 +87,21 @@ class Rig:
         (self.dir / "plans.json").write_text(json.dumps(list(plans)))
 
     def run(self, index: int = 0) -> dict:
-        return json.loads((self.dir / f"run-{index}.json").read_text())
+        return json.loads((self.dir / f"run-{index}.json").read_text(encoding="utf-8"))
 
     def runs(self) -> int:
         counter = self.dir / "count"
-        return int(counter.read_text()) if counter.exists() else 0
+        return int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
 
     def probes(self) -> list[dict]:
         files = sorted(self.dir.glob("probe-*.json"), key=lambda path: int(path.stem.split("-")[1]))
-        return [json.loads(path.read_text()) for path in files]
+        return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
     def starts(self) -> list[dict]:
         """Every start of the CLI, in order: what it was given and what it could see. The probe's starts are the
         ones whose argv is `--version`."""
         files = sorted(self.dir.glob("env-*.json"), key=lambda path: int(path.stem.split("-")[1]))
-        return [json.loads(path.read_text()) for path in files]
+        return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
     def turns(self) -> list[dict]:
         return [start for start in self.starts() if start["argv"] != ["--version"]]
@@ -112,10 +116,7 @@ def wrapper_for(tmp_path: Path, state: Path, name: str = "cli-gw") -> Path:
     state.mkdir(exist_ok=True)
     dumper = tmp_path / f"{name}-dump.py"
     dumper.write_text(DUMPER.format(state=str(state), fake=str(TESTS / "fake_claude.py")))
-    wrapper = tmp_path / name
-    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{dumper}" "$@"\n')
-    wrapper.chmod(0o755)
-    return wrapper
+    return write_wrapper(tmp_path / name, dumper)
 
 
 def data_with(entry: dict | None = None, *, extra: dict | None = None, **top) -> dict:

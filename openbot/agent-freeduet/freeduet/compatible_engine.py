@@ -66,6 +66,7 @@ import json
 import logging
 import os
 import re
+import sys
 import tempfile
 from collections.abc import Mapping
 from contextlib import suppress
@@ -177,6 +178,9 @@ def _inside(path: str, folder: str | None) -> bool:
     if not folder:
         return False
     base = os.path.realpath(folder).rstrip("/")
+    if sys.platform == "win32":  # D293: backslashes, and names that differ only in case are the same name
+        path, base = os.path.normcase(path), os.path.normcase(base).rstrip("\\")
+        return path == base or path.startswith(base + "\\")
     return path == base or path.startswith(base + "/")
 
 
@@ -251,24 +255,55 @@ def patience_env(engine: Engine) -> dict[str, str]:
     return {name: milliseconds for name in PATIENCE_VARIABLES}
 
 
-def _bypass_proxy(env: dict[str, str], host: str) -> None:
-    """A gateway on this machine is not reached through the service's proxy: add its host to NO_PROXY, when a proxy is set."""
+def _passed_env(source: Mapping[str, str], windows: bool | None = None) -> dict[str, str]:
+    """What the allowlist lets through. D293: on Windows the names are one per name ignoring case (the first spelling
+    stays), because a mapping that ignores case answers both `NO_PROXY` and `no_proxy` and the child would get two
+    spellings of one variable. Elsewhere exactly what it was."""
+    windows = sys.platform == "win32" if windows is None else windows
+    env = {name: source[name] for name in PASSED_ENV if source.get(name)}
+    return claude_cli._one_per_name_ignoring_case(env) if windows else env
+
+
+def _bypass_proxy(env: dict[str, str], host: str, windows: bool | None = None) -> None:
+    """A gateway on this machine is not reached through the service's proxy: add its host to NO_PROXY, when a proxy is set.
+    D293: on Windows `NO_PROXY` and `no_proxy` are one variable, so one spelling is written: the one already there, else NO_PROXY."""
+    windows = sys.platform == "win32" if windows is None else windows
     if not any(env.get(name) for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")):
         return
     entry = f"[{host}]" if ":" in host else host
-    for name in ("NO_PROXY", "no_proxy"):
+    spellings = ("NO_PROXY", "no_proxy")
+    if windows:
+        spellings = (next((name for name in ("no_proxy", "NO_PROXY") if name in env), "NO_PROXY"),)
+    for name in spellings:
         names = [part.strip() for part in env.get(name, "").split(",") if part.strip()]
         if entry not in names:
             names.append(entry)
         env[name] = ",".join(names)
 
 
-def _private_homes(directory: Path) -> dict[str, str]:
-    """An empty ``HOME`` and an empty ``CLAUDE_CONFIG_DIR`` inside ``directory``: the child finds no sign-in anywhere."""
+# D293. On Windows a child finds a sign-in under USERPROFILE, APPDATA and LOCALAPPDATA, not under HOME alone.
+_WINDOWS_PROFILE_FOLDERS = {"USERPROFILE": "profile", "APPDATA": "appdata", "LOCALAPPDATA": "localappdata"}
+_WINDOWS_PROFILE_DROPPED = ("HOMEDRIVE", "HOMEPATH")
+
+
+def _private_homes(directory: Path, windows: bool | None = None) -> dict[str, str]:
+    """An empty ``HOME`` and an empty ``CLAUDE_CONFIG_DIR`` inside ``directory``: the child finds no sign-in anywhere.
+    On Windows (D293) also an empty USERPROFILE, APPDATA and LOCALAPPDATA there; see ``_without_profile`` for the names to drop."""
+    windows = sys.platform == "win32" if windows is None else windows
     home, config = directory / HOME_FOLDER, directory / CONFIG_FOLDER
-    for folder in (home, config):
+    folders = {"HOME": home, "CLAUDE_CONFIG_DIR": config}
+    if windows:
+        folders.update({name: directory / f"gateway-{leaf}" for name, leaf in _WINDOWS_PROFILE_FOLDERS.items()})
+    for folder in folders.values():
         folder.mkdir(mode=0o700, exist_ok=True)
-    return {"HOME": str(home), "CLAUDE_CONFIG_DIR": str(config)}
+    return {name: str(folder) for name, folder in folders.items()}
+
+
+def _with_private_homes(env: dict[str, str], directory: Path, windows: bool | None = None) -> dict[str, str]:
+    """``env`` with the private folders of ``_private_homes`` in, and on Windows without the home drive and path (D293)."""
+    windows = sys.platform == "win32" if windows is None else windows
+    kept = {name: value for name, value in env.items() if not (windows and name.upper() in _WINDOWS_PROFILE_DROPPED)}
+    return {**kept, **_private_homes(directory, windows)}
 
 
 def turn_verdict(parser: StreamParser, stderr: str = "", exit_code: int | None = None, openrouter: bool = False) -> Failure | None:
@@ -447,7 +482,7 @@ class CompatibleEngine(EngineAdapter):
     def _environment(self, source: Mapping[str, str], key: str) -> dict[str, str]:
         """The allowlist, the fixed settings, then the entry's own endpoint, key and model. The base is from the
         entry, never from ``source``; the key is the one argument."""
-        env = {name: source[name] for name in PASSED_ENV if source.get(name)}
+        env = _passed_env(source)
         env.update(claude_cli.FIXED_ENV)
         env.update(GATEWAY_ENV)
         env.update(patience_env(self._engine))  # D108
@@ -499,9 +534,9 @@ class CompatibleEngine(EngineAdapter):
             base = Path(folder)
             work = base / "work"
             work.mkdir()
-            env = {name: os.environ[name] for name in PASSED_ENV if os.environ.get(name)}
+            env = _passed_env(os.environ)
             env.update(claude_cli.FIXED_ENV)
-            env.update(_private_homes(base))
+            env = _with_private_homes(env, base)
             binary = self._binary or claude_cli.claude_bin()
             try:
                 printed = await claude_cli._short([binary, *claude_cli.VERSION_ARGS], work, deadline - loop.time(), env)
@@ -603,7 +638,7 @@ class CompatibleEngine(EngineAdapter):
             command = claude_cli.build_command(
                 self._binary or claude_cli.claude_bin(), config, ctx.system, ctx.directory, pictures=bool(pictures), replace_system=ctx.light
             )
-            env = {**self._environment(os.environ, key), **_private_homes(ctx.directory)}
+            env = _with_private_homes(self._environment(os.environ, key), ctx.directory)
             # D105: the CLI sends its environment section as a message with role "system"; an endpoint such as Ollama
             # refuses that. A loopback hop of this turn moves it into the top-level `system` field and changes nothing else.
             host = urlsplit(self._engine.base_url or "").hostname

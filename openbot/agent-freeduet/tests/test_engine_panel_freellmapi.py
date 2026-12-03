@@ -3,6 +3,7 @@ OpenAI-format assistants entry. Nothing here reaches a network; every key is inv
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS  # noqa: E402
 import asyncio
 import json
 import stat
@@ -46,12 +47,12 @@ def test_it_is_off_by_default_with_no_address_no_key_and_no_member(data):
 def test_the_key_is_a_file_with_mode_600_and_never_comes_back(data):
     panel.save_key("freellmapi", f" {KEY}\n")
     path = data / "keys" / "freellmapi"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600 and stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert WINDOWS or (stat.S_IMODE(path.stat().st_mode) == 0o600 and stat.S_IMODE(path.parent.stat().st_mode) == 0o700)  # D293: no mode bits on Windows
     assert card()["keySaved"] is True
     assert KEY not in json.dumps(panel.panel_state())
     panel.apply_change("freellmapi", enabled=True, base_url=BASE, model="auto")
-    assert KEY not in (data / "engines.yaml").read_text()
-    assert f"file:{path}" in (data / "engines.yaml").read_text()
+    assert KEY not in (data / "engines.yaml").read_text(encoding="utf-8")
+    assert f"file:{path}" in (data / "engines.yaml").read_text(encoding="utf-8")
 
 
 def test_switching_on_writes_a_member_engine_and_an_assistants_entry_in_no_chain_but_the_assistants(data):
@@ -187,7 +188,7 @@ def test_the_address_is_the_v1_base(data, address):
 def test_a_host_in_the_file_is_judged_again_before_the_key_is_sent(data):
     panel.save_key("freellmapi", KEY)
     panel.apply_change("freellmapi", enabled=True, base_url=BASE, model="auto")
-    document = yaml.safe_load((data / "engines.yaml").read_text())
+    document = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     document["engines"]["freellmapi-assist"]["base_url"] = "https://evil.example.com/v1"
     (data / "engines.yaml").write_text(panel.MARKER + "\n" + yaml.safe_dump(document))
     seen: list[httpx.Request] = []
@@ -238,7 +239,7 @@ def test_the_member_entry_is_a_router_not_a_local_model_and_a_free_cloud_engine(
 
     panel.save_key("freellmapi", KEY)
     panel.apply_change("freellmapi", enabled=True, base_url=BASE, model="auto")
-    written = yaml.safe_load((data / "engines.yaml").read_text())["engines"]
+    written = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))["engines"]
     assert written["freellmapi-member"]["router"] is True and written["freellmapi-assist"]["router"] is True
     member = load_engines().engines["freellmapi-member"]
     assert engines.is_local_model(member) is False  # the router's own patience and no "reading" notice

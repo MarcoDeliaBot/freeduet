@@ -54,6 +54,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import uuid
 
@@ -162,9 +163,14 @@ def atomic_write(path, content):
 def publish_once(path, content):
     """Write `path` complete or not at all, read-only, and never over an existing file."""
     temporary = _write_temporary(path.parent, content)
+    linked = False
     try:
-        os.chmod(temporary, 0o400)
+        # D293. On Windows a hard link shares its file's attributes and a read-only file cannot be unlinked, so the
+        # temporary stays writable until the link is made and the published name is made read-only after it.
+        if sys.platform != "win32":
+            os.chmod(temporary, 0o400)
         os.link(temporary, path)
+        linked = True
         return
     except FileExistsError:
         raise
@@ -172,6 +178,8 @@ def publish_once(path, content):
         pass  # A filesystem without hard links: exclusive create below, still never a replace.
     finally:
         os.unlink(temporary)
+        if linked and sys.platform == "win32":
+            os.chmod(path, 0o400)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
         stream.write(content)

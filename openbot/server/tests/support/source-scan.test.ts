@@ -70,7 +70,7 @@ test("an .mjs file is enumerated", () => {
 });
 
 test("a file in a nested subdirectory is enumerated", () => {
-  expect(scan(ALL)).toContain(join("nested", "deep", "buried.ts"));
+  expect(scan(ALL)).toContain("nested/deep/buried.ts");
   // The whole point: the directory the old enumerators stopped at holds more than it shows.
   expect(scan(ALL).length).toBeGreaterThan(5);
 });
@@ -136,10 +136,7 @@ test("a same-line offence after whitespace is still visible", () => {
 
 test("a duplicate-name decoy does not collide", () => {
   const found = scan(ALL).filter((p) => p.endsWith("index.ts"));
-  expect(found.sort()).toEqual([
-    join("nested", "index.ts"),
-    join("other", "index.ts"),
-  ]);
+  expect(found.sort()).toEqual(["nested/index.ts", "other/index.ts"]);
   // Two distinct files with one basename: an enumerator keyed on the name would report one.
   expect(new Set(found).size).toBe(2);
 });

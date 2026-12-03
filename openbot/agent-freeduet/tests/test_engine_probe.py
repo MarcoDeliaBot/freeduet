@@ -10,6 +10,7 @@ account (example.invalid), because a signed-in answer cannot be recorded without
 carries an account on purpose, so the tests can prove the probe never carries one.
 """
 
+from wrapper_support import alive
 import asyncio
 import json
 import logging
@@ -20,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from freeduet import claude_cli
+from freeduet import claude_cli, proc_tree
 from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_adapter import (
     COULD_NOT_RUN,
@@ -48,15 +49,13 @@ def shape(fake_cli, **plan):
 
 def records(fake_cli):
     files = sorted(fake_cli.dir.glob("probe-*.json"), key=lambda path: int(path.stem.split("-")[1]))
-    return [json.loads(path.read_text()) for path in files]
+    return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
 
 def gone(pid, seconds=3.0):
     end = time.time() + seconds
     while time.time() < end:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
+        if not alive(pid):
             return True
         time.sleep(0.05)
     return False
@@ -239,7 +238,7 @@ def test_the_probe_is_started_like_a_turn_with_the_same_environment_and_nothing_
         assert {key: value for key, value in kwargs.items() if key not in ("cwd", "env")} == {
             key: value for key, value in turn["kwargs"].items() if key not in ("cwd", "env")
         }
-        assert kwargs["start_new_session"] is True
+        assert {key: kwargs[key] for key in proc_tree.new_group_kwargs()} == proc_tree.new_group_kwargs()  # its own group
         assert call["args"][0] == turn["args"][0] == claude_cli.claude_bin()
 
 
@@ -278,9 +277,9 @@ def test_the_probe_never_carries_the_account_the_cli_printed(fake_cli, caplog):
 
 
 def test_the_signed_in_fixture_does_carry_an_account_so_the_test_above_means_something():
-    text = (Path(__file__).parent / "fixtures" / "auth_status_signed_in.json").read_text()
+    text = (Path(__file__).parent / "fixtures" / "auth_status_signed_in.json").read_text(encoding="utf-8")
     assert all(name in text for name in ACCOUNT)
-    recorded = json.loads((Path(__file__).parent / "fixtures" / "auth_status_signed_out.json").read_text())
+    recorded = json.loads((Path(__file__).parent / "fixtures" / "auth_status_signed_out.json").read_text(encoding="utf-8"))
     assert recorded["loggedIn"] is False and "email" not in recorded
 
 

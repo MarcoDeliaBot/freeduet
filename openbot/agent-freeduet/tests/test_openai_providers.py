@@ -75,14 +75,14 @@ def test_a_free_card_is_off_free_for_members_and_for_assistants_with_a_fixed_add
 def test_switching_on_writes_a_free_tier_c_openai_format_entry_in_no_chain_and_never_first(data, id_, base, model):
     panel.save_key(id_, KEY)
     panel.apply_change(id_, enabled=True, model=model)
-    text = (data / "engines.yaml").read_text()
+    text = (data / "engines.yaml").read_text(encoding="utf-8")
     document = yaml.safe_load(text)
     member = document["engines"][f"{id_}-member"]
     assert (member["kind"], member["format"], member["billing"], member["tier"], member["base_url"], member["model"]) == (
         "anthropic-compatible", "openai", "free", "C", base, model)
     assert KEY not in text and f"{id_}-member" not in document["chains"]["default"]
     panel.apply_change(id_, members=["chef"])
-    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text()))
+    config = parse_engines(yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8")))
     ids = [e.id for e in ordered_chain("chef", config)]
     assert f"{id_}-member" in ids and ids[0] != f"{id_}-member"  # D115
 

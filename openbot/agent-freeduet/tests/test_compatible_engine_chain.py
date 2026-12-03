@@ -449,7 +449,7 @@ def test_the_state_file_holds_no_text_a_gateway_sent_and_no_key(client, fake_cli
     ]}, {"exit": 1}])
     events = posted(client, team)
     assert events[-1]["type"] == "RUN_ERROR"
-    text = path.read_text() if path.exists() else ""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
     assert KEY not in text and "Bearer-secret-text" not in text and BASE_URL not in text
 
 
