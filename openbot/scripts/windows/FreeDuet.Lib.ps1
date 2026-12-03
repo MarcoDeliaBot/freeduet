@@ -8,12 +8,15 @@
 # runner (job "launcher end to end" of .github/workflows/windows-native-suite.yml).
 #
 # Three rules the code keeps, each one tried by a test:
-#  - A secret is never printed, never put on a command line, and never given to a process that does not need it.
-#    Each child gets its own environment, built from an allowlist (Get-ServerEnv, Get-WorkerEnv, Get-AgentEnv),
-#    not a copy of the launcher's.
+#  - A secret is never printed and never put on a command line. Each child, and each tool the launcher runs
+#    (Invoke-Tool), gets an environment built from an allowlist: the base names, plus only what that one needs
+#    (Get-ServerEnv, Get-WorkerEnv, Get-AgentEnv for the services; DATABASE_URL, PGPASSWORD or TENANT_PACKAGE_DIR for
+#    the tools that use them). The launcher's own variables are not copied. A database address in a tool's output
+#    or in an error is shown without its password (Hide-Secrets).
 #  - A process is stopped only when it is one the launcher started: its id AND its start time are in the state
-#    file, so a reused id is not ours. No process is ever stopped by its name. What it started is found by the
-#    parent link of each process and ended with it (Stop-OurTree).
+#    file, so a reused id is not ours. What it started below that (found by the parent link) gets its start time
+#    noted when it is found and checked again right before it is ended (Stop-Verified). No process is ever
+#    stopped by its name.
 #  - The data folder is the person's alone (decision 10 of the design document, section 14.6).
 
 $script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230 }
@@ -125,6 +128,33 @@ function Assert-PortsFree {
             throw (Get-PortRefusal -Port $entry.Port -What $entry.What -Parameter $entry.Parameter -Holder (Get-PortHolder -Port $entry.Port))
         }
     }
+}
+
+function Read-PostmasterPid {
+    # postmaster.pid: line 1 the process id, 2 the data folder, 4 the port. Returns @{ Pid; DataDir; Port } or $null.
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    try { $lines = @(Get-Content -LiteralPath $Path -TotalCount 4) } catch { return $null }
+    if ($lines.Count -lt 4 -or $lines[0] -notmatch '^\d+$' -or $lines[3] -notmatch '^\d+$') { return $null }
+    return @{ Pid = [int]$lines[0]; DataDir = $lines[1]; Port = [int]$lines[3] }
+}
+
+function Test-PostmasterNames {
+    # Whether a postmaster.pid says: this data folder, this port. Pure.
+    param($Info, [string]$PgData, [int]$Port)
+    if ($null -eq $Info) { return $false }
+    if ($Info.Port -ne $Port) { return $false }
+    return ([string]$Info.DataDir).TrimEnd('\', '/').Equals($PgData.TrimEnd('\', '/'), [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-PostgresOurs {
+    # A Postgres on the port is ours only when OUR data folder's postmaster.pid names this port and a postgres process
+    # with that id is running. One that merely answers (the Docker version's, or somebody else's) is not.
+    param([string]$PgData, [int]$Port)
+    $info = Read-PostmasterPid -Path (Join-Path $PgData 'postmaster.pid')
+    if (-not (Test-PostmasterNames -Info $info -PgData $PgData -Port $Port)) { return $false }
+    $process = Get-Process -Id $info.Pid -ErrorAction SilentlyContinue
+    return (($null -ne $process) -and ($process.ProcessName -eq 'postgres'))
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -314,36 +344,54 @@ function Start-Child {
     # launcher's own environment is put back afterwards. Output goes to two log files, never to a pipe (a pipe
     # held by a daemon made the first spike hang 36 minutes, section 12 of the design document).
     param([string]$Exe, [string[]]$ArgumentList, [string]$WorkingDirectory, [hashtable]$Environment, [string]$OutLog, [string]$ErrLog)
-    $saved = [System.Environment]::GetEnvironmentVariables('Process')
     $process = $null
+    $saved = Enter-ChildEnvironment -Environment $Environment
     try {
-        foreach ($name in @($saved.Keys)) {
-            if ($script:BaseEnvNames -notcontains $name) { [System.Environment]::SetEnvironmentVariable($name, $null, 'Process') }
-        }
-        foreach ($name in $Environment.Keys) { [System.Environment]::SetEnvironmentVariable($name, [string]$Environment[$name], 'Process') }
         $quoted = @($ArgumentList | ForEach-Object { Format-Arg -Argument $_ })
         $process = Start-Process -FilePath $Exe -ArgumentList $quoted -WorkingDirectory $WorkingDirectory `
             -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog -PassThru -WindowStyle Hidden
     } finally {
-        foreach ($name in @([System.Environment]::GetEnvironmentVariables('Process').Keys)) {
-            [System.Environment]::SetEnvironmentVariable($name, $null, 'Process')
-        }
-        foreach ($name in @($saved.Keys)) { [System.Environment]::SetEnvironmentVariable($name, [string]$saved[$name], 'Process') }
+        Exit-ChildEnvironment -Saved $saved
     }
     return $process
 }
 
-function Invoke-Tool {
-    # Runs a program to the end with extra environment variables for it alone; returns @{ Code; Output }. Output is
-    # text for a person to read; a caller that passes a secret in $Environment never prints Output unfiltered.
-    param([string]$Exe, [string[]]$ArgumentList, [hashtable]$Environment = @{}, [string]$WorkingDirectory = '')
-    $saved = @{}
-    foreach ($name in $Environment.Keys) {
-        $saved[$name] = [System.Environment]::GetEnvironmentVariable($name, 'Process')
-        [System.Environment]::SetEnvironmentVariable($name, [string]$Environment[$name], 'Process')
+function Enter-ChildEnvironment {
+    # Replaces the launcher's own environment, for the moment, with the base names and $Environment, and returns what
+    # was there so Exit-ChildEnvironment can put it back. Start-Child and Invoke-Tool both use it: no program the
+    # launcher runs sees a variable of the person's shell (a Claude token or an API key, say) that it was not given.
+    param([hashtable]$Environment)
+    $saved = [System.Environment]::GetEnvironmentVariables('Process')
+    foreach ($name in @($saved.Keys)) {
+        if ($script:BaseEnvNames -notcontains $name) { [System.Environment]::SetEnvironmentVariable($name, $null, 'Process') }
     }
+    foreach ($name in $Environment.Keys) { [System.Environment]::SetEnvironmentVariable($name, [string]$Environment[$name], 'Process') }
+    return $saved
+}
+
+function Exit-ChildEnvironment {
+    param($Saved)
+    foreach ($name in @([System.Environment]::GetEnvironmentVariables('Process').Keys)) {
+        [System.Environment]::SetEnvironmentVariable($name, $null, 'Process')
+    }
+    foreach ($name in @($Saved.Keys)) { [System.Environment]::SetEnvironmentVariable($name, [string]$Saved[$name], 'Process') }
+}
+
+function Hide-Secrets {
+    # A database address with its password is shown without it. Applied to every line a tool printed.
+    param([string]$Text)
+    return ($Text -replace '(postgres(?:ql)?://[^:/@\s]+:)[^@\s]+@', '${1}***@')
+}
+
+function Invoke-Tool {
+    # Runs a program to the end; returns @{ Code; Output }. Its environment is the base names and $Environment, nothing
+    # else (the same allowlist as Start-Child). Every tool the launcher runs (bun for the migrations, the access-list
+    # check and the app build, psql, createdb, initdb, python, icacls, taskkill) needs only those and what each caller
+    # gives it (DATABASE_URL, PGPASSWORD, TENANT_PACKAGE_DIR). Output has database passwords hidden.
+    param([string]$Exe, [string[]]$ArgumentList, [hashtable]$Environment = @{}, [string]$WorkingDirectory = '')
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
+    $saved = Enter-ChildEnvironment -Environment $Environment
     if ($WorkingDirectory) { Push-Location -LiteralPath $WorkingDirectory }
     try {
         $lines = & $Exe @ArgumentList 2>&1 | ForEach-Object { "$_" }
@@ -354,9 +402,9 @@ function Invoke-Tool {
     } finally {
         if ($WorkingDirectory) { Pop-Location }
         $ErrorActionPreference = $previous
-        foreach ($name in $Environment.Keys) { [System.Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
+        Exit-ChildEnvironment -Saved $saved
     }
-    return @{ Code = $code; Output = (($lines | Out-String).Trim()) }
+    return @{ Code = $code; Output = (Hide-Secrets -Text (($lines | Out-String).Trim())) }
 }
 
 function Get-ProcessIdentity {
@@ -401,15 +449,43 @@ function Get-DescendantIds {
     return @($found)
 }
 
+function Get-DescendantRecords {
+    # The processes below $RootId, each with its id and start time, parents before children.
+    param([int]$RootId)
+    $records = @()
+    foreach ($id in @(Get-DescendantIds -RootId $RootId)) {
+        $process = Get-Process -Id $id -ErrorAction SilentlyContinue
+        if ($null -eq $process) { continue }
+        try { $records += @{ pid = $id; started = $process.StartTime.ToFileTimeUtc() } } catch { }
+    }
+    return $records
+}
+
+function Stop-Verified {
+    # Ends one process, only if it still has the id AND the start time that were recorded. True when it was ended.
+    param([int]$ProcessId, [long]$Started)
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $process) { return $false }
+    try { if ($process.StartTime.ToFileTimeUtc() -ne $Started) { return $false } } catch { return $false }
+    Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+    return $true
+}
+
 function Stop-OurTree {
-    # Ends a process of ours and everything below it, by id, and only when the process is ours (id and start time
-    # match the record). This is the launcher's way to end its children: a Job Object could not be used, because a
-    # job has a name only while a handle to it is open, and the launcher is gone long before `stop` runs.
+    # Ends a process of ours and everything below it. Each process, the root and every one below it, is checked
+    # against its recorded id and start time right before it is ended; nothing else is touched. The ones below are
+    # read from the process table before the root goes (children first), and read again in case one started
+    # meanwhile. A Job Object could not be used: a job has a name only while a handle to it is open, and the launcher
+    # is gone long before `stop` runs.
     param($Entry)
     if (-not (Test-OurProcess -Entry $Entry)) { return }
-    $below = @(Get-DescendantIds -RootId ([int]$Entry.pid))
-    $null = Invoke-Tool -Exe (Join-Path $env:SystemRoot 'System32\taskkill.exe') -ArgumentList @('/T', '/F', '/PID', "$($Entry.pid)")
-    foreach ($id in $below) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+    for ($pass = 1; $pass -le 3; $pass++) {
+        $below = @(Get-DescendantRecords -RootId ([int]$Entry.pid))
+        if ($below.Count -eq 0) { break }
+        for ($i = $below.Count - 1; $i -ge 0; $i--) { $null = Stop-Verified -ProcessId $below[$i].pid -Started $below[$i].started }
+        Start-Sleep -Milliseconds 200
+    }
+    $null = Stop-Verified -ProcessId ([int]$Entry.pid) -Started ([long]$Entry.started)
 }
 
 function Read-State {
@@ -505,14 +581,16 @@ function Write-SecretFile {
     param([string]$Path, [string]$Text, [string]$Bun, [string]$OpenbotRoot)
     $temp = "$Path.new"
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force }
-    [System.IO.File]::WriteAllBytes($temp, (New-Object byte[] 0))
-    $restricted = Invoke-AclCheck -Bun $Bun -OpenbotRoot $OpenbotRoot -Mode 'restrict' -Path $temp
-    if (-not $restricted.Ok) {
-        Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
-        throw "Could not make '$Path' readable by you alone ($($restricted.Output))."
+    try {
+        [System.IO.File]::WriteAllBytes($temp, (New-Object byte[] 0))
+        $restricted = Invoke-AclCheck -Bun $Bun -OpenbotRoot $OpenbotRoot -Mode 'restrict' -Path $temp
+        if (-not $restricted.Ok) { throw "Could not make '$Path' readable by you alone ($($restricted.Output))." }
+        [System.IO.File]::WriteAllText($temp, $Text, (Get-Utf8NoBom))
+        Move-Item -LiteralPath $temp -Destination $Path -Force
+    } finally {
+        # Whatever went wrong, no half-made file with secrets in it is left behind.
+        if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue }
     }
-    [System.IO.File]::WriteAllText($temp, $Text, (Get-Utf8NoBom))
-    Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
 function Format-Mb {

@@ -321,3 +321,93 @@ Describe 'the access list of the data folder (decision 10)' -Skip:(-not ($script
         Test-Path -LiteralPath "$path.new" | Should -BeFalse
     }
 }
+
+Describe 'review fixes of 3 December 2026' {
+    It 'hides the password of a database address in a line a tool printed' {
+        $pw = 'p' + 'w' + [guid]::NewGuid().ToString('N')
+        $shown = Hide-Secrets -Text "failed: postgres://openbot:$pw@127.0.0.1:5532/openbot and postgresql://u:$pw@h/db"
+        $shown | Should -Not -BeLike "*$pw*"
+        $shown | Should -BeLike '*postgres://openbot:***@127.0.0.1:5532/openbot*'
+        $shown | Should -BeLike '*postgresql://u:***@h/db*'
+        Hide-Secrets -Text 'nothing to hide here' | Should -Be 'nothing to hide here'
+    }
+    It 'reads postmaster.pid and says it is ours only for this data folder and this port' {
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-pm-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        try {
+            $file = Join-Path $dir 'postmaster.pid'
+            Read-PostmasterPid -Path $file | Should -BeNullOrEmpty
+            Set-Content -LiteralPath $file -Value @('1234', 'D:\fd\data\postgres', '1700000000', '5532', 'x')
+            $info = Read-PostmasterPid -Path $file
+            $info.Pid | Should -Be 1234
+            Test-PostmasterNames -Info $info -PgData 'D:\fd\data\postgres' -Port 5532 | Should -BeTrue
+            Test-PostmasterNames -Info $info -PgData 'd:\FD\data\postgres\' -Port 5532 | Should -BeTrue
+            Test-PostmasterNames -Info $info -PgData 'D:\fd\data\postgres' -Port 5533 | Should -BeFalse
+            Test-PostmasterNames -Info $info -PgData 'D:\other\postgres' -Port 5532 | Should -BeFalse
+            Test-PostmasterNames -Info $null -PgData 'D:\fd\data\postgres' -Port 5532 | Should -BeFalse
+            Set-Content -LiteralPath $file -Value 'garbage'
+            Read-PostmasterPid -Path $file | Should -BeNullOrEmpty
+        } finally {
+            Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    It 'does not call a Postgres ours when its data folder has no postmaster.pid' {
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-pm2-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        try { Test-PostgresOurs -PgData $dir -Port 5532 | Should -BeFalse }
+        finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    It 'leaves no .new file behind when the secret file cannot be written' {
+        Mock Invoke-AclCheck { return @{ Ok = $false; Output = 'refused for the test' } }
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-sf-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        try {
+            $path = Join-Path $dir 'freeduet.env'
+            { Write-SecretFile -Path $path -Text 'A=1' -Bun 'bun' -OpenbotRoot $dir } | Should -Throw
+            Test-Path -LiteralPath "$path.new" | Should -BeFalse
+            Test-Path -LiteralPath $path | Should -BeFalse
+        } finally {
+            Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    It 'passes no double quote inside an argument to a native program, in any script of the launcher' {
+        # Windows PowerShell 5.1 drops such a quote; PowerShell 7 keeps it. Found on a real PC with 5.1 only.
+        $files = @('freeduet.ps1', 'FreeDuet.Lib.ps1', 'prepare-python.ps1') | ForEach-Object { Join-Path $script:Here $_ }
+        $files += (Join-Path $script:Here '..\..\..\.github\windows\fake-claude.ps1')
+        $files += (Join-Path $script:Here '..\..\..\.github\windows\launcher-e2e.ps1')
+        foreach ($file in $files) {
+            $n = 0
+            foreach ($line in (Get-Content -LiteralPath $file)) {
+                $n++
+                # a single-quoted argument after -c holding a double quote
+                if ($line -match "\s-c\s+'[^']*`"[^']*'") { throw "$file line ${n}: a double quote inside a native argument" }
+            }
+        }
+    }
+}
+
+Describe 'a tool of the launcher' -Skip:(-not $script:OnWindows) {
+    It 'runs with the base names and the ones it is given, not the launcher''s other variables' {
+        $env:FD_TEST_CANARY = 'must-not-pass'
+        try {
+            $r = Invoke-Tool -Exe (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList @('/c', 'set') -Environment @{ FD_TEST_GIVEN = 'passes' }
+            $r.Output | Should -BeLike '*FD_TEST_GIVEN=passes*'
+            $r.Output | Should -Not -BeLike '*FD_TEST_CANARY*'
+            $env:FD_TEST_CANARY | Should -Be 'must-not-pass'
+        } finally { Remove-Item Env:\FD_TEST_CANARY -ErrorAction SilentlyContinue }
+    }
+    It 'does not end a process whose start time is not the recorded one' {
+        $log = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-sv-' + [guid]::NewGuid().ToString('N'))
+        $child = Start-Child -Exe (Join-Path $env:SystemRoot 'System32\ping.exe') -ArgumentList @('-n', '30', '127.0.0.1') -WorkingDirectory ([System.IO.Path]::GetTempPath()) `
+            -Environment @{} -OutLog "$log.out" -ErrLog "$log.err"
+        try {
+            $identity = Get-ProcessIdentity -Process $child
+            Stop-Verified -ProcessId $identity.pid -Started ($identity.started + 10000000) | Should -BeFalse
+            $child.HasExited | Should -BeFalse
+            Stop-Verified -ProcessId $identity.pid -Started $identity.started | Should -BeTrue
+        } finally {
+            if (-not $child.HasExited) { $child.Kill() }
+            Remove-Item -LiteralPath "$log.out", "$log.err" -Force -ErrorAction SilentlyContinue
+        }
+    }
+}

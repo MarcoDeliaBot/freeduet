@@ -438,7 +438,10 @@ jobs:
       # file, and the hashed packages of requirements-windows.txt), the one a bundle would carry. The zip is checked
       # against the SHA-256 below. That hash was recorded from the first download in CI (3 December 2026); it was
       # not compared with the checksum python.org publishes, which this session could not reach.
+      # Under Windows PowerShell 5.1, the only PowerShell some PCs have: 5.1 drops a double quote inside an argument
+      # to a native program, which pwsh 7 keeps (found on a real PC, 3 December 2026).
       - name: Make the embeddable Python
+        shell: powershell
         timeout-minutes: 8
         env:
           PYTHON_EMBED_SHA256: 4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3

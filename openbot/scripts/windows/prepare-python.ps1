@@ -46,7 +46,7 @@ try {
 }
 $site = Join-Path $OutDir 'Lib\site-packages'
 New-Item -ItemType Directory -Force -Path $site | Out-Null
-$hostVersion = (& $HostPython -c 'import sys; print("%d.%d" % sys.version_info[:2])').Trim()
+$hostVersion = (& $HostPython -c 'import sys; print(str(sys.version_info[0]) + chr(46) + str(sys.version_info[1]))').Trim()
 $wanted = (($Version -split '\.')[0..1]) -join '.'
 if ($hostVersion -ne $wanted) { throw "-HostPython is Python $hostVersion; the packages must be fetched by $wanted so their wheels match." }
 & $HostPython -m pip install --require-hashes --no-deps --only-binary :all: --target $site --requirement $Lock --disable-pip-version-check
@@ -55,6 +55,6 @@ $pth = Join-Path $OutDir "python$majorMinor._pth"
 if (-not (Test-Path -LiteralPath $pth)) { throw "The package has no $pth." }
 [System.IO.File]::WriteAllText($pth, ((@("python$majorMinor.zip", '.', 'Lib\site-packages', $agentRoot, 'import site') -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 $exe = Join-Path $OutDir 'python.exe'
-& $exe -c 'import sys, freeduet, fastapi, uvicorn, httpx, yaml, websockets, tzdata, ctypes; print("embeddable Python", sys.version.split()[0], "ready")'
+& $exe -c 'import sys, freeduet, fastapi, uvicorn, httpx, yaml, websockets, tzdata, ctypes; print(sys.version.split()[0])'
 if ($LASTEXITCODE -ne 0) { throw 'The embeddable Python cannot import the service and its packages.' }
 Write-Host "Done: $exe"

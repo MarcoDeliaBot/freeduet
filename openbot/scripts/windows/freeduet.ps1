@@ -13,6 +13,10 @@
             with pg_ctl stop -m fast. Needs no parameters: it reads what start recorded.
     status  Says what each part is doing. Exit 0 when all of them run, 1 when one does not.
     open    Opens the app in your browser, paired with this installation (the link is good once, for two minutes).
+    login   Runs claude.exe in this console with CLAUDE_CONFIG_DIR set to <data>\claude, FreeDuet's own folder, so you
+            sign in with the CLI's own flow (type /login there). The CLI writes its login in that folder; this
+            launcher never reads, copies or prints anything in it, and never opens your own %USERPROFILE%\.claude.
+            `status` asks the CLI itself (claude auth status) whether it is signed in, and says only yes or no.
 
   This version has NO computers for the members (no browser, no shell, no files of their own): the launcher starts
   no computer host and no supervisor, and the app says so. That is the next piece of the Windows work.
@@ -32,7 +36,7 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'start', 'stop', 'status', 'open')][string]$Command = 'status',
+    [Parameter(Position = 0)][ValidateSet('setup', 'start', 'stop', 'status', 'open', 'login')][string]$Command = 'status',
     [string]$Config,
     [string]$DataDir,
     [string]$PostgresBin,
@@ -170,6 +174,17 @@ function Assert-DataFolderPrivate {
     throw (Get-AclRefusal -Path $Settings.DataDir -Output $check.Output)
 }
 
+function Assert-StateFolderPrivate {
+    # stop, status and open trust what is in the data folder (state.json names the Postgres programs to run, the
+    # settings file holds the installation secret), so the folder is judged first, without fix mode. It needs bun,
+    # which runs the one access-list rule; bun comes from -Bun, the config file or the search path.
+    param($Context)
+    $bun = Find-Tool -Given ([string](Resolve-Setting $Bun $Context.Cfg 'bun' $null)) -Name 'bun' -Required $true -Hint 'It is needed to check the data folder before anything in it is trusted. Give it with -Bun or the config file.'
+    $settings = [pscustomobject]@{ Bun = $bun; OpenbotRoot = $Context.OpenbotRoot; DataDir = $Context.DataDir }
+    Assert-DataFolderPrivate -Settings $settings -MayFix $false
+    return $settings
+}
+
 function Assert-SettingsFilePrivate {
     param($Settings, $Context)
     if (-not (Test-Path -LiteralPath $Context.EnvPath)) { return }
@@ -183,6 +198,12 @@ function Assert-SettingsFilePrivate {
 
 function Get-PgTool { param($Settings, [string]$Name) return (Join-Path $Settings.PostgresBin "$Name.exe") }
 
+function Test-PostgresOursReady {
+    # Ready AND ours (Test-PostgresOurs): the answer that lets the launcher use a running Postgres.
+    param($Settings, $Context)
+    return ((Test-PostgresOurs -PgData $Context.PgData -Port $Settings.PostgresPort) -and (Test-PostgresReady -Settings $Settings))
+}
+
 function Test-PostgresReady {
     param($Settings)
     $r = Invoke-Tool -Exe (Get-PgTool $Settings 'pg_isready') -ArgumentList @('-h', '127.0.0.1', '-p', "$($Settings.PostgresPort)")
@@ -191,7 +212,11 @@ function Test-PostgresReady {
 
 function Start-Postgres {
     param($Settings, $Context)
-    if (Test-PostgresReady -Settings $Settings) { Say '  postgres: already answering'; return }
+    if (Test-PostgresOursReady -Settings $Settings -Context $Context) { Say '  postgres: already running (ours)'; return }
+    # Anything else that holds the port, a Postgres that answers included, is not ours and is never used.
+    if (-not (Test-PortFree -Port $Settings.PostgresPort)) {
+        throw (Get-PortRefusal -Port $Settings.PostgresPort -What 'the database' -Parameter 'PostgresPort' -Holder (Get-PortHolder -Port $Settings.PostgresPort))
+    }
     New-Folder $Context.LogDir
     $out = Join-Path $Context.LogDir 'pg_ctl.out.log'
     $err = Join-Path $Context.LogDir 'pg_ctl.err.log'
@@ -204,7 +229,7 @@ function Start-Postgres {
     }
     $tail = ''
     if (Test-Path -LiteralPath (Join-Path $Context.LogDir 'postgres.log')) { $tail = (Get-Content -LiteralPath (Join-Path $Context.LogDir 'postgres.log') -Tail 15) -join "`n" }
-    throw "Postgres did not answer within 60 s. The end of its log ($($Context.LogDir)\postgres.log):`n$tail"
+    throw (Hide-Secrets -Text "Postgres did not answer within 60 s. The end of its log ($($Context.LogDir)\postgres.log):`n$tail")
 }
 
 function Stop-Postgres {
@@ -261,7 +286,9 @@ function Invoke-Setup {
     Assert-Python -Settings $settings
     Say "Setting FreeDuet up in $($ctx.DataDir)" 'Cyan'
     Assert-AppBuilt -Settings $settings
-    Assert-PortsFree -Wanted @(@{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' })
+    if (-not (Test-PostgresOurs -PgData $ctx.PgData -Port $settings.PostgresPort)) {
+        Assert-PortsFree -Wanted @(@{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' })
+    }
 
     $existed = Test-Path -LiteralPath $ctx.DataDir
     foreach ($folder in $ctx.DataDir, $ctx.LogDir, $ctx.RunDir, $ctx.TempDir, (Join-Path $ctx.DataDir 'claude'), (Join-Path $ctx.DataDir 'agent-data'), (Join-Path $ctx.DataDir 'postgres')) { New-Folder $folder }
@@ -294,7 +321,7 @@ function Invoke-Setup {
         Say '  postgres: the cluster already exists'
     }
     try {
-        $wasReady = Test-PostgresReady -Settings $settings
+        $wasReady = Test-PostgresOursReady -Settings $settings -Context $ctx
         Start-Postgres -Settings $settings -Context $ctx
         $startedHere = -not $wasReady
         $exists = Invoke-Psql -Settings $settings -Map $map -Database 'postgres' -Sql "select 1 from pg_database where datname = 'openbot'"
@@ -333,7 +360,7 @@ function Start-Part {
 
 function Show-LogTail {
     param([string]$Path)
-    if (Test-Path -LiteralPath $Path) { Say ((Get-Content -LiteralPath $Path -Tail 12) -join "`n") 'DarkGray' }
+    if (Test-Path -LiteralPath $Path) { Say (Hide-Secrets -Text ((Get-Content -LiteralPath $Path -Tail 12) -join "`n")) 'DarkGray' }
 }
 
 function Invoke-Start {
@@ -352,7 +379,7 @@ function Invoke-Start {
     Assert-SettingsFilePrivate -Settings $settings -Context $ctx
     Assert-AppBuilt -Settings $settings
     $busy = @()
-    if (-not (Test-PostgresReady -Settings $settings)) { $busy += @{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' } }
+    if (-not (Test-PostgresOursReady -Settings $settings -Context $ctx)) { $busy += @{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' } }
     $busy += @{ Port = $settings.ServerPort; What = 'the FreeDuet server and app'; Parameter = 'ServerPort' }
     $busy += @{ Port = $settings.AgentPort; What = 'agent-freeduet, the members'' engine'; Parameter = 'AgentPort' }
     Assert-PortsFree -Wanted $busy
@@ -410,6 +437,8 @@ function Invoke-Start {
 function Invoke-Stop {
     param([switch]$Quiet)
     $ctx = Get-Context
+    if (-not (Test-Path -LiteralPath $ctx.StatePath)) { if (-not $Quiet) { Say 'Nothing recorded as running here.' }; return }
+    $null = Assert-StateFolderPrivate -Context $ctx
     $state = Read-State -Path $ctx.StatePath
     if ($null -eq $state) { if (-not $Quiet) { Say 'Nothing recorded as running here.' }; return }
     $parts = @('worker', 'agent', 'server')
@@ -442,8 +471,37 @@ function Get-PartLine {
     return ('{0,-14} {1} {2}' -f $Name, $word, $Detail)
 }
 
+function Get-ClaudeLine {
+    # Asks the CLI itself, as claude_status.py and start.sh do (`claude auth status --json`), and says only yes, no or
+    # unknown. Nothing in the CLI's folder is opened, listed or printed by this launcher.
+    param($Context)
+    $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
+    if (-not $claude) { return 'claude         unknown (no claude.exe was given or found)' }
+    $answer = Invoke-Tool -Exe $claude -ArgumentList @('auth', 'status', '--json') -Environment @{ CLAUDE_CONFIG_DIR = (Join-Path $Context.DataDir 'claude'); DISABLE_AUTOUPDATER = '1' }
+    if ($answer.Output -match '"loggedIn"\s*:\s*true') { return 'claude         signed in' }
+    if ($answer.Output -match '"loggedIn"\s*:\s*false') { return 'claude         NOT signed in (run: freeduet.ps1 login)' }
+    return 'claude         unknown (the CLI did not say)'
+}
+
+function Invoke-Login {
+    $ctx = Get-Context
+    $null = Assert-StateFolderPrivate -Context $ctx
+    $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $ctx.Cfg 'claude' $null)) -Name 'claude' -Required $true -Hint 'Give it with -Claude or the config file.'
+    $config = Join-Path $ctx.DataDir 'claude'
+    New-Folder $config
+    Say "Starting Claude Code in this window. Type /login, follow its page, then /exit. Its login is kept in FreeDuet's own folder; this launcher never reads it." 'Cyan'
+    $saved = Enter-ChildEnvironment -Environment @{ CLAUDE_CONFIG_DIR = $config; DISABLE_AUTOUPDATER = '1'; TEMP = $ctx.TempDir; TMP = $ctx.TempDir }
+    try {
+        Start-Process -FilePath $claude -NoNewWindow -Wait -WorkingDirectory $ctx.DataDir
+    } finally {
+        Exit-ChildEnvironment -Saved $saved
+    }
+    Say (Get-ClaudeLine -Context $ctx)
+}
+
 function Invoke-Status {
     $ctx = Get-Context
+    $null = Assert-StateFolderPrivate -Context $ctx
     $state = Read-State -Path $ctx.StatePath
     $allUp = $true
     $postgresBin = $null; $pgPort = $ctx.PostgresPort; $serverPort = $ctx.ServerPort; $agentPort = $ctx.AgentPort
@@ -470,11 +528,14 @@ function Invoke-Status {
         $allUp = $allUp -and $up
     }
     Say 'computers      none    (this version has no computer for the members)'
+    Say (Get-ClaudeLine -Context $ctx)
     if (-not $allUp) { exit 1 }
 }
 
 function Invoke-Open {
     $ctx = Get-Context
+    $checked = Assert-StateFolderPrivate -Context $ctx
+    Assert-SettingsFilePrivate -Settings $checked -Context $ctx
     $secret = $ctx.EnvMap['FREEDUET_INSTALL_SECRET']
     if (-not $secret) { throw 'There is no installation secret yet. Run setup first.' }
     $reply = Get-Http -Url "http://127.0.0.1:$($ctx.ServerPort)/internal/pairing" -Method 'POST' -Headers @{ Authorization = "Bearer $secret" }
@@ -495,6 +556,7 @@ try {
         'stop'   { Invoke-Stop }
         'status' { Invoke-Status }
         'open'   { Invoke-Open }
+        'login'  { Invoke-Login }
     }
 } catch {
     Write-Host "FreeDuet: $($_.Exception.Message)" -ForegroundColor Red
