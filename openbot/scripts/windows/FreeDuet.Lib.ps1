@@ -291,6 +291,59 @@ function Add-ProxyEnv {
     return $Environment
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# The person's language (FREEDUET_PERSON_LANGUAGE). The server accepts exactly the two-letter codes of
+# server/src/dictation/languages.ts (DICTATION_LANGUAGES); a Pester test compares this list with that file.
+# ---------------------------------------------------------------------------------------------------------------
+
+$script:PersonLanguages = @(
+    'en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt ln ha ba jw su'.Split(' ')
+)
+
+function Resolve-PersonLanguage {
+    # A two-letter code the server accepts, lower case, or $null. Windows says nb for Norwegian Bokmal and iw for Hebrew
+    # in some places; the server's list has no and he.
+    param([string]$Code)
+    if ([string]::IsNullOrWhiteSpace($Code)) { return $null }
+    $c = $Code.Trim().ToLowerInvariant()
+    if ($c -eq 'nb') { $c = 'no' }
+    if ($c -eq 'iw') { $c = 'he' }
+    if ($script:PersonLanguages -contains $c) { return $c }
+    return $null
+}
+
+function Get-UiLanguageCode {
+    try { return (Get-UICulture).TwoLetterISOLanguageName } catch { return $null }
+}
+
+function Set-PersonLanguage {
+    # setup only. -Explicit (the -Language parameter) wins and must be valid. Else an existing value is kept, and only
+    # when there is none the Windows UI language is used, if the server accepts it; otherwise the line is left out.
+    # Returns what it did: 'set', 'kept', 'detected', 'none'.
+    param($Map, [string]$Explicit, [string]$Detected)
+    if (-not [string]::IsNullOrWhiteSpace($Explicit)) {
+        $code = Resolve-PersonLanguage -Code $Explicit
+        if ($null -eq $code) { throw "'$Explicit' is not a language code FreeDuet accepts (two letters, such as it, en, de, fr, es)." }
+        $Map['FREEDUET_PERSON_LANGUAGE'] = $code
+        return 'set'
+    }
+    if (-not [string]::IsNullOrWhiteSpace($Map['FREEDUET_PERSON_LANGUAGE'])) { return 'kept' }
+    $code = Resolve-PersonLanguage -Code $Detected
+    if ($null -eq $code) { return 'none' }
+    $Map['FREEDUET_PERSON_LANGUAGE'] = $code
+    return 'detected'
+}
+
+function Get-ClaudeWorkDir {
+    # The folder claude.exe is started in for `login` and the status probe: an empty folder of its own inside the data
+    # folder, never the data folder itself, which holds freeduet.env. The CLI asks "Do you trust this folder?" about its
+    # working directory and may read it, so it must hold nothing (found on a real PC, 3 December 2026).
+    param([string]$DataDir)
+    $dir = Join-Path $DataDir 'claude-login'
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    return $dir
+}
+
 function Get-ServerEnv {
     # The API server: the database, the vault key, its tokens, the app it serves, the address of agent-freeduet.
     # No computer is configured (no AGENT_COMPUTER_URL, no supervisor), and FREEDUET_COMPUTERS=none tells the
@@ -299,7 +352,7 @@ function Get-ServerEnv {
     $server = $Settings.ServerPort
     $agent = $Settings.AgentPort
     $base = "http://127.0.0.1:$($Settings.ServerPort)"
-    return (Add-ProxyEnv -Environment @{
+    $serverEnv = @{
         DATABASE_URL                  = (Get-DatabaseUrl -Settings $Settings -Map $Map)
         KEY_ENCRYPTION_KEY            = $Map['KEY_ENCRYPTION_KEY']
         PORT                          = "$server"
@@ -328,7 +381,12 @@ function Get-ServerEnv {
         WORKER_SHARED_SECRET          = $Map['WORKER_SHARED_SECRET']
         TEMP                          = $Settings.TempDir
         TMP                           = $Settings.TempDir
-    })
+    }
+    # As on Linux, only the server reads it (the agent gets the language with every run). A value the server would refuse
+    # is not passed, so a hand-edited line cannot stop the server from starting.
+    $language = Resolve-PersonLanguage -Code ([string]$Map['FREEDUET_PERSON_LANGUAGE'])
+    if ($null -ne $language) { $serverEnv['FREEDUET_PERSON_LANGUAGE'] = $language }
+    return (Add-ProxyEnv -Environment $serverEnv)
 }
 
 function Get-WorkerEnv {

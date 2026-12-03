@@ -494,3 +494,70 @@ Describe 'a tool of the launcher' -Skip:(-not $script:OnWindows) {
         }
     }
 }
+
+Describe 'the person''s language and the folder claude.exe starts in (3 December 2026)' {
+    It 'keeps this list of languages the same as the server''s DICTATION_LANGUAGES' {
+        $ts = [System.IO.File]::ReadAllText((Join-Path $script:OpenbotRoot 'server\src\dictation\languages.ts'))
+        $m = [regex]::Match($ts, '(?s)new Set\(\s*\(\s*(.*?)\)\.split')
+        $m.Success | Should -BeTrue
+        $codes = ([regex]::Matches($m.Groups[1].Value, '"([^"]*)"') | ForEach-Object { $_.Groups[1].Value }) -join ''
+        $server = @($codes.Trim().Split(' ') | Where-Object { $_ -ne '' } | Sort-Object)
+        $ours = @($script:PersonLanguages | Sort-Object)
+        ($ours -join ' ') | Should -Be ($server -join ' ')
+    }
+    It 'accepts a code the server accepts, in any case, and nothing else' {
+        Resolve-PersonLanguage -Code 'IT' | Should -Be 'it'
+        Resolve-PersonLanguage -Code 'nb' | Should -Be 'no'
+        Resolve-PersonLanguage -Code 'it-IT' | Should -BeNullOrEmpty
+        Resolve-PersonLanguage -Code 'italian' | Should -BeNullOrEmpty
+        Resolve-PersonLanguage -Code '' | Should -BeNullOrEmpty
+    }
+    It 'detects the Windows language at the first setup, and leaves the line out for a language the server does not have' {
+        $map = [ordered]@{}
+        Set-PersonLanguage -Map $map -Explicit '' -Detected 'it' | Should -Be 'detected'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'it'
+        $none = [ordered]@{}
+        Set-PersonLanguage -Map $none -Explicit '' -Detected 'xx' | Should -Be 'none'
+        $none.Contains('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'does not change an existing value on a later setup unless -Language is given' {
+        $map = [ordered]@{ FREEDUET_PERSON_LANGUAGE = 'de' }
+        Set-PersonLanguage -Map $map -Explicit '' -Detected 'it' | Should -Be 'kept'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'de'
+        Set-PersonLanguage -Map $map -Explicit 'fr' -Detected 'it' | Should -Be 'set'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'fr'
+    }
+    It 'refuses a -Language the server would refuse, and writes nothing' {
+        $map = [ordered]@{}
+        { Set-PersonLanguage -Map $map -Explicit 'italiano' -Detected 'it' } | Should -Throw '*not a language code*'
+        $map.Contains('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'gives the language to the server only, and never a value the server would refuse' {
+        $settings = New-TestSettings
+        $map = New-TestMap
+        (Get-ServerEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+        $map['FREEDUET_PERSON_LANGUAGE'] = 'it'
+        (Get-ServerEnv -Settings $settings -Map $map)['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'it'
+        (Get-AgentEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+        $map['FREEDUET_PERSON_LANGUAGE'] = 'it-IT'
+        (Get-ServerEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'starts claude.exe for login and the status probe in an empty folder that is not the data folder' {
+        $data = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-login-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $data | Out-Null
+        try {
+            Set-Content -LiteralPath (Join-Path $data 'freeduet.env') -Value 'SECRET=x'
+            $dir = Get-ClaudeWorkDir -DataDir $data
+            $dir | Should -Not -Be $data
+            (Split-Path -Parent $dir) | Should -Be $data
+            @(Get-ChildItem -LiteralPath $dir -Force).Count | Should -Be 0
+        } finally { Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue }
+        $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+        foreach ($name in 'Invoke-Login', 'Get-ClaudeLine') {
+            $body = [regex]::Match($text, "(?s)function $name \{.*?\n\}\n").Value
+            $body | Should -Not -BeNullOrEmpty
+            $body | Should -BeLike '*Get-ClaudeWorkDir*'
+            $body | Should -Not -Match 'WorkingDirectory\s*=?\s*\$(ctx|Context)\.DataDir'
+        }
+    }
+}

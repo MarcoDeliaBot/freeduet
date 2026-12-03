@@ -48,6 +48,7 @@ param(
     [int]$ServerPort,
     [int]$PostgresPort,
     [int]$AgentPort,
+    [string]$Language,
     [switch]$BuildApp,
     [switch]$NoBrowser
 )
@@ -314,8 +315,17 @@ function Invoke-Setup {
     $map['FREEDUET_PORT'] = "$($settings.AgentPort)"
     Write-SecretFile -Path $ctx.EnvPath -Text (ConvertTo-EnvText -Map $map) -Bun $settings.Bun -OpenbotRoot $settings.OpenbotRoot
     Assert-SettingsFilePrivate -Settings $settings -Context $ctx
+    $languageDone = Set-PersonLanguage -Map $map -Explicit $Language -Detected (Get-UiLanguageCode)
+    if ($languageDone -in 'set', 'detected') { Write-SecretFile -Path $ctx.EnvPath -Text (ConvertTo-EnvText -Map $map) -Bun $settings.Bun -OpenbotRoot $settings.OpenbotRoot; Assert-SettingsFilePrivate -Settings $settings -Context $ctx }
     if ($made.Count -gt 0) { Say "  settings: made $($made -join ', ') and wrote them to freeduet.env (owner-only; no value is shown)" }
     else { Say '  settings: freeduet.env already complete' }
+
+    switch ($languageDone) {
+        'set'      { Say "  language: $($map['FREEDUET_PERSON_LANGUAGE']) (from -Language)" }
+        'detected' { Say "  language: $($map['FREEDUET_PERSON_LANGUAGE']) (from the Windows display language; change it with setup -Language xx)" }
+        'kept'     { Say "  language: $($map['FREEDUET_PERSON_LANGUAGE']) (kept)" }
+        default    { Say '  language: not set (the Windows display language is not one FreeDuet has; setup -Language xx sets it)' }
+    }
 
     Install-PgVectorFiles -Settings $settings
 
@@ -505,7 +515,7 @@ function Get-ClaudeLine {
             $probeArgs = @{
                 FilePath               = $claude
                 ArgumentList           = @('auth', 'status')
-                WorkingDirectory       = $Context.DataDir
+                WorkingDirectory       = (Get-ClaudeWorkDir -DataDir $Context.DataDir)
                 RedirectStandardInput  = $inFile
                 RedirectStandardOutput = $outFile
                 RedirectStandardError  = $errFile
@@ -542,7 +552,7 @@ function Invoke-Login {
     Say "Starting Claude Code in this window. Type /login, follow its page, then /exit. Its login is kept in FreeDuet's own folder; this launcher never reads it." 'Cyan'
     $saved = Enter-ChildEnvironment -Environment (Add-ProxyEnv -Environment @{ CLAUDE_CONFIG_DIR = $config; DISABLE_AUTOUPDATER = '1'; TEMP = $ctx.TempDir; TMP = $ctx.TempDir })
     try {
-        Start-Process -FilePath $claude -NoNewWindow -Wait -WorkingDirectory $ctx.DataDir
+        Start-Process -FilePath $claude -NoNewWindow -Wait -WorkingDirectory (Get-ClaudeWorkDir -DataDir $ctx.DataDir)
     } finally {
         Exit-ChildEnvironment -Saved $saved
     }

@@ -112,7 +112,7 @@ try {
 } finally { $holder.Stop() }
 
 # --- setup ----------------------------------------------------------------------------------------------------------
-$r = Invoke-Launcher -Arguments @('setup', '-Config', $configPath) -TimeoutSeconds 600
+$r = Invoke-Launcher -Arguments @('setup', '-Config', $configPath, '-Language', 'it') -TimeoutSeconds 600
 Number 'setup seconds' ([math]::Round($r.Seconds, 1))
 Check 'setup finished' { $r.Code -eq 0 }
 if ($r.Code -ne 0) { Write-Host '::error::setup failed, nothing more can be checked'; }
@@ -167,6 +167,7 @@ Check 'the app is served: / is the built index.html' { $a = Get-Http -Url "$serv
 $caps = Get-Http -Url "$server/api/capabilities"
 Write-Host "capabilities: $($caps.Body)"
 Check '/api/capabilities says computers: false' { ($caps.Code -eq 200) -and (($caps.Body | ConvertFrom-Json).computers -eq $false) }
+Check '/api/capabilities returns personLanguage it (setup -Language it; kept by the second setup)' { ($caps.Code -eq 200) -and (($caps.Body | ConvertFrom-Json).personLanguage -eq 'it') }
 $cookie = @{ Cookie = "freeduet_install_$($state.ports.server)=$($map['FREEDUET_INSTALL_SECRET'])" }
 $setup = Get-Http -Url "$server/api/openduet/setup" -Headers $cookie
 Check 'the setup page says in words that this version has no computer for the team' { ($setup.Code -eq 200) -and ($setup.Body -like '*This version of FreeDuet has no computer for the team yet*') }
