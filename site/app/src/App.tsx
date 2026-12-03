@@ -275,7 +275,11 @@ export default function App() {
                   })}
                 </h1>
 
-                <p className="hero-lead">{rich("hero.lead")}</p>
+                <p className="hero-lead">
+                  <strong>{t("hero.tagline")}</strong>
+                  <br />
+                  {rich("hero.lead")}
+                </p>
 
                 <div className="hero-actions">
                   <a className="btn btn-primary" href="#install">
