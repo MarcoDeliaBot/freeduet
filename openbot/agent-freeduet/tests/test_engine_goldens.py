@@ -6,6 +6,7 @@ is normalised). The goldens come from the code as it was before the seam: a diff
 of behaviour, never a reason to regenerate.
 """
 
+from wrapper_support import alive
 import asyncio
 import copy
 import json
@@ -118,9 +119,7 @@ class Rig:
                 if name == "run":
                     end = time.time() + 3
                     while time.time() < end:
-                        try:
-                            os.kill(record["pid"], 0)
-                        except ProcessLookupError:
+                        if not alive(record["pid"]):
                             break
                         time.sleep(0.05)
                     else:

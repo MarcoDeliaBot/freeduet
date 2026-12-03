@@ -413,7 +413,7 @@ def test_the_real_service_wires_the_secret_reader_into_the_light_assistants():
 def test_an_unmarked_file_at_the_panels_own_path_is_the_persons_and_is_never_rewritten(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
     text = "# my own notes, kept\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
-    own.write_text(text)
+    own.write_text(text, encoding="utf-8")
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))  # the same path: the maintainer's real setup
     state = panel.panel_state()
@@ -581,7 +581,7 @@ def test_a_metered_engine_is_never_put_before_a_login_or_a_free_engine_without_t
 def test_an_order_is_refused_for_a_file_the_page_did_not_write(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
     text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
-    own.write_text(text)
+    own.write_text(text, encoding="utf-8")
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))
     team = tmp_path / "team.yaml"
@@ -683,7 +683,7 @@ def test_an_out_of_group_move_inside_an_own_order_still_needs_the_confirmation(d
 def test_the_confirmation_does_not_unlock_a_file_the_page_did_not_write(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
     text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
-    own.write_text(text)
+    own.write_text(text, encoding="utf-8")
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))
     with pytest.raises(panel.PanelRefused) as caught:

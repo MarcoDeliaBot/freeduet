@@ -1,5 +1,6 @@
 """Segments end to end through the real bridge and a fake CLI (D4, D5, D6, D8, D12)."""
 
+from wrapper_support import alive
 import asyncio
 import json
 import os
@@ -56,8 +57,7 @@ def test_full_loop_tool_call_then_resume_with_the_result(client, fake_cli):
     assert seen["calls"] == [{"name": "make_page", "arguments": {"title": "Plan"}}]
     assert "results" not in seen  # OpenBot runs it; the CLI was never answered
     time.sleep(0.2)
-    with pytest.raises(ProcessLookupError):
-        os.kill(seen["pid"], 0)  # and the CLI is gone
+    assert not alive(seen["pid"])  # and the CLI is gone
 
     # OpenBot runs the call under its approval gate, then POSTs again with the result, same runId.
     call_id = start["toolCallId"]

@@ -182,6 +182,8 @@ def launch_view(call: dict, norm: Normalizer) -> dict:
                 env["FREEDUET_BRIDGE_PORT"] = "<port>" if env["FREEDUET_BRIDGE_PORT"].isdigit() else env["FREEDUET_BRIDGE_PORT"]
                 env["FREEDUET_BRIDGE_SECRET"] = f"<secret of {len(env['FREEDUET_BRIDGE_SECRET'])} characters>"
                 env["PYTHONPATH"] = "<package root>"
+                for extra in claude_cli._BRIDGE_EXTRA_ENV:  # D293: the Windows-only variable of the bridge
+                    env.pop(extra, None)
             content = config
         else:
             content = blob(content)

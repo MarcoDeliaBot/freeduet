@@ -14,6 +14,7 @@ are dropped, and the repeated retry lines are cut to one.
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS, alive
 import asyncio
 import json
 import logging
@@ -63,6 +64,8 @@ ALLOWED_NAMES = (
     set(ce.PASSED_ENV) | set(claude_cli.FIXED_ENV) | set(ce.GATEWAY_ENV) | ANTHROPIC_NAMES | {"HOME", "CLAUDE_CONFIG_DIR"}
     | set(ce.PATIENCE_VARIABLES)  # D108: a local model's own waits
 )
+if WINDOWS:  # D293: Windows writes the names of its environment in capitals
+    ALLOWED_NAMES |= {name.upper() for name in ALLOWED_NAMES}
 SHELL_EXTRAS = {"PWD", "OLDPWD", "SHLVL", "_"}  # what the wrapper's shell may add on its own
 
 
@@ -116,9 +119,7 @@ def no_proxy_at_all(monkeypatch) -> None:
 def gone(pid: int, seconds: float = 3.0) -> bool:
     end = time.time() + seconds
     while time.time() < end:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
+        if not alive(pid):
             return True
         time.sleep(0.05)
     return False
@@ -180,6 +181,7 @@ def test_the_settings_the_cli_is_given_for_a_gateway(fake_cli, tmp_path, monkeyp
     assert "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB" not in env  # it makes the CLI refuse to start without bubblewrap
 
 
+@pytest.mark.skipif(WINDOWS, reason="Windows names an environment variable without regard to case: there is no lower-case name to look at")
 def test_a_gateway_on_this_machine_is_not_reached_through_the_services_proxy(fake_cli, tmp_path, monkeypatch):
     no_proxy_at_all(monkeypatch)
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
@@ -194,6 +196,7 @@ def test_a_gateway_on_this_machine_is_not_reached_through_the_services_proxy(fak
     assert env["no_proxy"].split(",") == ["host.docker.internal", "127.0.0.1"]  # the lower-case name too: tools read either
 
 
+@pytest.mark.skipif(WINDOWS, reason="Windows names an environment variable without regard to case: there is no lower-case name to look at")
 def test_a_remote_gateway_keeps_the_proxy_the_service_was_given(fake_cli, tmp_path, monkeypatch):
     no_proxy_at_all(monkeypatch)
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
@@ -297,7 +300,7 @@ def test_the_only_tool_source_is_the_freeduet_bridge(fake_cli, tmp_path, monkeyp
     servers = gw.run(0)["mcp_config"]["mcpServers"]
     assert list(servers) == ["freeduet"]
     assert servers["freeduet"]["command"] == sys.executable and servers["freeduet"]["args"] == ["-m", "freeduet.bridge"]
-    assert set(servers["freeduet"]["env"]) == {"FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH"}
+    assert set(servers["freeduet"]["env"]) == {"FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH", *claude_cli._BRIDGE_EXTRA_ENV}
     assert KEY not in json.dumps(servers)
 
 

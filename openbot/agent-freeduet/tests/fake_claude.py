@@ -58,6 +58,7 @@ import os
 import select
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -178,6 +179,19 @@ class Turn:
         return True
 
 
+def stdin_within(seconds: float) -> str:
+    """What stdin holds once it ends, "" when it was closed at once, "<stdin left open>" when it is not closed in time.
+    `select` on a pipe does not exist on Windows (D293), where a thread reads it instead."""
+    if os.name != "nt":
+        ready, _, _ = select.select([sys.stdin], [], [], seconds)
+        return sys.stdin.read() if ready else "<stdin left open>"
+    box: list[str] = []
+    reader = threading.Thread(target=lambda: box.append(sys.stdin.read()), daemon=True)
+    reader.start()
+    reader.join(seconds)
+    return box[0] if box else "<stdin left open>"
+
+
 def probe_call(args: list[str]) -> int | None:
     """`claude --version` and `claude auth status`, the two commands the probe runs; None for anything else."""
     if args[:1] == ["--version"]:
@@ -194,8 +208,7 @@ def probe_call(args: list[str]) -> int | None:
             break
         except FileExistsError:
             index += 1
-    ready, _, _ = select.select([sys.stdin], [], [], 1.0)
-    arrived = sys.stdin.read() if ready else "<stdin left open>"  # closed at once: EOF, so ""
+    arrived = stdin_within(1.0)
     with os.fdopen(handle, "w") as record:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
@@ -280,4 +293,10 @@ def main(args: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    if os.name == "nt":
+        # D293. The real CLI speaks UTF-8 with a bare line feed; a Windows console code page and `\r\n` would be the
+        # fake's own invention, not the platform's.
+        sys.stdin.reconfigure(encoding="utf-8")
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+        sys.stderr.reconfigure(encoding="utf-8", newline="\n")
     sys.exit(main(sys.argv[1:]))

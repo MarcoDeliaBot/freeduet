@@ -12,6 +12,7 @@ shape drifts from them):
 Before this, agent-freeduet required the standing role to be the first message and refused both.
 """
 
+from wrapper_support import alive
 import copy
 import json
 import os
@@ -269,8 +270,7 @@ def test_a_handoff_that_needs_the_persons_approval_ends_the_turn_and_asks_them(c
     assert run["calls"] == [{"name": "message_bot", "arguments": TO_PENNY}]
     assert "results" not in run  # the CLI never heard back, so it could not retry or claim success
     time.sleep(0.2)
-    with pytest.raises(ProcessLookupError):
-        os.kill(run["pid"], 0)
+    assert not alive(run["pid"])
 
     [entry] = team_log(fake_cli)
     assert entry["outcome"] == "needs you"

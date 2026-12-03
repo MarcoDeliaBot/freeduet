@@ -5,6 +5,7 @@ A made-up clock and made-up numbers; nothing here runs an engine. Each test name
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS
 import errno
 import json
 import os
@@ -393,6 +394,7 @@ def test_a_file_that_cannot_be_read_holds_the_engines(path, clock, monkeypatch):
     assert (hold.kind, hold.why) == (UNKNOWN, FILE)
 
 
+@pytest.mark.skipif(WINDOWS, reason="a path under a file is ENOENT on Windows, not ENOTDIR: the hold comes at the first write instead")
 def test_a_path_that_cannot_be_opened_at_all_holds_the_engines(tmp_path, clock):
     blocker = tmp_path / "blocker"
     blocker.write_text("a file where the folder should be")

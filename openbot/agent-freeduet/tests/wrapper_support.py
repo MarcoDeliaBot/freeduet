@@ -40,3 +40,31 @@ def rewrite(args: tuple, kwargs: dict) -> tuple[tuple, dict]:
     env = dict(kwargs.get("env") if kwargs.get("env") is not None else os.environ)
     env.update(extra)
     return (sys.executable, script, *args[1:]), {**kwargs, "env": env}
+
+
+def alive(pid: int) -> bool:
+    """Whether a process with this id is running. `os.kill(pid, 0)` on Linux (what the tests always used); on Windows
+    signal 0 is not a thing (WinError 87), so the process is opened and its exit code asked."""
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = wintypes.DWORD()
+            kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True

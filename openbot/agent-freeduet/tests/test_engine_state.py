@@ -11,6 +11,7 @@ by the same parser and the same function (`claude_cli.turn_failure`) a real turn
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS
 import asyncio
 import json
 import logging
@@ -672,6 +673,7 @@ def test_the_variable_names_the_file_and_a_bare_name_is_a_file_of_the_data_direc
     assert engine_state.state_file() == tmp_path / "volume" / "engine-state.json"
 
 
+@pytest.mark.skipif(WINDOWS, reason="expanduser of ~name resolves differently on Windows")
 def test_a_setting_that_cannot_be_read_is_not_a_reason_not_to_start(monkeypatch, tmp_path):
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path / "volume"))
     monkeypatch.setenv(engine_state.STATE_FILE_ENV, "~no-such-user-on-this-machine-7d1e/state.json")

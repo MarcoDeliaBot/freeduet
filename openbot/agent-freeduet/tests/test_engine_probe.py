@@ -10,6 +10,7 @@ account (example.invalid), because a signed-in answer cannot be recorded without
 carries an account on purpose, so the tests can prove the probe never carries one.
 """
 
+from wrapper_support import alive
 import asyncio
 import json
 import logging
@@ -54,9 +55,7 @@ def records(fake_cli):
 def gone(pid, seconds=3.0):
     end = time.time() + seconds
     while time.time() < end:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
+        if not alive(pid):
             return True
         time.sleep(0.05)
     return False

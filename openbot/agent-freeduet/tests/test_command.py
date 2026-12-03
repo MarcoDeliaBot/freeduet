@@ -103,7 +103,7 @@ def test_the_started_cli_gets_exactly_that(client, fake_cli, monkeypatch):
     # OpenBot's offered tools, then (this run is Iris's) her own four, answered by this service.
     assert [t["name"] for t in seen["tools"]] == ["make_page", *sorted(iris_tools.NAMES)]
     # The bridge got its own line and nothing of this service's credentials.
-    assert set(seen["mcp_config"]["mcpServers"]["freeduet"]["env"]) == {"FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH"}
+    assert set(seen["mcp_config"]["mcpServers"]["freeduet"]["env"]) == {"FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH", *claude_cli._BRIDGE_EXTRA_ENV}
     assert os.environ["MANAGED_AGENT_TOKEN"] not in json.dumps(seen)
 
 

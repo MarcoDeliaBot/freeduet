@@ -273,7 +273,11 @@ const windowsProgram = (relative: string, fallback: string): string => {
   return root ? join(root, "System32", relative) : fallback;
 };
 
-/** The user's SID and the file's access list in SDDL, from one PowerShell call. */
+/**
+ * The user's SID and the file's access list in SDDL, from one PowerShell call. It reads the list through .NET
+ * (`FileInfo.GetAccessControl`), not `Get-Acl`: from a process that PowerShell 7 started, the 5.1 that this runs
+ * could not load the module `Get-Acl` lives in (seen on a hosted runner, 3 December 2026).
+ */
 async function readAcl(
   path: string,
   run: Spawner,
@@ -281,7 +285,7 @@ async function readAcl(
   const script =
     "$ErrorActionPreference='Stop';" +
     "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
-    "(Get-Acl -LiteralPath $env:FREEDUET_ACL_PATH).GetSecurityDescriptorSddlForm('Access')";
+    "(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl().GetSecurityDescriptorSddlForm('Access')";
   const answer = await run(
     [
       windowsProgram(

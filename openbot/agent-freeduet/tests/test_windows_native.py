@@ -12,6 +12,7 @@ import pytest
 
 from freeduet import claude_cli, proc_tree
 from freeduet.bridge import ipc, mcp_server
+from wrapper_support import alive
 
 WINDOWS = sys.platform == "win32"
 
@@ -213,29 +214,9 @@ time.sleep(120)
 
 
 def _alive(pid: int) -> bool:
-    if WINDOWS:
-        import ctypes
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel32.OpenProcess.restype = wintypes.HANDLE
-        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-        if not handle:
-            return False
-        try:
-            code = wintypes.DWORD()
-            kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
-            return code.value == 259  # STILL_ACTIVE
-        finally:
-            kernel32.CloseHandle(handle)
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    # A zombie is dead for this purpose.
+    if WINDOWS or not alive(pid):
+        return alive(pid)
+    # A zombie is dead for this purpose (a sandbox without a reaper leaves the orphans of a killed group as zombies).
     try:
         with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
             return stat.read().rsplit(")", 1)[1].split()[0] != "Z"
