@@ -481,7 +481,7 @@ function Invoke-Open {
     $ctx = Get-Context
     $secret = $ctx.EnvMap['FREEDUET_INSTALL_SECRET']
     if (-not $secret) { throw 'There is no installation secret yet. Run setup first.' }
-    $reply = Get-Http -Url "http://127.0.0.1:$($ctx.ServerPort)/internal/pairing" -Method 'POST' -Headers @{ Authorization = "Bearer $secret" } -Body ''
+    $reply = Get-Http -Url "http://127.0.0.1:$($ctx.ServerPort)/internal/pairing" -Method 'POST' -Headers @{ Authorization = "Bearer $secret" }
     if ($reply.Code -eq 0) { throw "The server is not answering on port $($ctx.ServerPort). Run: freeduet.ps1 start" }
     if ($reply.Code -ne 200) { throw "The server answered HTTP $($reply.Code) to the request for a link." }
     $path = ([string]$reply.Body | ConvertFrom-Json).path
