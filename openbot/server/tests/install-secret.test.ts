@@ -1041,7 +1041,7 @@ describe("nothing a stranger can reach hands out the secret", () => {
           await Bun.file(join(source, file)).text(),
         )
       )
-        named.push(file);
+        named.push(file.replaceAll("\\", "/"));
     }
     expect(named.sort()).toEqual([
       "app.ts",

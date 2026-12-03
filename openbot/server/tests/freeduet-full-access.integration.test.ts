@@ -7,11 +7,14 @@
  * and security settings are still handed to the person; every action taken without a card is on the
  * trail. The reviewer is not given here, so any test that reached it would fail closed and ask.
  */
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { fileURLToPath } from "node:url";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { Hono, type MiddlewareHandler } from "hono";
 import { createApprovalRoutes } from "../src/approvals/routes";
 import {
   createApprovalService,
@@ -38,7 +41,6 @@ import {
 import { createPrivateShareCheck } from "../src/proactive/private-share";
 import { createUserPreferencesStore } from "../src/user-preferences";
 import { userPreferencesRoutes } from "../src/user-preferences-routes";
-import { Hono, type MiddlewareHandler } from "hono";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 import { sourceFiles, stripComments } from "./support/source-scan";
 
@@ -594,7 +596,7 @@ describe("only the person can change it", () => {
   });
 
   test("in the source, only the person's route writes the setting and only one module names it", () => {
-    const root = new URL("../src", import.meta.url).pathname;
+    const root = fileURLToPath(new URL("../src", import.meta.url));
     const files = sourceFiles(root, [".ts"]).map((file) => ({
       file: file.slice(root.length + 1),
       text: stripComments(readFileSync(file, "utf8")),

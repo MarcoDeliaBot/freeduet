@@ -3,6 +3,9 @@
  * person at the computer, redeemed by the helper with no session, which hands the secret once and rotates the salt.
  * The routes run over a real database (the salt table); the code store's clock is injected.
  */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import {
   copyFile,
   mkdir,
@@ -13,8 +16,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, test } from "bun:test";
-import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { crc32 } from "node:zlib";
 import { inArray } from "drizzle-orm";
 import { Hono } from "hono";
@@ -25,6 +27,11 @@ import { createDatabase } from "../src/db/client";
 import { users } from "../src/db/schema";
 import { createProgramsBroker } from "../src/programs/broker";
 import {
+  HELPER_FILE_MAX_BYTES,
+  HELPER_FILES,
+  HELPER_ZIP_NAME,
+} from "../src/programs/helper-bundle";
+import {
   CODE_SPACE,
   CODES_PER_MINUTE,
   createProgramsPairing,
@@ -34,11 +41,6 @@ import {
   WRONG_PER_MINUTE,
   WRONG_WINDOW_MS,
 } from "../src/programs/pairing";
-import {
-  HELPER_FILE_MAX_BYTES,
-  HELPER_FILES,
-  HELPER_ZIP_NAME,
-} from "../src/programs/helper-bundle";
 import { createProgramsRoutes, PAIRING_SCRIPT } from "../src/programs/routes";
 import { createProgramsSwitch } from "../src/programs/switch";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
@@ -444,8 +446,9 @@ function readStoredZip(zip: Buffer) {
   }
   return entries;
 }
-const HELPER_SOURCE = new URL("../../scripts/programs-helper/", import.meta.url)
-  .pathname;
+const HELPER_SOURCE = fileURLToPath(
+  new URL("../../scripts/programs-helper/", import.meta.url),
+);
 
 describe("handing the helper to the person at the computer", () => {
   const url = "/api/programs/pairing/helper.zip";
