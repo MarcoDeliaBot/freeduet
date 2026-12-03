@@ -70,7 +70,7 @@ test("an .mjs file is enumerated", () => {
 });
 
 test("a file in a nested subdirectory is enumerated", () => {
-  expect(scan(ALL)).toContain(join("nested", "deep", "buried.ts"));
+  expect(scan(ALL)).toContain("nested/deep/buried.ts");
   // The whole point: the directory the old enumerators stopped at holds more than it shows.
   expect(scan(ALL).length).toBeGreaterThan(5);
 });

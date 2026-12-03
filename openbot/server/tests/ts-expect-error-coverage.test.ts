@@ -41,7 +41,13 @@ function readInclude(): string[] {
 
 /** Covered when named exactly, or when it sits under an included directory. */
 function isCovered(file: string, include: string[]): boolean {
-  return include.some((p) => file === p || file.startsWith(`${p}/`));
+  // D293. On Windows the scanner writes `/` and `resolve` writes `\`; both sides are compared with `/`.
+  const slash = (path: string) => path.replaceAll("\\", "/");
+  const here = slash(file);
+  return include.some((p) => {
+    const there = slash(p);
+    return here === there || here.startsWith(`${there}/`);
+  });
 }
 
 test("every test file carrying a ts-expect-error directive is named in tsconfig include", () => {
