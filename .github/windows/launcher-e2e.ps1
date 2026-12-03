@@ -30,6 +30,7 @@ $dataDir = Join-Path $env:LOCALAPPDATA 'FreeDuet'   # the default, on purpose: d
 $configPath = Join-Path $OutDir 'tools.json'
 @{
   postgresBin = $PostgresBin; pgvectorDir = $PgVectorDir; bun = $Bun; python = $Python; claude = $Claude
+  agentPort = 4330   # not the default 4230, so a hardcoded default shows (the server's router base)
 } | ConvertTo-Json | ForEach-Object { [System.IO.File]::WriteAllText($configPath, $_, (New-Object System.Text.UTF8Encoding($false))) }
 
 $script:Results = New-Object System.Collections.ArrayList
@@ -160,7 +161,7 @@ $agentUrl = "http://127.0.0.1:$($state.ports.agent)"
 Start-Sleep -Seconds 15
 
 $serverLog = Get-Content -LiteralPath (Join-Path $dataDir 'logs\server.err.log') -Raw -ErrorAction SilentlyContinue
-Check "the server's own model calls go to the configured agent port ($($state.ports.agent)), not to 4230" { ($serverLog -like "*localhost:$($state.ports.agent)/v1*") -and (($state.ports.agent -eq 4230) -or ($serverLog -notlike '*localhost:4230*')) }
+Check "the server's own model calls go to the configured agent port ($($state.ports.agent)), not to 4230" { ($serverLog -like "*localhost:$($state.ports.agent)/v1*") -and ($serverLog -notlike '*localhost:4230*') }
 Check 'the server answers /health with 200' { (Get-Http -Url "$server/health").Code -eq 200 }
 Check 'the app is served: / is the built index.html' { $a = Get-Http -Url "$server/"; ($a.Code -eq 200) -and ($a.Body -like '*<title>FreeDuet</title>*') }
 $caps = Get-Http -Url "$server/api/capabilities"

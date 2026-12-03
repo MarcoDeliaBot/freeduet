@@ -30,7 +30,10 @@ $script:BaseEnvNames = @(
     'PATH', 'PATHEXT', 'SystemRoot', 'windir', 'SystemDrive', 'COMSPEC', 'OS', 'USERNAME', 'USERDOMAIN',
     'COMPUTERNAME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', 'ProgramData',
     'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432', 'CommonProgramFiles', 'CommonProgramFiles(x86)',
-    'CommonProgramW6432', 'ALLUSERSPROFILE', 'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS', 'PSModulePath'
+    'CommonProgramW6432', 'ALLUSERSPROFILE', 'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS', 'PSModulePath',
+    # Windows PowerShell 5.1 tests whether it may run scripts by writing a file in TEMP; without it a tool run for the
+    # launcher fell into constrained language mode on a runner (3 December 2026). Services get a TEMP of their own.
+    'TEMP', 'TMP'
 )
 
 # ---------------------------------------------------------------------------------------------------------------
