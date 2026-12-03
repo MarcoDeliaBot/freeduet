@@ -1,0 +1,327 @@
+# FreeDuet running natively on Windows, without Docker (D290, phase 1)
+
+Written 3 December 2026. Status: a study and a spike. Nothing here is built, and nothing in it has run on a Windows machine yet.
+
+The maintainer ordered the work on 3 December 2026 at 07:04 ("lavora alla versione Windows ora"), as an explicit exception to the two weeks of live runs (D282). This pull request is phase 1 of the plan in section 7: this document, and one CI workflow (`.github/workflows/windows-native-spike.yml`) that asks the first real question on a hosted Windows runner. The decision is in `docs/M1_PLAN.md`, section 229, and the roadmap row is 236.
+
+## How to read this document
+
+Each claim carries one of three marks.
+
+- **[code]** I read it in this repository, at the file or the name given. It is checked.
+- **[Microsoft, from memory]** A fact about Windows or a Microsoft product that I wrote from general knowledge. The Microsoft pages (Windows Sandbox, AppContainer isolation, Claude Code's setup page) could not be fetched in this session: the fetch tool asked for a permission that nobody answered, so every such page was left unread, and the search tool was not tried afterwards. **None of these has been checked against the page. Phase 2 starts by checking each one, and a recommendation that rests on one says so.**
+- **[estimate]** A number or a duration that I worked out from other numbers. It is a plan, not a measurement.
+
+The numbers of the maintainer's own PC (memory and image sizes, section 1) are his measurement of 2 December 2026, given in the brief; I did not re-measure them.
+
+## 1. The goal and the numbers
+
+Today FreeDuet on Windows runs in WSL 2 and Ubuntu, with Docker installed and hidden there by the D288 and D289 installer. Measured on the maintainer's PC on the night of 2 December 2026:
+
+| What | Measured |
+|---|---|
+| Containers' memory, total | about 2.2 GB: postgres 264 MB, whisper 615 MB, agent-freeduet 88 MB, agent-computer 67 MB, langgraph 34 MB, supervisor 34 MB, and 15 member computers (`openbot-computer-<member>`) of about 70 MB each |
+| Images | server 2.19 GB, agent-computer 4.51 GB, whisper 0.99 GB, agent-freeduet 0.87 GB, supervisor 0.43 GB, langgraph 0.30 GB, agent-bot 0.20 GB |
+| Install | 10 to 12 clicks, a restart, an Ubuntu user, a long download |
+
+Two things the 2.2 GB hides. First, the server, the worker and the app are not containers: `scripts/start.sh` starts them as processes of the host (`bun ... src/production-entry.ts`, `worker/src/index.ts`, and the app through Vite) [code: `start.sh`, "2/4 Server" and the worker block; the same in `desktop/src-tauri/src/stack.rs`]. Inside WSL they run in the WSL virtual machine, so they are not in the container figure, and the virtual machine itself has a cost of its own. Second, the 15 member computers sit idle at about 70 MB each (1.05 GB together) until a member opens a browser, and then a browser is "a few hundred MB" [code: the `COMPUTER_MAX_BROWSERS` comment in `docker-compose.yml`].
+
+The goal: an app that installs in about 4 clicks, with no WSL, no Ubuntu and no Docker, and runs in about 1 to 1.5 GB. Section 6 shows why that is plausible [estimate] and what it depends on: members' computers and dictation started on demand, not kept running.
+
+## 2. Inventory of the stack
+
+Everything `scripts/start.sh` starts, from `openbot/docker-compose.yml`, the Dockerfiles and `start.sh`. "Where" says whether it is a container or a process of the host today.
+
+| Service | Where | Language and runtime | Port (loopback) | What it needs from Linux | Who talks to it |
+|---|---|---|---|---|---|
+| postgres | container, `pgvector/pgvector:pg17` | Postgres 17 with the pgvector extension | 5432 | The image. A data volume. `pg_isready`. `start.sh` also sets the password through `psql` over the container's socket [code: `set_database_password`] | server, worker, the `migrate` job; the server's backup runs `pg_dump` from the machine, else through `docker compose exec` [code: `server/src/freeduet/adopt/backup.ts`] |
+| migrate | one-shot container, the server image | Bun, `server/scripts/migrate.ts` | none | Nothing: `postgres.js` and drizzle's migrator. Needs the `vector` extension to exist (section 4.2) | postgres |
+| server | process of the host | Bun and TypeScript (Hono, drizzle, better-auth, CopilotKit runtime) | 3001 | See section 3: `SIGTERM`, `git`, a few paths | the app (browser), agent-freeduet (tool calls), worker, supervisor, agent-computer |
+| worker | process of the host | Bun, `worker/src/index.ts` | none | Nothing found | postgres, server (`/internal/routines/run`) |
+| app | process of the host (Vite dev server on 3010); in the server image a built `app/dist` that the server can serve (`APP_DIST_DIR`) | TypeScript, Vite, React | 3010 | Nothing | the person's browser |
+| agent-freeduet | container | Python 3.12 with fastapi, uvicorn, httpx, PyYAML, websockets (all pure Python or with Windows wheels) [code: `agent-freeduet/requirements.txt`]; Node 24 and the `claude` CLI 2.1.311 (npm) inside the image | 4230 | `start_new_session` and `os.killpg` [code: `claude_cli.py`]; `fcntl` (falls back) [code: `locking.py`]; `os.chmod` modes; `loop.connect_read_pipe(sys.stdin)` in the bridge [code: `bridge/mcp_server.py`]; an allowlisted environment with no Windows names [code: `PASSED_ENV` in `claude_cli.py`] | server (AG-UI calls), the `claude` child, the bridge |
+| `claude -p` (child of agent-freeduet) | inside the agent-freeduet container | Node program, run with a fixed lock-down (section 4.4) | none | `CLAUDE_CONFIG_DIR` on a volume | agent-freeduet, the bridge (it launches it) |
+| MCP bridge (`python -m freeduet.bridge`) | child of `claude -p`, same container | Python, stdio JSON-RPC, then one JSON line over loopback TCP with a secret to the parent [code: `bridge/ipc.py`] | an ephemeral port of the parent | stdin as an asyncio pipe | `claude -p`, agent-freeduet |
+| agent-langgraph | container | Bun (not Python), `agent-langgraph/src` | 4201 | Nothing | server |
+| agent-bot | container | Bun, `agent-bot/src`, an OpenAI-only sample | 4200 | Nothing; `start.sh` skips it for Anthropic | server |
+| whisper | container, profile `whisper`, only when dictation is local | `whisper.cpp` v1.9.5 `whisper-server` (C++), model `large-v3-turbo-q5_0` (574 MB), `ffmpeg`, a Bun script that downloads the model; an `sh` entrypoint [code: `whisper/Dockerfile`, `entrypoint.sh`] | 4240 | `sh`, `nproc`, `/models`, `/tmp` | server (`/v1/audio/transcriptions`) |
+| supervisor | container | Bun and `dockerode` | 4500 to 4300 | The Docker socket (root-equivalent), SPIRE socket, `docker.ts` creates one container per member with `CapDrop ALL`, `no-new-privileges`, `PidsLimit 512`, a memory limit, volumes for workspace and profiles [code: `supervisor/src/docker.ts`] | server (four verbs, token) |
+| agent-computer, one shared, and `openbot-computer-<member>`, one per member | container, image `openbot-agent-computer` (4.51 GB) | Bun with Playwright and a Chromium, Firefox and WebKit; Xvfb; `/bin/bash`; LibreOffice, Inkscape, `rsvg-convert`, `ffmpeg`, git, Python venv with the office libraries | 4100 (and a port per computer) | Everything in section 5 | server, supervisor |
+| spire-server, spire-agent, spire-init | containers, optional | Go (upstream images) | none | Docker socket, `pid: host`, Unix sockets | supervisor, computers |
+| agent-harness | container, profile `harness`, off | upstream sample | 4202 | n/a | off |
+
+Differences from the brief's premise, so nobody builds on a wrong picture:
+
+- **langgraph and the supervisor are Bun and TypeScript, not Python.** Only agent-freeduet is Python [code: their Dockerfiles].
+- **Whisper is `whisper.cpp`, not faster-whisper** [code: `whisper/Dockerfile`]. There is no reason to change engine: `whisper.cpp` is C++ with no Python, and its server already speaks the route the server uses.
+- **The server, the worker and the app already run on the host.** Only the containers have to be replaced; the part that is Bun and TypeScript is closest to done.
+
+## 3. What in the code is Linux only
+
+A read of the paths that start processes or touch the operating system. Searched in `server/src`, `worker/src`, `toolkit/src`, `shared`, `supervisor/src`, `agent-computer/src`, `agent-freeduet/freeduet` and `scripts`.
+
+**Server, worker, toolkit, shared (TypeScript).** Few calls, and some are already Windows aware.
+
+| Call | Where | What happens on Windows |
+|---|---|---|
+| `SIGINT` and `SIGTERM` handlers | `server/src/index.ts`, the shutdown block | `SIGINT` works; `SIGTERM` is not delivered by Windows [Microsoft, from memory], so a stop must come through a route, an exit code or `taskkill`. The launcher has to stop the server by a shutdown request, not a signal. |
+| `Bun.spawnSync(["git", ...])` | `server/src/freeduet/build-info.ts` | Needs `git` only for the build stamp; a missing `git` must give "unknown", to be checked. |
+| `pg_dump`, else `docker compose exec` | `server/src/freeduet/adopt/backup.ts` | Natively there is no compose: ship `pg_dump.exe` with the Postgres binaries. The `PG_DUMP` setting already names a program. |
+| `powershell.exe` for a credential lock | `server/src/provider-oauth-lock.ts` | Already written for Windows (it checks `process.platform`). |
+| The `docker` call of the learning container | `server/src/learning/ensure-container.ts` | Only with Intelligence on; the installer writes `FREEDUET_INTELLIGENCE=off` [code: CLAUDE.md, D20]. |
+| The Kubernetes service account path | `server/src/computer/sandbox.ts` | Only for a Kubernetes deployment. |
+| `OPENBOT_TOOL_URL` default `http://host.docker.internal:3001/...` | `docker-compose.yml` | Native, the services are on the same host: `http://127.0.0.1:3001/...`. |
+| `localhost` resolving to `::1` first | the compose comment on the Postgres port | Bun fails the connection instead of falling back. Use `127.0.0.1` everywhere. |
+
+I found no Unix socket, no `fork` and no `/proc` read in these trees. CI already runs one Bun test on `windows-latest` (the job `startup (windows-latest)` runs `bun test app/tests/build-cache.test.ts` [code: `ci.yml`]), and the desktop app and the programs helper already build and run there, so Bun itself is known to run on that runner. What nobody has run is the server against a database.
+
+**The scripts are all Bash.** `start.sh` (952 lines), `stop.sh`, `update.sh`, `processes.sh`, `secrets.sh`, `install.sh` use `bash`, `curl`, `openssl rand`, `seq`, `mktemp`, `ps` and `docker compose`. A native stack has no bash. The replacement is a launcher written once, in Rust, inside the desktop app: `desktop/src-tauri/src/stack.rs` and `supervise.rs` already raise "the Compose services, then the three processes that are not containers" and keep the three host processes alive with a restart limit and backoff [code: the module comments of both files]. Native, `stack.rs` starts processes instead of compose services. That is the largest single reuse in this plan.
+
+**agent-freeduet (Python).**
+
+| Call | Where | Windows |
+|---|---|---|
+| `start_new_session=True` and `os.killpg(pid, SIGKILL)` | `claude_cli.py`, `start`/`stop` | Do not exist. A Job object with "kill on close" (or `taskkill /T /F`) stops the CLI and the bridge it launched. This is the one place that must change in the lock-down's own code. |
+| `PASSED_ENV` is `PATH, HOME, USER, LOGNAME, LANG, ..., TMPDIR, CLAUDE_CONFIG_DIR` | `claude_cli.py` | A Windows program needs `SystemRoot`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP`, `TMP`, `PATHEXT`, `COMSPEC`, `HOMEDRIVE`, `HOMEPATH` [Microsoft, from memory]. Without `SystemRoot` a Node program usually fails to start its network stack. The allowlist gets Windows names; the rule that no `ANTHROPIC_*` name or token passes stays. |
+| `loop.connect_read_pipe(..., sys.stdin)` | `bridge/mcp_server.py` | On Windows the default asyncio loop (Proactor) does not read an ordinary stdin pipe this way [Microsoft, from memory; known Python behaviour]. Read stdin in a thread. Output already uses `sys.stdout.buffer`, so no `\r\n` conversion. |
+| `fcntl.flock` | `locking.py` | Already falls back to a lock per path inside the process (single uvicorn process). Adequate if there is one process; `msvcrt.locking` if not. |
+| `os.chmod(..., 0o600)`, `0o700`, `0o400` and `os.open(..., 0o600)` | `claude_cli.py` (`mcp.json` holds the loopback secret), `engine_panel.py`, `checkpoints.py` | On Windows these modes do not set an access list. The private temp folder of the user keeps the file away from other users, but this has to be checked, not assumed. |
+| `claude_bin()` is `claude`, started with `create_subprocess_exec` | `claude_cli.py` | Finds `claude.exe`; does not run a `claude.cmd` (what `npm -g` leaves). Use the native installer's `.exe` (section 4.4). |
+| `python -m freeduet.bridge` with `PYTHONPATH` in the MCP config | `write_mcp_config` | The embeddable Python ignores `PYTHONPATH` when its `._pth` file is present [Microsoft/Python, from memory]; the package root goes into the `._pth`. |
+
+**agent-computer.** `/bin/bash -c` with `detached: true` and `process.kill(-pid, "SIGKILL")` (`shell.ts`); `Xvfb` with a file descriptor 3 for the display number (`virtual-display.ts`); Chromium with `--no-sandbox` unless `SANDBOX_ENABLED` (`profiles.ts`); workspace at `/workspace`, profiles at `/profiles`. See section 5.
+
+**whisper.** `sh`, `nproc` (`entrypoint.sh`, `threads.sh`): a Bun launcher replaces them (`os.availableParallelism()`). The model downloader is already a Bun script.
+
+## 4. What replaces each part
+
+### 4.1 Bun, the server and the app
+
+Recommendation: **run them as they are, from source, as the desktop app's supervisor starts them today**, with Bun for Windows bundled in the app. Bun supports Windows, and the pinned 1.4.3 already installs and runs in CI on a Windows runner [code: `ci.yml`, `startup`, `desktop-windows-bundle.yml`]. The app is served as a build (`app/dist`, through `APP_DIST_DIR`) instead of Vite's dev server: that removes a process and about 150 to 300 MB [estimate] of dev tooling from a person's PC. Open choice for phase 2: ship the TypeScript as source plus a production `node_modules`, or as Bun single-file executables (`bun build --compile`). `docs/design/installer.md` already lists the executable as an assumption. I recommend source plus a production `node_modules` first (easy to update, easy to debug) and an executable later only if the size matters.
+
+What phase 2 has to prove: the migrations, the server's boot and its test suite on Windows (path separators and line endings in tests are the likely failures).
+
+### 4.2 Postgres
+
+This is the one part where the code has a hard requirement. Facts from the code:
+
+- `server/drizzle/0000_schema.sql` runs `CREATE EXTENSION IF NOT EXISTS vector` and creates a column `embedding vector(1536)`; migration `0010_drop_the_document_index.sql` drops both again (`DROP EXTENSION IF EXISTS "vector"`). So a database made from nothing needs pgvector to exist at migration 0000, and does not need it afterwards. There are 84 migration files.
+- The SQL uses `gen_random_uuid()`, `pg_advisory_xact_lock(hashtextextended(...))` (19 places, one `pg_advisory_unlock`), `FOR UPDATE SKIP LOCKED` (once), and three PL/pgSQL functions (the append-only audit trigger and others) [code: `drizzle/*.sql`, `src/db/apply-migrations.ts`]. The server code uses `LISTEN` or `NOTIFY` in no file I found.
+- `postgres.js` connects over TCP. CI's server suite needs `max_connections=200` [code: `docs/dev/ci.md`], a real server, not a single-connection engine.
+
+| Option | What it is | For | Against |
+|---|---|---|---|
+| **A. Portable Postgres 17 binaries for Windows, shipped in the app** | A zip of the server binaries (no installer), with `pgvector` built for it, started by the launcher as a user process with its own data folder, loopback only | Same engine as Docker, so the SQL, the advisory locks, the trigger and the 84 migrations behave exactly as in production and in CI; `pg_dump` comes with it (the backup path already uses it); about 100 to 250 MB of memory with a small `shared_buffers` [estimate] | We carry a Postgres: updates, security fixes, a major-version upgrade path (dump and restore). pgvector for Windows has to be built or taken from a source we trust, and its licence and checksum recorded in `NOTICE.md`. About 250 to 300 MB on disk [estimate] |
+| B. PGlite (Postgres compiled to WASM, in the Bun process) | An in-process Postgres | No second process, small, no binaries; has a `vector` extension | Single connection (CI and the server use a pool; the suite peaks near 90 connections), slower, a WASM memory ceiling, an unusual `pg_dump` story, and the server would need a driver change in `server/src/db`, which is the most sensitive code in the repository (stored data). A rewrite for a saving of 100 MB. |
+| C. SQLite | A different database | Smallest | Not Postgres: advisory locks, `SKIP LOCKED`, PL/pgSQL, `uuid`, drizzle's Postgres schema. A port of the whole data layer. Rejected. |
+| D. The runner's or the person's own Postgres | Ask for an installed one | Nothing to ship | The person must install and configure it; not "4 clicks". Rejected for the default. |
+
+**Recommendation: A**, with pgvector, and as a decision for the maintainer: whether to keep pgvector at all. The only use of the extension is a column dropped by migration 0010. A new native install could start from a migration file in which migration 0000 no longer asks for the extension. That would change a migration that every existing database has already run, and the migrator stamps migrations, so it is a data-and-migrations decision for a review, not something this pull request does. The spike measures the effect: it runs the shipped migrations first (expected to fail where pgvector is missing) and then a copy without the extension line, to see whether anything else is wrong. Decision 2 in section 10.
+
+Security: Postgres on Windows refuses to run with administrator rights. `initdb` and `pg_ctl` drop to a restricted token when started by an administrator, and a standard user needs nothing [Microsoft/Postgres, from memory]; the spike runs as the runner's administrator and prints that.
+
+### 4.3 The Python service
+
+agent-freeduet is 50 modules of Python with five dependencies, all of which have Windows wheels [code: `requirements.txt`; wheels: from memory, `pip download --platform win_amd64` is the check in phase 3].
+
+| Option | For | Against |
+|---|---|---|
+| **A. Embeddable Python 3.12 plus a `site-packages` folder built in CI, hashed, shipped in the app** | No install, no admin, no network at first run, per-user, about 40 to 60 MB [estimate]; the same pinned versions as the image; updates replace a folder | No `pip` or `venv` at run time (not needed); the `._pth` file ignores `PYTHONPATH` (section 3, one line to fix); we own the Python security updates |
+| B. `uv` fetches Python at first run | Small to ship | Needs the network at first start and a download we do not control; a first-run failure mode |
+| C. A frozen executable (PyInstaller or similar) | One file | Antivirus false positives are common, slower start, harder to debug, no gain over A |
+| D. Rewrite in TypeScript | One runtime | 50 modules and the tests: a different project |
+
+**Recommendation: A.** The member computers' own Python (the office libraries, `python3 -m venv /workspace/...` in several members' prompts) is a different question and belongs to section 5.
+
+### 4.4 `claude -p` on Windows
+
+How agent-freeduet locks the CLI [code: `claude_cli.py`, `LOCKDOWN_ARGS`, `TEXT_ARGS`, `PASSED_ENV`]: the prompt goes in on stdin, never on the command line; `--tools ""` disables every built-in tool; `--strict-mcp-config` with one `--mcp-config` naming only the freeduet bridge; `--disable-slash-commands`; `--allowedTools mcp__freeduet`; `--permission-mode dontAsk`; `--no-session-persistence`; an environment allowlist that strips every `ANTHROPIC_*` name and the plan token so the CLI runs on the person's own login and never on a key; `DISABLE_AUTOUPDATER=1`; a fresh empty working folder under the temp folder per run (`docs/design/member-cli-isolation.md`).
+
+What is Linux only in that lock-down: only the process-group stop and the environment allowlist's names (section 3). **The flags are platform independent**: they are the CLI's own behaviour, so they hold on Windows if the CLI honours them there, which phase 3 tests with the same fake-CLI golden tests that run in CI.
+
+Open questions, all **[Microsoft/Anthropic, from memory, to be checked on the setup page]** and the first things phase 3 settles:
+
+1. Whether the CLI on native Windows needs Git for Windows (a Git Bash) to start at all, even with `--tools ""`. The built-in shell tool is disabled for members, but a start-up check could still ask for it. If it does, MinGit (about 50 MB) goes in the app.
+2. The CLI's native Windows installer and its location (per user), and `DISABLE_AUTOUPDATER` with a pinned version: the image pins `claude-code` 2.1.311 and a native install must pin too, so a CLI release cannot change a lock-down flag under us.
+3. **Where the login lives.** In Docker the CLI's config is a volume of its own (`freeduet-claude-login`). Natively the default is the person's profile folder, which holds their own Claude Code settings, memory files (`CLAUDE.md`), agents and skills. The lock-down turns off MCP servers and slash commands but not a user-level `CLAUDE.md` or settings, so a member could read the person's own instructions, and FreeDuet would be near the person's login folder, which `CLAUDE.md` of this repository forbids it to read. **Recommendation: a `CLAUDE_CONFIG_DIR` of FreeDuet's own** (`%LOCALAPPDATA%\FreeDuet\claude`), as in Docker. The cost is one sign-in inside FreeDuet ("Connect your AI", `docs/design/connect-your-ai.md`), which is a screen that already exists. FreeDuet still never opens that folder.
+
+### 4.5 The MCP bridge
+
+It is a Python stdio JSON-RPC server that the CLI launches, and it reaches the parent over `127.0.0.1` with a per-run secret and `hmac.compare_digest` [code: `bridge/ipc.py`, `mcp_server.py`]. Loopback TCP works the same on Windows. Two changes: read stdin in a thread (section 3), and set `PYTHONUTF8=1` so Python's pipes use UTF-8 and not the console code page. Neither changes the protocol.
+
+### 4.6 Whisper
+
+`whisper.cpp` has Windows builds [Microsoft/GitHub, from memory: the project publishes Windows binaries in its releases; otherwise CI builds it with CMake and MSVC on `windows-latest`, as the Dockerfile builds it on Linux from a pinned tag and commit]. The server speaks to it over HTTP on 4240, so only the launcher changes. `ffmpeg` is needed (`--convert`): a static `ffmpeg.exe` is 80 to 100 MB in the common builds [estimate], and a trimmed one with only the audio decoders is much smaller. Memory: 615 MB measured, the largest single process. **Recommendation: start it when the person first dictates and stop it after a few idle minutes** (the same culling idea as the idle computers). The model (574 MB) stays a download on first use, as today (`shared/whisper-models.ts`, pinned by SHA-256 and size). CPU only, as today.
+
+### 4.7 langgraph and agent-bot
+
+Both are Bun programs with no Linux need: they can run as processes of the host, or be dropped. `start.sh` always starts and waits for langgraph (`agent-langgraph`); `agent-bot` is skipped for Anthropic. With `FREEDUET_ROUTER=on`, `MANAGED_AGENT_AG_UI_URL` points at agent-freeduet (4230). Whether FreeDuet needs langgraph at all with the router on is **not checked**; if not, dropping it saves its 34 MB and 0.3 GB of image. Phase 2 answers it with a test that boots the server without it.
+
+### 4.8 The supervisor and SPIRE
+
+The supervisor exists to hold the Docker socket and expose four member-level verbs (create, start, stop, remove a computer) [code: `supervisor/src/docker.ts`]. Natively there is no Docker socket, so the supervisor becomes a part of the launcher (Rust) or a small Bun process that asks the computer host of section 5 for the same four verbs. The token between the server and the supervisor (`SUPERVISOR_TOKEN`, the per-member computer token) stays: it is a protocol, not a Linux feature. SPIRE attests containers by their Docker labels, so it does not carry over: the product already runs "without workload identity and reports that state explicitly" [code: the compose comment on SPIRE], and that stays so. A replacement (the computer host signing a per-member identity) is a later question and a security decision.
+
+## 5. The members' closed computers
+
+This is the hard part, because the isolation is a safety feature and Windows has no container that a normal user can start without WSL or Hyper-V.
+
+### 5.1 What isolation the computers give today
+
+From `docker-compose.yml`, `supervisor/src/docker.ts`, `agent-computer/src` [code]:
+
+| Dimension | Today |
+|---|---|
+| **Filesystem** | Each member has a container with its own `/workspace` and `/profiles` volumes. The member's shell and browser see nothing of the host: not the person's documents, not the `.env` file with the secrets, not the other members' workspaces or browser logins, not the Claude login volume. The one exception is a documents folder that the person names, mounted read-only into the computers of the members they name (`FREEDUET_COMPUTER_DOCUMENTS`). `agent-computer/src/shell.ts` says the isolation "is the container's job". |
+| **Processes** | A member's shell cannot see or signal any other process of the host or of another member (separate PID namespace); `PidsLimit 512`, `CapDrop ALL`, `no-new-privileges`, a memory limit, optional gVisor (`COMPUTER_RUNTIME=runsc`). The shell's environment is an allowlist, so `env` does not print the deployment's secrets (`shell.ts`). |
+| **Network egress** | A filter proxy inside the computer judges each connection by the member's policy (`egress.ts`): modes allow-all, defaults plus allowlist, allowlist only, deny-all; under allow-all the private and special ranges of `private-network.ts` are refused unless the person switched on "Home and office network access" (D36); link-local and metadata addresses are refused in every mode. The browser is pointed at the proxy, and shell commands through `HTTP_PROXY`. `egress.ts` says what this cannot stop: "a process that ignores proxy variables and opens a raw socket". Nothing in the compose file stops a raw socket to the home network. The server imports the same rule engine to refuse a navigation before it reaches the computer (`computer/policy-network.ts`). |
+| **Database and host ports** | Postgres is on a separate Compose network from the computers and published on loopback only. The compose comments record that, published on every interface, it was reachable from a computer at the container's gateway (the host); the loopback publishing is the answer to that. |
+| **The browser** | Full Chromium, headed on an in-container Xvfb (to pass bot checks), a profile on the member's own volume so logins survive restarts, started with `--no-sandbox` because the container is the boundary (`profiles.ts`). The page is streamed to the app by screencast. |
+| **Identity** | A computer token per member derived from `SUPERVISOR_TOKEN` and the member's id (`computer-token.ts`), so no member's computer opens another's. |
+| **The toolbox** | `bash`, `apt`, Python venv, node, `ffmpeg`, LibreOffice (headless), Inkscape, `rsvg-convert`, office libraries. Several members' prompts name these tools (`rsvg-convert`, `/opt/office/bin/python`, `python3 -m venv /workspace/<name>`, `ffmpeg`): moving off the image changes what the prompts say. |
+
+Two things follow. The strong part today is **file and process isolation between a member's shell and everything else**, including the person's secrets and the other members. The weaker part is the **network**, which is a proxy. A Windows design has to keep the first, and may improve on the second.
+
+There is also a native path that already exists in the code: `COMPUTER_BROWSER_BACKEND=local-chrome` (`agent-computer/src/browser-runtime.ts`, `scripts/start-local-chrome-computer.ts`, `docs/configuration.md`) runs the computer process on the host with the person's installed Chrome, dedicated profile folders, a loopback API, `COMPUTER_BROWSER_MODE=headed`, and **`allowExec: false`: no shell**. It has Windows path handling already. It is not isolation, it is what a computer with no shell looks like.
+
+### 5.2 The Windows options
+
+All descriptions of Windows features below are **[Microsoft, from memory, not checked against the Microsoft pages]**. Section 10 lists them as things to verify first.
+
+| Option | What it gives | What it gives up | Admin needed? | Windows editions |
+|---|---|---|---|---|
+| **1. A separate local Windows account per member** | Real file isolation: NTFS access lists keep a member's processes out of the person's profile, the `.env`, the Claude login and other members' folders; a member cannot open another account's processes; ordinary tools (Python, Node, Chrome, LibreOffice, ffmpeg) just work, because it is a normal user. A firewall rule for that account's SID could also block the private ranges for raw sockets, which Docker does not do. | Creating accounts needs administrator rights, once (all fifteen at install, again for each member added later); accounts hide from the sign-in screen only through a machine setting; the launcher holds each account's password (a random one, stored under the person's own DPAPI protection); network control is per account but needs the firewall rules (admin); each account has a profile of its own on disk; a member's process can still reach the person's loopback services and files that the person made readable to everyone | Once, to create | All |
+| **2. AppContainer** | A per-package identity that can touch nothing the package was not given: files, registry, objects; no network unless the capability is named; Chrome's own renderers run in one. An internet capability without the private-network capability would map to the "Home and office network" switch. Needs no administrator rights to launch | A shell and the toolbox run badly in it (many programs expect to write in places an AppContainer cannot); loopback between AppContainers is blocked unless exempted, which needs administrator rights, and the filter proxy is on loopback; launching needs a native helper (`CreateProcess` with security attributes; Bun cannot) and an access list on every folder it should use; real compatibility with LibreOffice, Inkscape and `pip` is not known | No, if loopback is not needed | All |
+| **3. A restricted token with a restricting SID** | Removes privileges and adds a second access check; works without administrator rights; Chrome and Postgres use the idea | Needs the same access lists as AppContainer to be useful; no network control; a token that blocks too much stops ordinary tools | No | All |
+| **4. Low integrity level** | Blocks writes to anything of normal integrity (the person's files, registry) | **Does not block reads**: a Low process can read the person's documents, `.env` and, in the default location, the CLI login. Not an isolation of what matters here | No | All |
+| **5. Job objects** | Limits the memory, the CPU and the number of processes; kills the whole tree when the job closes (the replacement for `killpg`); can forbid reading the clipboard or switching desktops | Nothing about files or the network. A resource and cleanup tool, not a boundary | No | All |
+| **6. Windows Sandbox** | A throw-away virtual machine with its own Windows: complete file and process isolation; settings can turn the network off and map a folder read-only | Only on Windows Pro, Enterprise and Education (not Home), which many consumer PCs are; needs the optional feature and a restart, so administrator rights; needs hardware virtualisation; a heavy start (seconds to tens of seconds) and about a gigabyte of memory per instance; one instance at a time on older builds (newer builds may add more: to be checked); everything is lost on close unless a folder is mapped, so a browser profile must live in a mapped folder, which is shared with the host; a second Windows, with none of the Linux toolbox | Once | Not Home |
+| **7. One small VM only for the computers** | The strongest isolation and the one already proven in this repository: the same Linux toolbox, so member prompts and evals do not change; one VM instead of 15 containers (each member is a Unix account or a `bubblewrap` jail inside it) | It is the WSL the whole plan wants to remove: an administrator step and a restart on first use, the virtual machine's own memory, and a Linux image to ship (smaller than 4.5 GB if trimmed). Does not need Docker, which is half of today's cost | Once | WSL 2: all editions; Hyper-V manager: Pro and up |
+| **8. On demand only** | Not isolation: a resource policy. A member's computer exists only while a turn uses it and for a few idle minutes after. 15 idle computers (about 1 GB) become one or two running | Cold start on the first use (a browser launch costs seconds); a browser's in-page state is lost unless the profile folder persists, which it does today too | No | All |
+
+### 5.3 Recommendation
+
+**One recommendation: option 1, a separate local Windows account per member, with option 5 (a job object each) and option 8 (on demand) added, because only it gives the file isolation that matters, on every edition, with the ordinary tools.** The reasons, against the others:
+
+- Options 4 and 5 are not boundaries. Option 3 is only half of one.
+- Option 2 is the best boundary on paper and the worst fit for the toolbox. It stays the right tool for the browser alone (Chrome already uses it), and phase 4 starts with a short spike that tests it, because the Windows firewall can then enforce the "home and office network" switch as a capability, which is better than the proxy. If the spike works, it replaces option 1 for the browser-only computers.
+- Option 6 is closed to Home editions and needs a restart. Option 7 brings back the WSL that the maintainer wants gone; it is the fallback, and it stays the safe choice (section 8).
+
+Within that recommendation, two tiers, decided by what the member needs:
+
+| Tier | What it is | Isolation | Administrator step |
+|---|---|---|---|
+| **Browser-only computer (the default)** | The existing `local-chrome` shape with `allowExec: false`: the member has browser and file tools, and no shell. The browser runs in a job object, in a profile folder per member, behind the filter proxy | The tool surface is the boundary, as it is for every call that goes through an approval gate. No file isolation from the person: the browser runs as the person | none, so the install stays per-user |
+| **Computer with a shell and the toolbox (opt-in "Turn on members' computers")** | A process tree started as the member's own account, in a job object, in its own folder | File and process isolation as in option 1 | one, to create the accounts (and the firewall rule for the private ranges, which improves on Docker) |
+
+The members whose prompts need the toolbox (writer, bookkeeper, video, trainer, webdev and the game and design members: Word, Excel, ffmpeg, Python, Inkscape) are the ones that need the second tier. It follows that the first release without the administrator step cannot make a Word file in the computer. Whether that is acceptable, or whether those files get a server-side tool instead, is decision 3 in section 10.
+
+**What this gives up, said plainly.** Against Docker: no network namespace (a raw socket from a member's shell is stopped only by the firewall rule, which needs the administrator step); no separate PID namespace beyond what accounts give; the browser tier has no file isolation; SPIRE identity is gone; the toolbox is not the same (Windows builds of the same tools, a Bash that has to be bundled, LibreOffice and Inkscape as portable installs, some in the order of hundreds of megabytes each [estimate], installed on first use, not at install). **This is security work: Sonnet, an independent review of the exact head sha, and a live attack run (a member's shell tries to read the person's folder, the `.env`, another member's folder and a private address) before it is called safe.** Until then the Docker path is the one called safe.
+
+### 5.4 The browser itself
+
+Headed Chromium on Xvfb is Linux. On Windows a headed browser opens a window on the person's desktop. Options: the new headless mode of Chromium (`COMPUTER_BROWSER_MODE=headless` is "full Chromium's new headless mode" per `docs/configuration.md`, and is the default for a computer run directly on Windows), which is detected by some bot checks more than a headed one; or a hidden Windows desktop (a second desktop object that holds the windows out of the person's view) [Microsoft, from memory], which keeps a headed browser and the screencast; it is not tried and needs a spike. Recommendation: headless first, the hidden desktop as a phase 4 experiment, and the member evals that touch sites with bot checks run live afterwards.
+
+## 6. The installer, updates and size
+
+**Per-user, no administrator rights.** The D288 installer is already a Tauri NSIS installer with `installMode: currentUser` [code: `desktop/src-tauri/tauri.freeduet.conf.json`, `desktop-windows-bundle.yml`], and the desktop app has the process supervisor. So the install is: the NSIS file (about 4 clicks: open, "Windows protected your PC" until it is signed, install, finish), the app unpacks to `%LOCALAPPDATA%\FreeDuet`, and the first run is the "Connect your AI" screen. No WSL, no Ubuntu, no restart. Signing the file is a separate step and needs the maintainer's certificate (D288).
+
+**What is in it** [estimate until phase 5 measures it]:
+
+| Part | Size on disk |
+|---|---|
+| Desktop app and launcher | 15 to 30 MB |
+| Bun | about 100 MB |
+| Server, worker, app build and production `node_modules` | 300 to 600 MB (`node_modules` of the whole workspace measured 1458 MiB with dev tools, `docs/design/installer.md`; production only is smaller) |
+| Postgres with pgvector | 250 to 300 MB |
+| Embedded Python and agent-freeduet's packages | 40 to 60 MB |
+| The `claude` CLI | to be measured |
+| Chromium for the computers (Playwright's, one browser, not three) | 200 to 400 MB |
+| Whisper binary and ffmpeg | 100 to 200 MB (the model, 574 MB, downloaded on first dictation) |
+| The computer toolbox (Bash, ffmpeg, Python for the office libraries, LibreOffice, Inkscape) | not in the first install; downloaded on first use, 0.5 to 1.5 GB |
+
+About 1.1 to 1.9 GB for the first install, against about 9.5 GB of images, the WSL image and Docker's data today [estimate; the images are the maintainer's measurement]. Disk is not the goal; memory and clicks are.
+
+**Updates.** Two kinds, never mixed. The application files (server, app, Python packages, binaries) update by replacing a versioned folder (`%LOCALAPPDATA%\FreeDuet\versions\<n>`) and switching a pointer, so an update that fails to start can go back; that is the shape `docs/design/update-and-go-back.md` already describes for the Docker path. Before it, the launcher takes a database backup with `pg_dump` (the existing backup code), as the current update does. Postgres's own major version never changes inside an update: a major upgrade is a dump and restore step with its own approval. Pinned versions, checksums and no code from a third-party gateway (`docs/ENGINES_PLAN.md`) hold as today.
+
+**Memory, a budget** [estimate, to be measured on a real PC in phase 2 and 3]:
+
+| Process | Memory |
+|---|---|
+| Postgres (small shared buffers) | 100 to 250 MB |
+| Server and worker (Bun) | 300 to 500 MB (not measured in the containers' figure, so unknown) |
+| agent-freeduet (Python) | about 90 MB |
+| One browser computer at a time, while in use | 300 to 500 MB |
+| Launcher and desktop shell | 50 to 100 MB |
+| Idle: no whisper, no computers | about 0.6 to 0.9 GB |
+| Active: one browser and dictation | about 1.4 to 2 GB |
+
+So "about 1 to 1.5 GB" holds at rest and in ordinary use; it does not hold with whisper and a browser running together. The measure that matters is the server's own memory, which nobody has taken yet.
+
+## 7. Phased plan
+
+Estimates are in elapsed weeks for one executor working part time with reviews, [estimate]. They are the plan's weakest numbers.
+
+| Phase | What | Testable at the end | Weeks |
+|---|---|---|---|
+| **1 (this pull request)** | This document and the spike workflow | The workflow's first run on `windows-latest` and its report. A red run is expected and is information | done in this PR |
+| **2. Server, app and Postgres, native** | The launcher (Rust, in the desktop app) starts portable Postgres with pgvector, runs the migrations, starts the server and the worker, serves the built app; Bun bundled; `PG_DUMP` set; the decision on pgvector; the server's test suite on a Windows runner; the first measurement of memory | On a clean Windows runner and on the maintainer's PC: the app opens, a person signs in or runs with no sign-in, a conversation with a fake engine works, the backup and restore work | 3 to 4 |
+| **3. agent-freeduet and `claude -p`, native** | Embedded Python and packages; the Windows changes of section 3 (process stop, environment names, stdin thread, `PYTHONUTF8`, `._pth`); the CLI's own `CLAUDE_CONFIG_DIR`; the pinned CLI | The agent-freeduet test suite green on Windows; one member answers on the person's own login with the lock-down flags; the live eval cases for one member | 3 to 4 |
+| **4. The closed computers** | A first spike of AppContainer and of the per-member account (two weeks); the browser-only tier; the job object; on demand start and idle stop; then the account tier with the firewall rule; the computer host replacing the supervisor | The browser tier: a member browses with the filter proxy and an egress policy. The account tier: an attack run shows a member's shell cannot read the person's folder, the `.env`, another member's folder or a private address; the independent review of the head sha | 6 to 8 |
+| **5. The installer** | The NSIS file carries everything, per-user, versioned folders, update and go-back, whisper and the toolbox on demand, signing when the certificate is there | A clean Windows 11 machine and a clean Windows 10 machine: about 4 clicks, the app answers, an update and a go-back work. The D288 live checklists | 3 to 4 |
+| Later: macOS | The same launcher with Mac binaries; the computers on a separate user or the VM option; the notarisation | A real Mac, which nobody has today | not estimated |
+
+Total for phases 2 to 5: about 15 to 20 weeks [estimate], with phase 4 the least certain. Phases 2 and 3 can run at the same time with separate files.
+
+## 8. What stays the same
+
+- **The Docker path stays supported**, for Linux and as the safe option on Windows for the computers (option 7 and today's installer). Nothing here removes `docker-compose.yml`, `start.sh`, `install.sh` or the D288 and D289 installer.
+- The rules that never bend hold natively: logins first, no secret or personal data in the repository, approvals never weaker, the person's own `claude` login never read or copied by FreeDuet, `FREEDUET_INTELLIGENCE=off` in what the installer writes.
+- A platform is called supported only after a test run on it (`docs/ROADMAP.md`, row 1): a native Windows version is "not supported" until phases 2 to 5 have run on a real PC.
+- Prompts and tool texts that change because the computer's toolbox changes are "not yet run live" until the team evals run (`evals/team/README.md`); the cases to run first are those of the members who make files (writer, bookkeeper, video, webdev) and the browsing members (concierge, marketer).
+
+## 9. The spike (`.github/workflows/windows-native-spike.yml`)
+
+The first real question: does the TypeScript server and app install, build and start on Windows against a Postgres that is not in a container?
+
+It runs on `workflow_dispatch` and on a pull request that changes the workflow or this document, on `windows-latest`, with `permissions: contents: read`, `persist-credentials: false`, no secret, actions pinned by sha (the same pins as `ci.yml`). Steps, each of which keeps going after a failure so the report shows everything:
+
+1. The runner: Windows version, user, whether elevated, memory, and the Postgres variables the image sets.
+2. Bun 1.4.3, the version pinned in `openbot/package.json` and every job of `ci.yml` (`oven-sh/setup-bun`).
+3. `bun install --frozen-lockfile`.
+4. The app build, as `server/Dockerfile` builds it: the branded config from the FreeDuet tenant package, then `bun run --cwd app build`. (`start.sh` builds no TypeScript: the server runs from source and the app through Vite; the build is what the server image makes and what the native app would serve.)
+5. A Postgres: the runner image ships PostgreSQL binaries with the service off. The workflow makes its own cluster from them (own folder, `127.0.0.1`, port 54329, a password made for the run, masked), so nothing depends on how the image configured the service. **Not verified:** the image's PostgreSQL version, whether `PGBIN` is set, and whether it has pgvector (it almost certainly has not). The step searches `PGBIN` and `C:\Program Files\PostgreSQL\*\bin` and fails with a clear line if it finds nothing.
+6. The migrations as shipped. **Expected to fail** without pgvector, on `CREATE EXTENSION vector` of migration 0000. That is a finding (section 4.2).
+7. Only if step 6 failed: the same migrations from a copy of the folder in which the extension line is removed and `vector(1536)` is `text`. It is not a fix and does not ship; it lets the spike ask the next question.
+8. The server, started as `start.sh` starts it (`bun src/production-entry.ts` from `server/`, settings in the environment: a key made for the run, single-user, `FREEDUET_INTELLIGENCE=off`), serving the built app. It waits up to 90 s for `/health`, and on failure prints the tail of both logs.
+9. `GET /health`, `/api/capabilities` and `/` on the server, printed.
+10. A report in the job summary (a table of the steps with their result and, for each failure, the last lines of its log), the logs as an artifact, and a last step that **fails the job honestly** when something the question needs failed. The shipped-migration step does not fail the job by itself if the spike-only copy let the rest run, and the report says so.
+
+**A red spike is expected at first.** The most likely findings: pgvector missing (certain unless the runner has it); the `bun --env-file` or path handling in a script; the server's start-up needing a variable the workflow does not set; Windows path or line-ending assumptions. Each is information for phase 2, not a failure of the study.
+
+**What the spike does not check:** a person's PC (a runner is Windows Server, not Windows 11, and runs as an administrator, which a person usually does not); the Python service, `claude -p`, whisper, the computers; a Windows Home edition; memory in real use; a standard user without administrator rights.
+
+## 10. What is not verified, and what the maintainer decides
+
+**Not verified in this pull request**
+
+- Nothing has run on Windows. The workflow's first run is the first test.
+- Every Windows, Microsoft, Python-on-Windows and Claude-CLI-on-Windows statement marked [Microsoft, from memory] (sections 3 to 6) is unchecked. The pages were not read. The first task of phase 2 is to read them and correct this document.
+- The memory and size budgets are estimates; the server's memory has never been measured.
+- Whether the server needs langgraph with the router on (4.7).
+- Whether `whisper.cpp` publishes Windows binaries at the pinned tag, or CI has to build it.
+- No `actionlint` is installed in this environment, so the workflow was checked with `zizmor --offline` and a YAML parse only (zizmor's online audits need the GitHub API, which is not reachable here).
+
+**Decisions for the maintainer**
+
+| # | Decision | Options | Recommendation | Why |
+|---|---|---|---|---|
+| 1 | Is the Windows native version the next big work after the installer, now that the freeze (D282) has an exception for it? | a) yes, phases 2 to 5 in order; b) phase 2 only, then look; c) stop after the study | b), then decide | Phase 2 gives the first real memory and clicks numbers at the lowest cost, and the riskiest part (phase 4) is the last. Costs only developer time |
+| 2 | pgvector in a native install | a) ship pgvector with Postgres; b) a native install starts from migrations without the extension (a change to migration 0000 that existing databases have already run); c) PGlite | a) first, b) later through a reviewed migration | b) touches stored data and migrations, so it needs a review. a) keeps every database equal |
+| 3 | Members who need a shell, in a release with no administrator step | a) no shell until the person turns on "members' computers"; b) the administrator step at install; c) server-side tools for Word and Excel files | a) | The install stays at about 4 clicks and the safe thing is the default. Members who make files say so in plain words until it is on |
+| 4 | Network control for computers | a) the proxy only, as today; b) plus a per-account firewall rule (administrator step); c) AppContainer capabilities if the spike works | b), c) if it works | It improves on Docker, and needs the administrator step that tier 2 already has |
+| 5 | Where the login lives | a) FreeDuet's own `CLAUDE_CONFIG_DIR`, one sign-in; b) the person's own login folder | a) | The lock-down does not stop a user-level `CLAUDE.md`, and FreeDuet must not open the person's login folder |
+| 6 | Which Windows editions are "supported" | a) Windows 10 22H2 and 11, all editions, for the browser tier; account tier on all too | a) | Option 1 works on Home. Windows Sandbox and Hyper-V would have excluded Home |
+
+## 11. Built so far
+
+This pull request builds the spike workflow and this document, and nothing else. No code of the product changed, so no row in `docs/UPSTREAM_TOUCHES.md` is added. Verified: the workflow parses as YAML and passes `zizmor --offline`; the format and lint checks and the text-safety check ran on the repository. Not verified: the workflow on a real runner (its first run is the test); every claim marked [Microsoft, from memory]; every number marked [estimate].
