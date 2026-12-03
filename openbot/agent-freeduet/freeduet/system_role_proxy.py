@@ -499,8 +499,14 @@ class SystemRoleProxy:
         if got is None or not isinstance(got["prompt"], int) or not isinstance(got["completion"], int):
             self._meter.unknown(bound)
             return
+        has_total = isinstance(got["total"], int) and not isinstance(got["total"], bool)
+        if not has_total and host_of(self._base) == openai_bridge.ANTHROPIC_LAYER_HOST:
+            # D299: thinking is on by default there and not returned; without a total the thinking tokens cannot be told, so the
+            # request is counted at its bound (the whole prompt and every output token it allowed), never at the completion count.
+            self._meter.unknown(bound)
+            return
         output = got["completion"]
-        if isinstance(got["total"], int) and not isinstance(got["total"], bool):
+        if has_total:
             output = max(output, got["total"] - got["prompt"])
         self._meter.add(got["prompt"], output, got["cached"] or 0, 0)
 

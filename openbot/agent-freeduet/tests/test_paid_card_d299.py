@@ -190,3 +190,55 @@ def test_the_kimi_card_takes_no_key_no_switch_and_no_save(data):
             call()
         assert caught.value.code == "no_price"
     assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
+
+
+# ── Review of PR #796: a usage block the layer returns without a total fails closed at the bound ─
+
+
+class _Translator:
+    def __init__(self, prompt, completion, total, cached=0):
+        self.reported = {"prompt": prompt, "completion": completion, "total": total, "cached": cached}
+
+
+def _proxy(base, meter):
+    hop = system_role_proxy.SystemRoleProxy.__new__(system_role_proxy.SystemRoleProxy)
+    hop._meter, hop._base = meter, base
+    return hop
+
+
+def test_without_a_total_at_the_anthropic_host_the_request_is_counted_at_its_bound():
+    meter = UsageMeter()
+    _proxy(BASE, meter)._count_openai(_Translator(100, 5, None), (4000, 800))
+    assert (meter.input, meter.output, meter.bounded, meter.unmetered) == (4000, 800, 1, 0)  # the bound, not 100 / 5
+    meter = UsageMeter()
+    _proxy(BASE, meter)._count_openai(_Translator(100, 5, None), None)
+    assert meter.unmetered == 1 and not meter.complete  # no bound: the cost is unknown
+
+
+def test_with_a_total_larger_than_prompt_plus_completion_the_difference_is_counted_as_output():
+    meter = UsageMeter()
+    _proxy(BASE, meter)._count_openai(_Translator(100, 5, 400), (4000, 800))
+    assert (meter.input, meter.output, meter.bounded) == (100, 300, 0)
+    assert turn_cost(price_row(BASE, "claude-sonnet-5-5"), meter) == (100 * Decimal(2) + 300 * Decimal(10)) / 1_000_000
+
+
+def test_a_look_alike_host_gets_no_layer_fix_and_no_special_counting():
+    base = "https://evil-api.anthropic.com.example/v1"
+    assert system_role_proxy.host_of(base) != openai_bridge.ANTHROPIC_LAYER_HOST
+    meter = UsageMeter()
+    _proxy(base, meter)._count_openai(_Translator(100, 5, None), (4000, 800))
+    assert (meter.input, meter.output, meter.bounded) == (100, 5, 0)  # counted as any other provider
+    assert price_row(base, "claude-sonnet-5-5") is None
+
+
+def test_a_hand_written_kimi_entry_gets_no_price_gap():
+    from freeduet.engines import GAP_PRICE, parse_engines
+
+    document = {
+        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": 10, "enforce": "ledger"},
+        "engines": {"kimi": {"kind": "openai-compatible", "base_url": "https://api.moonshot.ai/v1", "billing": "metered", "tier": "C",
+                             "enabled": True, "model": "kimi-k3", "credential_secret_ref": "env:KIMI_KEY"}},
+    }
+    document["chains"] = {"default": ["kimi"]}
+    config = parse_engines(document, source="test")
+    assert paid_gateway_gap(config.engines["kimi"], config) == GAP_PRICE
