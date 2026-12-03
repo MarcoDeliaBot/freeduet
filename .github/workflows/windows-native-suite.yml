@@ -34,6 +34,11 @@ jobs:
     name: server suite on a hosted Windows runner
     runs-on: windows-latest
     timeout-minutes: 90
+    env:
+      PGVECTOR_TAG: v0.8.6
+      PGVECTOR_COMMIT: 8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
+      # Empty: every file. A comma-separated list of test files: only those (a focused re-run).
+      SUITE_ONLY: "server/tests/assertion-shape.test.ts,server/tests/broker-authorization-pairing.test.ts,server/tests/broker-stub-ratchet.test.ts,server/tests/fixture-identity-distinct.test.ts,server/tests/freeduet-build-info.test.ts,server/tests/freeduet-full-access.integration.test.ts,server/tests/freeduet-import-preview-route.test.ts,server/tests/freeduet-notebook.test.ts,server/tests/freeduet-whiteboard-prune.test.ts,server/tests/handoff-files.integration.test.ts,server/tests/install-secret.test.ts,server/tests/member-files.integration.test.ts,server/tests/migration-reach.test.ts,server/tests/openduet-task-threads.integration.test.ts,server/tests/pending-authorization-audit-ledger.test.ts,server/tests/programs-pairing.test.ts,server/tests/research-off-once.integration.test.ts,server/tests/single-user-adoption-apply.test.ts,server/tests/single-user-adoption-backup.test.ts,server/tests/single-user-adoption-plan.test.ts,server/tests/single-user-adoption-registry.test.ts,server/tests/single-user-adoption-review.test.ts,server/tests/single-user-adoption-signin.test.ts,server/tests/single-user-to-sign-in-problem.test.ts,server/tests/sole-definition.test.ts,server/tests/tenant-package.test.ts,server/tests/vault-rekey-command.integration.test.ts,server/tests/vault-rekey-settings.test.ts,server/tests/vault-rekey.integration.test.ts"
     defaults:
       run:
         shell: pwsh
@@ -70,13 +75,21 @@ jobs:
         timeout-minutes: 4
         run: ../.github/windows/start-postgres.ps1 -ExtraDatabases openbot_test
 
-      # The shipped migrations need pgvector, which this Postgres does not have (the other job builds it):
-      # the suite database is migrated from the spike-only copy without the extension line.
-      - name: Migrate the test database (spike-only copy, no pgvector)
+      # The first run of this job migrated from the spike-only copy without pgvector, and ten test files that
+      # run the shipped migrations themselves failed on `CREATE EXTENSION vector` (a result of that set-up, not
+      # of Windows). So the suite now runs against the pgvector this workflow builds, and the shipped migrations.
+      - name: Build and install pgvector (the same scripts as the pgvector job)
+        timeout-minutes: 15
+        run: |
+          ../.github/windows/pgvector-build.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ../.github/windows/pgvector-install.ps1
+
+      - name: Migrate the test database (as shipped)
         timeout-minutes: 4
         run: |
           $env:DATABASE_URL = $env:DATABASE_URL -replace '/openbot$', '/openbot_test'
-          ../.github/windows/migrate.ps1 -NoVector
+          ../.github/windows/migrate.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # The first run of `bun run test:server:sharded` here ran 7 shards in 3 minutes and then hung in shard 8
@@ -157,62 +170,13 @@ jobs:
         timeout-minutes: 4
         run: ../.github/windows/start-postgres.ps1 -MaxConnections 100 -ExtraDatabases scratch
 
-      - name: Fetch the pinned pgvector source and check the commit
-        timeout-minutes: 5
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $src = Join-Path $env:RUNNER_TEMP 'pgvector-src'
-          git init $src
-          git -C $src fetch --depth 1 https://github.com/pgvector/pgvector.git "refs/tags/$env:PGVECTOR_TAG"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          git -C $src checkout --detach FETCH_HEAD
-          $commit = (git -C $src rev-parse 'HEAD^{commit}').Trim()
-          Write-Host "tag $env:PGVECTOR_TAG is commit $commit"
-          if ($commit -ne $env:PGVECTOR_COMMIT) { Write-Host "::error::the tag moved: expected $env:PGVECTOR_COMMIT"; exit 1 }
-          Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_SRC=$src" -Encoding utf8
-
-      # The README's Windows steps: the Visual Studio C++ tools' environment, PGROOT at the install, then
-      # `nmake /F Makefile.win`. The install target is not used: the files are staged and uploaded first, and
-      # the next step copies them, so the artifact is what was installed.
-      - name: Build with Visual Studio C++ and nmake
+      # The README's Windows steps (scripts in .github/windows): fetch the pinned tag and check its commit, the
+      # Visual Studio C++ tools' environment, PGROOT at the install, `nmake /F Makefile.win`, and the files
+      # staged in one folder. The install target is not used: the stage is uploaded, and the install step copies
+      # that same stage, so the artifact is what was installed.
+      - name: Fetch the pinned source, build with Visual Studio C++ and nmake, stage the files
         timeout-minutes: 15
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          Write-Host "Visual Studio: $vs"
-          if (-not $vs) { Write-Host '::error::no Visual Studio with the C++ tools'; exit 1 }
-          $pgroot = Split-Path -Parent $env:PGBIN_USED
-          Write-Host "PGROOT: $pgroot"
-          Write-Host "include dir present: $(Test-Path (Join-Path $pgroot 'include\server\postgres.h'))"
-          $bat = Join-Path $env:RUNNER_TEMP 'build-pgvector.cmd'
-          @"
-          @echo on
-          call "$vs\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
-          set "PGROOT=$pgroot"
-          cd /d "$env:PGVECTOR_SRC" || exit /b 1
-          nmake /NOLOGO /F Makefile.win || exit /b 1
-          "@ | Set-Content -LiteralPath $bat -Encoding ascii
-          cmd /c $bat
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-ChildItem $env:PGVECTOR_SRC -Filter 'vector.*' | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
-
-      - name: Stage the files and write their checksums
-        timeout-minutes: 3
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $stage = Join-Path $env:RUNNER_TEMP 'pgvector-windows'
-          New-Item -ItemType Directory -Force -Path "$stage\lib", "$stage\share\extension" | Out-Null
-          Copy-Item (Join-Path $env:PGVECTOR_SRC 'vector.dll') "$stage\lib\"
-          Copy-Item (Join-Path $env:PGVECTOR_SRC 'vector.control') "$stage\share\extension\"
-          Copy-Item (Join-Path $env:PGVECTOR_SRC 'sql\vector--*.sql') "$stage\share\extension\"
-          Copy-Item (Join-Path $env:PGVECTOR_SRC 'LICENSE') "$stage\LICENSE-pgvector"
-          "pgvector $env:PGVECTOR_TAG, commit $env:PGVECTOR_COMMIT, built against PostgreSQL $env:PG_VERSION" | Set-Content "$stage\BUILD.txt" -Encoding utf8
-          Get-ChildItem $stage -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object {
-            "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.FullName.Substring($stage.Length + 1))"
-          } | Set-Content "$stage\SHA256SUMS.txt" -Encoding utf8
-          Get-Content "$stage\SHA256SUMS.txt" | Write-Host
-          Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_STAGE=$stage" -Encoding utf8
+        run: ../.github/windows/pgvector-build.ps1
 
       - name: Upload the built files
         timeout-minutes: 3
@@ -225,13 +189,7 @@ jobs:
 
       - name: Install the staged files into the runner's Postgres
         timeout-minutes: 3
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $pgroot = Split-Path -Parent $env:PGBIN_USED
-          Copy-Item "$env:PGVECTOR_STAGE\lib\vector.dll" (Join-Path $pgroot 'lib\') -Force
-          Copy-Item "$env:PGVECTOR_STAGE\share\extension\*" (Join-Path $pgroot 'share\extension\') -Force
-          Write-Host "installed into $pgroot"
-          Get-ChildItem (Join-Path $pgroot 'share\extension') -Filter 'vector*' | Select-Object -First 5 | ForEach-Object { Write-Host $_.Name }
+        run: ../.github/windows/pgvector-install.ps1
 
       # The shipped migrations: 0000 runs CREATE EXTENSION vector and creates a vector(1536) column; 0010
       # drops the extension again once nothing uses it.

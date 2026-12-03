@@ -10,6 +10,10 @@ New-Item -ItemType Directory -Force -Path (Join-Path $LogDir 'files') | Out-Null
 $tsv = Join-Path $LogDir 'suite-results.tsv'
 "file`tstatus`tpass`tfail`tseconds`tfirst error" | Set-Content $tsv -Encoding utf8
 $files = Get-ChildItem -Path 'server/tests' -Recurse -Filter '*.test.ts' | ForEach-Object { $_.FullName.Substring((Get-Location).Path.Length + 1).Replace('\', '/') } | Sort-Object
+if ($env:SUITE_ONLY) {
+  $only = $env:SUITE_ONLY -split '[,\s]+' | Where-Object { $_ }
+  $files = $files | Where-Object { $only -contains $_ }
+}
 Write-Host "$($files.Count) test files"
 $bun = (Get-Command bun).Source
 $started = Get-Date
@@ -45,6 +49,11 @@ foreach ($f in $files) {
   if ($status -eq 'pass') { Remove-Item $out, $err -ErrorAction SilentlyContinue }
   else {
     "$status $f ($secs s): $first" | Write-Host
+    # The first error with its context, so the job log alone says why (the artifact is not reachable from every place).
+    $all = $text -split "`n"
+    $at = 0; for ($i = 0; $i -lt $all.Count; $i++) { if ($all[$i] -match '^(error|\w*Error)[: ]') { $at = $i; break } }
+    $all | Select-Object -Skip $at -First 22 | ForEach-Object { Write-Host "    | $_" }
+    $all | Where-Object { $_ -match '^\(fail\)' } | Select-Object -First 4 | ForEach-Object { Write-Host "    | $_" }
   }
 }
 $line = "=== $($files.Count) files: $nok pass, $nfail fail, $ntimeout timeout, $nunread no summary, $nnot not run; tests: $tp pass / $tf fail; $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) min ==="
