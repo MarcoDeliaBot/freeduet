@@ -86,6 +86,8 @@ export type BackupRequest = {
   pgDump?: string;
   now?: Date;
   spawn?: Spawner;
+  /** Tests only: the platform the owner-only rule is judged for. Default `process.platform`. */
+  platform?: NodeJS.Platform;
 };
 
 export type BackupResult = {
@@ -255,6 +257,108 @@ function removeQuietly(path: string) {
   }
 }
 
+/**
+ * D293, native Windows. Unix mode bits mean nothing on NTFS (`statSync().mode` never says "private"), so
+ * there "private to the person" is an access list: ONE entry, for the user who runs the server, and no
+ * inherited entries (the folder's own list, which may name other users, does not apply). It is set with
+ * `icacls /inheritance:r /grant:r` and then READ BACK as SDDL (locale independent, unlike icacls' own
+ * text) and judged: the list must be protected (`P`, no inheritance) and hold exactly one entry, an
+ * allow entry for the user's SID. Anything else, or a failure of either program, is a refusal like the
+ * file system that cannot keep modes: the file is removed and nothing was changed.
+ */
+const SID = /S-1-\d+(?:-\d+)+/;
+
+const windowsProgram = (relative: string, fallback: string): string => {
+  const root = process.env.SystemRoot ?? process.env.SYSTEMROOT;
+  return root ? join(root, "System32", relative) : fallback;
+};
+
+/** The user's SID and the file's access list in SDDL, from one PowerShell call. */
+async function readAcl(
+  path: string,
+  run: Spawner,
+): Promise<{ sid: string; sddl: string }> {
+  const script =
+    "$ErrorActionPreference='Stop';" +
+    "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
+    "(Get-Acl -LiteralPath $env:FREEDUET_ACL_PATH).GetSecurityDescriptorSddlForm('Access')";
+  const answer = await run(
+    [
+      windowsProgram(
+        join("WindowsPowerShell", "v1.0", "powershell.exe"),
+        "powershell.exe",
+      ),
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      script,
+    ],
+    {
+      env: {
+        ...(process.env as Record<string, string>),
+        FREEDUET_ACL_PATH: path,
+      },
+    },
+  );
+  const lines = answer.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  const sid = lines[0] ?? "";
+  if (answer.code !== 0 || !SID.test(sid) || !lines[1]) {
+    throw new Error(
+      `the access list could not be read (${said(answer.stderr) || `code ${answer.code}`})`,
+    );
+  }
+  return { sid, sddl: lines[1] };
+}
+
+/**
+ * Whether an SDDL access list is the owner-only one: protected, one allow entry, for `sid`. Pure, so the
+ * rule can be tried with any string on any system.
+ */
+export function isOwnerOnlySddl(sddl: string, sid: string): boolean {
+  const dacl = /D:([A-Z]*)((?:\([^)]*\))*)/.exec(sddl.replace(/\)S:.*$/, ")"));
+  if (!dacl) return false;
+  if (!dacl[1].includes("P")) return false; // inheritance not switched off
+  const entries = [...dacl[2].matchAll(/\(([^)]*)\)/g)].map((m) =>
+    m[1].split(";"),
+  );
+  if (entries.length !== 1) return false;
+  const [type, flags, , , , trustee] = entries[0];
+  const same = trustee === sid || (sid === "S-1-5-18" && trustee === "SY");
+  return type === "A" && !flags.includes("ID") && same;
+}
+
+/** Gives the file to the running user alone. Throws with the reason when it cannot. */
+export async function restrictToOwner(
+  path: string,
+  run: Spawner,
+): Promise<void> {
+  const { sid } = await readAcl(path, run);
+  const granted = await run([
+    windowsProgram("icacls.exe", "icacls.exe"),
+    path,
+    "/inheritance:r",
+    "/grant:r",
+    `*${sid}:(F)`,
+  ]);
+  if (granted.code !== 0) {
+    throw new Error(
+      `icacls said: ${said(granted.stderr || granted.stdout) || `it stopped with code ${granted.code}`}`,
+    );
+  }
+}
+
+/** Whether the file's access list is the owner-only one. Throws when it cannot be read. */
+export async function isOwnerOnly(
+  path: string,
+  run: Spawner,
+): Promise<boolean> {
+  const { sid, sddl } = await readAcl(path, run);
+  return isOwnerOnlySddl(sddl, sid);
+}
+
 const stamp = (when: Date) =>
   when
     .toISOString()
@@ -293,6 +397,20 @@ export async function takeBackup(
     );
   }
 
+  const windows = (request.platform ?? process.platform) === "win32";
+  if (windows) {
+    // Private from the first moment on NTFS too: before the dump writes its first byte.
+    try {
+      await restrictToOwner(path, run);
+    } catch (error) {
+      closeSync(fd);
+      removeQuietly(path);
+      throw new Refusal(
+        `The backup file ${path} could not be made private to you (${error instanceof Error ? error.message : String(error)}), and the backup holds every secret in the database, so it was removed and nothing was changed.`,
+      );
+    }
+  }
+
   let finished: Spawned;
   try {
     finished = await run(route.command, {
@@ -324,6 +442,21 @@ export async function takeBackup(
     throw new Refusal(
       "The file the backup made is not a PostgreSQL dump, so it was removed and nothing was changed.",
     );
+  }
+  if (windows) {
+    let isPrivate: boolean;
+    try {
+      isPrivate = await isOwnerOnly(path, run);
+    } catch {
+      isPrivate = false;
+    }
+    if (!isPrivate) {
+      removeQuietly(path);
+      throw new Refusal(
+        `The backup file ${path} is not readable by you alone (its access list could not be set or read back), and the backup holds every secret in the database, so it was removed and nothing was changed. Give --backup-dir a folder on a drive that keeps file permissions (NTFS).`,
+      );
+    }
+    return { path, name, bytes, via: route.via };
   }
   const mode = statSync(path).mode & 0o777;
   if ((mode & 0o077) !== 0) {

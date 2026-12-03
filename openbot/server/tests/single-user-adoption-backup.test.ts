@@ -50,8 +50,12 @@ import { createDatabase } from "../src/db/client";
 import {
   type BackupRequest,
   connectionOf,
+  isOwnerOnly,
+  isOwnerOnlySddl,
+  restrictToOwner,
   type Spawned,
   type Spawner,
+  spawner,
   takeBackup,
 } from "../src/freeduet/adopt/backup";
 import { EXIT } from "../src/freeduet/adopt/command";
@@ -588,5 +592,219 @@ describe("with the real pg_dump and pg_restore of this computer", () => {
       expect(await seenBy(again, DEV_ACTOR.id)).toEqual(wasSeen);
     },
     SLOW,
+  );
+});
+
+// D293: the owner-only rule on NTFS, where mode bits mean nothing. The rule is an access list read back as SDDL.
+const SID = "S-1-5-21-1111111111-2222222222-3333333333-1001";
+const OWNER_ONLY = `O:BAG:DUD:PAI(A;;FA;;;${SID})`;
+
+describe("the owner-only rule on Windows (an access list, not mode bits)", () => {
+  test("an access list is owner-only when it is protected and holds one allow entry for the user", () => {
+    expect(isOwnerOnlySddl(OWNER_ONLY, SID)).toBe(true);
+    expect(isOwnerOnlySddl(`D:P(A;;FA;;;${SID})`, SID)).toBe(true);
+    // SYSTEM is written "SY" in SDDL.
+    expect(isOwnerOnlySddl("O:SYG:SYD:PAI(A;;FA;;;SY)", "S-1-5-18")).toBe(true);
+  });
+
+  test("anything else is not: inherited, a second entry, another person, a deny entry, no list at all", () => {
+    expect(isOwnerOnlySddl(`D:AI(A;ID;FA;;;${SID})`, SID)).toBe(false); // inheritance on
+    expect(isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})(A;;FA;;;BA)`, SID)).toBe(
+      false,
+    );
+    expect(
+      isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})(A;;0x1200a9;;;BU)`, SID),
+    ).toBe(false);
+    expect(isOwnerOnlySddl("D:PAI(A;;FA;;;S-1-5-21-9-9-9-1)", SID)).toBe(false);
+    expect(isOwnerOnlySddl(`D:PAI(D;;FA;;;${SID})`, SID)).toBe(false);
+    expect(isOwnerOnlySddl(`D:PAI(A;ID;FA;;;${SID})`, SID)).toBe(false); // an inherited entry
+    expect(isOwnerOnlySddl("D:P", SID)).toBe(false);
+    expect(isOwnerOnlySddl("", SID)).toBe(false);
+    expect(isOwnerOnlySddl("O:BAG:DU", SID)).toBe(false);
+    // An audit list after the access list does not count as an entry.
+    expect(isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})S:(AU;SA;FA;;;WD)`, SID)).toBe(
+      true,
+    );
+  });
+
+  describe("with the programs stood in for", () => {
+    let folder: string;
+    beforeEach(() => {
+      folder = mkdtempSync(join(tmpdir(), "adopt-backup-win-"));
+    });
+    afterEach(() => {
+      rmSync(folder, { recursive: true, force: true });
+    });
+
+    const asked = (call: Call) =>
+      call.command[0].toLowerCase().endsWith("powershell.exe");
+    const icacls = (call: Call) =>
+      call.command[0].toLowerCase().endsWith("icacls.exe");
+
+    function windowsPrograms(readBack: string, icaclsCode = 0) {
+      const order: string[] = [];
+      const made = programs((call) => {
+        if (asked(call)) {
+          order.push("read-acl");
+          return ok(`${SID}\r\n${readBack}\r\n`);
+        }
+        if (icacls(call)) {
+          order.push("icacls");
+          return {
+            code: icaclsCode,
+            stdout: "",
+            stderr: icaclsCode ? "Access is denied." : "",
+          };
+        }
+        if (call.command.includes("--version")) return version(16);
+        order.push(
+          `dump (file already ${statSync(join(folder, "backups", FILE_NAME)).size} bytes)`,
+        );
+        writeDump(call.stdoutFd as number);
+        return ok();
+      });
+      return { ...made, order };
+    }
+
+    const asWindows = (spawn: Spawner): BackupRequest => ({
+      databaseUrl: URL_WITH_PASSWORD,
+      serverMajor: 16,
+      serverStartedAt: "1700000000",
+      directory: join(folder, "backups"),
+      composeDirectory: folder,
+      now: NOW,
+      spawn,
+      platform: "win32",
+    });
+
+    test("the access list is set before the dump writes a byte, read back, and then the file is accepted", async () => {
+      const { calls, spawn, order } = windowsPrograms(OWNER_ONLY);
+      const made = await takeBackup(asWindows(spawn));
+      expect(order).toEqual([
+        "read-acl",
+        "icacls",
+        "dump (file already 0 bytes)",
+        "read-acl",
+      ]);
+      const grant = calls.find(icacls) as Call;
+      expect(grant.command.slice(1)).toEqual([
+        join(folder, "backups", FILE_NAME),
+        "/inheritance:r",
+        "/grant:r",
+        `*${SID}:(F)`,
+      ]);
+      expect(existsSync(made.path)).toBe(true);
+    });
+
+    test("the path reaches PowerShell in the environment, never inside the script", async () => {
+      const { calls, spawn } = windowsPrograms(OWNER_ONLY);
+      await takeBackup(asWindows(spawn));
+      for (const call of calls.filter(asked)) {
+        expect(call.env?.FREEDUET_ACL_PATH).toBe(
+          join(folder, "backups", FILE_NAME),
+        );
+        expect(call.command.join(" ")).not.toContain(FILE_NAME);
+      }
+    });
+
+    test("a list that is not owner-only after the dump is a refusal, and the file is removed", async () => {
+      const { spawn } = windowsPrograms(
+        `D:AI(A;ID;FA;;;${SID})(A;ID;0x1200a9;;;BU)`,
+      );
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect((error as Error).message).toContain("not readable by you alone");
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test("when the access list cannot be set, the dump never starts and nothing is left", async () => {
+      const { calls, spawn } = windowsPrograms(OWNER_ONLY, 5);
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect((error as Error).message).toContain("could not be made private");
+      expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(
+        0,
+      );
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test("a PowerShell that fails to answer is a refusal too, not an accepted file", async () => {
+      const { spawn } = programs((call) => {
+        if (asked(call)) return { code: 1, stdout: "", stderr: "denied" };
+        if (call.command.includes("--version")) return version(16);
+        writeDump(call.stdoutFd as number);
+        return ok();
+      });
+      const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Refusal);
+      expect(readdirSync(join(folder, "backups"))).toEqual([]);
+    });
+
+    test("on any other platform the programs of the rule are never run, and the mode bits decide as before", async () => {
+      const { calls, spawn } = windowsPrograms(OWNER_ONLY);
+      const made = await takeBackup({ ...asWindows(spawn), platform: "linux" });
+      expect(calls.filter((call) => asked(call) || icacls(call))).toHaveLength(
+        0,
+      );
+      if (process.platform !== "win32")
+        expect(statSync(made.path).mode & 0o777).toBe(0o600);
+    });
+  });
+
+  // Real icacls and PowerShell: runs only in the Windows job of windows-native-suite.yml.
+  describe.skipIf(process.platform !== "win32")(
+    "with the real icacls and PowerShell",
+    () => {
+      let folder: string;
+      beforeEach(() => {
+        folder = mkdtempSync(join(tmpdir(), "adopt-backup-real-"));
+      });
+      afterEach(() => {
+        rmSync(folder, { recursive: true, force: true });
+      });
+
+      test("a new file inherits its folder's list, so it is not owner-only; restrictToOwner makes it so", async () => {
+        const file = join(folder, "secret.dump");
+        writeFileSync(file, "x");
+        expect(await isOwnerOnly(file, spawner)).toBe(false);
+        await restrictToOwner(file, spawner);
+        expect(await isOwnerOnly(file, spawner)).toBe(true);
+        expect(readFileSync(file, "utf8")).toBe("x"); // the owner still reads it
+      });
+
+      test("a whole takeBackup, with a stand-in for pg_dump only, ends with an owner-only file", async () => {
+        const spawn: Spawner = async (command, options) => {
+          if (command.includes("--version")) return version(16);
+          if (options?.stdoutFd !== undefined) {
+            writeDump(options.stdoutFd);
+            return ok();
+          }
+          return spawner(command, options);
+        };
+        const made = await takeBackup({
+          databaseUrl: URL_WITH_PASSWORD,
+          serverMajor: 16,
+          serverStartedAt: "1700000000",
+          directory: join(folder, "backups"),
+          composeDirectory: folder,
+          now: NOW,
+          spawn,
+        });
+        expect(await isOwnerOnly(made.path, spawner)).toBe(true);
+      });
+
+      test("a file with an open list is refused by the final look", async () => {
+        const file = join(folder, "open.dump");
+        writeFileSync(file, "x");
+        const grantAll = await spawner([
+          "icacls.exe",
+          file,
+          "/grant",
+          "*S-1-1-0:(R)",
+        ]);
+        expect(grantAll.code).toBe(0);
+        expect(await isOwnerOnly(file, spawner)).toBe(false);
+      });
+    },
   );
 });
