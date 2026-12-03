@@ -167,7 +167,8 @@ export function scrubCommand(command: string): string {
 export function scrubSecretShapes(text: string): string {
   if (text.length < 8) return text;
   let scrubbed = text;
-  for (const shape of TOKEN_SHAPES) scrubbed = scrubbed.replace(shape, REDACTED);
+  for (const shape of TOKEN_SHAPES)
+    scrubbed = scrubbed.replace(shape, REDACTED);
   scrubbed = scrubbed.replace(
     /\b(Bearer[ \t]+)[A-Za-z0-9._~+/=-]{20,}/g,
     (_m, lead) => `${lead}${REDACTED}`,

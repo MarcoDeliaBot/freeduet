@@ -13,6 +13,7 @@ import {
   offeredToken,
 } from "./authorisation";
 import { isPlainBotId } from "./bot-id";
+import { parseEngine } from "./browser-engine";
 import { browserRuntimeFromEnv } from "./browser-runtime";
 import { raiseChallenge, readChallengeSignal } from "./challenge";
 import {
@@ -23,9 +24,8 @@ import {
   TAKE_CONTROL_FIRST,
 } from "./control";
 import { describeHumanGesture } from "./demonstration";
-import { parseEngine } from "./browser-engine";
-import { createEngineChecker, EngineUnavailableError } from "./engine-check";
 import { handleEgressPolicyRequest, startEgressFilter } from "./egress";
+import { createEngineChecker, EngineUnavailableError } from "./engine-check";
 import { allowedHostsFrom, createHostGuard } from "./host-guard";
 import { identity } from "./identity";
 import {
@@ -34,6 +34,7 @@ import {
   type PagePurpose,
 } from "./navigation";
 import { collectPageLinks, composePageText, pageBaseUrl } from "./page-links";
+import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
 import {
@@ -44,14 +45,14 @@ import {
 } from "./request-validation";
 import { type InputMessage, startScreencast } from "./screencast";
 import {
+  fillUnlessSecret,
+  inputTypes,
   markElementSecret,
   maskSensitiveValues,
+  pressKeyUnlessSecret,
   SECRET_ATTRIBUTE,
   SENSITIVE_FIELD_SELECTOR,
   SecretFieldError,
-  fillUnlessSecret,
-  inputTypes,
-  pressKeyUnlessSecret,
   sensitiveRefs,
 } from "./secret-masking";
 import {
@@ -86,7 +87,6 @@ import {
   TurnBusyError,
   takesATurn,
 } from "./turns";
-import { closeProcessToChildren } from "./process-hardening";
 import { startVirtualDisplay } from "./virtual-display";
 import { applyWebBotAuthPush } from "./web-bot-auth";
 import {

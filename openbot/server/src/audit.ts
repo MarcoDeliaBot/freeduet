@@ -793,7 +793,9 @@ export function redactAuditPayload(value: unknown, key?: string): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([name, nestedValue]) => [
       name,
-      isSensitiveKey(name) ? "[REDACTED]" : redactAuditPayload(nestedValue, name),
+      isSensitiveKey(name)
+        ? "[REDACTED]"
+        : redactAuditPayload(nestedValue, name),
     ]),
   );
 }

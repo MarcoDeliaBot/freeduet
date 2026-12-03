@@ -38,7 +38,9 @@ test("a computer that cannot close its process says so, on Linux only", () => {
   expect(env).not.toHaveProperty("COMPUTER_TOKEN");
   expect(closeProcessToChildren({}, { platform: "darwin" }).closed).toBe(true);
   expect(
-    closeProcessToChildren({}, { platform: "linux", prctl: (o) => (o === 3 ? 1 : 0) })
-      .closed,
+    closeProcessToChildren(
+      {},
+      { platform: "linux", prctl: (o) => (o === 3 ? 1 : 0) },
+    ).closed,
   ).toBe(false);
 });

@@ -33,7 +33,9 @@ function libcPrctl(): Prctl {
   return (option, arg) => symbols.prctl(option, arg, 0, 0, 0);
 }
 
-export type HardeningResult = { closed: true } | { closed: false; reason: string };
+export type HardeningResult =
+  | { closed: true }
+  | { closed: false; reason: string };
 
 export function closeProcessToChildren(
   env: NodeJS.ProcessEnv = process.env,

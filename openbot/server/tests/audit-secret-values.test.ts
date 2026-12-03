@@ -7,7 +7,11 @@ const tail = (n: number) => "a1B2c3D4e5".repeat(Math.ceil(n / 10)).slice(0, n);
 const antKey = `${"sk-"}${"ant-"}${tail(40)}`;
 const ghToken = `${"gh"}${"p_"}${tail(36)}`;
 const awsKey = `${"AKI"}${"A"}${"ABCDEFGHIJKLMNOP"}`;
-const jwt = [`${"ey"}${"J"}${tail(12)}`, `${"ey"}${"J"}${tail(12)}`, tail(16)].join(".");
+const jwt = [
+  `${"ey"}${"J"}${tail(12)}`,
+  `${"ey"}${"J"}${tail(12)}`,
+  tail(16),
+].join(".");
 const pass = `pw-${tail(12)}`;
 
 describe("audit payload values", () => {
@@ -18,7 +22,12 @@ describe("audit payload values", () => {
       nested: [{ note: `token ${ghToken} and ${awsKey} and ${jwt}` }],
       url: `https://deploy:${pass}@git.example.test/repo.git`,
       header: `Authorization-ish Bearer ${tail(30)}`,
-    }) as Record<string, any>;
+    }) as {
+      action: string;
+      command: string;
+      nested: { note: string }[];
+      url: string;
+    };
     const text = JSON.stringify(out);
     for (const secret of [antKey, ghToken, awsKey, jwt, pass, tail(30)]) {
       expect(text).not.toContain(secret);
@@ -58,7 +67,11 @@ describe("audit payload values", () => {
   test("a field named for a passphrase is hidden whole", () => {
     expect(
       redactAuditPayload({ passphrase: pass, private_key: "x", kept: "y" }),
-    ).toEqual({ passphrase: "[REDACTED]", private_key: "[REDACTED]", kept: "y" });
+    ).toEqual({
+      passphrase: "[REDACTED]",
+      private_key: "[REDACTED]",
+      kept: "y",
+    });
   });
 });
 
