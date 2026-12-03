@@ -237,7 +237,7 @@ Describe 'a child of the launcher' -Skip:(-not $script:OnWindows) {
             Remove-Item -LiteralPath $out, $err -Force -ErrorAction SilentlyContinue
         }
     }
-    It 'is stopped only when it is ours: the same id with another start time is not' {
+    It 'knows a process by its id and its start time: the same id with another start time is not ours' {
         $log = Join-Path ([System.IO.Path]::GetTempPath()) ("fd-ping-" + [guid]::NewGuid().ToString('N'))
         $child = Start-Child -Exe (Join-Path $env:SystemRoot 'System32\ping.exe') -ArgumentList @('-n', '60', '127.0.0.1') -WorkingDirectory ([System.IO.Path]::GetTempPath()) `
             -Environment @{} -OutLog "$log.out" -ErrLog "$log.err"
@@ -256,24 +256,24 @@ Describe 'a child of the launcher' -Skip:(-not $script:OnWindows) {
             Remove-Item -LiteralPath "$log.out", "$log.err" -Force -ErrorAction SilentlyContinue
         }
     }
-    It 'ends with its job: the process and what it started, after the launcher is gone' {
-        $log = Join-Path ([System.IO.Path]::GetTempPath()) ("fd-job-" + [guid]::NewGuid().ToString('N'))
-        $jobName = 'FreeDuet-test-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+    It 'ends the process and what it started, and only when it is ours' {
+        $log = Join-Path ([System.IO.Path]::GetTempPath()) ("fd-tree-" + [guid]::NewGuid().ToString('N'))
         $child = Start-Child -Exe (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList @('/c', 'ping -n 120 127.0.0.1 > nul') -WorkingDirectory ([System.IO.Path]::GetTempPath()) `
             -Environment @{} -OutLog "$log.out" -ErrLog "$log.err"
         try {
-            Add-ToJob -JobName $jobName -Process $child | Should -BeTrue
             $grandchildren = @()
-            for ($i = 0; $i -lt 20 -and $grandchildren.Count -eq 0; $i++) {
+            for ($i = 0; $i -lt 30 -and $grandchildren.Count -eq 0; $i++) {
                 Start-Sleep -Milliseconds 250
-                $grandchildren = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($child.Id)" | ForEach-Object { $_.ProcessId })
+                $grandchildren = @(Get-DescendantIds -RootId $child.Id)
             }
             $grandchildren.Count | Should -BeGreaterThan 0
-            Stop-FreeDuetJob -JobName $jobName | Should -BeTrue
+            $identity = [pscustomobject](Get-ProcessIdentity -Process $child)
+            Stop-OurTree -Entry ([pscustomobject]@{ pid = $identity.pid; started = ($identity.started + 10000000) })
+            $child.HasExited | Should -BeFalse   # not ours by that record, so it was left alone
+            Stop-OurTree -Entry $identity
             Start-Sleep -Milliseconds 800
             $child.HasExited | Should -BeTrue
             foreach ($id in $grandchildren) { Get-Process -Id $id -ErrorAction SilentlyContinue | Should -BeNullOrEmpty }
-            Stop-FreeDuetJob -JobName $jobName | Should -BeFalse   # nothing is left in it
         } finally {
             if (-not $child.HasExited) { $child.Kill() }
             Remove-Item -LiteralPath "$log.out", "$log.err" -Force -ErrorAction SilentlyContinue

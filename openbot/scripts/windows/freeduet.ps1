@@ -9,7 +9,7 @@
             settings file, makes a Postgres cluster, starts it, runs the migrations, stops it again.
     start   Starts Postgres, runs the migrations, starts the server (it serves the app), the worker and
             agent-freeduet, and waits until each answers.
-    stop    Ends the server, the worker and agent-freeduet (everything they started with them), then stops Postgres
+    stop    Ends the server, the worker and agent-freeduet (and everything below each of them), then stops Postgres
             with pg_ctl stop -m fast. Needs no parameters: it reads what start recorded.
     status  Says what each part is doing. Exit 0 when all of them run, 1 when one does not.
     open    Opens the app in your browser, paired with this installation (the link is good once, for two minutes).
@@ -88,7 +88,6 @@ function Get-Context {
         ServerPort   = (Resolve-Port $ServerPort $cfg 'serverPort' $map['SERVER_PORT'] $script:DefaultPorts.Server)
         PostgresPort = (Resolve-Port $PostgresPort $cfg 'postgresPort' $map['POSTGRES_PORT'] $script:DefaultPorts.Postgres)
         AgentPort    = (Resolve-Port $AgentPort $cfg 'agentPort' $map['FREEDUET_PORT'] $script:DefaultPorts.Agent)
-        JobName      = (Get-JobName -DataDir $data)
     }
 }
 
@@ -321,16 +320,14 @@ function Invoke-Setup {
 # ---------------------------------------------------------------------------------------------------------------
 
 function Start-Part {
-    # Starts one child, puts it in the job, records it at once, and says how it went.
+    # Starts one child, records it at once (id and start time), and says how it went.
     param($Context, $Settings, $State, [string]$Name, [string]$Exe, [string[]]$ArgumentList, [string]$WorkingDirectory, [hashtable]$Environment)
     $out = Join-Path $Context.LogDir "$Name.out.log"
     $err = Join-Path $Context.LogDir "$Name.err.log"
     $process = Start-Child -Exe $Exe -ArgumentList $ArgumentList -WorkingDirectory $WorkingDirectory -Environment $Environment -OutLog $out -ErrLog $err
-    $inJob = Add-ToJob -JobName $Context.JobName -Process $process
     $State[$Name] = Get-ProcessIdentity -Process $process
     $State["${Name}Logs"] = @($out, $err)
     Save-State -Path $Context.StatePath -State $State
-    if (-not $inJob) { Say "  ${Name}: could not be put in the job object; stop will end it by its process id" 'Yellow' }
     return $process
 }
 
@@ -369,7 +366,7 @@ function Invoke-Start {
     foreach ($folder in $ctx.LogDir, $ctx.RunDir, $ctx.TempDir, (Join-Path $ctx.DataDir 'claude'), (Join-Path $ctx.DataDir 'agent-data')) { New-Folder $folder }
 
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
-    $state = @{ version = 1; dataDir = $ctx.DataDir; postgresBin = $settings.PostgresBin; pgData = $ctx.PgData; jobName = $ctx.JobName; logDir = $ctx.LogDir
+    $state = @{ version = 1; dataDir = $ctx.DataDir; postgresBin = $settings.PostgresBin; pgData = $ctx.PgData; logDir = $ctx.LogDir
         ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort } }
     Save-State -Path $ctx.StatePath -State $state
     try {
@@ -418,8 +415,7 @@ function Invoke-Stop {
     $parts = @('worker', 'agent', 'server')
     $ours = @($parts | Where-Object { Test-OurProcess -Entry $state.$_ })
     if ($ours.Count -gt 0) {
-        $null = Stop-FreeDuetJob -JobName $state.jobName
-        foreach ($name in $ours) { if (Test-OurProcess -Entry $state.$name) { Stop-OurTree -Entry $state.$name } }
+        foreach ($name in $ours) { Stop-OurTree -Entry $state.$name }
         for ($i = 1; $i -le 20; $i++) {
             if (@($parts | Where-Object { Test-OurProcess -Entry $state.$_ }).Count -eq 0) { break }
             Start-Sleep -Milliseconds 500

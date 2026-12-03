@@ -12,7 +12,8 @@
 #    Each child gets its own environment, built from an allowlist (Get-ServerEnv, Get-WorkerEnv, Get-AgentEnv),
 #    not a copy of the launcher's.
 #  - A process is stopped only when it is one the launcher started: its id AND its start time are in the state
-#    file, so a reused id is not ours. No process is ever stopped by its name.
+#    file, so a reused id is not ours. No process is ever stopped by its name. What it started is found by the
+#    parent link of each process and ended with it (Stop-OurTree).
 #  - The data folder is the person's alone (decision 10 of the design document, section 14.6).
 
 $script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230 }
@@ -358,63 +359,6 @@ function Invoke-Tool {
     return @{ Code = $code; Output = (($lines | Out-String).Trim()) }
 }
 
-function Initialize-JobType {
-    if ('FreeDuetJob' -as [type]) { return }
-    Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class FreeDuetJob {
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    static extern IntPtr CreateJobObject(IntPtr attributes, string name);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    static extern IntPtr OpenJobObject(uint access, bool inherit, string name);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool TerminateJobObject(IntPtr job, uint exitCode);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool CloseHandle(IntPtr handle);
-    // Puts a running process in the named job (made on first use). The job outlives this call and this script: it is
-    // destroyed when its last process has exited, and a descendant of a process in it is in it too.
-    public static bool Assign(string name, IntPtr process) {
-        IntPtr job = CreateJobObject(IntPtr.Zero, name);
-        if (job == IntPtr.Zero) return false;
-        bool ok = AssignProcessToJobObject(job, process);
-        CloseHandle(job);
-        return ok;
-    }
-    // Ends every process in the named job. False when there is no such job (nothing of ours is running in it).
-    public static bool Terminate(string name) {
-        IntPtr job = OpenJobObject(0x0008, false, name);
-        if (job == IntPtr.Zero) return false;
-        bool ok = TerminateJobObject(job, 1);
-        CloseHandle(job);
-        return ok;
-    }
-}
-'@
-}
-
-function Get-JobName {
-    # One job for each data folder, so two stacks on one PC (other data folders, other ports) never end each other.
-    param([string]$DataDir)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { $hash = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($DataDir.ToLowerInvariant())) } finally { $sha.Dispose() }
-    return ('FreeDuet-' + ((($hash | Select-Object -First 6) | ForEach-Object { $_.ToString('x2') }) -join ''))
-}
-
-function Add-ToJob {
-    param([string]$JobName, $Process)
-    Initialize-JobType
-    return [FreeDuetJob]::Assign($JobName, $Process.Handle)
-}
-
-function Stop-FreeDuetJob {
-    param([string]$JobName)
-    Initialize-JobType
-    return [FreeDuetJob]::Terminate($JobName)
-}
-
 function Get-ProcessIdentity {
     # What makes a process THIS one and not a later one with the same id: its id and its start time.
     param($Process)
@@ -430,11 +374,42 @@ function Test-OurProcess {
     try { return ($process.StartTime.ToFileTimeUtc() -eq [long]$Entry.started) } catch { return $false }
 }
 
+function Get-DescendantIds {
+    # Every process below $RootId, from one read of the process table: a child is counted only when it started
+    # after its parent did, so a parent id that Windows has given to a newer process is not followed.
+    param([int]$RootId)
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate)
+    $children = @{}
+    $created = @{}
+    foreach ($row in $all) {
+        $parent = [int]$row.ParentProcessId
+        if (-not $children.ContainsKey($parent)) { $children[$parent] = New-Object System.Collections.ArrayList }
+        [void]$children[$parent].Add($row)
+        $created[[int]$row.ProcessId] = $row.CreationDate
+    }
+    $found = New-Object System.Collections.Generic.HashSet[int]
+    $queue = New-Object System.Collections.Queue
+    $queue.Enqueue($RootId)
+    while ($queue.Count -gt 0) {
+        $id = [int]$queue.Dequeue()
+        if (-not $children.ContainsKey($id)) { continue }
+        foreach ($row in $children[$id]) {
+            $childId = [int]$row.ProcessId
+            if ($childId -ne $RootId -and $row.CreationDate -ge $created[$id] -and $found.Add($childId)) { $queue.Enqueue($childId) }
+        }
+    }
+    return @($found)
+}
+
 function Stop-OurTree {
-    # The fallback when the job could not be used: the process and everything it started, by id, only if it is ours.
+    # Ends a process of ours and everything below it, by id, and only when the process is ours (id and start time
+    # match the record). This is the launcher's way to end its children: a Job Object could not be used, because a
+    # job has a name only while a handle to it is open, and the launcher is gone long before `stop` runs.
     param($Entry)
     if (-not (Test-OurProcess -Entry $Entry)) { return }
+    $below = @(Get-DescendantIds -RootId ([int]$Entry.pid))
     $null = Invoke-Tool -Exe (Join-Path $env:SystemRoot 'System32\taskkill.exe') -ArgumentList @('/T', '/F', '/PID', "$($Entry.pid)")
+    foreach ($id in $below) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
 }
 
 function Read-State {
