@@ -22,7 +22,8 @@
 $script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230 }
 
 # The setting names a config file may hold, and the launcher parameter each one stands for.
-$script:ConfigKeys = @('dataDir', 'postgresBin', 'pgvectorDir', 'bun', 'python', 'claude', 'appDist', 'serverPort', 'postgresPort', 'agentPort')
+$script:ConfigKeys = @('dataDir', 'postgresBin', 'pgvectorDir', 'bun', 'python', 'claude', 'appDist', 'serverPort', 'postgresPort', 'agentPort',
+    'llamaServer', 'llamaServerSha256', 'brainPort', 'brainThreads', 'brainCatalog')
 
 # Names every child may have from the launcher's own environment: where Windows keeps itself and the person's
 # profile, and the program search path. Nothing here is a credential.
@@ -702,4 +703,264 @@ function Write-SecretFile {
 function Format-Mb {
     param([long]$Bytes)
     return ('{0} MB' -f [math]::Round($Bytes / 1MB))
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# The local brain (D298, docs/design/windows-native.md, section 16): a model that runs on this PC through llama-server
+# (PrismML's llama.cpp fork), reached over loopback only. Optional; never started or downloaded without the person's
+# command; offered only to a PC with at least 16 GB of RAM.
+# ---------------------------------------------------------------------------------------------------------------
+
+# 16 GB as the disk-and-memory makers count it (decimal): a "16 GB" PC reports about 15.4 to 16.9 GiB of usable memory in
+# CIM, which is 16.5 to 18.1 billion bytes, so a decimal 16,000,000,000 admits every 16 GB machine and no 12 GB one.
+$script:BrainMinRamBytes = [int64]16000000000
+$script:BrainDefaultPort = 8190
+# The ports agent-freeduet's own card check refuses for a local engine (engine_panel.py, _REFUSED_LOCAL_PORTS).
+$script:BrainRefusedPorts = @(2375, 2376, 3001, 3010, 3101, 3110, 4230, 4231, 4300, 4500, 5432)
+$script:BrainActions = @('status', 'install', 'verify', 'on', 'off')
+
+function Resolve-BrainAction {
+    # `freeduet.ps1 brain <action>`; no action is status.
+    param([string]$Action)
+    if ([string]::IsNullOrWhiteSpace($Action)) { return 'status' }
+    $a = $Action.Trim().ToLowerInvariant()
+    if ($script:BrainActions -notcontains $a) { throw "'$Action' is not a brain command. Use: brain $($script:BrainActions -join ' | brain ')." }
+    return $a
+}
+
+function Test-BrainRam {
+    param([int64]$Bytes)
+    return ($Bytes -ge $script:BrainMinRamBytes)
+}
+
+function Get-PhysicalRamBytes {
+    # The installed memory, from CIM. $null when it cannot be read.
+    try { return [int64](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory } catch { return $null }
+}
+
+function Get-PhysicalCoreCount {
+    # Physical cores, not logical ones: measured on a 16-core CPU, 16 threads gave 7.8 tokens/s and 32 gave 2.1.
+    try {
+        $sum = 0
+        foreach ($cpu in @(Get-CimInstance Win32_Processor -ErrorAction Stop)) { $sum += [int]$cpu.NumberOfCores }
+        if ($sum -ge 1) { return $sum }
+    } catch { }
+    return $null
+}
+
+function Resolve-BrainThreads {
+    # The person's number if given, else the physical cores; at least 1. If the cores cannot be read, half the
+    # logical processors (a common two-per-core PC), at least 1.
+    param([int]$Override, $Cores, [int]$Logical)
+    if ($Override -gt 0) { return $Override }
+    if ($null -ne $Cores -and [int]$Cores -ge 1) { return [int]$Cores }
+    return [math]::Max(1, [int][math]::Floor($Logical / 2))
+}
+
+function Test-BrainPortAllowed {
+    # $null when the port is fine, else the reason, in a sentence. The brain's port must not be one of FreeDuet's own
+    # (the three the launcher uses, or the list agent-freeduet refuses for a local engine), or the card would be refused.
+    param([int]$Port, [int[]]$Own = @())
+    if ($Port -lt 1024 -or $Port -gt 65535) { return "$Port is not a port this launcher will use (1024 to 65535)." }
+    if ($script:BrainRefusedPorts -contains $Port -or $Own -contains $Port) { return "Port $Port is one of FreeDuet's own, so the local brain cannot use it. Use another with -BrainPort." }
+    return $null
+}
+
+function Get-BrainCatalog {
+    # The pinned model: a JSON file (brain-model.json next to the launcher, or the person's own with -BrainCatalog).
+    # Every field is checked, so a bad file is refused and nothing is downloaded.
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "The model catalogue '$Path' does not exist." }
+    try { $c = [System.IO.File]::ReadAllText($Path) | ConvertFrom-Json } catch { throw "The model catalogue '$Path' is not valid JSON." }
+    foreach ($key in 'name', 'alias', 'file', 'url', 'sha256', 'size') {
+        if ($null -eq $c.$key -or "$($c.$key)" -eq '') { throw "The model catalogue '$Path' has no '$key'." }
+    }
+    if ($c.sha256 -notmatch '^[0-9a-f]{64}$') { throw "The model catalogue's sha256 must be 64 lower-case hex digits." }
+    if ($c.file -notmatch '^[A-Za-z0-9._-]+$' -or $c.file -like '*..*') { throw "The model catalogue's file name '$($c.file)' is not a plain file name." }
+    if ($c.alias -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$') { throw "The model catalogue's alias is not a plain name." }
+    # https, or plain http to this PC's own loopback (a test server); never plain http to anywhere else.
+    if ($c.url -notmatch '^https://' -and $c.url -notmatch '^http://(127\.0\.0\.1|localhost)(:\d+)?/') { throw 'The model catalogue must name an https address.' }
+    if ([int64]$c.size -lt 1) { throw "The model catalogue's size is not a size." }
+    return [pscustomobject]@{ Name = [string]$c.name; Alias = [string]$c.alias; File = [string]$c.file; Url = [string]$c.url; Sha256 = [string]$c.sha256; Size = [int64]$c.size }
+}
+
+function Get-FileSha256 {
+    # Streamed: the model is 6 GB.
+    param([string]$Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($Path)
+    try { return (([BitConverter]::ToString($sha.ComputeHash($stream))) -replace '-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $sha.Dispose() }
+}
+
+function Assert-BrainFile {
+    # The file must be exactly the pinned size and SHA-256. A file that is not is REMOVED and refused (fail closed): it
+    # is never loaded and never kept for a later start. Returns the hash.
+    param([string]$Path, [string]$Sha256, [int64]$Size)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "The model file '$Path' is missing." }
+    $actualSize = (Get-Item -LiteralPath $Path).Length
+    if ($actualSize -ne $Size) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw "The model file was $actualSize bytes, not the pinned $Size, so it was removed. Run brain install again."
+    }
+    $actual = Get-FileSha256 -Path $Path
+    if ($actual -ne $Sha256.ToLowerInvariant()) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw "The model file does not match its pinned SHA-256, so it was removed and will not be used. Run brain install again; if it happens again, the source may have changed."
+    }
+    return $actual
+}
+
+function Get-ResumeOffset {
+    # How many bytes of a partial download to keep: all of them while they are not more than the whole file, else none.
+    param([string]$PartPath, [int64]$Size)
+    if (-not (Test-Path -LiteralPath $PartPath -PathType Leaf)) { return [int64]0 }
+    $have = (Get-Item -LiteralPath $PartPath).Length
+    if ($have -gt $Size) { return [int64]0 }
+    return [int64]$have
+}
+
+function Invoke-BrainDownload {
+    # Downloads the pinned model to <Destination>.part, resuming a partial file with a Range request, then checks its size
+    # and SHA-256 (Assert-BrainFile removes it if either is wrong) and only then moves it to $Destination.
+    param($Spec, [string]$Destination, [scriptblock]$Report = { param($t) })
+    $part = "$Destination.part"
+    [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
+    $have = Get-ResumeOffset -PartPath $part -Size $Spec.Size
+    if ($have -eq 0 -and (Test-Path -LiteralPath $part)) { Remove-Item -LiteralPath $part -Force }
+    if ($have -lt $Spec.Size) {
+        $request = [System.Net.HttpWebRequest]::Create($Spec.Url)
+        $request.UserAgent = 'FreeDuet-launcher'
+        $request.Timeout = 60000
+        $request.ReadWriteTimeout = 60000
+        if ($have -gt 0) { $request.AddRange([int64]$have) }
+        $response = $request.GetResponse()
+        try {
+            $mode = [System.IO.FileMode]::Append
+            if ($have -gt 0 -and [int]$response.StatusCode -ne 206) { $have = 0; $mode = [System.IO.FileMode]::Create }
+            if ($have -eq 0) { $mode = [System.IO.FileMode]::Create }
+            if ($have -gt 0) { & $Report "resuming at $([math]::Round($have / 1MB)) MB" }
+            $out = New-Object System.IO.FileStream($part, $mode, [System.IO.FileAccess]::Write)
+            $in = $response.GetResponseStream()
+            try {
+                $buffer = New-Object byte[] (1MB)
+                $done = [int64]$have
+                $nextReport = $done + [int64]($Spec.Size / 20)
+                while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    $out.Write($buffer, 0, $n)
+                    $done += $n
+                    if ($done -ge $nextReport) { & $Report ('{0}% ({1} of {2} MB)' -f [math]::Floor(100 * $done / $Spec.Size), [math]::Round($done / 1MB), [math]::Round($Spec.Size / 1MB)); $nextReport = $done + [int64]($Spec.Size / 20) }
+                }
+            } finally { $out.Dispose(); if ($null -ne $in) { $in.Dispose() } }
+        } finally { $response.Close() }
+    }
+    & $Report 'checking the SHA-256'
+    $null = Assert-BrainFile -Path $part -Sha256 $Spec.Sha256 -Size $Spec.Size
+    Move-Item -LiteralPath $part -Destination $Destination -Force
+}
+
+function Get-BrainArgs {
+    # llama-server's command line: the flags openset-llm's own `serve` uses for one stream, with no web page, and ALWAYS
+    # on 127.0.0.1. The address is not a parameter: the model never listens on anything else.
+    param([string]$ModelPath, [int]$Threads, [int]$Port, [string]$Alias)
+    return @('-m', $ModelPath, '-t', "$Threads", '-c', '4096', '-ub', '256', '-np', '1', '--cache-ram', '0', '--ctx-checkpoints', '1',
+        '--reasoning', 'off', '--host', '127.0.0.1', '--port', "$Port", '--no-webui', '--alias', $Alias)
+}
+
+function Test-BrainBinary {
+    # With a pin (the SHA-256 of the SHA256SUMS.txt that sits next to llama-server.exe): the sums file must match the pin
+    # and every file it lists must match its line. Without a pin: 'unpinned' (the person's own build; said in status).
+    # Returns @{ Ok; Pinned; Detail }.
+    param([string]$ExePath, [string]$Pin)
+    $dir = Split-Path -Parent $ExePath
+    if ([string]::IsNullOrWhiteSpace($Pin)) { return @{ Ok = $true; Pinned = $false; Detail = 'not pinned (no llamaServerSha256 in the config)' } }
+    $sums = Join-Path $dir 'SHA256SUMS.txt'
+    if (-not (Test-Path -LiteralPath $sums -PathType Leaf)) { return @{ Ok = $false; Pinned = $true; Detail = "there is no SHA256SUMS.txt next to $ExePath" } }
+    if ((Get-FileSha256 -Path $sums) -ne $Pin.ToLowerInvariant()) { return @{ Ok = $false; Pinned = $true; Detail = 'SHA256SUMS.txt does not match the pinned llamaServerSha256' } }
+    $listed = $false
+    foreach ($line in [System.IO.File]::ReadAllLines($sums)) {
+        if ($line -notmatch '^([0-9a-f]{64})\s+\*?(\S.*)$') { continue }
+        $name = $Matches[2].Trim()
+        if ($name -match '[\\/]' -or $name -like '*..*') { return @{ Ok = $false; Pinned = $true; Detail = "SHA256SUMS.txt names '$name', which is not a file of that folder" } }
+        $file = Join-Path $dir $name
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf) -or (Get-FileSha256 -Path $file) -ne $Matches[1]) { return @{ Ok = $false; Pinned = $true; Detail = "$name does not match SHA256SUMS.txt" } }
+        if ($name -eq (Split-Path -Leaf $ExePath)) { $listed = $true }
+    }
+    if (-not $listed) { return @{ Ok = $false; Pinned = $true; Detail = 'SHA256SUMS.txt does not list the program itself' } }
+    return @{ Ok = $true; Pinned = $true; Detail = 'every file matches the pinned SHA256SUMS.txt' }
+}
+
+function Test-LlamaServerRuns {
+    # Runs `llama-server --version` with its input closed (an empty file), a time limit and its output in files, as the
+    # claude probe does, in the base environment plus a TEMP of our own. Returns @{ Ok; Detail }. Only that process is ended.
+    param([string]$ExePath, [string]$TempDir)
+    $stamp = [guid]::NewGuid().ToString('N')
+    if (-not (Test-Path -LiteralPath $TempDir)) { New-Item -ItemType Directory -Force -Path $TempDir | Out-Null }
+    $inFile = Join-Path $TempDir "brain-probe-$stamp.in"; $outFile = Join-Path $TempDir "brain-probe-$stamp.out"; $errFile = Join-Path $TempDir "brain-probe-$stamp.err"
+    try {
+        [System.IO.File]::WriteAllBytes($inFile, (New-Object byte[] 0))
+        $saved = Enter-ChildEnvironment -Environment @{ TEMP = $TempDir; TMP = $TempDir }
+        try {
+            $probe = Start-Process -FilePath $ExePath -ArgumentList @('--version') -WorkingDirectory $TempDir -RedirectStandardInput $inFile `
+                -RedirectStandardOutput $outFile -RedirectStandardError $errFile -PassThru -WindowStyle Hidden
+        } finally { Exit-ChildEnvironment -Saved $saved }
+        $null = $probe.Handle
+        if (-not $probe.WaitForExit(20000)) { Stop-OurTree -Entry ([pscustomobject](Get-ProcessIdentity -Process $probe)); return @{ Ok = $false; Detail = 'it did not answer --version in 20 s' } }
+        $text = ''
+        foreach ($f in $outFile, $errFile) { if (Test-Path -LiteralPath $f) { $text += [System.IO.File]::ReadAllText($f) } }
+        if ($probe.ExitCode -ne 0) { return @{ Ok = $false; Detail = "it exited with code $($probe.ExitCode): $(($text.Trim() -split "`n" | Select-Object -First 3) -join ' ')" } }
+        return @{ Ok = $true; Detail = (($text.Trim() -split "`n" | Select-Object -First 1)) }
+    } catch {
+        return @{ Ok = $false; Detail = "it could not be run: $($_.Exception.Message)" }
+    } finally { Remove-Item -LiteralPath $inFile, $outFile, $errFile -Force -ErrorAction SilentlyContinue }
+}
+
+function Read-BrainState { param([string]$Path) return (Read-State -Path $Path) }
+
+function Save-BrainState {
+    param([string]$Path, [hashtable]$State)
+    $dir = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    Save-State -Path $Path -State $State
+}
+
+function Get-BrainEnv {
+    # llama-server needs nothing of ours: the base names and a TEMP of its own. No secret, no token, no proxy name.
+    param([string]$TempDir)
+    return @{ TEMP = $TempDir; TMP = $TempDir }
+}
+
+function Invoke-AgentPanel {
+    # The agent's own route for a provider card, the one the app's page uses: PUT /engines/panel/llamacpp. The agent token
+    # comes from the settings map and goes only in a header; it is never printed. Returns @{ Code; Body }.
+    param([int]$AgentPort, [string]$Token, [string]$Method, [string]$Path, $Body = $null)
+    $headers = @{ 'x-openbot-agent-token' = $Token }
+    if ($null -ne $Body) { return (Get-Http -Url "http://127.0.0.1:$AgentPort$Path" -Method $Method -Headers $headers -Body ($Body | ConvertTo-Json -Compress) -TimeoutSeconds 20) }
+    return (Get-Http -Url "http://127.0.0.1:$AgentPort$Path" -Method $Method -Headers $headers -TimeoutSeconds 20)
+}
+
+function Connect-BrainCard {
+    # Switches the `llamacpp` card on and points it at the brain. The card joins the light assistants' chain at its end
+    # (engine_panel._set_chains appends), so the person's own order (D115) is never touched. Returns a sentence.
+    param([int]$AgentPort, [string]$Token, [int]$BrainPort, [string]$Alias)
+    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $true; baseUrl = "http://127.0.0.1:$BrainPort/v1"; model = $Alias }
+    if ($reply.Code -eq 200) { return 'connected: the llamacpp card is on and points at the brain (last in the light assistants'' chain)' }
+    $why = ''
+    try { $why = [string](($reply.Body | ConvertFrom-Json).error) } catch { }
+    if ($reply.Code -eq 0) { return 'NOT connected: agent-freeduet did not answer' }
+    return "NOT connected: agent-freeduet refused the card (HTTP $($reply.Code) $why)"
+}
+
+function Disconnect-BrainCard {
+    # Switches the card off only when it still points at OUR brain; a card the person set to another address is theirs.
+    param([int]$AgentPort, [string]$Token, [int]$BrainPort)
+    $state = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'GET' -Path '/engines/panel'
+    if ($state.Code -ne 200) { return 'the card was not touched (agent-freeduet did not answer)' }
+    $card = $null
+    try { $card = @(($state.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0] } catch { }
+    if ($null -eq $card -or -not $card.enabled) { return 'the llamacpp card was already off' }
+    if ([string]$card.baseUrl -ne "http://127.0.0.1:$BrainPort/v1") { return 'the llamacpp card points somewhere else (yours), so it was left alone' }
+    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $false }
+    if ($reply.Code -eq 200) { return 'the llamacpp card is off' }
+    return "the llamacpp card could not be switched off (HTTP $($reply.Code))"
 }

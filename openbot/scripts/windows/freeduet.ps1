@@ -18,6 +18,13 @@
             launcher never reads, copies or prints anything in it, and never opens your own %USERPROFILE%\.claude.
             `status` asks the CLI itself (claude auth status) whether it is signed in, and says only yes or no.
 
+    brain   The local brain (D298): a model on this PC, reached over loopback only, for PCs with at least 16 GB of RAM.
+              brain status    off or on, port, model and its hash, memory
+              brain install   downloads the pinned model (about 6 GB, resumable, SHA-256 checked) to <data>\brain
+              brain verify    checks the model file's SHA-256 again
+              brain on / off  turns it on (start runs it as one more recorded part and connects the llamacpp card) or off
+              -Force          installs on a PC below 16 GB of RAM (your own choice); -LlamaServer, -BrainPort, -BrainThreads
+
   This version has NO computers for the members (no browser, no shell, no files of their own): the launcher starts
   no computer host and no supervisor, and the app says so. That is the next piece of the Windows work.
 
@@ -36,7 +43,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Position = 0)][ValidateSet('setup', 'start', 'stop', 'status', 'open', 'login')][string]$Command = 'status',
+    [Parameter(Position = 0)][ValidateSet('setup', 'start', 'stop', 'status', 'open', 'login', 'brain')][string]$Command = 'status',
+    [Parameter(Position = 1)][string]$Action,
     [string]$Config,
     [string]$DataDir,
     [string]$PostgresBin,
@@ -49,6 +57,11 @@ param(
     [int]$PostgresPort,
     [int]$AgentPort,
     [string]$Language,
+    [string]$LlamaServer,
+    [string]$BrainCatalog,
+    [int]$BrainPort,
+    [int]$BrainThreads,
+    [switch]$Force,
     [switch]$BuildApp,
     [switch]$NoBrowser
 )
@@ -78,7 +91,7 @@ function Get-Context {
     $envPath = Join-Path $data 'freeduet.env'
     $map = Read-EnvFile -Path $envPath
     $appDist = [string](Resolve-Setting $AppDist $cfg 'appDist' (Join-Path $openbotRoot 'app\dist'))
-    return [pscustomobject]@{
+    $context = [pscustomobject]@{
         OpenbotRoot  = $openbotRoot
         Cfg          = $cfg
         DataDir      = $data
@@ -90,10 +103,18 @@ function Get-Context {
         StatePath    = (Join-Path $data 'run\state.json')
         PgData       = (Join-Path $data 'postgres\data')
         AppDist      = $appDist
+        BrainDir     = (Join-Path $data 'brain')
+        BrainState   = (Join-Path $data 'brain\brain.json')
+        BrainPort    = $null
         ServerPort   = (Resolve-Port $ServerPort $cfg 'serverPort' $map['SERVER_PORT'] $script:DefaultPorts.Server)
         PostgresPort = (Resolve-Port $PostgresPort $cfg 'postgresPort' $map['POSTGRES_PORT'] $script:DefaultPorts.Postgres)
         AgentPort    = (Resolve-Port $AgentPort $cfg 'agentPort' $map['FREEDUET_PORT'] $script:DefaultPorts.Agent)
     }
+    $stored = Read-BrainState -Path $context.BrainState
+    $storedPort = $null
+    if ($null -ne $stored) { $storedPort = $stored.port }
+    $context.BrainPort = (Resolve-Port $BrainPort $cfg 'brainPort' $storedPort $script:BrainDefaultPort)
+    return $context
 }
 
 function Get-Settings {
@@ -362,6 +383,8 @@ function Invoke-Setup {
             else { Say '  postgres: did NOT stop; run stop' 'Yellow' }
         }
     }
+    $offer = Get-BrainOffer -Context $ctx
+    if ($null -ne $offer) { Say $offer }
     Say 'Setup is done. Next: freeduet.ps1 start' 'Green'
 }
 
@@ -441,6 +464,8 @@ function Invoke-Start {
         $took = Wait-Http -Url "http://127.0.0.1:$($settings.AgentPort)/health" -Seconds 60 -Process $agent
         if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'agent.err.log'); throw "agent-freeduet did not answer on port $($settings.AgentPort) (logs in $($ctx.LogDir))." }
         Say "  agent-freeduet: answering after $took s (port $($settings.AgentPort))"
+        $brainLine = Start-BrainPart -Context $ctx -State $state -Map $map -LlamaExe (Get-LlamaServerPath -Context $ctx -Required $false)
+        if ($brainLine) { Say "  $brainLine" $(if ($brainLine -like 'brain: not started*') { 'Yellow' } else { 'Gray' }) }
         if (-not $settings.Claude) { Say '  claude: no claude.exe was given or found, so members will say Claude Code is not installed. Give -Claude.' 'Yellow' }
     } catch {
         Say "Start failed: $($_.Exception.Message)" 'Red'
@@ -464,7 +489,9 @@ function Invoke-Stop {
     $null = Assert-StateFolderPrivate -Context $ctx
     $state = Read-State -Path $ctx.StatePath
     if ($null -eq $state) { if (-not $Quiet) { Say 'Nothing recorded as running here.' }; return }
-    $parts = @('worker', 'agent', 'server')
+    $parts = @('brain', 'worker', 'agent', 'server')
+    $brainLine = Stop-BrainPart -Context $ctx -State $state -Map $ctx.EnvMap
+    if ($brainLine) { Say "  $brainLine" }
     $ours = @($parts | Where-Object { Test-OurProcess -Entry $state.$_ })
     if ($ours.Count -gt 0) {
         foreach ($name in $ours) { Stop-OurTree -Entry $state.$name }
@@ -587,6 +614,9 @@ function Invoke-Status {
         Say (Get-PartLine $name $up $detail)
         $allUp = $allUp -and $up
     }
+    $brain = Get-BrainLine -Context $ctx -State $state
+    Say $brain.Line
+    $allUp = $allUp -and $brain.Up
     Say 'computers      none    (this version has no computer for the members)'
     Say (Get-ClaudeLine -Context $ctx)
     if (-not $allUp) { exit 1 }
@@ -609,6 +639,215 @@ function Invoke-Open {
     Say 'Opened your browser. The link works once, for two minutes.' 'Green'
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# brain: the local model (D298). Optional. Offered only on a PC with at least 16 GB of RAM; nothing is downloaded or
+# started without the person's own command; the model listens on 127.0.0.1 only.
+# ---------------------------------------------------------------------------------------------------------------
+
+function Get-BrainSpec {
+    param($Context)
+    $default = Join-Path $PSScriptRoot 'brain-model.json'
+    $path = [string](Resolve-Setting $BrainCatalog $Context.Cfg 'brainCatalog' $default)
+    return @{ Spec = (Get-BrainCatalog -Path $path); Custom = ($path -ne $default) }
+}
+
+function Get-LlamaServerPath {
+    param($Context, [bool]$Required)
+    return (Find-Tool -Given ([string](Resolve-Setting $LlamaServer $Context.Cfg 'llamaServer' $null)) -Name 'llama-server' -Required $Required `
+        -Hint 'Give it with -LlamaServer or llamaServer in the config file: the llama-server.exe built by the CI job "local brain" (design document, section 16).')
+}
+
+function ConvertTo-StateTable {
+    # The state file read back as a hashtable, so a part can be added to it and it can be saved again.
+    param($State)
+    $h = @{}
+    foreach ($p in $State.PSObject.Properties) { $h[$p.Name] = $p.Value }
+    $ports = @{}
+    if ($null -ne $State.ports) { foreach ($p in $State.ports.PSObject.Properties) { $ports[$p.Name] = $p.Value } }
+    $h['ports'] = $ports
+    return $h
+}
+
+function Get-BrainOffer {
+    # One line, only when this PC qualifies and no brain is installed yet. Nothing else; no download.
+    param($Context)
+    $ram = Get-PhysicalRamBytes
+    if ($null -eq $ram -or -not (Test-BrainRam -Bytes $ram)) { return $null }
+    if (Test-Path -LiteralPath $Context.BrainState) { return $null }
+    return 'A local brain is available for this PC: freeduet.ps1 brain install, about 6 GB.'
+}
+
+function Get-BrainLine {
+    # The `status` line, and whether the brain counts as running. Off is not a failure.
+    param($Context, $State)
+    $b = Read-BrainState -Path $Context.BrainState
+    if ($null -eq $b -or -not $b.enabled) {
+        $offer = Get-BrainOffer -Context $Context
+        $tail = ''
+        if ($null -ne $offer) { $tail = ' (available for this PC: freeduet.ps1 brain install)' } elseif ($null -ne $b) { $tail = " (installed: $($b.file), turn on with brain on)" }
+        return @{ Line = "brain          off$tail"; Up = $true; Enabled = $false }
+    }
+    $port = [int]$b.port
+    if ($null -ne $State -and $null -ne $State.ports.brain) { $port = [int]$State.ports.brain }
+    $entry = $null
+    if ($null -ne $State) { $entry = $State.brain }
+    $up = Test-OurProcess -Entry $entry
+    $detail = "on, port $port, $($b.alias) (sha256 $($b.sha256.Substring(0, 12))...)"
+    if ($up) {
+        $p = Get-Process -Id ([int]$entry.pid) -ErrorAction SilentlyContinue
+        $answer = Get-Http -Url "http://127.0.0.1:$port/health" -TimeoutSeconds 3
+        $word = 'loading'
+        if ($answer.Code -eq 200) { $word = 'answering' }
+        $detail += ", pid $($entry.pid), memory $(Format-Mb $p.WorkingSet64) in use, $(Format-Mb $p.PrivateMemorySize64) private, /health $($answer.Code) ($word)"
+        return @{ Line = (Get-PartLine 'brain' $true $detail); Up = $true; Enabled = $true }
+    }
+    return @{ Line = (Get-PartLine 'brain' $false "$detail (turned on, but not running: start FreeDuet, or read brain.err.log)"); Up = $false; Enabled = $true }
+}
+
+function Start-BrainPart {
+    # Starts the brain as one more recorded child and connects the llamacpp card. A brain that cannot start NEVER stops
+    # FreeDuet: it says why and goes on without it. Returns a sentence.
+    param($Context, $State, $Map, [string]$LlamaExe)
+    $b = Read-BrainState -Path $Context.BrainState
+    if ($null -eq $b -or -not $b.enabled) { return $null }
+    $skip = { param($why) return "brain: not started. $why" }
+    try {
+        $spec = (Get-BrainSpec -Context $Context).Spec
+        $model = Join-Path $Context.BrainDir $spec.File
+        if (-not (Test-Path -LiteralPath $model -PathType Leaf)) { return (& $skip "The model file is missing. Run: freeduet.ps1 brain install") }
+        $item = Get-Item -LiteralPath $model
+        # The full SHA-256 was checked at install (and by `brain verify`); at every start the file must still be the one that
+        # was checked: same size, same time, and the pinned hash on record.
+        if ($b.sha256 -ne $spec.Sha256 -or [int64]$b.size -ne $item.Length -or [int64]$b.lastWriteTicks -ne $item.LastWriteTimeUtc.Ticks) {
+            return (& $skip 'The model file is not the one that was checked. Run: freeduet.ps1 brain verify (or brain install)')
+        }
+        if (-not $LlamaExe) { return (& $skip 'No llama-server.exe was given. Use -LlamaServer or llamaServer in the config file.') }
+        $pin = [string](Resolve-Setting $null $Context.Cfg 'llamaServerSha256' $null)
+        $binary = Test-BrainBinary -ExePath $LlamaExe -Pin $pin
+        if (-not $binary.Ok) { return (& $skip "llama-server.exe is not the pinned build: $($binary.Detail).") }
+        $why = Test-BrainPortAllowed -Port $Context.BrainPort -Own @($Context.ServerPort, $Context.PostgresPort, $Context.AgentPort)
+        if ($null -ne $why) { return (& $skip $why) }
+        if (-not (Test-PortFree -Port $Context.BrainPort)) { return (& $skip (Get-PortRefusal -Port $Context.BrainPort -What 'the local brain' -Parameter 'BrainPort' -Holder (Get-PortHolder -Port $Context.BrainPort))) }
+        $cores = Get-PhysicalCoreCount
+        $logical = 2
+        try { $logical = [int](Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors } catch { }
+        $threads = Resolve-BrainThreads -Override ([int](Resolve-Setting $BrainThreads $Context.Cfg 'brainThreads' 0)) -Cores $cores -Logical $logical
+        $out = Join-Path $Context.LogDir 'brain.out.log'
+        $err = Join-Path $Context.LogDir 'brain.err.log'
+        $process = Start-Child -Exe $LlamaExe -ArgumentList (Get-BrainArgs -ModelPath $model -Threads $threads -Port $Context.BrainPort -Alias $spec.Alias) `
+            -WorkingDirectory (Split-Path -Parent $LlamaExe) -Environment (Get-BrainEnv -TempDir $Context.TempDir) -OutLog $out -ErrLog $err
+        $State['brain'] = Get-ProcessIdentity -Process $process
+        $State['ports']['brain'] = $Context.BrainPort
+        Save-State -Path $Context.StatePath -State $State
+        Start-Sleep -Seconds 3
+        if ($process.HasExited) { Show-LogTail $err; return (& $skip "llama-server.exe exited at once (log: $err).") }
+        $connected = Connect-BrainCard -AgentPort $Context.AgentPort -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort $Context.BrainPort -Alias $spec.Alias
+        return "brain: loading the model on port $($Context.BrainPort) with $threads threads (about 20 to 60 s; status says when it answers). $connected"
+    } catch {
+        return (& $skip $_.Exception.Message)
+    }
+}
+
+function Stop-BrainPart {
+    param($Context, $State, $Map)
+    $line = $null
+    if ($null -ne $State -and $null -ne $State.brain -and (Test-OurProcess -Entry $State.brain)) {
+        if ($null -ne $State.agent -and (Test-OurProcess -Entry $State.agent)) {
+            $line = Disconnect-BrainCard -AgentPort ([int]$State.ports.agent) -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort ([int]$State.ports.brain)
+        }
+        Stop-OurTree -Entry $State.brain
+    }
+    return $line
+}
+
+function Invoke-Brain {
+    $action = Resolve-BrainAction -Action $Action
+    $ctx = Get-Context
+    $checked = Assert-StateFolderPrivate -Context $ctx
+    $state = Read-State -Path $ctx.StatePath
+    $b = Read-BrainState -Path $ctx.BrainState
+    switch ($action) {
+        'status' {
+            $r = Get-BrainLine -Context $ctx -State $state
+            Say $r.Line
+            $ram = Get-PhysicalRamBytes
+            if ($null -ne $ram) { Say ("  this PC: {0:n1} GB of RAM, {1}" -f ($ram / 1e9), $(if (Test-BrainRam -Bytes $ram) { 'enough for the brain (16 GB or more)' } else { 'below the 16 GB the brain asks for (brain install -Force is your own choice)' })) }
+            $exe = Get-LlamaServerPath -Context $ctx -Required $false
+            if ($null -ne $exe) { $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null)); Say "  program: $exe ($($bin.Detail))" }
+            if ($null -ne $b -and (Get-BrainSpec -Context $ctx).Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
+        }
+        'install' {
+            $ram = Get-PhysicalRamBytes
+            if (-not $Force) {
+                if ($null -eq $ram) { throw 'The memory of this PC could not be read, so the local brain is not offered. Use -Force if you know it has 16 GB or more.' }
+                if (-not (Test-BrainRam -Bytes $ram)) { throw ("This PC has {0:n1} GB of RAM. The local brain needs 16 GB or more, so it is not offered here. -Force installs it anyway, as your own choice." -f ($ram / 1e9)) }
+            }
+            $exe = Get-LlamaServerPath -Context $ctx -Required $true
+            $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null))
+            if (-not $bin.Ok) { throw "llama-server.exe is not the pinned build: $($bin.Detail)." }
+            $runs = Test-LlamaServerRuns -ExePath $exe -TempDir $ctx.TempDir
+            if (-not $runs.Ok) { throw "llama-server.exe does not run on this PC: $($runs.Detail)" }
+            Say "  program: $exe ($($runs.Detail); $($bin.Detail))"
+            $s = Get-BrainSpec -Context $ctx
+            $spec = $s.Spec
+            $why = Test-BrainPortAllowed -Port $ctx.BrainPort -Own @($ctx.ServerPort, $ctx.PostgresPort, $ctx.AgentPort)
+            if ($null -ne $why) { throw $why }
+            New-Folder $ctx.BrainDir
+            $model = Join-Path $ctx.BrainDir $spec.File
+            $needed = $spec.Size + [int64]1GB
+            $free = ([System.IO.DriveInfo](Split-Path -Qualifier $ctx.BrainDir)).AvailableFreeSpace
+            if (-not (Test-Path -LiteralPath $model) -and $free -lt $needed) { throw ("Not enough free disk space for the model: {0:n1} GB free, {1:n1} GB needed." -f ($free / 1e9), ($needed / 1e9)) }
+            if ($s.Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
+            if (Test-Path -LiteralPath $model) {
+                Say '  model: the file is already here, checking its SHA-256'
+                $null = Assert-BrainFile -Path $model -Sha256 $spec.Sha256 -Size $spec.Size
+            } else {
+                Say "  model: downloading $($spec.Name), $([math]::Round($spec.Size / 1e9, 1)) GB, from $(([uri]$spec.Url).Host) (it can be stopped and started again: it resumes)"
+                Invoke-BrainDownload -Spec $spec -Destination $model -Report { param($t) Say "    $t" }
+            }
+            $item = Get-Item -LiteralPath $model
+            $enabled = ($null -ne $b -and $b.enabled)
+            Save-BrainState -Path $ctx.BrainState -State @{ enabled = $enabled; port = $ctx.BrainPort; file = $spec.File; alias = $spec.Alias; sha256 = $spec.Sha256; size = $item.Length
+                lastWriteTicks = $item.LastWriteTimeUtc.Ticks; installedUtc = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; custom = $s.Custom }
+            Say 'The model is installed and its SHA-256 matches. Next: freeduet.ps1 brain on' 'Green'
+        }
+        'verify' {
+            if ($null -eq $b) { throw 'The brain is not installed. Run: freeduet.ps1 brain install' }
+            $spec = (Get-BrainSpec -Context $ctx).Spec
+            $model = Join-Path $ctx.BrainDir $spec.File
+            Say '  checking the SHA-256 of the model (a minute)'
+            $null = Assert-BrainFile -Path $model -Sha256 $spec.Sha256 -Size $spec.Size
+            $item = Get-Item -LiteralPath $model
+            $b2 = @{}; foreach ($p in $b.PSObject.Properties) { $b2[$p.Name] = $p.Value }
+            $b2['size'] = $item.Length; $b2['lastWriteTicks'] = $item.LastWriteTimeUtc.Ticks; $b2['sha256'] = $spec.Sha256
+            Save-BrainState -Path $ctx.BrainState -State $b2
+            Say 'The model file matches its pinned SHA-256.' 'Green'
+        }
+        'on' {
+            if ($null -eq $b) { throw 'The brain is not installed. Run: freeduet.ps1 brain install' }
+            $b2 = @{}; foreach ($p in $b.PSObject.Properties) { $b2[$p.Name] = $p.Value }
+            $b2['enabled'] = $true; $b2['port'] = $ctx.BrainPort
+            Save-BrainState -Path $ctx.BrainState -State $b2
+            Say 'The brain is on. It starts with FreeDuet.' 'Green'
+            if ($null -ne $state -and (Test-OurProcess -Entry $state.agent)) {
+                $table = ConvertTo-StateTable -State $state
+                $line = Start-BrainPart -Context $ctx -State $table -Map $ctx.EnvMap -LlamaExe (Get-LlamaServerPath -Context $ctx -Required $false)
+                Say "  $line"
+            } else { Say '  FreeDuet is not running; the next start runs it.' }
+        }
+        'off' {
+            if ($null -ne $b) {
+                $b2 = @{}; foreach ($p in $b.PSObject.Properties) { $b2[$p.Name] = $p.Value }
+                $b2['enabled'] = $false
+                Save-BrainState -Path $ctx.BrainState -State $b2
+            }
+            $line = Stop-BrainPart -Context $ctx -State $state -Map $ctx.EnvMap
+            if ($line) { Say "  $line" }
+            Say 'The brain is off. The model stays on disk; brain on turns it back on.' 'Green'
+        }
+    }
+}
+
 try {
     switch ($Command) {
         'setup'  { Invoke-Setup }
@@ -617,6 +856,7 @@ try {
         'status' { Invoke-Status }
         'open'   { Invoke-Open }
         'login'  { Invoke-Login }
+        'brain'  { Invoke-Brain }
     }
 } catch {
     Write-Host "FreeDuet: $($_.Exception.Message)" -ForegroundColor Red

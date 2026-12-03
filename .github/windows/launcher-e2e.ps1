@@ -17,7 +17,8 @@ param(
   [Parameter(Mandatory)][string]$Bun,
   [Parameter(Mandatory)][string]$Claude,
   [Parameter(Mandatory)][string]$FakeRecords,
-  [Parameter(Mandatory)][string]$OutDir
+  [Parameter(Mandatory)][string]$OutDir,
+  [switch]$SkipBrain
 )
 $ErrorActionPreference = 'Continue'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -146,9 +147,9 @@ $map = Read-EnvFile -Path $envPath
 Check 'status before start says down and exits 1' { (Invoke-Launcher -Arguments @('status', '-Config', $configPath)).Code -eq 1 }
 
 # --- the first start --------------------------------------------------------------------------------------------------
-function Test-Running([string]$When) {
+function Test-Running([string]$When, [string]$Cfg = $configPath) {
   $usedBefore = Get-UsedMb
-  $r = Invoke-Launcher -Arguments @('start', '-Config', $configPath) -TimeoutSeconds 420
+  $r = Invoke-Launcher -Arguments @('start', '-Config', $Cfg) -TimeoutSeconds 420
   Number "$When start seconds (the launcher's own wall clock, Postgres and migrations included)" ([math]::Round($r.Seconds, 1))
   Check "$When start finished" { $r.Code -eq 0 }
   Check "$When start printed no secret" { -not ($secretValues | Where-Object { $r.Output.Contains($_) }) }
@@ -248,6 +249,87 @@ $null = Test-Running 'second'
 Check 'the second start answers /health' { (Get-Http -Url "$server/health").Code -eq 200 }
 $stop2 = Invoke-Launcher -Arguments @('stop')
 Check 'the second stop finished' { $stop2.Code -eq 0 }
+
+
+# --- the local brain (D298): a stand-in llama-server.exe and a stand-in model, no download of 6 GB --------------------------
+if (-not $SkipBrain) {
+  $fakeDir = Join-Path $OutDir 'fake-llama'
+  & (Join-Path $PSScriptRoot 'fake-llama.ps1') -Bun $Bun -OutDir $fakeDir
+  $sumsPin = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $fakeDir 'SHA256SUMS.txt')).Hash.ToLower()
+  $modelDir = Join-Path $OutDir 'fake-model'
+  New-Item -ItemType Directory -Force -Path $modelDir | Out-Null
+  $bytes = New-Object byte[] (3MB + 12345); (New-Object System.Random 42).NextBytes($bytes)
+  [System.IO.File]::WriteAllBytes((Join-Path $modelDir 'fake.gguf'), $bytes)
+  $modelSha = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $modelDir 'fake.gguf')).Hash.ToLower()
+  $filePort = 18765
+  $fileLog = Join-Path $OutDir 'file-server.log'
+  $catalog = @{ name = 'fake'; alias = 'fake-brain'; file = 'fake.gguf'; url = "http://127.0.0.1:$filePort/fake.gguf"; sha256 = $modelSha; size = $bytes.Length }
+  $catalogPath = Join-Path $OutDir 'brain-catalog.json'
+  $badPath = Join-Path $OutDir 'brain-catalog-bad.json'
+  $noBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json), $noBom)
+  $bad = $catalog.Clone(); $bad.sha256 = ('0' * 64)
+  [System.IO.File]::WriteAllText($badPath, ($bad | ConvertTo-Json), $noBom)
+  $brainConfig = Join-Path $OutDir 'tools-brain.json'
+  $cfg = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
+  $cfg | Add-Member -NotePropertyName llamaServer -NotePropertyValue (Join-Path $fakeDir 'llama-server.exe')
+  $cfg | Add-Member -NotePropertyName llamaServerSha256 -NotePropertyValue $sumsPin
+  $cfg | Add-Member -NotePropertyName brainCatalog -NotePropertyValue $catalogPath
+  $cfg | Add-Member -NotePropertyName brainPort -NotePropertyValue 8190
+  [System.IO.File]::WriteAllText($brainConfig, ($cfg | ConvertTo-Json), $noBom)
+  $fileServer = Start-Process -FilePath $Bun -ArgumentList @((Quote (Join-Path $fakeDir 'file-server.ts')), (Quote $modelDir), "$filePort", (Quote $fileLog)) -PassThru -WindowStyle Hidden
+  $null = $fileServer.Handle
+  Start-Sleep -Seconds 2
+  $brainData = Join-Path $dataDir 'brain'
+  try {
+    $st = Invoke-Launcher -Arguments @('brain', 'status', '-Config', $brainConfig)
+    Check 'brain status, before anything: exit 0, says off, and nothing is running on the brain port' { ($st.Code -eq 0) -and ($st.Output -match 'brain\s+off') -and (Test-PortFree -Port 8190) }
+    $badRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $badPath)
+    Check 'brain install with a wrong SHA-256 is refused, and the file and its .part are removed' { ($badRun.Code -eq 1) -and ($badRun.Output -like '*does not match its pinned SHA-256*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    # A partial file of 1 MB: the install must resume with a Range request, not start again.
+    New-Item -ItemType Directory -Force -Path $brainData | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), [byte[]]$bytes[0..(1MB - 1)])
+    Remove-Item -LiteralPath $fileLog -Force -ErrorAction SilentlyContinue
+    $inst = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig)
+    Check 'brain install (this runner has 16 GB, so it is offered) resumes a partial download and checks the SHA-256' { ($inst.Code -eq 0) -and ((Get-Content -Raw -LiteralPath $fileLog) -like "*range=bytes=$(1MB)-*") -and ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $brainData 'fake.gguf')).Hash.ToLower() -eq $modelSha) -and -not (Test-Path -LiteralPath (Join-Path $brainData 'fake.gguf.part')) }
+    $onStopped = Invoke-Launcher -Arguments @('brain', 'on', '-Config', $brainConfig)
+    Check 'brain on while FreeDuet is stopped says it starts with FreeDuet' { ($onStopped.Code -eq 0) -and ($onStopped.Output -like '*next start*') }
+    $null = Test-Running 'brain on' $brainConfig
+    $fakeArgsFile = Join-Path $fakeDir 'args.txt'
+    $answered = $false
+    for ($i = 0; $i -lt 40; $i++) { if ((Get-Http -Url 'http://127.0.0.1:8190/health').Code -eq 200) { $answered = $true; break }; Start-Sleep -Seconds 1 }
+    Check 'the brain answers /health on its own port after start' { $answered }
+    $cores = Get-PhysicalCoreCount
+    $argsText = (Get-Content -Raw -LiteralPath $fakeArgsFile) -replace "`r", ''
+    Check 'the brain is started on 127.0.0.1 only, with the physical core count as threads, no web page, the model from <data>\brain' { ($argsText -match "(?m)^--host\n127\.0\.0\.1$") -and ($argsText -match "(?m)^-t\n$cores$") -and ($argsText -match "(?m)^--port\n8190$") -and ($argsText -like '*--no-webui*') -and ($argsText -like "*$brainData*fake.gguf*") }
+    Check 'the brain listens on loopback and on no other address' { $l = @(Get-NetTCPConnection -LocalPort 8190 -State Listen -ErrorAction SilentlyContinue); ($l.Count -ge 1) -and (@($l | Where-Object { $_.LocalAddress -notin '127.0.0.1' }).Count -eq 0) }
+    $envNames = (Get-Content -Raw -LiteralPath (Join-Path $fakeDir 'env.txt')) -split "`r?`n"
+    Check 'the brain was given no secret and no database address' { -not ($envNames | Where-Object { $_ -match 'TOKEN|SECRET|KEY|PASSWORD|DATABASE_URL|ANTHROPIC|^POSTGRES' }) }
+    $mapNow = Read-EnvFile -Path $envPath
+    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN'] }
+    $card = @(($panel.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
+    Check 'the llamacpp card is on and points at the brain, through the agent''s own route' { $card.enabled -and ($card.baseUrl -eq 'http://127.0.0.1:8190/v1') -and ($card.model -eq 'fake-brain') }
+    $stB = Invoke-Launcher -Arguments @('status', '-Config', $brainConfig)
+    Check 'status says the brain is on and answering, with port, model hash and memory, and exits 0' { ($stB.Code -eq 0) -and ($stB.Output -match 'brain\s+running\s+on, port 8190, fake-brain \(sha256 [0-9a-f]{12}') -and ($stB.Output -like '*/health 200 (answering)*') -and ($stB.Output -like '*memory*') }
+    $offLive = Invoke-Launcher -Arguments @('brain', 'off', '-Config', $brainConfig)
+    Start-Sleep -Seconds 2
+    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN'] }
+    $card = @(($panel.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
+    Check 'brain off while running stops the brain, switches the card off, and keeps the model on disk' { ($offLive.Code -eq 0) -and (Test-PortFree -Port 8190) -and (-not $card.enabled) -and (Test-Path -LiteralPath (Join-Path $brainData 'fake.gguf')) }
+    $onLive = Invoke-Launcher -Arguments @('brain', 'on', '-Config', $brainConfig)
+    Check 'brain on while running starts it and connects the card at once' { ($onLive.Code -eq 0) -and ($onLive.Output -like '*connected*') }
+    $stopB = Invoke-Launcher -Arguments @('stop')
+    Start-Sleep -Seconds 2
+    Check 'stop ends the brain too, and its port is free' { ($stopB.Code -eq 0) -and (Test-PortFree -Port 8190) }
+    # With the brain off the launcher is what it was: start must not run it and the card is left alone.
+    $null = Invoke-Launcher -Arguments @('brain', 'off', '-Config', $brainConfig)
+    $null = Test-Running 'brain off again' $brainConfig
+    Check 'with the brain off, start runs nothing on the brain port' { Test-PortFree -Port 8190 }
+    $null = Invoke-Launcher -Arguments @('stop')
+  } finally {
+    if ($null -ne $fileServer -and -not $fileServer.HasExited) { Stop-Process -Id $fileServer.Id -Force -ErrorAction SilentlyContinue }
+  }
+}
 
 # --- a data folder that somebody else can read is refused ------------------------------------------------------------------
 $g = icacls $dataDir /grant '*S-1-5-32-545:(OI)(CI)R' 2>&1
