@@ -18,6 +18,12 @@ name: windows native suite
 # D294 (phase 4a) adds `launcher`: the PowerShell launcher (openbot/scripts/windows) end to end, with no Docker:
 # setup, start, the server, the app, a member turn with a stand-in claude.exe, stop, and nothing left running.
 #
+# D298 (phase 5a) adds the job `brain-build`: llama-server.exe of the "local brain" built from a pinned
+# commit with MSVC (and a best-effort variant with the openset-llm kernels), then run with the real model on the
+# runner, measured. They are heavy (a build, a 6 GB model), so they run only when asked for by hand: `only` is
+# `brain` (build and run) or `brain-build` (build only). The launcher's own part (Pester and the end-to-end run with the
+# brain off and on) is in `launcher`.
+#
 # Runs by hand and on a pull request that changes this file, its scripts, the design document, the Python
 # service or the launcher. It is not part of `verify`. By hand, `only` runs one job (empty: all of them).
 
@@ -25,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "One job to run: suite, pgvector, agent-freeduet, claude-cli or launcher. Empty: all of them."
+        description: "One job to run: suite, pgvector, agent-freeduet, claude-cli, launcher, brain (build and run) or brain-build (build only). Empty: all but the brain jobs."
         required: false
         default: ""
         type: string
@@ -361,6 +367,114 @@ jobs:
   # sets FreeDuet up, starts it, and stops it, and everything it checks is a line of the job summary. The claude.exe
   # is a stand-in (no login exists in CI). The runner's Postgres programs are used as the "Postgres bin folder" and
   # pgvector is built by this workflow, as in the other jobs. The launcher runs in Windows PowerShell 5.1.
+  # D298. llama-server.exe from the pinned fork, in CI, for Windows x64, CPU only.
+  brain-build:
+    if: github.event_name == 'workflow_dispatch' && (inputs.only == 'brain' || inputs.only == 'brain-build')
+    name: local brain, llama-server.exe (${{ matrix.variant }})
+    runs-on: windows-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fork]
+    env:
+      # The fork and the commit that openset-llm's install.sh builds (FORK_SHA there). Read from its install.sh on
+      # 3 December 2026; brain-build.ps1 checks that the pinned openset-llm commit still names this one.
+      FORK_URL: https://github.com/PrismML-Eng/llama.cpp
+      FORK_SHA: e3de715222b2667c54a267441159a5729f11155e
+      OPENSET_URL: https://github.com/opensetlabs/openset-llm
+      OPENSET_SHA: 521d8b00edf08819373840da448897244a384678
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - name: Build llama-server.exe
+        shell: pwsh
+        timeout-minutes: 70
+        run: |
+          .github/windows/brain-build.ps1 -Variant ${{ matrix.variant }} -OutDir (Join-Path $env:RUNNER_TEMP 'llama-server-${{ matrix.variant }}')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Upload the program, its licences and its checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 5
+        with:
+          name: llama-server-windows-x64-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}\llama-server-${{ matrix.variant }}.zip
+            ${{ runner.temp }}\llama-server-${{ matrix.variant }}.zip.sha256
+          retention-days: 30
+          if-no-files-found: error
+
+      # The real model on the runner: speed, memory, one chat completion and one tool call (not for `brain-build`).
+      - name: Read the model's pin
+        id: pin
+        if: inputs.only != 'brain-build'
+        shell: pwsh
+        run: |
+          $c = Get-Content -Raw openbot/scripts/windows/brain-model.json | ConvertFrom-Json
+          "sha=$($c.sha256)" | Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8
+
+      # The model is cached by its own SHA-256, so a changed pin is a different cache entry.
+      - name: Cache the model
+        id: cache
+        if: inputs.only != 'brain-build'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}\brain-model
+          key: brain-model-${{ steps.pin.outputs.sha }}
+
+      - name: Download the model, fail closed on a wrong SHA-256
+        if: inputs.only != 'brain-build' && steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $c = Get-Content -Raw openbot/scripts/windows/brain-model.json | ConvertFrom-Json
+          $dir = Join-Path $env:RUNNER_TEMP 'brain-model'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $part = Join-Path $dir ($c.file + '.part')
+          curl.exe --fail --location --retry 5 --retry-delay 10 --continue-at - --output $part $c.url
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::the download failed'; exit 1 }
+          $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $part).Hash.ToLower()
+          Write-Host "downloaded $((Get-Item $part).Length) bytes, sha256 $got, pinned $($c.sha256)"
+          if ($got -ne $c.sha256) { Remove-Item -Force $part; Write-Host '::error::the downloaded model does not match its pinned SHA-256'; exit 1 }
+          Move-Item -LiteralPath $part -Destination (Join-Path $dir $c.file)
+
+      - name: Unpack the program, checking the zip's SHA-256 first
+        if: inputs.only != 'brain-build'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'llama-server-${{ matrix.variant }}.zip'
+          $want = ((Get-Content ($zip + '.sha256')) -split '\s+')[0]
+          $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
+          if ($got -ne $want) { Write-Host "::error::the zip's SHA-256 is $got, its checksum file says $want"; exit 1 }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'brain-bin')
+
+      - name: Measure
+        if: inputs.only != 'brain-build'
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          $c = Get-Content -Raw openbot/scripts/windows/brain-model.json | ConvertFrom-Json
+          .github/windows/brain-measure.ps1 -BinDir (Join-Path $env:RUNNER_TEMP 'brain-bin') `
+            -ModelFile (Join-Path $env:RUNNER_TEMP "brain-model\$($c.file)") -CatalogFile openbot/scripts/windows/brain-model.json `
+            -OutFile (Join-Path $env:RUNNER_TEMP 'brain-measure.json') -Label '${{ matrix.variant }}'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Upload the measurements and the server's logs
+        if: always() && inputs.only != 'brain-build'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 3
+        with:
+          name: brain-measure-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}\brain-measure.json
+            ${{ runner.temp }}\brain-*.err.log
+          retention-days: 30
+          if-no-files-found: warn
+
   launcher:
     if: github.event_name != 'workflow_dispatch' || inputs.only == '' || inputs.only == 'launcher'
     name: launcher end to end on a hosted Windows runner
