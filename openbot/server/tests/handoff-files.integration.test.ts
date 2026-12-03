@@ -387,7 +387,11 @@ describe("the asking Bot reads a copy in its own computer, and nothing else of t
 
   test("nothing else of the colleague's workspace reaches the asker; the asker's computer is only written, the colleague's only read", async () => {
     const files = await irisFiles();
-    expect(files.every((file) => file.startsWith(`in/${kaiId}/`))).toBe(true);
+    expect(
+      files.every((file) =>
+        file.replaceAll("\\", "/").startsWith(`in/${kaiId}/`),
+      ),
+    ).toBe(true);
     for (const file of files)
       expect(
         await readFile(join(dirs.get(irisId) as string, file), "utf8"),
