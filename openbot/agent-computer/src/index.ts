@@ -86,6 +86,7 @@ import {
   TurnBusyError,
   takesATurn,
 } from "./turns";
+import { closeProcessToChildren } from "./process-hardening";
 import { startVirtualDisplay } from "./virtual-display";
 import { applyWebBotAuthPush } from "./web-bot-auth";
 import {
@@ -137,6 +138,18 @@ const COMPUTER_TOKEN = process.env.COMPUTER_TOKEN?.trim();
 if (!COMPUTER_TOKEN) {
   console.error(
     "COMPUTER_TOKEN is not set. This process drives a browser holding real logins and will not start without the secret its caller must present.",
+  );
+  process.exit(1);
+}
+/*
+ * The token is held in the constant above from here on. Take it out of the environment and close
+ * the process to the programs it runs, so a Bot's shell cannot read it from `/proc/<pid>/environ`
+ * (D301). On Linux a computer that cannot do both refuses to start, as with a missing token.
+ */
+const hardening = closeProcessToChildren();
+if (!hardening.closed) {
+  console.error(
+    `The computer could not close its process to the commands it runs (${hardening.reason}), so a command could read COMPUTER_TOKEN. It will not start.`,
   );
   process.exit(1);
 }

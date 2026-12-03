@@ -158,6 +158,8 @@ const NEVER_PASSED = new Set([
   "LD_LIBRARY_PATH",
   "LD_AUDIT",
   "PS4",
+  // The computer's own secret: naming it would hand the Bot the way past approvals (D301).
+  "COMPUTER_TOKEN",
 ]);
 
 function extraShellEnvNames(raw: string | undefined): readonly string[] {
