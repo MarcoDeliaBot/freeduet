@@ -353,13 +353,26 @@ export function parseAclLines(stdout: string): AclRead | null {
 }
 
 /**
- * Whether an access list is the owner-only one: protected, one allow entry, for the user, not inherited.
- * Pure, so the rule can be tried with any list on any system.
+ * The two principals of Windows that can always read a file of the person's: the system itself and the local
+ * Administrators group (its members can take ownership of any file). They are what root is on Linux, where a
+ * mode of 0600 does not keep root out either, so a list that holds them besides the person is still "private".
+ */
+const ALWAYS_ABLE = ["S-1-5-18", "S-1-5-32-544"];
+
+/**
+ * Whether an access list is the owner-only one: protected (nothing inherited from the folder), every entry an allow
+ * entry of its own, the user among them, and nobody else but the system and the Administrators group. Pure, so the
+ * rule can be tried with any list on any system.
  */
 export function isOwnerOnlyAcl(read: AclRead): boolean {
-  if (!read.protectedList || read.rules.length !== 1) return false;
-  const [rule] = read.rules;
-  return rule.type === "Allow" && !rule.inherited && rule.sid === read.user;
+  if (!read.protectedList) return false;
+  if (!read.rules.some((rule) => rule.sid === read.user)) return false;
+  return read.rules.every(
+    (rule) =>
+      rule.type === "Allow" &&
+      !rule.inherited &&
+      (rule.sid === read.user || ALWAYS_ABLE.includes(rule.sid)),
+  );
 }
 
 /** Gives the file to the running user alone. Throws with the reason when it cannot. */

@@ -635,7 +635,7 @@ const OWNER_ONLY = [
 const read = (...lines: string[]) => parseAclLines(lines.join("\n"));
 
 describe("the owner-only rule on Windows (an access list, not mode bits)", () => {
-  test("an access list is owner-only when it is protected and holds one allow entry for the user", () => {
+  test("an access list is owner-only when it is protected and holds allow entries of its own for the user (and, as root is on Linux, the system and the Administrators group)", () => {
     const mine = read(
       `user ${SID}`,
       "protected True",
@@ -651,6 +651,15 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
       "rule Allow S-1-5-18 False",
     );
     expect(isOwnerOnlyAcl(system as NonNullable<typeof system>)).toBe(true);
+    // What icacls leaves on a file of a normal account: the person, the system and the Administrators group.
+    const usual = read(
+      `user ${SID}`,
+      "protected True",
+      "rule Allow S-1-5-18 False",
+      "rule Allow S-1-5-32-544 False",
+      `rule Allow ${SID} False`,
+    );
+    expect(isOwnerOnlyAcl(usual as NonNullable<typeof usual>)).toBe(true);
   });
 
   test("anything else is not: inherited, a second entry, another person, a deny entry, no entry at all", () => {
@@ -664,7 +673,14 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
       `user ${SID}`,
       "protected True",
       `rule Allow ${SID} False`,
-      "rule Allow S-1-5-32-544 False",
+      "rule Allow S-1-5-32-544 True", // Administrators, but inherited
+    );
+    not(`user ${SID}`, "protected True", "rule Allow S-1-5-18 False"); // the system alone: the person is not in the list
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Deny S-1-5-32-544 False",
     );
     not(
       `user ${SID}`,

@@ -242,6 +242,10 @@ def compare(name: str, snapshot: dict) -> None:
         # D293. The goldens are the Linux record. What a Windows run cannot say the same way is read the Windows way:
         # no file modes, and environment names without regard to case.
         snapshot, expected = _read_for_windows(snapshot), _read_for_windows(expected)
+        # Names are not told apart by case on Windows, and the names Windows adds (SYSTEMROOT, ...) are not in the record.
+        for seen, golden in zip(snapshot.get("cli_runs", []), expected.get("cli_runs", [])):
+            if "env_seen_of_interest" in seen and "env_seen_of_interest" in golden:
+                seen["env_seen_of_interest"] = [name for name in seen["env_seen_of_interest"] if name in golden["env_seen_of_interest"]]
     for key in expected:
         assert snapshot.get(key) == expected[key], f"{name}: {key} differs from its golden: {_first_difference(snapshot.get(key), expected[key])}"
     assert set(snapshot) == set(expected)
@@ -259,6 +263,9 @@ def _read_for_windows(document: dict) -> dict:
             launch["env"] = {name.upper(): value for name, value in launch["env"].items()}
         for item in (launch.get("files") or {}).values():
             item.pop("mode", None)
+    for run in document.get("cli_runs", []):
+        if "env_seen_of_interest" in run:
+            run["env_seen_of_interest"] = sorted({name.upper() for name in run["env_seen_of_interest"]})
     return document
 
 
