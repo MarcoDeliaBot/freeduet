@@ -51,6 +51,7 @@ describe("runtime capabilities", () => {
       localEvaluation: false,
       transcription: false,
       voice: false,
+      computers: false,
       // Names only. The sign-in screen reads this to know which buttons to draw.
       authProviders: ["google"],
       // A boolean, not a list: naming the registered providers would tell anybody who loads the
@@ -78,6 +79,7 @@ describe("runtime capabilities", () => {
       "localEvaluation",
       "transcription",
       "voice",
+      "computers",
       "authProviders",
       "ssoConfigured",
       "ssoRequired",

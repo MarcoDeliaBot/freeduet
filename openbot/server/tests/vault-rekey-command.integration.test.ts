@@ -59,6 +59,11 @@ import {
   snapshot,
 } from "./support/vault-fixture";
 
+// D294: skipped on Windows. These tests stand in `start.sh` functions and `/bin/sh` scripts, which the native
+// Windows launcher (openbot/scripts/windows/freeduet.ps1) does not use. The launcher has no `rekey` command yet:
+// it is the follow-up named in docs/design/windows-native.md, section 15, and these files run there when it has one.
+const suite = process.platform === "win32" ? describe.skip : describe;
+
 /**
  * `bun scripts/rekey-vault.ts`, run for real against a real database (docs/design/vault-rekey.md).
  *
@@ -264,7 +269,7 @@ const mode = async (path: string) => (await stat(path)).mode & 0o777;
 // Who may run it, and when
 // ---------------------------------------------------------------------------------------------------
 
-describe("before it does anything", () => {
+suite("before it does anything", () => {
   test("without --yes it says in words what it would do, and does nothing", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -578,7 +583,7 @@ describe("before it does anything", () => {
 // The check
 // ---------------------------------------------------------------------------------------------------
 
-describe("the check (no --apply)", () => {
+suite("the check (no --apply)", () => {
   test("reports counts, changes nothing, writes no file and prints no secret", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -683,7 +688,7 @@ describe("the check (no --apply)", () => {
 // Changing the key
 // ---------------------------------------------------------------------------------------------------
 
-describe("--apply", () => {
+suite("--apply", () => {
   test("seals every value again, writes the new key into .env, and leaves a backup only the owner can read", async () => {
     const { root, envPath, text } = await installation();
     await stageDump();
@@ -816,7 +821,7 @@ describe("--apply", () => {
   });
 });
 
-describe("--apply, when it cannot finish", () => {
+suite("--apply, when it cannot finish", () => {
   test("without a pg_dump it stops before changing anything, and leaves nothing behind", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -1075,389 +1080,398 @@ describe("--apply, when it cannot finish", () => {
   });
 });
 
-describe("--apply, when .env cannot be written after the database was changed", () => {
-  async function failedWrite() {
-    const installed = await installation();
-    await stageDump();
-    const ran = await runIn(installed.root, ["--apply", "--yes"], {
-      writeSetting: async () => {
-        throw new Error("EACCES: permission denied, rename");
-      },
+suite(
+  "--apply, when .env cannot be written after the database was changed",
+  () => {
+    async function failedWrite() {
+      const installed = await installation();
+      await stageDump();
+      const ran = await runIn(installed.root, ["--apply", "--yes"], {
+        writeSetting: async () => {
+          throw new Error("EACCES: permission denied, rename");
+        },
+      });
+      const names = await filesIn(installed.root);
+      const keyFile = names.find((name) =>
+        name.startsWith(".env.vault-new-key-"),
+      );
+      return {
+        ...installed,
+        ran,
+        names,
+        keyFile: join(installed.root, keyFile ?? ""),
+      };
+    }
+
+    test("it says so, keeps the new key in a private file, prints the way to finish, and prints no key", async () => {
+      const { envPath, text, ran, names, keyFile } = await failedWrite();
+      const newKey = (await readFile(keyFile, "utf8")).trim();
+
+      expect(ran.code).toBe(EXIT.keyNotWritten);
+      expect(ran.err).toContain("The new key could NOT be written into .env");
+      expect(ran.err).toContain("do not start FreeDuet until .env has it");
+      expect(ran.err).toContain("bun scripts/rekey-vault.ts --apply --yes");
+      expect(ran.err).toContain(manualRecoveryCommand(envPath, keyFile));
+      expectNothingSecret(ran.text, [newKey]);
+      // The key file is private, holds a key that is not the example, and is what the database is sealed with.
+      expect(
+        names.filter((name) => name.startsWith(".env.vault-new-key-")),
+      ).toHaveLength(1);
+      expect(await mode(keyFile)).toBe(0o600);
+      expect(isValidKey(newKey)).toBe(true);
+      expect(isPublishedExampleKey(newKey)).toBe(false);
+      expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
+      // And .env is exactly what it was, so it never holds a key the rows do not match.
+      expect(await readFile(envPath, "utf8")).toBe(text);
     });
-    const names = await filesIn(installed.root);
-    const keyFile = names.find((name) =>
-      name.startsWith(".env.vault-new-key-"),
-    );
-    return {
-      ...installed,
-      ran,
-      names,
-      keyFile: join(installed.root, keyFile ?? ""),
-    };
-  }
 
-  test("it says so, keeps the new key in a private file, prints the way to finish, and prints no key", async () => {
-    const { envPath, text, ran, names, keyFile } = await failedWrite();
-    const newKey = (await readFile(keyFile, "utf8")).trim();
+    test("the printed command puts the key into .env the way start.sh would", async () => {
+      const { envPath, text, keyFile } = await failedWrite();
+      const newKey = (await readFile(keyFile, "utf8")).trim();
 
-    expect(ran.code).toBe(EXIT.keyNotWritten);
-    expect(ran.err).toContain("The new key could NOT be written into .env");
-    expect(ran.err).toContain("do not start FreeDuet until .env has it");
-    expect(ran.err).toContain("bun scripts/rekey-vault.ts --apply --yes");
-    expect(ran.err).toContain(manualRecoveryCommand(envPath, keyFile));
-    expectNothingSecret(ran.text, [newKey]);
-    // The key file is private, holds a key that is not the example, and is what the database is sealed with.
-    expect(
-      names.filter((name) => name.startsWith(".env.vault-new-key-")),
-    ).toHaveLength(1);
-    expect(await mode(keyFile)).toBe(0o600);
-    expect(isValidKey(newKey)).toBe(true);
-    expect(isPublishedExampleKey(newKey)).toBe(false);
-    expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
-    // And .env is exactly what it was, so it never holds a key the rows do not match.
-    expect(await readFile(envPath, "utf8")).toBe(text);
-  });
+      const child = Bun.spawn(
+        ["bash", "-c", manualRecoveryCommand(envPath, keyFile)],
+        {
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      );
+      expect(await child.exited).toBe(0);
 
-  test("the printed command puts the key into .env the way start.sh would", async () => {
-    const { envPath, text, keyFile } = await failedWrite();
-    const newKey = (await readFile(keyFile, "utf8")).trim();
-
-    const child = Bun.spawn(
-      ["bash", "-c", manualRecoveryCommand(envPath, keyFile)],
-      {
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    expect(await child.exited).toBe(0);
-
-    const after = await readFile(envPath, "utf8");
-    expect(after).toBe(replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey));
-    expect(await mode(envPath)).toBe(0o600);
-    expect(
-      await opensWith(settingFrom(after, "KEY_ENCRYPTION_KEY")),
-    ).toMatchObject({
-      sealed: 7,
-      open: 7,
+      const after = await readFile(envPath, "utf8");
+      expect(after).toBe(replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey));
+      expect(await mode(envPath)).toBe(0o600);
+      expect(
+        await opensWith(settingFrom(after, "KEY_ENCRYPTION_KEY")),
+      ).toMatchObject({
+        sealed: 7,
+        open: 7,
+      });
     });
-  });
 
-  test("the printed command works on a .env that holds nothing but the key", async () => {
-    const { root, envPath, keyFile } = await failedWrite();
-    await writeFile(envPath, `KEY_ENCRYPTION_KEY=${EXAMPLE_KEY}\n`);
-    const newKey = (await readFile(keyFile, "utf8")).trim();
-    expect(root).toBeTruthy();
+    test("the printed command works on a .env that holds nothing but the key", async () => {
+      const { root, envPath, keyFile } = await failedWrite();
+      await writeFile(envPath, `KEY_ENCRYPTION_KEY=${EXAMPLE_KEY}\n`);
+      const newKey = (await readFile(keyFile, "utf8")).trim();
+      expect(root).toBeTruthy();
 
-    const child = Bun.spawn([
-      "bash",
-      "-c",
-      manualRecoveryCommand(envPath, keyFile),
-    ]);
-    expect(await child.exited).toBe(0);
-    expect(await readFile(envPath, "utf8")).toBe(
-      `KEY_ENCRYPTION_KEY=${newKey}\n`,
-    );
-  });
+      const child = Bun.spawn([
+        "bash",
+        "-c",
+        manualRecoveryCommand(envPath, keyFile),
+      ]);
+      expect(await child.exited).toBe(0);
+      expect(await readFile(envPath, "utf8")).toBe(
+        `KEY_ENCRYPTION_KEY=${newKey}\n`,
+      );
+    });
 
-  test("the check says an earlier run was left half done, and changes nothing", async () => {
-    const { root, envPath, text, keyFile } = await failedWrite();
-    const before = await snapshot(database);
+    test("the check says an earlier run was left half done, and changes nothing", async () => {
+      const { root, envPath, text, keyFile } = await failedWrite();
+      const before = await snapshot(database);
 
-    const ran = await runIn(root, ["--yes"]);
+      const ran = await runIn(root, ["--yes"]);
 
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.out).toContain(
-      "An earlier run sealed all 7 saved secrets with the new key",
-    );
-    expect(ran.out).toContain("Run it again with --apply --yes");
-    expect(await snapshot(database)).toBe(before);
-    expect(await readFile(envPath, "utf8")).toBe(text);
-    expect((await readFile(keyFile, "utf8")).length).toBeGreaterThan(0);
-  });
+      expect(ran.code).toBe(EXIT.ok);
+      expect(ran.out).toContain(
+        "An earlier run sealed all 7 saved secrets with the new key",
+      );
+      expect(ran.out).toContain("Run it again with --apply --yes");
+      expect(await snapshot(database)).toBe(before);
+      expect(await readFile(envPath, "utf8")).toBe(text);
+      expect((await readFile(keyFile, "utf8")).length).toBeGreaterThan(0);
+    });
 
-  test("run again with --apply it finishes: the key goes into .env, the database is not touched, and the key file is removed", async () => {
-    const { root, envPath, text, keyFile, names } = await failedWrite();
-    const newKey = (await readFile(keyFile, "utf8")).trim();
-    const before = await snapshot(database);
-    const backups = names.filter((name) =>
-      name.startsWith(".env.vault-backup-"),
-    );
+    test("run again with --apply it finishes: the key goes into .env, the database is not touched, and the key file is removed", async () => {
+      const { root, envPath, text, keyFile, names } = await failedWrite();
+      const newKey = (await readFile(keyFile, "utf8")).trim();
+      const before = await snapshot(database);
+      const backups = names.filter((name) =>
+        name.startsWith(".env.vault-backup-"),
+      );
 
-    const ran = await runIn(root, ["--apply", "--yes"]);
+      const ran = await runIn(root, ["--apply", "--yes"]);
 
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.out).toContain(
-      "Done. The new key is in .env. The database was not changed.",
-    );
-    expect(await snapshot(database)).toBe(before);
-    expect(await readFile(envPath, "utf8")).toBe(
-      replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
-    );
-    expect(await mode(envPath)).toBe(0o600);
-    const after = await filesIn(root);
-    expect(after.some((name) => name.startsWith(".env.vault-new-key-"))).toBe(
-      false,
-    );
-    // The backup of the first run is still the only one: finishing made no second.
-    expect(
-      after.filter((name) => name.startsWith(".env.vault-backup-")),
-    ).toEqual(backups);
-    expectNothingSecret(ran.text, [newKey]);
-  });
+      expect(ran.code).toBe(EXIT.ok);
+      expect(ran.out).toContain(
+        "Done. The new key is in .env. The database was not changed.",
+      );
+      expect(await snapshot(database)).toBe(before);
+      expect(await readFile(envPath, "utf8")).toBe(
+        replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
+      );
+      expect(await mode(envPath)).toBe(0o600);
+      const after = await filesIn(root);
+      expect(after.some((name) => name.startsWith(".env.vault-new-key-"))).toBe(
+        false,
+      );
+      // The backup of the first run is still the only one: finishing made no second.
+      expect(
+        after.filter((name) => name.startsWith(".env.vault-backup-")),
+      ).toEqual(backups);
+      expectNothingSecret(ran.text, [newKey]);
+    });
 
-  /**
-   * A writer that does its work and leaves the file that holds the key unremovable (a directory in its
-   * place does that for a user who is root as well as for one who is not), which is what a failing disk
-   * or a locked file would be when the command comes to remove it.
-   */
-  const writesThenBlocksTheKeyFile =
-    (root: string): NonNullable<RekeyOptions["writeSetting"]> =>
-    async (path, name, value) => {
-      await writeSetting(path, name, value);
-      const kept = (await filesIn(root)).find((file) =>
+    /**
+     * A writer that does its work and leaves the file that holds the key unremovable (a directory in its
+     * place does that for a user who is root as well as for one who is not), which is what a failing disk
+     * or a locked file would be when the command comes to remove it.
+     */
+    const writesThenBlocksTheKeyFile =
+      (root: string): NonNullable<RekeyOptions["writeSetting"]> =>
+      async (path, name, value) => {
+        await writeSetting(path, name, value);
+        const kept = (await filesIn(root)).find((file) =>
+          file.startsWith(".env.vault-new-key-"),
+        );
+        await rm(join(root, kept ?? ""), { force: true });
+        await mkdir(join(root, kept ?? "", "in-the-way"), { recursive: true });
+      };
+
+    test("a key file that cannot be removed after everything else is done is said, and the run is not taken for one that changed nothing", async () => {
+      const { root, envPath, text } = await installation();
+      await stageDump();
+
+      const ran = await runIn(root, ["--apply", "--yes"], {
+        writeSetting: writesThenBlocksTheKeyFile(root),
+      });
+
+      const newKey = settingFrom(
+        await readFile(envPath, "utf8"),
+        "KEY_ENCRYPTION_KEY",
+      );
+      expect(isPublishedExampleKey(newKey)).toBe(false);
+      expect(ran.code).toBe(EXIT.ok);
+      expect(ran.text).not.toContain("Nothing was changed");
+      expect(ran.out).toContain("Done. The new key is in .env.");
+      expect(ran.err).toContain(
+        "The file that kept the new key could not be removed",
+      );
+      const left = (await filesIn(root)).find((file) =>
         file.startsWith(".env.vault-new-key-"),
       );
-      await rm(join(root, kept ?? ""), { force: true });
-      await mkdir(join(root, kept ?? "", "in-the-way"), { recursive: true });
-    };
-
-  test("a key file that cannot be removed after everything else is done is said, and the run is not taken for one that changed nothing", async () => {
-    const { root, envPath, text } = await installation();
-    await stageDump();
-
-    const ran = await runIn(root, ["--apply", "--yes"], {
-      writeSetting: writesThenBlocksTheKeyFile(root),
+      expect(ran.err).toContain(join(root, left ?? ""));
+      expect(ran.err).toContain("delete it yourself");
+      expect(await readFile(envPath, "utf8")).toBe(
+        replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
+      );
+      expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
+      expectNothingSecret(ran.text, [newKey]);
     });
 
-    const newKey = settingFrom(
-      await readFile(envPath, "utf8"),
-      "KEY_ENCRYPTION_KEY",
-    );
-    expect(isPublishedExampleKey(newKey)).toBe(false);
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.text).not.toContain("Nothing was changed");
-    expect(ran.out).toContain("Done. The new key is in .env.");
-    expect(ran.err).toContain(
-      "The file that kept the new key could not be removed",
-    );
-    const left = (await filesIn(root)).find((file) =>
-      file.startsWith(".env.vault-new-key-"),
-    );
-    expect(ran.err).toContain(join(root, left ?? ""));
-    expect(ran.err).toContain("delete it yourself");
-    expect(await readFile(envPath, "utf8")).toBe(
-      replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
-    );
-    expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
-    expectNothingSecret(ran.text, [newKey]);
-  });
+    test("the same when it is the run that finishes an earlier one", async () => {
+      const { root, envPath, text, keyFile } = await failedWrite();
+      const newKey = (await readFile(keyFile, "utf8")).trim();
 
-  test("the same when it is the run that finishes an earlier one", async () => {
-    const { root, envPath, text, keyFile } = await failedWrite();
-    const newKey = (await readFile(keyFile, "utf8")).trim();
-
-    const ran = await runIn(root, ["--apply", "--yes"], {
-      writeSetting: writesThenBlocksTheKeyFile(root),
-    });
-
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.text).not.toContain("Nothing was changed");
-    expect(ran.out).toContain(
-      "Done. The new key is in .env. The database was not changed.",
-    );
-    expect(ran.err).toContain(
-      "The file that kept the new key could not be removed",
-    );
-    expect(await readFile(envPath, "utf8")).toBe(
-      replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
-    );
-    expectNothingSecret(ran.text, [newKey]);
-  });
-
-  test("something that connected after the commit may hold the old key: it is named, and stopping it comes before starting FreeDuet", async () => {
-    const { root, envPath, text } = await installation();
-    await stageDump();
-    let latecomer: ReturnType<typeof postgres> | undefined;
-
-    const ran = await runIn(root, ["--apply", "--yes"], {
-      // The moment between the commit and the new key reaching .env, which is when a server that comes
-      // up by itself reads the old key and keeps it in memory. start.sh leaves a running server alone.
-      writeSetting: async (path, name, value) => {
-        latecomer = postgres(throwaway.url, {
-          max: 1,
-          onnotice: () => {},
-          connection: { application_name: "a-server-that-came-up-by-itself" },
-        });
-        await latecomer`select 1`;
-        await writeSetting(path, name, value);
-      },
-    });
-    await latecomer?.end({ timeout: 5 });
-
-    const newKey = settingFrom(
-      await readFile(envPath, "utf8"),
-      "KEY_ENCRYPTION_KEY",
-    );
-    // The work itself is done, and said to be.
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.out).toContain("Done. The new key is in .env.");
-    expect(await readFile(envPath, "utf8")).toBe(
-      replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
-    );
-    expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
-    // And what came up meanwhile is named, with what to do about it, before the step that starts FreeDuet.
-    expect(ran.err).toContain("came up while this was running");
-    expect(ran.err).toContain("a-server-that-came-up-by-itself");
-    expect(ran.err).toContain("start.sh does not restart a server");
-    expect(ran.out).toContain(
-      "1. Stop what came up (bash scripts/stop.sh), then start FreeDuet again: bash scripts/start.sh",
-    );
-    expect(ran.out).not.toContain("1. Start FreeDuet again");
-    expectNothingSecret(ran.text, [newKey]);
-  });
-
-  test("a FreeDuet server that answers after the commit is named too", async () => {
-    const { root, port } = await installation();
-    await stageDump();
-    let server: ReturnType<typeof Bun.serve> | undefined;
-    try {
       const ran = await runIn(root, ["--apply", "--yes"], {
-        // Free when the command began, which is what its first check saw, and up by the time it looks again.
-        writeSetting: async (path, name, value) => {
-          server = Bun.serve({
-            port,
-            hostname: "127.0.0.1",
-            fetch: (request) =>
-              new URL(request.url).pathname === "/api/capabilities"
-                ? Response.json({ durableHistory: true })
-                : new Response("not found", { status: 404 }),
-          });
-          await writeSetting(path, name, value);
-        },
+        writeSetting: writesThenBlocksTheKeyFile(root),
       });
 
       expect(ran.code).toBe(EXIT.ok);
+      expect(ran.text).not.toContain("Nothing was changed");
+      expect(ran.out).toContain(
+        "Done. The new key is in .env. The database was not changed.",
+      );
+      expect(ran.err).toContain(
+        "The file that kept the new key could not be removed",
+      );
+      expect(await readFile(envPath, "utf8")).toBe(
+        replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
+      );
+      expectNothingSecret(ran.text, [newKey]);
+    });
+
+    test("something that connected after the commit may hold the old key: it is named, and stopping it comes before starting FreeDuet", async () => {
+      const { root, envPath, text } = await installation();
+      await stageDump();
+      let latecomer: ReturnType<typeof postgres> | undefined;
+
+      const ran = await runIn(root, ["--apply", "--yes"], {
+        // The moment between the commit and the new key reaching .env, which is when a server that comes
+        // up by itself reads the old key and keeps it in memory. start.sh leaves a running server alone.
+        writeSetting: async (path, name, value) => {
+          latecomer = postgres(throwaway.url, {
+            max: 1,
+            onnotice: () => {},
+            connection: { application_name: "a-server-that-came-up-by-itself" },
+          });
+          await latecomer`select 1`;
+          await writeSetting(path, name, value);
+        },
+      });
+      await latecomer?.end({ timeout: 5 });
+
+      const newKey = settingFrom(
+        await readFile(envPath, "utf8"),
+        "KEY_ENCRYPTION_KEY",
+      );
+      // The work itself is done, and said to be.
+      expect(ran.code).toBe(EXIT.ok);
       expect(ran.out).toContain("Done. The new key is in .env.");
-      expect(ran.err).toContain(`a FreeDuet server answers on port ${port}`);
+      expect(await readFile(envPath, "utf8")).toBe(
+        replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
+      );
+      expect(await opensWith(newKey)).toMatchObject({ sealed: 7, open: 7 });
+      // And what came up meanwhile is named, with what to do about it, before the step that starts FreeDuet.
+      expect(ran.err).toContain("came up while this was running");
+      expect(ran.err).toContain("a-server-that-came-up-by-itself");
+      expect(ran.err).toContain("start.sh does not restart a server");
       expect(ran.out).toContain(
         "1. Stop what came up (bash scripts/stop.sh), then start FreeDuet again: bash scripts/start.sh",
       );
-    } finally {
-      await server?.stop(true);
-    }
-  });
+      expect(ran.out).not.toContain("1. Start FreeDuet again");
+      expectNothingSecret(ran.text, [newKey]);
+    });
 
-  test("the run that finishes an earlier one says the same of what came up while it wrote the key", async () => {
-    const { root, envPath, text, keyFile } = await failedWrite();
-    const newKey = (await readFile(keyFile, "utf8")).trim();
-    let latecomer: ReturnType<typeof postgres> | undefined;
-
-    const ran = await runIn(root, ["--apply", "--yes"], {
-      writeSetting: async (path, name, value) => {
-        latecomer = postgres(throwaway.url, {
-          max: 1,
-          onnotice: () => {},
-          connection: { application_name: "a-server-that-came-up-by-itself" },
+    test("a FreeDuet server that answers after the commit is named too", async () => {
+      const { root, port } = await installation();
+      await stageDump();
+      let server: ReturnType<typeof Bun.serve> | undefined;
+      try {
+        const ran = await runIn(root, ["--apply", "--yes"], {
+          // Free when the command began, which is what its first check saw, and up by the time it looks again.
+          writeSetting: async (path, name, value) => {
+            server = Bun.serve({
+              port,
+              hostname: "127.0.0.1",
+              fetch: (request) =>
+                new URL(request.url).pathname === "/api/capabilities"
+                  ? Response.json({ durableHistory: true })
+                  : new Response("not found", { status: 404 }),
+            });
+            await writeSetting(path, name, value);
+          },
         });
-        await latecomer`select 1`;
-        await writeSetting(path, name, value);
-      },
-    });
-    await latecomer?.end({ timeout: 5 });
 
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.out).toContain(
-      "Done. The new key is in .env. The database was not changed.",
-    );
-    expect(await readFile(envPath, "utf8")).toBe(
-      replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
-    );
-    expect(ran.err).toContain("came up while this was running");
-    expect(ran.err).toContain("a-server-that-came-up-by-itself");
-    expect(ran.out).toContain(
-      "Next: stop what came up (bash scripts/stop.sh), then start FreeDuet again (bash scripts/start.sh)",
-    );
-    expectNothingSecret(ran.text, [newKey]);
-  });
-
-  // Not new behaviour: holds before the change above and after it, so that it cannot cry wolf.
-  test("when nothing came up meanwhile the run says nothing of the kind, and the first step is to start FreeDuet", async () => {
-    const { root } = await installation();
-    await stageDump();
-
-    const ran = await runIn(root, ["--apply", "--yes"]);
-
-    expect(ran.code).toBe(EXIT.ok);
-    expect(ran.err).toBe("");
-    expect(ran.out).toContain("1. Start FreeDuet again: bash scripts/start.sh");
-    expect(ran.out).not.toContain("came up");
-  });
-
-  test("a writer that reports success and wrote something else is caught by reading the file back", async () => {
-    const { root, envPath, text } = await installation();
-    await stageDump();
-
-    const ran = await runIn(root, ["--apply", "--yes"], {
-      writeSetting: async () => {
-        // The file is as it was: the example key is still in it.
-      },
+        expect(ran.code).toBe(EXIT.ok);
+        expect(ran.out).toContain("Done. The new key is in .env.");
+        expect(ran.err).toContain(`a FreeDuet server answers on port ${port}`);
+        expect(ran.out).toContain(
+          "1. Stop what came up (bash scripts/stop.sh), then start FreeDuet again: bash scripts/start.sh",
+        );
+      } finally {
+        await server?.stop(true);
+      }
     });
 
-    expect(ran.code).toBe(EXIT.keyNotWritten);
-    expect(ran.err).toContain(
-      "the key read back is not the one that was written",
-    );
-    expect(await readFile(envPath, "utf8")).toBe(text);
-    expect(
-      (await filesIn(root)).some((name) =>
-        name.startsWith(".env.vault-new-key-"),
-      ),
-    ).toBe(true);
-  });
+    test("the run that finishes an earlier one says the same of what came up while it wrote the key", async () => {
+      const { root, envPath, text, keyFile } = await failedWrite();
+      const newKey = (await readFile(keyFile, "utf8")).trim();
+      let latecomer: ReturnType<typeof postgres> | undefined;
 
-  test("a commit the database does not confirm keeps the key, says so, and the next run finds out which it was", async () => {
-    // A trigger that refuses at COMMIT, after everything inside the transaction went through.
-    await database.execute(sql`
+      const ran = await runIn(root, ["--apply", "--yes"], {
+        writeSetting: async (path, name, value) => {
+          latecomer = postgres(throwaway.url, {
+            max: 1,
+            onnotice: () => {},
+            connection: { application_name: "a-server-that-came-up-by-itself" },
+          });
+          await latecomer`select 1`;
+          await writeSetting(path, name, value);
+        },
+      });
+      await latecomer?.end({ timeout: 5 });
+
+      expect(ran.code).toBe(EXIT.ok);
+      expect(ran.out).toContain(
+        "Done. The new key is in .env. The database was not changed.",
+      );
+      expect(await readFile(envPath, "utf8")).toBe(
+        replaceSetting(text, "KEY_ENCRYPTION_KEY", newKey),
+      );
+      expect(ran.err).toContain("came up while this was running");
+      expect(ran.err).toContain("a-server-that-came-up-by-itself");
+      expect(ran.out).toContain(
+        "Next: stop what came up (bash scripts/stop.sh), then start FreeDuet again (bash scripts/start.sh)",
+      );
+      expectNothingSecret(ran.text, [newKey]);
+    });
+
+    // Not new behaviour: holds before the change above and after it, so that it cannot cry wolf.
+    test("when nothing came up meanwhile the run says nothing of the kind, and the first step is to start FreeDuet", async () => {
+      const { root } = await installation();
+      await stageDump();
+
+      const ran = await runIn(root, ["--apply", "--yes"]);
+
+      expect(ran.code).toBe(EXIT.ok);
+      expect(ran.err).toBe("");
+      expect(ran.out).toContain(
+        "1. Start FreeDuet again: bash scripts/start.sh",
+      );
+      expect(ran.out).not.toContain("came up");
+    });
+
+    test("a writer that reports success and wrote something else is caught by reading the file back", async () => {
+      const { root, envPath, text } = await installation();
+      await stageDump();
+
+      const ran = await runIn(root, ["--apply", "--yes"], {
+        writeSetting: async () => {
+          // The file is as it was: the example key is still in it.
+        },
+      });
+
+      expect(ran.code).toBe(EXIT.keyNotWritten);
+      expect(ran.err).toContain(
+        "the key read back is not the one that was written",
+      );
+      expect(await readFile(envPath, "utf8")).toBe(text);
+      expect(
+        (await filesIn(root)).some((name) =>
+          name.startsWith(".env.vault-new-key-"),
+        ),
+      ).toBe(true);
+    });
+
+    test("a commit the database does not confirm keeps the key, says so, and the next run finds out which it was", async () => {
+      // A trigger that refuses at COMMIT, after everything inside the transaction went through.
+      await database.execute(sql`
       create or replace function refuse_at_commit() returns trigger language plpgsql as
       $$ begin raise exception 'refused at commit by the test'; end $$
     `);
-    await database.execute(sql`
+      await database.execute(sql`
       create constraint trigger refuse_at_commit after update on credentials
       deferrable initially deferred for each row execute function refuse_at_commit()
     `);
-    const { root, envPath, text } = await installation();
-    await stageDump();
-    const before = await snapshot(database);
+      const { root, envPath, text } = await installation();
+      await stageDump();
+      const before = await snapshot(database);
 
-    let ran: Ran;
-    try {
-      ran = await runIn(root, ["--apply", "--yes"]);
-    } finally {
-      await database.execute(sql`drop trigger refuse_at_commit on credentials`);
-      await database.execute(sql`drop function refuse_at_commit()`);
-    }
+      let ran: Ran;
+      try {
+        ran = await runIn(root, ["--apply", "--yes"]);
+      } finally {
+        await database.execute(
+          sql`drop trigger refuse_at_commit on credentials`,
+        );
+        await database.execute(sql`drop function refuse_at_commit()`);
+      }
 
-    expect(ran.code).toBe(EXIT.keyNotWritten);
-    expect(ran.err).toContain("The database did not confirm the last step");
-    expect(ran.err).toContain("Do not start FreeDuet");
-    // The commit did not happen: the database and .env are as they were, and the key is kept.
-    expect(await snapshot(database)).toBe(before);
-    expect(await readFile(envPath, "utf8")).toBe(text);
-    const kept = (await filesIn(root)).filter((name) =>
-      name.startsWith(".env.vault-new-key-"),
-    );
-    expect(kept).toHaveLength(1);
+      expect(ran.code).toBe(EXIT.keyNotWritten);
+      expect(ran.err).toContain("The database did not confirm the last step");
+      expect(ran.err).toContain("Do not start FreeDuet");
+      // The commit did not happen: the database and .env are as they were, and the key is kept.
+      expect(await snapshot(database)).toBe(before);
+      expect(await readFile(envPath, "utf8")).toBe(text);
+      const kept = (await filesIn(root)).filter((name) =>
+        name.startsWith(".env.vault-new-key-"),
+      );
+      expect(kept).toHaveLength(1);
 
-    // The next run finds the rows open with the example key, not with the kept one, and goes on as a first run.
-    await stageDump();
-    const next = await runIn(root, ["--apply", "--yes"]);
-    expect(next.code).toBe(EXIT.ok);
-    expect(next.out).toContain("Done. The new key is in .env.");
-    // The file it did not make is the file it leaves alone, and says is there.
-    expect(await filesIn(root)).toContain(kept[0] ?? "");
-    expect(next.out).toContain("A file from an earlier run still holds a key");
-  });
-});
+      // The next run finds the rows open with the example key, not with the kept one, and goes on as a first run.
+      await stageDump();
+      const next = await runIn(root, ["--apply", "--yes"]);
+      expect(next.code).toBe(EXIT.ok);
+      expect(next.out).toContain("Done. The new key is in .env.");
+      // The file it did not make is the file it leaves alone, and says is there.
+      expect(await filesIn(root)).toContain(kept[0] ?? "");
+      expect(next.out).toContain(
+        "A file from an earlier run still holds a key",
+      );
+    });
+  },
+);
 
 // ---------------------------------------------------------------------------------------------------
 // The backup program
@@ -1487,7 +1501,7 @@ function requestFor(
   };
 }
 
-describe("the backup", () => {
+suite("the backup", () => {
   test("is made by pg_dump with the password in the environment and not on the command line, into a file only its owner can read", async () => {
     await stageDump();
     const folder = await mkdtemp(join(tmpdir(), "rekey-backup-"));
@@ -1733,7 +1747,7 @@ const realPgDump = await (async () => {
 const psqlPath = Bun.which("psql");
 const needs = realPgDump && psqlPath;
 
-describe("the real pg_dump", () => {
+suite("the real pg_dump", () => {
   test.skipIf(!realPgDump)(
     `reads the three tables into a private file whose row counts are the database's (this machine's pg_dump is at least version ${testServerMajor})`,
     async () => {
@@ -1932,7 +1946,7 @@ async function runScript(
   return { code: await child.exited, out, err, text: `${out}\n${err}` };
 }
 
-describe("the script itself, started the way the steps say", () => {
+suite("the script itself, started the way the steps say", () => {
   test("the example key that is only in .env is not taken for one the person exported", async () => {
     const { root, envPath, text } = await scriptInstallation();
     const before = await snapshot(database);

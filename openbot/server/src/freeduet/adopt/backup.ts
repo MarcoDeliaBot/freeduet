@@ -294,7 +294,7 @@ export type AclRead = {
 export async function readAcl(path: string, run: Spawner): Promise<AclRead> {
   const script =
     "$ErrorActionPreference='Stop';" +
-    "$acl=(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl();" +
+    "if(Test-Path -LiteralPath $env:FREEDUET_ACL_PATH -PathType Container){$acl=(New-Object System.IO.DirectoryInfo($env:FREEDUET_ACL_PATH)).GetAccessControl()}else{$acl=(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl()};" +
     "'user '+[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
     "'protected '+$acl.AreAccessRulesProtected;" +
     "foreach($r in $acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])){'rule '+$r.AccessControlType+' '+$r.IdentityReference.Value+' '+$r.IsInherited}";
@@ -365,14 +365,23 @@ const ALWAYS_ABLE = ["S-1-5-18", "S-1-5-32-544"];
  * Whether an access list is the owner-only one: protected (nothing inherited from the folder), every entry an allow
  * entry of its own, the user among them, and nobody else but the system and the Administrators group. Pure, so the
  * rule can be tried with any list on any system.
+ *
+ * D294 (the native Windows launcher): `allowInherited` is for a FOLDER that the person's own profile holds, such as
+ * the launcher's data folder under `%LOCALAPPDATA%`. Such a folder takes its list from its parent, so it is not
+ * protected and its entries are inherited. It is still owner-only when every entry is an allow entry of the same three
+ * SIDs and nobody else is named. The default stays as it was: a backup file is judged with no inheritance at all.
  */
-export function isOwnerOnlyAcl(read: AclRead): boolean {
-  if (!read.protectedList) return false;
+export function isOwnerOnlyAcl(
+  read: AclRead,
+  options: { allowInherited?: boolean } = {},
+): boolean {
+  const allowInherited = options.allowInherited === true;
+  if (!allowInherited && !read.protectedList) return false;
   if (!read.rules.some((rule) => rule.sid === read.user)) return false;
   return read.rules.every(
     (rule) =>
       rule.type === "Allow" &&
-      !rule.inherited &&
+      (allowInherited || !rule.inherited) &&
       (rule.sid === read.user || ALWAYS_ABLE.includes(rule.sid)),
   );
 }
@@ -401,8 +410,9 @@ export async function restrictToOwner(
 export async function isOwnerOnly(
   path: string,
   run: Spawner,
+  options: { allowInherited?: boolean } = {},
 ): Promise<boolean> {
-  return isOwnerOnlyAcl(await readAcl(path, run));
+  return isOwnerOnlyAcl(await readAcl(path, run), options);
 }
 
 const stamp = (when: Date) =>

@@ -1,0 +1,270 @@
+# D294: the Windows launcher, end to end, on a hosted runner. Run by the job "launcher end to end" of
+# .github/workflows/windows-native-suite.yml, in PowerShell 7. The LAUNCHER itself runs in Windows PowerShell 5.1
+# (powershell.exe), the way a person's PC runs it.
+#
+# What it does: setup; the checks of an access list and of a secret that never leaks; a refusal for a busy port;
+# start; the server, the app, /api/capabilities and the setup page's words about computers; one member turn through
+# agent-freeduet with a stand-in claude.exe (fake-claude.ps1: no login exists in CI); pairing; memory; stop; and
+# that nothing of ours is left. Then a second start and stop, and the refusal of a data folder that somebody else can
+# read. Every check is a line in the job summary; the script exits 1 when one fails.
+#
+# A command that leaves background processes is never piped here: the launcher's output goes to files (the daemons
+# would hold a pipe open for as long as they live; section 12 of docs/design/windows-native.md).
+param(
+  [Parameter(Mandatory)][string]$PostgresBin,
+  [Parameter(Mandatory)][string]$PgVectorDir,
+  [Parameter(Mandatory)][string]$Python,
+  [Parameter(Mandatory)][string]$Bun,
+  [Parameter(Mandatory)][string]$Claude,
+  [Parameter(Mandatory)][string]$FakeRecords,
+  [Parameter(Mandatory)][string]$OutDir
+)
+$ErrorActionPreference = 'Continue'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$openbot = Join-Path $repo 'openbot'
+$launcher = Join-Path $openbot 'scripts\windows\freeduet.ps1'
+. (Join-Path $openbot 'scripts\windows\FreeDuet.Lib.ps1')
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+
+$dataDir = Join-Path $env:LOCALAPPDATA 'FreeDuet'   # the default, on purpose: decision 10 is checked on it
+$configPath = Join-Path $OutDir 'tools.json'
+@{
+  postgresBin = $PostgresBin; pgvectorDir = $PgVectorDir; bun = $Bun; python = $Python; claude = $Claude
+  agentPort = 4330   # not the default 4230, so a hardcoded default shows (the server's router base)
+} | ConvertTo-Json | ForEach-Object { [System.IO.File]::WriteAllText($configPath, $_, (New-Object System.Text.UTF8Encoding($false))) }
+
+$script:Results = New-Object System.Collections.ArrayList
+$script:Numbers = New-Object System.Collections.ArrayList
+function Check {
+  param([string]$Name, [scriptblock]$Test)
+  $ok = $false
+  $detail = ''
+  try { $got = & $Test; $ok = [bool]$got; if ($got -is [string]) { $detail = $got } } catch { $detail = $_.Exception.Message }
+  Write-Host ("{0} {1} {2}" -f ($(if ($ok) { 'PASS' } else { 'FAIL' }), $Name, $detail))
+  [void]$script:Results.Add([pscustomobject]@{ Name = $Name; Ok = $ok; Detail = $detail })
+}
+function Number { param([string]$Name, [string]$Value) Write-Host "NUMBER $Name = $Value"; [void]$script:Numbers.Add("$Name = $Value") }
+function Quote([string]$s) { if ($s -match '[\s"]') { return '"' + ($s -replace '"', '\"') + '"' } return $s }
+
+function Invoke-Launcher {
+  # powershell.exe 5.1, output to files, never a pipe. Returns @{ Code; Output; Seconds }.
+  param([string[]]$Arguments, [int]$TimeoutSeconds = 420)
+  $stem = Join-Path $OutDir ('launcher-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+  $list = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Quote $launcher)) + @($Arguments | ForEach-Object { Quote $_ })
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
+  $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList $list `
+    -RedirectStandardOutput "$stem.out" -RedirectStandardError "$stem.err" -PassThru -WindowStyle Hidden
+  $null = $p.Handle
+  if (-not $p.WaitForExit($TimeoutSeconds * 1000)) { try { $p.Kill() } catch { } ; Write-Host "::error::the launcher did not finish in $TimeoutSeconds s: $($Arguments -join ' ')" }
+  $clock.Stop()
+  $text = ((Get-Content -LiteralPath "$stem.out" -Raw -ErrorAction SilentlyContinue) + (Get-Content -LiteralPath "$stem.err" -Raw -ErrorAction SilentlyContinue))
+  Write-Host "--- launcher $($Arguments -join ' ') (exit $($p.ExitCode), $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s)"
+  Write-Host $text
+  return @{ Code = $p.ExitCode; Output = "$text"; Seconds = $clock.Elapsed.TotalSeconds }
+}
+
+function Get-Tree {
+  # Every process below the given ids, from one read of the process table.
+  param([int[]]$Roots)
+  $all = @(Get-CimInstance Win32_Process)
+  $found = New-Object System.Collections.Generic.HashSet[int]
+  $queue = New-Object System.Collections.Queue
+  foreach ($r in $Roots) { if ($r -gt 0) { [void]$found.Add($r); $queue.Enqueue($r) } }
+  while ($queue.Count -gt 0) {
+    $id = $queue.Dequeue()
+    foreach ($child in ($all | Where-Object { $_.ParentProcessId -eq $id })) { if ($found.Add([int]$child.ProcessId)) { $queue.Enqueue([int]$child.ProcessId) } }
+  }
+  return @($found)
+}
+
+function Get-Memory {
+  param([int[]]$Ids)
+  $ps = @($Ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+  return @{ Count = $ps.Count
+    WorkingMb = [math]::Round((($ps | Measure-Object -Property WorkingSet64 -Sum).Sum) / 1MB)
+    PrivateMb = [math]::Round((($ps | Measure-Object -Property PrivateMemorySize64 -Sum).Sum) / 1MB) }
+}
+function Get-UsedMb { $o = Get-CimInstance Win32_OperatingSystem; return [math]::Round(($o.TotalVisibleMemorySize - $o.FreePhysicalMemory) / 1KB) }
+
+# --- the runner ---------------------------------------------------------------------------------------------------
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+Write-Host "user: $env:USERNAME; elevated: $($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)); PowerShell $($PSVersionTable.PSVersion); data folder: $dataDir"
+Write-Host '--- the access list of the default %LOCALAPPDATA%, before anything is made'
+icacls $env:LOCALAPPDATA
+# Other software adds entries to %LOCALAPPDATA% on real PCs (a sandbox's local group, an AppContainer capability), and
+# they are inherited by the data folder. So the access-list fallback is the normal path on many PCs, and this job
+# takes it on purpose: a group is granted on the parent first, as it was on a real PC on 3 December 2026.
+$grantParent = icacls $env:LOCALAPPDATA /grant '*S-1-5-32-545:(OI)(CI)(RX)' 2>&1
+Write-Host $grantParent
+$parentAcl = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'folder' -Path $env:LOCALAPPDATA
+Check 'premise: the parent folder now holds an inherited entry for other users, so the data folder would not pass as inherited' { -not $parentAcl.Ok }
+if (Test-Path -LiteralPath $dataDir) { Write-Host "::error::$dataDir exists before setup"; exit 1 }
+
+# --- a busy port is refused, and nothing is stopped ----------------------------------------------------------------
+$holder = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+$holder.Start()
+$busyPort = ([System.Net.IPEndPoint]$holder.LocalEndpoint).Port
+try {
+  $r = Invoke-Launcher -Arguments @('setup', '-Config', $configPath, '-PostgresPort', "$busyPort")
+  Check 'setup refuses a busy port with a sentence that names it' { ($r.Code -eq 1) -and ($r.Output -like "*Port $busyPort (the database) is already in use*") -and ($r.Output -like '*-PostgresPort*') }
+  Check 'the refused setup made no data folder' { -not (Test-Path -LiteralPath $dataDir) }
+  Check 'the holder of the port is still holding it' { -not (Test-PortFree -Port $busyPort) }
+} finally { $holder.Stop() }
+
+# --- setup ----------------------------------------------------------------------------------------------------------
+$r = Invoke-Launcher -Arguments @('setup', '-Config', $configPath) -TimeoutSeconds 600
+Number 'setup seconds' ([math]::Round($r.Seconds, 1))
+Check 'setup finished' { $r.Code -eq 0 }
+if ($r.Code -ne 0) { Write-Host '::error::setup failed, nothing more can be checked'; }
+$envPath = Join-Path $dataDir 'freeduet.env'
+$map = Read-EnvFile -Path $envPath
+Check 'the settings file always says FREEDUET_INTELLIGENCE=off' { $map['FREEDUET_INTELLIGENCE'] -eq 'off' }
+Check 'every secret start.sh makes (that this version uses) is in the settings file' { (@(Get-SecretNames | Where-Object { -not $map[$_] }).Count -eq 0) -and ($map.Keys -notcontains 'SUPERVISOR_TOKEN') }
+$secretValues = @(Get-SecretNames | ForEach-Object { $map[$_] } | Where-Object { $_ -and $_.Length -ge 16 })
+Check 'setup printed no secret' { -not ($secretValues | Where-Object { $r.Output.Contains($_) }) }
+Write-Host '--- the access lists, as the rule of the backup reads them'
+$acl = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'folder' -Path $dataDir
+Write-Host $acl.Output
+Check 'the data folder is owner-only after setup (the fallback protected it and removed what it inherited)' { $acl.Ok }
+$aclText = (icacls $dataDir) -join "`n"
+Check 'the data folder holds no inherited entry and no entry for Users' { ($aclText -notmatch '\(I\)') -and ($aclText -notmatch 'BUILTIN\\Users') }
+$aclEnv = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'strict' -Path $envPath
+Write-Host $aclEnv.Output
+Check 'the settings file is owner-only, protected, with no inherited entry (the strict rule)' { $aclEnv.Ok }
+icacls $dataDir
+foreach ($sub in 'postgres\data\PG_VERSION', 'logs') {
+  $item = Join-Path $dataDir $sub
+  if (Test-Path -LiteralPath $item) { $a = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'file' -Path $item; Write-Host "$sub : $($a.Output)"; Check "what is made inside inherits: $sub" { $a.Ok } }
+}
+Check 'a second setup changes no secret' {
+  $before = (Get-Content -LiteralPath $envPath -Raw)
+  $again = Invoke-Launcher -Arguments @('setup', '-Config', $configPath) -TimeoutSeconds 600
+  ($again.Code -eq 0) -and ((Get-Content -LiteralPath $envPath -Raw) -eq $before)
+}
+$map = Read-EnvFile -Path $envPath
+
+Check 'status before start says down and exits 1' { (Invoke-Launcher -Arguments @('status', '-Config', $configPath)).Code -eq 1 }
+
+# --- the first start --------------------------------------------------------------------------------------------------
+function Test-Running([string]$When) {
+  $usedBefore = Get-UsedMb
+  $r = Invoke-Launcher -Arguments @('start', '-Config', $configPath) -TimeoutSeconds 420
+  Number "$When start seconds (the launcher's own wall clock, Postgres and migrations included)" ([math]::Round($r.Seconds, 1))
+  Check "$When start finished" { $r.Code -eq 0 }
+  Check "$When start printed no secret" { -not ($secretValues | Where-Object { $r.Output.Contains($_) }) }
+  return $usedBefore
+}
+$usedBefore = Test-Running 'first'
+$state = Read-State -Path (Join-Path $dataDir 'run\state.json')
+$server = "http://127.0.0.1:$($state.ports.server)"
+$agentUrl = "http://127.0.0.1:$($state.ports.agent)"
+Start-Sleep -Seconds 15
+
+$serverLog = Get-Content -LiteralPath (Join-Path $dataDir 'logs\server.err.log') -Raw -ErrorAction SilentlyContinue
+Check "the server's own model calls go to the configured agent port ($($state.ports.agent)), not to 4230" { ($serverLog -like "*localhost:$($state.ports.agent)/v1*") -and ($serverLog -notlike '*localhost:4230*') }
+Check 'the server answers /health with 200' { (Get-Http -Url "$server/health").Code -eq 200 }
+Check 'the app is served: / is the built index.html' { $a = Get-Http -Url "$server/"; ($a.Code -eq 200) -and ($a.Body -like '*<title>FreeDuet</title>*') }
+$caps = Get-Http -Url "$server/api/capabilities"
+Write-Host "capabilities: $($caps.Body)"
+Check '/api/capabilities says computers: false' { ($caps.Code -eq 200) -and (($caps.Body | ConvertFrom-Json).computers -eq $false) }
+$cookie = @{ Cookie = "freeduet_install_$($state.ports.server)=$($map['FREEDUET_INSTALL_SECRET'])" }
+$setup = Get-Http -Url "$server/api/openduet/setup" -Headers $cookie
+Check 'the setup page says in words that this version has no computer for the team' { ($setup.Code -eq 200) -and ($setup.Body -like '*This version of FreeDuet has no computer for the team yet*') }
+$noCookie = Get-Http -Url "$server/api/openduet/setup"
+Check 'a request without the installation secret is refused' { $noCookie.Code -in 401, 403 }
+Check 'the server reaches agent-freeduet with its token (the Engines route answers)' { $e = Get-Http -Url "$server/api/freeduet/engines" -Headers $cookie; Write-Host "engines: $($e.Code) $($e.Body.Substring(0, [math]::Min(200, $e.Body.Length)))"; $e.Code -eq 200 }
+Check 'agent-freeduet answers /health' { (Get-Http -Url "$agentUrl/health").Code -eq 200 }
+Check 'agent-freeduet refuses a run without the server token' { (Get-Http -Url "$agentUrl/" -Method 'POST' -Body '{}').Code -eq 401 }
+
+# --- one member turn, through agent-freeduet, with the stand-in claude.exe -------------------------------------------
+$body = @{
+  threadId = 'e2e-thread'; runId = 'e2e-run'; state = @{}
+  messages = @(@{ id = 'standing-role:freeduet'; role = 'system'; content = 'You are Iris, Chief of Staff.' }, @{ id = 'u1'; role = 'user'; content = 'Say hello.' })
+  tools = @(); context = @()
+  forwardedProps = @{ openbotBotId = 'freeduet'; openbotDeploymentTools = @(); openbotRun = 'e2e-assertion' }
+} | ConvertTo-Json -Depth 6
+$turn = Get-Http -Url "$agentUrl/" -Method 'POST' -Body $body -Headers @{ 'x-openbot-agent-token' = $map['MANAGED_AGENT_TOKEN'] } -TimeoutSeconds 90
+Write-Host "turn: HTTP $($turn.Code); $($turn.Body.Length) bytes"
+Write-Host ($turn.Body.Substring(0, [math]::Min(1500, $turn.Body.Length)))
+$said = -join @(foreach ($frame in ($turn.Body -split "`n`n")) { if ($frame.StartsWith('data: ')) { $event = $frame.Substring(6) | ConvertFrom-Json; if ($event.type -eq 'TEXT_MESSAGE_CONTENT') { $event.delta } } })
+Write-Host "the member said: $said"
+Check 'a member turn answers with the stand-in engine''s words, and the run finishes' { ($turn.Code -eq 200) -and ($said -eq 'Hello from the fake engine.') -and ($turn.Body -like '*RUN_FINISHED*') }
+$record = Get-ChildItem -LiteralPath $FakeRecords -Filter 'run-*.json' -ErrorAction SilentlyContinue | Select-Object -First 1
+Check 'the stand-in was started as the lock-down starts the CLI (--tools "", strict MCP config, no persistence)' {
+  $rec = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json
+  $argv = @($rec.argv)
+  Write-Host "argv: $($argv -join ' | ')"
+  ($argv -contains '--tools') -and ($argv -contains '--strict-mcp-config') -and ($argv -contains '--no-session-persistence') -and ($argv -contains '--disable-slash-commands')
+}
+Check 'the CLI''s environment holds no secret name of ours and no ANTHROPIC_ name' {
+  $rec = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json
+  $names = @($rec.env | ForEach-Object { $_.ToUpperInvariant() })
+  Write-Host "env names: $($names -join ' ')"
+  $bad = @($names | Where-Object { $_ -in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'POSTGRES_PASSWORD' -or $_.StartsWith('ANTHROPIC_') })
+  ($bad.Count -eq 0) -and ($names -contains 'CLAUDE_CONFIG_DIR') -and ($names -contains 'PYTHONUTF8') -and ($names -contains 'SYSTEMROOT')
+}
+
+Check 'pairing: open gives a link of the right shape' { $o = Invoke-Launcher -Arguments @('open', '-Config', $configPath, '-NoBrowser'); ($o.Code -eq 0) -and ($o.Output -match 'http://localhost:\d+/api/pair\?token=[A-Za-z0-9_-]+') }
+
+# --- memory at idle, parts and whole -----------------------------------------------------------------------------------
+$state = Read-State -Path (Join-Path $dataDir 'run\state.json')
+$pmPid = 0
+$pidFile = Join-Path $dataDir 'postgres\data\postmaster.pid'
+if (Test-Path -LiteralPath $pidFile) { $pmPid = [int](Get-Content -LiteralPath $pidFile -TotalCount 1) }
+$parts = [ordered]@{ server = @(Get-Tree @([int]$state.server.pid)); worker = @(Get-Tree @([int]$state.worker.pid)); agent = @(Get-Tree @([int]$state.agent.pid)); postgres = @(Get-Tree @($pmPid)) }
+foreach ($name in $parts.Keys) { $m = Get-Memory $parts[$name]; Number "idle memory, $name ($($m.Count) process(es))" "working set $($m.WorkingMb) MB, private $($m.PrivateMb) MB" }
+Number 'idle memory, the whole machine, more than before start' "$((Get-UsedMb) - $usedBefore) MB"
+$statusRun = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
+Check 'status says every part runs and says there is no computer' { ($statusRun.Code -eq 0) -and ($statusRun.Output -like '*computers*none*') }
+Check 'status asks the CLI and says it is signed in (the stand-in prints the signed-in answer), within its time limit' { ($statusRun.Seconds -lt 40) -and ($statusRun.Output -match 'claude +signed in') }
+# The stand-in answers `auth status` from probe.json when there is one: signed out, as the real CLI does when it has no
+# login (exit 1, loggedIn false). status must then say NOT signed in. The file is removed again at once, so the
+# service's own probe is what it was for the member turn.
+$probeFile = Join-Path $FakeRecords 'probe.json'
+[System.IO.File]::WriteAllText($probeFile, '{"auth": {"fixture": "auth_status_signed_out.json"}}', (New-Object System.Text.UTF8Encoding($false)))
+try { $outRun = Invoke-Launcher -Arguments @('status', '-Config', $configPath) } finally { Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue }
+Check 'status says NOT signed in when the CLI says loggedIn false, and prints no other detail of what the CLI answered' { ($outRun.Output -match 'claude +NOT signed in') -and ($outRun.Output -notlike '*configDirectory*') -and ($outRun.Output -notlike '*authMethod*') }
+
+# --- stop, and nothing of ours is left -------------------------------------------------------------------------------------
+$before = @($parts.Values | ForEach-Object { $_ }) | Sort-Object -Unique
+Number 'processes of ours before stop (the three parts, what they started, Postgres)' "$($before.Count)"
+$stop = Invoke-Launcher -Arguments @('stop')
+Number 'stop seconds' ([math]::Round($stop.Seconds, 1))
+Check 'stop finished' { $stop.Code -eq 0 }
+Start-Sleep -Seconds 2
+$left = @($before | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+Number 'processes of ours left after stop' "$($left.Count)"
+Check 'no process of ours is left after stop' { if ($left.Count -gt 0) { "left: $(($left | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName }) -join ' ')" } else { $true } }
+Check 'Postgres is stopped (pg_isready fails, postmaster.pid is gone)' { $null = & (Join-Path $PostgresBin 'pg_isready.exe') -h 127.0.0.1 -p $state.ports.postgres; ($LASTEXITCODE -ne 0) -and (-not (Test-Path -LiteralPath $pidFile)) }
+Check 'the three ports are free again' { (Test-PortFree -Port $state.ports.server) -and (Test-PortFree -Port $state.ports.agent) -and (Test-PortFree -Port $state.ports.postgres) }
+Check 'status after stop exits 1' { (Invoke-Launcher -Arguments @('status', '-Config', $configPath)).Code -eq 1 }
+Check 'the state file is gone' { -not (Test-Path -LiteralPath (Join-Path $dataDir 'run\state.json')) }
+$logText = (Get-ChildItem -LiteralPath (Join-Path $dataDir 'logs') -File | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }) -join "`n"
+Check 'no secret is in any log the launcher or its children wrote' { -not ($secretValues | Where-Object { $logText.Contains($_) }) }
+
+# --- a second start and stop: a restart works from a clean state -----------------------------------------------------------
+$null = Test-Running 'second'
+Check 'the second start answers /health' { (Get-Http -Url "$server/health").Code -eq 200 }
+$stop2 = Invoke-Launcher -Arguments @('stop')
+Check 'the second stop finished' { $stop2.Code -eq 0 }
+
+# --- a data folder that somebody else can read is refused ------------------------------------------------------------------
+$g = icacls $dataDir /grant '*S-1-5-32-545:(OI)(CI)R' 2>&1
+$refused = Invoke-Launcher -Arguments @('start', '-Config', $configPath)
+Check 'start refuses a data folder that other users can read, with a sentence' { ($refused.Code -eq 1) -and ($refused.Output -like '*can be read by somebody besides you*') }
+Check 'the refused start started nothing and left no state' { -not (Test-Path -LiteralPath (Join-Path $dataDir 'run\state.json')) }
+icacls $dataDir /remove '*S-1-5-32-545' | Out-Null
+icacls $env:LOCALAPPDATA /remove '*S-1-5-32-545' | Out-Null
+
+# --- the report -----------------------------------------------------------------------------------------------------------
+$failed = @($script:Results | Where-Object { -not $_.Ok })
+$lines = @('## launcher end to end (D294)', '', "$(@($script:Results).Count) checks, $($failed.Count) failed.", '', '| Check | Result |', '|---|---|')
+foreach ($c in $script:Results) { $lines += "| $($c.Name) | $(if ($c.Ok) { 'pass' } else { 'FAIL ' + ($c.Detail -replace '\|', '/') }) |" }
+$lines += ''; $lines += '### Numbers'; $lines += ''
+foreach ($n in $script:Numbers) { $lines += "- $n" }
+$lines += ''; $lines += '### Access list of the data folder (icacls)'; $lines += ''; $lines += '```'
+$lines += @(icacls $dataDir)
+$lines += '```'
+if ($env:GITHUB_STEP_SUMMARY) { $lines -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8 }
+if ($failed.Count -gt 0) { Write-Host "::error::$($failed.Count) launcher check(s) failed"; exit 1 }
+Write-Host 'all launcher checks passed'
