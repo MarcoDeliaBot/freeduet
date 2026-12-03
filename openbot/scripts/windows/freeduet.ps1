@@ -1,0 +1,506 @@
+<#
+.SYNOPSIS
+  FreeDuet on Windows with no Docker, no WSL and no Ubuntu: set it up once, then start, stop and look at it.
+
+.DESCRIPTION
+  D294, docs/design/windows-native.md, section 15. Commands:
+
+    setup   The first run. Makes the data folder and checks that it is yours alone, makes the secrets and writes the
+            settings file, makes a Postgres cluster, starts it, runs the migrations, stops it again.
+    start   Starts Postgres, runs the migrations, starts the server (it serves the app), the worker and
+            agent-freeduet, and waits until each answers.
+    stop    Ends the server, the worker and agent-freeduet (everything they started with them), then stops Postgres
+            with pg_ctl stop -m fast. Needs no parameters: it reads what start recorded.
+    status  Says what each part is doing. Exit 0 when all of them run, 1 when one does not.
+    open    Opens the app in your browser, paired with this installation (the link is good once, for two minutes).
+
+  This version has NO computers for the members (no browser, no shell, no files of their own): the launcher starts
+  no computer host and no supervisor, and the app says so. That is the next piece of the Windows work.
+
+  The tools are given as parameters or read from one JSON config file (-Config), whose keys are dataDir,
+  postgresBin, pgvectorDir, bun, python, claude, appDist, serverPort, postgresPort, agentPort. A parameter wins over
+  the file. Packaging them into an installer is a later phase.
+
+.EXAMPLE
+  .\freeduet.ps1 setup -Config .\tools.json
+  .\freeduet.ps1 start -Config .\tools.json
+  .\freeduet.ps1 status
+  .\freeduet.ps1 stop
+
+  With the Docker version of FreeDuet running on the same PC (it holds 3001, 5432 and 4230):
+  .\freeduet.ps1 setup -Config .\tools.json -ServerPort 3101 -PostgresPort 5532 -AgentPort 4330
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Position = 0)][ValidateSet('setup', 'start', 'stop', 'status', 'open')][string]$Command = 'status',
+    [string]$Config,
+    [string]$DataDir,
+    [string]$PostgresBin,
+    [string]$PgVectorDir,
+    [string]$Bun,
+    [string]$Python,
+    [string]$Claude,
+    [string]$AppDist,
+    [int]$ServerPort,
+    [int]$PostgresPort,
+    [int]$AgentPort,
+    [switch]$BuildApp,
+    [switch]$NoBrowser
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'FreeDuet.Lib.ps1')
+
+function Say { param([string]$Text, [string]$Color = 'Gray') Write-Host $Text -ForegroundColor $Color }
+
+function Find-Tool {
+    # A tool the person gave, else the first one on the search path. Never guesses a folder.
+    param([string]$Given, [string]$Name, [bool]$Required, [string]$Hint)
+    if ($Given) {
+        if (-not (Test-Path -LiteralPath $Given -PathType Leaf)) { throw "$Name was given as '$Given', which is not a file." }
+        return (Resolve-Path -LiteralPath $Given).Path
+    }
+    $found = Get-Command $Name -ErrorAction SilentlyContinue | Where-Object { $_.CommandType -eq 'Application' } | Select-Object -First 1
+    if ($null -ne $found) { return $found.Source }
+    if ($Required) { throw "$Name was not found. $Hint" }
+    return $null
+}
+
+function Get-Context {
+    $openbotRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    $cfg = Read-ConfigFile -Path $Config
+    $data = [string](Resolve-Setting $DataDir $cfg 'dataDir' (Get-DefaultDataDir))
+    $envPath = Join-Path $data 'freeduet.env'
+    $map = Read-EnvFile -Path $envPath
+    $appDist = [string](Resolve-Setting $AppDist $cfg 'appDist' (Join-Path $openbotRoot 'app\dist'))
+    return [pscustomobject]@{
+        OpenbotRoot  = $openbotRoot
+        Cfg          = $cfg
+        DataDir      = $data
+        EnvPath      = $envPath
+        EnvMap       = $map
+        TempDir      = (Join-Path $data 'tmp')
+        LogDir       = (Join-Path $data 'logs')
+        RunDir       = (Join-Path $data 'run')
+        StatePath    = (Join-Path $data 'run\state.json')
+        PgData       = (Join-Path $data 'postgres\data')
+        AppDist      = $appDist
+        ServerPort   = (Resolve-Port $ServerPort $cfg 'serverPort' $map['SERVER_PORT'] $script:DefaultPorts.Server)
+        PostgresPort = (Resolve-Port $PostgresPort $cfg 'postgresPort' $map['POSTGRES_PORT'] $script:DefaultPorts.Postgres)
+        AgentPort    = (Resolve-Port $AgentPort $cfg 'agentPort' $map['FREEDUET_PORT'] $script:DefaultPorts.Agent)
+        JobName      = (Get-JobName -DataDir $data)
+    }
+}
+
+function Get-Settings {
+    # The context plus the tools, which only setup and start need.
+    param($Context)
+    $postgresBin = [string](Resolve-Setting $PostgresBin $Context.Cfg 'postgresBin' $null)
+    if (-not $postgresBin) { throw 'Give the folder of the Postgres programs (the one that holds initdb.exe and pg_ctl.exe) with -PostgresBin or the config file.' }
+    foreach ($tool in 'initdb.exe', 'pg_ctl.exe', 'pg_isready.exe', 'psql.exe', 'createdb.exe') {
+        if (-not (Test-Path -LiteralPath (Join-Path $postgresBin $tool))) { throw "'$postgresBin' has no $tool. It must be the bin folder of a Postgres 17." }
+    }
+    $bun = Find-Tool -Given ([string](Resolve-Setting $Bun $Context.Cfg 'bun' $null)) -Name 'bun' -Required $true -Hint 'Give it with -Bun or the config file (Bun 1.4.3).'
+    $python = Find-Tool -Given ([string](Resolve-Setting $Python $Context.Cfg 'python' $null)) -Name 'python' -Required $true -Hint 'Give it with -Python or the config file (Python 3.12 or newer, with the packages of requirements-windows.txt).'
+    $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
+    return [pscustomobject]@{
+        OpenbotRoot  = $Context.OpenbotRoot
+        DataDir      = $Context.DataDir
+        TempDir      = $Context.TempDir
+        AppDist      = $Context.AppDist
+        ServerPort   = $Context.ServerPort
+        PostgresPort = $Context.PostgresPort
+        AgentPort    = $Context.AgentPort
+        PostgresBin  = $postgresBin
+        PgVectorDir  = [string](Resolve-Setting $PgVectorDir $Context.Cfg 'pgvectorDir' $null)
+        Bun          = $bun
+        Python       = $python
+        Claude       = $claude
+    }
+}
+
+function Assert-Sources {
+    param($Settings)
+    foreach ($relative in 'server\src\production-entry.ts', 'server\scripts\migrate.ts', 'worker\src\index.ts', 'agent-freeduet\freeduet\app.py', 'examples\freeduet\agents.yaml', 'scripts\windows\acl-check.ts') {
+        if (-not (Test-Path -LiteralPath (Join-Path $Settings.OpenbotRoot $relative))) {
+            throw "'$($Settings.OpenbotRoot)' is not a FreeDuet 'openbot' folder: $relative is missing."
+        }
+    }
+}
+
+function Assert-Python {
+    # Python 3.12 or newer (design document, section 14.1: mkdtemp is owner-only from 3.12 on Windows) and the
+    # packages agent-freeduet imports, so a missing one is said here and not as a crash of the service.
+    param($Settings)
+    $version = Invoke-Tool -Exe $Settings.Python -ArgumentList @('-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 3)')
+    if ($version.Code -eq 3) { throw "'$($Settings.Python)' is older than Python 3.12, which FreeDuet needs on Windows." }
+    if ($version.Code -ne 0) { throw "'$($Settings.Python)' could not run: $($version.Output)" }
+    $packages = Invoke-Tool -Exe $Settings.Python -ArgumentList @('-c', 'import fastapi, uvicorn, httpx, yaml, websockets, tzdata')
+    if ($packages.Code -ne 0) { throw "That Python lacks packages the members' service needs (install requirements-windows.txt with pip --require-hashes): $($packages.Output)" }
+}
+
+function Assert-AppBuilt {
+    param($Settings)
+    if (Test-Path -LiteralPath (Join-Path $Settings.AppDist 'index.html')) { return }
+    if (-not $BuildApp) {
+        throw "The app is not built ('$($Settings.AppDist)\index.html is missing'). Build it once with -BuildApp, or give -AppDist the folder of a build."
+    }
+    Say 'Building the app (a few minutes the first time)...'
+    $tenant = Join-Path $Settings.OpenbotRoot 'examples\freeduet'
+    $built = Invoke-Tool -Exe $Settings.Bun -ArgumentList @('--no-env-file', 'scripts/generate-app-config.ts') -Environment @{ TENANT_PACKAGE_DIR = $tenant } -WorkingDirectory $Settings.OpenbotRoot
+    if ($built.Code -ne 0) { throw "The app's branded config could not be made: $($built.Output)" }
+    $built = Invoke-Tool -Exe $Settings.Bun -ArgumentList @('run', '--cwd', 'app', 'build') -Environment @{ TENANT_PACKAGE_DIR = $tenant } -WorkingDirectory $Settings.OpenbotRoot
+    if ($built.Code -ne 0) { throw "The app did not build: $($built.Output)" }
+    if (-not (Test-Path -LiteralPath (Join-Path $Settings.AppDist 'index.html'))) { throw "The build finished but '$($Settings.AppDist)\index.html' is missing." }
+}
+
+function New-Folder { param([string]$Path) if (-not (Test-Path -LiteralPath $Path)) { New-Item -ItemType Directory -Force -Path $Path | Out-Null } }
+
+function Assert-DataFolderPrivate {
+    # Decision 10: the data folder is the person's alone. $MayFix is true only at setup, for a folder setup just made.
+    param($Settings, [bool]$MayFix)
+    $check = Invoke-AclCheck -Bun $Settings.Bun -OpenbotRoot $Settings.OpenbotRoot -Mode 'folder' -Path $Settings.DataDir
+    if ($check.Ok) { Say "  data folder: $($check.Output)"; return }
+    if ($MayFix) {
+        Say "  data folder: $($check.Output) -- restricting it to you, the system and the Administrators group"
+        $sid = Get-CurrentUserSid
+        $null = Invoke-Tool -Exe (Join-Path $env:SystemRoot 'System32\icacls.exe') -ArgumentList @($Settings.DataDir, '/inheritance:r', '/grant:r', "*${sid}:(OI)(CI)F", '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F')
+        $check = Invoke-AclCheck -Bun $Settings.Bun -OpenbotRoot $Settings.OpenbotRoot -Mode 'folder' -Path $Settings.DataDir
+        if ($check.Ok) { Say "  data folder: $($check.Output)"; return }
+    }
+    throw (Get-AclRefusal -Path $Settings.DataDir -Output $check.Output)
+}
+
+function Assert-SettingsFilePrivate {
+    param($Settings, $Context)
+    if (-not (Test-Path -LiteralPath $Context.EnvPath)) { return }
+    $check = Invoke-AclCheck -Bun $Settings.Bun -OpenbotRoot $Settings.OpenbotRoot -Mode 'strict' -Path $Context.EnvPath
+    if (-not $check.Ok) { throw (Get-AclRefusal -Path $Context.EnvPath -Output $check.Output) }
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Postgres
+# ---------------------------------------------------------------------------------------------------------------
+
+function Get-PgTool { param($Settings, [string]$Name) return (Join-Path $Settings.PostgresBin "$Name.exe") }
+
+function Test-PostgresReady {
+    param($Settings)
+    $r = Invoke-Tool -Exe (Get-PgTool $Settings 'pg_isready') -ArgumentList @('-h', '127.0.0.1', '-p', "$($Settings.PostgresPort)")
+    return ($r.Code -eq 0)
+}
+
+function Start-Postgres {
+    param($Settings, $Context)
+    if (Test-PostgresReady -Settings $Settings) { Say '  postgres: already answering'; return }
+    New-Folder $Context.LogDir
+    $out = Join-Path $Context.LogDir 'pg_ctl.out.log'
+    $err = Join-Path $Context.LogDir 'pg_ctl.err.log'
+    $ctl = Start-Child -Exe (Get-PgTool $Settings 'pg_ctl') -WorkingDirectory $Context.DataDir -Environment @{} -OutLog $out -ErrLog $err `
+        -ArgumentList @('start', '-D', $Context.PgData, '-l', (Join-Path $Context.LogDir 'postgres.log'), '-o', "-p $($Settings.PostgresPort) -c listen_addresses=127.0.0.1")
+    if (-not $ctl.WaitForExit(30000)) { Say '  pg_ctl start did not return in 30 s' 'Yellow' }
+    for ($i = 1; $i -le 60; $i++) {
+        if (Test-PostgresReady -Settings $Settings) { Say "  postgres: ready after $i s (port $($Settings.PostgresPort))"; return }
+        Start-Sleep -Seconds 1
+    }
+    $tail = ''
+    if (Test-Path -LiteralPath (Join-Path $Context.LogDir 'postgres.log')) { $tail = (Get-Content -LiteralPath (Join-Path $Context.LogDir 'postgres.log') -Tail 15) -join "`n" }
+    throw "Postgres did not answer within 60 s. The end of its log ($($Context.LogDir)\postgres.log):`n$tail"
+}
+
+function Stop-Postgres {
+    param([string]$PostgresBin, [string]$PgData, [string]$LogDir)
+    if (-not $PostgresBin -or -not $PgData -or -not (Test-Path -LiteralPath (Join-Path $PgData 'postmaster.pid'))) { return $true }
+    New-Folder $LogDir
+    $stop = Start-Child -Exe (Join-Path $PostgresBin 'pg_ctl.exe') -WorkingDirectory $LogDir -Environment @{} `
+        -OutLog (Join-Path $LogDir 'pg_stop.out.log') -ErrLog (Join-Path $LogDir 'pg_stop.err.log') -ArgumentList @('stop', '-D', $PgData, '-m', 'fast', '-w', '-t', '60')
+    if (-not $stop.WaitForExit(90000)) { return $false }
+    return (-not (Test-Path -LiteralPath (Join-Path $PgData 'postmaster.pid')))
+}
+
+function Invoke-Psql {
+    param($Settings, $Map, [string]$Database, [string]$Sql)
+    return (Invoke-Tool -Exe (Get-PgTool $Settings 'psql') -Environment @{ PGPASSWORD = $Map['POSTGRES_PASSWORD'] } `
+        -ArgumentList @('-h', '127.0.0.1', '-p', "$($Settings.PostgresPort)", '-U', 'openbot', '-d', $Database, '-tA', '-v', 'ON_ERROR_STOP=1', '-c', $Sql))
+}
+
+function Install-PgVectorFiles {
+    # Copies the pgvector files into the Postgres install, which is what `nmake install` does. Postgres' own folder.
+    param($Settings)
+    $root = Split-Path -Parent $Settings.PostgresBin
+    $control = Join-Path $root 'share\extension\vector.control'
+    if (Test-Path -LiteralPath $control) { Say '  pgvector: already in the Postgres install'; return }
+    if (-not $Settings.PgVectorDir) { throw "This Postgres has no pgvector and none was given. Give -PgVectorDir the folder that holds lib\vector.dll and share\extension (the pgvector-windows artifact of the CI)." }
+    $dll = Join-Path $Settings.PgVectorDir 'lib\vector.dll'
+    if (-not (Test-Path -LiteralPath $dll)) { throw "'$($Settings.PgVectorDir)' has no lib\vector.dll." }
+    try {
+        Copy-Item -LiteralPath $dll -Destination (Join-Path $root 'lib\') -Force
+        Copy-Item -Path (Join-Path $Settings.PgVectorDir 'share\extension\*') -Destination (Join-Path $root 'share\extension\') -Force
+    } catch {
+        throw "pgvector could not be copied into '$root' ($($_.Exception.Message)). That folder may need an administrator; copy the files by hand or use a Postgres folder of your own."
+    }
+    Say "  pgvector: installed into $root"
+}
+
+function Invoke-Migrations {
+    param($Settings, $Context, $Map)
+    $log = Join-Path $Context.LogDir 'migrate.log'
+    $r = Invoke-Tool -Exe $Settings.Bun -ArgumentList @('--no-env-file', 'server/scripts/migrate.ts') -Environment @{ DATABASE_URL = (Get-DatabaseUrl -Settings $Settings -Map $Map) } -WorkingDirectory $Settings.OpenbotRoot
+    [System.IO.File]::WriteAllText($log, $r.Output, (Get-Utf8NoBom))
+    if ($r.Code -ne 0) { throw "The migrations did not apply (log: $log). The last lines:`n$(($r.Output -split "`n" | Select-Object -Last 8) -join "`n")" }
+    Say '  migrations: applied'
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# setup
+# ---------------------------------------------------------------------------------------------------------------
+
+function Invoke-Setup {
+    $ctx = Get-Context
+    $settings = Get-Settings -Context $ctx
+    Assert-Sources -Settings $settings
+    Assert-Python -Settings $settings
+    Say "Setting FreeDuet up in $($ctx.DataDir)" 'Cyan'
+    Assert-AppBuilt -Settings $settings
+    Assert-PortsFree -Wanted @(@{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' })
+
+    $existed = Test-Path -LiteralPath $ctx.DataDir
+    foreach ($folder in $ctx.DataDir, $ctx.LogDir, $ctx.RunDir, $ctx.TempDir, (Join-Path $ctx.DataDir 'claude'), (Join-Path $ctx.DataDir 'agent-data'), (Join-Path $ctx.DataDir 'postgres')) { New-Folder $folder }
+    Assert-DataFolderPrivate -Settings $settings -MayFix (-not $existed)
+
+    $map = $ctx.EnvMap
+    $made = @(Add-MissingSettings -Map $map)
+    $map['SERVER_PORT'] = "$($settings.ServerPort)"
+    $map['POSTGRES_PORT'] = "$($settings.PostgresPort)"
+    $map['FREEDUET_PORT'] = "$($settings.AgentPort)"
+    Write-SecretFile -Path $ctx.EnvPath -Text (ConvertTo-EnvText -Map $map) -Bun $settings.Bun -OpenbotRoot $settings.OpenbotRoot
+    Assert-SettingsFilePrivate -Settings $settings -Context $ctx
+    if ($made.Count -gt 0) { Say "  settings: made $($made -join ', ') and wrote them to freeduet.env (owner-only; no value is shown)" }
+    else { Say '  settings: freeduet.env already complete' }
+
+    Install-PgVectorFiles -Settings $settings
+
+    $startedHere = $false
+    if (-not (Test-Path -LiteralPath (Join-Path $ctx.PgData 'PG_VERSION'))) {
+        Say '  postgres: making the cluster'
+        $pwfile = Join-Path $ctx.RunDir 'pg-initial.txt'
+        [System.IO.File]::WriteAllText($pwfile, $map['POSTGRES_PASSWORD'], (Get-Utf8NoBom))
+        try {
+            $init = Invoke-Tool -Exe (Get-PgTool $settings 'initdb') -ArgumentList @('-D', $ctx.PgData, '-U', 'openbot', '-E', 'UTF8', '--auth=scram-sha-256', "--pwfile=$pwfile")
+        } finally {
+            Remove-Item -LiteralPath $pwfile -Force -ErrorAction SilentlyContinue
+        }
+        if ($init.Code -ne 0) { throw "initdb failed: $($init.Output)" }
+    } else {
+        Say '  postgres: the cluster already exists'
+    }
+    try {
+        $wasReady = Test-PostgresReady -Settings $settings
+        Start-Postgres -Settings $settings -Context $ctx
+        $startedHere = -not $wasReady
+        $exists = Invoke-Psql -Settings $settings -Map $map -Database 'postgres' -Sql "select 1 from pg_database where datname = 'openbot'"
+        if ($exists.Code -ne 0) { throw "Could not ask Postgres: $($exists.Output)" }
+        if ($exists.Output -ne '1') {
+            $created = Invoke-Tool -Exe (Get-PgTool $settings 'createdb') -Environment @{ PGPASSWORD = $map['POSTGRES_PASSWORD'] } -ArgumentList @('-h', '127.0.0.1', '-p', "$($settings.PostgresPort)", '-U', 'openbot', 'openbot')
+            if ($created.Code -ne 0) { throw "createdb failed: $($created.Output)" }
+        }
+        $vector = Invoke-Psql -Settings $settings -Map $map -Database 'openbot' -Sql "select count(*) from pg_available_extensions where name = 'vector'"
+        if ($vector.Output -ne '1') { throw 'This Postgres does not offer the vector extension, which the first migration needs. Give -PgVectorDir.' }
+        Invoke-Migrations -Settings $settings -Context $ctx -Map $map
+    } finally {
+        if ($startedHere) {
+            if (Stop-Postgres -PostgresBin $settings.PostgresBin -PgData $ctx.PgData -LogDir $ctx.LogDir) { Say '  postgres: stopped again' }
+            else { Say '  postgres: did NOT stop; run stop' 'Yellow' }
+        }
+    }
+    Say 'Setup is done. Next: freeduet.ps1 start' 'Green'
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# start
+# ---------------------------------------------------------------------------------------------------------------
+
+function Start-Part {
+    # Starts one child, puts it in the job, records it at once, and says how it went.
+    param($Context, $Settings, $State, [string]$Name, [string]$Exe, [string[]]$ArgumentList, [string]$WorkingDirectory, [hashtable]$Environment)
+    $out = Join-Path $Context.LogDir "$Name.out.log"
+    $err = Join-Path $Context.LogDir "$Name.err.log"
+    $process = Start-Child -Exe $Exe -ArgumentList $ArgumentList -WorkingDirectory $WorkingDirectory -Environment $Environment -OutLog $out -ErrLog $err
+    $inJob = Add-ToJob -JobName $Context.JobName -Process $process
+    $State[$Name] = Get-ProcessIdentity -Process $process
+    $State["${Name}Logs"] = @($out, $err)
+    Save-State -Path $Context.StatePath -State $State
+    if (-not $inJob) { Say "  ${Name}: could not be put in the job object; stop will end it by its process id" 'Yellow' }
+    return $process
+}
+
+function Show-LogTail {
+    param([string]$Path)
+    if (Test-Path -LiteralPath $Path) { Say ((Get-Content -LiteralPath $Path -Tail 12) -join "`n") 'DarkGray' }
+}
+
+function Invoke-Start {
+    $ctx = Get-Context
+    if (-not (Test-Path -LiteralPath $ctx.EnvPath)) { throw "FreeDuet is not set up in '$($ctx.DataDir)'. Run: freeduet.ps1 setup" }
+    $settings = Get-Settings -Context $ctx
+    Assert-Sources -Settings $settings
+    Assert-Python -Settings $settings
+    $state = Read-State -Path $ctx.StatePath
+    if ($null -ne $state) {
+        $alive = @('server', 'worker', 'agent') | Where-Object { Test-OurProcess -Entry $state.$_ }
+        if (@($alive).Count -gt 0) { throw "FreeDuet is already running here (status shows it). Stop it first with: freeduet.ps1 stop" }
+    }
+    Say "Starting FreeDuet from $($ctx.DataDir)" 'Cyan'
+    Assert-DataFolderPrivate -Settings $settings -MayFix $false
+    Assert-SettingsFilePrivate -Settings $settings -Context $ctx
+    Assert-AppBuilt -Settings $settings
+    $busy = @()
+    if (-not (Test-PostgresReady -Settings $settings)) { $busy += @{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' } }
+    $busy += @{ Port = $settings.ServerPort; What = 'the FreeDuet server and app'; Parameter = 'ServerPort' }
+    $busy += @{ Port = $settings.AgentPort; What = 'agent-freeduet, the members'' engine'; Parameter = 'AgentPort' }
+    Assert-PortsFree -Wanted $busy
+
+    $map = $ctx.EnvMap
+    $made = @(Add-MissingSettings -Map $map)
+    if ($made.Count -gt 0) {
+        Write-SecretFile -Path $ctx.EnvPath -Text (ConvertTo-EnvText -Map $map) -Bun $settings.Bun -OpenbotRoot $settings.OpenbotRoot
+        Say "  settings: made $($made -join ', ')"
+    }
+    foreach ($folder in $ctx.LogDir, $ctx.RunDir, $ctx.TempDir, (Join-Path $ctx.DataDir 'claude'), (Join-Path $ctx.DataDir 'agent-data')) { New-Folder $folder }
+
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $state = @{ version = 1; dataDir = $ctx.DataDir; postgresBin = $settings.PostgresBin; pgData = $ctx.PgData; jobName = $ctx.JobName; logDir = $ctx.LogDir
+        ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort } }
+    Save-State -Path $ctx.StatePath -State $state
+    try {
+        Start-Postgres -Settings $settings -Context $ctx
+        Invoke-Migrations -Settings $settings -Context $ctx -Map $map
+
+        $serverUrl = "http://127.0.0.1:$($settings.ServerPort)"
+        $server = Start-Part -Context $ctx -Settings $settings -State $state -Name 'server' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'server') `
+            -ArgumentList @('--no-env-file', 'src/production-entry.ts') -Environment (Get-ServerEnv -Settings $settings -Map $map)
+        $took = Wait-Http -Url "$serverUrl/health" -Seconds 90 -Process $server
+        if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'server.err.log'); Show-LogTail (Join-Path $ctx.LogDir 'server.out.log'); throw "The server did not answer on $serverUrl/health (logs in $($ctx.LogDir))." }
+        Say "  server: answering after $took s (port $($settings.ServerPort))"
+
+        $worker = Start-Part -Context $ctx -Settings $settings -State $state -Name 'worker' -Exe $settings.Bun -WorkingDirectory $settings.OpenbotRoot `
+            -ArgumentList @('--no-env-file', 'worker/src/index.ts') -Environment (Get-WorkerEnv -Settings $settings -Map $map)
+        Start-Sleep -Seconds 2
+        if ($worker.HasExited) { Show-LogTail (Join-Path $ctx.LogDir 'worker.err.log'); throw "The worker exited at once (logs in $($ctx.LogDir))." }
+        Say '  worker: running'
+
+        $agent = Start-Part -Context $ctx -Settings $settings -State $state -Name 'agent' -Exe $settings.Python -WorkingDirectory (Join-Path $settings.OpenbotRoot 'agent-freeduet') `
+            -ArgumentList @('-m', 'uvicorn', 'freeduet.app:app', '--host', '127.0.0.1', '--port', "$($settings.AgentPort)") -Environment (Get-AgentEnv -Settings $settings -Map $map)
+        $took = Wait-Http -Url "http://127.0.0.1:$($settings.AgentPort)/health" -Seconds 60 -Process $agent
+        if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'agent.err.log'); throw "agent-freeduet did not answer on port $($settings.AgentPort) (logs in $($ctx.LogDir))." }
+        Say "  agent-freeduet: answering after $took s (port $($settings.AgentPort))"
+        if (-not $settings.Claude) { Say '  claude: no claude.exe was given or found, so members will say Claude Code is not installed. Give -Claude.' 'Yellow' }
+    } catch {
+        Say "Start failed: $($_.Exception.Message)" 'Red'
+        Say 'Ending what was started...' 'Yellow'
+        Invoke-Stop -Quiet
+        throw 'FreeDuet did not start.'
+    }
+    $clock.Stop()
+    Say ("Ready in {0:n1} s. The app: http://localhost:{1}/   (first time in a browser: freeduet.ps1 open)" -f $clock.Elapsed.TotalSeconds, $settings.ServerPort) 'Green'
+    Say 'Members have no computer in this version: they cannot browse the web or work with files of their own.' 'DarkGray'
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# stop, status, open
+# ---------------------------------------------------------------------------------------------------------------
+
+function Invoke-Stop {
+    param([switch]$Quiet)
+    $ctx = Get-Context
+    $state = Read-State -Path $ctx.StatePath
+    if ($null -eq $state) { if (-not $Quiet) { Say 'Nothing recorded as running here.' }; return }
+    $parts = @('worker', 'agent', 'server')
+    $ours = @($parts | Where-Object { Test-OurProcess -Entry $state.$_ })
+    if ($ours.Count -gt 0) {
+        $null = Stop-FreeDuetJob -JobName $state.jobName
+        foreach ($name in $ours) { if (Test-OurProcess -Entry $state.$name) { Stop-OurTree -Entry $state.$name } }
+        for ($i = 1; $i -le 20; $i++) {
+            if (@($parts | Where-Object { Test-OurProcess -Entry $state.$_ }).Count -eq 0) { break }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+    foreach ($name in $parts) {
+        if (Test-OurProcess -Entry $state.$name) { Say "  ${name}: still running after the stop" 'Red' } elseif ($ours -contains $name) { Say "  ${name}: stopped" }
+    }
+    $stopped = Stop-Postgres -PostgresBin $state.postgresBin -PgData $state.pgData -LogDir $state.logDir
+    if ($stopped) { Say '  postgres: stopped' } else { Say '  postgres: did NOT stop (pg_ctl stop -m fast); see pg_stop.err.log' 'Red' }
+    $left = @($parts | Where-Object { Test-OurProcess -Entry $state.$_ })
+    if ($left.Count -eq 0 -and $stopped) {
+        Remove-Item -LiteralPath $ctx.StatePath -Force -ErrorAction SilentlyContinue
+        if (-not $Quiet) { Say 'FreeDuet is stopped.' 'Green' }
+    } elseif (-not $Quiet) {
+        throw 'Something is still running. Run stop again, and read the lines above.'
+    }
+}
+
+function Get-PartLine {
+    param([string]$Name, [bool]$Up, [string]$Detail)
+    $word = 'DOWN   '
+    if ($Up) { $word = 'running' }
+    return ('{0,-14} {1} {2}' -f $Name, $word, $Detail)
+}
+
+function Invoke-Status {
+    $ctx = Get-Context
+    $state = Read-State -Path $ctx.StatePath
+    $allUp = $true
+    $postgresBin = $null; $pgPort = $ctx.PostgresPort; $serverPort = $ctx.ServerPort; $agentPort = $ctx.AgentPort
+    if ($null -ne $state) { $postgresBin = $state.postgresBin; $pgPort = [int]$state.ports.postgres; $serverPort = [int]$state.ports.server; $agentPort = [int]$state.ports.agent }
+    $pgUp = $false
+    if ($postgresBin) {
+        $r = Invoke-Tool -Exe (Join-Path $postgresBin 'pg_isready.exe') -ArgumentList @('-h', '127.0.0.1', '-p', "$pgPort")
+        $pgUp = ($r.Code -eq 0)
+    }
+    Say (Get-PartLine 'postgres' $pgUp "port $pgPort")
+    $allUp = $allUp -and $pgUp
+    foreach ($name in 'server', 'worker', 'agent') {
+        $entry = $null
+        if ($null -ne $state) { $entry = $state.$name }
+        $up = Test-OurProcess -Entry $entry
+        $detail = ''
+        if ($up) {
+            $p = Get-Process -Id ([int]$entry.pid) -ErrorAction SilentlyContinue
+            $detail = "pid $($entry.pid), memory $(Format-Mb $p.WorkingSet64) in use, $(Format-Mb $p.PrivateMemorySize64) private"
+            if ($name -eq 'server') { $answer = Get-Http -Url "http://127.0.0.1:$serverPort/health" -TimeoutSeconds 3; $up = ($answer.Code -eq 200); $detail += ", port $serverPort, /health $($answer.Code)" }
+            if ($name -eq 'agent') { $answer = Get-Http -Url "http://127.0.0.1:$agentPort/health" -TimeoutSeconds 3; $up = ($answer.Code -eq 200); $detail += ", port $agentPort, /health $($answer.Code)" }
+        }
+        Say (Get-PartLine $name $up $detail)
+        $allUp = $allUp -and $up
+    }
+    Say 'computers      none    (this version has no computer for the members)'
+    if (-not $allUp) { exit 1 }
+}
+
+function Invoke-Open {
+    $ctx = Get-Context
+    $secret = $ctx.EnvMap['FREEDUET_INSTALL_SECRET']
+    if (-not $secret) { throw 'There is no installation secret yet. Run setup first.' }
+    $reply = Get-Http -Url "http://127.0.0.1:$($ctx.ServerPort)/internal/pairing" -Method 'POST' -Headers @{ Authorization = "Bearer $secret" } -Body ''
+    if ($reply.Code -eq 0) { throw "The server is not answering on port $($ctx.ServerPort). Run: freeduet.ps1 start" }
+    if ($reply.Code -ne 200) { throw "The server answered HTTP $($reply.Code) to the request for a link." }
+    $path = ([string]$reply.Body | ConvertFrom-Json).path
+    if ($path -notmatch '^/api/pair\?token=[A-Za-z0-9_-]+$') { throw 'The server''s answer was not a link.' }
+    $link = "http://localhost:$($ctx.ServerPort)$path"
+    if ($NoBrowser) { Say $link; return }
+    Start-Process $link
+    Say 'Opened your browser. The link works once, for two minutes.' 'Green'
+}
+
+try {
+    switch ($Command) {
+        'setup'  { Invoke-Setup }
+        'start'  { Invoke-Start }
+        'stop'   { Invoke-Stop }
+        'status' { Invoke-Status }
+        'open'   { Invoke-Open }
+    }
+} catch {
+    Write-Host "FreeDuet: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}

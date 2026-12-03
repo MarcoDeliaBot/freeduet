@@ -59,6 +59,11 @@ import {
   snapshot,
 } from "./support/vault-fixture";
 
+// D294: skipped on Windows. These tests stand in `start.sh` functions and `/bin/sh` scripts, which the native
+// Windows launcher (openbot/scripts/windows/freeduet.ps1) does not use. The launcher has no `rekey` command yet:
+// it is the follow-up named in docs/design/windows-native.md, section 15, and these files run there when it has one.
+const suite = process.platform === "win32" ? describe.skip : describe;
+
 /**
  * `bun scripts/rekey-vault.ts`, run for real against a real database (docs/design/vault-rekey.md).
  *
@@ -264,7 +269,7 @@ const mode = async (path: string) => (await stat(path)).mode & 0o777;
 // Who may run it, and when
 // ---------------------------------------------------------------------------------------------------
 
-describe("before it does anything", () => {
+suite("before it does anything", () => {
   test("without --yes it says in words what it would do, and does nothing", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -578,7 +583,7 @@ describe("before it does anything", () => {
 // The check
 // ---------------------------------------------------------------------------------------------------
 
-describe("the check (no --apply)", () => {
+suite("the check (no --apply)", () => {
   test("reports counts, changes nothing, writes no file and prints no secret", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -683,7 +688,7 @@ describe("the check (no --apply)", () => {
 // Changing the key
 // ---------------------------------------------------------------------------------------------------
 
-describe("--apply", () => {
+suite("--apply", () => {
   test("seals every value again, writes the new key into .env, and leaves a backup only the owner can read", async () => {
     const { root, envPath, text } = await installation();
     await stageDump();
@@ -816,7 +821,7 @@ describe("--apply", () => {
   });
 });
 
-describe("--apply, when it cannot finish", () => {
+suite("--apply, when it cannot finish", () => {
   test("without a pg_dump it stops before changing anything, and leaves nothing behind", async () => {
     const { root, envPath, text } = await installation();
     const before = await snapshot(database);
@@ -1075,7 +1080,7 @@ describe("--apply, when it cannot finish", () => {
   });
 });
 
-describe("--apply, when .env cannot be written after the database was changed", () => {
+suite("--apply, when .env cannot be written after the database was changed", () => {
   async function failedWrite() {
     const installed = await installation();
     await stageDump();
@@ -1487,7 +1492,7 @@ function requestFor(
   };
 }
 
-describe("the backup", () => {
+suite("the backup", () => {
   test("is made by pg_dump with the password in the environment and not on the command line, into a file only its owner can read", async () => {
     await stageDump();
     const folder = await mkdtemp(join(tmpdir(), "rekey-backup-"));
@@ -1733,7 +1738,7 @@ const realPgDump = await (async () => {
 const psqlPath = Bun.which("psql");
 const needs = realPgDump && psqlPath;
 
-describe("the real pg_dump", () => {
+suite("the real pg_dump", () => {
   test.skipIf(!realPgDump)(
     `reads the three tables into a private file whose row counts are the database's (this machine's pg_dump is at least version ${testServerMajor})`,
     async () => {
@@ -1932,7 +1937,7 @@ async function runScript(
   return { code: await child.exited, out, err, text: `${out}\n${err}` };
 }
 
-describe("the script itself, started the way the steps say", () => {
+suite("the script itself, started the way the steps say", () => {
   test("the example key that is only in .env is not taken for one the person exported", async () => {
     const { root, envPath, text } = await scriptInstallation();
     const before = await snapshot(database);

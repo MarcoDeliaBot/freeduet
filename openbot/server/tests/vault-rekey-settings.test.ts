@@ -23,6 +23,11 @@ import {
   writeSetting,
 } from "../src/freeduet/vault-rekey-command";
 
+// D294: skipped on Windows. These tests stand in `start.sh` functions and `/bin/sh` scripts, which the native
+// Windows launcher (openbot/scripts/windows/freeduet.ps1) does not use. The launcher has no `rekey` command yet:
+// it is the follow-up named in docs/design/windows-native.md, section 15, and these files run there when it has one.
+const suite = process.platform === "win32" ? describe.skip : describe;
+
 /**
  * The parts of `scripts/rekey-vault.ts` that do not need a database: the arguments, and reading and
  * writing the settings file the way `scripts/start.sh` does.
@@ -83,7 +88,7 @@ const FILES: Record<string, string> = {
   "just a newline": "\n",
 };
 
-describe("reading a setting", () => {
+suite("reading a setting", () => {
   for (const [name, content] of Object.entries(FILES)) {
     test(`is what start.sh's file_setting reads: ${name}`, async () => {
       const directory = await mkdtemp(join(tmpdir(), "rekey-settings-"));
@@ -109,7 +114,7 @@ describe("reading a setting", () => {
   }
 });
 
-describe("writing a setting", () => {
+suite("writing a setting", () => {
   const VALUES = [
     "Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmE=",
     "a b $c `d` 'e' \"f\" \\g",
@@ -204,7 +209,7 @@ describe("writing a setting", () => {
   });
 });
 
-describe("the way to finish by hand", () => {
+suite("the way to finish by hand", () => {
   test("quotes a path with a space and an apostrophe in it, and writes the key from its file", async () => {
     const directory = await mkdtemp(join(tmpdir(), "rekey it's-"));
     try {
@@ -229,7 +234,7 @@ describe("the way to finish by hand", () => {
   });
 });
 
-describe("the environment the shell gave", () => {
+suite("the environment the shell gave", () => {
   test("is read from the block Linux keeps for a process: NAME=VALUE entries, each ended by a NUL", () => {
     expect(parseEnvironmentBlock("A=1\0B=two words\0C=a=b=c\0D=\0")).toEqual({
       A: "1",
@@ -298,7 +303,7 @@ describe("the environment the shell gave", () => {
   });
 });
 
-describe("the way to finish by hand, on a machine whose default umask is 022", () => {
+suite("the way to finish by hand, on a machine whose default umask is 022", () => {
   test("makes the new file private from the moment it exists: it holds every secret in .env", async () => {
     const directory = await mkdtemp(join(tmpdir(), "rekey-umask-"));
     try {
@@ -336,7 +341,7 @@ describe("the way to finish by hand, on a machine whose default umask is 022", (
   });
 });
 
-describe("the arguments", () => {
+suite("the arguments", () => {
   test("--yes and --apply are the only options, in either order", () => {
     expect(parseArguments([])).toEqual({
       kind: "run",
@@ -380,7 +385,7 @@ describe("the arguments", () => {
   });
 });
 
-describe("reading a dump", () => {
+suite("reading a dump", () => {
   const dump = (body: string, footer = true) =>
     [
       "--",
@@ -430,7 +435,7 @@ describe("reading a dump", () => {
   });
 });
 
-describe("the script", () => {
+suite("the script", () => {
   test("starts, and prints how to use it, without reading any settings", async () => {
     const child = Bun.spawn(
       [
