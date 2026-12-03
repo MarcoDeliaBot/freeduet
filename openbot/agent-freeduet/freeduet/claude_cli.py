@@ -185,7 +185,7 @@ def _system_args(system_text: str, directory: Path, replace: bool = False) -> li
     if len(system_text.encode("utf-8")) <= MAX_INLINE_SYSTEM_BYTES:
         return [flag, system_text]
     path = directory / "system.txt"
-    path.write_text(system_text, encoding="utf-8")
+    path.write_text(system_text, encoding="utf-8", newline="")  # D293: no CRLF on Windows: the member text is written as it is
     return [f"{flag}-file", str(path)]
 
 

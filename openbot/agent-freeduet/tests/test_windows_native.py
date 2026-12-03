@@ -337,3 +337,10 @@ def test_an_empty_argument_and_awkward_text_reach_the_child_as_they_were(tmp_pat
         return json.loads(out)
 
     assert asyncio.run(run()) == args
+
+
+def test_a_long_member_text_reaches_the_cli_file_with_its_own_line_ends(tmp_path):
+    text = "line one\nline two\n" + "x" * (claude_cli.MAX_INLINE_SYSTEM_BYTES + 10) + "\nlast\n"
+    args = claude_cli._system_args(text, tmp_path)
+    assert args[0].endswith("-file")
+    assert (tmp_path / "system.txt").read_bytes() == text.encode("utf-8")  # on Windows a plain write_text made it CRLF

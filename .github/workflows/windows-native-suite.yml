@@ -43,7 +43,7 @@ jobs:
       PGVECTOR_TAG: v0.8.6
       PGVECTOR_COMMIT: 8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
       # Empty: every file. A comma-separated list of test files: only those (a focused re-run).
-      SUITE_ONLY: "server/tests/single-user-adoption-backup.test.ts"
+      SUITE_ONLY: ""
     defaults:
       run:
         shell: pwsh
@@ -250,7 +250,7 @@ jobs:
     timeout-minutes: 50
     env:
       # Empty: every test. A list of test files: only those (a focused re-run).
-      PYTEST_ARGS: "tests/test_engine_goldens.py tests/test_engine_state_neutral.py"
+      PYTEST_ARGS: ""
     defaults:
       run:
         shell: pwsh

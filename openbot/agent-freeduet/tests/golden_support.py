@@ -263,7 +263,11 @@ def _read_for_windows(document: dict) -> dict:
             launch["env"] = {name.upper(): value for name, value in launch["env"].items()}
         for item in (launch.get("files") or {}).values():
             item.pop("mode", None)
+        for server in (launch.get("mcp_config") or {}).get("mcpServers", {}).values():
+            server.get("env", {}).pop("PYTHONUTF8", None)
     for run in document.get("cli_runs", []):
+        for server in (run.get("mcp_config") or {}).get("mcpServers", {}).values():
+            server.get("env", {}).pop("PYTHONUTF8", None)  # added on Windows only (the bridge reads UTF-8)
         if "env_seen_of_interest" in run:
             run["env_seen_of_interest"] = sorted({name.upper() for name in run["env_seen_of_interest"]})
     return document
