@@ -79,29 +79,33 @@ jobs:
           ../.github/windows/migrate.ps1 -NoVector
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      # `bun run test:server:sharded`: shards of 55 files, each its own `bun test`. The output goes to a file
-      # and to the log; bun exits when its tests end, so this pipe is safe (the Postgres is not started here).
-      - name: The whole server suite, sharded
+      # The first run of `bun run test:server:sharded` here ran 7 shards in 3 minutes and then hung in shard 8
+      # for 67 minutes with no output (the script keeps a shard's stderr until the shard ends). So this runs
+      # one `bun test <file>` per file, each with a time limit, and a table of the result of each file.
+      - name: The whole server suite, one file at a time
         id: suite
-        timeout-minutes: 70
+        timeout-minutes: 55
         continue-on-error: true
         run: |
           $ErrorActionPreference = 'Continue'
           $env:DATABASE_URL = $env:DATABASE_URL -replace '/openbot$', '/openbot_test'
           $env:TEST_DATABASE_URL = $env:DATABASE_URL
           $env:FREEDUET_INTELLIGENCE = 'off'
-          bun run test:server:sharded 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'logs\suite.log')
+          bun run generate:app-config
+          ../.github/windows/run-suite-per-file.ps1 -LogDir (Join-Path $env:RUNNER_TEMP 'logs')
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Summarize
         if: always()
         timeout-minutes: 3
         run: |
-          $log = Join-Path $env:RUNNER_TEMP 'logs\suite.log'
-          $out = Join-Path $env:RUNNER_TEMP 'logs\suite-summary.txt'
-          ../.github/windows/summarize-suite.ps1 -Log $log -Out $out
-          $text = (Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | Select-Object -First 250) -join "`n"
-          "## windows native suite (D292)`n`n``````n$text`n``````" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $dir = Join-Path $env:RUNNER_TEMP 'logs'
+          $totals = Get-Content (Join-Path $dir 'suite-totals.txt') -ErrorAction SilentlyContinue
+          $rows = Import-Csv -Delimiter "`t" -Path (Join-Path $dir 'suite-results.tsv') -ErrorAction SilentlyContinue | Where-Object { $_.status -ne 'pass' }
+          $lines = @("## windows native suite (D292)", '', "$totals", '', '```')
+          foreach ($r in $rows) { $lines += "$($r.status) | $($r.file) | pass $($r.pass) fail $($r.fail) | $($r.seconds) s | $($r.'first error')" }
+          $lines += '```'
+          ($lines | Select-Object -First 400) -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - name: Stop Postgres
         if: always()
