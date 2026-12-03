@@ -216,7 +216,14 @@ foreach ($name in $parts.Keys) { $m = Get-Memory $parts[$name]; Number "idle mem
 Number 'idle memory, the whole machine, more than before start' "$((Get-UsedMb) - $usedBefore) MB"
 $statusRun = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
 Check 'status says every part runs and says there is no computer' { ($statusRun.Code -eq 0) -and ($statusRun.Output -like '*computers*none*') }
-Check 'status answers about the claude sign-in in under its time limit, by asking the CLI (yes, no or unknown), and prints no login detail' { ($statusRun.Seconds -lt 40) -and ($statusRun.Output -match 'claude +(signed in|NOT signed in|unknown)') }
+Check 'status asks the CLI and says it is signed in (the stand-in prints the signed-in answer), within its time limit' { ($statusRun.Seconds -lt 40) -and ($statusRun.Output -match 'claude +signed in') }
+# The stand-in answers `auth status` from probe.json when there is one: signed out, as the real CLI does when it has no
+# login (exit 1, loggedIn false). status must then say NOT signed in. The file is removed again at once, so the
+# service's own probe is what it was for the member turn.
+$probeFile = Join-Path $FakeRecords 'probe.json'
+[System.IO.File]::WriteAllText($probeFile, '{"auth": {"fixture": "auth_status_signed_out.json"}}', (New-Object System.Text.UTF8Encoding($false)))
+try { $outRun = Invoke-Launcher -Arguments @('status', '-Config', $configPath) } finally { Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue }
+Check 'status says NOT signed in when the CLI says loggedIn false, and prints no other detail of what the CLI answered' { ($outRun.Output -match 'claude +NOT signed in') -and ($outRun.Output -notlike '*configDirectory*') -and ($outRun.Output -notlike '*authMethod*') }
 
 # --- stop, and nothing of ours is left -------------------------------------------------------------------------------------
 $before = @($parts.Values | ForEach-Object { $_ }) | Sort-Object -Unique

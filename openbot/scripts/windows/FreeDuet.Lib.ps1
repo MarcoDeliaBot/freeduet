@@ -115,6 +115,16 @@ function Get-PortHolder {
     return $null
 }
 
+function Get-PortOwnerPid {
+    # The id of the process that listens on the port, or $null when it cannot be told. Only reads.
+    param([int]$Port)
+    try {
+        $connection = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1
+        if ($null -ne $connection) { return [int]$connection.OwningProcess }
+    } catch { }
+    return $null
+}
+
 function Get-PortRefusal {
     # The sentence for a busy port: which port, for what, who has it if known, the likely cause, what to do.
     param([int]$Port, [string]$What, [string]$Parameter, [string]$Holder)
@@ -157,7 +167,11 @@ function Test-PostgresOurs {
     $info = Read-PostmasterPid -Path (Join-Path $PgData 'postmaster.pid')
     if (-not (Test-PostmasterNames -Info $info -PgData $PgData -Port $Port)) { return $false }
     $process = Get-Process -Id $info.Pid -ErrorAction SilentlyContinue
-    return (($null -ne $process) -and ($process.ProcessName -eq 'postgres'))
+    if (($null -eq $process) -or ($process.ProcessName -ne 'postgres')) { return $false }
+    # The process that the file names must be the one that holds the port. When the system will not say who holds
+    # it, the file and the process name are what there is.
+    $owner = Get-PortOwnerPid -Port $Port
+    return (($null -eq $owner) -or ($owner -eq $info.Pid))
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -252,6 +266,21 @@ function Get-Utf8NoBom { return (New-Object System.Text.UTF8Encoding($false)) }
 # What each child gets. Built from an allowlist: a process never holds a secret it has no use for.
 # ---------------------------------------------------------------------------------------------------------------
 
+$script:ProxyEnvNames = @('HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR')
+
+function Add-ProxyEnv {
+    # The proxy and certificate names a person behind a company proxy has set, given to the programs that reach the
+    # internet (login, the members' CLI through agent-freeduet, the server, the worker), as claude_cli.PASSED_ENV does
+    # for the CLI. One spelling per name: Windows does not tell them apart by case. A name that starts with ANTHROPIC_
+    # is never one of them. Read from the launcher's own environment, so call it before the environment is replaced.
+    param([hashtable]$Environment)
+    foreach ($name in $script:ProxyEnvNames) {
+        $value = [System.Environment]::GetEnvironmentVariable($name, 'Process')
+        if ($value -and -not $name.StartsWith('ANTHROPIC_')) { $Environment[$name] = $value }
+    }
+    return $Environment
+}
+
 function Get-ServerEnv {
     # The API server: the database, the vault key, its tokens, the app it serves, the address of agent-freeduet.
     # No computer is configured (no AGENT_COMPUTER_URL, no supervisor), and FREEDUET_COMPUTERS=none tells the
@@ -260,7 +289,7 @@ function Get-ServerEnv {
     $server = $Settings.ServerPort
     $agent = $Settings.AgentPort
     $base = "http://127.0.0.1:$($Settings.ServerPort)"
-    return @{
+    return (Add-ProxyEnv -Environment @{
         DATABASE_URL                  = (Get-DatabaseUrl -Settings $Settings -Map $Map)
         KEY_ENCRYPTION_KEY            = $Map['KEY_ENCRYPTION_KEY']
         PORT                          = "$server"
@@ -289,18 +318,18 @@ function Get-ServerEnv {
         WORKER_SHARED_SECRET          = $Map['WORKER_SHARED_SECRET']
         TEMP                          = $Settings.TempDir
         TMP                           = $Settings.TempDir
-    }
+    })
 }
 
 function Get-WorkerEnv {
     param($Settings, $Map)
-    return @{
+    return (Add-ProxyEnv -Environment @{
         DATABASE_URL         = (Get-DatabaseUrl -Settings $Settings -Map $Map)
         SERVER_INTERNAL_URL  = "http://127.0.0.1:$($Settings.ServerPort)"
         WORKER_SHARED_SECRET = $Map['WORKER_SHARED_SECRET']
         TEMP                 = $Settings.TempDir
         TMP                  = $Settings.TempDir
-    }
+    })
 }
 
 function Get-AgentEnv {
@@ -324,7 +353,7 @@ function Get-AgentEnv {
         TMP                       = $Settings.TempDir
     }
     if ($Settings.Claude) { $environment['CLAUDE_BIN'] = $Settings.Claude }
-    return $environment
+    return (Add-ProxyEnv -Environment $environment)
 }
 
 function Get-DatabaseUrl {
@@ -395,18 +424,20 @@ function Invoke-Tool {
     param([string]$Exe, [string[]]$ArgumentList, [hashtable]$Environment = @{}, [string]$WorkingDirectory = '')
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $saved = Enter-ChildEnvironment -Environment $Environment
-    if ($WorkingDirectory) { Push-Location -LiteralPath $WorkingDirectory }
+    $saved = $null
+    $pushed = $false
     try {
+        $saved = Enter-ChildEnvironment -Environment $Environment
+        if ($WorkingDirectory) { Push-Location -LiteralPath $WorkingDirectory; $pushed = $true }
         $lines = & $Exe @ArgumentList 2>&1 | ForEach-Object { "$_" }
         $code = $LASTEXITCODE
     } catch {
         $lines = @($_.Exception.Message)
         $code = 127
     } finally {
-        if ($WorkingDirectory) { Pop-Location }
+        if ($pushed) { Pop-Location }
         $ErrorActionPreference = $previous
-        Exit-ChildEnvironment -Saved $saved
+        if ($null -ne $saved) { Exit-ChildEnvironment -Saved $saved }
     }
     return @{ Code = $code; Output = (Hide-Secrets -Text (($lines | Out-String).Trim())) }
 }
@@ -450,17 +481,18 @@ function Get-DescendantIds {
             if ($childId -ne $RootId -and $row.CreationDate -ge $created[$id] -and $found.Add($childId)) { $queue.Enqueue($childId) }
         }
     }
+    $script:LastCreated = $created
     return @($found)
 }
 
 function Get-DescendantRecords {
-    # The processes below $RootId, each with its id and start time, parents before children.
+    # The processes below $RootId, each with its id and start time, parents before children. The start time is the
+    # CreationDate of the same read of the process table that found the process, not a second lookup that could meet
+    # a newer process with a reused id.
     param([int]$RootId)
     $records = @()
     foreach ($id in @(Get-DescendantIds -RootId $RootId)) {
-        $process = Get-Process -Id $id -ErrorAction SilentlyContinue
-        if ($null -eq $process) { continue }
-        try { $records += @{ pid = $id; started = $process.StartTime.ToFileTimeUtc() } } catch { }
+        try { $records += @{ pid = $id; started = ([datetime]$script:LastCreated[$id]).ToFileTimeUtc() } } catch { }
     }
     return $records
 }
@@ -470,7 +502,9 @@ function Stop-Verified {
     param([int]$ProcessId, [long]$Started)
     $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
     if ($null -eq $process) { return $false }
-    try { if ($process.StartTime.ToFileTimeUtc() -ne $Started) { return $false } } catch { return $false }
+    # The recorded time may come from the process table (microseconds) and this one from the process (100 ns), so
+    # they are compared to a millisecond; a reused id starts far later than that.
+    try { if ([math]::Abs($process.StartTime.ToFileTimeUtc() - $Started) -gt 10000) { return $false } } catch { return $false }
     Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
     return $true
 }

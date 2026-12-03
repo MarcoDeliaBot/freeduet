@@ -26,6 +26,13 @@ BeforeAll {
     if ($null -ne $found) { $script:Bun = $found.Source }
     $script:OpenbotRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
+    function Get-LauncherScripts {
+        $github = Join-Path $PSScriptRoot '..\..\..\.github\windows'
+        $files = @('freeduet.ps1', 'FreeDuet.Lib.ps1', 'prepare-python.ps1', 'FreeDuet.Tests.ps1') | ForEach-Object { Join-Path $PSScriptRoot $_ }
+        $files += @('fake-claude.ps1', 'launcher-e2e.ps1') | ForEach-Object { Join-Path $github $_ }
+        return $files
+    }
+
     function New-TestSettings {
         return [pscustomobject]@{
             OpenbotRoot  = 'C:\fd\openbot'
@@ -370,23 +377,79 @@ Describe 'review fixes of 3 December 2026' {
             Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
-    It 'passes no double quote inside an argument to a native program, in any script of the launcher' {
-        # Windows PowerShell 5.1 drops such a quote; PowerShell 7 keeps it. Found on a real PC with 5.1 only.
-        $files = @('freeduet.ps1', 'FreeDuet.Lib.ps1', 'prepare-python.ps1') | ForEach-Object { Join-Path $script:Here $_ }
-        $files += (Join-Path $script:Here '..\..\..\.github\windows\fake-claude.ps1')
-        $files += (Join-Path $script:Here '..\..\..\.github\windows\launcher-e2e.ps1')
-        foreach ($file in $files) {
-            $n = 0
-            foreach ($line in (Get-Content -LiteralPath $file)) {
-                $n++
-                # a single-quoted argument after -c holding a double quote
-                if ($line -match "\s-c\s+'[^']*`"[^']*'") { throw "$file line ${n}: a double quote inside a native argument" }
+    It 'parses every script of the launcher, with no backtick outside a string except as a line continuation' {
+        # A backtick followed by a backslash once sat where a continuation was meant: it parses, and Start-Process then threw.
+        foreach ($file in (Get-LauncherScripts)) {
+            $tokens = $null; $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors)
+            if (@($errors).Count -gt 0) { throw "$file does not parse: $($errors[0].Message) (line $($errors[0].Extent.StartLineNumber))" }
+            foreach ($token in $tokens) {
+                $kind = "$($token.Kind)"
+                if (@('Generic', 'Identifier', 'Parameter', 'Number', 'Variable') -contains $kind -and $token.Text.Contains([string][char]96)) {
+                    throw "$file line $($token.Extent.StartLineNumber): a backtick that is not a line continuation, in '$($token.Text)'"
+                }
             }
         }
+    }
+    It 'passes no double quote inside an argument of a call made with & or to a known native program (it checks those calls only)' {
+        # Windows PowerShell 5.1 drops such a quote; PowerShell 7 keeps it. Found on a real PC with 5.1 only.
+        $native = @('icacls', 'bun', 'python', 'pip', 'node', 'git', 'pg_ctl', 'psql', 'initdb', 'createdb', 'pg_isready')
+        foreach ($file in (Get-LauncherScripts)) {
+            $tokens = $null; $errors = $null
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$tokens, [ref]$errors)
+            $commands = $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
+            foreach ($command in $commands) {
+                $name = "$($command.GetCommandName())".ToLowerInvariant()
+                $isNative = ("$($command.InvocationOperator)" -eq 'Ampersand') -or $name.EndsWith('.exe') -or ($native -contains $name)
+                if (-not $isNative) { continue }
+                foreach ($element in @($command.CommandElements | Select-Object -Skip 1)) {
+                    $strings = $element.FindAll({ param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $node -is [System.Management.Automation.Language.ExpandableStringExpressionAst] }, $true)
+                    foreach ($string in $strings) {
+                        if ($string.Value.Contains('"')) { throw "$file line $($string.Extent.StartLineNumber): a double quote inside a native argument" }
+                    }
+                }
+            }
+        }
+    }
+    It 'gives the programs that reach the internet the proxy and certificate names, one spelling each, and never an ANTHROPIC name' {
+        $settings = New-TestSettings
+        $map = New-TestMap
+        $before = @{}
+        foreach ($n in 'HTTPS_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'ANTHROPIC_API_KEY') { $before[$n] = [System.Environment]::GetEnvironmentVariable($n, 'Process') }
+        try {
+            $env:HTTPS_PROXY = 'http://proxy.test:8080'
+            $env:NO_PROXY = 'localhost'
+            $env:SSL_CERT_FILE = 'D:\fd\ca.pem'
+            $env:ANTHROPIC_API_KEY = 'x' + 'y' + 'z'
+            foreach ($e in (Get-AgentEnv -Settings $settings -Map $map), (Get-ServerEnv -Settings $settings -Map $map), (Get-WorkerEnv -Settings $settings -Map $map)) {
+                $e['HTTPS_PROXY'] | Should -Be 'http://proxy.test:8080'
+                $e['NO_PROXY'] | Should -Be 'localhost'
+                $e['SSL_CERT_FILE'] | Should -Be 'D:\fd\ca.pem'
+                (@($e.Keys) | Where-Object { $_ -like 'ANTHROPIC_API*' }).Count | Should -Be 0 -Because 'the key of the launcher''s shell is not given on'
+            }
+        } finally {
+            foreach ($n in $before.Keys) { [System.Environment]::SetEnvironmentVariable($n, $before[$n], 'Process') }
+        }
+    }
+    It 'puts the environment back when a tool cannot even be started' {
+        $env:FD_TEST_CANARY = 'must-come-back'
+        try {
+            $r = Invoke-Tool -Exe 'definitely-not-a-program' -ArgumentList @('x') -WorkingDirectory 'D:\fd\no-such-folder'
+            $r.Code | Should -Not -Be 0
+            $env:FD_TEST_CANARY | Should -Be 'must-come-back'
+        } finally { Remove-Item Env:\FD_TEST_CANARY -ErrorAction SilentlyContinue }
     }
 }
 
 Describe 'a tool of the launcher' -Skip:(-not $script:OnWindows) {
+    It 'tells which process holds a port, by its id' {
+        $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+        $listener.Start()
+        try {
+            $port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+            Get-PortOwnerPid -Port $port | Should -Be $PID
+        } finally { $listener.Stop() }
+    }
     It 'runs with the base names and the ones it is given, not the launcher''s other variables' {
         $env:FD_TEST_CANARY = 'must-not-pass'
         try {

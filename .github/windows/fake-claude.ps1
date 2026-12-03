@@ -47,5 +47,5 @@ $exe = Join-Path $OutDir 'claude.exe'
 & $Bun build --compile $source --outfile $exe
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Write-Host '::error::bun build --compile did not make claude.exe'; exit 1 }
 Write-Host "fake claude: $exe"
-Add-Content -Path $env:GITHUB_ENV -Value "FAKE_CLAUDE_EXE=$exe" -Encoding utf8
-Add-Content -Path $env:GITHUB_ENV -Value "FAKE_CLAUDE_RECORDS=$records" -Encoding utf8
+Add-Content -Path $env:GITHUB_ENV -Value "FAKE_CLAUDE_EXE=$exe" -Encoding ascii
+Add-Content -Path $env:GITHUB_ENV -Value "FAKE_CLAUDE_RECORDS=$records" -Encoding ascii

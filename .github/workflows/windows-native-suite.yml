@@ -498,6 +498,8 @@ jobs:
         if: always()
         timeout-minutes: 5
         run: |
+          # The grant on %LOCALAPPDATA% that the end-to-end test makes is taken back here too, whatever happened to it.
+          icacls $env:LOCALAPPDATA /remove '*S-1-5-32-545' | Out-Null
           $launcher = Join-Path (Get-Location) 'scripts\windows\freeduet.ps1'
           $p = Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", 'stop') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'final-stop.out') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'final-stop.err')
           if (-not $p.WaitForExit(120000)) { $p.Kill() }

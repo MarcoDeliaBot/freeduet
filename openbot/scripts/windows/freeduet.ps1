@@ -167,7 +167,16 @@ function Assert-DataFolderPrivate {
     if ($MayFix) {
         Say "  data folder: $($check.Output) -- restricting it to you, the system and the Administrators group"
         $sid = Get-CurrentUserSid
-        $null = Invoke-Tool -Exe (Join-Path $env:SystemRoot 'System32\icacls.exe') -ArgumentList @($Settings.DataDir, '/inheritance:r', '/grant:r', "*${sid}:(OI)(CI)F", '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F')
+        $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
+        # The grants come first, while the folder is still readable by inheritance, and only then is inheritance cut:
+        # a failure in the middle can never leave the folder closed even to the person.
+        $grant = Invoke-Tool -Exe $icacls -ArgumentList @($Settings.DataDir, '/grant:r', "*${sid}:(OI)(CI)F", '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F')
+        if ($grant.Code -ne 0) { throw "icacls could not give you, the system and the Administrators group access to '$($Settings.DataDir)' ($($grant.Output)). Nothing was removed from the folder." }
+        $cut = Invoke-Tool -Exe $icacls -ArgumentList @($Settings.DataDir, '/inheritance:r')
+        if ($cut.Code -ne 0) {
+            $null = Invoke-Tool -Exe $icacls -ArgumentList @($Settings.DataDir, '/grant:r', "*${sid}:(OI)(CI)F", '/grant:r', '*S-1-5-18:(OI)(CI)F')
+            throw "icacls could not stop the folder '$($Settings.DataDir)' from inheriting access ($($cut.Output)). You and the system were given access again, so the folder is still yours to open, but it is not private yet."
+        }
         $check = Invoke-AclCheck -Bun $Settings.Bun -OpenbotRoot $Settings.OpenbotRoot -Mode 'folder' -Path $Settings.DataDir
         if ($check.Ok) { Say "  data folder: $($check.Output)"; return }
     }
@@ -179,6 +188,7 @@ function Assert-StateFolderPrivate {
     # settings file holds the installation secret), so the folder is judged first, without fix mode. It needs bun,
     # which runs the one access-list rule; bun comes from -Bun, the config file or the search path.
     param($Context)
+    if (-not (Test-Path -LiteralPath $Context.DataDir)) { throw "Not set up here yet (there is no folder '$($Context.DataDir)'). Run: freeduet.ps1 setup" }
     $bun = Find-Tool -Given ([string](Resolve-Setting $Bun $Context.Cfg 'bun' $null)) -Name 'bun' -Required $true -Hint 'It is needed to check the data folder before anything in it is trusted. Give it with -Bun or the config file.'
     $settings = [pscustomobject]@{ Bun = $bun; OpenbotRoot = $Context.OpenbotRoot; DataDir = $Context.DataDir }
     Assert-DataFolderPrivate -Settings $settings -MayFix $false
@@ -224,7 +234,7 @@ function Start-Postgres {
         -ArgumentList @('start', '-D', $Context.PgData, '-l', (Join-Path $Context.LogDir 'postgres.log'), '-o', "-p $($Settings.PostgresPort) -c listen_addresses=127.0.0.1")
     if (-not $ctl.WaitForExit(30000)) { Say '  pg_ctl start did not return in 30 s' 'Yellow' }
     for ($i = 1; $i -le 60; $i++) {
-        if (Test-PostgresReady -Settings $Settings) { Say "  postgres: ready after $i s (port $($Settings.PostgresPort))"; return }
+        if (Test-PostgresOursReady -Settings $Settings -Context $Context) { Say "  postgres: ready after $i s (port $($Settings.PostgresPort))"; return }
         Start-Sleep -Seconds 1
     }
     $tail = ''
@@ -292,7 +302,10 @@ function Invoke-Setup {
 
     $existed = Test-Path -LiteralPath $ctx.DataDir
     foreach ($folder in $ctx.DataDir, $ctx.LogDir, $ctx.RunDir, $ctx.TempDir, (Join-Path $ctx.DataDir 'claude'), (Join-Path $ctx.DataDir 'agent-data'), (Join-Path $ctx.DataDir 'postgres')) { New-Folder $folder }
-    Assert-DataFolderPrivate -Settings $settings -MayFix (-not $existed)
+    # Fixable when setup made the folder, or made it on an earlier run that stopped before any secret or database was
+    # put in it; never a folder that already holds either.
+    $holdsNothing = (-not (Test-Path -LiteralPath $ctx.EnvPath)) -and (-not (Test-Path -LiteralPath (Join-Path $ctx.PgData 'PG_VERSION')))
+    Assert-DataFolderPrivate -Settings $settings -MayFix ((-not $existed) -or $holdsNothing)
 
     $map = $ctx.EnvMap
     $made = @(Add-MissingSettings -Map $map)
@@ -472,7 +485,7 @@ function Get-PartLine {
 }
 
 function Get-ClaudeLine {
-    # Asks the CLI itself, as claude_status.py and start.sh do (`claude auth status --json`), and says only yes, no or
+    # Asks the CLI itself, as claude_status.py and start.sh do (`claude auth status`), and says only yes, no or
     # unknown. Nothing in the CLI's folder is opened, listed or printed by this launcher.
     param($Context)
     $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
@@ -487,10 +500,19 @@ function Get-ClaudeLine {
     try {
         New-Folder $Context.TempDir
         [System.IO.File]::WriteAllBytes($inFile, (New-Object byte[] 0))
-        $saved = Enter-ChildEnvironment -Environment @{ CLAUDE_CONFIG_DIR = (Join-Path $Context.DataDir 'claude'); DISABLE_AUTOUPDATER = '1'; TEMP = $Context.TempDir; TMP = $Context.TempDir }
+        $saved = Enter-ChildEnvironment -Environment (Add-ProxyEnv -Environment @{ CLAUDE_CONFIG_DIR = (Join-Path $Context.DataDir 'claude'); DISABLE_AUTOUPDATER = '1'; TEMP = $Context.TempDir; TMP = $Context.TempDir })
         try {
-            $probe = Start-Process -FilePath $claude -ArgumentList @('auth', 'status', '--json') -WorkingDirectory $Context.DataDir `\
-                -RedirectStandardInput $inFile -RedirectStandardOutput $outFile -RedirectStandardError $errFile -PassThru -WindowStyle Hidden
+            $probeArgs = @{
+                FilePath               = $claude
+                ArgumentList           = @('auth', 'status')
+                WorkingDirectory       = $Context.DataDir
+                RedirectStandardInput  = $inFile
+                RedirectStandardOutput = $outFile
+                RedirectStandardError  = $errFile
+                PassThru               = $true
+                WindowStyle            = 'Hidden'
+            }
+            $probe = Start-Process @probeArgs
         } finally {
             Exit-ChildEnvironment -Saved $saved
         }
@@ -518,7 +540,7 @@ function Invoke-Login {
     $config = Join-Path $ctx.DataDir 'claude'
     New-Folder $config
     Say "Starting Claude Code in this window. Type /login, follow its page, then /exit. Its login is kept in FreeDuet's own folder; this launcher never reads it." 'Cyan'
-    $saved = Enter-ChildEnvironment -Environment @{ CLAUDE_CONFIG_DIR = $config; DISABLE_AUTOUPDATER = '1'; TEMP = $ctx.TempDir; TMP = $ctx.TempDir }
+    $saved = Enter-ChildEnvironment -Environment (Add-ProxyEnv -Environment @{ CLAUDE_CONFIG_DIR = $config; DISABLE_AUTOUPDATER = '1'; TEMP = $ctx.TempDir; TMP = $ctx.TempDir })
     try {
         Start-Process -FilePath $claude -NoNewWindow -Wait -WorkingDirectory $ctx.DataDir
     } finally {
