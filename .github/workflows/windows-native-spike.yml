@@ -359,7 +359,7 @@ jobs:
             "$f -> pass: $pass, fail: $fail (exit $LASTEXITCODE)" | Tee-Object -FilePath $log -Append
             if ($LASTEXITCODE -ne 0) {
               $bad++
-              ($out -split "`n" | Where-Object { $_ -match '\(fail\)|error:|Error' } | Select-Object -First 6) | ForEach-Object { "    $_" } | Tee-Object -FilePath $log -Append
+              ($out -split "`n" | Where-Object { $_ -match '\(fail\)|error:|Error|Expected|Received|expect\(' } | Select-Object -First 14) | ForEach-Object { "    $_" } | Tee-Object -FilePath $log -Append
             }
           }
           if ($bad -gt 0) { exit 1 }
