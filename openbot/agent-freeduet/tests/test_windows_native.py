@@ -1,0 +1,281 @@
+"""D293: the Windows-native changes of the service. The helpers are tested on every platform (with the
+platform named, where the code asks for it); the two real process trees run on Linux and on Windows."""
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import time
+
+import pytest
+
+from freeduet import claude_cli, proc_tree
+from freeduet.bridge import ipc, mcp_server
+
+WINDOWS = sys.platform == "win32"
+
+WINDOWS_NAMES_THE_PROGRAMS_NEED = {"SystemRoot", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "PATHEXT", "COMSPEC"}
+
+
+# ---- the group of a child ----
+
+
+def test_on_linux_the_child_still_gets_a_session_of_its_own():
+    assert proc_tree.new_group_kwargs("linux") == {"start_new_session": True}
+    assert proc_tree.new_group_kwargs("darwin") == {"start_new_session": True}
+
+
+def test_on_windows_the_child_gets_a_process_group_and_no_console_window():
+    kwargs = proc_tree.new_group_kwargs("win32")
+    assert kwargs == {"creationflags": 0x00000200 | 0x08000000}
+    assert "start_new_session" not in kwargs
+
+
+def test_taskkill_kills_the_tree_by_pid_from_the_system_folder():
+    command = proc_tree.taskkill_command(1234, "C:\\Windows")
+    assert command[1:] == ["/PID", "1234", "/T", "/F"]
+    assert command[0].startswith("C:\\Windows") and command[0].endswith("taskkill.exe")
+    assert proc_tree.taskkill_command(7, "")[0] == "taskkill"
+    with pytest.raises(ValueError):
+        proc_tree.taskkill_command("1; calc")  # a pid is a number, never text
+
+
+def test_adopt_does_nothing_off_windows():
+    class Process:
+        pid = 1
+
+    proc_tree.adopt(Process(), "linux")
+    assert proc_tree._JOBS == {}
+
+
+def test_off_windows_the_stop_is_the_process_group_kill(monkeypatch):
+    calls = []
+    monkeypatch.setattr(os, "killpg", lambda pid, sig: calls.append((pid, sig)), raising=False)
+
+    class Process:
+        pid = 4321
+
+    asyncio.run(proc_tree.kill_tree(Process(), "linux"))
+    import signal
+
+    assert calls == [(4321, signal.SIGKILL)]
+
+
+def test_on_windows_without_a_job_the_stop_falls_back_to_taskkill(monkeypatch):
+    seen = []
+
+    def run(command, **kwargs):
+        seen.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("SystemRoot", "C:\\Windows")
+
+    class Process:
+        pid = 99
+
+    asyncio.run(proc_tree.kill_tree(Process(), "win32"))
+    assert len(seen) == 1
+    assert seen[0][0][1:] == ["/PID", "99", "/T", "/F"]
+    assert seen[0][1]["timeout"] == 10
+
+
+# ---- the environment of the CLI ----
+
+
+def test_the_windows_names_are_listed_and_none_of_them_is_a_key_or_a_token():
+    names = set(claude_cli._WINDOWS_ENV)
+    assert WINDOWS_NAMES_THE_PROGRAMS_NEED <= names
+    assert not [name for name in names if claude_cli._key_or_token(name)]
+    assert not names & set(claude_cli._POSIX_ENV)
+
+
+def test_off_windows_the_allowlist_is_exactly_what_it_was():
+    if WINDOWS:
+        pytest.skip("this one pins the Linux and macOS tuple")
+    assert claude_cli.PASSED_ENV == claude_cli._POSIX_ENV
+    assert not set(claude_cli.PASSED_ENV) & set(claude_cli._WINDOWS_ENV)
+    assert claude_cli._BRIDGE_EXTRA_ENV == {}
+
+
+def test_with_the_windows_names_added_a_key_still_never_passes(monkeypatch):
+    monkeypatch.setattr(claude_cli, "PASSED_ENV", claude_cli._POSIX_ENV + claude_cli._WINDOWS_ENV)
+    source = {
+        "SystemRoot": "C:\\Windows", "USERPROFILE": "C:\\Users\\someone", "APPDATA": "C:\\a", "LOCALAPPDATA": "C:\\l",
+        "TEMP": "C:\\t", "PATHEXT": ".EXE", "COMSPEC": "C:\\cmd.exe", "PATH": "C:\\bin",
+        "ANTHROPIC_API_KEY": "x", "ANTHROPIC_AUTH_TOKEN": "x", "CLAUDE_CODE_OAUTH_TOKEN": "x",
+        "MANAGED_AGENT_TOKEN": "x", "AGENT_TOOL_TOKEN": "x", "FREEDUET_LOCAL_KEY": "x", "OPENAI_API_KEY": "x", "COMPUTERNAME": "box",
+    }
+    env = claude_cli.child_env(source)
+    assert WINDOWS_NAMES_THE_PROGRAMS_NEED <= set(env)
+    assert not [name for name in env if name.startswith("ANTHROPIC_") or name.endswith("_TOKEN") or name.endswith("_KEY")]
+    assert "COMPUTERNAME" not in env and "OPENAI_API_KEY" not in env
+    assert env["DISABLE_AUTOUPDATER"] == "1"
+
+
+@pytest.mark.skipif(not WINDOWS, reason="the real names of a Windows environment")
+def test_on_windows_the_real_environment_gives_the_cli_what_it_needs():
+    env = claude_cli.child_env()
+    assert {"SystemRoot", "PATH", "TEMP"} <= {name for name in env if name in env}
+    assert claude_cli.PASSED_ENV == claude_cli._POSIX_ENV + claude_cli._WINDOWS_ENV
+    assert claude_cli._BRIDGE_EXTRA_ENV == {"PYTHONUTF8": "1"}
+
+
+def test_the_bridge_config_names_the_bridge_and_nothing_else(tmp_path):
+    path = claude_cli.write_mcp_config(tmp_path, 4321, "s3cret")
+    config = json.loads(path.read_text(encoding="utf-8"))
+    assert list(config["mcpServers"]) == ["freeduet"]
+    env = config["mcpServers"]["freeduet"]["env"]
+    assert env[ipc.PORT_ENV] == "4321" and env[ipc.SECRET_ENV] == "s3cret" and "PYTHONPATH" in env
+    assert ("PYTHONUTF8" in env) == WINDOWS
+
+
+# ---- the bridge's stdin ----
+
+
+def test_a_thread_reads_the_stdin_pipe_into_the_stream_reader():
+    read_end, write_end = os.pipe()
+    stream = os.fdopen(read_end, "rb")
+    lines = [b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n', ("x" * 70_000).encode() + b"\n", "caf\u00e9\n".encode()]
+
+    async def scenario():
+        loop = asyncio.get_running_loop()
+        reader = asyncio.StreamReader(limit=ipc.MAX_LINE)
+        thread = mcp_server.feed_from_thread(stream, reader, loop)
+        assert thread.daemon is True
+        os.write(write_end, lines[0])
+
+        def send_rest():
+            for line in lines[1:]:
+                os.write(write_end, line)
+            os.close(write_end)
+
+        await loop.run_in_executor(None, send_rest)
+        got = [await asyncio.wait_for(reader.readline(), 5) for _ in lines]
+        end = await asyncio.wait_for(reader.readline(), 5)
+        return got, end
+
+    got, end = asyncio.run(scenario())
+    stream.close()
+    assert got == lines
+    assert end == b""  # the pipe closed: the stream ended, and serve() stops
+
+
+def test_the_thread_ends_the_stream_when_the_pipe_is_already_closed():
+    read_end, write_end = os.pipe()
+    os.close(write_end)
+    stream = os.fdopen(read_end, "rb")
+
+    async def scenario():
+        reader = asyncio.StreamReader()
+        mcp_server.feed_from_thread(stream, reader, asyncio.get_running_loop())
+        return await asyncio.wait_for(reader.readline(), 5)
+
+    assert asyncio.run(scenario()) == b""
+    stream.close()
+
+
+def test_the_bridge_program_answers_over_real_pipes_on_this_platform():
+    """`python -m freeduet.bridge` as the CLI starts it: JSON-RPC lines in, lines out, on this platform's own stdin path."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env = {**os.environ, "PYTHONPATH": root, ipc.PORT_ENV: "9", ipc.SECRET_ENV: "x"}
+    process = subprocess.Popen(
+        [sys.executable, "-m", "freeduet.bridge"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+    )
+    try:
+        process.stdin.write(b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}\n')
+        process.stdin.write(b'{"jsonrpc":"2.0","id":2,"method":"ping"}\n')
+        process.stdin.flush()
+        first = json.loads(process.stdout.readline())
+        second = json.loads(process.stdout.readline())
+        assert first["id"] == 1 and first["result"]["serverInfo"]["name"] == "freeduet"
+        assert second == {"jsonrpc": "2.0", "id": 2, "result": {}}
+        process.stdin.close()
+        assert process.wait(timeout=15) == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+
+
+# ---- the real tree ----
+
+PARENT = """
+import subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+open(sys.argv[1], "w").write(str(child.pid))
+if sys.argv[2] == "exit":
+    sys.exit(0)
+time.sleep(120)
+"""
+
+
+def _alive(pid: int) -> bool:
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = wintypes.DWORD()
+            kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    # A zombie is dead for this purpose.
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
+            return stat.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def _until(predicate, seconds=15.0):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.1)
+    return predicate()
+
+
+@pytest.mark.parametrize("parent_exits_first", [False, True])
+def test_stop_ends_the_cli_and_the_bridge_it_launched(tmp_path, parent_exits_first):
+    pid_file = tmp_path / "child.pid"
+    script = tmp_path / "parent.py"
+    script.write_text(PARENT, encoding="utf-8")
+    env = {name: value for name, value in os.environ.items()}
+
+    async def scenario():
+        process = await claude_cli.start(
+            [sys.executable, str(script), str(pid_file), "exit" if parent_exits_first else "stay"], tmp_path, env
+        )
+        assert await asyncio.get_running_loop().run_in_executor(None, _until, pid_file.exists)
+        assert await asyncio.get_running_loop().run_in_executor(None, _until, lambda: pid_file.read_text().strip() != "")
+        child = int(pid_file.read_text())
+        assert _alive(child)
+        await claude_cli.stop(process)
+        return process, child
+
+    process, child = asyncio.run(scenario())
+    try:
+        assert _until(lambda: not _alive(child)), "the bridge outlived the stop"
+        assert process.returncode is not None
+    finally:
+        if _alive(child):  # never leave a sleeper behind
+            if WINDOWS:
+                subprocess.run(proc_tree.taskkill_command(child), capture_output=True)
+            else:
+                os.kill(child, 9)

@@ -8,6 +8,8 @@ sees are exactly this segment's RunAgentInput.tools and nothing here decides wha
 import asyncio
 import json
 import sys
+import threading
+from contextlib import suppress
 
 from . import ipc
 
@@ -96,10 +98,36 @@ async def serve(reader: asyncio.StreamReader, write) -> None:
         task.cancel()
 
 
+def feed_from_thread(stream, reader: asyncio.StreamReader, loop: asyncio.AbstractEventLoop) -> threading.Thread:
+    """D293. Windows' default asyncio loop cannot read an ordinary stdin pipe with `connect_read_pipe`, so
+    a daemon thread reads the binary stream and hands what it gets to `reader` on the loop's own thread.
+    A daemon, so a stdin that never closes cannot hold the process up at exit."""
+
+    def pump() -> None:
+        try:
+            while True:
+                chunk = stream.read1(65536)
+                if not chunk:
+                    break
+                loop.call_soon_threadsafe(reader.feed_data, chunk)
+        except (OSError, ValueError):
+            pass
+        finally:
+            with suppress(RuntimeError):  # the loop is already closed
+                loop.call_soon_threadsafe(reader.feed_eof)
+
+    thread = threading.Thread(target=pump, name="bridge-stdin", daemon=True)
+    thread.start()
+    return thread
+
+
 async def _main() -> None:
     loop = asyncio.get_running_loop()
     reader = asyncio.StreamReader(limit=ipc.MAX_LINE)
-    await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
+    if sys.platform == "win32":
+        feed_from_thread(sys.stdin.buffer, reader, loop)
+    else:
+        await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
     out = sys.stdout.buffer
 
     def write(response: dict) -> None:

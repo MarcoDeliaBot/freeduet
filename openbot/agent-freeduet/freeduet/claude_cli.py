@@ -19,13 +19,12 @@ import asyncio
 import json
 import os
 import re
-import signal
 import sys
 import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from . import agui, claude_choice
+from . import agui, claude_choice, proc_tree
 from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
@@ -86,12 +85,21 @@ MAX_INLINE_SYSTEM_BYTES = 100_000
 # What the CLI process may see of this service's environment. An allowlist, so ANTHROPIC_API_KEY,
 # CLAUDE_CODE_OAUTH_TOKEN, MANAGED_AGENT_TOKEN, AGENT_TOOL_TOKEN and FREEDUET_LOCAL_KEY never reach
 # it: the CLI must run on the person's own sign-in, never on a key (PROVIDERS.md, logins first).
-PASSED_ENV = (
+_POSIX_ENV = (
     "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR",
     "CLAUDE_CONFIG_DIR",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
 )
+# D293. A Windows program needs these to start at all (a Node program without SystemRoot cannot open its
+# network stack). They name folders and the shell, never a credential. Added on Windows only: on any other
+# platform PASSED_ENV is exactly the tuple above.
+_WINDOWS_ENV = (
+    "SystemRoot", "windir", "SystemDrive", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "USERNAME",
+    "APPDATA", "LOCALAPPDATA", "ProgramData", "TEMP", "TMP", "PATHEXT", "COMSPEC",
+    "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+)
+PASSED_ENV = _POSIX_ENV + (_WINDOWS_ENV if sys.platform == "win32" else ())
 FIXED_ENV = {
     # The image pins the CLI version; it must not replace itself.
     "DISABLE_AUTOUPDATER": "1",
@@ -120,6 +128,10 @@ def child_env(source: dict[str, str] | None = None) -> dict[str, str]:
     return {name: value for name, value in env.items() if not _key_or_token(name)}
 
 
+# D293. On Windows the bridge's pipes must be UTF-8, not the console code page. Nothing is added elsewhere.
+_BRIDGE_EXTRA_ENV = {"PYTHONUTF8": "1"} if sys.platform == "win32" else {}
+
+
 def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
     """The `--mcp-config` file naming the freeduet bridge and nothing else. It holds the run's
     loopback secret, so it is written owner-only, in the segment's private folder."""
@@ -133,6 +145,7 @@ def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
                     ipc.PORT_ENV: str(port),
                     ipc.SECRET_ENV: secret,
                     "PYTHONPATH": str(PACKAGE_ROOT),
+                    **_BRIDGE_EXTRA_ENV,
                 },
             }
         }
@@ -206,8 +219,9 @@ def build_text_command(executable: str, system_text: str, model: str | None, dir
 
 
 async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> asyncio.subprocess.Process:
-    # A session of its own, so stopping it stops the bridge it launched as well.
-    return await asyncio.create_subprocess_exec(
+    # A session of its own, so stopping it stops the bridge it launched as well (on Windows: a process
+    # group and a Job Object, proc_tree.py).
+    process = await asyncio.create_subprocess_exec(
         *command,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
@@ -215,8 +229,10 @@ async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None
         cwd=cwd,
         env=child_env() if env is None else env,
         limit=MAX_LINE,
-        start_new_session=True,
+        **proc_tree.new_group_kwargs(),
     )
+    proc_tree.adopt(process)
+    return process
 
 
 async def stop(process: asyncio.subprocess.Process | None) -> None:
@@ -225,8 +241,7 @@ async def stop(process: asyncio.subprocess.Process | None) -> None:
     # The whole session, even when the CLI has already exited on its own: the bridge it launched
     # is in the same process group, holds the CLI's stderr open and would otherwise outlive the
     # segment (the group id stays reserved while any member of it is alive).
-    with suppress(ProcessLookupError, PermissionError):
-        os.killpg(process.pid, signal.SIGKILL)
+    await proc_tree.kill_tree(process)
     if process.returncode is None:
         with suppress(ProcessLookupError):
             process.kill()
