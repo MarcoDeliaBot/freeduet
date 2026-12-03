@@ -39,4 +39,5 @@ Get-ChildItem $stage -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt
   "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.FullName.Substring($stage.Length + 1))"
 } | Set-Content "$stage\SHA256SUMS.txt" -Encoding utf8
 Get-Content "$stage\SHA256SUMS.txt" | Select-Object -First 6 | Write-Host
+$env:PGVECTOR_STAGE = $stage
 Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_STAGE=$stage" -Encoding utf8
