@@ -38,7 +38,7 @@ jobs:
       PGVECTOR_TAG: v0.8.6
       PGVECTOR_COMMIT: 8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
       # Empty: every file. A comma-separated list of test files: only those (a focused re-run).
-      SUITE_ONLY: "server/tests/assertion-shape.test.ts,server/tests/broker-authorization-pairing.test.ts,server/tests/broker-stub-ratchet.test.ts,server/tests/fixture-identity-distinct.test.ts,server/tests/freeduet-build-info.test.ts,server/tests/freeduet-notebook.test.ts,server/tests/freeduet-whiteboard-prune.test.ts,server/tests/handoff-files.integration.test.ts,server/tests/member-files.integration.test.ts,server/tests/pending-authorization-audit-ledger.test.ts,server/tests/single-user-adoption-backup.test.ts,server/tests/sole-definition.test.ts,server/tests/vault-rekey-command.integration.test.ts,server/tests/vault-rekey-settings.test.ts"
+      SUITE_ONLY: "server/tests/broker-authorization-pairing.test.ts,server/tests/broker-stub-ratchet.test.ts,server/tests/sole-definition.test.ts"
     defaults:
       run:
         shell: pwsh

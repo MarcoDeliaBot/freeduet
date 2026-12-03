@@ -450,7 +450,7 @@ function defaultTakers(): string[] {
   for (const file of spellingFiles()) {
     const code = stripComments(readFileSync(file, "utf8"));
     if (JOURNAL_CONSUMER.test(code) && !JOURNAL_REFERENCE.test(code)) {
-      out.push(file.slice(REPO.length + 1));
+      out.push(file.slice(REPO.length + 1).replaceAll("\\", "/"));
     }
   }
   return out.sort();
