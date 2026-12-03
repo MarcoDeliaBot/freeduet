@@ -43,7 +43,7 @@ jobs:
       PGVECTOR_TAG: v0.8.6
       PGVECTOR_COMMIT: 8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
       # Empty: every file. A comma-separated list of test files: only those (a focused re-run).
-      SUITE_ONLY: "server/tests/single-user-adoption-backup.test.ts,server/tests/member-files.integration.test.ts,server/tests/support/source-scan.test.ts,server/tests/ts-expect-error-coverage.test.ts,server/tests/freeduet-build-info.test.ts,server/tests/freeduet-notebook.test.ts,server/tests/freeduet-whiteboard-prune.test.ts"
+      SUITE_ONLY: ""
     defaults:
       run:
         shell: pwsh
@@ -250,7 +250,7 @@ jobs:
     timeout-minutes: 50
     env:
       # Empty: every test. A list of test files: only those (a focused re-run).
-      PYTEST_ARGS: "tests/test_engine_goldens.py tests/test_engine_state_neutral.py tests/test_engine_panel.py tests/test_compatible_engine.py tests/test_compatible_engine_chain.py tests/test_compatible_engine_local.py tests/test_engine_probe.py tests/test_refused_offered_tool.py tests/test_windows_native.py"
+      PYTEST_ARGS: ""
     defaults:
       run:
         shell: pwsh
@@ -282,7 +282,7 @@ jobs:
           # PYTHONUTF8=1 is what the Windows launcher of the service sets (design document, section 4.5): the default
           # file encoding of Python on Windows is the console's code page, not UTF-8.
           $env:PYTHONUTF8 = '1'
-          python -m pytest -v -p no:cacheprovider --tb=short -o junit_family=xunit2 --junitxml (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml') $env:PYTEST_ARGS.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+          python -m pytest -v -p no:cacheprovider --tb=short -o junit_family=xunit2 --junitxml (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml') "$env:PYTEST_ARGS".Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
 
       - name: Summarize
         if: always()

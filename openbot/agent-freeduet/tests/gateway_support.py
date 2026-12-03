@@ -67,6 +67,9 @@ with os.fdopen(handle, "w") as out:
         "config_entries": sorted(os.listdir(config)) if os.path.isdir(config) else None,
     }}, out)
 os.environ["FAKE_CLAUDE_DIR"] = STATE
+if os.name == "nt":  # D293: os.execv on Windows returns at once, with the arguments joined and no exit code
+    import subprocess
+    sys.exit(subprocess.call([sys.executable, FAKE, *sys.argv[1:]]))
 os.execv(sys.executable, [sys.executable, FAKE, *sys.argv[1:]])
 """
 

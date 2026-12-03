@@ -252,6 +252,9 @@ def compare(name: str, snapshot: dict) -> None:
 def _read_for_windows(document: dict) -> dict:
     document = json.loads(json.dumps(document))
     for launch in document.get("launches", []):
+        launch["argv"] = [arg.replace("\\", "/") for arg in launch.get("argv", [])]
+        if isinstance(launch.get("cwd"), str):
+            launch["cwd"] = launch["cwd"].replace("\\", "/")
         if isinstance(launch.get("env"), dict):
             launch["env"] = {name.upper(): value for name, value in launch["env"].items()}
         for item in (launch.get("files") or {}).values():
