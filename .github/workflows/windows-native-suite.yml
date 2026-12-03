@@ -1,0 +1,268 @@
+name: windows native suite
+
+# D292 phase 2b (docs/design/windows-native.md, section 13). Two questions, two jobs, no secret, nothing
+# published except two artifacts.
+#
+#  1. `suite`: the whole server test suite on windows-latest against a native Postgres, sharded as the
+#     Linux `tests` job of ci.yml shards it (`bun run test:server:sharded`). Information, not a gate: the
+#     job reports the totals and the failing files, and fails when the suite fails.
+#  2. `pgvector`: pgvector built from source for Windows (Visual Studio C++ and nmake, PGROOT at the
+#     Postgres install, as the pgvector README says), pinned to a release tag and a commit, uploaded as an
+#     artifact, installed into the runner's Postgres, and the migrations as shipped (0000 runs
+#     `CREATE EXTENSION vector`) run against it.
+#
+# Runs by hand and on a pull request that changes this file, its scripts or the design document. It is not
+# part of `verify`.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-native-suite.yml"
+      - ".github/windows/**"
+      - "docs/design/windows-native.md"
+
+concurrency:
+  group: windows-native-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: server suite on a hosted Windows runner
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: openbot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 3
+        with:
+          bun-version: 1.4.3
+          no-cache: true
+
+      # The same installs as the `test` job of ci.yml: the Bots, the computer and the desktop are not root
+      # workspaces and some server tests import them.
+      - name: bun install (root and the folders that keep their own lockfile)
+        timeout-minutes: 12
+        run: |
+          $ErrorActionPreference = 'Continue'
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($dir in 'agent-bot', 'agent-langgraph', 'agent-computer', 'agent-mastra', 'desktop') {
+            Push-Location $dir
+            bun install --frozen-lockfile
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 0) { Write-Host "bun install failed in $dir"; exit 1 }
+          }
+
+      - name: Start a Postgres (max_connections 200, as the Linux job)
+        timeout-minutes: 4
+        run: ../.github/windows/start-postgres.ps1 -ExtraDatabases openbot_test
+
+      # The shipped migrations need pgvector, which this Postgres does not have (the other job builds it):
+      # the suite database is migrated from the spike-only copy without the extension line.
+      - name: Migrate the test database (spike-only copy, no pgvector)
+        timeout-minutes: 4
+        run: |
+          $env:DATABASE_URL = $env:DATABASE_URL -replace '/openbot$', '/openbot_test'
+          ../.github/windows/migrate.ps1 -NoVector
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # `bun run test:server:sharded`: shards of 55 files, each its own `bun test`. The output goes to a file
+      # and to the log; bun exits when its tests end, so this pipe is safe (the Postgres is not started here).
+      - name: The whole server suite, sharded
+        id: suite
+        timeout-minutes: 70
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $env:DATABASE_URL = $env:DATABASE_URL -replace '/openbot$', '/openbot_test'
+          $env:TEST_DATABASE_URL = $env:DATABASE_URL
+          $env:FREEDUET_INTELLIGENCE = 'off'
+          bun run test:server:sharded 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'logs\suite.log')
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Summarize
+        if: always()
+        timeout-minutes: 3
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'logs\suite.log'
+          $out = Join-Path $env:RUNNER_TEMP 'logs\suite-summary.txt'
+          ../.github/windows/summarize-suite.ps1 -Log $log -Out $out
+          $text = (Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | Select-Object -First 250) -join "`n"
+          "## windows native suite (D292)`n`n``````n$text`n``````" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Stop Postgres
+        if: always()
+        timeout-minutes: 3
+        run: ../.github/windows/stop-postgres.ps1
+
+      - name: Upload the logs
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-native-suite-logs
+          path: ${{ runner.temp }}\logs
+          retention-days: 14
+          if-no-files-found: warn
+
+  pgvector:
+    name: pgvector built for Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      # The release tag and the commit it points at (both read from the project's repository on
+      # 3 December 2026: the tag is a lightweight tag). The build checks the commit, so a moved tag fails.
+      PGVECTOR_TAG: v0.8.6
+      PGVECTOR_COMMIT: 8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: openbot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 3
+        with:
+          bun-version: 1.4.3
+          no-cache: true
+
+      - name: bun install --frozen-lockfile
+        timeout-minutes: 8
+        run: |
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Start a Postgres
+        timeout-minutes: 4
+        run: ../.github/windows/start-postgres.ps1 -MaxConnections 100 -ExtraDatabases scratch
+
+      - name: Fetch the pinned pgvector source and check the commit
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $src = Join-Path $env:RUNNER_TEMP 'pgvector-src'
+          git init $src
+          git -C $src fetch --depth 1 https://github.com/pgvector/pgvector.git "refs/tags/$env:PGVECTOR_TAG"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git -C $src checkout --detach FETCH_HEAD
+          $commit = (git -C $src rev-parse 'HEAD^{commit}').Trim()
+          Write-Host "tag $env:PGVECTOR_TAG is commit $commit"
+          if ($commit -ne $env:PGVECTOR_COMMIT) { Write-Host "::error::the tag moved: expected $env:PGVECTOR_COMMIT"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_SRC=$src" -Encoding utf8
+
+      # The README's Windows steps: the Visual Studio C++ tools' environment, PGROOT at the install, then
+      # `nmake /F Makefile.win`. The install target is not used: the files are staged and uploaded first, and
+      # the next step copies them, so the artifact is what was installed.
+      - name: Build with Visual Studio C++ and nmake
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Host "Visual Studio: $vs"
+          if (-not $vs) { Write-Host '::error::no Visual Studio with the C++ tools'; exit 1 }
+          $pgroot = Split-Path -Parent $env:PGBIN_USED
+          Write-Host "PGROOT: $pgroot"
+          Write-Host "include dir present: $(Test-Path (Join-Path $pgroot 'include\server\postgres.h'))"
+          $bat = Join-Path $env:RUNNER_TEMP 'build-pgvector.cmd'
+          @"
+          @echo on
+          call "$vs\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set "PGROOT=$pgroot"
+          cd /d "$env:PGVECTOR_SRC" || exit /b 1
+          nmake /NOLOGO /F Makefile.win || exit /b 1
+          "@ | Set-Content -LiteralPath $bat -Encoding ascii
+          cmd /c $bat
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem $env:PGVECTOR_SRC -Filter 'vector.*' | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+
+      - name: Stage the files and write their checksums
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $stage = Join-Path $env:RUNNER_TEMP 'pgvector-windows'
+          New-Item -ItemType Directory -Force -Path "$stage\lib", "$stage\share\extension" | Out-Null
+          Copy-Item (Join-Path $env:PGVECTOR_SRC 'vector.dll') "$stage\lib\"
+          Copy-Item (Join-Path $env:PGVECTOR_SRC 'vector.control') "$stage\share\extension\"
+          Copy-Item (Join-Path $env:PGVECTOR_SRC 'sql\vector--*.sql') "$stage\share\extension\"
+          Copy-Item (Join-Path $env:PGVECTOR_SRC 'LICENSE') "$stage\LICENSE-pgvector"
+          "pgvector $env:PGVECTOR_TAG, commit $env:PGVECTOR_COMMIT, built against PostgreSQL $env:PG_VERSION" | Set-Content "$stage\BUILD.txt" -Encoding utf8
+          Get-ChildItem $stage -Recurse -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object {
+            "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.FullName.Substring($stage.Length + 1))"
+          } | Set-Content "$stage\SHA256SUMS.txt" -Encoding utf8
+          Get-Content "$stage\SHA256SUMS.txt" | Write-Host
+          Add-Content -Path $env:GITHUB_ENV -Value "PGVECTOR_STAGE=$stage" -Encoding utf8
+
+      - name: Upload the built files
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pgvector-windows-pg17
+          path: ${{ runner.temp }}\pgvector-windows
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Install the staged files into the runner's Postgres
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $pgroot = Split-Path -Parent $env:PGBIN_USED
+          Copy-Item "$env:PGVECTOR_STAGE\lib\vector.dll" (Join-Path $pgroot 'lib\') -Force
+          Copy-Item "$env:PGVECTOR_STAGE\share\extension\*" (Join-Path $pgroot 'share\extension\') -Force
+          Write-Host "installed into $pgroot"
+          Get-ChildItem (Join-Path $pgroot 'share\extension') -Filter 'vector*' | Select-Object -First 5 | ForEach-Object { Write-Host $_.Name }
+
+      # The shipped migrations: 0000 runs CREATE EXTENSION vector and creates a vector(1536) column; 0010
+      # drops the extension again once nothing uses it.
+      - name: Run the shipped migrations
+        id: migrate
+        timeout-minutes: 4
+        run: |
+          $ErrorActionPreference = 'Continue'
+          ../.github/windows/migrate.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $psql = Join-Path $env:PGBIN_USED 'psql.exe'
+          $env:PGPASSWORD = $env:PG_PASSWORD
+          & $psql -h 127.0.0.1 -p $env:PG_PORT -U openbot -d openbot -tAc 'select count(*) as migrations_applied from drizzle.__drizzle_migrations'
+
+      - name: The extension works (create it, ask a distance and an index)
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $psql = Join-Path $env:PGBIN_USED 'psql.exe'
+          $env:PGPASSWORD = $env:PG_PASSWORD
+          $sql = "create extension vector; select extversion from pg_extension where extname = 'vector'; select '[1,2,3]'::vector <-> '[1,2,4]'::vector as l2; create table t (v vector(3)); insert into t values ('[1,2,3]'), ('[4,5,6]'); create index on t using hnsw (v vector_l2_ops); select v from t order by v <-> '[3,1,2]' limit 1;"
+          & $psql -h 127.0.0.1 -p $env:PG_PORT -U openbot -d scratch -v ON_ERROR_STOP=1 -c $sql
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Stop Postgres
+        if: always()
+        timeout-minutes: 3
+        run: ../.github/windows/stop-postgres.ps1
+
+      - name: Upload the logs
+        if: always()
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-native-pgvector-logs
+          path: ${{ runner.temp }}\logs
+          retention-days: 14
+          if-no-files-found: warn
