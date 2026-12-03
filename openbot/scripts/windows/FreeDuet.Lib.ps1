@@ -116,13 +116,13 @@ function Get-PortHolder {
 }
 
 function Get-PortOwnerPid {
-    # The id of the process that listens on the port, or $null when it cannot be told. Only reads.
+    # The ids of the processes that listen on the port (one per address it listens on), or nothing when it cannot be
+    # told. Only reads.
     param([int]$Port)
     try {
-        $connection = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1
-        if ($null -ne $connection) { return [int]$connection.OwningProcess }
+        return @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | ForEach-Object { [int]$_.OwningProcess } | Sort-Object -Unique)
     } catch { }
-    return $null
+    return @()
 }
 
 function Get-PortRefusal {
@@ -172,8 +172,8 @@ function Test-PostgresOurs {
     if (($null -eq $process) -or ($process.ProcessName -ne 'postgres')) { return $false }
     # The process that the file names must be the one that holds the port. When the system will not say who holds
     # it, the file and the process name are what there is.
-    $owner = Get-PortOwnerPid -Port $Port
-    return (($null -eq $owner) -or ($owner -eq $info.Pid))
+    $owners = @(Get-PortOwnerPid -Port $Port)
+    return (($owners.Count -eq 0) -or ($owners -contains $info.Pid))
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -279,6 +279,14 @@ function Add-ProxyEnv {
     foreach ($name in $script:ProxyEnvNames) {
         $value = [System.Environment]::GetEnvironmentVariable($name, 'Process')
         if ($value -and -not $name.StartsWith('ANTHROPIC_')) { $Environment[$name] = $value }
+    }
+    # Behind a proxy, Bun and Node would send the calls between our own parts (server to agent-freeduet, worker to
+    # server) through it. So the loopback names are added to NO_PROXY, after the person's own entries, no duplicates.
+    if ($Environment.ContainsKey('HTTP_PROXY') -or $Environment.ContainsKey('HTTPS_PROXY')) {
+        $kept = New-Object System.Collections.Generic.List[string]
+        foreach ($entry in ([string]$Environment['NO_PROXY'] -split ',')) { $t = $entry.Trim(); if ($t -and -not ($kept -contains $t)) { $kept.Add($t) } }
+        foreach ($entry in '127.0.0.1', 'localhost', '::1') { if (-not ($kept -contains $entry)) { $kept.Add($entry) } }
+        $Environment['NO_PROXY'] = ($kept -join ',')
     }
     return $Environment
 }

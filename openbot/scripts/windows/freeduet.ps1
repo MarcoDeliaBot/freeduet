@@ -485,7 +485,7 @@ function Get-PartLine {
 }
 
 function Get-ClaudeLine {
-    # Asks the CLI itself, as claude_status.py and start.sh do (`claude auth status`), and says only yes, no or
+    # Asks the CLI itself, as claude_cli.py does (`claude auth status`), and says only yes, no or
     # unknown. Nothing in the CLI's folder is opened, listed or printed by this launcher.
     param($Context)
     $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''

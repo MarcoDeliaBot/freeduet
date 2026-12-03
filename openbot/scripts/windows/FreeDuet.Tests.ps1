@@ -412,27 +412,44 @@ Describe 'review fixes of 3 December 2026' {
             }
         }
     }
-    It 'gives the programs that reach the internet the proxy and certificate names, one spelling each, and never an ANTHROPIC name' {
+    It 'gives the programs that reach the internet the proxy and certificate names, one spelling each, and keeps our own parts off the proxy' {
         $settings = New-TestSettings
         $map = New-TestMap
+        $names = 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'SSL_CERT_FILE'
         $before = @{}
-        foreach ($n in 'HTTPS_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'ANTHROPIC_API_KEY') { $before[$n] = [System.Environment]::GetEnvironmentVariable($n, 'Process') }
+        foreach ($n in $names) { $before[$n] = [System.Environment]::GetEnvironmentVariable($n, 'Process') }
         try {
             $env:HTTPS_PROXY = 'http://proxy.test:8080'
-            $env:NO_PROXY = 'localhost'
+            Remove-Item Env:\HTTP_PROXY -ErrorAction SilentlyContinue
+            $env:NO_PROXY = 'corp.test, localhost'
             $env:SSL_CERT_FILE = 'D:\fd\ca.pem'
-            $shellKey = 'x' + 'y' + 'z' + [guid]::NewGuid().ToString('N')
-            $env:ANTHROPIC_API_KEY = $shellKey
             foreach ($e in (Get-AgentEnv -Settings $settings -Map $map), (Get-ServerEnv -Settings $settings -Map $map), (Get-WorkerEnv -Settings $settings -Map $map)) {
                 $e['HTTPS_PROXY'] | Should -Be 'http://proxy.test:8080'
-                $e['NO_PROXY'] | Should -Be 'localhost'
                 $e['SSL_CERT_FILE'] | Should -Be 'D:\fd\ca.pem'
-                # The server has an ANTHROPIC_API_KEY of its own (the local key for the router); the shell's is never passed on.
-                (@($e.Values) | Where-Object { "$_" -eq $shellKey }).Count | Should -Be 0 -Because 'the key of the launcher''s shell is not given on'
+                $e['NO_PROXY'] | Should -Be 'corp.test,localhost,127.0.0.1,::1'
             }
+            Remove-Item Env:\HTTPS_PROXY, Env:\NO_PROXY
+            $none = Get-WorkerEnv -Settings $settings -Map $map
+            $none.ContainsKey('NO_PROXY') | Should -BeFalse -Because 'with no proxy set nothing is added'
         } finally {
             foreach ($n in $before.Keys) { [System.Environment]::SetEnvironmentVariable($n, $before[$n], 'Process') }
         }
+    }
+    It 'never passes the shell''s ANTHROPIC key on: the server has the local key, the other programs have no ANTHROPIC name' {
+        $settings = New-TestSettings
+        $map = New-TestMap
+        $saved = [System.Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY', 'Process')
+        try {
+            $shellKey = 'x' + 'y' + 'z' + [guid]::NewGuid().ToString('N')
+            $env:ANTHROPIC_API_KEY = $shellKey
+            (Get-ServerEnv -Settings $settings -Map $map)['ANTHROPIC_API_KEY'] | Should -Be $map['FREEDUET_LOCAL_KEY']
+            $login = Add-ProxyEnv -Environment @{ CLAUDE_CONFIG_DIR = 'D:\fd\data\claude' }   # what login and the status probe are given
+            foreach ($e in (Get-WorkerEnv -Settings $settings -Map $map), (Get-AgentEnv -Settings $settings -Map $map), $login) {
+                (@($e.Keys) | Where-Object { $_ -like 'ANTHROPIC_*' }).Count | Should -Be 0
+                (@($e.Values) | Where-Object { "$_" -eq $shellKey }).Count | Should -Be 0
+            }
+            (@((Get-ServerEnv -Settings $settings -Map $map).Values) | Where-Object { "$_" -eq $shellKey }).Count | Should -Be 0
+        } finally { [System.Environment]::SetEnvironmentVariable('ANTHROPIC_API_KEY', $saved, 'Process') }
     }
     It 'puts the environment back when a tool cannot even be started' {
         $env:FD_TEST_CANARY = 'must-come-back'
