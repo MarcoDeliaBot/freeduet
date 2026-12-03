@@ -476,6 +476,7 @@ jobs:
           if ($result.FailedCount -gt 0 -or $result.TotalCount -eq 0 -or $result.Result -ne 'Passed') { exit 1 }
 
       - name: Build the stand-in claude.exe
+        shell: powershell
         timeout-minutes: 5
         run: |
           ../.github/windows/fake-claude.ps1 -Bun (Get-Command bun).Source -Python (Get-Command python).Source -OutDir (Join-Path $env:RUNNER_TEMP 'fake-claude')

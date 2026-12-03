@@ -15,6 +15,8 @@ param(
   [string]$Reply = 'Hello from the fake engine.'
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 writes a byte order mark with -Encoding utf8, which Python's json and Bun's JSON.parse do not accept.
+$noBom = New-Object System.Text.UTF8Encoding($false)
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $records = Join-Path $OutDir 'records'
@@ -31,16 +33,16 @@ const child = Bun.spawn([config.python, config.script, ...process.argv.slice(2)]
   env: { ...process.env, FAKE_CLAUDE_DIR: config.records, PYTHONUTF8: "1" },
 });
 process.exit(await child.exited);
-'@ | Set-Content -LiteralPath $source -Encoding utf8
+'@ | ForEach-Object { [System.IO.File]::WriteAllText($source, $_, $noBom) }
 $config = @{
   python  = $Python
   script  = (Join-Path $repo 'openbot\agent-freeduet\tests\fake_claude.py')
   records = $records
 } | ConvertTo-Json
-Set-Content -LiteralPath (Join-Path $OutDir 'claude.config.json') -Value $config -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $OutDir 'claude.config.json'), $config, $noBom)
 # One plan per run; the report guard's follow-up has its own file and answers "no report" without one.
 $plans = ConvertTo-Json -Depth 5 -InputObject @(, @(@{ text = $Reply }))
-Set-Content -LiteralPath (Join-Path $records 'plans.json') -Value $plans -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $records 'plans.json'), $plans, $noBom)
 $exe = Join-Path $OutDir 'claude.exe'
 & $Bun build --compile $source --outfile $exe
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Write-Host '::error::bun build --compile did not make claude.exe'; exit 1 }

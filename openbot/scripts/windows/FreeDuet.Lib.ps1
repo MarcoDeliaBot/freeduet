@@ -272,6 +272,7 @@ function Get-ServerEnv {
         AGENT_STALL_TIMEOUT_MS        = '60000'
         FREEDUET_INTELLIGENCE         = $Map['FREEDUET_INTELLIGENCE']
         FREEDUET_ROUTER               = 'on'
+        FREEDUET_PORT                 = "$agent"
         FREEDUET_MEMBER_TYPE          = 'remote-ag-ui'
         FREEDUET_COMPUTERS            = 'none'
         MANAGED_AGENT_AG_UI_URL       = "http://127.0.0.1:$agent/"

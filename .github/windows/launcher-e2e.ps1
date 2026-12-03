@@ -30,7 +30,7 @@ $dataDir = Join-Path $env:LOCALAPPDATA 'FreeDuet'   # the default, on purpose: d
 $configPath = Join-Path $OutDir 'tools.json'
 @{
   postgresBin = $PostgresBin; pgvectorDir = $PgVectorDir; bun = $Bun; python = $Python; claude = $Claude
-} | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding utf8
+} | ConvertTo-Json | ForEach-Object { [System.IO.File]::WriteAllText($configPath, $_, (New-Object System.Text.UTF8Encoding($false))) }
 
 $script:Results = New-Object System.Collections.ArrayList
 $script:Numbers = New-Object System.Collections.ArrayList
@@ -90,6 +90,13 @@ $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 Write-Host "user: $env:USERNAME; elevated: $($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)); PowerShell $($PSVersionTable.PSVersion); data folder: $dataDir"
 Write-Host '--- the access list of the default %LOCALAPPDATA%, before anything is made'
 icacls $env:LOCALAPPDATA
+# Other software adds entries to %LOCALAPPDATA% on real PCs (a sandbox's local group, an AppContainer capability), and
+# they are inherited by the data folder. So the access-list fallback is the normal path on many PCs, and this job
+# takes it on purpose: a group is granted on the parent first, as it was on a real PC on 3 December 2026.
+$grantParent = icacls $env:LOCALAPPDATA /grant '*S-1-5-32-545:(OI)(CI)(RX)' 2>&1
+Write-Host $grantParent
+$parentAcl = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'folder' -Path $env:LOCALAPPDATA
+Check 'premise: the parent folder now holds an inherited entry for other users, so the data folder would not pass as inherited' { -not $parentAcl.Ok }
 if (Test-Path -LiteralPath $dataDir) { Write-Host "::error::$dataDir exists before setup"; exit 1 }
 
 # --- a busy port is refused, and nothing is stopped ----------------------------------------------------------------
@@ -117,7 +124,9 @@ Check 'setup printed no secret' { -not ($secretValues | Where-Object { $r.Output
 Write-Host '--- the access lists, as the rule of the backup reads them'
 $acl = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'folder' -Path $dataDir
 Write-Host $acl.Output
-Check 'the data folder is owner-only (inherited from %LOCALAPPDATA%, no change needed)' { $acl.Ok }
+Check 'the data folder is owner-only after setup (the fallback protected it and removed what it inherited)' { $acl.Ok }
+$aclText = (icacls $dataDir) -join "`n"
+Check 'the data folder holds no inherited entry and no entry for Users' { ($aclText -notmatch '\(I\)') -and ($aclText -notmatch 'BUILTIN\\Users') }
 $aclEnv = Invoke-AclCheck -Bun $Bun -OpenbotRoot $openbot -Mode 'strict' -Path $envPath
 Write-Host $aclEnv.Output
 Check 'the settings file is owner-only, protected, with no inherited entry (the strict rule)' { $aclEnv.Ok }
@@ -150,6 +159,8 @@ $server = "http://127.0.0.1:$($state.ports.server)"
 $agentUrl = "http://127.0.0.1:$($state.ports.agent)"
 Start-Sleep -Seconds 15
 
+$serverLog = Get-Content -LiteralPath (Join-Path $dataDir 'logs\server.err.log') -Raw -ErrorAction SilentlyContinue
+Check "the server's own model calls go to the configured agent port ($($state.ports.agent)), not to 4230" { ($serverLog -like "*localhost:$($state.ports.agent)/v1*") -and (($state.ports.agent -eq 4230) -or ($serverLog -notlike '*localhost:4230*')) }
 Check 'the server answers /health with 200' { (Get-Http -Url "$server/health").Code -eq 200 }
 Check 'the app is served: / is the built index.html' { $a = Get-Http -Url "$server/"; ($a.Code -eq 200) -and ($a.Body -like '*<title>FreeDuet</title>*') }
 $caps = Get-Http -Url "$server/api/capabilities"
@@ -234,6 +245,7 @@ $refused = Invoke-Launcher -Arguments @('start', '-Config', $configPath)
 Check 'start refuses a data folder that other users can read, with a sentence' { ($refused.Code -eq 1) -and ($refused.Output -like '*can be read by somebody besides you*') }
 Check 'the refused start started nothing and left no state' { -not (Test-Path -LiteralPath (Join-Path $dataDir 'run\state.json')) }
 icacls $dataDir /remove '*S-1-5-32-545' | Out-Null
+icacls $env:LOCALAPPDATA /remove '*S-1-5-32-545' | Out-Null
 
 # --- the report -----------------------------------------------------------------------------------------------------------
 $failed = @($script:Results | Where-Object { -not $_.Ok })
