@@ -385,3 +385,55 @@ The whole machine's memory in use rose by about 330 to 380 MB when the server an
 ### Built so far in phase 2
 
 The spike workflow now starts Postgres without the pipe, has a timeout on every step, runs the shipped migrations and the spike-only copy, starts the server and the worker, asks `/health`, `/api/capabilities` and `/`, measures memory, and runs a sample of server tests, all printed in the job summary. No product code changed, so there is no row in `docs/UPSTREAM_TOUCHES.md`. Verified: the runs of pull request 788 on `windows-latest` (section 12). **Not verified:** a person's PC; a standard user; the whole server suite on Windows; the sections marked "from memory". The migration is unchanged.
+
+## 13. Phase 2b results (D292, 3 December 2026)
+
+Run on `windows-latest` (the image's Visual Studio 2026 Enterprise, PostgreSQL 17.12, Bun 1.4.3), by `.github/workflows/windows-native-suite.yml` of pull request 790. Every figure below was read from a job log. A hosted runner is not a person's PC.
+
+### 13.1 pgvector built for Windows from source: it works
+
+- **Source and pin.** pgvector `v0.8.6`, fetched with `git fetch --depth 1` of the tag and checked against the commit `8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c` (both read from the project's repository on 3 December 2026; the tag is a lightweight tag, so the commit is the pin, and the job fails if the tag moves). The project's README (read through a web fetch) gives the Windows steps as: `set "PGROOT=<Postgres folder>"`, `git clone --branch <tag>`, `nmake /F Makefile.win`, `nmake /F Makefile.win install`, from a Visual Studio C++ command prompt.
+- **Build.** The job finds Visual Studio with `vswhere`, calls `vcvars64.bat`, sets `PGROOT` to `C:\Program Files\PostgreSQL\17` (the runner's install has the headers and `postgres.lib`) and runs `nmake /F Makefile.win`. It compiled 19 C files with `cl /O2` and linked `vector.dll` (282,112 bytes) with no change to the source. It takes about 20 seconds.
+- **Artifact.** `pgvector-windows-pg17` (about 166 KB): `lib\vector.dll`, `share\extension\vector.control`, the SQL files `vector--*.sql` (the upgrade scripts and `vector--0.8.6.sql`), `LICENSE-pgvector`, `BUILD.txt` (tag, commit, Postgres version) and `SHA256SUMS.txt`. The build is **not reproducible byte for byte**: two runs gave different `vector.dll` hashes (the linker writes a timestamp). Pinning the source pins what is built, not the bytes; a release would record the hash of the one build it ships.
+- **Installed, and the shipped migrations ran.** The staged files were copied into the runner's Postgres (`lib` and `share\extension`, what `nmake install` does). `server/scripts/migrate.ts` then ran the **shipped** migrations, including 0000 `CREATE EXTENSION vector` and the `vector(1536)` column, and applied all 83 (`drizzle.__drizzle_migrations` has 83 rows; migration 0010 drops the extension again). A scratch database then ran `CREATE EXTENSION vector` (version 0.8.6), a distance query, a table with a `vector(3)` column and an HNSW index, and an ordered nearest-neighbour query, all without error.
+- **What this means for the bundle.** The native bundle can ship pgvector from our own build, for the exact Postgres major version it ships (17). It is a build to repeat at each Postgres or pgvector update, and the licence (PostgreSQL licence) has to be listed in `NOTICE.md` when it ships.
+- **Not verified:** the build against a Postgres that is not the runner's (the bundle's own Postgres zip and its headers); Postgres 18; a build on a person's PC (not needed: it is built in CI); the artifact's use on Windows 10 or on an ARM PC.
+
+### 13.2 The whole server suite on Windows
+
+**How it ran, and why not as the Linux job.** The Linux job runs `bun run test:server:sharded` (shards of 55 files). The first Windows run of that command ran shards 1 to 7 in 3 minutes (those 7 shards ran 7,209 tests) and then **hung in shard 8 for 67 minutes with no output**, until the step's limit. The script keeps a shard's output until the shard ends, so it could not say which file hung. File 426 of the sorted list, `openduet-task-threads.integration.test.ts`, is in shard 8, and it is the one file that times out when run alone (below). So the job now runs `bun test <file>` once per file, each with a 180-second limit, stopping a hung file by its process id (`.github/windows/run-suite-per-file.ps1`). That is a different harness from the Linux one: each file has its own process and its own connections, so the "too many clients" ceiling of the sharded script does not apply. Postgres had `max_connections` 200, as the Linux job.
+
+**First full run (a migrated test database from the spike-only copy without pgvector): 642 test files, 16 minutes.** 613 files pass; 28 fail; 1 times out. Tests: 10,697 pass, 137 fail (the numbers of the files that ran to the end).
+
+Ten of those 29 files failed only because that run's database had no pgvector (`Failed query: -- The whole schema, in one migration`, from `extension "vector" is not available`): they run the shipped migrations themselves. With the pgvector built by the same workflow and the shipped migrations, they pass. They are **not** Windows differences. The suite job now builds and installs pgvector before migrating.
+
+**After the portability fixes below, the 29 files were run again in focused runs** (the same per-file harness, same Postgres), in several steps, not in one full run, because the CI time budget of this phase was used: 21 of the 29 now pass and **8 files do not**. No single run of all 642 files after the fixes exists; the full-suite total after the fixes is therefore "613 passed in the full run, plus 21 of the 29 that did not, checked in focused runs", not a measured total. A later full run is the first thing to do (the workflow's `SUITE_ONLY` variable is empty, so a run is a full run).
+
+**Group A. Windows-unportable tests (the test, not the server).** Fixed here, each by a change that keeps the Linux assertion identical (checked on Linux: the files pass as before):
+
+| Files | Cause | Fix |
+|---|---|---|
+| `assertion-shape`, `broker-stub-ratchet`, `fixture-identity-distinct`, `pending-authorization-audit-ledger`, `sole-definition`, `broker-authorization-pairing` | The scan helper `support/source-scan.ts` returned paths joined with `\`, and the tests cut the repository folder off the front and compare with `a/b.ts` | On Windows only, `sourceFiles` writes `/` (the length of the folder part is kept); `assertion-shape`, `broker-stub-ratchet` (its own path), `sole-definition` (a single file) and `broker-authorization-pairing` (its own walk) normalise the one place each that bypassed the helper |
+| `freeduet-full-access.integration`, `migration-reach`, `programs-pairing`, `tenant-package` | `new URL("../x", import.meta.url).pathname` is `/D:/a/...` on Windows | `fileURLToPath(new URL(...))` |
+| `install-secret` | `Bun.Glob` names came back with `\` | `.replaceAll("\\", "/")` before the comparison |
+| `handoff-files.integration` | the walk of a workspace returns `\` | the one `startsWith("in/<member>/")` check normalises first |
+
+**Group B. Left alone: Windows-unportable tests that need a decision, and real differences for phase 3.** No server code was changed.
+
+| File | First error | Reading |
+|---|---|---|
+| `member-files.integration` | `ENOENT ... evil"\r\nX-Injected: yes.txt` | Test fixture: a file name with a quote and a line break, which Windows forbids. Needs a Windows-safe variant of the hostile name, or to skip that name on Windows |
+| `single-user-adoption-backup` | `Refusal: The folder ... is on a file system that does not keep file permissions` | **Real server behaviour:** the backup code asks for mode `0o077` to be clear and refuses on NTFS, where `statSync().mode` does not carry the Unix bits. The refusal is by design for a file system that cannot protect the file, so a native Windows install needs a Windows way (an ACL for the owner alone) before it can take a backup. Phase 3 |
+| `vault-rekey-command.integration` | `Expected: 0, Received: 1` (the `--apply` command exits 1) | Real or portability, not read to the end: the command runs `pg_dump` and shell steps. To read in phase 3 |
+| `vault-rekey-settings` | value `"abc\n"` where `"abc"` is expected | The test runs `start.sh`'s functions under a shell; Git's `sh` on the runner prints a different line end. Test-with-shell portability; to decide whether the Windows launcher reuses `start.sh` at all |
+| `freeduet-notebook`, `freeduet-whiteboard-prune` | note or board not found (`Expected length 1, Received 0`; `deleted 0, kept 0`) | **Probably real:** both go through the computer's workspace (`createWorkspace`) over a temporary folder; the lookups find nothing on Windows. Path handling in `agent-computer`'s workspace to read in phase 3 (phase 4 for the computers) |
+| `freeduet-build-info` | version `"unknown"` | The build info finds no tag and no version in this checkout (the runner's checkout has no tags). Needs a look at whether the package-version fallback reads the file on Windows |
+| `openduet-task-threads.integration` | times out at 180 s; four tests wait their full 5 to 10 s | A timing test about expired and released task replies; hangs on Windows. The cause is not known. It is the file that hung shard 8 of the sharded script |
+
+**What the suite says about the server.** Of 642 files, 613 passed at once on Windows against a native Postgres, which includes the ones that use the database, the routes, the approvals, the broker, the mail and the store. The real differences found are all at the file system and the shell: permissions (backup), the computer's workspace paths, shell line ends, and one timing test.
+
+**Not verified:** a full run after the fixes (see above); the `test:server:sharded` command on Windows with the hanging file excluded; the other suites (`app/`, `agent-computer/`, `agent-freeduet`); a standard user's account.
+
+### Built so far in phase 2b
+
+The workflow `.github/workflows/windows-native-suite.yml` (two jobs, `suite` and `pgvector`) and its scripts in `.github/windows/`; small changes to ten test files and one test helper (Group A); the sections of this document, `docs/M1_PLAN.md` and `docs/ROADMAP.md`. No server code and no migration changed, so no row in `docs/UPSTREAM_TOUCHES.md`.
