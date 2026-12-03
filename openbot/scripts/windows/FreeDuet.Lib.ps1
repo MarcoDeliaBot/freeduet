@@ -157,7 +157,9 @@ function Test-PostmasterNames {
     param($Info, [string]$PgData, [int]$Port)
     if ($null -eq $Info) { return $false }
     if ($Info.Port -ne $Port) { return $false }
-    return ([string]$Info.DataDir).TrimEnd('\', '/').Equals($PgData.TrimEnd('\', '/'), [System.StringComparison]::OrdinalIgnoreCase)
+    # Postgres writes its folder with forward slashes on Windows (C:/Users/...), so both are read with backslashes.
+    $written = ([string]$Info.DataDir).Replace('/', '\').TrimEnd('\')
+    return $written.Equals($PgData.Replace('/', '\').TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)
 }
 
 function Test-PostgresOurs {

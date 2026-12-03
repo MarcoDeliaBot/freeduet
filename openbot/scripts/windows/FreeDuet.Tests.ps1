@@ -349,6 +349,7 @@ Describe 'review fixes of 3 December 2026' {
             $info.Pid | Should -Be 1234
             Test-PostmasterNames -Info $info -PgData 'D:\fd\data\postgres' -Port 5532 | Should -BeTrue
             Test-PostmasterNames -Info $info -PgData 'd:\FD\data\postgres\' -Port 5532 | Should -BeTrue
+            Test-PostmasterNames -Info @{ Pid = 1; Port = 5532; DataDir = 'D:/fd/data/postgres' } -PgData 'D:\fd\data\postgres' -Port 5532 | Should -BeTrue -Because 'Postgres writes forward slashes on Windows'
             Test-PostmasterNames -Info $info -PgData 'D:\fd\data\postgres' -Port 5533 | Should -BeFalse
             Test-PostmasterNames -Info $info -PgData 'D:\other\postgres' -Port 5532 | Should -BeFalse
             Test-PostmasterNames -Info $null -PgData 'D:\fd\data\postgres' -Port 5532 | Should -BeFalse
