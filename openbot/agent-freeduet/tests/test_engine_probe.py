@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from freeduet import claude_cli
+from freeduet import claude_cli, proc_tree
 from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_adapter import (
     COULD_NOT_RUN,
@@ -238,7 +238,7 @@ def test_the_probe_is_started_like_a_turn_with_the_same_environment_and_nothing_
         assert {key: value for key, value in kwargs.items() if key not in ("cwd", "env")} == {
             key: value for key, value in turn["kwargs"].items() if key not in ("cwd", "env")
         }
-        assert kwargs["start_new_session"] is True
+        assert {key: kwargs[key] for key in proc_tree.new_group_kwargs()} == proc_tree.new_group_kwargs()  # its own group
         assert call["args"][0] == turn["args"][0] == claude_cli.claude_bin()
 
 

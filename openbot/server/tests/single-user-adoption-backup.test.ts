@@ -51,7 +51,9 @@ import {
   type BackupRequest,
   connectionOf,
   isOwnerOnly,
-  isOwnerOnlySddl,
+  isOwnerOnlyAcl,
+  parseAclLines,
+  readAcl,
   restrictToOwner,
   type Spawned,
   type Spawner,
@@ -103,8 +105,7 @@ function programs(
     const call: Call = { command, ...options };
     const program = command[0].toLowerCase();
     if (process.platform === "win32" && !raw) {
-      if (program.endsWith("powershell.exe"))
-        return ok(`${SID}\r\n${OWNER_ONLY}\r\n`);
+      if (program.endsWith("powershell.exe")) return ok(OWNER_ONLY);
       if (program.endsWith("icacls.exe")) return ok();
     }
     calls.push(call);
@@ -624,36 +625,75 @@ describe("with the real pg_dump and pg_restore of this computer", () => {
   );
 });
 
-// D293: the owner-only rule on NTFS, where mode bits mean nothing. The rule is an access list read back as SDDL.
+// D293: the owner-only rule on NTFS, where mode bits mean nothing. The rule is an access list read back as lines of SIDs.
 const SID = "S-1-5-21-1111111111-2222222222-3333333333-1001";
-const OWNER_ONLY = `O:BAG:DUD:PAI(A;;FA;;;${SID})`;
+const OWNER_ONLY = [
+  `user ${SID}`,
+  "protected True",
+  `rule Allow ${SID} False`,
+].join("\r\n");
+const read = (...lines: string[]) => parseAclLines(lines.join("\n"));
 
 describe("the owner-only rule on Windows (an access list, not mode bits)", () => {
   test("an access list is owner-only when it is protected and holds one allow entry for the user", () => {
-    expect(isOwnerOnlySddl(OWNER_ONLY, SID)).toBe(true);
-    expect(isOwnerOnlySddl(`D:P(A;;FA;;;${SID})`, SID)).toBe(true);
-    // SYSTEM is written "SY" in SDDL.
-    expect(isOwnerOnlySddl("O:SYG:SYD:PAI(A;;FA;;;SY)", "S-1-5-18")).toBe(true);
+    const mine = read(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+    );
+    expect(mine).not.toBeNull();
+    expect(isOwnerOnlyAcl(mine as NonNullable<typeof mine>)).toBe(true);
+    expect(parseAclLines(OWNER_ONLY)).toEqual(mine);
+    // SYSTEM running the server: the same, with its own SID.
+    const system = read(
+      "user S-1-5-18",
+      "protected True",
+      "rule Allow S-1-5-18 False",
+    );
+    expect(isOwnerOnlyAcl(system as NonNullable<typeof system>)).toBe(true);
   });
 
-  test("anything else is not: inherited, a second entry, another person, a deny entry, no list at all", () => {
-    expect(isOwnerOnlySddl(`D:AI(A;ID;FA;;;${SID})`, SID)).toBe(false); // inheritance on
-    expect(isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})(A;;FA;;;BA)`, SID)).toBe(
-      false,
+  test("anything else is not: inherited, a second entry, another person, a deny entry, no entry at all", () => {
+    const not = (...lines: string[]) => {
+      const got = read(...lines);
+      expect(got).not.toBeNull();
+      expect(isOwnerOnlyAcl(got as NonNullable<typeof got>)).toBe(false);
+    };
+    not(`user ${SID}`, "protected False", `rule Allow ${SID} False`); // inheritance on
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Allow S-1-5-32-544 False",
     );
+    not(
+      `user ${SID}`,
+      "protected True",
+      `rule Allow ${SID} False`,
+      "rule Allow S-1-5-32-545 False",
+    );
+    not(`user ${SID}`, "protected True", "rule Allow S-1-5-21-9-9-9-1 False"); // another person
+    not(`user ${SID}`, "protected True", `rule Deny ${SID} False`);
+    not(`user ${SID}`, "protected True", `rule Allow ${SID} True`); // an inherited entry
+    not(`user ${SID}`, "protected True"); // no entry: nobody, the owner included, is let in by this list
+    not(`user ${SID}`, "protected True", "rule Allow S-1-1-0 False"); // Everyone
+  });
+
+  test("what is not the lines asked for is not read at all", () => {
+    expect(parseAclLines("")).toBeNull();
+    expect(parseAclLines("protected True")).toBeNull(); // no user
+    expect(parseAclLines(`user ${SID}`)).toBeNull(); // no protected line
+    expect(parseAclLines(`user not-a-sid\nprotected True`)).toBeNull();
+    expect(parseAclLines(`user ${SID}\nprotected Maybe`)).toBeNull();
     expect(
-      isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})(A;;0x1200a9;;;BU)`, SID),
-    ).toBe(false);
-    expect(isOwnerOnlySddl("D:PAI(A;;FA;;;S-1-5-21-9-9-9-1)", SID)).toBe(false);
-    expect(isOwnerOnlySddl(`D:PAI(D;;FA;;;${SID})`, SID)).toBe(false);
-    expect(isOwnerOnlySddl(`D:PAI(A;ID;FA;;;${SID})`, SID)).toBe(false); // an inherited entry
-    expect(isOwnerOnlySddl("D:P", SID)).toBe(false);
-    expect(isOwnerOnlySddl("", SID)).toBe(false);
-    expect(isOwnerOnlySddl("O:BAG:DU", SID)).toBe(false);
-    // An audit list after the access list does not count as an entry.
-    expect(isOwnerOnlySddl(`D:PAI(A;;FA;;;${SID})S:(AU;SA;FA;;;WD)`, SID)).toBe(
-      true,
-    );
+      parseAclLines(`user ${SID}\nprotected True\nrule Allow BA False`),
+    ).toBeNull(); // an alias, not a SID
+    expect(
+      parseAclLines(`user ${SID}\nprotected True\nsomething else`),
+    ).toBeNull();
+    expect(
+      parseAclLines(`user ${SID}\nprotected True\nrule Allow ${SID}`),
+    ).toBeNull();
   });
 
   describe("with the programs stood in for", () => {
@@ -675,7 +715,7 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
       const made = programs((call) => {
         if (asked(call)) {
           order.push("read-acl");
-          return ok(`${SID}\r\n${readBack}\r\n`);
+          return ok(readBack);
         }
         if (icacls(call)) {
           order.push("icacls");
@@ -738,7 +778,12 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
 
     test("a list that is not owner-only after the dump is a refusal, and the file is removed", async () => {
       const { spawn } = windowsPrograms(
-        `D:AI(A;ID;FA;;;${SID})(A;ID;0x1200a9;;;BU)`,
+        [
+          `user ${SID}`,
+          "protected False",
+          `rule Allow ${SID} True`,
+          "rule Allow S-1-5-32-545 True",
+        ].join("\r\n"),
       );
       const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Refusal);

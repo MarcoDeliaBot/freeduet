@@ -261,31 +261,41 @@ function removeQuietly(path: string) {
  * D293, native Windows. Unix mode bits mean nothing on NTFS (`statSync().mode` never says "private"), so
  * there "private to the person" is an access list: ONE entry, for the user who runs the server, and no
  * inherited entries (the folder's own list, which may name other users, does not apply). It is set with
- * `icacls /inheritance:r /grant:r` and then READ BACK as SDDL (locale independent, unlike icacls' own
- * text) and judged: the list must be protected (`P`, no inheritance) and hold exactly one entry, an
- * allow entry for the user's SID. Anything else, or a failure of either program, is a refusal like the
- * file system that cannot keep modes: the file is removed and nothing was changed.
+ * `icacls /inheritance:r /grant:r` and then READ BACK through .NET, as plain lines with the trustees as
+ * SIDs (not icacls' own text, which is in the system's language, and not SDDL, which writes some SIDs as
+ * two-letter aliases) and judged: the list must be protected (no inheritance) and hold exactly one entry,
+ * an allow entry for the user's SID that is not inherited. Anything else, or a failure of either program,
+ * is a refusal like the file system that cannot keep modes: the file is removed and nothing was changed.
  */
-const SID = /S-1-\d+(?:-\d+)+/;
+const SID = /^S-1-\d+(?:-\d+)+$/;
 
 const windowsProgram = (relative: string, fallback: string): string => {
   const root = process.env.SystemRoot ?? process.env.SYSTEMROOT;
   return root ? join(root, "System32", relative) : fallback;
 };
 
+/** What PowerShell says of a file's access list. */
+export type AclRead = {
+  /** The SID of the user who runs the server. */
+  user: string;
+  /** Inheritance from the folder is switched off. */
+  protectedList: boolean;
+  /** Every access entry the file has, inherited or not. */
+  rules: { type: string; sid: string; inherited: boolean }[];
+};
+
 /**
- * The user's SID and the file's access list in SDDL, from one PowerShell call. It reads the list through .NET
- * (`FileInfo.GetAccessControl`), not `Get-Acl`: from a process that PowerShell 7 started, the 5.1 that this runs
- * could not load the module `Get-Acl` lives in (seen on a hosted runner, 3 December 2026).
+ * The user's SID and the file's access list, from one PowerShell call. It reads the list through .NET
+ * (`FileInfo.GetAccessControl`), not `Get-Acl`: from a process that PowerShell 7 started, the 5.1 that this
+ * runs could not load the module `Get-Acl` lives in (seen on a hosted runner, 3 December 2026).
  */
-async function readAcl(
-  path: string,
-  run: Spawner,
-): Promise<{ sid: string; sddl: string }> {
+export async function readAcl(path: string, run: Spawner): Promise<AclRead> {
   const script =
     "$ErrorActionPreference='Stop';" +
-    "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
-    "(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl().GetSecurityDescriptorSddlForm('Access')";
+    "$acl=(New-Object System.IO.FileInfo($env:FREEDUET_ACL_PATH)).GetAccessControl();" +
+    "'user '+[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value;" +
+    "'protected '+$acl.AreAccessRulesProtected;" +
+    "foreach($r in $acl.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])){'rule '+$r.AccessControlType+' '+$r.IdentityReference.Value+' '+$r.IsInherited}";
   const answer = await run(
     [
       windowsProgram(
@@ -304,34 +314,52 @@ async function readAcl(
       },
     },
   );
-  const lines = answer.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-  const sid = lines[0] ?? "";
-  if (answer.code !== 0 || !SID.test(sid) || !lines[1]) {
+  const read = parseAclLines(answer.stdout);
+  if (answer.code !== 0 || !read) {
     throw new Error(
       `the access list could not be read (${said(answer.stderr) || `code ${answer.code}`})`,
     );
   }
-  return { sid, sddl: lines[1] };
+  return read;
+}
+
+/** The lines `readAcl` asks PowerShell for, or null when they are not that. Pure. */
+export function parseAclLines(stdout: string): AclRead | null {
+  let user: string | undefined;
+  let protectedList: boolean | undefined;
+  const rules: AclRead["rules"] = [];
+  for (const raw of stdout.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "") continue;
+    const [word, ...rest] = line.split(" ");
+    if (word === "user" && rest.length === 1 && SID.test(rest[0])) {
+      user = rest[0];
+    } else if (word === "protected" && rest.length === 1) {
+      if (rest[0] !== "True" && rest[0] !== "False") return null;
+      protectedList = rest[0] === "True";
+    } else if (word === "rule" && rest.length === 3 && SID.test(rest[1])) {
+      if (rest[2] !== "True" && rest[2] !== "False") return null;
+      rules.push({
+        type: rest[0],
+        sid: rest[1],
+        inherited: rest[2] === "True",
+      });
+    } else {
+      return null;
+    }
+  }
+  if (user === undefined || protectedList === undefined) return null;
+  return { user, protectedList, rules };
 }
 
 /**
- * Whether an SDDL access list is the owner-only one: protected, one allow entry, for `sid`. Pure, so the
- * rule can be tried with any string on any system.
+ * Whether an access list is the owner-only one: protected, one allow entry, for the user, not inherited.
+ * Pure, so the rule can be tried with any list on any system.
  */
-export function isOwnerOnlySddl(sddl: string, sid: string): boolean {
-  const dacl = /D:([A-Z]*)((?:\([^)]*\))*)/.exec(sddl.replace(/\)S:.*$/, ")"));
-  if (!dacl) return false;
-  if (!dacl[1].includes("P")) return false; // inheritance not switched off
-  const entries = [...dacl[2].matchAll(/\(([^)]*)\)/g)].map((m) =>
-    m[1].split(";"),
-  );
-  if (entries.length !== 1) return false;
-  const [type, flags, , , , trustee] = entries[0];
-  const same = trustee === sid || (sid === "S-1-5-18" && trustee === "SY");
-  return type === "A" && !flags.includes("ID") && same;
+export function isOwnerOnlyAcl(read: AclRead): boolean {
+  if (!read.protectedList || read.rules.length !== 1) return false;
+  const [rule] = read.rules;
+  return rule.type === "Allow" && !rule.inherited && rule.sid === read.user;
 }
 
 /** Gives the file to the running user alone. Throws with the reason when it cannot. */
@@ -339,7 +367,7 @@ export async function restrictToOwner(
   path: string,
   run: Spawner,
 ): Promise<void> {
-  const { sid } = await readAcl(path, run);
+  const { user: sid } = await readAcl(path, run);
   const granted = await run([
     windowsProgram("icacls.exe", "icacls.exe"),
     path,
@@ -359,8 +387,7 @@ export async function isOwnerOnly(
   path: string,
   run: Spawner,
 ): Promise<boolean> {
-  const { sid, sddl } = await readAcl(path, run);
-  return isOwnerOnlySddl(sddl, sid);
+  return isOwnerOnlyAcl(await readAcl(path, run));
 }
 
 const stamp = (when: Date) =>

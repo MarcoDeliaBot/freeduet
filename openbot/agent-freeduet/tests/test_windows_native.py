@@ -319,3 +319,21 @@ def test_one_spelling_per_name_where_windows_ignores_case():
     env = {"HTTP_PROXY": "a", "http_proxy": "b", "PATH": "p", "Path": "q", "TZ": "UTC"}
     assert claude_cli._one_per_name_ignoring_case(env) == {"HTTP_PROXY": "a", "PATH": "p", "TZ": "UTC"}
     assert claude_cli._one_per_name_ignoring_case({}) == {}
+
+
+def test_an_empty_argument_and_awkward_text_reach_the_child_as_they_were(tmp_path):
+    """`--tools ""` is the heart of the lock-down: an empty argument must arrive as an empty argument, and a long
+    system text with quotes, line breaks and backslashes must arrive whole, on every platform."""
+    probe = tmp_path / "argv.py"
+    probe.write_text("import json, sys\nsys.stdout.write(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+    awkward = 'He said "go"\nthen C:\\path\\ and \\" more\n' + "x" * 9000
+    args = ["--tools", "", "--strict-mcp-config", "--append-system-prompt", awkward, "--last", ""]
+
+    async def run():
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, str(probe), *args, stdout=asyncio.subprocess.PIPE, **proc_tree.new_group_kwargs()
+        )
+        out, _ = await process.communicate()
+        return json.loads(out)
+
+    assert asyncio.run(run()) == args

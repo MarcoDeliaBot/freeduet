@@ -101,7 +101,7 @@ def test_an_openai_format_provider_joins_the_assistants_only(data):
     config = load_engines()
     assert config.source == str(data / "engines.yaml")
     assert "groq-assist" in config.assistants.chain
-    assert config.engines["groq-assist"].credential_secret_ref == f"file:{data}/keys/groq"
+    assert config.engines["groq-assist"].credential_secret_ref == f"file:{data / 'keys' / 'groq'}"
     assert "groq-member" not in config.engines
     assert "groq-assist" not in adapters_from_config(config) and not any(
         "groq" in ids for ids in map(str, config.chains.values())
@@ -395,7 +395,7 @@ def test_the_light_assistants_read_the_saved_key(data):
     from freeduet.app import _resolve_secret
 
     panel.save_key("groq", KEY)
-    assert _resolve_secret(f"file:{data}/keys/groq") == KEY
+    assert _resolve_secret(f"file:{data / 'keys' / 'groq'}") == KEY
     assert _resolve_secret(f"file:{data}/keys/none") is None
 
 

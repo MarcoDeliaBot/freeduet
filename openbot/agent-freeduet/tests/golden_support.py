@@ -238,7 +238,40 @@ def compare(name: str, snapshot: dict) -> None:
         return
     assert path.exists(), f"no golden for {name}: generate it from the unchanged code with FREEDUET_UPDATE_GOLDENS=1"
     expected = json.loads(path.read_text(encoding="utf-8"))
+    if proc_tree.is_windows():
+        # D293. The goldens are the Linux record. What a Windows run cannot say the same way is read the Windows way:
+        # no file modes, and environment names without regard to case.
+        snapshot, expected = _read_for_windows(snapshot), _read_for_windows(expected)
     for key in expected:
-        assert snapshot.get(key) == expected[key], f"{name}: {key} differs from its golden"
+        assert snapshot.get(key) == expected[key], f"{name}: {key} differs from its golden: {_first_difference(snapshot.get(key), expected[key])}"
     assert set(snapshot) == set(expected)
-    assert text == path.read_text(encoding="utf-8")
+    if not proc_tree.is_windows():
+        assert text == path.read_text(encoding="utf-8")
+
+
+def _read_for_windows(document: dict) -> dict:
+    document = json.loads(json.dumps(document))
+    for launch in document.get("launches", []):
+        if isinstance(launch.get("env"), dict):
+            launch["env"] = {name.upper(): value for name, value in launch["env"].items()}
+        for item in (launch.get("files") or {}).values():
+            item.pop("mode", None)
+    return document
+
+
+def _first_difference(got, want, where="") -> str:
+    """Where two documents first differ, for the message of a failed comparison."""
+    if type(got) is not type(want):
+        return f"{where or '.'}: {str(got)[:120]!r} is not {str(want)[:120]!r}"
+    if isinstance(got, dict):
+        for key in sorted(set(got) | set(want)):
+            if key not in got or key not in want:
+                return f"{where}/{key}: {'missing in the run' if key not in got else 'not in the golden'}"
+            if got[key] != want[key]:
+                return _first_difference(got[key], want[key], f"{where}/{key}")
+    if isinstance(got, list):
+        for index, (a, b) in enumerate(zip(got, want)):
+            if a != b:
+                return _first_difference(a, b, f"{where}[{index}]")
+        return f"{where}: {len(got)} items, the golden has {len(want)}"
+    return f"{where or '.'}: {str(got)[:160]!r} != {str(want)[:160]!r}"

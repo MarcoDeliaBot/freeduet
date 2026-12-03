@@ -44,9 +44,9 @@ def empty_login(monkeypatch):
         yield folder
 
 
-async def _run_lockdown(tmp: Path, env: dict[str, str]):
+async def _run_lockdown(tmp: Path, env: dict[str, str], system: str = "You are a test member."):
     config = claude_cli.write_mcp_config(tmp, 9, "no-secret")
-    command = claude_cli.build_command(BIN, config, "You are a test member.", tmp)
+    command = claude_cli.build_command(BIN, config, system, tmp)
     process = await claude_cli.start(command, tmp, env)
     try:
         out, err = await asyncio.wait_for(process.communicate(PROMPT.encode("utf-8")), 120)
@@ -111,5 +111,17 @@ def test_the_run_still_refuses_with_no_git_in_the_path(empty_login, tmp_path):
     env.pop("CLAUDE_CODE_GIT_BASH_PATH", None)
     command, code, out, err = asyncio.run(_run_lockdown(tmp_path, env))
     _show("lock-down, no login, no git in PATH", command, code, out, err)
+    event = claude_cli.failure_event(_parse(out), err.decode("utf-8", "replace"), code)
+    assert event is not None and event.get("code") == claude_cli.AUTH_REQUIRED, event
+
+
+def test_a_member_text_past_the_inline_limit_goes_through_a_file_and_the_cli_still_starts(empty_login, tmp_path):
+    """Past MAX_INLINE_SYSTEM_BYTES (12,000 on Windows, where a whole command line may not exceed 32,767 characters) the
+    text goes in a file. The CLI must accept that flag in the same lock-down."""
+    system = "You are a test member. " + ("A line with \"quotes\" and a backslash \\ in it.\n" * 400)
+    assert len(system.encode("utf-8")) > claude_cli.MAX_INLINE_SYSTEM_BYTES
+    command, code, out, err = asyncio.run(_run_lockdown(tmp_path, claude_cli.child_env(), system))
+    _show("lock-down, long member text", command, code, out, err)
+    assert "--append-system-prompt-file" in command and "--append-system-prompt" not in command
     event = claude_cli.failure_event(_parse(out), err.decode("utf-8", "replace"), code)
     assert event is not None and event.get("code") == claude_cli.AUTH_REQUIRED, event

@@ -248,6 +248,9 @@ jobs:
     name: agent-freeduet on a hosted Windows runner
     runs-on: windows-latest
     timeout-minutes: 50
+    env:
+      # Empty: every test. A list of test files: only those (a focused re-run).
+      PYTEST_ARGS: "tests/test_engine_goldens.py tests/test_engine_state_neutral.py tests/test_engine_panel.py tests/test_compatible_engine.py tests/test_compatible_engine_chain.py tests/test_compatible_engine_local.py tests/test_engine_probe.py tests/test_refused_offered_tool.py tests/test_windows_native.py"
     defaults:
       run:
         shell: pwsh
@@ -276,7 +279,10 @@ jobs:
         timeout-minutes: 35
         continue-on-error: true
         run: |
-          python -m pytest -v -p no:cacheprovider --tb=short -o junit_family=xunit2 --junitxml (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml')
+          # PYTHONUTF8=1 is what the Windows launcher of the service sets (design document, section 4.5): the default
+          # file encoding of Python on Windows is the console's code page, not UTF-8.
+          $env:PYTHONUTF8 = '1'
+          python -m pytest -v -p no:cacheprovider --tb=short -o junit_family=xunit2 --junitxml (Join-Path $env:RUNNER_TEMP 'agent-freeduet.xml') $env:PYTEST_ARGS.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
 
       - name: Summarize
         if: always()

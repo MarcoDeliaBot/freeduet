@@ -67,7 +67,16 @@ def _a_stand_in_cli_is_a_program_on_windows(monkeypatch):
 
     async def shimmed(*args, **kwargs):
         args, kwargs = rewrite(args, kwargs)
-        return await real(*args, **kwargs)
+        process = await real(*args, **kwargs)
+        wait = process.wait  # DEBUG(D293), removed before the pull request is final
+
+        async def waited():
+            code = await wait()
+            print(f"DEBUG wait -> {code} pid {process.pid}", file=sys.stderr)
+            return code
+
+        process.wait = waited
+        return process
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", shimmed)
 

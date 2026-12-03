@@ -81,6 +81,11 @@ _VERSION = re.compile(r"\A(\d{1,4}(?:\.\d{1,4}){1,3})(?![\w.])")
 # One argument may not exceed 128 KiB on Linux (MAX_ARG_STRLEN). Past this, the member prompt goes
 # through the CLI's `--append-system-prompt-file` (present in 2.1.311, not listed by --help).
 MAX_INLINE_SYSTEM_BYTES = 100_000
+# D293. On Windows the whole command line of a process may not exceed 32,767 characters (CreateProcess), and a quote or a
+# backslash in the text costs a second one, so the text goes through the file from a size no member's turn needs to
+# exceed. Linux and macOS keep the limit above, exactly.
+if sys.platform == "win32":
+    MAX_INLINE_SYSTEM_BYTES = 12_000
 
 # What the CLI process may see of this service's environment. An allowlist, so ANTHROPIC_API_KEY,
 # CLAUDE_CODE_OAUTH_TOKEN, MANAGED_AGENT_TOKEN, AGENT_TOOL_TOKEN and FREEDUET_LOCAL_KEY never reach
