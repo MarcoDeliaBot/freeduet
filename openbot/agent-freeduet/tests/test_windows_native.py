@@ -406,3 +406,40 @@ def test_a_key_name_is_found_without_regard_to_case_on_windows_only():
     assert not claude_cli._key_or_token("anthropic_api_key", windows=False)  # Linux: as it was
     assert claude_cli._key_or_token("ANTHROPIC_API_KEY", windows=False)
     assert not claude_cli._key_or_token("PATH", windows=True)
+
+
+class _CaseBlind(dict):
+    """A mapping that ignores case, as os.environ does on Windows."""
+
+    def __init__(self, items):
+        super().__init__({name.upper(): value for name, value in items.items()})
+
+    def get(self, name, default=None):
+        return super().get(name.upper(), default)
+
+    def __getitem__(self, name):
+        return super().__getitem__(name.upper())
+
+    def __contains__(self, name):
+        return super().__contains__(name.upper())
+
+
+def test_on_windows_a_gateway_environment_has_one_spelling_of_each_proxy_variable(monkeypatch):
+    from freeduet import compatible_engine
+
+    monkeypatch.setattr(compatible_engine.sys, "platform", "win32")  # the engine's own platform checks read it
+    source = _CaseBlind({"HTTP_PROXY": "http://p:1", "NO_PROXY": "a.example", "PATH": "x"})
+    env = compatible_engine._passed_env(source, windows=True)
+    for base in ("http_proxy", "https_proxy", "no_proxy"):
+        assert len([n for n in env if n.lower() == base]) <= 1, base
+    assert len([n for n in env if n.lower() == "http_proxy"]) == 1
+    compatible_engine._bypass_proxy(env, "127.0.0.1", windows=True)
+    spellings = [n for n in env if n.lower() == "no_proxy"]
+    assert len(spellings) == 1 and "127.0.0.1" in env[spellings[0]] and "a.example" in env[spellings[0]]
+
+
+def test_elsewhere_the_allowlist_is_read_as_before():
+    from freeduet import compatible_engine
+
+    source = {"HTTP_PROXY": "a", "http_proxy": "b", "NO_PROXY": "c", "PATH": "x"}
+    assert compatible_engine._passed_env(source, windows=False) == {n: source[n] for n in compatible_engine.PASSED_ENV if source.get(n)}

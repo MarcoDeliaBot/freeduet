@@ -255,6 +255,15 @@ def patience_env(engine: Engine) -> dict[str, str]:
     return {name: milliseconds for name in PATIENCE_VARIABLES}
 
 
+def _passed_env(source: Mapping[str, str], windows: bool | None = None) -> dict[str, str]:
+    """What the allowlist lets through. D293: on Windows the names are one per name ignoring case (the first spelling
+    stays), because a mapping that ignores case answers both `NO_PROXY` and `no_proxy` and the child would get two
+    spellings of one variable. Elsewhere exactly what it was."""
+    windows = sys.platform == "win32" if windows is None else windows
+    env = {name: source[name] for name in PASSED_ENV if source.get(name)}
+    return claude_cli._one_per_name_ignoring_case(env) if windows else env
+
+
 def _bypass_proxy(env: dict[str, str], host: str, windows: bool | None = None) -> None:
     """A gateway on this machine is not reached through the service's proxy: add its host to NO_PROXY, when a proxy is set.
     D293: on Windows `NO_PROXY` and `no_proxy` are one variable, so one spelling is written: the one already there, else NO_PROXY."""
@@ -473,7 +482,7 @@ class CompatibleEngine(EngineAdapter):
     def _environment(self, source: Mapping[str, str], key: str) -> dict[str, str]:
         """The allowlist, the fixed settings, then the entry's own endpoint, key and model. The base is from the
         entry, never from ``source``; the key is the one argument."""
-        env = {name: source[name] for name in PASSED_ENV if source.get(name)}
+        env = _passed_env(source)
         env.update(claude_cli.FIXED_ENV)
         env.update(GATEWAY_ENV)
         env.update(patience_env(self._engine))  # D108
@@ -525,7 +534,7 @@ class CompatibleEngine(EngineAdapter):
             base = Path(folder)
             work = base / "work"
             work.mkdir()
-            env = {name: os.environ[name] for name in PASSED_ENV if os.environ.get(name)}
+            env = _passed_env(os.environ)
             env.update(claude_cli.FIXED_ENV)
             env = _with_private_homes(env, base)
             binary = self._binary or claude_cli.claude_bin()
