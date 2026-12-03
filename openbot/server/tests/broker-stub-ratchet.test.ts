@@ -46,7 +46,7 @@ const REPO = join(import.meta.dir, "../..");
  * This file is not scanned: its lists QUOTE every recorded site, and its matcher contract spells
  * the offences it must catch, so scanning it would report its own records as new stubs.
  */
-const SELF = import.meta.path;
+const SELF = import.meta.path.replaceAll("\\", "/");
 const ROOT = "server/tests";
 
 /** The seam types a double must not be cast to. A name ending in `Broker` covers every alias. */

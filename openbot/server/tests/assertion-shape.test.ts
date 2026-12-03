@@ -405,8 +405,10 @@ const EXTENSIONS = [".ts", ".tsx"];
 export function scanTree(root: string, from = root): Offence[] {
   const found: Offence[] = [];
   for (const file of sourceFiles(root, EXTENSIONS)) {
-    const named = file.startsWith(`${from}/`)
-      ? file.slice(from.length + 1)
+    // `from` is written with slashes too: on Windows the files are (see support/source-scan.ts).
+    const base = from.replaceAll("\\", "/");
+    const named = file.startsWith(`${base}/`)
+      ? file.slice(base.length + 1)
       : file;
     found.push(...offencesIn(named, readFileSync(file, "utf8")));
   }

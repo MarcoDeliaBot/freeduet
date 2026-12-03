@@ -34,7 +34,7 @@ const sources = (dir: string): string[] =>
     e.isDirectory()
       ? sources(join(dir, e.name))
       : e.name.endsWith(".ts") && e.name !== SELF
-        ? [join(dir, e.name)]
+        ? [join(dir, e.name).replaceAll("\\", "/")]
         : [],
   );
 const files = [...sources(join(ROOT, "tests")), ...sources(join(ROOT, "src"))];

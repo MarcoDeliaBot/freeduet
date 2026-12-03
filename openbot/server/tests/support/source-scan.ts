@@ -35,7 +35,14 @@ import { join } from "node:path";
 export function sourceFiles(root: string, exts: string[]): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
-    const full = join(root, entry.name);
+    // On Windows `join` writes backslashes, and every test that names a file by cutting its folder
+    // off the front (slice(REPO.length + 1)) and compares it with "a/b.ts" would see "a\\b.ts". So there
+    // every separator is a slash, which keeps the length of the folder part. On every other system this
+    // is the same `join` as before.
+    const full =
+      process.platform === "win32"
+        ? `${root.replaceAll("\\", "/").replace(/\/+$/, "")}/${entry.name}`
+        : join(root, entry.name);
     if (entry.isDirectory()) out.push(...sourceFiles(full, exts));
     else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
   }
