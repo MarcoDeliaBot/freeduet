@@ -30,18 +30,20 @@ jobs:
   spike:
     name: server and app on a hosted Windows runner
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
         working-directory: openbot
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
         with:
           persist-credentials: false
 
       # What this machine is, so every later line can be read against it.
       - name: The runner
+        timeout-minutes: 2
         id: runner
         continue-on-error: true
         run: |
@@ -66,6 +68,7 @@ jobs:
 
       # The Bun version the repository pins (openbot/package.json `packageManager`, and every job of ci.yml).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 3
         id: bun
         continue-on-error: true
         with:
@@ -74,6 +77,7 @@ jobs:
           no-cache: true
 
       - name: bun install --frozen-lockfile
+        timeout-minutes: 8
         id: install
         continue-on-error: true
         run: |
@@ -86,6 +90,7 @@ jobs:
       # TypeScript: it starts the server from source and the app through Vite's dev server. The branded
       # config the app reads is generated first, from the FreeDuet tenant package, as `bun run build` does.
       - name: Build the app
+        timeout-minutes: 8
         id: build
         continue-on-error: true
         run: |
@@ -106,6 +111,7 @@ jobs:
       # image set the service up: its own data folder, loopback only, its own port, a password made now.
       # The binaries are the runner's, not FreeDuet's, and they do not hold pgvector (see the next steps).
       - name: Start a Postgres
+        timeout-minutes: 4
         id: postgres
         continue-on-error: true
         run: |
@@ -131,10 +137,27 @@ jobs:
           $port = 54329
           & (Join-Path $bin 'initdb.exe') -D $data -U openbot -E UTF8 --auth=scram-sha-256 "--pwfile=$pwfile" 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          # pg_ctl on Windows starts the server with a restricted token when the user is an administrator,
-          # which the runner's user is. That is a fact about Windows the design document uses.
-          & (Join-Path $bin 'pg_ctl.exe') start -D $data -w -t 60 -l (Join-Path $env:SPIKE 'postgres-server.log') -o "-p $port -c listen_addresses=127.0.0.1" 2>&1 | Tee-Object -FilePath $log -Append
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The server is started as a process of its own with Start-Process and its output in files. The
+          # first run of this spike piped `pg_ctl start` through Tee-Object: the postgres.exe it left behind
+          # inherited the pipe, PowerShell waited for the pipe to close, and the step hung for 36 minutes.
+          # A command that leaves a background process is never piped. postgres.exe is started directly (no
+          # pg_ctl), so this step owns its process id and no pipe handle can leak into it.
+          $pgout = Join-Path $env:SPIKE 'postgres-server.log'
+          $pgerr = Join-Path $env:SPIKE 'postgres-server.err.log'
+          $pg = Start-Process -FilePath (Join-Path $bin 'postgres.exe') -ArgumentList @('-D', "`"$data`"", '-p', "$port", '-c', 'listen_addresses=127.0.0.1') `
+            -RedirectStandardOutput $pgout -RedirectStandardError $pgerr -PassThru -WindowStyle Hidden
+          Add-Content -Path $env:GITHUB_ENV -Value "PG_PID=$($pg.Id)" -Encoding utf8
+          $ready = $false
+          for ($i = 1; $i -le 60; $i++) {
+            if ($pg.HasExited) { Write-Host "postgres.exe exited with code $($pg.ExitCode)"; break }
+            & (Join-Path $bin 'pg_isready.exe') -h 127.0.0.1 -p $port *> $null
+            if ($LASTEXITCODE -eq 0) { $ready = $true; Write-Host "Postgres ready after $i s"; break }
+            Start-Sleep -Seconds 1
+          }
+          if (-not $ready) {
+            if (Test-Path $pgerr) { Get-Content $pgerr -Tail 30 }
+            exit 1
+          }
           $env:PGPASSWORD = $password
           & (Join-Path $bin 'createdb.exe') -h 127.0.0.1 -p $port -U openbot openbot 2>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -150,6 +173,7 @@ jobs:
       # so on a Postgres with no pgvector this is expected to fail, and that is the finding: a native
       # Postgres has to carry pgvector, or the migration has to change (design document, section 4.2).
       - name: Migrate (as shipped)
+        timeout-minutes: 4
         id: migrate
         continue-on-error: true
         run: |
@@ -163,6 +187,7 @@ jobs:
       # would ship. It exists so the spike can still ask the next question (does the server start?) and
       # list what else a native Windows run finds.
       - name: Migrate (spike only, without pgvector)
+        timeout-minutes: 4
         id: migrate-nvec
         if: steps.migrate.outcome == 'failure'
         continue-on-error: true
@@ -198,6 +223,7 @@ jobs:
       # the environment), serving the app that was built above. Placeholders, not secrets: a key made now, for
       # this run only, and no sign-in (the single-user switch, as the image-boot job of ci.yml uses).
       - name: Start the server
+        timeout-minutes: 4
         id: server
         continue-on-error: true
         run: |
@@ -236,6 +262,7 @@ jobs:
           }
 
       - name: Ask the server what it serves
+        timeout-minutes: 3
         id: serves
         if: steps.server.outcome == 'success'
         continue-on-error: true
@@ -258,17 +285,17 @@ jobs:
 
       # Stopped by the process id this job started, never by name.
       - name: Stop what this job started
+        timeout-minutes: 3
         if: always()
         continue-on-error: true
         run: |
           $ErrorActionPreference = 'Continue'
           if ($env:SERVER_PID) { Stop-Process -Id ([int]$env:SERVER_PID) -Force -ErrorAction SilentlyContinue }
-          if ($env:PGBIN_USED -and $env:PGDATA_USED) {
-            & (Join-Path $env:PGBIN_USED 'pg_ctl.exe') stop -D $env:PGDATA_USED -m fast 2>&1 | Out-Host
-          }
+          if ($env:PG_PID) { Stop-Process -Id ([int]$env:PG_PID) -Force -ErrorAction SilentlyContinue }
           exit 0
 
       - name: Report
+        timeout-minutes: 3
         if: always()
         id: report
         run: |
@@ -324,6 +351,7 @@ jobs:
           $out -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - name: Upload the logs
+        timeout-minutes: 3
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -336,6 +364,7 @@ jobs:
       # as one: the shipped migrations may fail on a Postgres with no pgvector as long as the spike-only
       # copy let the rest run, and the report above names that.
       - name: Verdict
+        timeout-minutes: 2
         if: always()
         run: |
           $failed = @()
