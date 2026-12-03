@@ -174,7 +174,9 @@ $body = @{
 $turn = Get-Http -Url "$agentUrl/" -Method 'POST' -Body $body -Headers @{ 'x-openbot-agent-token' = $map['MANAGED_AGENT_TOKEN'] } -TimeoutSeconds 90
 Write-Host "turn: HTTP $($turn.Code); $($turn.Body.Length) bytes"
 Write-Host ($turn.Body.Substring(0, [math]::Min(1500, $turn.Body.Length)))
-Check 'a member turn answers with the stand-in engine''s words' { ($turn.Code -eq 200) -and ($turn.Body -like '*Hello from the fake engine*') }
+$said = -join @(foreach ($frame in ($turn.Body -split "`n`n")) { if ($frame.StartsWith('data: ')) { $event = $frame.Substring(6) | ConvertFrom-Json; if ($event.type -eq 'TEXT_MESSAGE_CONTENT') { $event.delta } } })
+Write-Host "the member said: $said"
+Check 'a member turn answers with the stand-in engine''s words, and the run finishes' { ($turn.Code -eq 200) -and ($said -eq 'Hello from the fake engine.') -and ($turn.Body -like '*RUN_FINISHED*') }
 $record = Get-ChildItem -LiteralPath $FakeRecords -Filter 'run-*.json' -ErrorAction SilentlyContinue | Select-Object -First 1
 Check 'the stand-in was started as the lock-down starts the CLI (--tools "", strict MCP config, no persistence)' {
   $rec = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json
