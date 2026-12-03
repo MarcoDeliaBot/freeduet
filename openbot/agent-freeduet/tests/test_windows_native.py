@@ -271,16 +271,16 @@ HIDDEN = "." + "cli-login"  # any folder whose name starts with a dot; never the
 
 
 def test_on_windows_a_part_of_a_path_ends_at_a_backslash_too():
-    assert engines.in_hidden_folder(f"C:\\Users\\me\\{HIDDEN}\\key", windows=True) is True
-    assert engines.in_hidden_folder(f"C:/Users/me/{HIDDEN}/key", windows=True) is True
-    assert engines.in_hidden_folder("C:\\Users\\me\\keys\\groq", windows=True) is False
+    assert engines.in_hidden_folder(f"C:\\work\\data\\{HIDDEN}\\key", windows=True) is True
+    assert engines.in_hidden_folder(f"C:/work/data/{HIDDEN}/key", windows=True) is True
+    assert engines.in_hidden_folder("C:\\work\\data\\keys\\groq", windows=True) is False
 
 
 def test_elsewhere_only_a_slash_ends_a_part_as_before():
-    assert engines.in_hidden_folder(f"/home/me/{HIDDEN}/key", windows=False) is True
-    assert engines.in_hidden_folder("/home/me/keys/groq", windows=False) is False
+    assert engines.in_hidden_folder(f"/srv/data/{HIDDEN}/key", windows=False) is True
+    assert engines.in_hidden_folder("/srv/data/keys/groq", windows=False) is False
     # A backslash is a letter of a name on Linux: this path has one part with a dot inside, not at its start.
-    assert engines.in_hidden_folder("/home/me/a\\.b/key", windows=False) is False
+    assert engines.in_hidden_folder("/srv/data/a\\.b/key", windows=False) is False
 
 
 def test_a_file_reference_is_absolute_by_the_rules_of_the_platform():
