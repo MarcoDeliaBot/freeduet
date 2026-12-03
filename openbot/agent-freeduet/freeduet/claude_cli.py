@@ -120,7 +120,10 @@ def claude_bin() -> str:
     return os.environ.get("CLAUDE_BIN") or "claude"
 
 
-def _key_or_token(name: str) -> bool:
+def _key_or_token(name: str, windows: bool | None = None) -> bool:
+    windows = sys.platform == "win32" if windows is None else windows
+    if windows:
+        name = name.upper()  # D293: Windows does not tell names apart by case
     return name.startswith("ANTHROPIC_") or name == "CLAUDE_CODE_OAUTH_TOKEN"
 
 

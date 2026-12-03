@@ -7,6 +7,13 @@ the job closes. Stopping terminates the job, so the bridge that the CLI launched
 the CLI itself has already gone (a process tree walk by parent id would lose it then). If the job cannot be
 made or joined, the stop falls back to `taskkill /PID <pid> /T /F`.
 
+Two limits, accepted for now. (1) The child is created first and put in the job afterwards, because asyncio
+offers no `CREATE_SUSPENDED` start: a grandchild made in that short window is outside the job. The window is
+short (the CLI starts its helpers after it has begun reading its arguments) but it was not measured, so this is
+an expectation, not a proof.
+(2) The `taskkill /T` fallback walks the tree by parent id, so it cannot reach a bridge whose CLI already
+exited; it is used only when the job could not be made, which did not happen in any CI run of this phase.
+
 The Windows half cannot run on Linux; the pure helpers (`new_group_kwargs`, `taskkill_command`) can, and are
 tested there. The Windows half is exercised by the agent-freeduet job of
 `.github/workflows/windows-native-suite.yml`.

@@ -344,3 +344,65 @@ def test_a_long_member_text_reaches_the_cli_file_with_its_own_line_ends(tmp_path
     args = claude_cli._system_args(text, tmp_path)
     assert args[0].endswith("-file")
     assert (tmp_path / "system.txt").read_bytes() == text.encode("utf-8")  # on Windows a plain write_text made it CRLF
+
+
+# -- D293 review fixes ---------------------------------------------------------------------------------------------
+
+def test_a_gateway_child_on_windows_finds_nothing_of_the_persons_profile(tmp_path):
+    from freeduet import compatible_engine
+
+    real = tmp_path / "real"
+    source = {
+        "USERPROFILE": str(real / "u"), "APPDATA": str(real / "u" / "AppData" / "Roaming"),
+        "LOCALAPPDATA": str(real / "u" / "AppData" / "Local"), "HOMEDRIVE": "C:", "HOMEPATH": "\\Users\\u",
+        "SYSTEMROOT": "C:\\Windows", "PATH": "x",
+    }
+    segment = tmp_path / "segment"
+    segment.mkdir()
+    env = compatible_engine._with_private_homes(dict(source), segment, windows=True)
+    for name in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "CLAUDE_CONFIG_DIR"):
+        assert str(real) not in env[name] and env[name].startswith(str(segment)), name
+        assert os.path.isdir(env[name]) and os.listdir(env[name]) == []
+    assert "HOMEDRIVE" not in env and "HOMEPATH" not in env
+    assert env["SYSTEMROOT"] == "C:\\Windows" and env["PATH"] == "x"  # the rest is untouched
+
+
+def test_a_gateway_child_elsewhere_gets_the_same_environment_as_before(tmp_path):
+    from freeduet import compatible_engine
+
+    source = {"HOME": "/home/p", "HOMEDRIVE": "C:", "HOMEPATH": "x", "USERPROFILE": "/p", "PATH": "x"}
+    env = compatible_engine._with_private_homes(dict(source), tmp_path, windows=False)
+    assert env == {**source, "HOME": str(tmp_path / "gateway-home"), "CLAUDE_CONFIG_DIR": str(tmp_path / "gateway-config")}
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["gateway-config", "gateway-home"]
+
+
+def test_on_windows_the_gateway_host_lands_in_the_one_no_proxy_entry():
+    from freeduet import compatible_engine
+
+    env = {"HTTP_PROXY": "http://p:1", "no_proxy": "a.example"}
+    compatible_engine._bypass_proxy(env, "127.0.0.1", windows=True)
+    assert env == {"HTTP_PROXY": "http://p:1", "no_proxy": "a.example,127.0.0.1"}
+    env = {"HTTPS_PROXY": "http://p:1"}
+    compatible_engine._bypass_proxy(env, "::1", windows=True)
+    assert env == {"HTTPS_PROXY": "http://p:1", "NO_PROXY": "[::1]"}
+    env = {"HTTP_PROXY": "http://p:1"}
+    compatible_engine._bypass_proxy(env, "127.0.0.1", windows=False)  # elsewhere both spellings, as before
+    assert env["NO_PROXY"] == env["no_proxy"] == "127.0.0.1"
+
+
+def test_on_windows_a_mixed_separator_network_path_is_not_a_key_file():
+    from freeduet import engines
+
+    for rest in ("/\\server\\share\\k", "\\/server/share/k", "//server/share/k", "\\\\server\\share\\k"):
+        assert engines._absolute_secret_path(rest, windows=True) is False, rest
+        assert engines.parse_secret_ref("file:" + rest) is None or sys.platform != "win32"
+    assert engines._absolute_secret_path("/\\server\\share\\k", windows=False) is True  # a name on Linux, as before
+    assert engines._absolute_secret_path("/srv/k", windows=True) is True
+
+
+def test_a_key_name_is_found_without_regard_to_case_on_windows_only():
+    assert claude_cli._key_or_token("anthropic_api_key", windows=True)
+    assert claude_cli._key_or_token("Claude_Code_Oauth_Token", windows=True)
+    assert not claude_cli._key_or_token("anthropic_api_key", windows=False)  # Linux: as it was
+    assert claude_cli._key_or_token("ANTHROPIC_API_KEY", windows=False)
+    assert not claude_cli._key_or_token("PATH", windows=True)

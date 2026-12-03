@@ -259,13 +259,15 @@ function removeQuietly(path: string) {
 
 /**
  * D293, native Windows. Unix mode bits mean nothing on NTFS (`statSync().mode` never says "private"), so
- * there "private to the person" is an access list: ONE entry, for the user who runs the server, and no
- * inherited entries (the folder's own list, which may name other users, does not apply). It is set with
- * `icacls /inheritance:r /grant:r` and then READ BACK through .NET, as plain lines with the trustees as
- * SIDs (not icacls' own text, which is in the system's language, and not SDDL, which writes some SIDs as
- * two-letter aliases) and judged: the list must be protected (no inheritance) and hold exactly one entry,
- * an allow entry for the user's SID that is not inherited. Anything else, or a failure of either program,
- * is a refusal like the file system that cannot keep modes: the file is removed and nothing was changed.
+ * there "private to the person" is an access list: allow entries of its own for the user who runs the server
+ * and, as root is on Linux, for the system (S-1-5-18) and the local Administrators group (S-1-5-32-544), whom
+ * no list keeps out; and no inherited entries (the folder's own list, which may name other users, does not
+ * apply). It is set with `icacls /inheritance:r /grant:r` and then READ BACK through .NET, as plain lines
+ * with the trustees as SIDs (not icacls' own text, which is in the system's language, and not SDDL, which
+ * writes some SIDs as two-letter aliases) and judged: the list must be protected (no inheritance), hold an
+ * allow entry for the user's SID, and hold no other entry than allow entries, none inherited, of those
+ * three SIDs. Anything else, or a failure of either program, is a refusal like the file system that cannot
+ * keep modes: the file is removed and nothing was changed.
  */
 const SID = /^S-1-\d+(?:-\d+)+$/;
 

@@ -393,8 +393,10 @@ def _absolute_secret_path(rest: str, windows: bool | None = None) -> bool:
     """`/absolute/path`; and, on Windows only (D293), `C:\\absolute\\path` or `C:/absolute/path` with a drive letter. A
     path with no drive (`\\x`, `C:x`) and a network path (`\\\\server\\share`) are not accepted."""
     windows = sys.platform == "win32" if windows is None else windows
+    if windows and re.match(r"[\\/]{2}", rest):
+        return False  # a network path, whichever way its two separators are written
     if rest.startswith("/"):
-        return not (windows and rest.startswith("//"))
+        return True
     return windows and _DRIVE_PATH.match(rest) is not None
 
 
