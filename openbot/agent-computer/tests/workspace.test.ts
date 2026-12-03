@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createWorkspace,
+  underRoot,
   WorkspaceFileError,
   WorkspacePathError,
 } from "../src/workspace";
@@ -118,6 +119,33 @@ describe("reading and writing inside the workspace", () => {
 });
 
 describe("listing the workspace", () => {
+  // D293. On Windows `realpath` returns a path with `\`, and the walk joined names to it with `/`, so a folder
+  // listed by name came back as `.ai\notes/x.json`. Every path a listing gives is `/`-separated.
+  test("a folder listed by name gives its entries as /-separated paths, from the workspace root", async () => {
+    const ws = workspace();
+    await ws.write(".ai/notes/one.json", "1");
+    await ws.write(".ai/notes/deeper/two.json", "2");
+    const listing = await ws.list(".ai/notes");
+    expect(listing.entries.map((e) => e.path).sort()).toEqual([
+      ".ai/notes/deeper",
+      ".ai/notes/deeper/two.json",
+      ".ai/notes/one.json",
+    ]);
+    expect(listing.entries.some((e) => e.path.includes("\\"))).toBe(false);
+  });
+
+  test("underRoot cuts the root off and writes / between the parts, whatever the separator", () => {
+    expect(underRoot("C:\\w\\ws", "C:\\w\\ws\\.ai\\notes/x.json", "\\")).toBe(
+      ".ai/notes/x.json",
+    );
+    expect(underRoot("C:\\w\\ws", "C:\\w\\ws/a/b.txt", "\\")).toBe("a/b.txt");
+    // Where the separator is already `/`, the string is left alone (a backslash in a Linux name is a name).
+    expect(underRoot("/w/ws", "/w/ws/a\\b/c.txt", "/")).toBe("a\\b/c.txt");
+    expect(underRoot("/w/ws", "/w/ws/a/b.txt")).toBe(
+      process.platform === "win32" ? "/w/ws/a/b.txt".slice(6) : "a/b.txt",
+    );
+  });
+
   test("lists files and folders, recursively, relative to the root", async () => {
     const ws = workspace();
     await ws.write("notes.md", "top level");
