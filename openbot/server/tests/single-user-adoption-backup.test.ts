@@ -848,6 +848,8 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
         writeFileSync(file, "x");
         expect(await isOwnerOnly(file, spawner)).toBe(false);
         await restrictToOwner(file, spawner);
+        const after = await readAcl(file, spawner);
+        expect(isOwnerOnlyAcl(after) ? "owner only" : JSON.stringify(after)).toBe("owner only");
         expect(await isOwnerOnly(file, spawner)).toBe(true);
         expect(readFileSync(file, "utf8")).toBe("x"); // the owner still reads it
       });

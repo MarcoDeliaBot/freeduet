@@ -270,7 +270,7 @@ def mcp_config_cannot_be_written(rig):
 @scenario
 def long_system_prompt_goes_through_a_file(rig):
     rig.plan([{"text": "Read it."}])
-    rig.post(run_body([standing("freeduet", "You are Iris. " + "x" * (claude_cli.MAX_INLINE_SYSTEM_BYTES + 10)), ASK[1]]))
+    rig.post(run_body([standing("freeduet", "You are Iris. " + "x" * 100_010), ASK[1]]))
 
 
 @scenario
