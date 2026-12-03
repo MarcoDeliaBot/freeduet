@@ -19,7 +19,7 @@ test("the eleven other languages each have their own text for it, and it names t
   const codes = Object.keys(CATALOGS);
   expect(codes.length).toBe(11);
   for (const [code, catalog] of Object.entries(CATALOGS)) {
-    const text = (catalog as Record<string, string>)[
+    const text = (catalog as unknown as Record<string, string>)[
       "engines.providers.blurb.kimi-api"
     ];
     expect({ code, own: typeof text === "string" && text.length > 10 }).toEqual(
