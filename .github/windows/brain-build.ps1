@@ -65,7 +65,7 @@ $cmakeArgs = @(
     '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',        # the C runtime inside the files: no Visual C++ redistributable needed
     '-DGGML_NATIVE=OFF', '-DGGML_BACKEND_DL=ON', '-DGGML_CPU_ALL_VARIANTS=ON', '-DGGML_OPENMP=OFF', '-DGGML_CCACHE=OFF',
     '-DLLAMA_BUILD_TESTS=OFF', '-DLLAMA_BUILD_EXAMPLES=OFF', '-DLLAMA_BUILD_TOOLS=ON', '-DLLAMA_BUILD_SERVER=ON',
-    '-DLLAMA_BUILD_UI=OFF',                              # no web page: the launcher starts it with --no-webui, and the build downloads nothing
+    '-DLLAMA_BUILD_UI=OFF', '-DLLAMA_USE_PREBUILT_UI=OFF',                            # no web page: the launcher starts it with --no-webui, and the build downloads nothing
     '-DLLAMA_OPENSSL=OFF'                                 # the server only listens on loopback and never fetches a model itself
 )
 if ($Variant -eq 'openset') { $cmakeArgs += @('-DCMAKE_C_COMPILER=clang-cl', '-DCMAKE_CXX_COMPILER=clang-cl') }
