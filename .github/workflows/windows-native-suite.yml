@@ -402,13 +402,6 @@ jobs:
           python -m pip install --require-hashes --no-deps --only-binary :all: --requirement agent-freeduet/requirements-windows.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: The embeddable Python's checksum (printed once, to be pinned)
-        timeout-minutes: 3
-        run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'python-embed.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile $zip
-          Get-FileHash -Algorithm SHA256 $zip | Format-List
-
       - name: The runner's Postgres programs and headers
         timeout-minutes: 3
         run: |
@@ -440,6 +433,21 @@ jobs:
           bun run --cwd app build
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path -LiteralPath 'app\dist\index.html')) { Write-Host '::error::app\dist\index.html is missing'; exit 1 }
+
+      # D294 decision 4: the launcher runs agent-freeduet on the embeddable Python (python.org's package, its `._pth`
+      # file, and the hashed packages of requirements-windows.txt), the one a bundle would carry. The zip is checked
+      # against the SHA-256 below. That hash was recorded from the first download in CI (3 December 2026); it was
+      # not compared with the checksum python.org publishes, which this session could not reach.
+      - name: Make the embeddable Python
+        timeout-minutes: 8
+        env:
+          PYTHON_EMBED_SHA256: 4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'python-embed'
+          scripts/windows/prepare-python.ps1 -OutDir $out -Sha256 $env:PYTHON_EMBED_SHA256 -HostPython (Get-Command python).Source
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content (Join-Path $out 'python312._pth')
+          Add-Content -Path $env:GITHUB_ENV -Value "EMBED_PYTHON=$(Join-Path $out 'python.exe')" -Encoding utf8
 
       # Pester 5 in Windows PowerShell 5.1, as the install.ps1 tests run.
       - name: Pester tests of the launcher's functions
@@ -476,7 +484,7 @@ jobs:
         run: |
           ../.github/windows/launcher-e2e.ps1 `
             -PostgresBin $env:PGBIN_USED -PgVectorDir $env:PGVECTOR_STAGE `
-            -Python (Get-Command python).Source -Bun (Get-Command bun).Source `
+            -Python $env:EMBED_PYTHON -Bun (Get-Command bun).Source `
             -Claude $env:FAKE_CLAUDE_EXE -FakeRecords $env:FAKE_CLAUDE_RECORDS `
             -OutDir (Join-Path $env:RUNNER_TEMP 'launcher-e2e')
           if ($LASTEXITCODE -ne 0) { exit 1 }

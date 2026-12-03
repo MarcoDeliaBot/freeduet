@@ -46,8 +46,9 @@ try {
 }
 $site = Join-Path $OutDir 'Lib\site-packages'
 New-Item -ItemType Directory -Force -Path $site | Out-Null
-$hostVersion = & $HostPython -c 'import sys; print("%d.%d" % sys.version_info[:2])'
-if ($hostVersion -ne ($Version -split '\.')[0..1] -join '.') { throw "-HostPython is Python $hostVersion; the packages must be fetched by $((($Version -split '\.')[0..1]) -join '.') so their wheels match." }
+$hostVersion = (& $HostPython -c 'import sys; print("%d.%d" % sys.version_info[:2])').Trim()
+$wanted = (($Version -split '\.')[0..1]) -join '.'
+if ($hostVersion -ne $wanted) { throw "-HostPython is Python $hostVersion; the packages must be fetched by $wanted so their wheels match." }
 & $HostPython -m pip install --require-hashes --no-deps --only-binary :all: --target $site --requirement $Lock --disable-pip-version-check
 if ($LASTEXITCODE -ne 0) { throw 'pip could not install the hashed lock.' }
 $pth = Join-Path $OutDir "python$majorMinor._pth"
