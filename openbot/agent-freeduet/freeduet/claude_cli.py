@@ -125,7 +125,21 @@ def child_env(source: dict[str, str] | None = None) -> dict[str, str]:
     source = os.environ if source is None else source
     env = {name: source[name] for name in PASSED_ENV if source.get(name)}
     env.update(FIXED_ENV)
+    if sys.platform == "win32":
+        env = _one_per_name_ignoring_case(env)
     return {name: value for name, value in env.items() if not _key_or_token(name)}
+
+
+def _one_per_name_ignoring_case(env: dict[str, str]) -> dict[str, str]:
+    """D293. Windows names an environment variable without regard to case, so `HTTP_PROXY` and `http_proxy` are one
+    variable there, and the allowlist's two spellings would put one name in the block twice. The first spelling stays."""
+    seen: set[str] = set()
+    kept: dict[str, str] = {}
+    for name, value in env.items():
+        if name.upper() not in seen:
+            seen.add(name.upper())
+            kept[name] = value
+    return kept
 
 
 # D293. On Windows the bridge's pipes must be UTF-8, not the console code page. Nothing is added elsewhere.

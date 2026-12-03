@@ -137,8 +137,8 @@ test("a same-line offence after whitespace is still visible", () => {
 test("a duplicate-name decoy does not collide", () => {
   const found = scan(ALL).filter((p) => p.endsWith("index.ts"));
   expect(found.sort()).toEqual([
-    join("nested", "index.ts"),
-    join("other", "index.ts"),
+    "nested/index.ts",
+    "other/index.ts",
   ]);
   // Two distinct files with one basename: an enumerator keyed on the name would report one.
   expect(new Set(found).size).toBe(2);

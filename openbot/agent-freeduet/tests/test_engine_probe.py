@@ -48,7 +48,7 @@ def shape(fake_cli, **plan):
 
 def records(fake_cli):
     files = sorted(fake_cli.dir.glob("probe-*.json"), key=lambda path: int(path.stem.split("-")[1]))
-    return [json.loads(path.read_text()) for path in files]
+    return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
 
 def gone(pid, seconds=3.0):
@@ -278,9 +278,9 @@ def test_the_probe_never_carries_the_account_the_cli_printed(fake_cli, caplog):
 
 
 def test_the_signed_in_fixture_does_carry_an_account_so_the_test_above_means_something():
-    text = (Path(__file__).parent / "fixtures" / "auth_status_signed_in.json").read_text()
+    text = (Path(__file__).parent / "fixtures" / "auth_status_signed_in.json").read_text(encoding="utf-8")
     assert all(name in text for name in ACCOUNT)
-    recorded = json.loads((Path(__file__).parent / "fixtures" / "auth_status_signed_out.json").read_text())
+    recorded = json.loads((Path(__file__).parent / "fixtures" / "auth_status_signed_out.json").read_text(encoding="utf-8"))
     assert recorded["loggedIn"] is False and "email" not in recorded
 
 

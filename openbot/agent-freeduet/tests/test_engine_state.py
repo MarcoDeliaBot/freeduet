@@ -116,7 +116,7 @@ def record(state: EngineState, health: Health, *, ticket=...):
 
 def parsed(name: str) -> StreamParser:
     parser = StreamParser()
-    for line in (FIXTURES / name).read_text().splitlines():
+    for line in (FIXTURES / name).read_text(encoding="utf-8").splitlines():
         parser.feed(line)
     return parser
 
@@ -689,7 +689,7 @@ def test_from_the_environment_the_state_keeps_its_file_there_and_lists_the_engin
     state = engine_state.from_environment(Stub())
     assert [shown.id for shown in state.snapshot().engines] == [KEY] and state.snapshot().problems == (MISSING,)
     state.finish(KEY, state.begin(KEY), Health(failure=Failure(AUTH)))
-    assert json.loads((tmp_path / "volume" / "kept.json").read_text())["engines"][KEY]["state"] == SIGNED_OUT
+    assert json.loads((tmp_path / "volume" / "kept.json").read_text(encoding="utf-8"))["engines"][KEY]["state"] == SIGNED_OUT
     assert engine_state.from_environment(Stub())._registry.get(KEY).snapshot().state == SIGNED_OUT  # a restart
 
 

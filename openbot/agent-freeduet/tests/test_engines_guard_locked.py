@@ -139,7 +139,7 @@ def test_a_file_with_a_path_refused_entry_loads_and_keeps_it_out(data_dir):
     path = data_dir / "engines.yaml"
     panel.save_key("zai", "zai-CANARYkey0123456789abcdef")
     panel.apply_change("zai", enabled=True, model="glm-4.7-flash")
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert "api.z.ai/api/paas/v4" in text
     path.write_text(text.replace("api.z.ai/api/paas/v4", "api.z.ai/api/coding/paas/v4"))
     config = engines.load_engines()
@@ -275,7 +275,7 @@ def test_the_test_button_never_sends_a_request_for_a_refused_entry(data_dir, mon
     panel.save_key("openrouter", "sk-or-v1-CANARYkey0123456789")
     panel.apply_change("openrouter", enabled=True, model="meta-llama/llama-3.3-70b-instruct:free")
     path = data_dir / "engines.yaml"
-    written = path.read_text()
+    written = path.read_text(encoding="utf-8")
     text = written.replace("meta-llama/llama-3.3-70b-instruct:free", "anthropic/claude-sonnet-5")
     assert text != written
     path.write_text(text)  # the file as an older install or a hand edit left it
@@ -294,8 +294,8 @@ def test_a_change_to_another_card_is_not_blocked_by_an_entry_that_was_refused_be
     panel.save_key("openrouter", "sk-or-v1-CANARYkey0123456789")
     panel.apply_change("openrouter", enabled=True, model="meta-llama/llama-3.3-70b-instruct:free")
     path = data_dir / "engines.yaml"
-    path.write_text(path.read_text().replace("meta-llama/llama-3.3-70b-instruct:free", "anthropic/claude-sonnet-5"))
-    assert yaml.safe_load(path.read_text())["engines"]  # still the page's own file
+    path.write_text(path.read_text(encoding="utf-8").replace("meta-llama/llama-3.3-70b-instruct:free", "anthropic/claude-sonnet-5"))
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["engines"]  # still the page's own file
     panel.save_key("groq", "gsk_CANARYkey0123456789abcdef")
     panel.apply_change("groq", enabled=True, model="llama-3.3-70b-versatile")
     config = engines.load_engines()

@@ -1,5 +1,6 @@
 """The team log (team_log.py): whole lines under a lock, rotation, and the reads Iris makes."""
 
+from wrapper_support import WINDOWS  # noqa: E402
 import datetime as dt
 import json
 import multiprocessing
@@ -31,7 +32,7 @@ def test_one_line_per_entry_with_the_documented_fields(tmp_path):
     }
     assert record["time"].endswith("Z") and record["from_iris"] is True and record["approvals"] == ["apr_1"]
     assert record["report_guard"] is None
-    assert oct((tmp_path / team_log.LOG_NAME).stat().st_mode & 0o777) == "0o600"
+    assert WINDOWS or (oct((tmp_path / team_log.LOG_NAME).stat().st_mode & 0o777) == "0o600")  # D293: no mode bits on Windows
 
 
 def test_cannot_guard_is_absent_retried_unchanged_or_failed():

@@ -96,7 +96,7 @@ def test_the_guard_stops_the_file_from_loading_so_the_service_does_not_start_wit
         "chains: {default: [claude-code, gw]}\n"
     )
     with pytest.raises(EnginesFileError):
-        parse_engines(yaml.safe_load(path.read_text()), strict_guards=True)
+        parse_engines(yaml.safe_load(path.read_text(encoding="utf-8")), strict_guards=True)
 
 
 # ── The example file ─────────────────────────────────────────────────────────────────────────────
@@ -133,7 +133,7 @@ def test_the_shipped_file_has_it_only_as_a_comment_and_in_no_chain():
 
 
 def test_the_example_says_the_limit_the_privacy_setting_and_the_warning():
-    text = (HERE / "engines.example.yaml").read_text()
+    text = (HERE / "engines.example.yaml").read_text(encoding="utf-8")
     for words in ("50 A DAY", "MAY KEEP OR USE WHAT IT IS SENT", "train on free-model prompts", "never sends\n  #    a list of fallback models"):
         assert words in text, words
 

@@ -70,7 +70,7 @@ def runs(fake_cli):
 
 def team_log_of(fake_cli):
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
 def applies(reply, last=PIZZA, messages=None, story=(), offered=frozenset({"message_bot"}), kind="person", called=False, **claims):
@@ -181,7 +181,7 @@ def test_the_pizza_case_asks_once_and_the_person_sees_the_second_turn(client, te
     assert "farina" not in shown and "Ingredienti" not in shown  # the first reply is never shown
     assert "Passo a Basil" in shown
     assert any(e["type"] == "TOOL_CALL_START" and e["toolCallName"] == "message_bot" for e in events)
-    second_prompt = sorted(team.dir.glob("run-*.json"))[1].read_text()
+    second_prompt = sorted(team.dir.glob("run-*.json"))[1].read_text(encoding="utf-8")
     assert "Your reply is a colleague's work" in second_prompt and "Basil" in second_prompt
     assert events[-1]["type"] == "RUN_FINISHED"
     assert team_log_of(team)[-1]["iron_rule"] == "retried"

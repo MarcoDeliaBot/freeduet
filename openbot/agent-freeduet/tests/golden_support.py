@@ -25,6 +25,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from freeduet import claude_cli, proc_tree
+
 GOLDENS = Path(__file__).parent / "goldens"
 UPDATE = os.environ.get("FREEDUET_UPDATE_GOLDENS") == "1"
 BLOB_OVER = 400
@@ -184,11 +186,21 @@ def launch_view(call: dict, norm: Normalizer) -> dict:
         else:
             content = blob(content)
         files[name] = {"mode": item["mode"], "content": content}
+    kwargs = dict(kwargs)
+    env = kwargs.get("env")
+    if proc_tree.is_windows():
+        # D293. A Windows child is made with a process group and a job object, where a Linux one gets a session; and its
+        # environment also holds the Windows names the programs need. The goldens are the Linux record of the same launch.
+        if kwargs.pop("creationflags", None) is not None:
+            kwargs["start_new_session"] = True
+        if env is not None:
+            windows_names = {name.upper() for name in claude_cli._WINDOWS_ENV}
+            env = {name: value for name, value in env.items() if name.upper() not in windows_names}
     view = {
         "argv": [blob(arg) for arg in args],
         "cwd": norm.text(str(cwd)) if cwd is not None else None,
         "kwargs": {key: ("PIPE" if value == asyncio.subprocess.PIPE else value) for key, value in kwargs.items() if key not in ("cwd", "env")},
-        "env": kwargs.get("env"),
+        "env": env,
         "files": files,
     }
     return json.loads(json.dumps(view, default=str))

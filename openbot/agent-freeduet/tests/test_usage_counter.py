@@ -82,7 +82,7 @@ def test_it_survives_a_restart_and_keeps_only_counts(tmp_path):
     path = tmp_path / "u.json"
     TokenCounter(path, now=lambda: NOON).record("m", "e", Usage(7, 3))
     assert TokenCounter(path, now=lambda: NOON).view()["rows"][0]["today"]["input_tokens"] == 7
-    assert set(json.loads(path.read_text())) == {"version", "days", "sources"}
+    assert set(json.loads(path.read_text(encoding="utf-8"))) == {"version", "days", "sources"}
 
 
 def test_a_damaged_file_is_said_and_never_overwritten(tmp_path):
@@ -91,7 +91,7 @@ def test_a_damaged_file_is_said_and_never_overwritten(tmp_path):
     counter = TokenCounter(path, now=lambda: NOON)
     counter.record("m", "e", Usage(1, 1))
     assert counter.view()["problem"] is True and counter.view()["rows"] == []
-    assert path.read_text() == "{not json"
+    assert path.read_text(encoding="utf-8") == "{not json"
 
 
 def test_a_turn_that_started_nothing_is_not_counted(tmp_path, monkeypatch):
@@ -113,7 +113,7 @@ def test_a_member_turn_through_the_service_is_counted_and_read_back(client, fake
     assert row["engine"] == "claude-code"
     assert row["today"]["input_tokens"] == 1264 and row["today"]["output_tokens"] == 56
     assert (row["today"]["cache_read_tokens"], row["today"]["cache_write_tokens"]) == (20, 10)
-    assert "Write the plan" not in stored.read_text()  # counts only
+    assert "Write the plan" not in stored.read_text(encoding="utf-8")  # counts only
 
 
 def test_a_service_turn_that_reports_no_usage_is_not_reported(client, fake_cli):
@@ -153,7 +153,7 @@ def test_a_time_that_cannot_be_trusted_adds_nothing(tmp_path, bad):
 def test_the_file_keeps_seconds_and_stays_strict_about_them(tmp_path):
     path = tmp_path / "u.json"
     TokenCounter(path, now=lambda: NOON).record("m", "e", None, seconds=42)
-    document = json.loads(path.read_text())
+    document = json.loads(path.read_text(encoding="utf-8"))
     assert document["days"]["2026-11-21"]["m"]["e"]["seconds"] == 42
     for broken in (-1, "42", True, 1.5):
         document["days"]["2026-11-21"]["m"]["e"]["seconds"] = broken
@@ -324,11 +324,11 @@ def test_a_malformed_sources_block_is_damaged_and_never_overwritten(tmp_path):
     path = tmp_path / "u.json"
     for bad in ({"2026-11-21": {"stranger": {}}}, {"2026-11-21": {"person": {"m": {"turns": -1}}}}, [], "x"):
         path.write_text(json.dumps({"version": 1, "days": {}, "sources": bad}))
-        before = path.read_text()
+        before = path.read_text(encoding="utf-8")
         counter = TokenCounter(path, now=lambda: NOON)
         counter.record("m", "e", Usage(1, 1), source="person")
         assert counter.view()["problem"] is True
-        assert path.read_text() == before
+        assert path.read_text(encoding="utf-8") == before
 
 
 def test_a_service_turn_is_counted_under_its_source(client, fake_cli):
@@ -367,6 +367,6 @@ def test_eight_utc_days_recorded_and_reloaded_drop_the_oldest_day_from_the_file(
     for moment in days:
         TokenCounter(path, now=lambda: moment).record("m", "e", Usage(1, 1), at=moment)
     TokenCounter(path, now=lambda: NOON)
-    stored = json.loads(path.read_text())["days"]
+    stored = json.loads(path.read_text(encoding="utf-8"))["days"]
     assert days[0].strftime("%Y-%m-%d") not in stored
     assert days[1].strftime("%Y-%m-%d") in stored

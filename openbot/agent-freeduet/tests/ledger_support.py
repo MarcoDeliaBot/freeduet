@@ -24,6 +24,7 @@ from freeduet.engine_state import EngineState
 from freeduet.engines import COMPATIBLE_KIND, parse_engines
 from freeduet.ledger import Ledger
 from fake_engines import NOW, SPECS, Fake
+from wrapper_support import write_wrapper
 
 TESTS = Path(__file__).parent
 KEY_ENV = "FREEDUET_TEST_PAID_KEY"
@@ -143,9 +144,7 @@ def paid_team(
     for key in ids:
         state_dir = tmp_path / f"fake-{key}"
         state_dir.mkdir()
-        wrapper = tmp_path / f"cli-{key}"
-        wrapper.write_text(f'#!/bin/sh\nFAKE_CLAUDE_DIR="{state_dir}" exec "{sys.executable}" "{TESTS / "fake_claude.py"}" "$@"\n')
-        wrapper.chmod(0o755)
+        wrapper = write_wrapper(tmp_path / f"cli-{key}", TESTS / "fake_claude.py", {"FAKE_CLAUDE_DIR": str(state_dir)})
         fakes[key] = Fake(state_dir)
         costed[key] = adapters[key] = CostedEngine(
             key=key, label=key, binary=str(wrapper), reports=(costs or {}).get(key, []), barrier=barrier

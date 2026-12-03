@@ -18,6 +18,7 @@ from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_router import Router
 from freeduet.engine_state import EngineState
 from freeduet.engines import parse_engines
+from wrapper_support import write_wrapper
 
 TESTS = Path(__file__).parent
 RESET = datetime(2100, 1, 1, tzinfo=UTC)  # the `resetsAt` of usage_limit.jsonl
@@ -47,11 +48,11 @@ class Fake:
         (self.dir / "plans.json").write_text(json.dumps(list(plans)))
 
     def run(self, index: int = 0) -> dict:
-        return json.loads((self.dir / f"run-{index}.json").read_text())
+        return json.loads((self.dir / f"run-{index}.json").read_text(encoding="utf-8"))
 
     def runs(self) -> int:
         counter = self.dir / "count"
-        return int(counter.read_text()) if counter.exists() else 0
+        return int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
 
 
 @dataclass
@@ -77,11 +78,7 @@ def build(tmp_path, fake_cli, keys=("claude-code", "codex"), *, switching=None, 
             continue
         state_dir = tmp_path / f"fake-{key}"
         state_dir.mkdir()
-        wrapper = tmp_path / f"cli-{key}"
-        wrapper.write_text(
-            f'#!/bin/sh\nFAKE_CLAUDE_DIR="{state_dir}" exec "{sys.executable}" "{TESTS / "fake_claude.py"}" "$@"\n'
-        )
-        wrapper.chmod(0o755)
+        wrapper = write_wrapper(tmp_path / f"cli-{key}", TESTS / "fake_claude.py", {"FAKE_CLAUDE_DIR": str(state_dir)})
         fakes[key] = Fake(state_dir)
         adapters[key] = ClaudeEngine(key=key, label=LABELS[key], binary=str(wrapper))
     data = {

@@ -251,7 +251,11 @@ beforeAll(async () => {
   await writeFile(join(videoWorkspace, "out", "final.mp4"), VIDEO_BYTES);
   await writeFile(join(videoWorkspace, "out", "page.html"), HTML);
   await writeFile(join(videoWorkspace, "out", "drawing.svg"), SVG);
-  await writeFile(join(videoWorkspace, HOSTILE_NAME), "hostile name");
+  // D293: Windows forbids a quote and a line break in a file name, so there this file cannot exist and the two tests
+  // that use it are skipped (the same code refuses the name on every system; only the file is Linux's).
+  if (process.platform !== "win32") {
+    await writeFile(join(videoWorkspace, HOSTILE_NAME), "hostile name");
+  }
   await writeFile(join(videoWorkspace, OVERRIDE_NAME), "override name");
   await writeFile(
     join(videoWorkspace, "exact.bin"),
@@ -678,27 +682,33 @@ describe("pressing Download", () => {
     },
   );
 
-  test("a file name cannot add a header or break out of the filename", async () => {
-    const response = await press(
-      offeredFileUrl({ botId: videoId, path: HOSTILE_NAME }),
-    );
+  test.skipIf(process.platform === "win32")(
+    "a file name cannot add a header or break out of the filename",
+    async () => {
+      const response = await press(
+        offeredFileUrl({ botId: videoId, path: HOSTILE_NAME }),
+      );
 
-    expect(response.status).toBe(200);
-    const disposition = response.headers.get("content-disposition") ?? "";
-    expect(disposition).not.toMatch(/[\r\n]/);
-    expect(disposition).toStartWith("attachment;");
-    expect(response.headers.get("x-injected")).toBeNull();
-  });
+      expect(response.status).toBe(200);
+      const disposition = response.headers.get("content-disposition") ?? "";
+      expect(disposition).not.toMatch(/[\r\n]/);
+      expect(disposition).toStartWith("attachment;");
+      expect(response.headers.get("x-injected")).toBeNull();
+    },
+  );
 
-  test("a name with a control character is not offered at all, and one with a bidirectional control is offered cleaned", async () => {
-    const refused = await offer(HOSTILE_NAME);
-    expect(refused.startsWith("Refused.")).toBe(true);
-    expect(readOfferedFile(refused)).toBeNull();
+  test.skipIf(process.platform === "win32")(
+    "a name with a control character is not offered at all, and one with a bidirectional control is offered cleaned",
+    async () => {
+      const refused = await offer(HOSTILE_NAME);
+      expect(refused.startsWith("Refused.")).toBe(true);
+      expect(readOfferedFile(refused)).toBeNull();
 
-    const cleaned = await offer(OVERRIDE_NAME);
-    expect(JSON.parse(cleaned).name).toBe("clipfdp.exe");
-    expect(readOfferedFile(cleaned)?.path).toBe(OVERRIDE_NAME);
-  });
+      const cleaned = await offer(OVERRIDE_NAME);
+      expect(JSON.parse(cleaned).name).toBe("clipfdp.exe");
+      expect(readOfferedFile(cleaned)?.path).toBe(OVERRIDE_NAME);
+    },
+  );
 
   test.each([
     ["a parent folder", "../sibling-secret.txt", 403],

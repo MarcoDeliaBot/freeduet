@@ -6,6 +6,7 @@ that the threads set. `HANG` bounds each wait only so that a deadlock fails the 
 hanging it: a passing run never reaches it.
 """
 
+from wrapper_support import WINDOWS  # noqa: E402
 import os
 import threading
 from pathlib import Path
@@ -42,7 +43,7 @@ def test_a_new_lock_file_is_created_with_mode_0600_and_kept(tmp_path):
     path = tmp_path / "new.lock"
     with locked(path):
         assert path.exists()
-    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    assert WINDOWS or (oct(path.stat().st_mode & 0o777) == "0o600")  # D293: no mode bits on Windows
     assert path.exists()  # never removed on release: every writer locks the same inode
 
 
@@ -54,7 +55,7 @@ def test_an_existing_lock_file_keeps_the_mode_it_has(tmp_path):
     path.chmod(0o644)
     with locked(path):
         pass
-    assert oct(path.stat().st_mode & 0o777) == "0o644"
+    assert WINDOWS or (oct(path.stat().st_mode & 0o777) == "0o644")  # D293: no mode bits on Windows
 
 
 @pytest.mark.skipif(locking.fcntl is None, reason="the file lock is flock(2): no fcntl on this platform")

@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from freeduet import segment
 from freeduet.app import app
 from helpers import MANAGED_TOKEN, TOOL_TOKEN
+from wrapper_support import WINDOWS, rewrite, write_wrapper
 
 TESTS = Path(__file__).parent
 
@@ -55,6 +56,22 @@ agents:
 """
 
 
+@pytest.fixture(autouse=True)
+def _a_stand_in_cli_is_a_program_on_windows(monkeypatch):
+    """D293. See wrapper_support.py: on Windows a stand-in `claude` is started as `python fake_claude.py`."""
+    if not WINDOWS:
+        return
+    import asyncio
+
+    real = asyncio.create_subprocess_exec
+
+    async def shimmed(*args, **kwargs):
+        args, kwargs = rewrite(args, kwargs)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", shimmed)
+
+
 @pytest.fixture
 def fake_cli(tmp_path, monkeypatch):
     """The fake CLI behind CLAUDE_BIN. `fake_cli.plan([...], [...])` sets one plan per run;
@@ -63,11 +80,7 @@ def fake_cli(tmp_path, monkeypatch):
     state.mkdir()
     # A wrapper, so the fake learns where its plans are without this service passing it any
     # environment the real CLI would not get.
-    wrapper = tmp_path / "claude"
-    wrapper.write_text(
-        f'#!/bin/sh\nFAKE_CLAUDE_DIR="{state}" exec "{sys.executable}" "{TESTS / "fake_claude.py"}" "$@"\n'
-    )
-    wrapper.chmod(0o755)
+    wrapper = write_wrapper(tmp_path / "claude", TESTS / "fake_claude.py", {"FAKE_CLAUDE_DIR": str(state)})
     agents = tmp_path / "agents.yaml"
     agents.write_text(AGENTS_YAML)
     data = tmp_path / "data"  # checkpoints, the team log and lessons
@@ -94,14 +107,14 @@ def fake_cli(tmp_path, monkeypatch):
             (state / "followups.json").write_text(json.dumps(list(plans)))
 
         def run(self, index=0) -> dict:
-            return json.loads((state / f"run-{index}.json").read_text())
+            return json.loads((state / f"run-{index}.json").read_text(encoding="utf-8"))
 
         def followup(self, index=0) -> dict:
-            return json.loads((state / f"followup-{index}.json").read_text())
+            return json.loads((state / f"followup-{index}.json").read_text(encoding="utf-8"))
 
         def followup_count(self) -> int:
             counter = state / "followup-count"
-            return int(counter.read_text()) if counter.exists() else 0
+            return int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
 
     return Fake()
 

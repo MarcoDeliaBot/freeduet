@@ -28,6 +28,7 @@ from freeduet.engines import ordered_chain, parse_engines
 from freeduet.ledger import Ledger
 from fake_engines import NOW
 from helpers import SETTLE_NEVER, post_run, run_body, standing
+from wrapper_support import write_wrapper
 from test_openai_format import Upstream, chunk
 
 TESTS = Path(__file__).parent
@@ -77,7 +78,7 @@ class Paid:
 
     def runs(self) -> int:
         counter = self.dir / "count"
-        return int(counter.read_text()) if counter.exists() else 0
+        return int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
 
     def plan(self, *plans):
         (self.dir / "plans.json").write_text(json.dumps(list(plans)))
@@ -107,9 +108,7 @@ def build(tmp_path, monkeypatch, up, *, model="m1", chain_ids=("claude-code", "g
     state_dir.mkdir()
     script = tmp_path / "poster.py"
     script.write_text(POSTER.format(state=str(state_dir), fake=str(TESTS / "fake_claude.py")))
-    wrapper = tmp_path / "cli-gw"
-    wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
-    wrapper.chmod(0o755)
+    wrapper = write_wrapper(tmp_path / "cli-gw", script)
     adapters = {"claude-code": ClaudeEngine(key="claude-code", label="Claude Code")}
     built = compatible_engine.adapters_from_config(config)
     if "gw" in built:
@@ -184,7 +183,7 @@ def test_the_ledger_file_holds_numbers_only_never_the_key_a_text_or_a_path(clien
     with Provider(reply(usage())) as up:
         team = build(tmp_path, monkeypatch, up, chain_ids=("gw",), pin="gw")
         go(client, team)
-    written = team.path.read_text()
+    written = team.path.read_text(encoding="utf-8")
     document = json.loads(written)
     assert set(document["turns"][0]) == {"at", "engine", "input_tokens", "output_tokens", "cost"} and document["turns"][0]["cost"] == "0.375"
     for private in (KEY, "Hello from the paid provider", "Say hello", "freeduet", str(tmp_path)):

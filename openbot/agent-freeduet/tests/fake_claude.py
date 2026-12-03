@@ -161,7 +161,7 @@ class Turn:
             for event in step["events"]:
                 out(event)
         elif "replay" in step:
-            for line in (FIXTURES / step["replay"]).read_text().splitlines():
+            for line in (FIXTURES / step["replay"]).read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     sys.stdout.write(line + "\n")
             sys.stdout.flush()
@@ -183,7 +183,7 @@ def probe_call(args: list[str]) -> int | None:
     if args[:1] == ["--version"]:
         which, text = "version", "2.1.311 (Claude Code, test double)"
     elif args == ["auth", "status"]:
-        which, text = "auth", (FIXTURES / "auth_status_signed_in.json").read_text()
+        which, text = "auth", (FIXTURES / "auth_status_signed_in.json").read_text(encoding="utf-8")
     else:
         return None
     # The next free name, claimed atomically: probes may run side by side.
@@ -202,9 +202,9 @@ def probe_call(args: list[str]) -> int | None:
             "env": sorted(os.environ), "stdin": arrived,
         }, record, indent=1)
     plan_file = DIR / "probe.json"
-    plan = (json.loads(plan_file.read_text()) if plan_file.exists() else {}).get(which, {})
+    plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
     if "fixture" in plan:
-        text = (FIXTURES / plan["fixture"]).read_text()
+        text = (FIXTURES / plan["fixture"]).read_text(encoding="utf-8")
     if "text" in plan:
         text = plan["text"]
     if plan.get("sleep"):
@@ -239,15 +239,15 @@ def main(args: list[str]) -> int:
         prompt = "\n".join(block["text"] for block in content if block.get("type") == "text")
     followup = REPORT_GUARD_MARKER in prompt
     counter = DIR / ("followup-count" if followup else "count")
-    index = int(counter.read_text()) if counter.exists() else 0
+    index = int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
     counter.write_text(str(index + 1))
     plans_file = DIR / ("followups.json" if followup else "plans.json")
-    plans = json.loads(plans_file.read_text()) if plans_file.exists() else []
+    plans = json.loads(plans_file.read_text(encoding="utf-8")) if plans_file.exists() else []
     fallback = "No report plan for this follow-up." if followup else "No plan for this run."
     plan = plans[index] if index < len(plans) else [{"text": fallback}]
 
     config_path = value_after(args, "--mcp-config")
-    config = json.loads(Path(config_path).read_text()) if config_path else {}
+    config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
     record = {
         "argv": args, "pid": os.getpid(), "env": sorted(os.environ), "cwd": os.getcwd(),
         "cwd_entries": sorted(os.listdir(".")), "prompt": prompt, "mcp_config": config,

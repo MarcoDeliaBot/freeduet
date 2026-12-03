@@ -49,6 +49,7 @@ def test_adopt_does_nothing_off_windows():
     assert proc_tree._JOBS == {}
 
 
+@pytest.mark.skipif(WINDOWS, reason="signal.SIGKILL does not exist on Windows, where this branch is never taken")
 def test_off_windows_the_stop_is_the_process_group_kill(monkeypatch):
     calls = []
     monkeypatch.setattr(os, "killpg", lambda pid, sig: calls.append((pid, sig)), raising=False)
@@ -263,8 +264,8 @@ def test_stop_ends_the_cli_and_the_bridge_it_launched(tmp_path, parent_exits_fir
             [sys.executable, str(script), str(pid_file), "exit" if parent_exits_first else "stay"], tmp_path, env
         )
         assert await asyncio.get_running_loop().run_in_executor(None, _until, pid_file.exists)
-        assert await asyncio.get_running_loop().run_in_executor(None, _until, lambda: pid_file.read_text().strip() != "")
-        child = int(pid_file.read_text())
+        assert await asyncio.get_running_loop().run_in_executor(None, _until, lambda: pid_file.read_text(encoding="utf-8").strip() != "")
+        child = int(pid_file.read_text(encoding="utf-8"))
         assert _alive(child)
         await claude_cli.stop(process)
         return process, child
@@ -279,3 +280,61 @@ def test_stop_ends_the_cli_and_the_bridge_it_launched(tmp_path, parent_exits_fir
                 subprocess.run(proc_tree.taskkill_command(child), capture_output=True)
             else:
                 os.kill(child, 9)
+
+
+# ---- the key files and the folders a key may not be read from ----
+
+from freeduet import compatible_engine, engines  # noqa: E402
+
+HIDDEN = "." + "cli-login"  # any folder whose name starts with a dot; never the name of a real login folder
+
+
+def test_on_windows_a_part_of_a_path_ends_at_a_backslash_too():
+    assert engines.in_hidden_folder(f"C:\\Users\\me\\{HIDDEN}\\key", windows=True) is True
+    assert engines.in_hidden_folder(f"C:/Users/me/{HIDDEN}/key", windows=True) is True
+    assert engines.in_hidden_folder("C:\\Users\\me\\keys\\groq", windows=True) is False
+
+
+def test_elsewhere_only_a_slash_ends_a_part_as_before():
+    assert engines.in_hidden_folder(f"/home/me/{HIDDEN}/key", windows=False) is True
+    assert engines.in_hidden_folder("/home/me/keys/groq", windows=False) is False
+    # A backslash is a letter of a name on Linux: this path has one part with a dot inside, not at its start.
+    assert engines.in_hidden_folder("/home/me/a\\.b/key", windows=False) is False
+
+
+def test_a_file_reference_is_absolute_by_the_rules_of_the_platform():
+    ok = engines._absolute_secret_path
+    assert ok("/data/keys/groq", windows=False) and ok("/data/keys/groq", windows=True)
+    assert ok("C:\\data\\keys\\groq", windows=True) and ok("c:/data/keys/groq", windows=True)
+    assert not ok("C:\\data\\keys\\groq", windows=False)  # on Linux this is not a path
+    assert not ok("//server/share/groq", windows=True)  # a network path
+    assert not ok("keys\\groq", windows=True) and not ok("C:groq", windows=True) and not ok("\\keys\\groq", windows=True)
+    assert not ok("keys/groq", windows=False) and not ok("", windows=True)
+
+
+def test_a_windows_key_file_in_a_hidden_folder_is_not_a_reference_at_all():
+    assert engines.parse_secret_ref("file:/data/keys/groq") == ("file", "/data/keys/groq")
+    assert engines.parse_secret_ref(f"file:/home/me/{HIDDEN}/key") is None
+    if WINDOWS:
+        assert engines.parse_secret_ref("file:C:\\data\\keys\\groq") == ("file", "C:\\data\\keys\\groq")
+        assert engines.parse_secret_ref(f"file:C:\\Users\\me\\{HIDDEN}\\key") is None
+
+
+def test_the_config_folder_of_the_cli_is_still_never_read_as_a_key(tmp_path):
+    folder = tmp_path / "cli-config"
+    folder.mkdir()
+    key = folder / "key"
+    key.write_text("k" * 40, encoding="ascii")
+    assert compatible_engine._inside(os.path.realpath(key), str(folder)) is True
+    assert compatible_engine._inside(os.path.realpath(tmp_path / "elsewhere"), str(folder)) is False
+    # The same rule through the one reader of a key file: a key inside the CLI's own folder is not read.
+    assert compatible_engine.read_key(f"file:{key}", {"CLAUDE_CONFIG_DIR": str(folder)}) is None
+    if WINDOWS:  # the folder written in another case, and with the other slash
+        upper = str(folder).upper().replace("\\", "/")
+        assert compatible_engine._inside(os.path.realpath(key), upper) is True
+
+
+def test_one_spelling_per_name_where_windows_ignores_case():
+    env = {"HTTP_PROXY": "a", "http_proxy": "b", "PATH": "p", "Path": "q", "TZ": "UTC"}
+    assert claude_cli._one_per_name_ignoring_case(env) == {"HTTP_PROXY": "a", "PATH": "p", "TZ": "UTC"}
+    assert claude_cli._one_per_name_ignoring_case({}) == {}

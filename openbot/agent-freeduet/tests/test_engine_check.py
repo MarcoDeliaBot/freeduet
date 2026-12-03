@@ -49,7 +49,7 @@ def test_check_again_sees_a_sign_in_made_after_start_and_the_next_read_agrees(cl
 def test_check_again_starts_two_probe_commands_and_no_run(client, fake_cli):
     sign_in(fake_cli, SIGNED_IN)
     check(client)
-    argv = sorted(json.loads(path.read_text())["argv"] for path in fake_cli.dir.glob("probe-*.json"))
+    argv = sorted(json.loads(path.read_text(encoding="utf-8"))["argv"] for path in fake_cli.dir.glob("probe-*.json"))
     assert argv == [["--version"], ["auth", "status"]]
     assert not (fake_cli.dir / "run-0.json").exists()  # no prompt went in, so nothing was counted
 

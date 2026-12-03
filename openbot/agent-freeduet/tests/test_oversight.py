@@ -30,12 +30,12 @@ LOCAL = {"team_log", "propose_lesson", "list_lessons", "remove_lesson"}
 
 def checkpoints_of(fake_cli, bot="chef", thread="thread-1"):
     history = fake_cli.data_dir / "handoff" / bot / thread / "history"
-    return [json.loads(path.read_text()) for path in sorted(history.glob("*.json"))]
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted(history.glob("*.json"))]
 
 
 def team_log_of(fake_cli):
     path = fake_cli.data_dir / "team-log.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
 def system_text(seen: dict) -> str:

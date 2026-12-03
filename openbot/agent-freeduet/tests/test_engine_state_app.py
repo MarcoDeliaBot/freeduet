@@ -65,7 +65,7 @@ def claude(client) -> dict:
 
 
 def kept(fake_cli) -> dict:
-    return json.loads((fake_cli.data_dir / "engine-state.json").read_text())
+    return json.loads((fake_cli.data_dir / "engine-state.json").read_text(encoding="utf-8"))
 
 
 # ── A turn is recorded by how it ended ──────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ def test_nothing_the_cli_printed_reaches_the_file_or_the_endpoint(client, fake_c
     fake_cli.plan([{"stderr": f"usage limit {CANARY} Example Organisation the-prompt-the-person-wrote"}, {"exit": 1}])
     post_run(client, run_body(ASK))
     assert claude(client)["state"] == "open"
-    for text in ((fake_cli.data_dir / "engine-state.json").read_text(), json.dumps(engines(client))):
+    for text in ((fake_cli.data_dir / "engine-state.json").read_text(encoding="utf-8"), json.dumps(engines(client))):
         assert "CANARY" not in text and "example.invalid" not in text and "Example Organisation" not in text and "the-prompt" not in text
 
 
@@ -191,7 +191,7 @@ def test_a_file_that_is_corrupt_at_start_up_starts_clean_and_is_named(fake_cli):
         fake_cli.plan([{"stderr": "usage limit"}, {"exit": 1}])
         post_run(started, run_body(ASK))
         assert claude(started)["state"] == "open"
-    assert json.loads((fake_cli.data_dir / "engine-state.json").read_text())["version"] == 1  # a good file again
+    assert json.loads((fake_cli.data_dir / "engine-state.json").read_text(encoding="utf-8"))["version"] == 1  # a good file again
 
 
 def test_the_file_is_read_at_start_up_and_not_by_the_first_turn(fake_cli, caplog):

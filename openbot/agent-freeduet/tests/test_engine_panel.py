@@ -5,6 +5,7 @@ Nothing here reaches a network: the card's requests go through an httpx mock tra
 
 from __future__ import annotations
 
+from wrapper_support import WINDOWS  # noqa: E402
 import asyncio
 import json
 import os
@@ -56,12 +57,12 @@ def test_every_card_is_listed_off_and_without_a_key(data):
 def test_a_key_is_stored_in_its_own_file_with_mode_600_and_is_never_shown(data):
     panel.save_key("groq", f"  {KEY}\n")
     path = data / "keys" / "groq"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    assert WINDOWS or (stat.S_IMODE(path.stat().st_mode) == 0o600)  # D293: no mode bits on Windows
+    assert WINDOWS or (stat.S_IMODE(path.parent.stat().st_mode) == 0o700)  # D293: no mode bits on Windows
     assert card("groq")["keySaved"] is True
     assert KEY not in json.dumps(panel.panel_state())
     panel.apply_change("groq", enabled=True, model="llama-3.1-8b-instant")
-    assert KEY not in (data / "engines.yaml").read_text()
+    assert KEY not in (data / "engines.yaml").read_text(encoding="utf-8")
     panel.remove_key("groq")
     assert not path.exists() and card("groq")["keySaved"] is False
 
@@ -239,7 +240,7 @@ def test_the_agents_own_and_the_supervisors_configured_ports_are_refused_too(dat
 def test_a_key_is_never_sent_to_a_host_the_file_was_changed_to(data):
     panel.save_key("groq", KEY)
     panel.apply_change("groq", enabled=True, model="m")
-    document = yaml.safe_load((data / "engines.yaml").read_text())
+    document = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     document["engines"]["groq-assist"]["base_url"] = "https://evil.example.com/openai/v1"
     (data / "engines.yaml").write_text(panel.MARKER + "\n" + yaml.safe_dump(document))
     seen: list[httpx.Request] = []
@@ -283,7 +284,7 @@ def test_a_cloud_engine_joins_only_the_members_the_person_ticks_and_a_local_one_
 
 def test_a_file_of_the_persons_own_is_never_touched(tmp_path, monkeypatch):
     own = tmp_path / "mine.yaml"
-    own.write_text((panel.EXAMPLE_ENGINES_FILE).read_text())
+    own.write_text((panel.EXAMPLE_ENGINES_FILE).read_text(encoding="utf-8"))
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))
     before = own.read_bytes()
@@ -387,7 +388,7 @@ def test_removing_a_key_deletes_the_file_and_switches_the_card_off(client, data)
     assert not (data / "keys" / "groq").exists()
     shown = next(c for c in client.get("/engines/panel", headers=AUTH).json()["providers"] if c["id"] == "groq")
     assert shown["enabled"] is False and shown["keySaved"] is False
-    assert "groq-assist" not in yaml.safe_load((data / "engines.yaml").read_text())["assistants"]["chain"]
+    assert "groq-assist" not in yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))["assistants"]["chain"]
 
 
 def test_the_light_assistants_read_the_saved_key(data):
@@ -411,7 +412,7 @@ def test_the_real_service_wires_the_secret_reader_into_the_light_assistants():
 
 def test_an_unmarked_file_at_the_panels_own_path_is_the_persons_and_is_never_rewritten(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
-    text = "# my own notes, kept\n" + panel.EXAMPLE_ENGINES_FILE.read_text()
+    text = "# my own notes, kept\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
     own.write_text(text)
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))  # the same path: the maintainer's real setup
@@ -425,13 +426,13 @@ def test_an_unmarked_file_at_the_panels_own_path_is_the_persons_and_is_never_rew
         with pytest.raises(panel.PanelRefused) as caught:
             call()
         assert (caught.value.code, caught.value.status) == ("file_is_yours", 409)
-    assert own.read_text() == text
+    assert own.read_text(encoding="utf-8") == text
     assert list(tmp_path.iterdir()) == [own]  # no backup, no key folder, no temporary file
 
 
 def test_an_unmarked_file_at_the_panel_path_is_the_persons_even_with_no_variable(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
-    own.write_text(panel.EXAMPLE_ENGINES_FILE.read_text())
+    own.write_text(panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8"))
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(tmp_path / "absent.yaml"))
     assert panel.own_file_in_use() is True
@@ -442,13 +443,13 @@ def test_an_unmarked_file_at_the_panel_path_is_the_persons_even_with_no_variable
 def test_the_pages_own_file_carries_the_marker_and_each_replacement_keeps_a_backup(data):
     panel.apply_change("ollama", enabled=True, model="m1")
     path = data / "engines.yaml"
-    assert path.read_text().splitlines()[0] == panel.MARKER
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert path.read_text(encoding="utf-8").splitlines()[0] == panel.MARKER
+    assert WINDOWS or (stat.S_IMODE(path.stat().st_mode) == 0o600)  # D293: no mode bits on Windows
     assert list(data.glob("engines.yaml.bak-*")) == []  # nothing to back up at the first write
-    first = path.read_text()
+    first = path.read_text(encoding="utf-8")
     panel.apply_change("ollama", model="m2")
     backups = sorted(data.glob("engines.yaml.bak-*"))
-    assert len(backups) == 1 and backups[0].read_text() == first
+    assert len(backups) == 1 and backups[0].read_text(encoding="utf-8") == first
     for n in range(8):
         panel.apply_change("ollama", model=f"m{n + 3}")
     assert len(list(data.glob("engines.yaml.bak-*"))) == panel.MAX_BACKUPS
@@ -481,7 +482,7 @@ def test_a_permutation_is_written_in_that_order_with_a_backup_and_the_loader_kee
     assert file_chain[:3] == ("claude-code", "codex", "local") and set(file_chain) >= {"openrouter", "openrouter-member", "ollama-member"}
     assert _shown("freeduet") == ["claude-code", "ollama-member"]
     assert len(list(data.glob("engines.yaml.bak-*"))) >= 1
-    assert (data / "engines.yaml").read_text().splitlines()[0] == panel.MARKER
+    assert (data / "engines.yaml").read_text(encoding="utf-8").splitlines()[0] == panel.MARKER
 
 
 def test_a_member_on_the_default_chain_is_judged_by_that_chain(data):
@@ -554,7 +555,7 @@ def test_a_free_engine_before_a_login_needs_the_confirmation_and_nothing_is_writ
 def test_a_metered_engine_is_never_put_before_a_login_or_a_free_engine_without_the_confirmation(data):
     _chef_with_two_free_engines()
     path = data / "engines.yaml"
-    document = yaml.safe_load(path.read_text())
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
     document["metered"] = {"enabled": True, "daily_cap": 5, "monthly_cap": 50, "currency": "USD"}
     document["engines"]["anthropic-api"]["enabled"] = True
     document["chains"]["chef"].insert(1, "anthropic-api")  # written before the free ones: the router still puts it last
@@ -579,7 +580,7 @@ def test_a_metered_engine_is_never_put_before_a_login_or_a_free_engine_without_t
 
 def test_an_order_is_refused_for_a_file_the_page_did_not_write(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
-    text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text()
+    text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
     own.write_text(text)
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))
@@ -589,7 +590,7 @@ def test_an_order_is_refused_for_a_file_the_page_did_not_write(tmp_path, monkeyp
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_order("chef", ["claude-code"])
     assert (caught.value.code, caught.value.status) == ("file_is_yours", 409)
-    assert own.read_text() == text and sorted(p.name for p in tmp_path.iterdir()) == ["engines.yaml", "team.yaml"]
+    assert own.read_text(encoding="utf-8") == text and sorted(p.name for p in tmp_path.iterdir()) == ["engines.yaml", "team.yaml"]
 
 
 def test_the_order_route_applies_from_the_next_message_and_refuses_what_the_panel_refuses(client, data):
@@ -619,7 +620,7 @@ def test_the_order_route_applies_from_the_next_message_and_refuses_what_the_pane
 
 
 def _chef_file():
-    return yaml.safe_load((Path(os.environ["FREEDUET_DATA_DIR"]) / "engines.yaml").read_text())
+    return yaml.safe_load((Path(os.environ["FREEDUET_DATA_DIR"]) / "engines.yaml").read_text(encoding="utf-8"))
 
 
 def test_a_confirmed_out_of_group_order_is_written_and_the_member_joins_own_order(data):
@@ -632,14 +633,14 @@ def test_a_confirmed_out_of_group_order_is_written_and_the_member_joins_own_orde
     assert _shown("chef") == wanted  # the router keeps the written order for this member
     assert _shown("freeduet") == ["claude-code", "ollama-member"]  # nobody else is touched
     assert len(list(data.glob("engines.yaml.bak-*"))) >= 1
-    assert (data / "engines.yaml").read_text().splitlines()[0] == panel.MARKER
+    assert (data / "engines.yaml").read_text(encoding="utf-8").splitlines()[0] == panel.MARKER
     assert panel.apply_order("chef", wanted, confirmed=True)["changed"] is False  # the same order again writes nothing
 
 
 def test_a_confirmed_paid_first_order_is_kept_only_for_that_member_and_switches_nothing_on(data):
     _chef_with_two_free_engines()
     path = data / "engines.yaml"
-    document = yaml.safe_load(path.read_text())
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
     document["metered"] = {"enabled": True, "daily_cap": 5, "monthly_cap": 50, "currency": "USD"}
     document["engines"]["anthropic-api"]["enabled"] = True
     document["chains"]["chef"].insert(1, "anthropic-api")
@@ -681,14 +682,14 @@ def test_an_out_of_group_move_inside_an_own_order_still_needs_the_confirmation(d
 
 def test_the_confirmation_does_not_unlock_a_file_the_page_did_not_write(tmp_path, monkeypatch):
     own = tmp_path / "engines.yaml"
-    text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text()
+    text = "# mine\n" + panel.EXAMPLE_ENGINES_FILE.read_text(encoding="utf-8")
     own.write_text(text)
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEDUET_ENGINES_FILE", str(own))
     with pytest.raises(panel.PanelRefused) as caught:
         panel.apply_order("chef", ["codex", "claude-code"], confirmed=True)
     assert (caught.value.code, caught.value.status) == ("file_is_yours", 409)
-    assert own.read_text() == text
+    assert own.read_text(encoding="utf-8") == text
 
 
 def test_the_order_route_forwards_confirmed_only_as_a_boolean_and_answers_the_kind(client, data):
@@ -743,7 +744,7 @@ def test_the_keys_folder_is_made_700_and_a_link_in_its_place_is_refused(data):
         panel.save_key("groq", KEY)
     finally:
         os.umask(old)
-    assert stat.S_IMODE((data / "keys").stat().st_mode) == 0o700
+    assert WINDOWS or (stat.S_IMODE((data / "keys").stat().st_mode) == 0o700)  # D293: no mode bits on Windows
     panel.remove_key("groq")
     elsewhere = data / "elsewhere"
     elsewhere.mkdir()
@@ -763,7 +764,7 @@ def test_a_key_file_that_is_a_link_is_not_a_key(data):
     assert panel.key_saved(panel.PROVIDERS["groq"]) is False
     with pytest.raises(panel.PanelRefused):
         panel.save_key("groq", "gsk_ANOTHERkey0123456789abcdef")
-    assert target.read_text().strip() == KEY
+    assert target.read_text(encoding="utf-8").strip() == KEY
 
 
 # ── D116: a model choice on the OpenRouter card ──────────────────────────────────────────────────
@@ -855,7 +856,7 @@ def test_a_model_from_the_list_is_written_and_pinned_and_a_paid_one_is_refused(d
     chosen = "meta-llama/llama-3.3-70b-instruct:free"
     shown = panel.apply_change("openrouter", model=chosen)
     assert shown["model"] == chosen
-    written = yaml.safe_load((data / "engines.yaml").read_text())
+    written = yaml.safe_load((data / "engines.yaml").read_text(encoding="utf-8"))
     assert written["engines"]["openrouter-member"]["model"] == chosen and written["engines"]["openrouter-assist"]["model"] == chosen
     env = adapters_from_config(load_engines())["openrouter-member"]._environment({}, "k")
     assert env["ANTHROPIC_MODEL"] == chosen and env["CLAUDE_CODE_SUBAGENT_MODEL"] == chosen  # pinned in the hop

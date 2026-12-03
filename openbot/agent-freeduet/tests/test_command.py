@@ -1,6 +1,7 @@
 """The CLI is started locked down (D7), with the freeduet bridge as its only MCP server, and with
 an environment that can never carry an API key or this service's tokens."""
 
+from wrapper_support import WINDOWS  # noqa: E402
 import json
 import os
 import stat
@@ -50,21 +51,21 @@ def test_member_command_is_locked_down(tmp_path):
 
 def test_the_mcp_config_names_the_bridge_and_nothing_else(tmp_path):
     path = claude_cli.write_mcp_config(tmp_path, 4321, "per-run-secret")
-    config = json.loads(path.read_text())
+    config = json.loads(path.read_text(encoding="utf-8"))
     assert list(config) == ["mcpServers"]
     assert list(config["mcpServers"]) == ["freeduet"]
     server = config["mcpServers"]["freeduet"]
     assert server["type"] == "stdio"
     assert [server["command"], *server["args"]] == [sys.executable, "-m", "freeduet.bridge"]
     assert server["env"]["FREEDUET_BRIDGE_PORT"] == "4321"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert WINDOWS or (stat.S_IMODE(path.stat().st_mode) == 0o600)  # D293: no mode bits on Windows
 
 
 def test_a_long_system_prompt_goes_through_a_file(tmp_path):
     text = "x" * (claude_cli.MAX_INLINE_SYSTEM_BYTES + 1)
     argv = claude_cli.build_command("claude", tmp_path / "mcp.json", text, tmp_path)
     assert "--append-system-prompt" not in argv
-    assert (tmp_path / "system.txt").read_text() == text
+    assert (tmp_path / "system.txt").read_text(encoding="utf-8") == text
     assert value_after(argv, "--append-system-prompt-file") == str(tmp_path / "system.txt")
 
 

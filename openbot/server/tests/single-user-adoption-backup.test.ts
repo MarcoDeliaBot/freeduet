@@ -72,6 +72,8 @@ import {
 } from "./support/single-user-world";
 
 const SLOW = 120_000;
+/** D293: where mode bits mean nothing (NTFS), a test of mode bits is skipped; the access-list tests below cover it. */
+const WINDOWS = process.platform === "win32";
 const NOW = new Date("2026-11-14T12:00:00.123Z");
 const FILE_NAME = "single-user-backup-20261114T120000123Z.dump";
 const PASSWORD = "s3cr3t-pass";
@@ -84,11 +86,27 @@ type Call = {
   stdoutFd?: number;
 };
 
-/** A stand-in for the programs: each call is recorded, and `answer` says what the program did. */
-function programs(answer: (call: Call) => Spawned | Promise<Spawned>) {
+/**
+ * A stand-in for the programs: each call is recorded, and `answer` says what the program did.
+ *
+ * D293. On Windows the backup also runs PowerShell and `icacls` for the access list. These tests are about the
+ * choice of `pg_dump`, so there those two programs are answered here (owner-only, as a healthy computer would) and
+ * are not recorded: every other assertion on the calls reads as on Linux. `raw` turns that off, for the tests of the
+ * access list itself, which say what PowerShell and `icacls` answer.
+ */
+function programs(
+  answer: (call: Call) => Spawned | Promise<Spawned>,
+  raw = false,
+) {
   const calls: Call[] = [];
   const spawn: Spawner = async (command, options = {}) => {
     const call: Call = { command, ...options };
+    const program = command[0].toLowerCase();
+    if (process.platform === "win32" && !raw) {
+      if (program.endsWith("powershell.exe"))
+        return ok(`${SID}\r\n${OWNER_ONLY}\r\n`);
+      if (program.endsWith("icacls.exe")) return ok();
+    }
     calls.push(call);
     return answer(call);
   };
@@ -134,35 +152,38 @@ describe("what the backup does, with the programs stood in for", () => {
     };
   }
 
-  test("the file exists, empty and private to the person, before the dump writes a byte, whatever the umask", async () => {
-    let atTheStart: { size: number; mode: number } | undefined;
-    const { spawn } = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      const fd = call.stdoutFd as number;
-      atTheStart = {
-        size: fstatSync(fd).size,
-        mode: fstatSync(fd).mode & 0o777,
-      };
-      writeDump(fd);
-      return ok();
-    });
+  test.skipIf(WINDOWS)(
+    "the file exists, empty and private to the person, before the dump writes a byte, whatever the umask",
+    async () => {
+      let atTheStart: { size: number; mode: number } | undefined;
+      const { spawn } = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        const fd = call.stdoutFd as number;
+        atTheStart = {
+          size: fstatSync(fd).size,
+          mode: fstatSync(fd).mode & 0o777,
+        };
+        writeDump(fd);
+        return ok();
+      });
 
-    const before = process.umask(0);
-    let made: Awaited<ReturnType<typeof takeBackup>>;
-    try {
-      made = await takeBackup(request(spawn));
-    } finally {
-      process.umask(before);
-    }
+      const before = process.umask(0);
+      let made: Awaited<ReturnType<typeof takeBackup>>;
+      try {
+        made = await takeBackup(request(spawn));
+      } finally {
+        process.umask(before);
+      }
 
-    expect(atTheStart).toEqual({ size: 0, mode: 0o600 });
-    expect(made.name).toBe(FILE_NAME);
-    expect(made.path).toBe(join(folder, "backups", FILE_NAME));
-    expect(made.via).toBe("pg_dump");
-    expect(made.bytes).toBe(2048);
-    expect(statSync(made.path).mode & 0o777).toBe(0o600);
-    expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
-  });
+      expect(atTheStart).toEqual({ size: 0, mode: 0o600 });
+      expect(made.name).toBe(FILE_NAME);
+      expect(made.path).toBe(join(folder, "backups", FILE_NAME));
+      expect(made.via).toBe("pg_dump");
+      expect(made.bytes).toBe(2048);
+      expect(statSync(made.path).mode & 0o777).toBe(0o600);
+      expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
+    },
+  );
 
   test("the dump goes to the file through the descriptor, as a whole custom-format archive, and asks for no password", async () => {
     const { calls, spawn } = programs((call) => {
@@ -335,17 +356,20 @@ describe("what the backup does, with the programs stood in for", () => {
     expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(0);
   });
 
-  test("a dump that came out with open permissions is made private again, and is then accepted", async () => {
-    const { spawn } = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      const fd = call.stdoutFd as number;
-      writeDump(fd);
-      fchmodSync(fd, 0o644);
-      return ok();
-    });
-    const made = await takeBackup(request(spawn));
-    expect(statSync(made.path).mode & 0o777).toBe(0o600);
-  });
+  test.skipIf(WINDOWS)(
+    "a dump that came out with open permissions is made private again, and is then accepted",
+    async () => {
+      const { spawn } = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        const fd = call.stdoutFd as number;
+        writeDump(fd);
+        fchmodSync(fd, 0o644);
+        return ok();
+      });
+      const made = await takeBackup(request(spawn));
+      expect(statSync(made.path).mode & 0o777).toBe(0o600);
+    },
+  );
 
   test("a folder it cannot make is a refusal that says so, with nothing written", async () => {
     // A file where the folder should be.
@@ -363,29 +387,32 @@ describe("what the backup does, with the programs stood in for", () => {
     expect(calls.filter((call) => call.stdoutFd !== undefined)).toHaveLength(0);
   });
 
-  test("the folder it makes is private to the person, and the default one is a folder git ignores", () => {
-    chmodSync(folder, 0o755);
-    const probe = programs((call) => {
-      if (call.command.includes("--version")) return version(16);
-      writeDump(call.stdoutFd as number);
-      return ok();
-    });
-    return takeBackup(request(probe.spawn)).then(() => {
-      expect(statSync(join(folder, "backups")).mode & 0o777).toBe(0o700);
-      // The repository root, from this file: openbot/server/tests -> the checkout.
-      const root = resolve(import.meta.dir, "..", "..", "..");
-      const ignored = Bun.spawnSync(
-        [
-          "git",
-          "check-ignore",
-          "-q",
-          "openbot/.logs/single-user-backup-x.dump",
-        ],
-        { cwd: root },
-      );
-      expect(ignored.exitCode).toBe(0);
-    });
-  });
+  test.skipIf(WINDOWS)(
+    "the folder it makes is private to the person, and the default one is a folder git ignores",
+    () => {
+      chmodSync(folder, 0o755);
+      const probe = programs((call) => {
+        if (call.command.includes("--version")) return version(16);
+        writeDump(call.stdoutFd as number);
+        return ok();
+      });
+      return takeBackup(request(probe.spawn)).then(() => {
+        expect(statSync(join(folder, "backups")).mode & 0o777).toBe(0o700);
+        // The repository root, from this file: openbot/server/tests -> the checkout.
+        const root = resolve(import.meta.dir, "..", "..", "..");
+        const ignored = Bun.spawnSync(
+          [
+            "git",
+            "check-ignore",
+            "-q",
+            "openbot/.logs/single-user-backup-x.dump",
+          ],
+          { cwd: root },
+        );
+        expect(ignored.exitCode).toBe(0);
+      });
+    },
+  );
 });
 
 describe("reading DATABASE_URL for pg_dump", () => {
@@ -515,8 +542,10 @@ describe("with the real pg_dump and pg_restore of this computer", () => {
         });
 
         expect(made.via).toBe("pg_dump");
-        expect(statSync(made.path).mode & 0o777).toBe(0o600);
-        expect(statSync(join(folder, "archive")).mode & 0o777).toBe(0o700);
+        if (!WINDOWS) {
+          expect(statSync(made.path).mode & 0o777).toBe(0o600);
+          expect(statSync(join(folder, "archive")).mode & 0o777).toBe(0o700);
+        }
         expect(readFileSync(made.path).subarray(0, 5).toString()).toBe("PGDMP");
         expect(made.bytes).toBe(statSync(made.path).size);
 
@@ -662,7 +691,7 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
         );
         writeDump(call.stdoutFd as number);
         return ok();
-      });
+      }, true);
       return { ...made, order };
     }
 
@@ -734,21 +763,27 @@ describe("the owner-only rule on Windows (an access list, not mode bits)", () =>
         if (call.command.includes("--version")) return version(16);
         writeDump(call.stdoutFd as number);
         return ok();
-      });
+      }, true);
       const error = await takeBackup(asWindows(spawn)).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Refusal);
       expect(readdirSync(join(folder, "backups"))).toEqual([]);
     });
 
-    test("on any other platform the programs of the rule are never run, and the mode bits decide as before", async () => {
-      const { calls, spawn } = windowsPrograms(OWNER_ONLY);
-      const made = await takeBackup({ ...asWindows(spawn), platform: "linux" });
-      expect(calls.filter((call) => asked(call) || icacls(call))).toHaveLength(
-        0,
-      );
-      if (process.platform !== "win32")
-        expect(statSync(made.path).mode & 0o777).toBe(0o600);
-    });
+    test.skipIf(WINDOWS)(
+      "on any other platform the programs of the rule are never run, and the mode bits decide as before",
+      async () => {
+        const { calls, spawn } = windowsPrograms(OWNER_ONLY);
+        const made = await takeBackup({
+          ...asWindows(spawn),
+          platform: "linux",
+        });
+        expect(
+          calls.filter((call) => asked(call) || icacls(call)),
+        ).toHaveLength(0);
+        if (process.platform !== "win32")
+          expect(statSync(made.path).mode & 0o777).toBe(0o600);
+      },
+    );
   });
 
   // Real icacls and PowerShell: runs only in the Windows job of windows-native-suite.yml.

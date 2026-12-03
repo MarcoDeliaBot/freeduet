@@ -32,12 +32,15 @@ $gpg = 'C:\Program Files\Git\usr\bin\gpg.exe'
 if (Test-Path $gpg) {
   Invoke-WebRequest -Uri "$repo/$Version/manifest.json.sig" -OutFile (Join-Path $dir 'manifest.json.sig')
   Invoke-WebRequest -Uri 'https://downloads.claude.ai/keys/claude-code.asc' -OutFile (Join-Path $dir 'claude-code.asc')
-  $env:GNUPGHOME = Join-Path $dir 'gnupg'
-  New-Item -ItemType Directory -Force -Path $env:GNUPGHOME | Out-Null
-  & $gpg --batch --import (Join-Path $dir 'claude-code.asc') 2>&1 | Out-Host
+  # Git's gpg is an MSYS program: it wants POSIX paths (D:\a\x -> /d/a/x).
+  $posix = { param($p) ($p -replace '\\', '/') -replace '^([A-Za-z]):', { '/' + $_.Groups[1].Value.ToLower() } }
+  $home_ = Join-Path $dir 'gnupg'
+  New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+  $env:GNUPGHOME = & $posix $home_
+  & $gpg --batch --import (& $posix (Join-Path $dir 'claude-code.asc')) 2>&1 | Out-Host
   $out = & $gpg --batch --with-colons --fingerprint security@anthropic.com 2>&1 | Out-String
   if ($out -notmatch '31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE') { throw 'the release key has not the published fingerprint' }
-  & $gpg --batch --verify (Join-Path $dir 'manifest.json.sig') (Join-Path $dir 'manifest.json') 2>&1 | Out-Host
+  & $gpg --batch --verify (& $posix (Join-Path $dir 'manifest.json.sig')) (& $posix (Join-Path $dir 'manifest.json')) 2>&1 | Out-Host
   if ($LASTEXITCODE -ne 0) { throw 'the manifest signature does not verify' }
   Write-Host 'manifest signature verified against the published key fingerprint'
 } else {

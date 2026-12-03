@@ -66,6 +66,7 @@ import json
 import logging
 import os
 import re
+import sys
 import tempfile
 from collections.abc import Mapping
 from contextlib import suppress
@@ -177,6 +178,9 @@ def _inside(path: str, folder: str | None) -> bool:
     if not folder:
         return False
     base = os.path.realpath(folder).rstrip("/")
+    if sys.platform == "win32":  # D293: backslashes, and names that differ only in case are the same name
+        path, base = os.path.normcase(path), os.path.normcase(base).rstrip("\\")
+        return path == base or path.startswith(base + "\\")
     return path == base or path.startswith(base + "/")
 
 

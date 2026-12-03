@@ -39,7 +39,7 @@ agents:
 
 
 def recorded(name: str) -> dict:
-    return json.loads((FIXTURES / name).read_text())
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
 def with_team(fake_cli) -> None:

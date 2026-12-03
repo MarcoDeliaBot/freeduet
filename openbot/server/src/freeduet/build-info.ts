@@ -14,6 +14,7 @@
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type BuildInfo = {
   /** e.g. `0.2.2`, without the leading v. */
@@ -97,7 +98,7 @@ export function computeBuildInfo(input: BuildInputs): BuildInfo {
 function runGit(args: string[]): string | null {
   try {
     const result = Bun.spawnSync(["git", ...args], {
-      cwd: dirname(new URL(import.meta.url).pathname),
+      cwd: dirname(fileURLToPath(import.meta.url)),
       stdout: "pipe",
       stderr: "ignore",
       stdin: "ignore",
@@ -114,7 +115,7 @@ function runGit(args: string[]): string | null {
 function readPackageVersion(): string | null {
   try {
     const path = resolve(
-      dirname(new URL(import.meta.url).pathname),
+      dirname(fileURLToPath(import.meta.url)),
       "../../../package.json",
     );
     const parsed = JSON.parse(readFileSync(path, "utf8")) as {

@@ -45,7 +45,7 @@ def test_a_run_that_names_no_member_is_refused(fake_cli):
 
 def test_rows_keep_their_placeholders_and_only_the_prompt_is_read(fake_cli):
     # The file holds ${FREEDUET_MEMBER_TYPE:-remote-ag-ui}: nothing here expands or needs it.
-    assert "${FREEDUET_MEMBER_TYPE" in fake_cli.agents_file.read_text()
+    assert "${FREEDUET_MEMBER_TYPE" in fake_cli.agents_file.read_text(encoding="utf-8")
     assert resolve_member("freeduet", [standing()]).system_prompt.startswith("You are Iris")
 
 
@@ -57,7 +57,7 @@ def test_a_package_member_runs_on_its_prompt_without_a_standing_role(fake_cli):
 
 def test_a_prompt_change_applies_to_the_next_turn(fake_cli):
     path = fake_cli.agents_file
-    path.write_text(path.read_text().replace("the test chef", "the renamed chef"))
+    path.write_text(path.read_text(encoding="utf-8").replace("the test chef", "the renamed chef"))
     stat = path.stat()
     os.utime(path, (stat.st_atime, stat.st_mtime + 5))
     assert resolve_member("chef", [standing("chef")]).system_prompt == "You are Basil, the renamed chef."

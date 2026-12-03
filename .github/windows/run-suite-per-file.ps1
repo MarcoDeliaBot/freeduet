@@ -52,7 +52,7 @@ foreach ($f in $files) {
     # The first error with its context, so the job log alone says why (the artifact is not reachable from every place).
     $all = $text -split "`n"
     $at = 0; for ($i = 0; $i -lt $all.Count; $i++) { if ($all[$i] -match '^(error|\w*Error)[: ]') { $at = $i; break } }
-    $all | Select-Object -Skip $at -First 22 | ForEach-Object { Write-Host "    | $_" }
+    $all | Select-Object -Skip $at -First 60 | ForEach-Object { Write-Host "    | $_" }
     $all | Where-Object { $_ -match '^\(fail\)' } | Select-Object -First 4 | ForEach-Object { Write-Host "    | $_" }
   }
 }
