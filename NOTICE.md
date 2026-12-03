@@ -203,6 +203,20 @@ These are transitive dependencies locked in `openbot/desktop/src-tauri/Cargo.loc
 | [nightly-labs/openbot](https://github.com/nightly-labs/openbot) | PolyForm Noncommercial 1.0.0 (from v0.1.12) | Not compatible with an MIT project that people may use commercially. Ideas such as importing agents from Grok Bot are implemented independently. |
 | [browser-use/open-duet](https://github.com/browser-use/open-duet) | No license file | Without a license, the code is all rights reserved. Only the general idea of one-click decision cards informed our design. |
 
+## Local brain for Windows (D298)
+
+The native Windows version can run a model on the person's own PC. We build one program, `llama-server.exe`, in our CI from a pinned commit, and the launcher downloads the model from its own source. What is and is not shipped:
+
+| Item | Licence | Shipped by FreeDuet? |
+|---|---|---|
+| [llama.cpp / ggml](https://github.com/ggml-org/llama.cpp) | MIT, Copyright (c) 2023-2026 The ggml authors | Yes, inside `llama-server.exe` (built from the fork below). The licence text travels with the build as `LICENSE-llama.cpp-fork`. |
+| [PrismML's llama.cpp fork](https://github.com/PrismML-Eng/llama.cpp), commit `e3de715222b2667c54a267441159a5729f11155e` | MIT (it keeps the ggml authors' licence) | Yes, the binary built from that commit by `.github/windows/brain-build.ps1`. The source is not copied into this repository. It adds the PTQ1_0 ternary type and the Bonsai-2 runtime support. |
+| [openset-llm](https://github.com/opensetlabs/openset-llm), commit `521d8b00edf08819373840da448897244a384678` | MIT, Copyright (c) 2026 Open Set Labs | Only in the optional "openset" CI variant of the build (its patch set and kernels, fetched at that commit and applied in CI, never copied here); its licence and NOTICE travel with that build. Its install script was read to take the fork commit and the model source. |
+| Ternary-Bonsai-2-27B GGUF weights (PrismML), file `Ternary-Bonsai-2-27B-PTQ1_0.gguf` | Apache-2.0, Copyright 2026-present Prism ML, Inc. Its notice asks for attribution when the software is publicly deployed or redistributed ("Created using Bonsai by Prism ML.") | **No.** The weights are never in this repository, in a release or in an artifact of ours. The launcher downloads them from Hugging Face on the person's own command, pinned by revision and SHA-256 (`openbot/scripts/windows/brain-model.json`). The licence would allow redistribution with its text and notices; we do not rehost 6 GB. |
+| [Qwen3.8-27B](https://huggingface.co/Qwen) (Alibaba Cloud), the model Bonsai-2-27B is derived from | Apache-2.0, Copyright 2026 Alibaba Cloud | No (same as the row above: not shipped). |
+
+The licences above were read on 3 December 2026 from the projects' own pages and files (the Hugging Face page of the weights through a web fetch, so its text was summarised, not read byte for byte).
+
 ## Software FreeDuet connects to and may ship in member computers
 
 | Project | License | Use |

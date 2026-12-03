@@ -640,12 +640,13 @@ Describe 'the local brain (D298)' {
             $d = New-BrainTemp
             try {
                 $good = @{ name = 'n'; alias = 'a'; file = 'm.gguf'; url = 'https://example.org/m.gguf'; sha256 = ('a' * 64); size = 10 }
+                $with = { param($k, $v) $h = $good.Clone(); $h[$k] = $v; $h }
                 $write = { param($o) $f = Join-Path $d ([guid]::NewGuid().ToString('N') + '.json'); [System.IO.File]::WriteAllText($f, ($o | ConvertTo-Json)); $f }
                 { Get-BrainCatalog -Path (& $write $good) } | Should -Not -Throw
-                { Get-BrainCatalog -Path (& $write ($good + @{ sha256 = 'XYZ' })) } | Should -Throw '*sha256*'
-                { Get-BrainCatalog -Path (& $write ($good + @{ url = 'http://example.org/m.gguf' })) } | Should -Throw '*https*'
-                { Get-BrainCatalog -Path (& $write ($good + @{ url = 'http://127.0.0.1:1234/m.gguf' })) } | Should -Not -Throw
-                { Get-BrainCatalog -Path (& $write ($good + @{ file = '..\evil.gguf' })) } | Should -Throw '*file name*'
+                { Get-BrainCatalog -Path (& $write (& $with 'sha256' 'XYZ')) } | Should -Throw '*sha256*'
+                { Get-BrainCatalog -Path (& $write (& $with 'url' 'http://example.org/m.gguf')) } | Should -Throw '*https*'
+                { Get-BrainCatalog -Path (& $write (& $with 'url' 'http://127.0.0.1:1234/m.gguf')) } | Should -Not -Throw
+                { Get-BrainCatalog -Path (& $write (& $with 'file' '..\evil.gguf')) } | Should -Throw '*file name*'
             } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
         }
         It 'accepts a file with the pinned size and hash and keeps it' {

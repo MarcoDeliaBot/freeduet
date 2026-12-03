@@ -49,7 +49,7 @@ function Start-Brain {
         -RedirectStandardOutput "$log.out.log" -RedirectStandardError "$log.err.log" -PassThru -WindowStyle Hidden
     $null = $script:Server.Handle
     for ($i = 0; $i -lt 600; $i++) {
-        if ($script:Server.HasExited) { Write-Host "::error::llama-server exited ($($script:Server.ExitCode)); tail of its log:"; Get-Content "$log.err.log" -Tail 30; throw 'llama-server did not start' }
+        if ($script:Server.HasExited) { Write-Host "::error::llama-server exited ($($script:Server.ExitCode)); tail of its logs:"; foreach ($f in "$log.out.log", "$log.err.log") { Write-Host "--- $f"; if (Test-Path $f) { Get-Content $f -Tail 40 | ForEach-Object { Write-Host $_ } } }; throw 'llama-server did not start' }
         try { $h = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/health" -UseBasicParsing -NoProxy -TimeoutSec 3; if ($h.StatusCode -eq 200) { break } } catch { }
         Start-Sleep -Seconds 1
     }
