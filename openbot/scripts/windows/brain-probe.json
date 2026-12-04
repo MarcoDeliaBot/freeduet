@@ -1,0 +1,9 @@
+{
+  "name": "stories260K (a 1.2 MB test model, only to see that llama-server.exe can load a model on this PC)",
+  "alias": "probe",
+  "file": "stories260K.gguf",
+  "url": "https://huggingface.co/ggml-org/models/resolve/96f460f9c1e2ca43d0adc1c682b832525a2c0ea3/tinyllamas/stories260K.gguf",
+  "sha256": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d",
+  "size": 1185376,
+  "licence": "MIT, declared by the upstream model page huggingface.co/karpathy/tinyllamas (read on 4 December 2026); the copy fetched is the GGUF conversion in huggingface.co/ggml-org/models, whose README states no licence (read on 4 December 2026). Not shipped by us."
+}

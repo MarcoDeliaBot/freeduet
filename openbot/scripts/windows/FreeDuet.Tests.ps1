@@ -494,3 +494,339 @@ Describe 'a tool of the launcher' -Skip:(-not $script:OnWindows) {
         }
     }
 }
+
+Describe 'the person''s language and the folder claude.exe starts in (3 December 2026)' {
+    It 'keeps this list of languages the same as the server''s DICTATION_LANGUAGES' {
+        $ts = [System.IO.File]::ReadAllText((Join-Path $script:OpenbotRoot 'server\src\dictation\languages.ts'))
+        $m = [regex]::Match($ts, '(?s)new Set\(\s*\(\s*(.*?)\)\.split')
+        $m.Success | Should -BeTrue
+        $codes = ([regex]::Matches($m.Groups[1].Value, '"([^"]*)"') | ForEach-Object { $_.Groups[1].Value }) -join ''
+        $server = @($codes.Trim().Split(' ') | Where-Object { $_ -ne '' } | Sort-Object)
+        $ours = @($script:PersonLanguages | Sort-Object)
+        ($ours -join ' ') | Should -Be ($server -join ' ')
+    }
+    It 'accepts a code the server accepts, in any case, and nothing else' {
+        Resolve-PersonLanguage -Code 'IT' | Should -Be 'it'
+        Resolve-PersonLanguage -Code 'nb' | Should -Be 'no'
+        Resolve-PersonLanguage -Code 'it-IT' | Should -BeNullOrEmpty
+        Resolve-PersonLanguage -Code 'italian' | Should -BeNullOrEmpty
+        Resolve-PersonLanguage -Code '' | Should -BeNullOrEmpty
+    }
+    It 'detects the Windows language at the first setup, and leaves the line out for a language the server does not have' {
+        $map = [ordered]@{}
+        Set-PersonLanguage -Map $map -Explicit '' -Detected 'it' | Should -Be 'detected'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'it'
+        $none = [ordered]@{}
+        Set-PersonLanguage -Map $none -Explicit '' -Detected 'xx' | Should -Be 'none'
+        $none.Contains('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'does not change an existing value on a later setup unless -Language is given' {
+        $map = [ordered]@{ FREEDUET_PERSON_LANGUAGE = 'de' }
+        Set-PersonLanguage -Map $map -Explicit '' -Detected 'it' | Should -Be 'kept'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'de'
+        Set-PersonLanguage -Map $map -Explicit 'fr' -Detected 'it' | Should -Be 'set'
+        $map['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'fr'
+    }
+    It 'refuses a -Language the server would refuse, and writes nothing' {
+        $map = [ordered]@{}
+        { Set-PersonLanguage -Map $map -Explicit 'italiano' -Detected 'it' } | Should -Throw '*not a language code*'
+        $map.Contains('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'gives the language to the server only, and never a value the server would refuse' {
+        $settings = New-TestSettings
+        $map = New-TestMap
+        (Get-ServerEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+        $map['FREEDUET_PERSON_LANGUAGE'] = 'it'
+        (Get-ServerEnv -Settings $settings -Map $map)['FREEDUET_PERSON_LANGUAGE'] | Should -Be 'it'
+        (Get-AgentEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+        $map['FREEDUET_PERSON_LANGUAGE'] = 'it-IT'
+        (Get-ServerEnv -Settings $settings -Map $map).ContainsKey('FREEDUET_PERSON_LANGUAGE') | Should -BeFalse
+    }
+    It 'starts claude.exe for login and the status probe in an empty folder that is not the data folder' {
+        $data = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-login-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $data | Out-Null
+        try {
+            Set-Content -LiteralPath (Join-Path $data 'freeduet.env') -Value 'SECRET=x'
+            $dir = Get-ClaudeWorkDir -DataDir $data
+            $dir | Should -Not -Be $data
+            (Split-Path -Parent $dir) | Should -Be $data
+            @(Get-ChildItem -LiteralPath $dir -Force).Count | Should -Be 0
+        } finally { Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue }
+        $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+        foreach ($name in 'Invoke-Login', 'Get-ClaudeLine') {
+            $body = [regex]::Match($text, "(?s)function $name \{.*?\n\}\n").Value
+            $body | Should -Not -BeNullOrEmpty
+            $body | Should -BeLike '*Get-ClaudeWorkDir*'
+            $body | Should -Not -Match 'WorkingDirectory\s*=?\s*\$(ctx|Context)\.DataDir'
+        }
+    }
+}
+
+Describe 'the local brain (D298)' {
+    BeforeAll {
+        function New-BrainTemp { $d = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-brain-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; return $d }
+        function Write-Bytes { param([string]$Path, [int]$Count) $b = New-Object byte[] $Count; (New-Object System.Random 7).NextBytes($b); [System.IO.File]::WriteAllBytes($Path, $b) }
+    }
+    Context 'the rule for RAM' {
+        It 'offers the brain from 16 GB (decimal) and not below' {
+            Test-BrainRam -Bytes ([int64]16000000000) | Should -BeTrue
+            Test-BrainRam -Bytes ([int64]15999999999) | Should -BeFalse
+            Test-BrainRam -Bytes ([int64]16857000000) | Should -BeTrue -Because 'a 16 GB PC with shared graphics reports about 15.7 GiB'
+            Test-BrainRam -Bytes ([int64]12800000000) | Should -BeFalse -Because 'a 12 GB PC'
+            Test-BrainRam -Bytes ([int64]8500000000) | Should -BeFalse
+        }
+        It 'reads the memory and the cores from CIM on Windows' -Skip:(-not $script:OnWindows) {
+            (Get-PhysicalRamBytes) | Should -BeGreaterThan 1000000000
+            (Get-PhysicalCoreCount) | Should -BeGreaterOrEqual 1
+        }
+        It 'uses the physical cores, the person''s number when given, and half the logical ones when the cores are unknown' {
+            Resolve-BrainThreads -Override 0 -Cores 16 -Logical 32 | Should -Be 16
+            Resolve-BrainThreads -Override 6 -Cores 16 -Logical 32 | Should -Be 6
+            Resolve-BrainThreads -Override 0 -Cores $null -Logical 8 | Should -Be 4
+            Resolve-BrainThreads -Override 0 -Cores $null -Logical 1 | Should -Be 1
+        }
+    }
+    Context 'the commands' {
+        It 'parses brain actions, no action is status, anything else is refused with the list' {
+            Resolve-BrainAction -Action '' | Should -Be 'status'
+            Resolve-BrainAction -Action 'Install' | Should -Be 'install'
+            foreach ($a in 'status', 'install', 'verify', 'on', 'off') { Resolve-BrainAction -Action $a | Should -Be $a }
+            { Resolve-BrainAction -Action 'explode' } | Should -Throw '*not a brain command*'
+        }
+        It 'is a command of the launcher with its parameters' {
+            $tokens = $null; $errors = $null
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:Here 'freeduet.ps1'), [ref]$tokens, [ref]$errors)
+            $errors.Count | Should -Be 0
+            $names = @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+            foreach ($n in 'Action', 'Force', 'LlamaServer', 'BrainPort', 'BrainThreads', 'BrainCatalog') { $names | Should -Contain $n }
+            ($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Command' }).Attributes.PositionalArguments.Value | Should -Contain 'brain'
+        }
+        It 'has no parameter for the address the brain listens on' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $text | Should -Not -Match '\[(string|int)\]\$(BrainHost|BrainAddress|ListenHost)'
+        }
+    }
+    Context 'the port' {
+        It 'refuses FreeDuet''s own ports, the ones agent-freeduet refuses for a card, and a port out of range' {
+            foreach ($p in 3001, 3010, 3101, 4230, 4231, 5432, 4300, 4500) { Test-BrainPortAllowed -Port $p | Should -Not -BeNullOrEmpty }
+            Test-BrainPortAllowed -Port 80 | Should -BeLike '*not a port*'
+            Test-BrainPortAllowed -Port 8190 -Own @(8190) | Should -BeLike '*FreeDuet''s own*'
+            Test-BrainPortAllowed -Port 8190 -Own @(3101, 5532, 4330) | Should -BeNullOrEmpty
+        }
+        It 'has a default that none of those uses, and that the agent''s card check accepts' {
+            $script:BrainDefaultPort | Should -Be 8190
+            Test-BrainPortAllowed -Port $script:BrainDefaultPort | Should -BeNullOrEmpty
+            $py = [System.IO.File]::ReadAllText((Join-Path $script:OpenbotRoot 'agent-freeduet\freeduet\engine_panel.py'))
+            $m = [regex]::Match($py, '_REFUSED_LOCAL_PORTS = frozenset\(\{([^}]*)\}\)')
+            $m.Success | Should -BeTrue
+            $theirs = @($m.Groups[1].Value.Split(',') | ForEach-Object { [int]$_.Trim() } | Sort-Object)
+            ($script:BrainRefusedPorts | Sort-Object) -join ' ' | Should -Be ($theirs -join ' ')
+        }
+        It 'resolves the brain port like the others: parameter, config, stored, default' {
+            Resolve-Port 9001 @{} 'brainPort' $null 8190 | Should -Be 9001
+            Resolve-Port 0 @{ brainPort = 9002 } 'brainPort' '9003' 8190 | Should -Be 9002
+            Resolve-Port 0 @{} 'brainPort' '9003' 8190 | Should -Be 9003
+            Resolve-Port 0 @{} 'brainPort' $null 8190 | Should -Be 8190
+        }
+    }
+    Context 'the pinned model and its hash' {
+        It 'reads the shipped catalogue, which pins an https address, a SHA-256 and a size' {
+            $c = Get-BrainCatalog -Path (Join-Path $script:Here 'brain-model.json')
+            $c.Sha256 | Should -Match '^[0-9a-f]{64}$'
+            $c.Url | Should -Match '^https://huggingface\.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/[0-9a-f]{40}/'
+            $c.Size | Should -BeGreaterThan 5000000000
+        }
+        It 'refuses a catalogue with a bad hash, an address that is not https, or a file name with a path' {
+            $d = New-BrainTemp
+            try {
+                $good = @{ name = 'n'; alias = 'a'; file = 'm.gguf'; url = 'https://example.org/m.gguf'; sha256 = ('a' * 64); size = 10 }
+                $with = { param($k, $v) $h = $good.Clone(); $h[$k] = $v; $h }
+                $write = { param($o) $f = Join-Path $d ([guid]::NewGuid().ToString('N') + '.json'); [System.IO.File]::WriteAllText($f, ($o | ConvertTo-Json)); $f }
+                { Get-BrainCatalog -Path (& $write $good) } | Should -Not -Throw
+                { Get-BrainCatalog -Path (& $write (& $with 'sha256' 'XYZ')) } | Should -Throw '*sha256*'
+                { Get-BrainCatalog -Path (& $write (& $with 'url' 'http://example.org/m.gguf')) } | Should -Throw '*https*'
+                { Get-BrainCatalog -Path (& $write (& $with 'url' 'http://127.0.0.1:1234/m.gguf')) } | Should -Not -Throw
+                { Get-BrainCatalog -Path (& $write (& $with 'file' '..\evil.gguf')) } | Should -Throw '*file name*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'accepts a file with the pinned size and hash and keeps it' {
+            $d = New-BrainTemp
+            try {
+                $f = Join-Path $d 'm.gguf'; Write-Bytes $f 5000
+                $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower()
+                Assert-BrainFile -Path $f -Sha256 $hash -Size 5000 | Should -Be $hash
+                Test-Path -LiteralPath $f | Should -BeTrue
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'refuses a corrupted file and REMOVES it' {
+            $d = New-BrainTemp
+            try {
+                $f = Join-Path $d 'm.gguf'; Write-Bytes $f 5000
+                $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $f).Hash.ToLower()
+                $bytes = [System.IO.File]::ReadAllBytes($f); $bytes[100] = $bytes[100] -bxor 255; [System.IO.File]::WriteAllBytes($f, $bytes)
+                { Assert-BrainFile -Path $f -Sha256 $hash -Size 5000 } | Should -Throw '*does not match its pinned SHA-256*'
+                Test-Path -LiteralPath $f | Should -BeFalse
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'refuses a file of the wrong size (a cut download or a page of an error) and removes it' {
+            $d = New-BrainTemp
+            try {
+                $f = Join-Path $d 'm.gguf'; Write-Bytes $f 4000
+                { Assert-BrainFile -Path $f -Sha256 ('a' * 64) -Size 5000 } | Should -Throw '*not the pinned*'
+                Test-Path -LiteralPath $f | Should -BeFalse
+                { Assert-BrainFile -Path $f -Sha256 ('a' * 64) -Size 5000 } | Should -Throw '*missing*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'resumes a partial download from its size, and starts again when the partial file is larger than the whole' {
+            $d = New-BrainTemp
+            try {
+                $part = Join-Path $d 'm.gguf.part'
+                Get-ResumeOffset -PartPath $part -Size 1000 | Should -Be 0
+                Write-Bytes $part 400
+                Get-ResumeOffset -PartPath $part -Size 1000 | Should -Be 400
+                Get-ResumeOffset -PartPath $part -Size 300 | Should -Be 0
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    Context 'what is run' {
+        It 'puts the model on 127.0.0.1, with no web page, one stream, and the physical cores' {
+            $a = Get-BrainArgs -ModelPath 'C:\m\model.gguf' -Threads 8 -Port 8190 -Alias 'bonsai-2-27b'
+            $a[($a.IndexOf('--host') + 1)] | Should -Be '127.0.0.1'
+            $a[($a.IndexOf('--port') + 1)] | Should -Be '8190'
+            $a[($a.IndexOf('-t') + 1)] | Should -Be '8'
+            $a[($a.IndexOf('-m') + 1)] | Should -Be 'C:\m\model.gguf'
+            $a | Should -Contain '--no-webui'
+            $a | Should -Not -Contain '0.0.0.0'
+            $a[($a.IndexOf('-np') + 1)] | Should -Be '1'
+        }
+        It 'gives it no secret: the environment is a TEMP and nothing else' {
+            $e = Get-BrainEnv -TempDir 'C:\t'
+            ($e.Keys | Sort-Object) -join ' ' | Should -Be 'TEMP TMP'
+        }
+        It 'checks the program against a pinned SHA256SUMS.txt, every file it lists, and refuses a changed one' {
+            $d = New-BrainTemp
+            try {
+                Write-Bytes (Join-Path $d 'llama-server.exe') 300; Write-Bytes (Join-Path $d 'ggml.dll') 200
+                $lines = foreach ($n in 'ggml.dll', 'llama-server.exe') { "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d $n)).Hash.ToLower())  $n" }
+                [System.IO.File]::WriteAllText((Join-Path $d 'SHA256SUMS.txt'), (($lines -join "`n") + "`n"))
+                $pin = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d 'SHA256SUMS.txt')).Hash.ToLower()
+                $exe = Join-Path $d 'llama-server.exe'
+                (Test-BrainBinary -ExePath $exe -Pin $pin).Ok | Should -BeTrue
+                (Test-BrainBinary -ExePath $exe -Pin '').Pinned | Should -BeFalse
+                (Test-BrainBinary -ExePath $exe -Pin ('0' * 64)).Ok | Should -BeFalse
+                Add-Content -LiteralPath (Join-Path $d 'ggml.dll') -Value 'x'
+                $r = Test-BrainBinary -ExePath $exe -Pin $pin
+                $r.Ok | Should -BeFalse
+                $r.Detail | Should -BeLike '*ggml.dll*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'runs the program''s --version with its input closed and a time limit, and says if it is not a program' -Skip:(-not $script:OnWindows) {
+            $d = New-BrainTemp
+            try {
+                $r = Test-LlamaServerRuns -ExePath (Join-Path $env:SystemRoot 'System32\whoami.exe') -TempDir $d
+                $r.Ok | Should -BeFalse -Because 'whoami does not know --version'
+                (Test-LlamaServerRuns -ExePath (Join-Path $d 'missing.exe') -TempDir $d).Ok | Should -BeFalse
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    Context 'review fixes (4 December 2026)' {
+        It 'refuses a 206 that does not start where it was asked, or does not name the pinned total' {
+            Test-ContentRange -Header 'bytes 100-999/1000' -Have 100 -Size 1000 | Should -BeTrue
+            Test-ContentRange -Header 'bytes 0-999/1000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header 'bytes 100-999/2000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header 'bytes 100-1999/1000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header '' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header $null -Have 0 -Size 1000 | Should -BeFalse
+        }
+        It 'follows a redirect only to https (plain http only loopback to loopback)' {
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'https://b.example/y') | Should -BeTrue
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'http://b.example/y') | Should -BeFalse
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'http://127.0.0.1:5/y') | Should -BeFalse
+            Test-RedirectAllowed -From ([uri]'http://127.0.0.1:5/x') -To ([uri]'http://127.0.0.1:5/y') | Should -BeTrue
+            Test-RedirectAllowed -From ([uri]'http://127.0.0.1:5/x') -To ([uri]'http://evil.example/y') | Should -BeFalse
+        }
+        It 'refuses a dll or program in the folder that SHA256SUMS.txt does not list' {
+            $d = New-BrainTemp
+            try {
+                Write-Bytes (Join-Path $d 'llama-server.exe') 300
+                $line = "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d 'llama-server.exe')).Hash.ToLower())  llama-server.exe"
+                [System.IO.File]::WriteAllText((Join-Path $d 'SHA256SUMS.txt'), "$line`n")
+                $pin = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d 'SHA256SUMS.txt')).Hash.ToLower()
+                $exe = Join-Path $d 'llama-server.exe'
+                (Test-BrainBinary -ExePath $exe -Pin $pin).Ok | Should -BeTrue
+                Write-Bytes (Join-Path $d 'planted.dll') 10
+                $r = Test-BrainBinary -ExePath $exe -Pin $pin
+                $r.Ok | Should -BeFalse
+                $r.Detail | Should -BeLike '*planted.dll*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'empties the folder claude.exe starts in every time' {
+            $data = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-login-' + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path $data | Out-Null
+            try {
+                $dir = Get-ClaudeWorkDir -DataDir $data
+                Set-Content -LiteralPath (Join-Path $dir 'stale.txt') -Value 'x'
+                New-Item -ItemType Directory -Path (Join-Path $dir 'sub') | Out-Null
+                $again = Get-ClaudeWorkDir -DataDir $data
+                @(Get-ChildItem -LiteralPath $again -Force).Count | Should -Be 0
+            } finally { Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'says who holds the brain port: ours, another program, or nobody (never ours when the system does not say)' {
+            Mock Get-PortOwnerPid { @(4242) }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'ours'
+            Test-BrainListener -Port 8190 -ChildPid 1 | Should -Be 'other'
+            Mock Get-PortOwnerPid { @(4242, 7) }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'other'
+            Mock Get-PortOwnerPid { @() }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'none'
+        }
+        It 'switches the card on with ONE write when it is off, and writes nothing when it is already on' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = $script:CardJson }
+            }
+            $script:CardJson = '{"providers":[{"id":"llamacpp","enabled":false,"baseUrl":""}]}'
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'connected*'
+            $script:Puts | Should -Be 1
+            $script:Puts = 0
+            $script:CardJson = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:8190/v1"}]}'
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'connected*already on*'
+            $script:Puts | Should -Be 0
+        }
+        It 'leaves a card that is on and points elsewhere alone, and does not switch it off at stop' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:9999/v1"}]}' }
+            }
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'NOT connected*'
+            (Disconnect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190) | Should -BeLike '*left alone*'
+            $script:Puts | Should -Be 0
+        }
+        It 'switches the card off at stop when it points at the brain' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:8190/v1"}]}' }
+            }
+            (Disconnect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190) | Should -BeLike '*is off*'
+            $script:Puts | Should -Be 1
+        }
+        It 'ships a probe catalogue for a tiny model and knows the probe command' {
+            $c = Get-BrainCatalog -Path (Join-Path $script:Here 'brain-probe.json')
+            $c.Size | Should -BeLessThan 5000000
+            Resolve-BrainAction -Action 'probe' | Should -Be 'probe'
+        }
+        It 'offers the brain only when there is a llama-server.exe, disconnects without needing the process, and tests the model before the download' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $offer = [regex]::Match($text, '(?s)function Get-BrainOffer \{.*?\n\}\n').Value
+            $offer | Should -BeLike '*Get-LlamaServerPath*'
+            $stop = [regex]::Match($text, '(?s)function Stop-BrainPart \{.*?\n\}\n').Value
+            $stop.IndexOf('Disconnect-BrainCard') | Should -BeLessThan $stop.IndexOf('Test-OurProcess -Entry $State.brain')
+            $stop | Should -BeLike '*Disconnect-BrainCard*'
+            $install = $text.Substring($text.IndexOf("'install' {"))
+            $install.IndexOf('Invoke-BrainProbe') | Should -BeLessThan $install.IndexOf('Invoke-BrainDownload')
+        }
+    }
+}
