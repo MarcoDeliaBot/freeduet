@@ -729,4 +729,104 @@ Describe 'the local brain (D298)' {
             } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }
+    Context 'review fixes (4 December 2026)' {
+        It 'refuses a 206 that does not start where it was asked, or does not name the pinned total' {
+            Test-ContentRange -Header 'bytes 100-999/1000' -Have 100 -Size 1000 | Should -BeTrue
+            Test-ContentRange -Header 'bytes 0-999/1000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header 'bytes 100-999/2000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header 'bytes 100-1999/1000' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header '' -Have 100 -Size 1000 | Should -BeFalse
+            Test-ContentRange -Header $null -Have 0 -Size 1000 | Should -BeFalse
+        }
+        It 'follows a redirect only to https (plain http only loopback to loopback)' {
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'https://b.example/y') | Should -BeTrue
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'http://b.example/y') | Should -BeFalse
+            Test-RedirectAllowed -From ([uri]'https://a.example/x') -To ([uri]'http://127.0.0.1:5/y') | Should -BeFalse
+            Test-RedirectAllowed -From ([uri]'http://127.0.0.1:5/x') -To ([uri]'http://127.0.0.1:5/y') | Should -BeTrue
+            Test-RedirectAllowed -From ([uri]'http://127.0.0.1:5/x') -To ([uri]'http://evil.example/y') | Should -BeFalse
+        }
+        It 'refuses a dll or program in the folder that SHA256SUMS.txt does not list' {
+            $d = New-BrainTemp
+            try {
+                Write-Bytes (Join-Path $d 'llama-server.exe') 300
+                $line = "$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d 'llama-server.exe')).Hash.ToLower())  llama-server.exe"
+                [System.IO.File]::WriteAllText((Join-Path $d 'SHA256SUMS.txt'), "$line`n")
+                $pin = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d 'SHA256SUMS.txt')).Hash.ToLower()
+                $exe = Join-Path $d 'llama-server.exe'
+                (Test-BrainBinary -ExePath $exe -Pin $pin).Ok | Should -BeTrue
+                Write-Bytes (Join-Path $d 'planted.dll') 10
+                $r = Test-BrainBinary -ExePath $exe -Pin $pin
+                $r.Ok | Should -BeFalse
+                $r.Detail | Should -BeLike '*planted.dll*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'empties the folder claude.exe starts in every time' {
+            $data = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-login-' + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path $data | Out-Null
+            try {
+                $dir = Get-ClaudeWorkDir -DataDir $data
+                Set-Content -LiteralPath (Join-Path $dir 'stale.txt') -Value 'x'
+                New-Item -ItemType Directory -Path (Join-Path $dir 'sub') | Out-Null
+                $again = Get-ClaudeWorkDir -DataDir $data
+                @(Get-ChildItem -LiteralPath $again -Force).Count | Should -Be 0
+            } finally { Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'says who holds the brain port: ours, another program, or nobody (never ours when the system does not say)' {
+            Mock Get-PortOwnerPid { @(4242) }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'ours'
+            Test-BrainListener -Port 8190 -ChildPid 1 | Should -Be 'other'
+            Mock Get-PortOwnerPid { @(4242, 7) }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'other'
+            Mock Get-PortOwnerPid { @() }
+            Test-BrainListener -Port 8190 -ChildPid 4242 | Should -Be 'none'
+        }
+        It 'switches the card on with ONE write when it is off, and writes nothing when it is already on' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = $script:CardJson }
+            }
+            $script:CardJson = '{"providers":[{"id":"llamacpp","enabled":false,"baseUrl":""}]}'
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'connected*'
+            $script:Puts | Should -Be 1
+            $script:Puts = 0
+            $script:CardJson = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:8190/v1"}]}'
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'connected*already on*'
+            $script:Puts | Should -Be 0
+        }
+        It 'leaves a card that is on and points elsewhere alone, and does not switch it off at stop' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:9999/v1"}]}' }
+            }
+            (Connect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190 -Alias 'a') | Should -BeLike 'NOT connected*'
+            (Disconnect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190) | Should -BeLike '*left alone*'
+            $script:Puts | Should -Be 0
+        }
+        It 'switches the card off at stop when it points at the brain' {
+            $script:Puts = 0
+            Mock Invoke-AgentPanel {
+                if ($Method -eq 'PUT') { $script:Puts++; return @{ Code = 200; Body = '{}' } }
+                return @{ Code = 200; Body = '{"providers":[{"id":"llamacpp","enabled":true,"baseUrl":"http://127.0.0.1:8190/v1"}]}' }
+            }
+            (Disconnect-BrainCard -AgentPort 4230 -Token 't' -BrainPort 8190) | Should -BeLike '*is off*'
+            $script:Puts | Should -Be 1
+        }
+        It 'ships a probe catalogue for a tiny model and knows the probe command' {
+            $c = Get-BrainCatalog -Path (Join-Path $script:Here 'brain-probe.json')
+            $c.Size | Should -BeLessThan 5000000
+            Resolve-BrainAction -Action 'probe' | Should -Be 'probe'
+        }
+        It 'offers the brain only when there is a llama-server.exe, disconnects without needing the process, and tests the model before the download' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $offer = [regex]::Match($text, '(?s)function Get-BrainOffer \{.*?\n\}\n').Value
+            $offer | Should -BeLike '*Get-LlamaServerPath*'
+            $stop = [regex]::Match($text, '(?s)function Stop-BrainPart \{.*?\n\}\n').Value
+            $stop.IndexOf('Disconnect-BrainCard') | Should -BeLessThan $stop.IndexOf('Test-OurProcess -Entry $State.brain')
+            $stop | Should -BeLike '*Disconnect-BrainCard*'
+            $install = $text.Substring($text.IndexOf("'install' {"))
+            $install.IndexOf('Invoke-BrainProbe') | Should -BeLessThan $install.IndexOf('Invoke-BrainDownload')
+        }
+    }
 }

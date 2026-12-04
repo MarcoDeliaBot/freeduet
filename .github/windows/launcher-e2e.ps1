@@ -270,12 +270,19 @@ if (-not $SkipBrain) {
   [System.IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json), $noBom)
   $bad = $catalog.Clone(); $bad.sha256 = ('0' * 64)
   [System.IO.File]::WriteAllText($badPath, ($bad | ConvertTo-Json), $noBom)
+  # The tiny model that the load test uses before the big download.
+  $probeBytes = New-Object byte[] 2048; (New-Object System.Random 7).NextBytes($probeBytes)
+  [System.IO.File]::WriteAllBytes((Join-Path $modelDir 'probe.gguf'), $probeBytes)
+  $probeSha = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $modelDir 'probe.gguf')).Hash.ToLower()
+  $probePath = Join-Path $OutDir 'brain-probe-catalog.json'
+  [System.IO.File]::WriteAllText($probePath, (@{ name = 'probe'; alias = 'probe'; file = 'probe.gguf'; url = "http://127.0.0.1:$filePort/probe.gguf"; sha256 = $probeSha; size = $probeBytes.Length } | ConvertTo-Json), $noBom)
   $brainConfig = Join-Path $OutDir 'tools-brain.json'
   $cfg = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json
   $cfg | Add-Member -NotePropertyName llamaServer -NotePropertyValue (Join-Path $fakeDir 'llama-server.exe')
   $cfg | Add-Member -NotePropertyName llamaServerSha256 -NotePropertyValue $sumsPin
   $cfg | Add-Member -NotePropertyName brainCatalog -NotePropertyValue $catalogPath
   $cfg | Add-Member -NotePropertyName brainPort -NotePropertyValue 8190
+  $cfg | Add-Member -NotePropertyName brainProbeCatalog -NotePropertyValue $probePath
   [System.IO.File]::WriteAllText($brainConfig, ($cfg | ConvertTo-Json), $noBom)
   $fileServer = Start-Process -FilePath $Bun -ArgumentList @((Quote (Join-Path $fakeDir 'file-server.ts')), (Quote $modelDir), "$filePort", (Quote $fileLog)) -PassThru -WindowStyle Hidden
   $null = $fileServer.Handle
@@ -284,10 +291,32 @@ if (-not $SkipBrain) {
   try {
     $st = Invoke-Launcher -Arguments @('brain', 'status', '-Config', $brainConfig)
     Check 'brain status, before anything: exit 0, says off, and nothing is running on the brain port' { ($st.Code -eq 0) -and ($st.Output -match 'brain\s+off') -and (Test-PortFree -Port 8190) }
+    $stNoExe = Invoke-Launcher -Arguments @('brain', 'status', '-Config', $configPath)
+    Check 'the brain is not offered when there is no llama-server.exe to run it with, and is offered when there is one' { ($stNoExe.Code -eq 0) -and ($stNoExe.Output -notlike '*available for this PC*') -and ($st.Output -like '*available for this PC*') }
     $badRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $badPath)
     Check 'brain install with a wrong SHA-256 is refused, and the file and its .part are removed' { ($badRun.Code -eq 1) -and ($badRun.Output -like '*does not match its pinned SHA-256*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
     # A partial file of 1 MB: the install must resume with a Range request, not start again.
+    # Download hardening: a redirect to plain http elsewhere, a 206 at the wrong byte, a size that is not the pinned one.
+    $redir = $catalog.Clone(); $redir.url = "http://127.0.0.1:$filePort/redirect-http"
+    $redirPath = Join-Path $OutDir 'brain-catalog-redirect.json'; [System.IO.File]::WriteAllText($redirPath, ($redir | ConvertTo-Json), $noBom)
+    $redirRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $redirPath)
+    Check 'brain install refuses a redirect to plain http on another address, and keeps nothing' { ($redirRun.Code -eq 1) -and ($redirRun.Output -like '*redirected*not https*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
     New-Item -ItemType Directory -Force -Path $brainData | Out-Null
+    [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), [byte[]]$bytes[0..(1MB - 1)])
+    $wr = $catalog.Clone(); $wr.url = "http://127.0.0.1:$filePort/wrong-range/fake.gguf"
+    $wrPath = Join-Path $OutDir 'brain-catalog-wrongrange.json'; [System.IO.File]::WriteAllText($wrPath, ($wr | ConvertTo-Json), $noBom)
+    $wrRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $wrPath)
+    Check 'brain install refuses a 206 that starts at the wrong byte and removes the partial file' { ($wrRun.Code -eq 1) -and ($wrRun.Output -like '*range that is not the one asked for*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    $small = $catalog.Clone(); $small.size = $bytes.Length - 100
+    $smallPath = Join-Path $OutDir 'brain-catalog-small.json'; [System.IO.File]::WriteAllText($smallPath, ($small | ConvertTo-Json), $noBom)
+    $smallRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $smallPath)
+    Check 'brain install refuses a file larger than the pinned size and keeps nothing' { ($smallRun.Code -eq 1) -and ($smallRun.Output -like '*not the pinned*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    # The load test: a program that dies at model load stops the install BEFORE the big download.
+    $crash = Join-Path $fakeDir 'crash.txt'
+    [System.IO.File]::WriteAllText($crash, 'x')
+    $crashRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig)
+    Remove-Item -LiteralPath $crash -Force
+    Check 'brain install stops at the model-load test when llama-server.exe dies, and downloads nothing' { ($crashRun.Code -eq 1) -and ($crashRun.Output -like '*cannot load a model*Nothing was downloaded*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
     [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), [byte[]]$bytes[0..(1MB - 1)])
     Remove-Item -LiteralPath $fileLog -Force -ErrorAction SilentlyContinue
     $inst = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig)
