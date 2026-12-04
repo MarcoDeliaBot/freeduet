@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from threading import Lock
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -113,12 +114,27 @@ def price_row(base_url: str | None, model: str | None, path: Path | None = None)
 
 #: D287 review. Providers whose current chat models refuse `max_tokens` and take its documented replacement `max_completion_tokens`
 #: (OpenAI's reasoning models answer 400 to `max_tokens`; xAI lists the same replacement). Everything else keeps `max_tokens`.
-_COMPLETION_LIMIT_HOSTS = frozenset({"api.openai.com", "api.x.ai"})
+#: D304: Moonshot's K3 (always reasoning, `max_completion_tokens` defaults to 131072) is on the list: its guide names no other limit field, so a
+#: request that sent `max_tokens` could be answered with up to 131072 output tokens before the cap saw them.
+MOONSHOT_HOST = "api.moonshot.ai"
+_COMPLETION_LIMIT_HOSTS = frozenset({"api.openai.com", "api.x.ai", MOONSHOT_HOST})
 
 
 def limit_field(base_url: str | None) -> str:
     """The name of the output-limit field in a Chat Completions request to this provider."""
     return "max_completion_tokens" if host_of(base_url) in _COMPLETION_LIMIT_HOSTS else "max_tokens"
+
+
+def cache_counts(usage: Any, base_url: str | None) -> tuple[Any, Any]:
+    """D304. (cache read, cache write) of one request's OpenAI-format `usage`. The read is `prompt_tokens_details.cached_tokens`. The
+    write is returned ONLY for a host whose page names the field (Moonshot: `prompt_tokens_details.cache_write_tokens`); for any other
+    host it is None, which the meter counts as "split unknown" and bills at the dearer of the input and the cache-write price."""
+    details = usage.get("prompt_tokens_details") if isinstance(usage, Mapping) else None
+    if not isinstance(details, Mapping):
+        return 0, None
+    read = details.get("cached_tokens") or 0
+    write = details.get("cache_write_tokens") if host_of(base_url) == MOONSHOT_HOST else None
+    return read, write
 
 
 def priced_hosts(path: Path | None = None) -> frozenset[str]:
@@ -136,17 +152,20 @@ class UsageMeter:
         self.input = self.cache_read = self.cache_write = self.output = 0
         self.requests = 0
         self.unmetered = 0
+        self.unsplit = 0  # D304: input tokens of requests whose cache-write share is not reported: billed at max(input, cache_write)
         self.bounded = 0  # requests counted at a conservative bound, because the provider returned no usage for them
 
     @staticmethod
     def _count(value: Any) -> int | None:
         return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= _MAX_TOKENS else None
 
-    def add(self, input_total: Any, output: Any, cache_read: Any = 0, cache_write: Any = 0) -> None:
-        """One request's usage. `input_total` includes the cached tokens. Anything that is not a count makes the request unmetered."""
+    def add(self, input_total: Any, output: Any, cache_read: Any = 0, cache_write: Any = 0, *, split_known: bool = True) -> None:
+        """One request's usage. `input_total` includes the cached tokens. Anything that is not a count makes the request unmetered.
+        With `split_known` False (D304: the provider does not say how many tokens it wrote to its cache) `cache_write` is ignored and
+        every input token that is not a cache read is billed at the dearer of the input and the cache-write price, never too low."""
         given, wrote = self._count(input_total), self._count(output)
         read = self._count(cache_read if cache_read is not None else 0)
-        write = self._count(cache_write if cache_write is not None else 0)
+        write = self._count(cache_write if cache_write is not None else 0) if split_known else 0
         self.requests += 1
         if given is None or wrote is None or read is None or write is None or read + write > given:
             self.unmetered += 1
@@ -155,6 +174,8 @@ class UsageMeter:
         self.output += wrote
         self.cache_read += read
         self.cache_write += write
+        if not split_known:
+            self.unsplit += given - read
 
     def unknown(self, bound: tuple[int, int] | None = None) -> None:
         """A request the provider accepted and returned no usage for (or whose answer broke off before it, or that timed out after it
@@ -166,6 +187,7 @@ class UsageMeter:
             self.requests += 1
             self.bounded += 1
             self.input += min(bound[0], _MAX_TOKENS)
+            self.unsplit += min(bound[0], _MAX_TOKENS)  # D304: nothing is known of the split, so the worst price applies
             self.output += min(bound[1], _MAX_TOKENS)
             return
         self.requests += 1
@@ -176,6 +198,12 @@ class UsageMeter:
         return self.unmetered == 0
 
 
+def _safe_input(row: PriceRow) -> Decimal:
+    """D304. The price of an input token that may have been written to the cache: the dearer of the plain input price and the cache-write
+    price (on OpenAI's long-context tier the 30m write is dearer than input). A row with no cache-write price gives the input price."""
+    return max(row.input, row.cache_write) if row.cache_write is not None else row.input
+
+
 def turn_cost(row: PriceRow | None, meter: UsageMeter) -> Decimal | None:
     """The cost of the turn in the table's currency, or None when it cannot be told: no row, a request without usage, or cache-write
     tokens at a provider whose row lists no price for them. A turn that made no request that reached the provider costs 0."""
@@ -183,9 +211,10 @@ def turn_cost(row: PriceRow | None, meter: UsageMeter) -> Decimal | None:
         return None
     if meter.cache_write and row.cache_write is None:
         return None
-    plain = meter.input - meter.cache_read - meter.cache_write
+    plain = meter.input - meter.cache_read - meter.cache_write - meter.unsplit
     total = (
         plain * row.input
+        + meter.unsplit * _safe_input(row)
         + meter.cache_read * row.cached_input
         + meter.cache_write * (row.cache_write or Decimal(0))
         + meter.output * row.output
@@ -199,9 +228,10 @@ def running_cost(row: PriceRow | None, meter: UsageMeter) -> Decimal:
     input price. With no row there is nothing to price, and no request can have been sent."""
     if row is None:
         return Decimal(0)
-    plain = meter.input - meter.cache_read - meter.cache_write
+    plain = meter.input - meter.cache_read - meter.cache_write - meter.unsplit
     return (
         plain * row.input
+        + meter.unsplit * _safe_input(row)
         + meter.cache_read * row.cached_input
         + meter.cache_write * (row.cache_write if row.cache_write is not None else row.input)
         + meter.output * row.output

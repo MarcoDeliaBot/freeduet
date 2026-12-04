@@ -13,7 +13,7 @@ from typing import Any, Iterable, Mapping
 
 import httpx
 
-from .engine_prices import UsageMeter, bound_of, limit_field
+from .engine_prices import UsageMeter, bound_of, cache_counts, limit_field
 
 DEFAULT_TIMEOUT_S = 8.0
 #: D287: the output a paid light assistant call may use when its caller named no limit (a cost always has an upper bound).
@@ -135,7 +135,7 @@ class AssistantClient:
                 meter.unknown(bound)
             raise AssistantError("the engine's answer was not JSON") from error
         if meter is not None:
-            _meter_openai(meter, body, bound)
+            _meter_openai(meter, body, bound, base_url)
         return _answer_text(body)
 
     async def complete_anthropic(
@@ -179,7 +179,7 @@ class AssistantClient:
         return _anthropic_text(body)
 
 
-def _meter_openai(meter: UsageMeter, body: Any, bound: tuple[int, int] | None = None) -> None:
+def _meter_openai(meter: UsageMeter, body: Any, bound: tuple[int, int] | None = None, base_url: str | None = None) -> None:
     """D287. The usage of one plain Chat Completions answer, as the provider returned it (the output count is the larger of
     `completion_tokens` and `total_tokens - prompt_tokens`, so thinking tokens listed only in the total are counted)."""
     usage = body.get("usage") if isinstance(body, Mapping) else None
@@ -189,9 +189,9 @@ def _meter_openai(meter: UsageMeter, body: Any, bound: tuple[int, int] | None = 
     prompt, output, total = usage["prompt_tokens"], usage["completion_tokens"], usage.get("total_tokens")
     if isinstance(total, int) and not isinstance(total, bool):
         output = max(output, total - prompt)
-    details = usage.get("prompt_tokens_details")
-    cached = details.get("cached_tokens") if isinstance(details, Mapping) else 0
-    meter.add(prompt, output, cached or 0, 0)
+    cached, write = cache_counts(usage, base_url)
+    known = isinstance(write, int) and not isinstance(write, bool)
+    meter.add(prompt, output, cached, write if known else 0, split_known=known)
 
 
 def messages_url(base_url: str) -> str:

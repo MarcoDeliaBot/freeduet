@@ -245,6 +245,17 @@ def for_anthropic_layer(payload: dict) -> dict:
     return payload
 
 
+MOONSHOT_HOST = "api.moonshot.ai"
+
+
+def for_moonshot(payload: dict) -> dict:
+    """D304. Moonshot's K3 guide ("Important limits"): `temperature` and `top_p` are fixed and "omit them from requests". They are left out
+    here (the exact host only, like :func:`for_anthropic_layer`); the output limit is renamed `max_completion_tokens` by the caller."""
+    payload.pop("temperature", None)
+    payload.pop("top_p", None)
+    return payload
+
+
 # ── The way back ─────────────────────────────────────────────────────────────────────────────────
 
 _STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use", "function_call": "tool_use", "content_filter": "end_turn"}
@@ -421,6 +432,7 @@ class StreamTranslator:
                 "completion": usage.get("completion_tokens"),
                 "total": usage.get("total_tokens"),
                 "cached": details.get("cached_tokens") if isinstance(details, dict) else None,
+                "cache_write": details.get("cache_write_tokens") if isinstance(details, dict) else None,  # D304: used only for a host that names it
             }
         choices = chunk.get("choices")
         if not isinstance(choices, list):

@@ -1332,9 +1332,11 @@ async def _ask_counted(url: str, key: str | None, body: dict[str, Any], transpor
             total = got.get("total_tokens")
             if isinstance(total, int) and not isinstance(total, bool):
                 output = max(output, total - prompt)
-            details = got.get("prompt_tokens_details")
-            cached = details.get("cached_tokens") if isinstance(details, dict) else 0
-            meter.add(prompt, output, cached or 0, 0)
+            from .engine_prices import cache_counts
+
+            cached, write = cache_counts(got, url)
+            known = isinstance(write, int) and not isinstance(write, bool)
+            meter.add(prompt, output, cached, write if known else 0, split_known=known)
         else:
             meter.unknown(bound)
     return code
