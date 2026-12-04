@@ -1,6 +1,7 @@
 import { connectAppRefusal } from "@openbot/shared/connect-prompt";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { recordAuditEvent } from "../../audit";
+import { createAuditStore, recordAuditEvent } from "../../audit";
+import type { Database } from "../../db/client";
 import {
   type CredentialExecutor,
   CredentialUnusableError,
@@ -404,26 +405,70 @@ export function createStoreContext(options: PluginStoreOptions) {
    * What this deployment cannot yet SAY is that two legs of one authorization disagreed; there is
    * no audit event type for it and inventing one is wider than this change. Recording the true
    * outcome is strictly better than recording the false one, which is what the alternative was.
+   * (The unreconciled verdict now has its own event, filed in the same transaction: D302.)
    */
   const closeAuthorizationAttempt = async (
     input: { actorId: string; authId: string },
     outcome: "failed" | "unreconciled" | "withdrawn",
+    /**
+     * The event filed in the same transaction as the close (upstream #895, D302), or none. Only the
+     * unreconciled verdict has one: a grant may be live at the vendor and this deployment closed the
+     * attempt without knowing, so the trail must say so. A failed audit insert rolls the close back,
+     * so the attempt stays unsettled rather than closed with no record.
+     */
+    audit?: { eventType: "mcp.authorization_unreconciled" },
   ) => {
-    const written = await database
-      .update(pendingAuthorizations)
-      .set({
-        completedAt: sql`date_trunc('milliseconds', now())`,
-        outcome,
-      })
-      .where(
-        and(
-          eq(pendingAuthorizations.actorId, input.actorId),
-          eq(pendingAuthorizations.authId, input.authId),
-          isNull(pendingAuthorizations.completedAt),
-        ),
-      )
-      .returning({ actorId: pendingAuthorizations.actorId });
-    return written.length > 0;
+    return await database.transaction(async (transaction) => {
+      const [attempt] = await transaction
+        .update(pendingAuthorizations)
+        .set({
+          completedAt: sql`date_trunc('milliseconds', now())`,
+          outcome,
+        })
+        .where(
+          and(
+            eq(pendingAuthorizations.actorId, input.actorId),
+            eq(pendingAuthorizations.authId, input.authId),
+            isNull(pendingAuthorizations.completedAt),
+          ),
+        )
+        .returning({
+          serverId: pendingAuthorizations.serverId,
+          action: pendingAuthorizations.action,
+          holder: pendingAuthorizations.holder,
+          createdAt: pendingAuthorizations.createdAt,
+        });
+      if (!attempt) return false;
+      if (audit) {
+        const [server] = await transaction
+          .select({ url: mcpServers.url })
+          .from(mcpServers)
+          .where(eq(mcpServers.id, attempt.serverId))
+          .limit(1);
+        const toolkit = server
+          ? toolkitOfFor(brokerProvider, server.url)
+          : null;
+        // Never the `ar_...` authorization id: it is a live credential for the consent screen.
+        await recordAuditEvent(
+          createAuditStore(transaction as unknown as Database),
+          {
+            eventType: audit.eventType,
+            targetType: "mcp_server",
+            targetId: toolkit ?? attempt.serverId,
+            payload: {
+              actor: input.actorId,
+              server: toolkit,
+              serverId: attempt.serverId,
+              action: attempt.action,
+              holder: attempt.holder,
+              attemptStartedAt: attempt.createdAt.toISOString(),
+              outcome,
+            },
+          },
+        );
+      }
+      return true;
+    });
   };
 
   /**

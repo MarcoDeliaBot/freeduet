@@ -1424,7 +1424,11 @@ export function connectionMethods(context: StoreContext) {
       actorId: string;
       authId: string;
     }): Promise<boolean> {
-      return await closeAuthorizationAttempt(input, "unreconciled");
+      return await closeAuthorizationAttempt(
+        input,
+        "unreconciled",
+        { eventType: "mcp.authorization_unreconciled" },
+      );
     },
 
     /**

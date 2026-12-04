@@ -246,8 +246,8 @@ const CALL_SITES: Record<
         transitions: [
           {
             name: "unreconciled (the person may no longer act on the app's account; nothing withdrawn)",
-            debt: "B5e",
-            note: "A consent live at the vendor that this deployment closed without recording or withdrawing — most often an administrator demoted mid-consent on a Shared app. The only record is a console line.",
+            audited: "mcp.authorization_unreconciled",
+            filedBy: "markAuthorizationUnreconciled",
           },
         ],
       },
@@ -256,8 +256,8 @@ const CALL_SITES: Record<
         transitions: [
           {
             name: "unreconciled (context changed; withdrawing the retired grant was not confirmed)",
-            debt: "B5e",
-            note: "The case where a grant may still be live at the vendor, and the only record is a console line.",
+            audited: "mcp.authorization_unreconciled",
+            filedBy: "markAuthorizationUnreconciled",
           },
         ],
       },
@@ -332,7 +332,7 @@ const NON_WRITES: Record<
  * go DOWN. A fix that converts a row lowers it in the same diff. A new debt row has to raise it,
  * and that edit is the record that somebody decided to add one.
  */
-const DEBT_CEILING = 13;
+const DEBT_CEILING = 11;
 
 /*
  * ─── THE SCAN ────────────────────────────────────────────────────────────────────────────────
