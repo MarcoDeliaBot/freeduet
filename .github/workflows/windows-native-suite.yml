@@ -372,7 +372,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && (inputs.only == 'brain' || inputs.only == 'brain-build')
     name: local brain, llama-server.exe (${{ matrix.variant }})
     runs-on: windows-latest
-    timeout-minutes: 80
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -459,6 +459,7 @@ jobs:
           key: brain-model-${{ steps.pin.outputs.sha }}
 
       - name: Unpack the program, checking the zip's SHA-256 first
+        id: unpack
         if: inputs.only != 'brain-build'
         shell: pwsh
         run: |
@@ -468,10 +469,33 @@ jobs:
           if ($got -ne $want) { Write-Host "::error::the zip's SHA-256 is $got, its checksum file says $want"; exit 1 }
           Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'brain-bin')
 
-      - name: Measure
+      - name: The launcher's load probe, with the real program and the real 1.2 MB test model
         if: inputs.only != 'brain-build'
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          # Windows PowerShell 5.1, as the launcher runs. The program is checked against its own SHA256SUMS.txt first
+          # (Test-BrainBinary), then Invoke-BrainProbe downloads the pinned test model, loads it and asks /health.
+          $ErrorActionPreference = 'Stop'
+          . openbot/scripts/windows/FreeDuet.Lib.ps1
+          $bin = Join-Path $env:RUNNER_TEMP 'brain-bin'
+          $exe = Join-Path $bin 'llama-server.exe'
+          $pin = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $bin 'SHA256SUMS.txt')).Hash.ToLower()
+          $check = Test-BrainBinary -ExePath $exe -Pin $pin
+          Write-Host "Test-BrainBinary: ok=$($check.Ok) pinned=$($check.Pinned) $($check.Detail)"
+          if (-not $check.Ok) { throw 'the program did not pass its own pin' }
+          $spec = Get-BrainCatalog -Path 'openbot/scripts/windows/brain-probe.json'
+          $dir = Join-Path $env:RUNNER_TEMP 'probe-model'; $logs = Join-Path $env:RUNNER_TEMP 'probe-logs'; $tmp = Join-Path $env:RUNNER_TEMP 'probe-tmp'
+          New-Item -ItemType Directory -Force -Path $logs, $tmp | Out-Null
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
+          $r = Invoke-BrainProbe -ExePath $exe -Spec $spec -Directory $dir -TempDir $tmp -LogDir $logs
+          Write-Host "Invoke-BrainProbe: ok=$($r.Ok) in $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s: $($r.Detail)"
+          if (-not $r.Ok) { Get-ChildItem $logs -Filter '*.log' | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 30 }; exit 1 }
+
+      - name: Measure
+        if: always() && inputs.only != 'brain-build' && steps.unpack.outcome == 'success'
         shell: pwsh
-        timeout-minutes: 60
+        timeout-minutes: 80
         run: |
           $c = Get-Content -Raw openbot/scripts/windows/brain-model.json | ConvertFrom-Json
           .github/windows/brain-measure.ps1 -BinDir (Join-Path $env:RUNNER_TEMP 'brain-bin') `
@@ -498,11 +522,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Read the pin of the tiny model
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+
+      - name: Check the pin of the tiny model (the URL names a revision; size and SHA-256 must match brain-probe.json)
         run: |
-          curl -sSI https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf | grep -i "^x-repo-commit\|^x-linked-etag\|^x-linked-size\|^HTTP"
-          curl -sSL -o t.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
-          ls -l t.gguf; sha256sum t.gguf; head -c 4 t.gguf; echo
+          url=$(jq -r .url openbot/scripts/windows/brain-probe.json)
+          want=$(jq -r .sha256 openbot/scripts/windows/brain-probe.json)
+          size=$(jq -r .size openbot/scripts/windows/brain-probe.json)
+          curl -sSfL -o t.gguf "$url"
+          got=$(sha256sum t.gguf | cut -d' ' -f1)
+          echo "url $url"; echo "size $(stat -c %s t.gguf) want $size"; echo "sha256 $got want $want"
+          [ "$got" = "$want" ] && [ "$(stat -c %s t.gguf)" = "$size" ] && echo "PIN OK"
 
   launcher:
     if: github.event_name != 'workflow_dispatch' || inputs.only == '' || inputs.only == 'launcher'

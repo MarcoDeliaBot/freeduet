@@ -12,7 +12,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ModelFile,
     [Parameter(Mandatory = $true)][string]$CatalogFile,
     [Parameter(Mandatory = $true)][string]$OutFile,
-    [int[]]$Threads = @(1, 2, 4),
+    [int[]]$Threads = @(2, 4),
     [int]$Port = 8190,
     [string]$Label = 'fork'
 )
@@ -66,9 +66,9 @@ function Invoke-Chat {
     return Invoke-RestMethod -Uri "http://127.0.0.1:$Port/v1/chat/completions" -Method Post -ContentType 'application/json' -Body $json -NoProxy -TimeoutSec $TimeoutSec
 }
 function Measure-Prompt {
-    param([string]$Text, [int]$MaxTokens = 48)
+    param([string]$Text, [int]$MaxTokens = 48, [int]$TimeoutSec = 900)
     $wall = [System.Diagnostics.Stopwatch]::StartNew()
-    $r = Invoke-Chat -Body @{ model = $catalog.alias; messages = @(@{ role = 'user'; content = $Text }); max_tokens = $MaxTokens; temperature = 0; stream = $false }
+    $r = Invoke-Chat -Body @{ model = $catalog.alias; messages = @(@{ role = 'user'; content = $Text }); max_tokens = $MaxTokens; temperature = 0; stream = $false } -TimeoutSec $TimeoutSec
     $wall.Stop()
     $t = $r.timings
     return [ordered]@{
@@ -110,26 +110,32 @@ foreach ($t in $Threads) {
     if ($loaded) { $row.kernel = $loaded.Matches[0].Value }
     $row.short = Measure-Prompt -Text 'Say hello in five words.'
     Write-Line ("  short: {0} prompt tokens, first token {1} s, {2} tok/s" -f $row.short.promptTokens, $row.short.firstTokenSec, $row.short.generateTokPerSec)
-    if ($t -eq ($Threads | Measure-Object -Maximum).Maximum -or $t -eq $report.machine.cores) {
-        $row.long = Measure-Prompt -Text $long -MaxTokens 16
-        Write-Line ("  3k prompt: {0} prompt tokens, first token {1} s, prompt {2} tok/s" -f $row.long.promptTokens, $row.long.firstTokenSec, $row.long.promptTokPerSec)
-    }
     $p = Get-Process -Id $script:Server.Id
     $row.workingSetMB = [math]::Round($p.WorkingSet64 / 1MB); $row.privateMB = [math]::Round($p.PrivateMemorySize64 / 1MB); $row.peakWorkingSetMB = [math]::Round($p.PeakWorkingSet64 / 1MB)
     Write-Line ("  memory: working set {0} MB, private {1} MB, peak {2} MB" -f $row.workingSetMB, $row.privateMB, $row.peakWorkingSetMB)
     $report.runs += $row
     if ($t -eq $report.machine.cores -or ($t -eq ($Threads | Measure-Object -Maximum).Maximum -and -not $report.chat)) {
         # One plain chat completion and one tool call, with the server that is up.
+        try {
         $chat = Invoke-Chat -Body @{ model = $catalog.alias; messages = @(@{ role = 'user'; content = 'Reply with the single word: pong' }); max_tokens = 16; temperature = 0 }
         $report.chat = [ordered]@{ ok = ($chat.choices[0].message.content.Length -gt 0); reply = [string]$chat.choices[0].message.content; finish = $chat.choices[0].finish_reason }
         Write-Line "  chat: ok=$($report.chat.ok) reply='$($report.chat.reply)'"
         $tools = @(@{ type = 'function'; function = @{ name = 'get_weather'; description = 'Get the current weather of a city.'
             parameters = @{ type = 'object'; properties = @{ city = @{ type = 'string'; description = 'City name' } }; required = @('city') } } })
-        $call = Invoke-Chat -Body @{ model = $catalog.alias; messages = @(@{ role = 'user'; content = 'What is the weather in Rome right now? Use the tool.' }); tools = $tools; tool_choice = 'auto'; max_tokens = 120; temperature = 0 }
+        $call = Invoke-Chat -Body @{ model = $catalog.alias; messages = @(@{ role = 'user'; content = 'What is the weather in Rome right now? Use the tool.' }); tools = $tools; tool_choice = 'auto'; max_tokens = 80; temperature = 0 }
         $tc = $call.choices[0].message.tool_calls
         $toolArgs = $null; try { $toolArgs = ($tc[0].function.arguments | ConvertFrom-Json) } catch { }
         $report.toolCall = [ordered]@{ ok = ($null -ne $tc -and $tc[0].function.name -eq 'get_weather' -and $null -ne $toolArgs -and $toolArgs.city); name = [string]$tc[0].function.name; arguments = [string]$tc[0].function.arguments; finish = $call.choices[0].finish_reason }
         Write-Line "  tool call: ok=$($report.toolCall.ok) name=$($report.toolCall.name) arguments=$($report.toolCall.arguments)"
+        } catch { $report.chatError = $_.Exception.Message; Write-Line "  chat or tool call failed: $($_.Exception.Message)" }
+    }
+    if ($t -eq ($Threads | Measure-Object -Maximum).Maximum -or $t -eq $report.machine.cores) {
+        # About 3,000 tokens. The short prompt read at well under 1 token/s on this runner, so this one may not finish: it is given
+        # 15 minutes and a timeout is recorded as a result, not an error.
+        try {
+            $row.long = Measure-Prompt -Text $long -MaxTokens 16 -TimeoutSec 900
+            Write-Line ("  3k prompt: {0} prompt tokens, first token {1} s, prompt {2} tok/s" -f $row.long.promptTokens, $row.long.firstTokenSec, $row.long.promptTokPerSec)
+        } catch { $row.longError = $_.Exception.Message; Write-Line "  3k prompt: no answer within 15 minutes ($($_.Exception.Message))" }
     }
     Stop-Brain
 }

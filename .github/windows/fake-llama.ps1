@@ -56,6 +56,19 @@ Bun.serve({
       if (!req.headers.get("range")) return new Response(f);
       return new Response(f.slice(0), { status: 206, headers: { "Content-Range": `bytes 0-${f.size - 1}/${f.size}` } });
     }
+    // 416 once: answers 416 to a Range request, the whole file to a plain one. always416: 416 to everything.
+    if (url.pathname === "/always416/fake.gguf") return new Response("no", { status: 416 });
+    if (url.pathname.startsWith("/416-once/")) {
+      const f = Bun.file(`${folder}/${url.pathname.slice("/416-once/".length)}`);
+      if (req.headers.get("range")) return new Response("no", { status: 416 });
+      return new Response(f);
+    }
+    // A body longer than the pinned size with no Content-Length (chunked): 5000 bytes more than the file.
+    if (url.pathname.startsWith("/oversize/")) {
+      const f = Bun.file(`${folder}/${url.pathname.slice("/oversize/".length)}`);
+      const total = f.size + 5000; let sent = 0;
+      return new Response(new ReadableStream({ pull(c) { if (sent >= total) { c.close(); return; } const n = Math.min(65536, total - sent); c.enqueue(new Uint8Array(n)); sent += n; } }));
+    }
     const file = Bun.file(`${folder}/${url.pathname.slice(1)}`);
     if (!(await file.exists())) return new Response("no", { status: 404 });
     const range = /^bytes=(\d+)-$/.exec(req.headers.get("range") ?? "");

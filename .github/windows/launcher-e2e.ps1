@@ -311,12 +311,36 @@ if (-not $SkipBrain) {
     $smallPath = Join-Path $OutDir 'brain-catalog-small.json'; [System.IO.File]::WriteAllText($smallPath, ($small | ConvertTo-Json), $noBom)
     $smallRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $smallPath)
     Check 'brain install refuses a file larger than the pinned size and keeps nothing' { ($smallRun.Code -eq 1) -and ($smallRun.Output -like '*not the pinned*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    $partBytes = [byte[]]$bytes[0..(1MB - 1)]
+    $chunked = $catalog.Clone(); $chunked.url = "http://127.0.0.1:$filePort/oversize/fake.gguf"
+    $chunkedPath = Join-Path $OutDir 'brain-catalog-oversize.json'; [System.IO.File]::WriteAllText($chunkedPath, ($chunked | ConvertTo-Json), $noBom)
+    $chunkRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $chunkedPath)
+    Check 'brain install refuses a body longer than the pinned size sent with no Content-Length, and leaves no file' { ($chunkRun.Code -eq 1) -and ($chunkRun.Output -like '*more than the pinned*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    $a416 = $catalog.Clone(); $a416.url = "http://127.0.0.1:$filePort/always416/fake.gguf"
+    $a416Path = Join-Path $OutDir 'brain-catalog-always416.json'; [System.IO.File]::WriteAllText($a416Path, ($a416 | ConvertTo-Json), $noBom)
+    [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), $partBytes)
+    $a416Run = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $a416Path)
+    Check 'brain install, on a 416 that comes again after starting from zero, refuses and leaves no file' { ($a416Run.Code -eq 1) -and ($a416Run.Output -like '*HTTP 416*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    $o416 = $catalog.Clone(); $o416.url = "http://127.0.0.1:$filePort/416-once/fake.gguf"
+    $o416Path = Join-Path $OutDir 'brain-catalog-416once.json'; [System.IO.File]::WriteAllText($o416Path, ($o416 | ConvertTo-Json), $noBom)
+    [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), $partBytes)
+    $o416Run = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig, '-BrainCatalog', $o416Path)
+    Check 'brain install, on a 416 for the resume, starts again from zero and ends with the checked file' { ($o416Run.Code -eq 0) -and ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $brainData 'fake.gguf')).Hash.ToLower() -eq $modelSha) -and -not (Test-Path -LiteralPath (Join-Path $brainData 'fake.gguf.part')) }
+    # Put the folder back as it was before the checks that follow (they expect a fresh install).
+    Remove-Item -LiteralPath (Join-Path $brainData 'fake.gguf'), (Join-Path $brainData 'brain.json') -Force -ErrorAction SilentlyContinue
     # The load test: a program that dies at model load stops the install BEFORE the big download.
     $crash = Join-Path $fakeDir 'crash.txt'
     [System.IO.File]::WriteAllText($crash, 'x')
     $crashRun = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig)
     Remove-Item -LiteralPath $crash -Force
     Check 'brain install stops at the model-load test when llama-server.exe dies, and downloads nothing' { ($crashRun.Code -eq 1) -and ($crashRun.Output -like '*cannot load a model*Nothing was downloaded*') -and (@(Get-ChildItem -LiteralPath $brainData -Filter 'fake.gguf*' -ErrorAction SilentlyContinue).Count -eq 0) }
+    $planted = Join-Path $fakeDir 'planted.dll'
+    [System.IO.File]::WriteAllBytes($planted, [byte[]](1, 2, 3))
+    $plantedRun = Invoke-Launcher -Arguments @('brain', 'probe', '-Config', $brainConfig)
+    Remove-Item -LiteralPath $planted -Force
+    Check 'brain probe refuses a pinned program with a DLL that SHA256SUMS.txt does not list, and runs nothing' { ($plantedRun.Code -eq 1) -and ($plantedRun.Output -like '*planted.dll*') }
+    $probeRun = Invoke-Launcher -Arguments @('brain', 'probe', '-Config', $brainConfig)
+    Check 'brain probe loads the test model with the program and says so, and warns that the test model is from the person''s own catalogue' { ($probeRun.Code -eq 0) -and ($probeRun.Output -like '*The test passed*') -and ($probeRun.Output -like '*brainProbeCatalog*') }
     [System.IO.File]::WriteAllBytes((Join-Path $brainData 'fake.gguf.part'), [byte[]]$bytes[0..(1MB - 1)])
     Remove-Item -LiteralPath $fileLog -Force -ErrorAction SilentlyContinue
     $inst = Invoke-Launcher -Arguments @('brain', 'install', '-Config', $brainConfig)
@@ -350,6 +374,19 @@ if (-not $SkipBrain) {
     $stopB = Invoke-Launcher -Arguments @('stop')
     Start-Sleep -Seconds 2
     Check 'stop ends the brain too, and its port is free' { ($stopB.Code -eq 0) -and (Test-PortFree -Port 8190) }
+    # Another program holds the brain's port before start: the brain is not started and the card is not connected.
+    $null = Invoke-Launcher -Arguments @('brain', 'on', '-Config', $brainConfig)
+    $holder = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 8190)
+    $holder.Start()
+    try {
+      $held = Invoke-Launcher -Arguments @('start', '-Config', $brainConfig) -TimeoutSeconds 420
+      $stHeld = Read-State -Path (Join-Path $dataDir 'run\state.json')
+      $mapHeld = Read-EnvFile -Path $envPath
+      $panelHeld = Get-Http -Url "http://127.0.0.1:$($stHeld.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapHeld['MANAGED_AGENT_TOKEN'] }
+      $cardHeld = @(($panelHeld.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
+      Check 'with the brain port held by another program, start says the brain was not started, FreeDuet goes on, and the card is not connected' { ($held.Code -eq 0) -and ($held.Output -like '*brain: not started*') -and ($null -eq $stHeld.brain) -and (-not $cardHeld.enabled) -and $holder.Server.IsBound }
+    } finally { $holder.Stop() }
+    $null = Invoke-Launcher -Arguments @('stop')
     # With the brain off the launcher is what it was: start must not run it and the card is left alone.
     $null = Invoke-Launcher -Arguments @('brain', 'off', '-Config', $brainConfig)
     $null = Test-Running 'brain off again' $brainConfig

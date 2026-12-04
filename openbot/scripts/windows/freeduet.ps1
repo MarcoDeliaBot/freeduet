@@ -652,9 +652,11 @@ function Get-BrainSpec {
 }
 
 function Get-BrainProbeSpec {
+    # The test model's catalogue; Custom is true when the person's own (brainProbeCatalog) replaces the shipped one.
     param($Context)
-    $path = [string](Resolve-Setting $null $Context.Cfg 'brainProbeCatalog' (Join-Path $PSScriptRoot 'brain-probe.json'))
-    return (Get-BrainCatalog -Path $path)
+    $default = Join-Path $PSScriptRoot 'brain-probe.json'
+    $path = [string](Resolve-Setting $null $Context.Cfg 'brainProbeCatalog' $default)
+    return @{ Spec = (Get-BrainCatalog -Path $path); Custom = ($path -ne $default) }
 }
 
 function Get-LlamaServerPath {
@@ -800,7 +802,12 @@ function Invoke-Brain {
         }
         'probe' {
             $exe = Get-LlamaServerPath -Context $ctx -Required $true
-            $load = Invoke-BrainProbe -ExePath $exe -Spec (Get-BrainProbeSpec -Context $ctx) -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+            $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null))
+            if (-not $bin.Ok) { throw "llama-server.exe is not the pinned build: $($bin.Detail)." }
+            if (-not $bin.Pinned) { Say "  program: $exe is UNVERIFIED ($($bin.Detail))" 'Yellow' }
+            $probeSpec = Get-BrainProbeSpec -Context $ctx
+            if ($probeSpec.Custom) { Say '  test model: from your own catalogue (brainProbeCatalog), not the shipped one' 'Yellow' }
+            $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
             if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail))." }
             Say "The test passed: $($load.Detail)" 'Green'
         }
@@ -827,7 +834,9 @@ function Invoke-Brain {
             if (-not (Test-Path -LiteralPath $model) -and $free -lt $needed) { throw ("Not enough free disk space for the model: {0:n1} GB free, {1:n1} GB needed." -f ($free / 1e9), ($needed / 1e9)) }
             if ($s.Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
             if (-not (Test-Path -LiteralPath $model)) {
-                $load = Invoke-BrainProbe -ExePath $exe -Spec (Get-BrainProbeSpec -Context $ctx) -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+                $probeSpec = Get-BrainProbeSpec -Context $ctx
+                if ($probeSpec.Custom) { Say '  test model: from your own catalogue (brainProbeCatalog), not the shipped one' 'Yellow' }
+                $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
                 if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail)). Nothing was downloaded." }
                 Say "  test: $($load.Detail)"
             }
