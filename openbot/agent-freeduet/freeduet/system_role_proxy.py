@@ -510,7 +510,8 @@ class SystemRoleProxy:
         output = got["completion"]
         if has_total:
             output = max(output, got["total"] - got["prompt"])
-        write = got.get("cache_write") if host_of(self._base) == openai_bridge.MOONSHOT_HOST else None  # D304: only a host that names the field
+        host = host_of(self._base)
+        write = got.get("cache_write") if host == openai_bridge.MOONSHOT_HOST else 0 if host == openai_bridge.ANTHROPIC_LAYER_HOST else None  # D304: Moonshot names the field; Anthropic's layer has no caching
         known = isinstance(write, int) and not isinstance(write, bool)
         self._meter.add(got["prompt"], output, got["cached"] or 0, write if known else 0, split_known=known)
 

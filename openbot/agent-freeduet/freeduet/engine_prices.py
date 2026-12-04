@@ -130,11 +130,12 @@ def cache_counts(usage: Any, base_url: str | None) -> tuple[Any, Any]:
     write is returned ONLY for a host whose page names the field (Moonshot: `prompt_tokens_details.cache_write_tokens`); for any other
     host it is None, which the meter counts as "split unknown" and bills at the dearer of the input and the cache-write price."""
     details = usage.get("prompt_tokens_details") if isinstance(usage, Mapping) else None
-    if not isinstance(details, Mapping):
-        return 0, None
+    details = details if isinstance(details, Mapping) else {}
     read = details.get("cached_tokens") or 0
-    write = details.get("cache_write_tokens") if host_of(base_url) == MOONSHOT_HOST else None
-    return read, write
+    host = host_of(base_url)
+    if host == "api.anthropic.com":
+        return read, 0  # Anthropic's OpenAI-compatibility layer has no prompt caching (its page), and the bridge drops cache_control: no writes
+    return read, (details.get("cache_write_tokens") if host == MOONSHOT_HOST else None)
 
 
 def priced_hosts(path: Path | None = None) -> frozenset[str]:

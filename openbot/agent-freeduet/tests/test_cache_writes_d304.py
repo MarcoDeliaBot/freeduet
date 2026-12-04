@@ -126,11 +126,14 @@ def test_the_assistant_path_counts_the_same_way():
         assert (meter.input, meter.cache_read, meter.cache_write, meter.unsplit) == expect
 
 
-def test_anthropic_layer_keeps_its_known_zero_split():
+def test_anthropic_layer_keeps_its_known_zero_split(monkeypatch):
     # The layer has no prompt caching and the bridge drops cache_control: its requests count no writes, and nothing is "unsplit".
+    meter, _ = _through_the_hop(monkeypatch, "api.anthropic.com", {"prompt_tokens": 500, "completion_tokens": 5, "total_tokens": 505})
+    assert (meter.input, meter.cache_write, meter.unsplit) == (500, 0, 0)
+    assert turn_cost(price_row("https://api.anthropic.com/v1", "claude-sonnet-5-5"), meter) == (500 * Decimal(2) + 5 * Decimal(10)) / 1_000_000
     meter = UsageMeter()
-    meter.add(500, 5, 0, 0)
-    assert (meter.cache_write, meter.unsplit) == (0, 0)
+    assistants._meter_openai(meter, {"usage": {"prompt_tokens": 500, "completion_tokens": 5}}, None, "https://api.anthropic.com/v1")
+    assert meter.unsplit == 0
 
 
 # ── 2. Kimi K3 request parameters ──────────────────────────────────────────────────────────────────

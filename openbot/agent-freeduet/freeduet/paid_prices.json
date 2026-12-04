@@ -1,7 +1,7 @@
 {
   "currency": "USD",
   "unit": "per 1,000,000 tokens",
-  "about": "D287. The price of one model at one provider, copied from the provider's own pricing page on the date written in `read_on`. FreeDuet works a paid turn's cost out from the tokens the provider returned times these numbers; a model that is not in this file is refused before it runs. A price that changes at the provider is wrong here until someone reads the page again and changes the row and its date. `cached_input` is the price of input served from the provider's cache; a null `cache_write` means the provider lists no separate price for writing the cache (a turn that reports cache-write tokens for such a row has an unknown cost). Models whose price depends on the prompt length carry the HIGHER price on every request, so the cost is never under-counted. Rows of Google AI Studio take the highest value on the page for each field (the audio column for the Flash models, the over-200k tier for the Pro models); the context-caching storage fee per hour is not counted (FreeDuet does not create explicit caches).",
+  "about": "D287. The price of one model at one provider, copied from the provider's own pricing page on the date written in `read_on`. FreeDuet works a paid turn's cost out from the tokens the provider returned times these numbers; a model that is not in this file is refused before it runs. A price that changes at the provider is wrong here until someone reads the page again and changes the row and its date. `cached_input` is the price of input served from the provider's cache; a null `cache_write` means the provider lists no separate price for writing the cache (a turn that reports cache-write tokens for such a row has an unknown cost). Models whose price depends on the prompt length carry the HIGHER price on every request, so the cost is never under-counted. Rows of Google AI Studio take the highest value on the page for each field (the audio column for the Flash models, the over-200k tier for the Pro models); the context-caching storage fee per hour is not counted (FreeDuet does not create explicit caches). Z.ai's \"Cached Input Storage\" is listed as \"Limited-time Free\" and is not counted: the Z.ai rows must be read again, and a storage price added, when Z.ai starts to charge it. Cache-write tokens are counted at the row's `cache_write` price when the provider reports them (Kimi: `prompt_tokens_details.cache_write_tokens`); where it does not (OpenAI's Chat Completions usage names no such field on the pages read), every input token that is not a cache read is billed at the dearer of `input` and `cache_write` (D304).",
   "rows": [
     {
       "host": "api.z.ai",
@@ -298,7 +298,7 @@
       "output": "12.00",
       "source": "https://docs.x.ai/docs/models",
       "read_on": "2026-12-04",
-      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. us.api.x.ai is billed 1.1 times these and has no row, so it is refused."
+      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. An earlier reading through a search (4 December 2026; docs.x.ai/docs/pricing, \"US Regional Endpoint Pricing\") said that us.api.x.ai is billed 1.1 times these; that line is not on the page that was read in full (docs.x.ai/docs/models), so it is unverified. us.api.x.ai has no row and is refused."
     },
     {
       "host": "api.x.ai",
@@ -309,7 +309,7 @@
       "output": "12.00",
       "source": "https://docs.x.ai/docs/models",
       "read_on": "2026-12-04",
-      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. us.api.x.ai is billed 1.1 times these and has no row, so it is refused."
+      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. An earlier reading through a search (4 December 2026; docs.x.ai/docs/pricing, \"US Regional Endpoint Pricing\") said that us.api.x.ai is billed 1.1 times these; that line is not on the page that was read in full (docs.x.ai/docs/models), so it is unverified. us.api.x.ai has no row and is refused."
     },
     {
       "host": "api.x.ai",
@@ -320,7 +320,7 @@
       "output": "5.00",
       "source": "https://docs.x.ai/docs/models",
       "read_on": "2026-12-04",
-      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. us.api.x.ai is billed 1.1 times these and has no row, so it is refused."
+      "note": "Global endpoint api.x.ai only. The page's rows for 200k prompt tokens or more (its short-prompt rows are half as much), applied to every request; no cache-write price is listed. An earlier reading through a search (4 December 2026; docs.x.ai/docs/pricing, \"US Regional Endpoint Pricing\") said that us.api.x.ai is billed 1.1 times these; that line is not on the page that was read in full (docs.x.ai/docs/models), so it is unverified. us.api.x.ai has no row and is refused."
     },
     {
       "host": "api.moonshot.ai",
