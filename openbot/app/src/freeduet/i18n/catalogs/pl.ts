@@ -4723,6 +4723,7 @@ export const pl: Catalog<typeof EN> = {
     "FreeDuet potrzebuje AI, by odpowiadać. Wybierz jedno: każde jest o jedno kliknięcie stąd.",
   "connect.chat.choices": "Sposoby połączenia AI",
   "engines.providers.blurb.xai": "Grok na Twoich środkach xAI.",
+  "engines.providers.blurb.kimi-api": "Kimi na Twoich środkach Moonshot.",
   "engines.providers.blurb.openai-api": "API OpenAI na Twoich środkach.",
   "engines.providers.blurb.zai-paid": "Płatne modele Z.ai na Twoich środkach.",
   "engines.providers.blurb.google-paid":

@@ -4439,6 +4439,7 @@ export const ko: Catalog<typeof EN> = {
     "FreeDuet이 답하려면 AI가 필요합니다. 하나를 고르세요. 모두 한 번의 클릭입니다.",
   "connect.chat.choices": "AI를 연결하는 방법",
   "engines.providers.blurb.xai": "내 xAI 크레딧으로 쓰는 Grok.",
+  "engines.providers.blurb.kimi-api": "내 Moonshot 크레딧으로 쓰는 Kimi.",
   "engines.providers.blurb.openai-api": "내 크레딧으로 쓰는 OpenAI API.",
   "engines.providers.blurb.zai-paid": "내 크레딧으로 쓰는 Z.ai 유료 모델.",
   "engines.providers.blurb.google-paid":

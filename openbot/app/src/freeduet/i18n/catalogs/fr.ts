@@ -4675,6 +4675,7 @@ export const fr: Catalog<typeof EN> = {
     "FreeDuet a besoin d'une IA pour répondre. Choisis-en une : chacune est à un clic.",
   "connect.chat.choices": "Façons de connecter une IA",
   "engines.providers.blurb.xai": "Grok avec tes propres crédits xAI.",
+  "engines.providers.blurb.kimi-api": "Kimi avec tes propres crédits Moonshot.",
   "engines.providers.blurb.openai-api":
     "L'API d'OpenAI avec tes propres crédits.",
   "engines.providers.blurb.zai-paid":

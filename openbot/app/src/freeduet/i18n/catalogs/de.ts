@@ -4645,6 +4645,8 @@ export const de: Catalog<typeof EN> = {
     "FreeDuet braucht eine KI zum Antworten. Wähle eine: jede ist einen Klick entfernt.",
   "connect.chat.choices": "Wege, eine KI zu verbinden",
   "engines.providers.blurb.xai": "Grok mit deinem eigenen xAI-Guthaben.",
+  "engines.providers.blurb.kimi-api":
+    "Kimi mit deinem eigenen Moonshot-Guthaben.",
   "engines.providers.blurb.openai-api":
     "Die OpenAI-API mit deinem eigenen Guthaben.",
   "engines.providers.blurb.zai-paid":
