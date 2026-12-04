@@ -23,7 +23,7 @@ $script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230 }
 
 # The setting names a config file may hold, and the launcher parameter each one stands for.
 $script:ConfigKeys = @('dataDir', 'postgresBin', 'pgvectorDir', 'bun', 'python', 'claude', 'appDist', 'serverPort', 'postgresPort', 'agentPort',
-    'llamaServer', 'llamaServerSha256', 'brainPort', 'brainThreads', 'brainCatalog')
+    'llamaServer', 'llamaServerSha256', 'brainPort', 'brainThreads', 'brainCatalog', 'brainProbeCatalog')
 
 # Names every child may have from the launcher's own environment: where Windows keeps itself and the person's
 # profile, and the program search path. Nothing here is a credential.
