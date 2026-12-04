@@ -200,6 +200,17 @@ describe("refusals", () => {
     expect(run(root, ["--dry-run", "--repeat", "three"]).code).toBe(2);
   });
 
+  test("--timeout is passed to the runner in seconds, and refused unless a whole number of at least 1", () => {
+    const root = tree(GOOD_ENV);
+    const result = run(root, ["--dry-run", "--timeout", "600"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("run.ts --repeat 3 --timeout 600");
+    expect(run(root, ["--dry-run"]).out).not.toContain("--timeout");
+    for (const value of ["0", "ten", "1.5", "-5", ""])
+      expect(run(root, ["--dry-run", "--timeout", value]).code).toBe(2);
+    expect(run(root, ["--dry-run", "--timeout"]).code).toBe(2);
+  });
+
   test("refuses an unknown argument and a value that is missing", () => {
     const root = tree(GOOD_ENV);
     expect(run(root, ["--dry-run", "--reset-everything"]).code).toBe(2);
