@@ -268,6 +268,7 @@ export const PROVIDER_IDS = [
   "anthropic-api",
   // D286, opened by D287 for the providers whose price page was read: the person's own API credits (engine_panel.py).
   "xai",
+  "kimi-api", // D299: built and blocked (no_price) until its price page is read
   "openai-api",
   "zai-paid",
   "google-paid",

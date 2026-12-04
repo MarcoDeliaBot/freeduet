@@ -4703,6 +4703,7 @@ export const ru: Catalog<typeof EN> = {
     "FreeDuet нужен ИИ для ответов. Выберите один: каждый в одном клике.",
   "connect.chat.choices": "Способы подключить ИИ",
   "engines.providers.blurb.xai": "Grok на ваших кредитах xAI.",
+  "engines.providers.blurb.kimi-api": "Kimi на ваших кредитах Moonshot.",
   "engines.providers.blurb.openai-api": "API OpenAI на ваших кредитах.",
   "engines.providers.blurb.zai-paid": "Платные модели Z.ai на ваших кредитах.",
   "engines.providers.blurb.google-paid": "Gemini в проекте Google с биллингом.",
