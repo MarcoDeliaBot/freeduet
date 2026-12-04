@@ -9,9 +9,8 @@
  *  - NAMING exists only in Intelligence mode. In SSE mode (FREEDUET_INTELLIGENCE=off) the option is
  *    not even in the runtime's types and the run route starts one run, which is read here from a
  *    real first message. In Intelligence mode the runtime is built with `generateThreadNames: false`.
- *  - SUGGESTION (`agent/<id>/suggest`) is answered in either mode by running the Bot from the same
- *    map on the caller's messages. That is NOT closed here: see the last test, which records it, and
- *    `docs/M1_PLAN.md` section 239.
+ *  - SUGGESTION (`agent/<id>/suggest`) would run the Bot from the same map on the caller's
+ *    messages, in either mode. It is refused with 404 by a runtime hook (`docs/M1_PLAN.md` section 239).
  */
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
@@ -126,12 +125,17 @@ describe("SSE mode (FREEDUET_INTELLIGENCE=off)", () => {
     expect(runs.map((run) => run.messages)).toEqual([["Hello"]]);
   });
 
-  test("FINDING, not closed here: a suggestion request runs the Bot from the same map on the caller's messages", async () => {
+  test("a suggestion request answers 404 and starts no run (closed server-side, D302)", async () => {
     const response = await post("/agent/bot/suggest", input("Anything at all"));
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(404);
     await response.text();
-    // The agent that ran is the one the per-request map holds, built exactly as for a person's run.
-    expect(runs.map((run) => run.messages)).toEqual([["Anything at all"]]);
+    await new Promise((done) => setTimeout(done, 200));
+    expect(runs).toEqual([]);
+    // The normal chat path is unchanged.
+    const chat = await post("/agent/bot/run", input("Hello"));
+    expect(chat.status).toBe(200);
+    await chat.text();
+    expect(runs.map((run) => run.messages)).toEqual([["Hello"]]);
   });
 });
 
@@ -146,5 +150,33 @@ describe("Intelligence mode", () => {
       identifyActor,
     );
     expect(mounted.runtime.generateThreadNames).toBe(false);
+  });
+
+  test("a suggestion request answers 404 and starts no run", async () => {
+    runs.length = 0;
+    const config = loadConfig(testEnvironment());
+    const mounted = mountCopilotRuntime(
+      config,
+      resolver,
+      identifyUser,
+      identifyActor,
+    );
+    const response = await mounted.handler.fetch(
+      new Request("http://localhost/api/copilotkit/agent/bot/suggest", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          threadId: "t",
+          runId: "r",
+          messages: [{ id: "m", role: "user", content: "x" }],
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        }),
+      }),
+    );
+    expect(response.status).toBe(404);
+    expect(runs).toEqual([]);
   });
 });

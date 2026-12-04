@@ -1992,6 +1992,17 @@ export function mountCopilotRuntime(
        * not name gets no CORS headers and the browser keeps the answer from the page.
        */
       cors: { origin: corsOrigin(config) },
+      hooks: {
+        /*
+         * The runtime's suggestion route runs the Bot, with its tools, on whatever messages the
+         * caller sent, in either mode, outside any thread (upstream #997, D302). The app never
+         * calls it, so it answers 404 like a route the runtime does not have, and no run starts.
+         */
+        onBeforeHandler: ({ route }) => {
+          if (route.method === "agent/suggest")
+            throw Response.json({ error: "Not found" }, { status: 404 });
+        },
+      },
     }),
     learning,
     /**
