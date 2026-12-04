@@ -14,7 +14,7 @@
 # Output folder (-OutDir): the program and its DLLs, the three licences, BUILD.txt (what was built from what) and
 # SHA256SUMS.txt (one line per file), and next to it the zip with its own SHA-256 line.
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('fork', 'openset')][string]$Variant,
+    [Parameter(Mandatory = $true)][ValidateSet('fork', 'md', 'static', 'openset')][string]$Variant,
     [Parameter(Mandatory = $true)][string]$OutDir
 )
 $ErrorActionPreference = 'Continue'
@@ -61,13 +61,20 @@ Write-Host "Visual Studio: $vs"
 
 $cmakeArgs = @(
     '-S', ('"' + $fork + '"'), '-B', ('"' + (Join-Path $work 'build') + '"'), '-G', 'Ninja',
-    '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_SHARED_LIBS=ON',
-    '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',        # the C runtime inside the files: no Visual C++ redistributable needed
-    '-DGGML_NATIVE=OFF', '-DGGML_BACKEND_DL=ON', '-DGGML_CPU_ALL_VARIANTS=ON', '-DGGML_OPENMP=OFF', '-DGGML_CCACHE=OFF',
+    '-DCMAKE_BUILD_TYPE=Release',
+    '-DGGML_NATIVE=OFF', '-DGGML_OPENMP=OFF', '-DGGML_CCACHE=OFF',
     '-DLLAMA_BUILD_TESTS=OFF', '-DLLAMA_BUILD_EXAMPLES=OFF', '-DLLAMA_BUILD_TOOLS=ON', '-DLLAMA_BUILD_SERVER=ON',
     '-DLLAMA_BUILD_UI=OFF', '-DLLAMA_USE_PREBUILT_UI=OFF',                            # no web page: the launcher starts it with --no-webui, and the build downloads nothing
     '-DLLAMA_OPENSSL=OFF'                                 # the server only listens on loopback and never fetches a model itself
 )
+# fork: static C runtime in every DLL (/MT) and the kernel levels as DLLs. md: the shared C runtime (/MD), so the DLLs share one heap
+# (the 0xC0000409 at model load of the first builds may be a free across DLLs with separate runtimes). static: one exe, no DLLs, one AVX2 CPU backend.
+if ($Variant -eq 'static') {
+    $cmakeArgs += @('-DBUILD_SHARED_LIBS=OFF', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DGGML_BACKEND_DL=OFF', '-DGGML_CPU_ALL_VARIANTS=OFF', '-DGGML_AVX2=ON', '-DGGML_FMA=ON', '-DGGML_F16C=ON', '-DGGML_BMI2=ON', '-DGGML_AVX512=OFF')
+} else {
+    $runtime = 'MultiThreaded'; if ($Variant -eq 'md') { $runtime = 'MultiThreadedDLL' }
+    $cmakeArgs += @('-DBUILD_SHARED_LIBS=ON', "-DCMAKE_MSVC_RUNTIME_LIBRARY=$runtime", '-DGGML_BACKEND_DL=ON', '-DGGML_CPU_ALL_VARIANTS=ON')
+}
 if ($Variant -eq 'openset') { $cmakeArgs += @('-DCMAKE_C_COMPILER=clang-cl', '-DCMAKE_CXX_COMPILER=clang-cl') }
 $bat = Join-Path $work 'build.cmd'
 @"
