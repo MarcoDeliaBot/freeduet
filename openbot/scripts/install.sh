@@ -111,8 +111,8 @@ Installs what FreeDuet needs on Ubuntu 22.04, 24.04 or 26.04, then starts it (sc
                       Changes nothing. Exit status 5 and one line of evidence when there is one (and a second line: running,
                       not running or unknown), 0 when not.
   --ignore-existing   Go on although a leftover was found (one you know is dead). It goes past a leftover only when the
-                      check could list Docker's containers and saw none running. Type it yourself: install.ps1 and
-                      the app never pass it.
+                      check could list Docker's containers and saw none running, or Docker is not installed. Type it
+                      yourself: install.ps1 and the app never pass it.
   -h, --help          This text.
 
 It never touches your Claude sign-in: that stays your own step, after the start.

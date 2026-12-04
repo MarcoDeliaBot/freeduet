@@ -11,6 +11,7 @@
 #   --repeat N        runs per case (default 3)
 #   --id a,b          passed to evals/team/run.ts (optional)
 #   --member name     passed to evals/team/run.ts (optional)
+#   --timeout S       seconds for each turn, passed to evals/team/run.ts as --timeout S (optional; whole number, at least 1)
 #   --dry-run         prints the steps, runs none, writes nothing
 #   --status          the newest run: its status line, the time of its last log line, PASS/FAIL/SKIP/UNGRADED counts
 #
@@ -43,7 +44,7 @@ WAIT_SECONDS="${FREEDUET_EVAL_WAIT_SECONDS:-300}"
 
 usage() {
   cat <<'EOF'
-usage: freeduet-eval-detached.sh [--repeat N] [--id a,b] [--member name] [--dry-run]
+usage: freeduet-eval-detached.sh [--repeat N] [--id a,b] [--member name] [--timeout S] [--dry-run]
        freeduet-eval-detached.sh --status
 EOF
 }
@@ -144,15 +145,18 @@ MODE=run
 REPEAT=3
 IDS=""
 MEMBER=""
+TIMEOUT=""
+HAS_TIMEOUT=0
 DRY=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --repeat|--id|--member)
+    --repeat|--id|--member|--timeout)
       [ $# -ge 2 ] || { echo "$1 needs a value" >&2; usage >&2; exit 2; }
       case "$1" in
         --repeat) REPEAT="$2" ;;
         --id) IDS="$2" ;;
         --member) MEMBER="$2" ;;
+        --timeout) TIMEOUT="$2"; HAS_TIMEOUT=1 ;;
       esac
       shift 2
       ;;
@@ -169,6 +173,10 @@ if [ "$MODE" = status ]; then
 fi
 
 [[ "$REPEAT" =~ ^[1-9][0-9]*$ ]] || { echo "--repeat must be a whole number of at least 1" >&2; exit 2; }
+if [ "$HAS_TIMEOUT" = 1 ] && ! [[ "$TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
+  echo "--timeout must be a whole number of seconds, at least 1" >&2
+  exit 2
+fi
 for value in "$IDS" "$MEMBER"; do
   if [ -n "$value" ] && ! [[ "$value" =~ ^[A-Za-z0-9_.,-]+$ ]]; then
     echo "--id and --member take letters, digits, dot, comma, dash and underscore only" >&2
@@ -181,6 +189,7 @@ check_env
 RUNNER=(bun --env-file=openbot/.env.eval evals/team/run.ts --repeat "$REPEAT")
 [ -z "$IDS" ] || RUNNER+=(--id "$IDS")
 [ -z "$MEMBER" ] || RUNNER+=(--member "$MEMBER")
+[ "$HAS_TIMEOUT" = 0 ] || RUNNER+=(--timeout "$TIMEOUT")
 
 if [ "$DRY" = 1 ]; then
   echo "dry run: nothing is executed or written. The steps:"
