@@ -369,6 +369,8 @@ class SystemRoleProxy:
         payload = openai_bridge.to_openai(request, self._pinned, signatures=self._signatures)
         if host_of(self._base) == openai_bridge.ANTHROPIC_LAYER_HOST:
             openai_bridge.for_anthropic_layer(payload)  # D299
+        if host_of(self._base) == openai_bridge.MOONSHOT_HOST:
+            openai_bridge.for_moonshot(payload)  # D304
         if self._meter is not None:
             payload["stream_options"] = {"include_usage": True}
             field = limit_field(self._base)
@@ -508,7 +510,10 @@ class SystemRoleProxy:
         output = got["completion"]
         if has_total:
             output = max(output, got["total"] - got["prompt"])
-        self._meter.add(got["prompt"], output, got["cached"] or 0, 0)
+        host = host_of(self._base)
+        write = got.get("cache_write") if host == openai_bridge.MOONSHOT_HOST else 0 if host == openai_bridge.ANTHROPIC_LAYER_HOST else None  # D304: Moonshot names the field; Anthropic's layer has no caching
+        known = isinstance(write, int) and not isinstance(write, bool)
+        self._meter.add(got["prompt"], output, got["cached"] or 0, write if known else 0, split_known=known)
 
     # -- D277: an upstream that is Gemini Live -----------------------------------------------------
 
