@@ -491,6 +491,19 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+  # D298. One-off, on a Linux runner (no Windows minutes): reads the revision, size and SHA-256 of the tiny test model that the
+  # launcher's load probe uses (ggml-org/tinyllamas, stories260K.gguf, about 1 MB), so they can be pinned in brain-probe.json.
+  brain-probe-pin:
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'brain-probe-pin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the pin of the tiny model
+        run: |
+          curl -sSI https://huggingface.co/ggml-org/tinyllamas/resolve/main/stories260K.gguf | grep -i "^x-repo-commit\|^x-linked-etag\|^x-linked-size\|^HTTP"
+          curl -sSL -o t.gguf https://huggingface.co/ggml-org/tinyllamas/resolve/main/stories260K.gguf
+          ls -l t.gguf; sha256sum t.gguf; head -c 4 t.gguf; echo
+
   launcher:
     if: github.event_name != 'workflow_dispatch' || inputs.only == '' || inputs.only == 'launcher'
     name: launcher end to end on a hosted Windows runner
