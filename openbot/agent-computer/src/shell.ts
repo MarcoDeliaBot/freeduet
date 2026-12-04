@@ -189,7 +189,9 @@ function extraShellEnvNames(raw: string | undefined): readonly string[] {
           type: "computer-shell-env-refused",
           name,
           reason:
-            "runs before every command rather than informing one, so it is never passed",
+            name === "COMPUTER_TOKEN"
+              ? "the computer's own credential: it is never passed to the shell"
+              : "runs before every command rather than informing one, so it is never passed",
         }),
       );
     }

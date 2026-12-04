@@ -14,7 +14,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./db/client";
 import { auditEvents } from "./db/schema";
 import { parsePageLimit } from "./paging";
-import { scrubCommand, scrubSecretShapes } from "./telemetry/scrub";
+import { scrubCommandCapped, scrubSecretShapes } from "./telemetry/scrub";
 
 const sensitiveKeys = new Set([
   "access_token",
@@ -779,7 +779,9 @@ function isSensitiveKey(key: string) {
  */
 export function redactAuditPayload(value: unknown, key?: string): unknown {
   if (typeof value === "string") {
-    return key === "command" ? scrubCommand(value) : scrubSecretShapes(value);
+    return key === "command"
+      ? scrubCommandCapped(value)
+      : scrubSecretShapes(value);
   }
 
   if (Array.isArray(value)) {

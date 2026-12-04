@@ -30,7 +30,7 @@ const TOKEN_SHAPES: RegExp[] = [
 
 /** Names a credential is usually passed under, as an assignment, a flag or a header. */
 const SECRET_NAME =
-  "(?:[A-Za-z0-9_]*(?:PASSWORD|PASSWD|PWD|PASS[_-]?PHRASE|SECRET|TOKEN|API[_-]?KEY|APIKEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIALS?|AUTH)[A-Za-z0-9_]*)";
+  "(?:[A-Za-z0-9_]{0,64}(?:PASSWORD|PASSWD|PWD|PASS[_-]?PHRASE|SECRET|TOKEN|API[_-]?KEY|APIKEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIALS?|AUTH)[A-Za-z0-9_]{0,64})";
 
 const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   // Authorization headers: `Authorization: Bearer x`, `-H "Authorization: Basic x"`.
@@ -136,7 +136,7 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   // Userinfo in any URL: `https://user:pass@host`. The user is optional, because
   // `redis://:pass@host` is how a password-only scheme is written.
   [
-    /((?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
+    /([a-z][a-z0-9+.-]{0,31}:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
     (_m, scheme, user) => `${scheme}${user}:${REDACTED}@`,
   ],
 ];
@@ -174,8 +174,20 @@ export function scrubSecretShapes(text: string): string {
     (_m, lead) => `${lead}${REDACTED}`,
   );
   scrubbed = scrubbed.replace(
-    /((?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
+    /([a-z][a-z0-9+.-]{0,31}:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
     (_m, scheme, user) => `${scheme}${user}:${REDACTED}@`,
   );
   return scrubbed;
+}
+
+/**
+ * The longest command handed to the scrubber (D301). A command is recorded whole, so the scrubber must
+ * not take time that grows with a stranger's input: a longer one is cut here, with a marker, before
+ * scrubbing. What is cut is not kept, so no secret in it survives either.
+ */
+export const MAX_SCRUBBED_COMMAND = 16384;
+
+export function scrubCommandCapped(command: string): string {
+  if (command.length <= MAX_SCRUBBED_COMMAND) return scrubCommand(command);
+  return `${scrubCommand(command.slice(0, MAX_SCRUBBED_COMMAND))} [... ${command.length - MAX_SCRUBBED_COMMAND} more characters not kept]`;
 }

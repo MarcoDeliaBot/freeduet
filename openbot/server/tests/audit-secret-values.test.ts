@@ -103,3 +103,41 @@ describe("passphrases in a command (Action Recording, OTel)", () => {
     );
   });
 });
+
+describe("scrubCommand takes bounded time (D301)", () => {
+  const time = (fn: () => unknown) => {
+    const start = performance.now();
+    fn();
+    return performance.now() - start;
+  };
+  test("a long run before a secret word is linear", () => {
+    expect(time(() => scrubCommand(`${"A".repeat(40_000)}TOKEN`))).toBeLessThan(
+      200,
+    );
+    expect(
+      time(() => scrubCommand(`${"a_".repeat(50_000)}PASSWORD`)),
+    ).toBeLessThan(200);
+  });
+  test("a 50k command through the audit path is capped, marked and fast", () => {
+    let out: { command: string } = { command: "" };
+    const ms = time(() => {
+      out = redactAuditPayload({
+        command: `echo ${"x".repeat(50_000)} TOKEN=${pass}`,
+      }) as { command: string };
+    });
+    expect(ms).toBeLessThan(200);
+    expect(out.command).toContain("more characters not kept");
+    expect(out.command.length).toBeLessThan(17_000);
+  });
+  test("a real name is still found near the 64-character bound", () => {
+    expect(scrubCommand(`MY_SERVICE_API_TOKEN=${pass} run`)).not.toContain(
+      pass,
+    );
+  });
+  test("a scheme with a digit in front still has its password removed", () => {
+    for (const url of [`1http://u:${pass}@h`, `xhttp://u:${pass}@h`]) {
+      expect(scrubCommand(url)).not.toContain(pass);
+      expect(scrubSecretShapes(url)).not.toContain(pass);
+    }
+  });
+});
