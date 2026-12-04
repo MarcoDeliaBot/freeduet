@@ -1,7 +1,7 @@
 // server/tests/shared-use-store.integration.test.ts
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { createAuditStore } from "../src/audit";
 import { createDatabase } from "../src/db/client";
 import {
@@ -433,5 +433,134 @@ describe("an app with a duplicate row at its url", () => {
     } finally {
       await database.delete(mcpServers).where(eq(mcpServers.id, slashy));
     }
+  });
+});
+
+describe("the decision of a shared app's approval is atomic (upstream #924, D302)", () => {
+  /*
+   * A second pool holds the Bot/app advisory lock, so the store's own pool (two connections) is
+   * never starved while a writer waits. The key is the one the store derives.
+   */
+  const locker = createDatabase(testDatabaseUrl(), TEST_POOL);
+  afterAll(async () => {
+    await locker.$client.close();
+  });
+  const key = () => JSON.stringify(["shared-use-approval", bot, app]);
+  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+  /** Holds the lock until `release()`, and resolves `held` once it is taken. */
+  function holdLock() {
+    let release = () => {};
+    let taken = () => {};
+    const held = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const gateOpen = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const done = locker.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key()}))`);
+      taken();
+      await gateOpen;
+    });
+    return { held, release, done };
+  }
+
+  test("setApproval waits for the Bot/app lock before it writes", async () => {
+    const lock = holdLock();
+    await lock.held;
+    let finished = false;
+    const writing = store
+      .setApproval({
+        botId: bot,
+        serverId: app,
+        by: id("owner"),
+        approval: { audience: "team", outsideInput: false, members: [] },
+      })
+      .then(() => {
+        finished = true;
+      });
+    await pause(300);
+    expect(finished).toBe(false);
+    lock.release();
+    await lock.done;
+    await writing;
+    expect(await store.approvalFor(bot, app)).toEqual({
+      audience: "team",
+      outsideInput: false,
+      members: [],
+    });
+  });
+
+  test("decide waits for the lock, and claims the request and writes the approval together", async () => {
+    await call("stranger");
+    const [pending] = await store.pendingFor(bot);
+    const lock = holdLock();
+    await lock.held;
+    let finished = false;
+    const deciding = store
+      .decide({ id: pending!.id, by: id("admin"), decision: "approve" })
+      .then(() => {
+        finished = true;
+      });
+    await pause(300);
+    expect(finished).toBe(false);
+    // Nothing of the decision is visible while it waits: the claim is not committed on its own.
+    const [still] = await database
+      .select({ status: sharedUseRequests.status })
+      .from(sharedUseRequests)
+      .where(eq(sharedUseRequests.id, pending!.id));
+    expect(still?.status).toBe("pending");
+    expect(await store.approvalFor(bot, app)).toBeNull();
+    lock.release();
+    await lock.done;
+    await deciding;
+    const [after] = await database
+      .select({ status: sharedUseRequests.status })
+      .from(sharedUseRequests)
+      .where(eq(sharedUseRequests.id, pending!.id));
+    expect(after?.status).toBe("approved");
+    expect(await store.approvalFor(bot, app)).not.toBeNull();
+  });
+
+  test("a request already decided still answers 'already decided', and a decline writes no approval", async () => {
+    await call("stranger");
+    const [pending] = await store.pendingFor(bot);
+    await store.decide({
+      id: pending!.id,
+      by: id("admin"),
+      decision: "decline",
+    });
+    expect(await store.approvalFor(bot, app)).toBeNull();
+    await expect(
+      store.decide({ id: pending!.id, by: id("admin"), decision: "approve" }),
+    ).rejects.toThrow("already been decided");
+  });
+
+  test("concurrent approvals for one Bot and app leave one whole approval", async () => {
+    const attempts = Array.from({ length: 6 }, (_, index) =>
+      store.setApproval({
+        botId: bot,
+        serverId: app,
+        by: id("owner"),
+        approval:
+          index % 2 === 0
+            ? { audience: "team", outsideInput: false, members: [] }
+            : {
+                audience: "people",
+                outsideInput: false,
+                members: [{ kind: "group", value: `g${index}` }],
+              },
+      }),
+    );
+    expect(
+      (await Promise.allSettled(attempts)).filter(
+        (r) => r.status === "rejected",
+      ),
+    ).toEqual([]);
+    const final = await store.approvalFor(bot, app);
+    // Members belong to the audience that was written with them, never to another's.
+    expect(final?.audience === "team" ? final.members : []).toEqual([]);
+    if (final?.audience === "people") expect(final.members).toHaveLength(1);
   });
 });
