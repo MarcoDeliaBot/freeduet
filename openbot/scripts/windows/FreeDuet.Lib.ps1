@@ -720,7 +720,7 @@ $script:BrainMinRamBytes = [int64]16000000000
 $script:BrainDefaultPort = 8190
 # The ports agent-freeduet's own card check refuses for a local engine (engine_panel.py, _REFUSED_LOCAL_PORTS).
 $script:BrainRefusedPorts = @(2375, 2376, 3001, 3010, 3101, 3110, 4230, 4231, 4300, 4500, 5432)
-$script:BrainActions = @('status', 'install', 'verify', 'on', 'off')
+$script:BrainActions = @('status', 'install', 'verify', 'probe', 'on', 'off')
 
 function Resolve-BrainAction {
     # `freeduet.ps1 brain <action>`; no action is status.
@@ -1000,6 +1000,44 @@ function Save-BrainState {
     $dir = Split-Path -Parent $Path
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
     Save-State -Path $Path -State $State
+}
+
+function Get-FreeLoopbackPort {
+    # A port the system hands out on 127.0.0.1 right now.
+    $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    try { $l.Start(); return ([System.Net.IPEndPoint]$l.LocalEndpoint).Port } finally { $l.Stop() }
+}
+
+function Invoke-BrainProbe {
+    # Before a 6 GB download: can this llama-server.exe LOAD a model on this PC? It loads a tiny pinned model (1.2 MB,
+    # SHA-256 checked like the big one), waits for /health, and ends only the process it started. A program that dies at
+    # model load (seen on the hosted runner) is found here, not after the download. Returns @{ Ok; Detail }.
+    param([string]$ExePath, $Spec, [string]$Directory, [string]$TempDir, [string]$LogDir)
+    try {
+        if (-not (Test-Path -LiteralPath $Directory)) { New-Item -ItemType Directory -Force -Path $Directory | Out-Null }
+        $model = Join-Path $Directory $Spec.File
+        if (Test-Path -LiteralPath $model) {
+            try { $null = Assert-BrainFile -Path $model -Sha256 $Spec.Sha256 -Size $Spec.Size } catch { }
+        }
+        if (-not (Test-Path -LiteralPath $model)) { Invoke-BrainDownload -Spec $Spec -Destination $model }
+        $port = Get-FreeLoopbackPort
+        $out = Join-Path $LogDir 'brain-probe.out.log'; $err = Join-Path $LogDir 'brain-probe.err.log'
+        $process = Start-Child -Exe $ExePath -ArgumentList (Get-BrainArgs -ModelPath $model -Threads 1 -Port $port -Alias $Spec.Alias) `
+            -WorkingDirectory (Split-Path -Parent $ExePath) -Environment (Get-BrainEnv -TempDir $TempDir) -OutLog $out -ErrLog $err
+        $identity = Get-ProcessIdentity -Process $process
+        try {
+            $deadline = (Get-Date).AddSeconds(40)
+            while ((Get-Date) -lt $deadline) {
+                if ($process.HasExited) { return @{ Ok = $false; Detail = "it exited with code $($process.ExitCode) while loading the test model (log: $err)" } }
+                $h = Get-Http -Url "http://127.0.0.1:$port/health" -TimeoutSeconds 2
+                if ($h.Code -eq 200) { return @{ Ok = $true; Detail = 'it loaded the test model and answered /health' } }
+                Start-Sleep -Milliseconds 500
+            }
+            return @{ Ok = $false; Detail = 'it did not answer /health within 40 s with the test model' }
+        } finally { Stop-OurTree -Entry ([pscustomobject]$identity) }
+    } catch {
+        return @{ Ok = $false; Detail = "the test could not be done: $($_.Exception.Message)" }
+    }
 }
 
 function Get-BrainEnv {

@@ -651,6 +651,12 @@ function Get-BrainSpec {
     return @{ Spec = (Get-BrainCatalog -Path $path); Custom = ($path -ne $default) }
 }
 
+function Get-BrainProbeSpec {
+    param($Context)
+    $path = [string](Resolve-Setting $null $Context.Cfg 'brainProbeCatalog' (Join-Path $PSScriptRoot 'brain-probe.json'))
+    return (Get-BrainCatalog -Path $path)
+}
+
 function Get-LlamaServerPath {
     param($Context, [bool]$Required)
     return (Find-Tool -Given ([string](Resolve-Setting $LlamaServer $Context.Cfg 'llamaServer' $null)) -Name 'llama-server' -Required $Required `
@@ -674,6 +680,13 @@ function Get-BrainOffer {
     $ram = Get-PhysicalRamBytes
     if ($null -eq $ram -or -not (Test-BrainRam -Bytes $ram)) { return $null }
     if (Test-Path -LiteralPath $Context.BrainState) { return $null }
+    # Offered only when there is something to run it with: a llama-server.exe that is the pinned build (or the person's own,
+    # unpinned) and that starts. Otherwise the offer would send the person to a command that stops at its first step.
+    $exe = Get-LlamaServerPath -Context $Context -Required $false
+    if (-not $exe) { return $null }
+    $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $Context.Cfg 'llamaServerSha256' $null))
+    if (-not $bin.Ok) { return $null }
+    if (-not (Test-LlamaServerRuns -ExePath $exe -TempDir $Context.TempDir).Ok) { return $null }
     return 'A local brain is available for this PC: freeduet.ps1 brain install, about 6 GB.'
 }
 
@@ -741,8 +754,16 @@ function Start-BrainPart {
         Save-State -Path $Context.StatePath -State $State
         Start-Sleep -Seconds 3
         if ($process.HasExited) { Show-LogTail $err; return (& $skip "llama-server.exe exited at once (log: $err).") }
+        # The card is connected only when the process we started is the one that holds the port.
+        $owner = Test-BrainListener -Port $Context.BrainPort -ChildPid $process.Id
+        if ($owner -eq 'other') {
+            Stop-OurTree -Entry $State.brain
+            return (& $skip "Port $($Context.BrainPort) is held by another program, not by the brain we started, so the card was not connected. Choose another with -BrainPort.")
+        }
+        $custom = ''
+        if ((Get-BrainSpec -Context $Context).Custom) { $custom = ' WARNING: the model is from your own catalogue, not the pinned one.' }
         $connected = Connect-BrainCard -AgentPort $Context.AgentPort -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort $Context.BrainPort -Alias $spec.Alias
-        return "brain: loading the model on port $($Context.BrainPort) with $threads threads (about 20 to 60 s; status says when it answers). $connected"
+        return "brain: loading the model on port $($Context.BrainPort) with $threads threads (about 20 to 60 s; status says when it answers). $connected$custom"
     } catch {
         return (& $skip $_.Exception.Message)
     }
@@ -751,11 +772,12 @@ function Start-BrainPart {
 function Stop-BrainPart {
     param($Context, $State, $Map)
     $line = $null
-    if ($null -ne $State -and $null -ne $State.brain -and (Test-OurProcess -Entry $State.brain)) {
+    if ($null -ne $State -and $null -ne $State.brain) {
+        # The card is switched off whether or not the brain process is still alive (it may have died), while the agent is up.
         if ($null -ne $State.agent -and (Test-OurProcess -Entry $State.agent)) {
             $line = Disconnect-BrainCard -AgentPort ([int]$State.ports.agent) -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort ([int]$State.ports.brain)
         }
-        Stop-OurTree -Entry $State.brain
+        if (Test-OurProcess -Entry $State.brain) { Stop-OurTree -Entry $State.brain }
     }
     return $line
 }
@@ -774,7 +796,13 @@ function Invoke-Brain {
             if ($null -ne $ram) { Say ("  this PC: {0:n1} GB of RAM, {1}" -f ($ram / 1e9), $(if (Test-BrainRam -Bytes $ram) { 'enough for the brain (16 GB or more)' } else { 'below the 16 GB the brain asks for (brain install -Force is your own choice)' })) }
             $exe = Get-LlamaServerPath -Context $ctx -Required $false
             if ($null -ne $exe) { $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null)); Say "  program: $exe ($($bin.Detail))" }
-            if ($null -ne $b -and (Get-BrainSpec -Context $ctx).Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
+            if ((Get-BrainSpec -Context $ctx).Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
+        }
+        'probe' {
+            $exe = Get-LlamaServerPath -Context $ctx -Required $true
+            $load = Invoke-BrainProbe -ExePath $exe -Spec (Get-BrainProbeSpec -Context $ctx) -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+            if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail))." }
+            Say "The test passed: $($load.Detail)" 'Green'
         }
         'install' {
             $ram = Get-PhysicalRamBytes
@@ -798,6 +826,11 @@ function Invoke-Brain {
             $free = ([System.IO.DriveInfo](Split-Path -Qualifier $ctx.BrainDir)).AvailableFreeSpace
             if (-not (Test-Path -LiteralPath $model) -and $free -lt $needed) { throw ("Not enough free disk space for the model: {0:n1} GB free, {1:n1} GB needed." -f ($free / 1e9), ($needed / 1e9)) }
             if ($s.Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
+            if (-not (Test-Path -LiteralPath $model)) {
+                $load = Invoke-BrainProbe -ExePath $exe -Spec (Get-BrainProbeSpec -Context $ctx) -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+                if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail)). Nothing was downloaded." }
+                Say "  test: $($load.Detail)"
+            }
             if (Test-Path -LiteralPath $model) {
                 Say '  model: the file is already here, checking its SHA-256'
                 $null = Assert-BrainFile -Path $model -Sha256 $spec.Sha256 -Size $spec.Size
