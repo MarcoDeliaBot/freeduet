@@ -53,6 +53,7 @@ Moved out of `CLAUDE.md`. Read it before running tests in a worktree or a sandbo
 - The agent-freeduet suite on Python 3.12 takes about 4 minutes, and the sharded server suite (`bun run test:server:sharded`) about 10.
 - In a test, pass the coworker object to `createApp(...)` as `never`, as `server/tests/openduet-setup.test.ts` does: it is parameter 35, and every parameter from 4 on is optional, so a wrong count still type-checks.
 - A test that mocks `dockerode` and imports `../src/docker` shares the module cache with the other files: import it with a unique query (`../src/docker?<name>`, as `supervisor/tests/computer-token-ensure.test.ts` does).
+- In a worktree without its own `node_modules`, `bunx biome` downloads the latest Biome, which can disagree with the version the repository pins (`@biomejs/biome` 2.5.10 in `openbot/package.json`). Run the pinned one from the main checkout, `openbot/node_modules/.bin/biome`, or install the worktree's own `node_modules` first (see the bullet on a fresh git worktree above: `bun install --frozen-lockfile`).
 
 ## Text safety check
 

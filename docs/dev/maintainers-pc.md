@@ -7,6 +7,9 @@ Moved out of `CLAUDE.md`. Read it before updating or restarting the stack on the
   ends and the stack dies.
 - Start such scripts hidden from PowerShell with `Start-Process -WindowStyle Hidden wsl ...`.
 - Write multi-line logic into a `.sh` file and run it. Inline regex through PowerShell breaks.
+- Right after a file is rewritten on the Windows side, WSL's `/mnt/c` may still serve the old copy. Give each new version of a script you send a new file name (4 December 2026).
+- A script piped into bash (`tr -d '\r' < file | bash`) is read from stdin, so a child that reads stdin eats the rest of the script. Copy it to a file first: `tr -d '\r' < file > /tmp/x.sh; bash /tmp/x.sh` (4 December 2026).
+- Through Windows PowerShell 5.1, double quotes inside a native command's arguments are dropped: `tr -d "\r"` becomes `tr -d r`, which deletes every letter r. Use single quotes inside a double-quoted PowerShell string (4 December 2026).
 - A Windows watchdog restarts the stack whenever port 3010 stops answering. Before an update, expect it: stopping the
   stack by hand makes it run its own `start.sh` within a minute, and two starts collide once (container name conflict)
   before one wins. Back up the database first (`pg_dump -Fc` from the postgres container), then update.
