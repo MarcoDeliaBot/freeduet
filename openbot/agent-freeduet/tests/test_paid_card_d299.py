@@ -1,4 +1,4 @@
-"""D299: the Anthropic API card (through Anthropic's OpenAI-compatibility layer) and the Kimi card (built, blocked until its price is read).
+"""D299: the Anthropic API card (through Anthropic's OpenAI-compatibility layer) and the Kimi card (built blocked, opened by D303).
 
 No network: a fake provider on 127.0.0.1 answers the one hop test, and every key is built at run time.
 """
@@ -171,25 +171,67 @@ def test_the_hop_applies_it_only_for_the_anthropic_host(monkeypatch):
 # ── The Kimi card ────────────────────────────────────────────────────────────────────────────────
 
 
-def test_the_kimi_card_is_built_paid_fixed_and_blocked_with_no_row(data):
+def test_the_kimi_card_is_open_paid_fixed_and_offers_only_kimi_k3(data):
     provider = panel.PROVIDERS["kimi-api"]
-    assert (provider.tag, provider.base_url, provider.blocked, provider.address_fixed) == ("paid", "https://api.moonshot.ai/v1", "no_price", True)
+    assert (provider.tag, provider.base_url, provider.blocked, provider.address_fixed) == ("paid", "https://api.moonshot.ai/v1", None, True)
     c = card("kimi-api")
-    assert (c["blocked"], c["enabled"], c["forMembers"], c["forAssistants"], c["paid"]) == ("no_price", False, False, False, None)
-    assert not any(host == "api.moonshot.ai" for host, _model in load_table()[1])
-
-
-def test_the_kimi_card_takes_no_key_no_switch_and_no_save(data):
-    calls = (
-        lambda: panel.save_key("kimi-api", KEY),
-        lambda: panel.apply_change("kimi-api", enabled=True, model="kimi-k3"),
-        lambda: panel.apply_paid("kimi-api", key=KEY, monthly_cap=9, model="kimi-k3"),
-    )
-    for call in calls:
-        with pytest.raises(panel.PanelRefused) as caught:
-            call()
-        assert caught.value.code == "no_price"
+    assert (c["blocked"], c["enabled"], c["keySaved"], c["forMembers"], c["forAssistants"]) == (None, False, False, True, True)
+    assert c["paid"]["models"] == ["kimi-k3"] and c["paid"]["priceReadOn"] == "2026-12-04"  # kimi-k3.1-pro has no row
+    row = price_row("https://api.moonshot.ai/v1", "kimi-k3")
+    assert (row.input, row.cached_input, row.cache_write, row.output) == (Decimal("3.00"), Decimal("0.30"), Decimal("3.00"), Decimal("15.00"))
     assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
+
+
+def test_the_kimi_card_can_be_saved_for_kimi_k3_and_only_with_a_cap_a_key_and_a_priced_model(data):
+    for kwargs, code in (
+        (dict(key=KEY, monthly_cap=None, model="kimi-k3"), "cap_first"),
+        (dict(key=None, monthly_cap=9, model="kimi-k3"), "key_first"),
+        (dict(key=KEY, monthly_cap=9, model="kimi-k3.1-pro"), "model_no_price"),
+        (dict(key=KEY, monthly_cap=9, model="kimi-k2"), "model_no_price"),
+    ):
+        with pytest.raises(panel.PanelRefused) as caught:
+            panel.apply_paid("kimi-api", **kwargs)
+        assert caught.value.code == code, kwargs
+        assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
+    panel.apply_paid("kimi-api", key=KEY, monthly_cap=9, model="kimi-k3")
+    shown = written(data)
+    assert shown["engines"]["kimi-api-member"]["base_url"] == "https://api.moonshot.ai/v1" and shown["engines"]["kimi-api-member"]["model"] == "kimi-k3"
+    assert shown["engines"]["kimi-api-assist"]["billing"] == "metered" and shown["metered"]["enforce"] == "ledger" and KEY not in json.dumps(card("kimi-api"))
+
+
+def _hand_written_kimi(model):
+    from freeduet.engines import parse_engines
+
+    document = {
+        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": 10, "enforce": "ledger"},
+        "engines": {"kimi": {"kind": "openai-compatible", "base_url": "https://api.moonshot.ai/v1", "billing": "metered", "tier": "C",
+                             "enabled": True, "model": model, "credential_secret_ref": "env:KIMI_KEY"}},
+        "chains": {"default": ["kimi"]},
+    }
+    config = parse_engines(document, source="test")
+    return paid_gateway_gap(config.engines["kimi"], config)
+
+
+def test_a_hand_written_kimi_entry_for_a_model_with_no_row_gets_no_price_gap():
+    from freeduet.engines import GAP_PRICE
+
+    assert _hand_written_kimi("kimi-k3.1-pro") == GAP_PRICE
+    assert _hand_written_kimi("kimi-k2") == GAP_PRICE
+
+
+def test_a_hand_written_kimi_entry_for_kimi_k3_has_no_price_gap():
+    from freeduet.engines import GAP_PRICE
+
+    assert _hand_written_kimi("kimi-k3") != GAP_PRICE
+
+
+def test_the_hop_never_sends_a_cache_retention_or_cache_option_so_the_shortest_cache_write_price_is_the_one_charged():
+    # D303: OpenAI's 30-minute write column and Kimi's 5-minute write price are the defaults; the hop builds the upstream request from a short
+    # list of fields, so nothing that asks for a longer retention (OpenAI's 12 hours, Kimi's 1 hour) can cross.
+    body = messages_request(prompt_cache_retention="24h", prompt_cache_options={"mode": "implicit", "ttl": "1h"}, cache_control={"type": "ephemeral", "ttl": "1h"})
+    sent = openai_bridge.to_openai(body, model="kimi-k3")
+    assert not {"prompt_cache_retention", "prompt_cache_options", "cache_control"} & set(sent)
+    assert "ttl" not in json.dumps(sent) and "retention" not in json.dumps(sent)
 
 
 # ── Review of PR #796: a usage block the layer returns without a total fails closed at the bound ─
@@ -229,16 +271,3 @@ def test_a_look_alike_host_gets_no_layer_fix_and_no_special_counting():
     _proxy(base, meter)._count_openai(_Translator(100, 5, None), (4000, 800))
     assert (meter.input, meter.output, meter.bounded) == (100, 5, 0)  # counted as any other provider
     assert price_row(base, "claude-sonnet-5-5") is None
-
-
-def test_a_hand_written_kimi_entry_gets_no_price_gap():
-    from freeduet.engines import GAP_PRICE, parse_engines
-
-    document = {
-        "metered": {"enabled": True, "currency": "USD", "daily_cap": 1, "monthly_cap": 10, "enforce": "ledger"},
-        "engines": {"kimi": {"kind": "openai-compatible", "base_url": "https://api.moonshot.ai/v1", "billing": "metered", "tier": "C",
-                             "enabled": True, "model": "kimi-k3", "credential_secret_ref": "env:KIMI_KEY"}},
-    }
-    document["chains"] = {"default": ["kimi"]}
-    config = parse_engines(document, source="test")
-    assert paid_gateway_gap(config.engines["kimi"], config) == GAP_PRICE

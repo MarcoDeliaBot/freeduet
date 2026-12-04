@@ -58,36 +58,73 @@ def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_
     assert len(raw["rows"]) == len(rows)  # no row was dropped for being malformed
     for item in raw["rows"]:
         assert item["source"].startswith("https://") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["read_on"])
-        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.x.ai", "api.anthropic.com")
+        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.x.ai", "api.anthropic.com", "api.moonshot.ai")
         assert Decimal(item["input"]) > 0 and Decimal(item["output"]) > 0 and Decimal(item["cached_input"]) >= 0
 
 
-def test_the_provider_whose_page_could_not_be_read_has_no_row_and_says_why():
+def test_the_one_model_whose_price_could_not_be_read_has_no_row_and_says_why():
+    # D303: Moonshot's own page gave kimi-k3 (a row); kimi-k3.1-pro has no readable price on an official page, so it has no row.
     raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
-    assert {item["host"] for item in raw["unread"]} == {"api.moonshot.ai"}  # D299: Anthropic's page was read; Kimi's tables came back empty
-    assert not prices.priced_hosts() & {"api.moonshot.ai"}
+    assert [(item["host"], item["model"]) for item in raw["unread"]] == [("api.moonshot.ai", "kimi-k3.1-pro")]
+    assert prices.price_row("https://api.moonshot.ai/v1", "kimi-k3.1-pro") is None
+    assert prices.priced_hosts() >= {"api.moonshot.ai"}
 
 
-def test_the_openai_and_xai_rows_are_the_highest_tier_read_through_a_search_and_say_they_must_be_re_read():
-    # D287 review: read on 2 December 2026 through a web search (the provider's own page could not be opened), highest value for each field.
+def test_the_openai_and_xai_rows_were_re_read_on_the_providers_pages_and_nothing_is_provisional_any_more():
+    # D303: read on 4 December 2026 from the providers' own pages: OpenAI's Standard tier long-context columns (above 272K input, cache
+    # write = the 30-minute column) and xAI's global endpoint rows for 200k prompt tokens or more.
     raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
-    assert {item["host"] for item in raw["provisional"]} == {"api.openai.com", "api.x.ai"}
-    assert all("MUST be re-read" in item["how"] for item in raw["provisional"])
+    assert "provisional" not in raw
     expected = {
         ("api.openai.com", "gpt-6-astra"): ("20.00", "2.00", "25.00", "75.00"),
-        ("api.openai.com", "gpt-6.1-sol"): ("4.00", "0.40", "5.00", "15.00"),
-        ("api.openai.com", "gpt-6.1-terra"): ("1.00", "0.05", "2.50", "5.00"),
+        ("api.openai.com", "gpt-6.1-sol"): ("4.00", "0.20", "5.00", "15.00"),
+        ("api.openai.com", "gpt-6.1-terra"): ("2.00", "0.10", "2.50", "7.50"),  # was 1.00 / 0.05 / 2.50 / 5.00, which under-counted
         ("api.openai.com", "gpt-6-luna"): ("0.20", "0.02", "0.25", "0.75"),
-        ("api.x.ai", "grok-4.7"): ("4.40", "1.10", None, "13.20"),
+        ("api.openai.com", "gpt-6.2-sol"): ("4.00", "0.20", "5.00", "15.00"),
+        ("api.openai.com", "gpt-6.2-astra"): ("16.00", "0.80", "20.00", "60.00"),
+        ("api.x.ai", "grok-4.7"): ("4.00", "1.00", None, "12.00"),  # was 4.40 / 1.10 / 13.20, the US regional endpoint's 1.1 times
         ("api.x.ai", "grok-4.6"): ("4.00", "1.00", None, "12.00"),
         ("api.x.ai", "grok-4.3"): ("2.50", "0.40", None, "5.00"),
+        ("api.moonshot.ai", "kimi-k3"): ("3.00", "0.30", "3.00", "15.00"),
     }
     _currency, rows = prices.load_table()
     for key, (given, cached, write, output) in expected.items():
         row = rows[key]
-        assert (row.input, row.cached_input, row.output) == (Decimal(given), Decimal(cached), Decimal(output))
-        assert row.cache_write == (Decimal(write) if write is not None else None) and row.read_on == "2026-12-02"
-    assert prices.price_row("https://api.openai.com/v1", "gpt-6-luna") is not None and prices.price_row("https://api.x.ai/v1", "grok-4.3") is not None
+        assert (row.input, row.cached_input, row.output) == (Decimal(given), Decimal(cached), Decimal(output)), key
+        assert row.cache_write == (Decimal(write) if write is not None else None) and row.read_on == "2026-12-04", key
+        assert row.source.startswith("https://"), key
+    assert rows[("api.x.ai", "grok-4.7")].source == "https://docs.x.ai/docs/models"
+    assert rows[("api.openai.com", "gpt-6.1-terra")].source == "https://developers.openai.com/api/docs/pricing"
+    assert "kimi.com/en/resources/kimi-k3-pricing" in rows[("api.moonshot.ai", "kimi-k3")].source
+
+
+def test_the_us_regional_xai_endpoint_and_other_lookalike_hosts_have_no_row_and_so_are_refused():
+    # us.api.x.ai bills 1.1 times the global endpoint; the row is exact by host, so it is not priced and the gate refuses it.
+    assert prices.price_row("https://api.x.ai/v1", "grok-4.7") is not None
+    for base in ("https://us.api.x.ai/v1", "https://api.x.ai.evil.test/v1", "https://eu.api.x.ai/v1"):
+        assert prices.price_row(base, "grok-4.7") is None, base
+
+
+def test_a_long_context_turn_is_costed_at_the_long_context_columns():
+    # gpt-6.1-terra, 1,000,000 tokens in (200,000 of them cache reads) and 100,000 out: 800,000 x 2.00 + 200,000 x 0.10 + 100,000 x 7.50, per million.
+    meter = prices.UsageMeter()
+    meter.add(1_000_000, 100_000, 200_000, 0)
+    assert prices.turn_cost(prices.price_row("https://api.openai.com/v1", "gpt-6.1-terra"), meter) == Decimal("2.37")
+    meter = prices.UsageMeter()
+    meter.add(1_000_000, 100_000, 0, 0)
+    assert prices.turn_cost(prices.price_row("https://api.x.ai/v1", "grok-4.7"), meter) == Decimal("5.20")
+
+
+def test_kimi_cache_tokens_are_counted_once_each():
+    # Moonshot: prompt_tokens = cache read + cache write + the uncached rest. The meter takes the total and the cache-read count; cache-write
+    # tokens left inside the plain remainder are priced at 3.00, which is the 5-minute write price: counted once, never twice, never none.
+    row = prices.price_row("https://api.moonshot.ai/v1", "kimi-k3")
+    meter = prices.UsageMeter()
+    meter.add(1_000_000, 10_000, 600_000, 0)  # 600k hit, 400k not hit: 600k x 0.30 + 400k x 3.00 + 10k x 15.00
+    assert prices.turn_cost(row, meter) == Decimal("0.18") + Decimal("1.20") + Decimal("0.15")
+    again = prices.UsageMeter()
+    again.add(1_000_000, 10_000, 600_000, 150_000)  # the same turn with the write count given: 250k plain, 150k written, both at 3.00
+    assert prices.turn_cost(row, again) == prices.turn_cost(row, meter)
 
 
 def test_the_google_rows_take_the_highest_value_on_the_page_the_audio_column_for_flash_and_the_long_prompt_tier_for_pro():
