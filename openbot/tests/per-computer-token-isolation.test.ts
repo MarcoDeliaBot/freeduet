@@ -38,7 +38,7 @@
  * install does not reach. Without them the suite skips, like the other files that start the process.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,20 +46,6 @@ import { environmentFor } from "../supervisor/src/environment";
 
 const root = join(import.meta.dir, "..");
 
-/** CAP_SYS_PTRACE is bit 19 of the effective capability set in `/proc/self/status`. False where unreadable. */
-function holdsPtrace(): boolean {
-  try {
-    const line = readFileSync("/proc/self/status", "utf8")
-      .split("\n")
-      .find((entry) => entry.startsWith("CapEff:"));
-    if (!line) return false;
-    return (
-      (BigInt(`0x${line.slice("CapEff:".length).trim()}`) >> 19n) % 2n === 1n
-    );
-  } catch {
-    return false;
-  }
-}
 const computerRoot = join(root, "agent-computer");
 const installed = (() => {
   try {
@@ -224,10 +210,11 @@ describe.skipIf(!installed)(
 describe.skipIf(!installed)(
   "a Bot whose shell reads its own computer's environment",
   () => {
-    // Decided from the effective capabilities, not from the uid: the kernel lets a shell read a
-    // non-dumpable parent's `/proc/<pid>/environ` only with CAP_SYS_PTRACE (bit 19 of `CapEff`), so
-    // root without it is refused too, and a non-root process that has it is not.
-    const canReadParent = holdsPtrace();
+    // Whether root can read a non-dumpable parent's `/proc/<pid>/environ` depends on more than one
+    // capability (measured on 4 December 2026: root with only CAP_SYS_PTRACE dropped still read it, root
+    // with none was refused), so the test does not predict it for root. A process that is not root must
+    // be refused (D301). Root may or may not be, and whatever it reads is checked either way.
+    const mustBeRefused = process.getuid?.() !== 0;
 
     test("a token read out of alpha's computer, or alpha's own token taken any other way, does NOT open the next Bot's computer, and the command is not run there", async () => {
       // The worst case, used directly: alpha's token is in hand, however it got there.
@@ -243,9 +230,9 @@ describe.skipIf(!installed)(
     });
 
     test(
-      canReadParent
-        ? "with CAP_SYS_PTRACE the shell can still read its parent's environment, and what it finds is alpha's own token, which opens only alpha"
-        : "a shell can no longer read its computer's environment: no COMPUTER_TOKEN line comes back (D301)",
+      mustBeRefused
+        ? "a shell can no longer read its computer's environment: no COMPUTER_TOKEN line comes back (D301)"
+        : "as root the read may still work, and if it does, what it finds is alpha's own token, which opens only alpha",
       async () => {
         const read = await exec(
           alpha,
@@ -256,13 +243,13 @@ describe.skipIf(!installed)(
         const found = stdoutOf(read.text)
           .trim()
           .replace(/^COMPUTER_TOKEN=/, "");
-        if (!canReadParent) {
-          // Refused by the kernel: nothing comes back, and nothing of the token is in the answer.
-          expect(found).toBe("");
+        if (found === "") {
+          // Refused by the kernel: nothing of the token is in the answer either.
           expect(read.text).not.toContain(alpha.token);
           return;
         }
-        // CAP_SYS_PTRACE: the read works, so check the old guarantee with what was really read.
+        // The read worked, which only root may do; check the old guarantee with what was really read.
+        expect(mustBeRefused).toBeFalse();
         expect(found).toBe(alpha.token);
         const intoBeta = await exec(beta, found, "echo ran-in-beta");
         expect(intoBeta.status).toBe(401);
@@ -285,8 +272,10 @@ describe.skipIf(!installed)(
         );
         expect(dump.status).toBe(200);
         const environment = stdoutOf(dump.text);
-        if (canReadParent) {
-          // The dump is the real thing and not an empty read.
+        if (mustBeRefused) {
+          expect(environment).not.toContain("COMPUTER_TOKEN=");
+        } else if (environment !== "") {
+          // A dump that came back is the real thing and not a partial read.
           expect(environment).toContain(`COMPUTER_BOT_ID=${computer.botId}`);
           expect(environment).toContain(`COMPUTER_TOKEN=${computer.token}`);
         }
