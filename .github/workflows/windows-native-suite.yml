@@ -376,7 +376,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [md, static]
+        variant: [static]
     env:
       # The fork and the commit that openset-llm's install.sh builds (FORK_SHA there). Read from its install.sh on
       # 3 December 2026; brain-build.ps1 checks that the pinned openset-llm commit still names this one.

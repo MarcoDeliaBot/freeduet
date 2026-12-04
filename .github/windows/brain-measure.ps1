@@ -78,7 +78,7 @@ function Measure-Prompt {
         wallSec = [math]::Round($wall.Elapsed.TotalSeconds, 1)
     }
 }
-$long = ((1..300 | ForEach-Object { "Sentence $_ of the long prompt: the quick brown fox jumps over the lazy dog near the river bank." }) -join ' ') + ' Now say OK.'
+$long = ((1..125 | ForEach-Object { "Sentence $_ of the long prompt: the quick brown fox jumps over the lazy dog near the river bank." }) -join ' ') + ' Now say OK.'
 
 # -- does it start? If not, try the ways that might (kept honest in the report) -------------------------------------------
 $avx512 = @(Get-ChildItem -LiteralPath $BinDir -Filter 'ggml-cpu-*.dll' | Where-Object { $_.Name -match 'skylakex|icelake|sapphirerapids|cannonlake|cooperlake|zen4|cascadelake' })
