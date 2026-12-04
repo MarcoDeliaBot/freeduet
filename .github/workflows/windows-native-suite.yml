@@ -500,8 +500,8 @@ jobs:
     steps:
       - name: Read the pin of the tiny model
         run: |
-          curl -sSI https://huggingface.co/ggml-org/tinyllamas/resolve/main/stories260K.gguf | grep -i "^x-repo-commit\|^x-linked-etag\|^x-linked-size\|^HTTP"
-          curl -sSL -o t.gguf https://huggingface.co/ggml-org/tinyllamas/resolve/main/stories260K.gguf
+          curl -sSI https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf | grep -i "^x-repo-commit\|^x-linked-etag\|^x-linked-size\|^HTTP"
+          curl -sSL -o t.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
           ls -l t.gguf; sha256sum t.gguf; head -c 4 t.gguf; echo
 
   launcher:

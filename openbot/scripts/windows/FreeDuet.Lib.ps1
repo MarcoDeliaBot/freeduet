@@ -342,6 +342,9 @@ function Get-ClaudeWorkDir {
     param([string]$DataDir)
     $dir = Join-Path $DataDir 'claude-login'
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    # Emptied every time (only what is inside this one folder, which this function names itself): a file left there by an
+    # earlier run, or put there by somebody, is not something the CLI should be asked to trust.
+    Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     return $dir
 }
 
@@ -820,38 +823,108 @@ function Get-ResumeOffset {
     return [int64]$have
 }
 
+function Test-ContentRange {
+    # A 206 answer is good only when it starts where we asked and its total is the pinned size.
+    param([string]$Header, [int64]$Have, [int64]$Size)
+    if ($Header -notmatch '^\s*bytes\s+(\d+)-(\d+)/(\d+)\s*$') { return $false }
+    return (([int64]$Matches[1] -eq $Have) -and ([int64]$Matches[3] -eq $Size) -and ([int64]$Matches[2] -lt $Size))
+}
+
+function Test-RedirectAllowed {
+    # Every hop of the download is https. Plain http is allowed only for a catalogue that itself names this PC's loopback
+    # (a test server) and only to that same loopback address.
+    param([uri]$From, [uri]$To)
+    if ($To.Scheme -eq 'https') { return $true }
+    if ($To.Scheme -eq 'http' -and $From.Scheme -eq 'http' -and $To.IsLoopback -and $From.IsLoopback) { return $true }
+    return $false
+}
+
+function Open-BrainResponse {
+    # GET with an optional Range, following redirects by hand (at most 5), https only. Returns the final response; throws on
+    # a hop that is not allowed. A 416 is returned as the response so the caller can start again.
+    param([string]$Url, [int64]$Have)
+    $first = [uri]$Url
+    $current = $first
+    for ($hop = 0; $hop -le 5; $hop++) {
+        $request = [System.Net.HttpWebRequest]::Create($current)
+        $request.UserAgent = 'FreeDuet-launcher'
+        $request.Timeout = 60000
+        $request.ReadWriteTimeout = 60000
+        $request.AllowAutoRedirect = $false
+        if ($Have -gt 0) { $request.AddRange([int64]$Have) }
+        try { $response = $request.GetResponse() } catch [System.Net.WebException] {
+            if ($null -eq $_.Exception.Response) { throw }
+            $response = $_.Exception.Response
+        }
+        $code = [int]$response.StatusCode
+        if ($code -in 301, 302, 303, 307, 308) {
+            $location = $response.Headers['Location']
+            $response.Close()
+            if (-not $location) { throw 'The download was redirected with no address.' }
+            $next = New-Object System.Uri($current, $location)
+            if (-not (Test-RedirectAllowed -From $first -To $next)) { throw "The download was redirected to '$($next.Scheme)://$($next.Host)', which is not https, so it was refused." }
+            $current = $next
+            continue
+        }
+        return $response
+    }
+    throw 'The download was redirected too many times.'
+}
+
 function Invoke-BrainDownload {
     # Downloads the pinned model to <Destination>.part, resuming a partial file with a Range request, then checks its size
-    # and SHA-256 (Assert-BrainFile removes it if either is wrong) and only then moves it to $Destination.
+    # and SHA-256 (Assert-BrainFile removes it if either is wrong) and only then moves it to $Destination. Redirects are
+    # https only; a 206 must start at the byte asked for and name the pinned total; nothing beyond the pinned size is
+    # ever written; a 416 starts again from zero.
     param($Spec, [string]$Destination, [scriptblock]$Report = { param($t) })
     $part = "$Destination.part"
     [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
     $have = Get-ResumeOffset -PartPath $part -Size $Spec.Size
     if ($have -eq 0 -and (Test-Path -LiteralPath $part)) { Remove-Item -LiteralPath $part -Force }
     if ($have -lt $Spec.Size) {
-        $request = [System.Net.HttpWebRequest]::Create($Spec.Url)
-        $request.UserAgent = 'FreeDuet-launcher'
-        $request.Timeout = 60000
-        $request.ReadWriteTimeout = 60000
-        if ($have -gt 0) { $request.AddRange([int64]$have) }
-        $response = $request.GetResponse()
+        $response = Open-BrainResponse -Url $Spec.Url -Have $have
         try {
+            $code = [int]$response.StatusCode
+            if ($code -eq 416) {
+                Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+                $response.Close()
+                $have = 0
+                $response = Open-BrainResponse -Url $Spec.Url -Have 0
+                $code = [int]$response.StatusCode
+            }
+            if ($code -ne 200 -and $code -ne 206) { throw "The download was answered with HTTP $code." }
             $mode = [System.IO.FileMode]::Append
-            if ($have -gt 0 -and [int]$response.StatusCode -ne 206) { $have = 0; $mode = [System.IO.FileMode]::Create }
-            if ($have -eq 0) { $mode = [System.IO.FileMode]::Create }
+            if ($code -eq 206) {
+                if (-not (Test-ContentRange -Header $response.Headers['Content-Range'] -Have $have -Size $Spec.Size)) {
+                    Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+                    throw 'The server answered a range that is not the one asked for (or not of the pinned size), so the partial file was removed. Run brain install again.'
+                }
+            } else {
+                # A full answer: start from zero, whatever was there.
+                $have = 0; $mode = [System.IO.FileMode]::Create
+                if ($response.ContentLength -ge 0 -and [int64]$response.ContentLength -ne [int64]$Spec.Size) {
+                    throw "The server says the file is $($response.ContentLength) bytes, not the pinned $($Spec.Size). Nothing was downloaded."
+                }
+            }
             if ($have -gt 0) { & $Report "resuming at $([math]::Round($have / 1MB)) MB" }
             $out = New-Object System.IO.FileStream($part, $mode, [System.IO.FileAccess]::Write)
             $in = $response.GetResponseStream()
+            $tooMuch = $false
             try {
                 $buffer = New-Object byte[] (1MB)
                 $done = [int64]$have
                 $nextReport = $done + [int64]($Spec.Size / 20)
                 while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    if ($done + $n -gt $Spec.Size) { $tooMuch = $true; break }
                     $out.Write($buffer, 0, $n)
                     $done += $n
                     if ($done -ge $nextReport) { & $Report ('{0}% ({1} of {2} MB)' -f [math]::Floor(100 * $done / $Spec.Size), [math]::Round($done / 1MB), [math]::Round($Spec.Size / 1MB)); $nextReport = $done + [int64]($Spec.Size / 20) }
                 }
             } finally { $out.Dispose(); if ($null -ne $in) { $in.Dispose() } }
+            if ($tooMuch) {
+                Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+                throw "The server sent more than the pinned $($Spec.Size) bytes, so the download was removed."
+            }
         } finally { $response.Close() }
     }
     & $Report 'checking the SHA-256'
@@ -887,6 +960,11 @@ function Test-BrainBinary {
         if ($name -eq (Split-Path -Leaf $ExePath)) { $listed = $true }
     }
     if (-not $listed) { return @{ Ok = $false; Pinned = $true; Detail = 'SHA256SUMS.txt does not list the program itself' } }
+    # Windows loads a DLL from the program's own folder, so a DLL or program that the sums file does not list is refused.
+    $names = @([System.IO.File]::ReadAllLines($sums) | ForEach-Object { if ($_ -match '^[0-9a-f]{64}\s+\*?(\S.*)$') { $Matches[1].Trim().ToLowerInvariant() } })
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -Force | Where-Object { $_.Extension -in '.dll', '.exe', '.com', '.sys', '.pyd' })) {
+        if ($names -notcontains $f.Name.ToLowerInvariant()) { return @{ Ok = $false; Pinned = $true; Detail = "$($f.Name) is in the folder but not in SHA256SUMS.txt" } }
+    }
     return @{ Ok = $true; Pinned = $true; Detail = 'every file matches the pinned SHA256SUMS.txt' }
 }
 
@@ -939,26 +1017,53 @@ function Invoke-AgentPanel {
     return (Get-Http -Url "http://127.0.0.1:$AgentPort$Path" -Method $Method -Headers $headers -TimeoutSeconds 20)
 }
 
+function Get-LlamacppCard {
+    # The llamacpp card as the agent shows it, or $null when the agent did not answer.
+    param([int]$AgentPort, [string]$Token)
+    $state = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'GET' -Path '/engines/panel'
+    if ($state.Code -ne 200) { return $null }
+    try { return @(($state.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0] } catch { return $null }
+}
+
 function Connect-BrainCard {
-    # Switches the `llamacpp` card on and points it at the brain. The card joins the light assistants' chain at its end
-    # (engine_panel._set_chains appends), so the person's own order (D115) is never touched. Returns a sentence.
+    # Switches the `llamacpp` card on and points it at the brain, ONLY when it is off. A PUT with enabled=true appends the
+    # card to the end of the light assistants' chain (engine_panel._set_chains), which would undo a place the person gave
+    # it (D115), so a card that is already on is never written again: if it points at our address it is simply connected,
+    # if it points elsewhere it is the person's own and is left alone. The members' chains and the order route are never
+    # touched (the card has no member entry). Returns a sentence.
     param([int]$AgentPort, [string]$Token, [int]$BrainPort, [string]$Alias)
-    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $true; baseUrl = "http://127.0.0.1:$BrainPort/v1"; model = $Alias }
-    if ($reply.Code -eq 200) { return 'connected: the llamacpp card is on and points at the brain (last in the light assistants'' chain)' }
+    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token
+    if ($null -eq $card) { return 'NOT connected: agent-freeduet did not answer' }
+    $ours = "http://127.0.0.1:$BrainPort/v1"
+    if ($card.enabled) {
+        if ([string]$card.baseUrl -eq $ours) { return 'connected: the llamacpp card is already on and points at the brain (its place in the chain was not touched)' }
+        return 'NOT connected: the llamacpp card is on and points at another address (yours), so it was left alone'
+    }
+    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $true; baseUrl = $ours; model = $Alias }
+    if ($reply.Code -eq 200) { return 'connected: the llamacpp card is on and points at the brain (added at the end of the light assistants'' chain)' }
     $why = ''
     try { $why = [string](($reply.Body | ConvertFrom-Json).error) } catch { }
     if ($reply.Code -eq 0) { return 'NOT connected: agent-freeduet did not answer' }
     return "NOT connected: agent-freeduet refused the card (HTTP $($reply.Code) $why)"
 }
 
+function Test-BrainListener {
+    # Who listens on 127.0.0.1:<port>: 'ours' when the registered child holds it, 'other' when some other process does,
+    # 'none' when nothing does (yet). When the system will not say who holds a port, that is 'none', never 'ours'.
+    param([int]$Port, [int]$ChildPid)
+    $owners = @(Get-PortOwnerPid -Port $Port)
+    if ($owners.Count -eq 0) { return 'none' }
+    if ($owners -contains $ChildPid -and $owners.Count -eq 1) { return 'ours' }
+    return 'other'
+}
+
 function Disconnect-BrainCard {
     # Switches the card off only when it still points at OUR brain; a card the person set to another address is theirs.
+    # Called whether or not the brain process is still alive.
     param([int]$AgentPort, [string]$Token, [int]$BrainPort)
-    $state = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'GET' -Path '/engines/panel'
-    if ($state.Code -ne 200) { return 'the card was not touched (agent-freeduet did not answer)' }
-    $card = $null
-    try { $card = @(($state.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0] } catch { }
-    if ($null -eq $card -or -not $card.enabled) { return 'the llamacpp card was already off' }
+    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token
+    if ($null -eq $card) { return 'the card was not touched (agent-freeduet did not answer)' }
+    if (-not $card.enabled) { return 'the llamacpp card was already off' }
     if ([string]$card.baseUrl -ne "http://127.0.0.1:$BrainPort/v1") { return 'the llamacpp card points somewhere else (yours), so it was left alone' }
     $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $false }
     if ($reply.Code -eq 200) { return 'the llamacpp card is off' }
