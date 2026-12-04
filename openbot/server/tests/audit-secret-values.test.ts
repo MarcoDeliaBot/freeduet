@@ -118,6 +118,23 @@ describe("scrubCommand takes bounded time (D301)", () => {
       time(() => scrubCommand(`${"a_".repeat(50_000)}PASSWORD`)),
     ).toBeLessThan(200);
   });
+  test("many mysql words and no password flag stay fast (upstream #819 made the flag case-sensitive)", () => {
+    expect(
+      time(() => scrubCommand(`${"mysql ".repeat(20_000)} -P1`)),
+    ).toBeLessThan(1000);
+    expect(
+      time(() => scrubCommand(`mysql ${"-P3306 ".repeat(40_000)}`)),
+    ).toBeLessThan(1000);
+  });
+  test("a mysql port and password in one command: the port is kept, the password goes", () => {
+    expect(scrubCommand("mysql -h db -P3306 -phunter2 -e 'select 1'")).toBe(
+      "mysql -h db -P3306 -p[REDACTED] -e 'select 1'",
+    );
+    // A real password after a long run of options is still found.
+    const far = `mysql ${"--opt=x ".repeat(100)}-P3306 -phunter2 app`;
+    expect(scrubCommand(far)).toContain("-P3306 -p[REDACTED] app");
+    expect(scrubCommand(far)).not.toContain("hunter2");
+  });
   test("a 50k command through the audit path is capped, marked and fast", () => {
     let out: { command: string } = { command: "" };
     const ms = time(() => {

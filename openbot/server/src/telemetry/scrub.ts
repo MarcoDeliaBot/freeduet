@@ -56,8 +56,13 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
    */
   // `-psecret` for mysql and friends. Nothing separates them: a space means the password is asked for
   // at the prompt and the word after `-p` is the database, so only the attached form is redacted.
+  // Case-sensitive on the flag (upstream #819, D302): `-P3306` is mysql's port, and under the `i` flag
+  // it matched as `-p`, so the port was redacted and a real `-phunter2` later in the same command
+  // stayed in the clear. The command's name stays case-insensitive, as it was, spelled out in classes.
+  // With no `i` flag a command with no `-p` no longer ends the scan at the first `mysql`, so the run
+  // between the name and the flag is bounded (2,048 characters; D301's rule: stay linear).
   [
-    /(\bmysql(?:dump)?\b(?:[^|;&\\\r\n]|\\[\s\S])*?(?:[ \t]|\\\r?\n)-p)("[^"]*"|'[^']*'|[^\s'"-]\S*)/gi,
+    /(\b[Mm][Yy][Ss][Qq][Ll](?:[Dd][Uu][Mm][Pp])?\b(?:[^|;&\\\r\n]|\\[\s\S]){0,2048}?(?:[ \t]|\\\r?\n)-p)("[^"]*"|'[^']*'|[^\s'"-]\S*)/g,
     (_m, lead) => `${lead}${REDACTED}`,
   ],
   // `docker login -p secret`, where `-p` is the password rather than a port.

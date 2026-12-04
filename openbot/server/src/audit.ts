@@ -191,6 +191,8 @@ export const auditEventTypes = [
    * was current when it was made. The client id, never the secret.
    */
   "mcp.oauth_client_registered",
+  /** A Connect attempt could not read the deployment's client. No credential or raw fault is recorded. */
+  "mcp.oauth_client_read_failed",
   /*
    * One person's brokered account was exercised with a real call, to see whether it is really there.
    *
@@ -229,6 +231,12 @@ export const auditEventTypes = [
    * thing they are entitled to see a record of. Carries the scope the vendor actually granted.
    */
   "mcp.account_connected",
+  /**
+   * A vendor authorization answer could not be reconciled with its pending attempt, so the attempt
+   * was closed `unreconciled`: a grant may be live at the vendor. Filed in the transaction that
+   * closes the attempt. Carries the server, the action and the holder, never the `ar_...` id.
+   */
+  "mcp.authorization_unreconciled",
   /*
    * One person's connector access retired, by them or on their behalf.
    *

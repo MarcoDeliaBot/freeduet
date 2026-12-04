@@ -109,7 +109,9 @@ export function connectionMethods(context: StoreContext) {
       serverId: string,
       by: string,
     ): Promise<OAuthClient | null> {
-      const stored = await storedOAuthClient(serverId);
+      // Strict: this is the caller that registers a replacement, so a read fault must not look like
+      // "none" (upstream #922, D302).
+      const stored = await storedOAuthClient(serverId, true);
       if (stored) return stored;
 
       const { entry } = await requireServer(serverId);
@@ -192,12 +194,30 @@ export function connectionMethods(context: StoreContext) {
       });
     },
 
+    /** A failed Connect client lookup, attributed to the authenticated person and never to raw errors. */
+    async recordOAuthClientReadFailure(input: {
+      serverId: string;
+      actorId: string;
+    }): Promise<void> {
+      await recordAuditEvent(auditStore, {
+        eventType: "mcp.oauth_client_read_failed",
+        targetType: "mcp_server",
+        targetId: input.serverId,
+        actorUserId: input.actorId,
+        payload: {
+          server: input.serverId,
+          operation: "connect",
+          reason: "credential_read_failed",
+        },
+      });
+    },
+
     /**
      * The deployment's OAuth client for a server, or null if none is registered.
      *
      * Reads only. {@link ensureOAuthClient} is the one that will go and get one.
      */
-    oauthClientFor: storedOAuthClient,
+    oauthClientFor: (serverId: string) => storedOAuthClient(serverId),
 
     /** Which `user-oauth` servers this person has connected, for their own settings page. */
     async connectionsFor(userId: string): Promise<
@@ -1424,7 +1444,9 @@ export function connectionMethods(context: StoreContext) {
       actorId: string;
       authId: string;
     }): Promise<boolean> {
-      return await closeAuthorizationAttempt(input, "unreconciled");
+      return await closeAuthorizationAttempt(input, "unreconciled", {
+        eventType: "mcp.authorization_unreconciled",
+      });
     },
 
     /**
