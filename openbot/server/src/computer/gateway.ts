@@ -1950,9 +1950,18 @@ const SNAPSHOT_FIELDS = ["title", "elements"] as const;
 /** A two-step login can take two page loads and a wait for a code field; this outlasts the computer's own waits. */
 const SIGN_IN_BACKSTOP_MS = 75_000;
 
+/**
+ * The host a rule's `page.host` sees, without the root dot (upstream #944, D302). `intranet.example.com.`
+ * is the same name to DNS and to Chromium, and `new URL()` keeps the dot, so a navigation written
+ * with one used to slip past `page.host == "intranet.example.com"`. The port stays, as before: a rule
+ * may name one. A host that is only dots is left as written, so it never turns into the empty "no
+ * page" host, which skips the network check in `admin/controls.ts`.
+ */
 export function hostOf(url: string): string {
   try {
-    return new URL(url).host;
+    const { hostname, port } = new URL(url);
+    const name = hostname.replace(/\.+$/, "") || hostname;
+    return port ? `${name}:${port}` : name;
   } catch {
     return "";
   }

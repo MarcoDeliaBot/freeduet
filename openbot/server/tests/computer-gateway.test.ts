@@ -4,6 +4,7 @@ import { StaleSnapshotError } from "../src/computer/client";
 import {
   ActionRefusedError,
   createComputerGateway,
+  hostOf,
   WorkspaceNotFoundError,
   WorkspaceRefusedError,
   WorkspaceTooLargeError,
@@ -630,6 +631,35 @@ describe("the computer gateway", () => {
 
     await gateway.navigate("bot-1", ACTOR, "https://example.com/");
     expect(calls).toEqual(["navigate"]);
+  });
+
+  test("a host rule is not evaded by writing the destination with a root dot (#944)", async () => {
+    // `intranet.example.com.` is the same name to DNS and to Chromium. A rule about the host has to
+    // see the same name, or one trailing dot walks past it.
+    const { gateway, calls } = await gatewayWith({
+      ...PERMISSIVE,
+      deny: ['page.host == "intranet.example.com"'],
+    });
+    for (const url of [
+      "https://intranet.example.com./hr",
+      "https://INTRANET.example.com../hr",
+    ])
+      await expect(gateway.navigate("bot-1", ACTOR, url)).rejects.toThrow(
+        ActionRefusedError,
+      );
+    expect(calls).toEqual([]);
+  });
+
+  test("the host a rule sees keeps its port and drops the root dot", () => {
+    expect(hostOf("https://intranet.example.com./hr")).toBe(
+      "intranet.example.com",
+    );
+    expect(hostOf("http://erp.internal.:8080/")).toBe("erp.internal:8080");
+    expect(hostOf("https://example.com/")).toBe("example.com");
+    expect(hostOf("http://[::1]:3000/")).toBe("[::1]:3000");
+    expect(hostOf("not a url")).toBe("");
+    // Only dots is not the empty "no page" host, which would skip the network check.
+    expect(hostOf("http://./")).not.toBe("");
   });
 
   /*
