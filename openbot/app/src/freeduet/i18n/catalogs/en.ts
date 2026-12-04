@@ -4380,6 +4380,7 @@ export const EN = {
     "FreeDuet needs an AI to answer. Pick one: each is one click away.",
   "connect.chat.choices": "Ways to connect an AI",
   "engines.providers.blurb.xai": "Grok on your own xAI credits.",
+  "engines.providers.blurb.kimi-api": "Kimi on your own Moonshot credits.",
   "engines.providers.blurb.openai-api": "OpenAI's API on your own credits.",
   "engines.providers.blurb.zai-paid": "Z.ai's paid models on your own credits.",
   "engines.providers.blurb.google-paid": "Gemini on a billed Google project.",

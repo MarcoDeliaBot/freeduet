@@ -231,6 +231,20 @@ def to_openai(body: dict, model: str | None = None, *, signatures: bool = False)
     return request
 
 
+ANTHROPIC_LAYER_HOST = "api.anthropic.com"
+
+
+def for_anthropic_layer(payload: dict) -> dict:
+    """D299. Anthropic's OpenAI-compatibility layer answers 400 to what its page lists: a `temperature` below 1 or any `top_p` on the
+    current models (and both together), and a forced tool (`required` or a named function) on Opus 5.5 and Sonnet 5.5. None of these
+    is needed for a member to work, so the request leaves them out and asks for `auto`. Everything else crosses unchanged."""
+    payload.pop("temperature", None)
+    payload.pop("top_p", None)
+    if payload.get("tool_choice") not in (None, "auto", "none"):
+        payload["tool_choice"] = "auto"
+    return payload
+
+
 # ── The way back ─────────────────────────────────────────────────────────────────────────────────
 
 _STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use", "function_call": "tool_use", "content_filter": "end_turn"}
