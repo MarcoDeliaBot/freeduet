@@ -435,8 +435,16 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP 'brain-model'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $part = Join-Path $dir ($c.file + '.part')
-          curl.exe --fail --location --retry 5 --retry-delay 10 --continue-at - --output $part $c.url
-          if ($LASTEXITCODE -ne 0) { Write-Host '::error::the download failed'; exit 1 }
+          # A slow route is given up after 15 s under 8 MB/s and the download resumes (Range) on a new connection: the same
+          # file came in 20 s on one run and not in 40 minutes on another.
+          $deadline = (Get-Date).AddMinutes(25)
+          for ($try = 1; $try -le 30 -and (Get-Date) -lt $deadline; $try++) {
+            curl.exe --fail --location --continue-at - --max-time 300 --speed-limit 8000000 --speed-time 15 --output $part $c.url
+            $have = 0; if (Test-Path -LiteralPath $part) { $have = (Get-Item $part).Length }
+            Write-Host "attempt ${try}: curl exit $LASTEXITCODE, $have of $($c.size) bytes"
+            if ($have -ge [int64]$c.size) { break }
+          }
+          if (-not (Test-Path -LiteralPath $part) -or (Get-Item $part).Length -lt [int64]$c.size) { Write-Host '::error::the download did not finish in 25 minutes'; exit 1 }
           $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $part).Hash.ToLower()
           Write-Host "downloaded $((Get-Item $part).Length) bytes, sha256 $got, pinned $($c.sha256)"
           if ($got -ne $c.sha256) { Remove-Item -Force $part; Write-Host '::error::the downloaded model does not match its pinned SHA-256'; exit 1 }
