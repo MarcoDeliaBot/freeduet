@@ -1914,6 +1914,16 @@ export function mountCopilotRuntime(
           // as a 500. See IntelligenceKnowingANewThread.
           intelligence: intelligenceClient,
           licenseToken: intelligence?.licenseToken,
+          /*
+           * No run the runtime makes for itself to name a new conversation (upstream #1446, D302).
+           * On a thread's first run the runtime builds the conversation's Bot again and runs it on a
+           * title prompt beside the person's run, on the same per-request agents, so it holds every
+           * grant the Bot has. FreeDuet titles conversations with its own summary sweep
+           * (`channels/summary.ts`), which is what the sidebar shows. Only Intelligence mode has this
+           * run: in SSE mode (FREEDUET_INTELLIGENCE=off) the option does not exist, and the runtime
+           * starts no naming run (read in the pinned runtime, 1.77.0).
+           */
+          generateThreadNames: false,
         }
       : // FreeDuet (#42): SSE mode on the shared runner. Who may use a thread is checked in
         // freeduet/thread-routes.ts, which wraps this handler. The keep-alive on these streams is
@@ -1968,6 +1978,8 @@ export function mountCopilotRuntime(
   });
 
   return {
+    /** The runtime itself, for tests that read what it was built with. */
+    runtime,
     handler: createCopilotHonoHandler({
       runtime,
       basePath,
@@ -1980,6 +1992,17 @@ export function mountCopilotRuntime(
        * not name gets no CORS headers and the browser keeps the answer from the page.
        */
       cors: { origin: corsOrigin(config) },
+      hooks: {
+        /*
+         * The runtime's suggestion route runs the Bot, with its tools, on whatever messages the
+         * caller sent, in either mode, outside any thread (upstream #997, D302). The app never
+         * calls it, so it answers 404 like a route the runtime does not have, and no run starts.
+         */
+        onBeforeHandler: ({ route }) => {
+          if (route.method === "agent/suggest")
+            throw Response.json({ error: "Not found" }, { status: 404 });
+        },
+      },
     }),
     learning,
     /**

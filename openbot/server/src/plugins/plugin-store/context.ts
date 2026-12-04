@@ -1,6 +1,7 @@
 import { connectAppRefusal } from "@openbot/shared/connect-prompt";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { recordAuditEvent } from "../../audit";
+import { createAuditStore, recordAuditEvent } from "../../audit";
+import type { Database } from "../../db/client";
 import {
   type CredentialExecutor,
   CredentialUnusableError,
@@ -47,6 +48,7 @@ import {
   INVALID_CLIENT,
   INVALID_GRANT,
   isUsableClient,
+  OAuthClientReadError,
   type OAuthClient,
   PluginInvariantError,
   type PluginKind,
@@ -404,26 +406,70 @@ export function createStoreContext(options: PluginStoreOptions) {
    * What this deployment cannot yet SAY is that two legs of one authorization disagreed; there is
    * no audit event type for it and inventing one is wider than this change. Recording the true
    * outcome is strictly better than recording the false one, which is what the alternative was.
+   * (The unreconciled verdict now has its own event, filed in the same transaction: D302.)
    */
   const closeAuthorizationAttempt = async (
     input: { actorId: string; authId: string },
     outcome: "failed" | "unreconciled" | "withdrawn",
+    /**
+     * The event filed in the same transaction as the close (upstream #895, D302), or none. Only the
+     * unreconciled verdict has one: a grant may be live at the vendor and this deployment closed the
+     * attempt without knowing, so the trail must say so. A failed audit insert rolls the close back,
+     * so the attempt stays unsettled rather than closed with no record.
+     */
+    audit?: { eventType: "mcp.authorization_unreconciled" },
   ) => {
-    const written = await database
-      .update(pendingAuthorizations)
-      .set({
-        completedAt: sql`date_trunc('milliseconds', now())`,
-        outcome,
-      })
-      .where(
-        and(
-          eq(pendingAuthorizations.actorId, input.actorId),
-          eq(pendingAuthorizations.authId, input.authId),
-          isNull(pendingAuthorizations.completedAt),
-        ),
-      )
-      .returning({ actorId: pendingAuthorizations.actorId });
-    return written.length > 0;
+    return await database.transaction(async (transaction) => {
+      const [attempt] = await transaction
+        .update(pendingAuthorizations)
+        .set({
+          completedAt: sql`date_trunc('milliseconds', now())`,
+          outcome,
+        })
+        .where(
+          and(
+            eq(pendingAuthorizations.actorId, input.actorId),
+            eq(pendingAuthorizations.authId, input.authId),
+            isNull(pendingAuthorizations.completedAt),
+          ),
+        )
+        .returning({
+          serverId: pendingAuthorizations.serverId,
+          action: pendingAuthorizations.action,
+          holder: pendingAuthorizations.holder,
+          createdAt: pendingAuthorizations.createdAt,
+        });
+      if (!attempt) return false;
+      if (audit) {
+        const [server] = await transaction
+          .select({ url: mcpServers.url })
+          .from(mcpServers)
+          .where(eq(mcpServers.id, attempt.serverId))
+          .limit(1);
+        const toolkit = server
+          ? toolkitOfFor(brokerProvider, server.url)
+          : null;
+        // Never the `ar_...` authorization id: it is a live credential for the consent screen.
+        await recordAuditEvent(
+          createAuditStore(transaction as unknown as Database),
+          {
+            eventType: audit.eventType,
+            targetType: "mcp_server",
+            targetId: toolkit ?? attempt.serverId,
+            payload: {
+              actor: input.actorId,
+              server: toolkit,
+              serverId: attempt.serverId,
+              action: attempt.action,
+              holder: attempt.holder,
+              attemptStartedAt: attempt.createdAt.toISOString(),
+              outcome,
+            },
+          },
+        );
+      }
+      return true;
+    });
   };
 
   /**
@@ -1315,6 +1361,40 @@ export function createStoreContext(options: PluginStoreOptions) {
   });
 
   /**
+   * Classify only client reads, never vendor registration or later vault writes (upstream #922).
+   *
+   * The fault is logged by its name alone, because a vault or decryption message can quote the stored
+   * value. The error thrown in its place carries nothing of it, so this line is all an operator gets.
+   */
+  async function readClient(
+    serverId: string,
+    work: () => Promise<OAuthClient | null>,
+  ): Promise<OAuthClient | null> {
+    try {
+      return await work();
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          type: "mcp-oauth-client-read-failed",
+          server: serverId,
+          error: error instanceof Error ? error.name : "UnknownError",
+        }),
+      );
+      throw new OAuthClientReadError();
+    }
+  }
+
+  /** Parse errors can quote plaintext, so an invalid client is never rethrown with its secret. */
+  function clientFromStoredJson(plaintext: string): OAuthClient | null {
+    try {
+      const parsed: unknown = JSON.parse(plaintext);
+      return isUsableClient(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * One writer at a time for one server's OAuth client, across the whole deployment.
    *
    * Everything that stores a client reads "is there a live one" and then writes accordingly, and the
@@ -1376,18 +1456,14 @@ export function createStoreContext(options: PluginStoreOptions) {
       .limit(1);
     if (!held || held.revokedAt) return null;
 
-    try {
-      const parsed: unknown = JSON.parse(
+    // A decryption fault does not mean the vendor forgot this client. The caller registers one when
+    // this answers none, and that replaces the live client for every replica, including those that
+    // can still decrypt it (upstream #922, D302). So a fault is an error here, never "none".
+    return readClient(serverId, async () =>
+      clientFromStoredJson(
         await decryptSecret(encryptionKey, held.encryptedValue),
-      );
-      // A value that parsed and is not a client is unreadable in the same way and for the same
-      // caller — see {@link isUsableClient}. Null, because that is what this reader's caller acts
-      // on: it goes and registers one, which is the answer to holding none.
-      return isUsableClient(parsed) ? parsed : null;
-    } catch {
-      // Unreadable is the same as none: there is nothing to send anybody to consent with.
-      return null;
-    }
+      ),
+    );
   }
 
   /**
@@ -1507,30 +1583,43 @@ export function createStoreContext(options: PluginStoreOptions) {
    */
   async function storedOAuthClient(
     serverId: string,
+    /**
+     * `strict` is for the one caller that replaces what it cannot read, `ensureOAuthClient` (upstream
+     * #922, D302): there only a credential that is confirmed missing or revoked is "none", and a
+     * failed read or decryption throws {@link OAuthClientReadError}. The other readers (the callback,
+     * a refresh, a disconnect) act on "none" by refusing or skipping, never by registering, so they
+     * keep that answer and a fault there does not block a person from disconnecting.
+     */
+    strict = false,
   ): Promise<OAuthClient | null> {
-    const [row] = await database
-      .select({ credentialId: mcpServers.credentialId })
-      .from(mcpServers)
-      .where(eq(mcpServers.id, serverId))
-      .limit(1);
-    if (!row?.credentialId) return null;
+    const read = async (): Promise<OAuthClient | null> => {
+      const [row] = await database
+        .select({ credentialId: mcpServers.credentialId })
+        .from(mcpServers)
+        .where(eq(mcpServers.id, serverId))
+        .limit(1);
+      if (!row?.credentialId) return null;
 
-    try {
-      const parsed: unknown = JSON.parse(
-        await decryptCredentialForUse(
+      let plaintext: string;
+      try {
+        plaintext = await decryptCredentialForUse(
           encryptionKey,
           credentials,
           row.credentialId,
-        ),
-      );
-      // A client that parsed and is not one is as unusable as the revoked or missing row the catch
-      // below answers for, and is the same none to every caller — see {@link isUsableClient}.
-      return isUsableClient(parsed) ? parsed : null;
-    } catch {
-      // A revoked, missing or unreadable client is the same as none for every caller: there is
-      // nothing to send anybody to consent with, and the answer is to obtain one again.
-      return null;
-    }
+        );
+      } catch (error) {
+        // A revoked or missing credential is the same as none for every caller: there is nothing to
+        // send anybody to consent with, and the answer is to obtain one again. Anything else is a
+        // read fault, which only a strict caller refuses to treat as none.
+        if (!strict || error instanceof CredentialUnusableError) return null;
+        throw error;
+      }
+      // A client that parsed and is not one is as unusable as a revoked row — see
+      // {@link isUsableClient} — and so is malformed text, which is never rethrown: a parse error can
+      // quote the plaintext.
+      return clientFromStoredJson(plaintext);
+    };
+    return strict ? readClient(serverId, read) : read();
   }
 
   /**

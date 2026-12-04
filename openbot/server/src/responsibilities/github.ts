@@ -2,7 +2,17 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { fitPayload } from "./triggers";
 import type { ResponsibilityEvent, ResponsibilityEventResult } from "./types";
+
+/**
+ * GitHub sends whole objects: a `pull_request` delivery repeats the repository under `head` and `base`,
+ * and real ones are 26-57 KB. The route used to refuse everything over 32 KiB with a 503, and GitHub
+ * does not resend, so the event vanished (upstream #974, D302). Matches the trigger ingress
+ * (`TRIGGER_BODY_LIMIT`, 256 KiB); the ledger's own 32 KiB cap is met by `fitPayload` below. A body
+ * over this limit is answered 413, a refusal GitHub's delivery log shows, not a server error.
+ */
+export const GITHUB_BODY_LIMIT = 256 * 1024;
 
 export type GithubResponsibilityBinding = {
   ownerUserId: string;
@@ -24,7 +34,14 @@ export function createGithubResponsibilityRoutes(options: {
   ingest: (event: ResponsibilityEvent) => Promise<ResponsibilityEventResult>;
 }) {
   const routes = new Hono();
-  routes.use("*", bodyLimit({ maxSize: 32 * 1024 }));
+  routes.use(
+    "*",
+    bodyLimit({
+      maxSize: GITHUB_BODY_LIMIT,
+      onError: (context) =>
+        context.json({ error: "GitHub event is too large." }, 413),
+    }),
+  );
   routes.onError((error, context) => {
     console.error(
       JSON.stringify({
@@ -91,7 +108,8 @@ export function createGithubResponsibilityRoutes(options: {
       type: payload.data.action
         ? `${eventType}.${payload.data.action}`
         : eventType,
-      payload: payload.data,
+      // Fitted last: anything that reads the payload's fields, as a trigger filter does, reads them above.
+      payload: fitPayload(payload.data),
     });
     return context.json(result, 202);
   });
