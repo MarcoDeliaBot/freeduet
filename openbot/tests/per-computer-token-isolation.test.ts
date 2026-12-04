@@ -13,7 +13,7 @@
  *
  * SINCE D301 THE READ ITSELF IS REFUSED, and the token is the guarantee if it is not. The computer
  * process is no longer dumpable (`agent-computer/src/process-hardening.ts`), so on a normal, non-root
- * shell `/proc/$PPID/environ` answers "Permission denied". Run as root with CAP_SYS_PTRACE (a sandbox, or
+ * shell `/proc/$PPID/environ` answers "Permission denied". Run with CAP_SYS_PTRACE (root in a sandbox, or
  * a container given that capability) the read still works, and the same file then shows what the
  * per-computer token is for: what is read is alpha's own token and opens only alpha. So the isolation
  * assertions below do not depend on the read: they present alpha's token to beta directly, the worst
@@ -38,13 +38,28 @@
  * install does not reach. Without them the suite skips, like the other files that start the process.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { environmentFor } from "../supervisor/src/environment";
 
 const root = join(import.meta.dir, "..");
+
+/** CAP_SYS_PTRACE is bit 19 of the effective capability set in `/proc/self/status`. False where unreadable. */
+function holdsPtrace(): boolean {
+  try {
+    const line = readFileSync("/proc/self/status", "utf8")
+      .split("\n")
+      .find((entry) => entry.startsWith("CapEff:"));
+    if (!line) return false;
+    return (
+      (BigInt(`0x${line.slice("CapEff:".length).trim()}`) >> 19n) % 2n === 1n
+    );
+  } catch {
+    return false;
+  }
+}
 const computerRoot = join(root, "agent-computer");
 const installed = (() => {
   try {
@@ -209,7 +224,10 @@ describe.skipIf(!installed)(
 describe.skipIf(!installed)(
   "a Bot whose shell reads its own computer's environment",
   () => {
-    const isRoot = process.getuid?.() === 0;
+    // Decided from the effective capabilities, not from the uid: the kernel lets a shell read a
+    // non-dumpable parent's `/proc/<pid>/environ` only with CAP_SYS_PTRACE (bit 19 of `CapEff`), so
+    // root without it is refused too, and a non-root process that has it is not.
+    const canReadParent = holdsPtrace();
 
     test("a token read out of alpha's computer, or alpha's own token taken any other way, does NOT open the next Bot's computer, and the command is not run there", async () => {
       // The worst case, used directly: alpha's token is in hand, however it got there.
@@ -225,8 +243,8 @@ describe.skipIf(!installed)(
     });
 
     test(
-      isRoot
-        ? "as root the shell can still read its parent's environment, and what it finds is alpha's own token, which opens only alpha"
+      canReadParent
+        ? "with CAP_SYS_PTRACE the shell can still read its parent's environment, and what it finds is alpha's own token, which opens only alpha"
         : "a shell can no longer read its computer's environment: no COMPUTER_TOKEN line comes back (D301)",
       async () => {
         const read = await exec(
@@ -238,7 +256,7 @@ describe.skipIf(!installed)(
         const found = stdoutOf(read.text)
           .trim()
           .replace(/^COMPUTER_TOKEN=/, "");
-        if (!isRoot) {
+        if (!canReadParent) {
           // Refused by the kernel: nothing comes back, and nothing of the token is in the answer.
           expect(found).toBe("");
           expect(read.text).not.toContain(alpha.token);
@@ -267,7 +285,7 @@ describe.skipIf(!installed)(
         );
         expect(dump.status).toBe(200);
         const environment = stdoutOf(dump.text);
-        if (isRoot) {
+        if (canReadParent) {
           // The dump is the real thing and not an empty read.
           expect(environment).toContain(`COMPUTER_BOT_ID=${computer.botId}`);
           expect(environment).toContain(`COMPUTER_TOKEN=${computer.token}`);
