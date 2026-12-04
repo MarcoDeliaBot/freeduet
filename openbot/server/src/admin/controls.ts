@@ -42,7 +42,8 @@ import type { ComputerProvider } from "../computer/provider";
 import type { Database } from "../db/client";
 import { agentProfiles, agents, auditEvents } from "../db/schema";
 import { createOtelEventExporter, type EventExporter } from "../telemetry/otel";
-import { scrubCommand } from "../telemetry/scrub";
+import { scrubCommandCapped } from "../telemetry/scrub";
+import type { WebBotAuth } from "../web-bot-auth";
 import {
   type Capability,
   type CapabilityRow,
@@ -58,7 +59,6 @@ import {
   type EnterpriseStore,
   type NetworkPolicyRow,
 } from "./settings-store";
-import type { WebBotAuth } from "../web-bot-auth";
 
 /** Action Recording keeps 90 days, as Grok Bot's does. */
 export const ACTION_RECORD_RETENTION_DAYS = 90;
@@ -332,7 +332,7 @@ export async function installEnterpriseControls(
       if (!event.eventType.startsWith("computer.action_")) return;
       const command = commandOf(event.payload);
       if (!command) return;
-      const scrubbed = scrubCommand(command);
+      const scrubbed = scrubCommandCapped(command);
       const botId =
         typeof event.payload.bot === "string" ? event.payload.bot : null;
       // The gateway names the tool `action`; `tool` is accepted for any other writer.
@@ -802,7 +802,7 @@ export function guardHostAccess<T extends HostAccessLike>(
           botId: input.botId,
           actorUserId: input.actorId,
           toolName: "host/run_command",
-          command: scrubCommand(input.command),
+          command: scrubCommandCapped(input.command),
           outcome,
         })
         .catch(() => undefined);

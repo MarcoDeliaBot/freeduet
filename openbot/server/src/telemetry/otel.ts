@@ -26,7 +26,7 @@ import {
   BatchLogRecordProcessor,
   LoggerProvider,
 } from "@opentelemetry/sdk-logs";
-import { scrubCommand } from "./scrub";
+import { scrubCommandCapped } from "./scrub";
 
 export type ExportedEvent = {
   eventType: string;
@@ -92,7 +92,7 @@ function scrubCommands(value: unknown): unknown {
     Object.entries(value).map(([key, nested]) => [
       key,
       key === "command" && typeof nested === "string"
-        ? scrubCommand(nested)
+        ? scrubCommandCapped(nested)
         : scrubCommands(nested),
     ]),
   );

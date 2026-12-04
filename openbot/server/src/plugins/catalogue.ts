@@ -1036,6 +1036,7 @@ const CREDENTIAL_WORDS = [
   "secret",
   "password",
   "passwd",
+  "passphrase",
   "credential",
   "signature",
   "bearer",

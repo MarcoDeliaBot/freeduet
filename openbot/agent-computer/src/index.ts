@@ -13,6 +13,7 @@ import {
   offeredToken,
 } from "./authorisation";
 import { isPlainBotId } from "./bot-id";
+import { parseEngine } from "./browser-engine";
 import { browserRuntimeFromEnv } from "./browser-runtime";
 import { raiseChallenge, readChallengeSignal } from "./challenge";
 import {
@@ -23,9 +24,8 @@ import {
   TAKE_CONTROL_FIRST,
 } from "./control";
 import { describeHumanGesture } from "./demonstration";
-import { parseEngine } from "./browser-engine";
-import { createEngineChecker, EngineUnavailableError } from "./engine-check";
 import { handleEgressPolicyRequest, startEgressFilter } from "./egress";
+import { createEngineChecker, EngineUnavailableError } from "./engine-check";
 import { allowedHostsFrom, createHostGuard } from "./host-guard";
 import { identity } from "./identity";
 import {
@@ -34,6 +34,7 @@ import {
   type PagePurpose,
 } from "./navigation";
 import { collectPageLinks, composePageText, pageBaseUrl } from "./page-links";
+import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
 import {
@@ -44,14 +45,14 @@ import {
 } from "./request-validation";
 import { type InputMessage, startScreencast } from "./screencast";
 import {
+  fillUnlessSecret,
+  inputTypes,
   markElementSecret,
   maskSensitiveValues,
+  pressKeyUnlessSecret,
   SECRET_ATTRIBUTE,
   SENSITIVE_FIELD_SELECTOR,
   SecretFieldError,
-  fillUnlessSecret,
-  inputTypes,
-  pressKeyUnlessSecret,
   sensitiveRefs,
 } from "./secret-masking";
 import {
@@ -137,6 +138,18 @@ const COMPUTER_TOKEN = process.env.COMPUTER_TOKEN?.trim();
 if (!COMPUTER_TOKEN) {
   console.error(
     "COMPUTER_TOKEN is not set. This process drives a browser holding real logins and will not start without the secret its caller must present.",
+  );
+  process.exit(1);
+}
+/*
+ * The token is held in the constant above from here on. Take it out of the environment and close
+ * the process to the programs it runs, so a Bot's shell cannot read it from `/proc/<pid>/environ`
+ * (D301). On Linux a computer that cannot do both refuses to start, as with a missing token.
+ */
+const hardening = closeProcessToChildren();
+if (!hardening.closed) {
+  console.error(
+    `The computer could not close its process to the commands it runs (${hardening.reason}), so a command could read COMPUTER_TOKEN. It will not start.`,
   );
   process.exit(1);
 }

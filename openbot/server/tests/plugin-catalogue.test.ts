@@ -610,6 +610,17 @@ describe("a URL an administrator typed", () => {
     expect(customUrlRefusal("https://mcp.example.com/mcp")).toBeNull();
   });
 
+  test("a passphrase in the query or the fragment is refused (D301)", () => {
+    for (const address of [
+      "https://mcp.example.com/mcp?passphrase=x",
+      "https://mcp.example.com/mcp?key_passphrase=x",
+      "https://mcp.example.com/mcp#passphrase=x",
+    ]) {
+      expect(customUrlRefusal(address)).toContain("token field");
+    }
+    expect(customUrlRefusal("https://mcp.example.com/mcp?v=2")).toBeNull();
+  });
+
   test("plaintext is refused", () => {
     expect(customUrlRefusal("http://mcp.example.com")).toContain("https");
   });
