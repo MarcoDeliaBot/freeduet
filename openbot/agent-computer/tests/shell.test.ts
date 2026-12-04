@@ -104,6 +104,14 @@ describe("what a command inherits", () => {
     expect(env).not.toHaveProperty("OPENAI_API_KEY");
   });
 
+  test("COMPUTER_SHELL_ENV cannot hand the computer's own token to a command (D301)", () => {
+    const env = environmentForCommand(
+      source({ COMPUTER_SHELL_ENV: "COMPUTER_TOKEN" }),
+      workspaceHome,
+    );
+    expect(env).not.toHaveProperty("COMPUTER_TOKEN");
+  });
+
   test("a name that is not a name is not read as one", () => {
     const env = environmentForCommand(
       source({

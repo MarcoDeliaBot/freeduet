@@ -14,6 +14,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./db/client";
 import { auditEvents } from "./db/schema";
 import { parsePageLimit } from "./paging";
+import { scrubCommandCapped, scrubSecretShapes } from "./telemetry/scrub";
 
 const sensitiveKeys = new Set([
   "access_token",
@@ -33,6 +34,11 @@ const sensitiveKeys = new Set([
   "id_token",
   "idtoken",
   "password",
+  "passphrase",
+  "pass_phrase",
+  "passwd",
+  "private_key",
+  "privatekey",
   "prompt",
   "refresh_token",
   "refreshtoken",
@@ -762,9 +768,24 @@ function isSensitiveKey(key: string) {
   );
 }
 
-export function redactAuditPayload(value: unknown): unknown {
+/**
+ * Take the secrets out of a payload before it is written.
+ *
+ * Two layers (D301). A field NAMED like a secret is hidden whole. Every other string has the
+ * secret-shaped values in it replaced in place (`scrubSecretShapes`), and a field named `command`
+ * is scrubbed the way Action Recording scrubs a command (`scrubCommand`), because a command is the
+ * one text that carries a flag or an assignment holding a secret. Keys, arrays and nesting are kept.
+ * Rows already written are not touched.
+ */
+export function redactAuditPayload(value: unknown, key?: string): unknown {
+  if (typeof value === "string") {
+    return key === "command"
+      ? scrubCommandCapped(value)
+      : scrubSecretShapes(value);
+  }
+
   if (Array.isArray(value)) {
-    return value.map(redactAuditPayload);
+    return value.map((item) => redactAuditPayload(item, key));
   }
 
   if (!value || typeof value !== "object") {
@@ -772,9 +793,11 @@ export function redactAuditPayload(value: unknown): unknown {
   }
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, nestedValue]) => [
-      key,
-      isSensitiveKey(key) ? "[REDACTED]" : redactAuditPayload(nestedValue),
+    Object.entries(value).map(([name, nestedValue]) => [
+      name,
+      isSensitiveKey(name)
+        ? "[REDACTED]"
+        : redactAuditPayload(nestedValue, name),
     ]),
   );
 }
