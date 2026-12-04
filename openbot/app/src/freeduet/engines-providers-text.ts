@@ -175,7 +175,7 @@ export const PROVIDER_TEXT: Record<
     blurb: englishT("engines.providers.blurb.anthropic-api"),
     suggestedModel: "",
   },
-  // D299: Kimi (Moonshot), built and blocked (`no_price`) until its price page is read.
+  // D299: Kimi (Moonshot), built blocked; D303 opened it for kimi-k3, the one model with a price row.
   "kimi-api": {
     name: "Kimi (Moonshot)",
     blurb: englishT("engines.providers.blurb.kimi-api"),

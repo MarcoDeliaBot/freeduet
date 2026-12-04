@@ -172,20 +172,20 @@ PROVIDERS: Mapping[str, Provider] = {
         ),
         # D287. The person's own API credits (the maintainer's decision of 2 December 2026, "Sì crediti API"). A paid card opens only for a
         # provider whose price page FreeDuet could read and whose models have a row in `paid_prices.json`: Z.ai (paid models) and Google
-        # AI Studio's paid key, and (review of PR #784) OpenAI and xAI, whose rows are the highest tier read through a search on 2 December
-        # 2026 and must be re-read. The Anthropic API was blocked then and opened by D299. A paid card is saved with `apply_paid` (key, monthly cap,
+        # AI Studio's paid key, and (review of PR #784) OpenAI and xAI, whose rows were read from the providers' own pages on 4 December 2026
+        # (D303, the highest length tier). The Anthropic API was blocked then and opened by D299. A paid card is saved with `apply_paid` (key, monthly cap,
         # model), never with `apply_change`; its member entry speaks the OpenAI format through the hop (like the free Google and Z.ai cards).
         # D299. The Anthropic API opens through Anthropic's own OpenAI-compatibility layer (`/v1/chat/completions`), the same hop as the other
         # paid cards; its limits (no prompt caching, `strict` ignored, forced tools and sampling fields answered 400 on the current models) are in
-        # docs/PROVIDERS.md and `openai_bridge.for_anthropic_layer`. Kimi (Moonshot) is built and BLOCKED (`no_price`): its price page could not be
-        # read to the output price from here, and no row is written from anywhere else.
+        # docs/PROVIDERS.md and `openai_bridge.for_anthropic_layer`. Kimi (Moonshot) was built blocked (`no_price`) and opened by D303: `kimi-k3` has a row read from
+        # Moonshot's own page on 4 December 2026; `kimi-k3.1-pro` has none and stays refused (`model_no_price`).
         Provider(
             "anthropic-api", PAID, "https://api.anthropic.com/v1", True,
             member_base="https://api.anthropic.com/v1", member_format="openai", address_fixed=True,
         ),
         Provider(
             "kimi-api", PAID, "https://api.moonshot.ai/v1", True,
-            member_base="https://api.moonshot.ai/v1", member_format="openai", blocked="no_price", address_fixed=True,
+            member_base="https://api.moonshot.ai/v1", member_format="openai", address_fixed=True,
         ),
         Provider(
             "xai", PAID, "https://api.x.ai/v1", True, member_base="https://api.x.ai/v1", member_format="openai", address_fixed=True,
