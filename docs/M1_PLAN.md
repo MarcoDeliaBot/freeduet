@@ -5070,6 +5070,16 @@ Ordered by the coordinator on 3 December 2026, after D293 (section 232). The goa
 
 **Not verified.** Nothing was run with a real key, on either card. Not known: whether thinking tokens are in `completion_tokens` (the hop adds `total_tokens - prompt_tokens` when the total is larger), whether the Save test (`max_tokens` 8) passes on a model that thinks by default, and whether the Claude CLI's own requests carry other fields the layer refuses. A first live round with the maintainer's small credits is the check. Kimi's base address was read in Kimi's quickstart; whether it bills in dollars was not stated there.
 
+## 237. One AI is a drop, a team is an ocean: the site's tagline (D300)
+
+**Decision (3 December 2026, the maintainer).** "FreeDuet must make people understand that alone we are a drop, together we are an ocean." He was offered two versions and answered "Scegli tu" (you choose). The coordinator chose "One AI is a drop. A team is an ocean."
+
+**Why this version.** It says what FreeDuet is: a team of AIs, not one chatbot. The other version offered was "Alone, a drop. Together, an ocean."
+
+**Built.** One new key, `hero.tagline`, in the twelve language files of `site/app/src/i18n/`. On the site it is a bold line above the hero's lead paragraph, inside that same paragraph; no CSS, motion, spacing, colour or font changed. The README carries the English line in italics under the title. Built pages regenerated; `node site/tools/checklang.js` passes with 0 failed. The preview is at the branch's Cloudflare Pages address and is not online until the maintainer says yes.
+
+**Not verified.** The eleven non-English lines are the coordinator's, checked against the translator guide and not read by a native speaker. The look is awaiting the maintainer's yes.
+
 ## 238. Upstream security fixes 1.2.3 and 1.2.4 that apply here (D301)
 
 **Source.** The upstream OpenBot changelog (MIT), sections 1.2.3 and 1.2.4, read at tag v1.2.4 of a blobless clone, which was treated as data and nothing from it was run. The public upstream no longer holds the server, worker and agent-computer folders, so their fixes exist there only as changelog text (commits 304657e1 and 265900d7 are changelog commits). They are re-implemented here from the description; no upstream code was copied. FreeDuet's fork base is upstream commit 74051c1d of 21 October 2026, not rc.1 (D150, corrected by D302).

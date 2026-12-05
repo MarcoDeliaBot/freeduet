@@ -1,5 +1,7 @@
 # FreeDuet
 
+*One AI is a drop. A team is an ocean.*
+
 **A self-hosted team of AI employees that runs on the AI subscriptions you already pay for, and never stops working.**
 
 **Website: [freeduet.com](https://freeduet.com)** (12 languages)
