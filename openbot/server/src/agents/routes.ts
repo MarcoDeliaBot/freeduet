@@ -23,10 +23,16 @@ import type {
   CreateAgentInput,
 } from "./profile-types";
 import {
-  ROLE_DESCRIPTION_LIMIT,
   IMPORTED_ROLE_DESCRIPTION_LIMIT,
+  ROLE_DESCRIPTION_LIMIT,
   roleDescriptionLimitOf,
 } from "./role-description-limit";
+import {
+  BOT_SHARE_REFUSED_CODE,
+  BOT_SHARE_REFUSED_MESSAGE,
+  endpointHost,
+  opensForeignEndpointToEverybody,
+} from "./share-policy";
 
 type AgentInputParseResult =
   | { ok: true; value: CreateAgentInput }
@@ -368,7 +374,7 @@ export function createAgentRoutes(
       await recordAuditEvent(auditStore, {
         eventType: "bot.declined",
         targetType: "agent",
-        targetId: agentId,
+        ...(agentId ? { targetId: agentId } : {}),
         ...(actor?.id && actor.email !== DEV_ACTOR_EMAIL
           ? { actorUserId: actor.id }
           : {}),
@@ -491,7 +497,7 @@ export function createAgentRoutes(
   const record = async (
     context: Context<{ Variables: AppVariables }>,
     eventType: Extract<AuditEventType, `bot.${string}`>,
-    agentId: string,
+    agentId: string | undefined,
     payload: Record<string, unknown> = {},
   ): Promise<void> => {
     if (!auditStore) return;
@@ -504,7 +510,11 @@ export function createAgentRoutes(
         ...(actor?.id && actor.email !== DEV_ACTOR_EMAIL
           ? { actorUserId: actor.id }
           : {}),
-        payload: { bot: agentId, actor: actor?.email ?? "unknown", ...payload },
+        payload: {
+          bot: agentId ?? null,
+          actor: actor?.email ?? "unknown",
+          ...payload,
+        },
       });
     } catch (error) {
       console.error(
@@ -518,6 +528,49 @@ export function createAgentRoutes(
     }
   };
 
+  /**
+   * D305. Refuse, and record the refusal, when a person who is not an administrator opens a Bot on a
+   * server that is not this deployment's own to everybody. Returns the 403 to send, or null to carry on.
+   *
+   * Nothing is saved when this answers: it runs before the store is called.
+   */
+  const refuseForeignShare = async (
+    context: Context<{ Variables: AppVariables }>,
+    input: {
+      visibility: "public" | "private";
+      endpoint?: string | undefined | null;
+      before?: AgentProfile | null;
+    },
+    agentId: string | undefined,
+  ): Promise<Response | null> => {
+    const actor = context.var.actor;
+    if (
+      !opensForeignEndpointToEverybody({
+        actorRole: actor.role,
+        visibility: input.visibility,
+        endpoint: input.endpoint,
+        before: input.before
+          ? {
+              visibility: input.before.visibility,
+              endpoint: input.before.endpoint,
+            }
+          : null,
+        managedEndpoints: [...(managedRun?.endpoints ?? []), managedEndpoint],
+      })
+    ) {
+      return null;
+    }
+    await record(context, "bot.share_refused", agentId, {
+      route: agentId ? "update" : "create",
+      visibility: input.visibility,
+      endpointHost: endpointHost(String(input.endpoint)),
+    });
+    return context.json(
+      { error: BOT_SHARE_REFUSED_MESSAGE, code: BOT_SHARE_REFUSED_CODE },
+      403,
+    );
+  };
+
   routes.post("/", requireUser, async (context) => {
     // Malformed JSON is a recoverable client-input error and is validated by the same parser.
     const parsed = parseAgentInput(
@@ -526,6 +579,13 @@ export function createAgentRoutes(
       allowedHosts,
     );
     if (!parsed.ok) return context.json({ error: parsed.error }, 400);
+
+    const refusedShare = await refuseForeignShare(
+      context,
+      parsed.value,
+      undefined,
+    );
+    if (refusedShare) return refusedShare;
 
     try {
       /*
@@ -589,6 +649,22 @@ export function createAgentRoutes(
       roleDescriptionLimitForEdit(current, body),
     );
     if (!parsed.ok) return context.json({ error: parsed.error }, 400);
+
+    /*
+     * The address the Bot will have after this edit: the one sent, or the one it has, because the
+     * store keeps the stored endpoint when none is sent. Checking only what was sent would let a
+     * person open a private Bot that already points at their own server by leaving the address out.
+     */
+    const refusedShare = await refuseForeignShare(
+      context,
+      {
+        visibility: parsed.value.visibility,
+        endpoint: parsed.value.endpoint ?? current?.endpoint,
+        before: current,
+      },
+      context.req.param("agentId"),
+    );
+    if (refusedShare) return refusedShare;
 
     try {
       const agent = await store.update(

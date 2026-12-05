@@ -707,6 +707,8 @@ export const EN = {
   "bot.setup.private": "Private",
   "bot.setup.public": "Public",
   "bot.setup.saveError": "Couldn't save. Try again.",
+  "bot.setup.shareRefused":
+    "Only an administrator can open a Bot on your own server to everybody. Keep it private, or ask an administrator.",
   "bot.setup.checkField": "Check this field and try again.",
   "bot.setup.connection": "Connection",
   "bot.setup.builtIn": "Built in",

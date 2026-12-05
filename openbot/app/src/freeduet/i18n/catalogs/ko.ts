@@ -720,6 +720,8 @@ export const ko: Catalog<typeof EN> = {
   "bot.setup.private": "비공개",
   "bot.setup.public": "공개",
   "bot.setup.saveError": "저장하지 못했습니다. 다시 시도하세요.",
+  "bot.setup.shareRefused":
+    "자신의 서버에서 실행되는 봇을 모두에게 공개하는 것은 관리자만 할 수 있습니다. 비공개로 두거나 관리자에게 요청하세요.",
   "bot.setup.checkField": "이 항목을 확인하고 다시 시도하세요.",
   "bot.setup.connection": "연결",
   "bot.setup.builtIn": "내장",

@@ -4,6 +4,7 @@ import { Badge, GalleryFrame } from "@/components/gallery/frame";
 import { Button } from "@/components/ui/button";
 import { type T, useT } from "@/freeduet/i18n/provider";
 import type { AgentFormValues } from "@/lib/agents/form";
+import { agentErrorText } from "@/lib/agents/mutations";
 import {
   botCardAnswer,
   checkProposal,
@@ -129,11 +130,7 @@ export function ProposedBotCard({
     } catch (cause) {
       // Left on the card with the buttons still live. See `refusal` above.
       setSending(null);
-      setRefusal(
-        cause instanceof Error
-          ? cause.message
-          : t("member.proposed.notCreated"),
-      );
+      setRefusal(agentErrorText(cause, t, t("member.proposed.notCreated")));
       return;
     }
     /*

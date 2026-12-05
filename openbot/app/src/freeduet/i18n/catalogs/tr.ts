@@ -711,6 +711,8 @@ export const tr: Catalog<typeof EN> = {
   "bot.setup.private": "Özel",
   "bot.setup.public": "Herkese açık",
   "bot.setup.saveError": "Kaydedilemedi. Tekrar dene.",
+  "bot.setup.shareRefused":
+    "Kendi sunucunda çalışan bir Bot'u herkese yalnızca bir yönetici açabilir. Özel bırak ya da bir yöneticiden iste.",
   "bot.setup.checkField": "Bu alanı kontrol et ve tekrar dene.",
   "bot.setup.connection": "Bağlantı",
   "bot.setup.builtIn": "Yerleşik",

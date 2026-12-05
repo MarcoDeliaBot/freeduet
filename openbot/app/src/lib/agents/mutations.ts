@@ -1,6 +1,6 @@
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
-import { englishT } from "@/freeduet/i18n/provider";
-import { client } from "@/lib/client";
+import { englishT, type T } from "@/freeduet/i18n/provider";
+import { client, tryClient } from "@/lib/client";
 import {
   type AgentProfile,
   type AgentVisibility,
@@ -27,14 +27,51 @@ function invalidateAgents(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: agentKeys.all });
 }
 
+/** D305. The one word the server answers with when a person who is not an administrator tries to open a Bot on their own server to everybody. */
+const SHARE_REFUSED_CODE = "bot_share_admin_only";
+
+/** That refusal. Its text is the server's English sentence; a screen shows `agentErrorText` instead, in the person's language. */
+export class ShareRefusedError extends Error {}
+
+/**
+ * What a person reads when a Bot write failed: the refusal of D305 in their own language, anything
+ * else as the server worded it. Every screen that creates or edits a Bot says it this way.
+ */
+export function agentErrorText(failure: unknown, t: T, fallback: string) {
+  if (failure instanceof ShareRefusedError) return t("bot.setup.shareRefused");
+  return failure instanceof Error ? failure.message : fallback;
+}
+
+/** A create or an edit. Like `client`, but it keeps the server's refusal code, so the one refusal can be worded in the person's language. */
+async function writeAgent(
+  path: string,
+  method: "POST" | "PATCH",
+  input: AgentInput,
+): Promise<AgentProfile> {
+  const response = await tryClient(path, {
+    method,
+    body: input,
+    fallback: FALLBACK,
+  });
+  const body = (await response.json().catch(() => null)) as {
+    agent?: AgentProfile;
+    error?: string;
+    code?: string;
+  } | null;
+  if (!response.ok) {
+    if (body?.code === SHARE_REFUSED_CODE) {
+      throw new ShareRefusedError(body.error ?? FALLBACK);
+    }
+    throw new Error(body?.error ?? FALLBACK);
+  }
+  if (!body?.agent) throw new Error(FALLBACK);
+  return body.agent;
+}
+
 export function createAgentMutationOptions(queryClient: QueryClient) {
   return mutationOptions({
     mutationFn: (input: AgentInput): Promise<AgentProfile> =>
-      client("/api/agents", "agent", {
-        method: "POST",
-        body: input,
-        fallback: FALLBACK,
-      }),
+      writeAgent("/api/agents", "POST", input),
     onSuccess: () => invalidateAgents(queryClient),
   });
 }
@@ -45,11 +82,7 @@ export function updateAgentMutationOptions(queryClient: QueryClient) {
       agentId: string;
       input: AgentInput;
     }): Promise<AgentProfile> =>
-      client(agentApiPath(variables.agentId), "agent", {
-        method: "PATCH",
-        body: variables.input,
-        fallback: FALLBACK,
-      }),
+      writeAgent(agentApiPath(variables.agentId), "PATCH", variables.input),
     onSuccess: () => invalidateAgents(queryClient),
   });
 }

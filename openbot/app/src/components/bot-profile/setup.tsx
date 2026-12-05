@@ -48,11 +48,14 @@ import {
   profileUpdateInput,
   roleDescriptionSchema,
 } from "@/lib/agents/form";
-import { updateAgentMutationOptions } from "@/lib/agents/mutations";
+import {
+  agentErrorText,
+  updateAgentMutationOptions,
+} from "@/lib/agents/mutations";
 import type { AgentProfile } from "@/lib/agents/queries";
 import { isComposing } from "@/lib/composing";
-import { queryClient } from "@/query-client";
 import { appConfig } from "@/lib/generated/application-config";
+import { queryClient } from "@/query-client";
 
 type TextField = "name" | "title" | "roleDescription";
 
@@ -210,11 +213,7 @@ function VisibilityRow({
               try {
                 await onSave(next as AgentProfile["visibility"]);
               } catch (failure) {
-                setError(
-                  failure instanceof Error
-                    ? failure.message
-                    : t("bot.setup.saveError"),
-                );
+                setError(agentErrorText(failure, t, t("bot.setup.saveError")));
               } finally {
                 setSaving(false);
               }
@@ -279,9 +278,7 @@ function EditTextDialog({
       await onSave(parsed.data);
       onClose();
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : t("bot.setup.saveError"),
-      );
+      setError(agentErrorText(failure, t, t("bot.setup.saveError")));
     } finally {
       setSaving(false);
     }

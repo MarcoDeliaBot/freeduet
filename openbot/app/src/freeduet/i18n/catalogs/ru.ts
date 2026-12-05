@@ -788,6 +788,8 @@ export const ru: Catalog<typeof EN> = {
   "bot.setup.private": "Личный",
   "bot.setup.public": "Публичный",
   "bot.setup.saveError": "Не удалось сохранить. Попробуй ещё раз.",
+  "bot.setup.shareRefused":
+    "Открыть всем бота, который работает на твоём собственном сервере, может только администратор. Оставь его личным или попроси администратора.",
   "bot.setup.checkField": "Проверь это поле и попробуй ещё раз.",
   "bot.setup.connection": "Подключение",
   "bot.setup.builtIn": "Встроенный",
