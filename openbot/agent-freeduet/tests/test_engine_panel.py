@@ -50,7 +50,8 @@ def test_every_card_is_listed_off_and_without_a_key(data):
     assert [c["id"] for c in state["providers"]] == list(panel.PROVIDERS)
     assert not any(c["enabled"] or c["keySaved"] for c in state["providers"])
     assert card("cerebras")["blocked"] == "trial_needs_card"
-    assert card("anthropic-api")["blocked"] == "no_price"  # D287: it was "paid" before the credits were opened
+    assert card("kimi-api")["blocked"] is None  # D303: opened for kimi-k3 (D299 built it blocked)
+    assert card("anthropic-api")["blocked"] is None  # D299: opened through the OpenAI compatibility layer
     assert card("groq")["forMembers"] is False and card("ollama")["forMembers"] is True
 
 
@@ -76,7 +77,7 @@ def test_a_badly_shaped_key_or_a_claude_plan_token_is_refused_and_nothing_is_wri
 
 
 def test_paid_and_trial_cards_take_no_key_and_cannot_be_switched_on(data):
-    for id_, why in (("anthropic-api", "no_price"), ("cerebras", "trial_needs_card")):
+    for id_, why in (("anonrouter", "paid"), ("cerebras", "trial_needs_card")):
         for call in (lambda: panel.save_key(id_, KEY), lambda: panel.apply_change(id_, enabled=True, model="m")):
             with pytest.raises(panel.PanelRefused) as caught:
                 call()

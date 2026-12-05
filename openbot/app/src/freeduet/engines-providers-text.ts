@@ -23,6 +23,7 @@ export type ProviderId =
   | "openrouter"
   | "cloudflare"
   | "anthropic-api"
+  | "kimi-api"
   | "xai"
   | "openai-api"
   | "zai-paid"
@@ -84,6 +85,7 @@ export const PROVIDER_ORDER: readonly ProviderId[] = [
   "cloudflare",
   "cerebras",
   "anthropic-api",
+  "kimi-api",
   "xai",
   "openai-api",
   "zai-paid",
@@ -171,6 +173,12 @@ export const PROVIDER_TEXT: Record<
   "anthropic-api": {
     name: "Anthropic API",
     blurb: englishT("engines.providers.blurb.anthropic-api"),
+    suggestedModel: "",
+  },
+  // D299: Kimi (Moonshot), built blocked; D303 opened it for kimi-k3, the one model with a price row.
+  "kimi-api": {
+    name: "Kimi (Moonshot)",
+    blurb: englishT("engines.providers.blurb.kimi-api"),
     suggestedModel: "",
   },
   // D286: paid API credits, shown and blocked until FreeDuet can hold them to the person's cap.

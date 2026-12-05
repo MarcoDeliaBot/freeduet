@@ -4448,6 +4448,7 @@ export const tr: Catalog<typeof EN> = {
     "FreeDuet'in yanıt vermesi için bir yapay zekâya ihtiyacı var. Birini seç: hepsi bir tık uzakta.",
   "connect.chat.choices": "Bir yapay zekâyı bağlama yolları",
   "engines.providers.blurb.xai": "Kendi xAI kredilerinle Grok.",
+  "engines.providers.blurb.kimi-api": "Kendi Moonshot kredilerinle Kimi.",
   "engines.providers.blurb.openai-api": "Kendi kredilerinle OpenAI API'si.",
   "engines.providers.blurb.zai-paid":
     "Kendi kredilerinle Z.ai'nin ücretli modelleri.",

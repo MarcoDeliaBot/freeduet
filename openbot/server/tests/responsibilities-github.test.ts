@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { createGithubResponsibilityRoutes } from "../src/responsibilities/github";
-import type { ResponsibilityEvent } from "../src/responsibilities/types";
+import {
+  type ResponsibilityEvent,
+  responsibilityEventSchema,
+} from "../src/responsibilities/types";
 
 const secret = "fixture-only-github-secret";
 function request(
@@ -90,4 +93,48 @@ test("the same signed event replayed with a fresh X-GitHub-Delivery dedupes", as
   }
   expect(events).toHaveLength(2);
   expect(events[0]?.externalId).toBe(events[1]?.externalId as string);
+});
+test("a pull request event larger than 32 KiB is accepted and fitted to the ledger cap (#974)", async () => {
+  const { routes, events } = fixture();
+  // A real `pull_request` delivery is 26-57 KB. Before, every one over 32 KiB was answered 503, and
+  // GitHub does not resend.
+  const body = JSON.stringify({
+    action: "synchronize",
+    number: 949,
+    pull_request: { title: "A change", body: "x".repeat(40_000) },
+    repository: { full_name: "openbot/demo" },
+  });
+  expect(body.length).toBeGreaterThan(32_768);
+  const delivery = request(body);
+  delivery.headers.set("x-github-event", "pull_request");
+  const response = await routes.fetch(delivery);
+  expect(response.status).toBe(202);
+  const event = events[0];
+  expect(event?.type).toBe("pull_request.synchronize");
+  expect(event?.payload).toMatchObject({ truncated: true, number: 949 });
+  expect(String(event?.payload.excerpt)).toContain('"title":"A change"');
+  // The engine refuses a payload over 32 KiB; what the route hands it must pass that check.
+  expect(responsibilityEventSchema.safeParse(event).success).toBe(true);
+});
+test("a body over the route limit is refused as too large, not as an outage", async () => {
+  const { routes, events } = fixture();
+  const body = JSON.stringify({
+    repository: { full_name: "openbot/demo" },
+    pull_request: { body: "x".repeat(300 * 1024) },
+  });
+  expect((await routes.fetch(request(body))).status).toBe(413);
+  expect(events).toHaveLength(0);
+});
+test("a pull request event under 32 KiB is handed on whole", async () => {
+  const { routes, events } = fixture();
+  const payload = {
+    action: "opened",
+    number: 7,
+    pull_request: { title: "Small", body: "x".repeat(20_000) },
+    repository: { full_name: "openbot/demo" },
+  };
+  expect((await routes.fetch(request(JSON.stringify(payload)))).status).toBe(
+    202,
+  );
+  expect(events[0]?.payload).toEqual(payload);
 });

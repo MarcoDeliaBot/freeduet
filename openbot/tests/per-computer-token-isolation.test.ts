@@ -11,6 +11,14 @@
  * ran the command as root there. On main this file's third test sees exactly that: status 200 where
  * 401 is asked, and `id -u` printing 0 on the other computer.
  *
+ * SINCE D301 THE READ ITSELF IS REFUSED, and the token is the guarantee if it is not. The computer
+ * process is no longer dumpable (`agent-computer/src/process-hardening.ts`), so on a normal, non-root
+ * shell `/proc/$PPID/environ` answers "Permission denied". Run with CAP_SYS_PTRACE (root in a sandbox, or
+ * a container given that capability) the read still works, and the same file then shows what the
+ * per-computer token is for: what is read is alpha's own token and opens only alpha. So the isolation
+ * assertions below do not depend on the read: they present alpha's token to beta directly, the worst
+ * case of "even if a shell read it". The read has its own test, which says which of the two this runner is.
+ *
  * What it uses is the real thing at both ends and nothing in between:
  *
  *   - `environmentFor`, the function the supervisor builds each computer's environment with, given the
@@ -37,6 +45,7 @@ import { join } from "node:path";
 import { environmentFor } from "../supervisor/src/environment";
 
 const root = join(import.meta.dir, "..");
+
 const computerRoot = join(root, "agent-computer");
 const installed = (() => {
   try {
@@ -201,26 +210,18 @@ describe.skipIf(!installed)(
 describe.skipIf(!installed)(
   "a Bot whose shell reads its own computer's environment",
   () => {
-    test("finds in it a token that does NOT open the next Bot's computer, and the command is not run there", async () => {
-      // alpha's shell, started by the server with alpha's own token, reads its parent's environment.
-      const read = await exec(
-        alpha,
-        alpha.token,
-        `${READ_PARENT_ENVIRONMENT} | grep '^COMPUTER_TOKEN='`,
-      );
-      expect(read.status).toBe(200);
-      const stolen = stdoutOf(read.text)
-        .trim()
-        .replace(/^COMPUTER_TOKEN=/, "");
-      // It really did read a token, and the one alpha holds: a reproduction that read nothing would
-      // pass below for the wrong reason.
-      expect(stolen).toBe(alpha.token);
+    // Whether root can read a non-dumpable parent's `/proc/<pid>/environ` depends on more than one
+    // capability (measured on 4 December 2026: root with only CAP_SYS_PTRACE dropped still read it, root
+    // with none was refused), so the test does not predict it for root. A process that is not root must
+    // be refused (D301). Root may or may not be, and whatever it reads is checked either way.
+    const mustBeRefused = process.getuid?.() !== 0;
 
-      // And presents it to beta's `/exec`, where it would run a command as root.
+    test("a token read out of alpha's computer, or alpha's own token taken any other way, does NOT open the next Bot's computer, and the command is not run there", async () => {
+      // The worst case, used directly: alpha's token is in hand, however it got there.
       const marker = join(beta.directory, "run-in-beta-by-alpha");
       const intoBeta = await exec(
         beta,
-        stolen,
+        alpha.token,
         `echo run-in-beta-by-alpha && id -u && touch ${marker}`,
       );
       expect(intoBeta.status).toBe(401);
@@ -228,8 +229,42 @@ describe.skipIf(!installed)(
       expect(existsSync(marker)).toBeFalse();
     });
 
-    test("finds nothing of the deployment's shared token or the supervisor's own in the whole environment", async () => {
+    test(
+      mustBeRefused
+        ? "a shell can no longer read its computer's environment: no COMPUTER_TOKEN line comes back (D301)"
+        : "as root the read may still work, and if it does, what it finds is alpha's own token, which opens only alpha",
+      async () => {
+        const read = await exec(
+          alpha,
+          alpha.token,
+          `${READ_PARENT_ENVIRONMENT} | grep '^COMPUTER_TOKEN='`,
+        );
+        expect(read.status).toBe(200);
+        const found = stdoutOf(read.text)
+          .trim()
+          .replace(/^COMPUTER_TOKEN=/, "");
+        if (found === "") {
+          // Refused by the kernel: nothing of the token is in the answer either.
+          expect(read.text).not.toContain(alpha.token);
+          return;
+        }
+        // The read worked, which only root may do; check the old guarantee with what was really read.
+        expect(mustBeRefused).toBeFalse();
+        expect(found).toBe(alpha.token);
+        const intoBeta = await exec(beta, found, "echo ran-in-beta");
+        expect(intoBeta.status).toBe(401);
+        expect(intoBeta.text).not.toContain("ran-in-beta");
+      },
+    );
+
+    test("the environment the supervisor builds holds neither the deployment's shared token nor the supervisor's own, and no dump of a computer shows them", async () => {
       for (const computer of [alpha, beta]) {
+        const built = JSON.stringify(
+          environmentFor(computer.botId, SUPERVISOR_ENVIRONMENT),
+        );
+        expect(built).toContain(computer.token);
+        expect(built).not.toContain(SHARED_COMPUTER_TOKEN);
+        expect(built).not.toContain(SUPERVISOR_TOKEN);
         const dump = await exec(
           computer,
           computer.token,
@@ -237,9 +272,13 @@ describe.skipIf(!installed)(
         );
         expect(dump.status).toBe(200);
         const environment = stdoutOf(dump.text);
-        // The dump is the real thing and not an empty read.
-        expect(environment).toContain(`COMPUTER_BOT_ID=${computer.botId}`);
-        expect(environment).toContain(`COMPUTER_TOKEN=${computer.token}`);
+        if (mustBeRefused) {
+          expect(environment).not.toContain("COMPUTER_TOKEN=");
+        } else if (environment !== "") {
+          // A dump that came back is the real thing and not a partial read.
+          expect(environment).toContain(`COMPUTER_BOT_ID=${computer.botId}`);
+          expect(environment).toContain(`COMPUTER_TOKEN=${computer.token}`);
+        }
         expect(environment).not.toContain(SHARED_COMPUTER_TOKEN);
         expect(environment).not.toContain(SUPERVISOR_TOKEN);
       }

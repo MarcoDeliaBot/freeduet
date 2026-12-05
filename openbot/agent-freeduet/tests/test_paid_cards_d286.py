@@ -21,7 +21,7 @@ from freeduet import engine_panel as panel
 from freeduet import engines as engines_mod
 from freeduet.engines import ordered_chain, parse_engines
 
-PAID_IDS = ("anthropic-api",)  # D287: only the Anthropic API stays blocked (no adapter, page not read); xAI and OpenAI opened in the review of PR #784
+PAID_IDS = ("anonrouter",)  # D303: Kimi opened for kimi-k3 and the Anthropic API by D299; AnonRouter is the paid card that stays blocked
 KEY = "canary-" + "d286-key-" + "5b2e90c4a7d13f68"
 
 
@@ -40,7 +40,7 @@ def card(id_):
 def test_a_paid_card_is_shown_paid_and_blocked_and_never_on(data, id_):
     c = card(id_)
     assert (c["tag"], c["blocked"], c["enabled"], c["forMembers"], c["forAssistants"], c["keySaved"]) == (
-        "paid", "no_price", False, False, False, False)
+        "paid", "paid", False, False, False, False)
     assert json.dumps(c).count(KEY) == 0
 
 
@@ -55,10 +55,10 @@ def test_a_paid_card_refuses_a_key_a_switch_a_cap_and_a_test_and_writes_nothing(
         with pytest.raises((panel.PanelRefused, TypeError)) as caught:
             call()
         if isinstance(caught.value, panel.PanelRefused):
-            assert caught.value.code == "no_price"
+            assert caught.value.code == "paid"
     with pytest.raises(panel.PanelRefused) as caught:
         asyncio.run(panel.test_provider(id_))
-    assert caught.value.code == "no_price"
+    assert caught.value.code == "paid"
     assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
 
 

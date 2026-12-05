@@ -669,21 +669,21 @@ const ALLOW: Allowed[] = [
   },
   {
     file: "server/tests/computer-gateway.test.ts",
-    line: 381,
+    line: 382,
     shape: "b",
     finding: "NEW (round 2 did not find this)",
     why: "expect(rows[0]?.actorUserId).toBeUndefined();",
   },
   {
     file: "server/tests/computer-gateway.test.ts",
-    line: 443,
+    line: 444,
     shape: "b",
     finding: "NEW (round 2 did not find this)",
     why: "expect(rows[0]?.payload.element).toBeUndefined();",
   },
   {
     file: "server/tests/computer-gateway.test.ts",
-    line: 646,
+    line: 676,
     shape: "b",
     finding: "NEW (round 2 did not find this)",
     why: "expect(rows.at(-1)?.payload.element).toBeUndefined();",
@@ -850,7 +850,7 @@ const ALLOW: Allowed[] = [
   },
   {
     file: "server/tests/computer-gateway.test.ts",
-    line: 808,
+    line: 838,
     shape: "c",
     finding: "NEW (round 2 did not find this)",
     why: 'expect(result).toEqual({ isolation: "per-bot", computers: [ { botId: "bot-proxied",',

@@ -158,6 +158,8 @@ const NEVER_PASSED = new Set([
   "LD_LIBRARY_PATH",
   "LD_AUDIT",
   "PS4",
+  // The computer's own secret: naming it would hand the Bot the way past approvals (D301).
+  "COMPUTER_TOKEN",
 ]);
 
 function extraShellEnvNames(raw: string | undefined): readonly string[] {
@@ -187,7 +189,9 @@ function extraShellEnvNames(raw: string | undefined): readonly string[] {
           type: "computer-shell-env-refused",
           name,
           reason:
-            "runs before every command rather than informing one, so it is never passed",
+            name === "COMPUTER_TOKEN"
+              ? "the computer's own credential: it is never passed to the shell"
+              : "runs before every command rather than informing one, so it is never passed",
         }),
       );
     }

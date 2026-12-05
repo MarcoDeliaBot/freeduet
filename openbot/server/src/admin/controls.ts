@@ -42,7 +42,8 @@ import type { ComputerProvider } from "../computer/provider";
 import type { Database } from "../db/client";
 import { agentProfiles, agents, auditEvents } from "../db/schema";
 import { createOtelEventExporter, type EventExporter } from "../telemetry/otel";
-import { scrubCommand } from "../telemetry/scrub";
+import { scrubCommandCapped } from "../telemetry/scrub";
+import type { WebBotAuth } from "../web-bot-auth";
 import {
   type Capability,
   type CapabilityRow,
@@ -58,7 +59,6 @@ import {
   type EnterpriseStore,
   type NetworkPolicyRow,
 } from "./settings-store";
-import type { WebBotAuth } from "../web-bot-auth";
 
 /** Action Recording keeps 90 days, as Grok Bot's does. */
 export const ACTION_RECORD_RETENTION_DAYS = 90;
@@ -332,7 +332,7 @@ export async function installEnterpriseControls(
       if (!event.eventType.startsWith("computer.action_")) return;
       const command = commandOf(event.payload);
       if (!command) return;
-      const scrubbed = scrubCommand(command);
+      const scrubbed = scrubCommandCapped(command);
       const botId =
         typeof event.payload.bot === "string" ? event.payload.bot : null;
       // The gateway names the tool `action`; `tool` is accepted for any other writer.
@@ -707,11 +707,9 @@ export function guardDeliveryStore<T extends DeliveryLike>(
   const bind = store.bind.bind(store);
   const removeBinding = store.removeBinding.bind(store);
   store.bind = (async (input: Parameters<T["bind"]>[0]) => {
+    const chat = input.transport === "slack" || input.transport === "teams";
     const controls = enterpriseControls();
-    if (
-      controls &&
-      (input.transport === "slack" || input.transport === "teams")
-    ) {
+    if (controls && chat) {
       let allowed = false;
       try {
         allowed = await controls.capabilityFor(input.ownerUserId, "slackTeams");
@@ -731,6 +729,11 @@ export function guardDeliveryStore<T extends DeliveryLike>(
         realm: input.realm,
         channelId: input.channelId ?? null,
         agentId: input.agentId ?? null,
+        // Which chat account now speaks as the owner (upstream #828), for Slack and Teams only:
+        // a link code is redeemed by whoever sends it. Recorded on the link only, since
+        // `delivery.unlinked` carries the same `targetId`. Not for SMS or push, where `identity`
+        // is a phone number or a device token and the trail is readable by every administrator.
+        ...(chat ? { identity: input.identity } : {}),
       },
     }).catch(() => undefined);
     return bound;
@@ -802,7 +805,7 @@ export function guardHostAccess<T extends HostAccessLike>(
           botId: input.botId,
           actorUserId: input.actorId,
           toolName: "host/run_command",
-          command: scrubCommand(input.command),
+          command: scrubCommandCapped(input.command),
           outcome,
         })
         .catch(() => undefined);

@@ -48,6 +48,7 @@ import {
   useComposioClient,
 } from "../src/plugins/composio";
 import { redirectUriFor } from "../src/plugins/oauth";
+import { createPluginRoutes } from "../src/plugins/routes";
 import type { AccountRef } from "../src/plugins/shared-accounts";
 import {
   type AccessToken,
@@ -2877,6 +2878,201 @@ describe("a dynamic client the vendor has evicted", () => {
     // mint a client on top of the working one.
     expect(registrations).toEqual([]);
   });
+
+  /*
+   * Upstream #922 (D302): a shared client that cannot be READ is never replaced. Registering a new
+   * one swaps the client for every replica, including those that can still decrypt the old one.
+   */
+  const WRONG_KEY = Buffer.alloc(32, 1).toString("base64");
+  const pointerOf = async () => {
+    const [row] = await database
+      .select({ credentialId: mcpServers.credentialId })
+      .from(mcpServers)
+      .where(eq(mcpServers.id, dynamicServerId));
+    return row?.credentialId;
+  };
+  const readFailureEvents = () =>
+    database
+      .select()
+      .from(auditEvents)
+      .where(eq(auditEvents.eventType, "mcp.oauth_client_read_failed"));
+  const storeFailingWith = (fault: "wrong-key" | "reader-fault") =>
+    createPluginStore({
+      brokerProvider: "composio",
+      database,
+      auditStore: createAuditStore(database),
+      credentials:
+        fault === "reader-fault"
+          ? {
+              ...vault,
+              readSecret: async () => {
+                throw new Error("private-client-secret-must-not-escape");
+              },
+            }
+          : vault,
+      encryptionKey: fault === "wrong-key" ? WRONG_KEY : DYNAMIC_KEY,
+      policy: () => policy,
+      ...seams,
+      redirectUri: REDIRECT_URI,
+    });
+
+  test.each(["before-lock", "under-lock"] as const)(
+    "a client decryption fault %s does not replace the deployment's client",
+    async (where) => {
+      await putClient(EVICTED);
+      registrations.length = 0;
+      issue = () => FRESH;
+      const before = await pointerOf();
+      const wrongKeyStore = createPluginStore({
+        brokerProvider: "composio",
+        database,
+        auditStore: createAuditStore(database),
+        // The first read can find no row while the client is found under the lock. Neither read may
+        // take a decryption failure for permission to register over the working client.
+        credentials:
+          where === "under-lock"
+            ? { ...vault, readSecret: async () => null }
+            : vault,
+        encryptionKey: WRONG_KEY,
+        policy: () => policy,
+        ...seams,
+        redirectUri: REDIRECT_URI,
+      });
+      const quiet = console.error;
+      console.error = () => {};
+      try {
+        const outcome = await wrongKeyStore
+          .ensureOAuthClient(dynamicServerId, "someone@openbot.test")
+          .then(
+            () => "returned",
+            (error) => (error as Error).name,
+          );
+        expect({
+          outcome,
+          registrations: registrations.length,
+          pointerUnchanged: before === (await pointerOf()),
+          client: await dynamicStore.oauthClientFor(dynamicServerId),
+        }).toEqual({
+          outcome: "OAuthClientReadError",
+          registrations: 0,
+          pointerUnchanged: true,
+          client: EVICTED,
+        });
+      } finally {
+        console.error = quiet;
+        await putClient(EVICTED);
+      }
+    },
+  );
+
+  test("a credential confirmed revoked is still none, so a client is registered", async () => {
+    await putClient(EVICTED);
+    registrations.length = 0;
+    issue = () => FRESH;
+    const id = await pointerOf();
+    if (!id) throw new Error("no client was planted");
+    await database
+      .update(credentials)
+      .set({ revokedAt: new Date() })
+      .where(eq(credentials.id, id));
+    try {
+      expect(
+        await dynamicStore.ensureOAuthClient(
+          dynamicServerId,
+          "someone@openbot.test",
+        ),
+      ).toEqual(FRESH);
+      expect(registrations).toHaveLength(1);
+    } finally {
+      await putClient(EVICTED);
+    }
+  });
+
+  test.each(["wrong-key", "reader-fault"] as const)(
+    "Connect audits a client read fault (%s) without replacing or exposing it",
+    async (fault) => {
+      await putClient(EVICTED);
+      registrations.length = 0;
+      const sentinel = "private-client-secret-must-not-escape";
+      const beforeEvents = await readFailureEvents();
+      const before = await pointerOf();
+      const routes = createPluginRoutes(
+        storeFailingWith(fault),
+        async (context, next) => {
+          context.set("actor", {
+            id: dynamicUserId,
+            email: "person@openbot.test",
+            role: "user",
+          });
+          await next();
+        },
+        async () => false,
+        {
+          encryptionKey: DYNAMIC_KEY,
+          publicUrl: "https://openbot.test",
+          appUrl: "https://openbot.test",
+          personHasAccess: async () => true,
+        },
+      );
+      const escaped: unknown[] = [];
+      routes.onError((error) => {
+        escaped.push(error);
+        return new Response("escaped", { status: 500 });
+      });
+      const said: string[] = [];
+      const realError = console.error;
+      console.error = (...args: unknown[]) => {
+        said.push(args.map(String).join(" "));
+      };
+      try {
+        const response = await routes.request(
+          `http://openbot.test/servers/${dynamicServerId}/connect`,
+          { method: "POST" },
+        );
+        console.error = realError;
+        const body = await response.text();
+        // The operator's only clue is the fault's name, never its message.
+        const logged = said
+          .filter((line) => line.includes("mcp-oauth-client-read-failed"))
+          .map((line) => JSON.parse(line));
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toMatchObject({
+          type: "mcp-oauth-client-read-failed",
+          server: dynamicServerId,
+        });
+        expect(said.join("\n")).not.toContain(sentinel);
+        const written = (await readFailureEvents()).filter(
+          (event) => !beforeEvents.some((old) => old.id === event.id),
+        );
+        expect(response.status).toBe(503);
+        expect(JSON.parse(body)).toEqual({
+          error:
+            "Couldn't connect Notion. Try again, or ask an admin if it keeps happening.",
+        });
+        expect(escaped).toEqual([]);
+        expect(written).toHaveLength(1);
+        expect(written[0]).toMatchObject({
+          actorUserId: dynamicUserId,
+          targetType: "mcp_server",
+          targetId: dynamicServerId,
+          payload: {
+            server: dynamicServerId,
+            operation: "connect",
+            reason: "credential_read_failed",
+          },
+        });
+        expect(body + JSON.stringify(written)).not.toContain(sentinel);
+        expect(registrations).toEqual([]);
+        expect(await pointerOf()).toBe(before);
+        expect(await dynamicStore.oauthClientFor(dynamicServerId)).toEqual(
+          EVICTED,
+        );
+      } finally {
+        console.error = realError;
+        await putClient(EVICTED);
+      }
+    },
+  );
 
   test("a dynamic entry with no client gets one, kept and recorded", async () => {
     await clearClient();

@@ -15,7 +15,7 @@ const REDACTED = "[REDACTED]";
 
 /** Token shapes with a vendor prefix or a fixed form. */
 const TOKEN_SHAPES: RegExp[] = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z ]*PRIVATE KEY-----/g,
   /\b(AKIA|ASIA)[0-9A-Z]{16}\b/g, // AWS access key id
   /\bgh[pousr]_[A-Za-z0-9]{36,255}\b/g, // GitHub
   /\bgithub_pat_[A-Za-z0-9_]{22,255}\b/g,
@@ -30,7 +30,7 @@ const TOKEN_SHAPES: RegExp[] = [
 
 /** Names a credential is usually passed under, as an assignment, a flag or a header. */
 const SECRET_NAME =
-  "(?:[A-Za-z0-9_]*(?:PASSWORD|PASSWD|PWD|SECRET|TOKEN|API[_-]?KEY|APIKEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIALS?|AUTH)[A-Za-z0-9_]*)";
+  "(?:[A-Za-z0-9_]{0,64}(?:PASSWORD|PASSWD|PWD|PASS[_-]?PHRASE|SECRET|TOKEN|API[_-]?KEY|APIKEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIALS?|AUTH)[A-Za-z0-9_]{0,64})";
 
 const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   // Authorization headers: `Authorization: Bearer x`, `-H "Authorization: Basic x"`.
@@ -56,8 +56,13 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
    */
   // `-psecret` for mysql and friends. Nothing separates them: a space means the password is asked for
   // at the prompt and the word after `-p` is the database, so only the attached form is redacted.
+  // Case-sensitive on the flag (upstream #819, D302): `-P3306` is mysql's port, and under the `i` flag
+  // it matched as `-p`, so the port was redacted and a real `-phunter2` later in the same command
+  // stayed in the clear. The command's name stays case-insensitive, as it was, spelled out in classes.
+  // With no `i` flag a command with no `-p` no longer ends the scan at the first `mysql`, so the run
+  // between the name and the flag is bounded (2,048 characters; D301's rule: stay linear).
   [
-    /(\bmysql(?:dump)?\b(?:[^|;&\\\r\n]|\\[\s\S])*?(?:[ \t]|\\\r?\n)-p)("[^"]*"|'[^']*'|[^\s'"-]\S*)/gi,
+    /(\b[Mm][Yy][Ss][Qq][Ll](?:[Dd][Uu][Mm][Pp])?\b(?:[^|;&\\\r\n]|\\[\s\S]){0,2048}?(?:[ \t]|\\\r?\n)-p)("[^"]*"|'[^']*'|[^\s'"-]\S*)/g,
     (_m, lead) => `${lead}${REDACTED}`,
   ],
   // `docker login -p secret`, where `-p` is the password rather than a port.
@@ -76,6 +81,25 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   [
     /(\bredis-cli\b(?:[^|;&\\\r\n]|\\[\s\S])*?(?:[ \t]|\\\r?\n)(?:-a[ \t]*|--pass(?:=|[ \t]+)))("[^"]*"|'[^']*'|[^\s'"-]\S*)/gi,
     (_m, lead) => `${lead}${REDACTED}`,
+  ],
+  /*
+   * Passphrases handed to a tool by position or inside the tool's own word (D301, upstream 1.2.3):
+   * `openssl ... -passin pass:X` (also `-passout`, `-pass`), `ssh-keygen -N X` and `-P X` (the new
+   * and the old passphrase), and `gpg --passphrase X`, which the named rules below also catch once
+   * PASSPHRASE is a secret name. `env:` and `file:` forms name where the secret is, not the secret,
+   * so they stay. A value that begins with `-` is the next flag, left alone.
+   */
+  [
+    /(\s-pass(?:in|out)?(?:=|[ \t]+)(?:"|')?pass:)("[^"]*"|'[^']*'|[^\s'"]+)/g,
+    (_m, lead) => `${lead}${REDACTED}`,
+  ],
+  [
+    /\bssh-keygen\b(?:[^|;&\\\r\n]|\\[\s\S])*/g,
+    (segment) =>
+      segment.replace(
+        /((?:[ \t]|\\\r?\n)-[NP][ \t]*)("[^"]*"|'[^']*'|[^\s'"-]\S*)/g,
+        (_m, lead) => `${lead}${REDACTED}`,
+      ),
   ],
   // A quoted key in a JSON body: `-d '{"password":"x"}'`, or `-d "{\\"password\\":\\"x\\"}"` once the
   // shell quoting around it has escaped the inner quotes. The rule below stops at the closing quote
@@ -117,7 +141,7 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   // Userinfo in any URL: `https://user:pass@host`. The user is optional, because
   // `redis://:pass@host` is how a password-only scheme is written.
   [
-    /([a-z][a-z0-9+.-]*:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
+    /([a-z][a-z0-9+.-]{0,31}:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
     (_m, scheme, user) => `${scheme}${user}:${REDACTED}@`,
   ],
 ];
@@ -133,4 +157,42 @@ export function scrubCommand(command: string): string {
     );
   }
   return scrubbed;
+}
+
+/**
+ * The secret-shaped values in any text, for the audit trail (D301, upstream 1.2.4).
+ *
+ * Narrower than `scrubCommand`, on purpose. A command is read by a person who wants to see what ran,
+ * so `scrubCommand` is over-eager; a sentence, a title or a reason in an audit payload is also read
+ * by the person an approval card was shown to, so only what is certainly secret goes: vendor key
+ * shapes, a long Bearer value, the password in an address, a private key block, a JWT. Each match is
+ * replaced in place by `[REDACTED]`, so the rest of the text and the payload's shape are kept.
+ * Every pattern is linear on its input (no nested repeat; the private key block is bounded).
+ */
+export function scrubSecretShapes(text: string): string {
+  if (text.length < 8) return text;
+  let scrubbed = text;
+  for (const shape of TOKEN_SHAPES)
+    scrubbed = scrubbed.replace(shape, REDACTED);
+  scrubbed = scrubbed.replace(
+    /\b(Bearer[ \t]+)[A-Za-z0-9._~+/=-]{20,}/g,
+    (_m, lead) => `${lead}${REDACTED}`,
+  );
+  scrubbed = scrubbed.replace(
+    /([a-z][a-z0-9+.-]{0,31}:\/\/)([^\s/@:]*):([^\s/@]+)@/gi,
+    (_m, scheme, user) => `${scheme}${user}:${REDACTED}@`,
+  );
+  return scrubbed;
+}
+
+/**
+ * The longest command handed to the scrubber (D301). A command is recorded whole, so the scrubber must
+ * not take time that grows with a stranger's input: a longer one is cut here, with a marker, before
+ * scrubbing. What is cut is not kept, so no secret in it survives either.
+ */
+export const MAX_SCRUBBED_COMMAND = 16384;
+
+export function scrubCommandCapped(command: string): string {
+  if (command.length <= MAX_SCRUBBED_COMMAND) return scrubCommand(command);
+  return `${scrubCommand(command.slice(0, MAX_SCRUBBED_COMMAND))} [... ${command.length - MAX_SCRUBBED_COMMAND} more characters not kept]`;
 }

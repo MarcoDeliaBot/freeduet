@@ -14,6 +14,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "./db/client";
 import { auditEvents } from "./db/schema";
 import { parsePageLimit } from "./paging";
+import { scrubCommandCapped, scrubSecretShapes } from "./telemetry/scrub";
 
 const sensitiveKeys = new Set([
   "access_token",
@@ -33,6 +34,11 @@ const sensitiveKeys = new Set([
   "id_token",
   "idtoken",
   "password",
+  "passphrase",
+  "pass_phrase",
+  "passwd",
+  "private_key",
+  "privatekey",
   "prompt",
   "refresh_token",
   "refreshtoken",
@@ -185,6 +191,8 @@ export const auditEventTypes = [
    * was current when it was made. The client id, never the secret.
    */
   "mcp.oauth_client_registered",
+  /** A Connect attempt could not read the deployment's client. No credential or raw fault is recorded. */
+  "mcp.oauth_client_read_failed",
   /*
    * One person's brokered account was exercised with a real call, to see whether it is really there.
    *
@@ -223,6 +231,12 @@ export const auditEventTypes = [
    * thing they are entitled to see a record of. Carries the scope the vendor actually granted.
    */
   "mcp.account_connected",
+  /**
+   * A vendor authorization answer could not be reconciled with its pending attempt, so the attempt
+   * was closed `unreconciled`: a grant may be live at the vendor. Filed in the transaction that
+   * closes the attempt. Carries the server, the action and the holder, never the `ar_...` id.
+   */
+  "mcp.authorization_unreconciled",
   /*
    * One person's connector access retired, by them or on their behalf.
    *
@@ -762,9 +776,24 @@ function isSensitiveKey(key: string) {
   );
 }
 
-export function redactAuditPayload(value: unknown): unknown {
+/**
+ * Take the secrets out of a payload before it is written.
+ *
+ * Two layers (D301). A field NAMED like a secret is hidden whole. Every other string has the
+ * secret-shaped values in it replaced in place (`scrubSecretShapes`), and a field named `command`
+ * is scrubbed the way Action Recording scrubs a command (`scrubCommand`), because a command is the
+ * one text that carries a flag or an assignment holding a secret. Keys, arrays and nesting are kept.
+ * Rows already written are not touched.
+ */
+export function redactAuditPayload(value: unknown, key?: string): unknown {
+  if (typeof value === "string") {
+    return key === "command"
+      ? scrubCommandCapped(value)
+      : scrubSecretShapes(value);
+  }
+
   if (Array.isArray(value)) {
-    return value.map(redactAuditPayload);
+    return value.map((item) => redactAuditPayload(item, key));
   }
 
   if (!value || typeof value !== "object") {
@@ -772,9 +801,11 @@ export function redactAuditPayload(value: unknown): unknown {
   }
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, nestedValue]) => [
-      key,
-      isSensitiveKey(key) ? "[REDACTED]" : redactAuditPayload(nestedValue),
+    Object.entries(value).map(([name, nestedValue]) => [
+      name,
+      isSensitiveKey(name)
+        ? "[REDACTED]"
+        : redactAuditPayload(nestedValue, name),
     ]),
   );
 }
