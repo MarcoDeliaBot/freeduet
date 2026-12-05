@@ -6,8 +6,10 @@ import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
 import { createAgentRoutes } from "../src/agents/routes";
 import { createAuditStore } from "../src/audit";
-import { createDevRequireUser } from "../src/auth/dev-actor";
-import { initializeDevActorUser } from "../src/auth/dev-actor";
+import {
+  createDevRequireUser,
+  initializeDevActorUser,
+} from "../src/auth/dev-actor";
 import type { AppVariables } from "../src/auth/guards";
 import { createDatabase } from "../src/db/client";
 import { agentProfiles, agents, auditEvents, users } from "../src/db/schema";
@@ -87,7 +89,9 @@ function appFor(actor: AgentActor) {
   return routesWith(requireUser);
 }
 
-function routesWith(requireUser: MiddlewareHandler<{ Variables: AppVariables }>) {
+function routesWith(
+  requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
+) {
   return new Hono<{ Variables: AppVariables }>().route(
     "/api/agents",
     createAgentRoutes(

@@ -769,6 +769,8 @@ export const pt: Catalog<typeof EN> = {
   "bot.setup.private": "Privado",
   "bot.setup.public": "Público",
   "bot.setup.saveError": "Não foi possível salvar. Tente de novo.",
+  "bot.setup.shareRefused":
+    "Só um administrador pode abrir para todos um Bot que roda no seu próprio servidor. Deixe-o privado ou peça a um administrador.",
   "bot.setup.checkField": "Verifique este campo e tente de novo.",
   "bot.setup.connection": "Conexão",
   "bot.setup.builtIn": "Integrado",

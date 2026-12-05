@@ -8,12 +8,6 @@ import type { SharedUseStore } from "../plugins/shared-use-store";
 import { testAgentConnection } from "./connection-test";
 import { checkAgentEndpoint } from "./endpoint";
 import { isManagedEndpoint } from "./managed-endpoint";
-import {
-  BOT_SHARE_REFUSED_CODE,
-  BOT_SHARE_REFUSED_MESSAGE,
-  endpointHost,
-  opensForeignEndpointToEverybody,
-} from "./share-policy";
 import { canManageAgent } from "./profile-policy";
 import {
   AgentAssignedError,
@@ -29,10 +23,16 @@ import type {
   CreateAgentInput,
 } from "./profile-types";
 import {
-  ROLE_DESCRIPTION_LIMIT,
   IMPORTED_ROLE_DESCRIPTION_LIMIT,
+  ROLE_DESCRIPTION_LIMIT,
   roleDescriptionLimitOf,
 } from "./role-description-limit";
+import {
+  BOT_SHARE_REFUSED_CODE,
+  BOT_SHARE_REFUSED_MESSAGE,
+  endpointHost,
+  opensForeignEndpointToEverybody,
+} from "./share-policy";
 
 type AgentInputParseResult =
   | { ok: true; value: CreateAgentInput }
@@ -538,7 +538,7 @@ export function createAgentRoutes(
     context: Context<{ Variables: AppVariables }>,
     input: {
       visibility: "public" | "private";
-      endpoint: string | undefined | null;
+      endpoint?: string | undefined | null;
       before?: AgentProfile | null;
     },
     agentId: string | undefined,

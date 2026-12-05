@@ -745,6 +745,8 @@ export const ja: Catalog<typeof EN> = {
   "bot.setup.private": "非公開",
   "bot.setup.public": "公開",
   "bot.setup.saveError": "保存できませんでした。もう一度お試しください。",
+  "bot.setup.shareRefused":
+    "自分のサーバーで動くボットを全員に公開できるのは、管理者だけです。非公開のままにするか、管理者に頼んでください。",
   "bot.setup.checkField": "この項目を確認して、もう一度お試しください。",
   "bot.setup.connection": "接続",
   "bot.setup.builtIn": "内蔵",

@@ -659,6 +659,8 @@ export const zh: Catalog<typeof EN> = {
   "bot.setup.private": "私有",
   "bot.setup.public": "公开",
   "bot.setup.saveError": "无法保存，请再试一次。",
+  "bot.setup.shareRefused":
+    "只有管理员才能向所有人开放运行在你自己服务器上的机器人。请保持私有，或请管理员代为开放。",
   "bot.setup.checkField": "请检查此字段后重试。",
   "bot.setup.connection": "连接",
   "bot.setup.builtIn": "内置",

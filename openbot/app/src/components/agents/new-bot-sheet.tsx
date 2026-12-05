@@ -10,8 +10,6 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { HarnessMark } from "@/components/agents/harness-mark";
 import { MicOrb } from "@/components/duet/mic-orb";
-import type { MessageId } from "@/freeduet/i18n/catalogs";
-import { useT } from "@/freeduet/i18n/provider";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -31,12 +29,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   type AgentFormValues,
   agentFormSchema,
   agentInputFrom,
 } from "@/lib/agents/form";
-import { createAgentMutationOptions } from "@/lib/agents/mutations";
+import {
+  agentErrorText,
+  createAgentMutationOptions,
+} from "@/lib/agents/mutations";
 import {
   agentCapabilitiesQueryOptions,
   testAgentConnection,
@@ -379,7 +382,7 @@ function NewBotFlow({ onCreated }: { onCreated: (agentId: string) => void }) {
 
         {createAgent.error ? (
           <p className="mt-6 text-destructive text-sm" role="alert">
-            {createAgent.error.message}
+            {agentErrorText(createAgent.error, t, t("bot.setup.saveError"))}
           </p>
         ) : null}
       </div>

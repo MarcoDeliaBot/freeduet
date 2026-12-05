@@ -794,6 +794,8 @@ export const pl: Catalog<typeof EN> = {
   "bot.setup.private": "Prywatny",
   "bot.setup.public": "Publiczny",
   "bot.setup.saveError": "Nie udało się zapisać. Spróbuj ponownie.",
+  "bot.setup.shareRefused":
+    "Tylko administrator może udostępnić wszystkim Bota działającego na twoim własnym serwerze. Zostaw go prywatnym albo poproś administratora.",
   "bot.setup.checkField": "Sprawdź to pole i spróbuj ponownie.",
   "bot.setup.connection": "Połączenie",
   "bot.setup.builtIn": "Wbudowany",
