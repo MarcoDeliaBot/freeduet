@@ -481,6 +481,11 @@ export const auditEventTypes = [
   "bot.pinned",
   "bot.unpinned",
   "bot.deleted",
+  /*
+   * D305. A person who is not an administrator asked to open a Bot on their own server to everybody
+   * and was refused. The row names who, the Bot (an edit) and the endpoint HOST only, never a key.
+   */
+  "bot.share_refused",
   "bot.callback_token_issued",
   "bot.callback_token_revoked",
   /*
