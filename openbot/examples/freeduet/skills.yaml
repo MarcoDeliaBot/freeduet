@@ -18475,7 +18475,7 @@ skills:
       numbers, and what you could not check: pages as Word draws them, no real Word.
     tools: []
 
-  # Four Instagram skills, one upstream SKILL.md body each, copied unchanged from its first heading to its
+  # Ten Instagram skills, one upstream SKILL.md body each, copied unchanged from its first heading to its
   # last line (commit d03c56b, MIT, Copyright (c) 2026 Jake Schincariol). Their source, licence and what is
   # not carried are in NOTICE.md. Granted to Mark only. Slug, title and summary are ours.
   - slug: ig-carousel
@@ -18875,6 +18875,716 @@ skills:
       The message, the character count, and the two follow-ups with the day each
       goes out, all run through `/ig-human`. The user sends every one of them by
       hand, or through their own approved automation for keyword replies only.
+    tools: []
+
+  - slug: ig-reel
+    title: Instagram Reel
+    summary: "Write an Instagram Reel from an idea - hook options, the spoken script, on-screen text and a timed beat sheet."
+    instructions: |-
+      # ig-reel
+
+      Turns one raw idea into a Reel that somebody finishes.
+
+      Two tools live in this folder and they both actually run. Use them. Do not
+      eyeball the hook and do not guess at the length.
+
+      ```bash
+      python3 hookscore.py hooks.txt              # rank your hook options
+      python3 hookscore.py --hook "one line"      # score a single one
+      python3 beats.py script.txt --target 30     # timed beat sheet before you shoot
+      ```
+
+      ## Before you write
+
+      1. Read `~/.claude/instagram/voice.md` if it exists. That is the user's voice
+         profile: how they talk on camera, what they never say, who they are talking
+         to. If it does not exist, ask for **three of their own reels**, transcribe or
+         read them, infer the voice, and write the file. A script in the wrong voice
+         is unusable, because they have to say it out loud.
+      2. Read `hooks.json` in this folder. 26 formulas, each with a template, a filled
+         example, the on-screen version, what it is for, and how it gets ruined.
+         Four of them are in there because they kept turning up in real hooks, not
+         because they completed a pattern.
+      3. If the idea is thin, do not pad it. Ask one batched question: what happened,
+         to whom, and what did it cost or return. A Reel needs one specific true
+         thing. Get it before writing.
+      4. If `~/.claude/instagram/swipe.md` exists, read it. `/ig-viral` writes that
+         file, and it is the user's own evidence about which formulas are working in
+         their niche right now. It beats the defaults in this file.
+
+      ## The shape
+
+      A Reel is decided in the first two seconds and kept by the next five.
+
+      ```
+      0:00 - 0:02   HOOK        the claim. Spoken line and on-screen line, written
+                                separately. Motion in the first frame, not a static face.
+      0:02 - 0:07   THE STAKE   why this matters to the person watching. One line.
+      0:07 - ...    THE BODY    one idea per beat, and the frame changes every beat.
+      LAST 3s       THE PAYOFF  deliver what the hook promised, then the single ask.
+      LAST LINE     THE LOOP    echo one word from the hook so the replay lands clean.
+      ```
+
+      Length: 15 to 45 seconds is the working range. Reels run to 3 minutes and
+      almost nobody should use it. Under 7 seconds the loop counts inflate and
+      nothing else does.
+
+      ## The loop
+
+      **1. Pick three hooks, not one.** Run the idea through `hooks.json`, choose
+      three formulas that genuinely fit it, and write the spoken line plus the
+      on-screen line for each. Different formulas, not three rewrites of one.
+
+      **2. Score them.** Put the three spoken lines in a file, one per line, and run
+      `hookscore.py`. Show the user the ranking. If the top one is under 50, you do
+      not have the hook yet and no amount of editing fixes that.
+
+      **3. Write the script** on the winning hook. Plain spoken language, the way the
+      user actually talks. Contractions. Short lines. No sentence they would have to
+      rehearse.
+
+      **4. Time it.** Run `beats.py script.txt --target {length}`. Fix every flag:
+      a hook past 3 seconds, any beat over 4 seconds, a run of beats with nothing
+      concrete in them, no loop. Re-run until it is clean.
+
+      **5. Humanize it.** Run the script through `/ig-human` before showing it. A
+      written-sounding line is obvious the moment someone says it out loud.
+
+      **6. Print the block.** The script in a fenced block, the on-screen text as a
+      separate list with timings, and then:
+
+      ```
+      REEL READY
+      hook:       #3 Nobody Tells You, scored 86 STRONG
+      length:     28.4s across 9 beats at 165 wpm
+      on-screen:  6 cards
+      humanizer:  4 artefacts stripped, human score 81 PASS
+      caption:    run /ig-caption next
+
+      Reply "yes" to log it, or tell me what to change.
+      ```
+
+      **7. Never publish.** This skill produces a script. The user shoots it and
+      posts it. On "yes", append to `~/.claude/instagram/log.md` with the date, the
+      hook formula used and the first line, so `/ig-audit` has a history later.
+
+      ## On-screen text is a separate script
+
+      Write it separately, every time. It is read before it is heard.
+
+      - **Six words or fewer per card.** It is being read at arm's length by someone
+        who is not listening yet.
+      - **The hook card is up at frame 1**, not after a beat of silence.
+      - **Keep it inside the safe zone.** On a 1080x1920 frame, nothing above y=230
+        or below y=1440, and keep the right 230 pixels clear. The interface sits on
+        top of everything outside that box: the caption, the action rail, the audio
+        strip.
+      - **Never put the hook where the caption sits.** That is the bottom of the
+        frame and it is covered.
+      - **Burn in captions for the body.** Most people watch muted first.
+
+      ## Rules that make the difference
+
+      - **One idea per Reel.** If the script has two, you have two Reels. Say so.
+      - **Numbers over adjectives.** "$4,200" beats "a lot". If the user has not
+        given a number, ask for one rather than writing around the hole.
+      - **Cut the intro.** No greeting, no "in this video", no name, no logo sting.
+        The video starts at the sentence you would normally reach at second six.
+      - **Change the frame every beat.** A static shot for 8 seconds is where people
+        leave, and `beats.py` will flag it.
+      - **One ask at the end.** Comment a keyword, save it, or follow. One.
+      - **Never fabricate.** No invented metrics, clients, revenue or outcomes under
+        the user's name, even as a placeholder. If a number is needed and unknown,
+        leave `{{your number}}` in the script and flag it.
+      - **Do not write a script around a trending audio the user cannot use.** If the
+        idea needs the user's own voice, say so.
+
+      ## Example
+
+      ```
+      /ig-reel we cut proposal time from 5 hours to 20 minutes with one template
+      ```
+
+      ```
+      HOOKS  (scored)
+        86  STRONG  #5  Time Collapse   "Proposals used to take me five hours. Twenty minutes now."
+                                        on screen: 5 HOURS -> 20 MIN
+        71  STRONG  #1  Cost Confession "I billed four hours a week for formatting. For two years."
+                                        on screen: 2 YEARS WASTED
+        54  OK      #9  The Steal       "Steal the proposal template that did it."
+                                        on screen: STEAL THIS
+
+      Shooting #5: the ratio is believable, it reads in one glance on screen,
+      and the number is yours.
+      ```
+    tools: []
+
+  - slug: ig-caption
+    title: Instagram caption
+    summary: "Write the Instagram caption - the line before the 'more' cut, the body, one ask, search terms, five hashtags."
+    instructions: |-
+      # ig-caption
+
+      One tool lives in this folder and it runs:
+
+      ```bash
+      python3 caption.py caption.txt
+      python3 caption.py caption.txt --keywords "client proposals,agency pricing"
+      ```
+
+      It prints the caption the way the feed prints it: the first 125 characters in a
+      box, everything else behind the tap. Read that box before you read anything
+      else you wrote.
+
+      ## First, decide which job this caption has
+
+      This is the decision that ruins captions when it is skipped.
+
+      **Job A: the video already hooked them.** A Reel carries its own hook in the
+      first two seconds, spoken and on screen. The caption is not a second hook and
+      competing with the video is how you lose both. Its job is the ask, the context
+      that makes the ask make sense, and the words people search.
+
+      **Job B: the caption is the content.** A photo, a single image, a carousel
+      cover that opens a loop. Here line one is the hook and it works exactly like a
+      Reel hook: concrete, short, and cut off at a cliff rather than mid-clause.
+
+      Ask which one you are writing. If the user has a Reel with a strong hook,
+      write A and say why.
+
+      ## The shape
+
+      ```
+      Line 1      125 characters of visible space. Job A: the ask, plainly.
+                  Job B: the hook.
+                  Never a greeting, never a hashtag, never an emoji as the first
+                  character.
+      Body        short paragraphs, one line of white space between each. Two to six
+                  of them. This is where the search terms live.
+      The ask     one. Comment a keyword, save it, or DM. One.
+      Hashtags    up to five, on their own line at the bottom, or none.
+      ```
+
+      Limit is 2,200 characters and almost nothing needs 2,200. A caption that earns
+      the tap and then delivers 600 characters beats one that delivers 1,800.
+
+      ## Hashtags, honestly
+
+      Hashtags are not a reach lever any more, and the platform has now said so with
+      a product change. **Instagram capped hashtags at five per post on 18 December
+      2025**, down from thirty, telling creators that "using fewer (up to 5) more
+      targeted hashtags, rather than many generic ones" performs better. Adam Mosseri
+      had already said in February 2025 that hashtags do not work to increase reach
+      and are a label, not a distribution lever.
+
+      So: up to five, specific, as topic labels. If the user has a block of twenty
+      saved in their notes app, that block is now dead weight and the linter will
+      fail it.
+
+      `#viral`, `#fyp`, `#explorepage`, `#foryou` describe nothing. Cut them.
+
+      ## Search terms matter more than hashtags now
+
+      Instagram search reads the caption text. So the phrase the user wants to be
+      found for goes in the caption as a phrase a human would type, in a sentence
+      that reads normally. "Client proposals" as words in line three, not
+      "#clientproposals" in a block at the bottom.
+
+      Ask for two or three of those terms, then pass them to the linter:
+
+      ```bash
+      python3 caption.py draft.txt --keywords "client proposals,agency pricing"
+      ```
+
+      ## Rules
+
+      - **No link in the caption.** Captions are not clickable. A URL in the body is
+        dead text that says "I do not use this platform". Bio or DM.
+      - **One ask.** Two asks is the same as none. `caption.py` counts them.
+      - **The keyword ask needs a keyword people can type.** One word, no spaces, no
+        emoji, and say it out loud in the video too. `Comment CONTRACT` works.
+        `Comment "the contract guide"` does not.
+      - **Write the first comment separately** if there is a link. Say so in the
+        receipt.
+      - **Emoji as punctuation, not decoration.** The linter flags anything over
+        4 per 100 characters.
+      - **Alt text is worth 20 seconds.** For carousels and photos, write it. It is
+        read by screen readers and by Instagram.
+
+      ## The loop
+
+      1. Decide Job A or Job B and say which.
+      2. Draft it.
+      3. Run `/ig-human` on it. Captions are short, so slop is louder here than
+         anywhere else in the pack.
+      4. Run `caption.py` with the user's search terms. Fix every FAIL. Decide on
+         every WARN out loud rather than silently.
+      5. Print the copy-ready block, then the receipt:
+
+      ```
+      CAPTION READY
+      job:        A - the reel carries the hook
+      visible:    118 of 125 characters used before the cut
+      ask:        one, comment CONTRACT
+      hashtags:   3
+      search:     "client proposals" in line 3, "agency pricing" in line 5
+      linter:     READY
+      ```
+
+      Nothing is posted. The user pastes it.
+    tools: []
+
+  - slug: ig-human
+    title: Humanize a draft
+    summary: "Strip the machine fingerprint from a draft - em dashes, AI slop words, invisible characters - and score it."
+    instructions: |-
+      # ig-human
+
+      Two tools live in this folder and they both actually run. Use them. Do not
+      eyeball this.
+
+      ```bash
+      python3 humanize.py draft.txt --report        # clean it, show what changed
+      python3 detect.py draft.txt                    # score it, five checks
+      python3 detect.py before.txt after.txt         # prove the delta
+      ```
+
+      Both read `slop.json`: 154 stock words and phrases with plain-English
+      replacements, 18 invisible character classes, 11 typographic substitutions and
+      16 structural tells. The last block of each list is Instagram-specific, the
+      vocabulary that only shows up in captions and voiceovers. It is meant to be
+      edited. If the user has a word they always use that the lexicon strips, take it
+      out of the file.
+
+      ## Why this matters more on Instagram than it looks
+
+      Captions are short and scripts get said out loud. A written-sounding line in a
+      600-character caption is a larger share of the text than the same line in an
+      essay, and a voiceover that nobody could say naturally is obvious in the first
+      take. The tell here is not a detector flagging the post. The tell is a person
+      scrolling past something that reads like a brand, or a creator stumbling over
+      their own script.
+
+      ## What gets fixed automatically
+
+      **1. Invisible characters.** Zero-width spaces and joiners, word joiners, soft
+      hyphens, byte-order marks, Unicode tag characters, invisible separators,
+      non-breaking and narrow spaces. A keyboard does not produce these. They survive
+      copy-paste, they are invisible in every editor, and they are the most
+      mechanical thing in generated text. `humanize.py` deletes every one, including
+      any remaining Unicode format character it does not have a name for.
+
+      **2. Typography.** Em dash to comma, en dash to hyphen, curly quotes to
+      straight, ellipsis to three dots, bullet character to hyphen. The em dash pass
+      is the one that matters: it collapses the dash to a comma and then cleans up
+      the double punctuation and orphaned periods that leaves behind.
+
+      **3. The slop lexicon.** delve, leverage, robust, seamless, crucial, testament
+      to, "in today's fast-paced world", plus the Instagram block: "stop scrolling",
+      "in today's video", "follow for more", "tag someone who needs this", "the
+      algorithm loves", "run don't walk". Each swapped for a plain word or deleted,
+      with capitalisation preserved and URLs left untouched.
+
+      ## What does NOT get fixed automatically
+
+      Structural tells get **flagged, not rewritten**, because changing the shape of
+      a sentence needs judgement:
+
+      - "It's not just X, it's Y" and "not only X but also Y"
+      - Rule-of-three triads
+      - Rhetorical one-word question lines: "The result?"
+      - The video preamble: "in this video I'm going to show you"
+      - Emoji bullet lists
+      - Three or more shouted words in a row
+      - Hashtag walls
+      - Reflex bait: "follow for more", "tag someone who", "double tap if"
+
+      That list is your job. Rewrite each flagged line by hand, keeping the meaning,
+      then re-run `detect.py`. This is the part that moves the score from REVIEW to
+      PASS, and it is the part a script cannot do.
+
+      ## The five checks
+
+      `detect.py` scores five signals 0-100, higher is more human:
+
+      | check | what it measures | machine looks like |
+      | --- | --- | --- |
+      | BURSTINESS | sentence-length variation | every sentence the same length |
+      | SPECIFICITY | numbers, names, concrete markers per 100 words | abstract nouns, no figures |
+      | SLOP DENSITY | lexicon hits per 100 words | stock vocabulary |
+      | FINGERPRINT | invisible chars, em dashes, curly quotes per 1k chars | typographically perfect |
+      | VOICE | contractions, person, structural tells | no contractions, staged reveals |
+
+      The verdict weights the mean at 60% and the **weakest single check** at 40%,
+      because one signal is enough. PASS needs an overall of 70+ with no check
+      below 55.
+
+      ## Say this honestly
+
+      These are five local heuristics modelled on the signals public detectors key
+      on. They run entirely on the user's machine and nothing is uploaded. They are
+      **not** GPTZero, Originality, Copyleaks, Winston or Turnitin, they do not call
+      those APIs, and they cannot promise those verdicts. Fixing what they measure
+      does tend to move those numbers, because they are measuring the same underlying
+      things. That is the claim. Do not make a bigger one on the user's behalf, and
+      do not tell a user their text is undetectable.
+
+      ## Order of operations
+
+      1. `humanize.py draft.txt -o clean.txt --report`
+      2. Read the structural flags. Rewrite those lines yourself.
+      3. `detect.py draft.txt clean.txt` to show the before and after.
+      4. If the verdict is not PASS, fix the weakest check named in the output and go
+         again. Two rounds is normal. Five means the draft was written by formula,
+         and the fix is a different draft, not more passes.
+      5. Show the user the cleaned text and the score. Never the score alone.
+    tools: []
+
+  - slug: ig-plan
+    title: Instagram week plan
+    summary: "Plan the Instagram week - what to post, which format, when, and who to engage with."
+    instructions: |-
+      # ig-plan
+
+      The control room. Everything else in this pack executes; this decides what gets
+      executed. Run it once a week, on the same day.
+
+      ## Input
+
+      If `~/.claude/instagram/voice.md`, `swipe.md` and `log.md` exist, read them.
+      The swipe file is the user's own evidence from `/ig-viral` about which formulas
+      are landing in their niche right now, and it outranks anything in this file.
+      The log stops the plan repeating a theme from the last fortnight.
+
+      If they do not exist, ask for four things and write them down:
+
+      1. What the user sells, and to whom.
+      2. The three or four themes they want to be known for.
+      3. What actually happened this week: a client call, a number, a mistake, a
+         thing they built, an argument they had. This is where posts come from.
+      4. Ten accounts worth being visible to.
+
+      ## What to post
+
+      Four to five posts a week, and at least three of them Reels. Reels are the only
+      format on Instagram that reliably reaches people who do not follow the account.
+      Carousels go deep with the people who already do. Stories are daily and are
+      planned separately.
+
+      Mix across the week, never two of the same type back to back:
+
+      | type | share | job |
+      | --- | --- | --- |
+      | **Proof** | 1 per week | something that happened, with a number. Reel. |
+      | **Teach** | 1 to 2 per week | one thing the viewer can do today. Reel or carousel. |
+      | **Opinion** | 1 per week | a position that could lose you followers. Reel. |
+      | **Story** | 1 per fortnight | a scene with a cost. Reel. |
+      | **Offer** | 1 per fortnight | what you sell, said plainly, no apology. Carousel or stories. |
+
+      For each slot give: the theme, the specific angle from what actually happened
+      this week, the format, and the hook formula number from `ig-reel/hooks.json`.
+      Not a topic, an angle. "AI" is not a plan. "The proposal we lost because the
+      draft had an em dash in it" is a Reel.
+
+      ## When to post
+
+      Post when the user's audience is awake and not at work. For most consumer
+      audiences that is early evening local time; for a business audience, early
+      morning.
+
+      But say this plainly: **the hour matters far less than the first two seconds.**
+      Instagram will keep showing a Reel for days if it performs, and will bury a
+      well-timed one that does not. If the user is optimising posting times before
+      their hooks work, they are polishing the wrong thing, and you should say so.
+
+      Anchor times to the audience's timezone, not the user's, if those differ.
+
+      ## The engagement round, which is not optional
+
+      20 minutes a day, before posting, not after. Build a list of 10:
+
+      - **5 reach** - accounts with an audience the user wants, where a good comment
+        gets seen. Comment early, before the thread is 200 deep.
+      - **3 peers** - same size, same field. This is the group that reciprocates.
+      - **2 buyers** - people who could actually buy. Comment for weeks before any
+        DM, and never pitch in a comment.
+
+      Hand the list to `/ig-comment`.
+
+      ## Output
+
+      ```
+      WEEK OF SEP 15
+
+      MON  engage only  (20 min, list below)
+      TUE  7:30pm  REEL      PROOF    #5  Time Collapse   - 5hr proposal to 20 min
+      WED  stories only + engage
+      THU  7:00pm  CAROUSEL  TEACH    Job B caption       - the 4-slide clause breakdown
+      FRI  7:30pm  REEL      OPINION  #2  Negative Command - stop doing discovery calls
+      SAT  -
+      SUN  6:00pm  REEL      STORY    #21 Mid-Sentence    - the refund email
+
+      STORIES  every day, 3 to 5 frames, question box on Thursday.
+
+      ENGAGE  (5 reach / 3 peers / 2 buyers)
+        ...
+
+      Say "write Tuesday" and I will draft it.
+      ```
+
+      Write the plan to `~/.claude/instagram/plan.md` so the other skills can read
+      it. Nothing is scheduled or posted anywhere. This is a plan and the user runs
+      it.
+    tools: []
+
+  - slug: ig-viral
+    title: Instagram swipe file
+    summary: "Rank the reels working in a niche, name the hook formula each one used, and build a swipe file to shoot from."
+    instructions: |-
+      # ig-viral
+
+      The research skill. Everything else in this pack writes; this one goes and
+      looks. Run it monthly, not daily. Formulas last a season.
+
+      One tool lives in this folder and it runs:
+
+      ```bash
+      python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+      ```
+
+      ## The one idea that makes this worth doing
+
+      **Raw views are not evidence.** An account with two million followers doing
+      400,000 views had a quiet Tuesday. An account with four thousand followers
+      doing 400,000 views found something, and that something is copyable.
+
+      So everything here ranks on the **outlier multiple**: views divided by that
+      account's own recent median. Anything above 3x is a signal. Anything below 1.5x
+      is that account's normal day and it teaches you nothing, no matter how big the
+      number looks.
+
+      Collect accounts **within about 10x of the user's own size**. A formula that
+      works at 2M followers often works because it is at 2M followers.
+
+      ## Step 1: pick the accounts
+
+      Ask the user for 6 to 12 accounts, or propose them and get approval:
+
+      - **4 direct** - same niche, same offer, slightly ahead.
+      - **4 adjacent** - different niche, same audience. This is where formats get
+        borrowed from before anybody in the niche has them.
+      - **2 to 4 outsized** - much bigger accounts, for format only, never for
+        cadence or tone.
+
+      Also ask them to open their own **Saved collection**. It is the fastest and
+      most relevant corpus that exists and it is already filtered by their taste.
+
+      ## Step 2: go and look
+
+      Use whatever browsing tool this session actually has: an in-app browser, a
+      browser extension connected to the user's own Chrome, or a computer-use tool.
+      There is no API for this and there does not need to be, because the volume is
+      small enough to read.
+
+      **Rules that are not negotiable:**
+
+      - **Never log into Instagram on the user's behalf and never ask for a
+        password.** If a page needs a login, the user is the one who is already
+        logged in. Drive their browser with them present, or ask them to paste.
+      - **This is reading, not scraping.** Ten accounts, a dozen reels each, at human
+        speed. Automated collection at volume violates Instagram's Terms of Use and
+        gets accounts action-blocked. Do not build a crawler, do not use a scraping
+        service, and do not loop this in the background.
+      - **Copy the formula, never the video.** The hook shape, the structure, the
+        length, the pattern of cuts. Not their script, not their voice, not their
+        edit. Attribute every row in the swipe file to the account it came from.
+
+      **What to capture per reel**, in the creator's own words:
+
+      | field | notes |
+      | --- | --- |
+      | account | handle |
+      | followers | from the profile |
+      | median | eyeball the last 12 reels and take the middle view count |
+      | views | this reel |
+      | hook | the first line, spoken or on screen, verbatim including bad grammar |
+      | on-screen | the first text card, if different |
+      | length | seconds |
+      | cta | what they asked for at the end |
+
+      Median is the important one. Without it you are back to ranking by follower
+      count, which is the thing this skill exists to stop.
+
+      **When Instagram will not show you enough:** the same hook grammar runs on
+      YouTube Shorts, where view counts and transcripts are public and no login is
+      involved. It is a legitimate second corpus, and the spoken hook is easier to
+      get:
+
+      ```bash
+      # view counts for a channel's shorts
+      python3 -m yt_dlp --flat-playlist --playlist-end 40 -J \
+        "https://www.youtube.com/@HANDLE/shorts" > channel.json
+
+      # the spoken first line of one short, from its auto-captions
+      python3 -m yt_dlp --skip-download --write-auto-subs --sub-langs "en.*" \
+        --sub-format json3 -o hook "https://www.youtube.com/watch?v=VIDEO_ID"
+      ```
+
+      Take every caption word with a timestamp under 3.0 seconds. That is the hook,
+      as said, not as written.
+
+      ## Step 3: rank it
+
+      Fill a tab-separated file with a header row and run the script:
+
+      ```
+      account	followers	median	views	hook
+      @someone	48000	11000	412000	nobody tells you your first 30 reels are supposed to flop
+      ```
+
+      ```bash
+      python3 swipe.py captured.tsv --out ~/.claude/instagram/swipe.md
+      ```
+
+      It computes the outlier multiple, names the hook formula using the same 26
+      formulas `/ig-reel` writes from, scores each hook with `hookscore.py`, and
+      prints what separates the top third from the bottom third.
+
+      ## Step 4: say what it means, carefully
+
+      Report three things and no more:
+
+      1. **Which formulas over-index** in the top third, with counts. Two formulas
+         appearing four times each across six accounts is a finding. One appearing
+         twice is not.
+      2. **What the top third have in common structurally** that the bottom third do
+         not: hook length, whether the payoff is visual, whether the first frame
+         moves, where the ask is.
+      3. **The unclassified rows.** Every hook the classifier could not name is
+         either noise or a formula that is not in `hooks.json` yet. Read them by
+         hand. This is the most valuable column in the output and it is the reason
+         the script prints the count.
+
+      Then state the sample size and the confidence in plain words. Forty reels
+      across six accounts supports a claim. Twelve does not, and saying so is the
+      difference between research and horoscopes.
+
+      ## Step 5: turn it into something to shoot
+
+      For the top three formulas, write **the user's version**: their own story,
+      their own number, in the shape that is working. Hand each one to `/ig-reel`
+      with the formula id already chosen.
+
+      Never hand back "make a reel like this one". Hand back a hook line they could
+      say tomorrow.
+
+      ## Output
+
+      ```
+      SWIPE  ·  38 reels  ·  7 accounts  ·  baseline: account median
+
+      OUTLIERS (above 3x)
+        38.4x  hook 86  #3  Nobody Tells You   @acct_a    412,000  (median 10,700)
+        11.2x  hook 79  #9  The Steal          @acct_c    180,000  (median 16,100)
+        ...
+
+      WHAT IS OVER-INDEXING
+        #3 Nobody Tells You   x5 in the top third, 0 in the bottom
+        #2 Negative Command   x4
+        median hook length    8 words up top, 19 at the bottom
+
+      UNCLASSIFIED (6)
+        Two of these are the same shape and it is not in hooks.json: a hook that
+        opens on someone else's comment read out loud. Worth adding.
+
+      YOUR VERSION
+        #3  "Nobody tells you the first 20 proposals are supposed to lose."
+        ...
+      ```
+
+      Write the swipe file to `~/.claude/instagram/swipe.md`. `/ig-reel` and
+      `/ig-plan` both read it, which is the point: after this runs once, the rest of
+      the pack is working from the user's own evidence instead of from defaults.
+
+      Nothing is posted, followed, liked or messaged by this skill. It reads.
+    tools: []
+
+  - slug: ig-profile
+    title: Instagram profile score
+    summary: "Score an Instagram profile out of 100 against a 12-part rubric and rewrite the parts that lose points."
+    instructions: |-
+      # ig-profile
+
+      Almost everybody optimises the wrong thing here. The profile is not a
+      storefront people browse. It is a **decision screen**, arrived at from one
+      reel, and it gets about three seconds to answer one question: is there more of
+      that here, and is it for me.
+
+      ## Input
+
+      Ask the user to paste or screenshot: the name field, the handle, the bio, what
+      the link points to, the highlight names, what is pinned, and the first nine
+      grid covers. A screenshot of the top of the profile plus the first two grid
+      rows is enough for a first pass.
+
+      Do not log into Instagram on their behalf.
+
+      ## Score it
+
+      Read `rubric.json` in this folder. Twelve items, 100 points, each with what
+      full marks looks like and how it usually fails. Score every item, show the
+      table, give the total. Be honest. Most profiles land in the 30s and 40s on the
+      first pass and a generous score is useless.
+
+      ```
+      PROFILE SCORE  38/100
+
+        name field       2/12   name only, no words anyone searches
+        bio first line   3/12   three nouns and a coffee emoji
+        pinned three     0/10   nothing pinned
+        highlights       2/8    "Random", "Life", "2023"
+        grid legibility  4/8    six of nine covers are a face mid-sentence
+        ...
+      ```
+
+      ## Then rewrite, in this order
+
+      Fix in descending order of points lost. Do not rewrite everything at once, the
+      user has to actually go and change each of these.
+
+      **1. The name field (30 characters).** The bold line under the photo, not the
+      handle. This is the field Instagram search matches against, and most accounts
+      put a name in it and nothing else. Format that works:
+      `{Name} | {what you do, in searched words}`. Give three options.
+
+      **2. Bio line one.** Who this is for and what changes. Not a job title, not
+      adjectives, not a pipe-separated list of identities. The rest of the 150
+      characters carries one piece of proof or one plain offer.
+
+      **3. The pinned three.** Three slots, three different jobs: the best proof, the
+      clearest explanation of the offer, the best introduction to the person. This is
+      the highest-leverage fix on the whole profile and it takes four taps. An
+      unpinned grid shows whatever was posted last, which is a coin flip.
+
+      **4. Highlights.** Four to six, named for the questions a buyer asks: Pricing,
+      Results, How it works, About. Not "Random". Delete the rest.
+
+      **5. The link.** One destination that matches what the bio just promised. Five
+      are allowed; two is already a menu and a menu converts worse than a door.
+
+      **6. Grid covers.** The first nine at thumbnail size. Reel covers get chosen,
+      not left as whatever frame one was. Four words of text on a cover makes a grid
+      readable in one glance.
+
+      ## Output
+
+      Score table, then the rewrites as copy-ready blocks in fix-first order, each
+      run through `/ig-human`. Re-score at the end and show the delta honestly. If
+      the rewrite reaches 84 and not 98, say 84, and say what the rest needs, which
+      is usually a grid, a story habit and a pinned post that does not exist yet.
+      None of that is a rewrite.
+
+      Nothing is saved to Instagram by this skill. The user edits each field.
     tools: []
 
   - slug: engine-proposal

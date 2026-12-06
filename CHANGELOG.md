@@ -6,7 +6,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
-Nothing yet.
+- Mark, the marketer, has six more skills for Instagram, `/ig-reel`, `/ig-caption`, `/ig-human`, `/ig-plan`, `/ig-viral` and `/ig-profile`, from the same upstream commit as the first four: text only, each written as text for the person to use. His prompt now gives two caption rules: at most five hashtags, and the hook in the first 125 characters. Built and tested here; not run live (D307).
 
 ## [0.2.3] - 2026-11-26
 

@@ -517,7 +517,7 @@ const LANDING_PAGE_SHA256 =
   "d74536e41783d8eda0ed5ff67d6870e0329ce4c28edef688931c96b91c00b279";
 
 /**
- * Mark's four Instagram skills: one upstream SKILL.md body each, copied unchanged from its first heading to its
+ * Mark's ten Instagram skills: one upstream SKILL.md body each, copied unchanged from its first heading to its
  * last line (NOTICE.md has the source, commit d03c56bb598be770c60b201f94237e5d1a4268a6). The instruction is that
  * body without its final newline, so each length and SHA-256 pin the exact text; a change to the text has to
  * change these numbers here.
@@ -542,6 +542,36 @@ const INSTAGRAM_SKILLS = [
     slug: "ig-dm",
     bytes: 4323,
     sha256: "63c46028b16072a67def66e687f7d2a9b36eaef92620d9cb925eda7b983a5545",
+  },
+  {
+    slug: "ig-reel",
+    bytes: 6100,
+    sha256: "8f3f02ebe8b4b2139b6818068441f0b48c00dc1fef394166751d10e9f6988c58",
+  },
+  {
+    slug: "ig-caption",
+    bytes: 4231,
+    sha256: "dee0daaac0d27bfcfd87e70fea1cf031cfeed5a1eeca2a245f7441b026db4df5",
+  },
+  {
+    slug: "ig-human",
+    bytes: 4773,
+    sha256: "5fc827a5b93adcecd669141ada8e5a9acaf03886df4634ed1fc57ec84e27d873",
+  },
+  {
+    slug: "ig-plan",
+    bytes: 3615,
+    sha256: "c32dc7ce0ef41e9440c73eee7a337d0b0e36de3fa3c1a94decae3782f264f3d9",
+  },
+  {
+    slug: "ig-viral",
+    bytes: 6467,
+    sha256: "bc55c862dd162dc806fc9ce4858fa1bf7a18d233122a6229bac7c221e5af8e36",
+  },
+  {
+    slug: "ig-profile",
+    bytes: 3036,
+    sha256: "348771126cac634245f401272adcac56d4e317b8a49ac967e021336aba5dc4f9",
   },
 ] as const;
 
@@ -597,8 +627,13 @@ describe("Mark, the marketer", () => {
       // The limit of the outside collection (mark-1's missing basics, and never claiming a file he lacks).
       "When a skill mentions a references file, a script, a command line tool, an integration or a product-marketing-context file, you do not have it here:",
       "ask for the missing context once, and never say you read a file you were not given.",
-      // The Instagram bodies send work to three chips Mark does not hold: he does that part in plain text and says so.
-      "The Instagram skills mention /ig-reel, /ig-caption and /ig-human, which are not among your skills: when a skill sends you to one of them, do that part yourself in plain text and say so.",
+      // The Instagram bodies send work to two chips Mark does not hold (/ig-audit, /ig-comment): he does that part in plain text and says so.
+      "The Instagram skills mention /ig-audit and /ig-comment, which are not among your skills: when a skill sends you to one of them, do that part yourself in plain text and say so.",
+      // Two current Instagram rules, ours, read for every caption: five hashtags at most (the limit wins), the hook in the first 125 characters.
+      "Every caption you write has at most five hashtags, on one line at the bottom, or none: Instagram cut the limit from 30 to five in December 2025, and this five-hashtag limit wins over any skill text that says otherwise.",
+      'The first 125 characters of a caption are what shows before "more", so put the hook there.',
+      // ig-human cleans Mark's own drafts; Wren still writes the text that has to sound like the person.
+      "The skill /ig-human cleans up your own drafts; it does not replace Wren.",
       // Copy in the person's voice is Wren's, reached through Iris: no member-to-member grant exists.
       "is Wren's work: say that Wren can write it through Iris, and give the brief she needs.",
     ])
@@ -653,12 +688,12 @@ describe("Mark, the marketer", () => {
     const marketer = tenantPackage.agents.find(
       (agent) => agent.id === "marketer",
     );
-    // His skills in all: one shared skill, 53 marketing skills, two of design, four for Instagram and
-    // outreach (D132, his own text), the read-only Agent Reach skill (D182), and six of his own text (D245 to D247:
-    // brand-card, no-overclaim and four research procedures), 68.
-    expect(marketer?.skills.length).toBe(68);
+    // His skills in all: one shared skill, 53 marketing skills, two of design, ten for Instagram, outreach (D132, his own text),
+    // the read-only Agent Reach skill (D182), and six of his own text (D245 to D247: brand-card, no-overclaim and four
+    // research procedures), 74 (D307 added six Instagram skills to the four of 16 November 2026).
+    expect(marketer?.skills.length).toBe(74);
     // research-public-web is the one skill of the starter team he shares, for rivals' pages and sites to review.
-    // design-craft-floor, landing-page-design and the four Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
+    // design-craft-floor, landing-page-design and the ten Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
     expect(marketer?.skills).toEqual([
       "research-public-web",
       ...MARKETING_SKILLS,
@@ -668,6 +703,12 @@ describe("Mark, the marketer", () => {
       "ig-story",
       "ig-reply",
       "ig-dm",
+      "ig-reel",
+      "ig-caption",
+      "ig-human",
+      "ig-plan",
+      "ig-viral",
+      "ig-profile",
       "outreach",
       "agent-reach-readonly",
       ...BRAND_RESEARCH_SKILLS,
@@ -1056,7 +1097,7 @@ describe("Mark, the marketer", () => {
     expect(holders).toEqual(["marketer"]);
   });
 
-  test("the four Instagram skills are one upstream SKILL.md body each, with no tools, and only Mark holds them", async () => {
+  test("the ten Instagram skills are one upstream SKILL.md body each, with no tools, and only Mark holds them", async () => {
     const tenantPackage = await loadWith(MODES.remote);
     for (const expected of INSTAGRAM_SKILLS) {
       const skill = tenantPackage.skills.find(
