@@ -628,12 +628,11 @@ describe("Mark, the marketer", () => {
       "When a skill mentions a references file, a script, a command line tool, an integration or a product-marketing-context file, you do not have it here:",
       "ask for the missing context once, and never say you read a file you were not given.",
       // The Instagram bodies send work to two chips Mark does not hold (/ig-audit, /ig-comment): he does that part in plain text and says so.
-      "The Instagram skills mention /ig-audit and /ig-comment, which are not among your skills: when a skill sends you to one of them, do that part yourself in plain text and say so.",
-      // Two current Instagram rules, ours, read for every caption: five hashtags at most (the limit wins), the hook in the first 125 characters.
-      "Every caption you write has at most five hashtags, on one line at the bottom, or none: Instagram cut the limit from 30 to five in December 2025, and this five-hashtag limit wins over any skill text that says otherwise.",
-      'The first 125 characters of a caption are what shows before "more", so put the hook there.',
+      "The Instagram skills mention /ig-audit and /ig-comment, which you do not hold: do that part yourself in plain text and say so.",
+      // Two FreeDuet rules for every caption: at most five hashtags (the limit wins), the hook in the first 125 characters.
+      'A caption has at most five hashtags (Instagram\'s limit since December 2025, whatever a skill says) and its hook in the first 125 characters, before "more".',
       // ig-human cleans Mark's own drafts; Wren still writes the text that has to sound like the person.
-      "The skill /ig-human cleans up your own drafts; it does not replace Wren.",
+      "/ig-human cleans only your own drafts.",
       // Copy in the person's voice is Wren's, reached through Iris: no member-to-member grant exists.
       "is Wren's work: say that Wren can write it through Iris, and give the brief she needs.",
     ])

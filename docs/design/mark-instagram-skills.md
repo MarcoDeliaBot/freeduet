@@ -44,9 +44,9 @@ The scripts and data files that bodies name are not carried (see What is not bui
 - Mark's grant in `openbot/examples/freeduet/agents.yaml`: the ten Instagram slugs.
 - Mark's prompt (`openbot/examples/freeduet/agents.yaml`), D307:
   - The sentence that said `/ig-reel`, `/ig-caption` and `/ig-human` are not his now names `/ig-audit` and `/ig-comment`, the two still not his.
-  - Two caption rules: at most five hashtags (the limit wins over any skill text), and the hook in the first 125 characters.
-  - The Wren sentence is kept word for word. A sentence after it says that `/ig-human` cleans up his own drafts and does not replace Wren.
-  - Prompt length (characters of `system_prompt`, YAML parser): 9,772 before, 10,145 after (+373). The team-file measure (his author text with the Email and shared paragraphs, `openbot/server/tests/freeduet-team-file.test.ts`, limit 10,000): 9,774 before, 10,147 after. Mark is now over that limit, so he is pinned as a shipped member that need not fit, like Ada and Lumi before him.
+  - One sentence for the two caption rules: at most five hashtags (Instagram's limit since December 2025, which wins over any skill text), and the hook in the first 125 characters, before "more".
+  - The Wren sentence is kept word for word. A sentence after it says that `/ig-human` cleans only his own drafts.
+  - Prompt length (characters of `system_prompt`, YAML parser): 9,772 before, 9,908 after (+136). The team-file measure (his author text with the Email and shared paragraphs, limit 10,000, `openbot/server/tests/freeduet-team-file.test.ts`): 9,774 before, 9,910 after, so he stays inside the limit and that test is unchanged.
 - Pins in `openbot/server/tests/freeduet-package.test.ts`: the count 68 to 74, the exact list, one test that pins each of the ten bodies, and the changed and added prompt sentences.
 - A row in NOTICE.md, a line in CHANGELOG.md, the count in `docs/TEAM.md`, row 252 of `docs/ROADMAP.md` and section 244 of `docs/M1_PLAN.md` (D307).
 
@@ -54,6 +54,8 @@ The scripts and data files that bodies name are not carried (see What is not bui
 
 - New pins against main's `skills.yaml` and `agents.yaml` (6 December 2026): 3 fail (the count test, the ten-body test and the prompt-sentence test), 97 pass.
 - The same test file on the branch: 100 pass, 0 fail (`bun test freeduet-package` in `openbot/`).
+- Team-file limit (`freeduet-team-file.test.ts`, unchanged from main): 64 pass, 0 fail. Mark's measure is 9,910 of 10,000.
+- Also run on the branch: `freeduet-person-language` 25 pass, `send-new-email-team` 19 pass, `freeduet-team.test` 7 pass, `evals/team/run.test.ts` 199 pass; all 0 fail.
 - Not run: the sharded server suite (this change adds no server file, table or route), and no live eval.
 - Live cases to run when the eval stack is used: `mark-1` to `mark-6` (per the design note of 16 November 2026). A case cannot send a `/` chip, so it tests only what his prompt says.
 
