@@ -62,11 +62,12 @@ def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_
         assert Decimal(item["input"]) > 0 and Decimal(item["output"]) > 0 and Decimal(item["cached_input"]) >= 0
 
 
-def test_the_one_model_whose_price_could_not_be_read_has_no_row_and_says_why():
-    # D303: Moonshot's own page gave kimi-k3 (a row); kimi-k3.1-pro has no readable price on an official page, so it has no row.
+def test_no_model_is_left_unread_and_the_two_kimi_models_read_in_a_browser_have_rows():
+    # D306: the platform price page was read rendered in a browser on 2026-12-06; kimi-k3.1-pro moved from "unread" to a row.
     raw = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))
-    assert [(item["host"], item["model"]) for item in raw["unread"]] == [("api.moonshot.ai", "kimi-k3.1-pro")]
-    assert prices.price_row("https://api.moonshot.ai/v1", "kimi-k3.1-pro") is None
+    assert raw["unread"] == []
+    assert prices.price_row("https://api.moonshot.ai/v1", "kimi-k3.1-pro") is not None
+    assert prices.price_row("https://api.moonshot.ai/v1", "kimi-k3.1-pro-highspeed") is not None
     assert prices.priced_hosts() >= {"api.moonshot.ai"}
 
 

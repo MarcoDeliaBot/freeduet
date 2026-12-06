@@ -178,7 +178,7 @@ PROVIDERS: Mapping[str, Provider] = {
         # D299. The Anthropic API opens through Anthropic's own OpenAI-compatibility layer (`/v1/chat/completions`), the same hop as the other
         # paid cards; its limits (no prompt caching, `strict` ignored, forced tools and sampling fields answered 400 on the current models) are in
         # docs/PROVIDERS.md and `openai_bridge.for_anthropic_layer`. Kimi (Moonshot) was built blocked (`no_price`) and opened by D303: `kimi-k3` has a row read from
-        # Moonshot's own page on 4 December 2026; `kimi-k3.1-pro` has none and stays refused (`model_no_price`).
+        # Moonshot's own page on 4 December 2026; `kimi-k3.1-pro` and `kimi-k3.1-pro-highspeed` got rows on 6 December 2026 (D306).
         Provider(
             "anthropic-api", PAID, "https://api.anthropic.com/v1", True,
             member_base="https://api.anthropic.com/v1", member_format="openai", address_fixed=True,
@@ -497,7 +497,9 @@ def paid_models(provider: Provider) -> list[str]:
     from . import engine_prices
 
     host = engine_prices.host_of(provider.base_url)
-    return sorted(model for table_host, model in engine_prices.load_table()[1] if table_host == host)
+    rows = engine_prices.load_table()[1]
+    # D306: the dearest-last order, so the card offers the cheapest model first (input, then output, then the name).
+    return [model for _key, model in sorted((((rows[(h, model)].input, rows[(h, model)].output, model), model) for h, model in rows if h == host))]
 
 
 def _price_date(provider: Provider) -> str | None:

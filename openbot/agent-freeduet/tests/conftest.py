@@ -28,7 +28,7 @@ TESTS = Path(__file__).parent
 from freeduet import engines as _engines  # noqa: E402
 
 REAL_GATE = (_engines.PAID_GATEWAYS_OPEN, dict(_engines.COST_REPORTING_KINDS))
-OPEN_GATE_FILES = frozenset({"test_paid_credits_d287.py", "test_price_table_d287.py", "test_usage_meter_d287.py", "test_paid_card_d287.py", "test_paid_card_d299.py"})
+OPEN_GATE_FILES = frozenset({"test_paid_credits_d287.py", "test_price_table_d287.py", "test_usage_meter_d287.py", "test_paid_card_d287.py", "test_paid_card_d299.py", "test_kimi_k31_d306.py"})
 
 
 @pytest.fixture(autouse=True)

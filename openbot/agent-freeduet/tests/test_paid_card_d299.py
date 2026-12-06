@@ -171,12 +171,13 @@ def test_the_hop_applies_it_only_for_the_anthropic_host(monkeypatch):
 # ── The Kimi card ────────────────────────────────────────────────────────────────────────────────
 
 
-def test_the_kimi_card_is_open_paid_fixed_and_offers_only_kimi_k3(data):
+def test_the_kimi_card_is_open_paid_fixed_and_offers_the_three_priced_models_cheapest_first(data):
     provider = panel.PROVIDERS["kimi-api"]
     assert (provider.tag, provider.base_url, provider.blocked, provider.address_fixed) == ("paid", "https://api.moonshot.ai/v1", None, True)
     c = card("kimi-api")
     assert (c["blocked"], c["enabled"], c["keySaved"], c["forMembers"], c["forAssistants"]) == (None, False, False, True, True)
-    assert c["paid"]["models"] == ["kimi-k3"] and c["paid"]["priceReadOn"] == "2026-12-04"  # kimi-k3.1-pro has no row
+    # D306: the two K3.1 models have rows; the oldest row (kimi-k3, read 2026-12-04) sets the date shown.
+    assert c["paid"]["models"] == ["kimi-k3.1-pro", "kimi-k3", "kimi-k3.1-pro-highspeed"] and c["paid"]["priceReadOn"] == "2026-12-04"
     row = price_row("https://api.moonshot.ai/v1", "kimi-k3")
     assert (row.input, row.cached_input, row.cache_write, row.output) == (Decimal("3.00"), Decimal("0.30"), Decimal("3.00"), Decimal("15.00"))
     assert not (data / "engines.yaml").exists() and not (data / "keys").exists()
@@ -186,7 +187,7 @@ def test_the_kimi_card_can_be_saved_for_kimi_k3_and_only_with_a_cap_a_key_and_a_
     for kwargs, code in (
         (dict(key=KEY, monthly_cap=None, model="kimi-k3"), "cap_first"),
         (dict(key=None, monthly_cap=9, model="kimi-k3"), "key_first"),
-        (dict(key=KEY, monthly_cap=9, model="kimi-k3.1-pro"), "model_no_price"),
+        (dict(key=KEY, monthly_cap=9, model="kimi-k3.1-flash"), "model_no_price"),
         (dict(key=KEY, monthly_cap=9, model="kimi-k2"), "model_no_price"),
     ):
         with pytest.raises(panel.PanelRefused) as caught:
@@ -215,7 +216,7 @@ def _hand_written_kimi(model):
 def test_a_hand_written_kimi_entry_for_a_model_with_no_row_gets_no_price_gap():
     from freeduet.engines import GAP_PRICE
 
-    assert _hand_written_kimi("kimi-k3.1-pro") == GAP_PRICE
+    assert _hand_written_kimi("kimi-k3.1-flash") == GAP_PRICE
     assert _hand_written_kimi("kimi-k2") == GAP_PRICE
 
 

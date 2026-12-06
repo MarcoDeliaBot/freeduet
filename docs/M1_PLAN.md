@@ -5167,3 +5167,29 @@ The finding D301 recorded and did not build (section 238, "Found, not built"), f
 **Built so far.** `server/src/agents/share-policy.ts` (the decision), `agents/routes.ts` (both routes), `audit.ts` (`bot.share_refused`), `app/src/lib/agents/mutations.ts` and the three screens, the 12 catalogues. Tests: `server/tests/bot-share-admin.integration.test.ts` (8, against a real Postgres: 4 fail without the change, 4 guard unchanged behaviour), `app/tests/bot-share-refused.test.ts` (3), and the existing catalogue-parity tests.
 
 **Not verified.** Not run live on a deployment with a second, non-administrator person. The twelve texts have not been read by a native speaker.
+
+## 243. Prices for Kimi K3.1 Pro and K3.1 Pro Highspeed (D306)
+
+**What.** `openbot/agent-freeduet/freeduet/paid_prices.json` has two new rows for `api.moonshot.ai`, and the `unread` list is empty. USD per million tokens, taxes excluded:
+
+| Model | Input | Cached input | Cache write (5 min) | Output |
+|---|---|---|---|---|
+| `kimi-k3.1-pro` | 2.00 | 0.20 | 2.00 | 10.00 |
+| `kimi-k3.1-pro-highspeed` | 4.00 | 0.20 | 4.00 | 20.00 |
+| `kimi-k3` (unchanged) | 3.00 | 0.30 | 3.00 | 15.00 |
+
+All K3 models have a context of 1,048,576 tokens at one flat price for the whole window, so no length tier applies.
+
+**Why.** D303 left `kimi-k3.1-pro` refused: on 4 December the platform price page rendered its tables empty without JavaScript and no other official page gave a price. A row with no price would under-count, so there was none.
+
+**Source and how it was read.** `https://platform.kimi.ai/docs/pricing/chat`, read on 6 December 2026 by the coordinator in a real browser (Chrome, with JavaScript), where the tables are filled. `read_on` is 2026-12-06 and the `note` of each row says that the page was read rendered in a browser and that its tables are empty without JavaScript. The K3.1 Pro quickstart (`https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md`) names the fast variant `kimi-k3.1-pro-highspeed`.
+
+**Cache write.** `cache_write` is the 5-minute rate (2.00 and 4.00), as for `kimi-k3`, because the default TTL is 5 minutes when none is sent and FreeDuet never sends one (D303: the hop builds the upstream request from a short list of fields). **The 1-hour rates (4.00 for K3.1 Pro, 8.00 for Highspeed) are not used**; they are in the notes only.
+
+**Request rules.** `openai_bridge.for_moonshot` (no `temperature`, no `top_p`) and `limit_field` (`max_completion_tokens`) match the exact host `api.moonshot.ai`, not the model name, so both new ids get them with no code change; a test shows it. The quickstart also says `n`, `presence_penalty` and `frequency_penalty` are fixed and must be omitted: the hop does not build those fields from a member's request (checked in `to_openai`), so nothing was added. `reasoning_effort` is not sent (default max, thinking always on).
+
+**The Kimi card.** The card has no default model (the select starts at "Choose"); its list is `paid_models`, the models that have a row. That list was alphabetical; it is now ordered by input price, then output price, then name, so the card shows `kimi-k3.1-pro`, `kimi-k3`, `kimi-k3.1-pro-highspeed`. This ordering applies to every paid card (the others were alphabetical). No model without a row can appear or be saved (`model_no_price`). The app needed no change: it shows the list the server sends.
+
+**Built so far.** The two rows, `paid_models` order, `docs/PROVIDERS.md`. Tests: `tests/test_kimi_k31_d306.py` (6: rates, a sample turn worked out by hand, the card list and refusal, the request shape for three ids); `test_price_table_d287.py` and `test_paid_card_d299.py` updated for the new state; `tests/conftest.py` lists the new file among those that run with the paid gate open. The request-shape test guards unchanged behaviour (the rule is by host), so it passes before the change.
+
+**Not verified.** Nothing was run with a Kimi key: whether `kimi-k3.1-pro` answers through the hop, whether it reports `cache_write_tokens`, and whether the price page changes later. The prices are those of 6 December 2026 and are wrong from the day Moonshot changes them. Highspeed may carry other conditions (rate limits, regions) that were not read. The case to run live once with a key: a short chat turn on each new model from the Kimi card.
