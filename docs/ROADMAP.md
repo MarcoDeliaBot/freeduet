@@ -396,6 +396,7 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
 ## What we don't adopt
 
 - **browser-use as a library or engine.** Not adopted: it lets the model run Python and raw browser commands, which bypasses the approval gate and the network rules, it makes a second model call per step, and its own documentation says it is not a sandbox. We write the ideas ourselves ([M1_PLAN.md](M1_PLAN.md), section 81, D123).
+- **ARTEX and REA (looked at on 6 December 2026).** Not adopted. ARTEX (AGPL-3.0) is an autonomous penetration-testing platform: it runs shell commands and attack tools against targets, starts containers through the Docker socket and runs its shared browser without Chromium's sandbox, which no FreeDuet member should do. REA (MIT) is an MCP server for reverse engineering software; no member needs it, its setup changes the agent's own configuration and can install a decompiler, and its star count is far above any comparable project, so it would need checking before any use.
 
 ## What will not change
 
