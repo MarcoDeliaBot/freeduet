@@ -69,6 +69,8 @@ The last nine rows were added on 18 November 2026 from OpenMausBot's own README 
 
 Grok Bot (SpaceXAI), checked 22 November 2026, is not a column above. Its 1.0 release lets a person share a Team Bot with specific people or groups and use it in Slack or Microsoft Teams ([xAI announcement](https://x.ai/news/grok-bot-1-0)). Its prices are left out: the one news report we found ties the individual price to a Cursor plan, so it does not settle the figure ([VentureBeat](https://venturebeat.com/orchestration/spacexais-grok-bot-turns-agents-into-persistent-digital-coworkers-that-can-operate-your-apps-for-120-per-month)).
 
+Orca (stablyai), checked 6 December 2026 from its README, is not a column above either, because it is a different kind of tool: an MIT-licensed desktop app for macOS, Windows and Linux, with phone apps, that runs command-line coding agents (Claude Code, Codex and others) side by side on the person's own subscriptions, each in its own git worktree. One agent can split a large task, start worker agents and bring their results back. Its bots take a task from Slack, Linear or GitHub, on a schedule or a trigger, and return a tested pull request; a bot's memory is plain Markdown files. It also shows how much of each agent's limits is used and switches accounts, sends notes on changed lines back to an agent, and can give a worktree its own cloud VM or drive desktop apps and browsers. It is built for software work, not as a team for office tasks; we did not check its security pages, so we make no claim about its approvals.
+
 Importing agents from another tool is in the main table above (Grok Bot import: Planned, v1.0).
 
 ## The short version
@@ -90,3 +92,4 @@ FreeDuet is the only project that combines **all three**:
 - openbot (nightly-labs): https://github.com/nightly-labs/openbot and its `docs/architecture/providers.md`
 - Agency (browser-use): https://github.com/browser-use/open-duet
 - OpenMausBot: https://github.com/milind-soni/OpenMausBot (README of the CuriosityOS fork, checked 2026-11-08; the rows added on 2026-11-14 also use its `docs/custom-engines.md`, `docs/team-sharing.md`, `docs/mcp-server.md` and `docs/headless-cli.md`)
+- Orca (stablyai): https://github.com/stablyai/orca (README checked 6 December 2026).
