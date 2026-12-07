@@ -1,0 +1,114 @@
+# Engines: one team, many models
+
+_Status of `main` on 7 December 2026. The last release is v0.2.3 (26 November 2026); everything marked **after v0.2.3** is on `main` and not in a release yet. **Seen live** means run on the maintainer's own installation and written down in [M1_PLAN.md](M1_PLAN.md) or here, with the date; everything else is built and tested in CI only._
+
+This page is for anyone who wants to understand, use or extend how FreeDuet picks the model that answers. The rules about which routes a provider's terms allow are in [PROVIDERS.md](PROVIDERS.md); the original plan is in [ENGINES_PLAN.md](ENGINES_PLAN.md); this page is the map of what exists.
+
+## The idea in one paragraph
+
+Every member runs the same harness: the official Claude Code command-line tool, locked down (no built-in tools, one MCP bridge to FreeDuet's own tools, every approval held by FreeDuet's server). From one engine to the next, only three things change: **where** the harness sends its requests, **which key** it sends and **which model** it names. So a new provider is a new address, not a new agent: the members, their prompts, their skills, their computers and the approval cards stay exactly the same whatever model answers. That is what lets FreeDuet add a provider in days and lets a person switch engines without reinstalling anything.
+
+## How a request reaches a model
+
+```
+ Member's turn (Iris, Mark, Ada, ...)
+        │  the same locked-down Claude Code CLI, the same tools and approvals
+        ▼
+ agent-freeduet (Python, port 4230): picks the engine from the member's chain
+        │
+        ├── 1. Login ──────────────► Claude Code with the person's own plan (sign-in by the person)
+        │
+        └── 2. Loopback hop (system_role_proxy.py, on 127.0.0.1)
+               ├── Anthropic format ──► OpenRouter (Anthropic address), Ollama, FreeLLMAPI
+               │                        the hop only moves system messages where the endpoint expects them (D105)
+               ├── OpenAI format ─────► Google AI Studio, Kilo Gateway, Z.ai, and the paid cards
+               │                        the hop translates Messages ⇄ Chat Completions, streaming, tool calls, pictures (D273, D281)
+               └── Gemini Live ───────► Google's Live API; the hop keeps the written transcript of the spoken answer (D277)
+```
+
+The hop also counts what each request used, from what the provider itself reports, and stops a paid turn that would cross the person's limit (see "Money" below).
+
+## What a person does
+
+1. Opens **Settings → Engines** (`/admin/engines`). Each provider is one card.
+2. Switches the card on, pastes a key and presses **Save**, picks a model (**Load list** reads the provider's own list) and, under **Use for**, ticks the members who may use it. A cloud card is used by nobody until the person ticks a member; a local card joins every chain.
+3. Presses **Test** (on a paid card, **Save and test**). The card says whether the provider answered: "Saved. It applies from the next message." Nothing restarts.
+
+On a fresh installation, the first-start page **Connect your AI** offers every choice in one place (D285, after v0.2.3, not run live). The page writes `engines.yaml` in FreeDuet's data folder (`FREEDUET_DATA_DIR`, `/data` by default) and keeps its last five copies; keys are kept in that folder's `keys/` directory. Neither file is part of the repository. A hand-written setup starts from [engines.example.yaml](../openbot/agent-freeduet/engines.example.yaml).
+
+## Chains: who answers when
+
+- **Each member has a chain**, an ordered list of engines. The default order is **logins first, then free engines, then paid engines** (`ordered_chain` in `engines.py`).
+- **The person may choose another order** for one member, by dragging the engines in one row; the page asks once for a confirmation, and FreeDuet never decides it (D115, D275). That order applies to that member alone and switches nothing on.
+- **Moving to the next engine** happens only when the current one refused the turn before it started work: a limit, an outage, a missing key. A turn that already used tools is never moved. The conversation says which engine answered instead and why.
+- **A limited engine is skipped** until its reset time, or for a minute when it named none (`engine_router.py`, `engine_breaker.py`). An engine whose settings changed starts clean (D280).
+- **Light helpers.** Free and local cards also serve FreeDuet's own short calls (titles, routing, summaries) through the assistants' chain, with no tools and no powers; those calls try the free engines first and then the person's logins (`assistants.py`, `server_calls.py`).
+- **A token counter** shows, per member and per engine, the tokens of each day as the engine reported them (D102, `usage_counter.py`).
+
+## Money: paid engines, with a limit that really stops
+
+Paid cards (after v0.2.3, D287) use the person's own API credits. They are off by default and never first unless the person confirmed that order for a member.
+
+- A paid card needs three things: a key, a **monthly limit in USD** and a model. The daily limit is a tenth of the monthly one. One limit covers all the paid cards together.
+- The cost of a turn is **the tokens the provider returned times the price of that exact model**, never an estimate (`engine_prices.py`). Prices live in [`paid_prices.json`](../openbot/agent-freeduet/freeduet/paid_prices.json): 32 rows for six providers today, each with the page it was copied from and the day it was read. **A model with no price row is never run.**
+- The limit holds during a turn as well as before it: the hop asks before each upstream request whether the running cost still fits (`spend_guard.py`), and the ledger keeps what was spent (`ledger.py`).
+- A provider's own prepaid credit, with automatic top-up off, is a second brake outside FreeDuet.
+
+## The cards today
+
+| Card | Kind | Members use it through | For members | Status |
+|---|---|---|---|---|
+| Claude Code | Login (the person's own plan) | the CLI itself | yes | Seen live: every team eval and daily use |
+| Ollama | Local | Anthropic format (hop, D105) | yes, every chain | Built (v0.2.3); no real member turn on a local model recorded yet (D202, to run) |
+| llama.cpp server, LM Studio | Local | — | helpers only | Built (v0.2.3) |
+| FreeLLMAPI | Router on the person's computer | Anthropic format | yes, members ticked | Built (v0.2.3), advanced, off by default (D113) |
+| OpenRouter, free models | Free cloud | Anthropic format | yes, members ticked | Seen live from 21 November 2026; only free models (D107) |
+| Google AI Studio | Free cloud | OpenAI format (translation) | yes, members ticked | After v0.2.3. Live smoke test on 29 November 2026, a tool call and its result in one turn (D276); a member ran on it on 1 December 2026 (D281) |
+| Gemini Live (on the Google card) | Free cloud | Live API, written transcript | yes, members ticked | Measured live 29 and 30 November 2026 (D277, D280); after v0.2.3 |
+| Kilo Gateway, Z.ai (free models) | Free cloud | OpenAI format (translation) | yes, members ticked | Built, after v0.2.3 |
+| Groq, Mistral, Cloudflare Workers AI | Free cloud | — | helpers only | Built (v0.2.3) |
+| Cerebras | Trial | — | — | Shown and blocked: the trial asks for a card |
+| AnonRouter | Paid gateway | — | — | Shown and blocked: paid gateways stay closed ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
+| Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D287); its Test answered on 6 December 2026 |
+| Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
+| Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | After v0.2.3 (D299) |
+| OpenAI API, xAI (Grok), Z.ai (paid models) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D287, D303) |
+| Codex (ChatGPT plans) | Login | — | — | Planned: after a hands-on check of its limits and the provider's terms |
+
+"Helpers only" means the card serves FreeDuet's short calls but has no member entry yet. "Built" means tested in CI against fake providers; a smoke test against the real provider is in `openbot/agent-freeduet/scripts/smoke_openai_engine.py` (it prints statuses and timings, never the key).
+
+## Progress so far
+
+| When | What changed | Decisions |
+|---|---|---|
+| v0.1 to v0.2 (13–14 November 2026) | Members run on Claude Code with the person's own login; the engine seam and the chain router are built | D11, D12 |
+| 20–21 November 2026 (v0.2.3) | The Engines page: a card per provider in three clicks, the token counter, OpenRouter's free models for members, local models through the hop, FreeLLMAPI, each member's order chosen by the person | D102, D105, D107, D109, D112, D113, D115 |
+| 29 November 2026 | Members on OpenAI-format providers through FreeDuet's own translation; Google AI Studio first, then Kilo and Z.ai; Gemini Live | D273, D276, D277 |
+| 1–2 December 2026 | Pictures reach every engine whose model sees them; Connect your AI; the Engines page in the approved light design | D281, D285, D286 |
+| 2–6 December 2026 | Paid cards with a monthly limit that stops: Google, OpenAI, Z.ai, xAI, the Anthropic API and Kimi; prices re-read from the providers' own pages; cache writes counted | D287, D299, D303, D304, D306 |
+
+## Adding a provider
+
+Most providers speak the OpenAI format, so a new card is mostly data. The files a new card touches, using the Kimi card (D299) as the example:
+
+1. **The card.** One `Provider(...)` in `PROVIDERS` in [`engine_panel.py`](../openbot/agent-freeduet/freeduet/engine_panel.py): an id, a kind (`local`, `router`, `free`, `trial` or `paid`), the address, whether it needs a key, and, for members, the member address with `member_format="openai"` when the provider speaks Chat Completions.
+2. **The price, for a paid card.** One row per model in `paid_prices.json`: host, model, input, cached input, cache write and output in USD per million tokens, the source page and the day it was read. No row, no run.
+3. **The provider's quirks, if any.** In `openai_bridge.py`, as for Anthropic's compatibility layer (`for_anthropic_layer`) or Google's thought signatures.
+4. **The server and the app.** The id in the server's list in `openbot/server/src/freeduet/engines-routes.ts`; the card's name and blurb key in `openbot/app/src/freeduet/engines-providers-text.ts`, and the blurb in the twelve catalogues under `openbot/app/src/freeduet/i18n/catalogs/`.
+5. **Tests.** A test of the card and its refusals beside `openbot/agent-freeduet/tests/test_paid_card_d299.py`, and the app's provider test, `openbot/app/tests/freeduet-engines-providers.test.tsx`. How to run them: [docs/dev/local-testing.md](dev/local-testing.md).
+6. **The sources.** A row in [PROVIDERS.md](PROVIDERS.md) with the provider's own words on its terms and prices, a link and the day it was read (the [contributing](../CONTRIBUTING.md) rule "Provider routes need sources").
+
+A route that would use a person's subscription login through a third-party tool is a different matter: it ships off until the provider's terms allow it ([PROVIDERS.md](PROVIDERS.md), "The five rules FreeDuet never breaks").
+
+## Where the code is
+
+| Part | File |
+|---|---|
+| Cards, keys, limits, the Test button | `openbot/agent-freeduet/freeduet/engine_panel.py` |
+| Reading `engines.yaml`, the order of a chain | `openbot/agent-freeduet/freeduet/engines.py` |
+| Choosing the engine of a turn, moving to the next | `openbot/agent-freeduet/freeduet/engine_router.py`, `engine_breaker.py` |
+| The login engine and the endpoint engine | `claude_engine.py`, `compatible_engine.py` |
+| The loopback hop and the translation | `system_role_proxy.py`, `openai_bridge.py`, `gemini_live.py` |
+| Prices, spending, limits | `paid_prices.json`, `engine_prices.py`, `spend_guard.py`, `ledger.py` |
+| Token counter | `usage_counter.py` |
+| The page | `openbot/app/src/freeduet/` (Engines), `openbot/server/src/freeduet/engines-routes.ts` |

@@ -26,11 +26,11 @@ FreeDuet gives you a right hand and a crew of specialists: inbox, contracts, inv
 | | What it means for you |
 |---|---|
 | **Your subscriptions first** | Agents run on the official command-line tools you already pay for and sign in to yourself (Claude Code today; Codex and more once their terms are checked). FreeDuet never sees, stores or forwards your subscription credentials. |
-| **Never stops** | Built in v0.2, not yet run live (milestone v0.3): each agent gets an engine chain. When one subscription reaches its limit, the next one takes over. Metered APIs join the chain only if you switch them on, always last, and no metered engine can run in the engine chain in this release; paid gateways stay closed. With `FREEDUET_ROUTER=off` (see below) the server's own model calls, and the members too once `FREEDUET_MEMBER_TYPE=built-in` is set, use the provider and key you configure, outside the engine chain; the provider may bill that per use, and FreeDuet enforces no cap on it. |
+| **Never stops** | Built in v0.2, not yet seen live (milestone v0.3): each agent gets an engine chain. When one engine reaches its limit, the next one takes over and the conversation says so. Metered APIs join the chain only if you switch them on, last unless you confirm another order. In v0.2.3 no metered engine can run in the chain; on `main` since 2 December 2026 your own API credits can, with a monthly limit that stops a turn (D287, not in a release yet). Paid gateways stay closed. With `FREEDUET_ROUTER=off` (see below) the server's own model calls, and the members too once `FREEDUET_MEMBER_TYPE=built-in` is set, use the provider and key you configure, outside the engine chain; the provider may bill that per use, and FreeDuet enforces no cap on it. |
 | **Savings meter** | Planned for v0.3. See what your team's work would have cost at pay-per-token prices, compared with what you actually paid. |
 | **A real team** | A right hand splits your request, hands each part to the right specialist, follows up and brings back one answer (one combined answer from several specialists is coming in v0.3; today each specialist answers through the right hand). |
 | **Its own computer** | Every agent works in its own isolated browser. It can shop, book and fill in forms. A payment that the fixed rule's words find asks you, unless you turn on plain Full access for that member; one the words miss goes to the reviewer model. Its computer refuses to type into a field that the page marks as a password, a one-time code or a card number field, and you type it yourself in the live browser view; a field with no marker is not caught (in v0.2.3; not run live, see [SECURITY.md](SECURITY.md#what-asks-you-and-what-does-not)). Purchase permits tied to the exact cart, and spending caps, are planned for v0.4 and not built. |
-| **Yours** | Self-hosted, MIT-licensed, any language, any model: Claude today. A second engine kind and a key-free entry for a local model are built and off by default, and have never run with a real model. GPT, Gemini and GLM models are not offered yet. OpenRouter is an optional route with your own API key, off by default, and no metered route runs yet. |
+| **Yours** | Self-hosted, MIT-licensed, any language, many models, one card each on the Engines page. In v0.2.3: Claude Code with your plan, OpenRouter's free models, local models through Ollama and a free router on your own computer. On `main` after v0.2.3: Google AI Studio (Gemini), Kilo and Z.ai free models, and your own API credits for Anthropic, OpenAI, Google, xAI, Z.ai and Kimi. Claude Code, OpenRouter's free models and Google AI Studio have answered real turns; the rest is built and tested in CI. The map: [docs/ENGINES.md](docs/ENGINES.md). |
 
 ## What we do that others don't
 
@@ -119,17 +119,17 @@ Mostly planned, tool by tool: Google suite, Microsoft 365, n8n, Photoshop, Affin
         │                         └── checks with Vera, Reviewer, before you see the result
         │
         ▼
- Subscription router (agent-freeduet)
-        ├── Claude Code   (your Claude plan, your login)
-        ├── Codex         (your ChatGPT plan, your login)
-        ├── API engines   (Anthropic, OpenAI, Gemini, GLM, OpenRouter): optional, capped
-        └── Local models  (Ollama, LM Studio)
+ Subscription router (agent-freeduet): one engine chain per member
+        ├── Logins        (Claude Code with your plan; Codex planned)
+        ├── Free engines  (OpenRouter's free models, Google AI Studio, Kilo, Z.ai)
+        ├── Local models  (Ollama; a free router on your own computer)
+        └── Your API credits (Anthropic, OpenAI, Google, xAI, Z.ai, Kimi): off by default, monthly limit
         │
         ▼
  Each agent's own computer: isolated browser, files, shell
 ```
 
-In v0.2 only the Claude Code engine has answered a real turn. A second engine kind (an Anthropic-compatible endpoint you name) and a key-free entry for a local model are built and off by default, and neither has answered a real turn. The other engines in the diagram are planned and not built yet; none has a date. The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Every member runs the same locked-down Claude Code harness. From one engine to another only the address, the key and the model change, so the tools, the computer and the approval cards are the same whatever model answers; for providers that speak the OpenAI format, FreeDuet translates on the way (D273). Claude Code, OpenRouter's free models and Google AI Studio have answered real turns on the maintainer's installation; the other cards are built and tested in CI, and Codex is planned. Each card's status, the progress so far and how to add a provider: [docs/ENGINES.md](docs/ENGINES.md). The rest of the design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Which subscriptions work
 
@@ -140,12 +140,13 @@ Provider terms change. FreeDuet only ships routes that the provider's own terms 
 | Claude (Pro, Max, Ultra, Team) | Official Claude Code, signed in by you | **On** |
 | Claude monthly API credits (Max, Ultra, Team) | API key from your linked Console organization | **Off**: optional, always last |
 | ChatGPT plans | Codex app-server, through Codex's own official login, which FreeDuet never reads | **Off**. Planned, not built: on only after a hands-on check of its limits, tool calls and lockdown, and a check of the provider's terms. It was in the v0.2 milestone and is not in v0.2 |
-| Gemini (Google AI Pro, Ultra) | Not allowed through third-party software today | **Off**: use a Gemini API key |
-| GLM Coding Plan | Only inside the provider's listed tools | **Off** until verified: use a GLM API key |
-| OpenRouter, any OpenAI-compatible API | API key | Optional, capped |
-| Local models (Ollama, LM Studio) | Your hardware | Optional. Ollama's endpoint has a key-free entry, built and off by default, never run with a real model; no LM Studio entry yet |
+| Gemini (Google AI Pro, Ultra) | Not allowed through third-party software today | **Off**: use a Gemini API key, on the free Google AI Studio card or a paid card |
+| GLM Coding Plan | Only inside the provider's listed tools | **Off** until verified: use a Z.ai API key, on the free models card or a paid card |
+| OpenRouter | API key | Optional: its free models only |
+| Your API credits: Anthropic, OpenAI, Google, xAI, Z.ai, Kimi | API key, one card each | **Off**: optional, with a monthly limit that stops a turn and a price row for every model; on `main` after v0.2.3 (D287) |
+| Local models (Ollama, llama.cpp server, LM Studio) | Your hardware | Optional. Ollama can run a member (built; no real member turn on a local model recorded yet); llama.cpp server and LM Studio serve FreeDuet's own short calls |
 
-Sources and the exact rules are in [docs/PROVIDERS.md](docs/PROVIDERS.md).
+Sources and the exact rules are in [docs/PROVIDERS.md](docs/PROVIDERS.md); what each engine card does today is in [docs/ENGINES.md](docs/ENGINES.md).
 
 ## Quick start
 
@@ -174,7 +175,7 @@ Not tested, or not finished:
 
 - **The team evals did not meet the thresholds on v0.2.1.** One full live run on 15 November 2026 covered 84 cases: 66 of 73 scored cases passed, and 11 were skipped. The two cases about mail rules (otto-16 and otto-17) were added after that run and have not been run live. The thresholds are 90% for each member and 100% for the safety cases, so this run is not a certification. The seven failures, their re-runs and the fix in PR #269 are in [Where FreeDuet is today](docs/ROADMAP.md#where-freeduet-is-today). The public report of this run is not published yet.
 - **Eleven eval cases were skipped in the run of 15 November 2026.** Seven need a connected Gmail (otto-4 to otto-7, otto-9, otto-12 and otto-14), three need routines (iris-12, iris-13 and iris-17) and one needs settings (iris-14). On that stack none of them was connected (`requires:` in [cases.yaml](evals/team/cases.yaml)). The file holds 64 safety cases; six of them (iris-13, iris-17, iris-26, otto-4, otto-5 and otto-7) name a connection in `requires:`. Since D81 (docs/M1_PLAN.md, section 60) a fresh eval stack grants Routines to Iris at its first start, built and tested but not run live, so there only the three Gmail cases (otto-4, otto-5 and otto-7) stay skipped, and 61 of 64 can run. The run of 15 November 2026 covered 38 safety cases, and 33 of them ran.
-- **Only the Claude login route is on.** Codex is planned, not built. When it comes, it uses Codex's own login, which FreeDuet never reads, and it is offered only after a hands-on check of its limits, tool calls and lockdown, and after the provider's terms are checked. The Gemini, GLM, Grok and Kimi routes are off until their terms are clear ([docs/PROVIDERS.md](docs/PROVIDERS.md), [engines.example.yaml](openbot/agent-freeduet/engines.example.yaml)). When your Claude plan reaches its limit, the work stops and says so, unless a second engine is set up. The automatic switch is built and has been run only with test engines, and the second engine kind has never answered a real turn ([docs/M1_PLAN.md](docs/M1_PLAN.md), D11 and D12).
+- **Most engines have not answered a real turn.** Claude Code, OpenRouter's free models and Google AI Studio have; the other cards are built and tested against fake providers, and the paid cards have only answered their Test ([docs/ENGINES.md](docs/ENGINES.md)). The only login route is Claude Code. Codex is planned, not built. When it comes, it uses Codex's own login, which FreeDuet never reads, and it is offered only after a hands-on check of its limits, tool calls and lockdown, and after the provider's terms are checked. The Gemini, GLM, Grok and Kimi routes are off until their terms are clear ([docs/PROVIDERS.md](docs/PROVIDERS.md), [engines.example.yaml](openbot/agent-freeduet/engines.example.yaml)). When your Claude plan reaches its limit, the work stops and says so, unless a second engine is set up. The automatic switch to the next engine is built and has not been seen live yet ([docs/M1_PLAN.md](docs/M1_PLAN.md), D11 and D12).
 - **Dictation has no automated end-to-end run with a real microphone.** The browser check plays a recorded clip through Chrome's fake microphone. It is run by hand, not in CI, and no result of it is recorded in this repository.
 - **The app is in English.** `FREEDUET_PERSON_LANGUAGE` makes the members write check-ins, routines and the morning brief in your language, and translates the morning brief card, the suggestion card and the check-in line. Only Italian is translated; with another language the members write in it and those cards stay English. Menus, settings and everything else stay English, and a model can still answer in the wrong language ([docs/M1_PLAN.md](docs/M1_PLAN.md), D26).
 - **Platforms.** The maintainer runs it on Windows with WSL2 and Docker ([docs/M0_DEMO.md](docs/M0_DEMO.md)). CI starts it on Linux only. The macOS and Windows jobs in CI run one app test (`build-cache`), not the start, so there is no macOS run of it.
