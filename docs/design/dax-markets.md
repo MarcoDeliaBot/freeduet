@@ -67,13 +67,17 @@ and separate step with its own gate (section 7), and it may never come.
     after the decision, with the fee and slippage of section 8. It refuses an instrument outside the allowlist, any
     leverage and any size above the paper limits.
   - `paper_portfolio` (read): positions, cash, the equity curve and the numbers of section 8.
-- **Routines.** A routine runs Dax at fixed times. A routine's write on an account always asks
-  [code: README.md, "Automations written in chat"], so `paper_order` must not count as an account action. How a server
-  tool reaches the approval gate is read in the code before building (open question Q1 in section 11).
+- **Routines.** A routine runs Dax at fixed times. A routine's write on an account always asks (D35,
+  [code: openbot/server/src/freeduet/always-ask.ts]; writes in the member's own workspace and commands are the
+  exception). A server tool such as `offer_file` or `make_page` reaches the gate only when its own code calls it, as the
+  programs tools do [code: openbot/server/src/programs/tools.ts]. So `paper_order`, which writes only to FreeDuet's own
+  database, asks for nothing by construction, and a real order tool must call the gate itself (Q1).
 - **Approvals: a finding that shapes phase 4.** The fixed words for payments match "place order", "buy now", "purchase"
   and "checkout", but not "sell", "trade" or "market order" [code: openbot/server/src/approvals/policy.ts,
   `SAFETY_REQUIREMENTS`], and plain Full access lifts the payments category [code: same file, `fullAccessOutcome`]. A real
-  order tool therefore cannot rely on the words or on the reviewer model; section 7 gives it its own guard.
+  order tool therefore cannot rely on the words. The reviewer model might name payments for a sell order, but it is not
+  consulted for an ordinary tool call under either Full access setting, so it is no guard either. Section 7 gives the tool
+  its own guard.
 - **Engines.** In daily use Dax runs on the person's own chain. In the arena each entry is one model, so the move to
   another engine must be off for it: a turn answered by a fallback model would be scored under the wrong name. Pinning an
   engine is built and tested with test engines only [code: README.md, "Every engine, chosen per member"]. Every
@@ -117,8 +121,10 @@ Not part of phases 1 to 3. Four conditions before any real order:
    person sets. Even that is weak evidence, and the report says so.
 2. **A lawyer's check** if real trades are published (section 10).
 3. **A guard in code**, not in words:
-   - a safety category of its own for market orders that always goes to the person, is not lifted by either Full access
-     setting or by "Always allow", and never runs in a routine (P9);
+   - an always-ask rule on the order tool itself, like the one the programs tools have (D60,
+     [code: openbot/server/src/freeduet/always-ask.ts]): neither Full access setting nor "Always allow" lifts it. Added to
+     it, a refusal in code of any call from a run that began in a routine, a trigger or a remote session, as the settings
+     tool has [code: openbot/server/src/settings-in-chat/own-turn.ts] (P9);
    - limits per order, per day and in total, checked by the server against the exchange account's own state;
    - an exchange key that can trade but not withdraw, restricted to the person's address where the exchange allows it,
      kept like the other keys and never shown to the member;
@@ -173,8 +179,8 @@ Not part of phases 1 to 3. Four conditions before any real order:
 | 3 | The strategy lab with freqtrade's dry run | after phase 2 |
 | 4 | Real money, only through section 7 | only if its four conditions are met |
 
-- **Q1.** How a server tool reaches the approval gate, so that `paper_order` asks for nothing and a future real order
-  tool always asks. Read in `openbot/server/src/approvals/` before phase 1.
+- **Q1.** Answered by the review of this design: a server tool reaches the gate only when its own code calls it. Phase 1
+  pins with a test that `paper_order` asks for nothing, and phase 4 that the real order tool always asks.
 - **Q2.** Where the paper ledger lives: a table of its own (a migration) or files in Dax's workspace like the notebook
   [code: openbot/server/src/freeduet/notebook.ts]. A table is easier to query; files need no migration.
 - **Q3.** Whether the "no answer, hold" rule of the arena is enough when a free model disappears in the middle of a season.
@@ -191,5 +197,5 @@ Not part of phases 1 to 3. Four conditions before any real order:
 | P6 | Data source for anything public | Chosen after reading its terms; until then, only Dax's own trades and results are shown |
 | P7 | Arena roster | Fixed per season, engines pinned, free models only |
 | P8 | Test before real money | Fixed in advance, as in section 7 |
-| P9 | Guard for real orders | Its own safety category, not lifted by Full access or "Always allow", never in a routine |
+| P9 | Guard for real orders | An always-ask rule on the order tool (not lifted by Full access or "Always allow"), and a refusal of any call from a routine, a trigger or a remote session |
 | P10 | Hosted FreeDuet | Dax off there until a lawyer has looked at it |
