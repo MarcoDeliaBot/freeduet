@@ -98,7 +98,9 @@ Every member ends a piece of work with the report its prompt defines (shared rul
 - **Who reads it.** Iris (as the result of a delegated piece, §2.1), the router on an engine switch (§3.3, M3), and the person on the task's page. All three are planned: `latest_checkpoint()` is built, but only the tests call it.
 - **Limits.** Before a save, every string is redacted by pattern: values next to words such as password, secret or token, card-like numbers, JWTs and a few vendor key formats (`openbot/agent-freeduet/freeduet/checkpoints.py`). A secret in a form no pattern names is not caught. A report or a checkpoint never approves anything: approvals stay with the gateway.
 
-## 3. `agent-freeduet`, the subscription router (Python, milestone M1 for Claude Code, built; M2 for the rest, planned)
+## 3. `agent-freeduet`, the subscription router (Python, milestone M1 for Claude Code, built; M2 for the rest, in part built)
+
+**Update, 7 December 2026.** The map of the engines as built today, with the status of every card, is [ENGINES.md](ENGINES.md). Since this chapter was written, a member also runs on endpoints that speak the OpenAI format: the same locked-down CLI talks to FreeDuet's loopback hop, which translates Anthropic Messages to Chat Completions and back (`openai_bridge.py`, D273), and paid cards with a monthly limit run through the same hop (D287). The `anthropic-api` and `openai-compatible` rows below are therefore built that way, not as separate adapters; `codex` and `acp` are still planned.
 
 An AG-UI service, alongside OpenBot's other `agent-*` services. Every team member becomes `type: remote-ag-ui` pointing at `agent-freeduet`, which reads the member's prompt from `agents.yaml` and its engine chain from `engines.yaml`.
 

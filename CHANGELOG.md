@@ -6,6 +6,8 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+- Engines, after v0.2.3 (the map, with each card's status: [docs/ENGINES.md](docs/ENGINES.md)). Members run on providers that speak the OpenAI format through FreeDuet's own translation in the loopback hop (D273): Google AI Studio (live smoke test on 29 November 2026; a member ran on it on 1 December 2026), Kilo Gateway and Z.ai's free models (built, not run live), and Gemini Live through the written transcript of its spoken answer (D277, measured live). Pictures reach every engine whose model sees them (D281). Connect your AI, the first-start page with every choice (D285, built, not run live), and the Engines page in the approved light design (D286). The person's own API credits as paid cards with a monthly limit that stops a turn and a dated price row for every model: Google, OpenAI, Z.ai and xAI (D287, D303), the Anthropic API (D299) and Kimi (D303, D304, D306); the Google paid card and the Kimi card answered their Test on 6 December 2026.
+- Documents: a new [docs/ENGINES.md](docs/ENGINES.md), and the README, the roadmap and the architecture brought up to date on the engines.
 - Mark, the marketer, has six more skills for Instagram, `/ig-reel`, `/ig-caption`, `/ig-human`, `/ig-plan`, `/ig-viral` and `/ig-profile`, from the same upstream commit as the first four: text only, each written as text for the person to use. His prompt now gives two caption rules: at most five hashtags, and the hook in the first 125 characters. Built and tested here; not run live (D307).
 
 ## [0.2.3] - 2026-11-26

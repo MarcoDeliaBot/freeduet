@@ -52,6 +52,7 @@ The website is translated into twelve languages, and no translation has been rea
 - **Write your own prompts and code.** Do not paste prompts, code or text from projects or guides whose license does not allow it. Ported Apache-2.0 files keep their header and say what changed.
 - **Prompt changes need evals.** A change to a member's prompt or skill comes with the eval report for that member; safety cases must stay at 100%. See [evals/team/README.md](evals/team/README.md).
 - **Provider routes need sources.** A change that enables a subscription route must update [docs/PROVIDERS.md](docs/PROVIDERS.md) with the provider's own wording and a link.
+- **Adding an engine.** Most providers are one card plus data: the six steps and the files are in [docs/ENGINES.md](docs/ENGINES.md#adding-a-provider).
 - **Be kind.** Disagree with ideas, never with people.
 
 ## Local setup
