@@ -1,6 +1,6 @@
 # Engines: one team, many models
 
-_Status of `main` on 7 December 2026. The last release is v0.2.3 (26 November 2026); everything marked **after v0.2.3** is on `main` and not in a release yet. **Seen live** means run on the maintainer's own installation and written down in [M1_PLAN.md](M1_PLAN.md) or here, with the date; everything else is built and tested in CI only._
+_Status of release v0.2.4, 7 December 2026. Everything marked **new in v0.2.4** came after v0.2.3 (26 November 2026). **Seen live** means run on the maintainer's own installation and written down in [M1_PLAN.md](M1_PLAN.md) or here, with the date; everything else is built and tested in CI only._
 
 This page is for anyone who wants to understand, use or extend how FreeDuet picks the model that answers. The rules about which routes a provider's terms allow are in [PROVIDERS.md](PROVIDERS.md); the original plan is in [ENGINES_PLAN.md](ENGINES_PLAN.md); this page is the map of what exists.
 
@@ -34,7 +34,7 @@ The hop also counts what each request used, from what the provider itself report
 2. Switches the card on, pastes a key and presses **Save**, picks a model (**Load list** reads the provider's own list) and, under **Use for**, ticks the members who may use it. A cloud card is used by nobody until the person ticks a member; a local card joins every chain.
 3. Presses **Test** (on a paid card, **Save and test**). The card says whether the provider answered: "Saved. It applies from the next message." Nothing restarts.
 
-On a fresh installation, the first-start page **Connect your AI** offers every choice in one place (D285, after v0.2.3, not run live). The page writes `engines.yaml` in FreeDuet's data folder (`FREEDUET_DATA_DIR`, `/data` by default) and keeps its last five copies; keys are kept in that folder's `keys/` directory. Neither file is part of the repository. A hand-written setup starts from [engines.example.yaml](../openbot/agent-freeduet/engines.example.yaml).
+On a fresh installation, the first-start page **Connect your AI** offers every choice in one place (D285, new in v0.2.4, not run live). The page writes `engines.yaml` in FreeDuet's data folder (`FREEDUET_DATA_DIR`, `/data` by default) and keeps its last five copies; keys are kept in that folder's `keys/` directory. Neither file is part of the repository. A hand-written setup starts from [engines.example.yaml](../openbot/agent-freeduet/engines.example.yaml).
 
 ## Chains: who answers when
 
@@ -47,7 +47,7 @@ On a fresh installation, the first-start page **Connect your AI** offers every c
 
 ## Money: paid engines, with a limit that really stops
 
-Paid cards (after v0.2.3, D287) use the person's own API credits. They are off by default and never first unless the person confirmed that order for a member.
+Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off by default and never first unless the person confirmed that order for a member.
 
 - A paid card needs three things: a key, a **monthly limit in USD** and a model. The daily limit is a tenth of the monthly one. One limit covers all the paid cards together.
 - The cost of a turn is **the tokens the provider returned times the price of that exact model**, never an estimate (`engine_prices.py`). Prices live in [`paid_prices.json`](../openbot/agent-freeduet/freeduet/paid_prices.json): 32 rows for six providers today, each with the page it was copied from and the day it was read. **A model with no price row is never run.**
@@ -63,16 +63,16 @@ Paid cards (after v0.2.3, D287) use the person's own API credits. They are off b
 | llama.cpp server, LM Studio | Local | — | helpers only | Built (v0.2.3) |
 | FreeLLMAPI | Router on the person's computer | Anthropic format | yes, members ticked | Built (v0.2.3), advanced, off by default (D113) |
 | OpenRouter, free models | Free cloud | Anthropic format | yes, members ticked | Seen live from 21 November 2026; only free models (D107) |
-| Google AI Studio | Free cloud | OpenAI format (translation) | yes, members ticked | After v0.2.3. Live smoke test on 29 November 2026, a tool call and its result in one turn (D276); a member ran on it on 1 December 2026 (D281) |
-| Gemini Live (on the Google card) | Free cloud | Live API, written transcript | yes, members ticked | Measured live 29 and 30 November 2026 (D277, D280); after v0.2.3 |
-| Kilo Gateway, Z.ai (free models) | Free cloud | OpenAI format (translation) | yes, members ticked | Built, after v0.2.3 |
+| Google AI Studio | Free cloud | OpenAI format (translation) | yes, members ticked | New in v0.2.4. Live smoke test on 29 November 2026, a tool call and its result in one turn (D276); a member ran on it on 1 December 2026 (D281) |
+| Gemini Live (on the Google card) | Free cloud | Live API, written transcript | yes, members ticked | Measured live 29 and 30 November 2026 (D277, D280); new in v0.2.4 |
+| Kilo Gateway, Z.ai (free models) | Free cloud | OpenAI format (translation) | yes, members ticked | Built, new in v0.2.4 |
 | Groq, Mistral, Cloudflare Workers AI | Free cloud | — | helpers only | Built (v0.2.3) |
 | Cerebras | Trial | — | — | Shown and blocked: the trial asks for a card |
 | AnonRouter | Paid gateway | — | — | Shown and blocked: paid gateways stay closed ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
-| Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D287); its Test answered on 6 December 2026 |
-| Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
-| Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | After v0.2.3 (D299) |
-| OpenAI API, xAI (Grok), Z.ai (paid models) | Your API credits | OpenAI format (translation) | yes, members ticked | After v0.2.3 (D287, D303) |
+| Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287); its Test answered on 6 December 2026 |
+| Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
+| Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | New in v0.2.4 (D299) |
+| OpenAI API, xAI (Grok), Z.ai (paid models) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287, D303) |
 | Codex (ChatGPT plans) | Login | — | — | Planned: after a hands-on check of its limits and the provider's terms |
 
 "Helpers only" means the card serves FreeDuet's short calls but has no member entry yet. "Built" means tested in CI against fake providers; a smoke test against the real provider is in `openbot/agent-freeduet/scripts/smoke_openai_engine.py` (it prints statuses and timings, never the key).
