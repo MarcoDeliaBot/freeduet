@@ -68,7 +68,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | Kilo Gateway, Z.ai (free models) | Free cloud | OpenAI format (translation) | yes, members ticked | Built, new in v0.2.4 |
 | Groq, Mistral, Cloudflare Workers AI | Free cloud | — | helpers only | Built (v0.2.3) |
 | Cerebras | Trial | — | — | Shown and blocked: the trial asks for a card |
-| AnonRouter | Paid gateway | — | — | Shown and blocked: paid gateways stay closed ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
+| AnonRouter | Paid gateway | — | — | Shown and blocked ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
 | Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287); its Test answered on 6 December 2026 |
 | Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
 | Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | New in v0.2.4 (D299) |
