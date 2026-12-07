@@ -17,6 +17,7 @@ Tag `v0.2.4`, published as a GitHub release on 7 December 2026 by the maintainer
 On the maintainer's own installation:
 
 - **Engines.** Google AI Studio: a live smoke test on 29 November 2026, with a tool call and its result in one turn (D276); Iris ran on Gemini through it on 1 December 2026, which is how pictures not reaching that engine were found and fixed (D281). Gemini Live measured on 29 and 30 November 2026 (D277, D280). OpenRouter's free models answer members' turns there every day. The Google paid card answered its Test on 6 December 2026, and so did the Kimi card on the eval stack, with 0.00 USD spent.
+- **A chain moving on.** On 7 December 2026, about 23:30 Berlin time, one of Mark's turns moved by itself along his engine chain: OpenRouter did not answer, Claude Code was not signed in, and the local model answered, with a notice at each step. It was the first real member turn on a local model, and its answer was only an outline of what was asked. The move at a subscription limit (D238) was not part of it.
 - **Kai's eval cases**, re-run after the fixes of 26 and 27 November 2026: kai-1 to kai-5 three of three, kai-6 two of three (D164, D165).
 
 ### Not run live

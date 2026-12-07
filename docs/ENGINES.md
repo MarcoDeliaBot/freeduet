@@ -40,7 +40,7 @@ On a fresh installation, the first-start page **Connect your AI** offers every c
 
 - **Each member has a chain**, an ordered list of engines. The default order is **logins first, then free engines, then paid engines** (`ordered_chain` in `engines.py`).
 - **The person may choose another order** for one member, by dragging the engines in one row; the page asks once for a confirmation, and FreeDuet never decides it (D115, D275). That order applies to that member alone and switches nothing on.
-- **Moving to the next engine** happens only when the current one refused the turn before it started work: a limit, an outage, a missing key. A turn that already used tools is never moved. The conversation says which engine answered instead and why.
+- **Moving to the next engine** happens only when the current one refused the turn before it started work: a limit, an outage, a missing key. A turn that already used tools is never moved. The conversation says which engine answered instead and why. Seen live on 7 December 2026, about 23:30 Berlin time: for one of Mark's turns OpenRouter did not answer, Claude Code was not signed in, and the turn went on with a local model, with a notice at each step. The move at a subscription limit (D238) has not been seen live yet.
 - **A limited engine is skipped** until its reset time, or for a minute when it named none (`engine_router.py`, `engine_breaker.py`). An engine whose settings changed starts clean (D280).
 - **Light helpers.** Free and local cards also serve FreeDuet's own short calls (titles, routing, summaries) through the assistants' chain, with no tools and no powers; those calls try the free engines first and then the person's logins (`assistants.py`, `server_calls.py`).
 - **A token counter** shows, per member and per engine, the tokens of each day as the engine reported them (D102, `usage_counter.py`).
@@ -59,7 +59,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | Card | Kind | Members use it through | For members | Status |
 |---|---|---|---|---|
 | Claude Code | Login (the person's own plan) | the CLI itself | yes | Seen live: every team eval and daily use |
-| Ollama | Local | Anthropic format (hop, D105) | yes, every chain | Built (v0.2.3); no real member turn on a local model recorded yet (D202, to run) |
+| Ollama | Local | Anthropic format (hop, D105) | yes, every chain | Built (v0.2.3). First real member turn on 7 December 2026, reached by Mark's chain when the engines before it failed: the model made a page, but with only a one-line outline of each of the five drafts asked. The planned run with local models (D202) is still to do |
 | llama.cpp server, LM Studio | Local | — | helpers only | Built (v0.2.3) |
 | FreeLLMAPI | Router on the person's computer | Anthropic format | yes, members ticked | Built (v0.2.3), advanced, off by default (D113) |
 | OpenRouter, free models | Free cloud | Anthropic format | yes, members ticked | Seen live from 21 November 2026; only free models (D107) |
@@ -68,7 +68,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | Kilo Gateway, Z.ai (free models) | Free cloud | OpenAI format (translation) | yes, members ticked | Built, new in v0.2.4 |
 | Groq, Mistral, Cloudflare Workers AI | Free cloud | — | helpers only | Built (v0.2.3) |
 | Cerebras | Trial | — | — | Shown and blocked: the trial asks for a card |
-| AnonRouter | Paid gateway | — | — | Shown and blocked: paid gateways stay closed ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
+| AnonRouter | Paid gateway | — | — | Shown and blocked ([ENGINES_PLAN.md](ENGINES_PLAN.md), E3) |
 | Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287); its Test answered on 6 December 2026 |
 | Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
 | Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | New in v0.2.4 (D299) |
@@ -86,6 +86,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | 29 November 2026 | Members on OpenAI-format providers through FreeDuet's own translation; Google AI Studio first, then Kilo and Z.ai; Gemini Live | D273, D276, D277 |
 | 1–2 December 2026 | Pictures reach every engine whose model sees them; Connect your AI; the Engines page in the approved light design | D281, D285, D286 |
 | 2–6 December 2026 | Paid cards with a monthly limit that stops: Google, OpenAI, Z.ai, xAI, the Anthropic API and Kimi; prices re-read from the providers' own pages; cache writes counted | D287, D299, D303, D304, D306 |
+| 7 December 2026 (v0.2.4) | Release v0.2.4. Seen live the same night: a chain moving on when its engines fail (OpenRouter not answering, Claude Code not signed in, then a local model) | — |
 
 ## Adding a provider
 
