@@ -71,11 +71,28 @@ describe("the configured browser runtime", () => {
     expect(() =>
       browserRuntimeFromEnv({ COMPUTER_BROWSER_MODE: "visible" }),
     ).toThrow("COMPUTER_BROWSER_MODE");
-    expect(() =>
-      browserRuntimeFromEnv({
-        COMPUTER_BROWSER_BACKEND: "local-chrome",
-        COMPUTER_BROWSER_MODE: "headless",
-      }),
-    ).toThrow("headed");
   });
+
+  // D310: the browser-only computer on Windows has no desktop to show a window on.
+  test.each(["linux", "darwin", "win32"])(
+    "local Chrome on %s may be asked for headless, and still has no shell",
+    (platform) => {
+      expect(
+        browserRuntimeFromEnv(
+          {
+            COMPUTER_BROWSER_BACKEND: "local-chrome",
+            COMPUTER_BROWSER_MODE: "headless",
+          },
+          platform,
+        ),
+      ).toEqual({
+        backend: "local-chrome",
+        channel: "chrome",
+        mode: "headless",
+        useVirtualDisplay: false,
+        hostname: "127.0.0.1",
+        allowExec: false,
+      });
+    },
+  );
 });

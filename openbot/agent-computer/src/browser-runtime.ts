@@ -35,11 +35,11 @@ export function browserRuntimeFromEnv(
     env.COMPUTER_BROWSER_MODE?.trim() ||
       (local || platform === "linux" ? "headed" : "headless"),
   );
-  if (local && mode !== "headed") {
-    throw new Error(
-      "COMPUTER_BROWSER_BACKEND=local-chrome requires COMPUTER_BROWSER_MODE=headed.",
-    );
-  }
+  /*
+   * Headed stays the default of a local Chrome (a person's own desktop, where a window is wanted).
+   * Headless is allowed when asked for (D310): the browser-only computer the Windows launcher starts
+   * for a member has no desktop to show a window on (section 5.4 of docs/design/windows-native.md).
+   */
   return {
     backend,
     channel: local ? "chrome" : "chromium",

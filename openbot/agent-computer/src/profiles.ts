@@ -468,10 +468,10 @@ export function createProfiles(root: string, onClosed: BrowserClosed) {
         const dir = directoryFor(botId);
         // A second native helper can target the same data root on another port. Do not remove an
         // active Chrome profile's lock; Chrome reports contention and handles its own stale locks.
-        if (!LOCAL_CHROME) {
-          await sweepLocks(dir);
-          await keepWebRtcInsideProxy(dir);
-        }
+        if (!LOCAL_CHROME) await sweepLocks(dir);
+        // Also for a local Chrome (D310): its profile folder is the computer's own, and without this a page's
+        // WebRTC would send UDP past the filter proxy that judges every other connection.
+        await keepWebRtcInsideProxy(dir);
         const proxy = egressFor(botId, process.env);
         const context = await chromium.launchPersistentContext(dir, {
           channel: BROWSER_RUNTIME.channel,
