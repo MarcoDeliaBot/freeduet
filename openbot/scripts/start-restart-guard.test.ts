@@ -654,6 +654,24 @@ describe("start.sh server restart guard", () => {
     },
   );
 
+  // FreeDuet (D315): the probe that asks a running server for the worker's door carries the worker
+  // secret in a curl config file of its own, never in an argument any local user could read.
+  test("the handoff probe carries the worker secret in a private config file, not in an argument", async () => {
+    const result = await runStartWithStaleServerProbe(400);
+    const probes = result.curlConfigs.filter((call) =>
+      call.command.includes("/internal/routines/run"),
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(probes).toHaveLength(1);
+    expect(probes[0].held).toBe(
+      'header = "Authorization: Bearer worker-secret"',
+    );
+    expect(result.modesSupported ? probes[0].mode : "600").toBe("600");
+    expect(existsSync(probes[0].path)).toBe(false);
+    expect(result.curlLog).not.toContain("worker-secret");
+  });
+
   test("a changed computer token restarts a healthy server whose worker secret still matches", async () => {
     const result = await runStartWithStaleServerProbe(400, {
       processEnvironment: { COMPUTER_TOKEN: "new-development-token" },
