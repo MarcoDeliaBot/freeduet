@@ -119,9 +119,7 @@ export function ChatOrb({ size }: { size: number }) {
     return <MascotOrb agentId={botId} size={size} state={state} />;
   // No conversation: the placeholder Bot. The orb is Iris there, as the sidebar shows her.
   if (declaredBotId(botId) === undefined)
-    return (
-      <PlaceholderOrb keystrokes={keystrokes} size={size} state={state} />
-    );
+    return <PlaceholderOrb keystrokes={keystrokes} size={size} state={state} />;
   return <MicOrb keystrokes={keystrokes} size={size} state={state} />;
 }
 
