@@ -76,10 +76,11 @@ class Claim:
         try:
             if not _clear(self._folder):
                 # D316: something of an earlier turn cannot be deleted: this folder is not reused, so none of it is ever visible to this turn.
+                fallback = Path(tempfile.mkdtemp(prefix="x-", dir=base)).name  # first: if it raises, the old name is still held by this claim
                 with _lock:
+                    _in_use.add(fallback)
                     _in_use.discard(self._name)
-                    self._name = Path(tempfile.mkdtemp(prefix="x-", dir=base)).name
-                    _in_use.add(self._name)
+                    self._name = fallback
                 self._folder = base / self._name
                 if not _clear(self._folder):
                     raise OSError("a fresh segment folder could not be emptied")

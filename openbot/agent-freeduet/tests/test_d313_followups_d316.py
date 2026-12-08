@@ -192,3 +192,60 @@ def test_the_engine_drops_it_for_a_local_server_only(fake_cli, tmp_path, monkeyp
 def test_the_engine_keeps_it_for_a_hosted_provider(fake_cli, tmp_path, monkeypatch):
     hosted = _asked(tmp_path, monkeypatch, {"base_url": "https://example.invalid/anthropic"})
     assert hosted["drop_billing_header"] is False
+
+
+# -- review points ----------------------------------------------------------------------------------------------
+
+def test_a_fallback_whose_mkdtemp_raises_holds_the_old_name_until_the_end_and_frees_only_its_own(monkeypatch):
+    one = segment_folder.Claim("w", "t-gap")
+    folder = one.directory
+    _locking(monkeypatch, folder, None)  # a leftover that cannot be deleted: the next claim of the name falls back
+    one.release()
+    name = segment_folder._name("w", "t-gap")
+    held_during: list[bool] = []
+
+    def failing(*a, **k):
+        held_during.append(name in segment_folder._in_use)  # the gap: before, the name was already free here for another claim
+        raise OSError("disk full")
+
+    monkeypatch.setattr(segment_folder.tempfile, "mkdtemp", failing)
+    with pytest.raises(OSError):
+        segment_folder.Claim("w", "t-gap")
+    monkeypatch.undo()
+    assert held_during == [True]
+    assert name not in segment_folder._in_use  # released at the end, by the claim that held it
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def test_the_old_name_stays_held_while_the_fallback_is_being_made(monkeypatch):
+    one = segment_folder.Claim("w", "t-held")
+    folder = one.directory
+    _locking(monkeypatch, folder, None)
+    one.release()
+    name = segment_folder._name("w", "t-held")
+    held_during: list[bool] = []
+    real = segment_folder.tempfile.mkdtemp
+
+    def spying(*a, **k):
+        held_during.append(name in segment_folder._in_use)
+        return real(*a, **k)
+
+    monkeypatch.setattr(segment_folder.tempfile, "mkdtemp", spying)
+    two = segment_folder.Claim("w", "t-held")
+    try:
+        assert held_during == [True]
+        assert name not in segment_folder._in_use and two.directory.name.startswith("x-")
+    finally:
+        two.release()
+        monkeypatch.undo()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def test_a_fence_indented_four_spaces_or_a_tab_is_not_a_fence():
+    live = report.LiveLocalizer()
+    live.feed("    ```\n")
+    assert live._fence is None
+    live.feed("\t~~~\n")
+    assert live._fence is None
+    live.feed("   ```\n")
+    assert live._fence == "```"

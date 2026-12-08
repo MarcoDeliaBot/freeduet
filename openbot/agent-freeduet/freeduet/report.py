@@ -426,7 +426,7 @@ def _may_be_label(partial: str, words: tuple[str, ...]) -> bool:
     return any(label.startswith(word) or word.startswith(label) for label in words)
 
 
-_FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 class LiveLocalizer:
