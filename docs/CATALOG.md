@@ -4,7 +4,7 @@ FreeDuet has three layers of help.
 
 | Layer | What it is | Installed |
 |---|---|---|
-| **Starter team** | Iris and fifteen members everyone needs: Iris, Vera, Leo, Otto, Portia, Penny, Jules, Wren, Gus, Basil, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, and Lumi, the graphic designer, the members added after v0.1 ([TEAM.md](TEAM.md)) | Always |
+| **Starter team** | Iris and sixteen members everyone needs: Iris, Vera, Leo, Otto, Portia, Penny, Jules, Wren, Gus, Basil, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, and Lumi, the graphic designer, and Dax, the markets analyst (phase 1, paper only), the members added after v0.1 ([TEAM.md](TEAM.md)) | Always |
 | **Packs** | Specialists for particular jobs, installed with one request to Leo | When the person needs them |
 | **Assistants** | Light helpers for small jobs, on free models. No member can call one yet; today they serve only the server's own short calls | Always, if a free engine is available |
 
