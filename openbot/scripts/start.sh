@@ -779,10 +779,21 @@ fi
 # the launch below. Anything else — including a probe that could not connect at all — keeps the
 # philosophy of leaving an answering server alone.
 if identifies_as_openbot "$SERVER_PORT" server; then
+  # The secret goes to the server in a curl config file of its own (as scripts/open.sh does), readable by
+  # this user alone and removed at once: a command-line argument is visible to every process on this
+  # machine. The file is also removed if the script exits or is interrupted inside this block.
+  HANDOFF_CONFIG="$(mktemp)"
+  trap 'rm -f "$HANDOFF_CONFIG"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  chmod 600 "$HANDOFF_CONFIG"
+  printf 'header = "Authorization: Bearer %s"\n' "$WORKER_SHARED_SECRET" > "$HANDOFF_CONFIG"
   HANDOFF_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \
     -X POST "http://localhost:$SERVER_PORT/internal/routines/run" \
-    -H "Authorization: Bearer $WORKER_SHARED_SECRET" \
+    -K "$HANDOFF_CONFIG" \
     -H "Content-Type: application/json" --data '{}' 2>/dev/null || true)"
+  rm -f "$HANDOFF_CONFIG"
+  trap - EXIT INT TERM
   case "$HANDOFF_STATUS" in
     401)
       info "  server: up, but refuses the worker's secret (401), so it is restarted to pick it up"
