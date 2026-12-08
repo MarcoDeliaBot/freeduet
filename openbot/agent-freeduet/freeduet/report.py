@@ -324,3 +324,182 @@ def assess(facts: SegmentFacts) -> Assessment:
         summary = first or facts.objective
     state = _state(facts, in_progress=tools, next_steps=next_steps)
     return Assessment("in-progress", state, IN_PROGRESS, _one_line(summary), None)
+
+
+# ── D313: the report's labels in the language of the reply ───────────────────────────────────────
+#
+# A small model often writes an Italian reply and then closes it with "Outcome: done" (the instruction says to use the reply's language,
+# and it does not). The readers above take both sets of labels, so nothing breaks; but the person reads a half-English report. The
+# service therefore writes the labels and the outcome word of a report in the language of the reply before the person sees them, with
+# the same two sets this module already reads. Only English and Italian are known: a reply in any other language is left as it is.
+# The words after the labels are never touched.
+
+_LABELS = {
+    "it": {
+        "outcome": "Esito", "done": "Fatto", "evidence": "Prove", "not_done": "Non fatto e perché", "already": "Già",
+        "next_step": "Prossimo passo",
+    },
+    "en": {
+        "outcome": "Outcome", "done": "Done", "evidence": "Evidence", "not_done": "Not done and why", "already": "Already",
+        "next_step": "Next step",
+    },
+}
+_OUTCOME_WORDS = {
+    "it": {"done": "fatto", "partly done": "fatto in parte", IN_PROGRESS: "in corso", "blocked": "bloccato", "failed": "fallito", "needs you": "serve te"},
+    "en": {name: name for name in OUTCOMES},
+}
+_STEMS = ("bloccat", "fallit")  # Italian outcomes that end in a vowel that varies (bloccato, bloccata)
+
+_STOPWORDS = {
+    "it": frozenset(
+        "il lo la le gli un una uno di che è e per con non sono del della nel nella questo questa come più ho hai ha al alla dei delle "
+        "anche ma se si da in su tra fra ecco ti tuo tua mi sei siamo cosa quando dove perché poi ancora molto".split()
+    ),
+    "en": frozenset(
+        "the and of to is are in that for with this it as on was be not have you your from by an at or will can has here there what when "
+        "which about more also then".split()
+    ),
+}
+_WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
+_LANGUAGE_WINDOW = 4000  # characters read, from the end of what came before the report
+_MIN_STOPWORDS = 3
+
+
+def language_of(text: str) -> str | None:
+    """"it" or "en" when `text` is clearly one of the two (by its common small words), else None: too short, mixed or another language."""
+    words = [word.lower() for word in _WORD.findall((text or "")[-_LANGUAGE_WINDOW:])]
+    counts = {code: sum(1 for word in words if word in stop) for code, stop in _STOPWORDS.items()}
+    best, other = ("it", "en") if counts["it"] >= counts["en"] else ("en", "it")
+    if counts[best] < _MIN_STOPWORDS or counts[best] < 2 * counts[other]:
+        return None
+    return best
+
+
+def _outcome_span(value: str) -> int:
+    """How many characters at the start of `value` are an outcome word (English or Italian), 0 when none."""
+    lower = value.lower()
+    for name in sorted(OUTCOMES, key=len, reverse=True):
+        if lower.startswith(name):
+            return len(name)
+    for prefix, _ in _ITALIAN_OUTCOMES:
+        if lower.startswith(prefix):
+            end = len(prefix)
+            while prefix in _STEMS and end < len(value) and value[end].isalpha():
+                end += 1
+            return end
+    return 0
+
+
+_NOTHING_WORDS = {True: ("nothing", "none"), False: ("niente", "nulla", "nessuno", "nessuna")}  # keyed by "the target is Italian": the words to change
+
+
+def _localized_line(line: str, match: re.Match, code: str) -> str:
+    field_name = _field_of(match.group(1))
+    out = line[: match.start(1)] + _LABELS[code][field_name] + line[match.end(1) : match.start(2)]
+    value = match.group(2)
+    if field_name == "outcome":
+        outcome = canonical_outcome(value)
+        span = _outcome_span(value)
+        if outcome is not None and span:
+            value = _OUTCOME_WORDS[code][outcome] + value[span:]
+    elif value.strip(" .*_").lower() in _NOTHING_WORDS[code == "it"]:
+        value = value.replace(value.strip(" .*_"), "niente" if code == "it" else "nothing", 1)  # "Already: nothing" in the reply's language
+    return out + value + line[match.end(2) :]
+
+
+_LABEL_WORDS = {
+    "it": ("esito", "fatto", "prove", "non fatto", "già", "gia", "prossimo passo", "prossimi passi"),
+    "en": ("outcome", "done", "evidence", "not done", "already", "next step", "next steps"),
+}
+_LINE_START = re.compile(r"^\s*(?:#{1,6}\s+)?(?:[-*•>]\s+|\d+[.)]\s+)?(?:\*\*|__|\*|_)?\s*")
+_BARE_MARKS = re.compile(r"[\s#>*•_\-\d.)]+")
+_HOLD_LIMIT = 120  # a line that starts like a label is held back until its end, but never longer than this many characters
+
+
+def _may_be_label(partial: str, words: tuple[str, ...]) -> bool:
+    """Whether the start of a line could still turn out to be a label among `words` (so it is held back until the line is whole)."""
+    if len(partial) > _HOLD_LIMIT:
+        return False
+    word = _LINE_START.sub("", partial, count=1).lower()
+    if not word or _BARE_MARKS.fullmatch(word):
+        return True  # nothing yet, or only the start of a list mark, a heading or a bold
+    return any(label.startswith(word) or word.startswith(label) for label in words)
+
+
+class LiveLocalizer:
+    """D313. Writes a report's labels and outcome word in the language of the reply, over text that arrives in pieces.
+
+    `feed` returns what may be shown now; `flush` the rest, at the end of a message. A line goes through unchanged unless it is a
+    label line of a report whose Outcome line was seen in this reply, and the reply before it is clearly Italian or English (`language_of`)
+    and the other one from the label's. Only a line that starts like a label is held back, and only until its end."""
+
+    def __init__(self, before: str = ""):
+        self._shown = before  # the reply so far, as shown: it tells the language
+        self._pending = ""  # the start of a line that may be a label
+        self._mid_line = False  # a line is under way that was already shown in part
+        self._language: str | None = None  # the language of the report under way, from its Outcome line
+
+    def feed(self, chunk: str) -> str:
+        data = self._pending + chunk
+        self._pending = ""
+        out: list[str] = []
+
+        def show(piece: str) -> None:
+            out.append(piece)
+            self._shown += piece  # a later line of this same piece is read against it
+
+        while data:
+            if self._mid_line:
+                cut = data.find("\n")
+                if cut < 0:
+                    show(data)
+                    break
+                show(data[: cut + 1])
+                data, self._mid_line = data[cut + 1 :], False
+                continue
+            cut = data.find("\n")
+            if cut >= 0:
+                show(self._line(data[:cut]) + "\n")
+                data = data[cut + 1 :]
+                continue
+            if self._holds(data):
+                self._pending = data
+            else:
+                show(data)
+                self._mid_line = True
+            break
+        return "".join(out)
+
+    def _holds(self, partial: str) -> bool:
+        """Only a line that could be a label of the OTHER language than the reply's is held: in any doubt about the language nothing is."""
+        if not _may_be_label(partial, _LABEL_WORDS["it"] + _LABEL_WORDS["en"]):
+            return False
+        target = self._language or language_of(self._shown)
+        return target is not None and _may_be_label(partial, _LABEL_WORDS["en" if target == "it" else "it"])
+
+    def flush(self) -> str:
+        data, self._pending, self._mid_line = self._pending, "", False
+        if data:
+            data = self._line(data)
+            self._shown += data
+        self._language = None  # the report, if there was one, ends with its message
+        return data
+
+    def _line(self, line: str) -> str:
+        match = _LABEL.match(line)
+        if match is None:
+            return line
+        field_name = _field_of(match.group(1))
+        if field_name == "outcome":
+            if canonical_outcome(match.group(2)) is None:
+                return line
+            self._language = language_of(self._shown)
+        if self._language is None:
+            return line
+        return _localized_line(line, match, self._language)
+
+
+def localize(text: str, before: str = "") -> str:
+    """`text` with its report, if it has one, written in the language of what comes before it (and of `before`, the reply so far)."""
+    live = LiveLocalizer(before)
+    return live.feed(text) + live.flush()

@@ -521,8 +521,10 @@ skills:
     title: Write posts in my style
     summary: Turn a voice note or rough notes into ready-to-copy posts in your own style.
     instructions: >-
-      If no style profile is saved, ask for three or four of the person's own texts first and save
-      the profile. Say the central idea back in one sentence, then write the formats saved in the
+      Write at once; ask a question first only when a fact the text needs is missing, and then still
+      give a draft with each assumption in one line. If no style profile is saved, ask for three or
+      four of the person's own texts after the draft and save the profile. Say the central idea back
+      in one sentence, then write the formats saved in the
       profile; when none are saved, one long post of 150 to 250 words, one short post under 280
       characters and three alternative first lines. No filler, no facts that were not in the notes.
       Publish nothing unless a posting tool is used and approved.

@@ -120,5 +120,5 @@ def test_the_cli_never_starts_where_project_files_could_be_found(client, fake_cl
     checkout = Path(__file__).resolve().parents[3]  # the repository root: its CLAUDE.md is there
     assert (checkout / "CLAUDE.md").exists()
     assert checkout not in (folder, *folder.parents)
-    assert folder.name == "work" and folder.parent.name.startswith("freeduet-segment-")
+    assert folder.name == "work" and folder.parent.parent.name.startswith("freeduet-work-")  # D313
     assert seen["cwd_entries"] == []

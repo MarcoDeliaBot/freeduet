@@ -662,6 +662,7 @@ class CompatibleEngine(EngineAdapter):
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
                 meter=meter,
                 guard=guard,
+                cache_prompt=bool(openai_format and host and is_local_host(host)),  # a local server only (llama-server's switch)
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
             _bypass_proxy(env, "127.0.0.1")

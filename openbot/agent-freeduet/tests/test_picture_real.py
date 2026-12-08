@@ -199,7 +199,7 @@ def test_the_picture_is_in_no_log_line_no_event_and_no_stored_file(client, fake_
     wholes = "\n".join(r.getMessage() + repr(r.args) + str(r.exc_text) for r in caplog.records)
     assert PNG_B64 not in wholes and PNG_B64[:60] not in wholes and "shot.png" not in wholes
     assert PNG_B64 not in json.dumps(events)
-    assert not list(own_temp.glob("freeduet-segment-*"))
+    assert not [entry for root in own_temp.glob("freeduet-work-*") for entry in root.iterdir()]  # D313
     for path in Path(fake_cli.data_dir).rglob("*"):
         if path.is_file():
             assert PNG_B64[:60] not in path.read_text(errors="ignore"), path

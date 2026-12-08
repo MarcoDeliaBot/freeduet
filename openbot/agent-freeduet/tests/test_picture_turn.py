@@ -52,10 +52,10 @@ def test_the_bytes_are_in_no_file_of_the_segment_and_the_folder_is_gone_after_it
     seen = attach_and_ask(client, fake_cli)
     work = Path(seen["cwd"])
     directory = work.parent  # the segment's private folder, `freeduet-segment-*`
-    assert directory.name.startswith("freeduet-segment-") and directory.parent == own_temp
+    assert directory.parent.name.startswith("freeduet-work-") and directory.parent.parent == own_temp  # D313: the process's private root
     assert not directory.exists()
     # No segment folder is left behind, and the service's own data folder holds no copy either.
-    assert not list(directory.parent.glob("freeduet-segment-*"))
+    assert not list(directory.parent.iterdir())
     for path in Path(os.environ["FREEDUET_DATA_DIR"]).rglob("*"):
         if path.is_file():
             assert MARKER not in path.read_text(errors="ignore")

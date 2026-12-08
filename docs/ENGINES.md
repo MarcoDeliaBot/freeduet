@@ -60,7 +60,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 |---|---|---|---|---|
 | Claude Code | Login (the person's own plan) | the CLI itself | yes | Seen live: every team eval and daily use |
 | Ollama | Local | Anthropic format (hop, D105) | yes, every chain | Built (v0.2.3). First real member turn on 7 December 2026, reached by Mark's chain when the engines before it failed: the model made a page, but with only a one-line outline of each of the five drafts asked. The planned run with local models (D202) is still to do |
-| llama.cpp server, LM Studio, openset-llm | Local | — | helpers, and members in the OpenAI format (D308), keyless | Built (v0.2.3); member route built, not yet run live |
+| llama.cpp server, LM Studio, openset-llm | Local | — | helpers, and members in the OpenAI format (D308), keyless | Built (v0.2.3); member route built, not yet run live. A `llama-server` started by hand: `-np 1` (one slot, so the next turn finds the last prompt in the same slot and the whole context is that slot's) and `--cache-reuse 256`; the launcher already passes `-np 1` (D313) |
 | FreeLLMAPI | Router on the person's computer | Anthropic format | yes, members ticked | Built (v0.2.3), advanced, off by default (D113) |
 | OpenRouter, free models | Free cloud | Anthropic format | yes, members ticked | Seen live from 21 November 2026; only free models (D107) |
 | Google AI Studio | Free cloud | OpenAI format (translation) | yes, members ticked | New in v0.2.4. Live smoke test on 29 November 2026, a tool call and its result in one turn (D276); a member ran on it on 1 December 2026 (D281) |
