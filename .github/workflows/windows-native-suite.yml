@@ -376,12 +376,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [static]
+        # D312: `mainline` (llama-server.exe of mainline llama.cpp, for LFM2.5) is built only by `only=brain-build`: the
+        # measuring steps below run the Bonsai model, which a mainline build does not serve.
+        variant: ${{ fromJSON(inputs.only == 'brain-build' && '["static","mainline"]' || '["static"]') }}
     env:
       # The fork and the commit that openset-llm's install.sh builds (FORK_SHA there). Read from its install.sh on
       # 3 December 2026; brain-build.ps1 checks that the pinned openset-llm commit still names this one.
       FORK_URL: https://github.com/PrismML-Eng/llama.cpp
       FORK_SHA: e3de715222b2667c54a267441159a5729f11155e
+      # D312: mainline llama.cpp at the commit built and measured on the maintainer's PC on 8 December 2026.
+      MAINLINE_URL: https://github.com/ggml-org/llama.cpp
+      MAINLINE_SHA: de96f03cdc2114d6f00a2eae251e8ec800957907
+      # The variant reaches the scripts through the environment, never by template expansion inside a script (zizmor).
+      VARIANT: ${{ matrix.variant }}
       OPENSET_URL: https://github.com/opensetlabs/openset-llm
       OPENSET_SHA: 521d8b00edf08819373840da448897244a384678
     steps:
@@ -394,7 +401,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 70
         run: |
-          .github/windows/brain-build.ps1 -Variant ${{ matrix.variant }} -OutDir (Join-Path $env:RUNNER_TEMP 'llama-server-${{ matrix.variant }}')
+          .github/windows/brain-build.ps1 -Variant $env:VARIANT -OutDir (Join-Path $env:RUNNER_TEMP "llama-server-$env:VARIANT")
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Upload the program, its licences and its checksums
@@ -463,7 +470,7 @@ jobs:
         if: inputs.only != 'brain-build'
         shell: pwsh
         run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'llama-server-${{ matrix.variant }}.zip'
+          $zip = Join-Path $env:RUNNER_TEMP "llama-server-$env:VARIANT.zip"
           $want = ((Get-Content ($zip + '.sha256')) -split '\s+')[0]
           $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
           if ($got -ne $want) { Write-Host "::error::the zip's SHA-256 is $got, its checksum file says $want"; exit 1 }
@@ -500,7 +507,7 @@ jobs:
           $c = Get-Content -Raw openbot/scripts/windows/brain-model.json | ConvertFrom-Json
           .github/windows/brain-measure.ps1 -BinDir (Join-Path $env:RUNNER_TEMP 'brain-bin') `
             -ModelFile (Join-Path $env:RUNNER_TEMP "brain-model\$($c.file)") -CatalogFile openbot/scripts/windows/brain-model.json `
-            -OutFile (Join-Path $env:RUNNER_TEMP 'brain-measure.json') -Label '${{ matrix.variant }}'
+            -OutFile (Join-Path $env:RUNNER_TEMP 'brain-measure.json') -Label $env:VARIANT
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Upload the measurements and the server's logs

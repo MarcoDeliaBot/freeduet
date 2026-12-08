@@ -600,7 +600,7 @@ Describe 'the local brain (D298)' {
             $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:Here 'freeduet.ps1'), [ref]$tokens, [ref]$errors)
             $errors.Count | Should -Be 0
             $names = @($ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
-            foreach ($n in 'Action', 'Force', 'LlamaServer', 'BrainPort', 'BrainThreads', 'BrainCatalog') { $names | Should -Contain $n }
+            foreach ($n in 'Action', 'Force', 'LlamaServer', 'LlamaServerMainline', 'BrainModel', 'BrainPort', 'BrainThreads', 'BrainCatalog') { $names | Should -Contain $n }
             ($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'Command' }).Attributes.PositionalArguments.Value | Should -Contain 'brain'
         }
         It 'has no parameter for the address the brain listens on' {
@@ -823,7 +823,7 @@ Describe 'the local brain (D298)' {
         It 'offers the brain only when there is a llama-server.exe, disconnects without needing the process, and tests the model before the download' {
             $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
             $offer = [regex]::Match($text, '(?s)function Get-BrainOffer \{.*?\n\}\n').Value
-            $offer | Should -BeLike '*Get-LlamaServerPath*'
+            $offer | Should -BeLike '*Get-BrainServer*'
             $stop = [regex]::Match($text, '(?s)function Stop-BrainPart \{.*?\n\}\n').Value
             $stop.IndexOf('Disconnect-BrainCard') | Should -BeLessThan $stop.IndexOf('Test-OurProcess -Entry $State.brain')
             $stop | Should -BeLike '*Disconnect-BrainCard*'
@@ -921,6 +921,117 @@ Describe 'the members'' browser-only computers (D310)' {
         It 'ends the computers first on stop, so the tree below them is gone before the rest' {
             $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
             $text | Should -BeLike "*`$parts = @('brain', 'computers', 'worker', 'agent', 'server')*"
+        }
+    }
+}
+
+Describe 'LFM2.5 as the first brain on PCs with 32 GB (D312)' {
+    BeforeAll {
+        function New-LfmTemp { $d = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-lfm-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; return $d }
+    }
+    Context 'the choice by memory and the override' {
+        It 'gives LFM2.5 from 32 GB (decimal), Bonsai from 16 GB, and nothing below' {
+            Resolve-BrainModel -Bytes ([int64]32000000000) -Override '' | Should -Be 'lfm'
+            Resolve-BrainModel -Bytes ([int64]34300000000) -Override '' | Should -Be 'lfm' -Because 'a 32 GB PC reports about 34 billion bytes'
+            Resolve-BrainModel -Bytes ([int64]137000000000) -Override 'auto' | Should -Be 'lfm' -Because 'a 128 GB PC'
+            Resolve-BrainModel -Bytes ([int64]31999999999) -Override '' | Should -Be 'bonsai'
+            Resolve-BrainModel -Bytes ([int64]17100000000) -Override '' | Should -Be 'bonsai' -Because 'a 16 GB PC'
+            Resolve-BrainModel -Bytes ([int64]16000000000) -Override '' | Should -Be 'bonsai'
+            Resolve-BrainModel -Bytes ([int64]15999999999) -Override '' | Should -BeNullOrEmpty
+            Resolve-BrainModel -Bytes ([int64]8500000000) -Override '' | Should -BeNullOrEmpty
+            Resolve-BrainModel -Bytes $null -Override '' | Should -BeNullOrEmpty
+        }
+        It 'lets the person choose either one, whatever the memory, and refuses any other word' {
+            Resolve-BrainModel -Bytes ([int64]137000000000) -Override 'bonsai' | Should -Be 'bonsai'
+            Resolve-BrainModel -Bytes ([int64]17100000000) -Override 'LFM' | Should -Be 'lfm'
+            Resolve-BrainModel -Bytes $null -Override 'lfm' | Should -Be 'lfm'
+            { Resolve-BrainModel -Bytes ([int64]137000000000) -Override 'gpt' } | Should -Throw '*not a brain model*'
+        }
+        It 'asks 32 GB for LFM2.5 and 16 GB for Bonsai when the person chooses' {
+            Get-BrainModelMinRam -Model 'lfm' | Should -Be 32000000000
+            Get-BrainModelMinRam -Model 'bonsai' | Should -Be 16000000000
+        }
+        It 'never says the two limits differently from the code: the install and the offer use the model''s own limit' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $offer = [regex]::Match($text, '(?s)function Get-BrainOffer \{.*?\n\}\n').Value
+            $offer | Should -BeLike '*Get-BrainModelMinRam*'
+            $install = $text.Substring($text.IndexOf("'install' {"))
+            $install.Substring(0, $install.IndexOf("'verify' {")) | Should -BeLike '*Get-BrainModelMinRam*'
+            $offer | Should -Not -BeLike '*about 6 GB*'
+        }
+    }
+    Context 'the pinned entry' {
+        It 'pins an https address at a commit, the exact file, its size and its SHA-256, for mainline llama-server' {
+            $c = Get-BrainCatalog -Path (Join-Path $script:Here 'brain-model-lfm25.json')
+            $c.Engine | Should -Be 'mainline'
+            $c.File | Should -Be 'LFM2.5-24B-A2B-Q4_K_M.gguf'
+            $c.Url | Should -Be 'https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-GGUF/resolve/f97fc8a443da86c71818adf91baecde5b7ef4c50/LFM2.5-24B-A2B-Q4_K_M.gguf'
+            $c.Sha256 | Should -Be 'd3334405b96228eb9908cdebb5c6194908f2da64282bda852afc3a3910c64e7d'
+            $c.Size | Should -Be 14526258464
+        }
+        It 'keeps Bonsai on the fork''s program' {
+            (Get-BrainCatalog -Path (Join-Path $script:Here 'brain-model.json')).Engine | Should -Be 'fork'
+        }
+        It 'treats a catalogue with no engine as the fork, and refuses an engine that is not known' {
+            $d = New-LfmTemp
+            try {
+                $j = @{ name = 'n'; alias = 'a'; file = 'm.gguf'; url = 'https://example.org/m.gguf'; sha256 = ('a' * 64); size = 10 }
+                $p = Join-Path $d 'c.json'
+                [System.IO.File]::WriteAllText($p, ($j | ConvertTo-Json))
+                (Get-BrainCatalog -Path $p).Engine | Should -Be 'fork'
+                $j['engine'] = 'mainline'; [System.IO.File]::WriteAllText($p, ($j | ConvertTo-Json))
+                (Get-BrainCatalog -Path $p).Engine | Should -Be 'mainline'
+                $j['engine'] = 'cuda'; [System.IO.File]::WriteAllText($p, ($j | ConvertTo-Json))
+                { Get-BrainCatalog -Path $p } | Should -Throw '*engine*'
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'refuses a downloaded file with the wrong hash and removes it (the new entry''s own hash)' {
+            $d = New-LfmTemp
+            try {
+                $c = Get-BrainCatalog -Path (Join-Path $script:Here 'brain-model-lfm25.json')
+                $f = Join-Path $d $c.File
+                [System.IO.File]::WriteAllBytes($f, (New-Object byte[] 5000))
+                { Assert-BrainFile -Path $f -Sha256 $c.Sha256 -Size 5000 } | Should -Throw '*does not match its pinned SHA-256*'
+                Test-Path -LiteralPath $f | Should -BeFalse
+                [System.IO.File]::WriteAllBytes($f, (New-Object byte[] 5000))
+                { Assert-BrainFile -Path $f -Sha256 $c.Sha256 -Size $c.Size } | Should -Throw '*not the pinned*'
+                Test-Path -LiteralPath $f | Should -BeFalse
+            } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    Context 'what is run' {
+        It 'starts mainline with the chat template, reasoning off, 32768 tokens, on 127.0.0.1 only, and the cores as threads' {
+            $a = Get-BrainArgs -ModelPath 'C:\m\lfm.gguf' -Threads 16 -Port 8190 -Alias 'lfm2.5-24b-a2b' -Engine 'mainline'
+            $a | Should -Contain '--jinja'
+            $a[($a.IndexOf('--reasoning-budget') + 1)] | Should -Be '0'
+            $a[($a.IndexOf('-c') + 1)] | Should -Be '32768'
+            $a[($a.IndexOf('-t') + 1)] | Should -Be '16'
+            $a[($a.IndexOf('--host') + 1)] | Should -Be '127.0.0.1'
+            $a | Should -Contain '--no-webui'
+            $a | Should -Not -Contain '0.0.0.0'
+            $a | Should -Not -Contain '--reasoning' -Because 'that is the fork''s flag'
+            $a | Should -Not -Contain '--cache-ram'
+        }
+        It 'leaves the fork''s command line as it was' {
+            $a = Get-BrainArgs -ModelPath 'C:\m\b.gguf' -Threads 8 -Port 8190 -Alias 'bonsai-2-27b'
+            ($a -join ' ') | Should -Be '-m C:\m\b.gguf -t 8 -c 4096 -ub 256 -np 1 --cache-ram 0 --ctx-checkpoints 1 --reasoning off --host 127.0.0.1 --port 8190 --no-webui --alias bonsai-2-27b'
+        }
+    }
+    Context 'the words the person reads' {
+        It 'says the revenue limit in one sentence, with how to choose Bonsai, for LFM2.5 only' {
+            $t = Get-BrainLicenceSentence -Model 'lfm'
+            $t | Should -BeLike '*10 million US dollars*'
+            $t | Should -BeLike '*-BrainModel bonsai*'
+            Get-BrainLicenceSentence -Model 'bonsai' | Should -BeNullOrEmpty
+        }
+        It 'puts the offer''s size and name from the catalogue, so it follows the choice' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $offer = [regex]::Match($text, '(?s)function Get-BrainOffer \{.*?\n\}\n').Value
+            $offer | Should -BeLike '*Spec.Size*'
+            $offer | Should -BeLike '*Get-BrainLicenceSentence*'
+        }
+        It 'knows the new settings as config keys' {
+            foreach ($k in 'brainModel', 'llamaServerMainline', 'llamaServerMainlineSha256') { $script:ConfigKeys | Should -Contain $k }
         }
     }
 }

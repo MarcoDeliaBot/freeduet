@@ -712,6 +712,39 @@ Pester 5 in Windows PowerShell 5.1 (job `launcher end to end`): 77 tests, 77 pas
 `openbot/scripts/windows/freeduet.ps1`, `FreeDuet.Lib.ps1`, `FreeDuet.Tests.ps1`, `brain-model.json` (the model's pin), `.github/windows/brain-build.ps1`, `brain-measure.ps1`, `fake-llama.ps1`, `launcher-e2e.ps1`, the jobs in `.github/workflows/windows-native-suite.yml`, `NOTICE.md`, this section, `docs/M1_PLAN.md` section 235 and `docs/ROADMAP.md` row 243. No product code (server, agent, app) changed, so no row in `docs/UPSTREAM_TOUCHES.md`. Prompts and tool texts are unchanged, so no eval is made stale; a local model answering the light assistants is **not yet run live**: the cases to run on a PC with the brain on are the light-assistant ones (titles, summaries and the morning brief) and a check that the chain falls back to it when the login is down.
 
 
+### 16.10 LFM2.5 as the first brain on PCs with 32 GB (D312)
+
+**Decision.** The maintainer, 8 December 2026, 15:15, after the measurement in `docs/ROADMAP.md` row 243: "per me va bene LFM". Narrowed by the coordinator: the file is 14.5 GB, so it does not fit the 16 GB PCs of D298. The RAM split is in the launcher (`Resolve-BrainModel`): 32,000,000,000 bytes or more offers LFM2.5-24B-A2B; 16,000,000,000 to 31,999,999,999 offers Bonsai-2-27B as before; less offers none. The decimal limits follow 16.5 (a "32 GB" PC reports about 33.5 to 34.4 billion bytes). `-BrainModel lfm|bonsai` (or `brainModel` in the config) overrides the choice; `auto` is the default. `install` still refuses a PC with less RAM than the chosen model asks for unless the person gives `-Force`.
+
+**The pin.** Hugging Face `LiquidAI/LFM2.5-24B-A2B-GGUF` at revision `f97fc8a443da86c71818adf91baecde5b7ef4c50`; file `LFM2.5-24B-A2B-Q4_K_M.gguf`, 14,526,258,464 bytes, `lfs.sha256` `d3334405b96228eb9908cdebb5c6194908f2da64282bda852afc3a3910c64e7d`. **Where it was read:** by the coordinator on 8 December 2026 through a web fetch of the Hugging Face API; the fetch tool served stored copies (the model page dated 13 October 2026, the file tree 21 October 2026; the model's `lastModified` is 2026-10-13T06:11:44Z, so both copies are later than its last change). This session could not reach the API itself (the proxy refused the host), so it did not read the values. The card data says `license: other`, `license_name: lfm1.0`. The URL names the revision, not `main`. **Checked:** the file on the maintainer's PC has exactly 14,526,258,464 bytes. **Not verified:** that file's SHA-256 was not computed; the launcher checks size and SHA-256 before the file is moved into place on every download, so a wrong pin fails closed (the file is removed and refused).
+
+**The program.** LFM2.5 needs mainline llama.cpp, not the fork of Bonsai. The workflow's `brain-build` has a variant `mainline`: llama.cpp (`github.com/ggml-org/llama.cpp`) at commit `de96f03cdc2114d6f00a2eae251e8ec800957907` (8 December 2026, "rpc : forget cached graph uids on the client when a buffer is freed (#34054)"), the commit built and measured on the maintainer's PC (Linux, WSL2) that day; the same MSVC flags as `static` (one exe, no DLLs, AVX2, no AVX-512). It is built only by a manual run with `only=brain-build` (the measuring steps run the Bonsai model, which a mainline build does not serve). The launcher takes it as `-LlamaServerMainline` / `llamaServerMainline`, pinned by `llamaServerMainlineSha256` (the SHA-256 of its `SHA256SUMS.txt`), and checks it like the first one, including the folder with no unlisted program or DLL. Flags: `-m`, `-t` physical cores, `-c 32768`, `-np 1`, `--jinja`, `--reasoning-budget 0`, `--host 127.0.0.1`, `--port`, `--no-webui`, `--alias`. The fork's flags are unchanged.
+
+**The words.** The offer is `A local brain is available for this PC: freeduet.ps1 brain install, about 14.5 GB (LFM2.5-24B-A2B (Q4_K_M)).` and, for LFM2.5 only, one more sentence: its licence (LFM Open License v1.0) does not allow commercial use by a company with annual revenue of 10 million US dollars or more, and `brain install -BrainModel bonsai` installs Bonsai-2-27B instead. `install` prints the same sentence before it downloads. The size and name come from the catalogue entry (before, "about 6 GB" was fixed text). NOTICE.md has the entry and the link to the licence. The licence terms here are as the brief states them (Section 5, "Threshold"); this session did not read the licence text.
+
+**Measured on one PC (the maintainer's, 8 December 2026; not a general result).** Ryzen 9 9950X3D, 16 threads, CPU only, Linux under WSL2, mainline llama.cpp `de96f03`, FreeDuet running alongside.
+
+| Test | LFM2.5-24B-A2B Q4_K_M | Bonsai-2-27B (openset-llm) |
+|---|---|---|
+| Writing speed (synthetic) | 27.1 tokens/s | 10.1 tokens/s |
+| First step of 13,000 to 14,000 tokens | 268 tokens/s | 101 tokens/s |
+| Next step | 4.5 s | 9.6 s |
+| A tool call | correct | correct |
+
+A real member turn (Wren, the writer, through the `llamacpp-member` route of D308; `llama-server -t 16 -c 32768 --jinja --reasoning-budget 0`): the first turn read 7,357 tokens in 27.9 s and answered with a question in 33 s in all; the second turn re-read 7,678 tokens in 28.6 s (the prompt cache did not carry over between turns) and wrote a 250-word Italian article, 494 tokens at 18.4 tokens/s, in about 55 s.
+
+**Finding to study (not in this pull request).** The 28 s re-read at every turn: the cache of the prompt does not carry over between turns on this route. Whether it is the member route's prompt (a changing prefix), the server's flags or the cache setting was not examined.
+
+**Not verified.** Nothing of this section ran on Windows: the `mainline` build variant has not run on a hosted runner (mainline's CMake options may differ from the fork's: the job will say); the launcher with the real file and the real program was not run; the Pester tests of this section were written in a sandbox with no PowerShell and have not run (they run in the `launcher` job); the file's SHA-256 on a PC; the speed on a PC with another CPU, on Windows, or with less than 16 physical cores; the quality of LFM2.5 beyond the two tasks and the one member turn; the licence text. The 32,768-token context needs more memory than Bonsai's 4,096; the memory use of the running program was not measured. Prompts and tool texts are unchanged, so no eval is made stale; the light-assistant and member cases should be run on a PC with this brain on.
+
+**Decisions left to the maintainer.**
+
+| Decision | Options | Recommendation | Why |
+|---|---|---|---|
+| The licence sentence in the offer | a) as built, in the offer and at `install`; b) also in the app's about text | a) now, b) with the installer's offer screen | It is public wording and binds each person who uses the model through FreeDuet |
+| The bigger context for Bonsai | a) leave 4096; b) 32768 as for LFM2.5 | a) | Not asked; not measured |
+
+
 ## 17. Phase 4b, first slice: the browser-only computer (D310)
 
 Decided by the maintainer on 8 December 2026 (an explicit exception to D282): work on the members' computers on Windows now. This slice is the **browser-only tier** that section 5.3 recommends as the default, and nothing else: no account tier, no shell, no firewall rule, no AppContainer spike, no hidden desktop, no toolbox, no installer screen.
