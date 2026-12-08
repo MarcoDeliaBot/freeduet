@@ -24,7 +24,7 @@ $script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230; Computer
 # The setting names a config file may hold, and the launcher parameter each one stands for.
 $script:ConfigKeys = @('dataDir', 'postgresBin', 'pgvectorDir', 'bun', 'python', 'claude', 'appDist', 'serverPort', 'postgresPort', 'agentPort',
     'computers', 'computersPort',
-    'llamaServer', 'llamaServerSha256', 'brainPort', 'brainThreads', 'brainCatalog', 'brainProbeCatalog')
+    'llamaServer', 'llamaServerSha256', 'llamaServerMainline', 'llamaServerMainlineSha256', 'brainModel', 'brainPort', 'brainThreads', 'brainCatalog', 'brainProbeCatalog')
 
 # Names every child may have from the launcher's own environment: where Windows keeps itself and the person's
 # profile, and the program search path. Nothing here is a credential.
@@ -792,6 +792,11 @@ function Format-Mb {
 # 16 GB as the disk-and-memory makers count it (decimal): a "16 GB" PC reports about 15.4 to 16.9 GiB of usable memory in
 # CIM, which is 16.5 to 18.1 billion bytes, so a decimal 16,000,000,000 admits every 16 GB machine and no 12 GB one.
 $script:BrainMinRamBytes = [int64]16000000000
+# D312: from 32 GB (decimal, same reasoning: a "32 GB" PC reports about 33.5 to 34.4 billion bytes) the first brain is
+# LFM2.5-24B-A2B (a 14.5 GB file); from 16 GB up to there it is Bonsai-2-27B (5.9 GB); below 16 GB there is none.
+$script:BrainLfmMinRamBytes = [int64]32000000000
+$script:BrainModels = @('auto', 'lfm', 'bonsai')
+$script:BrainEngines = @('fork', 'mainline')
 $script:BrainDefaultPort = 8190
 # The ports agent-freeduet's own card check refuses for a local engine (engine_panel.py, _REFUSED_LOCAL_PORTS).
 $script:BrainRefusedPorts = @(2375, 2376, 3001, 3010, 3101, 3110, 4230, 4231, 4300, 4500, 5432)
@@ -809,6 +814,34 @@ function Resolve-BrainAction {
 function Test-BrainRam {
     param([int64]$Bytes)
     return ($Bytes -ge $script:BrainMinRamBytes)
+}
+
+function Resolve-BrainModel {
+    # D312: which of the two shipped models. The person's own word (-BrainModel lfm or bonsai, or brainModel in the config)
+    # wins over the memory; 'auto' or nothing chooses by memory: 32 GB or more is lfm, 16 to 31 GB is bonsai, less is $null
+    # (no brain). Anything else is refused with the list.
+    param($Bytes, [string]$Override)
+    $o = ''
+    if (-not [string]::IsNullOrWhiteSpace($Override)) { $o = $Override.Trim().ToLowerInvariant() }
+    if ($o -ne '' -and $script:BrainModels -notcontains $o) { throw "'$Override' is not a brain model. Use: $($script:BrainModels -join ', ')." }
+    if ($o -eq 'lfm' -or $o -eq 'bonsai') { return $o }
+    if ($null -eq $Bytes) { return $null }
+    if ([int64]$Bytes -ge $script:BrainLfmMinRamBytes) { return 'lfm' }
+    if ([int64]$Bytes -ge $script:BrainMinRamBytes) { return 'bonsai' }
+    return $null
+}
+
+function Get-BrainModelMinRam {
+    param([string]$Model)
+    if ($Model -eq 'lfm') { return $script:BrainLfmMinRamBytes }
+    return $script:BrainMinRamBytes
+}
+
+function Get-BrainLicenceSentence {
+    # The one plain sentence the offer carries for LFM2.5 (D312); nothing for Bonsai (Apache-2.0, no limit found).
+    param([string]$Model)
+    if ($Model -ne 'lfm') { return '' }
+    return 'Its licence (LFM Open License v1.0) does not allow commercial use by a company with annual revenue of 10 million US dollars or more; to use Bonsai-2-27B instead, run brain install -BrainModel bonsai.'
 }
 
 function Get-PhysicalRamBytes {
@@ -859,7 +892,11 @@ function Get-BrainCatalog {
     # https, or plain http to this PC's own loopback (a test server); never plain http to anywhere else.
     if ($c.url -notmatch '^https://' -and $c.url -notmatch '^http://(127\.0\.0\.1|localhost)(:\d+)?/') { throw 'The model catalogue must name an https address.' }
     if ([int64]$c.size -lt 1) { throw "The model catalogue's size is not a size." }
-    return [pscustomobject]@{ Name = [string]$c.name; Alias = [string]$c.alias; File = [string]$c.file; Url = [string]$c.url; Sha256 = [string]$c.sha256; Size = [int64]$c.size }
+    # D312: which llama-server it needs. Not given means the fork (the first catalogue, and a person's own, never had it).
+    $engine = 'fork'
+    if ($null -ne $c.engine -and "$($c.engine)" -ne '') { $engine = "$($c.engine)" }
+    if ($script:BrainEngines -notcontains $engine) { throw "The model catalogue's engine must be one of: $($script:BrainEngines -join ', ')." }
+    return [pscustomobject]@{ Name = [string]$c.name; Alias = [string]$c.alias; File = [string]$c.file; Url = [string]$c.url; Sha256 = [string]$c.sha256; Size = [int64]$c.size; Engine = $engine }
 }
 
 function Get-FileSha256 {
@@ -1008,10 +1045,18 @@ function Invoke-BrainDownload {
 }
 
 function Get-BrainArgs {
-    # llama-server's command line: the flags openset-llm's own `serve` uses for one stream, with no web page, and ALWAYS
-    # on 127.0.0.1. The address is not a parameter: the model never listens on anything else.
-    param([string]$ModelPath, [int]$Threads, [int]$Port, [string]$Alias)
-    return @('-m', $ModelPath, '-t', "$Threads", '-c', '4096', '-ub', '256', '-np', '1', '--cache-ram', '0', '--ctx-checkpoints', '1',
+    # llama-server's command line, ALWAYS on 127.0.0.1 (the address is not a parameter: the model never listens on anything
+    # else), with no web page. 'fork' (Bonsai, PrismML's fork): the flags openset-llm's own `serve` uses for one stream.
+    # 'mainline' (LFM2.5, D312): mainline llama.cpp, the chat template of the model file (--jinja), reasoning off
+    # (--reasoning-budget 0) and a 32768-token context, the case that was measured. $ContextSize overrides the context.
+    param([string]$ModelPath, [int]$Threads, [int]$Port, [string]$Alias, [string]$Engine = 'fork', [int]$ContextSize = 0)
+    if ($Engine -eq 'mainline') {
+        $c = 32768; if ($ContextSize -gt 0) { $c = $ContextSize }
+        return @('-m', $ModelPath, '-t', "$Threads", '-c', "$c", '-np', '1', '--jinja', '--reasoning-budget', '0',
+            '--host', '127.0.0.1', '--port', "$Port", '--no-webui', '--alias', $Alias)
+    }
+    $c = 4096; if ($ContextSize -gt 0) { $c = $ContextSize }
+    return @('-m', $ModelPath, '-t', "$Threads", '-c', "$c", '-ub', '256', '-np', '1', '--cache-ram', '0', '--ctx-checkpoints', '1',
         '--reasoning', 'off', '--host', '127.0.0.1', '--port', "$Port", '--no-webui', '--alias', $Alias)
 }
 
@@ -1087,7 +1132,7 @@ function Invoke-BrainProbe {
     # Before a 6 GB download: can this llama-server.exe LOAD a model on this PC? It loads a tiny pinned model (1.2 MB,
     # SHA-256 checked like the big one), waits for /health, and ends only the process it started. A program that dies at
     # model load (seen on the hosted runner) is found here, not after the download. Returns @{ Ok; Detail }.
-    param([string]$ExePath, $Spec, [string]$Directory, [string]$TempDir, [string]$LogDir)
+    param([string]$ExePath, $Spec, [string]$Directory, [string]$TempDir, [string]$LogDir, [string]$Engine = 'fork')
     try {
         if (-not (Test-Path -LiteralPath $Directory)) { New-Item -ItemType Directory -Force -Path $Directory | Out-Null }
         $model = Join-Path $Directory $Spec.File
@@ -1097,7 +1142,7 @@ function Invoke-BrainProbe {
         if (-not (Test-Path -LiteralPath $model)) { Invoke-BrainDownload -Spec $Spec -Destination $model }
         $port = Get-FreeLoopbackPort
         $out = Join-Path $LogDir 'brain-probe.out.log'; $err = Join-Path $LogDir 'brain-probe.err.log'
-        $process = Start-Child -Exe $ExePath -ArgumentList (Get-BrainArgs -ModelPath $model -Threads 1 -Port $port -Alias $Spec.Alias) `
+        $process = Start-Child -Exe $ExePath -ArgumentList (Get-BrainArgs -ModelPath $model -Threads 1 -Port $port -Alias $Spec.Alias -Engine $Engine -ContextSize 4096) `
             -WorkingDirectory (Split-Path -Parent $ExePath) -Environment (Get-BrainEnv -TempDir $TempDir) -OutLog $out -ErrLog $err
         $identity = Get-ProcessIdentity -Process $process
         try {

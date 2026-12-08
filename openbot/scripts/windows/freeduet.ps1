@@ -18,12 +18,13 @@
             launcher never reads, copies or prints anything in it, and never opens your own %USERPROFILE%\.claude.
             `status` asks the CLI itself (claude auth status) whether it is signed in, and says only yes or no.
 
-    brain   The local brain (D298): a model on this PC, reached over loopback only, for PCs with at least 16 GB of RAM.
+    brain   The local brain (D298, D312): a model on this PC, reached over loopback only. 32 GB of RAM or more: LFM2.5-24B-A2B
+            (14.5 GB); 16 to 31 GB: Bonsai-2-27B (5.9 GB); below 16 GB: none. -BrainModel lfm|bonsai chooses for you.
               brain status    off or on, port, model and its hash, memory
-              brain install   downloads the pinned model (about 6 GB, resumable, SHA-256 checked) to <data>\brain
+              brain install   downloads the pinned model (resumable, SHA-256 checked) to <data>\brain
               brain verify    checks the model file's SHA-256 again
               brain on / off  turns it on (start runs it as one more recorded part and connects the llamacpp card) or off
-              -Force          installs on a PC below 16 GB of RAM (your own choice); -LlamaServer, -BrainPort, -BrainThreads
+              -Force          installs on a PC with less RAM than the model asks for (your own choice); -LlamaServer (Bonsai), -LlamaServerMainline (LFM2.5), -BrainModel, -BrainPort, -BrainThreads
 
   The members' computers (D310, first slice): BROWSER-ONLY. When Google Chrome is installed and the packages of
   agent-computer are (bun install in openbot\agent-computer), `start` also starts a small supervisor on loopback
@@ -65,6 +66,8 @@ param(
     [int]$ComputersPort,
     [string]$Language,
     [string]$LlamaServer,
+    [string]$LlamaServerMainline,
+    [string]$BrainModel,
     [string]$BrainCatalog,
     [int]$BrainPort,
     [int]$BrainThreads,
@@ -491,7 +494,7 @@ function Invoke-Start {
         $took = Wait-Http -Url "http://127.0.0.1:$($settings.AgentPort)/health" -Seconds 60 -Process $agent
         if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'agent.err.log'); throw "agent-freeduet did not answer on port $($settings.AgentPort) (logs in $($ctx.LogDir))." }
         Say "  agent-freeduet: answering after $took s (port $($settings.AgentPort))"
-        $brainLine = Start-BrainPart -Context $ctx -State $state -Map $map -LlamaExe (Get-LlamaServerPath -Context $ctx -Required $false)
+        $brainLine = Start-BrainPart -Context $ctx -State $state -Map $map
         if ($brainLine) { Say "  $brainLine" $(if ($brainLine -like 'brain: not started*') { 'Yellow' } else { 'Gray' }) }
         if (-not $settings.Claude) { Say '  claude: no claude.exe was given or found, so members will say Claude Code is not installed. Give -Claude.' 'Yellow' }
     } catch {
@@ -691,11 +694,41 @@ function Invoke-Open {
 # started without the person's own command; the model listens on 127.0.0.1 only.
 # ---------------------------------------------------------------------------------------------------------------
 
+function Get-BrainChoice {
+    # D312: 'lfm' or 'bonsai', or $null when this PC gets no brain. The person's word (-BrainModel, brainModel) first; then,
+    # unless this is an install, the model that is installed; then the memory (Resolve-BrainModel).
+    param($Context, [switch]$Install)
+    $given = Resolve-BrainModel -Bytes $null -Override ([string](Resolve-Setting $BrainModel $Context.Cfg 'brainModel' $null))
+    if ($null -ne $given) { return $given }
+    if (-not $Install) {
+        $b = Read-BrainState -Path $Context.BrainState
+        if ($null -ne $b -and ($b.model -eq 'lfm' -or $b.model -eq 'bonsai')) { return [string]$b.model }
+    }
+    return (Resolve-BrainModel -Bytes (Get-PhysicalRamBytes) -Override '')
+}
+
 function Get-BrainSpec {
-    param($Context)
+    # The model's catalogue entry. Model is 'lfm', 'bonsai' or 'custom' (the person's own -BrainCatalog). A PC with no
+    # brain by memory still gets the Bonsai entry here (the person's -Force is their own choice).
+    param($Context, [switch]$Install)
     $default = Join-Path $PSScriptRoot 'brain-model.json'
-    $path = [string](Resolve-Setting $BrainCatalog $Context.Cfg 'brainCatalog' $default)
-    return @{ Spec = (Get-BrainCatalog -Path $path); Custom = ($path -ne $default) }
+    $path = [string](Resolve-Setting $BrainCatalog $Context.Cfg 'brainCatalog' $null)
+    if ($path -ne '' -and $path -ne $default) { return @{ Spec = (Get-BrainCatalog -Path $path); Custom = $true; Model = 'custom' } }
+    $model = Get-BrainChoice -Context $Context -Install:$Install
+    if ($null -eq $model) { $model = 'bonsai' }
+    $file = 'brain-model.json'; if ($model -eq 'lfm') { $file = 'brain-model-lfm25.json' }
+    return @{ Spec = (Get-BrainCatalog -Path (Join-Path $PSScriptRoot $file)); Custom = $false; Model = $model }
+}
+
+function Get-BrainServer {
+    # The llama-server.exe the model needs and the pin of its SHA256SUMS.txt: the fork's (Bonsai) or mainline's (LFM2.5).
+    param($Context, $Spec, [bool]$Required)
+    if ($Spec.Engine -eq 'mainline') {
+        $exe = Find-Tool -Given ([string](Resolve-Setting $LlamaServerMainline $Context.Cfg 'llamaServerMainline' $null)) -Name 'llama-server-mainline' -Required $Required `
+            -Hint 'Give it with -LlamaServerMainline or llamaServerMainline in the config file: the llama-server.exe built from mainline llama.cpp by the CI job "local brain" (variant mainline, design document, section 16.10).'
+        return @{ Exe = $exe; Pin = [string](Resolve-Setting $null $Context.Cfg 'llamaServerMainlineSha256' $null); Engine = 'mainline' }
+    }
+    return @{ Exe = (Get-LlamaServerPath -Context $Context -Required $Required); Pin = [string](Resolve-Setting $null $Context.Cfg 'llamaServerSha256' $null); Engine = 'fork' }
 }
 
 function Get-BrainProbeSpec {
@@ -727,16 +760,22 @@ function Get-BrainOffer {
     # One line, only when this PC qualifies and no brain is installed yet. Nothing else; no download.
     param($Context)
     $ram = Get-PhysicalRamBytes
-    if ($null -eq $ram -or -not (Test-BrainRam -Bytes $ram)) { return $null }
+    if ($null -eq $ram) { return $null }
     if (Test-Path -LiteralPath $Context.BrainState) { return $null }
+    $choice = Get-BrainChoice -Context $Context -Install
+    if ($null -eq $choice -or $ram -lt (Get-BrainModelMinRam -Model $choice)) { return $null }
+    $s = Get-BrainSpec -Context $Context -Install
     # Offered only when there is something to run it with: a llama-server.exe that is the pinned build (or the person's own,
     # unpinned) and that starts. Otherwise the offer would send the person to a command that stops at its first step.
-    $exe = Get-LlamaServerPath -Context $Context -Required $false
-    if (-not $exe) { return $null }
-    $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $Context.Cfg 'llamaServerSha256' $null))
+    $server = Get-BrainServer -Context $Context -Spec $s.Spec -Required $false
+    if (-not $server.Exe) { return $null }
+    $bin = Test-BrainBinary -ExePath $server.Exe -Pin $server.Pin
     if (-not $bin.Ok) { return $null }
-    if (-not (Test-LlamaServerRuns -ExePath $exe -TempDir $Context.TempDir).Ok) { return $null }
-    return 'A local brain is available for this PC: freeduet.ps1 brain install, about 6 GB.'
+    if (-not (Test-LlamaServerRuns -ExePath $server.Exe -TempDir $Context.TempDir).Ok) { return $null }
+    $line = "A local brain is available for this PC: freeduet.ps1 brain install, about $([math]::Round($s.Spec.Size / 1e9, 1)) GB ($($s.Spec.Name))."
+    $licence = Get-BrainLicenceSentence -Model $s.Model
+    if ($licence) { $line += " $licence" }
+    return $line
 }
 
 function Get-BrainLine {
@@ -769,7 +808,7 @@ function Get-BrainLine {
 function Start-BrainPart {
     # Starts the brain as one more recorded child and connects the llamacpp card. A brain that cannot start NEVER stops
     # FreeDuet: it says why and goes on without it. Returns a sentence.
-    param($Context, $State, $Map, [string]$LlamaExe)
+    param($Context, $State, $Map)
     $b = Read-BrainState -Path $Context.BrainState
     if ($null -eq $b -or -not $b.enabled) { return $null }
     $skip = { param($why) return "brain: not started. $why" }
@@ -783,9 +822,10 @@ function Start-BrainPart {
         if ($b.sha256 -ne $spec.Sha256 -or [int64]$b.size -ne $item.Length -or [int64]$b.lastWriteTicks -ne $item.LastWriteTimeUtc.Ticks) {
             return (& $skip 'The model file is not the one that was checked. Run: freeduet.ps1 brain verify (or brain install)')
         }
-        if (-not $LlamaExe) { return (& $skip 'No llama-server.exe was given. Use -LlamaServer or llamaServer in the config file.') }
-        $pin = [string](Resolve-Setting $null $Context.Cfg 'llamaServerSha256' $null)
-        $binary = Test-BrainBinary -ExePath $LlamaExe -Pin $pin
+        $server = Get-BrainServer -Context $Context -Spec $spec -Required $false
+        $LlamaExe = $server.Exe
+        if (-not $LlamaExe) { return (& $skip 'No llama-server.exe was given for this model. Use -LlamaServer (Bonsai) or -LlamaServerMainline (LFM2.5), or the same names in the config file.') }
+        $binary = Test-BrainBinary -ExePath $LlamaExe -Pin $server.Pin
         if (-not $binary.Ok) { return (& $skip "llama-server.exe is not the pinned build: $($binary.Detail).") }
         $why = Test-BrainPortAllowed -Port $Context.BrainPort -Own @($Context.ServerPort, $Context.PostgresPort, $Context.AgentPort)
         if ($null -ne $why) { return (& $skip $why) }
@@ -796,7 +836,7 @@ function Start-BrainPart {
         $threads = Resolve-BrainThreads -Override ([int](Resolve-Setting $BrainThreads $Context.Cfg 'brainThreads' 0)) -Cores $cores -Logical $logical
         $out = Join-Path $Context.LogDir 'brain.out.log'
         $err = Join-Path $Context.LogDir 'brain.err.log'
-        $process = Start-Child -Exe $LlamaExe -ArgumentList (Get-BrainArgs -ModelPath $model -Threads $threads -Port $Context.BrainPort -Alias $spec.Alias) `
+        $process = Start-Child -Exe $LlamaExe -ArgumentList (Get-BrainArgs -ModelPath $model -Threads $threads -Port $Context.BrainPort -Alias $spec.Alias -Engine $spec.Engine) `
             -WorkingDirectory (Split-Path -Parent $LlamaExe) -Environment (Get-BrainEnv -TempDir $Context.TempDir) -OutLog $out -ErrLog $err
         $State['brain'] = Get-ProcessIdentity -Process $process
         $State['ports']['brain'] = $Context.BrainPort
@@ -842,36 +882,48 @@ function Invoke-Brain {
             $r = Get-BrainLine -Context $ctx -State $state
             Say $r.Line
             $ram = Get-PhysicalRamBytes
-            if ($null -ne $ram) { Say ("  this PC: {0:n1} GB of RAM, {1}" -f ($ram / 1e9), $(if (Test-BrainRam -Bytes $ram) { 'enough for the brain (16 GB or more)' } else { 'below the 16 GB the brain asks for (brain install -Force is your own choice)' })) }
-            $exe = Get-LlamaServerPath -Context $ctx -Required $false
-            if ($null -ne $exe) { $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null)); Say "  program: $exe ($($bin.Detail))" }
+            $sp = Get-BrainSpec -Context $ctx
+            if ($null -ne $ram) {
+                $word = switch (Resolve-BrainModel -Bytes $ram -Override '') { 'lfm' { 'LFM2.5-24B-A2B (32 GB or more)' } 'bonsai' { 'Bonsai-2-27B (16 to 31 GB)' } default { 'none: below the 16 GB the brain asks for (brain install -Force is your own choice)' } }
+                Say ("  this PC: {0:n1} GB of RAM, brain by memory: {1}; this one: {2}" -f ($ram / 1e9), $word, $sp.Model)
+            }
+            $server = Get-BrainServer -Context $ctx -Spec $sp.Spec -Required $false
+            if ($null -ne $server.Exe) { $bin = Test-BrainBinary -ExePath $server.Exe -Pin $server.Pin; Say "  program: $($server.Exe) ($($bin.Detail))" }
             if ((Get-BrainSpec -Context $ctx).Custom) { Say '  model: from your own catalogue (-BrainCatalog), not the pinned one' 'Yellow' }
         }
         'probe' {
-            $exe = Get-LlamaServerPath -Context $ctx -Required $true
-            $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null))
+            $sp = Get-BrainSpec -Context $ctx
+            $server = Get-BrainServer -Context $ctx -Spec $sp.Spec -Required $true
+            $exe = $server.Exe
+            $bin = Test-BrainBinary -ExePath $exe -Pin $server.Pin
             if (-not $bin.Ok) { throw "llama-server.exe is not the pinned build: $($bin.Detail)." }
             if (-not $bin.Pinned) { Say "  program: $exe is UNVERIFIED ($($bin.Detail))" 'Yellow' }
             $probeSpec = Get-BrainProbeSpec -Context $ctx
             if ($probeSpec.Custom) { Say '  test model: from your own catalogue (brainProbeCatalog), not the shipped one' 'Yellow' }
-            $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+            $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir -Engine $sp.Spec.Engine
             if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail))." }
             Say "The test passed: $($load.Detail)" 'Green'
         }
         'install' {
             $ram = Get-PhysicalRamBytes
+            $s = Get-BrainSpec -Context $ctx -Install
+            $spec = $s.Spec
             if (-not $Force) {
-                if ($null -eq $ram) { throw 'The memory of this PC could not be read, so the local brain is not offered. Use -Force if you know it has 16 GB or more.' }
-                if (-not (Test-BrainRam -Bytes $ram)) { throw ("This PC has {0:n1} GB of RAM. The local brain needs 16 GB or more, so it is not offered here. -Force installs it anyway, as your own choice." -f ($ram / 1e9)) }
+                if ($null -eq $ram) { throw 'The memory of this PC could not be read, so the local brain is not offered. Use -Force if you know it has enough (16 GB for Bonsai-2-27B, 32 GB for LFM2.5-24B-A2B).' }
+                $want = Get-BrainChoice -Context $ctx -Install
+                if ($null -eq $want) { throw ("This PC has {0:n1} GB of RAM. The local brain needs 16 GB or more, so it is not offered here. -Force installs it anyway, as your own choice." -f ($ram / 1e9)) }
+                $need = Get-BrainModelMinRam -Model $want
+                if ($ram -lt $need) { throw ("This PC has {0:n1} GB of RAM. {1} needs {2:n0} GB or more. Use -BrainModel bonsai, or -Force as your own choice." -f ($ram / 1e9), $spec.Name, ($need / 1e9)) }
             }
-            $exe = Get-LlamaServerPath -Context $ctx -Required $true
-            $bin = Test-BrainBinary -ExePath $exe -Pin ([string](Resolve-Setting $null $ctx.Cfg 'llamaServerSha256' $null))
+            $licence = Get-BrainLicenceSentence -Model $s.Model
+            if ($licence) { Say "  licence: $licence" 'Yellow' }
+            $server = Get-BrainServer -Context $ctx -Spec $spec -Required $true
+            $exe = $server.Exe
+            $bin = Test-BrainBinary -ExePath $exe -Pin $server.Pin
             if (-not $bin.Ok) { throw "llama-server.exe is not the pinned build: $($bin.Detail)." }
             $runs = Test-LlamaServerRuns -ExePath $exe -TempDir $ctx.TempDir
             if (-not $runs.Ok) { throw "llama-server.exe does not run on this PC: $($runs.Detail)" }
             Say "  program: $exe ($($runs.Detail); $($bin.Detail))"
-            $s = Get-BrainSpec -Context $ctx
-            $spec = $s.Spec
             $why = Test-BrainPortAllowed -Port $ctx.BrainPort -Own @($ctx.ServerPort, $ctx.PostgresPort, $ctx.AgentPort)
             if ($null -ne $why) { throw $why }
             New-Folder $ctx.BrainDir
@@ -883,7 +935,7 @@ function Invoke-Brain {
             if (-not (Test-Path -LiteralPath $model)) {
                 $probeSpec = Get-BrainProbeSpec -Context $ctx
                 if ($probeSpec.Custom) { Say '  test model: from your own catalogue (brainProbeCatalog), not the shipped one' 'Yellow' }
-                $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir
+                $load = Invoke-BrainProbe -ExePath $exe -Spec $probeSpec.Spec -Directory (Join-Path $ctx.BrainDir 'probe') -TempDir $ctx.TempDir -LogDir $ctx.LogDir -Engine $spec.Engine
                 if (-not $load.Ok) { throw "llama-server.exe cannot load a model on this PC ($($load.Detail)). Nothing was downloaded." }
                 Say "  test: $($load.Detail)"
             }
@@ -897,7 +949,7 @@ function Invoke-Brain {
             $item = Get-Item -LiteralPath $model
             $enabled = ($null -ne $b -and $b.enabled)
             Save-BrainState -Path $ctx.BrainState -State @{ enabled = $enabled; port = $ctx.BrainPort; file = $spec.File; alias = $spec.Alias; sha256 = $spec.Sha256; size = $item.Length
-                lastWriteTicks = $item.LastWriteTimeUtc.Ticks; installedUtc = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; custom = $s.Custom }
+                lastWriteTicks = $item.LastWriteTimeUtc.Ticks; installedUtc = (Get-Date).ToUniversalTime().ToString('s') + 'Z'; custom = $s.Custom; model = $s.Model }
             Say 'The model is installed and its SHA-256 matches. Next: freeduet.ps1 brain on' 'Green'
         }
         'verify' {
@@ -920,7 +972,7 @@ function Invoke-Brain {
             Say 'The brain is on. It starts with FreeDuet.' 'Green'
             if ($null -ne $state -and (Test-OurProcess -Entry $state.agent)) {
                 $table = ConvertTo-StateTable -State $state
-                $line = Start-BrainPart -Context $ctx -State $table -Map $ctx.EnvMap -LlamaExe (Get-LlamaServerPath -Context $ctx -Required $false)
+                $line = Start-BrainPart -Context $ctx -State $table -Map $ctx.EnvMap
                 Say "  $line"
             } else { Say '  FreeDuet is not running; the next start runs it.' }
         }
