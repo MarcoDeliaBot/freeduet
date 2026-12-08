@@ -6,7 +6,22 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **A local model as a member (D308, PR #822).** A member can run on a local server in the OpenAI format through the `llamacpp` card (keyless, on this machine); two turns of the writer ran on it on 8 December 2026 (the maintainer's PC under WSL2). Not run live beyond those turns.
+- **Dax, the markets member, phase 1 (D309, PR #824).** A paper-money member with his own ledger and three tools; no tool places a real order. Not run live.
+- **Native Windows, phase 4b, first slice (D310, PR #823).** A browser-only computer for each member on a PC with no Docker. Not run on a real PC.
+- **Native Windows: Microsoft Edge when Chrome is missing (D314, PR #830).** Chrome stays first; Edge is used only when Chrome is not installed. Not run on a real PC.
+- **The local brain by PC memory (D312, PR #827).** LFM2.5-24B-A2B on PCs with 32 GB of RAM or more, Bonsai-2-27B on 16 to 31 GB. On 8 December 2026 the writer's turns ran on LFM2.5 on the maintainer's CPU-only PC under WSL2; not run on Windows.
+
+### Changed
+
+- **The local-model member turn (D313, PR #831).** The prompt keeps the same start between turns so a local server can reuse it, the writer writes a clear request at once, and the closing report's labels follow the reply's language. Not run live with LFM2.5.
+- **Readable engine names on the Dashboard and the Engines page (D311, PR #825).** Engine names and the savings amounts follow the app's language, and "Connect your AI" describes Grok and OpenAI as paid cards with a monthly cap. Built and tested; not run live.
+
+### Security
+
+- **The worker secret leaves the command line of `scripts/start.sh` (D315, PR #829).** The probe passes the secret in a private config file (mode 600) instead of as a command-line argument. Tested in CI; not run on the maintainer's computer.
 
 ## [0.2.4] - 2026-12-07
 
