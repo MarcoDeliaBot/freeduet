@@ -78,7 +78,7 @@ export type DaxDependencies = {
   }) => { model: string | null; engine: string | null } | null;
 };
 
-const REFUSED_ARGUMENTS = `${REFUSAL_MARKER} Check the arguments. paper_order takes the instrument (for example BTCUSDT), the side (buy or sell), the quantity of the coin, and your decision_note. It is spot only, with no leverage and no short selling. Nothing was recorded.`;
+const REFUSED_ARGUMENTS = `${REFUSAL_MARKER} Check the arguments. paper_order takes the instrument (for example BTCUSDT), the side (buy or sell), the quantity of the coin, and your decision_note. It is spot only, with no leverage and no short selling. Nothing was filled; the refusal is in the log.`;
 
 const inputLine = z
   .object({

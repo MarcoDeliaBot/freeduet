@@ -341,6 +341,22 @@ describe("market_snapshot's source: timestamps, no network", () => {
     ).toContain("smallest");
   });
 
+  test("a sale of dust with nothing held is not a close: it is refused", () => {
+    const empty = bookOf([]);
+    const tiny = fillOrder("sell", 1e-9, 100);
+    expect(checkLimits("sell", "SOLUSDT", 1e-9, tiny, empty, 0)).not.toBeNull();
+    expect(
+      checkLimits(
+        "sell",
+        "SOLUSDT",
+        1e-12,
+        fillOrder("sell", 1e-12, 100),
+        empty,
+        0,
+      ),
+    ).not.toBeNull();
+  });
+
   test("an unusable answer is an error the tool turns into a sentence, never a made-up price", async () => {
     const source = publicMarketSource(async () => ({
       ok: true,

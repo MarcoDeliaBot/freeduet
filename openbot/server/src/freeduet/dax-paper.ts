@@ -205,7 +205,7 @@ export function checkLimits(
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the paper limit is ${PAPER_LIMITS.maxOrderNotional} USDT per order. Ask for a smaller quantity.`;
   // A sale that closes the whole position is never held back by the minimum: dust must be closable.
   const closesPosition =
-    side === "sell" && Math.abs(quantity - held) <= EPSILON;
+    side === "sell" && held > EPSILON && Math.abs(quantity - held) <= EPSILON;
   if (fill.notional < PAPER_LIMITS.minOrderNotional && !closesPosition)
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the smallest paper order is ${PAPER_LIMITS.minOrderNotional} USDT.`;
   if (side === "sell") return null;

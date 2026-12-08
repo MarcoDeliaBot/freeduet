@@ -22,6 +22,7 @@ import {
   headline,
   memberUsage,
   nextRoutine,
+  savedToday,
   tokensToday,
 } from "@/freeduet/dashboard-model";
 import type {
@@ -29,6 +30,8 @@ import type {
   TokenRow,
   TokenUsage,
 } from "@/freeduet/engines-tokens-text";
+import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
+import { createTranslator } from "@/freeduet/i18n/translate";
 import { settleReactWork } from "./settle-react-work";
 
 /** The Dashboard (D154, stage 1): each card shows what the app's reads return, says "not available" when a read fails, and links to Engines. */
@@ -262,6 +265,107 @@ test("no turn counted yet says so instead of zero", async () => {
       "No turn has been counted",
     ),
   );
+});
+
+test("the engine lines name each engine as the Engines page does, with the state word in the person's language", () => {
+  const it = createTranslator(SOURCE, CATALOGS, "it");
+  const reading = {
+    reason: null,
+    engines: [
+      {
+        id: "google-paid-member",
+        name: "google-paid-member",
+        kind: "openai-compatible",
+        state: "signed_out",
+        until: null,
+        refusal: null,
+      },
+      {
+        id: "local-models",
+        name: "local-models",
+        kind: "other",
+        state: "ready",
+        until: null,
+        refusal: null,
+      },
+    ],
+  };
+  const lines = engineLines(reading as never, usage, it);
+  expect(lines?.[0]?.name).toBe("Google AI (paid)");
+  expect(lines?.[0]?.note).toContain("Disconnesso");
+  expect(lines?.[0]?.note).not.toContain("Signed out");
+  expect(lines?.[1]?.name).toBe("local-models");
+  expect(engineLines(reading as never, usage)?.[0]?.note).toContain(
+    "Signed out",
+  );
+});
+
+test("the savings card writes its money and its tokens in the person's language", () => {
+  const it = createTranslator(SOURCE, CATALOGS, "it");
+  const saved = savedToday(
+    {
+      ...usage,
+      rows: [
+        row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+      ],
+    },
+    "eur",
+    it,
+    "it",
+  );
+  expect(saved.detail).toBe("1,2M token");
+  expect(saved.amount).toContain("€");
+  expect(saved.amount).toMatch(/\d,\d\d/);
+  const english = savedToday(
+    {
+      ...usage,
+      rows: [
+        row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+      ],
+    },
+    "eur",
+  );
+  expect(english.detail).toBe("1.2M tokens");
+});
+
+test("the engine and member values use the person's language (a decimal comma in Italian)", () => {
+  const it = createTranslator(SOURCE, CATALOGS, "it");
+  const italianLines = engineLines(
+    {
+      reason: null,
+      engines: [
+        {
+          id: "google-paid-member",
+          name: "google-paid-member",
+          kind: "openai-compatible",
+          state: "ready",
+          until: null,
+          refusal: null,
+        },
+      ],
+    } as never,
+    {
+      ...usage,
+      engines: [
+        row(null, "google-paid-member", "metered", counts(1_000_000, 200_000)),
+      ],
+    },
+    it,
+    "it",
+  );
+  expect(italianLines?.[0]?.value).toBe("1,2M");
+  expect(
+    memberUsage(
+      {
+        ...usage,
+        rows: [
+          row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+        ],
+      },
+      (id) => id,
+      "it",
+    )[0]?.value,
+  ).toBe("1,2M");
 });
 
 test("the model: headline, routine, per-member share", () => {
