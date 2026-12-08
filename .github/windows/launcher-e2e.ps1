@@ -420,7 +420,11 @@ if (-not $SkipComputers) {
   Check '/api/capabilities says computers: true and computerKind: browser-only' { $j = $ccaps.Body | ConvertFrom-Json; ($ccaps.Code -eq 200) -and ($j.computers -eq $true) -and ($j.computerKind -eq 'browser-only') }
   $csetup = Get-Http -Url "$cserver/api/openduet/setup" -Headers $ccookie
   Write-Host "setup page (computer row): $(([regex]::Matches([string]$csetup.Body, '.{0,200}[Cc]omputer.{0,300}') | Select-Object -First 3 | ForEach-Object { $_.Value }) -join ' ... ')"
-  Check 'the setup page names browser-only computers, with no shell, and no longer says there is no computer' { ($csetup.Code -eq 200) -and ($csetup.Body -like '*browser-only computers*') -and ($csetup.Body -notlike '*has no computer for the team yet*') }
+  Check 'the setup page''s computer row is ready (nothing running yet is idle, which reads ready), names browser-only computers with no shell, and no longer says there is no computer' {
+    $row = $null
+    if ($csetup.Code -eq 200) { $row = @(($csetup.Body | ConvertFrom-Json).checklist.rows | Where-Object { $_.id -eq 'computer' })[0] }
+    ($null -ne $row) -and ($row.status -eq 'ready') -and ($row.detail -like '*browser-only computers*') -and ($row.detail -like '*no shell*') -and ($csetup.Body -notlike '*has no computer for the team yet*')
+  }
   Check 'the supervisor refuses a caller without its secret' { (Get-Http -Url "$csup/computers").Code -eq 401 }
   $listed = Get-Http -Url "$csup/computers" -Headers $auth
   Check 'nothing runs at start: no member has a computer and there is no chrome.exe below the supervisor' { ($listed.Code -eq 200) -and (@(($listed.Body | ConvertFrom-Json).computers).Count -eq 0) -and (@(Get-Tree @([int]$cstate.computers.pid) | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'chrome' }).Count -eq 0) }

@@ -461,6 +461,18 @@ function Invoke-Start {
         Start-Postgres -Settings $settings -Context $ctx
         Invoke-Migrations -Settings $settings -Context $ctx -Map $map
 
+        # D310: before the server, which asks the computers' supervisor once at its own start for the setup page's computer row
+        # and keeps that answer until a recheck; a supervisor that is not up yet made the row say the service did not answer.
+        if (Test-ComputersEnabled -Settings $settings) {
+            New-Folder (Join-Path $ctx.DataDir 'computers')
+            $supervisor = Start-Part -Context $ctx -Settings $settings -State $state -Name 'computers' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'supervisor') `
+                -ArgumentList @('--no-env-file', 'src/native.ts') -Environment (Get-ComputersEnv -Settings $settings -Map $map)
+            $took = Wait-Http -Url "http://127.0.0.1:$($settings.ComputersPort)/health" -Seconds 30 -Process $supervisor
+            if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'computers.err.log'); Show-LogTail (Join-Path $ctx.LogDir 'computers.out.log'); throw "The computers' supervisor did not answer on port $($settings.ComputersPort) (logs in $($ctx.LogDir))." }
+            Say "  computers: browser-only, started on demand (supervisor on port $($settings.ComputersPort), idle stop after 15 minutes)"
+        } else {
+            Say "  computers: none ($($settings.Computers.Reason))" 'Yellow'
+        }
         $serverUrl = "http://127.0.0.1:$($settings.ServerPort)"
         $server = Start-Part -Context $ctx -Settings $settings -State $state -Name 'server' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'server') `
             -ArgumentList @('--no-env-file', 'src/production-entry.ts') -Environment (Get-ServerEnv -Settings $settings -Map $map)
@@ -479,16 +491,6 @@ function Invoke-Start {
         $took = Wait-Http -Url "http://127.0.0.1:$($settings.AgentPort)/health" -Seconds 60 -Process $agent
         if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'agent.err.log'); throw "agent-freeduet did not answer on port $($settings.AgentPort) (logs in $($ctx.LogDir))." }
         Say "  agent-freeduet: answering after $took s (port $($settings.AgentPort))"
-        if (Test-ComputersEnabled -Settings $settings) {
-            New-Folder (Join-Path $ctx.DataDir 'computers')
-            $supervisor = Start-Part -Context $ctx -Settings $settings -State $state -Name 'computers' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'supervisor') `
-                -ArgumentList @('--no-env-file', 'src/native.ts') -Environment (Get-ComputersEnv -Settings $settings -Map $map)
-            $took = Wait-Http -Url "http://127.0.0.1:$($settings.ComputersPort)/health" -Seconds 30 -Process $supervisor
-            if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'computers.err.log'); Show-LogTail (Join-Path $ctx.LogDir 'computers.out.log'); throw "The computers' supervisor did not answer on port $($settings.ComputersPort) (logs in $($ctx.LogDir))." }
-            Say "  computers: browser-only, started on demand (supervisor on port $($settings.ComputersPort), idle stop after 15 minutes)"
-        } else {
-            Say "  computers: none ($($settings.Computers.Reason))" 'Yellow'
-        }
         $brainLine = Start-BrainPart -Context $ctx -State $state -Map $map -LlamaExe (Get-LlamaServerPath -Context $ctx -Required $false)
         if ($brainLine) { Say "  $brainLine" $(if ($brainLine -like 'brain: not started*') { 'Yellow' } else { 'Gray' }) }
         if (-not $settings.Claude) { Say '  claude: no claude.exe was given or found, so members will say Claude Code is not installed. Give -Claude.' 'Yellow' }

@@ -147,10 +147,12 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/health") {
     return Response.json({ status: "ok", native: true });
   }
-  if (!authorised(
+  if (
+    !authorised(
       request.headers.get("authorization") ?? undefined,
       supervisorSecret,
-    )) {
+    )
+  ) {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
   if (url.pathname === "/computers" && request.method === "GET") {
