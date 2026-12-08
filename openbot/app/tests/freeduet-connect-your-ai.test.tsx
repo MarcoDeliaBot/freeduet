@@ -198,7 +198,8 @@ describe("the seven tiles", () => {
     expect(words("claude")).toContain("4 clicks + a terminal");
     expect(words("chatgpt")).toContain("Not available yet");
     expect(words("gemini")).toContain("3 clicks + 1 paste");
-    expect(words("grok")).toContain("Not available yet");
+    expect(words("grok")).toContain("On the Engines page");
+    expect(words("grok")).not.toContain("Not available yet");
     expect(words("glm")).toContain("2 clicks + 1 paste");
     expect(words("free")).toContain("Free");
     expect(words("free")).toContain("2 clicks");
@@ -212,7 +213,7 @@ describe("the seven tiles", () => {
       "4 clicks + a terminal",
       "Not available yet",
       "3 clicks + 1 paste",
-      "Not available yet",
+      "On the Engines page",
       "2 clicks + 1 paste",
       "2 clicks",
       "Not available yet",
@@ -238,11 +239,21 @@ describe("a tile with no flow built says so and offers nothing to press", () => 
     expect(chosen.textContent).toContain("nothing is stored");
   });
 
-  test("Grok says what a key could run, and does not claim more", async () => {
+  test("ChatGPT says an OpenAI API key works as a paid card with a monthly cap", async () => {
+    const view = draw(reading());
+    const chosen = await pick(view, "chatgpt");
+    expect(chosen.textContent).toContain("OpenAI API key");
+    expect(chosen.textContent).toContain("paid card");
+    expect(chosen.textContent).toContain("monthly cap");
+  });
+
+  test("Grok says it is a paid card with a monthly cap on the Engines page, and no longer says it cannot be stopped", async () => {
     const view = draw(reading());
     const chosen = await pick(view, "grok");
-    expect(chosen.textContent).toContain("light assistants only");
-    expect(chosen.textContent).toContain("has not been tried with Claude Code");
+    expect(chosen.textContent).toContain("paid card");
+    expect(chosen.textContent).toContain("monthly cap");
+    expect(chosen.textContent).not.toContain("cannot yet stop");
+    expect(chosen.textContent).not.toContain("light assistants only");
   });
 });
 

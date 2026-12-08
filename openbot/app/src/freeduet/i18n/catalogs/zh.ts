@@ -4048,6 +4048,7 @@ export const zh: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} 次点击 + 一个终端",
   "connect.count.one": "1 次点击",
   "connect.count.soon": "暂不可用",
+  "connect.count.elsewhere": "在“引擎”页",
   "connect.claude.line": "使用你的 Claude 套餐。",
   "connect.claude.s1": "复制命令，在运行 FreeDuet 的电脑上的终端里执行。",
   "connect.claude.s2": "在 Claude 自己的页面登录。FreeDuet 看不到你的密码。",
@@ -4057,7 +4058,7 @@ export const zh: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude 已连接。",
   "connect.chatgpt.line": "使用你的 ChatGPT 套餐。",
   "connect.chatgpt.note":
-    "还没有能驱动团队成员的 ChatGPT 引擎，所以没有可登录的内容，也不会保存任何东西。现在请先选别的。",
+    "还没有能驱动团队成员的 ChatGPT 引擎，所以没有可登录的内容，也不会保存任何东西。OpenAI 的 API 密钥则是另一回事：它在“引擎”页作为带月度上限的付费卡片使用。现在请先选别的。",
   "connect.chatgpt.soon": "ChatGPT 暂不可用。",
   "connect.gemini.line": "使用 Google AI Studio 的密钥。",
   "connect.gemini.s1": "打开 Google AI Studio，创建一个密钥。",
@@ -4067,9 +4068,9 @@ export const zh: Catalog<typeof EN> = {
     "Gemini 回答轻量助手。只有你在“引擎”页面勾选某位成员，该成员才会使用它。",
   "connect.grok.line": "使用 xAI 的密钥。",
   "connect.grok.note":
-    "Grok 密钥是付费的。因为 xAI 的 Claude 格式地址没有用 Claude Code 试过，它只能运行轻量助手。在能执行月度上限之前保持关闭。",
+    "Grok 密钥是付费的。它的卡片在“引擎”页，开启前保持关闭；达到你设定的月度上限时会停止。",
   "connect.grok.soon":
-    "Grok 暂不可用。它的密钥卡片在“引擎”页，处于关闭状态：FreeDuet 还不能把付费引擎限制在你设定的月度上限内。",
+    "Grok 是“引擎”页上的一张付费卡片。在那里填入密钥并设置月度上限：达到上限时一轮对话会停止，每日上限是月度上限的十分之一。已经做好，但还没有实际运行过。",
   "connect.glm.line": "使用 Z.ai 的密钥。",
   "connect.glm.s1": "在 Z.ai 的通用 API 上创建密钥。不使用 Coding Plan。",
   "connect.glm.s2": "粘贴密钥并点“保存”。保存时会一并测试。",

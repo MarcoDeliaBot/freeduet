@@ -4484,6 +4484,7 @@ export const ja: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} クリック + ターミナル",
   "connect.count.one": "1 クリック",
   "connect.count.soon": "まだ使えません",
+  "connect.count.elsewhere": "エンジンのページで",
   "connect.claude.line": "Claude のプランを使います。",
   "connect.claude.s1":
     "コマンドをコピーして、FreeDuet が動いているコンピューターのターミナルで実行します。",
@@ -4495,7 +4496,7 @@ export const ja: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude はつながっています。",
   "connect.chatgpt.line": "ChatGPT のプランを使います。",
   "connect.chatgpt.note":
-    "チームのメンバーを動かせる ChatGPT エンジンはまだないので、サインインするものも保存されるものもありません。今は別のタイルを選んでください。",
+    "チームのメンバーを動かせる ChatGPT エンジンはまだないので、サインインするものも保存されるものもありません。OpenAI の API キーは別物で、エンジンのページで月の上限つきの有料カードとして使えます。今は別のタイルを選んでください。",
   "connect.chatgpt.soon": "ChatGPT はまだ使えません。",
   "connect.gemini.line": "Google AI Studio のキーを使います。",
   "connect.gemini.s1": "Google AI Studio を開いて、キーを作ります。",
@@ -4506,9 +4507,9 @@ export const ja: Catalog<typeof EN> = {
     "Gemini は軽いアシスタントに答えます。メンバーが使うのは、「エンジン」ページでそのメンバーにチェックを入れたときだけです。",
   "connect.grok.line": "xAI のキーを使います。",
   "connect.grok.note":
-    "Grok のキーは有料です。xAI の Claude 形式のアドレスは Claude Code で試していないため、軽いアシスタントだけを動かせます。月の上限を守れるようになるまでオフのままです。",
+    "Grok のキーは有料です。カードはエンジンのページにあり、オンにするまでオフです。設定した月の上限で止まります。",
   "connect.grok.soon":
-    "Grok はまだ利用できません。キーのカードはエンジンのページにあり、オフです。FreeDuet は、あなたが決めた月の上限で有料エンジンを止める仕組みがまだありません。",
+    "Grok はエンジンのページで使える有料カードです。そこにキーを入れて月の上限を設定してください。上限に達するとやりとりが止まり、1日の上限はその10分の1です。作られていますが、まだ実際に動かしたことはありません。",
   "connect.glm.line": "Z.ai のキーを使います。",
   "connect.glm.s1":
     "Z.ai の一般 API でキーを作ります。Coding Plan は使いません。",

@@ -4,7 +4,7 @@ import { DuetCard } from "@/components/duet/kit";
 import { PageSection } from "@/components/layout/page-shell";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { client } from "@/lib/client";
-import type { EnginesReading } from "./engines-text";
+import { type EnginesReading, readableEngineName } from "./engines-text";
 import {
   CURRENCY_STORAGE_KEY,
   type Currency,
@@ -201,7 +201,10 @@ export function EngineTokens({ reading }: { reading: EnginesReading }) {
   });
   const agents = useQuery(agentListQueryOptions());
   const engineName = (id: string) =>
-    reading.engines.find((engine) => engine.id === id)?.name ?? id;
+    readableEngineName(
+      id,
+      reading.engines.find((engine) => engine.id === id)?.name ?? id,
+    );
   const memberName = (id: string | null) =>
     id === null
       ? t("engines.tokens.allMembers")
