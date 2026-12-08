@@ -191,16 +191,15 @@ export function checkLimits(
 ): string | null {
   if (ordersLast24h >= PAPER_LIMITS.maxOrdersPer24h)
     return `At most ${PAPER_LIMITS.maxOrdersPer24h} orders in 24 hours. Wait, and decide with what you have.`;
+  const held = book.positions[instrument] ?? 0;
+  // The short sale comes first: it is the more telling refusal when an order is both too big and short.
+  if (side === "sell" && quantity > held + EPSILON)
+    return `That is a short sale: the ledger holds ${held} ${instrument} and the order sells ${quantity}. Short selling is never allowed; sell at most what is held.`;
   if (fill.notional > PAPER_LIMITS.maxOrderNotional)
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the paper limit is ${PAPER_LIMITS.maxOrderNotional} USDT per order. Ask for a smaller quantity.`;
   if (fill.notional < PAPER_LIMITS.minOrderNotional)
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the smallest paper order is ${PAPER_LIMITS.minOrderNotional} USDT.`;
-  const held = book.positions[instrument] ?? 0;
-  if (side === "sell") {
-    if (quantity > held + EPSILON)
-      return `That is a short sale: the ledger holds ${held} ${instrument} and the order sells ${quantity}. Short selling is never allowed; sell at most what is held.`;
-    return null;
-  }
+  if (side === "sell") return null;
   if (fill.notional + fill.fee > book.cash + EPSILON)
     return `Not enough paper cash: ${book.cash.toFixed(2)} USDT is left and the order needs ${(fill.notional + fill.fee).toFixed(2)} USDT with the fee. Borrowing is never allowed.`;
   if ((held + quantity) * fill.fillPrice > PAPER_LIMITS.maxPositionNotional)
