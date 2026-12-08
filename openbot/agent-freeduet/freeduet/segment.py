@@ -88,6 +88,7 @@ from . import (
     delivery_guard,
     handoff_claim_guard,
     iron_rule,
+    report,
     report_guard,
     team_list,
     team_log,
@@ -129,12 +130,17 @@ def _same(a: dict, b: dict) -> bool:
 
 
 class _Text:
-    """Open and close AG-UI text messages: one per CLI message, never two open at once."""
+    """Open and close AG-UI text messages: one per CLI message, never two open at once.
+
+    D313: what the person is shown passes through `report.LiveLocalizer`, which writes a report's labels and outcome word in the language
+    of the reply (a small model closes an Italian reply with "Outcome: done"). Only a line that starts like a label is held back, and
+    only until its end; `close` lets go of it."""
 
     def __init__(self):
         self.ids: dict[str | None, str] = {}
         self.open: str | None = None
         self.last: str | None = None
+        self.language = report.LiveLocalizer()
 
     def id_for(self, cli_id: str | None) -> str:
         if cli_id not in self.ids:
@@ -145,18 +151,21 @@ class _Text:
         message_id = self.id_for(cli_id)
         events = [] if self.open == message_id else [*self.close(), agui.text_start(message_id)]
         self.open = self.last = message_id
-        return [*events, agui.text_content(message_id, text)]
+        shown = self.language.feed(text)
+        return [*events, agui.text_content(message_id, shown)] if shown else events
 
     def close(self) -> list[dict]:
         if self.open is None:
             return []
         closing, self.open = self.open, None
-        return [agui.text_end(closing)]
+        held = self.language.flush()
+        return [*([agui.text_content(closing, held)] if held else []), agui.text_end(closing)]
 
     def append(self, text: str, separator: str = "\n\n") -> list[dict]:
         """`text` at the end of the open message, after `separator` (a blank line); in a new one if none is open."""
         if self.open is not None:
-            return [agui.text_content(self.open, separator + text)]
+            shown = self.language.feed(separator + text) + self.language.flush()  # the separator too: it ends the line before
+            return [agui.text_content(self.open, shown)]
         return self.delta("report-guard", text)
 
 
