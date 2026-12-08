@@ -64,6 +64,33 @@ describe("the configured browser runtime", () => {
     },
   );
 
+  test("local Edge (D314) is the same runtime as local Chrome with another channel: headless, no shell, loopback only", () => {
+    const env = {
+      COMPUTER_BROWSER_BACKEND: "local-chrome",
+      COMPUTER_BROWSER_MODE: "headless",
+    };
+    const chrome = browserRuntimeFromEnv(env, "win32");
+    const edge = browserRuntimeFromEnv(
+      { ...env, COMPUTER_LOCAL_BROWSER: "msedge" },
+      "win32",
+    );
+    expect(edge).toEqual({ ...chrome, channel: "msedge" });
+    expect(edge.allowExec).toBe(false);
+    expect(edge.mode).toBe("headless");
+    expect(edge.hostname).toBe("127.0.0.1");
+    // The setting never names a program, and the managed backend ignores it.
+    expect(() =>
+      browserRuntimeFromEnv(
+        { ...env, COMPUTER_LOCAL_BROWSER: "C:\\x\\evil.exe" },
+        "win32",
+      ),
+    ).toThrow("COMPUTER_LOCAL_BROWSER");
+    expect(
+      browserRuntimeFromEnv({ COMPUTER_LOCAL_BROWSER: "msedge" }, "win32")
+        .channel,
+    ).toBe("chromium");
+  });
+
   test("rejects unknown backends and incompatible local modes", () => {
     expect(() =>
       browserRuntimeFromEnv({ COMPUTER_BROWSER_BACKEND: "cdp" }),

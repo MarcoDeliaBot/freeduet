@@ -139,7 +139,12 @@ export function computerEnvironment(
   );
   for (const [name, value] of Object.entries(options.env)) {
     if (value === undefined) continue;
-    if (wanted.has(name.toUpperCase()) || name.startsWith("EGRESS_PROXY")) {
+    if (
+      wanted.has(name.toUpperCase()) ||
+      name.startsWith("EGRESS_PROXY") ||
+      // Which browser the launcher found (chrome or msedge, D314); the computer refuses any other value.
+      name === "COMPUTER_LOCAL_BROWSER"
+    ) {
       result[name] = value;
     }
   }

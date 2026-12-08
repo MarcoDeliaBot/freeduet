@@ -2,7 +2,7 @@ import { type BrowserMode, browserModeFromEnv } from "./browser-mode";
 
 export type BrowserRuntime = {
   backend: "managed" | "local-chrome";
-  channel: "chromium" | "chrome";
+  channel: "chromium" | "chrome" | "msedge";
   mode: BrowserMode;
   useVirtualDisplay: boolean;
   hostname?: "127.0.0.1";
@@ -21,6 +21,15 @@ export function browserRuntimeFromEnv(
     );
   }
   const local = backend === "local-chrome";
+  /*
+   * Which installed browser a local computer drives (D314): Google Chrome, or Microsoft Edge when the launcher found
+   * no Chrome. Unset means Chrome, as before. Nothing else is accepted, so the value cannot name a program. It does
+   * not apply to the managed backend, which always runs the bundled Chromium.
+   */
+  const localBrowser = env.COMPUTER_LOCAL_BROWSER?.trim() || "chrome";
+  if (localBrowser !== "chrome" && localBrowser !== "msedge") {
+    throw new Error("COMPUTER_LOCAL_BROWSER must be chrome or msedge.");
+  }
   /*
    * Headed wherever a hosted computer runs, which is Linux: a container, a Kubernetes pod, the
    * desktop app's Podman machine. Headless Chromium is the browser bot checks are best at spotting
@@ -42,7 +51,7 @@ export function browserRuntimeFromEnv(
    */
   return {
     backend,
-    channel: local ? "chrome" : "chromium",
+    channel: local ? localBrowser : "chromium",
     mode,
     useVirtualDisplay: platform === "linux" && mode === "headed",
     ...(local ? { hostname: "127.0.0.1" as const } : {}),
