@@ -82,3 +82,8 @@ channels:
     description: Lumi designs interfaces, icons, sprites, backgrounds and launch material, with editable sources and exports.
     permitted_agents: [designer]
     allowed_groups: [all]
+  - id: markets
+    name: Markets
+    description: Dax reads the crypto markets and trades on paper only, with a log you can check.
+    permitted_agents: [markets]
+    allowed_groups: [all]

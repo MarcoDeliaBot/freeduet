@@ -221,7 +221,7 @@ describe("what OpenBot sends agent-freeduet", () => {
   });
 });
 
-describe("the shared rule in the sixteen members' prompts", () => {
+describe("the shared rule in the seventeen members' prompts", () => {
   const agentsFile = fileURLToPath(
     new URL("../../examples/freeduet/agents.yaml", import.meta.url),
   );
@@ -239,9 +239,9 @@ describe("the shared rule in the sixteen members' prompts", () => {
     }));
   }
 
-  test("all sixteen say it, in the same words, right after the first sentence", async () => {
+  test("all seventeen say it, in the same words, right after the first sentence", async () => {
     const rows = await prompts();
-    expect(rows.length).toBe(16);
+    expect(rows.length).toBe(17);
     for (const { id, prompt } of rows) {
       expect({
         id,
@@ -250,7 +250,7 @@ describe("the shared rule in the sixteen members' prompts", () => {
     }
   });
 
-  test("the language part of the shared rules is identical in all sixteen", async () => {
+  test("the language part of the shared rules is identical in all seventeen", async () => {
     const parts = (await prompts()).map(({ prompt }) =>
       prompt.slice(
         prompt.indexOf(START),

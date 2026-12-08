@@ -36,7 +36,7 @@ const initiator = { kind: "person" } as const;
 
 const clock = { value: new Date("2026-12-08T10:00:00.000Z") };
 const market = {
-  prices: { BTCUSDT: 60_000, ETHUSDT: 3_000 } as Record<string, number>,
+  prices: { BTCUSDT: 60_000, ETHUSDT: 3_000, SOLUSDT: 100 } as Record<string, number>,
   down: false,
   reads: 0,
 };

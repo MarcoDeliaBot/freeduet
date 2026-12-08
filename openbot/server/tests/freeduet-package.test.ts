@@ -122,7 +122,7 @@ describe("FreeDuet tenant package", () => {
           (agent) => agent.id === tenantPackage.tenantId,
         )?.name,
       ).toBe("Iris");
-      expect(memberIds.length).toBe(16);
+      expect(memberIds.length).toBe(17);
       expect(tenantPackage.omittedAgentIds).toEqual([]);
       expect(memberIds).toEqual(rows.map((row) => row.id));
 
