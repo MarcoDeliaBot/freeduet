@@ -4578,7 +4578,7 @@ export const pt: Catalog<typeof EN> = {
   "connect.claude.connected": "O Claude está conectado.",
   "connect.chatgpt.line": "Use seu plano do ChatGPT.",
   "connect.chatgpt.note":
-    "Ainda não existe um motor do ChatGPT que consiga fazer um membro da equipe trabalhar, então não há onde entrar e nada é guardado. Por enquanto, escolha outro cartão.",
+    "Ainda não existe um motor do ChatGPT que consiga fazer um membro da equipe trabalhar, então não há onde entrar e nada é guardado. Uma chave da API da OpenAI é outra coisa: ela funciona como um cartão pago com limite mensal, na página Motores. Por enquanto, escolha outro cartão.",
   "connect.chatgpt.soon": "O ChatGPT ainda não está disponível.",
   "connect.gemini.line": "Use uma chave do Google AI Studio.",
   "connect.gemini.s1": "Abra o Google AI Studio e crie uma chave.",
@@ -4589,9 +4589,9 @@ export const pt: Catalog<typeof EN> = {
     "O Gemini responde aos assistentes leves. Um membro da equipe só o usa se você marcar esse membro na página Motores.",
   "connect.grok.line": "Use uma chave da xAI.",
   "connect.grok.note":
-    "Uma chave Grok é paga. Só poderia mover os assistentes leves, porque o endereço em formato Claude da xAI não foi testado com o Claude Code. Fica desligada até se poder fazer cumprir um limite mensal.",
+    "Uma chave Grok é paga. O cartão dela fica na página Motores e está desligado até você ligá-lo; ele para no limite mensal que você define.",
   "connect.grok.soon":
-    "O Grok ainda não está disponível. O cartão da chave está na página Motores, desligado: o FreeDuet ainda não consegue parar um motor pago num limite mensal que você define.",
+    "O Grok é um cartão pago na página Motores. Coloque a chave ali e defina um limite mensal: um turno para quando o limite é atingido, e o limite diário é um décimo dele. Ele está pronto, mas ainda não foi testado ao vivo.",
   "connect.glm.line": "Use uma chave da Z.ai.",
   "connect.glm.s1":
     "Crie uma chave na API geral da Z.ai. O Coding Plan não é usado.",

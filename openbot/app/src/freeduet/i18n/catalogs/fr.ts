@@ -4606,7 +4606,7 @@ export const fr: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude est connecté.",
   "connect.chatgpt.line": "Utilise ton abonnement ChatGPT.",
   "connect.chatgpt.note":
-    "Un moteur ChatGPT capable de faire travailler un membre de l'équipe n'existe pas encore : il n'y a rien où se connecter et rien n'est enregistré. Choisis une autre tuile pour l'instant.",
+    "Un moteur ChatGPT capable de faire travailler un membre de l'équipe n'existe pas encore : il n'y a rien où se connecter et rien n'est enregistré. Une clé d'API OpenAI, c'est autre chose : elle fonctionne comme une carte payante avec un plafond mensuel, sur la page Moteurs. Choisis une autre tuile pour l'instant.",
   "connect.chatgpt.soon": "ChatGPT n'est pas encore disponible.",
   "connect.gemini.line": "Utilise une clé Google AI Studio.",
   "connect.gemini.s1": "Ouvre Google AI Studio et crée une clé.",
@@ -4617,9 +4617,9 @@ export const fr: Catalog<typeof EN> = {
     "Gemini répond aux assistants légers. Un membre de l'équipe ne l'utilise que si tu le coches sur la page Moteurs.",
   "connect.grok.line": "Utilise une clé xAI.",
   "connect.grok.note":
-    "Une clé Grok est payante. Elle ne pourrait faire tourner que les assistants légers, car l'adresse au format Claude de xAI n'a pas été essayée avec Claude Code. Elle reste éteinte tant qu'un plafond mensuel ne peut pas être appliqué.",
+    "Une clé Grok est payante. Sa carte est sur la page Moteurs et reste éteinte tant que tu ne l'allumes pas ; elle s'arrête au plafond mensuel que tu fixes.",
   "connect.grok.soon":
-    "Grok n'est pas encore disponible. Sa carte de clé est sur la page Moteurs, éteinte : FreeDuet ne sait pas encore arrêter un moteur payant à un plafond mensuel que tu fixes.",
+    "Grok est une carte payante sur la page Moteurs. Saisis-y la clé et fixe un plafond mensuel : un tour s'arrête quand le plafond est atteint, et le plafond quotidien en est un dixième. Elle est construite, mais pas encore testée en conditions réelles.",
   "connect.glm.line": "Utilise une clé Z.ai.",
   "connect.glm.s1":
     "Crée une clé sur l'API générale de Z.ai. Le Coding Plan n'est pas utilisé.",

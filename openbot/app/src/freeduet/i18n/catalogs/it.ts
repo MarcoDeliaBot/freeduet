@@ -4511,7 +4511,7 @@ export const it: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude è collegato.",
   "connect.chatgpt.line": "Usa il tuo piano ChatGPT.",
   "connect.chatgpt.note":
-    "Un motore ChatGPT in grado di far lavorare un membro del team non è ancora pronto: non c'è nessun accesso da fare e non viene salvato nulla. Per ora scegli un'altra scheda.",
+    "Un motore ChatGPT in grado di far lavorare un membro del team non è ancora pronto: non c'è nessun accesso da fare e non viene salvato nulla. Una chiave API di OpenAI è un'altra cosa: funziona come scheda a pagamento con un tetto mensile nella pagina Motori. Per ora scegli un'altra scheda.",
   "connect.chatgpt.soon": "ChatGPT non è ancora disponibile.",
   "connect.gemini.line": "Usa una chiave di Google AI Studio.",
   "connect.gemini.s1": "Apri Google AI Studio e crea una chiave.",
@@ -4522,9 +4522,9 @@ export const it: Catalog<typeof EN> = {
     "Gemini risponde agli assistenti leggeri. Un membro del team lo usa solo se lo selezioni nella pagina Motori.",
   "connect.grok.line": "Usa una chiave xAI.",
   "connect.grok.note":
-    "Una chiave Grok è a pagamento. Potrebbe far girare solo gli assistenti leggeri, perché l'indirizzo in formato Claude di xAI non è stato provato con Claude Code. Resta spenta finché non si può far rispettare un tetto mensile.",
+    "Una chiave Grok è a pagamento. La sua scheda è nella pagina Motori ed è spenta finché non la accendi; si ferma al tetto mensile che imposti.",
   "connect.grok.soon":
-    "Grok non è ancora disponibile. La sua scheda chiave è nella pagina Motori, spenta: FreeDuet non sa ancora fermare un motore a pagamento a un tetto mensile che scegli tu.",
+    "Grok è una scheda a pagamento nella pagina Motori. Inserisci lì la chiave e imposta un tetto mensile: un turno si ferma quando il tetto è raggiunto, e il tetto giornaliero è un decimo di quello mensile. È costruita, ma non ancora provata dal vivo.",
   "connect.glm.line": "Usa una chiave Z.ai.",
   "connect.glm.s1":
     "Crea una chiave sull'API generale di Z.ai. Il Coding Plan non viene usato.",

@@ -12,6 +12,7 @@ import type { AgentProfile } from "@/lib/agents/queries";
 import type { BotAttention } from "@/lib/bot-lifecycle/queries";
 import type { RoutinesPage } from "@/lib/routines/queries";
 import { type EnginesReading, enginePill } from "./engines-text";
+import { type ProviderId, PROVIDER_TEXT } from "./engines-providers-text";
 import {
   type Currency,
   compactTokens,
@@ -148,6 +149,7 @@ export function savedToday(
   usage: TokenUsage,
   currency: Currency = "eur",
   t: T = englishT,
+  language = "en",
 ) {
   const saved = savedFor(usage.rows, "today");
   const tokens = saved.inputTokens + saved.outputTokens;
@@ -155,9 +157,13 @@ export function savedToday(
     amount: formatMoney(
       listPriceUsd(saved.inputTokens, saved.outputTokens),
       currency,
+      t,
+      language,
     ),
     detail:
-      savedTokensText(saved) ?? savedTimeText(saved) ?? t("dash.nothingSaved"),
+      savedTokensText(saved, t, language) ??
+      savedTimeText(saved, t) ??
+      t("dash.nothingSaved"),
     any: tokens > 0,
   };
 }
@@ -198,6 +204,17 @@ export function nextRoutine(
   };
 }
 
+/**
+ * The readable name of an engine row (D311). A member or assistant route of a provider card (`google-paid-member`, `openrouter-assist`)
+ * takes the card's own name, as the Engines page writes it (`PROVIDER_TEXT`); any other engine keeps the server's name.
+ */
+export function readableEngineName(id: string, serverName: string): string {
+  const card = id.replace(/-(member|assist)$/, "");
+  return Object.hasOwn(PROVIDER_TEXT, card)
+    ? PROVIDER_TEXT[card as ProviderId].name
+    : serverName;
+}
+
 export type EngineLine = {
   id: string;
   name: string;
@@ -216,7 +233,7 @@ export function engineLines(
     const first = (reading.members ?? []).filter(
       (member) => member.chain[0] === engine.id,
     ).length;
-    const pill = enginePill(engine.state);
+    const pill = enginePill(engine.state, t);
     const counts = usage?.engines.find(
       (row) => row.member === null && row.engine === engine.id,
     )?.today;
@@ -228,7 +245,7 @@ export function engineLines(
       first > 0 ? ` · ${t("dash.firstFor", { count: first })}` : "";
     return {
       id: engine.id,
-      name: engine.name,
+      name: readableEngineName(engine.id, engine.name),
       note: `${pill.label}${firstNote}`,
       value,
       tone:

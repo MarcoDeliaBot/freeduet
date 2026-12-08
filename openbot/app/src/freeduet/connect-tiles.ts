@@ -45,7 +45,7 @@ export type Tile = {
 /**
  * The seven tiles, in the order of the approved preview. The counts are the real ones of what is built, counted from the open
  * page as D125 counts (a click on the tile is the first): Claude is still Claude's own sign-in in a terminal (design section 4's
- * "no paste" flow is phase 3), so it is four clicks and a terminal, not three; ChatGPT, Grok and "Look around first" cannot be done yet, and say so (D286: Grok's key card is a paid card, shown on the Engines page and blocked until FreeDuet can hold it to a cap; "Look around first" is not built).
+ * "no paste" flow is phase 3), so it is four clicks and a terminal, not three; ChatGPT, Grok and "Look around first" cannot be done yet, and say so (D286, D287: Grok's key card is a paid card with a monthly cap, shown on the Engines page; "Look around first" is not built).
  */
 export const TILES: readonly Tile[] = [
   {

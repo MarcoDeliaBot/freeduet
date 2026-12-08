@@ -88,7 +88,7 @@ export function FreeDuetDashboard() {
   const today = usageData && state === "ok" ? tokensToday(usageData, t) : null;
   const saved =
     usageData && state === "ok"
-      ? savedToday(usageData, readCurrency(), t)
+      ? savedToday(usageData, readCurrency(), t, language)
       : null;
   const perMember =
     usageData && state === "ok" ? memberUsage(usageData, nameOf) : [];

@@ -4372,7 +4372,7 @@ export const ko: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude가 연결되었어요.",
   "connect.chatgpt.line": "내 ChatGPT 요금제를 사용해요.",
   "connect.chatgpt.note":
-    "팀 멤버를 움직일 수 있는 ChatGPT 엔진은 아직 없어서 로그인할 것도, 저장되는 것도 없어요. 지금은 다른 타일을 고르세요.",
+    "팀 멤버를 움직일 수 있는 ChatGPT 엔진은 아직 없어서 로그인할 것도, 저장되는 것도 없어요. OpenAI API 키는 다른 것이에요. 엔진 페이지에서 월 한도가 있는 유료 카드로 쓸 수 있어요. 지금은 다른 타일을 고르세요.",
   "connect.chatgpt.soon": "ChatGPT는 아직 사용할 수 없어요.",
   "connect.gemini.line": "Google AI Studio 키를 사용해요.",
   "connect.gemini.s1": "Google AI Studio를 열어 키를 만드세요.",
@@ -4383,9 +4383,9 @@ export const ko: Catalog<typeof EN> = {
     "Gemini는 가벼운 어시스턴트에 답해요. 팀 멤버는 엔진 페이지에서 그 멤버를 체크했을 때만 사용해요.",
   "connect.grok.line": "xAI 키를 사용해요.",
   "connect.grok.note":
-    "Grok 키는 유료입니다. xAI의 Claude 형식 주소는 Claude Code로 시험하지 않았으므로 가벼운 어시스턴트만 돌릴 수 있습니다. 월 한도를 지킬 수 있을 때까지 꺼 둡니다.",
+    "Grok 키는 유료입니다. 카드는 엔진 페이지에 있고, 켜기 전까지는 꺼져 있습니다. 정한 월 한도에서 멈춥니다.",
   "connect.grok.soon":
-    "Grok은 아직 사용할 수 없습니다. 키 카드는 엔진 페이지에 있고 꺼져 있습니다. FreeDuet은 당신이 정한 월 한도에서 유료 엔진을 멈추는 기능이 아직 없습니다.",
+    "Grok은 엔진 페이지에서 쓰는 유료 카드입니다. 거기에 키를 넣고 월 한도를 정하세요. 한도에 닿으면 실행이 멈추고, 하루 한도는 그 10분의 1입니다. 만들어져 있지만 아직 실제로 실행해 본 적은 없습니다.",
   "connect.glm.line": "Z.ai 키를 사용해요.",
   "connect.glm.s1":
     "Z.ai의 일반 API에서 키를 만드세요. Coding Plan은 쓰지 않아요.",

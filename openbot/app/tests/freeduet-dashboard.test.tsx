@@ -305,7 +305,9 @@ test("the savings card writes its money and its tokens in the person's language"
   const saved = savedToday(
     {
       ...usage,
-      rows: [row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000))],
+      rows: [
+        row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+      ],
     },
     "eur",
     it,
@@ -317,7 +319,9 @@ test("the savings card writes its money and its tokens in the person's language"
   const english = savedToday(
     {
       ...usage,
-      rows: [row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000))],
+      rows: [
+        row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+      ],
     },
     "eur",
   );

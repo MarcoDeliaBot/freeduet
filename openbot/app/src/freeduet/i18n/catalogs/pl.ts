@@ -4656,7 +4656,7 @@ export const pl: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude jest połączony.",
   "connect.chatgpt.line": "Użyj swojego planu ChatGPT.",
   "connect.chatgpt.note":
-    "Silnik ChatGPT, który potrafi uruchomić członka zespołu, jeszcze nie powstał, więc nie ma się gdzie logować i nic nie jest zapisywane. Na razie wybierz inny kafelek.",
+    "Silnik ChatGPT, który potrafi uruchomić członka zespołu, jeszcze nie powstał, więc nie ma się gdzie logować i nic nie jest zapisywane. Klucz API OpenAI to co innego: działa jako płatna karta z miesięcznym limitem na stronie Silniki. Na razie wybierz inny kafelek.",
   "connect.chatgpt.soon": "ChatGPT nie jest jeszcze dostępny.",
   "connect.gemini.line": "Użyj klucza z Google AI Studio.",
   "connect.gemini.s1": "Otwórz Google AI Studio i utwórz klucz.",
@@ -4667,9 +4667,9 @@ export const pl: Catalog<typeof EN> = {
     "Gemini odpowiada lekkim asystentom. Członek zespołu używa go tylko wtedy, gdy zaznaczysz go na stronie Silniki.",
   "connect.grok.line": "Użyj klucza xAI.",
   "connect.grok.note":
-    "Klucz Grok jest płatny. Mógłby uruchamiać tylko lekkich asystentów, bo adres xAI w formacie Claude nie był sprawdzony z Claude Code. Pozostaje wyłączony, dopóki nie da się egzekwować miesięcznego limitu.",
+    "Klucz Grok jest płatny. Jego karta jest na stronie Silniki i jest wyłączona, dopóki jej nie włączysz; zatrzymuje się na miesięcznym limicie, który ustawisz.",
   "connect.grok.soon":
-    "Grok nie jest jeszcze dostępny. Jego karta klucza jest na stronie Silniki, wyłączona: FreeDuet nie umie jeszcze zatrzymać płatnego silnika na miesięcznym limicie, który ustawiasz.",
+    "Grok to płatna karta na stronie Silniki. Wpisz tam klucz i ustaw miesięczny limit: tura zatrzymuje się, gdy limit zostanie osiągnięty, a dzienny limit to jedna dziesiąta miesięcznego. Jest zbudowany, ale jeszcze nie był uruchamiany na żywo.",
   "connect.glm.line": "Użyj klucza Z.ai.",
   "connect.glm.s1":
     "Utwórz klucz w ogólnym API Z.ai. Coding Plan nie jest używany.",

@@ -4572,7 +4572,7 @@ export const es: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude está conectado.",
   "connect.chatgpt.line": "Usa tu plan de ChatGPT.",
   "connect.chatgpt.note":
-    "Aún no existe un motor de ChatGPT que pueda hacer trabajar a un miembro del equipo, así que no hay nada donde iniciar sesión y no se guarda nada. Por ahora elige otra opción.",
+    "Aún no existe un motor de ChatGPT que pueda hacer trabajar a un miembro del equipo, así que no hay nada donde iniciar sesión y no se guarda nada. Una clave de la API de OpenAI es otra cosa: funciona como una ficha de pago con un tope mensual en la página Motores. Por ahora elige otra opción.",
   "connect.chatgpt.soon": "ChatGPT aún no está disponible.",
   "connect.gemini.line": "Usa una clave de Google AI Studio.",
   "connect.gemini.s1": "Abre Google AI Studio y crea una clave.",
@@ -4583,9 +4583,9 @@ export const es: Catalog<typeof EN> = {
     "Gemini responde a los asistentes ligeros. Un miembro del equipo lo usa solo si lo marcas en la página Motores.",
   "connect.grok.line": "Usa una clave de xAI.",
   "connect.grok.note":
-    "Una clave de Grok es de pago. Solo podría mover los asistentes ligeros, porque la dirección en formato Claude de xAI no se ha probado con Claude Code. Sigue apagada hasta que se pueda hacer cumplir un tope mensual.",
+    "Una clave de Grok es de pago. Su ficha está en la página Motores y está apagada hasta que la enciendas; se detiene en el tope mensual que fijes.",
   "connect.grok.soon":
-    "Grok aún no está disponible. Su ficha de clave está en la página Motores, apagada: FreeDuet aún no puede detener un motor de pago en un tope mensual que tú fijes.",
+    "Grok es una ficha de pago en la página Motores. Pon ahí la clave y fija un tope mensual: un turno se detiene cuando se alcanza, y el tope diario es una décima parte. Está construida, pero aún no se ha probado en vivo.",
   "connect.glm.line": "Usa una clave de Z.ai.",
   "connect.glm.s1":
     "Crea una clave en la API general de Z.ai. El Coding Plan no se usa.",

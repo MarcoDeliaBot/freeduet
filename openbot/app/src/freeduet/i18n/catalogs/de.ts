@@ -4575,7 +4575,7 @@ export const de: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude ist verbunden.",
   "connect.chatgpt.line": "Nutze deinen ChatGPT-Tarif.",
   "connect.chatgpt.note":
-    "Eine ChatGPT-Engine, die ein Teammitglied antreiben kann, gibt es noch nicht. Darum gibt es nichts anzumelden und nichts wird gespeichert. Wähle vorerst eine andere Kachel.",
+    "Eine ChatGPT-Engine, die ein Teammitglied antreiben kann, gibt es noch nicht. Darum gibt es nichts anzumelden und nichts wird gespeichert. Ein OpenAI-API-Schlüssel ist etwas anderes: Er funktioniert als kostenpflichtige Karte mit Monatsgrenze auf der Seite Engines. Wähle vorerst eine andere Kachel.",
   "connect.chatgpt.soon": "ChatGPT ist noch nicht verfügbar.",
   "connect.gemini.line": "Nutze einen Schlüssel von Google AI Studio.",
   "connect.gemini.s1": "Öffne Google AI Studio und erstelle einen Schlüssel.",
@@ -4586,9 +4586,9 @@ export const de: Catalog<typeof EN> = {
     "Gemini antwortet den leichten Assistenten. Ein Teammitglied nutzt es nur, wenn du es auf der Seite Engines ankreuzt.",
   "connect.grok.line": "Nutze einen xAI-Schlüssel.",
   "connect.grok.note":
-    "Ein Grok-Schlüssel ist kostenpflichtig. Er könnte nur die leichten Assistenten antreiben, weil die Claude-Format-Adresse von xAI nicht mit Claude Code getestet wurde. Er bleibt aus, bis eine Monatsgrenze durchgesetzt werden kann.",
+    "Ein Grok-Schlüssel ist kostenpflichtig. Seine Karte steht auf der Seite Engines und ist aus, bis du sie einschaltest; sie stoppt an der Monatsgrenze, die du setzt.",
   "connect.grok.soon":
-    "Grok ist noch nicht verfügbar. Seine Schlüsselkarte steht auf der Seite Engines, ausgeschaltet: FreeDuet kann eine bezahlte Engine noch nicht an einer von dir gesetzten Monatsgrenze stoppen.",
+    "Grok ist eine kostenpflichtige Karte auf der Seite Engines. Trage dort den Schlüssel ein und setze eine Monatsgrenze: Ein Durchlauf stoppt, wenn sie erreicht ist, und die Tagesgrenze ist ein Zehntel davon. Sie ist gebaut, aber noch nicht live getestet.",
   "connect.glm.line": "Nutze einen Z.ai-Schlüssel.",
   "connect.glm.s1":
     "Erstelle einen Schlüssel in der allgemeinen API von Z.ai. Der Coding Plan wird nicht genutzt.",
