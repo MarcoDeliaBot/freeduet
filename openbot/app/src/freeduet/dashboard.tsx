@@ -79,7 +79,7 @@ export function FreeDuetDashboard() {
   const state = usageState(usage.data, usage.isError);
   const usageData =
     state === "ok" || state === "empty" ? usage.data : undefined;
-  const lines = engineLines(engines.data, usageData, t);
+  const lines = engineLines(engines.data, usageData, t, language);
   // English keeps the day-month order and 24-hour clock it always had; the other languages use their own.
   const dateLocale = language === "en" ? "en-GB" : language;
   const next = nextRoutine(routines.data, agents.data, now, dateLocale);
@@ -88,10 +88,10 @@ export function FreeDuetDashboard() {
   const today = usageData && state === "ok" ? tokensToday(usageData, t) : null;
   const saved =
     usageData && state === "ok"
-      ? savedToday(usageData, readCurrency(), t)
+      ? savedToday(usageData, readCurrency(), t, language)
       : null;
   const perMember =
-    usageData && state === "ok" ? memberUsage(usageData, nameOf) : [];
+    usageData && state === "ok" ? memberUsage(usageData, nameOf, language) : [];
   const date = new Intl.DateTimeFormat(dateLocale, {
     weekday: "long",
     day: "numeric",

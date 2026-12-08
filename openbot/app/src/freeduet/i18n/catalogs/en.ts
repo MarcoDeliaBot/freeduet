@@ -4303,6 +4303,7 @@ export const EN = {
   "connect.count.clicksTerminal": "{n} clicks + a terminal",
   "connect.count.one": "1 click",
   "connect.count.soon": "Not available yet",
+  "connect.count.elsewhere": "On the Engines page",
   "connect.claude.line": "Use your Claude plan.",
   "connect.claude.s1":
     "Copy the command and run it in a terminal on the computer FreeDuet runs on.",
@@ -4314,7 +4315,7 @@ export const EN = {
   "connect.claude.connected": "Claude is connected.",
   "connect.chatgpt.line": "Use your ChatGPT plan.",
   "connect.chatgpt.note":
-    "A ChatGPT engine that can run a team member is not built yet, so there is nothing to sign in to and nothing is stored. Pick another tile for now.",
+    "A ChatGPT engine that can run a team member is not built yet, so there is nothing to sign in to and nothing is stored. An OpenAI API key is different: it works as a paid card with a monthly cap on the Engines page. Pick another tile for now.",
   "connect.chatgpt.soon": "ChatGPT is not available yet.",
   "connect.gemini.line": "Use a Google AI Studio key.",
   "connect.gemini.s1": "Open Google AI Studio and create a key.",
@@ -4325,9 +4326,9 @@ export const EN = {
     "Gemini answers the light assistants. A team member uses it only when you tick that member on the Engines page.",
   "connect.grok.line": "Use an xAI key.",
   "connect.grok.note":
-    "A Grok key is paid. It could run the light assistants only, because xAI's Claude-format address has not been tried with Claude Code. It stays off until a monthly cap can be enforced.",
+    "A Grok key is paid. Its card is on the Engines page and stays switched off until you switch it on; it stops at the monthly cap you set.",
   "connect.grok.soon":
-    "Grok is not available yet. Its key card is on the Engines page, switched off: FreeDuet cannot yet stop a paid engine at a monthly cap you set.",
+    "Grok is a paid card on the Engines page. Add the key there and set a monthly cap: a turn stops when the cap is reached, and the daily cap is a tenth of it. It is built, but not yet run live.",
   "connect.glm.line": "Use a Z.ai key.",
   "connect.glm.s1":
     "Create a key on Z.ai's general API. The Coding Plan is not used.",

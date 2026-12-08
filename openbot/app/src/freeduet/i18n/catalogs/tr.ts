@@ -4369,6 +4369,7 @@ export const tr: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} tık + bir terminal",
   "connect.count.one": "1 tık",
   "connect.count.soon": "Henüz yok",
+  "connect.count.elsewhere": "Motorlar sayfasında",
   "connect.claude.line": "Claude planını kullan.",
   "connect.claude.s1":
     "Komutu kopyala ve FreeDuet'in çalıştığı bilgisayarda bir terminalde çalıştır.",
@@ -4380,7 +4381,7 @@ export const tr: Catalog<typeof EN> = {
   "connect.claude.connected": "Claude bağlı.",
   "connect.chatgpt.line": "ChatGPT planını kullan.",
   "connect.chatgpt.note":
-    "Bir ekip üyesini çalıştırabilen bir ChatGPT motoru henüz yok; bu yüzden giriş yapılacak bir şey yok ve hiçbir şey saklanmaz. Şimdilik başka bir kutu seç.",
+    "Bir ekip üyesini çalıştırabilen bir ChatGPT motoru henüz yok; bu yüzden giriş yapılacak bir şey yok ve hiçbir şey saklanmaz. OpenAI API anahtarı ise başka bir şey: Motorlar sayfasında aylık sınırı olan ücretli bir kart olarak çalışır. Şimdilik başka bir kutu seç.",
   "connect.chatgpt.soon": "ChatGPT henüz kullanılamıyor.",
   "connect.gemini.line": "Google AI Studio anahtarı kullan.",
   "connect.gemini.s1": "Google AI Studio'yu aç ve bir anahtar oluştur.",
@@ -4391,9 +4392,9 @@ export const tr: Catalog<typeof EN> = {
     "Gemini hafif asistanlara cevap verir. Bir ekip üyesi onu ancak sen Motorlar sayfasında işaretlersen kullanır.",
   "connect.grok.line": "xAI anahtarı kullan.",
   "connect.grok.note":
-    "Bir Grok anahtarı ücretlidir. xAI'nin Claude biçimli adresi Claude Code ile denenmediği için yalnızca hafif asistanları çalıştırabilir. Aylık bir sınır uygulanabilene kadar kapalı kalır.",
+    "Bir Grok anahtarı ücretlidir. Kartı Motorlar sayfasındadır ve sen açana kadar kapalıdır; belirlediğin aylık sınırda durur.",
   "connect.grok.soon":
-    "Grok henüz kullanılamıyor. Anahtar kartı Motorlar sayfasında, kapalı: FreeDuet ücretli bir motoru senin belirlediğin aylık sınırda henüz durduramaz.",
+    "Grok, Motorlar sayfasında ücretli bir karttır. Anahtarı oraya gir ve aylık bir sınır belirle: sınıra ulaşılınca bir tur durur, günlük sınır ise bunun onda biridir. Hazır, ama henüz canlı olarak çalıştırılmadı.",
   "connect.glm.line": "Z.ai anahtarı kullan.",
   "connect.glm.s1":
     "Z.ai'nin genel API'sinde bir anahtar oluştur. Coding Plan kullanılmaz.",

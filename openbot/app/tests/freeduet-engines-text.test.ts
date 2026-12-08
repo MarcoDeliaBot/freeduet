@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   enginePill,
   engineReasonText,
+  readableEngineName,
   engineStateText,
   KEYS_NOT_BUILT,
   KEYS_TEXT,
@@ -231,4 +232,25 @@ test("D116: an engine whose last answer was a tool call written as text says so,
   ).toBe(
     "Ready. Its last answer wrote its tool calls as text instead of using them: choose a model that supports tools",
   );
+});
+
+describe("the readable name of an engine row (D311)", () => {
+  test("a member or assistant route of a provider card takes the card's name", () => {
+    expect(readableEngineName("google-paid-member", "google-paid-member")).toBe(
+      "Google AI (paid)",
+    );
+    expect(readableEngineName("openrouter-member", "openrouter-member")).toBe(
+      "OpenRouter",
+    );
+    expect(readableEngineName("ollama-assist", "ollama-assist")).toBe("Ollama");
+  });
+
+  test("any other engine keeps the server's name", () => {
+    expect(readableEngineName("local-models", "local-models")).toBe(
+      "local-models",
+    );
+    expect(readableEngineName("claude", "Claude (subscription)")).toBe(
+      "Claude (subscription)",
+    );
+  });
 });

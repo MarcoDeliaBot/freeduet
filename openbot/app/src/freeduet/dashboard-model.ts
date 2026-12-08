@@ -11,7 +11,11 @@ import {
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { BotAttention } from "@/lib/bot-lifecycle/queries";
 import type { RoutinesPage } from "@/lib/routines/queries";
-import { type EnginesReading, enginePill } from "./engines-text";
+import {
+  type EnginesReading,
+  enginePill,
+  readableEngineName,
+} from "./engines-text";
 import {
   type Currency,
   compactTokens,
@@ -148,6 +152,7 @@ export function savedToday(
   usage: TokenUsage,
   currency: Currency = "eur",
   t: T = englishT,
+  language = "en",
 ) {
   const saved = savedFor(usage.rows, "today");
   const tokens = saved.inputTokens + saved.outputTokens;
@@ -155,9 +160,13 @@ export function savedToday(
     amount: formatMoney(
       listPriceUsd(saved.inputTokens, saved.outputTokens),
       currency,
+      t,
+      language,
     ),
     detail:
-      savedTokensText(saved) ?? savedTimeText(saved) ?? t("dash.nothingSaved"),
+      savedTokensText(saved, t, language) ??
+      savedTimeText(saved, t) ??
+      t("dash.nothingSaved"),
     any: tokens > 0,
   };
 }
@@ -210,25 +219,26 @@ export function engineLines(
   reading: EnginesReading | undefined,
   usage: TokenUsage | undefined,
   t: T = englishT,
+  language = "en",
 ): EngineLine[] | null {
   if (!reading || reading.reason) return null;
   return reading.engines.map((engine) => {
     const first = (reading.members ?? []).filter(
       (member) => member.chain[0] === engine.id,
     ).length;
-    const pill = enginePill(engine.state);
+    const pill = enginePill(engine.state, t);
     const counts = usage?.engines.find(
       (row) => row.member === null && row.engine === engine.id,
     )?.today;
     const value =
       counts && counts.reportedTurns > 0
-        ? compactTokens(tokensOf(counts))
+        ? compactTokens(tokensOf(counts), language)
         : "—";
     const firstNote =
       first > 0 ? ` · ${t("dash.firstFor", { count: first })}` : "";
     return {
       id: engine.id,
-      name: engine.name,
+      name: readableEngineName(engine.id, engine.name),
       note: `${pill.label}${firstNote}`,
       value,
       tone:
@@ -252,6 +262,7 @@ export type MemberUsage = {
 export function memberUsage(
   usage: TokenUsage,
   name: (id: string) => string,
+  language = "en",
 ): MemberUsage[] {
   const perMember = new Map<string, number>();
   for (const row of usage.rows as TokenRow[]) {
@@ -269,7 +280,7 @@ export function memberUsage(
   return sorted.map(([id, value]) => ({
     id,
     name: name(id),
-    value: compactTokens(value),
+    value: compactTokens(value, language),
     share: top > 0 ? Math.max(2, Math.round((value / top) * 100)) : 0,
   }));
 }
