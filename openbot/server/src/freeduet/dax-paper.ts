@@ -50,8 +50,10 @@ export const PAPER_LIMITS = {
   minOrderNotional: 10,
   /** The most one instrument may be worth after a buy, at the fill price, in USDT (30% of the starting cash). */
   maxPositionNotional: 3_000,
-  /** The most orders (filled or refused) in a rolling 24 hours: a cap on a runaway loop. */
+  /** The most filled orders in a rolling 24 hours: a cap on a runaway loop. */
   maxOrdersPer24h: 24,
+  /** The most refused rows kept in 24 hours; past it a refusal is still returned, not stored. */
+  maxRefusalRowsPer24h: 50,
 } as const;
 
 /** The longest words of a decision the ledger keeps. */
@@ -183,7 +185,7 @@ const EPSILON = 1e-9;
 
 /**
  * The refusals that need the price and the book: the size limits, the cash, no short sale.
- * `ordersLast24h` counts every row of the last 24 hours, refusals too.
+ * `ordersLast24h` counts the filled orders of the last 24 hours.
  */
 export function checkLimits(
   side: Side,
@@ -201,7 +203,10 @@ export function checkLimits(
     return `That is a short sale: the ledger holds ${held} ${instrument} and the order sells ${quantity}. Short selling is never allowed; sell at most what is held.`;
   if (fill.notional > PAPER_LIMITS.maxOrderNotional)
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the paper limit is ${PAPER_LIMITS.maxOrderNotional} USDT per order. Ask for a smaller quantity.`;
-  if (fill.notional < PAPER_LIMITS.minOrderNotional)
+  // A sale that closes the whole position is never held back by the minimum: dust must be closable.
+  const closesPosition =
+    side === "sell" && Math.abs(quantity - held) <= EPSILON;
+  if (fill.notional < PAPER_LIMITS.minOrderNotional && !closesPosition)
     return `The order is worth about ${fill.notional.toFixed(2)} USDT; the smallest paper order is ${PAPER_LIMITS.minOrderNotional} USDT.`;
   if (side === "sell") return null;
   if (fill.notional + fill.fee > book.cash + EPSILON)

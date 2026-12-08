@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import {
+  boundedFetcher,
   CANDLE_INTERVALS,
+  MARKET_RESPONSE_MAX_BYTES,
   MarketReadError,
   publicMarketSource,
 } from "../src/freeduet/dax-market";
@@ -247,13 +249,15 @@ describe("market_snapshot's source: timestamps, no network", () => {
       [1_796_003_600_000, "2", "4", "1", "3", "11", 1_796_007_199_999],
     ],
   };
-  const fetcher = async (url: string) => {
+  const inits: unknown[] = [];
+  const fetcher = async (url: string, init?: unknown) => {
+    inits.push(init);
     calls.push(url);
     const body = answers[url.replace("https://data-api.binance.vision", "")];
     return {
       ok: body !== undefined,
       status: body === undefined ? 404 : 200,
-      json: async () => body,
+      text: async () => JSON.stringify(body),
     };
   };
   const calls: string[] = [];
@@ -277,11 +281,71 @@ describe("market_snapshot's source: timestamps, no network", () => {
     ).toBe(true);
   });
 
+  test("a redirect is an error, and an answer over the size cap is refused", async () => {
+    const source = publicMarketSource(fetcher, () => at(7));
+    await source.quote("BTCUSDT");
+    expect(
+      inits.every(
+        (init) => (init as { redirect?: string })?.redirect === "error",
+      ),
+    ).toBe(true);
+    const huge = publicMarketSource(async () => ({
+      ok: true,
+      status: 200,
+      text: async () => "x".repeat(MARKET_RESPONSE_MAX_BYTES + 1),
+    }));
+    await expect(huge.quote("BTCUSDT")).rejects.toThrow("too large");
+    // The real fetcher stops reading at the cap and asks for no redirect.
+    let seen: unknown;
+    const bounded = boundedFetcher(async (_url, init) => {
+      seen = init;
+      return new Response("y".repeat(MARKET_RESPONSE_MAX_BYTES + 10));
+    });
+    const answer = await bounded("https://example.test/x");
+    expect((seen as { redirect?: string }).redirect).toBe("error");
+    await expect(answer.text()).rejects.toThrow("too large");
+  });
+
+  test("a sale that closes a dust position is allowed under the minimum, a partial one is not", () => {
+    const dust: FilledRow[] = [
+      {
+        instrument: "SOLUSDT",
+        side: "buy",
+        quantity: 0.05,
+        fillPrice: 100,
+        notional: 5,
+        fee: 0.005,
+        at: at(1),
+      },
+    ];
+    const book = bookOf(dust);
+    expect(
+      checkLimits(
+        "sell",
+        "SOLUSDT",
+        0.05,
+        fillOrder("sell", 0.05, 100),
+        book,
+        0,
+      ),
+    ).toBeNull();
+    expect(
+      checkLimits(
+        "sell",
+        "SOLUSDT",
+        0.02,
+        fillOrder("sell", 0.02, 100),
+        book,
+        0,
+      ),
+    ).toContain("smallest");
+  });
+
   test("an unusable answer is an error the tool turns into a sentence, never a made-up price", async () => {
     const source = publicMarketSource(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ price: "abc" }),
+      text: async () => JSON.stringify({ price: "abc" }),
     }));
     await expect(source.quote("BTCUSDT")).rejects.toBeInstanceOf(
       MarketReadError,

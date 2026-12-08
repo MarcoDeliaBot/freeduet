@@ -66,7 +66,7 @@ import {
   offeredNote,
 } from "./freeduet/handoff-files";
 import { daxTools } from "./freeduet/dax-tools";
-import { publicMarketSource } from "./freeduet/dax-market";
+import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
@@ -1655,7 +1655,7 @@ const memberFiles = memberFileTools({
 // FreeDuet (D309): Dax's three paper-money tools, offered to Dax only (freeduet/dax-tools.ts). No real order tool exists.
 const daxPaperTools = daxTools({
   database,
-  market: publicMarketSource((url, init) => fetch(url, init)),
+  market: publicMarketSource(boundedFetcher((url, init) => fetch(url, init))),
 });
 
 // FreeDuet (D177): a file a colleague offered during a hand-off reaches the person's conversation and the asker.
@@ -1690,7 +1690,11 @@ const loadToolsForActor =
   async (botId: string) => [
     ...openDuetTools(actorId, botId, initiator),
     ...(await memberFiles({ ownerUserId: actorId, agentId: botId, initiator })),
-    ...(await daxPaperTools({ ownerUserId: actorId, agentId: botId, initiator })),
+    ...(await daxPaperTools({
+      ownerUserId: actorId,
+      agentId: botId,
+      initiator,
+    })),
     ...wakeUpTools({
       store: wakeUpStore,
       ownerUserId: actorId,

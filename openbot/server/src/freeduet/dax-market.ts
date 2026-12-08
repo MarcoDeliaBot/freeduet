@@ -44,14 +44,56 @@ export const MARKET_BASE_URL = "https://data-api.binance.vision";
 export const MARKET_TIMEOUT_MS = 10_000;
 export const CANDLES_MAX = 60;
 
+/** The most bytes of one answer that are read: a quote is tiny and 60 candles are about 10 KB. */
+export const MARKET_RESPONSE_MAX_BYTES = 262_144;
+
 type Fetcher = (
   url: string,
-  init?: { signal?: AbortSignal },
+  init?: { signal?: AbortSignal; redirect?: "error" },
 ) => Promise<{
   ok: boolean;
   status: number;
-  json(): Promise<unknown>;
+  /** The answer's text, never longer than MARKET_RESPONSE_MAX_BYTES (longer is an error). */
+  text(): Promise<string>;
 }>;
+
+/**
+ * The real fetcher: a redirect is an error, and the body is read only up to the cap (a longer answer is
+ * refused as it is read, not after it is all in memory).
+ */
+export function boundedFetcher(
+  fetchImpl: (
+    url: string,
+    init?: { signal?: AbortSignal; redirect?: "error" },
+  ) => Promise<Response>,
+): Fetcher {
+  return async (url, init) => {
+    const response = await fetchImpl(url, { ...init, redirect: "error" });
+    return {
+      ok: response.ok,
+      status: response.status,
+      async text() {
+        const reader = response.body?.getReader();
+        if (!reader) return "";
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > MARKET_RESPONSE_MAX_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            throw new MarketReadError(
+              "The market source answer was too large.",
+            );
+          }
+          chunks.push(value);
+        }
+        return new TextDecoder().decode(Buffer.concat(chunks));
+      },
+    };
+  };
+}
 
 export class MarketReadError extends Error {}
 
@@ -73,6 +115,7 @@ export function publicMarketSource(
     try {
       answer = await fetcher(`${baseUrl}${path}`, {
         signal: AbortSignal.timeout(MARKET_TIMEOUT_MS),
+        redirect: "error",
       });
     } catch {
       throw new MarketReadError("The market source could not be reached.");
@@ -80,8 +123,12 @@ export function publicMarketSource(
     if (!answer.ok)
       throw new MarketReadError(`The market source answered ${answer.status}.`);
     try {
-      return await answer.json();
-    } catch {
+      const text = await answer.text();
+      if (text.length > MARKET_RESPONSE_MAX_BYTES)
+        throw new MarketReadError("The market source answer was too large.");
+      return JSON.parse(text);
+    } catch (error) {
+      if (error instanceof MarketReadError) throw error;
       throw new MarketReadError("The market source sent an unreadable answer.");
     }
   }

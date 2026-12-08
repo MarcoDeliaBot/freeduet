@@ -272,43 +272,87 @@ export function daxTools(deps: DaxDependencies) {
       parameters: orderParameters,
       initiator,
       async execute(args) {
-        const parsed = orderParameters.safeParse(args ?? {});
-        if (!parsed.success) return REFUSED_ARGUMENTS;
-        const order = parsed.data;
         const decidedAt = now();
-        const instrument = normalizeInstrument(order.instrument);
-        const side = order.side.trim().toLowerCase();
         const answered = deps.answeredBy?.({ ownerUserId, initiator }) ?? null;
-        const base = {
+        const common = {
           ownerUserId,
           memberBotId: DAX_MEMBER_ID,
-          instrument: instrument || order.instrument.slice(0, 40),
-          side,
-          quantity: order.quantity,
           decidedAt,
-          decisionNote: order.decision_note,
-          inputs: { lines: (order.inputs ?? []).slice(0, INPUTS_MAX) },
           model: answered?.model ?? null,
           engine: answered?.engine ?? null,
           answeredByNote: answered ? "" : NOT_KNOWN,
         };
-        const refuse = async (
+        /*
+         * A refusal is a row, inside the person's lock, and only while fewer than the cap of refused rows
+         * are in the last 24 hours: a looping model cannot grow the table without bound. The refusal is
+         * returned either way.
+         */
+        const refuseWith = async (
           reason: string,
-          observed?: {
-            price: number;
-            at: Date;
+          fields: {
+            instrument: string;
+            side: string;
+            quantity: number;
+            decisionNote: string;
+            inputs: { lines: unknown[] };
           },
+          observed?: { price: number; at: Date },
         ) => {
-          await deps.database.insert(paperLedger).values({
-            id: randomUUID(),
-            ...base,
-            status: "refused",
-            refusal: reason,
-            observedPrice: observed?.price ?? null,
-            observedAt: observed?.at ?? null,
+          await deps.database.transaction(async (transaction) => {
+            await transaction.execute(
+              sql`select pg_advisory_xact_lock(hashtext(${`dax:paper:${ownerUserId}`}))`,
+            );
+            const rows = await rowsFor(transaction, ownerUserId);
+            const refused = rows.filter(
+              (row) =>
+                row.status === "refused" &&
+                row.decidedAt.getTime() >= decidedAt.getTime() - DAY_MS,
+            ).length;
+            if (refused >= PAPER_LIMITS.maxRefusalRowsPer24h) return;
+            await transaction.insert(paperLedger).values({
+              id: randomUUID(),
+              ...common,
+              ...fields,
+              status: "refused",
+              refusal: reason,
+              observedPrice: observed?.price ?? null,
+              observedAt: observed?.at ?? null,
+            });
           });
           return `${REFUSAL_MARKER} ${reason} Nothing was filled; this refusal is in the log.`;
         };
+
+        const parsed = orderParameters.safeParse(args ?? {});
+        if (!parsed.success) {
+          let shown = "";
+          try {
+            shown = JSON.stringify(args ?? null).slice(0, 300);
+          } catch {
+            shown = "(not readable)";
+          }
+          await refuseWith("The arguments were not accepted.", {
+            instrument: "(unreadable)",
+            side: "(unreadable)",
+            quantity: 0,
+            decisionNote: shown,
+            inputs: { lines: [] },
+          });
+          return REFUSED_ARGUMENTS;
+        }
+        const order = parsed.data;
+        const instrument = normalizeInstrument(order.instrument);
+        const side = order.side.trim().toLowerCase();
+        const base = {
+          instrument: instrument || order.instrument.slice(0, 40),
+          side,
+          quantity: order.quantity,
+          decisionNote: order.decision_note,
+          inputs: { lines: (order.inputs ?? []).slice(0, INPUTS_MAX) },
+        };
+        const refuse = (
+          reason: string,
+          observed?: { price: number; at: Date },
+        ) => refuseWith(reason, base, observed);
 
         const early = checkOrder({
           instrument: order.instrument,
@@ -335,9 +379,11 @@ export function daxTools(deps: DaxDependencies) {
             sql`select pg_advisory_xact_lock(hashtext(${`dax:paper:${ownerUserId}`}))`,
           );
           const rows = await rowsFor(transaction, ownerUserId);
-          const recent = rows.filter(
+          const inDay = rows.filter(
             (row) => row.decidedAt.getTime() >= decidedAt.getTime() - DAY_MS,
-          ).length;
+          );
+          // The order cap counts filled orders; refused rows have their own cap.
+          const recent = inDay.filter((row) => row.status === "filled").length;
           const refusal = checkLimits(
             side as Side,
             instrument,
@@ -347,19 +393,25 @@ export function daxTools(deps: DaxDependencies) {
             recent,
           );
           if (refusal) {
-            await transaction.insert(paperLedger).values({
-              id: randomUUID(),
-              ...base,
-              status: "refused",
-              refusal,
-              observedPrice: seen.price,
-              observedAt: seen.at,
-            });
+            const refusedRows = inDay.filter(
+              (row) => row.status === "refused",
+            ).length;
+            if (refusedRows < PAPER_LIMITS.maxRefusalRowsPer24h)
+              await transaction.insert(paperLedger).values({
+                id: randomUUID(),
+                ...common,
+                ...base,
+                status: "refused",
+                refusal,
+                observedPrice: seen.price,
+                observedAt: seen.at,
+              });
             return { refusal } as const;
           }
           const id = randomUUID();
           await transaction.insert(paperLedger).values({
             id,
+            ...common,
             ...base,
             status: "filled",
             observedPrice: fill.observedPrice,

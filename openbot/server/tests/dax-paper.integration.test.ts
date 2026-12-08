@@ -217,15 +217,46 @@ describe("paper_order refuses in code, and logs the refusal", () => {
     expect(last?.fillPrice).toBeNull();
   });
 
-  test("arguments that are not the tool's, such as a margin flag, are refused and nothing is recorded", async () => {
-    const { result, added } = await refusal({
-      instrument: "BTCUSDT",
-      side: "buy",
-      quantity: 0.01,
-      margin: true,
-    });
-    expect(result.startsWith("Refused.")).toBe(true);
-    expect(added).toBe(0);
+  test("arguments that are not the tool's, such as a margin flag or a NaN, are refused and logged as a refused row", async () => {
+    for (const args of [
+      { instrument: "BTCUSDT", side: "buy", quantity: 0.01, margin: true },
+      { instrument: "BTCUSDT", side: "buy", quantity: "lots" },
+    ]) {
+      const { result, added, last } = await refusal(args);
+      expect(result.startsWith("Refused.")).toBe(true);
+      expect(added).toBe(1);
+      expect(last?.status).toBe("refused");
+      expect(last?.instrument).toBe("(unreadable)");
+    }
+  });
+
+  test("refused rows stop at the cap in 24 hours, and the refusal is still returned", async () => {
+    const looper = `${prefix}-loop`;
+    await database
+      .insert(users)
+      .values({ id: looper, email: `${looper}@example.test` });
+    try {
+      const { order } = await toolsOf(looper);
+      const results: string[] = [];
+      for (let i = 0; i < PAPER_LIMITS.maxRefusalRowsPer24h + 5; i++)
+        results.push(
+          await order({
+            instrument: "DOGEUSDT",
+            side: "buy",
+            quantity: 1,
+            decision_note: note,
+          }),
+        );
+      expect(results.every((r) => r.startsWith("Refused."))).toBe(true);
+      expect((await rows(looper)).length).toBe(
+        PAPER_LIMITS.maxRefusalRowsPer24h,
+      );
+    } finally {
+      await database
+        .delete(paperLedger)
+        .where(eq(paperLedger.ownerUserId, looper));
+      await database.delete(users).where(eq(users.id, looper));
+    }
   });
 
   test("no price observed after the decision: nothing is filled and nothing is recorded", async () => {
