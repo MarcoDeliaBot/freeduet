@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import os.path
+import stat
 
 import httpx
 
-from freeduet import compatible_engine as ce, openai_bridge
+from freeduet import compatible_engine as ce, openai_bridge, segment_folder
 from freeduet.system_role_proxy import SystemRoleProxy
 from gateway_support import rig
 from test_compatible_engine_local import ASK, KEY_FREE, play
@@ -53,6 +55,11 @@ TURN_2 = cli_request(
 )
 
 
+SAME_FOLDER = "/tmp/freeduet-work-x/0123456789abcdef/work"
+SAME_1 = cli_request(SAME_FOLDER, "e4c", HEAD + "\n\nReply to the last user message, as the assistant.")
+SAME_2 = cli_request(SAME_FOLDER, "4f5", HEAD + "\n\n<assistant>\nChe tono vuoi?\n</assistant>\n\nReply to the last user message, as the assistant.")
+
+
 def common_prefix(a: str, b: str) -> int:
     return len(os.path.commonprefix([a, b]))
 
@@ -75,13 +82,18 @@ def test_a_string_system_and_a_system_without_the_header_are_unchanged():
 
 
 def test_two_turns_of_one_thread_share_the_whole_system_text_and_the_start_of_the_user_message():
-    folders = {"/tmp/freeduet-segment-aaaa1111/work": "/work"}
-    one = openai_bridge.to_openai(TURN_1, stable_paths=folders)
-    two = openai_bridge.to_openai(TURN_2, stable_paths={"/tmp/freeduet-segment-bbbb2222/work": "/work"})
+    """The folder is the same real folder in both turns (segment_folder.py): no rewrite is needed, and the models are told a true path."""
+    folder = "/tmp/freeduet-work-x/0123456789abcdef/work"
+    one = openai_bridge.to_openai(cli_request(folder, "e4c", HEAD + "\n\nReply to the last user message, as the assistant."))
+    two = openai_bridge.to_openai(
+        cli_request(
+            folder, "4f5",
+            HEAD + "\n\n<assistant>\nChe tono vuoi?\n</assistant>\n\n<user>\nScrivilo.\n</user>\n\nReply to the last user message, as the assistant.",
+        )
+    )
     assert system_of(one) == system_of(two)
-    assert "freeduet-segment" not in system_of(one) and "Primary working directory: /work\n" in system_of(one)
+    assert f"Primary working directory: {folder}\n" in system_of(one)  # the real folder, as it is
     first, second = json.dumps(one["messages"], ensure_ascii=False), json.dumps(two["messages"], ensure_ascii=False)
-    # The system message, then the user message of turn 1 up to the point where turn 2 goes on (the rest of the thread).
     shared = len(json.dumps([one["messages"][0]])) - 1 + len(', {"role": "user", "content": "') + len(json.dumps(HEAD)) - 2
     assert common_prefix(first, second) >= shared
     assert one["tools"] == two["tools"]
@@ -104,8 +116,8 @@ def test_through_the_hop_two_requests_reach_the_upstream_with_the_same_start_and
     async def go(**proxy):
         async with Upstream((200, TEXT), (200, TEXT)) as up:
             async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
-                for request, folder in ((TURN_1, "/tmp/freeduet-segment-aaaa1111/work"), (TURN_2, "/tmp/freeduet-segment-bbbb2222/work")):
-                    async with SystemRoleProxy(up.url, openai_format=True, pinned_model="m", stable_paths={folder: "/work"}, **proxy) as hop:
+                for request in (SAME_1, SAME_2):
+                    async with SystemRoleProxy(up.url, openai_format=True, pinned_model="m", **proxy) as hop:
                         await client.post(f"{hop.url}/v1/messages?beta=true", json=request, headers=CLI_HEADERS)
         return [body for _, _, body in up.requests]
 
@@ -116,7 +128,7 @@ def test_through_the_hop_two_requests_reach_the_upstream_with_the_same_start_and
     assert "cache_prompt" not in other
 
 
-def test_the_engine_gives_the_hop_the_folder_of_the_turn_and_asks_a_local_server_to_cache(fake_cli, tmp_path, monkeypatch):
+def test_the_engine_asks_a_local_server_to_cache(fake_cli, tmp_path, monkeypatch):
     seen: list[dict] = []
 
     class Spy(SystemRoleProxy):
@@ -129,8 +141,18 @@ def test_the_engine_gives_the_hop_the_folder_of_the_turn_and_asks_a_local_server
     gw.plan([{"text": "Done."}])
     play(gw.engine)
     (call,) = seen
-    assert call["cache_prompt"] is True
-    assert list(call["stable_paths"].values()) == ["/work"] and all("/work" in key for key in call["stable_paths"])
+    assert call["cache_prompt"] is True and "stable_paths" not in call
+
+
+def test_the_cli_runs_in_the_same_real_folder_in_two_turns_of_one_thread_and_it_is_gone_after(fake_cli, tmp_path, monkeypatch):
+    gw = rig(tmp_path, monkeypatch, {**KEY_FREE, "format": "openai", "model": "m", "base_url": "http://127.0.0.1:8080/v1"}, key=None)
+    gw.plan([{"text": "One."}], [{"text": "Two."}])
+    play(gw.engine)
+    play(gw.engine)
+    folders = [turn["cwd"] for turn in gw.turns()]
+    assert len(folders) == 2 and folders[0] == folders[1]
+    assert folders[0].endswith("/work") and str(segment_folder.root()) in folders[0]
+    assert not os.path.exists(folders[0])  # removed at the end, as the temporary folder was
 
 
 def test_the_engine_does_not_send_cache_prompt_to_a_provider_in_the_cloud(fake_cli, tmp_path, monkeypatch):
@@ -146,3 +168,46 @@ def test_the_engine_does_not_send_cache_prompt_to_a_provider_in_the_cloud(fake_c
     gw.plan([{"text": "Done."}])
     play(gw.engine)
     assert seen and seen[0]["cache_prompt"] is False
+
+
+# ── the folder itself (segment_folder.py) ────────────────────────────────────────────────────────
+
+
+def test_the_name_depends_only_on_the_member_and_the_thread_and_the_folder_is_real_and_empty():
+    one = segment_folder.Claim("writer", "thread-1")
+    try:
+        assert one.path.is_dir() and one.path.name == "work" and list(one.path.iterdir()) == []
+        (one.path / "x.txt").write_text("x")
+    finally:
+        one.release()
+    again = segment_folder.Claim("writer", "thread-1")
+    other = segment_folder.Claim("writer", "thread-2")
+    try:
+        assert again.path == one.path and list(again.path.iterdir()) == []  # emptied, same path
+        assert other.path != again.path
+    finally:
+        again.release()
+        other.release()
+    assert not one.path.exists()
+
+
+def test_a_second_segment_of_the_same_member_and_thread_at_once_gets_a_folder_of_its_own():
+    first = segment_folder.Claim("writer", "thread-9")
+    second = segment_folder.Claim("writer", "thread-9")
+    try:
+        assert second.path != first.path and second.path.is_dir()
+        (first.path / "mine.txt").write_text("1")
+        second.release()
+        assert (first.path / "mine.txt").exists()  # the second one's cleanup never touches the first one's folder
+    finally:
+        first.release()
+
+
+def test_the_root_is_private_random_and_not_predictable():
+    root = segment_folder.root()
+    assert root.is_dir() and root.name.startswith("freeduet-work-") and len(root.name) > len("freeduet-work-") + 4
+    if os.name == "posix":
+        assert stat.S_IMODE(root.stat().st_mode) == 0o700
+    assert segment_folder.root() == root  # one per process
+    names = {segment_folder._name("writer", "t1"), segment_folder._name("writer", "t2")}
+    assert len(names) == 2 and all(len(n) == 16 for n in names)

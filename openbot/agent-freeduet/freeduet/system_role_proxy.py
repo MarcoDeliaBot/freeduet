@@ -183,14 +183,13 @@ class SystemRoleProxy:
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
         google_limits: bool = False, meter: UsageMeter | None = None, guard: Callable[[], str | None] | None = None,
-        stable_paths: dict[str, str] | None = None, cache_prompt: bool = False,
+        cache_prompt: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt).
         `meter` (D287): a paid engine's turn. Every request that reaches the provider adds the usage the provider returned to it, and
         a request that returned none marks it incomplete (the cost is then unknown, never zero)."""
         self._meter = meter
-        #: D313: the OpenAI-format path only: the turn's random folder is written as a fixed name, and a local server is asked to reuse the prompt.
-        self._stable_paths = stable_paths
+        #: D313: the OpenAI-format path only: a local server is asked to reuse the prompt.
         self._cache_prompt = cache_prompt
         #: D287: asked before each upstream request of a paid turn; a sentence means the cap was reached and the request is not sent.
         self._guard = guard
@@ -371,7 +370,7 @@ class SystemRoleProxy:
             await self._stream_live(request, writer, token)
             return
         payload = openai_bridge.to_openai(
-            request, self._pinned, signatures=self._signatures, stable_paths=self._stable_paths, cache_prompt=self._cache_prompt
+            request, self._pinned, signatures=self._signatures, cache_prompt=self._cache_prompt
         )
         if host_of(self._base) == openai_bridge.ANTHROPIC_LAYER_HOST:
             openai_bridge.for_anthropic_layer(payload)  # D299

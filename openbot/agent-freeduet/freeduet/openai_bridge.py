@@ -17,13 +17,11 @@ turn's text becomes ``content`` and each ``tool_use`` a ``tool_calls`` entry (se
 ``stop_sequences`` (as ``stop``) and ``tool_choice`` cross.
 
 PROMPT REUSE (D313). A local server (llama-server) reuses the part of a prompt that starts the same as the last one, byte for byte; the
-first different byte ends the reuse. Two things the CLI puts at the front of every request differ from one turn to the next and are
-therefore fixed here: (1) its first ``system`` block, a line ``x-anthropic-billing-header: cc_version=...<3 characters from the first user
-message>; ...``, which is an Anthropic accounting line and means nothing upstream: it is dropped; (2) the "Primary working directory" of
-its environment section, the random folder of the turn: the caller may give ``stable_paths`` (that folder -> a fixed name), applied to the
-system text only. Measured on CLI 2.1.339 (8 December 2026): two runs of the same prompt in two folders differ in nothing else that is
-sent upstream (``metadata`` carries a session id, and is dropped). ``cache_prompt: true`` is sent only when the caller asks (a local
-server), because a provider that checks its fields may refuse an unknown one.
+first different byte ends the reuse. The first ``system`` block of the CLI is a line ``x-anthropic-billing-header: cc_version=...<3
+characters from the first user message>; ...``, an Anthropic accounting line that means nothing upstream and changes with the prompt: it is
+dropped. The other thing that changes, the working folder in the CLI's environment section, is kept the same by ``segment_folder.py``
+(the real folder is the same for every turn of a member in a thread), not by rewriting the text. ``cache_prompt: true`` is sent only when
+the caller asks (a local server), because a provider that checks its fields may refuse an unknown one.
 
 WHAT IS DROPPED. ``thinking`` and ``redacted_thinking`` blocks and the ``thinking`` setting, ``cache_control`` everywhere,
 ``metadata``, ``top_k``, ``context_management``, ``anthropic_beta``, ``service_tier``, ``container``, ``mcp_servers`` and any other key
@@ -52,7 +50,7 @@ import base64
 import binascii
 import json
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from typing import Any
 
 #: Between the upstream's own tool-call id and its signature, in the id the CLI sees (D276).
@@ -173,20 +171,13 @@ def _call(block: dict, signatures: bool) -> dict:
 BILLING_HEADER = "x-anthropic-billing-header:"
 
 
-def _stable(text: str, stable_paths: Mapping[str, str] | None) -> str:
-    for real, fixed in (stable_paths or {}).items():
-        if real:
-            text = text.replace(real, fixed)
-    return text
-
-
 def to_openai(
-    body: dict, model: str | None = None, *, signatures: bool = False, stable_paths: Mapping[str, str] | None = None,
+    body: dict, model: str | None = None, *, signatures: bool = False,
     cache_prompt: bool = False,
 ) -> dict:
     """The Chat Completions request for an Anthropic Messages request. ``model``, when given, replaces the request's own.
     ``signatures`` (the Google host only, D276): a signature packed in a ``tool_use`` id goes back on its ``tool_calls`` entry.
-    ``stable_paths`` and ``cache_prompt`` (D313, a local server only): see "PROMPT REUSE" above."""
+    ``cache_prompt`` (D313, a local server only): see "PROMPT REUSE" above."""
     messages: list[dict] = []
     system = body.get("system")
     if isinstance(system, str):
@@ -199,7 +190,7 @@ def to_openai(
             extra = _text(_blocks(message.get("content")))
             system_text = f"{system_text}\n\n{extra}" if system_text and extra else system_text or extra
     if system_text:
-        messages.append({"role": "system", "content": _stable(system_text, stable_paths)})
+        messages.append({"role": "system", "content": system_text})
     pending_images: list[dict] = []
     for message in body.get("messages") or []:
         if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):

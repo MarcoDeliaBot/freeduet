@@ -90,6 +90,7 @@ from . import (
     iron_rule,
     report,
     report_guard,
+    segment_folder,
     team_list,
     team_log,
     tool_notes,
@@ -362,11 +363,13 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         frozenset(offered), handed_over,
     )
     attempt_started = usage_counter.monotonic()  # D126: this attempt's wall-clock time, for the usage counter
+    folder_claim: segment_folder.Claim | None = None
     with tempfile.TemporaryDirectory(prefix="freeduet-segment-") as folder:
         try:
             directory = Path(folder)
-            work = directory / "work"  # an empty folder: no project files, no CLAUDE.md
-            work.mkdir()
+            # D313: an empty folder, no project files, no CLAUDE.md; the same path for every turn of this member in this thread
+            folder_claim = segment_folder.Claim(member.id, run.thread_id)
+            work = folder_claim.path
             port = await host.start()
             ready = asyncio.get_running_loop().create_future()
             turn = TurnContext(
@@ -523,6 +526,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             await host.close()
             for line in diagnostics.at_close:
                 line()
+            if folder_claim is not None:
+                folder_claim.release()
             usage_counter.note_turn(member.id, engine.key, diagnostics.health, usage_counter.monotonic() - attempt_started, usage_counter.source_of(run.messages, run.assertion))  # D102/D126: what the engine reported and the time it took, counts only
 
 

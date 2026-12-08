@@ -286,15 +286,6 @@ _WINDOWS_PROFILE_FOLDERS = {"USERPROFILE": "profile", "APPDATA": "appdata", "LOC
 _WINDOWS_PROFILE_DROPPED = ("HOMEDRIVE", "HOMEPATH")
 
 
-STABLE_FOLDER = "/work"  # D313
-
-
-def _stable_folder(work: Path) -> dict[str, str]:
-    """D313. The turn's working folder in the two spellings the CLI may print, each to one fixed name (longer one first)."""
-    spellings = sorted({str(work), work.as_posix()}, key=len, reverse=True)
-    return {spelling: STABLE_FOLDER for spelling in spellings}
-
-
 def _private_homes(directory: Path, windows: bool | None = None) -> dict[str, str]:
     """An empty ``HOME`` and an empty ``CLAUDE_CONFIG_DIR`` inside ``directory``: the child finds no sign-in anywhere.
     On Windows (D293) also an empty USERPROFILE, APPDATA and LOCALAPPDATA there; see ``_without_profile`` for the names to drop."""
@@ -671,8 +662,6 @@ class CompatibleEngine(EngineAdapter):
                 read_seconds=max(900.0, patience + PATIENCE_SLACK_SECONDS) if patience is not None else 900.0,
                 meter=meter,
                 guard=guard,
-                # D313: the turn's folder is random, and the CLI writes it near the front of the prompt: a fixed name keeps the start the same.
-                stable_paths=_stable_folder(ctx.work) if openai_format else None,
                 cache_prompt=bool(openai_format and host and is_local_host(host)),  # a local server only (llama-server's switch)
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
