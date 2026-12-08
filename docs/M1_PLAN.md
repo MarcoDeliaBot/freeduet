@@ -5260,3 +5260,16 @@ All K3 models have a context of 1,048,576 tokens at one flat price for the whole
 **Limits.** The Grok tile links to nothing; the page's footer link to Engines is the only link there (kept by decision). The Dashboard's total is an integer, not a compact figure, as before.
 
 **Built so far.** Tests in `app/tests/freeduet-dashboard.test.tsx` (the Italian engine lines, the savings card in Italian and English, the Italian engine and member values), `app/tests/freeduet-connect-your-ai.test.tsx` (the ChatGPT and Grok texts, the Grok count) and `app/tests/freeduet-engines-text.test.ts` (`readableEngineName`): each new test fails on the source before its change, and passes after. The whole app suite passes (3651 pass, 0 fail). Not verified: the look of the page in Italian in a browser; any live run of the xAI or OpenAI card (`docs/ENGINES.md` records none for them); the Italian, German, Spanish and other texts were written without a native reader (`site/app/src/i18n/README.md`).
+
+## 249. The local brain: LFM2.5-24B-A2B first on PCs with 32 GB (D312)
+
+**D312. Why.** On 8 December 2026 (15:15) the maintainer, after the measurement in `docs/ROADMAP.md` row 243, chose LFM2.5-24B-A2B (Liquid AI) as the local model ("per me va bene LFM"). The coordinator narrowed it: the Q4_K_M file is 14.5 GB, so it does not fit the 16 GB PCs that D298 serves.
+
+**What.** The launcher picks the brain by RAM: 32 GB or more (decimal, `Win32_ComputerSystem`) offers LFM2.5; 16 to 31 GB offers Bonsai-2-27B as before; under 16 GB offers none. The person overrides with `-BrainModel lfm|bonsai` (or `brainModel` in the config); an override on a PC with less RAM than the model asks for still needs `-Force`, as before. LFM2.5 runs on mainline llama.cpp, so the launcher has a second program setting (`-LlamaServerMainline`, `llamaServerMainline`, `llamaServerMainlineSha256`), checked like the first. The pin is `openbot/scripts/windows/brain-model-lfm25.json`: Hugging Face `LiquidAI/LFM2.5-24B-A2B-GGUF` at revision `f97fc8a443da86c71818adf91baecde5b7ef4c50`, the exact file, its size and the `lfs.sha256`; the download is the same resumable, hash-checked one. Flags: `--jinja --reasoning-budget 0`, threads = physical cores, context 32768, `127.0.0.1` only. The CI job `brain-build` has a variant `mainline` (llama.cpp commit `de96f03cdc2114d6f00a2eae251e8ec800957907`, the flags of `static`), built by `only=brain-build`. The offer and `install` say, in one sentence, that the licence does not allow commercial use by a company with annual revenue of 10 million US dollars or more, and how to choose Bonsai. The offer's size and name now come from the catalogue entry, not from a fixed "about 6 GB". NOTICE.md has one entry.
+
+**Not in this pull request.** The Docker installation, the prompt cache that does not carry over between turns (a finding to study), the installer's offer screen.
+
+**Decisions left to the maintainer** (design document, 16.10): none that change security or cost; the licence wording of the offer is public wording and is his to read.
+
+**Built so far.** Launcher, catalogue, build variant, Pester tests (written; not run in this sandbox, which has no PowerShell: they run in the `launcher` job), NOTICE entry, design section 16.10. Not run live with the real file or the real program on Windows; see 16.10.
+
