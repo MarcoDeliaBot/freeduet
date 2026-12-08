@@ -30,11 +30,7 @@ import type { AuditInitiator } from "../audit";
 import type { Database } from "../db/client";
 import { paperLedger } from "../db/schema";
 import { REFUSAL_MARKER } from "../plugins/tools";
-import {
-  CANDLE_INTERVALS,
-  CANDLES_MAX,
-  type MarketSource,
-} from "./dax-market";
+import { CANDLE_INTERVALS, CANDLES_MAX, type MarketSource } from "./dax-market";
 import {
   bookOf,
   checkLimits,
@@ -51,8 +47,8 @@ import {
   PAPER_ALLOWLIST,
   PAPER_LIMITS,
   PAPER_START_CASH,
-  SLIPPAGE_RATE,
   type Side,
+  SLIPPAGE_RATE,
   TAKER_FEE_RATE,
 } from "./dax-paper";
 
@@ -152,7 +148,9 @@ const snapshotParameters = z
       .min(1)
       .max(CANDLES_MAX)
       .optional()
-      .describe(`How many recent candles per instrument (at most ${CANDLES_MAX}).`),
+      .describe(
+        `How many recent candles per instrument (at most ${CANDLES_MAX}).`,
+      ),
   })
   .strict();
 
@@ -175,8 +173,7 @@ function filledRows(rows: readonly LedgerRow[]): FilledRow[] {
 }
 
 /** Round for the model to read: it has no use for twelve decimals. */
-const round = (value: number, places = 8) =>
-  Number(value.toFixed(places));
+const round = (value: number, places = 8) => Number(value.toFixed(places));
 
 export function daxTools(deps: DaxDependencies) {
   const now = deps.now ?? (() => new Date());
@@ -242,9 +239,7 @@ export function daxTools(deps: DaxDependencies) {
               instrument,
               price: quote.price,
               observed_at: quote.observedAt.toISOString(),
-              ...(candles
-                ? { interval: parsed.data.interval, candles }
-                : {}),
+              ...(candles ? { interval: parsed.data.interval, candles } : {}),
             });
           } catch (error) {
             results.push({
@@ -297,10 +292,13 @@ export function daxTools(deps: DaxDependencies) {
           engine: answered?.engine ?? null,
           answeredByNote: answered ? "" : NOT_KNOWN,
         };
-        const refuse = async (reason: string, observed?: {
-          price: number;
-          at: Date;
-        }) => {
+        const refuse = async (
+          reason: string,
+          observed?: {
+            price: number;
+            at: Date;
+          },
+        ) => {
           await deps.database.insert(paperLedger).values({
             id: randomUUID(),
             ...base,
@@ -489,4 +487,3 @@ export function daxTools(deps: DaxDependencies) {
     return [marketSnapshot, paperOrder, paperPortfolio];
   };
 }
-

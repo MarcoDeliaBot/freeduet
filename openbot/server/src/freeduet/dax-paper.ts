@@ -88,7 +88,11 @@ export function checkOrder(order: OrderRequest): string | null {
   const instrument = normalizeInstrument(order.instrument);
   if (!PAPER_ALLOWLIST.includes(instrument))
     return `${order.instrument || "(none)"} is not on the allowlist. Dax trades paper only on: ${PAPER_ALLOWLIST.join(", ")}.`;
-  if (order.leverage !== undefined && order.leverage !== null && order.leverage !== 1)
+  if (
+    order.leverage !== undefined &&
+    order.leverage !== null &&
+    order.leverage !== 1
+  )
     return "Leverage is never allowed: paper orders are spot, one times, with no borrowed money.";
   const side = String(order.side).trim().toLowerCase();
   if (side !== "buy" && side !== "sell")
@@ -280,10 +284,7 @@ export type Numbers = {
 };
 
 /** The numbers of design section 8 that phase 1 can compute. Baselines, alpha, Sharpe and the rest are phase 2. */
-export function numbersOf(
-  book: Book,
-  curve: readonly CurvePoint[],
-): Numbers {
+export function numbersOf(book: Book, curve: readonly CurvePoint[]): Numbers {
   const equity = curve[curve.length - 1]?.equity ?? PAPER_START_CASH;
   return {
     startCash: PAPER_START_CASH,

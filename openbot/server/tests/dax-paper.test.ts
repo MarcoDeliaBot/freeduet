@@ -58,7 +58,14 @@ describe("paper_order refuses in code (checkOrder)", () => {
   });
 
   test("a short sale or a derivative is refused as a side", () => {
-    for (const side of ["short", "sell_short", "SELL SHORT", "margin", "long", ""])
+    for (const side of [
+      "short",
+      "sell_short",
+      "SELL SHORT",
+      "margin",
+      "long",
+      "",
+    ])
       expect(checkOrder({ ...ok, side })).toContain("short");
   });
 
@@ -120,8 +127,12 @@ describe("the limits are checked against the price and the book (checkLimits)", 
     ];
     const book = bookOf(held);
     const sell = fillOrder("sell", 6, 100);
-    expect(checkLimits("sell", "SOLUSDT", 6, sell, book, 0)).toContain("short sale");
-    expect(checkLimits("sell", "ETHUSDT", 1, fillOrder("sell", 1, 100), book, 0)).toContain("short sale");
+    expect(checkLimits("sell", "SOLUSDT", 6, sell, book, 0)).toContain(
+      "short sale",
+    );
+    expect(
+      checkLimits("sell", "ETHUSDT", 1, fillOrder("sell", 1, 100), book, 0),
+    ).toContain("short sale");
     expect(
       checkLimits("sell", "SOLUSDT", 5, fillOrder("sell", 5, 100), book, 0),
     ).toBeNull();
@@ -130,7 +141,9 @@ describe("the limits are checked against the price and the book (checkLimits)", 
   test("a buy without the cash is refused: no borrowing", () => {
     const poor = { cash: 100, positions: {}, feesPaid: 0, trades: 0 };
     const { fill, quantity } = buyOf(5);
-    expect(checkLimits("buy", "SOLUSDT", quantity, fill, poor, 0)).toContain("Not enough paper cash");
+    expect(checkLimits("buy", "SOLUSDT", quantity, fill, poor, 0)).toContain(
+      "Not enough paper cash",
+    );
   });
 
   test("one coin may not grow past the position limit, and a runaway loop is capped", () => {
@@ -147,9 +160,18 @@ describe("the limits are checked against the price and the book (checkLimits)", 
     const { fill, quantity } = buyOf(9.9);
     expect(checkLimits("buy", "SOLUSDT", quantity, fill, book, 0)).toBeNull();
     const third = bookOf([...held, ...held.slice(0, 1)]);
-    expect(checkLimits("buy", "SOLUSDT", quantity, fill, third, 0)).toContain("paper limit for one coin");
+    expect(checkLimits("buy", "SOLUSDT", quantity, fill, third, 0)).toContain(
+      "paper limit for one coin",
+    );
     expect(
-      checkLimits("buy", "SOLUSDT", quantity, fill, empty, PAPER_LIMITS.maxOrdersPer24h),
+      checkLimits(
+        "buy",
+        "SOLUSDT",
+        quantity,
+        fill,
+        empty,
+        PAPER_LIMITS.maxOrdersPer24h,
+      ),
     ).toContain("orders in 24 hours");
   });
 });
@@ -194,9 +216,15 @@ describe("the numbers of phase 1", () => {
   });
 
   test("an open position is valued at the prices read now, and a drawdown is peak to trough", () => {
-    const curve = equityCurve([buy], at(0), { at: at(5), prices: { BTCUSDT: 57_000 } });
+    const curve = equityCurve([buy], at(0), {
+      at: at(5),
+      prices: { BTCUSDT: 57_000 },
+    });
     expect(curve.at(-1)?.kind).toBe("now");
-    expect(curve.at(-1)?.equity).toBeCloseTo(PAPER_START_CASH - 600 - 0.6 + 570, 6);
+    expect(curve.at(-1)?.equity).toBeCloseTo(
+      PAPER_START_CASH - 600 - 0.6 + 570,
+      6,
+    );
     expect(
       maxDrawdown([
         { at: "a", equity: 100, kind: "start" },
@@ -210,7 +238,10 @@ describe("the numbers of phase 1", () => {
 
 describe("market_snapshot's source: timestamps, no network", () => {
   const answers: Record<string, unknown> = {
-    "/api/v3/ticker/price?symbol=BTCUSDT": { symbol: "BTCUSDT", price: "60123.45" },
+    "/api/v3/ticker/price?symbol=BTCUSDT": {
+      symbol: "BTCUSDT",
+      price: "60123.45",
+    },
     "/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=2": [
       [1_796_000_000_000, "1", "3", "0.5", "2", "10", 1_796_003_599_999],
       [1_796_003_600_000, "2", "4", "1", "3", "11", 1_796_007_199_999],
@@ -219,23 +250,42 @@ describe("market_snapshot's source: timestamps, no network", () => {
   const fetcher = async (url: string) => {
     calls.push(url);
     const body = answers[url.replace("https://data-api.binance.vision", "")];
-    return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
+    return {
+      ok: body !== undefined,
+      status: body === undefined ? 404 : 200,
+      json: async () => body,
+    };
   };
   const calls: string[] = [];
 
   test("a quote carries the time it was read and a candle the exchange's own times", async () => {
     const source = publicMarketSource(fetcher, () => at(7));
     const quote = await source.quote("BTCUSDT");
-    expect(quote).toEqual({ instrument: "BTCUSDT", price: 60_123.45, observedAt: at(7) });
+    expect(quote).toEqual({
+      instrument: "BTCUSDT",
+      price: 60_123.45,
+      observedAt: at(7),
+    });
     const candles = await source.candles("BTCUSDT", "1h", 2);
-    expect(candles[0]).toMatchObject({ close: 2, openTime: new Date(1_796_000_000_000).toISOString() });
+    expect(candles[0]).toMatchObject({
+      close: 2,
+      openTime: new Date(1_796_000_000_000).toISOString(),
+    });
     expect(candles).toHaveLength(2);
-    expect(calls.every((url) => url.startsWith("https://data-api.binance.vision/"))).toBe(true);
+    expect(
+      calls.every((url) => url.startsWith("https://data-api.binance.vision/")),
+    ).toBe(true);
   });
 
   test("an unusable answer is an error the tool turns into a sentence, never a made-up price", async () => {
-    const source = publicMarketSource(async () => ({ ok: true, status: 200, json: async () => ({ price: "abc" }) }));
-    await expect(source.quote("BTCUSDT")).rejects.toBeInstanceOf(MarketReadError);
+    const source = publicMarketSource(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ price: "abc" }),
+    }));
+    await expect(source.quote("BTCUSDT")).rejects.toBeInstanceOf(
+      MarketReadError,
+    );
     const down = publicMarketSource(async () => {
       throw new Error("getaddrinfo ENOTFOUND 10.0.0.7");
     });
@@ -255,24 +305,36 @@ describe("only Dax holds the tools, and none of them is a real order tool (Q1)",
   const initiator = { kind: "person" } as const;
 
   test("Dax holds exactly the three paper tools", async () => {
-    const tools = await build({ ownerUserId: "p", agentId: DAX_MEMBER_ID, initiator });
+    const tools = await build({
+      ownerUserId: "p",
+      agentId: DAX_MEMBER_ID,
+      initiator,
+    });
     expect(tools.map((tool) => tool.name)).toEqual([...DAX_TOOLS]);
-    expect(tools.map((tool) => tool.ref)).toEqual(DAX_TOOLS.map((name) => `freeduet/${name}`));
+    expect(tools.map((tool) => tool.ref)).toEqual(
+      DAX_TOOLS.map((name) => `freeduet/${name}`),
+    );
   });
 
   test("no other member of the package is given any of them", async () => {
     const file = join(import.meta.dir, "../../examples/freeduet/agents.yaml");
-    const ids = (parse(readFileSync(file, "utf8")) as { agents: { id: string }[] }).agents.map(
-      (agent) => agent.id,
-    );
+    const ids = (
+      parse(readFileSync(file, "utf8")) as { agents: { id: string }[] }
+    ).agents.map((agent) => agent.id);
     expect(ids).toContain(DAX_MEMBER_ID);
     expect(ids.length).toBeGreaterThan(10);
     for (const id of ids.filter((id) => id !== DAX_MEMBER_ID))
-      expect(await build({ ownerUserId: "p", agentId: id, initiator })).toEqual([]);
+      expect(await build({ ownerUserId: "p", agentId: id, initiator })).toEqual(
+        [],
+      );
   });
 
   test("a tool named like a real order tool does not exist for Dax", async () => {
-    const tools = await build({ ownerUserId: "p", agentId: DAX_MEMBER_ID, initiator });
+    const tools = await build({
+      ownerUserId: "p",
+      agentId: DAX_MEMBER_ID,
+      initiator,
+    });
     const names = tools.map((tool) => tool.name);
     for (const real of [
       "place_order",
@@ -291,20 +353,35 @@ describe("only Dax holds the tools, and none of them is a real order tool (Q1)",
     ])
       expect(names).not.toContain(real);
     // Every name that talks of an order says "paper".
-    for (const name of names.filter((n) => /order/.test(n))) expect(name).toStartWith("paper_");
+    for (const name of names.filter((n) => /order/.test(n)))
+      expect(name).toStartWith("paper_");
     expect(names).toContain(PAPER_ORDER_TOOL);
     expect(names).toContain(MARKET_SNAPSHOT_TOOL);
   });
 
   test("the tools' code takes no gate and imports nothing of approvals, an exchange key or a signer", () => {
-    const source = readFileSync(join(import.meta.dir, "../src/freeduet/dax-tools.ts"), "utf8");
-    const imports = [...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1] ?? "");
+    const source = readFileSync(
+      join(import.meta.dir, "../src/freeduet/dax-tools.ts"),
+      "utf8",
+    );
+    const imports = [...source.matchAll(/from "([^"]+)"/g)].map(
+      (m) => m[1] ?? "",
+    );
     for (const path of imports) {
-      expect(path).not.toMatch(/approvals|computer\/gateway|vault|secret|credential/);
+      expect(path).not.toMatch(
+        /approvals|computer\/gateway|vault|secret|credential/,
+      );
     }
-    expect(source).not.toMatch(/approvalGate|\.gate\(|signRequest|HMAC|apiKey|X-MBX-APIKEY/i);
-    const market = readFileSync(join(import.meta.dir, "../src/freeduet/dax-market.ts"), "utf8");
-    expect(market).not.toMatch(/api\/v3\/order|apiKey|X-MBX-APIKEY|signature=/i);
+    expect(source).not.toMatch(
+      /approvalGate|\.gate\(|signRequest|HMAC|apiKey|X-MBX-APIKEY/i,
+    );
+    const market = readFileSync(
+      join(import.meta.dir, "../src/freeduet/dax-market.ts"),
+      "utf8",
+    );
+    expect(market).not.toMatch(
+      /api\/v3\/order|apiKey|X-MBX-APIKEY|signature=/i,
+    );
   });
 
   test("the allowlist is spot, quoted in USDT, and short", () => {

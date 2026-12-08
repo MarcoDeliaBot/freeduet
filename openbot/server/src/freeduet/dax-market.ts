@@ -44,7 +44,10 @@ export const MARKET_BASE_URL = "https://data-api.binance.vision";
 export const MARKET_TIMEOUT_MS = 10_000;
 export const CANDLES_MAX = 60;
 
-type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<{
+type Fetcher = (
+  url: string,
+  init?: { signal?: AbortSignal },
+) => Promise<{
   ok: boolean;
   status: number;
   json(): Promise<unknown>;
@@ -75,9 +78,7 @@ export function publicMarketSource(
       throw new MarketReadError("The market source could not be reached.");
     }
     if (!answer.ok)
-      throw new MarketReadError(
-        `The market source answered ${answer.status}.`,
-      );
+      throw new MarketReadError(`The market source answered ${answer.status}.`);
     try {
       return await answer.json();
     } catch {
@@ -91,7 +92,8 @@ export function publicMarketSource(
         `/api/v3/ticker/price?symbol=${encodeURIComponent(instrument)}`,
       )) as { price?: unknown };
       const price = numberOf(body?.price, "price");
-      if (price <= 0) throw new MarketReadError("The market source sent no usable price.");
+      if (price <= 0)
+        throw new MarketReadError("The market source sent no usable price.");
       return { instrument, price, observedAt: now() };
     },
     async candles(instrument, interval, limit) {

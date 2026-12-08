@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
+import { PAPER_ALLOWLIST, PAPER_LIMITS } from "../src/freeduet/dax-paper";
 import {
   DAX_ROUTINE_CRON,
   DAX_ROUTINE_INSTRUCTION,
 } from "../src/freeduet/dax-routine";
 import { DAX_TOOLS } from "../src/freeduet/dax-tools";
-import { PAPER_ALLOWLIST, PAPER_LIMITS } from "../src/freeduet/dax-paper";
 
 /**
  * D309: Dax, the member, as the package writes him: his prompt says what the code enforces, the routine
@@ -39,14 +39,20 @@ describe("Dax's prompt says what the tools enforce", () => {
 
   test("it has no real order tool, no leverage, no short sale and no advice to anyone else", () => {
     expect(dax).toContain("You have no tool that places a real order");
-    expect(dax).toContain("never use leverage, margin, futures, options or any short sale");
-    expect(dax).toContain("never tell another person what to buy, sell or hold");
+    expect(dax).toContain(
+      "never use leverage, margin, futures, options or any short sale",
+    );
+    expect(dax).toContain(
+      "never tell another person what to buy, sell or hold",
+    );
     expect(dax).toContain("Paper orders ask for no card");
   });
 
   test("it creates no routine, and the four-hour check is off until the person allows it", () => {
     expect(dax).toContain("You create no routine.");
-    expect(dax).toContain("it is off until they allow it, and it spends the person's engine requests");
+    expect(dax).toContain(
+      "it is off until they allow it, and it spends the person's engine requests",
+    );
   });
 });
 
@@ -55,7 +61,9 @@ describe("the routine template", () => {
     const iris = flat("freeduet");
     expect(iris).toContain(`"${DAX_ROUTINE_INSTRUCTION}"`);
     expect(iris).toContain(`the schedule ${DAX_ROUTINE_CRON}`);
-    expect(iris).toContain("Dax's market check is off until the person asks for it, and you never offer it unprompted.");
+    expect(iris).toContain(
+      "Dax's market check is off until the person asks for it, and you never offer it unprompted.",
+    );
     expect(iris).toContain("a card will ask them to allow the routine");
   });
 
@@ -72,7 +80,10 @@ describe("the routine template", () => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if (path.endsWith(".ts") && readFileSync(path, "utf8").includes("dax-routine"))
+        else if (
+          path.endsWith(".ts") &&
+          readFileSync(path, "utf8").includes("dax-routine")
+        )
           hits.push(path);
       }
     };
@@ -90,6 +101,8 @@ describe("the member", () => {
       "trade-journal",
     ]);
     expect(flat("creator")).toContain("Dax, markets analyst");
-    expect(flat("freeduet")).toContain("crypto markets and paper trading to Dax");
+    expect(flat("freeduet")).toContain(
+      "crypto markets and paper trading to Dax",
+    );
   });
 });

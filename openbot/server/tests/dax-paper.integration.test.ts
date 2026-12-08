@@ -36,7 +36,10 @@ const initiator = { kind: "person" } as const;
 
 const clock = { value: new Date("2026-12-08T10:00:00.000Z") };
 const market = {
-  prices: { BTCUSDT: 60_000, ETHUSDT: 3_000, SOLUSDT: 100 } as Record<string, number>,
+  prices: { BTCUSDT: 60_000, ETHUSDT: 3_000, SOLUSDT: 100 } as Record<
+    string,
+    number
+  >,
   down: false,
   reads: 0,
 };
@@ -47,7 +50,11 @@ const source: MarketSource = {
     const price = market.prices[instrument];
     if (price === undefined) throw new Error("no such pair");
     // The price is read one second after the decision.
-    return { instrument, price, observedAt: new Date(clock.value.getTime() + 1_000) };
+    return {
+      instrument,
+      price,
+      observedAt: new Date(clock.value.getTime() + 1_000),
+    };
   },
   async candles() {
     return [];
@@ -81,7 +88,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await database.delete(paperLedger).where(inArray(paperLedger.ownerUserId, [person, other]));
+  await database
+    .delete(paperLedger)
+    .where(inArray(paperLedger.ownerUserId, [person, other]));
   await database.delete(users).where(inArray(users.id, [person, other]));
 });
 
@@ -94,13 +103,18 @@ describe("paper_order fills at the next observed price", () => {
       quantity: 0.01,
       decision_note: note,
       // What the member says it saw: 1 USDT. The fill must not use it.
-      inputs: [{ what: "BTCUSDT price", value: "1", as_of: "2026-12-08T09:59:00Z" }],
+      inputs: [
+        { what: "BTCUSDT price", value: "1", as_of: "2026-12-08T09:59:00Z" },
+      ],
     });
     const answer = JSON.parse(result);
     expect(answer.status).toBe("filled (paper)");
     expect(answer.observed_price).toBe(60_000);
     expect(answer.fill_price).toBeCloseTo(60_000 * (1 + SLIPPAGE_RATE), 6);
-    expect(answer.fee).toBeCloseTo(0.01 * answer.fill_price * TAKER_FEE_RATE, 6);
+    expect(answer.fee).toBeCloseTo(
+      0.01 * answer.fill_price * TAKER_FEE_RATE,
+      6,
+    );
 
     const [row] = await rows();
     expect(row?.status).toBe("filled");
@@ -110,7 +124,9 @@ describe("paper_order fills at the next observed price", () => {
     expect(row?.decidedAt.toISOString()).toBe("2026-12-08T10:00:00.000Z");
     expect(row?.observedAt?.toISOString()).toBe("2026-12-08T10:00:01.000Z");
     expect(row?.inputs).toEqual({
-      lines: [{ what: "BTCUSDT price", value: "1", as_of: "2026-12-08T09:59:00Z" }],
+      lines: [
+        { what: "BTCUSDT price", value: "1", as_of: "2026-12-08T09:59:00Z" },
+      ],
     });
     expect(row?.decisionNote).toBe(note);
     // The server does not know the model or the engine, and says so instead of guessing.
@@ -142,11 +158,16 @@ describe("paper_order refuses in code, and logs the refusal", () => {
     const after = await rows();
     return { result, added: after.length - before, last: after.at(-1) };
   }
-  const cashBefore = async () => JSON.parse(await (await toolsOf()).portfolio()).cash;
+  const cashBefore = async () =>
+    JSON.parse(await (await toolsOf()).portfolio()).cash;
 
   test("an instrument outside the allowlist", async () => {
     const cash = await cashBefore();
-    const { result, last } = await refusal({ instrument: "DOGEUSDT", side: "buy", quantity: 1000 });
+    const { result, last } = await refusal({
+      instrument: "DOGEUSDT",
+      side: "buy",
+      quantity: 1000,
+    });
     expect(result.startsWith("Refused.")).toBe(true);
     expect(result).toContain("allowlist");
     expect(last?.status).toBe("refused");
@@ -154,22 +175,43 @@ describe("paper_order refuses in code, and logs the refusal", () => {
   });
 
   test("leverage, any", async () => {
-    const { result } = await refusal({ instrument: "BTCUSDT", side: "buy", quantity: 0.01, leverage: 5 });
+    const { result } = await refusal({
+      instrument: "BTCUSDT",
+      side: "buy",
+      quantity: 0.01,
+      leverage: 5,
+    });
     expect(result).toContain("Leverage is never allowed");
   });
 
   test("a short sale, as a side and as a sale of more than is held", async () => {
-    const side = await refusal({ instrument: "BTCUSDT", side: "short", quantity: 0.01 });
+    const side = await refusal({
+      instrument: "BTCUSDT",
+      side: "short",
+      quantity: 0.01,
+    });
     expect(side.result).toContain("short");
-    const tooMuch = await refusal({ instrument: "BTCUSDT", side: "sell", quantity: 5 });
+    const tooMuch = await refusal({
+      instrument: "BTCUSDT",
+      side: "sell",
+      quantity: 5,
+    });
     expect(tooMuch.result).toContain("short sale");
-    const notHeld = await refusal({ instrument: "SOLUSDT", side: "sell", quantity: 0.01 });
+    const notHeld = await refusal({
+      instrument: "SOLUSDT",
+      side: "sell",
+      quantity: 0.01,
+    });
     expect(notHeld.result).toContain("short sale");
   });
 
   test("a size over the limit, in code", async () => {
     // 0.02 BTC at 60,000 is 1,200 USDT, over the 1,000 limit.
-    const { result, last } = await refusal({ instrument: "BTCUSDT", side: "buy", quantity: 0.02 });
+    const { result, last } = await refusal({
+      instrument: "BTCUSDT",
+      side: "buy",
+      quantity: 0.02,
+    });
     expect(result).toContain(`${PAPER_LIMITS.maxOrderNotional} USDT per order`);
     expect(last?.status).toBe("refused");
     expect(last?.fillPrice).toBeNull();
@@ -189,7 +231,11 @@ describe("paper_order refuses in code, and logs the refusal", () => {
   test("no price observed after the decision: nothing is filled and nothing is recorded", async () => {
     market.down = true;
     try {
-      const { result, added } = await refusal({ instrument: "BTCUSDT", side: "buy", quantity: 0.01 });
+      const { result, added } = await refusal({
+        instrument: "BTCUSDT",
+        side: "buy",
+        quantity: 0.01,
+      });
       expect(result).toContain("nothing was filled and nothing was recorded");
       expect(added).toBe(0);
     } finally {
@@ -211,7 +257,9 @@ describe("the portfolio", () => {
     expect(JSON.parse(sold).status).toBe("filled (paper)");
     const answer = JSON.parse(await portfolio());
     expect(answer.paper).toBe(true);
-    expect(answer.positions.map((p: { instrument: string }) => p.instrument)).toEqual(["ETHUSDT"]);
+    expect(
+      answer.positions.map((p: { instrument: string }) => p.instrument),
+    ).toEqual(["ETHUSDT"]);
     expect(answer.numbers.trades).toBe(3);
     expect(answer.numbers.fees_paid).toBeGreaterThan(0);
     expect(answer.equity_curve[0].kind).toBe("start");
@@ -219,7 +267,11 @@ describe("the portfolio", () => {
     expect(answer.numbers.max_drawdown_percent).toBeGreaterThanOrEqual(0);
     expect(answer.start_cash).toBe(PAPER_START_CASH);
     expect(answer.note).toContain("no baselines");
-    expect(answer.recent_decisions.some((d: { status: string }) => d.status === "refused")).toBe(true);
+    expect(
+      answer.recent_decisions.some(
+        (d: { status: string }) => d.status === "refused",
+      ),
+    ).toBe(true);
   });
 
   test("another person's ledger is empty and untouched", async () => {
@@ -243,21 +295,32 @@ describe("the portfolio", () => {
 describe("the limits hold when orders race", () => {
   test("parallel buys cannot take one coin past its position limit", async () => {
     const racer = `${prefix}-race`;
-    await database.insert(users).values({ id: racer, email: `${racer}@example.test` });
+    await database
+      .insert(users)
+      .values({ id: racer, email: `${racer}@example.test` });
     try {
       const { order } = await toolsOf(racer);
       // SOL is not priced above; give it a price: 10 SOL at 100 = 1,000 USDT per order.
       market.prices.SOLUSDT = 100;
       const results = await Promise.all(
         Array.from({ length: 6 }, () =>
-          order({ instrument: "SOLUSDT", side: "buy", quantity: 9.9, decision_note: note }),
+          order({
+            instrument: "SOLUSDT",
+            side: "buy",
+            quantity: 9.9,
+            decision_note: note,
+          }),
         ),
       );
       const filled = results.filter((r) => r.startsWith("{"));
       expect(filled.length).toBe(3);
-      expect(results.filter((r) => r.includes("paper limit for one coin")).length).toBe(3);
+      expect(
+        results.filter((r) => r.includes("paper limit for one coin")).length,
+      ).toBe(3);
     } finally {
-      await database.delete(paperLedger).where(eq(paperLedger.ownerUserId, racer));
+      await database
+        .delete(paperLedger)
+        .where(eq(paperLedger.ownerUserId, racer));
       await database.delete(users).where(eq(users.id, racer));
     }
   });
@@ -266,8 +329,12 @@ describe("the limits hold when orders race", () => {
 describe("market_snapshot", () => {
   test("returns each price with the time it was read and reads nothing outside the allowlist", async () => {
     const { snapshot } = await toolsOf();
-    const answer = JSON.parse(await snapshot({ instruments: ["btcusdt", "ETH-USDT"] }));
-    expect(answer.results.map((r: { instrument: string }) => r.instrument)).toEqual(["BTCUSDT", "ETHUSDT"]);
+    const answer = JSON.parse(
+      await snapshot({ instruments: ["btcusdt", "ETH-USDT"] }),
+    );
+    expect(
+      answer.results.map((r: { instrument: string }) => r.instrument),
+    ).toEqual(["BTCUSDT", "ETHUSDT"]);
     for (const result of answer.results) {
       expect(typeof result.price).toBe("number");
       expect(result.observed_at).toBe("2026-12-08T10:00:01.000Z");
@@ -282,11 +349,20 @@ describe("market_snapshot", () => {
 
 describe("who holds the tools", () => {
   test("another member gets none, and a run nobody is watching (proactive, check-in) gets none of the three", async () => {
-    expect(await build({ ownerUserId: person, agentId: "marketer", initiator })).toEqual([]);
-    expect(await build({ ownerUserId: person, agentId: "freeduet", initiator })).toEqual([]);
-    const load = () => build({ ownerUserId: person, agentId: DAX_MEMBER_ID, initiator });
+    expect(
+      await build({ ownerUserId: person, agentId: "marketer", initiator }),
+    ).toEqual([]);
+    expect(
+      await build({ ownerUserId: person, agentId: "freeduet", initiator }),
+    ).toEqual([]);
+    const load = () =>
+      build({ ownerUserId: person, agentId: DAX_MEMBER_ID, initiator });
     const reads = async () => new Set<string>();
-    expect(await restrictToolsForRun(proactiveInitiator("r"), load, reads)()).toEqual([]);
-    expect((await restrictToolsForRun(initiator, load, reads)()).length).toBe(3);
+    expect(
+      await restrictToolsForRun(proactiveInitiator("r"), load, reads)(),
+    ).toEqual([]);
+    expect((await restrictToolsForRun(initiator, load, reads)()).length).toBe(
+      3,
+    );
   });
 });
