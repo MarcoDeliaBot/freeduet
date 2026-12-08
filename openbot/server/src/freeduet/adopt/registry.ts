@@ -337,6 +337,13 @@ export const MOVE: readonly MoveEntry[] = [
     "saved_messages",
     "owner_user_id",
   ),
+  // D309: Dax's paper ledger belongs to the person, so it moves with them.
+  move(
+    "Pages and tasks",
+    "Dax's paper-money ledger",
+    "paper_ledger",
+    "owner_user_id",
+  ),
 
   move("Usage", "model usage", "model_usage", "user_id"),
 ];
@@ -500,6 +507,7 @@ export const REVIEWED: readonly NoteEntry[] = [
     "the id of a team member, a Bot",
   ),
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
+  note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),
   note("scim_users", "user_name", "a directory name"),
   note("scim_users", "user_name_key", "a directory name"),

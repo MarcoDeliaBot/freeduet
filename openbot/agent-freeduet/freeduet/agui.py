@@ -42,7 +42,7 @@ TOOLS_NEVER_OFFERED = {
     member: UI_TOOLS
     for member in (
         "freeduet", "creator", "inbox", "counsel", "bookkeeper", "concierge", "writer", "fixer", "chef", "reviewer",
-        "marketer", "video", "trainer",
+        "marketer", "video", "trainer", "markets",
     )
 }
 
