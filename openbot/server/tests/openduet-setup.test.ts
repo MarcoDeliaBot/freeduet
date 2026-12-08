@@ -1232,7 +1232,12 @@ describe("the Bot computer row", () => {
   });
 
   test("D310: told the computers are browser-only, the row says so in every state that is set up", () => {
-    for (const computerStatus of ["ready", "idle", "not_checked"] as const) {
+    for (const computerStatus of [
+      "ready",
+      "idle",
+      "not_checked",
+      "needs_setup",
+    ] as const) {
       const computer = row(
         setupRows(
           {

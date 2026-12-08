@@ -392,8 +392,7 @@ function computerRow(facts: SetupFacts): {
       return {
         status: "needs_setup",
         readyDetail: ready,
-        gapDetail:
-          "Set up, but the computer service didn't answer. Check its address and token.",
+        gapDetail: `${facts.computersBrowserOnly ? "Members have browser-only computers, with no shell on this PC. " : ""}Set up, but the computer service didn't answer. Check its address and token.`,
         fix: variables,
       };
   }

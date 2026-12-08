@@ -419,6 +419,7 @@ if (-not $SkipComputers) {
   Write-Host "capabilities: $($ccaps.Body)"
   Check '/api/capabilities says computers: true and computerKind: browser-only' { $j = $ccaps.Body | ConvertFrom-Json; ($ccaps.Code -eq 200) -and ($j.computers -eq $true) -and ($j.computerKind -eq 'browser-only') }
   $csetup = Get-Http -Url "$cserver/api/openduet/setup" -Headers $ccookie
+  Write-Host "setup page (computer row): $(([regex]::Matches([string]$csetup.Body, '.{0,200}[Cc]omputer.{0,300}') | Select-Object -First 3 | ForEach-Object { $_.Value }) -join ' ... ')"
   Check 'the setup page names browser-only computers, with no shell, and no longer says there is no computer' { ($csetup.Code -eq 200) -and ($csetup.Body -like '*browser-only computers*') -and ($csetup.Body -notlike '*has no computer for the team yet*') }
   Check 'the supervisor refuses a caller without its secret' { (Get-Http -Url "$csup/computers").Code -eq 401 }
   $listed = Get-Http -Url "$csup/computers" -Headers $auth
@@ -444,9 +445,12 @@ if (-not $SkipComputers) {
   Write-Host "navigate: HTTP $($nav.Code) $($nav.Body.Substring(0, [math]::Min(300, $nav.Body.Length)))"
   Check 'one browse through the proxy: https://example.com/ is read by the headless Chrome' { ($nav.Code -eq 200) -and ($nav.Body -like '*Example Domain*') }
   $meta = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://169.254.169.254/latest/meta-data/"}' -Headers $chead -TimeoutSeconds 90
-  Check 'a metadata address is refused (by the filter, with the switch off)' { ($meta.Code -ne 200) -and ($meta.Body -notlike '*ami-id*') }
-  $priv = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://192.168.0.1/"}' -Headers $chead -TimeoutSeconds 90
-  Check 'a private address is refused with the home-network switch off' { ($priv.Code -ne 200) }
+  Write-Host "metadata: HTTP $($meta.Code) $($meta.Body.Substring(0, [math]::Min(300, $meta.Body.Length)))"
+  # The refusal comes back as the page's text with HTTP 200 (the filter answers the browser with a 403 and a reason; the computer reads that page), so the check is the filter's own sentence, not the status.
+  Check 'a metadata address is refused by the computer''s filter, with its sentence, and nothing of the address was read' { ($meta.Code -eq 200) -and ($meta.Body -like '*is a cloud metadata or link-local address, which no Bot may reach*') }
+  $priv = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://10.255.255.1/"}' -Headers $chead -TimeoutSeconds 90
+  Write-Host "private: HTTP $($priv.Code) $($priv.Body.Substring(0, [math]::Min(300, $priv.Body.Length)))"
+  Check 'a private address is refused by the computer''s filter with the home-network switch off, naming the setting' { ($priv.Code -eq 200) -and ($priv.Body -like '*is a private network address*') -and ($priv.Body -like '*Home and office network access*') }
   $profileDir = Join-Path $dataDir 'computers\profiles\writer'
   Check 'the member has a profile folder of its own inside the data folder' { Test-Path -LiteralPath $profileDir }
 

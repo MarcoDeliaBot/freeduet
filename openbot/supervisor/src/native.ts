@@ -48,6 +48,7 @@ if (!secret || secret.length < MIN_DERIVATION_KEY_LENGTH) {
   );
   process.exit(1);
 }
+const supervisorSecret: string = secret;
 const rootDir = process.env.FREEDUET_COMPUTERS_DIR?.trim();
 const computerDir = process.env.AGENT_COMPUTER_DIR?.trim();
 if (!rootDir || !computerDir) {
@@ -119,7 +120,7 @@ function freePort(): Promise<number> {
 }
 
 const computers = createNativeComputers({
-  secret,
+  secret: supervisorSecret,
   namespace: NAMESPACE,
   rootDir,
   computerDir,
@@ -146,7 +147,10 @@ async function handle(request: Request): Promise<Response> {
   if (url.pathname === "/health") {
     return Response.json({ status: "ok", native: true });
   }
-  if (!authorised(request.headers.get("authorization") ?? undefined, secret)) {
+  if (!authorised(
+      request.headers.get("authorization") ?? undefined,
+      supervisorSecret,
+    )) {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
   if (url.pathname === "/computers" && request.method === "GET") {
