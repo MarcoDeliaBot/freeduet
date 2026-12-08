@@ -1764,7 +1764,7 @@ serve<StreamData>({
           return json(
             {
               error:
-                "Shell execution is disabled for local Chrome. Use the approved host-access tools to run commands on this computer.",
+                "Shell execution is disabled for local Chrome: this is a browser-only computer, with browser and file tools and no shell. Do not try another command. If host-access tools are offered to you, they are the only way to run a command here; if not, say that this step needs a computer with a shell.",
             },
             403,
           );
