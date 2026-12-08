@@ -1,5 +1,5 @@
 {
-  "id": "9f0983d7-c42f-468b-9fc3-bb1c8551da15",
+  "id": "82935931-8968-4e7c-bb13-d46c40b5e4cb",
   "prevId": "ec742cd3-f288-4700-b2d5-3dea454acc76",
   "version": "7",
   "dialect": "postgresql",
@@ -11340,7 +11340,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "'[]'::jsonb"
+          "default": "'{\"lines\":[]}'::jsonb"
         },
         "model": {
           "name": "model",

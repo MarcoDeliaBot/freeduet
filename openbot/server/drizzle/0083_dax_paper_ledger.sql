@@ -16,7 +16,7 @@ CREATE TABLE "paper_ledger" (
 	"fee" double precision,
 	"notional" double precision,
 	"decision_note" text DEFAULT '' NOT NULL,
-	"inputs" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"inputs" jsonb DEFAULT '{"lines":[]}'::jsonb NOT NULL,
 	"model" text,
 	"engine" text,
 	"answered_by_note" text DEFAULT '' NOT NULL,

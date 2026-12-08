@@ -51,7 +51,7 @@ export const paperLedger = pgTable(
     notional: doublePrecision("notional"),
     /** The member's own words for the decision (the debate in short, the exit). Capped. */
     decisionNote: text("decision_note").notNull().default(""),
-    inputs: jsonb("inputs").notNull().default([]),
+    inputs: jsonb("inputs").notNull().default({ lines: [] }),
     model: text("model"),
     engine: text("engine"),
     answeredByNote: text("answered_by_note").notNull().default(""),
