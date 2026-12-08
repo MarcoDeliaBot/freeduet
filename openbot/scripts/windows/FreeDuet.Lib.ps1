@@ -443,10 +443,10 @@ function Get-AgentEnv {
 # The members' browser-only computers (D310, docs/design/windows-native.md, section 17).
 # ---------------------------------------------------------------------------------------------------------------
 
-function Get-ChromeCandidates {
-    # Where Google Chrome is looked for: the same standard folders as scripts/start-local-chrome-computer.ts
-    # (chromeExecutableCandidates) and Playwright's own "chrome" channel, so the check says what the computer will find.
-    param([hashtable]$Environment = $null)
+function Get-BrowserCandidates {
+    # The standard folders of one browser, in the order Playwright's channels look in them (the computer launches the
+    # browser through that channel, so the check says what the computer will find). $Suffix is the path below a folder.
+    param([string]$Suffix, [hashtable]$Environment = $null)
     if ($null -eq $Environment) {
         $Environment = @{}
         foreach ($name in 'LOCALAPPDATA', 'ProgramFiles', 'ProgramFiles(x86)', 'HOMEDRIVE') { $Environment[$name] = [System.Environment]::GetEnvironmentVariable($name) }
@@ -456,7 +456,22 @@ function Get-ChromeCandidates {
         $prefixes += (Join-Path $Environment['HOMEDRIVE'] 'Program Files')
         $prefixes += (Join-Path $Environment['HOMEDRIVE'] 'Program Files (x86)')
     }
-    return @($prefixes | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'Google\Chrome\Application\chrome.exe' })
+    return @($prefixes | Where-Object { $_ } | ForEach-Object { Join-Path $_ $Suffix })
+}
+
+function Get-ChromeCandidates {
+    # Where Google Chrome is looked for: the same standard folders as scripts/start-local-chrome-computer.ts
+    # (chromeExecutableCandidates) and Playwright's own "chrome" channel.
+    param([hashtable]$Environment = $null)
+    return @(Get-BrowserCandidates -Suffix 'Google\Chrome\Application\chrome.exe' -Environment $Environment)
+}
+
+function Get-EdgeCandidates {
+    # Where Microsoft Edge is looked for (D314): Playwright's own "msedge" channel and start-local-chrome-computer.ts
+    # (browserExecutableCandidates). Only these folders: the registry's App Paths entry is NOT read, because the
+    # computer would not find an Edge that only the registry knows, and the check must say what the computer will find.
+    param([hashtable]$Environment = $null)
+    return @(Get-BrowserCandidates -Suffix 'Microsoft\Edge\Application\msedge.exe' -Environment $Environment)
 }
 
 function Test-ChromeInstalled {
@@ -466,18 +481,43 @@ function Test-ChromeInstalled {
     return $false
 }
 
+function Test-EdgeInstalled {
+    param([string[]]$Candidates = $null)
+    if ($null -eq $Candidates) { $Candidates = Get-EdgeCandidates }
+    foreach ($path in $Candidates) { if (Test-Path -LiteralPath $path -PathType Leaf) { return $true } }
+    return $false
+}
+
+function Get-LocalBrowser {
+    # Which browser the members' computers use (D314): Google Chrome whenever it is installed, otherwise Microsoft Edge,
+    # otherwise none ($null). Never downloads or installs anything. The two lists can be given for the tests.
+    param([string[]]$ChromeCandidates = $null, [string[]]$EdgeCandidates = $null)
+    if (Test-ChromeInstalled -Candidates $ChromeCandidates) { return 'chrome' }
+    if (Test-EdgeInstalled -Candidates $EdgeCandidates) { return 'msedge' }
+    return $null
+}
+
+function Get-BrowserName {
+    param([string]$Browser)
+    if ($Browser -eq 'msedge') { return 'Microsoft Edge' }
+    return 'Google Chrome'
+}
+
 function Get-ComputersPlan {
     # Whether the members get browser-only computers on this PC, and if not, why. `auto` (the default) turns them on when
-    # what they need is there: Google Chrome in a standard folder and the packages of agent-computer (bun install in its
-    # folder). `off` is the person's choice. Nothing is installed or downloaded here.
-    param([string]$Mode, [bool]$ChromeFound, [bool]$PackagesFound, [string]$ComputerDir)
+    # what they need is there: Google Chrome, or Microsoft Edge when Chrome is missing (D314), in a standard folder and the
+    # packages of agent-computer (bun install in its folder). `off` is the person's choice. Nothing is installed or
+    # downloaded here. Chrome is first whenever it is there.
+    param([string]$Mode, [bool]$ChromeFound, [bool]$PackagesFound, [string]$ComputerDir, [bool]$EdgeFound = $false)
     if ([string]::IsNullOrWhiteSpace($Mode)) { $Mode = 'auto' }
     $Mode = $Mode.Trim().ToLowerInvariant()
     if ($Mode -notin 'auto', 'off') { throw "computers must be auto or off (got '$Mode')." }
-    if ($Mode -eq 'off') { return [pscustomobject]@{ Enabled = $false; Reason = 'turned off (computers: off)' } }
-    if (-not $PackagesFound) { return [pscustomobject]@{ Enabled = $false; Reason = "the computer's packages are not installed (run: bun install, in '$ComputerDir')" } }
-    if (-not $ChromeFound) { return [pscustomobject]@{ Enabled = $false; Reason = 'Google Chrome was not found in its standard folders (install it from google.com/chrome)' } }
-    return [pscustomobject]@{ Enabled = $true; Reason = '' }
+    if ($Mode -eq 'off') { return [pscustomobject]@{ Enabled = $false; Reason = 'turned off (computers: off)'; Browser = '' } }
+    if (-not $PackagesFound) { return [pscustomobject]@{ Enabled = $false; Reason = "the computer's packages are not installed (run: bun install, in '$ComputerDir')"; Browser = '' } }
+    if (-not $ChromeFound -and -not $EdgeFound) { return [pscustomobject]@{ Enabled = $false; Reason = 'neither Google Chrome nor Microsoft Edge was found in its standard folders (install Google Chrome from google.com/chrome; Edge is used when Chrome is missing)'; Browser = '' } }
+    $browser = 'chrome'
+    if (-not $ChromeFound) { $browser = 'msedge' }
+    return [pscustomobject]@{ Enabled = $true; Reason = ''; Browser = $browser }
 }
 
 function Test-ComputersEnabled {
@@ -499,6 +539,8 @@ function Get-ComputersEnv {
         TEMP                  = $Settings.TempDir
         TMP                   = $Settings.TempDir
     }
+    # Which browser the computers drive (chrome or msedge, D314); the computer refuses any other value.
+    if ($null -ne $Settings.Computers -and $Settings.Computers.PSObject.Properties['Browser'] -and $Settings.Computers.Browser) { $environment['COMPUTER_LOCAL_BROWSER'] = [string]$Settings.Computers.Browser }
     if ($Map['COMPUTER_IDLE_STOP_MINUTES']) { $environment['COMPUTER_IDLE_STOP_MINUTES'] = $Map['COMPUTER_IDLE_STOP_MINUTES'] }
     return $environment
 }

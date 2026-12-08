@@ -901,6 +901,56 @@ Describe 'the members'' browser-only computers (D310)' {
                 Test-ChromeInstalled -Candidates @($file) | Should -BeTrue
             } finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
         }
+        It 'D314: Edge is looked for where Playwright''s msedge channel looks, and the registry is not asked' {
+            $environment = @{ LOCALAPPDATA = 'C:\u\AppData\Local'; ProgramFiles = 'C:\Program Files'; 'ProgramFiles(x86)' = 'C:\Program Files (x86)'; HOMEDRIVE = 'C:' }
+            $candidates = Get-EdgeCandidates -Environment $environment
+            $candidates | Should -Contain (Join-Path 'C:\Program Files (x86)' 'Microsoft\Edge\Application\msedge.exe')
+            $candidates | Should -Contain (Join-Path 'C:\Program Files' 'Microsoft\Edge\Application\msedge.exe')
+            @($candidates | Where-Object { $_ -notlike '*\Microsoft\Edge\Application\msedge.exe' }).Count | Should -Be 0
+            # The same prefixes, in the same order, as for Chrome.
+            @($candidates | ForEach-Object { $_ -replace '\\Microsoft\\Edge\\Application\\msedge\.exe$', '' }) -join '|' |
+                Should -Be (@(Get-ChromeCandidates -Environment $environment | ForEach-Object { $_ -replace '\\Google\\Chrome\\Application\\chrome\.exe$', '' }) -join '|')
+            $file = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-edge-' + [guid]::NewGuid().ToString('N') + '.exe')
+            try {
+                Test-EdgeInstalled -Candidates @($file) | Should -BeFalse
+                [System.IO.File]::WriteAllText($file, 'x')
+                Test-EdgeInstalled -Candidates @($file) | Should -BeTrue
+            } finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+        }
+        It 'D314: discovery order is Chrome, then Edge, then none' {
+            $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-browsers-' + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path $dir | Out-Null
+            $chrome = Join-Path $dir 'chrome.exe'; $edge = Join-Path $dir 'msedge.exe'; $missing = Join-Path $dir 'none.exe'
+            try {
+                Get-LocalBrowser -ChromeCandidates @($missing) -EdgeCandidates @($missing) | Should -BeNullOrEmpty
+                [System.IO.File]::WriteAllText($edge, 'x')
+                Get-LocalBrowser -ChromeCandidates @($missing) -EdgeCandidates @($edge) | Should -Be 'msedge'
+                [System.IO.File]::WriteAllText($chrome, 'x')
+                Get-LocalBrowser -ChromeCandidates @($chrome) -EdgeCandidates @($edge) | Should -Be 'chrome'
+            } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        It 'D314: the plan picks Chrome first, Edge when Chrome is missing, and names both when neither is there' {
+            (Get-ComputersPlan -Mode 'auto' -ChromeFound $true -EdgeFound $true -PackagesFound $true -ComputerDir 'C:\x').Browser | Should -Be 'chrome'
+            (Get-ComputersPlan -Mode 'auto' -ChromeFound $true -PackagesFound $true -ComputerDir 'C:\x').Browser | Should -Be 'chrome'
+            $edge = Get-ComputersPlan -Mode 'auto' -ChromeFound $false -EdgeFound $true -PackagesFound $true -ComputerDir 'C:\x'
+            $edge.Enabled | Should -BeTrue
+            $edge.Browser | Should -Be 'msedge'
+            $none = Get-ComputersPlan -Mode 'auto' -ChromeFound $false -EdgeFound $false -PackagesFound $true -ComputerDir 'C:\x'
+            $none.Enabled | Should -BeFalse
+            $none.Reason | Should -BeLike '*Google Chrome*'
+            $none.Reason | Should -BeLike '*Microsoft Edge*'
+            (Get-ComputersPlan -Mode 'off' -ChromeFound $false -EdgeFound $true -PackagesFound $true -ComputerDir 'C:\x').Enabled | Should -BeFalse
+            (Get-BrowserName -Browser 'msedge') | Should -Be 'Microsoft Edge'
+            (Get-BrowserName -Browser 'chrome') | Should -Be 'Google Chrome'
+        }
+        It 'D314: the supervisor is told which browser, and only chrome or msedge' {
+            $edgeSettings = New-TestSettings
+            $edgeSettings | Add-Member -NotePropertyName ComputersPort -NotePropertyValue 4400
+            $edgeSettings | Add-Member -NotePropertyName Computers -NotePropertyValue ([pscustomobject]@{ Enabled = $true; Reason = ''; Browser = 'msedge' })
+            (Get-ComputersEnv -Settings $edgeSettings -Map $script:Map)['COMPUTER_LOCAL_BROWSER'] | Should -Be 'msedge'
+            $edgeSettings.Computers.Browser = 'chrome'
+            (Get-ComputersEnv -Settings $edgeSettings -Map $script:Map)['COMPUTER_LOCAL_BROWSER'] | Should -Be 'chrome'
+        }
         It 'has its own default port, which is not one of the others' {
             $script:DefaultPorts.Computers | Should -Be 4300
             @($script:DefaultPorts.Values | Select-Object -Unique).Count | Should -Be $script:DefaultPorts.Count

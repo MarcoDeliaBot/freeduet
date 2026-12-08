@@ -26,11 +26,12 @@
               brain on / off  turns it on (start runs it as one more recorded part and connects the llamacpp card) or off
               -Force          installs on a PC with less RAM than the model asks for (your own choice); -LlamaServer (Bonsai), -LlamaServerMainline (LFM2.5), -BrainModel, -BrainPort, -BrainThreads
 
-  The members' computers (D310, first slice): BROWSER-ONLY. When Google Chrome is installed and the packages of
+  The members' computers (D310, first slice): BROWSER-ONLY. When Google Chrome (or, with no Chrome, Microsoft Edge, D314)
+  is installed and the packages of
   agent-computer are (bun install in openbot\agent-computer), `start` also starts a small supervisor on loopback
   (port 4300). It starts a member's computer only when a tool call needs it (the member's own Chrome, headless, in a
   profile folder of the member's own, behind the filter proxy, in a Windows job object) and stops it after 15
-  minutes without use. There is NO shell in it, and no file isolation from you: the browser runs as you. With no Chrome,
+  minutes without use. There is NO shell in it, and no file isolation from you: the browser runs as you. With no Chrome and no Edge,
   or no packages, or `-Computers off`, members have no computer and the app says so. `status` says which.
 
   The tools are given as parameters or read from one JSON config file (-Config), whose keys are dataDir,
@@ -140,7 +141,7 @@ function Get-Settings {
     $python = Find-Tool -Given ([string](Resolve-Setting $Python $Context.Cfg 'python' $null)) -Name 'python' -Required $true -Hint 'Give it with -Python or the config file (Python 3.12 or newer, with the packages of requirements-windows.txt).'
     $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
     $computerDir = Join-Path $Context.OpenbotRoot 'agent-computer'
-    $plan = Get-ComputersPlan -Mode ([string](Resolve-Setting $Computers $Context.Cfg 'computers' 'auto')) -ChromeFound (Test-ChromeInstalled) `
+    $plan = Get-ComputersPlan -Mode ([string](Resolve-Setting $Computers $Context.Cfg 'computers' 'auto')) -ChromeFound (Test-ChromeInstalled) -EdgeFound (Test-EdgeInstalled) `
         -PackagesFound (Test-Path -LiteralPath (Join-Path $computerDir 'node_modules\playwright\package.json')) -ComputerDir $computerDir
     return [pscustomobject]@{
         OpenbotRoot  = $Context.OpenbotRoot
@@ -458,7 +459,8 @@ function Invoke-Start {
 
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $state = @{ version = 1; dataDir = $ctx.DataDir; postgresBin = $settings.PostgresBin; pgData = $ctx.PgData; logDir = $ctx.LogDir
-        ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort; computers = $settings.ComputersPort } }
+        ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort; computers = $settings.ComputersPort }
+        computersBrowser = [string]$settings.Computers.Browser }
     Save-State -Path $ctx.StatePath -State $state
     try {
         Start-Postgres -Settings $settings -Context $ctx
@@ -472,7 +474,7 @@ function Invoke-Start {
                 -ArgumentList @('--no-env-file', 'src/native.ts') -Environment (Get-ComputersEnv -Settings $settings -Map $map)
             $took = Wait-Http -Url "http://127.0.0.1:$($settings.ComputersPort)/health" -Seconds 30 -Process $supervisor
             if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'computers.err.log'); Show-LogTail (Join-Path $ctx.LogDir 'computers.out.log'); throw "The computers' supervisor did not answer on port $($settings.ComputersPort) (logs in $($ctx.LogDir))." }
-            Say "  computers: browser-only, started on demand (supervisor on port $($settings.ComputersPort), idle stop after 15 minutes)"
+            Say "  computers: browser-only, in $(Get-BrowserName -Browser $settings.Computers.Browser), started on demand (supervisor on port $($settings.ComputersPort), idle stop after 15 minutes)"
         } else {
             Say "  computers: none ($($settings.Computers.Reason))" 'Yellow'
         }
@@ -505,7 +507,7 @@ function Invoke-Start {
     }
     $clock.Stop()
     Say ("Ready in {0:n1} s. The app: http://localhost:{1}/   (first time in a browser: freeduet.ps1 open)" -f $clock.Elapsed.TotalSeconds, $settings.ServerPort) 'Green'
-    if (Test-ComputersEnabled -Settings $settings) { Say 'Members have browser-only computers: they browse and work with files in their own Chrome, with no shell. They start when needed.' 'DarkGray' }
+    if (Test-ComputersEnabled -Settings $settings) { Say "Members have browser-only computers: they browse and work with files in their own $(Get-BrowserName -Browser $settings.Computers.Browser), with no shell. They start when needed." 'DarkGray' }
     else { Say "Members have no computer: they cannot browse the web or work with files of their own ($($settings.Computers.Reason))." 'DarkGray' }
 }
 
@@ -661,15 +663,17 @@ function Get-ComputersLine {
     param($Context, $State)
     $entry = $null
     if ($null -ne $State) { $entry = $State.computers }
-    if ($null -eq $entry) { return @{ Up = $true; Line = 'computers      none    (no browser-only computers in this run: Chrome or the computer''s packages are missing, or computers are off)' } }
+    if ($null -eq $entry) { return @{ Up = $true; Line = 'computers      none    (no browser-only computers in this run: Chrome and Edge or the computer''s packages are missing, or computers are off)' } }
     $up = Test-OurProcess -Entry $entry
     if (-not $up) { return @{ Up = $false; Line = (Get-PartLine 'computers' $false '(the supervisor is not running)') } }
     $port = [int]$State.ports.computers
     $secret = $Context.EnvMap['SUPERVISOR_TOKEN']
     $reply = Get-Http -Url "http://127.0.0.1:$port/computers" -Headers @{ Authorization = "Bearer $secret" } -TimeoutSeconds 3
+    $browserKey = 'chrome'
+    if ($State.PSObject.Properties['computersBrowser'] -and $State.computersBrowser) { $browserKey = [string]$State.computersBrowser }
     $count = 'unknown'
     if ($reply.Code -eq 200) { try { $count = @(([string]$reply.Body | ConvertFrom-Json).computers).Count } catch { } }
-    return @{ Up = ($reply.Code -eq 200); Line = (Get-PartLine 'computers' ($reply.Code -eq 200) "browser-only, started on demand, pid $($entry.pid), port $port, $count member computer(s) running now (no shell)") }
+    return @{ Up = ($reply.Code -eq 200); Line = (Get-PartLine 'computers' ($reply.Code -eq 200) "browser-only ($(Get-BrowserName -Browser $browserKey)), started on demand, pid $($entry.pid), port $port, $count member computer(s) running now (no shell)") }
 }
 
 function Invoke-Open {

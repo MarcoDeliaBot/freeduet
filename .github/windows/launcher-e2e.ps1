@@ -407,7 +407,7 @@ if (-not $SkipComputers) {
   $cpkg = Join-Path $openbot 'agent-computer\node_modules\playwright\package.json'
   Check 'premise: the packages of agent-computer are installed (the workflow does it) and Chrome is on the runner' { (Test-Path -LiteralPath $cpkg) -and (Test-ChromeInstalled) }
   $cstart = Invoke-Launcher -Arguments @('start', '-Config', $configPath, '-Computers', 'auto') -TimeoutSeconds 420
-  Check 'start with computers auto finishes and says browser-only computers start on demand' { ($cstart.Code -eq 0) -and ($cstart.Output -like '*computers: browser-only, started on demand*') }
+  Check 'start with computers auto finishes and says browser-only computers start on demand' { ($cstart.Code -eq 0) -and ($cstart.Output -like '*computers: browser-only, in Google Chrome, started on demand*') }
   $cstate = Read-State -Path (Join-Path $dataDir 'run\state.json')
   $cserver = "http://127.0.0.1:$($cstate.ports.server)"
   $csup = "http://127.0.0.1:$($cstate.ports.computers)"
@@ -429,7 +429,7 @@ if (-not $SkipComputers) {
   $listed = Get-Http -Url "$csup/computers" -Headers $auth
   Check 'nothing runs at start: no member has a computer and there is no chrome.exe below the supervisor' { ($listed.Code -eq 200) -and (@(($listed.Body | ConvertFrom-Json).computers).Count -eq 0) -and (@(Get-Tree @([int]$cstate.computers.pid) | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'chrome' }).Count -eq 0) }
   $cstatus = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
-  Check 'status says the computers are browser-only, started on demand, none running, no shell' { ($cstatus.Code -eq 0) -and ($cstatus.Output -match 'computers +running +browser-only, started on demand') -and ($cstatus.Output -like '*0 member computer(s) running*') -and ($cstatus.Output -like '*no shell*') }
+  Check 'status says the computers are browser-only, started on demand, none running, no shell' { ($cstatus.Code -eq 0) -and ($cstatus.Output -match 'computers +running +browser-only \(Google Chrome\), started on demand') -and ($cstatus.Output -like '*0 member computer(s) running*') -and ($cstatus.Output -like '*no shell*') }
 
   $ens = Get-Http -Url "$csup/computers/writer/ensure" -Method 'POST' -Headers $auth -TimeoutSeconds 90
   Write-Host "ensure: HTTP $($ens.Code) (the token is not printed)"
@@ -439,7 +439,7 @@ if (-not $SkipComputers) {
   $ens2 = Get-Http -Url "$csup/computers/writer/ensure" -Method 'POST' -Headers $auth -TimeoutSeconds 90
   Check 'the second call finds the same computer (one process, the same port)' { ($ens2.Code -eq 200) -and ((($ens2.Body | ConvertFrom-Json).port) -eq $comp.port) }
   $chead = @{ 'x-openbot-computer-token' = $comp.token; 'x-openbot-bot-id' = 'writer' }
-  Check 'the computer is the local Chrome in headless mode' { $h = Get-Http -Url "$($comp.url)/health"; $j = $h.Body | ConvertFrom-Json; ($h.Code -eq 200) -and ($j.browserBackend -eq 'local-chrome') -and ($j.browserMode -eq 'headless') }
+  Check 'the computer is the local Chrome in headless mode' { $h = Get-Http -Url "$($comp.url)/health"; $j = $h.Body | ConvertFrom-Json; ($h.Code -eq 200) -and ($j.browserBackend -eq 'local-chrome') -and ($j.browserChannel -eq 'chrome') -and ($j.browserMode -eq 'headless') }
   Check 'the computer refuses a call that carries another member''s token' { (Get-Http -Url "$($comp.url)/exec" -Method 'POST' -Body '{"command":"echo x"}' -Headers @{ 'x-openbot-computer-token' = ('0' * 64); 'x-openbot-bot-id' = 'writer' }).Code -eq 401 }
   $exec = Get-Http -Url "$($comp.url)/exec" -Method 'POST' -Body '{"command":"echo x"}' -Headers $chead
   Check 'the computer has no shell: /exec is refused with the sentence that says so' { ($exec.Code -eq 403) -and ($exec.Body -like '*no shell*') }
@@ -496,6 +496,47 @@ if (-not $SkipComputers) {
   Check 'stop with a computer running leaves no process of the tree behind' { ($stopB2.Code -eq 0) -and ($leftB.Count -eq 0) }
   $clogs = (Get-ChildItem -LiteralPath (Join-Path $dataDir 'logs'), (Join-Path $dataDir 'computers\logs') -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }) -join "`n"
   Check 'no secret, and no computer token, is in any log of the supervisor or of a computer' { -not (@($cmap['SUPERVISOR_TOKEN'], $comp.token, $compB.token) | Where-Object { $_ -and $clogs.Contains($_) }) }
+
+  # --- D314: with Chrome hidden from discovery, the computers use Microsoft Edge, with the same refusals --------------------
+  # Chrome's folder is renamed for the length of this phase (the launcher and Playwright both look in the standard folders only),
+  # and put back in the finally block. The runner has Edge (it is part of Windows).
+  $hidden = @()
+  try {
+    foreach ($exe in (Get-ChromeCandidates)) {
+      $appDir = Split-Path -Parent $exe
+      if (Test-Path -LiteralPath $exe -PathType Leaf) { $to = "$appDir.d314hidden"; Rename-Item -LiteralPath $appDir -NewName (Split-Path -Leaf $to); $hidden += @{ From = $appDir; To = $to } }
+    }
+    Check 'D314 premise: Chrome is hidden from discovery and Edge is on the runner' { (-not (Test-ChromeInstalled)) -and (Test-EdgeInstalled) -and ((Get-LocalBrowser) -eq 'msedge') }
+    $estart = Invoke-Launcher -Arguments @('start', '-Config', $configPath, '-Computers', 'auto') -TimeoutSeconds 420
+    Check 'D314 start with no Chrome says the computers run in Microsoft Edge' { ($estart.Code -eq 0) -and ($estart.Output -like '*computers: browser-only, in Microsoft Edge, started on demand*') }
+    $estatus = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
+    Check 'D314 status names the browser: Microsoft Edge' { ($estatus.Code -eq 0) -and ($estatus.Output -match 'computers +running +browser-only \(Microsoft Edge\)') }
+    $estate = Read-State -Path (Join-Path $dataDir 'run\state.json')
+    $emap = Read-EnvFile -Path $envPath
+    $eens = Get-Http -Url "http://127.0.0.1:$($estate.ports.computers)/computers/writer/ensure" -Method 'POST' -Headers @{ Authorization = "Bearer $($emap['SUPERVISOR_TOKEN'])" } -TimeoutSeconds 90
+    $ecomp = $null
+    if ($eens.Code -eq 200) { $ecomp = $eens.Body | ConvertFrom-Json }
+    $ehead = @{ 'x-openbot-computer-token' = $ecomp.token; 'x-openbot-bot-id' = 'writer' }
+    Check 'D314 the computer is the local browser in headless mode, on the msedge channel, with no shell' { $h = Get-Http -Url "$($ecomp.url)/health"; $j = $h.Body | ConvertFrom-Json; $x = Get-Http -Url "$($ecomp.url)/exec" -Method 'POST' -Body '{"command":"echo x"}' -Headers $ehead; ($h.Code -eq 200) -and ($j.browserBackend -eq 'local-chrome') -and ($j.browserChannel -eq 'msedge') -and ($j.browserMode -eq 'headless') -and ($x.Code -eq 403) }
+    $null = Get-Http -Url "$($ecomp.url)/egress-policy" -Method 'PUT' -Body '{"policy":{"mode":"allow_all","rules":[]}}' -Headers $ehead
+    $enav = Get-Http -Url "$($ecomp.url)/navigate" -Method 'POST' -Body '{"url":"https://example.com/"}' -Headers $ehead -TimeoutSeconds 90
+    Check 'D314 one browse through the proxy: https://example.com/ is read by the headless Edge' { ($enav.Code -eq 200) -and ($enav.Body -like '*Example Domain*') }
+    $emeta = Get-Http -Url "$($ecomp.url)/navigate" -Method 'POST' -Body '{"url":"http://169.254.169.254/latest/meta-data/"}' -Headers $ehead -TimeoutSeconds 90
+    Check 'D314 Edge: a metadata address is refused by the filter' { ($emeta.Code -eq 200) -and ($emeta.Body -like '*is a cloud metadata or link-local address, which no Bot may reach*') }
+    $epriv = Get-Http -Url "$($ecomp.url)/navigate" -Method 'POST' -Body '{"url":"http://10.255.255.1/"}' -Headers $ehead -TimeoutSeconds 90
+    Check 'D314 Edge: a private address is refused by the filter, naming the setting' { ($epriv.Code -eq 200) -and ($epriv.Body -like '*is a private network address*') -and ($epriv.Body -like '*Home and office network access*') }
+    $eloop = Get-Http -Url "$($ecomp.url)/navigate" -Method 'POST' -Body ('{"url":"http://127.0.0.1:' + $estate.ports.server + '/health"}') -Headers $ehead -TimeoutSeconds 90
+    Check 'D314 Edge: the person''s own loopback is refused by the filter and its answer was not read' { ($eloop.Code -eq 200) -and ($eloop.Body -like '*is a loopback address*') -and ($eloop.Body -notlike '*"status":"ok"*') -and ($eloop.Body -notlike '*"status": "ok"*') }
+    Check 'D314 Edge: the member has a profile folder of its own inside the data folder' { (Test-Path -LiteralPath (Join-Path $dataDir 'computers\profiles\writer')) }
+    $etree = @(Get-Tree @([int]$estate.computers.pid))
+    $edges = @($etree | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'msedge' })
+    Check 'D314 the browser that runs below the supervisor is msedge' { $edges.Count -ge 1 }
+    $estop = Invoke-Launcher -Arguments @('stop')
+    Start-Sleep -Seconds 3
+    Check 'D314 stop with an Edge computer running leaves no process of the tree behind' { ($estop.Code -eq 0) -and (@($etree | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq 0) }
+  } finally {
+    foreach ($h in $hidden) { Rename-Item -LiteralPath $h.To -NewName (Split-Path -Leaf $h.From) -ErrorAction Continue }
+  }
 }
 
 # --- a data folder that somebody else can read is refused ------------------------------------------------------------------

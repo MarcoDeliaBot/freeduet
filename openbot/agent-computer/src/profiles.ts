@@ -101,7 +101,15 @@ const LOCAL_CHROME = BROWSER_RUNTIME.backend === "local-chrome";
 // Native Chrome has no container boundary. Always retain its own process sandbox and OS keychain.
 const SANDBOX_ENABLED = LOCAL_CHROME || process.env.COMPUTER_SANDBOX === "on";
 
-const LAUNCH_ARGS = [
+/** What a local Chrome and a local Edge are both started with, besides Playwright's own (D314). Exported for the tests. */
+export const LOCAL_BROWSER_ISOLATION_ARGS = [
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-sync",
+  "--disable-extensions",
+];
+
+export const LAUNCH_ARGS = [
   ...(SANDBOX_ENABLED ? [] : ["--no-sandbox"]),
   "--disable-dev-shm-usage",
   ...(LOCAL_CHROME ? [] : ["--password-store=basic"]),
@@ -110,6 +118,10 @@ const LAUNCH_ARGS = [
   // filter judge it too (and refuse it). Playwright adds the same rule when it sets a proxy; this pins it, so a
   // change in Playwright cannot quietly take it away.
   ...(LOCAL_CHROME ? ["--proxy-bypass-list=<-loopback>"] : []),
+  // D314: the same isolation for Google Chrome and for Microsoft Edge. Playwright already passes these four; they
+  // are pinned here for a local browser so that a change in Playwright cannot take one away from Edge (or Chrome):
+  // no first-run page, no default-browser question, no sync (so no sign-in), no extensions.
+  ...(LOCAL_CHROME ? LOCAL_BROWSER_ISOLATION_ARGS : []),
   // Drop the automation signals Chromium sets for itself, so a real person who takes the wheel can
   // sign in to a site that refuses obvious automation (Google among them). This is the flag, not a
   // JS patch of `navigator.webdriver`: the flag turns the property off at the source, where spoofing

@@ -10,6 +10,7 @@ afterEach(() => {
     "COMPUTER_BROWSER_BACKEND",
     "COMPUTER_BROWSER_MODE",
     "COMPUTER_SANDBOX",
+    "COMPUTER_LOCAL_BROWSER",
   ]) {
     if (original[name] === undefined) delete process.env[name];
     else process.env[name] = original[name];
@@ -75,4 +76,62 @@ describe.skipIf(
       }
     },
   );
+
+  // D314: Microsoft Edge is started with exactly what Chrome is started with: only the channel differs.
+  test("a local Edge gets the same launch options as a local Chrome, and the isolation flags", async () => {
+    const { chromium } = await import("playwright");
+    const seen: Record<string, { channel?: string; options: unknown }> = {};
+    for (const browser of ["chrome", "msedge"]) {
+      process.env.COMPUTER_BROWSER_BACKEND = "local-chrome";
+      process.env.COMPUTER_BROWSER_MODE = "headless";
+      process.env.COMPUTER_LOCAL_BROWSER = browser;
+      delete process.env.COMPUTER_SANDBOX;
+      const launch = spyOn(
+        chromium,
+        "launchPersistentContext",
+      ).mockImplementation(async () => {
+        throw new Error("launch inspected without starting a browser");
+      });
+      const { createProfiles } = await import(
+        `../src/profiles?launch-options=edge-${browser}`
+      );
+      const root = await mkdtemp(join(tmpdir(), "openbot-launch-edge-"));
+      const profiles = createProfiles(root);
+      try {
+        await expect(profiles.page("bot-one")).rejects.toThrow(
+          "launch inspected",
+        );
+        const [directory, options] = launch.mock.calls[0]!;
+        expect(directory).toBe(join(root, "bot-one"));
+        seen[browser] = { channel: options?.channel, options };
+      } finally {
+        await profiles.closeAll();
+        launch.mockRestore();
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+    expect(seen.chrome?.channel).toBe("chrome");
+    expect(seen.msedge?.channel).toBe("msedge");
+    const { channel: _c, ...chromeOptions } = seen.chrome!.options as Record<
+      string,
+      unknown
+    >;
+    const { channel: _e, ...edgeOptions } = seen.msedge!.options as Record<
+      string,
+      unknown
+    >;
+    expect(edgeOptions).toEqual(chromeOptions);
+    const args = edgeOptions.args as string[];
+    for (const flag of [
+      "--proxy-bypass-list=<-loopback>",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-sync",
+      "--disable-extensions",
+    ])
+      expect(args).toContain(flag);
+    expect(args).not.toContain("--no-sandbox");
+    expect(edgeOptions.headless).toBe(true);
+    expect(edgeOptions.chromiumSandbox).toBe(true);
+  });
 });
