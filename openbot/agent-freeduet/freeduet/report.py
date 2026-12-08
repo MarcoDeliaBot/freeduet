@@ -407,20 +407,23 @@ def _localized_line(line: str, match: re.Match, code: str) -> str:
     return out + value + line[match.end(2) :]
 
 
-_LABEL_WORDS = tuple(sorted({word.lower() for table in _LABELS.values() for word in table.values()} | {"next steps", "non fatto", "gia", "prossimi passi", "prossimo passo"}))
+_LABEL_WORDS = {
+    "it": ("esito", "fatto", "prove", "non fatto", "già", "gia", "prossimo passo", "prossimi passi"),
+    "en": ("outcome", "done", "evidence", "not done", "already", "next step", "next steps"),
+}
 _LINE_START = re.compile(r"^\s*(?:#{1,6}\s+)?(?:[-*•>]\s+|\d+[.)]\s+)?(?:\*\*|__|\*|_)?\s*")
 _BARE_MARKS = re.compile(r"[\s#>*•_\-\d.)]+")
 _HOLD_LIMIT = 120  # a line that starts like a label is held back until its end, but never longer than this many characters
 
 
-def _may_be_label(partial: str) -> bool:
-    """Whether the start of a line could still turn out to be a report label (so it is held back until the line is whole)."""
+def _may_be_label(partial: str, words: tuple[str, ...]) -> bool:
+    """Whether the start of a line could still turn out to be a label among `words` (so it is held back until the line is whole)."""
     if len(partial) > _HOLD_LIMIT:
         return False
     word = _LINE_START.sub("", partial, count=1).lower()
     if not word or _BARE_MARKS.fullmatch(word):
         return True  # nothing yet, or only the start of a list mark, a heading or a bold
-    return any(label.startswith(word) or word.startswith(label) for label in _LABEL_WORDS)
+    return any(label.startswith(word) or word.startswith(label) for label in words)
 
 
 class LiveLocalizer:
@@ -459,13 +462,20 @@ class LiveLocalizer:
                 show(self._line(data[:cut]) + "\n")
                 data = data[cut + 1 :]
                 continue
-            if _may_be_label(data):
+            if self._holds(data):
                 self._pending = data
             else:
                 show(data)
                 self._mid_line = True
             break
         return "".join(out)
+
+    def _holds(self, partial: str) -> bool:
+        """Only a line that could be a label of the OTHER language than the reply's is held: in any doubt about the language nothing is."""
+        if not _may_be_label(partial, _LABEL_WORDS["it"] + _LABEL_WORDS["en"]):
+            return False
+        target = self._language or language_of(self._shown)
+        return target is not None and _may_be_label(partial, _LABEL_WORDS["en" if target == "it" else "it"])
 
     def flush(self) -> str:
         data, self._pending, self._mid_line = self._pending, "", False

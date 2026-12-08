@@ -96,12 +96,18 @@ def test_the_same_result_when_the_text_comes_in_pieces(step):
     assert out == report.localize(text) and "Esito**: **fatto**" in out
 
 
-def test_a_line_that_only_starts_like_a_label_is_shown_whole_at_its_end_and_other_lines_at_once():
-    live = report.LiveLocalizer()
-    assert live.feed("Fatto") == "" and live.feed(" bene, grazie") == ""  # held: it could still be the label "Fatto:"
-    assert live.feed("\n") == "Fatto bene, grazie\n"
+def test_only_a_line_that_could_be_a_label_of_the_other_language_is_held_and_only_to_its_end():
+    live = report.LiveLocalizer(ITALIAN_BODY)
+    assert live.feed("Done") == "" and live.feed(" bene, grazie") == ""  # could still be the English label "Done:" in an Italian reply
+    assert live.feed("\n") == "Done bene, grazie\n"
     assert live.feed("Ciao a tutti") == "Ciao a tutti" and live.feed(" e buon lavoro") == " e buon lavoro"  # not a label: no wait
-    assert live.feed("\nDone") == "\n" and live.flush() == "Done"  # the end of a message lets go of what was held
+    assert live.feed("\nFatto") == "\nFatto" and live.feed(": x") == ": x"  # the reply's own language is never held
+    assert live.feed("\nNext") == "\n" and live.flush() == "Next"  # the end of a message lets go of what was held
+
+
+def test_when_the_language_is_not_known_nothing_is_held_back_or_changed():
+    live = report.LiveLocalizer()
+    assert live.feed("Outcome") == "Outcome" and live.feed(": done\n") == ": done\n"
 
 
 # ── through the segment: what the person is shown and what is stored ─────────────────────────────
