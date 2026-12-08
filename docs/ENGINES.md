@@ -60,7 +60,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 |---|---|---|---|---|
 | Claude Code | Login (the person's own plan) | the CLI itself | yes | Seen live: every team eval and daily use |
 | Ollama | Local | Anthropic format (hop, D105) | yes, every chain | Built (v0.2.3). First real member turn on 7 December 2026, reached by Mark's chain when the engines before it failed: the model made a page, but with only a one-line outline of each of the five drafts asked. The planned run with local models (D202) is still to do |
-| llama.cpp server, LM Studio | Local | — | helpers only | Built (v0.2.3) |
+| llama.cpp server, LM Studio, openset-llm | Local | — | helpers, and members in the OpenAI format (D308), keyless | Built (v0.2.3); member route built, not yet run live |
 | FreeLLMAPI | Router on the person's computer | Anthropic format | yes, members ticked | Built (v0.2.3), advanced, off by default (D113) |
 | OpenRouter, free models | Free cloud | Anthropic format | yes, members ticked | Seen live from 21 November 2026; only free models (D107) |
 | Google AI Studio | Free cloud | OpenAI format (translation) | yes, members ticked | New in v0.2.4. Live smoke test on 29 November 2026, a tool call and its result in one turn (D276); a member ran on it on 1 December 2026 (D281) |
@@ -87,6 +87,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | 1–2 December 2026 | Pictures reach every engine whose model sees them; Connect your AI; the Engines page in the approved light design | D281, D285, D286 |
 | 2–6 December 2026 | Paid cards with a monthly limit that stops: Google, OpenAI, Z.ai, xAI, the Anthropic API and Kimi; prices re-read from the providers' own pages; cache writes counted | D287, D299, D303, D304, D306 |
 | 7 December 2026 (v0.2.4) | Release v0.2.4. Seen live the same night: a chain moving on when its engines fail (OpenRouter not answering, Claude Code not signed in, then a local model) | — |
+| 8 December 2026 | The `llamacpp` card is also a member route in the OpenAI format, keyless and local, at its own address (a model that answers with reasoning only needs its server started with reasoning off) | D308 |
 
 ## Adding a provider
 

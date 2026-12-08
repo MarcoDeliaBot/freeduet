@@ -5213,3 +5213,15 @@ All K3 models have a context of 1,048,576 tokens at one flat price for the whole
 **Tests.** Against main's `skills.yaml` and `agents.yaml`, the new pins fail: 3 fail, 97 pass (the count test, the ten-body test, the prompt-sentence test). On the branch, `bun test freeduet-package` in `openbot/`: 100 pass, 0 fail. The sharded server suite was not run, because no server file, table or route is added.
 
 **Not verified.** Nothing was run live, and no eval case was added: a case cannot send a `/` chip. The cases to run live are `mark-1` to `mark-6`. The 125-character figure has not been checked against Instagram. The date in the `ig-caption` body (18 December 2025) differs from the cited report (19 December 2025).
+
+## 245. A member can run on a local OpenAI-format server (D308)
+
+**D308. Why.** On 8 December 2026 the maintainer decided that FreeDuet's launch on Hacker News waits until the team runs on a model without a GPU. Measured the same day on his PC, CPU only, under WSL2: openset-llm (Bonsai-2-27B) about 11 tokens a second; Qwen4-35B-A3B on mainline `llama-server` a first step of 14,100 tokens in 106 s. What was missing was a member route to such a server: the `llamacpp` card served the light helpers only (row 243 of the roadmap, D298).
+
+**What.** In `engine_panel.py` the `llamacpp` card has `member_base` (its own address) and `member_format="openai"`. The panel writes `llamacpp-member`: `anthropic-compatible`, `format: openai`, `billing: free`, `no_key: true`, at the card's address with its `/v1` kept (`_member_address` stripped `/v1` for the Anthropic-format Ollama route, which the OpenAI route must not do). Being local, it joins every chain, and the router sorts it with the free engines: after the logins, before the paid ones (`order_logins_first`). The helpers' entry is unchanged.
+
+**Premises checked.** The bridge needs no change: a keyless entry's CLI is started with the placeholder token `no-key-needed`, so the hop sends `Authorization: Bearer no-key-needed` (a server without `--api-key` ignores it) and sends no header at all when a token is empty. No new billing tag: `free` with `no_key` is already the local one. The panel's Test asks the helpers' route, which is the same server, so no member Test was added.
+
+**Limits.** A model that answers with reasoning only needs its server started with reasoning off; no switch is built. Threads and the server's own start are the person's business. A server started with `--api-key` is not supported by this keyless entry. A keyless entry may name only this machine or a container host: for another address on the network (LAN) the card keeps the helpers' entry alone and writes no member entry.
+
+**Built so far.** The card, the address rule, `tests/test_llamacpp_member_d308.py` (5 tests; 4 fail on main). Not yet run live: the cases to run are a member turn on openset-llm and on `llama-server`. The app text for the card (`engines-providers-text.ts` and the 12 catalogues) is not changed.

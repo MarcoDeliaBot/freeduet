@@ -137,7 +137,9 @@ PROVIDERS: Mapping[str, Provider] = {
     p.id: p
     for p in (
         Provider("ollama", LOCAL, "http://host.docker.internal:11434/v1", False, member_base="http://host.docker.internal:11434"),
-        Provider("llamacpp", LOCAL, "http://host.docker.internal:8080/v1", False),
+        # D308: a local server in the OpenAI format (llama-server, openset-llm, LM Studio) is also a member route, keyless, at the card's
+        # own address (its /v1 kept: the hop posts to `{base}/chat/completions`).
+        Provider("llamacpp", LOCAL, "http://host.docker.internal:8080/v1", False, member_base="http://host.docker.internal:8080/v1", member_format="openai"),
         Provider("lmstudio", LOCAL, "http://host.docker.internal:1234/v1", False),
         # D113. No default address: FreeLLMAPI's own default port is 3001, which is FreeDuet's, so a local card refuses it and
         # the person chooses another port. `member_base=""` only says "a member entry exists": its address is the card's own,
@@ -769,6 +771,12 @@ def _member_address(provider: Provider, base_url: str) -> str | None:
         return None
     if provider.address_fixed:
         return provider.member_base
+    if provider.member_format == "openai":
+        # D308: the hop sends the OpenAI format to `{base}/chat/completions`, so `/v1` stays. A keyless entry may name this machine or
+        # the host of a container only (engines.py `_plain_local`): another address on the network keeps the helpers' entry alone.
+        from .engines import _plain_local
+
+        return base_url.rstrip("/") if _plain_local(base_url) else None
     return re.sub(r"/v1/?$", "", base_url)
 
 
@@ -797,7 +805,7 @@ def _use_for(provider: Provider, document: Mapping[str, Any]) -> dict[str, Any] 
     return {"available": _available_members(), "chosen": _chosen_members(provider, document)}
 
 
-def _set_chains(document: dict[str, Any], provider: Provider, on: bool, members: list[str] | None = None) -> None:
+def _set_chains(document: dict[str, Any], provider: Provider, on: bool, members: list[str] | None = None, has_member: bool = True) -> None:
     """The assistants' chain, and the members' chains. A LOCAL engine joins every chain. A CLOUD engine joins only the chains of
     the members the person chose (decision of the review of PR #414: what a free cloud service reads is the person's choice,
     member by member, and none by default); the `default` chain never gets it."""
@@ -810,6 +818,7 @@ def _set_chains(document: dict[str, Any], provider: Provider, on: bool, members:
     chains = document.get("chains")
     if provider.member_base is None or not isinstance(chains, dict):
         return
+    on = on and has_member  # D308: a local address the keyless entry may not name has no member entry, so it is in no chain
     chosen = [] if not (on and provider.cloud) else (members if members is not None else _chosen_members(provider, document))
     # D147: an engine that is already in a chain keeps its index there (the person may have put it first, D112/D115, and for a member
     # in own_order the router keeps the file's order); it is appended only where it newly joins, and removed where it no longer belongs.
@@ -926,7 +935,9 @@ def apply_change(
         if known is not None:
             member["context_tokens"] = known
         table[provider.member_id] = member
-    _set_chains(document, provider, bool(switched_on), chosen_members)
+    elif provider.member_base is not None:
+        table.pop(provider.member_id, None)  # D308: the address moved off this machine: no keyless member entry stays
+    _set_chains(document, provider, bool(switched_on), chosen_members, has_member=member_address is not None)
     _write_document(document, environ)
     return _card(provider, document, environ)
 
