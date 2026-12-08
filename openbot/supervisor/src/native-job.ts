@@ -39,7 +39,11 @@ type Kernel = {
       info: ReturnType<typeof ptr>,
       size: number,
     ) => number;
-    OpenProcess: (access: number, inherit: number, pid: number) => bigint | number;
+    OpenProcess: (
+      access: number,
+      inherit: number,
+      pid: number,
+    ) => bigint | number;
     AssignProcessToJobObject: (
       job: bigint | number,
       process: bigint | number,
@@ -54,7 +58,10 @@ let kernel: Kernel | undefined;
 function loadKernel(): Kernel {
   if (kernel) return kernel;
   kernel = dlopen("kernel32.dll", {
-    CreateJobObjectW: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.u64 },
+    CreateJobObjectW: {
+      args: [FFIType.ptr, FFIType.ptr],
+      returns: FFIType.u64,
+    },
     SetInformationJobObject: {
       args: [FFIType.u64, FFIType.i32, FFIType.ptr, FFIType.u32],
       returns: FFIType.i32,
@@ -67,7 +74,10 @@ function loadKernel(): Kernel {
       args: [FFIType.u64, FFIType.u64],
       returns: FFIType.i32,
     },
-    TerminateJobObject: { args: [FFIType.u64, FFIType.u32], returns: FFIType.i32 },
+    TerminateJobObject: {
+      args: [FFIType.u64, FFIType.u32],
+      returns: FFIType.i32,
+    },
     CloseHandle: { args: [FFIType.u64], returns: FFIType.i32 },
   }) as unknown as Kernel;
   return kernel;

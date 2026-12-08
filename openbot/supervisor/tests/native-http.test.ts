@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -51,7 +51,11 @@ beforeAll(async () => {
   );
   port = await freePort();
   supervisor = Bun.spawn(
-    [process.execPath, "--no-env-file", join(import.meta.dir, "../src/native.ts")],
+    [
+      process.execPath,
+      "--no-env-file",
+      join(import.meta.dir, "../src/native.ts"),
+    ],
     {
       env: {
         PATH: process.env.PATH ?? "",
@@ -85,17 +89,25 @@ describe("the native supervisor over HTTP", () => {
   test("refuses a caller without the secret", async () => {
     expect((await fetch(`${base()}/computers`)).status).toBe(401);
     expect(
-      (await fetch(`${base()}/computers/writer/ensure`, { method: "POST" })).status,
+      (await fetch(`${base()}/computers/writer/ensure`, { method: "POST" }))
+        .status,
     ).toBe(401);
   });
 
   test("starts nothing until ensure, then runs the member's computer, and stop ends it", async () => {
-    const before = await (await fetch(`${base()}/computers`, { headers })).json();
+    const before = await (
+      await fetch(`${base()}/computers`, { headers })
+    ).json();
     expect(before).toEqual({ computers: [] });
-    expect((await fetch(`${base()}/computers/writer/token`, { headers })).status).toBe(404);
+    expect(
+      (await fetch(`${base()}/computers/writer/token`, { headers })).status,
+    ).toBe(404);
 
     const ensured = (await (
-      await fetch(`${base()}/computers/writer/ensure`, { method: "POST", headers })
+      await fetch(`${base()}/computers/writer/ensure`, {
+        method: "POST",
+        headers,
+      })
     ).json()) as { url: string; token: string; port: number };
     expect(ensured.token).toBe(computerTokenFor(SECRET, "openbot", "writer"));
     const seen = (await (await fetch(`${ensured.url}/env`)).json()) as {
@@ -108,23 +120,33 @@ describe("the native supervisor over HTTP", () => {
     expect(seen.env.COMPUTER_BROWSER_BACKEND).toBe("local-chrome");
     expect(alive(seen.pid)).toBe(true);
 
-    const token = (await (await fetch(`${base()}/computers/writer/token`, { headers })).json()) as { token: string };
+    const token = (await (
+      await fetch(`${base()}/computers/writer/token`, { headers })
+    ).json()) as { token: string };
     expect(token.token).toBe(ensured.token);
 
     const stopped = await (
-      await fetch(`${base()}/computers/writer/stop`, { method: "POST", headers })
+      await fetch(`${base()}/computers/writer/stop`, {
+        method: "POST",
+        headers,
+      })
     ).json();
     expect(stopped).toEqual({ stopped: true });
     for (let i = 0; i < 50 && alive(seen.pid); i++) await Bun.sleep(100);
     expect(alive(seen.pid)).toBe(false);
-    expect(await (await fetch(`${base()}/computers`, { headers })).json()).toEqual({ computers: [] });
+    expect(
+      await (await fetch(`${base()}/computers`, { headers })).json(),
+    ).toEqual({ computers: [] });
   });
 
   test("a name that is not a member id is a 400", async () => {
-    const response = await fetch(`${base()}/computers/${encodeURIComponent("a b")}/ensure`, {
-      method: "POST",
-      headers,
-    });
+    const response = await fetch(
+      `${base()}/computers/${encodeURIComponent("a b")}/ensure`,
+      {
+        method: "POST",
+        headers,
+      },
+    );
     expect(response.status).toBe(400);
   });
 });

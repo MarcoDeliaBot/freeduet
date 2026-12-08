@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { computerTokenFor } from "./computer-token";
-import type { JobFactory, TreeJob } from "./native-job";
 import { namesFor } from "./names";
+import type { JobFactory, TreeJob } from "./native-job";
 
 /**
  * The members' browser-only computers on a PC with no Docker (D310, docs/design/windows-native.md, section 17).
@@ -124,12 +124,17 @@ export class NativeComputerError extends Error {
 
 /** The environment of one computer: an allowlist, never the supervisor's own (which holds the secret its token is made from). */
 export function computerEnvironment(
-  options: Pick<NativeComputerOptions, "env" | "rootDir" | "secret" | "namespace">,
+  options: Pick<
+    NativeComputerOptions,
+    "env" | "rootDir" | "secret" | "namespace"
+  >,
   botId: string,
   port: number,
 ): Record<string, string> {
   const result: Record<string, string> = {};
-  const wanted = new Set(COMPUTER_BASE_ENV_NAMES.map((name) => name.toUpperCase()));
+  const wanted = new Set(
+    COMPUTER_BASE_ENV_NAMES.map((name) => name.toUpperCase()),
+  );
   for (const [name, value] of Object.entries(options.env)) {
     if (value === undefined) continue;
     if (wanted.has(name.toUpperCase()) || name.startsWith("EGRESS_PROXY")) {
@@ -155,7 +160,8 @@ export function createNativeComputers(options: NativeComputerOptions) {
   const idleMs = options.idleMs ?? COMPUTER_IDLE_STOP_MS;
   const readyTimeoutMs = options.readyTimeoutMs ?? COMPUTER_READY_TIMEOUT_MS;
   const pause =
-    options.pause ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    options.pause ??
+    ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const running = new Map<string, Running>();
   const starting = new Map<string, Promise<Running>>();
 
@@ -181,14 +187,11 @@ export function createNativeComputers(options: NativeComputerOptions) {
     const job = options.makeJob();
     let child: SpawnedProcess;
     try {
-      child = options.spawn(
-        [options.bun, "--no-env-file", "src/index.ts"],
-        {
-          cwd: options.computerDir,
-          env: computerEnvironment(options, botId, port),
-          logFile: join(options.rootDir, "logs", `computer-${botId}.log`),
-        },
-      );
+      child = options.spawn([options.bun, "--no-env-file", "src/index.ts"], {
+        cwd: options.computerDir,
+        env: computerEnvironment(options, botId, port),
+        logFile: join(options.rootDir, "logs", `computer-${botId}.log`),
+      });
     } catch (error) {
       job.close();
       throw new NativeComputerError(

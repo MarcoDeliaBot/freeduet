@@ -80,7 +80,11 @@ describe("the filter in front of that browser", () => {
   test("a metadata address is refused in allow_all, and with the home-network switch on", async () => {
     const filter = await startEgressFilter({ env: {} });
     for (const allowPrivateNetwork of [false, true]) {
-      setEgressPolicy(BOT, { mode: "allow_all", rules: [], allowPrivateNetwork });
+      setEgressPolicy(BOT, {
+        mode: "allow_all",
+        rules: [],
+        allowPrivateNetwork,
+      });
       for (const target of [
         "169.254.169.254:80",
         "[fd00:ec2::254]:80",

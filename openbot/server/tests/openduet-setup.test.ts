@@ -4,6 +4,7 @@ import { loadConfig } from "../src/config";
 import type { CredentialStatus } from "../src/credentials";
 import type { ModelCheckOutcome } from "../src/model-availability-check";
 import { createComputerCheck } from "../src/openduet/computer-check";
+import type { PageStore } from "../src/openduet/pages";
 import {
   type ComputerVerdict,
   createSetupSources,
@@ -18,7 +19,6 @@ import {
   type SetupRow,
   setupRows,
 } from "../src/openduet/setup";
-import type { PageStore } from "../src/openduet/pages";
 import type { AppAccessState } from "../src/plugins/app-access";
 import type { RuntimeEntitlementResponse } from "../src/self-host-banner";
 import { testEnvironment } from "./support/environment";
@@ -1229,6 +1229,34 @@ describe("the Bot computer row", () => {
       "computer",
     );
     expect(configured.detail).not.toContain("no computer for the team yet");
+  });
+
+  test("D310: told the computers are browser-only, the row says so in every state that is set up", () => {
+    for (const computerStatus of ["ready", "idle", "not_checked"] as const) {
+      const computer = row(
+        setupRows(
+          {
+            ...UNSET,
+            computer: true,
+            computersBrowserOnly: true,
+            computerStatus,
+          },
+          { productName: PRODUCT, audience: "admin" },
+        ),
+        "computer",
+      );
+      expect(computer.detail).toContain("browser-only computers");
+      expect(computer.detail).toContain("no shell");
+    }
+    // Not told, the wording is as it was.
+    const plain = row(
+      setupRows(
+        { ...UNSET, computer: true, computerStatus: "ready" },
+        { productName: PRODUCT, audience: "admin" },
+      ),
+      "computer",
+    );
+    expect(plain.detail).not.toContain("browser-only");
   });
 
   test("a computer service that answers with nothing running is idle, and wakes nothing", async () => {

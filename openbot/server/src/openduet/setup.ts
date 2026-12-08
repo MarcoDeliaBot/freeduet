@@ -184,6 +184,11 @@ export type SetupFacts = {
    * at all (the native Windows launcher, which has none yet). The row says so, and names no variable to set.
    */
   computersNone?: boolean;
+  /**
+   * D310: told by `FREEDUET_COMPUTERS=browser-only` that the members' computers have a browser and files and no
+   * shell (the native Windows launcher). The row says so, so nobody expects a command line in the computer.
+   */
+  computersBrowserOnly?: boolean;
   /** What the computer check last found, when one is configured. Absent, nobody has asked. */
   computerStatus?: ComputerVerdict;
   /** A broker for apps beyond the ones an admin adds, and which one this deployment would use. */
@@ -348,7 +353,9 @@ function computerRow(facts: SetupFacts): {
     names: ["AGENT_COMPUTER_URL", "COMPUTER_TOKEN"],
     docsUrl: `${DOCS}/configuration.md#computer-and-supervisor`,
   };
-  const ready = "Bots can browse the web and work with files.";
+  const ready = facts.computersBrowserOnly
+    ? "Members have browser-only computers: they can browse the web and work with files, with no shell on this PC."
+    : "Bots can browse the web and work with files.";
   if (!facts.computer && facts.computersNone)
     return {
       status: "needs_setup",
@@ -378,8 +385,7 @@ function computerRow(facts: SetupFacts): {
       return {
         status: "not_checked",
         readyDetail: ready,
-        gapDetail:
-          "Set up, not checked yet. Each Bot's computer starts the first time it's needed.",
+        gapDetail: `${facts.computersBrowserOnly ? "Members have browser-only computers, with no shell on this PC. " : ""}Set up, not checked yet. Each Bot's computer starts the first time it's needed.`,
         fix: null,
       };
     case "needs_setup":
@@ -725,6 +731,8 @@ export function createSetupSources(input: {
   computer: boolean;
   /** D294: told by `FREEDUET_COMPUTERS=none` that there are no computers at all. See `SetupFacts`. */
   computersNone?: boolean;
+  /** D310: told by `FREEDUET_COMPUTERS=browser-only`. See `SetupFacts`. */
+  computersBrowserOnly?: boolean;
   /** Authenticated reachability and policy delivery, with per-operation deadlines and no wake. */
   computerCheck?: () => Promise<ComputerVerdict>;
   apps: { configured: boolean; provider: BrokerProvider };
@@ -832,6 +840,7 @@ export function createSetupSources(input: {
         primaryBot: input.primaryBot,
         computer: input.computer,
         ...(input.computersNone ? { computersNone: true } : {}),
+        ...(input.computersBrowserOnly ? { computersBrowserOnly: true } : {}),
         computerStatus: computerNow,
         apps: input.apps,
         chat: input.chat,

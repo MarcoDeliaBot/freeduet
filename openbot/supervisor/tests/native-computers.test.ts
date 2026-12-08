@@ -1,8 +1,7 @@
-import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import { browserRuntimeFromEnv } from "../../agent-computer/src/browser-runtime";
 import { computerTokenFor } from "../src/computer-token";
-import type { TreeJob } from "../src/native-job";
 import {
   COMPUTER_IDLE_STOP_MS,
   computerEnvironment,
@@ -10,13 +9,19 @@ import {
   NativeComputerError,
   type SpawnedProcess,
 } from "../src/native-computers";
+import type { TreeJob } from "../src/native-job";
 
 const SECRET = "s".repeat(64);
 
 /** Stand-ins: a clock, processes that "answer /health" at once, and jobs that record what happened to them. */
 function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
   let clock = 1_000_000;
-  const spawned: { command: string[]; env: Record<string, string>; cwd: string; child: SpawnedProcess }[] = [];
+  const spawned: {
+    command: string[];
+    env: Record<string, string>;
+    cwd: string;
+    child: SpawnedProcess;
+  }[] = [];
   const jobs: { assigned: number[]; terminated: number; closed: number }[] = [];
   const killed: number[] = [];
   let nextPid = 100;
@@ -58,7 +63,9 @@ function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
     },
     freePort: async () => 45_000 + spawned.length,
     fetchImpl: (async () =>
-      new Response("{}", { status: (overrides.answers?.() ?? true) ? 200 : 503 })) as unknown as typeof fetch,
+      new Response("{}", {
+        status: (overrides.answers?.() ?? true) ? 200 : 503,
+      })) as unknown as typeof fetch,
     now: () => clock,
     pause: async () => {
       clock += 250;
@@ -70,7 +77,9 @@ function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
     spawned,
     jobs,
     killed,
-    advance: (ms: number) => void (clock += ms),
+    advance: (ms: number) => {
+      clock += ms;
+    },
   };
 }
 
@@ -106,7 +115,9 @@ describe("a member's computer starts on demand and stops when idle", () => {
     expect(a.port).not.toBe(b.port);
     expect(a.token).not.toBe(b.token);
     expect(spawned[0]!.env.COMPUTER_BOT_ID).toBe("writer");
-    expect(spawned[1]!.env.PROFILES_DIR).toBe(join("C:\\data\\computers", "profiles"));
+    expect(spawned[1]!.env.PROFILES_DIR).toBe(
+      join("C:\\data\\computers", "profiles"),
+    );
   });
 
   test("a computer asked for within the idle time stays; one that was not is stopped, and its tree with it", async () => {
@@ -175,7 +186,9 @@ describe("what a started computer is", () => {
     expect(cwd).toBe("C:\\src\\agent-computer");
     expect(env.COMPUTER_BROWSER_BACKEND).toBe("local-chrome");
     expect(env.COMPUTER_BROWSER_MODE).toBe("headless");
-    expect(env.COMPUTER_TOKEN).toBe(computerTokenFor(SECRET, "freeduet", "writer"));
+    expect(env.COMPUTER_TOKEN).toBe(
+      computerTokenFor(SECRET, "freeduet", "writer"),
+    );
     // The agent-computer's own rule for that environment: no exec tool.
     expect(browserRuntimeFromEnv(env, "win32")).toMatchObject({
       backend: "local-chrome",

@@ -29,4 +29,26 @@ describe("/api/capabilities and the members' computers", () => {
       ).computers,
     ).toBe(true);
   });
+
+  test("D310: FREEDUET_COMPUTERS=browser-only with a computer says computerKind browser-only; without a computer it says nothing", async () => {
+    const withComputer = await capabilities({
+      AGENT_COMPUTER_URL: "http://127.0.0.1:4100",
+      COMPUTER_TOKEN: "t".repeat(32),
+    });
+    expect(withComputer.computerKind).toBeUndefined();
+    const previous = process.env.FREEDUET_COMPUTERS;
+    process.env.FREEDUET_COMPUTERS = "browser-only";
+    try {
+      const told = await capabilities({
+        AGENT_COMPUTER_URL: "http://127.0.0.1:4100",
+        COMPUTER_TOKEN: "t".repeat(32),
+      });
+      expect(told.computers).toBe(true);
+      expect(told.computerKind).toBe("browser-only");
+      expect((await capabilities({})).computerKind).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.FREEDUET_COMPUTERS;
+      else process.env.FREEDUET_COMPUTERS = previous;
+    }
+  });
 });

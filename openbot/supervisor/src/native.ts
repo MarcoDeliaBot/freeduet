@@ -5,7 +5,7 @@ import { authorised } from "./authorisation";
 import { MIN_DERIVATION_KEY_LENGTH } from "./computer-token";
 import { allowedHostsFrom, createHostGuard } from "./host-guard";
 import { listenPort } from "./listen-port";
-import { createWindowsJob, type TreeJob } from "./native-job";
+import { NAMESPACE } from "./names";
 import {
   COMPUTER_IDLE_STOP_MS,
   createNativeComputers,
@@ -13,7 +13,7 @@ import {
   NativeComputerError,
   type Spawner,
 } from "./native-computers";
-import { NAMESPACE } from "./names";
+import { createWindowsJob, type TreeJob } from "./native-job";
 
 /**
  * The supervisor for a PC with no Docker (D310): the members' browser-only computers, started on demand by
@@ -111,7 +111,9 @@ function freePort(): Promise<number> {
     probe.listen(0, "127.0.0.1", () => {
       const address = probe.address();
       const port = typeof address === "object" && address ? address.port : 0;
-      probe.close(() => (port ? resolve(port) : reject(new Error("No free port."))));
+      probe.close(() =>
+        port ? resolve(port) : reject(new Error("No free port.")),
+      );
     });
   });
 }
@@ -133,7 +135,9 @@ const computers = createNativeComputers({
 setInterval(() => {
   void computers.sweepIdle().then((ids) => {
     for (const id of ids)
-      console.info(JSON.stringify({ type: "computer-idle-stopped", botId: id }));
+      console.info(
+        JSON.stringify({ type: "computer-idle-stopped", botId: id }),
+      );
   });
 }, IDLE_SWEEP_MS).unref?.();
 
@@ -164,8 +168,10 @@ async function handle(request: Request): Promise<Response> {
       return Response.json({ error: "Not found." }, { status: 404 });
     }
     if (verb === "ensure") return Response.json(await computers.ensure(botId));
-    if (verb === "stop") return Response.json({ stopped: await computers.stop(botId) });
-    if (verb === "reset") return Response.json({ reset: await computers.reset(botId) });
+    if (verb === "stop")
+      return Response.json({ stopped: await computers.stop(botId) });
+    if (verb === "reset")
+      return Response.json({ reset: await computers.reset(botId) });
   } catch (error) {
     if (error instanceof NativeComputerError) {
       // 400 for a name that is not an id, 503 for a computer that would not start: ask again.
