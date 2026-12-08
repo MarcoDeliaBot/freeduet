@@ -4484,6 +4484,7 @@ export const ja: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} クリック + ターミナル",
   "connect.count.one": "1 クリック",
   "connect.count.soon": "まだ使えません",
+  "connect.count.elsewhere": "エンジンのページで",
   "connect.claude.line": "Claude のプランを使います。",
   "connect.claude.s1":
     "コマンドをコピーして、FreeDuet が動いているコンピューターのターミナルで実行します。",

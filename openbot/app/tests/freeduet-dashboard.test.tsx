@@ -328,6 +328,46 @@ test("the savings card writes its money and its tokens in the person's language"
   expect(english.detail).toBe("1.2M tokens");
 });
 
+test("the engine and member values use the person's language (a decimal comma in Italian)", () => {
+  const it = createTranslator(SOURCE, CATALOGS, "it");
+  const italianLines = engineLines(
+    {
+      reason: null,
+      engines: [
+        {
+          id: "google-paid-member",
+          name: "google-paid-member",
+          kind: "openai-compatible",
+          state: "ready",
+          until: null,
+          refusal: null,
+        },
+      ],
+    } as never,
+    {
+      ...usage,
+      engines: [
+        row(null, "google-paid-member", "metered", counts(1_000_000, 200_000)),
+      ],
+    },
+    it,
+    "it",
+  );
+  expect(italianLines?.[0]?.value).toBe("1,2M");
+  expect(
+    memberUsage(
+      {
+        ...usage,
+        rows: [
+          row("ada", "openrouter", "free_cloud", counts(1_000_000, 200_000)),
+        ],
+      },
+      (id) => id,
+      "it",
+    )[0]?.value,
+  ).toBe("1,2M");
+});
+
 test("the model: headline, routine, per-member share", () => {
   expect(headline(null)).toContain("Loading");
   expect(headline(0)).toBe("Nothing waits for you.");

@@ -11,8 +11,11 @@ import {
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { BotAttention } from "@/lib/bot-lifecycle/queries";
 import type { RoutinesPage } from "@/lib/routines/queries";
-import { type EnginesReading, enginePill } from "./engines-text";
-import { type ProviderId, PROVIDER_TEXT } from "./engines-providers-text";
+import {
+  type EnginesReading,
+  enginePill,
+  readableEngineName,
+} from "./engines-text";
 import {
   type Currency,
   compactTokens,
@@ -204,17 +207,6 @@ export function nextRoutine(
   };
 }
 
-/**
- * The readable name of an engine row (D311). A member or assistant route of a provider card (`google-paid-member`, `openrouter-assist`)
- * takes the card's own name, as the Engines page writes it (`PROVIDER_TEXT`); any other engine keeps the server's name.
- */
-export function readableEngineName(id: string, serverName: string): string {
-  const card = id.replace(/-(member|assist)$/, "");
-  return Object.hasOwn(PROVIDER_TEXT, card)
-    ? PROVIDER_TEXT[card as ProviderId].name
-    : serverName;
-}
-
 export type EngineLine = {
   id: string;
   name: string;
@@ -227,6 +219,7 @@ export function engineLines(
   reading: EnginesReading | undefined,
   usage: TokenUsage | undefined,
   t: T = englishT,
+  language = "en",
 ): EngineLine[] | null {
   if (!reading || reading.reason) return null;
   return reading.engines.map((engine) => {
@@ -239,7 +232,7 @@ export function engineLines(
     )?.today;
     const value =
       counts && counts.reportedTurns > 0
-        ? compactTokens(tokensOf(counts))
+        ? compactTokens(tokensOf(counts), language)
         : "—";
     const firstNote =
       first > 0 ? ` · ${t("dash.firstFor", { count: first })}` : "";
@@ -269,6 +262,7 @@ export type MemberUsage = {
 export function memberUsage(
   usage: TokenUsage,
   name: (id: string) => string,
+  language = "en",
 ): MemberUsage[] {
   const perMember = new Map<string, number>();
   for (const row of usage.rows as TokenRow[]) {
@@ -286,7 +280,7 @@ export function memberUsage(
   return sorted.map(([id, value]) => ({
     id,
     name: name(id),
-    value: compactTokens(value),
+    value: compactTokens(value, language),
     share: top > 0 ? Math.max(2, Math.round((value / top) * 100)) : 0,
   }));
 }

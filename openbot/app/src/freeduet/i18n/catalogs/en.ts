@@ -4303,6 +4303,7 @@ export const EN = {
   "connect.count.clicksTerminal": "{n} clicks + a terminal",
   "connect.count.one": "1 click",
   "connect.count.soon": "Not available yet",
+  "connect.count.elsewhere": "On the Engines page",
   "connect.claude.line": "Use your Claude plan.",
   "connect.claude.s1":
     "Copy the command and run it in a terminal on the computer FreeDuet runs on.",

@@ -4361,6 +4361,7 @@ export const ko: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n}번 클릭 + 터미널",
   "connect.count.one": "1번 클릭",
   "connect.count.soon": "아직 사용할 수 없음",
+  "connect.count.elsewhere": "엔진 페이지에서",
   "connect.claude.line": "내 Claude 요금제를 사용해요.",
   "connect.claude.s1":
     "명령을 복사해서 FreeDuet이 실행되는 컴퓨터의 터미널에서 실행하세요.",

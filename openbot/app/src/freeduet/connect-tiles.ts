@@ -30,7 +30,8 @@ export type TileCount =
   | { kind: "clicksPaste"; n: number }
   | { kind: "clicksTerminal"; n: number }
   | { kind: "one" }
-  | { kind: "soon" };
+  | { kind: "soon" }
+  | { kind: "elsewhere" };
 
 export type Tile = {
   id: TileId;
@@ -74,7 +75,7 @@ export const TILES: readonly Tile[] = [
     tag: "key",
     product: "Grok",
     line: "connect.grok.line",
-    count: { kind: "soon" },
+    count: { kind: "elsewhere" },
   },
   {
     id: "glm",
@@ -127,6 +128,8 @@ export function countLabel(count: TileCount, t: T): string {
       return t("connect.count.one");
     case "soon":
       return t("connect.count.soon");
+    case "elsewhere":
+      return t("connect.count.elsewhere");
   }
 }
 

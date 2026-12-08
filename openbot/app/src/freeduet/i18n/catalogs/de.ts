@@ -4564,6 +4564,7 @@ export const de: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} Klicks + ein Terminal",
   "connect.count.one": "1 Klick",
   "connect.count.soon": "Noch nicht verfügbar",
+  "connect.count.elsewhere": "Auf der Seite Engines",
   "connect.claude.line": "Nutze deinen Claude-Tarif.",
   "connect.claude.s1":
     "Kopiere den Befehl und führe ihn in einem Terminal auf dem Computer aus, auf dem FreeDuet läuft.",

@@ -4369,6 +4369,7 @@ export const tr: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} tık + bir terminal",
   "connect.count.one": "1 tık",
   "connect.count.soon": "Henüz yok",
+  "connect.count.elsewhere": "Motorlar sayfasında",
   "connect.claude.line": "Claude planını kullan.",
   "connect.claude.s1":
     "Komutu kopyala ve FreeDuet'in çalıştığı bilgisayarda bir terminalde çalıştır.",

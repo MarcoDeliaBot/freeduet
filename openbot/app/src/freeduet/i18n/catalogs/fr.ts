@@ -4595,6 +4595,7 @@ export const fr: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} clics + un terminal",
   "connect.count.one": "1 clic",
   "connect.count.soon": "Pas encore disponible",
+  "connect.count.elsewhere": "Sur la page Moteurs",
   "connect.claude.line": "Utilise ton abonnement Claude.",
   "connect.claude.s1":
     "Copie la commande et lance-la dans un terminal sur l'ordinateur où tourne FreeDuet.",

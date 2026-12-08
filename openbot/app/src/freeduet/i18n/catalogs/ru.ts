@@ -4623,6 +4623,7 @@ export const ru: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} кликов + терминал",
   "connect.count.one": "1 клик",
   "connect.count.soon": "Пока недоступно",
+  "connect.count.elsewhere": "На странице «Движки»",
   "connect.claude.line": "Используй свой тариф Claude.",
   "connect.claude.s1":
     "Скопируй команду и выполни её в терминале на компьютере, где работает FreeDuet.",

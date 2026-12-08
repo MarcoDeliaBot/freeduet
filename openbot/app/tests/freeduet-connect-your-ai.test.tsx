@@ -198,7 +198,8 @@ describe("the seven tiles", () => {
     expect(words("claude")).toContain("4 clicks + a terminal");
     expect(words("chatgpt")).toContain("Not available yet");
     expect(words("gemini")).toContain("3 clicks + 1 paste");
-    expect(words("grok")).toContain("Not available yet");
+    expect(words("grok")).toContain("On the Engines page");
+    expect(words("grok")).not.toContain("Not available yet");
     expect(words("glm")).toContain("2 clicks + 1 paste");
     expect(words("free")).toContain("Free");
     expect(words("free")).toContain("2 clicks");
@@ -212,7 +213,7 @@ describe("the seven tiles", () => {
       "4 clicks + a terminal",
       "Not available yet",
       "3 clicks + 1 paste",
-      "Not available yet",
+      "On the Engines page",
       "2 clicks + 1 paste",
       "2 clicks",
       "Not available yet",

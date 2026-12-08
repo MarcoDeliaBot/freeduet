@@ -4048,6 +4048,7 @@ export const zh: Catalog<typeof EN> = {
   "connect.count.clicksTerminal": "{n} 次点击 + 一个终端",
   "connect.count.one": "1 次点击",
   "connect.count.soon": "暂不可用",
+  "connect.count.elsewhere": "在“引擎”页",
   "connect.claude.line": "使用你的 Claude 套餐。",
   "connect.claude.s1": "复制命令，在运行 FreeDuet 的电脑上的终端里执行。",
   "connect.claude.s2": "在 Claude 自己的页面登录。FreeDuet 看不到你的密码。",

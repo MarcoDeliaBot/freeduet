@@ -27,6 +27,7 @@ import {
   pinText,
   sourceText,
   undoLabel,
+  readableEngineName,
 } from "./engines-text";
 import { englishT, type T, useAppLanguage } from "./i18n/provider";
 
@@ -293,7 +294,10 @@ export function EngineMembers({
     (reorder.error instanceof OrderNeedsConfirmation ? null : reorder.error);
 
   const engineName = (id: string) =>
-    reading.engines.find((engine) => engine.id === id)?.name ?? id;
+    readableEngineName(
+      id,
+      reading.engines.find((engine) => engine.id === id)?.name ?? id,
+    );
   const memberName = (id: string) =>
     agents.data?.find((agent) => agent.id === id)?.name ?? id;
 

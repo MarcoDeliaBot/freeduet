@@ -7,7 +7,11 @@
  * know it. Keep the state names in step with the server.
  */
 
-import type { ProviderView } from "./engines-providers-text";
+import {
+  type ProviderId,
+  PROVIDER_TEXT,
+  type ProviderView,
+} from "./engines-providers-text";
 import type { MessageId } from "./i18n/catalogs";
 import { englishT, type T } from "./i18n/provider";
 
@@ -21,6 +25,19 @@ export type EngineState =
   | "signed_out"
   | "refused"
   | "unknown";
+
+/**
+ * The readable name of an engine row (D311). A member or assistant route of a provider card (`google-paid-member`, `openrouter-assist`)
+ * takes the card's own name, as the Engines page writes it for that card (`PROVIDER_TEXT`); any other engine, a bare card id included,
+ * keeps the server's name.
+ */
+export function readableEngineName(id: string, serverName: string): string {
+  const route = /^(.+)-(member|assist)$/.exec(id);
+  const card = route?.[1];
+  return card !== undefined && Object.hasOwn(PROVIDER_TEXT, card)
+    ? PROVIDER_TEXT[card as ProviderId].name
+    : serverName;
+}
 
 /** The kinds the server names. `other` is any kind it does not know. */
 export type EngineKind =
