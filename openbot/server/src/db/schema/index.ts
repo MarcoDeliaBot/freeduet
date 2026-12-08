@@ -8,6 +8,7 @@ export * from "./programs";
 export * from "./components";
 export * from "./computer";
 export * from "./core";
+export * from "./dax-paper";
 export * from "./coworker";
 export * from "./defaults";
 export * from "./delivery";
