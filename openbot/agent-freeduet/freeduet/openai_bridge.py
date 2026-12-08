@@ -16,6 +16,15 @@ turn's text becomes ``content`` and each ``tool_use`` a ``tool_calls`` entry (se
 ``tools`` become ``{"type": "function", ...}`` with the JSON schema as ``parameters``. ``max_tokens``, ``temperature``, ``top_p``,
 ``stop_sequences`` (as ``stop``) and ``tool_choice`` cross.
 
+PROMPT REUSE (D313). A local server (llama-server) reuses the part of a prompt that starts the same as the last one, byte for byte; the
+first different byte ends the reuse. Two things the CLI puts at the front of every request differ from one turn to the next and are
+therefore fixed here: (1) its first ``system`` block, a line ``x-anthropic-billing-header: cc_version=...<3 characters from the first user
+message>; ...``, which is an Anthropic accounting line and means nothing upstream: it is dropped; (2) the "Primary working directory" of
+its environment section, the random folder of the turn: the caller may give ``stable_paths`` (that folder -> a fixed name), applied to the
+system text only. Measured on CLI 2.1.339 (8 December 2026): two runs of the same prompt in two folders differ in nothing else that is
+sent upstream (``metadata`` carries a session id, and is dropped). ``cache_prompt: true`` is sent only when the caller asks (a local
+server), because a provider that checks its fields may refuse an unknown one.
+
 WHAT IS DROPPED. ``thinking`` and ``redacted_thinking`` blocks and the ``thinking`` setting, ``cache_control`` everywhere,
 ``metadata``, ``top_k``, ``context_management``, ``anthropic_beta``, ``service_tier``, ``container``, ``mcp_servers`` and any other key
 not listed above; images inside a tool result move into the user message that follows. The ``anthropic-*`` and ``x-claude-code-*``
@@ -43,7 +52,7 @@ import base64
 import binascii
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 #: Between the upstream's own tool-call id and its signature, in the id the CLI sees (D276).
@@ -160,19 +169,37 @@ def _call(block: dict, signatures: bool) -> dict:
     return call
 
 
-def to_openai(body: dict, model: str | None = None, *, signatures: bool = False) -> dict:
+#: D313. The CLI's first system block: an accounting line whose fingerprint changes with the first user message.
+BILLING_HEADER = "x-anthropic-billing-header:"
+
+
+def _stable(text: str, stable_paths: Mapping[str, str] | None) -> str:
+    for real, fixed in (stable_paths or {}).items():
+        if real:
+            text = text.replace(real, fixed)
+    return text
+
+
+def to_openai(
+    body: dict, model: str | None = None, *, signatures: bool = False, stable_paths: Mapping[str, str] | None = None,
+    cache_prompt: bool = False,
+) -> dict:
     """The Chat Completions request for an Anthropic Messages request. ``model``, when given, replaces the request's own.
-    ``signatures`` (the Google host only, D276): a signature packed in a ``tool_use`` id goes back on its ``tool_calls`` entry."""
+    ``signatures`` (the Google host only, D276): a signature packed in a ``tool_use`` id goes back on its ``tool_calls`` entry.
+    ``stable_paths`` and ``cache_prompt`` (D313, a local server only): see "PROMPT REUSE" above."""
     messages: list[dict] = []
     system = body.get("system")
-    system_text = system if isinstance(system, str) else _text(_blocks(system))
+    if isinstance(system, str):
+        system_text = system
+    else:
+        system_text = _text([b for b in _blocks(system) if not str(b.get("text") or "").lstrip().startswith(BILLING_HEADER)])
     for message in body.get("messages") or []:
         # The CLI may put its environment section in a "system"-role message (D105): it is system text here too.
         if isinstance(message, dict) and message.get("role") in ("system", "developer"):
             extra = _text(_blocks(message.get("content")))
             system_text = f"{system_text}\n\n{extra}" if system_text and extra else system_text or extra
     if system_text:
-        messages.append({"role": "system", "content": system_text})
+        messages.append({"role": "system", "content": _stable(system_text, stable_paths)})
     pending_images: list[dict] = []
     for message in body.get("messages") or []:
         if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):
@@ -205,6 +232,8 @@ def to_openai(body: dict, model: str | None = None, *, signatures: bool = False)
             only_text = all(p["type"] == "text" for p in parts)
             messages.append({"role": "user", "content": "\n\n".join(p["text"] for p in parts) if only_text else parts})
     request: dict = {"model": model or body.get("model"), "messages": messages, "stream": True}
+    if cache_prompt:
+        request["cache_prompt"] = True  # D313: llama-server's per-request switch for reusing the last prompt's start
     for ours, theirs in _SCALARS.items():
         if isinstance(body.get(ours), (int, float)) and not isinstance(body.get(ours), bool):
             request[theirs] = body[ours]
