@@ -12,6 +12,7 @@ import json
 import os
 import os.path
 import stat
+from pathlib import Path
 
 import httpx
 
@@ -151,7 +152,8 @@ def test_the_cli_runs_in_the_same_real_folder_in_two_turns_of_one_thread_and_it_
     play(gw.engine)
     folders = [turn["cwd"] for turn in gw.turns()]
     assert len(folders) == 2 and folders[0] == folders[1]
-    assert folders[0].endswith("/work") and str(segment_folder.root()) in folders[0]
+    work = Path(folders[0])  # a Path, not a string: Windows spells the folder with backslashes and a drive letter
+    assert work.name == "work" and segment_folder.root() in work.parents
     assert not os.path.exists(folders[0])  # removed at the end, as the temporary folder was
 
 

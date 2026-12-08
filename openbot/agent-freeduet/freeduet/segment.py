@@ -68,7 +68,6 @@ import asyncio
 import dataclasses
 import json
 import logging
-import tempfile
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -363,13 +362,10 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         frozenset(offered), handed_over,
     )
     attempt_started = usage_counter.monotonic()  # D126: this attempt's wall-clock time, for the usage counter
-    folder_claim: segment_folder.Claim | None = None
-    with tempfile.TemporaryDirectory(prefix="freeduet-segment-") as folder:
+    # D313: the private folder and its empty `work` (no project files, no CLAUDE.md) are the same path for every turn of this member in this thread
+    with segment_folder.Claim(member.id, run.thread_id) as claim:
         try:
-            directory = Path(folder)
-            # D313: an empty folder, no project files, no CLAUDE.md; the same path for every turn of this member in this thread
-            folder_claim = segment_folder.Claim(member.id, run.thread_id)
-            work = folder_claim.path
+            directory, work = claim.directory, claim.path
             port = await host.start()
             ready = asyncio.get_running_loop().create_future()
             turn = TurnContext(
@@ -526,8 +522,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             await host.close()
             for line in diagnostics.at_close:
                 line()
-            if folder_claim is not None:
-                folder_claim.release()
+
             usage_counter.note_turn(member.id, engine.key, diagnostics.health, usage_counter.monotonic() - attempt_started, usage_counter.source_of(run.messages, run.assertion))  # D102/D126: what the engine reported and the time it took, counts only
 
 
