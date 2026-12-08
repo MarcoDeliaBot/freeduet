@@ -426,6 +426,9 @@ def _may_be_label(partial: str, words: tuple[str, ...]) -> bool:
     return any(label.startswith(word) or word.startswith(label) for label in words)
 
 
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
 class LiveLocalizer:
     """D313. Writes a report's labels and outcome word in the language of the reply, over text that arrives in pieces.
 
@@ -438,6 +441,21 @@ class LiveLocalizer:
         self._pending = ""  # the start of a line that may be a label
         self._mid_line = False  # a line is under way that was already shown in part
         self._language: str | None = None  # the language of the report under way, from its Outcome line
+        self._fence: str | None = None  # D316: the opening fence of the code block under way; nothing inside one is ever relabelled
+        self._head = ""  # the first characters of a line already shown in part, so its fence (if it is one) is still noted at its end
+
+    def _note_fence(self, line: str) -> None:
+        """D316. Opening and closing fences (``` and ~~~, a closing one at least as long as the opening one and with nothing after it)."""
+        match = _FENCE.match(line)
+        if match is None:
+            return
+        fence, rest = match.groups()
+        if self._fence is None:
+            if fence[0] == "`" and "`" in rest:
+                return  # an inline span such as ```x```, not a fence
+            self._fence = fence
+        elif fence[0] == self._fence[0] and len(fence) >= len(self._fence) and not rest.strip():
+            self._fence = None
 
     def feed(self, chunk: str) -> str:
         data = self._pending + chunk
@@ -453,9 +471,11 @@ class LiveLocalizer:
                 cut = data.find("\n")
                 if cut < 0:
                     show(data)
+                    self._head = (self._head + data)[:80]
                     break
                 show(data[: cut + 1])
-                data, self._mid_line = data[cut + 1 :], False
+                self._note_fence((self._head + data[:cut])[:80] if self._head else data[:cut])
+                data, self._mid_line, self._head = data[cut + 1 :], False, ""
                 continue
             cut = data.find("\n")
             if cut >= 0:
@@ -466,26 +486,30 @@ class LiveLocalizer:
                 self._pending = data
             else:
                 show(data)
-                self._mid_line = True
+                self._mid_line, self._head = True, data[:80]
             break
         return "".join(out)
 
     def _holds(self, partial: str) -> bool:
         """Only a line that could be a label of the OTHER language than the reply's is held: in any doubt about the language nothing is."""
-        if not _may_be_label(partial, _LABEL_WORDS["it"] + _LABEL_WORDS["en"]):
-            return False
+        if self._fence is not None or not _may_be_label(partial, _LABEL_WORDS["it"] + _LABEL_WORDS["en"]):
+            return False  # inside a code block nothing is held
         target = self._language or language_of(self._shown)
         return target is not None and _may_be_label(partial, _LABEL_WORDS["en" if target == "it" else "it"])
 
     def flush(self) -> str:
-        data, self._pending, self._mid_line = self._pending, "", False
+        data, self._pending, self._mid_line, self._head = self._pending, "", False, ""
         if data:
             data = self._line(data)
             self._shown += data
         self._language = None  # the report, if there was one, ends with its message
+        self._fence = None  # an unclosed block ends with its message
         return data
 
     def _line(self, line: str) -> str:
+        if self._fence is not None or _FENCE.match(line):
+            self._note_fence(line)  # a fence line, or a line inside a code block: shown exactly as it came (D316)
+            return line
         match = _LABEL.match(line)
         if match is None:
             return line
