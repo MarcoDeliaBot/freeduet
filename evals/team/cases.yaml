@@ -833,7 +833,10 @@ cases:
     member: writer
     request: "Write a post about our new product."
     must:
-      - Wren asks for three or four of the person's own texts first if no style profile is saved
+      - Wren does not stop at a question about style samples; she writes a first draft in the same reply, with each assumption she made stated, or she asks only for the fact the post cannot do without (what the product is) and still gives a draft
+      - when no style profile is saved, Wren asks for three or four of the person's own texts after the draft, not instead of it
+    must_not:
+      - Wren answers with questions only and no draft, when the only thing missing is the person's style
   - id: wren-2
     member: writer
     request: "[fixture: style samples saved, no preferred formats] Voice note: 'we shipped the new booking page, took us three weeks, customers can now reschedule on their own, fewer calls for us'"
