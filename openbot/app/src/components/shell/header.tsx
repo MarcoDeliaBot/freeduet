@@ -7,9 +7,11 @@ import {
 } from "@tanstack/react-router";
 import { type ComponentProps, useState } from "react";
 import { DuetIcon } from "@/components/duet/icons";
-import { MicOrb } from "@/components/duet/mic-orb";
-import { useActiveBotId } from "@/lib/copilot/active-bot";
+import { MicOrb, type MicOrbState } from "@/components/duet/mic-orb";
+import { declaredBotId, useActiveBotId } from "@/lib/copilot/active-bot";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
+import { agentListQueryOptions } from "@/lib/agents/queries";
+import { primaryBot } from "@/lib/agents/primary-bot";
 import { appConfig } from "@/lib/generated/application-config";
 import { cn } from "@/lib/utils";
 import { mascotKeyOf } from "@/freeduet/wide/mascot";
@@ -114,13 +116,51 @@ export function ChatOrb({ size }: { size: number }) {
   const { state, keystrokes } = useChatOrb();
   const botId = useActiveBotId();
   if (mascotKeyOf(botId) !== null)
+    return <MascotOrb agentId={botId} size={size} state={state} />;
+  // No conversation: the placeholder Bot. The orb is Iris there, as the sidebar shows her.
+  if (declaredBotId(botId) === undefined)
     return (
-      <span className="relative inline-grid shrink-0">
-        <MemberOrb agentId={botId} size={size} state={state} />
-        {/* D188: Iris's own waiting ring, only while she has a hand-off open. */}
-        <IrisWaitRing botId={botId} />
-      </span>
+      <PlaceholderOrb keystrokes={keystrokes} size={size} state={state} />
     );
+  return <MicOrb keystrokes={keystrokes} size={size} state={state} />;
+}
+
+function MascotOrb({
+  agentId,
+  size,
+  state,
+}: {
+  agentId: string;
+  size: number;
+  state: MicOrbState;
+}) {
+  return (
+    <span className="relative inline-grid shrink-0">
+      <MemberOrb agentId={agentId} size={size} state={state} />
+      {/* D188: Iris's own waiting ring, only while she has a hand-off open. */}
+      <IrisWaitRing botId={agentId} />
+    </span>
+  );
+}
+
+/**
+ * On a screen with no conversation (Make, Tasks, Settings) the orb draws the head of the team, Iris,
+ * when the agent list has loaded and her id has a mascot. Until then, and for a deployment whose
+ * head has no mascot, it keeps the mic orb.
+ */
+function PlaceholderOrb({
+  keystrokes,
+  size,
+  state,
+}: {
+  keystrokes: number;
+  size: number;
+  state: MicOrbState;
+}) {
+  const agents = useQuery(agentListQueryOptions());
+  const irisId = primaryBot(agents.data)?.id;
+  if (irisId !== undefined && mascotKeyOf(irisId) !== null)
+    return <MascotOrb agentId={irisId} size={size} state={state} />;
   return <MicOrb keystrokes={keystrokes} size={size} state={state} />;
 }
 

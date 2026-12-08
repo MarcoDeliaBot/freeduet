@@ -13,6 +13,7 @@ import type { MicOrbState } from "@/components/duet/mic-orb";
 import { ChatOrb } from "@/components/shell/header";
 import { MemberOrb } from "@/components/shell/member-orb";
 import { ActiveBotProvider, useActiveBot } from "@/lib/copilot/active-bot";
+import { agentKeys, type AgentProfile } from "@/lib/agents/queries";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -63,11 +64,36 @@ describe("ChatOrb for a team member", () => {
     expect(view.container.querySelector("canvas")).not.toBeNull();
   });
 
-  test("the placeholder Bot (no conversation) keeps the mic orb", () => {
+  test("the placeholder Bot (no conversation) draws Iris's mascot once the agent list has Iris", () => {
+    // Queries are disabled by default here, so the seeded list is the only data and nothing is fetched.
+    const client = new QueryClient({
+      defaultOptions: { queries: { enabled: false } },
+    });
+    client.setQueryData(agentKeys.list(false), [
+      { id: "freeduet", name: "Iris", title: "", roleDescription: "" },
+    ] as AgentProfile[]);
     const view = render(
-      <ActiveBotProvider>
-        <ChatOrb size={48} />
-      </ActiveBotProvider>,
+      <QueryClientProvider client={client}>
+        <ActiveBotProvider>
+          <ChatOrb size={48} />
+        </ActiveBotProvider>
+      </QueryClientProvider>,
+    );
+    expect(view.container.querySelector("[data-face='iris']")).not.toBeNull();
+    expect(view.container.querySelector("canvas")).toBeNull();
+  });
+
+  test("the placeholder Bot keeps the mic orb while the agent list is not loaded", () => {
+    // Queries are disabled, and nothing is seeded: the list is not loaded, so no fetch happens.
+    const client = new QueryClient({
+      defaultOptions: { queries: { enabled: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <ActiveBotProvider>
+          <ChatOrb size={48} />
+        </ActiveBotProvider>
+      </QueryClientProvider>,
     );
     expect(view.container.querySelector("[data-face]")).toBeNull();
     expect(view.container.querySelector("canvas")).not.toBeNull();
