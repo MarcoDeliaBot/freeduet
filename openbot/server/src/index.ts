@@ -3099,6 +3099,10 @@ const app = createApp(
         ...(process.env.FREEDUET_COMPUTERS?.trim().toLowerCase() === "none"
           ? { computersNone: true }
           : {}),
+        ...(process.env.FREEDUET_COMPUTERS?.trim().toLowerCase() ===
+        "browser-only"
+          ? { computersBrowserOnly: true }
+          : {}),
         computerCheck: createComputerCheck({
           provider: computerProvider,
           controls: enterpriseControls,

@@ -132,7 +132,7 @@ Describe 'secrets' {
     It 'makes every secret start.sh makes that this version uses, and FREEDUET_INTELLIGENCE=off' {
         $map = [ordered]@{}
         $made = @(Add-MissingSettings -Map $map)
-        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET') {
+        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN') {
             $made | Should -Contain $name
             $map[$name] | Should -Not -BeNullOrEmpty
         }
@@ -140,6 +140,8 @@ Describe 'secrets' {
         # The server's own shape checks: the install secret is [A-Za-z0-9_-]{32,256}, the vault key is 32 bytes of base64.
         $map['FREEDUET_INSTALL_SECRET'] | Should -Match '^[A-Za-z0-9_-]{32,256}$'
         [Convert]::FromBase64String($map['KEY_ENCRYPTION_KEY']).Length | Should -Be 32
+        # D310: every member's computer token is made from this, and the supervisor refuses one shorter than 32 characters.
+        $map['SUPERVISOR_TOKEN'] | Should -Match '^[0-9a-f]{64}$'
     }
     It 'keeps what is there: the vault key above all, and an Intelligence setting the person chose' {
         $map = [ordered]@{ KEY_ENCRYPTION_KEY = 'kept-key-value'; FREEDUET_INTELLIGENCE = 'on' }
@@ -827,6 +829,98 @@ Describe 'the local brain (D298)' {
             $stop | Should -BeLike '*Disconnect-BrainCard*'
             $install = $text.Substring($text.IndexOf("'install' {"))
             $install.IndexOf('Invoke-BrainProbe') | Should -BeLessThan $install.IndexOf('Invoke-BrainDownload')
+        }
+    }
+}
+
+Describe 'the members'' browser-only computers (D310)' {
+    BeforeAll {
+        $script:Settings = New-TestSettings
+        $script:Settings | Add-Member -NotePropertyName ComputersPort -NotePropertyValue 4400
+        $script:Settings | Add-Member -NotePropertyName Computers -NotePropertyValue ([pscustomobject]@{ Enabled = $true; Reason = '' })
+        $script:Map = New-TestMap
+    }
+
+    Context 'when they are on' {
+        It 'points the server at the supervisor with its secret and says browser-only; never a shared computer or token' {
+            $e = Get-ServerEnv -Settings $script:Settings -Map $script:Map
+            $e['FREEDUET_COMPUTERS'] | Should -Be 'browser-only'
+            $e['COMPUTER_SUPERVISOR_URL'] | Should -Be 'http://127.0.0.1:4400'
+            $e['SUPERVISOR_TOKEN'] | Should -Be $script:Map['SUPERVISOR_TOKEN']
+            $e.ContainsKey('AGENT_COMPUTER_URL') | Should -BeFalse
+            $e.ContainsKey('COMPUTER_TOKEN') | Should -BeFalse
+        }
+        It 'gives the supervisor its secret and its folders and nothing of the database, the vault or a model' {
+            $e = Get-ComputersEnv -Settings $script:Settings -Map $script:Map
+            (@($e.Keys) | Sort-Object) -join ',' | Should -Be 'AGENT_COMPUTER_DIR,COMPUTER_NAMESPACE,FREEDUET_COMPUTERS_DIR,PORT,SUPERVISOR_TOKEN,TEMP,TMP'
+            $e['PORT'] | Should -Be '4400'
+            $e['FREEDUET_COMPUTERS_DIR'] | Should -Be 'D:\fd\data\computers'
+            $e['AGENT_COMPUTER_DIR'] | Should -Be 'C:\fd\openbot\agent-computer'
+            foreach ($name in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'ANTHROPIC_API_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'AGENT_TOOL_TOKEN') {
+                $e.ContainsKey($name) | Should -BeFalse -Because "$name is not the supervisor's"
+            }
+        }
+        It 'keeps the supervisor''s secret out of the worker and out of agent-freeduet' {
+            (Get-WorkerEnv -Settings $script:Settings -Map $script:Map).ContainsKey('SUPERVISOR_TOKEN') | Should -BeFalse
+            (Get-AgentEnv -Settings $script:Settings -Map $script:Map).ContainsKey('SUPERVISOR_TOKEN') | Should -BeFalse
+        }
+    }
+
+    Context 'when they are off' {
+        It 'says none and gives the server no supervisor address and no secret' {
+            $off = New-TestSettings
+            $off | Add-Member -NotePropertyName Computers -NotePropertyValue ([pscustomobject]@{ Enabled = $false; Reason = 'x' })
+            $e = Get-ServerEnv -Settings $off -Map $script:Map
+            $e['FREEDUET_COMPUTERS'] | Should -Be 'none'
+            $e.ContainsKey('COMPUTER_SUPERVISOR_URL') | Should -BeFalse
+            $e.ContainsKey('SUPERVISOR_TOKEN') | Should -BeFalse
+        }
+    }
+
+    Context 'the plan' {
+        It 'is on only when Chrome and the computer''s packages are there, and off at the person''s word' {
+            (Get-ComputersPlan -Mode 'auto' -ChromeFound $true -PackagesFound $true -ComputerDir 'C:\x').Enabled | Should -BeTrue
+            (Get-ComputersPlan -Mode '' -ChromeFound $true -PackagesFound $true -ComputerDir 'C:\x').Enabled | Should -BeTrue
+            (Get-ComputersPlan -Mode 'off' -ChromeFound $true -PackagesFound $true -ComputerDir 'C:\x').Enabled | Should -BeFalse
+            $noChrome = Get-ComputersPlan -Mode 'auto' -ChromeFound $false -PackagesFound $true -ComputerDir 'C:\x'
+            $noChrome.Enabled | Should -BeFalse
+            $noChrome.Reason | Should -BeLike '*Chrome*'
+            $noPackages = Get-ComputersPlan -Mode 'auto' -ChromeFound $true -PackagesFound $false -ComputerDir 'C:\x'
+            $noPackages.Enabled | Should -BeFalse
+            $noPackages.Reason | Should -BeLike '*bun install*C:\x*'
+            { Get-ComputersPlan -Mode 'sometimes' -ChromeFound $true -PackagesFound $true -ComputerDir 'C:\x' } | Should -Throw '*auto or off*'
+        }
+        It 'looks for Chrome where the computer itself looks (the standard folders), and finds a file there' {
+            $candidates = Get-ChromeCandidates -Environment @{ LOCALAPPDATA = 'C:\u\AppData\Local'; ProgramFiles = 'C:\Program Files'; 'ProgramFiles(x86)' = 'C:\Program Files (x86)'; HOMEDRIVE = 'C:' }
+            $candidates | Should -Contain (Join-Path 'C:\Program Files' 'Google\Chrome\Application\chrome.exe')
+            $candidates | Should -Contain (Join-Path 'C:\u\AppData\Local' 'Google\Chrome\Application\chrome.exe')
+            $file = Join-Path ([System.IO.Path]::GetTempPath()) ('fd-chrome-' + [guid]::NewGuid().ToString('N') + '.exe')
+            try {
+                Test-ChromeInstalled -Candidates @($file) | Should -BeFalse
+                [System.IO.File]::WriteAllText($file, 'x')
+                Test-ChromeInstalled -Candidates @($file) | Should -BeTrue
+            } finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+        }
+        It 'has its own default port, which is not one of the others' {
+            $script:DefaultPorts.Computers | Should -Be 4300
+            @($script:DefaultPorts.Values | Select-Object -Unique).Count | Should -Be $script:DefaultPorts.Count
+            (Resolve-Port 0 @{} 'computersPort' $null $script:DefaultPorts.Computers) | Should -Be 4300
+            (Resolve-Port 0 @{ computersPort = 4410 } 'computersPort' $null $script:DefaultPorts.Computers) | Should -Be 4410
+        }
+    }
+
+    Context 'what the launcher starts' {
+        It 'starts a member''s computer never: only the supervisor, which starts one when a tool call asks' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $names = @([regex]::Matches($text, "Start-Part [^\r\n]*-Name '([a-z]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+            $names -join ',' | Should -Be 'agent,computers,server,worker'
+            $text | Should -BeLike "*'--no-env-file', 'src/native.ts'*"
+            # The computer's own entry point is named only in the list of sources that must exist, never as a program to run.
+            foreach ($line in ($text -split "`n")) { if ($line -like '*Start-Part*') { $line | Should -Not -BeLike '*agent-computer*' } }
+        }
+        It 'ends the computers first on stop, so the tree below them is gone before the rest' {
+            $text = [System.IO.File]::ReadAllText((Join-Path $script:Here 'freeduet.ps1'))
+            $text | Should -BeLike "*`$parts = @('brain', 'computers', 'worker', 'agent', 'server')*"
         }
     }
 }

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const original = { ...process.env };
 afterEach(() => {
@@ -55,10 +55,18 @@ describe.skipIf(
         expect(options?.handleSIGINT).toBe(false);
         expect(options?.handleSIGTERM).toBe(false);
         expect(options?.ignoreDefaultArgs).toEqual(["--enable-automation"]);
+        // WebRTC stays inside the filter proxy for both (D310: a local Chrome had no such preference).
+        expect(
+          await Bun.file(
+            join(root, "bot-one", "Default", "Preferences"),
+          ).text(),
+        ).toContain("disable_non_proxied_udp");
         if (backend === "local-chrome") {
           expect(options?.chromiumSandbox).toBe(true);
           expect(options?.args).not.toContain("--password-store=basic");
           expect(options?.args).not.toContain("--no-sandbox");
+          // The filter judges loopback too (D310): the browser's loopback is the person's PC on native Windows.
+          expect(options?.args).toContain("--proxy-bypass-list=<-loopback>");
         }
       } finally {
         await profiles.closeAll();

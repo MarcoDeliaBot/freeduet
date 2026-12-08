@@ -19,10 +19,11 @@
 #    stopped by its name.
 #  - The data folder is the person's alone (decision 10 of the design document, section 14.6).
 
-$script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230 }
+$script:DefaultPorts = @{ Server = 3001; Postgres = 5432; Agent = 4230; Computers = 4300 }
 
 # The setting names a config file may hold, and the launcher parameter each one stands for.
 $script:ConfigKeys = @('dataDir', 'postgresBin', 'pgvectorDir', 'bun', 'python', 'claude', 'appDist', 'serverPort', 'postgresPort', 'agentPort',
+    'computers', 'computersPort',
     'llamaServer', 'llamaServerSha256', 'brainPort', 'brainThreads', 'brainCatalog', 'brainProbeCatalog')
 
 # Names every child may have from the launcher's own environment: where Windows keeps itself and the person's
@@ -192,7 +193,9 @@ function New-Secret {
 }
 
 # What scripts/start.sh and install.sh make on Linux, and which of it the native stack has a use for.
-# Not here: SUPERVISOR_TOKEN and COMPUTER_TOKEN, because this version starts no computer and no supervisor.
+# SUPERVISOR_TOKEN (D310) is what every member's own computer token is made from (supervisor/src/computer-token.ts); it goes
+# to the server and to the computers' supervisor and into no computer. Not here: COMPUTER_TOKEN, which belongs to the one
+# shared computer of a deployment without a supervisor.
 $script:SecretSpec = [ordered]@{
     POSTGRES_PASSWORD       = @(24, 'hex')    # the database's password; start.sh's new_database_password
     KEY_ENCRYPTION_KEY      = @(32, 'base64') # seals saved logins and connections; never replaced once made
@@ -201,6 +204,7 @@ $script:SecretSpec = [ordered]@{
     AGENT_TOOL_TOKEN        = @(32, 'base64') # agent-freeduet back to the server's tool route
     FREEDUET_LOCAL_KEY      = @(32, 'hex')    # the server's own model calls to agent-freeduet (/v1/messages)
     FREEDUET_INSTALL_SECRET = @(32, 'hex')    # tells the person's browser from anything else on loopback (D28)
+    SUPERVISOR_TOKEN        = @(32, 'hex')    # the server to the computers' supervisor; each computer's token is made from it (D310)
 }
 
 function Get-SecretNames { return @($script:SecretSpec.Keys) }
@@ -350,8 +354,8 @@ function Get-ClaudeWorkDir {
 
 function Get-ServerEnv {
     # The API server: the database, the vault key, its tokens, the app it serves, the address of agent-freeduet.
-    # No computer is configured (no AGENT_COMPUTER_URL, no supervisor), and FREEDUET_COMPUTERS=none tells the
-    # app's setup page so in words. FREEDUET_INTELLIGENCE is always what the settings file says, `off` from setup.
+    # No computer is configured unless the settings say browser-only computers are on (D310: then the supervisor's address
+    # and its secret), and FREEDUET_COMPUTERS=none tells the app's setup page so in words. FREEDUET_INTELLIGENCE is always what the settings file says, `off` from setup.
     param($Settings, $Map)
     $server = $Settings.ServerPort
     $agent = $Settings.AgentPort
@@ -385,6 +389,13 @@ function Get-ServerEnv {
         WORKER_SHARED_SECRET          = $Map['WORKER_SHARED_SECRET']
         TEMP                          = $Settings.TempDir
         TMP                           = $Settings.TempDir
+    }
+    # D310: with browser-only computers the server is pointed at the launcher's supervisor, as it is at the Docker one,
+    # and tells the app so in words. Every other case is as it was: no computer, and it says so.
+    if (Test-ComputersEnabled -Settings $Settings) {
+        $serverEnv['FREEDUET_COMPUTERS'] = 'browser-only'
+        $serverEnv['COMPUTER_SUPERVISOR_URL'] = "http://127.0.0.1:$($Settings.ComputersPort)"
+        $serverEnv['SUPERVISOR_TOKEN'] = $Map['SUPERVISOR_TOKEN']
     }
     # As on Linux, only the server reads it (the agent gets the language with every run). A value the server would refuse
     # is not passed, so a hand-edited line cannot stop the server from starting.
@@ -426,6 +437,70 @@ function Get-AgentEnv {
     }
     if ($Settings.Claude) { $environment['CLAUDE_BIN'] = $Settings.Claude }
     return (Add-ProxyEnv -Environment $environment)
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# The members' browser-only computers (D310, docs/design/windows-native.md, section 17).
+# ---------------------------------------------------------------------------------------------------------------
+
+function Get-ChromeCandidates {
+    # Where Google Chrome is looked for: the same standard folders as scripts/start-local-chrome-computer.ts
+    # (chromeExecutableCandidates) and Playwright's own "chrome" channel, so the check says what the computer will find.
+    param([hashtable]$Environment = $null)
+    if ($null -eq $Environment) {
+        $Environment = @{}
+        foreach ($name in 'LOCALAPPDATA', 'ProgramFiles', 'ProgramFiles(x86)', 'HOMEDRIVE') { $Environment[$name] = [System.Environment]::GetEnvironmentVariable($name) }
+    }
+    $prefixes = @($Environment['LOCALAPPDATA'], $Environment['ProgramFiles'], $Environment['ProgramFiles(x86)'])
+    if ($Environment['HOMEDRIVE']) {
+        $prefixes += (Join-Path $Environment['HOMEDRIVE'] 'Program Files')
+        $prefixes += (Join-Path $Environment['HOMEDRIVE'] 'Program Files (x86)')
+    }
+    return @($prefixes | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'Google\Chrome\Application\chrome.exe' })
+}
+
+function Test-ChromeInstalled {
+    param([string[]]$Candidates = $null)
+    if ($null -eq $Candidates) { $Candidates = Get-ChromeCandidates }
+    foreach ($path in $Candidates) { if (Test-Path -LiteralPath $path -PathType Leaf) { return $true } }
+    return $false
+}
+
+function Get-ComputersPlan {
+    # Whether the members get browser-only computers on this PC, and if not, why. `auto` (the default) turns them on when
+    # what they need is there: Google Chrome in a standard folder and the packages of agent-computer (bun install in its
+    # folder). `off` is the person's choice. Nothing is installed or downloaded here.
+    param([string]$Mode, [bool]$ChromeFound, [bool]$PackagesFound, [string]$ComputerDir)
+    if ([string]::IsNullOrWhiteSpace($Mode)) { $Mode = 'auto' }
+    $Mode = $Mode.Trim().ToLowerInvariant()
+    if ($Mode -notin 'auto', 'off') { throw "computers must be auto or off (got '$Mode')." }
+    if ($Mode -eq 'off') { return [pscustomobject]@{ Enabled = $false; Reason = 'turned off (computers: off)' } }
+    if (-not $PackagesFound) { return [pscustomobject]@{ Enabled = $false; Reason = "the computer's packages are not installed (run: bun install, in '$ComputerDir')" } }
+    if (-not $ChromeFound) { return [pscustomobject]@{ Enabled = $false; Reason = 'Google Chrome was not found in its standard folders (install it from google.com/chrome)' } }
+    return [pscustomobject]@{ Enabled = $true; Reason = '' }
+}
+
+function Test-ComputersEnabled {
+    param($Settings)
+    return ($null -ne $Settings.Computers -and [bool]$Settings.Computers.Enabled)
+}
+
+function Get-ComputersEnv {
+    # The computers' supervisor (supervisor/src/native.ts): loopback only, the secret every member's own token is made from,
+    # and the folders it works in, all inside the data folder. It starts a member's computer only when asked, in a job
+    # object, and stops it when it is idle. No database address, no vault key, no model key.
+    param($Settings, $Map)
+    $environment = @{
+        PORT                  = "$($Settings.ComputersPort)"
+        SUPERVISOR_TOKEN      = $Map['SUPERVISOR_TOKEN']
+        COMPUTER_NAMESPACE    = 'freeduet'
+        FREEDUET_COMPUTERS_DIR = (Join-Path $Settings.DataDir 'computers')
+        AGENT_COMPUTER_DIR    = (Join-Path $Settings.OpenbotRoot 'agent-computer')
+        TEMP                  = $Settings.TempDir
+        TMP                   = $Settings.TempDir
+    }
+    if ($Map['COMPUTER_IDLE_STOP_MINUTES']) { $environment['COMPUTER_IDLE_STOP_MINUTES'] = $Map['COMPUTER_IDLE_STOP_MINUTES'] }
+    return $environment
 }
 
 function Get-DatabaseUrl {

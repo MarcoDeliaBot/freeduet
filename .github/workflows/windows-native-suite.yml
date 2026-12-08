@@ -572,6 +572,15 @@ jobs:
           bun install --frozen-lockfile
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # D310: the members' browser-only computers run agent-computer, which keeps its own lockfile and packages (the
+      # root install does not reach them). The runner has Google Chrome, which the computer drives.
+      - name: bun install in agent-computer (the members' computers)
+        timeout-minutes: 5
+        working-directory: openbot/agent-computer
+        run: |
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Install the hashed lock of the Python service
         timeout-minutes: 8
         run: |

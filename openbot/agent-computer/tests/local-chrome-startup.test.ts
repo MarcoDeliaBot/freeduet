@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { join } from "node:path";
 import { createServer } from "node:net";
+import { join } from "node:path";
 import {
   localChromeConfiguration,
   requireAvailablePort,
@@ -73,8 +73,8 @@ describe("starting the local computer", () => {
       localChromeConfiguration({ ...env, COMPUTER_BROWSER_BACKEND: "managed" }),
     ).toThrow("COMPUTER_BROWSER_BACKEND");
     expect(() =>
-      localChromeConfiguration({ ...env, COMPUTER_BROWSER_MODE: "headless" }),
-    ).toThrow("headed");
+      localChromeConfiguration({ ...env, COMPUTER_BROWSER_MODE: "visible" }),
+    ).toThrow("COMPUTER_BROWSER_MODE");
   });
 
   test("missing token exits before starting the computer or creating data", async () => {

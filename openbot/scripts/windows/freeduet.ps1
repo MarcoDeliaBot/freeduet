@@ -25,11 +25,16 @@
               brain on / off  turns it on (start runs it as one more recorded part and connects the llamacpp card) or off
               -Force          installs on a PC below 16 GB of RAM (your own choice); -LlamaServer, -BrainPort, -BrainThreads
 
-  This version has NO computers for the members (no browser, no shell, no files of their own): the launcher starts
-  no computer host and no supervisor, and the app says so. That is the next piece of the Windows work.
+  The members' computers (D310, first slice): BROWSER-ONLY. When Google Chrome is installed and the packages of
+  agent-computer are (bun install in openbot\agent-computer), `start` also starts a small supervisor on loopback
+  (port 4300). It starts a member's computer only when a tool call needs it (the member's own Chrome, headless, in a
+  profile folder of the member's own, behind the filter proxy, in a Windows job object) and stops it after 15
+  minutes without use. There is NO shell in it, and no file isolation from you: the browser runs as you. With no Chrome,
+  or no packages, or `-Computers off`, members have no computer and the app says so. `status` says which.
 
   The tools are given as parameters or read from one JSON config file (-Config), whose keys are dataDir,
-  postgresBin, pgvectorDir, bun, python, claude, appDist, serverPort, postgresPort, agentPort. A parameter wins over
+  postgresBin, pgvectorDir, bun, python, claude, appDist, serverPort, postgresPort, agentPort, computers (auto or off),
+  computersPort. A parameter wins over
   the file. Packaging them into an installer is a later phase.
 
 .EXAMPLE
@@ -56,6 +61,8 @@ param(
     [int]$ServerPort,
     [int]$PostgresPort,
     [int]$AgentPort,
+    [string]$Computers,
+    [int]$ComputersPort,
     [string]$Language,
     [string]$LlamaServer,
     [string]$BrainCatalog,
@@ -109,6 +116,7 @@ function Get-Context {
         ServerPort   = (Resolve-Port $ServerPort $cfg 'serverPort' $map['SERVER_PORT'] $script:DefaultPorts.Server)
         PostgresPort = (Resolve-Port $PostgresPort $cfg 'postgresPort' $map['POSTGRES_PORT'] $script:DefaultPorts.Postgres)
         AgentPort    = (Resolve-Port $AgentPort $cfg 'agentPort' $map['FREEDUET_PORT'] $script:DefaultPorts.Agent)
+        ComputersPort = (Resolve-Port $ComputersPort $cfg 'computersPort' $map['COMPUTERS_PORT'] $script:DefaultPorts.Computers)
     }
     $stored = Read-BrainState -Path $context.BrainState
     $storedPort = $null
@@ -128,6 +136,9 @@ function Get-Settings {
     $bun = Find-Tool -Given ([string](Resolve-Setting $Bun $Context.Cfg 'bun' $null)) -Name 'bun' -Required $true -Hint 'Give it with -Bun or the config file (Bun 1.4.3).'
     $python = Find-Tool -Given ([string](Resolve-Setting $Python $Context.Cfg 'python' $null)) -Name 'python' -Required $true -Hint 'Give it with -Python or the config file (Python 3.12 or newer, with the packages of requirements-windows.txt).'
     $claude = Find-Tool -Given ([string](Resolve-Setting $Claude $Context.Cfg 'claude' $null)) -Name 'claude' -Required $false -Hint ''
+    $computerDir = Join-Path $Context.OpenbotRoot 'agent-computer'
+    $plan = Get-ComputersPlan -Mode ([string](Resolve-Setting $Computers $Context.Cfg 'computers' 'auto')) -ChromeFound (Test-ChromeInstalled) `
+        -PackagesFound (Test-Path -LiteralPath (Join-Path $computerDir 'node_modules\playwright\package.json')) -ComputerDir $computerDir
     return [pscustomobject]@{
         OpenbotRoot  = $Context.OpenbotRoot
         DataDir      = $Context.DataDir
@@ -136,6 +147,8 @@ function Get-Settings {
         ServerPort   = $Context.ServerPort
         PostgresPort = $Context.PostgresPort
         AgentPort    = $Context.AgentPort
+        ComputersPort = $Context.ComputersPort
+        Computers    = $plan
         PostgresBin  = $postgresBin
         PgVectorDir  = [string](Resolve-Setting $PgVectorDir $Context.Cfg 'pgvectorDir' $null)
         Bun          = $bun
@@ -146,7 +159,7 @@ function Get-Settings {
 
 function Assert-Sources {
     param($Settings)
-    foreach ($relative in 'server\src\production-entry.ts', 'server\scripts\migrate.ts', 'worker\src\index.ts', 'agent-freeduet\freeduet\app.py', 'examples\freeduet\agents.yaml', 'scripts\windows\acl-check.ts') {
+    foreach ($relative in 'server\src\production-entry.ts', 'server\scripts\migrate.ts', 'worker\src\index.ts', 'agent-freeduet\freeduet\app.py', 'supervisor\src\native.ts', 'agent-computer\src\index.ts', 'examples\freeduet\agents.yaml', 'scripts\windows\acl-check.ts') {
         if (-not (Test-Path -LiteralPath (Join-Path $Settings.OpenbotRoot $relative))) {
             throw "'$($Settings.OpenbotRoot)' is not a FreeDuet 'openbot' folder: $relative is missing."
         }
@@ -334,6 +347,7 @@ function Invoke-Setup {
     $map['SERVER_PORT'] = "$($settings.ServerPort)"
     $map['POSTGRES_PORT'] = "$($settings.PostgresPort)"
     $map['FREEDUET_PORT'] = "$($settings.AgentPort)"
+    $map['COMPUTERS_PORT'] = "$($settings.ComputersPort)"
     Write-SecretFile -Path $ctx.EnvPath -Text (ConvertTo-EnvText -Map $map) -Bun $settings.Bun -OpenbotRoot $settings.OpenbotRoot
     Assert-SettingsFilePrivate -Settings $settings -Context $ctx
     $languageDone = Set-PersonLanguage -Map $map -Explicit $Language -Detected (Get-UiLanguageCode)
@@ -417,7 +431,7 @@ function Invoke-Start {
     Assert-Python -Settings $settings
     $state = Read-State -Path $ctx.StatePath
     if ($null -ne $state) {
-        $alive = @('server', 'worker', 'agent') | Where-Object { Test-OurProcess -Entry $state.$_ }
+        $alive = @('server', 'worker', 'agent', 'computers') | Where-Object { Test-OurProcess -Entry $state.$_ }
         if (@($alive).Count -gt 0) { throw "FreeDuet is already running here (status shows it). Stop it first with: freeduet.ps1 stop" }
     }
     Say "Starting FreeDuet from $($ctx.DataDir)" 'Cyan'
@@ -428,6 +442,7 @@ function Invoke-Start {
     if (-not (Test-PostgresOursReady -Settings $settings -Context $ctx)) { $busy += @{ Port = $settings.PostgresPort; What = 'the database'; Parameter = 'PostgresPort' } }
     $busy += @{ Port = $settings.ServerPort; What = 'the FreeDuet server and app'; Parameter = 'ServerPort' }
     $busy += @{ Port = $settings.AgentPort; What = 'agent-freeduet, the members'' engine'; Parameter = 'AgentPort' }
+    if (Test-ComputersEnabled -Settings $settings) { $busy += @{ Port = $settings.ComputersPort; What = 'the members'' computers (their supervisor)'; Parameter = 'ComputersPort' } }
     Assert-PortsFree -Wanted $busy
 
     $map = $ctx.EnvMap
@@ -440,12 +455,24 @@ function Invoke-Start {
 
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $state = @{ version = 1; dataDir = $ctx.DataDir; postgresBin = $settings.PostgresBin; pgData = $ctx.PgData; logDir = $ctx.LogDir
-        ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort } }
+        ports = @{ server = $settings.ServerPort; postgres = $settings.PostgresPort; agent = $settings.AgentPort; computers = $settings.ComputersPort } }
     Save-State -Path $ctx.StatePath -State $state
     try {
         Start-Postgres -Settings $settings -Context $ctx
         Invoke-Migrations -Settings $settings -Context $ctx -Map $map
 
+        # D310: before the server, which asks the computers' supervisor once at its own start for the setup page's computer row
+        # and keeps that answer until a recheck; a supervisor that is not up yet made the row say the service did not answer.
+        if (Test-ComputersEnabled -Settings $settings) {
+            New-Folder (Join-Path $ctx.DataDir 'computers')
+            $supervisor = Start-Part -Context $ctx -Settings $settings -State $state -Name 'computers' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'supervisor') `
+                -ArgumentList @('--no-env-file', 'src/native.ts') -Environment (Get-ComputersEnv -Settings $settings -Map $map)
+            $took = Wait-Http -Url "http://127.0.0.1:$($settings.ComputersPort)/health" -Seconds 30 -Process $supervisor
+            if ($took -lt 0) { Show-LogTail (Join-Path $ctx.LogDir 'computers.err.log'); Show-LogTail (Join-Path $ctx.LogDir 'computers.out.log'); throw "The computers' supervisor did not answer on port $($settings.ComputersPort) (logs in $($ctx.LogDir))." }
+            Say "  computers: browser-only, started on demand (supervisor on port $($settings.ComputersPort), idle stop after 15 minutes)"
+        } else {
+            Say "  computers: none ($($settings.Computers.Reason))" 'Yellow'
+        }
         $serverUrl = "http://127.0.0.1:$($settings.ServerPort)"
         $server = Start-Part -Context $ctx -Settings $settings -State $state -Name 'server' -Exe $settings.Bun -WorkingDirectory (Join-Path $settings.OpenbotRoot 'server') `
             -ArgumentList @('--no-env-file', 'src/production-entry.ts') -Environment (Get-ServerEnv -Settings $settings -Map $map)
@@ -475,7 +502,8 @@ function Invoke-Start {
     }
     $clock.Stop()
     Say ("Ready in {0:n1} s. The app: http://localhost:{1}/   (first time in a browser: freeduet.ps1 open)" -f $clock.Elapsed.TotalSeconds, $settings.ServerPort) 'Green'
-    Say 'Members have no computer in this version: they cannot browse the web or work with files of their own.' 'DarkGray'
+    if (Test-ComputersEnabled -Settings $settings) { Say 'Members have browser-only computers: they browse and work with files in their own Chrome, with no shell. They start when needed.' 'DarkGray' }
+    else { Say "Members have no computer: they cannot browse the web or work with files of their own ($($settings.Computers.Reason))." 'DarkGray' }
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -489,7 +517,7 @@ function Invoke-Stop {
     $null = Assert-StateFolderPrivate -Context $ctx
     $state = Read-State -Path $ctx.StatePath
     if ($null -eq $state) { if (-not $Quiet) { Say 'Nothing recorded as running here.' }; return }
-    $parts = @('brain', 'worker', 'agent', 'server')
+    $parts = @('brain', 'computers', 'worker', 'agent', 'server')
     $brainLine = Stop-BrainPart -Context $ctx -State $state -Map $ctx.EnvMap
     if ($brainLine) { Say "  $brainLine" }
     $ours = @($parts | Where-Object { Test-OurProcess -Entry $state.$_ })
@@ -617,9 +645,28 @@ function Invoke-Status {
     $brain = Get-BrainLine -Context $ctx -State $state
     Say $brain.Line
     $allUp = $allUp -and $brain.Up
-    Say 'computers      none    (this version has no computer for the members)'
+    $computers = Get-ComputersLine -Context $ctx -State $state
+    Say $computers.Line
+    $allUp = $allUp -and $computers.Up
     Say (Get-ClaudeLine -Context $ctx)
     if (-not $allUp) { exit 1 }
+}
+
+function Get-ComputersLine {
+    # The `status` line for the members' computers. None is not a failure; a supervisor that was started and is not
+    # answering is. Asks the supervisor (with its own secret, from the settings file) which computers run now.
+    param($Context, $State)
+    $entry = $null
+    if ($null -ne $State) { $entry = $State.computers }
+    if ($null -eq $entry) { return @{ Up = $true; Line = 'computers      none    (no browser-only computers in this run: Chrome or the computer''s packages are missing, or computers are off)' } }
+    $up = Test-OurProcess -Entry $entry
+    if (-not $up) { return @{ Up = $false; Line = (Get-PartLine 'computers' $false '(the supervisor is not running)') } }
+    $port = [int]$State.ports.computers
+    $secret = $Context.EnvMap['SUPERVISOR_TOKEN']
+    $reply = Get-Http -Url "http://127.0.0.1:$port/computers" -Headers @{ Authorization = "Bearer $secret" } -TimeoutSeconds 3
+    $count = 'unknown'
+    if ($reply.Code -eq 200) { try { $count = @(([string]$reply.Body | ConvertFrom-Json).computers).Count } catch { } }
+    return @{ Up = ($reply.Code -eq 200); Line = (Get-PartLine 'computers' ($reply.Code -eq 200) "browser-only, started on demand, pid $($entry.pid), port $port, $count member computer(s) running now (no shell)") }
 }
 
 function Invoke-Open {

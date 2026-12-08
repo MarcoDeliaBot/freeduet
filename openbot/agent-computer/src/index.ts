@@ -948,6 +948,22 @@ serve<StreamData>({
     // goes through this Bot's session, so there is no path where one Bot's call reaches another's.
     const botId = botIdOf(request);
 
+    /*
+     * D310: a browser-only computer of the Windows launcher holds ONE member's token and is for that member
+     * alone. A header naming another member is refused, so the token of one cannot be used to reach a
+     * browser profile and a workspace folder under another's name. Only a local Chrome that was told its
+     * member (COMPUTER_BOT_ID) is held to this: the shared computer, which serves every Bot by header, and
+     * the Docker computers, whose boundary is the container, behave as before.
+     */
+    if (
+      RUNTIME.backend === "local-chrome" &&
+      process.env.COMPUTER_BOT_ID?.trim() &&
+      !isOpenPath(url.pathname) &&
+      botId !== DEFAULT_BOT_ID
+    ) {
+      return json({ error: "This computer belongs to another member." }, 400);
+    }
+
     // Refused here rather than deeper down, because the id names a directory and the API server
     // forwards whatever URL segment a caller typed. `reset` deletes that directory as root.
     // `/health` is exempt for the same reason it is exempt from the token: it names no Bot, and an
@@ -1764,7 +1780,7 @@ serve<StreamData>({
           return json(
             {
               error:
-                "Shell execution is disabled for local Chrome. Use the approved host-access tools to run commands on this computer.",
+                "Shell execution is disabled for local Chrome: this is a browser-only computer, with browser and file tools and no shell. Do not try another command. If host-access tools are offered to you, they are the only way to run a command here; if not, say that this step needs a computer with a shell.",
             },
             403,
           );

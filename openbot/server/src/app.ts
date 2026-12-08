@@ -660,6 +660,12 @@ export function createApp(
       // D294: whether the members have a computer (a browser and files) in this installation. False when none
       // is configured, which is what the native Windows launcher runs with until its computers exist.
       computers: Boolean(config.computer),
+      // D310: "browser-only" when the launcher says the members' computers have a browser and files and no shell.
+      // Absent otherwise, so an installation that does not say answers as before.
+      ...(config.computer &&
+      process.env.FREEDUET_COMPUTERS?.trim().toLowerCase() === "browser-only"
+        ? { computerKind: "browser-only" }
+        : {}),
       /*
        * FreeDuet (D26): the two-letter code of the language the person reads, so the app can draw the
        * morning brief and the suggestion card in it. Absent, not null, when `FREEDUET_PERSON_LANGUAGE`

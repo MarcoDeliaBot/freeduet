@@ -18,7 +18,8 @@ param(
   [Parameter(Mandatory)][string]$Claude,
   [Parameter(Mandatory)][string]$FakeRecords,
   [Parameter(Mandatory)][string]$OutDir,
-  [switch]$SkipBrain
+  [switch]$SkipBrain,
+  [switch]$SkipComputers
 )
 $ErrorActionPreference = 'Continue'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -31,6 +32,7 @@ $dataDir = Join-Path $env:LOCALAPPDATA 'FreeDuet'   # the default, on purpose: d
 $configPath = Join-Path $OutDir 'tools.json'
 @{
   postgresBin = $PostgresBin; pgvectorDir = $PgVectorDir; bun = $Bun; python = $Python; claude = $Claude
+  computers = 'off'  # the first phases are the ones of D294 (no computer); the browser-only phase asks for -Computers auto
   agentPort = 4330   # not the default 4230, so a hardcoded default shows (the server's router base)
 } | ConvertTo-Json | ForEach-Object { [System.IO.File]::WriteAllText($configPath, $_, (New-Object System.Text.UTF8Encoding($false))) }
 
@@ -120,7 +122,7 @@ if ($r.Code -ne 0) { Write-Host '::error::setup failed, nothing more can be chec
 $envPath = Join-Path $dataDir 'freeduet.env'
 $map = Read-EnvFile -Path $envPath
 Check 'the settings file always says FREEDUET_INTELLIGENCE=off' { $map['FREEDUET_INTELLIGENCE'] -eq 'off' }
-Check 'every secret start.sh makes (that this version uses) is in the settings file' { (@(Get-SecretNames | Where-Object { -not $map[$_] }).Count -eq 0) -and ($map.Keys -notcontains 'SUPERVISOR_TOKEN') }
+Check 'every secret start.sh makes (that this version uses) is in the settings file' { (@(Get-SecretNames | Where-Object { -not $map[$_] }).Count -eq 0) -and ((Get-SecretNames) -contains 'SUPERVISOR_TOKEN') }
 $secretValues = @(Get-SecretNames | ForEach-Object { $map[$_] } | Where-Object { $_ -and $_.Length -ge 16 })
 Check 'setup printed no secret' { -not ($secretValues | Where-Object { $r.Output.Contains($_) }) }
 Write-Host '--- the access lists, as the rule of the backup reads them'
@@ -395,6 +397,105 @@ if (-not $SkipBrain) {
   } finally {
     if ($null -ne $fileServer -and -not $fileServer.HasExited) { Stop-Process -Id $fileServer.Id -Force -ErrorAction SilentlyContinue }
   }
+}
+
+# --- the members' browser-only computers (D310) -------------------------------------------------------------------------------
+# What runs: the real supervisor (bun supervisor/src/native.ts, started by the launcher), a real member's computer
+# (agent-computer, local Chrome, headless) and the runner's own Chrome. Nothing is faked. The runner has internet, so one
+# page is read through the filter proxy; the metadata address and a private address must be refused by the same proxy.
+if (-not $SkipComputers) {
+  $cpkg = Join-Path $openbot 'agent-computer\node_modules\playwright\package.json'
+  Check 'premise: the packages of agent-computer are installed (the workflow does it) and Chrome is on the runner' { (Test-Path -LiteralPath $cpkg) -and (Test-ChromeInstalled) }
+  $cstart = Invoke-Launcher -Arguments @('start', '-Config', $configPath, '-Computers', 'auto') -TimeoutSeconds 420
+  Check 'start with computers auto finishes and says browser-only computers start on demand' { ($cstart.Code -eq 0) -and ($cstart.Output -like '*computers: browser-only, started on demand*') }
+  $cstate = Read-State -Path (Join-Path $dataDir 'run\state.json')
+  $cserver = "http://127.0.0.1:$($cstate.ports.server)"
+  $csup = "http://127.0.0.1:$($cstate.ports.computers)"
+  $cmap = Read-EnvFile -Path $envPath
+  $auth = @{ Authorization = "Bearer $($cmap['SUPERVISOR_TOKEN'])" }
+  $ccookie = @{ Cookie = "freeduet_install_$($cstate.ports.server)=$($cmap['FREEDUET_INSTALL_SECRET'])" }
+  Start-Sleep -Seconds 10
+  $ccaps = Get-Http -Url "$cserver/api/capabilities"
+  Write-Host "capabilities: $($ccaps.Body)"
+  Check '/api/capabilities says computers: true and computerKind: browser-only' { $j = $ccaps.Body | ConvertFrom-Json; ($ccaps.Code -eq 200) -and ($j.computers -eq $true) -and ($j.computerKind -eq 'browser-only') }
+  $csetup = Get-Http -Url "$cserver/api/openduet/setup" -Headers $ccookie
+  Write-Host "setup page (computer row): $(([regex]::Matches([string]$csetup.Body, '.{0,200}[Cc]omputer.{0,300}') | Select-Object -First 3 | ForEach-Object { $_.Value }) -join ' ... ')"
+  Check 'the setup page''s computer row is ready (nothing running yet is idle, which reads ready), names browser-only computers with no shell, and no longer says there is no computer' {
+    $row = $null
+    if ($csetup.Code -eq 200) { $row = @(($csetup.Body | ConvertFrom-Json).checklist.rows | Where-Object { $_.id -eq 'computer' })[0] }
+    ($null -ne $row) -and ($row.status -eq 'ready') -and ($row.detail -like '*browser-only computers*') -and ($row.detail -like '*no shell*') -and ($csetup.Body -notlike '*has no computer for the team yet*')
+  }
+  Check 'the supervisor refuses a caller without its secret' { (Get-Http -Url "$csup/computers").Code -eq 401 }
+  $listed = Get-Http -Url "$csup/computers" -Headers $auth
+  Check 'nothing runs at start: no member has a computer and there is no chrome.exe below the supervisor' { ($listed.Code -eq 200) -and (@(($listed.Body | ConvertFrom-Json).computers).Count -eq 0) -and (@(Get-Tree @([int]$cstate.computers.pid) | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'chrome' }).Count -eq 0) }
+  $cstatus = Invoke-Launcher -Arguments @('status', '-Config', $configPath)
+  Check 'status says the computers are browser-only, started on demand, none running, no shell' { ($cstatus.Code -eq 0) -and ($cstatus.Output -match 'computers +running +browser-only, started on demand') -and ($cstatus.Output -like '*0 member computer(s) running*') -and ($cstatus.Output -like '*no shell*') }
+
+  $ens = Get-Http -Url "$csup/computers/writer/ensure" -Method 'POST' -Headers $auth -TimeoutSeconds 90
+  Write-Host "ensure: HTTP $($ens.Code) (the token is not printed)"
+  $comp = $null
+  if ($ens.Code -eq 200) { $comp = $ens.Body | ConvertFrom-Json }
+  Check 'the first call starts the member''s computer: loopback address of its own, its own token' { ($ens.Code -eq 200) -and ($comp.url -match '^http://127\.0\.0\.1:\d+$') -and ($comp.token.Length -eq 64) -and ($comp.token -ne $cmap['SUPERVISOR_TOKEN']) }
+  $ens2 = Get-Http -Url "$csup/computers/writer/ensure" -Method 'POST' -Headers $auth -TimeoutSeconds 90
+  Check 'the second call finds the same computer (one process, the same port)' { ($ens2.Code -eq 200) -and ((($ens2.Body | ConvertFrom-Json).port) -eq $comp.port) }
+  $chead = @{ 'x-openbot-computer-token' = $comp.token; 'x-openbot-bot-id' = 'writer' }
+  Check 'the computer is the local Chrome in headless mode' { $h = Get-Http -Url "$($comp.url)/health"; $j = $h.Body | ConvertFrom-Json; ($h.Code -eq 200) -and ($j.browserBackend -eq 'local-chrome') -and ($j.browserMode -eq 'headless') }
+  Check 'the computer refuses a call that carries another member''s token' { (Get-Http -Url "$($comp.url)/exec" -Method 'POST' -Body '{"command":"echo x"}' -Headers @{ 'x-openbot-computer-token' = ('0' * 64); 'x-openbot-bot-id' = 'writer' }).Code -eq 401 }
+  $exec = Get-Http -Url "$($comp.url)/exec" -Method 'POST' -Body '{"command":"echo x"}' -Headers $chead
+  Check 'the computer has no shell: /exec is refused with the sentence that says so' { ($exec.Code -eq 403) -and ($exec.Body -like '*no shell*') }
+  $pol = Get-Http -Url "$($comp.url)/egress-policy" -Method 'PUT' -Body '{"policy":{"mode":"allow_all","rules":[]}}' -Headers $chead
+  Check 'the policy the server would push is accepted and the filter is up' { ($pol.Code -eq 200) -and ($pol.Body -like '*"filtering":true*') }
+  $nav = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"https://example.com/"}' -Headers $chead -TimeoutSeconds 90
+  Write-Host "navigate: HTTP $($nav.Code) $($nav.Body.Substring(0, [math]::Min(300, $nav.Body.Length)))"
+  Check 'one browse through the proxy: https://example.com/ is read by the headless Chrome' { ($nav.Code -eq 200) -and ($nav.Body -like '*Example Domain*') }
+  $meta = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://169.254.169.254/latest/meta-data/"}' -Headers $chead -TimeoutSeconds 90
+  Write-Host "metadata: HTTP $($meta.Code) $($meta.Body.Substring(0, [math]::Min(300, $meta.Body.Length)))"
+  # The refusal comes back as the page's text with HTTP 200 (the filter answers the browser with a 403 and a reason; the computer reads that page), so the check is the filter's own sentence, not the status.
+  Check 'a metadata address is refused by the computer''s filter, with its sentence, and nothing of the address was read' { ($meta.Code -eq 200) -and ($meta.Body -like '*is a cloud metadata or link-local address, which no Bot may reach*') }
+  $priv = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://10.255.255.1/"}' -Headers $chead -TimeoutSeconds 90
+  Write-Host "private: HTTP $($priv.Code) $($priv.Body.Substring(0, [math]::Min(300, $priv.Body.Length)))"
+  Check 'a private address is refused by the computer''s filter with the home-network switch off, naming the setting' { ($priv.Code -eq 200) -and ($priv.Body -like '*is a private network address*') -and ($priv.Body -like '*Home and office network access*') }
+  # The browser's own loopback is the person's PC here: the FreeDuet server itself answers on it. The filter must judge it too
+  # (Chrome skips a proxy for loopback unless told "<-loopback>", which the computer pins).
+  $loop = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body ('{"url":"' + $cserver + '/health"}') -Headers $chead -TimeoutSeconds 90
+  Write-Host "loopback: HTTP $($loop.Code) $($loop.Body.Substring(0, [math]::Min(300, $loop.Body.Length)))"
+  Check 'the person''s own loopback (the FreeDuet server on its port) is refused by the computer''s filter, and its answer was not read' { ($loop.Code -eq 200) -and ($loop.Body -like '*is a loopback address*') -and ($loop.Body -notlike '*"status":"ok"*') -and ($loop.Body -notlike '*"status": "ok"*') }
+  $profileDir = Join-Path $dataDir 'computers\profiles\writer'
+  Check 'the member has a profile folder of its own inside the data folder' { Test-Path -LiteralPath $profileDir }
+
+  $tree = @(Get-Tree @([int]$cstate.computers.pid))
+  $chromes = @($tree | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'chrome' })
+  Number 'processes below the supervisor with one member browsing (supervisor, computer, Chrome and its helpers)' "$($tree.Count)"
+  Check 'the browser runs below the supervisor (so the job object holds it)' { $chromes.Count -ge 1 }
+  # The job object, tried: the supervisor is ended abruptly (no stop, no clean-up code runs), and everything below it must go
+  # with it, because the job was made with kill-on-close and the supervisor held the only handle.
+  Stop-Process -Id ([int]$cstate.computers.pid) -Force
+  Start-Sleep -Seconds 5
+  $alive = @($tree | Where-Object { $_ -ne [int]$cstate.computers.pid } | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+  Number 'processes of the tree left 5 s after the supervisor was killed (job object)' "$($alive.Count)"
+  Check 'killing the supervisor ends the member''s computer and its Chrome with it (job object, kill on close)' { if ($alive.Count -gt 0) { "left: $(($alive | ForEach-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).ProcessName }) -join ' ')" } else { $true } }
+  $cstop = Invoke-Launcher -Arguments @('stop')
+  Check 'stop after that finishes and says the supervisor stopped' { $cstop.Code -eq 0 }
+  Check 'the computers'' port and the others are free, and no chrome.exe of ours is left' { (Test-PortFree -Port $cstate.ports.computers) -and (Test-PortFree -Port $cstate.ports.server) -and (@($chromes | Where-Object { Get-Process -Id $_.Id -ErrorAction SilentlyContinue }).Count -eq 0) }
+
+  # And a normal stop with a computer running: the launcher ends the tree it recorded.
+  $cstart2 = Invoke-Launcher -Arguments @('start', '-Config', $configPath, '-Computers', 'auto') -TimeoutSeconds 420
+  $cstate2 = Read-State -Path (Join-Path $dataDir 'run\state.json')
+  $cmap2 = Read-EnvFile -Path $envPath
+  $ensB = Get-Http -Url "http://127.0.0.1:$($cstate2.ports.computers)/computers/writer/ensure" -Method 'POST' -Headers @{ Authorization = "Bearer $($cmap2['SUPERVISOR_TOKEN'])" } -TimeoutSeconds 90
+  $compB = $null
+  if ($ensB.Code -eq 200) { $compB = $ensB.Body | ConvertFrom-Json }
+  $headB = @{ 'x-openbot-computer-token' = $compB.token; 'x-openbot-bot-id' = 'writer' }
+  $null = Get-Http -Url "$($compB.url)/egress-policy" -Method 'PUT' -Body '{"policy":{"mode":"allow_all","rules":[]}}' -Headers $headB
+  $null = Get-Http -Url "$($compB.url)/navigate" -Method 'POST' -Body '{"url":"https://example.com/"}' -Headers $headB -TimeoutSeconds 90
+  $treeB = @(Get-Tree @([int]$cstate2.computers.pid))
+  Number 'processes below the supervisor before a normal stop' "$($treeB.Count)"
+  $stopB2 = Invoke-Launcher -Arguments @('stop')
+  Start-Sleep -Seconds 3
+  $leftB = @($treeB | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+  Check 'stop with a computer running leaves no process of the tree behind' { ($stopB2.Code -eq 0) -and ($leftB.Count -eq 0) }
+  $clogs = (Get-ChildItem -LiteralPath (Join-Path $dataDir 'logs'), (Join-Path $dataDir 'computers\logs') -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }) -join "`n"
+  Check 'no secret, and no computer token, is in any log of the supervisor or of a computer' { -not (@($cmap['SUPERVISOR_TOKEN'], $comp.token, $compB.token) | Where-Object { $_ -and $clogs.Contains($_) }) }
 }
 
 # --- a data folder that somebody else can read is refused ------------------------------------------------------------------
