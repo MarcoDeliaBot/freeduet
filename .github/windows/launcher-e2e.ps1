@@ -455,6 +455,11 @@ if (-not $SkipComputers) {
   $priv = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body '{"url":"http://10.255.255.1/"}' -Headers $chead -TimeoutSeconds 90
   Write-Host "private: HTTP $($priv.Code) $($priv.Body.Substring(0, [math]::Min(300, $priv.Body.Length)))"
   Check 'a private address is refused by the computer''s filter with the home-network switch off, naming the setting' { ($priv.Code -eq 200) -and ($priv.Body -like '*is a private network address*') -and ($priv.Body -like '*Home and office network access*') }
+  # The browser's own loopback is the person's PC here: the FreeDuet server itself answers on it. The filter must judge it too
+  # (Chrome skips a proxy for loopback unless told "<-loopback>", which the computer pins).
+  $loop = Get-Http -Url "$($comp.url)/navigate" -Method 'POST' -Body ('{"url":"' + $cserver + '/health"}') -Headers $chead -TimeoutSeconds 90
+  Write-Host "loopback: HTTP $($loop.Code) $($loop.Body.Substring(0, [math]::Min(300, $loop.Body.Length)))"
+  Check 'the person''s own loopback (the FreeDuet server on its port) is refused by the computer''s filter, and its answer was not read' { ($loop.Code -eq 200) -and ($loop.Body -like '*is a loopback address*') -and ($loop.Body -notlike '*"status":"ok"*') -and ($loop.Body -notlike '*"status": "ok"*') }
   $profileDir = Join-Path $dataDir 'computers\profiles\writer'
   Check 'the member has a profile folder of its own inside the data folder' { Test-Path -LiteralPath $profileDir }
 

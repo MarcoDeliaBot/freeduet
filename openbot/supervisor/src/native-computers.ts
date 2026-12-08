@@ -94,6 +94,8 @@ export type NativeComputerOptions = {
   readyTimeoutMs?: number;
   /** Removes a member's profile and workspace folders (reset). */
   removeFolder?: (path: string) => Promise<void>;
+  /** Makes a member's workspace folder before the computer starts. */
+  makeFolder?: (path: string) => Promise<void>;
   pause?: (ms: number) => Promise<void>;
 };
 
@@ -150,7 +152,8 @@ export function computerEnvironment(
     COMPUTER_BROWSER_MODE: "headless",
     COMPUTER_SANDBOX: "on",
     PROFILES_DIR: join(options.rootDir, "profiles"),
-    WORKSPACE_DIR: join(options.rootDir, "workspace"),
+    // One folder per member: the computer's file tools are rooted here and have no folder of their own per Bot.
+    WORKSPACE_DIR: join(options.rootDir, "workspace", botId),
   };
 }
 
@@ -184,9 +187,17 @@ export function createNativeComputers(options: NativeComputerOptions) {
 
   async function launch(botId: string): Promise<Running> {
     const port = await options.freePort();
-    const job = options.makeJob();
+    let job: TreeJob;
+    try {
+      job = options.makeJob();
+    } catch (error) {
+      throw new NativeComputerError(
+        `The computer was not started, because Windows would not make its job object (${error instanceof Error ? error.message : String(error)}).`,
+      );
+    }
     let child: SpawnedProcess;
     try {
+      await options.makeFolder?.(join(options.rootDir, "workspace", botId));
       child = options.spawn([options.bun, "--no-env-file", "src/index.ts"], {
         cwd: options.computerDir,
         env: computerEnvironment(options, botId, port),

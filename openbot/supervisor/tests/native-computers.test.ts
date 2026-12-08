@@ -14,7 +14,15 @@ import type { TreeJob } from "../src/native-job";
 const SECRET = "s".repeat(64);
 
 /** Stand-ins: a clock, processes that "answer /health" at once, and jobs that record what happened to them. */
-function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
+function rig(
+  overrides: {
+    answers?: () => boolean;
+    assigns?: boolean;
+    jobFails?: boolean;
+  } = {},
+) {
+  const removed: string[] = [];
+  const made: string[] = [];
   let clock = 1_000_000;
   const spawned: {
     command: string[];
@@ -50,6 +58,7 @@ function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
       return child;
     },
     makeJob: (): TreeJob => {
+      if (overrides.jobFails) throw new Error("CreateJobObject failed");
       const record = { assigned: [] as number[], terminated: 0, closed: 0 };
       jobs.push(record);
       return {
@@ -70,9 +79,16 @@ function rig(overrides: { answers?: () => boolean; assigns?: boolean } = {}) {
     pause: async () => {
       clock += 250;
     },
-    removeFolder: async () => undefined,
+    removeFolder: async (path) => {
+      removed.push(path);
+    },
+    makeFolder: async (path) => {
+      made.push(path);
+    },
   });
   return {
+    removed,
+    made,
     computers,
     spawned,
     jobs,
@@ -196,7 +212,9 @@ describe("what a started computer is", () => {
       allowExec: false,
     });
     expect(env.PROFILES_DIR).toBe(join("C:\\data\\computers", "profiles"));
-    expect(env.WORKSPACE_DIR).toBe(join("C:\\data\\computers", "workspace"));
+    expect(env.WORKSPACE_DIR).toBe(
+      join("C:\\data\\computers", "workspace", "writer"),
+    );
   });
 
   test("gets an allowlisted environment: the secret its token is made from, the vault key and model keys stay out", () => {
@@ -241,6 +259,45 @@ describe("what a started computer is", () => {
     for (const bad of ["..\\x", "a/b", "", "x".repeat(65)]) {
       await expect(computers.ensure(bad)).rejects.toThrow("bot id");
     }
+    expect(spawned).toHaveLength(0);
+  });
+
+  test("each member has a workspace folder of its own, made before the computer starts", async () => {
+    const { computers, spawned, made } = rig();
+    await computers.ensure("writer");
+    await computers.ensure("bookkeeper");
+    expect(spawned[0]!.env.WORKSPACE_DIR).toBe(
+      join("C:\\data\\computers", "workspace", "writer"),
+    );
+    expect(spawned[1]!.env.WORKSPACE_DIR).toBe(
+      join("C:\\data\\computers", "workspace", "bookkeeper"),
+    );
+    expect(spawned[0]!.env.WORKSPACE_DIR).not.toBe(
+      spawned[1]!.env.WORKSPACE_DIR,
+    );
+    expect(made).toEqual([
+      join("C:\\data\\computers", "workspace", "writer"),
+      join("C:\\data\\computers", "workspace", "bookkeeper"),
+    ]);
+  });
+
+  test("reset stops the computer and deletes the folder the computer really used", async () => {
+    const { computers, spawned, removed } = rig();
+    await computers.ensure("writer");
+    expect(await computers.reset("writer")).toBe(true);
+    expect(removed).toContain(spawned[0]!.env.WORKSPACE_DIR!);
+    expect(removed).toContain(
+      join("C:\\data\\computers", "profiles", "writer"),
+    );
+    expect(computers.list()).toEqual([]);
+  });
+
+  test("a job object Windows will not make is a clean error, and nothing was started", async () => {
+    const { computers, spawned } = rig({ jobFails: true });
+    await expect(computers.ensure("writer")).rejects.toBeInstanceOf(
+      NativeComputerError,
+    );
+    await expect(computers.ensure("writer")).rejects.toThrow("job object");
     expect(spawned).toHaveLength(0);
   });
 });

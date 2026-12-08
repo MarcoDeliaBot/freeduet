@@ -65,6 +65,8 @@ describe.skipIf(
           expect(options?.chromiumSandbox).toBe(true);
           expect(options?.args).not.toContain("--password-store=basic");
           expect(options?.args).not.toContain("--no-sandbox");
+          // The filter judges loopback too (D310): the browser's loopback is the person's PC on native Windows.
+          expect(options?.args).toContain("--proxy-bypass-list=<-loopback>");
         }
       } finally {
         await profiles.closeAll();

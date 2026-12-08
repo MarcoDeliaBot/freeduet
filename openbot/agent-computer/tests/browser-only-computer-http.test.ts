@@ -101,4 +101,28 @@ describe.skipIf(!installed)("the browser-only computer process", () => {
     });
     expect(response.status).toBe(401);
   });
+
+  test("is for its own member alone: a header naming another member is refused, with the right token", async () => {
+    const other = await fetch(`http://127.0.0.1:${port}/files/list`, {
+      method: "POST",
+      headers: {
+        ...headers,
+        "x-openbot-bot-id": "bookkeeper",
+        "content-type": "application/json",
+      },
+      body: "{}",
+    });
+    expect(other.status).toBe(400);
+    expect(((await other.json()) as { error: string }).error).toContain(
+      "another member",
+    );
+    const own = await fetch(`http://127.0.0.1:${port}/files/list`, {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(own.status).not.toBe(400);
+    // /health is open to anyone and names no member.
+    expect((await fetch(`http://127.0.0.1:${port}/health`)).status).toBe(200);
+  });
 });

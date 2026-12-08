@@ -105,6 +105,11 @@ const LAUNCH_ARGS = [
   ...(SANDBOX_ENABLED ? [] : ["--no-sandbox"]),
   "--disable-dev-shm-usage",
   ...(LOCAL_CHROME ? [] : ["--password-store=basic"]),
+  // D310: on a PC with no container the browser's own loopback is the person's machine (the FreeDuet server, a local
+  // model, anything else they run). Chrome skips a proxy for loopback unless told "<-loopback>", which makes the
+  // filter judge it too (and refuse it). Playwright adds the same rule when it sets a proxy; this pins it, so a
+  // change in Playwright cannot quietly take it away.
+  ...(LOCAL_CHROME ? ["--proxy-bypass-list=<-loopback>"] : []),
   // Drop the automation signals Chromium sets for itself, so a real person who takes the wheel can
   // sign in to a site that refuses obvious automation (Google among them). This is the flag, not a
   // JS patch of `navigator.webdriver`: the flag turns the property off at the source, where spoofing

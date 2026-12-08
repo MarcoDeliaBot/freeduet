@@ -130,6 +130,7 @@ const computers = createNativeComputers({
   makeJob: onWindows ? createWindowsJob : plainJob,
   freePort,
   idleMs,
+  makeFolder: (path) => mkdir(path, { recursive: true }).then(() => undefined),
   removeFolder: (path) => rm(path, { recursive: true, force: true }),
 });
 
