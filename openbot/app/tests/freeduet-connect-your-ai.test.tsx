@@ -238,11 +238,21 @@ describe("a tile with no flow built says so and offers nothing to press", () => 
     expect(chosen.textContent).toContain("nothing is stored");
   });
 
-  test("Grok says what a key could run, and does not claim more", async () => {
+  test("ChatGPT says an OpenAI API key works as a paid card with a monthly cap", async () => {
+    const view = draw(reading());
+    const chosen = await pick(view, "chatgpt");
+    expect(chosen.textContent).toContain("OpenAI API key");
+    expect(chosen.textContent).toContain("paid card");
+    expect(chosen.textContent).toContain("monthly cap");
+  });
+
+  test("Grok says it is a paid card with a monthly cap on the Engines page, and no longer says it cannot be stopped", async () => {
     const view = draw(reading());
     const chosen = await pick(view, "grok");
-    expect(chosen.textContent).toContain("light assistants only");
-    expect(chosen.textContent).toContain("has not been tried with Claude Code");
+    expect(chosen.textContent).toContain("paid card");
+    expect(chosen.textContent).toContain("monthly cap");
+    expect(chosen.textContent).not.toContain("cannot yet stop");
+    expect(chosen.textContent).not.toContain("light assistants only");
   });
 });
 
