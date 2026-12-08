@@ -1,0 +1,10 @@
+{
+  "name": "LFM2.5-24B-A2B (Q4_K_M)",
+  "alias": "lfm2.5-24b-a2b",
+  "engine": "mainline",
+  "file": "LFM2.5-24B-A2B-Q4_K_M.gguf",
+  "url": "https://huggingface.co/LiquidAI/LFM2.5-24B-A2B-GGUF/resolve/f97fc8a443da86c71818adf91baecde5b7ef4c50/LFM2.5-24B-A2B-Q4_K_M.gguf",
+  "sha256": "d3334405b96228eb9908cdebb5c6194908f2da64282bda852afc3a3910c64e7d",
+  "size": 14526258464,
+  "licence": "LFM Open License v1.0 (based on Apache 2.0); commercial use by a company with annual revenue of 10 million US dollars or more is not licensed (Section 5, Threshold)"
+}

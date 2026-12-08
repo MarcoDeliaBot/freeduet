@@ -2,6 +2,7 @@
 # x64 from source, CPU backend only, Release, in CI. Nothing is downloaded that is not pinned to a commit.
 #
 #   -Variant fork      PrismML's llama.cpp fork at FORK_SHA, with MSVC (cl.exe). The reference build.
+#   -Variant mainline  (D312) mainline llama.cpp at MAINLINE_SHA, the same flags as `static` (one exe, no DLLs, AVX2), for LFM2.5.
 #   -Variant openset   the same fork with openset-llm's own patches and kernels (OPENSET_SHA, applied by its own
 #                      patches/apply.sh) plus our brain-windows-shim.patch, built with clang-cl. Best effort: those
 #                      kernels were written for Linux, so this variant may fail, and then the job says why.
@@ -14,7 +15,7 @@
 # Output folder (-OutDir): the program and its DLLs, the three licences, BUILD.txt (what was built from what) and
 # SHA256SUMS.txt (one line per file), and next to it the zip with its own SHA-256 line.
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('fork', 'md', 'static', 'openset')][string]$Variant,
+    [Parameter(Mandatory = $true)][ValidateSet('fork', 'md', 'static', 'mainline', 'openset')][string]$Variant,
     [Parameter(Mandatory = $true)][string]$OutDir
 )
 $ErrorActionPreference = 'Continue'
@@ -36,7 +37,10 @@ function Get-Pinned {
 }
 
 $fork = Join-Path $work 'llama.cpp'
-Get-Pinned -Url $env:FORK_URL -Sha $env:FORK_SHA -Path $fork
+# The source: the fork for every variant but `mainline`, which builds mainline llama.cpp (D312).
+$srcUrl = $env:FORK_URL; $srcSha = $env:FORK_SHA
+if ($Variant -eq 'mainline') { $srcUrl = $env:MAINLINE_URL; $srcSha = $env:MAINLINE_SHA }
+Get-Pinned -Url $srcUrl -Sha $srcSha -Path $fork
 
 $gitSh = Join-Path $env:ProgramFiles 'Git\bin\sh.exe'
 $compiler = 'cl'
@@ -69,7 +73,7 @@ $cmakeArgs = @(
 )
 # fork: static C runtime in every DLL (/MT) and the kernel levels as DLLs. md: the shared C runtime (/MD), so the DLLs share one heap
 # (the 0xC0000409 at model load of the first builds may be a free across DLLs with separate runtimes). static: one exe, no DLLs, one AVX2 CPU backend.
-if ($Variant -eq 'static') {
+if ($Variant -eq 'static' -or $Variant -eq 'mainline') {
     $cmakeArgs += @('-DBUILD_SHARED_LIBS=OFF', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DGGML_BACKEND_DL=OFF', '-DGGML_CPU_ALL_VARIANTS=OFF', '-DGGML_AVX2=ON', '-DGGML_FMA=ON', '-DGGML_F16C=ON', '-DGGML_BMI2=ON', '-DGGML_AVX512=OFF')
 } else {
     $runtime = 'MultiThreaded'; if ($Variant -eq 'md') { $runtime = 'MultiThreadedDLL' }
@@ -110,7 +114,7 @@ if ($Variant -eq 'openset') {
 }
 @(
     "variant: $Variant"
-    "fork: $env:FORK_URL @ $env:FORK_SHA"
+    "source: $srcUrl @ $srcSha"
     $(if ($Variant -eq 'openset') { "openset-llm: $env:OPENSET_URL @ $env:OPENSET_SHA, plus .github/windows/brain-windows-shim.patch of this repository" })
     "compiler: $compiler (Visual Studio at $vs)"
     'flags: Release, CPU only, GGML_NATIVE=OFF, GGML_CPU_ALL_VARIANTS=ON, GGML_BACKEND_DL=ON, static C runtime'
@@ -125,4 +129,4 @@ Compress-Archive -Path (Join-Path $OutDir '*') -DestinationPath $zip -Force
 $zipHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLower()
 "$zipHash  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
 Write-Host "zip: $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB) sha256 $zipHash"
-Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value "### llama-server.exe, variant $Variant`n`n- fork commit $env:FORK_SHA`n- compiler $compiler, built in $([math]::Round($clock.Elapsed.TotalMinutes, 1)) min`n- zip SHA-256 ``$zipHash```n- llama-server.exe SHA-256 ``$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $OutDir 'llama-server.exe')).Hash.ToLower())``"
+Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value "### llama-server.exe, variant $Variant`n`n- source commit $srcSha ($srcUrl)`n- compiler $compiler, built in $([math]::Round($clock.Elapsed.TotalMinutes, 1)) min`n- zip SHA-256 ``$zipHash```n- llama-server.exe SHA-256 ``$((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $OutDir 'llama-server.exe')).Hash.ToLower())``"

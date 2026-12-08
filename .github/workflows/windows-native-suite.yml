@@ -376,12 +376,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [static]
+        # D312: `mainline` (llama-server.exe of mainline llama.cpp, for LFM2.5) is built only by `only=brain-build`: the
+        # measuring steps below run the Bonsai model, which a mainline build does not serve.
+        variant: ${{ fromJSON(inputs.only == 'brain-build' && '["static","mainline"]' || '["static"]') }}
     env:
       # The fork and the commit that openset-llm's install.sh builds (FORK_SHA there). Read from its install.sh on
       # 3 December 2026; brain-build.ps1 checks that the pinned openset-llm commit still names this one.
       FORK_URL: https://github.com/PrismML-Eng/llama.cpp
       FORK_SHA: e3de715222b2667c54a267441159a5729f11155e
+      # D312: mainline llama.cpp at the commit built and measured on the maintainer's PC on 8 December 2026.
+      MAINLINE_URL: https://github.com/ggml-org/llama.cpp
+      MAINLINE_SHA: de96f03cdc2114d6f00a2eae251e8ec800957907
       OPENSET_URL: https://github.com/opensetlabs/openset-llm
       OPENSET_SHA: 521d8b00edf08819373840da448897244a384678
     steps:
