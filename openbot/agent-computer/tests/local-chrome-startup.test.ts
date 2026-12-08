@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import {
+  browserExecutableCandidates,
+  chromeExecutableCandidates,
+  findInstalledBrowser,
   localChromeConfiguration,
   requireAvailablePort,
   requireInstalledChrome,
@@ -101,9 +104,58 @@ describe("starting the local computer", () => {
   });
 
   test("missing installed Chrome fails clearly without launching a fallback", async () => {
-    await expect(requireInstalledChrome({}, "win32")).rejects.toThrow(
-      "Google Chrome was not found",
+    // D314: with neither browser the message names both, and nothing is downloaded or started.
+    const error = await requireInstalledChrome({}, "win32").catch((e) => e);
+    expect(String(error)).toContain("Google Chrome");
+    expect(String(error)).toContain("Microsoft Edge");
+    expect(String(error)).toContain("Neither");
+  });
+
+  test("Edge is looked for in the folders Playwright's msedge channel uses, Chrome's stay as they were (D314)", () => {
+    const env = {
+      LOCALAPPDATA: "C:\\u\\AppData\\Local",
+      PROGRAMFILES: "C:\\Program Files",
+      "PROGRAMFILES(X86)": "C:\\Program Files (x86)",
+      HOMEDRIVE: "C:",
+    };
+    const edge = browserExecutableCandidates("msedge", env, "win32");
+    expect(edge).toContain(
+      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
     );
+    expect(edge).toContain(
+      "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    );
+    expect(edge.every((path) => path.endsWith("msedge.exe"))).toBe(true);
+    expect(chromeExecutableCandidates(env, "win32")).toEqual(
+      browserExecutableCandidates("chrome", env, "win32"),
+    );
+    expect(
+      chromeExecutableCandidates(env, "win32").every((path) =>
+        path.endsWith("Google\\Chrome\\Application\\chrome.exe"),
+      ),
+    ).toBe(true);
+  });
+
+  test("a named browser is the only one looked for, and nothing else is accepted (D314)", async () => {
+    await expect(
+      findInstalledBrowser({ COMPUTER_LOCAL_BROWSER: "msedge" }, "win32"),
+    ).rejects.toThrow("Microsoft Edge was not found");
+    await expect(
+      findInstalledBrowser({ COMPUTER_LOCAL_BROWSER: "chrome" }, "win32"),
+    ).rejects.toThrow("Google Chrome was not found");
+    await expect(
+      findInstalledBrowser(
+        { COMPUTER_LOCAL_BROWSER: "C:\\x\\evil.exe" },
+        "win32",
+      ),
+    ).rejects.toThrow("chrome or msedge");
+    expect(() =>
+      localChromeConfiguration(
+        { COMPUTER_TOKEN: "t", COMPUTER_LOCAL_BROWSER: "firefox" },
+        "win32",
+        "C:\\Users\\Operator",
+      ),
+    ).toThrow("COMPUTER_LOCAL_BROWSER");
   });
 
   test("occupied loopback port fails instead of choosing another port", async () => {

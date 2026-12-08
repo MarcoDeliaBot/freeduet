@@ -254,6 +254,24 @@ describe("what a started computer is", () => {
     expect(Object.values(env)).not.toContain(SECRET);
   });
 
+  test("D314: the browser the launcher found (msedge) reaches the computer, and a computer with an environment that names none gets none", () => {
+    const base = { secret: SECRET, namespace: "freeduet", rootDir: "C:\\d" };
+    const withEdge = computerEnvironment(
+      { ...base, env: { PATH: "C:\\bin", COMPUTER_LOCAL_BROWSER: "msedge" } },
+      "writer",
+      4000,
+    );
+    expect(withEdge.COMPUTER_LOCAL_BROWSER).toBe("msedge");
+    expect(withEdge.COMPUTER_BROWSER_BACKEND).toBe("local-chrome");
+    expect(withEdge.COMPUTER_BROWSER_MODE).toBe("headless");
+    const without = computerEnvironment(
+      { ...base, env: { PATH: "C:\\bin" } },
+      "writer",
+      4000,
+    );
+    expect("COMPUTER_LOCAL_BROWSER" in without).toBe(false);
+  });
+
   test("refuses a name that is not a plain member id", async () => {
     const { computers, spawned } = rig();
     for (const bad of ["..\\x", "a/b", "", "x".repeat(65)]) {

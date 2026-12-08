@@ -61,14 +61,25 @@ export function localChromeConfiguration(
   return { root: path.normalize(root), port: Number(port), env: childEnv };
 }
 
-/** Match Playwright's stable Chrome channel locations; never accept an executable from a tool input. */
-export function chromeExecutableCandidates(
+export type LocalBrowser = "chrome" | "msedge";
+
+/** The standard folders of one browser, in Playwright's order; never accept an executable from a tool input. */
+export function browserExecutableCandidates(
+  browser: LocalBrowser,
   env: Environment,
   platform: string = process.platform,
 ): string[] {
+  const chrome = browser === "chrome";
   if (platform === "darwin")
-    return ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"];
-  if (platform === "linux") return ["/opt/google/chrome/chrome"];
+    return [
+      chrome
+        ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        : "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ];
+  if (platform === "linux")
+    return [
+      chrome ? "/opt/google/chrome/chrome" : "/opt/microsoft/msedge/msedge",
+    ];
   if (platform === "win32") {
     return [
       env.LOCALAPPDATA,
@@ -83,23 +94,39 @@ export function chromeExecutableCandidates(
     ]
       .filter((prefix): prefix is string => Boolean(prefix))
       .map((prefix) =>
-        win32.join(prefix, "Google", "Chrome", "Application", "chrome.exe"),
+        chrome
+          ? win32.join(prefix, "Google", "Chrome", "Application", "chrome.exe")
+          : win32.join(
+              prefix,
+              "Microsoft",
+              "Edge",
+              "Application",
+              "msedge.exe",
+            ),
       );
   }
   throw new Error(`Local Chrome is not supported on ${platform}.`);
 }
 
-export async function requireInstalledChrome(
+/** Match Playwright's stable Chrome channel locations. */
+export function chromeExecutableCandidates(
   env: Environment,
   platform: string = process.platform,
-): Promise<void> {
-  for (const candidate of chromeExecutableCandidates(env, platform)) {
+): string[] {
+  return browserExecutableCandidates("chrome", env, platform);
+}
+
+async function isInstalled(
+  candidates: string[],
+  platform: string,
+): Promise<boolean> {
+  for (const candidate of candidates) {
     try {
       await access(
         candidate,
         platform === "win32" ? constants.F_OK : constants.X_OK,
       );
-      return;
+      return true;
     } catch (error) {
       if (
         !error ||
@@ -110,9 +137,45 @@ export async function requireInstalledChrome(
         throw error;
     }
   }
+  return false;
+}
+
+/**
+ * Which browser the local computer will drive (D314): Google Chrome whenever it is installed, otherwise Microsoft
+ * Edge. `COMPUTER_LOCAL_BROWSER` (chrome or msedge, set by the Windows launcher) names one browser and then only that
+ * one is looked for. Nothing is downloaded or installed.
+ */
+export async function findInstalledBrowser(
+  env: Environment,
+  platform: string = process.platform,
+): Promise<LocalBrowser> {
+  const wanted = env.COMPUTER_LOCAL_BROWSER?.trim();
+  if (wanted && wanted !== "chrome" && wanted !== "msedge")
+    throw new Error("COMPUTER_LOCAL_BROWSER must be chrome or msedge.");
+  const order: LocalBrowser[] = wanted ? [wanted] : ["chrome", "msedge"];
+  for (const browser of order) {
+    if (
+      await isInstalled(
+        browserExecutableCandidates(browser, env, platform),
+        platform,
+      )
+    )
+      return browser;
+  }
   throw new Error(
-    "Google Chrome was not found in its standard installation location. Install Google Chrome before starting the local computer.",
+    wanted === "msedge"
+      ? "Microsoft Edge was not found in its standard installation location."
+      : wanted === "chrome"
+        ? "Google Chrome was not found in its standard installation location. Install Google Chrome before starting the local computer."
+        : "Neither Google Chrome nor Microsoft Edge was found in its standard installation location. Install Google Chrome (Edge is used when Chrome is missing) before starting the local computer.",
   );
+}
+
+export async function requireInstalledChrome(
+  env: Environment,
+  platform: string = process.platform,
+): Promise<void> {
+  await findInstalledBrowser(env, platform);
 }
 
 export async function requireAvailablePort(port: number): Promise<void> {
@@ -134,7 +197,8 @@ export async function requireAvailablePort(port: number): Promise<void> {
 
 async function main(): Promise<void> {
   const config = localChromeConfiguration(process.env);
-  await requireInstalledChrome(config.env);
+  const browser = await findInstalledBrowser(config.env);
+  config.env.COMPUTER_LOCAL_BROWSER = browser;
   await requireAvailablePort(config.port);
   await mkdir(config.root, { recursive: true, mode: 0o700 });
   for (const directory of [config.env.PROFILES_DIR, config.env.WORKSPACE_DIR]) {
@@ -142,7 +206,7 @@ async function main(): Promise<void> {
   }
   const computerDirectory = join(import.meta.dir, "..", "agent-computer");
   console.info(
-    `Starting local Chrome computer at http://127.0.0.1:${config.port}; data: ${config.root}`,
+    `Starting local ${browser === "msedge" ? "Edge" : "Chrome"} computer at http://127.0.0.1:${config.port}; data: ${config.root}`,
   );
   const child = Bun.spawn([process.execPath, "--no-env-file", "src/index.ts"], {
     cwd: computerDirectory,

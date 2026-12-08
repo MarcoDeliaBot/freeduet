@@ -772,7 +772,7 @@ The computer starts the same filter as in Docker (`startEgressFilter`) before an
 - **No file isolation from the person.** The member's Chrome runs as the person. A page cannot read the person's files, but a Chrome bug, a malicious extension the person added to that profile or a process the person started can; and the profile folder, the workspace and the settings file are the person's own files with the person's own permissions. The data folder is checked to be the person's alone (section 15.2, decision 2); that protects it from other accounts, not from the person's own programs.
 - **No network boundary below the proxy.** A process that ignores the proxy and opens a raw socket is stopped by nothing here. Chrome itself is pointed at the proxy and WebRTC is kept inside it; a browser flaw that sends traffic elsewhere is not covered. The Windows firewall rule that would cover it needs an administrator step, which this tier does not have (section 5.3, second tier).
 - **No limit on memory or processes.** The job object ends the tree and holds nothing else back (no memory, CPU or process limit is set; a later change can).
-- **Chrome must be installed**, in a standard folder, and the person's own Chrome is not touched: the computer uses a profile folder of its own, never the person's profile (`start-local-chrome-computer.ts` already refuses an inherited folder; the supervisor builds the path itself).
+- **Chrome or Edge must be installed** (Edge is used when Chrome is missing, D314), in a standard folder, and the person's own Chrome is not touched: the computer uses a profile folder of its own, never the person's profile (`start-local-chrome-computer.ts` already refuses an inherited folder; the supervisor builds the path itself).
 - **Headless Chrome is the browser that bot checks spot best** (section 5.4): sites with bot checks may challenge a member. The hidden desktop remains the phase-4 experiment.
 - **No shell, and no toolbox.** Members whose prompts need Word, Excel, ffmpeg, Python or Inkscape in the computer cannot do that part here (decision 3 of section 10 is still open): the computer's `/exec` answers "this is a browser-only computer, with browser and file tools and no shell. Do not try another command. If host-access tools are offered to you, they are the only way to run a command here; if not, say that this step needs a computer with a shell." The shell tool is still offered to a member (the server's offer is not changed), and the answer is what it says.
 - **An upstream proxy for the person's network** (a company proxy) is not passed to the computers; only `EGRESS_PROXY*` settings are, and the launcher sets none. A PC that can reach the internet only through a proxy needs that as a next step.
@@ -788,7 +788,7 @@ A job cannot be named and held after the launcher exits (section 15.2, decision 
 | 1 | Idle time before a computer stops | 5, 15 or 30 minutes | 15 (built, a named constant) | A turn that is quiet for 15 minutes has ended; a cold start costs seconds; 15 computers idle cost about 1 GB (section 5.2, option 8) |
 | 2 | The computers turn on by themselves when Chrome and the packages are there | `auto` (built), or only on the person's word | `auto`, `-Computers off` to refuse | The tier has no administrator step; the person's word is "off". If the maintainer wants a first-run question, that is the installer screen (not in this slice) |
 | 3 | The shell tool is still offered to members on this path | hide it (a server change in the offer), or keep it and answer clearly (built) | keep, for now | A change to the offer touches an upstream file and the evals of every member that names it; the answer now says what to do |
-| 4 | Edge as a fallback when Chrome is missing | none (built) or `msedge` | later | Playwright's `chrome` channel is what the local-chrome path was built and tried with; Edge is on every Windows 10/11 and is the natural next step |
+| 4 | Edge as a fallback when Chrome is missing | none or `msedge` (built, D314) | `msedge`, now | Decided by the maintainer on 8 December 2026: Edge is on every Windows 10/11. Chrome stays first whenever it is installed; see 17.7 |
 
 ### 17.6 Built so far (D310)
 
@@ -799,3 +799,19 @@ Built: the supervisor (`native.ts`, `native-computers.ts`, `native-job.ts`), the
 **Not verified:** anything on Windows: the Pester tests, the job object through FFI, the launcher's start, stop and status with a computer, and the end-to-end phase (browse `https://example.com/` through the proxy on the hosted runner, a metadata and a private address refused, the supervisor killed and the tree gone, a normal stop). The pull request says what the job did when it ran. Nothing was tried on a real PC. Not tried at all: a real member turn that uses a browser tool on Windows; a Chrome that is not in a standard folder; a PC with a company proxy; Chrome's own sandbox on a locked-down PC.
 
 **Not yet run live (prompts and tool texts):** the `/exec` refusal is a text a model reads. The cases to run are the team evals that name `computer_run_command` (`evals/team/computer.ts`, `evals/team/live-tools.test.ts`) against a computer with no shell, and one turn of a member who is asked to make a file with a command.
+
+### 17.7 Edge when Chrome is missing (D314)
+
+Built on 8 December 2026. Order: Google Chrome in a standard folder; else Microsoft Edge in a standard folder; else no computer, with a sentence that names both. The launcher's `status` and `start` lines name the browser. The same isolation as Chrome: the only difference is Playwright's channel (`msedge`), set by `COMPUTER_LOCAL_BROWSER=msedge`.
+
+| Flag or setting | Why |
+|---|---|
+| `--headless` (Playwright, from `COMPUTER_BROWSER_MODE=headless`) | no window on a PC with no desktop for the member |
+| `--proxy-server` to the filter, `--proxy-bypass-list=<-loopback>` | every connection, the person's own loopback too, is judged by the filter |
+| `--no-first-run`, `--no-default-browser-check`, `--disable-sync`, `--disable-extensions` | no first-run or default-browser question, no sync and so no sign-in, no extensions (Playwright passes them too; pinned for a local browser) |
+| profile folder of the member's own, WebRTC preference | as for Chrome |
+| Playwright's own list, unchanged | background networking, component updates and the Edge updater off; the `msForceBrowserSignIn` feature disabled |
+
+**Cannot be turned off from the command line (not verified, not invented).** Edge's shopping, collections, rewards, SmartScreen-style lookups, startup boost and background mode are controlled by Windows policies, not by a switch this work could confirm. They are not proven off. What is true: the profile is a fresh folder with no account, and every connection the browser makes goes through the filter proxy, which refuses metadata, private and loopback addresses. A policy needs an administrator step, which this tier does not have (section 5.3).
+
+**Not tried:** a real Windows PC; Edge started by the computer; an Edge that is in a non-standard folder or known only to the registry (not found on purpose).
