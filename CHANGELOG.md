@@ -10,7 +10,7 @@ Nothing yet.
 
 ## [0.2.4] - 2026-12-07
 
-Tag `v0.2.4`, published as a GitHub release on 7 December 2026 by the maintainer's decision of that day. It brings to a release the work merged since v0.2.3 (26 November 2026): above all the engines (more models, and the person's own API credits with a limit that stops), the team's hand-offs, dashboards and files, and the first steps of FreeDuet running natively on Windows. **The team evals were not run for this release**, and the two live rounds planned for v0.2.3 were not run either. Each item below comes from its section of [docs/M1_PLAN.md](docs/M1_PLAN.md) (the decision number in brackets).
+Tag `v0.2.4`, published as a GitHub release on 8 December 2026 by the maintainer's decision of 7 December. It brings to a release the work merged since v0.2.3 (26 November 2026): above all the engines (more models, and the person's own API credits with a limit that stops), the team's hand-offs, dashboards and files, and the first steps of FreeDuet running natively on Windows. **The team evals were not run for this release**, and the two live rounds planned for v0.2.3 were not run either. Each item below comes from its section of [docs/M1_PLAN.md](docs/M1_PLAN.md) (the decision number in brackets).
 
 ### Run live
 
