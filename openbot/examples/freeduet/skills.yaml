@@ -20302,7 +20302,7 @@ skills:
 
   - slug: bull-bear
     title: The bull case and the bear case
-    summary: Argue both sides as strongly as possible before any idea, then say which one the evidence favours, and by how little.
+    summary: Argue both sides as strongly as you can before any idea, and say which one the dated readings favour.
     instructions: >-
       Take one idea (a buy of an allowlisted coin, or a sale of what the paper ledger holds) and write two
       cases of the same length. The bull case: the three strongest reasons the price rises, each with the
@@ -20334,7 +20334,7 @@ skills:
 
   - slug: trade-journal
     title: The journal of a decision
-    summary: One short entry for each decision, held or traded, with what would change the mind, and a plain review of the last ones.
+    summary: One short entry for each decision, held or traded, and a plain review of the last ones.
     instructions: >-
       Write one entry for this decision, whether it was a trade or a hold: the time, what you read (with
       the times of the readings), the decision, why in two lines, the exit, and what would change your mind.

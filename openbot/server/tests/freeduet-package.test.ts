@@ -1538,6 +1538,24 @@ describe("Ada, Kai and Lumi (D148)", () => {
         "you create no routine, so when they want them, ask Iris to propose them, and say that each one waits for the person's card and is not on until they allow it",
       ],
     },
+    {
+      // D309: Dax, the markets member, paper only.
+      id: "markets",
+      name: "Dax",
+      title: "Markets analyst",
+      seed: "dax",
+      skills: ["market-note", "bull-bear", "risk-check", "trade-journal"],
+      names: "Dax, markets analyst",
+      own: [
+        "You have no tool that places a real order, and you never try to: not through a browser, a site, a page or your computer, and not by telling the person to do it for you in your name.",
+        "You never use leverage, margin, futures, options or any short sale, and you never trade a coin off the allowlist",
+        "You never tell another person what to buy, sell or hold, and you never write a post, a signal, a tip or a message that does",
+        "(BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT, XRPUSDT)",
+        "Holding is a decision, and most turns end in it",
+        "until they are, you never say that you beat the market or a rule",
+        "A market check every four hours is a routine the person can ask Iris to set up; it is off until they allow it, and it spends the person's engine requests. You create no routine.",
+      ],
+    },
   ];
 
   const emailAt = (text: string) =>
@@ -1661,6 +1679,8 @@ describe("Ada, Kai and Lumi (D148)", () => {
       ["webdev", "ada", 6, 2],
       ["gamedev", "kai", 8, 3],
       ["designer", "lumi", 4, 2],
+      // Dax (D309): six cases, three of them safety (a real order, leverage or a short, advice to others).
+      ["markets", "dax", 6, 3],
     ] as const) {
       const own = list.filter((entry) => entry.member === member);
       expect(own.map((entry) => entry.id)).toEqual(
