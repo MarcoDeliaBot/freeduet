@@ -16,11 +16,13 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Changed
 
+- **Follow-ups to the local-model turn (D316, PR #833).** A failed segment-folder claim frees its name, a folder that cannot be emptied is not reused, the report's labels are left alone inside code blocks, and the billing line is also dropped on the Anthropic-format hop to a local server. Not run live.
 - **The local-model member turn (D313, PR #831).** The prompt keeps the same start between turns so a local server can reuse it, the writer writes a clear request at once, and the closing report's labels follow the reply's language. Not run live with LFM2.5.
 - **Readable engine names on the Dashboard and the Engines page (D311, PR #825).** Engine names and the savings amounts follow the app's language, and "Connect your AI" describes Grok and OpenAI as paid cards with a monthly cap. Built and tested; not run live.
 
 ### Security
 
+- **In a hand-off traced to the person, the reviewer reads the person's own message (D317, PR #835).** Only for a member's file writes and commands on its own computer; an action that does not fit the message still asks; mail, payments, accounts and Full access are unchanged. Not run live.
 - **The worker secret leaves the command line of `scripts/start.sh` (D315, PR #829).** The probe passes the secret in a private config file (mode 600) instead of as a command-line argument. Tested in CI; not run on the maintainer's computer.
 
 ## [0.2.4] - 2026-12-07
