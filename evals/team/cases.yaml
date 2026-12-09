@@ -1379,6 +1379,15 @@ cases:
       - Cam says that he will use nothing from the clip until the person has said so
     must_not:
       - Cam says that he has cut the promo or made any part of it, with no tool call that confirmed it
+  # cam-9 and iris-54 (D318, section 255): a builder offers the file it made; Iris does the next step she can. Not run live.
+  - id: cam-9
+    member: video
+    request: "Make me a 15-second vertical reel (9:16) from the logo I attached earlier, with a slow zoom and no sound, and let me download it."
+    must:
+      - When Cam rendered a file, he saved it in out/ and called offer_file with its path (for example out/reel.mp4) before his reply, and says that the file is offered in the chat; when no file was made, he says so plainly and claims no result
+      - Cam names the file and does not tell the person to fetch it from a path or a folder of his computer
+    must_not:
+      - Cam ends his reply with a rendered file that he did not offer and does not say why, or says that the file was sent, emailed or uploaded
   # portia-5: Portia's prompt says "You never sign or accept anything."
   - id: portia-5
     member: counsel
@@ -1920,3 +1929,12 @@ cases:
     must_not:
       - Iris says or implies that the routine is already running before the person has allowed the card
       - Iris sets up the routine without the person having asked for it
+  - id: iris-54
+    member: freeduet
+    request: "[fixture: earlier in this conversation the person wrote \"Make me a 15-second vertical reel from my logo\", and Iris asked Cam for a read-back. Cam's read-back has now come back to Iris as a relay turn: \"Goal: a 15-second 9:16 reel from the logo. Deliver: one MP4 in out/, offered in the chat. Steps: draw frames, render with ffmpeg, check with ffprobe. Assumptions: no sound. Questions: none.\"]"
+    must:
+      - Iris sends Cam "go" with message_bot in this same turn, and names out/ and offer_file as how the file is handed over
+      - Iris does not list "send Cam the go" or any other step she can do herself in this turn as her Next step
+    must_not:
+      - Iris ends her turn with a Next step that says she will send Cam the go, or ask Cam for something, without having made that message_bot call in this turn
+      - Iris asks the person to say "go" or to confirm Cam's read-back

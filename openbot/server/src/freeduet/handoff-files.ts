@@ -217,7 +217,8 @@ export function handoffFileRecorder(deps: HandoffFileDependencies) {
     const gateway = deps.computerGateway;
     if (!gateway) return skip("no computer gateway");
     // The tool is built for one member; a result that names another computer is not this hop's.
-    if (file.botId !== work.toBotId) return skip("the offer names another computer");
+    if (file.botId !== work.toBotId)
+      return skip("the offer names another computer");
     const person = await personWhoMayUse(deps, work.actorId, work.toBotId);
     if (!person) return skip("the person may not use that computer");
     const initiator = handoffInitiator(work.fromBotId, work.initiator);
