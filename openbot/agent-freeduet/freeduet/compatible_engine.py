@@ -663,6 +663,7 @@ class CompatibleEngine(EngineAdapter):
                 meter=meter,
                 guard=guard,
                 cache_prompt=bool(openai_format and host and is_local_host(host)),  # a local server only (llama-server's switch)
+                drop_billing_header=bool(not openai_format and not live and host and is_local_host(host)),  # D316: a local Anthropic-format server only
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
             _bypass_proxy(env, "127.0.0.1")

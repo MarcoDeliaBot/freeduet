@@ -121,9 +121,25 @@ def pin_model(body: dict, model: str) -> bool:
     return changed
 
 
-def rewrite(raw: bytes, pinned: str | None = None) -> bytes:
+#: D316. The CLI's first system block, an accounting line whose last characters change with the first user message (see openai_bridge.BILLING_HEADER).
+BILLING_HEADER = "x-anthropic-billing-header:"
+
+
+def drop_billing_header(body: dict) -> bool:
+    """Remove the CLI's billing-header block from ``body["system"]``. True when one was removed. Only a list of blocks is touched."""
+    system = body.get("system")
+    if not isinstance(system, list):
+        return False
+    kept = [b for b in system if not (isinstance(b, dict) and str(b.get("text") or "").lstrip().startswith(BILLING_HEADER))]
+    if len(kept) == len(system):
+        return False
+    body["system"] = kept
+    return True
+
+
+def rewrite(raw: bytes, pinned: str | None = None, *, drop_billing: bool = False) -> bytes:
     """The request body with system-role messages moved, and with its model pinned when ``pinned`` is given; the bytes unchanged
-    when there is nothing to do or it is not JSON."""
+    when there is nothing to do or it is not JSON. ``drop_billing`` (D316, a local server only): the billing-header block is removed too."""
     try:
         body = json.loads(raw)
     except ValueError:
@@ -132,6 +148,8 @@ def rewrite(raw: bytes, pinned: str | None = None) -> bytes:
         return raw
     moved = normalize(body)
     fixed = pin_model(body, pinned) if pinned else False
+    if drop_billing and drop_billing_header(body):
+        fixed = True
     if not moved and not fixed:
         return raw
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -183,7 +201,7 @@ class SystemRoleProxy:
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
         google_limits: bool = False, meter: UsageMeter | None = None, guard: Callable[[], str | None] | None = None,
-        cache_prompt: bool = False,
+        cache_prompt: bool = False, drop_billing_header: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt).
         `meter` (D287): a paid engine's turn. Every request that reaches the provider adds the usage the provider returned to it, and
@@ -191,6 +209,8 @@ class SystemRoleProxy:
         self._meter = meter
         #: D313: the OpenAI-format path only: a local server is asked to reuse the prompt.
         self._cache_prompt = cache_prompt
+        #: D316: the Anthropic-format path only, a local server only: the CLI's billing-header block is not forwarded, so the prompt start stays the same.
+        self._drop_billing = drop_billing_header
         #: D287: asked before each upstream request of a paid turn; a sentence means the cap was reached and the request is not sent.
         self._guard = guard
         #: The sentence of the cap, once a request was refused; the engine ends the turn with it.
@@ -274,7 +294,7 @@ class SystemRoleProxy:
             return
         path = urlsplit(target)
         if path.path.rstrip("/").endswith("/v1/messages"):
-            body = rewrite(body, self._pinned)
+            body = rewrite(body, self._pinned, drop_billing=self._drop_billing)
         sent = [(name, value) for name, value in headers if name.lower() not in _HOP]
         counting = self._meter is not None and method == "POST" and path.path.rstrip("/").endswith("/v1/messages")
         if counting and await self._stopped(writer):

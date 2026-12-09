@@ -15,10 +15,16 @@ from __future__ import annotations
 
 import atexit
 import hashlib
+import logging
 import shutil
 import tempfile
 import threading
+import time
 from pathlib import Path
+
+log = logging.getLogger(__name__)
+#: D316. The pause before the one retry of a delete that failed (on Windows a file the CLI still holds open goes free a moment later).
+RETRY_PAUSE_SECONDS = 0.2
 
 _lock = threading.Lock()
 _root: Path | None = None
@@ -33,6 +39,22 @@ def root() -> Path:
             _root = Path(tempfile.mkdtemp(prefix="freeduet-work-"))
             atexit.register(shutil.rmtree, str(_root), True)
         return _root
+
+
+def _clear(folder: Path) -> bool:
+    """D316. Remove ``folder`` and all it holds; one retry after a short pause. True only when it is gone. A failure is logged as one line
+    with the kind of error and the folder's own (hashed) name, never a file's name or content."""
+    for attempt in (1, 2):
+        if not folder.exists():
+            return True
+        try:
+            shutil.rmtree(folder)
+        except OSError as error:
+            if attempt == 1:
+                time.sleep(RETRY_PAUSE_SECONDS)
+                continue
+            log.warning("segment folder %s could not be fully removed (%s)", folder.name, type(error).__name__)
+    return not folder.exists()
 
 
 def _name(member_id: str, thread_id: str) -> str:
@@ -51,9 +73,25 @@ class Claim:
             self._name = name
             _in_use.add(name)
         self._folder = base / name
-        shutil.rmtree(self._folder, ignore_errors=True)
-        self.path = self._folder / "work"  # the cwd the CLI names
-        self.path.mkdir(parents=True)
+        try:
+            if not _clear(self._folder):
+                # D316: something of an earlier turn cannot be deleted: this folder is not reused, so none of it is ever visible to this turn.
+                fallback = Path(tempfile.mkdtemp(prefix="x-", dir=base)).name  # first: if it raises, the old name is still held by this claim
+                with _lock:
+                    _in_use.add(fallback)
+                    _in_use.discard(self._name)
+                    self._name = fallback
+                self._folder = base / self._name
+                if not _clear(self._folder):
+                    raise OSError("a fresh segment folder could not be emptied")
+            self.path = self._folder / "work"  # the cwd the CLI names
+            self.path.mkdir(parents=True)
+        except BaseException:
+            # D316: a failed claim never reaches `__exit__`: the name is freed and what was made is removed before the error goes on.
+            _clear(self._folder)
+            with _lock:
+                _in_use.discard(self._name)
+            raise
 
     @property
     def directory(self) -> Path:
@@ -67,6 +105,7 @@ class Claim:
         self.release()
 
     def release(self) -> None:
-        shutil.rmtree(self._folder, ignore_errors=True)
+        if not _clear(self._folder):
+            log.warning("segment folder %s was left; the next claim of it checks it again", self._folder.name)  # D316
         with _lock:
             _in_use.discard(self._name)
