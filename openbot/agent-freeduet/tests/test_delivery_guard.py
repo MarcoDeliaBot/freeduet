@@ -248,3 +248,82 @@ def test_a_second_turn_cut_again_gets_its_fence_closed_before_the_report(client,
     events, _ = post_run(client, body(ask()))
     last = texts(events)[-1]
     assert runs(team) == 2 and "\n```\n\n- Outcome: failed" in last and last.count("```") % 2 == 0
+
+
+# ── the third trigger (D318): a file made in out/ and never offered ──────────────────────────────
+
+CAM = standing("video", "You are Cam, the video maker.")
+RENDER = "rsvg-convert -w 1080 s.svg -o out/f1.png && ffmpeg -y -framerate 30 -i out/f%d.png -pix_fmt yuv420p out/reel.mp4"
+TEAM_CAM = TEAM + "  - id: video\n    system_prompt: You are Cam, the video maker.\n"
+
+
+def command_call(command, name="computer_run_command"):
+    arguments = json.dumps({"command": command} if name == "computer_run_command" else {"path": command, "contents": "x"})
+    return {"id": "a", "role": "assistant", "content": "", "toolCalls": [
+        {"id": "c1", "type": "function", "function": {"name": name, "arguments": arguments}}]}
+
+
+def test_a_render_into_out_with_no_offer_is_asked_again_and_a_read_is_not():
+    ask_cam = [CAM, {"id": "u1", "role": "user", "content": "make a reel"}]
+    for member in ("video", "gamedev", "webdev", "designer"):
+        assert guard.applies(member, "Reel done.", False, [*ask_cam, command_call(RENDER)], []) == guard.UNOFFERED
+    assert guard.applies("video", "Reel done.", False, ask_cam, [command_call("mcp__freeduet__computer_run_command".removeprefix("mcp__freeduet__") and RENDER)]) == guard.UNOFFERED
+    assert guard.applies("video", "Done.", False, [*ask_cam, command_call("out/page.html", "computer_write_file")], []) == guard.UNOFFERED
+    assert guard.applies("chef", "Done.", False, [*ask_cam, command_call(RENDER)], []) is None  # not a builder
+    for command in ("ffprobe -v error out/reel.mp4", "ls out/*.mp4", "ffmpeg -i out/reel.mp4 -f null -", "cat out/a.svg",
+                    "ffmpeg -i in.mp4 /tmp/x.mp4", "ffmpeg -i in.mp4 out/../x.mp4", "echo hi > notes.txt"):
+        assert guard.applies("video", "Checked.", False, [*ask_cam, command_call(command)], []) is None, command
+    assert guard.applies("video", "Done.", False, [*ask_cam, command_call("echo hi > out/a.txt")], []) == guard.UNOFFERED
+    assert guard.applies("video", "Done.", False, [*ask_cam, command_call("a.py", "computer_write_file")], []) is None
+    # a render BEFORE the message that asked does not count
+    assert guard.applies("video", "Done.", False, [command_call(RENDER), *ask_cam], []) is None
+
+
+def test_an_offer_or_a_stated_reason_ends_the_third_trigger():
+    ask_cam = [CAM, {"id": "u1", "role": "user", "content": "make a reel"}]
+    rendered = [*ask_cam, command_call(RENDER)]
+    assert guard.applies("video", "Done.", False, [*rendered, call_message("offer_file")], []) is None
+    for reply in ("I did not offer it: the file is over 100 MB.", "offer_file refused it, too large.", "Non l'ho offerto: troppo grande."):
+        assert guard.applies("video", reply, False, rendered, []) is None, reply
+    assert "offer_file" in guard.reminder(guard.UNOFFERED) and "one line" in guard.reminder(guard.UNOFFERED)
+
+
+def cam_body(messages):
+    run = run_body(messages, bot_id="video", tools=[OFFER, WRITE, tool("computer_run_command", {"command": {"type": "string"}})])
+    run["forwardedProps"]["openbotRun"] = assertion()
+    return run
+
+
+@pytest.fixture
+def cam_team(fake_cli, monkeypatch):
+    monkeypatch.setattr(segment, "SETTLE_SECONDS", SETTLE_NEVER)
+    fake_cli.agents_file.write_text(TEAM_CAM)
+    return fake_cli
+
+
+def rendered_turn():
+    return [CAM, {"id": "u1", "role": "user", "content": "make the reel"}, command_call(RENDER),
+            {"id": "r1", "role": "tool", "toolCallId": "c1", "content": "ok"}]
+
+
+def test_cams_render_with_a_short_reply_is_asked_once_to_offer_the_file(client, cam_team):
+    """The live case of 10 December 2026. On main: one run, the hop ends 'done' with no file card."""
+    cam_team.plan([{"text": "Reel rendered, 15 s."}], [{"tool": {"name": "offer_file", "input": {"path": "out/reel.mp4"}}, "text": "Offered."}])
+    events, _ = post_run(client, cam_body(rendered_turn()))
+    assert runs(cam_team) == 2
+    assert "offer_file" in cam_team.run(1)["prompt"] and "did not offer it" in cam_team.run(1)["prompt"]
+    assert called(events) == ["offer_file"]
+    assert not any("- Outcome: failed" in text for text in texts(events))
+
+
+def test_when_the_second_turn_still_offers_nothing_the_reply_stands_and_it_is_asked_only_once(client, cam_team):
+    cam_team.plan([{"text": "Reel rendered, 15 s."}], [{"text": "Fine, it is in out/reel.mp4."}])
+    events, _ = post_run(client, cam_body(rendered_turn()))
+    assert runs(cam_team) == 2
+    assert not any("nothing is delivered" in text for text in texts(events))  # a file was made: no false report
+
+
+def test_a_turn_that_says_why_it_did_not_offer_is_not_asked_again(client, cam_team):
+    cam_team.plan([{"text": "Rendered. I did not offer it: the file is over 100 MB."}])
+    post_run(client, cam_body(rendered_turn()))
+    assert runs(cam_team) == 1

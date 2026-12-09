@@ -327,7 +327,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     def undelivered(story: report_guard.Story) -> tuple[str, str] | None:
         """The fixed report, with its separator, for a builder's turn that still ends with no file."""
         kind = undelivered_kind(story)
-        return delivery_guard.fixed_report(kind, story.last_text(), story.reply()) if kind else None
+        # D318: an unoffered file is not 'nothing delivered': the member was asked once and the reply stands.
+        return delivery_guard.fixed_report(kind, story.last_text(), story.reply()) if kind and kind != delivery_guard.UNOFFERED else None
 
     async def guard(story: report_guard.Story) -> tuple[str, str] | None:
         """The report lines to add to a turn that ends without a complete one, with the separator to
