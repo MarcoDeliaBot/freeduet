@@ -3845,6 +3845,7 @@ export const pl: Catalog<typeof EN> = {
   "member.title.webdev": "Programowanie WWW",
   "member.title.gamedev": "Tworzenie gier i aplikacji",
   "member.title.designer": "Projektowanie graficzne",
+  "member.title.markets": "Rynki",
   "member.owner.yours": "ciebie",
   "member.owner.builtIn": "{product}",
   "member.owner.other": "innej osoby",
