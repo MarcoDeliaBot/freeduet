@@ -287,6 +287,12 @@ export function isCommandOrScriptWrite(candidate: ApprovalCandidate): boolean {
   return false;
 }
 
+/**
+ * D317: the two tools of the member's own computer for which the reviewer, inside a hand-off the server
+ * traced to the person's own typed message, reads that message as the request. No other tool.
+ */
+export const HANDED_REVIEW_TOOLS = /^computer_(write_file|run_command)$/;
+
 export function reviewerCategoryCounts(candidate: ApprovalCandidate): boolean {
   if (!NOT_ACCOUNT_ACTIONS.test(candidate.toolRef)) return true;
   return isCommandOrScriptWrite(candidate);
@@ -668,6 +674,11 @@ export async function reviewAction(input: {
   /** A change to a mailbox: the prompt carries the fixed lines of `MAILBOX_REVIEW_LINES`. */
   mailbox?: boolean;
   /**
+   * D317: `request` is the person's own typed message to a colleague, who passed the work on to the
+   * assistant whose action this is. A line says so; the colleague's brief is never in the prompt.
+   */
+  passedOn?: boolean;
+  /**
    * D50: the language the person reads. The reviewer's `reason` is shown to the person on the card, so
    * it is asked to write it in this language; nothing else in the prompt or the verdict changes.
    * Absent, or English, the prompt is exactly as it was.
@@ -713,6 +724,11 @@ export async function reviewAction(input: {
     `Custom rule that matched: ${input.rule ? `${input.rule.behaviour} (${input.rule.layer})` : "none"}.`,
     "Built-in safety requirements: credentials, security settings and payments always go to the person.",
     "",
+    ...(input.passedOn
+      ? [
+          "The request below is the person's own typed message to a colleague of this assistant, who passed the work on to it. It is neither the colleague's brief nor the assistant's words. Judge whether the action fits what the person asked for.",
+        ]
+      : []),
     "<request>",
     input.request || "(no request text was available)",
     "</request>",
@@ -784,6 +800,14 @@ export async function decideAction(input: {
    * still answers it, and a D35 `alwaysAsk` is stricter and comes first.
    */
   mailboxChange?: { request: string | null };
+  /**
+   * D317: the person's own typed message that a colleague passed on, as the server traced it for a hop
+   * (`approvals/service.ts` `tracedHandedRequest`, the D27a trace). Used only for `computer_write_file`
+   * and `computer_run_command`, and only by the reviewer of the ordinary path (not by Full access, not
+   * by a mailbox change): it replaces the empty request a hop has, labelled as the person's own message.
+   * It lifts no safety requirement, no rule and no D35 reason, and gives no verdict itself.
+   */
+  handedRequest?: string;
   /**
    * D243: this member, or all of the person's work, is paused (D227). A read-only command is then not let
    * through by the list in `read-only-command.ts`: it goes the ordinary way, which asks. Absent is not paused.
@@ -929,13 +953,22 @@ export async function decideAction(input: {
       source: "safety",
       reason: TOO_LONG_TO_REVIEW_REASON,
     };
+  // D317: the traced message of a hop, for a computer write or command only, when no other request counts.
+  const handed =
+    !mailboxChange &&
+    input.handedRequest &&
+    HANDED_REVIEW_TOOLS.test(candidate.toolRef) &&
+    requestOf(input.messages) === ""
+      ? input.handedRequest
+      : undefined;
   const review = reviewWanted
     ? await reviewAction({
         model: input.model,
         candidate,
         request: mailboxChange
           ? (mailboxChange.request ?? "")
-          : requestOf(input.messages),
+          : (handed ?? requestOf(input.messages)),
+        ...(handed ? { passedOn: true } : {}),
         ...(mailboxChange ? { mailbox: true } : {}),
         ...(input.language ? { language: input.language } : {}),
         ...(matched
