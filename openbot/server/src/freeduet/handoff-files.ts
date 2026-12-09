@@ -176,6 +176,8 @@ type Gateway = Pick<ComputerGateway, "downloadFile" | "writeFile">;
 export type HandoffFileDependencies = Omit<Dependencies, "computerGateway"> & {
   computerGateway: Gateway | undefined;
   store: Pick<HandoffFileStore, "record">;
+  /** Where a "not recorded" line goes (D318). Default: one JSON line on stderr, no file contents. */
+  log?: (line: string) => void;
 };
 
 export type RecordedOffer = {
@@ -198,12 +200,26 @@ export function handoffFileRecorder(deps: HandoffFileDependencies) {
     file: OfferedFile;
   }): Promise<RecordedOffer | null> => {
     const { work, file } = input;
+    // D318: an offer that is not recorded was swallowed in silence on 10 December 2026; say why, never what the file holds.
+    const skip = (reason: string): null => {
+      (deps.log ?? ((line: string) => console.warn(line)))(
+        JSON.stringify({
+          type: "handoff_file_not_recorded",
+          reason,
+          from: work.fromBotId,
+          to: work.toBotId,
+          thread: work.threadId,
+          run: work.runId,
+        }),
+      );
+      return null;
+    };
     const gateway = deps.computerGateway;
-    if (!gateway) return null;
+    if (!gateway) return skip("no computer gateway");
     // The tool is built for one member; a result that names another computer is not this hop's.
-    if (file.botId !== work.toBotId) return null;
+    if (file.botId !== work.toBotId) return skip("the offer names another computer");
     const person = await personWhoMayUse(deps, work.actorId, work.toBotId);
-    if (!person) return null;
+    if (!person) return skip("the person may not use that computer");
     const initiator = handoffInitiator(work.fromBotId, work.initiator);
     const actor = { id: person.id, userId: person.id, initiator };
 
@@ -217,7 +233,7 @@ export function handoffFileRecorder(deps: HandoffFileDependencies) {
         AbortSignal.timeout(FILE_TIMEOUT_MS),
       );
     } catch {
-      return null;
+      return skip("the file did not pass the look through the gateway");
     }
     const name = savedFileName(download.name);
     const bytes = download.bytes;
@@ -285,7 +301,7 @@ export function handoffFileRecorder(deps: HandoffFileDependencies) {
         copyNote,
       });
     } catch {
-      return null;
+      return skip("the row could not be stored");
     }
     return { name, bytes, copyPath, copyNote };
   };
