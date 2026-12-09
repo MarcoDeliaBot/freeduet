@@ -399,7 +399,7 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
 
 - Local models and the Engines page ([PROJECT.md](PROJECT.md), F2 and F3) come with the engine work above.
 - The other connectors in the catalogue ([CONNECTORS.md](CONNECTORS.md)) are built one by one, each with the milestone shown there.
-- **Installer on a second Windows PC (25 November 2026), part of row 1.** `install.ps1 -Check` passed there. Two defects were found and are not yet fixed: the script names a Windows 11 build (26320) as "Windows 10", and it prints total memory as free memory. The full run waits for the person, who types the sudo password. Status: check passed; two defects open; the full run waits for the person.
+- **Installer on a second Windows PC (25 November 2026), part of row 1.** `install.ps1 -Check` passed there. Two defects were found and fixed the same day (commit c287cb3e): the script named a Windows 11 build (26320) as "Windows 10", and it printed total memory as free memory. The full run waits for the person, who types the sudo password. Status: check passed; both defects fixed (c287cb3e); the full run waits for the person.
 - **Engine order of Ada, Kai and Lumi (note, 25 November 2026).** The three new members (row 121) have no engine order of their own and use the default chain, with the subscription login first. The person sets their order on the Engines page (rows 2 and 8).
 
 ## What we don't adopt
