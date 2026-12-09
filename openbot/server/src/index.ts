@@ -853,6 +853,7 @@ const fullAccess = createFullAccess({
 });
 const approvalService = createServerApprovalService({
   fullAccess,
+  handedRequest,
   storedApprovals,
   config,
   sourceForCoordinationRun,

@@ -8,8 +8,13 @@ import type { FullAccess } from "../freeduet/full-access";
 import type { PersonLanguage } from "../freeduet/person-language";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import {
+  type ConversationMessage,
+  typedRequestInHandedRequest,
+} from "../plugins/typed-recipients";
+import {
   decideAction,
   effectiveHostCommandPolicy,
+  HANDED_REVIEW_TOOLS,
   type ReviewModel,
   ruleMatches,
 } from "./policy";
@@ -238,6 +243,17 @@ export function createApprovalService(
      * route the app reads it from. A failure is no language.
      */
     personLanguage?: (ownerUserId: string) => Promise<PersonLanguage | null>;
+    /**
+     * D317: the person's own message a hop was made from, loaded from the conversation it was made in
+     * (`agents/handoff-request.ts`, the loader D27 uses). Used for one thing only: the request the
+     * reviewer reads for a write or a command on the member's own computer inside such a hop. Absent,
+     * or answering null, a hop's request is empty, as it was.
+     */
+    handedRequest?: (input: {
+      assertion: unknown;
+      botId: string;
+      actorId: string;
+    }) => Promise<{ threadId: string; message: ConversationMessage } | null>;
   } = {},
 ) {
   const languageOf = async (
@@ -333,6 +349,43 @@ export function createApprovalService(
       if (answered.status !== "completed")
         await store.finish(ownerUserId, answered.id);
   }
+  /**
+   * D317: the person's typed message a hand-off was made from, for the two tools of the member's own
+   * computer that write or run (`computer_write_file`, `computer_run_command`), or null. The same trace
+   * as D27a (`typedRequestInHandedRequest`): the signed assertion, the hop's queue row and the origin
+   * conversation's unchanged latest message, loaded by `options.handedRequest`; written text only, not
+   * voice, within the length cap. A load that fails, any other tool and any other run are null.
+   */
+  async function tracedHandedRequest(
+    candidate: ApprovalCandidate,
+    continuation: ApprovalContinuation | undefined,
+  ): Promise<string | null> {
+    if (!options.handedRequest || !continuation) return null;
+    if (
+      candidate.effect !== "write" ||
+      !HANDED_REVIEW_TOOLS.test(candidate.toolRef)
+    )
+      return null;
+    const run = continuation.initiator;
+    if (run?.kind !== "handoff" || run.origin?.kind !== "person") return null;
+    const forwarded = continuation.forwardedProps as
+      | { openbotRun?: unknown }
+      | null
+      | undefined;
+    const loaded = await options
+      .handedRequest({
+        assertion: forwarded?.openbotRun,
+        botId: candidate.botId,
+        actorId: candidate.actorId,
+      })
+      .catch(() => null);
+    if (!loaded) return null;
+    return typedRequestInHandedRequest({
+      request: loaded.message,
+      runInitiator: run,
+      callInitiator: candidate.initiator,
+    });
+  }
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(
     candidate: ApprovalCandidate,
@@ -378,9 +431,13 @@ export function createApprovalService(
       candidate.toolRef === "computer_run_command"
         ? await isBotPaused(candidate.actorId, candidate.botId)
         : false;
+    // D317: in a hop traced to the person's own typed message, the reviewer reads that message for a
+    // write or a command on the member's own computer. Every doubt is no text, which is today's card.
+    const handedRequest = await tracedHandedRequest(candidate, continuation);
     const outcome = await decideAction({
       candidate,
       fullAccess,
+      ...(handedRequest !== null ? { handedRequest } : {}),
       ...(botPaused ? { botPaused } : {}),
       ...(language ? { language } : {}),
       ...(alwaysAsk ? { alwaysAsk } : {}),
