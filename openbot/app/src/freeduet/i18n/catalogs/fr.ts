@@ -3800,6 +3800,7 @@ export const fr: Catalog<typeof EN> = {
   "member.title.webdev": "Développement web",
   "member.title.gamedev": "Développement de jeux et d'applis",
   "member.title.designer": "Graphisme",
+  "member.title.markets": "Marchés",
   "member.owner.yours": "à toi",
   "member.owner.builtIn": "intégré à {product}",
   "member.owner.other": "à quelqu'un d'autre",

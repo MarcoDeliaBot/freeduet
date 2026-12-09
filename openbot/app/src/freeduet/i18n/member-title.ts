@@ -33,6 +33,7 @@ const SHIPPED: Readonly<
   webdev: { key: "member.title.webdev", titles: ["Web developer"] },
   gamedev: { key: "member.title.gamedev", titles: ["Game and app developer"] },
   designer: { key: "member.title.designer", titles: ["Graphic designer"] },
+  markets: { key: "member.title.markets", titles: ["Markets analyst"] },
 };
 
 /**

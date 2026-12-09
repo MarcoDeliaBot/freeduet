@@ -3610,6 +3610,7 @@ export const tr: Catalog<typeof EN> = {
   "member.title.webdev": "Web geliştirme",
   "member.title.gamedev": "Oyun ve uygulama geliştirme",
   "member.title.designer": "Grafik tasarım",
+  "member.title.markets": "Piyasalar",
   "member.owner.yours": "sen",
   "member.owner.builtIn": "{product}",
   "member.owner.other": "başka biri",

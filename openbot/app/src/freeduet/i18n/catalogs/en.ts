@@ -3551,6 +3551,7 @@ export const EN = {
   "member.title.webdev": "Web developer",
   "member.title.gamedev": "Game and app developer",
   "member.title.designer": "Graphic designer",
+  "member.title.markets": "Markets analyst",
   "member.owner.yours": "yours",
   "member.owner.builtIn": "built into {product}",
   "member.owner.other": "somebody else's",

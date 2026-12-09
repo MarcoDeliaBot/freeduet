@@ -3751,6 +3751,7 @@ export const de: Catalog<typeof EN> = {
   "member.title.webdev": "Webentwicklung",
   "member.title.gamedev": "Spiele- und App-Entwicklung",
   "member.title.designer": "Grafikdesign",
+  "member.title.markets": "Märkte",
   "member.owner.yours": "dir",
   "member.owner.builtIn": "zu {product}",
   "member.owner.other": "jemand anderem",

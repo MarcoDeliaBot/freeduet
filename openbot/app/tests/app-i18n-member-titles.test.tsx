@@ -8,7 +8,7 @@ import { createTranslator } from "@/freeduet/i18n/translate";
  * changed is shown exactly as stored. The helper is the one place that decides which is which.
  */
 
-/** The sixteen members of `openbot/examples/freeduet/agents.yaml`, each with the title it ships with. */
+/** The seventeen members of `openbot/examples/freeduet/agents.yaml`, each with the title it ships with. */
 const SHIPPED: readonly (readonly [id: string, englishTitle: string])[] = [
   ["freeduet", "Right hand"],
   ["creator", "Creator"],
@@ -26,6 +26,7 @@ const SHIPPED: readonly (readonly [id: string, englishTitle: string])[] = [
   ["webdev", "Web developer"],
   ["gamedev", "Game and app developer"],
   ["designer", "Graphic designer"],
+  ["markets", "Markets analyst"],
 ];
 
 const it = createTranslator(SOURCE, CATALOGS, "it");
@@ -79,6 +80,12 @@ test("every shipped member has a title in each of the twelve catalogues, and non
       }).toEqual({ code, id, filled: true });
     }
   }
+});
+
+test("Dax, the markets analyst, reads Mercati in Italian", () => {
+  expect(memberTitle(it, { id: "markets", title: "Markets analyst" })).toBe(
+    "Mercati",
+  );
 });
 
 test("Italian and German titles are the translated ones, not the English", () => {
