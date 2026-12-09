@@ -55,7 +55,9 @@ async function renderAuditPageIn(language: "it" | "en") {
   );
   // The router mounts the page after a tick: wait for the header buttons and the five filters.
   await waitFor(() =>
-    expect(view.container.querySelectorAll("button").length).toBeGreaterThanOrEqual(7),
+    expect(
+      view.container.querySelectorAll("button").length,
+    ).toBeGreaterThanOrEqual(7),
   );
   return view;
 }
