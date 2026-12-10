@@ -10,6 +10,11 @@ session may reach, are decided there and unchanged here.
 | Paired with the computer (or no sign-in, no secret) | Load, as before | Offered, as before | Offered, as before | A real failure still shows |
 | Remote session (signed in, not paired) | Not asked for | Not offered | Not offered | No voice-chats error, no "Couldn't bring in what was said" notice |
 
+The read-aloud voice (D321, the Listen button) is a different thing from the three columns above: since D326 a remote
+session may use it, because its audio is made on the home computer and sent back over the session's own connection.
+The routes are `GET /api/freeduet/voice` and `POST /api/freeduet/voice/speak`; the limits are those at home.
+`/api/voice/*` and `/api/audio/*` stay refused.
+
 Text chat is the same for both. A remote session still sends and reads messages.
 
 ## Rules

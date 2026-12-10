@@ -317,8 +317,17 @@ export const LEDGER: readonly LedgerEntry[] = [
   // D162: the build label is read-only and holds no secret, so a phone session sees it too.
   ...allowed("build", "GET /api/freeduet/build"),
   ...refused("build", "ALL /api/freeduet/build/*"),
-  // D321: the local voice is the person's own machine's speech server; a paired phone does not reach it (a decision to widen, not a default).
-  ...refused("voice", "ALL /api/freeduet/voice/*"),
+  // D326: the read-aloud voice (D321) works from the phone too, by the maintainer's decision of 10 December 2026. Only the
+  // two calls of the app's Listen button: whether the voice is on (never its address), and one short text spoken (600
+  // characters, 60 a minute per person, audio back to the same session). The audio is made on the home computer's own
+  // speech server (loopback or home network only); nothing is reached that was not reached before. The voice chats, the
+  // microphone and the call (/api/voice/*, /api/audio/*) stay refused, below.
+  ...allowed(
+    "local-voice",
+    "GET /api/freeduet/voice",
+    "POST /api/freeduet/voice/speak",
+  ),
+  ...refused("local-voice", "ALL /api/freeduet/voice/*"),
   // D168: who is working and on what is read-only, narrowed to the person, with no argument or secret.
   ...allowed("work-status", "GET /api/freeduet/work-status"),
   ...refused("work-status", "ALL /api/freeduet/work-status/*"),

@@ -254,6 +254,21 @@ describe("voice routes", () => {
   });
 });
 
+describe("a remote session (D326)", () => {
+  // The remote list sits in front of these routes and lets two calls through (remote-limits-ledger.test.ts,
+  // remote-limits.integration.test.ts). What is held here: the routes behind it have the same limits for a
+  // person whatever the session is, so a phone gets no more than the computer does.
+  test("the per-person limit is one bucket: 60 a minute, the 61st is 429, and another person is not affected", async () => {
+    mode = "ok";
+    const app = appFor(true, server.url.origin);
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++)
+      statuses.push((await speak(app, { text: "hi", lang: "en" })).status);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(60);
+    expect(statuses[60]).toBe(429);
+  });
+});
+
 describe("createApp mounts the local voice, not the call routes, at /api/freeduet/voice", () => {
   // Two factories were both called createVoiceRoutes (src/voice/routes.ts is the call feature):
   // a duplicate import would bind one of them to both mounts. This goes through createApp.

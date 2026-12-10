@@ -432,6 +432,9 @@ describe("a remote session: signed in, and not paired with this computer", () =>
       ["POST", "/api/approvals/questions/q1/respond"],
       ["GET", "/index.html"],
       ["GET", "/channels/c1"],
+      // D326: the read-aloud voice's two calls.
+      ["GET", "/api/freeduet/voice"],
+      ["POST", "/api/freeduet/voice/speak", { text: "Hello", lang: "en" }],
     ];
     for (const [method, path, body] of allowed)
       expect([
@@ -439,6 +442,33 @@ describe("a remote session: signed in, and not paired with this computer", () =>
         path,
         await isLimited(await ask(path, { method, body })),
       ]).toEqual([method, path, false]);
+  });
+
+  test("the read-aloud voice reaches its handler from a remote session, and the voice chats and the microphone do not (D326)", async () => {
+    // The handler is the real one (D321): signed in, on or off, never the address. Here the voice is off.
+    const info = await ask("/api/freeduet/voice");
+    expect(info.status).toBe(200);
+    expect(await info.json()).toEqual({ on: false, languages: [] });
+    const speak = await ask("/api/freeduet/voice/speak", {
+      method: "POST",
+      body: { text: "Hello", lang: "en" },
+    });
+    expect(speak.status).toBe(404);
+    expect(await isLimited(speak)).toBe(false);
+    expect((await ask("/api/freeduet/voice", { who: "nobody" })).status).toBe(
+      401,
+    );
+    for (const [method, path] of [
+      ["POST", "/api/audio/transcriptions"],
+      ["POST", "/api/voice/sessions"],
+      ["PUT", "/api/freeduet/voice"],
+      ["GET", "/api/freeduet/voice/other"],
+    ])
+      expect([
+        method,
+        path,
+        await isLimited(await ask(path, { method })),
+      ]).toEqual([method, path, true]);
   });
 
   test("everything that changes what the assistants may do, or who may reach them, is refused with the sentence", async () => {
