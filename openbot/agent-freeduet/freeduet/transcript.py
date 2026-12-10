@@ -77,7 +77,13 @@ LIGHT_NOTE = (
 CHARS_PER_TOKEN = 3
 CONTEXT_USE = 0.85
 ANSWER_RESERVE_TOKENS = 2048
-TRIMMED_NOTE = "[Earlier messages of this conversation were left out to fit this model.]"
+TRIMMED_NOTE = (
+    "[Earlier messages of this conversation were left out; if you need something from them, ask the person or read "
+    "your memory.]"
+)
+# D325. Whatever the engine, a turn re-reads at most this many tokens of conversation (the system text is not counted).
+# An engine's own smaller budget (D121) still wins; `history_tokens` in the engines file changes it for one engine.
+DEFAULT_HISTORY_TOKENS = 50_000
 
 
 class ContextTooSmall(Exception):
@@ -106,10 +112,10 @@ def _units(turn: list[dict]) -> list[list[dict]]:
     return units
 
 
-def _fit_turn(turn: list[dict], fixed: int, budget: int, length) -> tuple[list[dict], bool]:
+def _fit_turn(turn: list[dict], fixed: int, budget: int, length, strict: bool = True) -> tuple[list[dict], bool]:
     """Drop the oldest units of `turn` until `fixed` plus `length(kept)` fits `budget`. Everything from the person's latest
     message on is never dropped. Returns the kept messages and whether any was dropped; raises ContextTooSmall when even the
-    protected tail does not fit."""
+    protected tail does not fit (`strict`), else (the D325 history cap) keeps just the protected tail."""
     last_user = max((i for i, message in enumerate(turn) if message["role"] == "user"), default=0)
     units = _units(turn)
     # The first unit that holds the latest user message (or what follows it) starts the protected tail.
@@ -126,6 +132,8 @@ def _fit_turn(turn: list[dict], fixed: int, budget: int, length) -> tuple[list[d
     if used(0) <= budget:
         return turn, False
     if used(protected_from) > budget:
+        if not strict:
+            return [message for unit in units[protected_from:] for message in unit], protected_from > 0
         raise ContextTooSmall(-(-used(protected_from) // CHARS_PER_TOKEN), max(budget, 0) // CHARS_PER_TOKEN)
     low, high = 1, protected_from  # the least number of units to drop: more is always smaller, so look for the edge
     while low < high:
@@ -462,6 +470,7 @@ def render(
     served=(),
     light: bool = False,
     context_tokens: int | None = None,
+    history_tokens: int | None = None,
 ) -> Rendered:
     """The system text and the stdin prompt for one segment. `lessons` are this member's active
     lessons, oldest first (lessons.active_for); `notes` are this run's own runtime notes
@@ -471,7 +480,9 @@ def render(
     registers them by (mcp__freeduet__<name>), so the model calls them that way too.
     `context_tokens` (D121) is the engine's context size when it is known: the oldest turns are then left out, with one note,
     until the system text and the prompt fit it; the system text (the person's memory included) and the person's latest message
-    are never cut, and ContextTooSmall is raised when they alone do not fit."""
+    are never cut, and ContextTooSmall is raised when they alone do not fit.
+    `history_tokens` (D325) caps the conversation itself, on every engine: DEFAULT_HISTORY_TOKENS when None. The oldest units
+    go first, the latest message and what follows stay, and nothing is raised for the cap."""
     full_turn = [message for message in messages if message.get("role") in {"user", "assistant", "tool"}]
     closing = closing or _closing_instruction(full_turn)
     quoted = "\n\n".join(_quoted_rows(member, messages))
@@ -510,10 +521,12 @@ def render(
 
     system = _system_text(member, messages, context or [], lessons, notes, light)
     turn, trimmed = full_turn, False
+    measure = lambda kept, cut: len(prompt_with({}, kept, cut))  # noqa: E731
+    cap = DEFAULT_HISTORY_TOKENS if history_tokens is None else history_tokens
+    turn, trimmed = _fit_turn(full_turn, 0, cap * CHARS_PER_TOKEN, measure, strict=False)
     if context_tokens is not None:
-        turn, trimmed = _fit_turn(
-            full_turn, len(system), budget_chars(context_tokens), lambda kept, cut: len(prompt_with({}, kept, cut))
-        )
+        turn, more = _fit_turn(turn, len(system), budget_chars(context_tokens), measure)
+        trimmed = trimmed or more
     verdicts, pictures = _latest_pictures(turn)
 
     # Without a picture to send, nothing differs from before D72 except the note of one that was too large.

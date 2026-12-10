@@ -78,6 +78,7 @@ _ENGINE_KEYS = frozenset(
         "light",
         "router",
         "context_tokens",
+        "history_tokens",
         "format",
         "pictures",
     }
@@ -135,6 +136,9 @@ class Engine:
     # from OpenRouter's model list). None is "not said": a local model is then taken to have DEFAULT_LOCAL_CONTEXT_TOKENS, any other
     # engine none (`context_limit`). Only an `anthropic-compatible` entry may set it.
     context_tokens: int | None = None
+    # D325. How many tokens of conversation one turn on this engine re-reads at most (None: transcript.DEFAULT_HISTORY_TOKENS).
+    # Any kind of entry may say it; the engine's own smaller context (D121) still wins.
+    history_tokens: int | None = None
     # D273. What the endpoint speaks: "anthropic" (the default: the CLI's Messages format goes straight through) or "openai"
     # (Chat Completions: the loopback hop translates, openai_bridge.py). Only an `anthropic-compatible` entry may say it.
     format: str = "anthropic"  # D277: "gemini-live" is Google's Live WebSocket (gemini_live.py), for the Live ids in GEMINI_LIVE_MODELS only
@@ -356,6 +360,8 @@ def first_answer_limit(engine: Engine) -> float | None:
 MIN_CONTEXT_TOKENS = 2048
 MAX_CONTEXT_TOKENS = 4_000_000
 DEFAULT_LOCAL_CONTEXT_TOKENS = 32768
+MIN_HISTORY_TOKENS = 4000  # D325
+MAX_HISTORY_TOKENS = 1_000_000
 
 
 def context_limit(engine: Engine) -> int | None:
@@ -722,6 +728,15 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
     elif context_tokens is not None and kind != COMPATIBLE_KIND:
         problems.append(f"{where}: `context_tokens` is only for an `{COMPATIBLE_KIND}` engine")
 
+    history_tokens = entry.get("history_tokens")
+    if history_tokens is not None and (
+        isinstance(history_tokens, bool) or not isinstance(history_tokens, int)
+        or not MIN_HISTORY_TOKENS <= history_tokens <= MAX_HISTORY_TOKENS
+    ):
+        problems.append(
+            f"{where}: `history_tokens` must be a whole number from {MIN_HISTORY_TOKENS} to {MAX_HISTORY_TOKENS}, not {history_tokens!r}"
+        )
+
     wire = entry.get("format", "anthropic")
     if wire not in FORMATS:
         problems.append(f"{where}: `format` must be one of {', '.join(FORMATS)}")
@@ -830,6 +845,7 @@ def _parse_engine(engine_id: str, entry: Any, problems: list[str], strict_guards
         light=light if _is_bool(light) else None,
         router=router is True,
         context_tokens=context_tokens if isinstance(context_tokens, int) and not isinstance(context_tokens, bool) else None,
+        history_tokens=history_tokens if isinstance(history_tokens, int) and not isinstance(history_tokens, bool) else None,
         format=wire if wire in FORMATS else "anthropic",
         refused_free=bool(guard_problems) and not path_refused,
         refused_path=path_refused,

@@ -585,7 +585,7 @@ class Router:
             sub = dataclasses.replace(run, messages=[*run.messages, *produced], tools=tools)
             stream = run_segment(
                 sub, member, notes, attempt, announce=False, extra_notes=tuple(attempt_notes),
-                light=is_light(engine), context_tokens=context_limit(engine),
+                light=is_light(engine), context_tokens=context_limit(engine), history_tokens=engine.history_tokens,
                 claude_choice=claude_choice_for(member.id, self.config) if self.adapters[key].key == "claude-code" else None,
             )
             held: dict | None = None
