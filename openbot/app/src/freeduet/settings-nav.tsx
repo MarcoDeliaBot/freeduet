@@ -5,10 +5,10 @@ import type { MessageId } from "./i18n/catalogs";
 import { useT } from "./i18n/provider";
 import {
   ENGINES_ITEM,
-  type SettingsHomeItem,
   SETTINGS_HOME_GROUPS,
   SETTINGS_HOME_LABELS,
   SETTINGS_HOME_TITLES,
+  type SettingsHomeItem,
 } from "./settings-home";
 import "./light/tokens.css";
 import "./settings-nav.css";
@@ -65,7 +65,8 @@ export function SettingsNav({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const inRouter = Boolean(useRouter({ warn: false }));
+  const router = useRouter({ warn: false });
+  const inRouter = Boolean(router);
   const current = currentSettingsRoute(pathname, isAdmin);
   const folded = layout === "fold";
   const textOf = (item: SettingsHomeItem) => {
@@ -126,24 +127,32 @@ export function SettingsNav({
               const here = !item.hash && to === current;
               const key = `${to}#${item.hash ?? ""}`;
               const label = textOf(item);
-              return inRouter ? (
-                <Link
-                  // The router would mark every row that points at the page; only the row of the page itself is current.
-                  activeProps={{}}
-                  aria-current={here ? "page" : undefined}
-                  className="fds-link"
-                  hash={item.hash}
-                  key={key}
-                  to={item.to}
-                >
-                  {label}
-                </Link>
-              ) : (
+              const href = `${to}${item.hash ? `#${item.hash}` : ""}`;
+              // A plain anchor that navigates through the router: the router's own Link marks every row that
+              // points at the page as current, and here only the row of the page itself is.
+              return (
                 <a
                   aria-current={here ? "page" : undefined}
                   className="fds-link"
-                  href={to}
+                  href={href}
                   key={key}
+                  onClick={(event) => {
+                    if (
+                      !router ||
+                      event.defaultPrevented ||
+                      event.button !== 0 ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    event.preventDefault();
+                    void router.navigate({
+                      to: item.to,
+                      ...(item.hash ? { hash: item.hash } : {}),
+                    });
+                  }}
                 >
                   {label}
                 </a>

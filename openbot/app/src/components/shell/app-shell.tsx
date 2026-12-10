@@ -10,13 +10,13 @@ import {
 } from "react";
 import { AttentionNotifier } from "@/components/bot-profile/attention";
 import { SelfHostBanner } from "@/components/layout/self-host-banner";
-import { useWideBand, useWideBandOfWindow } from "@/freeduet/wide/band";
 import {
   isSettingsPath,
   SettingsFrameProvider,
   usesSettingsFrame,
 } from "@/freeduet/settings-mode";
 import { SettingsNav } from "@/freeduet/settings-nav";
+import { useWideBand, useWideBandOfWindow } from "@/freeduet/wide/band";
 import { WideFrame, WideTopBar } from "@/freeduet/wide/frame";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { useChannelEvents } from "@/lib/channels/use-channel-events";

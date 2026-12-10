@@ -250,3 +250,18 @@
 .fdf .fde-badge {
   font-size: 0.875rem;
 }
+.fdf-h2 {
+  margin: 0;
+  color: var(--fdf-ink);
+  font-size: 21px;
+  font-weight: 700;
+}
+/* Cards: white, a 1 px line, 14 px corners. */
+.fdf [class*="rounded-lg"][class*="border"] {
+  border-color: var(--fdf-line);
+  border-radius: 14px;
+}
+/* The team dashboard's own title repeats the frame's heading. */
+.fdf .fd-td-title {
+  display: none;
+}

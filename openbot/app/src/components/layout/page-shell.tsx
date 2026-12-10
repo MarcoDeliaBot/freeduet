@@ -209,12 +209,17 @@ export function PageSection({
   description?: React.ReactNode;
   title?: string;
 }) {
+  const framed = useSettingsFrame();
   return (
     <section className={cn("mt-12", className)}>
       {title ? (
         <div className="flex min-h-8 flex-row items-center justify-between gap-4">
-          {/* Section headers recede so the rows lead (parity-spec 2.3): the sub size, not bold. */}
-          <h2 className="type-sub font-medium text-muted-foreground">
+          {/* Section headers recede so the rows lead (parity-spec 2.3): the sub size, not bold. In the settings frame (D319) they are the frame's card heading. */}
+          <h2
+            className={
+              framed ? "fdf-h2" : "type-sub font-medium text-muted-foreground"
+            }
+          >
             {title}
           </h2>
           {action}

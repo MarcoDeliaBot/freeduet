@@ -179,8 +179,6 @@ const enginesUsage = {
 /** Lists the pages map over: an empty list, not an empty object. */
 const LISTS = new Set([
   "/api/channels",
-  "/api/routines",
-  "/api/plugins/mail-rules",
   "/api/identity/links",
   "/api/identity/providers",
   "/api/openduet/tasks",
@@ -193,7 +191,9 @@ const LISTS = new Set([
 
 const answer = (path: string): unknown => {
   if (path === "/api/me") return { user, remote: false };
-  if (path === "/api/agents") return agents;
+  if (path === "/api/agents") return { agents };
+  if (path === "/api/bots/attention") return { bots: [] };
+  if (path === "/api/plugins/mail-rules") return { rules: [] };
   if (path === "/api/capabilities") return { authProviders: [] };
   if (path === "/api/plugins")
     return {
