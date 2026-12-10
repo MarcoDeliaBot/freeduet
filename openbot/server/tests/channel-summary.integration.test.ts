@@ -316,6 +316,52 @@ describe("naming a claimed conversation", () => {
     expect(row?.summaryAt).toBeInstanceOf(Date);
   });
 
+  test("D324: the owner's language reaches the titler", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+    const seen: (string | null | undefined)[] = [];
+    const asked: string[] = [];
+
+    await summariseClaimedChannels({
+      ...options({
+        title: async (_excerpt, language) => {
+          seen.push(language);
+          return "Revisione del registro";
+        },
+      }),
+      personLanguage: async (userId) => {
+        asked.push(userId);
+        return "Italian";
+      },
+    });
+
+    expect(seen).toEqual(["Italian"]);
+    expect(asked).toEqual([owner.id]);
+  });
+
+  test("D324: a failed language read still names the conversation, with no language", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+    const seen: (string | null | undefined)[] = [];
+
+    const report = await summariseClaimedChannels({
+      ...options({
+        title: async (_excerpt, language) => {
+          seen.push(language);
+          return "Travel receipt rules";
+        },
+      }),
+      personLanguage: async () => {
+        throw new Error("no database");
+      },
+    });
+
+    expect(report.written).toContain(channel.id);
+    expect(seen).toEqual([null]);
+  });
+
   test("titles a routine-opened channel from the instruction, not the firing frame", async () => {
     const owner = await createUser();
     const channel = await createUsedChannel(owner);

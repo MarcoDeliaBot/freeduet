@@ -212,4 +212,33 @@ describe("an Anthropic key", () => {
     expect(String(sent[0]?.system)).toContain(rule);
     expect(JSON.stringify(sent[1]?.messages)).toContain(rule);
   });
+
+  test("D324: told the person's language, both request bodies say so; the D323 rule is only the fallback", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body ?? "{}")));
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Revisione del registro" }],
+          choices: [{ message: { content: "Revisione del registro" } }],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    for (const provider of ["anthropic", "openai"] as const)
+      await createChannelTitler({
+        provider,
+        model: "m",
+        resolveApiKey: async () => "k",
+        environment: {},
+        fetchImpl,
+      })("Asked: review the daily team log", "Italian");
+
+    expect(String(sent[0]?.system)).toContain("Write the title in Italian.");
+    expect(JSON.stringify(sent[1]?.messages)).toContain(
+      "Write the title in Italian.",
+    );
+    expect(String(sent[0]?.system)).not.toContain(
+      "in the language the conversation is written in",
+    );
+  });
 });

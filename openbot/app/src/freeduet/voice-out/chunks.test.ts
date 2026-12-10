@@ -40,6 +40,52 @@ describe("guessLanguage", () => {
       ]),
     ).toBe("en");
   });
+  test("D324: the Italian sentence the Listen button read in Portuguese is Italian", () => {
+    const sentence =
+      "Prossimo passo: Dimmi se vuoi che passi a Sofia una spiegazione passo passo, o quale uso approfondire (gaming, intelligenza artificiale, montaggio video).";
+    const all = ["en", "it", "es", "fr", "pt"];
+    expect(guessLanguage(sentence, all)).toBe("it");
+    expect(guessLanguage(sentence, all, "en")).toBe("it");
+    const chunks = speakableChunks(`Ecco come funziona.\n\n${sentence}`, {
+      languages: all,
+      appLanguage: "it",
+    });
+    expect(chunks.every((c) => c.lang === "it")).toBe(true);
+  });
+  test("D324: a word shared by two languages gives no point", () => {
+    expect(guessLanguage("a o se e", ["it", "pt", "es"])).toBeNull();
+  });
+  test("D324: a different language needs a lead of two over the current one", () => {
+    // One English word (the) against an Italian current language: no switch.
+    expect(guessLanguage("the casa", ["en", "it"], "it")).toBeNull();
+    expect(guessLanguage("the weather is very nice", ["en", "it"], "it")).toBe(
+      "en",
+    );
+  });
+  test("D324: a clearly Portuguese sentence is still Portuguese", () => {
+    const all = ["en", "it", "es", "fr", "pt"];
+    const sentence = "Eu não sei onde está o meu livro, você pode me ajudar?";
+    expect(guessLanguage(sentence, all)).toBe("pt");
+    expect(guessLanguage(sentence, all, "it")).toBe("pt");
+  });
+  test("D324: English, Spanish and French sentences are still found", () => {
+    const all = ["en", "it", "es", "fr", "pt"];
+    expect(guessLanguage("Can you tell me what this is about?", all)).toBe(
+      "en",
+    );
+    expect(
+      guessLanguage(
+        "No sé dónde está el libro, pero quiero que me ayudes.",
+        all,
+      ),
+    ).toBe("es");
+    expect(
+      guessLanguage(
+        "Je ne sais pas où est mon livre, vous pouvez m'aider ?",
+        all,
+      ),
+    ).toBe("fr");
+  });
   test("no clear winner is null", () => {
     expect(guessLanguage("Okay", ["en", "it"])).toBeNull();
     expect(guessLanguage("12345", ["en", "it"])).toBeNull();
@@ -76,6 +122,15 @@ describe("speakableChunks", () => {
     expect(chunks.length).toBeGreaterThan(2);
     for (const chunk of chunks)
       expect(chunk.text.length).toBeLessThanOrEqual(600);
+  });
+
+  test("D324: a short Italian reply after an Italian app language stays Italian", () => {
+    const all = ["en", "it", "es", "fr", "pt"];
+    const chunks = speakableChunks("Sì, a dopo. Va bene, se vuoi.", {
+      languages: all,
+      appLanguage: "it",
+    });
+    expect(chunks.every((c) => c.lang === "it")).toBe(true);
   });
 
   test("a very long sentence is cut", () => {
