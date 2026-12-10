@@ -188,7 +188,8 @@ describe("an Anthropic key", () => {
   });
 
   test("both request bodies tell the model to write in the conversation's language", async () => {
-    const rule = "Write the title in the language the conversation is written in.";
+    const rule =
+      "Write the title in the language the conversation is written in.";
     const sent: Record<string, unknown>[] = [];
     const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
       sent.push(JSON.parse(String(init?.body ?? "{}")));
@@ -211,5 +212,4 @@ describe("an Anthropic key", () => {
     expect(String(sent[0]?.system)).toContain(rule);
     expect(JSON.stringify(sent[1]?.messages)).toContain(rule);
   });
-
 });
