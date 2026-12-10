@@ -45,10 +45,11 @@ const EXTENT: Record<string, [number, number, number, number]> = {
   kai: [31.06, 14, 188.94, 209],
   lumi: [31.06, 14, 188.94, 209],
   dax: [31.06, 14, 188.94, 209],
+  sofia: [31.06, 14, 188.94, 209],
 };
 const STROKE = 3;
 /** The drawings, so that a changed drawing makes the table above be measured again. */
-const ART_SHA1 = "4f27e4d09cfdfbb7463543576f096ce23c4e82af";
+const ART_SHA1 = "5f7e66bb956fc5a54a486dc4808db3dfd47c5638";
 
 test("the art is the one the extents were measured on", () => {
   expect(Object.keys(EXTENT).sort()).toEqual(Object.keys(drawn.team).sort());
@@ -57,7 +58,7 @@ test("the art is the one the extents were measured on", () => {
   ).toBe(ART_SHA1);
 });
 
-test("the seventeen faces are the drawings, each with its own clip, and not the round bubble", () => {
+test("the eighteen faces are the drawings, each with its own clip, and not the round bubble", () => {
   const view = render(<MascotSprite />);
   for (const key of Object.keys(drawn.team)) {
     const symbol = view.container.querySelector(

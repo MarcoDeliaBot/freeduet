@@ -145,6 +145,7 @@ const MEMBER_COLOUR: Readonly<Record<string, string>> = {
   kai: "#e0603a",
   lumi: "#c04fb0",
   dax: "#3a4a6b",
+  sofia: "#9c3f6e",
 };
 
 export function memberColour(agentId: string): string {
