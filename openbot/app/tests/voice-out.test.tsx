@@ -7,9 +7,9 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { replyToReadAloud } from "@/freeduet/voice-out/auto-read";
+import { resetVoiceStatus } from "@/freeduet/voice-out/use-voice-out";
 import { LocalVoiceControl } from "@/freeduet/voice-out/local-voice-control";
 import {
   type AudioLike,
@@ -173,19 +173,15 @@ afterEach(() => {
   (globalThis as { Audio?: unknown }).Audio = realAudio;
 });
 
-const view = () =>
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocalVoiceControl
-        playKey="m1"
-        reply="Hello there. Ciao a tutti, come stai oggi?"
-      />
-    </QueryClientProvider>,
+const view = () => {
+  resetVoiceStatus();
+  return render(
+    <LocalVoiceControl
+      playKey="m1"
+      reply="Hello there. Ciao a tutti, come stai oggi?"
+    />,
   );
+};
 
 test("the listen control is hidden while the voice is off", async () => {
   voiceOn = false;
