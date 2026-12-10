@@ -5,7 +5,7 @@ import type { T } from "./provider";
  * The title a member shows (D266, D271). A shipped member that still holds its shipped title reads in
  * the app's language; any other title is shown exactly as it is stored.
  *
- * "Shipped" is decided here and nowhere else: the sixteen ids of `openbot/examples/freeduet/agents.yaml`,
+ * "Shipped" is decided here and nowhere else: the ids of `openbot/examples/freeduet/agents.yaml`,
  * each with the English titles it has shipped with. `titles` lists every shipped title the id has had,
  * because a team seeded before a title changed keeps the old one until somebody edits it, and that one is
  * translated too. A member the person made has an `agent_` id and is never in this list. A title that
@@ -34,6 +34,7 @@ const SHIPPED: Readonly<
   gamedev: { key: "member.title.gamedev", titles: ["Game and app developer"] },
   designer: { key: "member.title.designer", titles: ["Graphic designer"] },
   markets: { key: "member.title.markets", titles: ["Markets analyst"] },
+  teacher: { key: "member.title.teacher", titles: ["Teacher"] },
 };
 
 /**

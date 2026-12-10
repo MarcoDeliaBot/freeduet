@@ -64,8 +64,8 @@ describe("hub grants (D14)", () => {
       .filter((id) => id !== iris);
     const grants = hubGrants(tenantPackage);
 
-    expect(members.length).toBe(16);
-    expect(grants.length).toBe(32);
+    expect(members.length).toBe(17);
+    expect(grants.length).toBe(34);
     // Mark, Cam, Rex, Ada, Kai and Lumi, added after v0.1, are wired like every other member: nothing names them but the package.
     expect(members).toContain("marketer");
     expect(members).toContain("video");
@@ -75,6 +75,8 @@ describe("hub grants (D14)", () => {
     expect(members).toContain("designer");
     // Dax (D309) is wired the same way.
     expect(members).toContain("markets");
+    // Sofia (D320) is wired the same way.
+    expect(members).toContain("teacher");
     for (const member of members) {
       expect(grants).toContainEqual({ agentId: iris, ref: member });
       expect(grants).toContainEqual({ agentId: member, ref: iris });

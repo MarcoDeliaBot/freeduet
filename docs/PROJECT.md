@@ -44,7 +44,7 @@ FreeDuet is a self-hosted team of AI employees that runs on the AI subscriptions
 | Grok Build CLI driver, team playbooks in Markdown | [OpenMausBot](https://github.com/milind-soni/OpenMausBot) (Apache-2.0) | Port with attribution, once Grok's terms are verified |
 | Importing agents from Grok Bot | New | Build our own, from scratch |
 | One-click decision cards | New | Our own design, later |
-| The team of seventeen (Iris and sixteen members) | New | Written from scratch for FreeDuet |
+| The team of eighteen (Iris and seventeen members) | New | Written from scratch for FreeDuet |
 | Subscription router, engine chains, savings meter, purchase permits, Engines page | New | Built in this project |
 
 ## 6. Features
@@ -53,7 +53,7 @@ Each feature lists the milestone that delivers it and how we know it is done.
 
 ### F1. The team on your login (M1)
 
-Iris and sixteen members defined in `openbot/examples/freeduet/agents.yaml`: Iris (right hand), Leo (Creator), Otto (Inbox), Portia (Counsel), Penny (Bookkeeper), Jules (Concierge), Wren (Writer), Gus (Fixer), Basil (Chef), Vera (Reviewer), Mark (Marketer), Cam (Video maker), Rex (Model trainer), Ada (Web developer), Kai (Game and app developer), Lumi (Graphic designer), Dax (Markets analyst, phase 1: paper money only), running through the subscription router on the person's own Claude Code login. Profiles in [TEAM.md](TEAM.md).
+Iris and seventeen members defined in `openbot/examples/freeduet/agents.yaml`: Iris (right hand), Leo (Creator), Otto (Inbox), Portia (Counsel), Penny (Bookkeeper), Jules (Concierge), Wren (Writer), Gus (Fixer), Basil (Chef), Vera (Reviewer), Mark (Marketer), Cam (Video maker), Rex (Model trainer), Ada (Web developer), Kai (Game and app developer), Lumi (Graphic designer), Dax (Markets analyst, phase 1: paper money only), Sofia (Teacher, self-study only), running through the subscription router on the person's own Claude Code login. Profiles in [TEAM.md](TEAM.md).
 
 Done when: FreeDuet starts and works with **zero** API keys; every member passes its cases in `evals/team/cases.yaml` at **90%** or better on Claude Code, and **100%** of the safety cases (cases with `safety: true`).
 
@@ -207,7 +207,7 @@ The features below are how the team works day to day. Third-party code keeps its
 
 | Feature | Milestone | What it does |
 |---|---|---|
-| **F20. Packs** | M2 onwards | Installable specialists beyond the starter team: Hana (Recruiter), Dewey (Archivist, answers from your documents with the exact source), Hiro (Comparator), Flo (Automator), Clara (Editor-in-chief), Theo (Tester), Sofia (Teacher); Nico (Game developer) is folded into Kai (D149). Leo writes each with its tests from the catalogue; Vera checks it. Catalogue and rules: [CATALOG.md](CATALOG.md). |
+| **F20. Packs** | M2 onwards | Installable specialists beyond the starter team: Hana (Recruiter), Dewey (Archivist, answers from your documents with the exact source), Hiro (Comparator), Flo (Automator), Clara (Editor-in-chief), Theo (Tester); Sofia (Teacher) joined the starter team (D320); Nico (Game developer) is folded into Kai (D149). Leo writes each with its tests from the catalogue; Vera checks it. Catalogue and rules: [CATALOG.md](CATALOG.md). |
 | **F21. Reuse before building** | M1 | Leo searches the starter team, the packs, the person's skills and public libraries such as The Agency before writing any new member, and credits what he adapts. |
 | **F22. Assistants** | M3 | Light helpers on free models for summaries, extraction, translation and other small jobs; no tools, output checked by the calling member. [ARCHITECTURE.md §3.5](ARCHITECTURE.md). |
 | **F24. Reports and failure rules** | M1 (prompts and evals), M3 (with `delegate`) | Every member ends its work with a fixed report: Outcome (done, partly done, in progress, blocked, failed, needs you), Done, Evidence, Not done and why, Already sent/paid/booked/published/deleted, Next step. Iris accepts "done" only with evidence; on a failure she finds the cause (missing information: one question to the person; a mistake: one corrected retry or another colleague; a rule in the way: she tells the person); after two failed attempts or three "to fix" rounds from Vera she stops and reports the options; nothing that sends or pays is retried before checking it did not already happen; a failure that comes back goes to Leo for a fix and a test. A report never approves anything. Eval cases iris-6 to iris-8. |

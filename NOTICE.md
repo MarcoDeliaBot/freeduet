@@ -235,6 +235,17 @@ The licences above were read on 3 December 2026 from the projects' own pages and
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0, © 2026 Abhishek Barali and contributors | 79 game-development skills and their router, installed unmodified at a pinned commit for the game-development role of the catalogue (Kai, D149). Its LICENSE and NOTICE files ship with it. |
 | [ai-continuity](https://github.com/MarcoDeliaBot/ai-continuity) | MIT, © 2026 Marco D'Elia | The checkpoint schema (objective, constraints, completed, decisions, in_progress, changed_files, verification, blockers, next_steps; phases planned, in-progress, blocked, complete) and the `.ai/handoff/<run>/history/*.json` layout, for the whiteboard file in a member's computer (D248). Our own small writer and reader; no script of theirs is carried |
 
+## Ideas adapted for Sofia's skills (D320)
+
+Sofia, the teacher, holds four skills. The text of each is written for FreeDuet and no file of the projects below is copied; three take an idea from a project that is MIT licensed, and the licences were read in each project's own LICENSE file on 10 December 2026.
+
+| Skill | Idea taken from | License |
+|---|---|---|
+| `mastery-tutor` | [sanyuan0704/sanyuan-skills](https://github.com/sanyuan0704/sanyuan-skills), the `sigma` skill: diagnose, ask, advance only on mastery, a learner profile and a session file for each topic | MIT, Copyright (c) 2025 sanyuan0704 |
+| `spaced-review` | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent), the `memento-flashcards` skill: cards kept in files, free-text answers graded by the tutor, a next review date | MIT, Copyright (c) 2025 Nous Research |
+| `blind-spots` | [RoundTable02/tutor-skills](https://github.com/RoundTable02/tutor-skills): one file for each area with the attempts, the correct answers and notes on the errors | MIT, Copyright (c) 2026 tak |
+| `language-tutor` | Written for FreeDuet from the general idea of a language tutor. Two public language-tutor skills were looked at, and no text was taken from them, because no licence could be read in either (one repository has no licence file, the other could not be read) | None needed |
+
 ## Team prompts
 
 The starter team's prompts, all test cases and the documentation were written from scratch for this project. Pack members adapted from a public library name their source and license in their own description.
