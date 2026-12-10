@@ -17,7 +17,8 @@ export type MascotId =
   | "gus"
   | "basil"
   | "vera"
-  | "leo";
+  | "leo"
+  | "dax";
 
 export type TeamCategory = "all" | "daily" | "studio" | "support";
 
@@ -63,6 +64,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
   { id: "basil", category: "support", accent: "#8DD46E", tint: "#F0FAEC", deep: "#3B8224", status: "out" },
   { id: "vera", category: "support", accent: "#5F8EF0", tint: "#EFF4FE", deep: "#2454BE", status: "out" },
   { id: "leo", category: "studio", accent: "#F5AE4E", tint: "#FFF6E8", deep: "#AE6B12", status: "out" },
+  { id: "dax", category: "daily", accent: "#3A4A6B", tint: "#EEF1F7", deep: "#2B3955", status: "main" },
 ];
 
 /** Text keys: demo.<id>.label|prompt|iris|desk|reply|done|gate_title|gate_action|d1l|d1v|d2l|d2v|approved */
