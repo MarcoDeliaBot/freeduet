@@ -244,7 +244,7 @@ export function engineLines(
       tone:
         pill.tone === "green"
           ? "ready"
-          : pill.tone === "blue" || pill.tone === "neutral"
+          : engine.state === "unknown" || engine.state === "checking"
             ? "idle"
             : "wait",
     };

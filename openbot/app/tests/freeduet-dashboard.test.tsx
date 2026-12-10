@@ -321,7 +321,9 @@ test("the engine dot follows the same state grouping as the engine word", () => 
   expect(dot("ready")).toBe("ready");
   expect(dot("degraded")).toBe("ready");
   expect(dot("signed_out")).toBe("wait");
+  expect(dot("limited")).toBe("wait");
   expect(dot("checking")).toBe("idle");
+  expect(dot("unknown")).toBe("idle");
 });
 
 test("the savings card writes its money and its tokens in the person's language", () => {
