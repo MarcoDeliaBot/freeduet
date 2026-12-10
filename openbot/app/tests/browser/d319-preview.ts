@@ -281,9 +281,11 @@ for (const [width, height, name, touch] of [
     if (SETTINGS_LABELS.has(label)) {
       const box = await page.evaluate(() => {
         const h1 = document.querySelector(".fdf h1");
-        const card = document.querySelector(
-          ".fdf [class*='rounded'][class*='border'], .fdf .fde-card, .fdf .fd-dash-kpis > *, .fdf .fdh-group, .fdf .fd-td-seg",
-        );
+        const card = [
+          ...document.querySelectorAll(
+            ".fdf [class*='rounded'][class*='border'], .fdf .fde-card, .fdf .fd-dash-kpis > *, .fdf .fdh-group, .fdf .fd-td-seg",
+          ),
+        ].find((element) => !element.matches("button, a, [role='button']"));
         return {
           h1Top: h1?.getBoundingClientRect().top ?? null,
           h1Left: h1?.getBoundingClientRect().left ?? null,

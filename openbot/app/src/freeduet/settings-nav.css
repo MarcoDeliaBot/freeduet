@@ -276,3 +276,8 @@
 .fdf .fdl-head-row {
   align-items: flex-start;
 }
+.fdf .fdh {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
