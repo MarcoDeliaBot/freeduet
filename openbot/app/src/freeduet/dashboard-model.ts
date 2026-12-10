@@ -242,9 +242,9 @@ export function engineLines(
       note: `${pill.label}${firstNote}`,
       value,
       tone:
-        engine.state === "ready"
+        pill.tone === "green"
           ? "ready"
-          : engine.state === "unknown" || engine.state === "checking"
+          : pill.tone === "blue" || pill.tone === "neutral"
             ? "idle"
             : "wait",
     };
