@@ -5,7 +5,7 @@ import { parse } from "yaml";
 
 /**
  * D320: Sofia, the teacher, as the package writes her. The text part only: her prompt says what she never does, her
- * four skills are in the file and credited, the team lists name her, and she has no voice reply and no drawing yet.
+ * four skills are in the file and credited, the team lists name her, the app may read her replies aloud with a local voice (D321), and she has no drawing yet.
  */
 
 const root = join(import.meta.dir, "../..");
@@ -67,12 +67,13 @@ describe("Sofia's prompt", () => {
     expect(sofia).toContain("do not ask for their age");
   });
 
-  test("she keeps speaking turns short and never pretends to have a voice", () => {
+  test("she keeps speaking turns short and never promises a voice she cannot see (D321)", () => {
     expect(sofia).toContain(
       "one question at a time and one correction at a time",
     );
-    expect(sofia).toContain("You have no voice of your own yet");
-    expect(sofia).toContain("never say or imply that you speak");
+    expect(sofia).toContain("you cannot know whether it is on");
+    expect(sofia).toContain("never promise that they will hear you");
+    expect(sofia).toContain("You never hear the person's voice");
   });
 });
 

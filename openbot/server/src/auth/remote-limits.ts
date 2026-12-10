@@ -317,6 +317,8 @@ export const LEDGER: readonly LedgerEntry[] = [
   // D162: the build label is read-only and holds no secret, so a phone session sees it too.
   ...allowed("build", "GET /api/freeduet/build"),
   ...refused("build", "ALL /api/freeduet/build/*"),
+  // D321: the local voice is the person's own machine's speech server; a paired phone does not reach it (a decision to widen, not a default).
+  ...refused("voice", "ALL /api/freeduet/voice/*"),
   // D168: who is working and on what is read-only, narrowed to the person, with no argument or secret.
   ...allowed("work-status", "GET /api/freeduet/work-status"),
   ...refused("work-status", "ALL /api/freeduet/work-status/*"),

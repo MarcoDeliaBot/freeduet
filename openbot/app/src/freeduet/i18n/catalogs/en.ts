@@ -369,6 +369,8 @@ export const EN = {
   "chat.loadingConversation": "Loading this conversation",
   "chat.readAloud": "Read aloud",
   "chat.stopReading": "Stop reading",
+  "chat.listen": "Listen",
+  "chat.stopListening": "Stop listening",
   "chat.thinking": "Thinking",
   "chat.queued": "Queued",
   "chat.removeQueued": "Remove queued message: {what}",

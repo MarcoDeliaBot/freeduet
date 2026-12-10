@@ -337,6 +337,8 @@ export const zh: Catalog<typeof EN> = {
   "chat.loadingConversation": "正在加载这段对话",
   "chat.readAloud": "朗读",
   "chat.stopReading": "停止朗读",
+  "chat.listen": "收听",
+  "chat.stopListening": "停止收听",
   "chat.thinking": "正在思考",
   "chat.queued": "已排队",
   "chat.removeQueued": "移除排队中的消息：{what}",

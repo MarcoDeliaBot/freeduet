@@ -246,6 +246,15 @@ Sofia, the teacher, holds four skills. The text of each is written for FreeDuet 
 | `blind-spots` | [RoundTable02/tutor-skills](https://github.com/RoundTable02/tutor-skills): one file for each area with the attempts, the correct answers and notes on the errors | MIT, Copyright (c) 2026 tak |
 | `language-tutor` | Written for FreeDuet from the general idea of a language tutor. Two public language-tutor skills were looked at, and no text was taken from them, because no licence could be read in either (one repository has no licence file, the other could not be read) | None needed |
 
+## A local voice, referenced and not bundled (D321)
+
+FreeDuet can read a member's reply aloud through any speech server in the OpenAI format that the person runs on their own machine or home network (`docs/VOICE.md`). We ship no speech code and no model. The reference server and model are named in the guide; the person pulls them from their own sources.
+
+| Component | License | Shipped by FreeDuet? |
+|---|---|---|
+| [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | Apache-2.0 | No. Referenced in `docs/VOICE.md`; the person runs the image. |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), the voice model | Apache-2.0 | No. The image downloads it. |
+
 ## Team prompts
 
 The starter team's prompts, all test cases and the documentation were written from scratch for this project. Pack members adapted from a public library name their source and license in their own description.

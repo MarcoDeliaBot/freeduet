@@ -376,6 +376,8 @@ export const ko: Catalog<typeof EN> = {
   "chat.loadingConversation": "이 대화를 불러오는 중",
   "chat.readAloud": "소리 내어 읽기",
   "chat.stopReading": "읽기 멈추기",
+  "chat.listen": "듣기",
+  "chat.stopListening": "듣기 중지",
   "chat.thinking": "생각하는 중",
   "chat.queued": "대기열에 있음",
   "chat.removeQueued": "대기 중인 메시지 삭제: {what}",

@@ -385,6 +385,8 @@ export const es: Catalog<typeof EN> = {
   "chat.loadingConversation": "Cargando esta conversación",
   "chat.readAloud": "Leer en voz alta",
   "chat.stopReading": "Dejar de leer",
+  "chat.listen": "Escuchar",
+  "chat.stopListening": "Dejar de escuchar",
   "chat.thinking": "Pensando",
   "chat.queued": "En cola",
   "chat.removeQueued": "Quitar el mensaje en cola: {what}",

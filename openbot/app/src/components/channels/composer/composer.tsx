@@ -66,6 +66,7 @@ import { type RejectedFile, RejectedFiles } from "./rejected-files";
 import { PLACEHOLDER_COMMANDS } from "./sources";
 import { type AgentOption, buildTriggers } from "./triggers";
 import { useDictation } from "./use-dictation";
+import { voicePlayer } from "@/freeduet/voice-out/player";
 import { VoiceSheet } from "./voice-sheet";
 import { useT } from "@/freeduet/i18n/provider";
 
@@ -395,6 +396,11 @@ export function Composer({
     },
     disabled || voiceCall?.active === true,
   );
+  // D321: nothing is read aloud while the microphone is open (dictation or a call).
+  const micOpen = dictation.busy || voiceCall?.active === true;
+  useEffect(() => {
+    voicePlayer.setMicOpen(micOpen);
+  }, [micOpen]);
   // A quiet stop with nothing said leaves a hint on the sheet, so it stays until the person acts.
   if (voiceSheet && !dictation.busy && !dictation.state.notice)
     setVoiceSheet(false);

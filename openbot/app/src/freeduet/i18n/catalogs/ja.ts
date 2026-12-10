@@ -391,6 +391,8 @@ export const ja: Catalog<typeof EN> = {
   "chat.loadingConversation": "この会話を読み込んでいます",
   "chat.readAloud": "読み上げる",
   "chat.stopReading": "読み上げを止める",
+  "chat.listen": "聞く",
+  "chat.stopListening": "聞くのをやめる",
   "chat.thinking": "考え中",
   "chat.queued": "キュー待ち",
   "chat.removeQueued": "キュー待ちのメッセージを削除：{what}",

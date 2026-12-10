@@ -388,6 +388,8 @@ export const de: Catalog<typeof EN> = {
   "chat.loadingConversation": "Diese Unterhaltung wird geladen",
   "chat.readAloud": "Vorlesen",
   "chat.stopReading": "Vorlesen beenden",
+  "chat.listen": "Anhören",
+  "chat.stopListening": "Anhören beenden",
   "chat.thinking": "Denkt nach",
   "chat.queued": "Eingereiht",
   "chat.removeQueued": "Eingereihte Nachricht entfernen: {what}",

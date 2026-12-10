@@ -9,6 +9,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 ### Added
 
 - **Sofia, the teacher, joins the team: the text part (D320).** Teaches any subject and tutors languages, with four skills (mastery tutor, language tutor, spaced review, blind spots) and her own files; self-study only, adults only, no official grades. No mascot, site or voice reply yet. Not run live.
+- **A member's reply read aloud with a local voice (D321).** A "Listen" button under a reply, and automatic reading after a dictated message, through a speech server on the person's own machine or home network (`docs/VOICE.md`). Off by default; no cloud voice. Not run live.
 - **A local model as a member (D308, PR #822).** A member can run on a local server in the OpenAI format through the `llamacpp` card (keyless, on this machine); two turns of the writer ran on it on 8 December 2026 (the maintainer's PC under WSL2). Not run live beyond those turns.
 - **Dax, the markets member, phase 1 (D309, PR #824).** A paper-money member with his own ledger and three tools; no tool places a real order. Not run live.
 - **Native Windows, phase 4b, first slice (D310, PR #823).** A browser-only computer for each member on a PC with no Docker. Not run on a real PC.

@@ -397,6 +397,8 @@ export const ru: Catalog<typeof EN> = {
   "chat.loadingConversation": "Загружаем этот разговор",
   "chat.readAloud": "Прочитать вслух",
   "chat.stopReading": "Остановить чтение",
+  "chat.listen": "Слушать",
+  "chat.stopListening": "Остановить прослушивание",
   "chat.thinking": "Думает",
   "chat.queued": "В очереди",
   "chat.removeQueued": "Убрать сообщение из очереди: {what}",

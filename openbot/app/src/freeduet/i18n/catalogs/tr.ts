@@ -362,6 +362,8 @@ export const tr: Catalog<typeof EN> = {
   "chat.loadingConversation": "Bu konuşma yükleniyor",
   "chat.readAloud": "Sesli oku",
   "chat.stopReading": "Okumayı durdur",
+  "chat.listen": "Dinle",
+  "chat.stopListening": "Dinlemeyi durdur",
   "chat.thinking": "Düşünüyor",
   "chat.queued": "Sırada",
   "chat.removeQueued": "Sıradaki mesajı kaldır: {what}",
