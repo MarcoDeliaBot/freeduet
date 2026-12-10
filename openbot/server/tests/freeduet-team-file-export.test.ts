@@ -59,6 +59,7 @@ describe("the shipped team's text", () => {
         "marketer",
         "markets",
         "reviewer",
+        "teacher",
         "trainer",
         "video",
         "webdev",

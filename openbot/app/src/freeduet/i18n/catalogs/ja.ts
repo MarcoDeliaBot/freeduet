@@ -3699,6 +3699,7 @@ export const ja: Catalog<typeof EN> = {
   "member.title.gamedev": "ゲーム・アプリ開発",
   "member.title.designer": "グラフィックデザイン",
   "member.title.markets": "市場分析",
+  "member.title.teacher": "先生",
   "member.owner.yours": "あなた",
   "member.owner.builtIn": "{product}",
   "member.owner.other": "ほかの人",

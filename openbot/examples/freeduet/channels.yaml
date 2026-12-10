@@ -87,3 +87,8 @@ channels:
     description: Dax reads the crypto markets and trades on paper only, with a log you can check.
     permitted_agents: [markets]
     allowed_groups: [all]
+  - id: teacher
+    name: Learning
+    description: Sofia teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong.
+    permitted_agents: [teacher]
+    allowed_groups: [all]
