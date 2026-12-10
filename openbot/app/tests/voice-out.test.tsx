@@ -213,3 +213,21 @@ test("the listen control plays the chunks in order, a second press stops, the mi
     expect(getByRole("button", { name: "Listen" })).toBeTruthy(),
   );
 });
+
+test("in a remote session (the phone outside home) the listen control is drawn and speaks, as at home (D326)", async () => {
+  // The control asks only the voice routes and never reads the remote flag: the server's list (remote-limits.ts)
+  // is what lets the two calls through. Here every other answer says "remote", and the voice is on.
+  voiceOn = true;
+  const inner = global.fetch;
+  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/api/me"))
+      return Response.json({ user: { id: "u1" }, remote: true });
+    return inner(input, init);
+  }) as unknown as typeof fetch;
+  const { findByRole, getByRole } = view();
+  fireEvent.click(await findByRole("button", { name: "Listen" }));
+  await waitFor(() =>
+    expect(getByRole("button", { name: "Stop listening" })).toBeTruthy(),
+  );
+  expect(spoken[0]).toBe("Hello there.");
+});

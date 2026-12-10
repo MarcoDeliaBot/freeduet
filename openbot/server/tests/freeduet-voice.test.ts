@@ -116,7 +116,8 @@ function appFor(signedIn: boolean, url?: string, fetcher?: typeof fetch) {
       async (context, next) => {
         if (!signedIn) return context.json({ error: "no" }, 401);
         context.set("actor", {
-          id: "p1",
+          // One test asks as a second person through this header (D326: the bucket is per person).
+          id: context.req.header("x-test-person") ?? "p1",
           email: "a@b.c",
           role: "admin",
         } as never);
@@ -251,6 +252,28 @@ describe("voice routes", () => {
     for (let i = 0; i < 61; i++)
       last = (await speak(app, { text: "hi", lang: "en" })).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("a remote session (D326)", () => {
+  // The remote list sits in front of these routes and lets two calls through (remote-limits-ledger.test.ts,
+  // remote-limits.integration.test.ts). What is held here: the routes behind it have the same limits for a
+  // person whatever the session is, so a phone gets no more than the computer does.
+  test("the per-person limit is one bucket: 60 a minute, the 61st is 429, and another person is not affected", async () => {
+    mode = "ok";
+    const app = appFor(true, server.url.origin);
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++)
+      statuses.push((await speak(app, { text: "hi", lang: "en" })).status);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(60);
+    expect(statuses[60]).toBe(429);
+    // The same routes, a second person: a fresh bucket.
+    const other = await app.request("/api/freeduet/voice/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-person": "p2" },
+      body: JSON.stringify({ text: "hi", lang: "en" }),
+    });
+    expect(other.status).toBe(200);
   });
 });
 

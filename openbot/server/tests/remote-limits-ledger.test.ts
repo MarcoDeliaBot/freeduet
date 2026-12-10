@@ -252,6 +252,8 @@ describe("what a remote session may reach", () => {
         "GET /api/settings/preferences",
         "GET /api/freeduet/build",
         "GET /api/freeduet/work-status",
+        "GET /api/freeduet/voice",
+        "POST /api/freeduet/voice/speak",
       ].sort(),
     );
   });
@@ -294,6 +296,28 @@ describe("what a remote session may reach", () => {
       }
     }
     expect(checked).toBeGreaterThan(50);
+  });
+
+  test("the read-aloud voice is reachable by its two calls only; the voice chats, microphone and call stay refused (D326)", () => {
+    expect(remoteMayReach("GET", "/api/freeduet/voice")).toBe(true);
+    expect(remoteMayReach("POST", "/api/freeduet/voice/speak")).toBe(true);
+    for (const [method, path] of [
+      ["POST", "/api/freeduet/voice"],
+      ["GET", "/api/freeduet/voice/speak"],
+      ["PUT", "/api/freeduet/voice/speak"],
+      ["GET", "/api/freeduet/voice/other"],
+      ["POST", "/api/freeduet/voice/speak/x"],
+      ["POST", "/api/audio/transcriptions"],
+      ["GET", "/api/audio/x"],
+      ["POST", "/api/voice/sessions"],
+      ["GET", "/api/voice/sessions"],
+      ["POST", "/api/voice/calls"],
+    ])
+      expect([method, path, remoteMayReach(method, path)]).toEqual([
+        method,
+        path,
+        false,
+      ]);
   });
 
   test("the key directory's path is the one the app serves", () => {

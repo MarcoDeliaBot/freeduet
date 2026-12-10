@@ -5475,3 +5475,15 @@ The maintainer approved it on 10 December 2026 ("possiamo compattare le chat? li
 **Measured.** A history of about 469,000 tokens, with a 4,000-character system text: before, the prompt was 1,458,411 characters (about 487,000 tokens); after, 149,485 characters (about 51,000 tokens with the system text).
 
 **Not done.** No summary or compaction of the dropped part into notes: the maintainer's "second brain" idea, recorded for a later step. Not run live; the eval cases to run are a long Iris conversation on the free engine and the competitor-digest routine.
+
+## 263. The read-aloud voice from the phone (D326)
+
+**Why.** The maintainer decided on 10 December 2026, 23:24: "La voce di Sofia deve funzionare anche da telefono". Until now a remote session (a phone outside home, signed in, not paired with the computer) was refused `ALL /api/freeduet/voice/*` (D321 left it as "a decision to widen, not a default").
+
+**What changed.** `server/src/auth/remote-limits.ts`: the family `local-voice` allows `GET /api/freeduet/voice` and `POST /api/freeduet/voice/speak` and refuses every other call under that path. `voice-routes.ts` is unchanged: the limits are the same at home and on the phone (text at most 600 characters, 20 s, 5 MB, no redirect, 60 a minute per person; one bucket per person, so a phone and the computer share it and never get more). The app needed no change: the Listen button asks the voice route and never reads the remote flag, so it appears once the server answers. Auto-read after a dictated message stays unavailable on the phone because dictation (`/api/audio/*`) is still refused there. Tests: the ledger pins the allowed list and the refusals, the integration test sends the calls as a remote session through the real guard, `freeduet-voice.test.ts` holds the 60-a-minute bucket, `voice-out.test.tsx` the button in a remote session.
+
+**Threat considered.** A signed-in phone that is not paired with the computer can make the home computer speak text it sends: the same as at home, rate-limited per person, text capped. Nothing leaves the computer except audio, to that same session, over its existing authenticated connection. The speech server's address is never sent, and its rules (this machine or home network only, no query or fragment) are unchanged, so no new network reach. Not an account action, so no approval card is skipped. A stolen phone session could make the computer speak up to 60 short texts a minute; this costs electricity, not data or money.
+
+**Stays refused.** `/api/voice/*` (voice chats, call), `/api/audio/*` (microphone, transcription), and any other path under `/api/freeduet/voice/`.
+
+**Not verified.** Not run live on a phone. No eval cases (no prompt changed).
