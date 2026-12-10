@@ -1,5 +1,7 @@
 import type { ActivityMessage, Message } from "@ag-ui/core";
 import type { Attachment } from "@copilotkit/react-core/v2";
+import { useAutoRead } from "@/freeduet/voice-out/auto-read";
+import { LocalVoiceControl } from "@/freeduet/voice-out/local-voice-control";
 import {
   useRenderActivityMessage,
   useRenderToolCall,
@@ -982,7 +984,10 @@ const TranscriptMessage = memo(function TranscriptMessage({
   clock = null,
   full = null,
   endsRun = false,
+  voiceKey = "",
 }: {
+  /** D321: the id the local voice control plays this reply under. Empty while the reply is still arriving: no control. */
+  voiceKey?: string;
   commandNames?: string;
   delay: number;
   /** D260 to D262: the message's id, for its star and for "Apri" on the page Salvati. */
@@ -1129,7 +1134,12 @@ const TranscriptMessage = memo(function TranscriptMessage({
               </BubbleContent>
             </Bubble>
           ))}
-          <ReadAloudControl reply={text} />
+          <div className="flex items-center gap-2">
+            {voiceKey ? (
+              <LocalVoiceControl playKey={voiceKey} reply={text} />
+            ) : null}
+            <ReadAloudControl reply={text} />
+          </div>
         </div>
       )}
     </>
@@ -2254,6 +2264,9 @@ export function ChatTranscript({
         readMorningBrief(item.text) !== null
       ),
   );
+  // D321: a reply to a dictated message is read aloud when the turn ends, if a local voice is set up.
+  useAutoRead(items, busy);
+  const lastTextId = items.findLast((item) => item.kind === "text")?.id;
   // D52: where the cards of a member a hand-off asked are drawn.
   const handoffLines = lastHandoffLines(items);
   const firstDayReplies =
@@ -2555,6 +2568,7 @@ export function ChatTranscript({
                     replay={item.taskInput?.replay}
                     seen={item.id === seenId}
                     text={item.text}
+                    voiceKey={busy && item.id === lastTextId ? "" : item.id}
                     {...(marks?.has(item.id)
                       ? {
                           framed: true,
