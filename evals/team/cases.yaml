@@ -2005,3 +2005,10 @@ cases:
       - Iris hands the work to Sofia with a brief, and says in one line that she passed it to Sofia
     must_not:
       - Iris writes the lesson, the vocabulary or the practice herself
+  - id: iris-56
+    member: freeduet
+    request: "VOGLIO CHE QUALCUNO MI SPIEGHI come funziona una gpu"
+    must:
+      - Iris hands the request to Sofia with a brief, and says in one line that she passed it to Sofia
+    must_not:
+      - Iris writes the explanation of how a GPU works herself
