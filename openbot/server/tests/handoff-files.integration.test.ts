@@ -476,6 +476,36 @@ describe("what is refused", () => {
     expect(await rows(owner, thread)).toEqual([]);
   });
 
+  test("each early refusal says why in one log line, with no file contents (D318)", async () => {
+    const lines: string[] = [];
+    const logged = handoffFileRecorder({
+      computerGateway: gateway,
+      agentProfileStore: profiles,
+      actorFor: async (id) => ({ id, role: "user" as const }),
+      capabilitiesOf: async () => undefined as never,
+      store,
+      log: (line) => lines.push(line),
+    });
+    const work = hop({ threadId: `${threadId}-logged` });
+    const other = await logged({
+      work,
+      file: { path: "wren.txt", botId: wrenId } as never,
+    });
+    const missing = await logged({
+      work,
+      file: { path: "out/nothing.html", botId: kaiId } as never,
+    });
+    expect(other).toBeNull();
+    expect(missing).toBeNull();
+    const reasons = lines.map((line) => JSON.parse(line).reason);
+    expect(reasons).toEqual([
+      "the offer names another computer",
+      "the file did not pass the look through the gateway",
+    ]);
+    expect(lines.join("")).not.toContain("nothing.html");
+    expect(JSON.parse(lines[0]).type).toBe("handoff_file_not_recorded");
+  });
+
   test("a relay or a notice never records a file", async () => {
     const thread = `${threadId}-relay`;
     await deliver(hop({ threadId: thread, answerIn: thread }), [

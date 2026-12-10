@@ -22,6 +22,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Security
 
+- **A builder offers the file it made; Iris does the next step she can (D318).** A builder that renders a file into `out/` and does not offer it is asked once; Iris's briefs name `out/` and `offer_file`, and she does a next step she can do herself in the same turn. Not run live.
 - **In a hand-off traced to the person, the reviewer reads the person's own message (D317, PR #835).** Only for a member's file writes and commands on its own computer; an action that does not fit the message still asks; mail, payments, accounts and Full access are unchanged. Not run live.
 - **The worker secret leaves the command line of `scripts/start.sh` (D315, PR #829).** The probe passes the secret in a private config file (mode 600) instead of as a command-line argument. Tested in CI; not run on the maintainer's computer.
 

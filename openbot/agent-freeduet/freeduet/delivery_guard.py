@@ -27,6 +27,21 @@ or since the hand-off that asked), the turn did not deliver. The segment then:
    No model writes it, so it cannot be skipped or softened. A reply that ends inside an open code block gets its
    closing fence first, so the report is not shown (or relayed) as part of the script.
 
+A THIRD TRIGGER (D318). On 10 December 2026 Cam rendered a reel (ffmpeg to `out/freeduet_reel_9x16_15s.mp4`, checked with ffprobe)
+in a hand-off from Iris and ended the turn "done" with a short reply and NO `offer_file` call: no card, no file for the
+person. A short reply trips neither trigger above. So, for a builder, when this turn wrote or rendered a deliverable
+file (`made_deliverable`, below) and made no `offer_file` call, and the reply does not say why it did not offer one
+(`explains_no_offer`), the member is asked once (`reminder(UNOFFERED)`): offer the file, or say in one line why not. Same
+one retry, same segment. This kind adds nothing to the reply afterwards: a file WAS made, so the six report lines that
+say "nothing is delivered" would be false.
+
+WHAT COUNTS AS A DELIVERABLE (narrow on purpose, a wrong guess only costs one extra short turn):
+- `computer_write_file` with a path under `out/` (not `..`) that has a file extension; or
+- `computer_run_command` whose command, split into simple commands at `&&`, `;`, `|` and newlines, has one that
+  (a) starts with ffmpeg, rsvg-convert, magick, convert, soffice, libreoffice or pandoc and names an `out/` path with an
+  extension as its LAST word, as the value of `-o`/`--output`, or as `--outdir`; or (b) redirects (`>` or `>>`) into such a path.
+Reading (ffprobe, ls, cat, an input `-i out/x.mp4`) is never a deliverable.
+
 A turn that offered a file, a short reply, a code block shorter than CODE_CHARS and a turn of any other member are
 never touched. A tool call stays under the approval gate exactly as before: the second turn offers the same tools.
 IT NEVER BREAKS A TURN: a failure is logged and the first answer stands. `FREEDUET_DELIVERY_GUARD=off` switches it off.
@@ -38,8 +53,10 @@ caught by the open code block alone. The fixed report is English.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shlex
 
 from .origin import latest_user_message
 from .stream_json import MCP_PREFIX
@@ -53,6 +70,17 @@ FILE_TOOLS = frozenset({"offer_file", "computer_write_file"})
 CODE_CHARS = 3000
 
 CUT, PASTED = "cut", "pasted"
+UNOFFERED = "unoffered"  # D318: a file was made in `out/` and never offered
+
+_RENDERERS = frozenset({"ffmpeg", "rsvg-convert", "magick", "convert", "soffice", "libreoffice", "pandoc"})
+_SPLIT = re.compile(r"&&|\|\||[;|\n]")
+_REDIRECT = re.compile(r"(?:^|[\s\d])>>?\s*(\S+)")
+_NO_OFFER = re.compile(
+    r"\b(?:not|never|cannot|can't|couldn't|unable|refus\w*|declin\w*|no)\b[^.\n]{0,60}\boffer\w*"
+    r"|\boffer\w*[^.\n]{0,60}\b(?:refus\w*|fail\w*|not|too (?:large|big)|over)\b"
+    r"|\bnon\b[^.\n]{0,60}\boffr\w*|\boffert\w*[^.\n]{0,60}\b(?:rifiut\w*|non|troppo)\b",
+    re.IGNORECASE,
+)
 
 _FENCE = re.compile(r"^[ \t]*```", re.MULTILINE)
 _BLOCK = re.compile(r"^[ \t]*```[^\n`]*\n(.*?)(?:^[ \t]*```|\Z)", re.MULTILINE | re.DOTALL)
@@ -86,6 +114,74 @@ def _names(messages: list[dict]) -> set[str]:
     return found
 
 
+def _deliverable_path(path: str) -> bool:
+    """A relative path under `out/` with an extension, never leaving the workspace."""
+    clean = path.strip().strip("'\"")
+    clean = clean.removeprefix("./")
+    parts = clean.split("/")
+    return (
+        len(parts) >= 2 and parts[0] == "out" and ".." not in parts and "." in parts[-1].strip(".")
+        and not parts[-1].startswith(".")
+    )
+
+
+def _command_makes_deliverable(command: str) -> bool:
+    for simple in _SPLIT.split(command or ""):
+        for target in _REDIRECT.findall(simple):
+            if _deliverable_path(target):
+                return True
+        try:
+            words = shlex.split(simple)
+        except ValueError:
+            words = simple.split()
+        if not words or os.path.basename(words[0]) not in _RENDERERS:
+            continue
+        outputs = [words[-1]] if len(words) > 1 else []
+        outputs += [words[i + 1] for i, word in enumerate(words[:-1]) if word in {"-o", "--output", "--outdir"}]
+        if any(_deliverable_path(path) for path in outputs):
+            return True
+    return False
+
+
+def _calls(messages: list[dict]):
+    for message in messages:
+        if message.get("role") != "assistant":
+            continue
+        for call in message.get("toolCalls") or []:
+            function = call.get("function") if isinstance(call, dict) else None
+            if not isinstance(function, dict) or not isinstance(function.get("name"), str):
+                continue
+            raw = function.get("arguments")
+            try:
+                arguments = json.loads(raw) if isinstance(raw, str) else (raw or {})
+            except ValueError:
+                arguments = {}
+            yield function["name"].removeprefix(MCP_PREFIX), arguments if isinstance(arguments, dict) else {}
+
+
+def made_deliverable(messages: list[dict], story_messages: list[dict]) -> bool:
+    """This turn (since the person's or the hand-off's message, and this segment) wrote or rendered a file under `out/`."""
+    latest = latest_user_message(messages)
+    start = next((i for i, message in enumerate(messages) if message is latest), -1) + 1
+    for name, arguments in _calls([*messages[start:], *story_messages]):
+        if name == "computer_write_file" and _deliverable_path(str(arguments.get("path") or "")):
+            return True
+        if name == "computer_run_command" and _command_makes_deliverable(str(arguments.get("command") or "")):
+            return True
+    return False
+
+
+def offered_a_file(messages: list[dict], story_messages: list[dict]) -> bool:
+    latest = latest_user_message(messages)
+    start = next((i for i, message in enumerate(messages) if message is latest), -1) + 1
+    return "offer_file" in _names([*messages[start:], *story_messages])
+
+
+def explains_no_offer(reply: str) -> bool:
+    """The reply says (in English or Italian) that it did not offer the file, or why."""
+    return bool(_NO_OFFER.search(reply or ""))
+
+
 def made_a_file(messages: list[dict], story_messages: list[dict]) -> bool:
     """A file was written or offered in this turn: since the person's (or the hand-off's) message, or in this segment."""
     latest = latest_user_message(messages)
@@ -95,15 +191,27 @@ def made_a_file(messages: list[dict], story_messages: list[dict]) -> bool:
 
 def applies(member_id: str | None, reply: str, cut: bool, messages: list[dict], story_messages: list[dict]) -> str | None:
     """CUT, PASTED or None: whether a turn that ends with `reply` did not deliver (the module's rule)."""
-    if member_id not in BUILDERS or not (reply or "").strip() or made_a_file(messages, story_messages):
+    if member_id not in BUILDERS or not (reply or "").strip():
         return None
-    if cut or ends_in_open_block(reply):
-        return CUT
-    return PASTED if longest_code(reply) >= CODE_CHARS else None
+    if not made_a_file(messages, story_messages) and (cut or ends_in_open_block(reply) or longest_code(reply) >= CODE_CHARS):
+        return CUT if cut or ends_in_open_block(reply) else PASTED
+    if (
+        not offered_a_file(messages, story_messages)
+        and made_deliverable(messages, story_messages)
+        and not explains_no_offer(reply)
+    ):
+        return UNOFFERED
+    return None
 
 
 def reminder(kind: str) -> str:
     """The last line of the second turn."""
+    if kind == UNOFFERED:
+        return (
+            "You made a file in this turn and did not offer it, so the person has no card to download it. Offer the "
+            "file with offer_file (path relative to your workspace, e.g. out/x.mp4), or say in one line why not. "
+            "Do not repeat what is already written above."
+        )
     what = (
         "Your last reply was cut off where the output limit stopped it, so it is not a file and the person has "
         "nothing to open."
