@@ -116,7 +116,8 @@ function appFor(signedIn: boolean, url?: string, fetcher?: typeof fetch) {
       async (context, next) => {
         if (!signedIn) return context.json({ error: "no" }, 401);
         context.set("actor", {
-          id: "p1",
+          // One test asks as a second person through this header (D326: the bucket is per person).
+          id: context.req.header("x-test-person") ?? "p1",
           email: "a@b.c",
           role: "admin",
         } as never);
@@ -266,6 +267,13 @@ describe("a remote session (D326)", () => {
       statuses.push((await speak(app, { text: "hi", lang: "en" })).status);
     expect(statuses.filter((status) => status === 200)).toHaveLength(60);
     expect(statuses[60]).toBe(429);
+    // The same routes, a second person: a fresh bucket.
+    const other = await app.request("/api/freeduet/voice/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-person": "p2" },
+      body: JSON.stringify({ text: "hi", lang: "en" }),
+    });
+    expect(other.status).toBe(200);
   });
 });
 
