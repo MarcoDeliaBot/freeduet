@@ -35,6 +35,7 @@ export const MASCOT_RIGHT_COLOR: Record<MascotId, string> = {
   basil: "#8DD46E",
   vera: "#5F8EF0",
   leo: "#F5AE4E",
+  dax: "#3A4A6B",
 };
 
 const RIGHT_BROW_COLOR: Record<MascotId, string> = {
@@ -54,6 +55,7 @@ const RIGHT_BROW_COLOR: Record<MascotId, string> = {
   basil: "#4E9435",
   vera: "#315EC2",
   leo: "#BA781E",
+  dax: "#C5D3F5",
 };
 
 function BellyEmblem({ id }: { id: MascotId }) {
@@ -99,6 +101,13 @@ function BellyEmblem({ id }: { id: MascotId }) {
           <path d="M100 134 L112 150 L100 168 L88 150 Z" {...strokeIn} />
           <path d="M100 168 L100 152" {...strokeIn} />
           <circle cx="100" cy="150" r="3" fill="#FFFFFF" stroke="#1E2A55" strokeWidth="2" />
+        </g>
+      );
+    case "dax":
+      return (
+        <g>
+          <path d="M84 162 L95 150 L103 156 L116 141 M107 141 L116 141 L116 150" {...strokeOut} />
+          <path d="M84 162 L95 150 L103 156 L116 141 M107 141 L116 141 L116 150" {...strokeIn} />
         </g>
       );
     case "iris":
