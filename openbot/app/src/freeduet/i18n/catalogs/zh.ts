@@ -3646,6 +3646,7 @@ export const zh: Catalog<typeof EN> = {
   "build.unreadable": "无法读取构建信息。",
   "handoff.filesUnreadable": "无法读取文件。",
   "light.backToSettings": "← 设置",
+  "settingsNav.back": "返回聊天",
   "light.whereYouAre": "当前位置",
   "member.added.undo": "撤销",
   "member.added.undoing": "正在撤销…",

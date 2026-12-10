@@ -1,0 +1,283 @@
+/*
+ * The settings navigation and the shared settings frame (D319, proposal C). One colour set for both, taken from the
+ * approved picture; the font is the D174 token (Plus Jakarta Sans).
+ */
+.fds,
+.fdf {
+  --fdf-ink: #18181b;
+  --fdf-ink-2: #555566;
+  --fdf-line: #e4e4ec;
+  --fdf-accent: #6430ab;
+  --fdf-accent-soft: #efeaf8;
+  --fdl-font:
+    "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--fdl-font);
+  color: var(--fdf-ink);
+}
+
+/* The navigation: 280 px, white, a line on its right edge. */
+.fds[data-layout="column"] {
+  box-sizing: border-box;
+  width: 280px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 12px;
+  background: #fff;
+  border-right: 1px solid var(--fdf-line);
+}
+.fds[data-layout="fold"] {
+  box-sizing: border-box;
+  flex: none;
+  background: #fff;
+  border-bottom: 1px solid var(--fdf-line);
+  padding: 4px 12px;
+}
+.fds-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fds-back,
+.fds-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fdf-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.fds-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.fds-title {
+  margin: 0;
+  padding: 12px 10px 8px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.fds-group-title {
+  margin: 0;
+  padding: 14px 10px 4px;
+  color: var(--fdf-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fds-link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--fdf-ink);
+  font-size: 16px;
+  text-decoration: none;
+}
+.fds-link:hover {
+  background: #f1f1f5;
+}
+.fds-link[aria-current="page"] {
+  background: var(--fdf-accent-soft);
+  color: var(--fdf-accent);
+  font-weight: 700;
+}
+.fds-back:focus-visible,
+.fds-toggle:focus-visible,
+.fds-link:focus-visible {
+  outline: 2px solid var(--fdf-accent);
+  outline-offset: 1px;
+}
+/* Folded: the rows open under the one line, over the page. */
+.fds[data-layout="fold"] .fds-panel {
+  max-height: 60svh;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
+/*
+ * The shared page frame: the same column on every settings page. The scroller (PageShell) is the full width; the frame
+ * holds the page to 960 px of content with 56 / 64 px of padding on a wide screen.
+ */
+.fdf {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(960px + 128px);
+  margin: 0;
+  padding: 56px 64px 96px;
+  font-size: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.fdf.fdl {
+  margin: 0;
+  padding: 56px 64px 96px;
+  border-radius: 0;
+  background: transparent;
+  gap: 26px;
+}
+@media (max-width: 63.99rem) {
+  .fdf,
+  .fdf.fdl {
+    padding: 20px 16px 64px;
+    gap: 20px;
+  }
+}
+.fdf *:not(code, pre, kbd, samp, .font-mono, .d-mono) {
+  font-family: inherit;
+}
+.fdf-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fdf-title,
+.fdf h1,
+.fdf .fdl-title {
+  margin: 0;
+  color: var(--fdf-ink);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.fdf-lead,
+.fdf .fdl-purpose {
+  max-width: 640px;
+  margin: 0;
+  color: var(--fdf-ink-2);
+  font-size: 18px;
+  line-height: 1.5;
+}
+@media (max-width: 63.99rem) {
+  .fdf-title,
+  .fdf h1,
+  .fdf .fdl-title {
+    font-size: 28px;
+  }
+}
+/* The navigation already holds the way back to the settings home. */
+.fdf .fdl-back {
+  display: none;
+}
+
+/* The workspace pages (settings home, Connections, Admin, Engines) keep their content but not their own width or banner. */
+.fdf.fd-workspace {
+  max-width: calc(960px + 128px);
+  padding-inline: 64px;
+}
+@media (max-width: 63.99rem) {
+  .fdf.fd-workspace {
+    padding-inline: 16px;
+  }
+}
+.fdf .fd-cover {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fdf-ink);
+}
+.fdf .fd-cover-copy {
+  width: 100%;
+  max-width: none;
+}
+.fdf .fd-context,
+.fdf .fd-cover-art {
+  display: none;
+}
+.fdf .fd-cover h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.fdf .fd-cover p {
+  max-width: 640px;
+  margin: 0;
+  color: var(--fdf-ink-2);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* Body text of every settings page reads at one size: the small steps of the app's scale are lifted to 16 / 14 px. */
+.fdf :where(.text-sm, .type-sub) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.fdf :where(.text-xs, .type-caption) {
+  font-size: 14px;
+}
+.fdf .fd-dash,
+.fdf .fd-td {
+  background: transparent;
+  border-radius: 0;
+  font-size: 16px;
+  padding-inline: 0;
+}
+.fdf .fd-dash h1 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.fdf .fde-card {
+  border-radius: 14px;
+  border-color: var(--fdf-line);
+}
+.fdf .fde-name,
+.fdf .fde-h {
+  font-size: 1.125rem;
+}
+.fdf .fde-kind,
+.fdf .fde-badge {
+  font-size: 0.875rem;
+}
+.fdf-h2 {
+  margin: 0;
+  color: var(--fdf-ink);
+  font-size: 21px;
+  font-weight: 700;
+}
+/* Cards: white, a 1 px line, 14 px corners. */
+.fdf [class*="rounded-lg"][class*="border"] {
+  border-color: var(--fdf-line);
+  border-radius: 14px;
+}
+/* The team dashboard's own title repeats the frame's heading. */
+.fdf .fd-td-title {
+  display: none;
+}
+
+/* One top edge and one left edge: the back-link crumbs row is empty in the frame, and the dashboard's inner padding is gone. */
+.fdf .fdl-crumbs:not(:has(.fdl-crumb)) {
+  display: none;
+}
+.fdf .fd-dash-inner {
+  padding: 0;
+}
+.fdf .fdl-head-row {
+  align-items: flex-start;
+}
+.fdf .fdh {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
