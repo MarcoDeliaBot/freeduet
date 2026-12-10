@@ -21,15 +21,32 @@ import {
   usesSettingsFrame,
 } from "@/freeduet/settings-mode";
 import { currentSettingsRoute, SettingsNav } from "@/freeduet/settings-nav";
+import { type AgentProfile, agentKeys } from "@/lib/agents/queries";
 import { authKeys } from "@/lib/auth/queries";
 import { settleReactWork } from "./settle-react-work";
 
 /** D319: the settings navigation in the shell, and every settings page in one frame (proposal C). */
 
-beforeAll(() => GlobalRegistrator.register({ url: "http://localhost:3010" }));
+const realSocket = globalThis.WebSocket;
+/** The shell keeps one socket open for its conversation list; here it is inert and never reaches a network. */
+class InertSocket {
+  onopen: unknown = null;
+  onmessage: unknown = null;
+  onclose: unknown = null;
+  onerror: unknown = null;
+  close() {}
+  send() {}
+}
+
+beforeAll(() => {
+  GlobalRegistrator.register({ url: "http://localhost:3010" });
+  globalThis.WebSocket = InertSocket as never;
+  window.WebSocket = InertSocket as never;
+});
 afterEach(cleanup);
 afterAll(async () => {
   await settleReactWork();
+  globalThis.WebSocket = realSocket;
   GlobalRegistrator.unregister();
 });
 
@@ -63,6 +80,16 @@ function serving() {
     const url = String(input);
     if (url === "/api/approvals")
       return Response.json({ requests: [], questions: [] });
+    if (url.startsWith("/api/channels"))
+      return Response.json({ channels: [], nextCursor: null });
+    if (url === "/api/openduet/tasks") return Response.json({ tasks: [] });
+    if (url.startsWith("/api/agents")) return Response.json({ agents: [] });
+    if (url === "/api/freeduet/work-status")
+      return Response.json({
+        "work-status": { handoffs: [], members: [], at: "" },
+      });
+    if (url === "/api/freeduet/build")
+      return Response.json({ build: { label: "test" } });
     if (url.startsWith("/api/bots/attention"))
       return Response.json({ bots: [] });
     if (url === "/api/settings/preferences")
@@ -91,6 +118,14 @@ function drawShell(path: string) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(authKeys.currentUser(), admin);
+  client.setQueryData(agentKeys.list(false), [
+    {
+      id: "freeduet",
+      name: "Iris",
+      title: "Chief of Staff",
+      hidden: false,
+    } as unknown as AgentProfile,
+  ]);
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -136,6 +171,14 @@ test("on a narrow screen the settings navigation folds to one line and opens on 
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(authKeys.currentUser(), admin);
+  client.setQueryData(agentKeys.list(false), [
+    {
+      id: "freeduet",
+      name: "Iris",
+      title: "Chief of Staff",
+      hidden: false,
+    } as unknown as AgentProfile,
+  ]);
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
