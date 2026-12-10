@@ -714,7 +714,15 @@ export function ChannelChat({
 
       try {
         if (followed) return;
-        const stored = await reading;
+        let stored = await reading;
+        if (stored.availability === "unavailable" && current) {
+          // A long history can outlast the short deadline that keeps the first send quick. The gate
+          // opens now, as before, and the store gets one longer read before a failure is claimed.
+          openJoinGate.current();
+          stored = await readThreadMessages(channel.threadId, runtimeAgentId, {
+            deadlineMs: STAND_IN_READ_MS,
+          });
+        }
         const isCurrent = current && version === historyReadVersion.current;
         if (isCurrent) {
           // The gateway snapshot can lag the store. Keep its valid local rows even when the

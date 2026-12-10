@@ -11,6 +11,7 @@ const INSTRUCTION = [
   "Answer with three to six words naming what the conversation is about.",
   "No quotation marks, no trailing period, no prefix such as 'Conversation about'.",
   "Name the subject itself, not the fact that somebody asked about it.",
+  "Write the title in the language the conversation is written in.",
 ].join(" ");
 
 export type TitlerOptions = {

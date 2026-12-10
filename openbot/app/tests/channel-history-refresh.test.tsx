@@ -779,8 +779,10 @@ test("a stalled mount history read releases the send gate and shows unavailable 
   );
   await user.click(view.getByRole("button", { name: "Send message" }));
 
-  await view.findByText(unavailable, {}, { timeout: 4000 });
+  // The gate opens at the short deadline, as before; the notice waits for the longer second read.
   await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 4000 });
+  expect(view.queryByText(unavailable)).toBeNull();
+  await view.findByText(unavailable, {}, { timeout: 10000 });
   expect(runRequests[0]?.path).toBe("/api/copilotkit/agent/refresh-bot/run");
   expect(runRequests[0]?.input.threadId).toBe(channel.threadId);
   expect(runRequests[0]?.input.messages.slice(0, -1)).toEqual([initial]);
@@ -794,6 +796,28 @@ test("a stalled mount history read releases the send gate and shows unavailable 
   expect(currentAgent().messages.map((message) => message.id)).not.toContain(
     fresh.id,
   );
+}, 20000);
+
+test("a history read slower than the short deadline is read again and restores the transcript without the failure notice", async () => {
+  const pending = delayedResponse();
+  let reads = 0;
+  const view = mounting(async () => {
+    reads += 1;
+    return reads === 1 ? pending.promise : stored([initial, fresh]);
+  });
+  await view.findByText(fresh.content, {}, { timeout: 10000 });
+  expect(view.getByText(initial.content)).toBeTruthy();
+  expect(view.queryByText(unavailable)).toBeNull();
+  expect(historyReads).toHaveLength(2);
+}, 20000);
+
+test("two failed history reads show the notice and an empty transcript", async () => {
+  const view = mounting(
+    async () => new NativeResponse("failed", { status: 500 }),
+  );
+  await view.findByText(unavailable);
+  expect(historyReads).toHaveLength(2);
+  expect(view.queryByText(initial.content)).toBeNull();
 });
 
 test("a UI send waits for mount history before adding its message", async () => {

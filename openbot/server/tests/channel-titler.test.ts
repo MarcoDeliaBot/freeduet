@@ -186,4 +186,30 @@ describe("an Anthropic key", () => {
 
     expect(String(thrown)).toContain("529");
   });
+
+  test("both request bodies tell the model to write in the conversation's language", async () => {
+    const rule = "Write the title in the language the conversation is written in.";
+    const sent: Record<string, unknown>[] = [];
+    const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
+      sent.push(JSON.parse(String(init?.body ?? "{}")));
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Ordine da riprovare" }],
+          choices: [{ message: { content: "Ordine da riprovare" } }],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    for (const provider of ["anthropic", "openai"] as const)
+      await createChannelTitler({
+        provider,
+        model: "m",
+        resolveApiKey: async () => "k",
+        environment: {},
+        fetchImpl,
+      })("Chiesto: riprova l'ordine");
+
+    expect(String(sent[0]?.system)).toContain(rule);
+    expect(JSON.stringify(sent[1]?.messages)).toContain(rule);
+  });
+
 });
