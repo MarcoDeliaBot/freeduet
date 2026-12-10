@@ -178,13 +178,11 @@ const enginesUsage = {
 
 /** Lists the pages map over: an empty list, not an empty object. */
 const LISTS = new Set([
-  "/api/channels",
   "/api/identity/links",
   "/api/identity/providers",
   "/api/openduet/tasks",
   "/api/settings-changes",
   "/api/sandboxed/published",
-  "/api/delivery",
   "/api/freeduet/work-status",
   "/api/admin/audit-events",
 ]);
@@ -204,6 +202,14 @@ const answer = (path: string): unknown => {
       botsMayCallBack: false,
     };
   if (path === "/api/plugins/connections") return { connections: [] };
+  if (path === "/api/channels") return { channels: [], nextCursor: null };
+  if (path === "/api/delivery")
+    return {
+      bindings: [],
+      devices: [],
+      deliveries: [],
+      available: { slack: false, teams: false, sms: false, push: false },
+    };
   if (path === "/api/approvals") return { requests: [] };
   if (path === "/api/freeduet/engines") return enginesReading;
   if (path === "/api/freeduet/engines/usage") return enginesUsage;
@@ -253,7 +259,7 @@ for (const [width, height, name, touch] of [
   for (const [label, path] of PAGES) {
     console.log(label);
     await page.goto(`${base}${path}`);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2500);
     await page.screenshot({ path: `${out}/${label}-${name}.png` });
   }
   await context.close();
