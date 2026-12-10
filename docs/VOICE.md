@@ -16,7 +16,7 @@ In the server's `.env`, then restart the server. The server normally runs on thi
 
 ```
 FREEDUET_VOICE_URL=http://127.0.0.1:8880
-# optional: language -> voice. Built in: en bf_emma, it if_sara, es ef_dora, fr ff_siwis, pt pf_dora
+# optional: language -> voice. Built in: en af_heart, it if_sara, es ef_dora, fr ff_siwis, pt pf_dora
 FREEDUET_VOICE_VOICES={"it":"im_nicola"}
 ```
 
