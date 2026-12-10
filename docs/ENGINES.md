@@ -28,6 +28,8 @@ Every member runs the same harness: the official Claude Code command-line tool, 
 
 The hop also counts what each request used, from what the provider itself reports, and stops a paid turn that would cross the person's limit (see "Money" below).
 
+**What a turn re-reads (D121, D325).** A member's turn is stateless, so the whole conversation is written into the prompt every time. The transcript is cut to fit the engine's context when that is known (`context_tokens`, D121; a local model is taken to have 32,768). Since D325 every engine, logins and cloud engines with no stated limit included, also carries at most 50,000 tokens of conversation (estimated at 3 characters a token): the oldest messages go first, a tool call is never parted from its result, the person's latest message and what follows are never dropped, and one note says that earlier messages were left out. The smaller of the two limits wins. The system text and the person's memory are not counted and are never cut. An engine's entry in the engines file may set `history_tokens` (4,000 to 1,000,000). There is no summary of the dropped part yet; that is a later step. Not run live.
+
 ## What a person does
 
 1. Opens **Settings → Engines** (`/admin/engines`). Each provider is one card.

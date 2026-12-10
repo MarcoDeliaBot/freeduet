@@ -184,9 +184,10 @@ def test_a_long_thread_reaches_a_local_model_cut_to_its_context(client, fake_cli
     assert "QUESTION-0 " not in sent["prompt"]
 
 
-def test_claude_code_is_not_cut(client, fake_cli, tmp_path):
+def test_claude_code_is_not_cut_by_a_context_size(client, fake_cli, tmp_path):
+    # D325: only the history cap (tests/test_history_cap.py) applies to a login; a conversation under it is sent whole.
     fake_cli.plan([{"text": "Done."}])
-    post_run(client, run_body([standing(), *conversation(150, 800)]))
+    post_run(client, run_body([standing(), *conversation(30, 800)]))
     assert "QUESTION-0 " in fake_cli.run(0)["prompt"] and transcript.TRIMMED_NOTE not in fake_cli.run(0)["prompt"]
 
 

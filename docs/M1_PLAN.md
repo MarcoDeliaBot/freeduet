@@ -5462,6 +5462,20 @@ Tests: `server/tests/teacher-member.test.ts` (the pin on the Sofia clause), `app
 
 Not run live: built and tested. Cases for the team evals: iris-56, iris-55, and a conversation titled in Italian after a reset; Listen on the sentence above.
 
+## 262. A cap on the history a turn re-reads (D325)
+
+The maintainer approved it on 10 December 2026 ("possiamo compattare le chat? limita la memoria per turno, dividi meglio i lavori").
+
+**Evidence (measured live on the maintainer's computer, 10 December 2026).** Iris's home conversation had 780 messages (since 10 November) and 1.3 MB of history. The usage of the free OpenRouter engine for member `freeduet` that day was 4 turns and 1,834,670 input tokens, about 460,000 per turn. At that size the free model failed: the competitor-digest routine found the mail with `gmail_search_messages`, then the engine wrote the tool calls as text and the turn stopped, three days in a row; Iris also ignored her own rule to hand a lesson to Sofia. The cause: `context_limit()` in `engines.py` is None for a cloud engine with no `context_tokens`, so D121 sent the whole history.
+
+**What changed.** `transcript.render` first cuts the conversation (not the system text) to `history_tokens` (default `DEFAULT_HISTORY_TOKENS` = 50,000, estimated with `CHARS_PER_TOKEN`), with the D121 rules (`_fit_turn`): oldest units first, a tool call never parted from its result, the latest message and what follows never dropped (if they alone pass the cap they are kept, nothing is raised for the cap). Then the D121 budget applies as before, so the smaller of the two wins and a 32k local model keeps its smaller budget. `TRIMMED_NOTE` now says earlier messages were left out and that the model can ask the person or read its memory. The system text, personal memory included, is not counted and not cut.
+
+**The setting.** An optional `history_tokens` on an engine's entry in the engines file, a whole number from 4,000 to 1,000,000, any kind of entry; anything else is refused like `context_tokens`. No new server table. It is passed router to `run_segment` to `render`.
+
+**Measured.** A history of about 469,000 tokens, with a 4,000-character system text: before, the prompt was 1,458,411 characters (about 487,000 tokens); after, 149,485 characters (about 51,000 tokens with the system text).
+
+**Not done.** No summary or compaction of the dropped part into notes: the maintainer's "second brain" idea, recorded for a later step. Not run live; the eval cases to run are a long Iris conversation on the free engine and the competitor-digest routine.
+
 ## 263. The read-aloud voice from the phone (D326)
 
 **Why.** The maintainer decided on 10 December 2026, 23:24: "La voce di Sofia deve funzionare anche da telefono". Until now a remote session (a phone outside home, signed in, not paired with the computer) was refused `ALL /api/freeduet/voice/*` (D321 left it as "a decision to widen, not a default").
