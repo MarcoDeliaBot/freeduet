@@ -97,7 +97,7 @@ import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
 import { readVoiceSetting } from "./freeduet/voice";
-import { createVoiceRoutes } from "./freeduet/voice-routes";
+import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
 import type { EngineChoices } from "./freeduet/engine-choices";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
@@ -861,7 +861,7 @@ export function createApp(
     console.warn(`[freeduet] voice stays off: ${voiceSetting.reason}`);
   app.route(
     "/api/freeduet/voice",
-    createVoiceRoutes(requireUser, voiceSetting),
+    createLocalVoiceRoutes(requireUser, voiceSetting),
   );
   // The team file export (docs/design/team-file.md, slice S2): administrators only, read-only.
   app.route("/api/freeduet/team-file", createTeamFileRoutes(requireUser));

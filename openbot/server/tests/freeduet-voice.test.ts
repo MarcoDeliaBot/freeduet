@@ -1,8 +1,12 @@
 /** D321: the local voice setting and its two routes. A fake speech server stands in; nothing leaves this machine. */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
-import { createVoiceRoutes } from "../src/freeduet/voice-routes";
+import { createApp } from "../src/app";
+import type { AuthService, RoleRepository } from "../src/auth/guards";
+import { loadConfig } from "../src/config";
 import { localHostOk, readVoiceSetting } from "../src/freeduet/voice";
+import { createLocalVoiceRoutes } from "../src/freeduet/voice-routes";
+import { testEnvironment } from "./support/environment";
 
 describe("readVoiceSetting", () => {
   test("off when unset or empty, with no complaint", () => {
@@ -108,7 +112,7 @@ function appFor(signedIn: boolean, url?: string, fetcher?: typeof fetch) {
   const root = new Hono();
   root.route(
     "/api/freeduet/voice",
-    createVoiceRoutes(
+    createLocalVoiceRoutes(
       async (context, next) => {
         if (!signedIn) return context.json({ error: "no" }, 401);
         context.set("actor", {
@@ -247,5 +251,63 @@ describe("voice routes", () => {
     for (let i = 0; i < 61; i++)
       last = (await speak(app, { text: "hi", lang: "en" })).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("createApp mounts the local voice, not the call routes, at /api/freeduet/voice", () => {
+  // Two factories were both called createVoiceRoutes (src/voice/routes.ts is the call feature):
+  // a duplicate import would bind one of them to both mounts. This goes through createApp.
+  const roles: RoleRepository = { rolesForUser: async () => ["user"] };
+  const appFor = (session: unknown) => {
+    const auth: AuthService = {
+      handler: () => new Response(null, { status: 204 }),
+      api: { getSession: async () => session as never },
+    };
+    return createApp(loadConfig(testEnvironment({})), auth, roles);
+  };
+
+  test("no session: 401; signed in with no FREEDUET_VOICE_URL: on is false", async () => {
+    const saved = process.env.FREEDUET_VOICE_URL;
+    delete process.env.FREEDUET_VOICE_URL;
+    try {
+      expect((await appFor(null).request("/api/freeduet/voice")).status).toBe(
+        401,
+      );
+      const ok = await appFor({
+        user: { id: "p", email: "p@openbot.test", name: null, image: null },
+      }).request("/api/freeduet/voice");
+      expect(ok.status).toBe(200);
+      expect(((await ok.json()) as { on: boolean }).on).toBe(false);
+    } finally {
+      if (saved !== undefined) process.env.FREEDUET_VOICE_URL = saved;
+    }
+  });
+});
+
+describe("FREEDUET_VOICE_URL with a query or a fragment", () => {
+  test("is refused, so nothing lands in front of the speech path", () => {
+    for (const raw of [
+      "http://localhost:8880?x=1",
+      "http://localhost:8880/#top",
+      "http://127.0.0.1:8880/v1?a=b",
+    ]) {
+      const setting = readVoiceSetting({ FREEDUET_VOICE_URL: raw });
+      expect(setting.on).toBe(false);
+    }
+  });
+  test("a plain base, with or without /v1 and a trailing slash, ends at /v1/audio/speech", () => {
+    for (const raw of [
+      "http://127.0.0.1:8880",
+      "http://127.0.0.1:8880/",
+      "http://127.0.0.1:8880/v1",
+      "http://127.0.0.1:8880/v1/",
+    ]) {
+      const setting = readVoiceSetting({ FREEDUET_VOICE_URL: raw });
+      expect(setting.on).toBe(true);
+      if (setting.on)
+        expect(setting.config.endpoint).toBe(
+          "http://127.0.0.1:8880/v1/audio/speech",
+        );
+    }
   });
 });

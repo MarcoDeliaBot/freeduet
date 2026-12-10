@@ -161,9 +161,17 @@ export function readVoiceSetting(
       reason:
         "FREEDUET_VOICE_URL is refused: the voice must be on this machine or the home network (localhost, host.docker.internal, a *.local name or a private address)",
     };
+  // A query or a fragment would end up in front of the /v1/audio/speech path (review of PR #843).
+  if (url.search || url.hash)
+    return {
+      on: false,
+      reason: "FREEDUET_VOICE_URL must not hold a query (?) or a fragment (#)",
+    };
   const voices = parseVoices(env.FREEDUET_VOICE_VOICES);
   if ("error" in voices) return { on: false, reason: voices.error };
-  const base = url.href.replace(/\/+$/, "").replace(/\/v1$/, "");
+  const base = `${url.origin}${url.pathname}`
+    .replace(/\/+$/, "")
+    .replace(/\/v1$/, "");
   return {
     on: true,
     config: { endpoint: `${base}/v1/audio/speech`, voices: voices.voices },

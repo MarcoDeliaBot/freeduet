@@ -15,7 +15,7 @@ import {
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-export function createVoiceRoutes(
+export function createLocalVoiceRoutes(
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>,
   setting: VoiceSetting,
   speechFetch: Fetch = fetch,
