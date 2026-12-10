@@ -2,8 +2,8 @@ import {
   IconArchive,
   IconChevronRight,
   IconMessagePlus,
-  IconStar,
   IconStack2,
+  IconStar,
 } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router";

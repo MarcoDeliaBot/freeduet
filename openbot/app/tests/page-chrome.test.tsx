@@ -47,14 +47,14 @@ import {
   usePageChrome,
 } from "@/components/shell/page-chrome";
 import { tabForPath } from "@/components/shell/tab-bar";
+import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
+import { createTranslator } from "@/freeduet/i18n/translate";
 import {
   conversationTitle,
   firstPersonMessage,
   plainText,
 } from "@/lib/channels/conversation-title";
 import { frameFirstDay } from "@/lib/channels/first-day";
-import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
-import { createTranslator } from "@/freeduet/i18n/translate";
 import { channelKeys } from "@/lib/channels/queries";
 import { Route as ConversationRoute } from "@/routes/_authed/_app/channel/$channelId";
 import { settleReactWork } from "./settle-react-work";

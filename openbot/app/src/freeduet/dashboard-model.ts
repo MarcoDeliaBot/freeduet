@@ -8,6 +8,7 @@ import {
   attentionSummary,
   needsInput,
 } from "@/components/bot-profile/attention";
+import { englishT, type T } from "@/freeduet/i18n/provider";
 import type { AgentProfile } from "@/lib/agents/queries";
 import type { BotAttention } from "@/lib/bot-lifecycle/queries";
 import type { RoutinesPage } from "@/lib/routines/queries";
@@ -28,7 +29,6 @@ import {
   type TokenRow,
   type TokenUsage,
 } from "./engines-tokens-text";
-import { englishT, type T } from "@/freeduet/i18n/provider";
 
 export const DASHBOARD_TITLE = "Dashboard";
 export const NOT_AVAILABLE = "Not available yet";
