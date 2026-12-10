@@ -266,7 +266,8 @@ class _InboxSink:
 async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None = None,
                       engine: EngineAdapter | None = None, *, announce: bool = True,
                       extra_notes: tuple[str, ...] = (), light: bool = False,
-                      context_tokens: int | None = None, claude_choice=None) -> AsyncIterator[dict]:
+                      context_tokens: int | None = None, claude_choice=None,
+                      history_tokens: int | None = None) -> AsyncIterator[dict]:
     """`announce=False` and `extra_notes` are for the engine chain (engine_router.py), which runs this once per
     engine it tries inside one turn: it has already sent RUN_STARTED, and tells the next engine what happened.
     `light` is the light turn of a local model (D108; transcript.py, LIGHT_*): a smaller system text and only the tools of
@@ -292,7 +293,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     served = offered | (local.names if local else frozenset())
     try:
         rendered = transcript.render(
-            member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens
+            member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
+            history_tokens=history_tokens,
         )
     except transcript.ContextTooSmall:
         # D121: the router reads this code and moves on to an engine with a larger context; alone it ends the turn with this text.
@@ -442,7 +444,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                         return False
                     again = transcript.render(
                         member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
-                        closing=closing, served=served, light=light, context_tokens=context_tokens,
+                        closing=closing, served=served, light=light, context_tokens=context_tokens, history_tokens=history_tokens,
                     )
                     previous = engine_task
                     if previous is not None:  # it has given its result: let it end, never hold the turn for it
