@@ -3937,6 +3937,7 @@ export const ko: Catalog<typeof EN> = {
   "build.unreadable": "빌드 정보를 읽을 수 없습니다.",
   "handoff.filesUnreadable": "파일을 읽을 수 없습니다.",
   "light.backToSettings": "← 설정",
+  "settingsNav.back": "채팅으로 돌아가기",
   "light.whereYouAre": "현재 위치",
   "member.added.undo": "실행 취소",
   "member.added.undoing": "실행 취소 중…",

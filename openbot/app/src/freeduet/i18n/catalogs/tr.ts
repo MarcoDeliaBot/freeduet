@@ -3947,6 +3947,7 @@ export const tr: Catalog<typeof EN> = {
   "build.unreadable": "Derleme bilgisi okunamadı.",
   "handoff.filesUnreadable": "Dosyalar okunamadı.",
   "light.backToSettings": "← Ayarlar",
+  "settingsNav.back": "Sohbete dön",
   "light.whereYouAre": "Buradasın",
   "member.added.undo": "Geri al",
   "member.added.undoing": "Geri alınıyor…",

@@ -64,8 +64,7 @@ export function TeamDashboardPage() {
   const nameOf = (id: string) => names.get(id) ?? id;
   return (
     <PageShell
-      className="max-w-[1360px]"
-      header={<h1 className="sr-only">{t("td.title")}</h1>}
+      header={<h1 className="fdf-title">{t("td.title")}</h1>}
       title={t("td.title")}
       width="wide"
     >

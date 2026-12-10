@@ -4109,6 +4109,7 @@ export const de: Catalog<typeof EN> = {
   "build.unreadable": "Der Build konnte nicht gelesen werden.",
   "handoff.filesUnreadable": "Die Dateien konnten nicht gelesen werden.",
   "light.backToSettings": "← Einstellungen",
+  "settingsNav.back": "Zurück zum Chat",
   "light.whereYouAre": "Du bist hier",
   "member.added.undo": "Rückgängig",
   "member.added.undoing": "Wird rückgängig gemacht…",

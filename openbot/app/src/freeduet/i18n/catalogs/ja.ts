@@ -4042,6 +4042,7 @@ export const ja: Catalog<typeof EN> = {
   "build.unreadable": "ビルド情報を読み取れませんでした。",
   "handoff.filesUnreadable": "ファイルを読み込めませんでした。",
   "light.backToSettings": "← 設定",
+  "settingsNav.back": "チャットに戻る",
   "light.whereYouAre": "現在地",
   "member.added.undo": "元に戻す",
   "member.added.undoing": "元に戻しています…",

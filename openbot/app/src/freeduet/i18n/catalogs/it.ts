@@ -4053,6 +4053,7 @@ export const it: Catalog<typeof EN> = {
   "build.unreadable": "Non riesco a leggere la build.",
   "handoff.filesUnreadable": "Non riesco a leggere i file.",
   "light.backToSettings": "← Impostazioni",
+  "settingsNav.back": "Torna alla chat",
   "light.whereYouAre": "Dove ti trovi",
   "member.added.undo": "Annulla",
   "member.added.undoing": "Annullamento…",
