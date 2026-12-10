@@ -217,6 +217,23 @@ const answer = (path: string): unknown => {
   return {};
 };
 
+/** Pages in the shared frame: their h1 must sit at the same top and left edge. */
+const SETTINGS_LABELS = new Set([
+  "settings-home",
+  "engines",
+  "members",
+  "connections",
+  "dashboard",
+  "team-dashboard",
+  "notifications",
+]);
+const measured: {
+  width: string;
+  label: string;
+  h1Top: number | null;
+  h1Left: number | null;
+  cardLeft: number | null;
+}[] = [];
 const browser = await chromium.launch();
 for (const [width, height, name, touch] of [
   [1440, 900, "1440", false],
@@ -261,7 +278,36 @@ for (const [width, height, name, touch] of [
     await page.goto(`${base}${path}`);
     await page.waitForTimeout(2500);
     await page.screenshot({ path: `${out}/${label}-${name}.png` });
+    if (SETTINGS_LABELS.has(label)) {
+      const box = await page.evaluate(() => {
+        const h1 = document.querySelector(".fdf h1");
+        const card = document.querySelector(
+          ".fdf [class*='rounded'][class*='border'], .fdf .fde-card, .fdf .fd-dash-kpis > *, .fdf .fdh-group, .fdf .fd-td-seg",
+        );
+        return {
+          h1Top: h1?.getBoundingClientRect().top ?? null,
+          h1Left: h1?.getBoundingClientRect().left ?? null,
+          cardLeft: card?.getBoundingClientRect().left ?? null,
+        };
+      });
+      console.log("measure", name, label, JSON.stringify(box));
+      measured.push({ width: name, label, ...box });
+    }
   }
   await context.close();
 }
 await browser.close();
+
+for (const width of ["1440", "390"]) {
+  const rows = measured.filter((row) => row.width === width);
+  for (const key of ["h1Top", "h1Left"] as const) {
+    const values = rows.map((row) => row[key] ?? Number.NaN);
+    if (
+      values.some(Number.isNaN) ||
+      Math.max(...values) - Math.min(...values) > 2
+    ) {
+      console.error(`FAIL ${width}: ${key} differs between pages`, values);
+      process.exitCode = 1;
+    }
+  }
+}

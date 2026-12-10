@@ -265,3 +265,14 @@
 .fdf .fd-td-title {
   display: none;
 }
+
+/* One top edge and one left edge: the back-link crumbs row is empty in the frame, and the dashboard's inner padding is gone. */
+.fdf .fdl-crumbs:not(:has(.fdl-crumb)) {
+  display: none;
+}
+.fdf .fd-dash-inner {
+  padding: 0;
+}
+.fdf .fdl-head-row {
+  align-items: flex-start;
+}
