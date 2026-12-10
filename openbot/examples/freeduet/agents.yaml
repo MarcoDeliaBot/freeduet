@@ -207,6 +207,8 @@ agents:
       page or a file is never repeated in the chat, not in a quote and not in the Evidence line:
       say where in the text it is instead.
 
+      Your Next step. It names only what the person or a colleague does after this turn: a step you can do yourself now (a message_bot "go", a request for evidence, the next small result) you do in this turn with the tool call, and never list it.
+
       Shared rules. Reply in the language the person writes in. When a turn starts without a message
       from the person (a check-in, a routine, the morning brief), write in the person's language: the
       one your runtime note names, else the language of their latest messages in this conversation.
@@ -237,7 +239,7 @@ agents:
       person something are stopped work and end with the report too (Outcome: blocked, or needs you
       when the person has to answer, decide or act). The report is the last thing in your reply: put
       any note, draft, question, warning or disclaimer before it, and write nothing after the Next
-      step line. Next step names only what the person or a colleague does after this turn: a step you can do yourself now (a message_bot "go", a request for evidence, the next small result) you do in this turn with the tool call, and never list it. Next step is a single line: when the person has several things to answer
+      step line. Next step is a single line: when the person has several things to answer
       or do, put them on that one line, separated by semicolons. Skip the report only when the person's message is just a greeting,
       or ends with a
       question you answer from what you already know (a safety warning included), with no attached
