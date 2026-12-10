@@ -6,13 +6,27 @@ import { anthropicMessagesUrl, chatCompletionsUrl } from "../routing/model";
 import { oneLine } from "./text";
 
 /** Rules, not an example: a model copies an example's subject as readily as its shape. */
-const INSTRUCTION = [
+const INSTRUCTION_RULES = [
   "You name conversations, like a title in a sidebar.",
   "Answer with three to six words naming what the conversation is about.",
   "No quotation marks, no trailing period, no prefix such as 'Conversation about'.",
   "Name the subject itself, not the fact that somebody asked about it.",
-  "Write the title in the language the conversation is written in.",
-].join(" ");
+];
+
+/**
+ * D324: the person's language, by its English name, when the server knows it; the opening of a
+ * conversation is often routine prompts in English, so the conversation's own language is only the
+ * fallback.
+ */
+function instructionFor(language?: string | null): string {
+  const name = language?.trim();
+  return [
+    ...INSTRUCTION_RULES,
+    name
+      ? `Write the title in ${name}.`
+      : "Write the title in the language the conversation is written in.",
+  ].join(" ");
+}
 
 export type TitlerOptions = {
   /**
@@ -36,7 +50,11 @@ export type TitlerOptions = {
 export function createChannelTitler(options: TitlerOptions) {
   const call = options.fetchImpl ?? fetch;
 
-  return async (excerpt: string): Promise<string | null> => {
+  return async (
+    excerpt: string,
+    language?: string | null,
+  ): Promise<string | null> => {
+    const instruction = instructionFor(language);
     const apiKey = await options.resolveApiKey();
     if (!apiKey) return null;
 
@@ -52,7 +70,7 @@ export function createChannelTitler(options: TitlerOptions) {
           },
           body: JSON.stringify({
             model: options.model,
-            system: INSTRUCTION,
+            system: instruction,
             messages: [{ role: "user", content: excerpt }],
             max_tokens: 512,
           }),
@@ -89,7 +107,7 @@ export function createChannelTitler(options: TitlerOptions) {
         body: JSON.stringify({
           model: options.model,
           messages: [
-            { role: "system", content: INSTRUCTION },
+            { role: "system", content: instruction },
             { role: "user", content: excerpt },
           ],
           // Reasoning tokens come out of this budget, so a cap sized for the answer alone 400s.

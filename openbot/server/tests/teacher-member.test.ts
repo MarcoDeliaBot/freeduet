@@ -102,7 +102,9 @@ describe("Sofia's skills", () => {
 
 describe("the team lists", () => {
   test("Iris sends learning and languages to Sofia, and Leo no longer lists her as a pack member", () => {
-    expect(flat("freeduet")).toContain("language practice to Sofia");
+    expect(flat("freeduet")).toContain(
+      "language practice and any request to explain or teach how something works to Sofia",
+    );
     expect(flat("creator")).toContain(
       "Sofia, teacher (self-study only; never official grades)",
     );

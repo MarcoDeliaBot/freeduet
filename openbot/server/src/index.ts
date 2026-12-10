@@ -12,7 +12,11 @@ import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
 import { selfHostBannerOptions } from "./freeduet/no-promotions";
 import { pinModelBaseToRouter } from "./freeduet/model-base";
 import { withFreeDuetTeam } from "./freeduet/person-team";
-import { personLanguageReaderFor } from "./freeduet/person-language-choice";
+import {
+  personLanguageReaderFor,
+  readLanguageChoice,
+} from "./freeduet/person-language-choice";
+import { englishName, personLanguageFrom } from "./freeduet/person-language";
 import { openHandoffsReaderFor } from "./freeduet/open-handoffs";
 import { personToneReaderFor } from "./freeduet/person-tone";
 // FreeDuet: CopilotKit Intelligence optional (#42, docs/UPSTREAM_TOUCHES.md).
@@ -2819,6 +2823,16 @@ const channelSummaries = {
     model: runtimeModel.defaultModel,
     resolveApiKey: resolveRuntimeModelApiKey,
   }),
+  // D324: the owner's chosen language, else the deployment's, else the titler's own rule.
+  personLanguage: async (userId: string) => {
+    const chosen = await readLanguageChoice(database, userId);
+    if (chosen) return englishName(chosen);
+    try {
+      return personLanguageFrom()?.name ?? null;
+    } catch {
+      return null;
+    }
+  },
   owner: workOwner("summariser"),
 };
 repeatAfterEach(async () => {

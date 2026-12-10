@@ -41,7 +41,11 @@ const MAX_SUMMARY_GRAPHEMES = 60;
 const MAX_EXCERPT_GRAPHEMES = 600;
 
 /** A seam, so a test drives every path with no key and no network. Null means nothing worth writing. */
-export type ChannelTitler = (excerpt: string) => Promise<string | null>;
+export type ChannelTitler = (
+  excerpt: string,
+  /** The owner's language by its English name (D324), when known. */
+  language?: string | null,
+) => Promise<string | null>;
 
 /** The one method of the Intelligence client this file uses. Narrowed for the same reason. */
 export type ThreadTranscript = {
@@ -55,6 +59,8 @@ export type ChannelSummaryOptions = {
   queue: WorkQueue;
   transcript: ThreadTranscript;
   title: ChannelTitler;
+  /** The owner's language by its English name (D324). A failed read or no answer is the titler's fallback. */
+  personLanguage?: (userId: string) => Promise<string | null>;
   /** Who this replica is, for the lease. */
   owner: string;
   leaseMs?: number;
@@ -253,7 +259,10 @@ async function summariseOne(
   if (!excerpt) return "not yet";
 
   // Final, unlike the two above: no key or nothing usable does not change a minute later.
-  const answer = await options.title(excerpt);
+  const language = options.personLanguage
+    ? await options.personLanguage(owner.userId).catch(() => null)
+    : null;
+  const answer = await options.title(excerpt, language);
   if (!answer) return "nothing to name it with";
 
   const title = oneLine(
