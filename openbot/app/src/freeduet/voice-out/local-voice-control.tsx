@@ -39,7 +39,7 @@ export function LocalVoiceControl({
     <button
       aria-label={label}
       aria-pressed={reading}
-      className="inline-flex size-7 items-center justify-center rounded-full text-duet-ink-3 hover:bg-duet-card hover:text-duet-ink"
+      className="inline-flex size-9 items-center justify-center rounded-full text-duet-ink-3 hover:bg-duet-card hover:text-duet-ink"
       data-testid="listen-control"
       onClick={() => {
         if (reading) {
