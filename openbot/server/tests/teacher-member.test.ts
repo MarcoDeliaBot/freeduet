@@ -40,16 +40,26 @@ describe("Sofia's prompt", () => {
     expect(agents.find((agent) => agent.id === "teacher")?.skills).toEqual(
       SOFIA_SKILLS,
     );
-    for (const file of ["profile.md", "plan.md", "sessions.md", "cards.md", "concepts.md"])
+    for (const file of [
+      "profile.md",
+      "plan.md",
+      "sessions.md",
+      "cards.md",
+      "concepts.md",
+    ])
       expect(sofia).toContain(file);
     expect(sofia).toContain("learn/<topic>/");
   });
 
   test("she never grades for a school or an exam, never decides admissions and never does the homework", () => {
-    expect(sofia).toContain("You never give an official grade, a mark or a certificate");
+    expect(sofia).toContain(
+      "You never give an official grade, a mark or a certificate",
+    );
     expect(sofia).toContain("admitted to a school or a job");
     expect(sofia).toContain("You never do the homework");
-    expect(sofia).toContain("you show a full solution only after they have tried");
+    expect(sofia).toContain(
+      "you show a full solution only after they have tried",
+    );
   });
 
   test("she works with adults only and asks a child for nothing", () => {
@@ -58,7 +68,9 @@ describe("Sofia's prompt", () => {
   });
 
   test("she keeps speaking turns short and never pretends to have a voice", () => {
-    expect(sofia).toContain("one question at a time and one correction at a time");
+    expect(sofia).toContain(
+      "one question at a time and one correction at a time",
+    );
     expect(sofia).toContain("You have no voice of your own yet");
     expect(sofia).toContain("never say or imply that you speak");
   });
@@ -90,7 +102,9 @@ describe("Sofia's skills", () => {
 describe("the team lists", () => {
   test("Iris sends learning and languages to Sofia, and Leo no longer lists her as a pack member", () => {
     expect(flat("freeduet")).toContain("language practice to Sofia");
-    expect(flat("creator")).toContain("Sofia, teacher (self-study only; never official grades)");
+    expect(flat("creator")).toContain(
+      "Sofia, teacher (self-study only; never official grades)",
+    );
     expect(flat("creator")).not.toContain("academic folder");
   });
 });
