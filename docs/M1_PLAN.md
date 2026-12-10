@@ -5351,3 +5351,20 @@ All K3 models have a context of 1,048,576 tokens at one flat price for the whole
 **Built so far.** `delivery_guard.py` (`UNOFFERED`, `made_deliverable`, `offered_a_file`, `explains_no_offer`), one line in `segment.py`, the prompt sentences above, the log lines, two eval cases. Tests: `agent-freeduet/tests/test_delivery_guard.py` (four new tests that fail on main and pass now) and `server/tests/handoff-files.integration.test.ts` (one new test). The decision table of this file stops at D202; later decisions, D318 included, live in their sections only.
 
 **Not verified.** Nothing is run live: no real reel was rendered with the new prompts, and `cam-9` and `iris-54` are not run on the eval stack. To run: `cam-9`, `iris-54`, and for regressions `iris-35`, `iris-36`, `cam-5`, `cam-7`, `kai-1`, `lumi-1`, `ada-1`.
+
+## 258. A member's reply read aloud with a local voice (D321)
+
+**D321. Why.** The maintainer decided on 10 December 2026, 07:16: "SI voce locale per Sofia" (Sofia is the language teacher, D320). He wants a language lesson by voice, both ways, like the video of a real-time voice tutor. Listening exists (the voice sheet, D167, D173); speaking is new. A browser voice exists as a text control (voice S1, `lib/voice/speech.ts`), but only Italian and only what the computer has installed.
+
+**Decision.** A member's reply is spoken by a speech server in the OpenAI format that runs on the person's own machine or home network. Configuration only: no speech code or model is shipped (Kokoro-FastAPI and Kokoro-82M, Apache-2.0, are the reference and named in `NOTICE.md` as referenced, not bundled). Off by default.
+
+**What.**
+1. Server: `FREEDUET_VOICE_URL` (empty is off) and optional `FREEDUET_VOICE_VOICES` (`server/src/freeduet/voice.ts`). The host must pass the same rule as the llama.cpp card (`_local_host_ok` in `engine_panel.py`, copied to `localHostOk`): loopback, `host.docker.internal`, `*.local`, 10/8, 192.168/16, unique-local IPv6; never link-local, the Docker ranges or a public address. Otherwise it is refused at start with a log line and the voice stays off. `GET /api/freeduet/voice` and `POST /api/freeduet/voice/speak` (`voice-routes.ts`), signed in only; the answer never holds the address; text at most 600 characters (413), language in the map (400), 20 s, 5 MB, no redirect, only text and lang come from the client, no text in the log, 60 a minute per person.
+2. App (`app/src/freeduet/voice-out/`): a pure chunk helper (Markdown, code, URLs, sentences, a stop-word language guess among en, it, es, fr, pt; a tie takes the previous sentence's language, the first the app's); a player that fetches chunk n+1 while n plays; a "Listen" button under a finished reply, drawn only when the server says on; automatic reading of the reply to a dictated message (the voice-marked id, D7 and D8); playback stops, and cannot start, while the microphone or a call is open.
+3. `docs/VOICE.md`: how to start the server and set the two variables.
+
+**Limits.** Local only; off by default; not real-time streaming (a short wait per sentence; a chunk is read whole before it is played); no cloud voice (later, only as a paid engine under the person's caps). The settings page card comes after the settings redesign (D319) merges. Sofia's prompt line about voice is updated after D320 merges. New words ("Listen", "Stop listening", keys `chat.listen` and `chat.stopListening`) are not yet in the catalogues; English shows until they are. The existing browser "Read aloud" control stays as it was.
+
+**Built so far.** Server module, routes and `tests/freeduet-voice.test.ts`; the app files above with `app/tests/voice-out.test.tsx` and `chunks.test.ts`; the wiring in `chat-transcript.tsx` and `composer.tsx`.
+
+**Not verified live.** No real speech server was run: tests use a fake local server. The sound, the latency per sentence, autoplay on a real browser after a dictated message, and the language guess on real replies are not tried. The look of the button waits for the maintainer's preview.

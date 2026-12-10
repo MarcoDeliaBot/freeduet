@@ -235,6 +235,15 @@ The licences above were read on 3 December 2026 from the projects' own pages and
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Apache-2.0, © 2026 Abhishek Barali and contributors | 79 game-development skills and their router, installed unmodified at a pinned commit for the game-development role of the catalogue (Kai, D149). Its LICENSE and NOTICE files ship with it. |
 | [ai-continuity](https://github.com/MarcoDeliaBot/ai-continuity) | MIT, © 2026 Marco D'Elia | The checkpoint schema (objective, constraints, completed, decisions, in_progress, changed_files, verification, blockers, next_steps; phases planned, in-progress, blocked, complete) and the `.ai/handoff/<run>/history/*.json` layout, for the whiteboard file in a member's computer (D248). Our own small writer and reader; no script of theirs is carried |
 
+## A local voice, referenced and not bundled (D321)
+
+FreeDuet can read a member's reply aloud through any speech server in the OpenAI format that the person runs on their own machine or home network (`docs/VOICE.md`). We ship no speech code and no model. The reference server and model are named in the guide; the person pulls them from their own sources.
+
+| Component | License | Shipped by FreeDuet? |
+|---|---|---|
+| [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | Apache-2.0 | No. Referenced in `docs/VOICE.md`; the person runs the image. |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), the voice model | Apache-2.0 | No. The image downloads it. |
+
 ## Team prompts
 
 The starter team's prompts, all test cases and the documentation were written from scratch for this project. Pack members adapted from a public library name their source and license in their own description.
