@@ -11,7 +11,7 @@ import { isIP } from "node:net";
 
 /** Built-in map for the Kokoro languages. */
 export const DEFAULT_VOICES: Readonly<Record<string, string>> = {
-  en: "bf_emma",
+  en: "af_heart",
   it: "if_sara",
   es: "ef_dora",
   fr: "ff_siwis",

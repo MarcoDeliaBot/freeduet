@@ -47,6 +47,8 @@ import {
   usePageChrome,
 } from "@/components/shell/page-chrome";
 import { tabForPath } from "@/components/shell/tab-bar";
+import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
+import { createTranslator } from "@/freeduet/i18n/translate";
 import {
   conversationTitle,
   firstPersonMessage,
@@ -449,6 +451,14 @@ describe("what a conversation is called", () => {
     expect(conversationTitle({ summary: null, lastMessage: null })).toBe(
       "New conversation",
     );
+  });
+  test("a conversation nothing was said in is titled in the person's language", () => {
+    const it = createTranslator(SOURCE, CATALOGS, "it");
+    expect(conversationTitle({ summary: null, lastMessage: null }, it)).toBe(
+      "Nuova conversazione",
+    );
+    expect(conversationTitle(undefined, it)).toBe("Nuova conversazione");
+    expect(conversationTitle(undefined)).toBe("New conversation");
   });
 
   test.each([

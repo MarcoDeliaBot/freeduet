@@ -95,11 +95,14 @@ export const Channel = memo(function Channel({
     ...firstMessageQueryOptions(threadId ?? "", agentId ?? "", said),
     enabled: wanted && onScreen,
   });
-  const title = conversationTitle({
-    summary,
-    firstMessage: first.data,
-    lastMessage,
-  });
+  const title = conversationTitle(
+    {
+      summary,
+      firstMessage: first.data,
+      lastMessage,
+    },
+    t,
+  );
   const threadTitle = revealed.text ? plainText(revealed.text) : title;
   const setPinned = useMutation(setChannelPinnedMutationOptions(queryClient));
   const deleteChannel = useMutation(deleteChannelMutationOptions(queryClient));

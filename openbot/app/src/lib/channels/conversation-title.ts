@@ -8,6 +8,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
+import { englishT, type T } from "@/freeduet/i18n/provider";
 import { readThreadMessages } from "@/lib/copilot/thread-messages";
 import { readFirstDay } from "./first-day";
 import { readMorningBrief } from "./morning-brief";
@@ -33,13 +34,19 @@ export function conversationTitle(
         lastMessage?: string | null;
       }
     | undefined,
+  t: T = englishT,
 ): string {
   return (
     plainText(conversation?.summary ?? "") ||
     plainText(conversation?.firstMessage ?? "") ||
     titleText(conversation?.lastMessage) ||
-    NEW_CONVERSATION
+    untitledText(t)
   );
+}
+
+/** The title of a conversation nothing has been said in, in the person's language (`shell.newConversation`). */
+export function untitledText(t: T = englishT): string {
+  return t("shell.newConversation");
 }
 
 /** A last-message fallback may still carry instructions the app added for the model. */
@@ -121,8 +128,8 @@ export function firstMessageQueryOptions(
   });
 }
 
-/** What a conversation is called before anything has been said in it. */
-export const NEW_CONVERSATION = "New conversation";
+/** What a conversation is called before anything has been said in it, in English. The sentinel is `untitledText(t)` in the app's language. */
+export const NEW_CONVERSATION = untitledText(englishT);
 
 /** The same CommonMark + GFM parser extensions used by Streamdown's remark pipeline. */
 const markdownOptions = {

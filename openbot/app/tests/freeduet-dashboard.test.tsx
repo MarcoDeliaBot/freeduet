@@ -300,6 +300,32 @@ test("the engine lines name each engine as the Engines page does, with the state
   );
 });
 
+test("the engine dot follows the same state grouping as the engine word", () => {
+  const dot = (state: string) =>
+    engineLines(
+      {
+        reason: null,
+        engines: [
+          {
+            id: "e",
+            name: "e",
+            kind: "other",
+            state,
+            until: null,
+            refusal: null,
+          },
+        ],
+      } as never,
+      usage,
+    )?.[0]?.tone;
+  expect(dot("ready")).toBe("ready");
+  expect(dot("degraded")).toBe("ready");
+  expect(dot("signed_out")).toBe("wait");
+  expect(dot("limited")).toBe("wait");
+  expect(dot("checking")).toBe("idle");
+  expect(dot("unknown")).toBe("idle");
+});
+
 test("the savings card writes its money and its tokens in the person's language", () => {
   const it = createTranslator(SOURCE, CATALOGS, "it");
   const saved = savedToday(

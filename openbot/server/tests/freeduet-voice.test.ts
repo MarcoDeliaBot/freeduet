@@ -58,7 +58,7 @@ describe("readVoiceSetting", () => {
       FREEDUET_VOICE_VOICES: '{"it":"im_nicola","de":"x_y"}',
     });
     expect(ok.on && ok.config.voices.it).toBe("im_nicola");
-    expect(ok.on && ok.config.voices.en).toBe("bf_emma");
+    expect(ok.on && ok.config.voices.en).toBe("af_heart");
     expect(readVoiceSetting({ ...base, FREEDUET_VOICE_VOICES: "[1]" }).on).toBe(
       false,
     );
