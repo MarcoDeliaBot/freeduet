@@ -4201,6 +4201,7 @@ export const pl: Catalog<typeof EN> = {
   "build.unreadable": "Nie udało się odczytać kompilacji.",
   "handoff.filesUnreadable": "Nie udało się odczytać plików.",
   "light.backToSettings": "← Ustawienia",
+  "settingsNav.back": "Wróć do czatu",
   "light.whereYouAre": "Tutaj jesteś",
   "member.added.undo": "Cofnij",
   "member.added.undoing": "Cofanie…",

@@ -15,7 +15,6 @@ import {
 } from "./engines-text";
 import { EngineTokens } from "./engines-tokens";
 import "./engines-page.css";
-import { EnginesRail } from "./engines-rail";
 import { englishT, type T, useAppLanguage } from "./i18n/provider";
 import { LightPageShell } from "./light/light-page";
 import { isFreeDuetApp } from "./manage-group";
@@ -72,7 +71,6 @@ export function FreeDuetEngines() {
   const workspace = isFreeDuetApp();
   const content = (
     <div className="fde">
-      <EnginesRail isAdmin />
       <div className="min-w-0">
         {engines.error ? (
           <p

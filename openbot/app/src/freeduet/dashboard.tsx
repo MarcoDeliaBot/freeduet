@@ -106,10 +106,9 @@ export function FreeDuetDashboard() {
   const unavailable = state === "unavailable";
   return (
     <PageShell
-      className="max-w-[1360px]"
       title={t("dash.title")}
       width="wide"
-      header={<h1 className="sr-only">{t("dash.title")}</h1>}
+      header={<h1 className="fdf-title">{t("dash.title")}</h1>}
     >
       <div className="fd-dash">
         <div className="fd-dash-inner">

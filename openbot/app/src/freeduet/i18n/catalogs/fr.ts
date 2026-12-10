@@ -4145,6 +4145,7 @@ export const fr: Catalog<typeof EN> = {
   "build.unreadable": "Impossible de lire la version.",
   "handoff.filesUnreadable": "Impossible de lire les fichiers.",
   "light.backToSettings": "← Réglages",
+  "settingsNav.back": "Retour au chat",
   "light.whereYouAre": "Tu es ici",
   "member.added.undo": "Annuler",
   "member.added.undoing": "Annulation…",

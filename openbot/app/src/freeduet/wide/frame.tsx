@@ -21,12 +21,15 @@ export function WideFrame({
   tab,
   onMenu,
   onNewChannel,
+  side,
   children,
 }: {
   band: WideBand;
   tab: ShellTab | null;
   onMenu: () => void;
   onNewChannel: () => void;
+  /** D319: the settings navigation, drawn in place of the team column on a settings page. */
+  side?: ReactNode;
   children: ReactNode;
 }) {
   if (band === "off") return <>{children}</>;
@@ -38,12 +41,14 @@ export function WideFrame({
           className="flex min-h-0 flex-1 overflow-hidden"
           data-wide-frame={band}
         >
-          <TeamColumn
-            band={band}
-            onMenu={onMenu}
-            onNewChannel={onNewChannel}
-            tab={tab}
-          />
+          {side ?? (
+            <TeamColumn
+              band={band}
+              onMenu={onMenu}
+              onNewChannel={onNewChannel}
+              tab={tab}
+            />
+          )}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         </div>
       </PinnedApprovalsProvider>

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   type ReactNode,
@@ -10,7 +11,14 @@ import {
 import { AttentionNotifier } from "@/components/bot-profile/attention";
 import { SelfHostBanner } from "@/components/layout/self-host-banner";
 import { useWideBand, useWideBandOfWindow } from "@/freeduet/wide/band";
+import {
+  isSettingsPath,
+  SettingsFrameProvider,
+  usesSettingsFrame,
+} from "@/freeduet/settings-mode";
+import { SettingsNav } from "@/freeduet/settings-nav";
 import { WideFrame, WideTopBar } from "@/freeduet/wide/frame";
+import { currentUserQueryOptions } from "@/lib/auth/queries";
 import { useChannelEvents } from "@/lib/channels/use-channel-events";
 import { useDuetChannels } from "@/lib/duet-channels/use-channel";
 import { ChannelSheet } from "./channel-sheet";
@@ -56,69 +64,98 @@ export function AppShell({ children }: { children: ReactNode }) {
   // D55: 1024 px and wider draws the team column beside the screen; below it nothing changes.
   const band = useWideBandOfWindow();
   const chatServerWork = useServerWork(chat.busy, chat.threadId);
+  // D319: on a settings page the members column gives way to the settings navigation (proposal C).
+  const settings = isSettingsPath(pathname);
+  const { data: user } = useQuery(currentUserQueryOptions());
+  const isAdmin = user?.role === "admin";
 
   return (
     <ChatPresenceProvider serverWork={chatServerWork}>
-      {/* `duet-touch`: every control drawn in the shell is a 44px target (styles.css). */}
-      <div className="duet-touch flex h-svh flex-col overflow-hidden bg-duet-surface">
-        <AttentionNotifier />
-        <FinishedForYou />
-        <SelfHostBanner />
-        <WideFrame
-          band={band}
-          onMenu={() => setMenuOpen(true)}
-          onNewChannel={() => setNewChannel(true)}
-          tab={tab}
-        >
-          {tab ? (
-            <TabColumn tab={tab}>
-              {band === "off" ? (
-                <ShellHeader
-                  floating
-                  menuOpen={menuOpen}
-                  onMenu={() => setMenuOpen(true)}
+      <SettingsFrameProvider value={usesSettingsFrame(pathname)}>
+        {/* `duet-touch`: every control drawn in the shell is a 44px target (styles.css). */}
+        <div className="duet-touch flex h-svh flex-col overflow-hidden bg-duet-surface">
+          <AttentionNotifier />
+          <FinishedForYou />
+          <SelfHostBanner />
+          <WideFrame
+            band={band}
+            onMenu={() => setMenuOpen(true)}
+            onNewChannel={() => setNewChannel(true)}
+            side={
+              settings ? (
+                <SettingsNav
+                  isAdmin={isAdmin}
+                  layout="column"
+                  pathname={pathname}
                 />
-              ) : (
-                <WideTopBar />
-              )}
-              <main
-                className={
-                  band !== "off" && tab !== "chat"
-                    ? "mx-auto flex min-h-0 w-full max-w-[920px] flex-1 flex-col"
-                    : "flex min-h-0 flex-1 flex-col"
-                }
-              >
-                {children}
-              </main>
-            </TabColumn>
-          ) : (
-            <PageChromeProvider>
-              <PageColumn>{children}</PageColumn>
-            </PageChromeProvider>
-          )}
-        </WideFrame>
-        <MenuSheet
-          onNewChannel={() => {
-            setMenuOpen(false);
-            setNewChannel(true);
-          }}
-          onOpenChange={setMenuOpen}
-          open={menuOpen}
-        />
-        {newChannel && bot ? (
-          <ChannelSheet
-            botId={bot.id}
-            onClose={() => setNewChannel(false)}
-            onSaved={(channel) => {
-              setNewChannel(false);
-              void navigate({
-                to: "/channels/$channelId",
-                params: { channelId: channel.id },
-              });
+              ) : undefined
+            }
+            tab={tab}
+          >
+            {tab ? (
+              <TabColumn tab={tab}>
+                {band === "off" ? (
+                  <ShellHeader
+                    floating
+                    menuOpen={menuOpen}
+                    onMenu={() => setMenuOpen(true)}
+                  />
+                ) : (
+                  <WideTopBar />
+                )}
+                <main
+                  className={
+                    band !== "off" && tab !== "chat"
+                      ? "mx-auto flex min-h-0 w-full max-w-[920px] flex-1 flex-col"
+                      : "flex min-h-0 flex-1 flex-col"
+                  }
+                >
+                  {children}
+                </main>
+              </TabColumn>
+            ) : (
+              <PageChromeProvider>
+                <PageColumn
+                  fold={
+                    settings ? (
+                      <SettingsNav
+                        isAdmin={isAdmin}
+                        layout="fold"
+                        pathname={pathname}
+                      />
+                    ) : null
+                  }
+                  framed={usesSettingsFrame(pathname)}
+                  settings={settings}
+                >
+                  {children}
+                </PageColumn>
+              </PageChromeProvider>
+            )}
+          </WideFrame>
+          <MenuSheet
+            onNewChannel={() => {
+              setMenuOpen(false);
+              setNewChannel(true);
             }}
+            onOpenChange={setMenuOpen}
+            open={menuOpen}
           />
-        ) : null}
-      </div>
+          {newChannel && bot ? (
+            <ChannelSheet
+              botId={bot.id}
+              onClose={() => setNewChannel(false)}
+              onSaved={(channel) => {
+                setNewChannel(false);
+                void navigate({
+                  to: "/channels/$channelId",
+                  params: { channelId: channel.id },
+                });
+              }}
+            />
+          ) : null}
+        </div>
+      </SettingsFrameProvider>
     </ChatPresenceProvider>
   );
 }
@@ -188,7 +225,19 @@ export function useTabSpace(column: RefObject<HTMLElement | null>) {
  * the width it was built for. `--duet-tab-space` is the bottom inset with no tab bar to clear, so a
  * conversation docks its reply box at the foot of the screen with Chat's margins.
  */
-function PageColumn({ children }: { children: ReactNode }) {
+function PageColumn({
+  children,
+  settings = false,
+  framed = false,
+  fold = null,
+}: {
+  children: ReactNode;
+  /** D319: a settings page. The members column is the settings navigation (wide) or `fold` (narrow). */
+  settings?: boolean;
+  /** D319: the page draws its own heading in the shared frame, so the floating header is not drawn over it. */
+  framed?: boolean;
+  fold?: ReactNode;
+}) {
   const chrome = usePageChromeState();
   const swipe = useEdgeSwipeBack();
   const wide = useWideBand() !== "off";
@@ -202,10 +251,13 @@ function PageColumn({ children }: { children: ReactNode }) {
           : "duet-face relative flex min-h-0 w-full flex-1 flex-col text-duet-ink"
       }
     >
-      <PageHeader />
-      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {children}
-      </main>
+      {wide ? null : fold}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {settings && framed ? null : <PageHeader />}
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

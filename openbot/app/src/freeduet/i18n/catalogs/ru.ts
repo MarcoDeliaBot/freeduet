@@ -4188,6 +4188,7 @@ export const ru: Catalog<typeof EN> = {
   "build.unreadable": "Не удалось прочитать сборку.",
   "handoff.filesUnreadable": "Не удалось прочитать файлы.",
   "light.backToSettings": "← Настройки",
+  "settingsNav.back": "Назад в чат",
   "light.whereYouAre": "Ты здесь",
   "member.added.undo": "Отменить",
   "member.added.undoing": "Отменяем…",

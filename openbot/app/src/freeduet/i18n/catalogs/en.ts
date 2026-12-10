@@ -3878,6 +3878,7 @@ export const EN = {
   "build.unreadable": "The build could not be read.",
   "handoff.filesUnreadable": "Could not read the files.",
   "light.backToSettings": "← Settings",
+  "settingsNav.back": "Back to chat",
   "light.whereYouAre": "Where you are",
   "member.added.undo": "Undo",
   "member.added.undoing": "Undoing…",
