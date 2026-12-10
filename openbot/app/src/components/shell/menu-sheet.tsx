@@ -583,11 +583,15 @@ export function EarlierLink({
     ),
     enabled: wanted && onScreen,
   });
-  const title = conversationTitle({
-    summary: conversation.summary,
-    firstMessage: first.data,
-    lastMessage: conversation.lastMessage,
-  });
+  const t = useT();
+  const title = conversationTitle(
+    {
+      summary: conversation.summary,
+      firstMessage: first.data,
+      lastMessage: conversation.lastMessage,
+    },
+    t,
+  );
   return (
     <Link
       activeProps={{ className: "bg-duet-tile" }}

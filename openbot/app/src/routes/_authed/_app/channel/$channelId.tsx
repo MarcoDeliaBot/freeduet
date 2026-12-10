@@ -34,7 +34,7 @@ import { useT } from "@/freeduet/i18n/provider";
 import {
   conversationTitle,
   firstMessageQueryOptions,
-  NEW_CONVERSATION,
+  untitledText,
 } from "@/lib/channels/conversation-title";
 import { freshConversation } from "@/lib/channels/fresh";
 import { useMarkOpenChannelRead } from "@/lib/channels/mark-read";
@@ -120,11 +120,14 @@ function RouteComponent() {
       ? null
       : !listed && !summary && !first.data
         ? t("reaching.conversation")
-        : conversationTitle({
-            summary,
-            firstMessage: first.data,
-            lastMessage: listed?.lastMessage,
-          }),
+        : conversationTitle(
+            {
+              summary,
+              firstMessage: first.data,
+              lastMessage: listed?.lastMessage,
+            },
+            t,
+          ),
     Boolean(summary || first.data),
   );
   // The server's own work in this conversation, such as the run after Allow once.
@@ -167,6 +170,7 @@ function useHeldTitle(
   title: string | null,
   resolved: boolean,
 ): string | null {
+  const t = useT();
   const [held, setHeld] = useState<{ channelId: string; title: string | null }>(
     {
       channelId,
@@ -182,7 +186,7 @@ function useHeldTitle(
     resolved &&
     held.title === null &&
     title !== null &&
-    title !== NEW_CONVERSATION
+    title !== untitledText(t)
   )
     setHeld({ channelId, title });
   return held.title ?? title;
