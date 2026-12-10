@@ -5458,6 +5458,6 @@ Not run live: built and tested, not yet seen on the maintainer's computer. Cases
 
 **Iris answered "explain how a GPU works" herself.** The person typed "VOGLIO CHE QUALCUNO MI SPIEGHI come funziona una gpu" and Iris wrote the explanation. The Sofia clause of the routing sentence in Iris's prompt (`openbot/examples/freeduet/agents.yaml`) now reads "learning, studying, language practice and any request to explain or teach how something works to Sofia". Iris's `system_prompt` grew from 23,917 to 23,970 characters (measured); no test caps it. New eval case iris-56 (the exact sentence; Iris hands it to Sofia with a brief and says so in one line; she does not write the explanation). The case count pin in `evals/team/run.test.ts` is 183 and the generated live-results blocks in five documents were regenerated (`bun run evals:lists`). Not changed: other members, and a plain factual question the person asks Iris in passing is not defined as a lesson.
 
-Tests: `app/src/freeduet/voice-out/chunks.test.ts`, `server/tests/channel-titler.test.ts`, `server/tests/channel-summary.integration.test.ts`, `evals/team/run.test.ts`.
+Tests: `server/tests/teacher-member.test.ts` (the pin on the Sofia clause), `app/src/freeduet/voice-out/chunks.test.ts`, `server/tests/channel-titler.test.ts`, `server/tests/channel-summary.integration.test.ts`, `evals/team/run.test.ts`.
 
 Not run live: built and tested. Cases for the team evals: iris-56, iris-55, and a conversation titled in Italian after a reset; Listen on the sentence above.
