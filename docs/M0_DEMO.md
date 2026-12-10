@@ -92,7 +92,7 @@ Open `http://localhost:3010`, go through the short onboarding, then check and no
 |---|---|
 | Settings, at the bottom | An About section naming FreeDuet and the not-affiliated line |
 | The FreeDuet channel | Iris answers |
-| Each of the other 16 members, from its page | It answers |
+| Each of the other 17 members, from its page | It answers |
 | A conversation's name in the sidebar | Appears after a short while |
 
 Notes:

@@ -103,8 +103,9 @@ Sources, read on 14 November 2026: Grok Bot's [approvals](https://docs.x.ai/grok
 | 🎮 | **Kai** | Game and app developer: browser and mobile games, playable builds, an installable web version; no store upload without your yes | "Make me a Pong with keyboard and touch controls and a score." |
 | 🖌️ | **Lumi** | Graphic designer: interfaces, icons, sprites, backgrounds and a palette, with editable sources and exports | "Draw a logo, three icons and a palette for my new game." |
 | — | **Dax** | Markets analyst, phase 1: paper trading only (D309) | "Read BTC and ETH for me, argue both sides, and record a paper buy of 100 USDT of SOL." |
+| — | **Sofia** | Teacher: teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong; self-study only, never official grades (D320, text only for now: no voice reply yet) | "I want to practise my English every day. Let's start." |
 
-**The team is Iris and 16 specialists and keeps growing: the first ten were a starting team, not a limit, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, Lumi, the graphic designer, and Dax, the markets analyst, are the members added after v0.1 (Ada, Kai and Lumi are built, not yet run live). Dax is in phase 1: paper money only, with no tool that places a real order (D309).** Every member has one job, a fixed answer format, and hard rules it never breaks. You can rename them, change their voice, train your own member for exactly the job you need (ask Leo, or write it yourself), and we will keep adding new ready-made members with each release. Full profiles are in [docs/TEAM.md](docs/TEAM.md); the definitions are in [openbot/examples/freeduet/agents.yaml](openbot/examples/freeduet/agents.yaml).
+**The team is Iris and 17 specialists and keeps growing: the first ten were a starting team, not a limit, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, Lumi, the graphic designer, Dax, the markets analyst, and Sofia, the teacher, are the members added after v0.1 (Ada, Kai, Lumi and Sofia are built, not yet run live). Dax is in phase 1: paper money only, with no tool that places a real order (D309).** Every member has one job, a fixed answer format, and hard rules it never breaks. You can rename them, change their voice, train your own member for exactly the job you need (ask Leo, or write it yourself), and we will keep adding new ready-made members with each release. Full profiles are in [docs/TEAM.md](docs/TEAM.md); the definitions are in [openbot/examples/freeduet/agents.yaml](openbot/examples/freeduet/agents.yaml).
 
 ## Works with your tools
 
@@ -118,7 +119,7 @@ Mostly planned, tool by tool: Google suite, Microsoft 365, n8n, Photoshop, Affin
         ▼
  FreeDuet server ── approvals · audit · spending caps · savings ledger
         │
-        ├── Iris, right hand ── delegates ──► Otto · Portia · Penny · Jules · Wren · Mark · Cam · Rex · Ada · Kai · Lumi · Gus · Basil (and others)
+        ├── Iris, right hand ── delegates ──► Otto · Portia · Penny · Jules · Wren · Mark · Cam · Rex · Ada · Kai · Lumi · Sofia · Gus · Basil (and others)
         │                         └── checks with Vera, Reviewer, before you see the result
         │
         ▼

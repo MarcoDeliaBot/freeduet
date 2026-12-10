@@ -48,6 +48,7 @@ body:
         - label: Ada
         - label: Kai
         - label: Lumi
+        - label: Sofia
   - type: textarea
     id: works
     attributes:
