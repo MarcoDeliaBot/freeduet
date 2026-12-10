@@ -3777,6 +3777,7 @@ export const es: Catalog<typeof EN> = {
   "member.title.gamedev": "Desarrollo de juegos y apps",
   "member.title.designer": "Diseño gráfico",
   "member.title.markets": "Mercados",
+  "member.title.teacher": "Profesora",
   "member.owner.yours": "tuyo",
   "member.owner.builtIn": "de {product}",
   "member.owner.other": "de otra persona",

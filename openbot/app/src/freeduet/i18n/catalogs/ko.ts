@@ -3602,6 +3602,7 @@ export const ko: Catalog<typeof EN> = {
   "member.title.gamedev": "게임·앱 개발",
   "member.title.designer": "그래픽 디자인",
   "member.title.markets": "시장 분석",
+  "member.title.teacher": "선생님",
   "member.owner.yours": "당신",
   "member.owner.builtIn": "{product}",
   "member.owner.other": "다른 사람",

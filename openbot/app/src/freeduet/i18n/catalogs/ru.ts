@@ -3832,6 +3832,7 @@ export const ru: Catalog<typeof EN> = {
   "member.title.gamedev": "Разработка игр и приложений",
   "member.title.designer": "Графический дизайн",
   "member.title.markets": "Рынки",
+  "member.title.teacher": "Учитель",
   "member.owner.yours": "ты",
   "member.owner.builtIn": "{product}",
   "member.owner.other": "кто-то другой",

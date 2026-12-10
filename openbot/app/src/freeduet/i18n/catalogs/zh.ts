@@ -3338,6 +3338,7 @@ export const zh: Catalog<typeof EN> = {
   "member.title.gamedev": "游戏与应用开发",
   "member.title.designer": "平面设计",
   "member.title.markets": "市场分析",
+  "member.title.teacher": "老师",
   "member.owner.yours": "属于你",
   "member.owner.builtIn": "属于 {product}",
   "member.owner.other": "属于别人",
