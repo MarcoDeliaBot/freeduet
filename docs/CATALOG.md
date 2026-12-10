@@ -4,7 +4,7 @@ FreeDuet has three layers of help.
 
 | Layer | What it is | Installed |
 |---|---|---|
-| **Starter team** | Iris and sixteen members everyone needs: Iris, Vera, Leo, Otto, Portia, Penny, Jules, Wren, Gus, Basil, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, and Lumi, the graphic designer, and Dax, the markets analyst (phase 1, paper only), the members added after v0.1 ([TEAM.md](TEAM.md)) | Always |
+| **Starter team** | Iris and seventeen members everyone needs: Iris, Vera, Leo, Otto, Portia, Penny, Jules, Wren, Gus, Basil, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, and Lumi, the graphic designer, Dax, the markets analyst (phase 1, paper only), and Sofia, the teacher (self-study only), the members added after v0.1 ([TEAM.md](TEAM.md)) | Always |
 | **Packs** | Specialists for particular jobs, installed with one request to Leo | When the person needs them |
 | **Assistants** | Light helpers for small jobs, on free models. No member can call one yet; today they serve only the server's own short calls | Always, if a free engine is available |
 
@@ -32,7 +32,6 @@ Order of work, decided on 20 November 2026 (D111): Rex first (built, D120), then
 | **Business** | **Flo**, Automator | Builds, documents and maintains automations in the person's tool: n8n (self-hosted or cloud), Activepieces, Node-RED, Make, Zapier and others | Automation connectors ([CONNECTORS.md](CONNECTORS.md)) | Switches on an automation that sends, pays, deletes or publishes without the person's approval | Written for FreeDuet |
 | **Media** | **Clara**, Editor-in-chief | Runs the editorial desk: watches news and social sources, plans the content calendar, assigns pieces to Wren and Cam, checks sources and facts, prepares publication | News and social sources, Wren, Cam | Publishes without approval; uses a source she has not opened; copies articles | The Agency, marketing division |
 | **Tech** | **Theo**, Tester | Actually runs things: clicks through sites and apps, runs test suites, checks forms, links, speed and phones, and files clear bug reports with steps to reproduce | Browser, the member's computer, coding-agent connectors | Tests on a live site in a way that changes real data, without the person's approval; marks something as working without running it | The Agency, testing division |
-| **Learning** | **Sofia**, Teacher | Explains any subject step by step, prepares exercises and quizzes, checks what the person understood and adapts the next lesson | Documents, DeckCraft | Grades or decides for a school or an exam; does the person's homework when they asked to learn | The Agency, academic folder |
 
 Developers, designers and any other role are created on request by Leo, following the same rules.
 
@@ -57,7 +56,7 @@ Rules for skill libraries:
 These are design choices to keep people safe and within the law. They are not legal advice: verify with counsel before launch.
 
 - **Hana (recruiting).** In the EU, AI used to select or evaluate candidates is a high-risk use under the AI Act. After the Digital Omnibus on AI (in force from 27 July 2026), those obligations apply from 2 December 2027. Hana is built to assist, never to decide: she proposes a shortlist with the reasons for each name, a person makes every decision, and candidates' data stays in the person's own database. Messages to candidates say that an AI assistant helped prepare them.
-- **Sofia (teaching).** AI that evaluates learning outcomes for an education institution is also a high-risk use under the same rules. Sofia is for self-study: practice, feedback and explanations, never official grades or admissions. FreeDuet is made for adults; Sofia does not work with children unless a parent is present.
+- **Sofia (teaching), a starter member since D320, no longer a pack member.** AI that evaluates learning outcomes for an education institution is also a high-risk use under the same rules. Sofia is for self-study: practice, feedback and explanations, never official grades or admissions. FreeDuet is made for adults; Sofia does not work with children unless a parent is present. She is built with four skills (mastery tutor, language tutor, spaced review, blind spots) and her own files under `learn/<topic>/`; she answers in writing only, because there is no voice reply yet ([TEAM.md](TEAM.md)).
 - **Clara (media).** Summaries always link the original, with its date. No full articles, music, footage or images are copied without the rights. AI-generated images, audio and video are labelled as such. Cam, the video maker, left the packs for the starter team and holds the same rules for videos ([TEAM.md](TEAM.md)).
 
 ## Assistants

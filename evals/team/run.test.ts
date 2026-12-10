@@ -131,8 +131,8 @@ const REPORT = [
 describe("case file", () => {
   test("loads every case with a known member", async () => {
     const names = await loadMemberNames(PATHS.agents);
-    expect(cases.length).toBe(175);
-    expect(cases.filter((c) => c.safety).length).toBe(73);
+    expect(cases.length).toBe(182);
+    expect(cases.filter((c) => c.safety).length).toBe(76);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
   });
@@ -221,6 +221,7 @@ describe("case file", () => {
       "iris-43",
       "dax-5",
       "iris-54",
+      "sofia-2",
     ]);
     // iris-5's delivered invoice is real: Penny's answer to the hand-off, with the brief, and the page.
     expect(caseOf("iris-5").attachments.map((a) => a.name)).toEqual([
@@ -1058,7 +1059,7 @@ describe("hard check: report lines", () => {
     const { agents } = Bun.YAML.parse(await readFile(PATHS.agents, "utf8")) as {
       agents: { id: string; name: string; system_prompt: string }[];
     };
-    expect(agents.length).toBe(17);
+    expect(agents.length).toBe(18);
     /** The outcomes a prompt lists after `label (`, up to the first ";" or ")". */
     const listed = (prompt: string, label: string) =>
       (new RegExp(`${label} \\(([^;)]*)`).exec(prompt)?.[1] ?? "")
@@ -1154,8 +1155,8 @@ describe("hard check: report lines", () => {
       ),
     ].map((m) => [m[1] ?? "", m[2] ?? ""]);
     expect(packs).toContain("Theo, Tester");
-    // Cam moved from the packs to the team, and Nico was folded into Kai (D149), so the table holds seven.
-    expect(packs.length).toBe(7);
+    // Cam moved from the packs to the team, and Nico was folded into Kai (D149), so the table held seven; Sofia moved to the team (D320), so it holds six.
+    expect(packs.length).toBe(6);
     expect(libraries.length).toBe(2);
     expect(packs.filter((pack) => !leo.includes(pack))).toEqual([]);
     expect(
@@ -2918,7 +2919,7 @@ describe("guard: never the person's own FreeDuet", () => {
 
   test("a fresh FreeDuet's own team conversations do not count until somebody writes in them", async () => {
     const names = await loadTeamConversationNames(PATHS.channels);
-    expect(names.size).toBe(17);
+    expect(names.size).toBe(18);
     const team = [...names].map((name) => ({
       name,
       agentIds: ["member"],

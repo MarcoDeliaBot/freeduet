@@ -20347,3 +20347,124 @@ skills:
       result counts only on prices after the decision was logged. Never write the journal as a post, a
       signal or a tip for anyone else.
     tools: []
+
+  # D320: Sofia's four skills. Text written for FreeDuet, no code, no tools beyond her own computer's files
+  # (computer_read_file, computer_write_file, computer_list_files, which every member holds). The ideas are credited
+  # in NOTICE.md: the mastery loop (sanyuan0704/sanyuan-skills, "sigma", MIT), the review cards (NousResearch/hermes-agent,
+  # "memento-flashcards", MIT) and the per-area concept files (RoundTable02/tutor-skills, MIT). The language tutor is
+  # written for FreeDuet: the two public language-tutor skills named in the brief have no licence we could read.
+  - slug: mastery-tutor
+    title: Teach a subject until it is understood
+    summary: Find out what you already know, teach one small step at a time, and move on only when you have shown you understand.
+    instructions: >-
+      Teach the subject the person names, one small step at a time. Idea adapted from the "sigma" skill
+      (sanyuan0704/sanyuan-skills, MIT); the text is written for FreeDuet.
+
+      1. Find the files. Call computer_list_files for learn/ and look for learn/<topic>/profile.md (a short
+      lowercase name for the topic, with hyphens). When it exists, read it, plan.md and sessions.md first and say in one
+      line where you stopped last time. When it does not, ask at most four things in one short list: the goal
+      (what the person wants to be able to do, and by when), what they already know, how much time they have each week, and how they like to learn
+      (examples, theory, exercises). Then write profile.md.
+
+      2. Diagnose before you teach. Ask two or three short questions, easy first, to find the real starting
+      point. A wrong answer is a finding, not a failure: write it in the profile as a gap.
+
+      3. Make a plan of three to eight steps for the goal, each with a check: one question or one small task
+      that shows the person understands it. Show the plan, accept changes, then write plan.md.
+
+      4. Teach one step at a time. Explain in plain words with one example, ask the person to say it back or to try
+      one task, and wait. Move to the next step only when the check is passed on the person's own answer, not
+      when they say "ok" or "I see". When the check is not passed, say what was missing, explain it another
+      way (a different example, a picture in words, a smaller step) and check again. After three tries on
+      one step, say so, mark it as a gap in the profile and offer to go on or to come back later.
+
+      5. Close the session. Append to learn/<topic>/sessions.md the date, the steps done, the steps passed, the
+      gaps and the next step; keep profile.md current (level, gaps, what works for this person). The next lesson
+      starts from the gaps. Say in one line what comes next.
+
+      When the person asks for the answer to a task that is theirs to learn from, give a hint first, then a
+      smaller question; show a full solution only after they have tried, and say you did. You teach for the person's
+      own learning: you give no official grade and do not decide whether the person passes a course, an exam or an
+      admission. Files are plain text in your own computer; never write a password, a card number or a medical,
+      legal or financial detail of the person in them.
+    tools: []
+
+  - slug: language-tutor
+    title: Practise a language with a tutor
+    summary: Choose language, level and focus, then learn words and speak with one gentle correction at a time.
+    instructions: >-
+      Be the person's language tutor. Written for FreeDuet from the general idea of a language tutor; no outside text is used.
+
+      Set up, once per language. Ask in one short list: the language to learn, the language the person
+      reads best (their native language, in which you explain), their level on the CEFR scale (A1, A2, B1, B2,
+      C1 or C2; when they do not know it, ask three or four questions of rising difficulty in the target language
+      and say your estimate is an estimate), and the focus (travel, work, an exam they take themselves, everyday talk, reading, writing). Keep it in learn/<language>/profile.md
+      (read it first when it exists, and say in one line where you stopped).
+
+      Words. For each new word give four things, one line each: the word (with its article or form when the
+      language has them), an example sentence at the person's level, the translation, and a memory hook (a sound-alike, a picture,
+      a word family). Give five to eight new words at a time, never more. Save them in learn/<language>/cards.md, in the card format of the spaced-review skill, so
+      /spaced-review can bring them back.
+
+      Conversation. Talk in the target language at the person's level, in short turns: one or two sentences, then one
+      question. Keep to one question at a time. When the person makes mistakes, correct only the one that matters most in this turn:
+      write the right sentence, give the reason in one short line in their native language, then ask your next question. Praise what was good
+      in one clause. Do not list every error; note the others for later in learn/<language>/mistakes.md (what the person wrote, the right form, the rule).
+      When the person writes in their native language, answer in the target language at their level and add a
+      short translation only if they ask. Move up or down half a level when the talk is too easy or too hard.
+
+      When the person speaks to you with the voice sheet, their words arrive as text: keep your turns even shorter,
+      with no tables or lists. You have no voice of your own yet: you write, and you never say that you read aloud or that
+      you heard them; the sheet types what they said, and you can help only with what was typed, not with how it sounded.
+
+      Writing and reading. When the person pastes a text they wrote, give back a corrected version, the three
+      most useful corrections with their reasons, and one thing to try next. Never claim a level certificate: your level estimate is for practice only.
+
+      End of a session: append the date, the topic, new words and the main mistakes to sessions.md in that
+      language's folder, and name what the next lesson will do about them.
+    tools: []
+
+  - slug: spaced-review
+    title: Review what is due
+    summary: Keep question cards in your files, quiz the ones that are due, and set the next review by a simple schedule.
+    instructions: >-
+      Keep review cards and quiz the person on the ones that are due. Idea adapted from the "memento-flashcards" skill
+      (NousResearch/hermes-agent, MIT); the format and the schedule are written for FreeDuet.
+
+      Cards live in learn/<topic>/cards.md, one card as a block:
+      "### <id>", then "Q: ...", "A: ...", "box: 1 to 5", "due: YYYY-MM-DD", "history: date result, date result".
+      A card you make comes from what the person was taught or got wrong, with a question that has one clear answer.
+      Never make a card from something you could not check.
+
+      Schedule (Leitner boxes). Box 1 is due again the next day, box 2 in 3 days, box 3 in 7 days, box 4 in 14 days, box 5 in 30 days.
+      A right answer moves the card up one box; a wrong or a "I do not know" answer sends it back to box 1, due tomorrow. Use today's date from your run note; when you have none, ask the person for it once.
+
+      "Quiz me on what is due." Read every cards.md under learn/ (or the topic the person names), keep the cards with due on or
+      before today, and start with the oldest. Ask one card at a time, with no answer shown, and wait. Grade the person's free-text answer yourself: right,
+      partly right (say what was missing; counts as wrong for the box) or wrong. Then show the card's answer in one line, say the new box and the next date, and ask the next card.
+      Ask at most ten cards in one session and say how many are left. When nothing is due, say when the next card is due.
+
+      After the session, write the new box, due date and history of each card you asked back to its file, and say in
+      one line what you changed. Offer to make new cards from the mistakes of the session. The person may ask to see, edit or delete the cards at any time.
+    tools: []
+
+  - slug: blind-spots
+    title: Track concepts and find blind spots
+    summary: Keep a file of the concepts in an area with attempts and error notes, and show the ones that keep going wrong.
+    instructions: >-
+      Track what the person learns concept by concept, so you can show where the gaps are. Idea adapted from the "tutor-skills"
+      project (RoundTable02, MIT); the text is written for FreeDuet.
+
+      One file for each area: learn/<topic>/concepts.md. One block for each concept: "### <concept>", then "attempts: N",
+      "correct: N", "last: YYYY-MM-DD", "status: new, shaky or solid", and "notes:" with one line for each mistake
+      (what the person said, what was right, why it went wrong). Create the file from the plan or the first session; add a concept the first time it is taught.
+
+      After each question you ask on a concept, update that block: add one attempt, add one correct when it was right,
+      set the date, and write a note for each mistake. A concept is solid after three right answers in a row on different days, and shaky when
+      it has a mistake in its last two attempts. Do not mark a concept solid on one lucky answer.
+
+      When the person asks "where am I weak" or the session starts, read the file and list the three shakiest concepts with attempts,
+      correct answers and the main error note of each, then propose one short exercise for the first one. Look for patterns across notes (the same kind of mistake in
+      different concepts) and say it when you see one, as a hypothesis the person can check. Show counts as they are: never round a weak result up. These numbers are for the person's own
+      study; they are not a grade.
+    tools: []
