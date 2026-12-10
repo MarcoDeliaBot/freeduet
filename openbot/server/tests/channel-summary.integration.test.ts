@@ -1,14 +1,14 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
 import { CHECK_IN_FRAME, frameCheckIn } from "@openbot/shared/check-in";
-import { frameTaskBrief, TASK_FRAME } from "@openbot/shared/task-brief";
 import { FIRST_DAY_FRAME, frameFirstDay } from "@openbot/shared/first-day";
 import {
   frameMorningBrief,
   MORNING_BRIEF_FRAME,
 } from "@openbot/shared/morning-brief";
 import { FIRING_FRAME, frameFiring } from "@openbot/shared/routine-firing";
+import { frameTaskBrief, TASK_FRAME } from "@openbot/shared/task-brief";
+import { eq } from "drizzle-orm";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
 import {
@@ -314,6 +314,52 @@ describe("naming a claimed conversation", () => {
     const row = await summaryOf(channel.id);
     expect(row?.summary).toBe("Travel receipt rules");
     expect(row?.summaryAt).toBeInstanceOf(Date);
+  });
+
+  test("D324: the owner's language reaches the titler", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+    const seen: (string | null | undefined)[] = [];
+    const asked: string[] = [];
+
+    await summariseClaimedChannels({
+      ...options({
+        title: async (_excerpt, language) => {
+          seen.push(language);
+          return "Revisione del registro";
+        },
+      }),
+      personLanguage: async (userId) => {
+        asked.push(userId);
+        return "Italian";
+      },
+    });
+
+    expect(seen).toEqual(["Italian"]);
+    expect(asked).toEqual([owner]);
+  });
+
+  test("D324: a failed language read still names the conversation, with no language", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+    const seen: (string | null | undefined)[] = [];
+
+    const report = await summariseClaimedChannels({
+      ...options({
+        title: async (_excerpt, language) => {
+          seen.push(language);
+          return "Travel receipt rules";
+        },
+      }),
+      personLanguage: async () => {
+        throw new Error("no database");
+      },
+    });
+
+    expect(report.written).toContain(channel.id);
+    expect(seen).toEqual([null]);
   });
 
   test("titles a routine-opened channel from the instruction, not the firing frame", async () => {

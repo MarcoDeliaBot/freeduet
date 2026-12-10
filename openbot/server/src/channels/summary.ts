@@ -7,7 +7,7 @@
  * Offer then claim, like `work/culler.ts`. The offer is derived from the table rather than from an
  * event, so a missed sweep costs two seconds where a missed event would cost the name entirely.
  */
-import { and, asc, eq, isNull, notExists, sql } from "drizzle-orm";
+
 import {
   describeChannelHello,
   readChannelHello,
@@ -17,6 +17,7 @@ import { readFirstDay } from "@openbot/shared/first-day";
 import { readMorningBrief } from "@openbot/shared/morning-brief";
 import { readFiring } from "@openbot/shared/routine-firing";
 import { readTaskBrief } from "@openbot/shared/task-brief";
+import { and, asc, eq, isNull, notExists, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
   channelMemberships,
@@ -41,7 +42,11 @@ const MAX_SUMMARY_GRAPHEMES = 60;
 const MAX_EXCERPT_GRAPHEMES = 600;
 
 /** A seam, so a test drives every path with no key and no network. Null means nothing worth writing. */
-export type ChannelTitler = (excerpt: string) => Promise<string | null>;
+export type ChannelTitler = (
+  excerpt: string,
+  /** The owner's language by its English name (D324), when known. */
+  language?: string | null,
+) => Promise<string | null>;
 
 /** The one method of the Intelligence client this file uses. Narrowed for the same reason. */
 export type ThreadTranscript = {
@@ -55,6 +60,8 @@ export type ChannelSummaryOptions = {
   queue: WorkQueue;
   transcript: ThreadTranscript;
   title: ChannelTitler;
+  /** The owner's language by its English name (D324). A failed read or no answer is the titler's fallback. */
+  personLanguage?: (userId: string) => Promise<string | null>;
   /** Who this replica is, for the lease. */
   owner: string;
   leaseMs?: number;
@@ -253,7 +260,10 @@ async function summariseOne(
   if (!excerpt) return "not yet";
 
   // Final, unlike the two above: no key or nothing usable does not change a minute later.
-  const answer = await options.title(excerpt);
+  const language = options.personLanguage
+    ? await options.personLanguage(owner.userId).catch(() => null)
+    : null;
+  const answer = await options.title(excerpt, language);
   if (!answer) return "nothing to name it with";
 
   const title = oneLine(

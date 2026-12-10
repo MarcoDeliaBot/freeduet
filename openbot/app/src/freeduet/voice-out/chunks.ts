@@ -4,7 +4,7 @@
  * Pure, so the cleaning, the splitting and the language guess are tested without a browser. The reply is
  * Markdown: bold marks and headings go, a link keeps its words, a code block and a web address are dropped
  * (read aloud they are noise), and a list mark is not said. Each sentence gets a language by a small
- * stop-word score among the languages the voice has; a sentence with no clear winner takes the previous
+ * stop-word score (a word shared by two languages counts for none, and a change of language needs a clear lead, D324) among the languages the voice has; a sentence with no clear winner takes the previous
  * sentence's language, and the first one takes the app's.
  */
 
@@ -15,7 +15,7 @@ const STOP_WORDS: Readonly<Record<string, readonly string[]>> = {
   en: "the and is are was were to of in that it for with as on be this you your have has not but they what which we i can will do does how from or an at my me would should could there their about".split(
     " ",
   ),
-  it: "il lo la le gli un una uno di del della dei delle che e è sono sei siamo per con non ma come più questo questa quello in da su si mi ti ci ho hai ha abbiamo hanno anche molto bene cosa dove quando perché grazie ciao prima poi io tu lui lei noi voi loro al nel alla".split(
+  it: "il lo la le gli un una uno di del della dei delle che e è sono sei siamo per con non ma come più questo questa quello in da su si mi ti ci ho hai ha abbiamo hanno anche molto bene cosa dove quando perché grazie ciao prima poi io tu lui lei noi voi loro al nel alla a o ed ad se ne sì già però quale quali vuoi voglio puoi posso può dimmi fammi questi queste nelle nei sul sulla sulle dal dalla dalle dai degli ai alle mio mia tuo tua suo sua cui quindi allora ancora sempre mai oggi ora qui dopo".split(
     " ",
   ),
   es: "el la los las un una unos unas de del que y es son está están por con no pero como más esto esta eso en se me te nos lo al muy bien qué dónde cuándo porque gracias hola yo tú usted ellos para".split(
@@ -45,19 +45,38 @@ function wordsOf(sentence: string): string[] {
 /**
  * The language of one sentence among `languages`, or null when no one stands clear: the best score must
  * be above zero and above every other language's.
+ *
+ * D324: a word that is in the lists of two or more of `languages` (a, o, se, e, de, que ...) says nothing
+ * and scores for none. With `current` (the language the sentence before was read in, or the app's for the
+ * first), a different language wins only with at least `SWITCH_LEAD` points more than `current` has; else
+ * the result is null and the caller keeps its language.
  */
+export const SWITCH_LEAD = 2;
+
 export function guessLanguage(
   sentence: string,
   languages: readonly string[],
+  current?: string,
 ): string | null {
   const words = wordsOf(sentence);
+  const known = languages.filter((language) => WORD_SETS[language]);
+  const scores = new Map<string, number>();
+  for (const language of known) {
+    const set = WORD_SETS[language] as ReadonlySet<string>;
+    let score = 0;
+    for (const word of words) {
+      if (!set.has(word)) continue;
+      const shared = known.some(
+        (other) => other !== language && WORD_SETS[other]?.has(word),
+      );
+      if (!shared) score++;
+    }
+    scores.set(language, score);
+  }
   let best: string | null = null;
   let bestScore = 0;
   let tie = false;
-  for (const language of languages) {
-    const set = WORD_SETS[language];
-    if (!set) continue;
-    const score = words.reduce((sum, word) => sum + (set.has(word) ? 1 : 0), 0);
+  for (const [language, score] of scores) {
     if (score > bestScore) {
       best = language;
       bestScore = score;
@@ -66,7 +85,15 @@ export function guessLanguage(
       tie = true;
     }
   }
-  return tie ? null : best;
+  if (tie || best === null) return null;
+  if (
+    current !== undefined &&
+    best !== current &&
+    scores.has(current) &&
+    bestScore - (scores.get(current) ?? 0) < SWITCH_LEAD
+  )
+    return null;
+  return best;
 }
 
 /** The reply as plain lines of words: one line per paragraph, list item or heading. */
@@ -144,7 +171,7 @@ export function speakableChunks(
   let previous = first;
   for (const line of plainLines(markdown)) {
     for (const sentence of sentencesOf(line)) {
-      const lang = guessLanguage(sentence, languages) ?? previous;
+      const lang = guessLanguage(sentence, languages, previous) ?? previous;
       previous = lang;
       for (const piece of cut(sentence, CHUNK_HARD_LIMIT))
         sentences.push({ text: piece, lang });
