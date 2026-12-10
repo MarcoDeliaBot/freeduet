@@ -1,5 +1,6 @@
 import { IconPlayerStopFilled, IconVolume } from "@tabler/icons-react";
-import { useAppLanguage, useT } from "@/freeduet/i18n/provider";
+import { useT } from "@/freeduet/i18n/provider";
+import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { speakableChunks } from "./chunks";
 import { voicePlayer } from "./player";
 import { useVoicePlayerState, useVoiceStatus } from "./use-voice-out";
