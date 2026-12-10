@@ -5433,3 +5433,19 @@ Three small defects were found in the maintainer's live check of 10 December 202
 **The default English voice.** The built-in map gave English `bf_emma`. It is now `af_heart`, the voice the maintainer chose on 10 December 2026 (his computer already set it through `FREEDUET_VOICE_VOICES`). The other languages are unchanged. `docs/VOICE.md` names the new default.
 
 Not run live: the three fixes are built and tested, not yet seen on the maintainer's computer.
+
+## 260. A long conversation's history and the language of its topic (D323)
+
+Two faults seen live by the maintainer on 10 December 2026, in his Italian app.
+
+**The history that did not load.** Iris's home conversation holds 778 messages. The history read (`GET /api/copilotkit/threads/<id>/messages?agentId=freeduet`) returns 1.3 MB in 880 to 1030 ms on an idle page. The app gives that read 1.5 seconds (`THREAD_MESSAGES_DEADLINE_MS`), and the mount read starts while the page is also joining the gateway socket. A slower read hit the limit and the app showed "Couldn't load earlier messages" over an empty transcript. A reload a minute later worked.
+
+Now, when the first read on mount is "unavailable", the app opens the first-message gate at once, as before, and reads the history one more time with the longer limit the live-turn path already uses (`STAND_IN_READ_MS`, 6 seconds). The second read goes through the same merge, and still only if the screen is current and no newer read took over. The notice shows only if the second read fails too. A send is not held longer than before: the gate still opens after the first 1.5 seconds at most. The placeholders stay until the second read ends, at most 6 more seconds, and are cleared in every case.
+
+**The topic in English.** The topic line of Iris's conversation read "Retrying Jules's failed checkout order" while the person writes Italian. The titler's instruction (`openbot/server/src/channels/titler.ts`) had no language rule. It now has one sentence: "Write the title in the language the conversation is written in." The other rules are unchanged.
+
+Tests: `app/tests/channel-history-refresh.test.tsx` (a first read slower than the limit and a second that works shows the messages and no notice; two failed reads show the notice; the stalled-read test now also pins that the gate opens before the notice) and `server/tests/channel-titler.test.ts` (both the Anthropic and the OpenAI-format bodies carry the rule).
+
+Not changed: the server's read speed, and pagination of a long history (neither is done). Existing titles are not rewritten; a title already in English stays until the conversation is titled again.
+
+Not run live: built and tested, not yet seen on the maintainer's computer. Cases for the team evals: a title for an Italian conversation, and a reload of the 778-message conversation.

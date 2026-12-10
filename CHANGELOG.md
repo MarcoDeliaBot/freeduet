@@ -22,6 +22,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 - **The local-model member turn (D313, PR #831).** The prompt keeps the same start between turns so a local server can reuse it, the writer writes a clear request at once, and the closing report's labels follow the reply's language. Not run live with LFM2.5.
 - **Readable engine names on the Dashboard and the Engines page (D311, PR #825).** Engine names and the savings amounts follow the app's language, and "Connect your AI" describes Grok and OpenAI as paid cards with a monthly cap. Built and tested; not run live.
 - **Small fixes from the 10 December live check (D322).** The Dashboard's engine dot is green when the engine's word is "Working", a degraded engine included (it was orange); a conversation nothing was said in is titled "Nuova conversazione" in Italian; the default English voice is `af_heart`. Built and tested in CI; not run on the maintainer's computer.
+- **A long conversation's history loads, and its topic is in the person's language (D323).** When the first read of a long history is slower than 1.5 seconds, the app reads it once more with a longer limit before it shows "Couldn't load earlier messages"; the first send is not held longer. A conversation's topic line is asked for in the language the conversation is written in. Existing titles are not rewritten. Built and tested; not run live.
 
 ### Security
 
