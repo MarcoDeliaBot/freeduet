@@ -97,7 +97,7 @@ export function memberTarget(
     : { to: "/channel/new", agent: agent.id };
 }
 
-/** Whether a member has one of the seventeen faces, for the tests and the neutral fallback. */
+/** Whether a member has one of the eighteen faces, for the tests and the neutral fallback. */
 export function hasOwnFace(agentId: string): boolean {
   return mascotKeyOf(agentId) !== null;
 }
