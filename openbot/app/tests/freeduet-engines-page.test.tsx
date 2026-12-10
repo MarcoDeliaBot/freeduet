@@ -422,11 +422,10 @@ test("D286: the page has the settings column, with Engines marked as the page yo
     },
   };
   const view = draw();
-  await waitFor(() => view.getByTestId("engines-rail"));
-  const rail = view.getByTestId("engines-rail");
-  const current = rail.querySelector('[aria-current="page"]');
-  expect(current?.getAttribute("href")).toBe("/admin/engines");
-  expect(rail.querySelectorAll("a").length).toBeGreaterThan(8);
+  await waitFor(() => view.container.querySelector("[data-provider]"));
+  // D319: the settings column is the shell's shared navigation, not part of this page, so there is no second column here.
+  expect(view.queryByTestId("engines-rail")).toBeNull();
+  expect(view.queryByTestId("settings-nav")).toBeNull();
   // A card has one main button when it is off: Turn on. Its details are closed until asked for.
   const groq = view.container.querySelector('[data-provider="groq"]');
   expect(groq).toBeTruthy();
