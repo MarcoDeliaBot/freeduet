@@ -235,24 +235,9 @@ const EXPECTED: Record<keyof typeof PAGES, string[]> = {
     "button",
     "button",
   ],
-  // D286: the settings column's links come first (navigation only), the Ollama card is on (its main button is Test, and Turn off
-  // is under Details), and the switch is gone: its job is the button "Turn on" / "Turn off".
+  // D286: the Ollama card is on (its main button is Test, and Turn off is under Details), and the switch is gone: its job is the
+  // button "Turn on" / "Turn off". D319: the settings column is the shell's shared navigation, so no page link is drawn here.
   engines: [
-    "a /admin",
-    "a /admin/engines",
-    "a /bots",
-    "a /capabilities",
-    "a /connections",
-    "a /dashboard",
-    "a /files",
-    "a /routines",
-    "a /settings/approvals",
-    "a /settings/approvals#automatic-mode",
-    "a /settings/connect",
-    "a /settings/notifications",
-    "a /settings/passwords",
-    "a /settings/setup",
-    "a /team-dashboard",
     "button Claude (subscription), position 1 of 1",
     "button Claude (subscription), position 1 of 1",
     "button Load list",

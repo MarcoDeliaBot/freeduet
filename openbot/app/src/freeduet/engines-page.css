@@ -1,63 +1,10 @@
 /*
- * The Engines page (D286), the approved "Impostazioni" artboard (D154) in the light tokens (D174): a settings column on the
- * left, then the engine cards and the order card. On a narrow screen the column folds into one line above the page.
+ * The Engines page (D286), the approved "Impostazioni" artboard (D154) in the light tokens (D174). Since D319 the settings
+ * column is the shell's own settings navigation, shared by every settings page, so this page holds only its content.
  */
 .fde {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  margin-top: 1rem;
-}
-@media (min-width: 62rem) {
-  .fde {
-    grid-template-columns: 14.5rem minmax(0, 1fr);
-    align-items: start;
-  }
-}
-.fde-rail {
-  border: 1px solid var(--fdl-line);
-  border-radius: 12px;
-  background: var(--fdl-card);
-  padding: 0.5rem 0.75rem;
-}
-.fde-rail > summary {
-  min-height: 2.5rem;
-  display: flex;
-  align-items: center;
-  font-weight: 700;
-  cursor: pointer;
-}
-@media (min-width: 62rem) {
-  .fde-rail > summary {
-    display: none;
-  }
-}
-.fde-rail-group {
-  margin: 0.5rem 0 0.75rem;
-}
-.fde-rail-title {
-  margin: 0 0 0.25rem;
-  color: var(--fdl-ink-3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.fde-rail-link {
-  display: flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding-inline: 0.5rem;
-  border-radius: 8px;
-  color: var(--fdl-ink-2);
-  font-weight: 600;
-}
-.fde-rail-link:hover {
-  background: var(--fdl-line-2);
-}
-.fde-rail-link[aria-current="page"] {
-  background: var(--fdl-accent-soft);
-  color: var(--fdl-accent-ink);
+  display: block;
+  margin-top: 0;
 }
 .fde-main {
   display: flex;

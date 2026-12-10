@@ -2,6 +2,8 @@ import { IconChevronLeft } from "@tabler/icons-react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type * as React from "react";
 import { useInPageChrome, usePageChrome } from "@/components/shell/page-chrome";
+import { useSettingsFrame } from "@/freeduet/settings-mode";
+import "@/freeduet/settings-nav.css";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarToggle, useSidebarToggleVisible } from "./sidebar-toggle";
@@ -83,12 +85,14 @@ export function PageShell({
    * this draws neither: no bar, and the heading kept for screen readers only. The Back link this page
    * was given becomes where the disc goes when there is no history to go back through.
    */
-  const inChrome = useInPageChrome();
+  // D319: a settings page under the shell's settings mode draws its own heading, in the one shared frame (`.fdf`).
+  const framed = useSettingsFrame();
+  const inChrome = useInPageChrome() && !framed;
   usePageChrome({
     title,
     ...(backButton ? { backTo: backButton.linkProps } : {}),
   });
-  const bar = !inChrome && (showToggle || !!backButton);
+  const bar = !framed && !inChrome && (showToggle || !!backButton);
 
   return (
     <>
@@ -127,17 +131,28 @@ export function PageShell({
        */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
-          className={cn(
-            "mx-auto flex w-full flex-col px-4 pb-12",
-            // Under the chrome the page starts below its floating header. Without a bar above it
-            // the heading keeps the full original space.
-            inChrome ? "pt-[92px]" : bar ? "pt-8" : "pt-12",
-            WIDTHS[width],
-            className,
-          )}
+          className={
+            framed
+              ? // One frame for every settings page (D319): no page keeps its own width, so a caller's max-width is dropped.
+                cn(
+                  "fdf",
+                  className
+                    ?.split(/\s+/)
+                    .filter((name) => name && !/(^|:)max-w-/.test(name))
+                    .join(" "),
+                )
+              : cn(
+                  "mx-auto flex w-full flex-col px-4 pb-12",
+                  // Under the chrome the page starts below its floating header. Without a bar above it
+                  // the heading keeps the full original space.
+                  inChrome ? "pt-[92px]" : bar ? "pt-8" : "pt-12",
+                  WIDTHS[width],
+                  className,
+                )
+          }
         >
           {header ?? (
-            <header className="flex flex-col gap-2">
+            <header className={framed ? "fdf-head" : "flex flex-col gap-2"}>
               <div
                 className={cn(
                   "flex flex-row items-center justify-between gap-4",
@@ -146,7 +161,7 @@ export function PageShell({
               >
                 <h1
                   className={cn(
-                    "type-display font-semibold",
+                    framed ? "fdf-title" : "type-display font-semibold",
                     inChrome && "sr-only",
                   )}
                 >
@@ -155,7 +170,13 @@ export function PageShell({
                 {action}
               </div>
               {description ? (
-                <p className="type-sub max-w-prose text-pretty text-muted-foreground">
+                <p
+                  className={
+                    framed
+                      ? "fdf-lead text-pretty"
+                      : "type-sub max-w-prose text-pretty text-muted-foreground"
+                  }
+                >
                   {description}
                 </p>
               ) : null}
@@ -188,12 +209,17 @@ export function PageSection({
   description?: React.ReactNode;
   title?: string;
 }) {
+  const framed = useSettingsFrame();
   return (
     <section className={cn("mt-12", className)}>
       {title ? (
         <div className="flex min-h-8 flex-row items-center justify-between gap-4">
-          {/* Section headers recede so the rows lead (parity-spec 2.3): the sub size, not bold. */}
-          <h2 className="type-sub font-medium text-muted-foreground">
+          {/* Section headers recede so the rows lead (parity-spec 2.3): the sub size, not bold. In the settings frame (D319) they are the frame's card heading. */}
+          <h2
+            className={
+              framed ? "fdf-h2" : "type-sub font-medium text-muted-foreground"
+            }
+          >
             {title}
           </h2>
           {action}
