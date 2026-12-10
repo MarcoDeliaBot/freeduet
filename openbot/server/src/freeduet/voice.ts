@@ -1,0 +1,171 @@
+/**
+ * D321: a member's reply read aloud with a LOCAL voice. Configuration only: FreeDuet ships no speech code.
+ * Any OpenAI-compatible speech server (`POST <base>/v1/audio/speech`) on this machine or the home network
+ * will do; the reference one is Kokoro-FastAPI (docs/VOICE.md).
+ *
+ * Off by default. `FREEDUET_VOICE_URL` empty or missing is off. A URL whose host is not this machine or the
+ * person's own home network is refused at start, and the voice stays off: a cloud voice is not part of this
+ * (it would be a paid engine under the person's caps, later).
+ */
+import { isIP } from "node:net";
+
+/** Built-in map for the Kokoro languages. */
+export const DEFAULT_VOICES: Readonly<Record<string, string>> = {
+  en: "bf_emma",
+  it: "if_sara",
+  es: "ef_dora",
+  fr: "ff_siwis",
+  pt: "pf_dora",
+};
+
+export const MAX_TEXT_CHARS = 600;
+export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
+export const SPEECH_TIMEOUT_MS = 20_000;
+export const RATE_PER_MINUTE = 60;
+
+export type VoiceConfig = {
+  /** The speech endpoint, `<base>/v1/audio/speech`. Never sent to the browser. */
+  endpoint: string;
+  voices: Readonly<Record<string, string>>;
+};
+
+export type VoiceSetting =
+  | { on: true; config: VoiceConfig }
+  | { on: false; reason: string | null };
+
+/**
+ * Loopback, `host.docker.internal`, a `*.local` name, or an address literal in the person's own LAN
+ * (10/8, 192.168/16, unique-local IPv6). Never link-local (169.254/16 holds a cloud's metadata service),
+ * the Docker networks' ranges (172.16/12, 198.18/15), a public address, or a name with no dot.
+ * The same rule as the llama.cpp card (`_local_host_ok` in agent-freeduet/freeduet/engine_panel.py).
+ */
+export function localHostOk(rawHost: string): boolean {
+  let host = rawHost.toLowerCase().replace(/\.$/, "");
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  if (host === "localhost" || host === "host.docker.internal") return true;
+  if (
+    host.endsWith(".local") &&
+    host.length > ".local".length &&
+    /^[a-z0-9.-]+$/.test(host)
+  )
+    return true;
+  const family = isIP(host);
+  if (family === 4) return ipv4Ok(host.split(".").map(Number));
+  if (family === 6) {
+    const bytes = ipv6Bytes(host);
+    if (!bytes) return false;
+    const mapped =
+      bytes.slice(0, 10).every((b) => b === 0) &&
+      bytes[10] === 0xff &&
+      bytes[11] === 0xff;
+    if (mapped) return ipv4Ok([bytes[12], bytes[13], bytes[14], bytes[15]]);
+    if (bytes.slice(0, 15).every((b) => b === 0) && bytes[15] === 1)
+      return true;
+    if (bytes[0] === 0xfe && (bytes[1] & 0xc0) === 0x80) return false;
+    return (bytes[0] & 0xfe) === 0xfc;
+  }
+  return false;
+}
+
+function ipv4Ok([a, b]: number[]): boolean {
+  if (a === 127) return true;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 198 && (b === 18 || b === 19)) return false;
+  return a === 10 || (a === 192 && b === 168);
+}
+
+function ipv6Bytes(address: string): number[] | null {
+  let text = address.split("%")[0];
+  let tail: number[] = [];
+  const dotted = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const parts = dotted[2].split(".").map(Number);
+    tail = parts;
+    text = `${dotted[1]}0:0`;
+  }
+  const halves = text.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - rest.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 0) return null;
+  const groups = [
+    ...head,
+    ...Array(halves.length === 2 ? missing : 0).fill("0"),
+    ...rest,
+  ];
+  if (groups.length !== 8) return null;
+  const bytes: number[] = [];
+  for (const group of groups) {
+    const value = Number.parseInt(group, 16);
+    if (!/^[0-9a-f]{1,4}$/i.test(group) || Number.isNaN(value)) return null;
+    bytes.push(value >> 8, value & 0xff);
+  }
+  if (dotted) bytes.splice(12, 4, ...tail);
+  return bytes;
+}
+
+function parseVoices(
+  raw: string | undefined,
+): { voices: Record<string, string> } | { error: string } {
+  const voices: Record<string, string> = { ...DEFAULT_VOICES };
+  if (!raw?.trim()) return { voices };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { error: "FREEDUET_VOICE_VOICES is not valid JSON" };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    return { error: "FREEDUET_VOICE_VOICES must be a JSON object" };
+  for (const [language, voice] of Object.entries(parsed)) {
+    if (
+      !/^[a-z]{2,3}$/.test(language) ||
+      typeof voice !== "string" ||
+      !/^[A-Za-z0-9_-]{1,64}$/.test(voice)
+    )
+      return {
+        error: "FREEDUET_VOICE_VOICES has an entry that is not language: voice",
+      };
+    voices[language] = voice;
+  }
+  return { voices };
+}
+
+/** Reads the setting from the environment. Never throws: a bad value leaves the voice off, with a reason to log. */
+export function readVoiceSetting(
+  env: Record<string, string | undefined>,
+): VoiceSetting {
+  const raw = env.FREEDUET_VOICE_URL?.trim();
+  if (!raw) return { on: false, reason: null };
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { on: false, reason: "FREEDUET_VOICE_URL is not a web address" };
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return {
+      on: false,
+      reason: "FREEDUET_VOICE_URL must start with http:// or https://",
+    };
+  if (url.username || url.password)
+    return {
+      on: false,
+      reason: "FREEDUET_VOICE_URL must not hold a user name or password",
+    };
+  if (!localHostOk(url.hostname))
+    return {
+      on: false,
+      reason:
+        "FREEDUET_VOICE_URL is refused: the voice must be on this machine or the home network (localhost, host.docker.internal, a *.local name or a private address)",
+    };
+  const voices = parseVoices(env.FREEDUET_VOICE_VOICES);
+  if ("error" in voices) return { on: false, reason: voices.error };
+  const base = url.href.replace(/\/+$/, "").replace(/\/v1$/, "");
+  return {
+    on: true,
+    config: { endpoint: `${base}/v1/audio/speech`, voices: voices.voices },
+  };
+}
