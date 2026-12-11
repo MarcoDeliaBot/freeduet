@@ -87,11 +87,22 @@ test("lists the notes read only, in Italian, with Cancella for each and Cancella
 
 test("deletes one note, then all after a confirmation", async () => {
   const page = draw("en");
-  await waitFor(() => expect(page.getByText("a price table")).toBeTruthy());
+  // The waitFor polls below compare a string, never a DOM element. bun's expect prints the received
+  // value when it fails, and waitFor re-runs its callback on every DOM mutation: with a node as the
+  // received value, each failing poll printed the node, which took seconds on a loaded machine and
+  // pushed the test past bun's 5 s limit (measured: 0 of 20 passed under two busy loops, 20 of 20
+  // after this change). The same check, with a readable message.
+  await waitFor(() =>
+    expect(page.queryByText("a price table") ? "listed" : "missing").toBe(
+      "listed",
+    ),
+  );
   fireEvent.click(
     page.getAllByRole("button", { name: "Delete" })[1] as HTMLElement,
   );
-  await waitFor(() => expect(page.queryByText("a price table")).toBeNull());
+  await waitFor(() =>
+    expect(page.queryByText("a price table") ? "listed" : "gone").toBe("gone"),
+  );
   expect(calls).toContain(
     "DELETE /api/freeduet/notebook/ada/20261128120000-hop-bbbbbbbbbbbbbbbbbbbbbbbb",
   );
@@ -99,7 +110,11 @@ test("deletes one note, then all after a confirmation", async () => {
   // nothing is deleted before the second press
   expect(calls.filter((call) => call.startsWith("DELETE"))).toHaveLength(1);
   fireEvent.click(page.getByRole("button", { name: "Yes, delete all" }));
-  await waitFor(() => expect(page.getByText(/No notes yet/)).toBeTruthy());
+  await waitFor(() =>
+    expect(page.queryByText(/No notes yet/) ? "empty" : "not empty").toBe(
+      "empty",
+    ),
+  );
   expect(calls).toContain("DELETE /api/freeduet/notebook/ada");
 });
 
