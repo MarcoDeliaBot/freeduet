@@ -557,3 +557,62 @@ def test_a_proposal_from_knowledge_end_to_end_gets_no_report(client, fake_cli):
     assert fake_cli.followup_count() == 0
     [entry] = team_log_of(fake_cli)
     assert entry["report_guard"] is None
+
+
+# ── D331: report lines the reply already has, wherever they stand ────────────────────────────────
+
+THREE_FIRST = (
+    "- Non fatto e perché: niente\n"
+    "- Già: niente\n"
+    "- Prossimo passo: rispondere al reclamo\n\n"
+    "Vuoi che lo faccia adesso?"
+)
+OTHER_THREE = "- Esito: fatto\n- Fatto: smistate le nove email\n- Prove: le nove email in questa conversazione"
+FULL_FOLLOWUP = (
+    "- Esito: fatto\n- Fatto: smistate le nove email\n- Prove: le nove email\n"
+    "- Non fatto e perché: niente\n- Già: niente\n- Prossimo passo: rispondere"
+)
+
+
+def test_labelled_fields_are_found_anywhere_in_a_reply():
+    assert report.labelled_fields(THREE_FIRST) == {"not_done", "already", "next_step"}
+    assert report.labelled_fields("Nothing labelled here.") == frozenset()
+
+
+def test_the_follow_up_asks_only_for_the_missing_lines():
+    present = report.labelled_fields(THREE_FIRST)
+    text = report_guard.missing_instruction(present)
+    assert "Outcome, Done, Evidence" in text and "Next step," not in text.split("Write ONLY")[1].split("each on")[0]
+    assert report_guard.missing_instruction(frozenset()) == report_guard.INSTRUCTION
+
+
+def test_a_reply_with_three_labelled_lines_then_a_question_gets_only_the_other_three(client, fake_cli):
+    fake_cli.plan([{"text": THREE_FIRST}])
+    fake_cli.followups([{"text": OTHER_THREE}])
+    events, _ = post_run(client, run_body(ask(SORT), bot_id="chef"))
+    shown = content_of(events)
+    assert shown == f"{THREE_FIRST}\n\n{OTHER_THREE}"
+    for label in ("Non fatto e perché", "Già:", "Prossimo passo"):
+        assert shown.count(label) == 1
+    assert "Write ONLY the missing ones" in fake_cli.followup(0)["prompt"]
+
+
+def test_a_reply_that_asks_for_the_full_block_after_a_question_is_not_asked_again(client, fake_cli):
+    fake_cli.plan([{"text": f"{THREE_FIRST}\n\n{OTHER_THREE}"}])
+    events, _ = post_run(client, run_body(ask(SORT), bot_id="chef"))
+    assert fake_cli.followup_count() == 0 and content_of(events).count("Prossimo passo") == 1
+
+
+def test_a_reply_with_no_labelled_line_still_gets_the_full_block(client, fake_cli):
+    fake_cli.plan([{"text": REPLY}])
+    fake_cli.followups([{"text": FULL_FOLLOWUP}])
+    events, _ = post_run(client, run_body(ask(SORT), bot_id="chef"))
+    assert content_of(events) == f"{REPLY}\n\n{FULL_FOLLOWUP}"
+    assert report_guard.INSTRUCTION in fake_cli.followup(0)["prompt"]
+
+
+def test_a_follow_up_that_leaves_a_missing_line_out_adds_nothing(client, fake_cli):
+    fake_cli.plan([{"text": THREE_FIRST}])
+    fake_cli.followups([{"text": "- Esito: fatto"}])
+    events, _ = post_run(client, run_body(ask(SORT), bot_id="chef"))
+    assert content_of(events) == THREE_FIRST

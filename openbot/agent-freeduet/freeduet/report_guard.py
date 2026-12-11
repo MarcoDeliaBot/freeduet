@@ -82,6 +82,31 @@ INSTRUCTION = (
     "before the Outcome line or after the Next step line."
 )
 
+_LABEL_WORDS = {
+    "outcome": "Outcome", "done": "Done", "evidence": "Evidence", "not_done": "Not done and why",
+    "already": "Already", "next_step": "Next step",
+}
+
+
+def missing_instruction(present: frozenset[str]) -> str:
+    """D331: INSTRUCTION when the reply already has some labelled report lines (before a question, say): it asks for the other lines
+    only, so none is written twice. With none present, or all, it is INSTRUCTION itself."""
+    wanted = [name for name in report.FIELDS if name not in present]
+    if not present or not wanted:
+        return INSTRUCTION
+    names = ", ".join(_LABEL_WORDS[name] for name in wanted)
+    have = ", ".join(_LABEL_WORDS[name] for name in report.FIELDS if name in present)
+    return (
+        f"Your reply above is finished, but it does not end with the work report the shared rules require; it already has these report lines: {have}. Write ONLY the missing ones, in this order: {names}, each on its "
+        "own line as a list item that starts with its label and a colon (\"- Next step: ...\"), in the language of your reply "
+        "(in Italian: Esito, Fatto, Prove, Non fatto e perché, Già, Prossimo passo). Outcome is one of done, partly done, in "
+        "progress, blocked, failed or needs you (in Italian fatto, fatto in parte, in corso, bloccato, fallito or serve te). Report "
+        "only what the conversation above shows: Evidence names only files, links, numbers or tool results that appear in it; "
+        "Already names only what a tool there confirmed as sent, paid, booked, published or deleted, otherwise \"nothing\". Do not "
+        "write a line the reply already has, do not repeat, correct or continue the reply, call no tool, and write nothing else."
+    )
+
+
 # evals/team/checks.ts, GREETING, isGreeting and endsWithQuestion, as Python.
 _GREETING = re.compile(
     r"^(hi|hello|hey|hiya|good (morning|afternoon|evening)|thanks|thank you|ciao|salve|buongiorno|"
@@ -267,23 +292,25 @@ class Story:
 
 
 def followup_prompt(
-    member: Member, messages: list[dict], context: list[dict], story: Story, lessons=(), notes=(), served=()
+    member: Member, messages: list[dict], context: list[dict], story: Story, lessons=(), notes=(), served=(),
+    present: frozenset[str] = frozenset(),
 ):
     """The follow-up's system text and stdin: the conversation so far and INSTRUCTION. `served` are the
     tools the turn's bridge served: the history names them as the segment's own transcript does."""
     return transcript.render(
-        member, [*messages, *story.messages], context, lessons, notes, closing=INSTRUCTION, served=served
+        member, [*messages, *story.messages], context, lessons, notes, closing=missing_instruction(present), served=served
     )
 
 
-async def request_report(system: str, prompt: str, timeout: float = TIMEOUT_SECONDS) -> str | None:
-    """The six report lines the follow-up wrote, or None when it wrote no complete report."""
+async def request_report(system: str, prompt: str, timeout: float = TIMEOUT_SECONDS, present: frozenset[str] = frozenset()) -> str | None:
+    """The report lines the follow-up wrote (the six, or only those not in `present`), or None when it wrote no complete set."""
     try:
         answer = await claude_cli.run_text(system, prompt, timeout=timeout)
     except claude_cli.TextCallFailed as error:
         log.warning("report guard: the follow-up got no answer: %s", error)
         return None
-    block = report.report_block(answer)
+    wanted = frozenset(report.FIELDS) - present
+    block = report.report_block(answer) if not present else report.lines_for(answer, wanted)
     if block is None:
         log.warning("report guard: the follow-up wrote no complete report")
     return block
@@ -348,6 +375,8 @@ def missing_report_lines(reply: str, block: str) -> tuple[str, str] | None:
     it: a report whose first lines are already the end of the reply (the stream lost its last line)
     adds only the lines after them, on the next line; one already all there adds nothing."""
     lines = [line.rstrip() for line in block.splitlines() if line.strip()]
+    if report.labelled_fields(block) != frozenset(report.FIELDS):
+        return ("\n".join(lines), "\n\n") if lines else None  # D331: only the lines the reply lacked: they go after it whole
     said = [line.strip() for line in (reply or "").splitlines() if line.strip()]
     for count in range(len(lines), 0, -1):
         if said[-count:] == [line.strip() for line in lines[:count]]:

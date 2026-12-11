@@ -176,6 +176,42 @@ def _scan(text: str) -> tuple[list[str], int, int, dict[str, list[str]]] | None:
     return lines, starts[-1], end, fields
 
 
+def labelled_fields(text: str) -> frozenset[str]:
+    """D331: the report fields that have a labelled line ("- Non fatto e perché: ...") ANYWHERE in `text`, not only in a block at its
+    end: a reply that has written some of its report lines before a question still has written them."""
+    found: set[str] = set()
+    for line in (text or "").splitlines():
+        match = _LABEL.match(line)
+        if match and _clean(match.group(2).rstrip("*_ ")):
+            found.add(_field_of(match.group(1)))
+    return frozenset(found)
+
+
+def lines_for(text: str, wanted: frozenset[str] | set[str]) -> str | None:
+    """D331: the labelled lines of `text` for the fields in `wanted`, each with the list items under it, once each and in report order,
+    or None unless every wanted field is there (a partial answer is not used)."""
+    lines = (text or "").splitlines()
+    taken: dict[str, list[str]] = {}
+    current: str | None = None
+    for line in lines:
+        match = _LABEL.match(line)
+        if match:
+            name = _field_of(match.group(1))
+            current = name if name in wanted and name not in taken else None
+            if current is not None:
+                taken[current] = [line.rstrip()]
+            continue
+        if current is not None and line.strip() and _LIST_OR_INDENTED.match(line) and len(taken[current]) < MAX_ITEMS:
+            taken[current].append(line.rstrip())
+        elif not line.strip():
+            continue
+        else:
+            current = None
+    if set(taken) != set(wanted) or "outcome" in taken and canonical_outcome(_clean(_LABEL.match(taken["outcome"][0]).group(2))) is None:
+        return None
+    return "\n".join(line for name in FIELDS if name in taken for line in taken[name])
+
+
 def parse_report(text: str) -> Report | None:
     """The report at the end of `text`, or None when there is none or its outcome is not one of
     done, partly done, in progress, blocked, failed, needs you."""

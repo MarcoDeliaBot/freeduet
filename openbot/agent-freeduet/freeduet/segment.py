@@ -339,12 +339,15 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             run.messages, story.reply(), story.called, member.id, report_guard.colleague_names()
         ):
             return None
+        present = report.labelled_fields(story.reply())  # D331: report lines the reply already has, wherever they stand
+        if present >= set(report.FIELDS):
+            return None
         notes.report_guard = report_guard.FAILED
         try:
             followup = report_guard.followup_prompt(
-                member, run.messages, run.context, story, active_lessons, run_notes, served
+                member, run.messages, run.context, story, active_lessons, run_notes, served, present
             )
-            block = await report_guard.request_report(followup.system, followup.prompt)
+            block = await report_guard.request_report(followup.system, followup.prompt, present=present)
         except Exception:  # noqa: BLE001 - the reply stands as it is; the guard never fails a turn
             log.warning("report guard failed", exc_info=True)
             return None
