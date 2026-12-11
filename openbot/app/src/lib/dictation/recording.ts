@@ -133,6 +133,14 @@ export function interfaceLanguage(): string | undefined {
   return primary && /^[a-z]{2}$/.test(primary) ? primary : undefined;
 }
 
+/** The server's stable error codes (server/src/dictation/routes.ts) and the catalogue line each one shows. Any other code shows the generic line. */
+const SERVER_ERROR_KEYS = {
+  no_speech: "dictation.recording.noSpeech",
+  no_recording: "dictation.recording.empty",
+  unsupported_format: "dictation.recording.empty",
+  too_large: "dictation.recording.tooLarge",
+} as const;
+
 export async function transcribeRecording(
   audio: Blob,
   signal: AbortSignal,
@@ -161,14 +169,20 @@ export async function transcribeRecording(
   });
   const result: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(
+    // The server's English `error` text is never shown: its stable `code` picks the line in the app language.
+    const code =
       result &&
-        typeof result === "object" &&
-        "error" in result &&
-        typeof result.error === "string"
-        ? result.error
-        : t("dictation.recording.failed"),
-    );
+      typeof result === "object" &&
+      "code" in result &&
+      typeof result.code === "string"
+        ? result.code
+        : undefined;
+    const key =
+      code !== undefined && Object.hasOwn(SERVER_ERROR_KEYS, code)
+        ? SERVER_ERROR_KEYS[code as keyof typeof SERVER_ERROR_KEYS]
+        : "dictation.recording.failed";
+    if (code === "no_speech") throw new NoSpeechError(t(key));
+    throw new Error(t(key));
   }
   if (
     !result ||

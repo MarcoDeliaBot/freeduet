@@ -33,6 +33,8 @@ Each version says what was and was not run live. "Run live" means run on a real 
 - **Three fixes from the evening of 10 December 2026 (D324).** "Listen" reads an Italian sentence in Italian (words shared by two languages give no point, and a change of language needs a clear lead); a conversation's topic is written in the person's language, not the conversation's; Iris passes a request to explain or teach how something works to Sofia (case iris-56). Not run live.
 - **Dax says the simulation in plain words, not "on paper" (D334).** Dax says "nella simulazione" (in Italian, with "soldi finti, nessun soldo vero" the first time), offers "Vendi nella simulazione" and "Tieni nella simulazione", and calls his portfolio simulated; tool names, limits and safety rules are unchanged. Iris's words about Dax, the team lists of Iris and Leo, the status "filled (simulation)" and the public README use the same words; the routine's fixed instruction is kept.
 
+- **A dictation error shows in the app's language (D333).** The no-speech and other recording errors read from a stable server code and the catalogue, so the Italian voice sheet no longer shows the server's English "No speech was detected"; English is unchanged. Not run live.
+
 ### Security
 
 - **A builder offers the file it made; Iris does the next step she can (D318).** A builder that renders a file into `out/` and does not offer it is asked once; Iris's briefs name `out/` and `offer_file`, and she does a next step she can do herself in the same turn. Not run live.
