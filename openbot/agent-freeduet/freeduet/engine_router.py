@@ -100,6 +100,8 @@ from .engines import (
 )
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT, Failure
 from .tools_as_text import NOTE as TOOLS_AS_TEXT_NOTE, TOOLS_AS_TEXT, looks_like_tool_call_text
+from . import plan_leak, usage_counter
+from .plan_leak import PLAN_LEAK
 from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
 from .segment import CONTEXT_TOO_SMALL, SegmentNotes, run_segment
@@ -115,7 +117,12 @@ MAX_HOLD_WAITS = 1  # waits in one turn, so a chain of engines that all rate-lim
 LOCAL_NOTICE_AFTER_SECONDS = 15.0  # D108: a local model silent this long is said to be reading
 PROBE_EVERY_SECONDS = 60.0
 PROBE_WAIT_SECONDS = 10.0
-SWITCHABLE = frozenset({RATE_LIMIT, USAGE_LIMIT, CREDITS, AUTH, TRANSIENT, TOOLS_AS_TEXT, notices.TOO_LONG})
+SWITCHABLE = frozenset({RATE_LIMIT, USAGE_LIMIT, CREDITS, AUTH, TRANSIENT, TOOLS_AS_TEXT, PLAN_LEAK, notices.TOO_LONG})
+# D331: the two failures that are a model's choice, not an engine's health. In a run with no person in it (a routine, a check-in, a
+# colleague's report) they pass to the next allowed engine without the ask-first question, which nobody there would answer.
+MODEL_CHOICE_FAILURES = frozenset({TOOLS_AS_TEXT, PLAN_LEAK})
+UNATTENDED_SOURCES = frozenset({"routine", "handoff"})  # usage_counter.source_of: read from the signed run statement, never from the model
+HOLD_CHARS = 1200  # D331: a message with a planning signal is held back until it ends; one with none is released after this many characters
 # D238: a gateway or a local model that refuses the request as sent (Ollama: "model not found", a 400 from a free router) is not the
 # engine's health, and the plan says "the turn moves on". It did not for a gateway: the turn stopped there with the engine's own error
 # while the next engine of the chain was free to answer. Only an engine that runs on an address (the compatible kind) moves on for it.
@@ -143,6 +150,7 @@ class _Attempt(EngineAdapter):
         self.health: Health | None = None
         self.hint: str | None = None  # "first_output" or "whole_turn"
         self.tools_as_text = False  # D116: the turn ended with a tool call written as text; set by the router
+        self.plan_leak = False  # D331: the turn ended with the model's own planning as the reply; set by the router
         self.too_long = False  # D121: the transcript could not fit this engine's context and nothing was sent; set by the router
         self._settled = False
 
@@ -172,6 +180,8 @@ class _Attempt(EngineAdapter):
     def failure(self) -> Failure | None:
         if self.tools_as_text:
             return Failure(TOOLS_AS_TEXT)
+        if self.plan_leak:
+            return Failure(PLAN_LEAK)
         if self.too_long:
             return Failure(notices.TOO_LONG)  # not the engine's health: it never ran, so the breaker is told nothing
         if self.health is not None and self.health.failure is not None:
@@ -210,8 +220,11 @@ class _TextGuard:
     text-written tool call (``tools_as_text.looks_like_tool_call_text``). Used only for an engine that runs on a key (a
     gateway), where a small model may do this. Nothing is parsed or run."""
 
-    def __init__(self, tools_offered: bool = True):
+    def __init__(self, tools_offered: bool = True, names: frozenset[str] = frozenset(), runs: frozenset[tuple[str, ...]] = frozenset()):
         self._tools_offered = tools_offered
+        self._names, self._runs = (names, runs) if tools_offered else (frozenset(), frozenset())  # D331: planning is judged only with tools
+        self._released = True  # D331: a message is held from its first character only when planning could be judged
+        self.leaked = False
         self._start: dict | None = None
         self._id: str | None = None
         self._text = ""
@@ -224,6 +237,11 @@ class _TextGuard:
     def tools_as_text(self) -> bool:
         """The LAST message of the attempt is a text-written call and nothing real was done before it: the engine failed the turn."""
         return self.flagged and not self.tool_seen
+
+    @property
+    def plan_leaked(self) -> bool:
+        """D331: the LAST message is the model's own planning, written before any real tool call: not an answer."""
+        return self.leaked and not self.tool_seen
 
     @property
     def text_call_after_tools(self) -> bool:
@@ -252,11 +270,18 @@ class _TextGuard:
             self.flagged = False  # a real call came after any text-written one: that text was only noise
         if kind == "TEXT_MESSAGE_START":
             self.flagged = False  # only the LAST message of the attempt decides
+            self.leaked = False
             self._start, self._id = event, event.get("messageId")
             self._text, self._sent, self._opened = "", 0, False
+            self._released = not (self._names or self._runs) or self.tool_seen
             return []
         if kind == "TEXT_MESSAGE_CONTENT" and self._start is not None:
             self._text += event.get("delta") or ""
+            if not self._released:
+                # D331: hold the start of the message; with no planning signal in its first HOLD_CHARS it streams as before.
+                if len(self._text) < HOLD_CHARS or plan_leak.may_be_planning(self._text[:HOLD_CHARS], self._names):
+                    return []
+                self._released = True
             cut = next((i for i in range(self._sent, len(self._text)) if self._text[i] in "<{`"), len(self._text))
             return self._content(cut)
         if kind == "TEXT_MESSAGE_END" and self._start is not None:
@@ -264,6 +289,8 @@ class _TextGuard:
             if self._sent < len(self._text):
                 if looks_like_tool_call_text(self._text, self._tools_offered):
                     self.flagged = True
+                elif not self.tool_seen and plan_leak.is_leaked_planning(self._text, self._names, self._runs):
+                    self.leaked = True
                 else:
                     out = self._content(len(self._text))
             if self._opened:
@@ -408,6 +435,12 @@ class Router:
             return None
         return math.ceil(seconds)
 
+    @staticmethod
+    def _unattended(run: RunInput) -> bool:
+        """D331: no person is in this run's live turn: the signed statement says a routine, a check-in, a responsibility or a hop. A
+        statement that cannot be read is NOT unattended (the question is asked as before)."""
+        return usage_counter.source_of(run.messages, run.assertion) in UNATTENDED_SOURCES
+
     # -- the ask-first answer -------------------------------------------------------------------
 
     @staticmethod
@@ -519,9 +552,15 @@ class Router:
                 if choice.pin is not None and blocked:
                     yield agui.run_error(notices.pinned(lang, *reason, now=self.state.now(), zone=zone), ENGINE_LIMITED)
                     return
-                if reason is not None and reason[1] == TOOLS_AS_TEXT:
+                if reason is not None and reason[1] in MODEL_CHOICE_FAILURES:
                     # D116: the last engine that could answer wrote its tool calls as text: a plain message, not "unavailable".
-                    for event in _say(notices.tools_as_text_stop(lang, reason[0])):
+                    # D331: the same for its own planning as the reply; and in a run with no person in it the line says so.
+                    said = (
+                        notices.unattended_stop(lang, reason[0], reason[1] == PLAN_LEAK)
+                        if self._unattended(run)
+                        else notices.plan_leak_stop(lang, reason[0]) if reason[1] == PLAN_LEAK else notices.tools_as_text_stop(lang, reason[0])
+                    )
+                    for event in _say(said):
                         yield event
                     yield agui.run_finished(run)
                     return
@@ -540,7 +579,8 @@ class Router:
                 if switches >= MAX_SWITCHES:
                     yield agui.run_error(notices.loop_stop(lang, switches), ENGINE_LIMITED)
                     return
-                if choice.mode == "ask-first" and not authorised:
+                unattended = stopped[1] in MODEL_CHOICE_FAILURES and self._unattended(run)
+                if choice.mode == "ask-first" and not authorised and not unattended:
                     asked = notices.asked(lang, *stopped, self.adapters[key].label, self.state.now(), zone)
                     if is_free_cloud(self.config.engines[key]):
                         asked = f"{asked} {notices.free_cloud(lang)}"
@@ -591,7 +631,14 @@ class Router:
             held: dict | None = None
             saw_output, finished = False, False
             builder = _Produced()
-            guard = _TextGuard(bool(tools)) if self.adapters[key].kind == COMPATIBLE_KIND else None
+            guard = (
+                _TextGuard(
+                    bool(tools), plan_leak.tool_names(tools),
+                    plan_leak.instruction_runs([member.system_prompt, *plan_leak.system_texts(run.messages)]),
+                )
+                if self.adapters[key].kind == COMPATIBLE_KIND
+                else None
+            )
             pending_event = None
             try:
                 limit = first_answer_limit(engine) or first_output_seconds()  # D108: only a local model has its own
@@ -644,6 +691,12 @@ class Router:
                         attempt.tools_as_text = True
                         held = {"type": "RUN_ERROR", "message": ""}
                         break
+                    if kind == "RUN_FINISHED" and guard is not None and guard.plan_leaked:
+                        # D331: the reply was the model's own planning about tools and instructions. Like a text-written call it is not
+                        # the answer: it is never shown, and this engine failed the turn for that reason.
+                        attempt.plan_leak = True
+                        held = {"type": "RUN_ERROR", "message": ""}
+                        break
                     if kind == "RUN_FINISHED" and guard is not None and guard.text_call_after_tools:
                         for out in _say(notices.tools_as_text_after_tools(lang, self.adapters[key].label)):
                             builder.see(out)
@@ -670,7 +723,7 @@ class Router:
             progress = max(progress, builder.progress, key=_RANK.get)
             failure = attempt.failure
             tried.add(key)
-            if attempt.tools_as_text:
+            if attempt.tools_as_text or attempt.plan_leak:
                 self.state.note(key, TOOLS_AS_TEXT_NOTE)  # the Engines page can say so
             if held is None:  # the segment ended with no terminal event: leave it to the app's own guard
                 return

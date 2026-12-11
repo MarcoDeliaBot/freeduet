@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from . import person_time_zone
 from .engines import GAP_CLOSED, GAP_COST, GAP_PRICE, GAP_SETUP, PAID_GATEWAY_NO_COST, PAID_GATEWAY_NO_PRICE, PAID_GATEWAY_NOT_RUN, PAID_GATEWAY_SETUP
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT
+from .plan_leak import PLAN_LEAK
 from .tools_as_text import TOOLS_AS_TEXT
 from .ledger import DAILY, MONTHLY
 
@@ -158,6 +159,10 @@ def _reason(lang: str, label: str, kind: str, until: tuple[str | None, str] | No
         if lang == "it":
             return f"{label} ha scritto le chiamate agli strumenti come testo invece di usarle"
         return f"{label} wrote its tool calls as text instead of using them"
+    if kind == PLAN_LEAK:  # D331
+        if lang == "it":
+            return f"{label} ha scritto i propri ragionamenti sugli strumenti al posto della risposta"
+        return f"{label} wrote its own planning about tools instead of an answer"
     if kind == REJECTED:  # D238: a gateway or a local model refused the request as sent (a model that is not loaded, a field it does not take)
         if lang == "it":
             return f"{label} non ha accettato la richiesta (un modello non caricato, per esempio)"
@@ -380,6 +385,35 @@ def tools_as_text_stop(lang: str, label: str) -> str:
     return (
         f"{label} wrote its tool calls as text instead of using them, so it could not do the work (a free model picked at "
         "random may not be able to use tools). Choose another model or engine on the Engines page, then send your message again."
+    )
+
+
+def plan_leak_stop(lang: str, label: str) -> str:
+    """D331: the last engine that could answer wrote its own planning about tools as the reply, so nothing was done."""
+    if lang == "it":
+        return (
+            f"{label} ha scritto i propri ragionamenti sugli strumenti al posto della risposta, quindi non ha potuto fare il lavoro. "
+            "Scegli un altro modello o un altro motore nella pagina Motori e rimanda il messaggio."
+        )
+    return (
+        f"{label} wrote its own planning about tools instead of an answer, so it could not do the work. "
+        "Choose another model or engine on the Engines page, then send your message again."
+    )
+
+
+def unattended_stop(lang: str, label: str, leaked: bool) -> str:
+    """D331: a run with no person in it (a routine, a check-in, a colleague's report) and no allowed engine left that did not fail the
+    same way. A line, never a question: nobody is there to answer it."""
+    if lang == "it":
+        what = "ha scritto i propri ragionamenti sugli strumenti al posto della risposta" if leaked else "ha scritto le chiamate agli strumenti come testo invece di usarle"
+        return (
+            f"{label} {what}, e nella catena di questo assistente non c'è un altro motore consentito: il lavoro non è stato fatto. "
+            "Scegli un altro modello o un altro motore nella pagina Motori; la prossima esecuzione riprova."
+        )
+    what = "wrote its own planning about tools instead of an answer" if leaked else "wrote its tool calls as text instead of using them"
+    return (
+        f"{label} {what}, and this assistant's chain has no other allowed engine, so the work was not done. "
+        "Choose another model or engine on the Engines page; the next run tries again."
     )
 
 
