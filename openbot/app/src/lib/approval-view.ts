@@ -53,6 +53,25 @@ export type ApprovalView = {
   body: string | null;
 };
 
+/**
+ * The argument names a card shows as a field label, in the app's words (D332). Only the names the
+ * generic loop below can show: `to`, `cc`, `bcc`, `subject` and the body names are read as fields or
+ * as the body of their own, so they are not here. Any other name keeps its spelled-out English.
+ */
+const ARG_LABEL: Record<string, MessageId> = {
+  path: "approvals.view.arg.path",
+  contents: "approvals.view.arg.contents",
+  url: "approvals.view.arg.url",
+  query: "approvals.view.arg.query",
+  name: "approvals.view.arg.name",
+  file: "approvals.view.arg.file",
+  folder: "approvals.view.arg.folder",
+  command: "approvals.view.arg.command",
+};
+
+const argLabel = (key: string, t: ViewWords): string =>
+  Object.hasOwn(ARG_LABEL, key) ? t(ARG_LABEL[key]) : sentence(words(key));
+
 const RECIPIENT =
   /^(to|recipients?|recipient_?emails?|to_?emails?|to_?address(es)?|email_?to|send_?to)$/i;
 const SUBJECT = /^(subject|title)$/i;
@@ -517,7 +536,7 @@ export function describeApproval(
         continue;
       if (/^b?cc$/i.test(key)) continue;
       const shown = display(value);
-      if (shown) fields.push({ label: sentence(words(key)), value: shown });
+      if (shown) fields.push({ label: argLabel(key, t), value: shown });
     }
   }
 
