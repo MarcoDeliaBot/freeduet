@@ -133,8 +133,10 @@ export function ApprovalCard({
   className?: string;
 }) {
   const language = useApprovalLanguage();
-  const { t } = useAppLanguage();
-  const view = describeApproval(request, language);
+  const { t, language: appLanguage } = useAppLanguage();
+  // With no approval language set, the card's messages follow the app's language (D181).
+  const shownLanguage = language ?? appLanguage;
+  const view = describeApproval(request, shownLanguage, t);
   const waiting = request.status === "pending";
   // Drawn waiting at some point, so a decision that comes in is one the person saw being made.
   const [sawWaiting, setSawWaiting] = useState(waiting);
@@ -218,7 +220,7 @@ export function ApprovalCard({
           {compact ? null : (
             <ApprovalContent
               handOff={handOff}
-              language={language}
+              language={shownLanguage}
               request={request}
               view={view}
             />

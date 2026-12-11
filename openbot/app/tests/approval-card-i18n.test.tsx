@@ -146,3 +146,43 @@ test("a long body is folded with an Italian 'Show all' that names the length", (
   expect(text).toContain("Mostra tutti i 700 caratteri");
   expect(text).not.toContain("Show all");
 });
+
+test("a file write is titled in Italian, and a mail's field labels are Italian", () => {
+  const write = drawIt(
+    request("computer/computer_write_file", {
+      args: { path: "notes.txt", content: "ciao" },
+    }),
+  );
+  expect(write).toContain("Scrivi un file");
+  expect(write).not.toContain("Write file");
+
+  const mail = drawIt(
+    request("openbot/share_private_information", {
+      args: {
+        audience: "google-imap: ana@example.org",
+        to: "ana@example.org",
+        subject: "Fattura",
+        body: "Ciao",
+      },
+    }),
+  );
+  expect(mail).toContain("Oggetto");
+  expect(mail).not.toContain("Subject");
+});
+
+test("the same card in English keeps its English title and field labels", () => {
+  const english = render(
+    <AppLanguageValue language="en">
+      <WideProvider value="off">
+        <ApprovalCard
+          onDecide={() => {}}
+          request={request("computer/computer_write_file", {
+            args: { path: "notes.txt" },
+          })}
+        />
+      </WideProvider>
+    </AppLanguageValue>,
+  ).container.textContent as string;
+  expect(english).toContain("Write file");
+  expect(english).not.toContain("Scrivi un file");
+});

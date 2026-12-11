@@ -3,6 +3,8 @@ import {
   type ApprovalTextValues,
   approvalText,
 } from "@openbot/shared/approval-text";
+import { CATALOGS, type MessageId, SOURCE } from "@/freeduet/i18n/catalogs";
+import { createTranslator, type Translator } from "@/freeduet/i18n/translate";
 import type { ApprovalRequest } from "./approvals";
 
 /**
@@ -17,6 +19,26 @@ const say = (
   id: ApprovalTextId,
   values?: ApprovalTextValues,
 ) => approvalText(id, language, values);
+
+/**
+ * The app's own words for what this file builds itself: the field labels and the tool titles. The card
+ * passes its translator; any other caller gets English, which is what these functions drew before.
+ */
+export type ViewWords = Translator<MessageId>;
+const ENGLISH: ViewWords = createTranslator(SOURCE, CATALOGS, "en");
+
+/**
+ * The titles of the tools the card has a word for, by the tool's own name without `computer_`. The
+ * English of each is the one the name reads as when it is spelled out, so English is unchanged; any
+ * other tool keeps that spelled-out English.
+ */
+const TOOL_TITLE: Record<string, MessageId> = {
+  write_file: "approvals.view.tool.writeFile",
+  read_file: "approvals.view.tool.readFile",
+  list_files: "approvals.view.tool.listFiles",
+  download_file: "approvals.view.tool.downloadFile",
+  run_command: "approvals.view.tool.runCommand",
+};
 
 /**
  * How an approval request reads on a card: a title in plain words, the app it is for, the fields a
@@ -95,6 +117,7 @@ const SENDING_APPS: Record<
 function describeShare(
   args: Record<string, unknown>,
   language: ApprovalLanguage,
+  t: ViewWords,
 ): ApprovalView {
   const audience = display(args.audience) ?? "";
   const split = audience.indexOf(": ");
@@ -103,14 +126,14 @@ function describeShare(
   const to =
     display(args.to) ?? (split > 0 ? audience.slice(split + 2) : audience);
   const fields: ApprovalView["fields"] = [];
-  if (to) fields.push({ label: "To", value: to });
+  if (to) fields.push({ label: t("approvals.view.field.to"), value: to });
   for (const [key, label] of [
-    ["cc", "Cc"],
-    ["bcc", "Bcc"],
-    ["subject", "Subject"],
+    ["cc", "approvals.view.field.cc"],
+    ["bcc", "approvals.view.field.bcc"],
+    ["subject", "approvals.view.field.subject"],
   ] as const) {
     const value = display(args[key]);
-    if (value) fields.push({ label, value });
+    if (value) fields.push({ label: t(label), value });
   }
   return {
     title: say(
@@ -151,6 +174,7 @@ function describeRule(
   args: Record<string, unknown>,
   base: { app: string; kind: "mail" },
   language: ApprovalLanguage,
+  t: ViewWords,
 ): ApprovalView {
   const and = say(language, "join.and");
   const when: string[] = [];
@@ -200,9 +224,9 @@ function describeRule(
     ...base,
     title: say(language, "rule.title"),
     fields: [
-      { label: "The rule", value: sentence },
+      { label: t("approvals.view.field.rule"), value: sentence },
       {
-        label: "What happens",
+        label: t("approvals.view.field.happens"),
         value:
           say(language, "rule.happens") +
           (flag(args.applyToExisting)
@@ -227,6 +251,7 @@ function describeRule(
 function describeOrganise(
   request: Pick<ApprovalRequest, "action">,
   language: ApprovalLanguage,
+  t: ViewWords,
 ): ApprovalView | null {
   const tool = ORGANISE_TOOL.exec(request.action.toolRef)?.[1];
   if (!tool) return null;
@@ -238,7 +263,8 @@ function describeOrganise(
       : {};
   const base = { app: "Gmail", kind: "mail" as const };
 
-  if (tool === "gmail_create_rule") return describeRule(args, base, language);
+  if (tool === "gmail_create_rule")
+    return describeRule(args, base, language, t);
   if (tool === "gmail_disable_rule") {
     const change =
       args.change === "delete"
@@ -251,7 +277,7 @@ function describeOrganise(
       title: say(language, `rule.${change}.title`),
       fields: [
         {
-          label: "What happens",
+          label: t("approvals.view.field.happens"),
           value: say(language, `rule.${change}.happens`),
         },
       ],
@@ -267,7 +293,7 @@ function describeOrganise(
         : say(language, "label.title"),
       fields: [
         {
-          label: "What happens",
+          label: t("approvals.view.field.happens"),
           value: say(language, "label.happens"),
         },
       ],
@@ -285,7 +311,7 @@ function describeOrganise(
   let title: string;
   const happens = (id: ApprovalTextId) =>
     fields.push({
-      label: "What happens",
+      label: t("approvals.view.field.happens"),
       value: say(language, id),
     });
   if (tool === "gmail_archive_messages") {
@@ -330,12 +356,12 @@ function describeOrganise(
           : say(language, "labels.change.title", { count: total });
     if (add.length > 0)
       fields.push({
-        label: "Add",
+        label: t("approvals.view.field.add"),
         value: add.join(", "),
       });
     if (remove.length > 0)
       fields.push({
-        label: "Remove",
+        label: t("approvals.view.field.remove"),
         value: remove.join(", "),
       });
     happens("labels.happens");
@@ -343,12 +369,12 @@ function describeOrganise(
 
   if (!details) {
     fields.push({
-      label: "Messages",
+      label: t("approvals.view.field.messages"),
       value: say(language, "messages.unreadable", { count: total }),
     });
   } else if (details.missing > 0) {
     fields.push({
-      label: "Not found",
+      label: t("approvals.view.field.notFound"),
       value: say(language, "notFound.text", {
         count: details.missing,
         total,
@@ -360,7 +386,7 @@ function describeOrganise(
     ? details.messages
         .map(
           (m) =>
-            `${m.from || "Unknown sender"}: ${m.subject || "(no subject)"}`,
+            `${m.from || t("approvals.view.unknownSender")}: ${m.subject || t("approvals.view.noSubject")}`,
         )
         .join("\n")
     : null;
@@ -425,6 +451,7 @@ function describeRoutineFields(
 export function describeApproval(
   request: Pick<ApprovalRequest, "action">,
   language?: ApprovalLanguage,
+  t: ViewWords = ENGLISH,
 ): ApprovalView {
   const { toolRef, args } = request.action;
   if (
@@ -433,8 +460,8 @@ export function describeApproval(
     typeof args === "object" &&
     !Array.isArray(args)
   )
-    return describeShare(args as Record<string, unknown>, language);
-  const organise = describeOrganise(request, language);
+    return describeShare(args as Record<string, unknown>, language, t);
+  const organise = describeOrganise(request, language, t);
   if (organise) return organise;
   const segments = toolRef.split("/").filter(Boolean);
   const name = segments.at(-1) ?? toolRef;
@@ -475,10 +502,10 @@ export function describeApproval(
         return;
       }
     };
-    pick(RECIPIENT, "To");
-    pick(/^cc$/i, "Cc");
-    pick(/^bcc$/i, "Bcc");
-    pick(SUBJECT, "Subject");
+    pick(RECIPIENT, t("approvals.view.field.to"));
+    pick(/^cc$/i, t("approvals.view.field.cc"));
+    pick(/^bcc$/i, t("approvals.view.field.bcc"));
+    pick(SUBJECT, t("approvals.view.field.subject"));
     for (const [key, value] of entries) {
       if (!BODY.test(key)) continue;
       body = display(value);
@@ -494,7 +521,14 @@ export function describeApproval(
     }
   }
 
-  return { title: sentence(parts) || toolRef, app, kind, fields, body };
+  const titled = TOOL_TITLE[name.replace(/^computer_/, "")];
+  return {
+    title: titled ? t(titled) : sentence(parts) || toolRef,
+    app,
+    kind,
+    fields,
+    body,
+  };
 }
 
 /** Who decided, in the person's words, for the line under a decided card. */

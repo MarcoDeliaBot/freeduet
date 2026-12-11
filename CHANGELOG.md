@@ -20,7 +20,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Changed
 
-- **The approval card's labels in the app's language (D328).** "Refuse", "Allow once", "Always allow", "Details", "Waiting for your OK", the receipt and the outcome pill now come from the translation catalogue in the twelve languages, so an Italian person reads them in Italian. The titles and field names the card builds from the tool's name stay English for now. Not run live.
+- **The approval card's labels in the app's language (D328).** "Refuse", "Allow once", "Always allow", "Details", "Waiting for your OK", the receipt and the outcome pill now come from the translation catalogue in the twelve languages, so an Italian person reads them in Italian. The field labels and the titles of five tools that the card builds itself are translated too; other tool titles and the names of a tool's own arguments stay English for now. Not run live.
 - **Follow-ups to the local-model turn (D316, PR #833).** A failed segment-folder claim frees its name, a folder that cannot be emptied is not reused, the report's labels are left alone inside code blocks, and the billing line is also dropped on the Anthropic-format hop to a local server. Not run live.
 - **The local-model member turn (D313, PR #831).** The prompt keeps the same start between turns so a local server can reuse it, the writer writes a clear request at once, and the closing report's labels follow the reply's language. Not run live with LFM2.5.
 - **Readable engine names on the Dashboard and the Engines page (D311, PR #825).** Engine names and the savings amounts follow the app's language, and "Connect your AI" describes Grok and OpenAI as paid cards with a monthly cap. Built and tested; not run live.
