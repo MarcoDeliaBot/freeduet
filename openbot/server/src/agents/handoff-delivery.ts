@@ -228,6 +228,16 @@ export function createHandoffDelivery(options: {
     work: HandoffWork;
     files: readonly OfferedFile[];
   }) => Promise<string | null>;
+  /**
+   * D330: what the addressed member said in a FORWARD hop, kept for the person's conversation so it is drawn as that
+   * member's own message under the hand-off line (`freeduet/handoff-answers.ts`). Only the member's own words: never
+   * the server's file note or the "stopped on a card" sentence. Never called for a relay or a notice. A throw is
+   * swallowed: the turn happened, and the answer still goes back.
+   */
+  colleagueSaid?: (input: {
+    work: HandoffWork;
+    answer: string;
+  }) => Promise<void>;
   /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
   /**
@@ -262,6 +272,7 @@ export function createHandoffDelivery(options: {
     lockLifetimeMs = THREAD_LOCK_TTL_SECONDS * 1000,
     toolsForTurn,
     offeredFiles,
+    colleagueSaid,
   } = options;
   const boards = options.whiteboards;
   const notebook = options.notebookFiles
@@ -739,6 +750,12 @@ export function createHandoffDelivery(options: {
           }).catch(() => {});
         }
       }
+
+      // D330: the colleague's own words, before any server note is put in front of them.
+      if (colleagueSaid && !work.answerIn && said.length > 0)
+        await colleagueSaid({ work, answer: said.join("\n\n") }).catch(
+          () => undefined,
+        );
 
       // D177: the files offered in this forward hop reach the person's conversation and the asker.
       if (offeredFiles && !work.answerIn && offered.length > 0) {

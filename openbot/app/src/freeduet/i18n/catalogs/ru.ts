@@ -4249,6 +4249,7 @@ export const ru: Catalog<typeof EN> = {
   "about.thisBuild": "Эта сборка",
   "build.unreadable": "Не удалось прочитать сборку.",
   "handoff.filesUnreadable": "Не удалось прочитать файлы.",
+  "handoff.answersUnreadable": "Не удалось прочитать ответ коллеги.",
   "light.backToSettings": "← Настройки",
   "settingsNav.back": "Назад в чат",
   "light.whereYouAre": "Ты здесь",
@@ -4550,6 +4551,8 @@ export const ru: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "Ограничения: {constraints}",
   "copilot.handoff.wantedBack": "Ожидается в ответ: {expecting}",
   "copilot.handoff.doneWhen": "Готово, когда: {line}",
+  "copilot.handoff.sent":
+    "Передано коллеге. Ответ появится здесь, в этом разговоре, когда будет готов.",
   "copilot.reply.suggested": "Варианты ответа",
   "copilot.sandbox.drawing": "Рисую",
   "markdown.doc": "Документ",

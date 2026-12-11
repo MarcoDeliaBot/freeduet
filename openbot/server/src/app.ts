@@ -108,6 +108,10 @@ import {
   type HandoffFileStore,
 } from "./freeduet/handoff-files";
 import {
+  createHandoffAnswerRoutes,
+  type HandoffAnswerStore,
+} from "./freeduet/handoff-answers";
+import {
   createSavedMessageRoutes,
   type SavedMessageStore,
 } from "./freeduet/saved-messages";
@@ -500,6 +504,8 @@ export function createApp(
     settingChanges?: SettingChanges;
     /** D177: the files a colleague offered during a hand-off, drawn under the hand-off line. */
     handoffFiles?: Pick<HandoffFileStore, "list">;
+    /** D330: what a colleague said in a hand-off, drawn as that member's message under the hand-off line. */
+    handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
     /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
@@ -1921,6 +1927,12 @@ export function createApp(
     app.route(
       "/api/freeduet/handoff-files",
       createHandoffFileRoutes(requireUser, coworker.handoffFiles),
+    );
+  // D330: what a colleague said in a hand-off, narrowed to the signed-in person.
+  if (coworker?.handoffAnswers)
+    app.route(
+      "/api/freeduet/handoff-answers",
+      createHandoffAnswerRoutes(requireUser, coworker.handoffAnswers),
     );
   // D262: the signed-in person's own starred messages; never read by a member.
   if (coworker?.savedMessages)

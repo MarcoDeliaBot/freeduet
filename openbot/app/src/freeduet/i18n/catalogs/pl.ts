@@ -4262,6 +4262,7 @@ export const pl: Catalog<typeof EN> = {
   "about.thisBuild": "Ta kompilacja",
   "build.unreadable": "Nie udało się odczytać kompilacji.",
   "handoff.filesUnreadable": "Nie udało się odczytać plików.",
+  "handoff.answersUnreadable": "Nie można odczytać odpowiedzi kolegi.",
   "light.backToSettings": "← Ustawienia",
   "settingsNav.back": "Wróć do czatu",
   "light.whereYouAre": "Tutaj jesteś",
@@ -4574,6 +4575,8 @@ export const pl: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "Ograniczenia: {constraints}",
   "copilot.handoff.wantedBack": "Oczekiwany wynik: {expecting}",
   "copilot.handoff.doneWhen": "Gotowe, gdy: {line}",
+  "copilot.handoff.sent":
+    "Przekazano koledze. Odpowiedź pojawi się tutaj, w tej rozmowie, gdy będzie gotowa.",
   "copilot.reply.suggested": "Sugerowane odpowiedzi",
   "copilot.sandbox.drawing": "Rysowanie",
   "markdown.doc": "Dokument",

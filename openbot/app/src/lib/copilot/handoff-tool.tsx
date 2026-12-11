@@ -97,8 +97,15 @@ function HandoffLine({
             {t("copilot.handoff.wantedBack", { expecting: given.expecting })}
           </p>
         ) : null}
+        {/*
+         * D330: a hand-off that went ahead says so in the person's language. The server's result for
+         * it is an instruction to the Bot that asked (what to say, what not to), so it is never drawn
+         * here. A refusal is the deployment's sentence to the person, so that one still is.
+         */}
         {typeof result === "string" ? (
-          <p className="text-muted-foreground">{result}</p>
+          <p className="text-muted-foreground">
+            {turnedAway ? result : t("copilot.handoff.sent")}
+          </p>
         ) : null}
       </div>
     </ToolLine>
