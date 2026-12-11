@@ -9,13 +9,14 @@ import {
 } from "react";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
 import { DuetCard, OutcomePill, Rule, Tile } from "@/components/duet/kit";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { useApprovalLanguage } from "@/freeduet/person-language/approval-language";
 import { useWideBand } from "@/freeduet/wide/band";
 import {
   approvalOutcome,
   approvalPlace,
   clockTime,
-  decisionReceipt,
   describeApproval,
 } from "@/lib/approval-view";
 import type { ApprovalDecision, ApprovalRequest } from "@/lib/approvals";
@@ -31,6 +32,23 @@ const KIND_ICON: Record<
   browser: "globe",
   command: "wrench",
   other: "shield",
+};
+
+/** The receipt after a decision, as a catalogue id (the English is in en.ts). */
+const RECEIPT_WORDS: Partial<Record<ApprovalDecision, MessageId>> = {
+  allow_once: "approvals.card.receipt.allowOnce",
+  allow_always: "approvals.card.receipt.allowAlways",
+  deny: "approvals.card.receipt.deny",
+  handled: "approvals.card.receipt.handled",
+};
+
+/** The pill's word for how the action ended, by the English label `approvalOutcome` gives it. */
+const OUTCOME_WORDS: Record<string, MessageId> = {
+  Sent: "approvals.card.outcome.sent",
+  Done: "approvals.card.outcome.done",
+  "Didn't work": "approvals.card.outcome.didntWork",
+  Refused: "approvals.card.outcome.refused",
+  Allowed: "approvals.card.outcome.allowed",
 };
 
 /**
@@ -115,6 +133,7 @@ export function ApprovalCard({
   className?: string;
 }) {
   const language = useApprovalLanguage();
+  const { t } = useAppLanguage();
   const view = describeApproval(request, language);
   const waiting = request.status === "pending";
   // Drawn waiting at some point, so a decision that comes in is one the person saw being made.
@@ -128,14 +147,16 @@ export function ApprovalCard({
   const outcome = approvalOutcome(request);
   // D55: from 1024 px the card is large, text on the left and the answers on the right.
   const wide = useWideBand() !== "off";
-  const receipt = waiting ? null : decisionReceipt(request);
+  const receiptId =
+    waiting || !request.decision ? undefined : RECEIPT_WORDS[request.decision];
+  const receipt = receiptId ? t(receiptId) : null;
   const caption = [botName, view.app, approvalPlace(request)]
     .filter(Boolean)
     .join(" · ");
 
   return (
     <DuetCard
-      aria-label={waiting ? "Waiting for your approval" : undefined}
+      aria-label={waiting ? t("approvals.card.waitingAria") : undefined}
       className={cn(wide && wideEdge(outcome?.tone ?? null), className)}
       raised
       role={waiting ? "region" : undefined}
@@ -151,12 +172,12 @@ export function ApprovalCard({
             <div className="min-w-0 flex-1">
               {wide && waiting ? (
                 <p className="type-label font-semibold text-[var(--wide-coral)]">
-                  Waiting for your OK
+                  {t("approvals.card.waiting")}
                 </p>
               ) : null}
               <p className="type-row font-semibold">
                 {handOff && waiting
-                  ? `This needs you: ${view.title}`
+                  ? t("approvals.card.needsYou", { title: view.title })
                   : view.title}
               </p>
               {caption ? (
@@ -186,7 +207,9 @@ export function ApprovalCard({
                     icon={outcome.tone === "green" ? "check" : null}
                     tone={outcome.tone}
                   >
-                    {outcome.label}
+                    {OUTCOME_WORDS[outcome.label]
+                      ? t(OUTCOME_WORDS[outcome.label])
+                      : outcome.label}
                   </OutcomePill>
                 </motion.span>
               ) : null}
@@ -221,27 +244,27 @@ export function ApprovalCard({
               {handOff ? (
                 <>
                   <PillButton disabled={busy} onClick={() => onDecide("deny")}>
-                    Don't do it
+                    {t("approvals.card.dontDoIt")}
                   </PillButton>
                   <PillButton
                     disabled={busy}
                     onClick={() => onDecide("handled")}
                     primary
                   >
-                    I did it myself
+                    {t("approvals.card.iDidIt")}
                   </PillButton>
                 </>
               ) : (
                 <>
                   <PillButton disabled={busy} onClick={() => onDecide("deny")}>
-                    Refuse
+                    {t("approvals.card.refuse")}
                   </PillButton>
                   <PillButton
                     disabled={busy}
                     onClick={() => onDecide("allow_once")}
                     primary
                   >
-                    Allow once
+                    {t("approvals.card.allowOnce")}
                   </PillButton>
                 </>
               )}
@@ -253,7 +276,7 @@ export function ApprovalCard({
                 onClick={() => onDecide("allow_always")}
                 type="button"
               >
-                Always allow
+                {t("approvals.card.alwaysAllow")}
               </button>
             )}
           </div>
@@ -299,6 +322,7 @@ function ApprovalContent({
   handOff: boolean;
 }) {
   const detailsId = useId();
+  const { t } = useAppLanguage();
   return (
     <>
       {view.fields.map((field) => (
@@ -317,8 +341,11 @@ function ApprovalContent({
       {view.body ? <ApprovalBody body={view.body} /> : null}
       {request.action.policy?.reason ? (
         <p className="type-label px-4 pt-1 pb-1 text-duet-ink-2">
-          {handOff ? "Handed to you: " : ""}
-          {localizedReason(request.action.policy.reason, language)}
+          {handOff
+            ? t("approvals.card.handedToYou", {
+                reason: localizedReason(request.action.policy.reason, language),
+              })
+            : localizedReason(request.action.policy.reason, language)}
         </p>
       ) : null}
       <details className="group px-4 pb-1">
@@ -326,7 +353,7 @@ function ApprovalContent({
           aria-controls={detailsId}
           className="type-label inline-flex min-h-11 cursor-pointer list-none items-center gap-1 py-1 font-medium text-duet-ink-3 outline-none focus-visible:underline [&::-webkit-details-marker]:hidden"
         >
-          Details
+          {t("approvals.card.details")}
           <DuetIcon
             className="transition-transform group-open:rotate-90"
             name="chevronRight"
@@ -361,6 +388,7 @@ export const FOLD_LINES = 10;
  */
 function ApprovalBody({ body }: { body: string }) {
   const bodyId = useId();
+  const { t, number } = useAppLanguage();
   const [open, setOpen] = useState(false);
   const long = body.length > FOLD_CHARS || body.split("\n").length > FOLD_LINES;
   const folded = long && !open;
@@ -387,8 +415,8 @@ function ApprovalBody({ body }: { body: string }) {
           type="button"
         >
           {open
-            ? "Show less"
-            : `Show all ${body.length.toLocaleString()} characters`}
+            ? t("approvals.card.showLess")
+            : t("approvals.card.showAll", { count: number(body.length) })}
           <DuetIcon
             className={open ? "-rotate-90" : "rotate-90"}
             name="chevronRight"

@@ -3,6 +3,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { cleanup, render } from "@testing-library/react";
 import { ApprovalCard } from "@/components/approvals/approval-card";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
+import { WideProvider } from "@/freeduet/wide/band";
 import type { ApprovalRequest } from "@/lib/approvals";
 
 /**
@@ -24,8 +25,11 @@ function request(
     args?: Record<string, unknown>;
   } = {},
 ): ApprovalRequest {
-  const { behaviour = "ask", args = { messageIds: ["a"] }, ...rest } =
-    overrides;
+  const {
+    behaviour = "ask",
+    args = { messageIds: ["a"] },
+    ...rest
+  } = overrides;
   return {
     id: "approval-i18n",
     status: "pending",
@@ -47,10 +51,13 @@ function request(
   } as unknown as ApprovalRequest;
 }
 
-function drawIt(req: ApprovalRequest): string {
+/** Drawn in Italian; `wide` draws the large card (D55), the one with the "Waiting for your OK" line. */
+function drawIt(req: ApprovalRequest, wide = false): string {
   return render(
     <AppLanguageValue language="it">
-      <ApprovalCard onDecide={() => {}} request={req} />
+      <WideProvider value={wide ? "full" : "off"}>
+        <ApprovalCard onDecide={() => {}} request={req} />
+      </WideProvider>
     </AppLanguageValue>,
   ).container.textContent as string;
 }
@@ -81,6 +88,7 @@ test("a waiting card in Italian has its labels in Italian and none in English", 
     request("google-imap/gmail_archive_messages", {
       args: { messageIds: ["a", "b"] },
     }),
+    true,
   );
   for (const label of [
     "In attesa del tuo ok",
