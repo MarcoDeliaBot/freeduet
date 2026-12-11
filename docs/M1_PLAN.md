@@ -5536,6 +5536,24 @@ The maintainer approved it on 10 December 2026 ("possiamo compattare le chat? li
 
 **Not known.** Which failure the live call hit (the server does not log the agent's word, by design), and whether Google's free tier covers the TTS models: the guide does not say. The next live call settles both: WAV back means it works; the local voice back again means the free tier or the key, to be checked in Google AI Studio.
 
+
+## 269. The chat subtitle and the card's argument names in the app's language (D332)
+
+**Why.** On 11 December 2026 the coordinator saw two English words in an Italian app. The subtitle under the chat title said "Thinking it through" (Dax's chat, while he worked). An approval card for a file write labelled its fields "Path" and "Contents" (Sofia's "Write file" card). D328 (section 265) had translated the card's labels and five tool titles, but not the names of a tool's own arguments.
+
+**What changed.**
+- The subtitle: the pill's own phrases are English constants that the logic compares with (`THINKING`, the two quiet-wait phrases `STILL_WORKING` and `TAKING_LONGER` of `usePatientStep`, and the ten `STEP_PHRASES` a step is named with: "Searching your email", "Working on it" and the rest). They are translated where they are drawn, in `openbot/app/src/components/shell/header.tsx` (`stepWords`, used by `ChatStep` and by the page title's second line), through `chat.step.*` keys (thirteen in all). Any other text is drawn as it is. The tool activity's own lines (`tool-activity.tsx`) and the server's phrases are not changed here.
+- The argument names: `openbot/app/src/lib/approval-view.ts` (`ARG_LABEL`, `argLabel`). Eight names the generic field loop can show get a key each under `approvals.view.arg.*`: path, contents, url, query, name, file, folder, command. `to`, `cc`, `bcc`, `subject` and the body names are never a generic label (they are read as fields or as the body), so they are not in the list. Any other argument name keeps the spelled-out English it had.
+- Twelve catalogues: 21 keys added in each (`openbot/app/src/freeduet/i18n/catalogs/*.ts`). English values are the words the names read as before, so English is unchanged.
+- `openbot/app/tests/app-i18n-catalogs.test.ts`: the allowance of Italian words equal to English rises from 16 to 17 for "File", as D328 did for "Cc".
+- Text only. Layout, colours, which actions ask, decisions and what is sent are unchanged.
+
+**Not done, and why.**
+- The translations of the twelve catalogues were written by an agent, not by the local model, and no native speaker has read them.
+- The argument names of other tools (for example "File mode") stay as the tool declares them.
+- Dax's repeated outcome block (a finding reported only, no fix) is not in this section; see the report of the pull request.
+
+**Tests.** `openbot/app/tests/app-words-subtitle-arguments.test.tsx`: six tests. Before the change (the first commit), 2 pass and 3 fail (the Italian subtitle, the Italian "Percorso" and "Contenuto", and the passthrough check, which fails only because the helper does not yet exist). Before the pill change (the second commit's header), 5 pass and 1 fails: the Italian pill phrases. After: 6 pass. `app-i18n-catalogs.test.ts`, `approval-view.test.ts`, `approval-card-i18n.test.tsx`, `chat-step.test.tsx`, `chat-presence.test.tsx`, `tool-name.test.ts` and `server-work.test.tsx` pass (113 pass in total across the eight files, with the one allowance).
 ## 268. A reply that is the model's own planning, unattended switching, and report lines not repeated (D331)
 
 **D331. Evidence (11 December 2026, the maintainer's computer).** (1) On 9 December Iris's first reply in a channel was a gateway model's own planning written as the visible message, English, about 4,000 characters ("I'll start by calling suggest_replies ... Wait, I need to look at the channel info ... I'll output the tool call"), the real greeting at the very end. (2) On 10 December the same engine wrote tool calls as text and the person was asked the ask-first question (`notices.asked`, "Passo a Claude Code, aspetto, o ne scelgo un altro?"; D116 guard in `engine_router.py`). (3) On 8-10 December Iris's 07:45 routine ended on that same question, which nobody answers in a routine; on 11 December it worked. (4) Iris's brief to Cam on 9 December held a garbled name of the person: noted, no change here. (5) 11 December 10:36, a reply showed three labelled report lines, then a question, then the full six-line block again (`report.parse_report` is None without an Outcome line, so `report_guard` asked for all six; `missing_report_lines` only dropped lines at the END of the reply).

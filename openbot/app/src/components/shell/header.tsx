@@ -16,6 +16,9 @@ import { appConfig } from "@/lib/generated/application-config";
 import { cn } from "@/lib/utils";
 import { mascotKeyOf } from "@/freeduet/wide/mascot";
 import {
+  STILL_WORKING,
+  TAKING_LONGER,
+  THINKING,
   useChatOrb,
   useChatStep,
   useChatWorking,
@@ -25,6 +28,39 @@ import { useIrisWait, WaitingRing } from "@/freeduet/work-status/work-strip";
 import { MemberOrb } from "./member-orb";
 import { usePageChromeState } from "./page-chrome";
 import { useT } from "@/freeduet/i18n/provider";
+import { STEP_PHRASES } from "@/lib/plugins/tool-name";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
+import type { Translator } from "@/freeduet/i18n/translate";
+
+/**
+ * The pill's own phrases, by the English the logic compares with (`THINKING`, the two quiet-wait
+ * phrases of `usePatientStep`, and the `STEP_PHRASES` the pill names a step with). They are translated where they are drawn, so the logic still sees the
+ * English it checks. Any other step is drawn as it is.
+ */
+const STEP_WORDS: Record<string, MessageId> = {
+  [THINKING]: "chat.step.thinking",
+  [STILL_WORKING]: "chat.step.stillWorking",
+  [TAKING_LONGER]: "chat.step.takingLonger",
+  [STEP_PHRASES.searchEmail]: "chat.step.searchEmail",
+  [STEP_PHRASES.readEmail]: "chat.step.readEmail",
+  [STEP_PHRASES.calendar]: "chat.step.calendar",
+  [STEP_PHRASES.searchWeb]: "chat.step.searchWeb",
+  [STEP_PHRASES.readWeb]: "chat.step.readWeb",
+  [STEP_PHRASES.browser]: "chat.step.browser",
+  [STEP_PHRASES.sendEmail]: "chat.step.sendEmail",
+  [STEP_PHRASES.startTask]: "chat.step.startTask",
+  [STEP_PHRASES.memory]: "chat.step.memory",
+  [STEP_PHRASES.working]: "chat.step.working",
+};
+
+/** A step in the app's language (D332); null stays null. */
+export function stepWords(
+  step: string | null,
+  t: Translator<MessageId>,
+): string | null {
+  if (step === null) return null;
+  return Object.hasOwn(STEP_WORDS, step) ? t(STEP_WORDS[step]) : step;
+}
 
 const DISC =
   "duet-glass grid shrink-0 place-items-center rounded-full text-duet-ink shadow-duet-glass transition-transform duration-[var(--duet-dur-tap)] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-accent/40 active:scale-95";
@@ -183,6 +219,7 @@ function IrisWaitRing({ botId }: { botId: string }) {
  * stop shimmering, as a running tool line's do.
  */
 export function ChatStep() {
+  const t = useT();
   const step = useChatStep();
   const [held, setHeld] = useState(step);
   if (step !== null && step !== held) setHeld(step);
@@ -194,7 +231,7 @@ export function ChatStep() {
         className="duet-glass type-caption flex h-6 max-w-full items-center rounded-full px-2.5 font-semibold text-duet-ink shadow-duet-glass transition-[opacity,translate] duration-[var(--duet-dur-swap)] data-[shown=false]:opacity-0 data-[shown=false]:ease-[var(--duet-ease-in)] data-[shown=true]:ease-[var(--duet-ease-out)] motion-safe:data-[shown=false]:-translate-y-1"
         data-shown={shown}
       >
-        <span className="tool-line-running truncate">{held}</span>
+        <span className="tool-line-running truncate">{stepWords(held, t)}</span>
       </p>
     </div>
   );
@@ -265,6 +302,7 @@ function TitlePill({
   status: boolean;
   serverWork: string | null;
 }) {
+  const t = useT();
   const own = useChatStep();
   const server = useUnownedServerWork(serverWork, useChatWorking());
   const step = own ?? server;
@@ -284,7 +322,9 @@ function TitlePill({
           className="type-caption max-w-full truncate text-duet-ink-2"
           hidden={!working}
         >
-          {working ? <span className="tool-line-running">{step}</span> : null}
+          {working ? (
+            <span className="tool-line-running">{stepWords(step, t)}</span>
+          ) : null}
         </p>
       ) : null}
     </div>
