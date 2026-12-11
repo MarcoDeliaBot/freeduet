@@ -17,8 +17,13 @@ import type { ApprovalRequest } from "@/lib/approvals";
  */
 
 /** A namespace import: before the change `stepWords` is missing, and only the tests that use it fail. */
-const stepWords = (step: string, t: ReturnType<typeof createTranslator<typeof SOURCE>>) =>
-  (header as unknown as { stepWords: (s: string, t: unknown) => string }).stepWords(step, t);
+const stepWords = (
+  step: string,
+  t: ReturnType<typeof createTranslator<typeof SOURCE>>,
+) =>
+  (
+    header as unknown as { stepWords: (s: string, t: unknown) => string }
+  ).stepWords(step, t);
 
 const it = createTranslator(SOURCE, CATALOGS, "it");
 const en = createTranslator(SOURCE, CATALOGS, "en");

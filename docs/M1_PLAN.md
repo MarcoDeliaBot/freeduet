@@ -5535,3 +5535,23 @@ The maintainer approved it on 10 December 2026 ("possiamo compattare le chat? li
 **What changed** (`engine_panel.speak_google` only). The default model is `gemini-3.8-flash-tts`. The request is the guide's (`contents` with `role: user`, `voiceConfig: {voice}`); a `gemini-2.` model set by hand keeps the older `prebuiltVoiceConfig.voiceName` form, which is from memory and not checked. An answer that starts with a RIFF/WAVE header is passed on as it is; raw PCM is still wrapped with the format settings. Nothing about the key changed: the free `google` provider only, the fixed host, the header, the one-word failures, the size caps. Tests: the request's model, path and voice form; a WAV answer passed on once (it fails on D327's code); the `gemini-2.` form.
 
 **Not known.** Which failure the live call hit (the server does not log the agent's word, by design), and whether Google's free tier covers the TTS models: the guide does not say. The next live call settles both: WAV back means it works; the local voice back again means the free tier or the key, to be checked in Google AI Studio.
+
+
+## 269. The chat subtitle and the card's argument names in the app's language (D332)
+
+**Why.** On 11 December 2026 the coordinator saw two English words in an Italian app. The subtitle under the chat title said "Thinking it through" (Dax's chat, while he worked). An approval card for a file write labelled its fields "Path" and "Contents" (Sofia's "Write file" card). D328 (section 265) had translated the card's labels and five tool titles, but not the names of a tool's own arguments.
+
+**What changed.**
+- The subtitle: the pill's own phrases are English constants that the logic compares with (`THINKING`, and the two quiet-wait phrases `STILL_WORKING` and `TAKING_LONGER` of `usePatientStep`). They are translated where they are drawn, in `openbot/app/src/components/shell/header.tsx` (`stepWords`, used by `ChatStep` and by the page title's second line), through three keys `chat.step.thinking`, `chat.step.stillWorking`, `chat.step.takingLonger`. Any other step is drawn as it is.
+- The argument names: `openbot/app/src/lib/approval-view.ts` (`ARG_LABEL`, `argLabel`). Eight names the generic field loop can show get a key each under `approvals.view.arg.*`: path, contents, url, query, name, file, folder, command. `to`, `cc`, `bcc`, `subject` and the body names are never a generic label (they are read as fields or as the body), so they are not in the list. Any other argument name keeps the spelled-out English it had.
+- Twelve catalogues: 11 keys added in each (`openbot/app/src/freeduet/i18n/catalogs/*.ts`). English values are the words the names read as before, so English is unchanged.
+- `openbot/app/tests/app-i18n-catalogs.test.ts`: the allowance of Italian words equal to English rises from 16 to 17 for "File", as D328 did for "Cc".
+- Text only. Layout, colours, which actions ask, decisions and what is sent are unchanged.
+
+**Not done, and why.**
+- The other pill phrases (`STEP_PHRASES`: "Searching your email", "Working on it" and so on) are still English in Italian. They sit in the same pill and are the same kind of text; left for the maintainer to say whether they go in next.
+- The translations of the twelve catalogues were written by an agent, not by the local model, and no native speaker has read them.
+- The argument names of other tools (for example "File mode") stay as the tool declares them.
+- Dax's repeated outcome block (a finding reported only, no fix) is not in this section; see the report of the pull request.
+
+**Tests.** `openbot/app/tests/app-words-subtitle-arguments.test.tsx`: five tests. Before the change, 2 pass and 3 fail (the Italian subtitle, the Italian "Percorso" and "Contenuto", and the passthrough check, which fails only because the helper does not yet exist). After: 5 pass. `app-i18n-catalogs.test.ts`, `approval-view.test.ts`, `approval-card-i18n.test.tsx`, `chat-step.test.tsx` and `chat-presence.test.tsx` pass unchanged or with the one allowance (77 pass in total).
