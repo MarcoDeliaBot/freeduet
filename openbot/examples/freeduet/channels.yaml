@@ -84,7 +84,7 @@ channels:
     allowed_groups: [all]
   - id: markets
     name: Markets
-    description: Dax reads the crypto markets and trades on paper only, with a log you can check.
+    description: Dax reads the crypto markets and trades only in a simulation with no real money, with a log you can check.
     permitted_agents: [markets]
     allowed_groups: [all]
   - id: teacher

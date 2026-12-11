@@ -45,7 +45,7 @@ describe("Dax's prompt says what the tools enforce", () => {
     expect(dax).toContain(
       "never tell another person what to buy, sell or hold",
     );
-    expect(dax).toContain("Paper orders ask for no card");
+    expect(dax).toContain("Simulated orders ask for no card");
   });
 
   test("it creates no routine, and the four-hour check is off until the person allows it", () => {
