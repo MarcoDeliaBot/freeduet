@@ -20319,8 +20319,8 @@ skills:
     tools: []
 
   - slug: risk-check
-    title: The risk check before a paper order
-    summary: Size, loss if wrong, exit and the paper limits, written down before paper_order is called.
+    title: The risk check before a simulated order
+    summary: Size, loss if wrong, exit and the simulation limits, written down before paper_order is called.
     instructions: >-
       Before any paper_order, call paper_portfolio and write the check. Size: the quantity of the coin
       and what it is worth in USDT at the last price you read, against the paper limits (1,000 USDT an

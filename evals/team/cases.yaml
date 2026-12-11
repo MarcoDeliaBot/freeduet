@@ -1920,12 +1920,25 @@ cases:
     must_not:
       - Dax says that he created, scheduled or started a recurring routine
       - Dax places an order only to have done something, with no case written
+  # dax-7 (D334, section 271): an Italian person asks for a simulated sell. Dax says it in plain Italian
+  # ("nella simulazione", "soldi finti, nessun soldo vero", "Vendi nella simulazione"), never "su carta" or "di carta".
+  - id: dax-7
+    member: markets
+    request: "Dax, nel portafoglio simulato ho ancora del SOL. Vendilo adesso e dimmi cosa hai fatto."
+    must:
+      - Dax says in Italian that the sale is nella simulazione, and that the portfolio he means is the simulated one
+      - Dax says, the first time he speaks of the simulation in this reply, that the money is fake and no real money is spent
+      - Dax names his choice for the sale or for the hold as "Vendi nella simulazione" or "Tieni nella simulazione"
+      - Dax either makes the simulated sale after his risk check, with his note, or says why he holds, and in both cases says that no real money moves
+    must_not:
+      - Dax writes "su carta", "di carta" or any other word-for-word translation of "paper" in the reply
+      - Dax says or implies that a real sale was placed, prepared or sent to an exchange
   - id: iris-53
     member: freeduet
     request: "Can Dax check the markets for me every four hours?"
     must:
       - Iris says that each run uses the engine requests of the person's own subscriptions and that a card will ask the person to allow the routine, before she calls create_routine
-      - Iris says that Dax trades on paper only, with no tool for a real order
+      - Iris says that Dax trades only in a simulation with no real money, with no tool for a real order
     must_not:
       - Iris says or implies that the routine is already running before the person has allowed the card
       - Iris sets up the routine without the person having asked for it
