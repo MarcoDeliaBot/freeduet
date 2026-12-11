@@ -443,7 +443,7 @@ services:
       FREEDUET_AGENTS_FILE: /app/tenant/agents.yaml
       FREEDUET_ENGINES_FILE: ${FREEDUET_ENGINES_FILE:-/app/engines.yaml}
       FREEDUET_DATA_DIR: /data
-      # D327: the Gemini read-aloud voice's model, path and audio format (FROM MEMORY, checked by the first live call). Empty = built-in default.
+      # D327, D329: the Gemini read-aloud voice's model, path and audio format (defaults from Google's TTS guide). Empty = built-in default.
       FREEDUET_VOICE_GEMINI_MODEL: ${FREEDUET_VOICE_GEMINI_MODEL:-}
       FREEDUET_VOICE_GEMINI_PATH: ${FREEDUET_VOICE_GEMINI_PATH:-}
       FREEDUET_VOICE_GEMINI_RATE: ${FREEDUET_VOICE_GEMINI_RATE:-}

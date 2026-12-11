@@ -1297,11 +1297,13 @@ async def _ask_first_chunk(
 # ``keys/google``. It reads the FREE `google` provider's key and no other (never `google-paid`, never a metered provider).
 # The server (voice-routes.ts) cannot see this folder; it sends only `{text, voice}` here and gets audio or one word back.
 #
-# FROM MEMORY, NOT FROM GOOGLE'S DOCS: the model id, the path and the audio format below were written from the author's
-# memory (Google's docs page could not be fetched on 11 December 2026). The first live call on the maintainer's computer
-# checks them before the feature is called working. They are settings so that a wrong value is a one-line fix.
+# D329: the model id, the path, the request and the answer follow Google's text-to-speech guide for the Gemini API
+# (ai.google.dev, "Text-to-speech generation (TTS)", read on 11 December 2026): model `gemini-3.8-flash-tts`, POST
+# `/v1beta/models/{model}:generateContent`, `speechConfig.voiceConfig.voice`, and a unary answer that is already a WAV file
+# (24 kHz, mono, 16-bit) at `candidates[0].content.parts[0].inlineData.data`. D327 had written them from memory, and the
+# live call of 11 December fell back to the local voice. They stay settings, so a change at Google is a one-line fix.
 SPEAK_HOST = "https://generativelanguage.googleapis.com"  # fixed: the key goes to this host only
-SPEAK_DEFAULT_MODEL = "gemini-2.5-flash-preview-tts"
+SPEAK_DEFAULT_MODEL = "gemini-3.8-flash-tts"  # D329: Google's TTS guide (speech-generation), read 11 Dec 2026
 SPEAK_DEFAULT_PATH = "/v1beta/models/{model}:generateContent"
 SPEAK_TIMEOUT_S = 10.0
 SPEAK_MAX_TEXT = 600
@@ -1366,11 +1368,14 @@ async def speak_google(
     rate = _speak_int(env, "FREEDUET_VOICE_GEMINI_RATE", 24000, 8000, 96000)
     channels = _speak_int(env, "FREEDUET_VOICE_GEMINI_CHANNELS", 1, 1, 2)
     width = _speak_int(env, "FREEDUET_VOICE_GEMINI_WIDTH", 2, 1, 4)
+    # D329: the request of Google's TTS guide for the Gemini 3.x TTS models: `voiceConfig.voice`. A `gemini-2.` model set by hand keeps
+    # the older `prebuiltVoiceConfig.voiceName` form (from memory, not checked).
+    voice_config = {"prebuiltVoiceConfig": {"voiceName": voice}} if model.startswith("gemini-2.") else {"voice": voice}
     body = {
-        "contents": [{"parts": [{"text": text.strip()}]}],
+        "contents": [{"role": "user", "parts": [{"text": text.strip()}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
-            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+            "speechConfig": {"voiceConfig": voice_config},
         },
     }
     url = SPEAK_HOST + path.replace("{model}", model)
@@ -1400,6 +1405,10 @@ async def speak_google(
         raise PanelRefused("unreachable", 502)
     if len(pcm) > SPEAK_MAX_AUDIO_BYTES:
         raise PanelRefused("too_big", 502)
+    # D329: by Google's TTS guide a unary answer is already a WAV file (RIFF header, 24 kHz, mono, 16-bit): it goes on as it is.
+    # Raw PCM (the streaming form, or an older model) is wrapped with the format settings.
+    if pcm[:4] == b"RIFF" and pcm[8:12] == b"WAVE":
+        return pcm
     return wav_wrap(pcm, rate, channels, width)
 
 
