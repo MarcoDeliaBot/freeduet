@@ -67,7 +67,7 @@ describe("the errors a recording shows, in the app language", () => {
   const enT = createTranslator(SOURCE, CATALOGS, "en");
   const serverAnswers = (status: number, body: unknown) =>
     spyOn(globalThis, "fetch").mockImplementation((async () =>
-      Response.json(body, { status })) as typeof fetch);
+      Response.json(body, { status })) as unknown as typeof fetch);
 
   test("a server 'no speech' answer shows the Italian line and is the quiet no-speech case", async () => {
     const fetcher = serverAnswers(422, {

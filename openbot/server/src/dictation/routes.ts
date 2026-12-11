@@ -33,11 +33,17 @@ export function createDictationRoutes(
     async (context, next) => {
       // A cross-origin HTML form cannot set this header; this route grants no CORS access.
       if (context.req.header("x-openbot-dictation") !== "1") {
-        return context.json({ error: "Invalid dictation request." }, 403);
+        return context.json(
+          { error: "Invalid dictation request.", code: "invalid_request" },
+          403,
+        );
       }
       if (!provider)
         return context.json(
-          { error: "Dictation isn't set up yet. Ask an admin to turn it on." },
+          {
+            error: "Dictation isn't set up yet. Ask an admin to turn it on.",
+            code: "not_set_up",
+          },
           503,
         );
       const actorId = context.var.actor.id;
@@ -45,6 +51,7 @@ export function createDictationRoutes(
         return context.json(
           {
             error: "A transcription is already running. Try again in a moment.",
+            code: "busy",
           },
           429,
         );
@@ -59,17 +66,29 @@ export function createDictationRoutes(
     bodyLimit({
       maxSize: MAX_DICTATION_BYTES + 64 * 1024,
       onError: (context) =>
-        context.json({ error: "Recordings must be smaller than 10 MiB." }, 413),
+        context.json(
+          {
+            error: "Recordings must be smaller than 10 MiB.",
+            code: "too_large",
+          },
+          413,
+        ),
     }),
     async (context) => {
       const body = await context.req.raw.formData().catch(() => null);
       const file = body?.get("file");
       if (!(file instanceof File) || !file.size) {
-        return context.json({ error: "An audio recording is required." }, 400);
+        return context.json(
+          { error: "An audio recording is required.", code: "no_recording" },
+          400,
+        );
       }
       if (file.size > MAX_DICTATION_BYTES) {
         return context.json(
-          { error: "Recordings must be smaller than 10 MiB." },
+          {
+            error: "Recordings must be smaller than 10 MiB.",
+            code: "too_large",
+          },
           413,
         );
       }
@@ -80,13 +99,17 @@ export function createDictationRoutes(
           {
             error:
               "This recording format is not supported. Use WebM, MP4, or WAV audio.",
+            code: "unsupported_format",
           },
           415,
         );
       }
       if (!provider)
         return context.json(
-          { error: "Dictation isn't set up yet. Ask an admin to turn it on." },
+          {
+            error: "Dictation isn't set up yet. Ask an admin to turn it on.",
+            code: "not_set_up",
+          },
           503,
         );
       const signal = AbortSignal.any([
@@ -102,7 +125,10 @@ export function createDictationRoutes(
         );
         if (!text.trim())
           return context.json(
-            { error: "No speech was detected. Try recording again." },
+            {
+              error: "No speech was detected. Try recording again.",
+              code: "no_speech",
+            },
             422,
           );
         return context.json({ text });
@@ -111,6 +137,7 @@ export function createDictationRoutes(
           return context.json(
             {
               error: "Transcription timed out or was cancelled. Try again.",
+              code: "timed_out",
             },
             504,
           );
@@ -121,6 +148,7 @@ export function createDictationRoutes(
               error instanceof TranscriptionError
                 ? error.message
                 : "Couldn't reach the transcription service. Try again.",
+            code: "unavailable",
           },
           502,
         );

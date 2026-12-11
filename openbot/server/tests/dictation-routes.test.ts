@@ -138,8 +138,59 @@ test("a transcript of only whitespace is the same 'nothing heard' answer as an e
     expect(response.status).toBe(422);
     expect(await response.json()).toEqual({
       error: "No speech was detected. Try recording again.",
+      code: "no_speech",
     });
   }
+});
+test("every refusal carries a stable code next to its unchanged error text", async () => {
+  const app = createDictationRoutes(user, {
+    transcribe: async () => "ok",
+  });
+  const cases: [() => Response | Promise<Response>, number, string][] = [
+    [
+      () => app.request("/transcriptions", recording("audio/webm", 0)),
+      400,
+      "no_recording",
+    ],
+    [
+      () => app.request("/transcriptions", recording("text/html")),
+      415,
+      "unsupported_format",
+    ],
+    [
+      () =>
+        app.request(
+          "/transcriptions",
+          recording("audio/webm", MAX_DICTATION_BYTES + 1),
+        ),
+      413,
+      "too_large",
+    ],
+    [
+      () =>
+        app.request("/transcriptions", {
+          method: "POST",
+          headers: { "x-openbot-dictation": "1" },
+          body: "broken",
+        }),
+      400,
+      "no_recording",
+    ],
+  ];
+  for (const [send, status, code] of cases) {
+    const response = await send();
+    expect(response.status).toBe(status);
+    const body = (await response.json()) as { error: unknown; code: unknown };
+    expect(body.code).toBe(code);
+    expect(typeof body.error).toBe("string");
+  }
+  const unset = createDictationRoutes(user, undefined);
+  const notSetUp = await unset.request("/transcriptions", recording());
+  expect(notSetUp.status).toBe(503);
+  expect(await notSetUp.json()).toEqual({
+    error: "Dictation isn't set up yet. Ask an admin to turn it on.",
+    code: "not_set_up",
+  });
 });
 
 function withLanguage(value: string | File) {
