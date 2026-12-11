@@ -38,9 +38,22 @@ export function createHopRelay(deps: {
     work: HandoffWork;
     files: readonly OfferedFile[];
   }) => Promise<string | null>;
+  /** D330: keeps the member's own words from the resumed run, as the first run's are (`handoff-delivery.ts`). */
+  colleagueSaid?: (input: {
+    work: HandoffWork;
+    answer: string;
+    after: string;
+  }) => Promise<void>;
 }) {
-  const { queue, database, readRun, askerOf, offeredFiles, continuation } =
-    deps;
+  const {
+    queue,
+    database,
+    readRun,
+    askerOf,
+    offeredFiles,
+    colleagueSaid,
+    continuation,
+  } = deps;
   /** True when the saved call was a hop's and its answer was queued for the Bot that asked. */
   return async (input: {
     snapshot: ApprovalContinuation;
@@ -93,6 +106,13 @@ export function createHopRelay(deps: {
         task: "a job from earlier in this conversation",
       };
     }
+    // D330: the member's own words, before any server note is put in front of them.
+    if (colleagueSaid && input.answer.trim() !== "")
+      await colleagueSaid({
+        work,
+        answer: input.answer,
+        after: `card:${input.approvalId}`,
+      }).catch(() => undefined);
     // D178: the same recorder as the first run's, for this hop's own member only.
     let answer = input.answer;
     if (offeredFiles && input.files && input.files.length > 0) {

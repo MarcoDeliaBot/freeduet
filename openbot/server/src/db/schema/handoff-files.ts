@@ -54,3 +54,38 @@ export const handoffFileOffers = pgTable(
     ),
   ],
 );
+
+/**
+ * What a colleague said in a hand-off, kept for the conversation that asked (docs/M1_PLAN.md D330).
+ *
+ * The colleague works in a scratch thread of its own that no channel shows, so its words were carried to
+ * the Bot that asked as a relay and the person saw only that Bot's summary. One row per hop (`hop_key`, the
+ * hand-off queue's key; a hop resumed after a card has its own key): who asked (`owner_user_id`), the
+ * conversation (`thread_id`), the Bot that asked, the member who spoke and what it said. The app draws the
+ * text as a message of that member under the hand-off line. Nothing in it is read back to a model.
+ */
+export const handoffAnswers = pgTable(
+  "handoff_answers",
+  {
+    id: text("id").primaryKey(),
+    ownerUserId: text("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    threadId: text("thread_id").notNull(),
+    hopKey: text("hop_key").notNull(),
+    askerBotId: text("asker_bot_id").notNull(),
+    memberBotId: text("member_bot_id").notNull(),
+    answer: text("answer").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("handoff_answers_thread_idx").on(table.ownerUserId, table.threadId),
+    uniqueIndex("handoff_answers_once").on(
+      table.ownerUserId,
+      table.threadId,
+      table.hopKey,
+    ),
+  ],
+);

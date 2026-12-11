@@ -352,6 +352,12 @@ export const LEDGER: readonly LedgerEntry[] = [
     "ALL /api/freeduet/handoff-files",
     "ALL /api/freeduet/handoff-files/*",
   ),
+  // D330: what a colleague said in a hand-off sits beside those files and is read at this computer, not from a remote session.
+  ...refused(
+    "handoff-answers",
+    "ALL /api/freeduet/handoff-answers",
+    "ALL /api/freeduet/handoff-answers/*",
+  ),
   // D262: the starred messages are the person's own saved text, read and changed at this computer or from a paired browser, not from a remote session.
   ...refused(
     "saved-messages",
