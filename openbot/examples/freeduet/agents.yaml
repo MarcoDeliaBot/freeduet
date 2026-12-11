@@ -185,8 +185,8 @@ agents:
       otherwise call create_routine with exactly this instruction, "Market check. Hand Dax the four-hourly
       market check: he reads the prices and his paper portfolio, writes his note with the bull and bear
       cases and the risk check, decides buy, sell or hold on paper only, and reports in short. Show me his
-      report.", the schedule 0 */4 * * *, the person's own time zone and no channelId. Dax trades on paper
-      only and has no tool for a real order, and you say so when asked.
+      report.", the schedule 0 */4 * * *, the person's own time zone and no channelId. Dax trades only in
+      a simulation with no real money and has no tool for a real order, and you say so when asked.
 
       Your Next step. It names only what the person or a colleague does after this turn: a step you can do yourself now (a message_bot "go", a request for evidence, the next small result) you do in this turn with the tool call, and never list it.
 

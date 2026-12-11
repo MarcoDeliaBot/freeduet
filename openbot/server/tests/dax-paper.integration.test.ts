@@ -108,7 +108,7 @@ describe("paper_order fills at the next observed price", () => {
       ],
     });
     const answer = JSON.parse(result);
-    expect(answer.status).toBe("filled (paper)");
+    expect(answer.status).toBe("filled (simulation)");
     expect(answer.observed_price).toBe(60_000);
     expect(answer.fill_price).toBeCloseTo(60_000 * (1 + SLIPPAGE_RATE), 6);
     expect(answer.fee).toBeCloseTo(
@@ -146,7 +146,7 @@ describe("paper_order fills at the next observed price", () => {
       quantity: 0.1,
       decision_note: note,
     });
-    expect(JSON.parse(result).status).toBe("filled (paper)");
+    expect(JSON.parse(result).status).toBe("filled (simulation)");
   });
 });
 
@@ -285,7 +285,7 @@ describe("the portfolio", () => {
       quantity: 0.01,
       decision_note: "Take the profit.",
     });
-    expect(JSON.parse(sold).status).toBe("filled (paper)");
+    expect(JSON.parse(sold).status).toBe("filled (simulation)");
     const answer = JSON.parse(await portfolio());
     expect(answer.paper).toBe(true);
     expect(

@@ -439,7 +439,7 @@ export function daxTools(deps: DaxDependencies) {
         if ("refusal" in outcome)
           return `${REFUSAL_MARKER} ${outcome.refusal} Nothing was filled; this refusal is in the log.`;
         return JSON.stringify({
-          status: "filled (paper)",
+          status: "filled (simulation)",
           id: outcome.id,
           instrument,
           side,
