@@ -15,7 +15,7 @@
  * never read by a model and never grants anything.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { HandoffWork } from "../agents/handoff-runner";
 import type { AppVariables } from "../auth/guards";
@@ -76,7 +76,10 @@ export function createHandoffAnswerStore(database: Database) {
           set: { answer },
         });
     },
-    /** One person's answers in one conversation, oldest first. Nobody else's, whatever the thread id. */
+    /**
+     * One person's answers in one conversation, oldest first. Nobody else's, whatever the thread id.
+     * The 100 NEWEST are kept (review of PR #859): a long conversation such as Iris's daily one can pass 100 hand-offs.
+     */
     async list(
       ownerUserId: string,
       threadId: string,
@@ -90,9 +93,9 @@ export function createHandoffAnswerStore(database: Database) {
             eq(handoffAnswers.threadId, threadId),
           ),
         )
-        .orderBy(asc(handoffAnswers.createdAt))
+        .orderBy(desc(handoffAnswers.createdAt))
         .limit(100);
-      return rows.map((row) => ({
+      return rows.reverse().map((row) => ({
         id: row.id,
         askerBotId: row.askerBotId,
         memberBotId: row.memberBotId,

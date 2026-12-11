@@ -289,3 +289,21 @@ describe("the route", () => {
     expect((await ask(null)).status).toBe(401);
   });
 });
+
+test("a conversation with more than 100 answers keeps the 100 newest, oldest first (review of PR #859)", async () => {
+  const longThread = `${prefix}-long-thread`;
+  for (let n = 0; n < 105; n += 1) {
+    await store.record({
+      ownerUserId: owner,
+      threadId: longThread,
+      hopKey: `long-${n}`,
+      askerBotId: irisId,
+      memberBotId: sofiaId,
+      answer: `answer ${n}`,
+    });
+  }
+  const rows = await store.list(owner, longThread);
+  expect(rows).toHaveLength(100);
+  expect(rows[0]?.answer).toBe("answer 5");
+  expect(rows[99]?.answer).toBe("answer 104");
+});
