@@ -320,8 +320,9 @@ export const LEDGER: readonly LedgerEntry[] = [
   // D326: the read-aloud voice (D321) works from the phone too, by the maintainer's decision of 10 December 2026. Only the
   // two calls of the app's Listen button: whether the voice is on (never its address), and one short text spoken (600
   // characters, 60 a minute per person, audio back to the same session). The audio is made on the home computer's own
-  // speech server (loopback or home network only); nothing is reached that was not reached before. The voice chats, the
-  // microphone and the call (/api/voice/*, /api/audio/*) stay refused, below.
+  // speech server (loopback or home network only), or, when the person switched the cloud voice on (D327,
+  // FREEDUET_VOICE_CLOUD), by Google for the languages listed there: then the text read aloud goes to Google, from a phone
+  // session too. The voice chats, the microphone and the call (/api/voice/*, /api/audio/*) stay refused, below.
   ...allowed(
     "local-voice",
     "GET /api/freeduet/voice",

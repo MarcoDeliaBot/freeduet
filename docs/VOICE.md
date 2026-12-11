@@ -26,8 +26,29 @@ Kokoro voice names start with the language: `a` American English, `b` British En
 
 ## What it will and will not do
 
-- The address must be this machine (`localhost`, `127.0.0.1`, `host.docker.internal`) or the home network (`*.local`, 10.0.0.0/8, 192.168.0.0/16). A `*.local` name is trusted by its name: it goes wherever the home network's name service says. Anything else, including a cloud voice, is refused when the server starts: the log says why and the voice stays off. A cloud voice would be a paid engine under your caps, and is not part of this.
+- The address must be this machine (`localhost`, `127.0.0.1`, `host.docker.internal`) or the home network (`*.local`, 10.0.0.0/8, 192.168.0.0/16). A `*.local` name is trusted by its name: it goes wherever the home network's name service says. Anything else, including a cloud voice, is refused when the server starts: the log says why and the voice stays off. A cloud voice is the one exception, and only when you switch it on (see below).
 - Only a signed-in person can use it. `GET /api/freeduet/voice` says on or off and the languages, never the address. `POST /api/freeduet/voice/speak` takes `text` (at most 600 characters) and `lang` and nothing else; the server builds the request itself. Limits: 20 seconds, 5 MB, no redirect followed, 60 requests a minute per person. The text is never logged.
 - From the phone outside home (a signed-in remote session, not paired with the computer, D326) the Listen button works too, with the same two routes and the same limits; the audio is made on your computer and sent to the phone over the connection that session already has. The voice chats, the microphone and the call stay refused there. Not run live.
 - In the chat a "Listen" button appears under a member's finished reply when the voice is on. After a message you dictated, the reply is read on its own; it stops when you open the microphone or press the button again.
 - A short wait before each sentence: it is not real-time streaming. The language of each sentence is guessed from common words (Italian, English, Spanish, French, Portuguese).
+
+## Italian through Google's Gemini voice, optional (D327)
+
+Off by default. In the server's `.env`:
+
+```
+FREEDUET_VOICE_CLOUD=gemini
+FREEDUET_VOICE_CLOUD_LANGS=it        # optional; default it
+FREEDUET_VOICE_GEMINI_VOICE=Kore     # optional; a Gemini voice name
+```
+
+It needs the free Google card on the Engines page with a saved key (the "Google AI Studio" card). The key of the paid Google card is never used. With no free key the Gemini voice is simply unavailable and the local voice reads. Google bills by the project a key belongs to, not by which card holds it: keep the free card's key in a Google project with no billing turned on, so the free tier's limit stops it instead of a charge.
+
+A wrong value in one of these lines turns only the Gemini voice off: the local voice stays on, and the server log says which line is wrong.
+
+- **What leaves the computer.** The text to read (at most 600 characters) and the voice name, to Google. Nothing else: no name, no member, no conversation. Google processes the text. The audio comes back and is sent to the app. This holds for the phone outside home too (D326): a Listen there sends the text to Google in the same way.
+- **Where the key stays.** Agent-freeduet makes the call; the server never sees the key, and it is never in an answer, a log or an error.
+- **Fallback.** On any failure (no key, a refusal, the free tier's limit, a timeout after 12 seconds, an answer that is not audio or is over 5 MB) the same text goes to the local voice for that language, if you set one. If not, the app gets the usual "could not speak" error. Other languages always use the local voice.
+- **Limits.** The same as the local voice: 600 characters, 60 requests a minute per person, 5 MB. The free tier has its own daily limits at Google; when it refuses, the local voice reads.
+- **Three values from memory, not read from Google's docs.** The model (`FREEDUET_VOICE_GEMINI_MODEL`, default `gemini-2.5-flash-preview-tts`), the request path (`FREEDUET_VOICE_GEMINI_PATH`, default `/v1beta/models/{model}:generateContent`) and the audio format (`FREEDUET_VOICE_GEMINI_RATE` 24000, `_CHANNELS` 1, `_WIDTH` 2 bytes) were written from memory. The first live call on your computer checks them before the feature is called working; if the voice falls back every time, check these first. Set them in the same `.env`; docker-compose passes them to agent-freeduet.
+- Not run live.

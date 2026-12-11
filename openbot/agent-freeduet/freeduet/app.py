@@ -402,6 +402,19 @@ async def engines_panel_free_models(provider: str):
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/engines/panel/google/speak")
+async def engines_panel_google_speak(request: Request):
+    """D327: the read-aloud voice. Only `{text, voice}`; the key of the free `google` provider is read here and goes nowhere else."""
+    from fastapi.responses import Response
+
+    body = await _json_body(request)
+    try:
+        wav = await engine_panel.speak_google(body.get("text"), body.get("voice"))
+    except engine_panel.PanelRefused as error:
+        return _refusal(error)
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 @app.post("/engines/panel/{provider}/test")
 async def engines_panel_test(provider: str):
     try:

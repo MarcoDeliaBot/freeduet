@@ -109,6 +109,7 @@ A route that would use a person's subscription login through a third-party tool 
 | Part | File |
 |---|---|
 | Cards, keys, limits, the Test button | `openbot/agent-freeduet/freeduet/engine_panel.py` |
+| The keys' readers: the card's Test, the router, and (D327) the read-aloud voice's `speak_google`, which reads the free `google` key only and never `google-paid` | `engine_panel.py` (`speak_google`), `compatible_engine.py` (`read_key`) |
 | Reading `engines.yaml`, the order of a chain | `openbot/agent-freeduet/freeduet/engines.py` |
 | Choosing the engine of a turn, moving to the next | `openbot/agent-freeduet/freeduet/engine_router.py`, `engine_breaker.py` |
 | The login engine and the endpoint engine | `claude_engine.py`, `compatible_engine.py` |

@@ -861,7 +861,14 @@ export function createApp(
     console.warn(`[freeduet] voice stays off: ${voiceSetting.reason}`);
   app.route(
     "/api/freeduet/voice",
-    createLocalVoiceRoutes(requireUser, voiceSetting),
+    createLocalVoiceRoutes(
+      requireUser,
+      voiceSetting,
+      undefined,
+      undefined,
+      // D327: the cloud voice is asked of agent-freeduet, which holds the key.
+      { agent: () => config.managedAgent },
+    ),
   );
   // The team file export (docs/design/team-file.md, slice S2): administrators only, read-only.
   app.route("/api/freeduet/team-file", createTeamFileRoutes(requireUser));
