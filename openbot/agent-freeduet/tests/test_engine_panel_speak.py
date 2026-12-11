@@ -55,10 +55,29 @@ def test_it_sends_only_text_and_voice_with_the_free_key_and_returns_wav(data):
     assert request.url.host == "generativelanguage.googleapis.com"
     assert request.headers["x-goog-api-key"] == FREE_KEY
     body = json.loads(request.content)
-    assert body["contents"] == [{"parts": [{"text": "Ciao"}]}]
-    assert body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"] == {"voiceName": "Kore"}
+    assert body["contents"] == [{"role": "user", "parts": [{"text": "Ciao"}]}]
+    assert body["generationConfig"]["speechConfig"]["voiceConfig"] == {"voice": "Kore"}
+    assert body["generationConfig"]["responseModalities"] == ["AUDIO"]
     assert set(body) == {"contents", "generationConfig"}
+    assert request.url.path == "/v1beta/models/gemini-3.8-flash-tts:generateContent"
     assert FREE_KEY not in str(request.url)
+
+
+def test_a_wav_answer_goes_on_as_it_is_and_is_not_wrapped_twice(data):
+    """D329: Google's TTS guide says a unary answer is a WAV file already."""
+    panel.save_key("google", FREE_KEY)
+    inner = panel.wav_wrap(PCM, 24000, 1, 2)
+    wav = speak(tr=transport(200, reply(inner)))
+    assert wav == inner and wav.count(b"RIFF") == 1
+
+
+def test_a_gemini_2_model_set_by_hand_keeps_the_older_voice_form(data, monkeypatch):
+    panel.save_key("google", FREE_KEY)
+    monkeypatch.setenv("FREEDUET_VOICE_GEMINI_MODEL", "gemini-2.5-pro-preview-tts")
+    seen: list[httpx.Request] = []
+    speak(tr=transport(seen=seen))
+    body = json.loads(seen[0].content)
+    assert body["generationConfig"]["speechConfig"]["voiceConfig"] == {"prebuiltVoiceConfig": {"voiceName": "Kore"}}
 
 
 def test_the_paid_key_is_never_read_even_when_it_is_the_only_google_key(data):
