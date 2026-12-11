@@ -6,6 +6,11 @@
  * Off by default. `FREEDUET_VOICE_URL` empty or missing is off. A URL whose host is not this machine or the
  * person's own home network is refused at start, and the voice stays off: a cloud voice is not part of this
  * (it would be a paid engine under the person's caps, later).
+ *
+ * D327, one exception the person switches on: `FREEDUET_VOICE_CLOUD=gemini` sends the languages in
+ * `FREEDUET_VOICE_CLOUD_LANGS` (default `it`) to Google's Gemini text-to-speech, with the local voice as the fallback. Only the
+ * text to read and the voice name go to Google, and the call is made by agent-freeduet with the saved key of the FREE `google`
+ * provider (voice-routes.ts). Off unless that line is set.
  */
 import { isIP } from "node:net";
 
@@ -23,10 +28,17 @@ export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 export const SPEECH_TIMEOUT_MS = 20_000;
 export const RATE_PER_MINUTE = 60;
 
+/** D327: the cloud voice. `langs` are the languages sent to Gemini; `voice` is its voice name. */
+export type CloudVoice = { langs: readonly string[]; voice: string };
+
+export const GEMINI_TIMEOUT_MS = 12_000;
+export const DEFAULT_GEMINI_VOICE = "Kore";
+
 export type VoiceConfig = {
-  /** The speech endpoint, `<base>/v1/audio/speech`. Never sent to the browser. */
-  endpoint: string;
+  /** The speech endpoint, `<base>/v1/audio/speech`; null when only the cloud voice is set. Never sent to the browser. */
+  endpoint: string | null;
   voices: Readonly<Record<string, string>>;
+  cloud: CloudVoice | null;
 };
 
 export type VoiceSetting =
@@ -133,12 +145,39 @@ function parseVoices(
   return { voices };
 }
 
+function parseCloud(
+  env: Record<string, string | undefined>,
+): { cloud: CloudVoice | null } | { error: string } {
+  const which = env.FREEDUET_VOICE_CLOUD?.trim().toLowerCase();
+  if (!which) return { cloud: null };
+  if (which !== "gemini")
+    return { error: "FREEDUET_VOICE_CLOUD can only be gemini" };
+  const langs = (env.FREEDUET_VOICE_CLOUD_LANGS?.trim() || "it")
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+  if (langs.length === 0 || langs.some((lang) => !/^[a-z]{2,3}$/.test(lang)))
+    return { error: "FREEDUET_VOICE_CLOUD_LANGS is not a list of languages" };
+  const voice = env.FREEDUET_VOICE_GEMINI_VOICE?.trim() || DEFAULT_GEMINI_VOICE;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(voice))
+    return { error: "FREEDUET_VOICE_GEMINI_VOICE is not a voice name" };
+  return { cloud: { langs: [...new Set(langs)], voice } };
+}
+
 /** Reads the setting from the environment. Never throws: a bad value leaves the voice off, with a reason to log. */
 export function readVoiceSetting(
   env: Record<string, string | undefined>,
 ): VoiceSetting {
+  const cloud = parseCloud(env);
+  if ("error" in cloud) return { on: false, reason: cloud.error };
   const raw = env.FREEDUET_VOICE_URL?.trim();
-  if (!raw) return { on: false, reason: null };
+  if (!raw) {
+    if (!cloud.cloud) return { on: false, reason: null };
+    return {
+      on: true,
+      config: { endpoint: null, voices: {}, cloud: cloud.cloud },
+    };
+  }
   let url: URL;
   try {
     url = new URL(raw);
@@ -174,6 +213,10 @@ export function readVoiceSetting(
     .replace(/\/v1$/, "");
   return {
     on: true,
-    config: { endpoint: `${base}/v1/audio/speech`, voices: voices.voices },
+    config: {
+      endpoint: `${base}/v1/audio/speech`,
+      voices: voices.voices,
+      cloud: cloud.cloud,
+    },
   };
 }

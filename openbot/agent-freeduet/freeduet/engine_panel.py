@@ -1292,6 +1292,109 @@ async def _ask_first_chunk(
         return "unreachable"
 
 
+# ── D327: the read-aloud voice, Gemini text-to-speech ──────────────────────────────────────────────
+# A SECOND READER of the key store: this is the only place besides the card's own test and the router that opens
+# ``keys/google``. It reads the FREE `google` provider's key and no other (never `google-paid`, never a metered provider).
+# The server (voice-routes.ts) cannot see this folder; it sends only `{text, voice}` here and gets audio or one word back.
+#
+# FROM MEMORY, NOT FROM GOOGLE'S DOCS: the model id, the path and the audio format below were written from the author's
+# memory (Google's docs page could not be fetched on 11 December 2026). The first live call on the maintainer's computer
+# checks them before the feature is called working. They are settings so that a wrong value is a one-line fix.
+SPEAK_HOST = "https://generativelanguage.googleapis.com"  # fixed: the key goes to this host only
+SPEAK_DEFAULT_MODEL = "gemini-2.5-flash-preview-tts"
+SPEAK_DEFAULT_PATH = "/v1beta/models/{model}:generateContent"
+SPEAK_TIMEOUT_S = 10.0
+SPEAK_MAX_TEXT = 600
+SPEAK_MAX_AUDIO_BYTES = 5 * 1024 * 1024
+_SPEAK_MODEL_OK = re.compile(r"[A-Za-z0-9._-]{1,80}")
+_SPEAK_PATH_OK = re.compile(r"/[A-Za-z0-9._:/{}-]{1,120}")
+_SPEAK_VOICE_OK = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def _speak_int(environ: Mapping[str, str], name: str, default: int, low: int, high: int) -> int:
+    try:
+        value = int((environ.get(name) or "").strip() or default)
+    except ValueError:
+        return default
+    return value if low <= value <= high else default
+
+
+def wav_wrap(pcm: bytes, rate: int, channels: int, width: int) -> bytes:
+    """PCM (little-endian, signed) as a WAV file."""
+    import struct
+
+    header = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack(
+        "<IHHIIHH", 16, 1, channels, rate, rate * channels * width, channels * width, width * 8
+    ) + b"data" + struct.pack("<I", len(pcm))
+    return header + pcm
+
+
+async def speak_google(
+    text: Any,
+    voice: Any,
+    environ: Mapping[str, str] | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> bytes:
+    """WAV audio for ``text`` in Gemini voice ``voice``, using the saved key of the free `google` provider only. Raises
+    :class:`PanelRefused` with one word (`key_first`, `bad_request`, `unreachable`, `too_big`); never a key, an address, a status or a
+    body from Google."""
+    env = os.environ if environ is None else environ
+    if not isinstance(text, str) or not text.strip() or len(text.strip()) > SPEAK_MAX_TEXT:
+        raise PanelRefused("bad_request")
+    if not isinstance(voice, str) or not _SPEAK_VOICE_OK.fullmatch(voice):
+        raise PanelRefused("bad_request")
+    provider = _provider("google")  # the literal id: nothing in the request can name another provider
+    if not _key_path_safe(provider, environ):
+        raise PanelRefused("key_first")
+    from .compatible_engine import read_key
+
+    key = read_key(f"file:{key_file(provider, environ)}", env)
+    if key is None:
+        raise PanelRefused("key_first")
+    model = (env.get("FREEDUET_VOICE_GEMINI_MODEL") or "").strip() or SPEAK_DEFAULT_MODEL
+    path = (env.get("FREEDUET_VOICE_GEMINI_PATH") or "").strip() or SPEAK_DEFAULT_PATH
+    if not _SPEAK_MODEL_OK.fullmatch(model) or not _SPEAK_PATH_OK.fullmatch(path) or "//" in path or ".." in path:
+        raise PanelRefused("bad_request")
+    rate = _speak_int(env, "FREEDUET_VOICE_GEMINI_RATE", 24000, 8000, 96000)
+    channels = _speak_int(env, "FREEDUET_VOICE_GEMINI_CHANNELS", 1, 1, 2)
+    width = _speak_int(env, "FREEDUET_VOICE_GEMINI_WIDTH", 2, 1, 4)
+    body = {
+        "contents": [{"parts": [{"text": text.strip()}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+        },
+    }
+    url = SPEAK_HOST + path.replace("{model}", model)
+    timeout = httpx.Timeout(SPEAK_TIMEOUT_S)
+    try:
+        async with httpx.AsyncClient(timeout=timeout, transport=transport, trust_env=False, follow_redirects=False) as client:
+            async with client.stream("POST", url, json=body, headers={"x-goog-api-key": key, "content-type": "application/json"}) as response:
+                if response.status_code != 200:
+                    raise PanelRefused("unreachable", 502)
+                raw = b""
+                async for piece in response.aiter_bytes():
+                    raw += piece
+                    if len(raw) > SPEAK_MAX_AUDIO_BYTES * 2:  # base64 is a third bigger than the audio
+                        raise PanelRefused("too_big", 502)
+    except PanelRefused:
+        raise
+    except Exception:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+        raise PanelRefused("unreachable", 502) from None
+    try:
+        import base64
+
+        data = json.loads(raw)["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+        pcm = base64.b64decode(data, validate=True)
+    except Exception:  # noqa: BLE001 - not the shape we expect
+        raise PanelRefused("unreachable", 502) from None
+    if not pcm:
+        raise PanelRefused("unreachable", 502)
+    if len(pcm) > SPEAK_MAX_AUDIO_BYTES:
+        raise PanelRefused("too_big", 502)
+    return wav_wrap(pcm, rate, channels, width)
+
+
 #: D287. A thinking model may spend more than `max_tokens` on thoughts before it answers: when the provider's usage cannot be read, the
 #: Save's test request is counted at this many output tokens, which is more than any answer to it can be.
 TEST_OUTPUT_BOUND = 2048
