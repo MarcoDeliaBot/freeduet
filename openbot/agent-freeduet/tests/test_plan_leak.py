@@ -22,7 +22,7 @@ from helpers import post_run, run_body, standing, tool
 
 HERE = Path(__file__).parent
 LEAK = (HERE / "fixtures" / "planning_leak_1209.txt").read_text()
-NAMES = tool_names([tool("suggest_replies"), tool("get_channel_info"), tool("message_bot")])
+NAMES = tool_names([tool("suggest_replies"), tool("get_channel_info"), tool("message_bot"), tool("search_web_pages")])
 SYSTEM = "You are Iris, Chief of Staff. Every question to the person ends with a call to suggest_replies, and the greeting comes after it."
 RUNS = plan_leak.instruction_runs([SYSTEM])
 
@@ -39,6 +39,7 @@ REAL_ANSWERS = [
     "Ciao! Ho trovato tre mail nuove. Vuoi che le riassuma?",
     "A tool call is a request the model makes to a program. Let me explain it with an example: asking for the weather.",
     "I'll output the table as CSV, as you asked. Wait, do you want the totals row too?",
+    "Actually, I'll call search_web_pages for you and then summarise what I find. The tool call returns results in a list.",
 ]
 
 
@@ -193,3 +194,17 @@ def test_a_routine_with_no_other_engine_ends_with_a_line_in_the_persons_language
 def test_the_unattended_lines_exist_in_both_languages():
     assert "next run tries again" in notices.unattended_stop("en", "gw", False)
     assert "riprova" in notices.unattended_stop("it", "gw", True)
+
+
+@pytest.mark.parametrize("messages", [
+    [ASK[0], {"id": "u1", "role": "user", "content": "Please summarise this mail. Do not hand it to another Bot."}],
+    [ASK[0], {"id": "handoff-1", "role": "user", "content": "Write the plan as a page."}],
+])
+def test_a_person_turn_with_hand_off_looking_text_or_id_still_asks(client, fake_cli, tmp_path, monkeypatch, messages):
+    """The run statement alone says who is in the turn: words or ids in a message never remove the question."""
+    team = three(tmp_path, monkeypatch, chains={"default": ["gw", "gw2"]}, switching=ASK_FIRST)
+    team.gw.plan([{"text": CALL}])
+    team.gateways["gw2"].plan([{"text": "must not run"}])
+    text = said(post(client, team, kind="person", messages=messages))
+    assert text.startswith("gw wrote its tool calls as text instead of using them. Switch to gw2, wait, or pick another?")
+    assert team.gateways["gw2"].runs() == 0

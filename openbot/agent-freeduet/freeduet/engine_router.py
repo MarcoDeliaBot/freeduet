@@ -100,7 +100,7 @@ from .engines import (
 )
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT, Failure
 from .tools_as_text import NOTE as TOOLS_AS_TEXT_NOTE, TOOLS_AS_TEXT, looks_like_tool_call_text
-from . import plan_leak, usage_counter
+from . import origin, plan_leak
 from .plan_leak import PLAN_LEAK
 from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
@@ -121,7 +121,7 @@ SWITCHABLE = frozenset({RATE_LIMIT, USAGE_LIMIT, CREDITS, AUTH, TRANSIENT, TOOLS
 # D331: the two failures that are a model's choice, not an engine's health. In a run with no person in it (a routine, a check-in, a
 # colleague's report) they pass to the next allowed engine without the ask-first question, which nobody there would answer.
 MODEL_CHOICE_FAILURES = frozenset({TOOLS_AS_TEXT, PLAN_LEAK})
-UNATTENDED_SOURCES = frozenset({"routine", "handoff"})  # usage_counter.source_of: read from the signed run statement, never from the model
+UNATTENDED_KINDS = frozenset({"routine", "responsibility", "handoff"})  # the run statement's initiator kinds (origin.run_claims)
 HOLD_CHARS = 1200  # D331: a message with a planning signal is held back until it ends; one with none is released after this many characters
 # D238: a gateway or a local model that refuses the request as sent (Ollama: "model not found", a 400 from a free router) is not the
 # engine's health, and the plan says "the turn moves on". It did not for a gateway: the turn stopped there with the engine's own error
@@ -437,9 +437,13 @@ class Router:
 
     @staticmethod
     def _unattended(run: RunInput) -> bool:
-        """D331: no person is in this run's live turn: the signed statement says a routine, a check-in, a responsibility or a hop. A
-        statement that cannot be read is NOT unattended (the question is asked as before)."""
-        return usage_counter.source_of(run.messages, run.assertion) in UNATTENDED_SOURCES
+        """D331: no person is in this run's live turn, read ONLY from the run statement's initiator claims (minted by the server; the agent
+        does not verify the signature, as everywhere else). Never from message text or message ids, which a person can write. A statement
+        that is missing, malformed or names the person is NOT unattended: the question is asked as before."""
+        claims = origin.run_claims(run.assertion)
+        initiator = claims.get("initiator")
+        kind = initiator.get("kind") if isinstance(initiator, dict) else None
+        return kind in UNATTENDED_KINDS or origin.claims_a_handoff(claims)
 
     # -- the ask-first answer -------------------------------------------------------------------
 

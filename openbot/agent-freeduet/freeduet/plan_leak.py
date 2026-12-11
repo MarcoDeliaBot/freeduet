@@ -11,8 +11,9 @@ THE RULE (conservative on purpose: a real answer is never hidden). A message is 
    from this turn's own system instructions;
 2. it has a planning marker, a first-person intention to call or output a tool ("I'll call", "let me call", "I need to output the tool
    call", "devo chiamare") or the words "tool call" / "function call";
-3. it has a reasoning marker: a self-correction opening a sentence ("Wait,", "Hmm,", "Actually,", "Okay so") or a reference to its
-   instructions ("the instruction says", "according to the system prompt", "le istruzioni dicono").
+3. it has a strong reasoning marker: a reference to its instructions ("the instruction says", "according to the system prompt", "le
+   istruzioni dicono"), a quotation of this turn's system text, or at least two self-corrections opening sentences ("Wait,", "Hmm,",
+   "Actually,", "Okay so").
 
 A reply that explains in good faith ("Let me explain how the export works") has no marker of kind 2 and 3 together with a tool name, and
 an answer that says "I'll call the search tool once you approve" has no reasoning marker: both are shown unchanged. The router uses this
@@ -119,8 +120,11 @@ def is_leaked_planning(text: object, names: frozenset[str], runs: frozenset[tupl
     if not isinstance(text, str) or not text.strip() or not (names or runs):
         return False
     read = _read(text)
-    if not (_names_a_tool(read, names) or _quotes(read, runs)):
+    quotes = _quotes(read, runs)
+    if not (_names_a_tool(read, names) or quotes):
         return False
     planning = _INTENT.search(read) is not None or _TOOL_WORDS.search(read) is not None
-    reasoning = _SELF_CORRECTION.search(read) is not None or _INSTRUCTION.search(read) is not None
+    # Reasoning is strong: a reference to the instructions, a quotation of this turn's system text, or a self-correction said twice. One
+    # "Actually," or "Wait," in a short real answer is not enough.
+    reasoning = quotes or _INSTRUCTION.search(read) is not None or len(_SELF_CORRECTION.findall(read)) >= 2
     return planning and reasoning
