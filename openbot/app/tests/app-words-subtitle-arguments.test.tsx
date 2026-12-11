@@ -8,6 +8,7 @@ import {
   THINKING,
 } from "@/components/shell/chat-presence";
 import { describeApproval } from "@/lib/approval-view";
+import { STEP_PHRASES } from "@/lib/plugins/tool-name";
 import type { ApprovalRequest } from "@/lib/approvals";
 
 /**
@@ -54,8 +55,17 @@ test("the subtitle's wait phrases are Italian in Italian and English in English"
   expect(stepWords(TAKING_LONGER, en)).toBe("Taking longer than usual");
 });
 
+test("the pill's step phrases are Italian in Italian, and the English logic keeps its words", () => {
+  expect(stepWords(STEP_PHRASES.searchEmail, it)).toBe("Cerco nella tua posta");
+  expect(stepWords(STEP_PHRASES.sendEmail, it)).toBe("Invio la tua mail");
+  expect(stepWords(STEP_PHRASES.working, it)).toBe("Ci sto lavorando");
+  expect(stepWords(STEP_PHRASES.searchEmail, en)).toBe("Searching your email");
+});
+
 test("a step the subtitle does not translate passes through as it is", () => {
-  expect(stepWords("Searching the web", it)).toBe("Searching the web");
+  expect(stepWords("Reading your mail and calendar", it)).toBe(
+    "Reading your mail and calendar",
+  );
 });
 
 test("a file write's argument names are Italian: Percorso and Contenuto", () => {

@@ -28,18 +28,29 @@ import { useIrisWait, WaitingRing } from "@/freeduet/work-status/work-strip";
 import { MemberOrb } from "./member-orb";
 import { usePageChromeState } from "./page-chrome";
 import { useT } from "@/freeduet/i18n/provider";
+import { STEP_PHRASES } from "@/lib/plugins/tool-name";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import type { Translator } from "@/freeduet/i18n/translate";
 
 /**
- * The pill's own phrases, by the English the logic compares with (`THINKING`, and the two quiet-wait
- * phrases of `usePatientStep`). They are translated where they are drawn, so the logic still sees the
+ * The pill's own phrases, by the English the logic compares with (`THINKING`, the two quiet-wait
+ * phrases of `usePatientStep`, and the `STEP_PHRASES` the pill names a step with). They are translated where they are drawn, so the logic still sees the
  * English it checks. Any other step is drawn as it is.
  */
 const STEP_WORDS: Record<string, MessageId> = {
   [THINKING]: "chat.step.thinking",
   [STILL_WORKING]: "chat.step.stillWorking",
   [TAKING_LONGER]: "chat.step.takingLonger",
+  [STEP_PHRASES.searchEmail]: "chat.step.searchEmail",
+  [STEP_PHRASES.readEmail]: "chat.step.readEmail",
+  [STEP_PHRASES.calendar]: "chat.step.calendar",
+  [STEP_PHRASES.searchWeb]: "chat.step.searchWeb",
+  [STEP_PHRASES.readWeb]: "chat.step.readWeb",
+  [STEP_PHRASES.browser]: "chat.step.browser",
+  [STEP_PHRASES.sendEmail]: "chat.step.sendEmail",
+  [STEP_PHRASES.startTask]: "chat.step.startTask",
+  [STEP_PHRASES.memory]: "chat.step.memory",
+  [STEP_PHRASES.working]: "chat.step.working",
 };
 
 /** A step in the app's language (D332); null stays null. */
