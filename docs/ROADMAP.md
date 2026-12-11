@@ -403,6 +403,8 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
   - Bring in recent fixes of the upstream project OpenBot, our base: long results kept short so a long conversation cannot crash the page; a stream that breaks while a tool call is being written ends that step and the run carries on; one retry policy for every model call, with "retrying in N s, attempt x of y".
   Status: not yet decided; waits for the maintainer.
 
+- **More programs from CLI-Anything, one at a time (11 December 2026).** The maintainer thinks FreeDuet needs CLI-Anything (HKUDS/CLI-Anything), which turns desktop programs into command lines an agent can drive. FreeDuet already carries one of them: Lumi's Inkscape command line, pinned and hash-checked (D229, row 183), built and not yet run live. Proposal: run Lumi's Inkscape pilot live first; then, after 16 December 2026, add one program at a time with the same review, pinning and hash checks, starting with a video editor for Cam (Kdenlive). The whole CLI-Hub catalogue is not installed at once, because each command line is third-party Python code that runs inside a member's computer. Status: not yet decided; waits for the maintainer.
+
 ## Later
 
 | Item | What you get | Status | Constraints |
