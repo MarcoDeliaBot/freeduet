@@ -5589,3 +5589,25 @@ Built: the table, store, recorder and route (`server/src/freeduet/handoff-answer
 - Dax's repeated outcome block (a finding reported only, no fix) is not in this section; see the report of the pull request.
 
 **Tests.** `openbot/app/tests/app-words-subtitle-arguments.test.tsx`: six tests. Before the change (the first commit), 2 pass and 3 fail (the Italian subtitle, the Italian "Percorso" and "Contenuto", and the passthrough check, which fails only because the helper does not yet exist). Before the pill change (the second commit's header), 5 pass and 1 fails: the Italian pill phrases. After: 6 pass. `app-i18n-catalogs.test.ts`, `approval-view.test.ts`, `approval-card-i18n.test.tsx`, `chat-step.test.tsx`, `chat-presence.test.tsx`, `tool-name.test.ts` and `server-work.test.tsx` pass (113 pass in total across the eight files, with the one allowance).
+
+## 270. A dictation error in the app's language, not the server's English (D333)
+
+**Why.** On 11 December 2026 at 22:45 the maintainer saw, in the Italian app, the voice sheet of Sofia's chat ("Di' tutto quello che devi fare" / "Tocca il microfono quando hai finito") show the red line "No speech was detected. Try recording again." in English, with an Italian "Riprova" button. The catalogue already had the Italian line.
+
+**What was wrong.** The server answers silence with `422` and an English `error` text (`openbot/server/src/dictation/routes.ts`, the no-speech answer). `transcribeRecording` in `openbot/app/src/lib/dictation/recording.ts` threw that English text as it was when the response was not ok, so it never reached the catalogue. The session then showed the error's message as it was. Every other refusal of the route had the same problem, with its English text. A second fault was in the same path: a no-speech answer was not a `NoSpeechError`, so a keyboard pressed after silence (the quiet path of the session) showed the error instead of closing quietly, as that path promises.
+
+**What changed.**
+- The server adds a stable `code` next to each `error` text and keeps the text: `no_speech`, `no_recording`, `unsupported_format`, `too_large`, `not_set_up`, `busy`, `invalid_request`, `timed_out`, `unavailable`. No text is removed; other clients still read `error`.
+- The app maps the code to a catalogue line: `no_speech` to the no-speech line, `no_recording` and `unsupported_format` to the empty-or-unsupported line, `too_large` to the too-large line. Any other code, and a response with no code, shows the generic "transcription failed" line. The server's English text is never shown.
+- A `no_speech` answer is a `NoSpeechError`, so the quiet path closes with no error.
+- The twelve catalogues already had every key used here; none was added or changed.
+- English is unchanged: the same lines as before.
+
+**Not done, and why.**
+- The server's own English texts stay in the server, for logs and other clients. The app does not show them.
+- A `busy`, `not_set_up`, `timed_out` or `unavailable` answer shows the generic line, not a more specific one. A specific line for each would be twelve more keys per language; the maintainer can ask for them.
+- The sheet's text was checked through the session and the translator, not by a rendered sheet in Italian.
+
+**Tests.** `openbot/app/tests/dictation-upload.test.ts`: four new cases in the Italian and English sheet's error path, and one English check that passes before and after. Before the change, 4 of 8 fail; after, 8 pass. `openbot/server/tests/dictation-routes.test.ts`: the 422 body now has `code`, and one new case checks the code on each refusal. Before the change 2 of 11 fail (the new case, and the existing whitespace case, whose expected body now carries the code); after, 11 pass. `bun test dictation` from `openbot/` runs 59 tests across six files, all pass. `app-i18n-catalogs.test.ts` passes (10 of 10).
+
+**Decision for the maintainer.** A silent keyboard after silence now closes with no error in production. Before, the server's 422 was shown as an error there, because the real silence answer is the 422, not an empty 200. Recommendation: keep it, since the code comment and the session already promised that behaviour.

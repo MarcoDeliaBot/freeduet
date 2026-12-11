@@ -32,6 +32,8 @@ Each version says what was and was not run live. "Run live" means run on a real 
 - **A long conversation's history loads, and its topic is in the person's language (D323).** When the first read of a long history is slower than 1.5 seconds, the app reads it once more with a longer limit before it shows "Couldn't load earlier messages"; the first send is not held longer. A conversation's topic line is asked for in the language the conversation is written in. Existing titles are not rewritten. Built and tested; not run live.
 - **Three fixes from the evening of 10 December 2026 (D324).** "Listen" reads an Italian sentence in Italian (words shared by two languages give no point, and a change of language needs a clear lead); a conversation's topic is written in the person's language, not the conversation's; Iris passes a request to explain or teach how something works to Sofia (case iris-56). Not run live.
 
+- **A dictation error shows in the app's language (D333).** The no-speech and other recording errors read from a stable server code and the catalogue, so the Italian voice sheet no longer shows the server's English "No speech was detected"; English is unchanged. Not run live.
+
 ### Security
 
 - **A builder offers the file it made; Iris does the next step she can (D318).** A builder that renders a file into `out/` and does not offer it is asked once; Iris's briefs name `out/` and `offer_file`, and she does a next step she can do herself in the same turn. Not run live.
