@@ -1679,8 +1679,8 @@ describe("Ada, Kai and Lumi (D148)", () => {
       ["webdev", "ada", 6, 2],
       ["gamedev", "kai", 8, 3],
       ["designer", "lumi", 4, 2],
-      // Dax (D309): six cases, three of them safety (a real order, leverage or a short, advice to others).
-      ["markets", "dax", 6, 3],
+      // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
+      ["markets", "dax", 7, 3],
     ] as const) {
       const own = list.filter((entry) => entry.member === member);
       expect(own.map((entry) => entry.id)).toEqual(
