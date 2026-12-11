@@ -5506,6 +5506,28 @@ The maintainer approved it on 10 December 2026 ("possiamo compattare le chat? li
 
 **Not done.** No line in the app's settings that says "Italian is read by Google": the server already says it (`cloud`), but the twelve catalogues and the settings component were left out of this pull request. No live run. No eval cases (no prompt changed). The free tier's daily limits were not read from Google and are not stated here; a 429 simply falls back.
 
+## 265. The approval card's labels in the app's language (D328)
+
+**Why.** On 10 December 2026 the maintainer saw an approval card of an Italian person with its labels in English: "Waiting for your OK", "Refuse", "Allow once", "Always allow", "Details", and the rest, and the file-write title "Write file". He asked for them to be fixed.
+
+**What changed.** The words the card draws come from the app's catalogue, read in the language the app is shown in (`useAppLanguage`, D181), as the rest of the app reads it.
+- The card's own words: 21 keys under `approvals.card.*` in all twelve catalogues. The aria-label of a waiting card; "Waiting for your OK" (wide screen only); "This needs you: {title}" and "Handed to you: {reason}" for a hand-off; the buttons Refuse, Allow once, Always allow, Don't do it and I did it myself; Details; "Show all {count} characters" (the number in the app's format) and Show less; the receipt after a decision (four); the outcome pill (five).
+- The words `openbot/app/src/lib/approval-view.ts` builds: 17 keys under `approvals.view.*` in all twelve catalogues. The field labels To, Cc, Bcc, Subject, The rule, What happens, Add, Remove, Messages and Not found; the body placeholders Unknown sender and (no subject); and five tool titles, Write file, Read file, List files, Download file and Run command. `describeApproval` takes an optional translator; the card passes its own. Any other caller gets English, the words it drew before. A tool that is not in the title list keeps the title spelled out from its name.
+- Text only: the layout, the colours, the button order, which actions ask, the decisions, the receipt and what is sent are as before. The English words are the same as before.
+
+**Which language.** The card's labels and the words it builds itself follow the app language (D181). The messages from the shared catalogue (the title of a send, the Gmail organise texts, the rule sentence and the reason) follow the approval language (D50); when that is not set, they follow the app language, as the labels do. So an Italian person with no approval language set reads these messages in Italian. The maintainer decides whether the labels should follow the approval language instead (see the report of this pull request).
+
+**Not done, and why.**
+- The names of a tool's own arguments on a card (for example "Path" for a file write) are the names the tool declares, not a fixed set of words, so they stay as they are. The routine fields of `describeRoutineFields` stay English too.
+- `decisionReceipt` and `approvalOutcome` in the same file keep their English words, because tests read them. The card maps their English labels to the new keys; they are not changed.
+- The titles of tools beyond the five above stay the spelled-out English of their names.
+- `openbot/app/src/lib/plugins/tool-name.ts` is not changed: its titles are the step lines of the chat, not the card's title.
+- The eleven non-English translations of both key sets were written by an agent, not by the local model (its reachability was not checked here), and no native speaker has read them. They follow the six rules of D258.
+- Italian "Cc" is the same word in the catalogue as in English, so the identical-Italian allowance in `app-i18n-catalogs.test.ts` moves from 15 to 16, with the word named in its comment.
+- Not run live. Not previewed: text only, though a longer translation can change the width of a label on the wide card.
+
+**Tests.** `openbot/app/tests/approval-card-i18n.test.tsx`: six tests drawn in Italian, or in English for the guard. Four cover the card's own words (a waiting card on the wide screen, a hand-off, a decided card and its pill, a long body folded). Two cover the new words: a file write is titled "Scrivi un file", and a mail's field labels are "Oggetto" and no "Subject"; and the same card in English keeps "Write file" and no Italian title. Before the change: 0 pass, 4 fail for the first four; the two new Italian checks fail on the previous code (1 fail, the title check, the English guard passes). After: 6 pass. `approval-view.test.ts`: 13 pass, unchanged.
+
 ## 266. The Gemini voice follows Google's TTS guide (D329)
 
 **D329. Why (seen live, 11 December 2026, 09:55 Berlin).** After PR #854 (D327) reached the maintainer's computer, with `FREEDUET_VOICE_CLOUD=gemini` set, an Italian Listen came back as the local voice's MP3 (`audio/mpeg`, an ID3 header) and not as WAV: the cloud voice had failed and the fallback worked. D327 had written the model id, the request and the answer format from memory, because the documentation page could not be fetched while it was built. On 11 December 2026 the coordinator read Google's text-to-speech guide for the Gemini API (ai.google.dev, "Text-to-speech generation (TTS)"). Three things differed from memory: the guide lists `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-tts-preview` and `gemini-2.5-pro-preview-tts`, and not `gemini-2.5-flash-preview-tts`; the single-speaker request puts the voice in `speechConfig.voiceConfig.voice`; and a unary answer is already a WAV file (RIFF header, 24 kHz, mono, 16-bit), which D327 would have wrapped a second time.
