@@ -3995,6 +3995,7 @@ export const ko: Catalog<typeof EN> = {
   "about.thisBuild": "이 빌드",
   "build.unreadable": "빌드 정보를 읽을 수 없습니다.",
   "handoff.filesUnreadable": "파일을 읽을 수 없습니다.",
+  "handoff.answersUnreadable": "동료의 답변을 읽을 수 없습니다.",
   "light.backToSettings": "← 설정",
   "settingsNav.back": "채팅으로 돌아가기",
   "light.whereYouAre": "현재 위치",
@@ -4293,6 +4294,8 @@ export const ko: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "제약: {constraints}",
   "copilot.handoff.wantedBack": "돌려받을 내용: {expecting}",
   "copilot.handoff.doneWhen": "완료 기준: {line}",
+  "copilot.handoff.sent":
+    "동료에게 전달했습니다. 답변이 준비되면 이 대화의 여기에 표시됩니다.",
   "copilot.reply.suggested": "추천 답변",
   "copilot.sandbox.drawing": "그리는 중",
   "markdown.doc": "문서",

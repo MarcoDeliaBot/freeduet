@@ -4005,6 +4005,7 @@ export const tr: Catalog<typeof EN> = {
   "about.thisBuild": "Bu derleme",
   "build.unreadable": "Derleme bilgisi okunamadı.",
   "handoff.filesUnreadable": "Dosyalar okunamadı.",
+  "handoff.answersUnreadable": "Meslektaşın yanıtı okunamadı.",
   "light.backToSettings": "← Ayarlar",
   "settingsNav.back": "Sohbete dön",
   "light.whereYouAre": "Buradasın",
@@ -4301,6 +4302,8 @@ export const tr: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "Kısıtlar: {constraints}",
   "copilot.handoff.wantedBack": "Geri beklenen: {expecting}",
   "copilot.handoff.doneWhen": "Bittiği an: {line}",
+  "copilot.handoff.sent":
+    "Meslektaşa iletildi. Yanıt hazır olduğunda bu konuşmada burada görünecek.",
   "copilot.reply.suggested": "Önerilen yanıtlar",
   "copilot.sandbox.drawing": "Çiziliyor",
   "markdown.doc": "Belge",

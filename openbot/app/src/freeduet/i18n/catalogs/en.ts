@@ -3939,6 +3939,7 @@ export const EN = {
   "about.thisBuild": "This build",
   "build.unreadable": "The build could not be read.",
   "handoff.filesUnreadable": "Could not read the files.",
+  "handoff.answersUnreadable": "Could not read the colleague's answer.",
   "light.backToSettings": "← Settings",
   "settingsNav.back": "Back to chat",
   "light.whereYouAre": "Where you are",
@@ -4236,6 +4237,8 @@ export const EN = {
   "copilot.handoff.constraints": "Constraints: {constraints}",
   "copilot.handoff.wantedBack": "Wanted back: {expecting}",
   "copilot.handoff.doneWhen": "Done when: {line}",
+  "copilot.handoff.sent":
+    "Passed on to a colleague. The answer appears here, in this conversation, when it is ready.",
   "copilot.reply.suggested": "Suggested replies",
   "copilot.sandbox.drawing": "Drawing",
   "markdown.doc": "Doc",

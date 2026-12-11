@@ -333,6 +333,12 @@ export const MOVE: readonly MoveEntry[] = [
   ),
   move(
     "Conversations",
+    "what a colleague said in a hand-off",
+    "handoff_answers",
+    "owner_user_id",
+  ),
+  move(
+    "Conversations",
     "messages the person starred",
     "saved_messages",
     "owner_user_id",
@@ -506,6 +512,7 @@ export const REVIEWED: readonly NoteEntry[] = [
     "member_bot_id",
     "the id of a team member, a Bot",
   ),
+  note("handoff_answers", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
   note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),

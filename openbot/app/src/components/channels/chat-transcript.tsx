@@ -63,6 +63,7 @@ import {
   useCardLanguage,
   useCardText,
 } from "@/freeduet/person-language/use-card-text";
+import { HandoffAnswers } from "@/freeduet/handoff-answers";
 import { HandoffFiles } from "@/freeduet/handoff-files";
 import { HandoffWorkCard } from "@/freeduet/work-status/work-card";
 import { approvalInboxOptions } from "@/lib/approvals";
@@ -1951,6 +1952,8 @@ const TranscriptToolCall = memo(function TranscriptToolCall({
          */}
         {handoffCards ? <HandoffWorkCard bot={handoffTarget(args)} /> : null}
         {handoffCards ? <HandoffApprovals bot={handoffTarget(args)} /> : null}
+        {/* D330: what the colleague said comes first, then the files it offered. */}
+        {handoffCards ? <HandoffAnswers bot={handoffTarget(args)} /> : null}
         {handoffCards ? <HandoffFiles bot={handoffTarget(args)} /> : null}
       </ToolRenderBoundary>
     </Arriving>

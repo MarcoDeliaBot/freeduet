@@ -4167,6 +4167,8 @@ export const de: Catalog<typeof EN> = {
   "about.thisBuild": "Dieser Build",
   "build.unreadable": "Der Build konnte nicht gelesen werden.",
   "handoff.filesUnreadable": "Die Dateien konnten nicht gelesen werden.",
+  "handoff.answersUnreadable":
+    "Die Antwort des Kollegen konnte nicht gelesen werden.",
   "light.backToSettings": "← Einstellungen",
   "settingsNav.back": "Zurück zum Chat",
   "light.whereYouAre": "Du bist hier",
@@ -4486,6 +4488,8 @@ export const de: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "Vorgaben: {constraints}",
   "copilot.handoff.wantedBack": "Rückmeldung erwartet: {expecting}",
   "copilot.handoff.doneWhen": "Fertig, wenn: {line}",
+  "copilot.handoff.sent":
+    "An den Kollegen weitergegeben. Die Antwort erscheint hier in diesem Gespräch, sobald sie fertig ist.",
   "copilot.reply.suggested": "Vorgeschlagene Antworten",
   "copilot.sandbox.drawing": "Zeichnung",
   "markdown.doc": "Dokument",

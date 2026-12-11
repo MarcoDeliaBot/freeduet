@@ -69,6 +69,11 @@ import {
   handoffFileRecorder,
   offeredNote,
 } from "./freeduet/handoff-files";
+import {
+  answerKeyOf,
+  createHandoffAnswerStore,
+  handoffAnswerRecorder,
+} from "./freeduet/handoff-answers";
 import { daxTools } from "./freeduet/dax-tools";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
@@ -1672,6 +1677,18 @@ const recordHandoffFile = handoffFileRecorder({
   capabilitiesOf,
   store: handoffFileStore,
 });
+// D330: what a colleague said in a hop is kept for the conversation that asked, drawn as that member's message.
+const handoffAnswerStore = createHandoffAnswerStore(database);
+const recordHandoffAnswer = handoffAnswerRecorder(handoffAnswerStore);
+const keepColleagueWords = ({
+  work,
+  answer,
+  after,
+}: {
+  work: HandoffWork;
+  answer: string;
+  after?: string;
+}) => recordHandoffAnswer({ work, hopKey: answerKeyOf(work, after), answer });
 // D177, and D178 for a hop resumed after a card: the same recorder, and the note for the asker.
 const recordOfferedFiles = async ({
   work,
@@ -2364,6 +2381,7 @@ const approvalSweep = repeatAfterEach(
       askerOf: async (run) =>
         (await sourceForCoordinationRun(run))?.botId ?? null,
       offeredFiles: recordOfferedFiles,
+      colleagueSaid: keepColleagueWords,
     }),
     forwardHop: createForwardHopCheck({
       database,
@@ -2730,6 +2748,7 @@ if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
     // FreeDuet (D22): a relay turn gets the computer an ordinary turn of that Bot would.
     toolsForTurn: serverRunComputerTools,
     offeredFiles: recordOfferedFiles,
+    colleagueSaid: keepColleagueWords,
     // D248: the whiteboard is kept as a checkpoint file in the member's computer.
     ...(computerGateway ? { whiteboardFiles: computerGateway } : {}),
     // D267: the same calls keep a member's notebook (`freeduet/notebook.ts`).
@@ -3143,6 +3162,7 @@ const app = createApp(
     groups: groupConversations,
     teamBots,
     handoffFiles: handoffFileStore,
+    handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
