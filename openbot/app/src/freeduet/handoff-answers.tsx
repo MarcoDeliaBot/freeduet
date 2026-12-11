@@ -52,7 +52,7 @@ export function handoffAnswersQueryOptions(
         `/api/freeduet/handoff-answers?thread=${encodeURIComponent(threadId ?? "")}`,
         "answers",
         { fallback },
-      ),
+      ).then((rows) => rows ?? []),
     refetchInterval: (query) =>
       query.state.dataUpdateCount < POLL_TIMES ? POLL_MS : false,
     retry: false,
@@ -76,10 +76,14 @@ export function HandoffAnswers({ bot }: { bot: string | undefined }) {
     <div className="mt-3 space-y-3" data-handoff-answers>
       {mine.map((each) => {
         const name =
-          roster.data?.find((member) => member.id === each.memberBotId)
-            ?.name ?? each.memberBotId;
+          roster.data?.find((member) => member.id === each.memberBotId)?.name ??
+          each.memberBotId;
         return (
-          <div className="flex items-start gap-2" data-handoff-answer key={each.id}>
+          <div
+            className="flex items-start gap-2"
+            data-handoff-answer
+            key={each.id}
+          >
             <div className="mt-1 shrink-0">
               <ChannelAvatar participantIds={[each.memberBotId]} size={28} />
             </div>
@@ -87,7 +91,11 @@ export function HandoffAnswers({ bot }: { bot: string | undefined }) {
               <span className="type-caption text-duet-ink-3" data-answer-from>
                 {name}
               </span>
-              <Bubble align="start" className={AGENT_BUBBLE} variant="secondary">
+              <Bubble
+                align="start"
+                className={AGENT_BUBBLE}
+                variant="secondary"
+              >
                 <BubbleContent className={cn(BUBBLE_CONTENT, AGENT_PROSE)}>
                   <Streamdown components={markdownComponents}>
                     {each.answer}

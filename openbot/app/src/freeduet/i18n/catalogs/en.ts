@@ -4216,7 +4216,8 @@ export const EN = {
   "copilot.handoff.constraints": "Constraints: {constraints}",
   "copilot.handoff.wantedBack": "Wanted back: {expecting}",
   "copilot.handoff.doneWhen": "Done when: {line}",
-  "copilot.handoff.sent": "Passed on to a colleague. The answer appears here, in this conversation, when it is ready.",
+  "copilot.handoff.sent":
+    "Passed on to a colleague. The answer appears here, in this conversation, when it is ready.",
   "copilot.reply.suggested": "Suggested replies",
   "copilot.sandbox.drawing": "Drawing",
   "markdown.doc": "Doc",

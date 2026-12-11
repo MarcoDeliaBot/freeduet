@@ -110,7 +110,9 @@ export type HandoffAnswerStore = ReturnType<typeof createHandoffAnswerStore>;
  * Only a hop that goes forward is recorded (a relay or a notice speaks in the asking thread itself, which
  * the person already sees).
  */
-export function handoffAnswerRecorder(store: Pick<HandoffAnswerStore, "record">) {
+export function handoffAnswerRecorder(
+  store: Pick<HandoffAnswerStore, "record">,
+) {
   return async (input: {
     work: Pick<
       HandoffWork,

@@ -1688,8 +1688,7 @@ const keepColleagueWords = ({
   work: HandoffWork;
   answer: string;
   after?: string;
-}) =>
-  recordHandoffAnswer({ work, hopKey: answerKeyOf(work, after), answer });
+}) => recordHandoffAnswer({ work, hopKey: answerKeyOf(work, after), answer });
 // D177, and D178 for a hop resumed after a card: the same recorder, and the note for the asker.
 const recordOfferedFiles = async ({
   work,

@@ -4554,7 +4554,8 @@ export const pl: Catalog<typeof EN> = {
   "copilot.handoff.constraints": "Ograniczenia: {constraints}",
   "copilot.handoff.wantedBack": "Oczekiwany wynik: {expecting}",
   "copilot.handoff.doneWhen": "Gotowe, gdy: {line}",
-  "copilot.handoff.sent": "Przekazano koledze. Odpowiedź pojawi się tutaj, w tej rozmowie, gdy będzie gotowa.",
+  "copilot.handoff.sent":
+    "Przekazano koledze. Odpowiedź pojawi się tutaj, w tej rozmowie, gdy będzie gotowa.",
   "copilot.reply.suggested": "Sugerowane odpowiedzi",
   "copilot.sandbox.drawing": "Rysowanie",
   "markdown.doc": "Dokument",

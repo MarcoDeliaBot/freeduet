@@ -234,7 +234,10 @@ export function createHandoffDelivery(options: {
    * the server's file note or the "stopped on a card" sentence. Never called for a relay or a notice. A throw is
    * swallowed: the turn happened, and the answer still goes back.
    */
-  colleagueSaid?: (input: { work: HandoffWork; answer: string }) => Promise<void>;
+  colleagueSaid?: (input: {
+    work: HandoffWork;
+    answer: string;
+  }) => Promise<void>;
   /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
   /**
