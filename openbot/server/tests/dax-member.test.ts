@@ -102,7 +102,7 @@ describe("the member", () => {
     ]);
     expect(flat("creator")).toContain("Dax, markets analyst");
     expect(flat("freeduet")).toContain(
-      "crypto markets and paper trading to Dax",
+      "crypto markets and trading in a simulation with no real money to Dax",
     );
   });
 });
