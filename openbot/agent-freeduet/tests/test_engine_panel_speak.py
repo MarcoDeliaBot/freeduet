@@ -119,9 +119,12 @@ def test_model_path_and_format_are_settings(data, monkeypatch):
     wav = speak(tr=transport(seen=seen))
     assert seen[0].url.path == "/v1beta/models/other-tts:generateContent"
     assert int.from_bytes(wav[24:28], "little") == 16000
-    monkeypatch.setenv("FREEDUET_VOICE_GEMINI_MODEL", "bad model?x=1")
-    with pytest.raises(panel.PanelRefused):
-        speak(tr=transport())
+    for bad in ("bad model?x=1", ".", "..", "a..b"):
+        monkeypatch.setenv("FREEDUET_VOICE_GEMINI_MODEL", bad)
+        sent: list[httpx.Request] = []
+        with pytest.raises(panel.PanelRefused) as caught:
+            speak(tr=transport(seen=sent))
+        assert caught.value.code == "bad_request" and sent == []
 
 
 def test_the_route_needs_the_token_and_returns_audio_or_one_word(data, monkeypatch):

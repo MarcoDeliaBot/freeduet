@@ -1353,7 +1353,15 @@ async def speak_google(
         raise PanelRefused("key_first")
     model = (env.get("FREEDUET_VOICE_GEMINI_MODEL") or "").strip() or SPEAK_DEFAULT_MODEL
     path = (env.get("FREEDUET_VOICE_GEMINI_PATH") or "").strip() or SPEAK_DEFAULT_PATH
-    if not _SPEAK_MODEL_OK.fullmatch(model) or not _SPEAK_PATH_OK.fullmatch(path) or "//" in path or ".." in path:
+    # Review of PR #854: a model of "." or one holding ".." would change the path once it is put in (the host stays fixed).
+    if (
+        not _SPEAK_MODEL_OK.fullmatch(model)
+        or model == "."
+        or ".." in model
+        or not _SPEAK_PATH_OK.fullmatch(path)
+        or "//" in path
+        or ".." in path
+    ):
         raise PanelRefused("bad_request")
     rate = _speak_int(env, "FREEDUET_VOICE_GEMINI_RATE", 24000, 8000, 96000)
     channels = _speak_int(env, "FREEDUET_VOICE_GEMINI_CHANNELS", 1, 1, 2)

@@ -42,7 +42,8 @@ export type VoiceConfig = {
 };
 
 export type VoiceSetting =
-  | { on: true; config: VoiceConfig }
+  /** `warning`: a bad cloud value that was ignored, so only the local voice is on (review of PR #854). */
+  | { on: true; config: VoiceConfig; warning?: string }
   | { on: false; reason: string | null };
 
 /**
@@ -164,14 +165,19 @@ function parseCloud(
   return { cloud: { langs: [...new Set(langs)], voice } };
 }
 
-/** Reads the setting from the environment. Never throws: a bad value leaves the voice off, with a reason to log. */
+/**
+ * Reads the setting from the environment. Never throws: a bad local value leaves the voice off, with a reason to log.
+ * A bad cloud value turns only the cloud voice off: the local voice stays on, with a warning to log (review of PR #854).
+ */
 export function readVoiceSetting(
   env: Record<string, string | undefined>,
 ): VoiceSetting {
-  const cloud = parseCloud(env);
-  if ("error" in cloud) return { on: false, reason: cloud.error };
+  const parsed = parseCloud(env);
+  const cloudError = "error" in parsed ? parsed.error : undefined;
+  const cloud = { cloud: "error" in parsed ? null : parsed.cloud };
   const raw = env.FREEDUET_VOICE_URL?.trim();
   if (!raw) {
+    if (cloudError) return { on: false, reason: cloudError };
     if (!cloud.cloud) return { on: false, reason: null };
     return {
       on: true,
@@ -218,5 +224,8 @@ export function readVoiceSetting(
       voices: voices.voices,
       cloud: cloud.cloud,
     },
+    ...(cloudError
+      ? { warning: `${cloudError}; only the local voice is on` }
+      : {}),
   };
 }

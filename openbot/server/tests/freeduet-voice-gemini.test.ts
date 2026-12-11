@@ -91,13 +91,31 @@ describe("setting", () => {
       voice: "Puck",
     });
   });
-  test("a bad value leaves the voice off with a reason", () => {
+  test("a bad cloud value turns only the cloud voice off: the local voice stays on, with a warning", () => {
     for (const extra of [
       { FREEDUET_VOICE_CLOUD: "other" },
       { ...CLOUD, FREEDUET_VOICE_GEMINI_VOICE: "a b" },
       { ...CLOUD, FREEDUET_VOICE_CLOUD_LANGS: "italian!" },
-    ])
-      expect(readVoiceSetting({ ...LOCAL, ...extra }).on).toBe(false);
+    ]) {
+      const setting = readVoiceSetting({ ...LOCAL, ...extra });
+      expect(setting.on).toBe(true);
+      if (!setting.on) continue;
+      expect(setting.config.cloud).toBeNull();
+      expect(setting.config.endpoint).toBe(
+        "http://127.0.0.1:8880/v1/audio/speech",
+      );
+      expect(setting.warning).toContain("only the local voice is on");
+    }
+  });
+  test("a bad cloud value with no local voice leaves the voice off with a reason", () => {
+    const setting = readVoiceSetting({ FREEDUET_VOICE_CLOUD: "other" });
+    expect(setting.on).toBe(false);
+    if (setting.on) return;
+    expect(setting.reason).toBe("FREEDUET_VOICE_CLOUD can only be gemini");
+  });
+  test("a good setting has no warning", () => {
+    const setting = readVoiceSetting({ ...LOCAL, ...CLOUD });
+    expect(setting.on && setting.warning).toBeUndefined();
   });
 });
 

@@ -42,9 +42,11 @@ FREEDUET_VOICE_CLOUD_LANGS=it        # optional; default it
 FREEDUET_VOICE_GEMINI_VOICE=Kore     # optional; a Gemini voice name
 ```
 
-It needs the free Google card on the Engines page with a saved key (the "Google AI Studio" card). The key of the paid Google card is never used. With no free key the Gemini voice is simply unavailable and the local voice reads.
+It needs the free Google card on the Engines page with a saved key (the "Google AI Studio" card). The key of the paid Google card is never used. With no free key the Gemini voice is simply unavailable and the local voice reads. Google bills by the project a key belongs to, not by which card holds it: keep the free card's key in a Google project with no billing turned on, so the free tier's limit stops it instead of a charge.
 
-- **What leaves the computer.** The text to read (at most 600 characters) and the voice name, to Google. Nothing else: no name, no member, no conversation. Google processes the text. The audio comes back and is sent to the app.
+A wrong value in one of these lines turns only the Gemini voice off: the local voice stays on, and the server log says which line is wrong.
+
+- **What leaves the computer.** The text to read (at most 600 characters) and the voice name, to Google. Nothing else: no name, no member, no conversation. Google processes the text. The audio comes back and is sent to the app. This holds for the phone outside home too (D326): a Listen there sends the text to Google in the same way.
 - **Where the key stays.** Agent-freeduet makes the call; the server never sees the key, and it is never in an answer, a log or an error.
 - **Fallback.** On any failure (no key, a refusal, the free tier's limit, a timeout after 12 seconds, an answer that is not audio or is over 5 MB) the same text goes to the local voice for that language, if you set one. If not, the app gets the usual "could not speak" error. Other languages always use the local voice.
 - **Limits.** The same as the local voice: 600 characters, 60 requests a minute per person, 5 MB. The free tier has its own daily limits at Google; when it refuses, the local voice reads.

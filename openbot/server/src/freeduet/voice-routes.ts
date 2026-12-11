@@ -118,6 +118,8 @@ export function createLocalVoiceRoutes(
   const routes = new Hono<{ Variables: AppVariables }>();
   routes.use("*", requireUser);
   const recent = new Map<string, number[]>();
+  if (setting.on && setting.warning)
+    console.warn(`[freeduet] cloud voice stays off: ${setting.warning}`);
 
   routes.get("/", (context) => {
     context.header("Cache-Control", "private, no-store");
