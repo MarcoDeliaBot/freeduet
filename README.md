@@ -4,6 +4,8 @@
 
 **A self-hosted team of AI employees that runs on the AI subscriptions you already pay for, and never stops working.**
 
+A free, open-source alternative to Claude Duet and OpenAI dots: it runs on your own computer, and outside the United States too. FreeDuet is not affiliated with Anthropic or OpenAI.
+
 **Website: [freeduet.com](https://freeduet.com)** (12 languages)
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ffc0cb?style=for-the-badge&logo=github&labelColor=555555)](https://github.com/sponsors/MarcoDeliaBot)
