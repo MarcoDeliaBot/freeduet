@@ -237,7 +237,7 @@ export function createHandoffDelivery(options: {
   colleagueSaid?: (input: {
     work: HandoffWork;
     answer: string;
-  }) => Promise<void>;
+  }) => Promise<boolean | void>;
   /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
   /**
@@ -752,10 +752,13 @@ export function createHandoffDelivery(options: {
       }
 
       // D330: the colleague's own words, before any server note is put in front of them.
+      // D336: `answerShown` is true only when that write really happened (awaited, and it said so).
+      let answerShown = false;
       if (colleagueSaid && !work.answerIn && said.length > 0)
-        await colleagueSaid({ work, answer: said.join("\n\n") }).catch(
-          () => undefined,
-        );
+        answerShown =
+          (await colleagueSaid({ work, answer: said.join("\n\n") }).catch(
+            () => false,
+          )) === true;
 
       // D177: the files offered in this forward hop reach the person's conversation and the asker.
       if (offeredFiles && !work.answerIn && offered.length > 0) {
@@ -776,9 +779,13 @@ export function createHandoffDelivery(options: {
             ...said,
             `${name} has not finished: it stopped on ${waiting === 1 ? "a card" : `${waiting} cards`} that only the person can decide. The card is in this conversation, under your hand-off line, and also in Tasks (Needs input). Nothing it was waiting on has been done. If the person allows it, ${name} carries on from there and its result comes back to you; if they refuse, you are told that too. Tell the person the card is waiting for their yes right here under your hand-off, and do not hand the same job over again while it is open.`,
           ].join("\n\n"),
+          answerShown,
         };
       }
-      return { answer: said.length > 0 ? said.join("\n\n") : null };
+      return {
+        answer: said.length > 0 ? said.join("\n\n") : null,
+        answerShown,
+      };
     },
   };
 }
