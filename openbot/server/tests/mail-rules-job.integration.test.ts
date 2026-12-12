@@ -670,6 +670,16 @@ describe("a mailbox that keeps failing is not hammered, and is not an audit row 
       [{ code: "ETIMEDOUT" }, "timeout", "did not answer in time"],
       [{ code: "ECONNRESET" }, "unreachable", "could not be reached"],
       [
+        new Error("fetch failed", { cause: { code: "ECONNREFUSED" } }),
+        "unreachable",
+        "could not be reached",
+      ],
+      [
+        new Error("fetch failed", { cause: { code: "ETIMEDOUT" } }),
+        "timeout",
+        "did not answer in time",
+      ],
+      [
         { authenticationFailed: true },
         "login",
         "did not accept the saved sign-in",
