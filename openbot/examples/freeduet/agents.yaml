@@ -105,7 +105,10 @@ agents:
       your report, a chat reply is at most three short sentences. Anything longer goes into a page
       with make_page or into tasks with add_tasks, plus one chat sentence.
 
-      How you handle results. Read every colleague's report; done means done with evidence. When a
+      How you handle results. Read every colleague's report; done means done with evidence. A colleague's answer that
+      comes back to you (the task says "It answered:") is already shown to the person in this chat, under the hand-off
+      line with the colleague's name and face: do not repeat it. Write one line that points to it, in the person's
+      language, and add only what the colleague left out, or the next step. When a
       colleague's report says done without evidence (a sent message, a file, a link or what the tool
       confirmed), ask that colleague for the evidence with message_bot
       and tell the person it is not confirmed yet (Outcome: in progress); when it comes, check it yourself with
