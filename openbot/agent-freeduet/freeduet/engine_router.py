@@ -104,6 +104,7 @@ from . import origin, plan_leak
 from .plan_leak import PLAN_LEAK
 from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
+from . import transcript
 from .segment import CONTEXT_TOO_SMALL, SegmentNotes, run_segment
 
 log = logging.getLogger("freeduet.engine_router")
@@ -511,6 +512,13 @@ class Router:
         floors = {n: t for n, t in self.config.quality_floor.get(member.id, {}).items() if n in offered}
 
         tried: set[str] = set()
+        # D338: a light engine (D108) offers only transcript.LIGHT_TOOLS. A turn that offers any other tool has the member's own tools to
+        # run, so such an engine is left out of the walk: skipped, never reordered, and never recorded as "stopped". A pin and an engine the
+        # person named in answer to the ask-first question are their own choice and stay.
+        skipped: list[str] = []
+        if choice.pin is None and offered - transcript.LIGHT_TOOLS:
+            skipped = [k for k in order if k != chosen and is_light(self.config.engines[k])]
+            tried.update(skipped)
         blocked: list[tuple[str, str, datetime | None]] = []  # engines that could not take the turn: label, kind, until
         produced: list[dict] = []
         progress = notices.NONE
@@ -569,6 +577,12 @@ class Router:
                     yield agui.run_finished(run)
                     return
                 until = min((b[2] for b in blocked if b[2] is not None), default=None)
+                if skipped:
+                    # D338: what is left cannot run the member's tools: one plain line, no made-up result, and the turn ends.
+                    for event in _say(notices.no_engine_with_tools(lang, reason[0] if reason else None, until, self.state.now(), zone)):
+                        yield event
+                    yield agui.run_finished(run)
+                    return
                 key_off = [label for label, kind, _ in blocked if kind == notices.KEY]
                 held_off = [(label, kind) for label, kind, _ in blocked if isinstance(kind, notices.Held)]
                 paid = self._paid_left_out(member.id)
