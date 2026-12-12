@@ -512,13 +512,11 @@ class Router:
         floors = {n: t for n, t in self.config.quality_floor.get(member.id, {}).items() if n in offered}
 
         tried: set[str] = set()
-        # D338: a light engine (D108) offers only transcript.LIGHT_TOOLS. A turn that offers any other tool has the member's own tools to
-        # run, so such an engine is left out of the walk: skipped, never reordered, and never recorded as "stopped". A pin and an engine the
-        # person named in answer to the ask-first question are their own choice and stay.
+        # D338, fallback only: a light engine (D108) offers only transcript.LIGHT_TOOLS. When the turn offers any other tool, a light engine
+        # the walk reaches AFTER a full engine was tried (and did not answer) is skipped: never reordered, never recorded as "stopped". A
+        # light engine that stands first in the person's order answers as before, and so do a pin and an engine the person named.
+        has_own_tools = choice.pin is None and bool(offered - transcript.LIGHT_TOOLS)
         skipped: list[str] = []
-        if choice.pin is None and offered - transcript.LIGHT_TOOLS:
-            skipped = [k for k in order if k != chosen and is_light(self.config.engines[k])]
-            tried.update(skipped)
         blocked: list[tuple[str, str, datetime | None]] = []  # engines that could not take the turn: label, kind, until
         produced: list[dict] = []
         progress = notices.NONE
@@ -533,6 +531,13 @@ class Router:
 
         while True:
             key = self._pick(order, tried, floors, blocked, blocked_keys)
+            if (
+                key is not None and has_own_tools and key != chosen and is_light(self.config.engines[key])
+                and any(not is_light(self.config.engines[k]) for k in tried)
+            ):
+                skipped.append(key)
+                tried.add(key)
+                continue
             if ran == 0 and blocked and len(waited_for) < MAX_HOLD_WAITS and blocked_keys[0] not in waited_for:
                 # D121: the engine that should have answered first is held for a short while: wait for it, then look again.
                 first_key = blocked_keys[0]

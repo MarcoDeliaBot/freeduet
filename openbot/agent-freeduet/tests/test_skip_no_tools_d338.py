@@ -1,7 +1,7 @@
-"""D338: a member turn that needs the member's own tools never falls back to an engine that cannot run them.
+"""D338: a member turn that needs the member's own tools never FALLS BACK to an engine that cannot run them.
 
 A light engine (D108) offers only transcript.LIGHT_TOOLS. When the turn offers any other tool, that engine is left out of
-the walk (it is skipped, never reordered), and when nothing else is left the person gets one plain line and the turn
+the walk after a full engine was tried (it is skipped, never reordered), and when nothing else is left the person gets one plain line and the turn
 ends. A pin, the person's own naming of an engine and a turn that offers no other tool are as before.
 """
 
@@ -79,3 +79,23 @@ def test_a_pin_on_the_light_engine_is_the_persons_choice_and_is_kept(client, fak
     team = build(tmp_path, fake_cli, ("claude-code", "local"), mutate=light, switching={"freeduet": {"pin": "local"}})
     team["local"].plan([{"text": "Local answer."}])
     assert said(go(client, team, OWN)).endswith("Local answer.")
+
+
+def test_a_light_engine_first_in_the_persons_own_order_answers_as_today(client, fake_cli, tmp_path):
+    def first(data):
+        light(data)
+        data["own_order"] = ["freeduet"]
+        data["chains"] = {"default": ["local", "claude-code"]}
+
+    team = build(tmp_path, fake_cli, ("claude-code", "local"), mutate=first)
+    team["local"].plan([{"text": "Local answer."}])
+    assert said(go(client, team, OWN)) == "Local answer."
+    assert team["claude-code"].runs() == 0
+
+
+def test_claude_fails_google_answers_and_the_light_engine_after_it_is_never_reached(client, fake_cli, tmp_path):
+    team = build(tmp_path, fake_cli, ("claude-code", "gemini-cli", "local"), mutate=light)
+    fake_cli.plan([SLOW])
+    team["gemini-cli"].plan([{"text": "Gemini answer."}])
+    assert said(go(client, team, OWN)).endswith("Gemini answer.")
+    assert team["local"].runs() == 0
