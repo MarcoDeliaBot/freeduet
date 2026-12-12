@@ -19,6 +19,7 @@ const { chromium } =
 
 const base = process.argv[2] ?? "http://127.0.0.1:3419";
 const out = process.argv[3] ?? "/tmp/d319-preview";
+// D339: the security pages are in the frame too, so they are measured with the rest.
 
 const PAGES: [string, string][] = [
   ["settings-home", "/settings"],
@@ -29,6 +30,10 @@ const PAGES: [string, string][] = [
   ["team-dashboard", "/team-dashboard"],
   ["notifications", "/settings/notifications"],
   ["security-approvals", "/settings/approvals"],
+  ["security-passwords", "/settings/passwords"],
+  ["security-admin-approvals", "/admin/approvals"],
+  ["security-credentials", "/admin/credentials"],
+  ["security-boundaries", "/admin/boundaries"],
   ["chat", "/"],
 ];
 
@@ -213,6 +218,41 @@ const answer = (path: string): unknown => {
   if (path === "/api/approvals") return { requests: [] };
   if (path === "/api/freeduet/engines") return enginesReading;
   if (path === "/api/freeduet/engines/usage") return enginesUsage;
+  // D339: the security pages.
+  if (path === "/api/approvals/full-access") return { bots: {}, recent: [] };
+  if (path === "/api/computers/policy")
+    return {
+      policy: {
+        mode: "enforce",
+        deny: ['intent == "type" && contains(element.name, "password")'],
+        allow: ["true"],
+      },
+    };
+  if (path === "/api/admin/credentials")
+    return {
+      credentials: [
+        {
+          id: "c1",
+          kind: "model",
+          provider: "OpenAI",
+          keyId: "production",
+          metadata: {},
+          revokedAt: null,
+        },
+      ],
+    };
+  if (path === "/api/passwords")
+    return {
+      passwordManager: true,
+      logins: [
+        {
+          id: "p1",
+          origin: "https://example.test",
+          username: "persona",
+          lastUsedAt: null,
+        },
+      ],
+    };
   if (LISTS.has(path)) return [];
   return {};
 };
@@ -226,6 +266,11 @@ const SETTINGS_LABELS = new Set([
   "dashboard",
   "team-dashboard",
   "notifications",
+  "security-approvals",
+  "security-passwords",
+  "security-admin-approvals",
+  "security-credentials",
+  "security-boundaries",
 ]);
 const measured: {
   width: string;

@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 /**
  * D319 (proposal C): which screens are settings pages. On these the shell swaps the members column for the
- * settings navigation, and (except the security pages, see below) draws the page inside one shared frame.
+ * settings navigation and draws the page inside one shared frame. D339: the security pages are in the frame too.
  * Nothing here changes a setting, a permission or a request: it only picks the layout.
  */
 
@@ -20,9 +20,10 @@ const SETTINGS_ROOTS = [
 ] as const;
 
 /**
- * The security pages (Approval rules and Full access, Passwords, Credentials, Boundaries). They show the settings
- * navigation like every settings page, but keep their own inner layout until the second pull request gives them
- * the frame, with an independent review (D174 rule).
+ * The security pages (Approval rules and Full access, Passwords, Credentials, Boundaries). D339: they sit in the
+ * shared frame like every settings page (the first pull request, D319, had left them out). This list only names
+ * them, so a test can pin that each one is a settings page, is in the frame and is reachable from the navigation.
+ * Being in it changes the layout only, never a control, a label or a request.
  */
 export const SECURITY_SETTINGS_PATHS = [
   "/settings/approvals",
@@ -42,15 +43,9 @@ export function isSettingsPath(pathname: string): boolean {
   return SETTINGS_ROOTS.some((root) => under(path, root));
 }
 
-/** Whether this address is one of the security pages left for the second pull request. */
-export function isSecurityPath(pathname: string): boolean {
-  const path = clean(pathname);
-  return SECURITY_SETTINGS_PATHS.some((root) => under(path, root));
-}
-
 /** Whether this page is drawn in the shared settings frame. */
 export function usesSettingsFrame(pathname: string): boolean {
-  return isSettingsPath(pathname) && !isSecurityPath(pathname);
+  return isSettingsPath(pathname);
 }
 
 const SettingsFrameContext = createContext(false);
