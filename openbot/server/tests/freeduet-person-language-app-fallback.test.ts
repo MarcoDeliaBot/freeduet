@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { AbstractAgent, RunAgentInput } from "@ag-ui/client";
 import { type Observable, of } from "rxjs";
-import { PERSON_LANGUAGE_PROP, PERSON_LANGUAGE_VARIABLE } from "../src/freeduet/person-language";
+import {
+  PERSON_LANGUAGE_PROP,
+  PERSON_LANGUAGE_VARIABLE,
+} from "../src/freeduet/person-language";
 import {
   PersonLanguageMiddleware,
   personLanguageReaderFor,
@@ -46,7 +49,10 @@ async function forwardedAfter(
   );
   await new Promise<void>((done) =>
     middleware
-      .run({ forwardedProps: { original: true } } as unknown as RunAgentInput, next)
+      .run(
+        { forwardedProps: { original: true } } as unknown as RunAgentInput,
+        next,
+      )
       .subscribe({ complete: done }),
   );
   return (seen[0]?.forwardedProps ?? {}) as Record<string, unknown>;

@@ -27,9 +27,9 @@ import {
 import { APP_LANGUAGE_CODES } from "@openbot/shared/user-preferences";
 import { eq, sql } from "drizzle-orm";
 import { defer, from, type Observable, switchMap } from "rxjs";
-import { DICTATION_LANGUAGES } from "../dictation/languages";
 import type { Database } from "../db/client";
 import { users } from "../db/schema";
+import { DICTATION_LANGUAGES } from "../dictation/languages";
 import {
   englishName,
   PERSON_LANGUAGE_PROP,
