@@ -2942,10 +2942,9 @@ describe("D230-D232: Iris splits the work, long goals, weighed research", () => 
 describe("D335: prompt rules the live eval of 12 December 2026 found missing", () => {
   const promptOf = async (id: string) => {
     const rows = await memberRows();
-    return String(rows.find((row) => row.id === id)?.system_prompt ?? "").replace(
-      /\s+/g,
-      " ",
-    );
+    return String(
+      rows.find((row) => row.id === id)?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
   };
 
   test("Iris hands a missing tool to Leo even when she sees a way around it, and says nothing is installed", async () => {
@@ -2974,7 +2973,7 @@ describe("D335: prompt rules the live eval of 12 December 2026 found missing", (
   test("Mark runs Agent Reach by its full path and asks for the install cards first", async () => {
     const prompt = await promptOf("marketer");
     expect(prompt).toContain(
-      "Run it only by the full path /workspace/ar/bin/agent-reach; when it is missing, ask for the install cards first",
+      "Run it only as /workspace/ar/bin/agent-reach; if missing, ask for install cards first",
     );
   });
 
