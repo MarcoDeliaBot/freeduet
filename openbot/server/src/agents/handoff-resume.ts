@@ -43,7 +43,7 @@ export function createHopRelay(deps: {
     work: HandoffWork;
     answer: string;
     after: string;
-  }) => Promise<void>;
+  }) => Promise<boolean | void>;
 }) {
   const {
     queue,
@@ -107,12 +107,15 @@ export function createHopRelay(deps: {
       };
     }
     // D330: the member's own words, before any server note is put in front of them.
+    // D336: shown only when the row was really written.
+    let answerShown = false;
     if (colleagueSaid && input.answer.trim() !== "")
-      await colleagueSaid({
-        work,
-        answer: input.answer,
-        after: `card:${input.approvalId}`,
-      }).catch(() => undefined);
+      answerShown =
+        (await colleagueSaid({
+          work,
+          answer: input.answer,
+          after: `card:${input.approvalId}`,
+        }).catch(() => false)) === true;
     // D178: the same recorder as the first run's, for this hop's own member only.
     let answer = input.answer;
     if (offeredFiles && input.files && input.files.length > 0) {
@@ -128,6 +131,7 @@ export function createHopRelay(deps: {
       work,
       `${run.handoff.key}:card:${input.approvalId}`,
       answer,
+      answerShown,
     );
     return true;
   };

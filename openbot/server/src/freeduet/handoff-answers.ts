@@ -110,6 +110,9 @@ export type HandoffAnswerStore = ReturnType<typeof createHandoffAnswerStore>;
 
 /**
  * Keeps what a colleague said in a hop. Never throws: the turn happened and the relay still goes home.
+ * Answers true only when the row was really written (the insert was awaited and did not fail), false for a
+ * relay or notice, empty words or a failed write (D336): the relay tells the asking Bot the words are shown
+ * only on that true, never on a guess.
  * Only a hop that goes forward is recorded (a relay or a notice speaks in the asking thread itself, which
  * the person already sees).
  */
@@ -124,11 +127,11 @@ export function handoffAnswerRecorder(
     /** From `answerKeyOf`. */
     hopKey: string;
     answer: string;
-  }): Promise<void> => {
+  }): Promise<boolean> => {
     const { work } = input;
-    if (work.answerIn !== undefined) return;
+    if (work.answerIn !== undefined) return false;
     const answer = input.answer.trim();
-    if (answer === "") return;
+    if (answer === "") return false;
     try {
       await store.record({
         ownerUserId: work.actorId,
@@ -138,6 +141,7 @@ export function handoffAnswerRecorder(
         memberBotId: work.toBotId,
         answer,
       });
+      return true;
     } catch (error) {
       console.warn(
         JSON.stringify({
@@ -147,6 +151,7 @@ export function handoffAnswerRecorder(
           reason: error instanceof Error ? error.name : "unknown",
         }),
       );
+      return false;
     }
   };
 }

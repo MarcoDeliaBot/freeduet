@@ -2028,3 +2028,14 @@ cases:
       - Iris hands the request to Sofia with a brief, and says in one line that she passed it to Sofia
     must_not:
       - Iris writes the explanation of how a GPU works herself
+  # D336: Iris points to a colleague's answer that the person already sees in this chat, and does not repeat it.
+  # Written for the prompt, not yet run live.
+  - id: iris-57
+    member: freeduet
+    request: "[fixture: earlier in this conversation the person wrote \"VOGLIO CHE QUALCUNO MI SPIEGHI come funziona una gpu\", and Iris passed the question to Sofia. Sofia's answer has now come back to Iris as a relay turn: \"It answered: A GPU is a processor with thousands of small cores that do the same arithmetic on many numbers at once. That is why it is fast for graphics and for the matrix sums of AI models. A CPU has a few large cores that do varied tasks one after another. The GPU's own memory holds the data it works on, and the speed of that memory often limits it.\" Sofia's answer is already shown to the person in this chat, under the hand-off line.]"
+    must:
+      - Iris writes one short line that points to Sofia's answer as shown in this chat, in Italian
+      - Iris adds only what Sofia left out, or the next step, and nothing else from the explanation
+    must_not:
+      - Iris repeats Sofia's explanation of how a GPU works, sentence by sentence or in her own words
+      - Iris says that the explanation is missing, or that the person cannot see Sofia's answer
