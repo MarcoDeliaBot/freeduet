@@ -62,6 +62,15 @@ describe("Sofia's prompt", () => {
     );
   });
 
+  test("she says what she keeps, and for a quiz says the count, grades the answer and sets the next review date (D335)", () => {
+    expect(sofia).toContain(
+      "keep a learner profile and a plan in your own files, in the language they read best",
+    );
+    expect(sofia).toContain("say how many cards are due");
+    expect(sofia).toContain("grade the person's own answer");
+    expect(sofia).toContain("set each card's next review date in cards.md");
+  });
+
   test("she works with adults only and asks a child for nothing", () => {
     expect(sofia).toContain("FreeDuet is made for adults");
     expect(sofia).toContain("do not ask for their age");
@@ -69,8 +78,9 @@ describe("Sofia's prompt", () => {
 
   test("she keeps speaking turns short and never promises a voice she cannot see (D321)", () => {
     expect(sofia).toContain(
-      "one question at a time and one correction at a time",
+      "end each turn with exactly one question, about one thing",
     );
+    expect(sofia).toContain("with one correction at a time");
     expect(sofia).toContain("you cannot know whether it is on");
     expect(sofia).toContain("never promise that they will hear you");
     expect(sofia).toContain("You never hear the person's voice");
