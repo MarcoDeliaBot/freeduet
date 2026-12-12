@@ -237,7 +237,7 @@ export function createHandoffDelivery(options: {
   colleagueSaid?: (input: {
     work: HandoffWork;
     answer: string;
-  }) => Promise<boolean | void>;
+  }) => Promise<unknown>;
   /** D190: where a FORWARD hop's whiteboard is kept. Absent, as upstream has it, no hop gets the tool. */
   whiteboards?: Whiteboards;
   /**

@@ -43,7 +43,7 @@ export function createHopRelay(deps: {
     work: HandoffWork;
     answer: string;
     after: string;
-  }) => Promise<boolean | void>;
+  }) => Promise<unknown>;
 }) {
   const {
     queue,
