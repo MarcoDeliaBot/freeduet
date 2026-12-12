@@ -46,7 +46,8 @@ def test_the_name_is_matched_exactly_and_for_irises_id_only():
 @pytest.mark.parametrize("light", [False, None])
 def test_the_tool_list_a_model_gets_on_irises_turn_has_none_of_them(client, fake_cli, tmp_path, monkeypatch, light):
     """The real turn, full and light: what reaches the engine."""
-    team = chain(tmp_path, monkeypatch, {**LOCAL, "light": light}, key=None)
+    # D338: pinned, because a light engine is no fallback for a turn that offers tools beyond a plain conversation's.
+    team = chain(tmp_path, monkeypatch, {**LOCAL, "light": light}, key=None, switching={"freeduet": {"pin": "gw"}})
     fake_cli.plan([LIMIT])
     team.gw.plan([{"text": "Done."}])
     app.state.engine_router = team.router

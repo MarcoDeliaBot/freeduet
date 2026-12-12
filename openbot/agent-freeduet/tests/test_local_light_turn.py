@@ -251,8 +251,10 @@ TOOLS = [
 ]
 
 
-def one_turn(client, fake_cli, tmp_path, monkeypatch, entry, tools=()):
-    team = chain(tmp_path, monkeypatch, entry, key=None)
+def one_turn(client, fake_cli, tmp_path, monkeypatch, entry, tools=(), pin=False):
+    # D338: a light engine is no fallback for a turn that offers the member's own tools; a pin is the person's choice and keeps it.
+    top = {"switching": {"freeduet": {"pin": "gw"}}} if pin else {}
+    team = chain(tmp_path, monkeypatch, entry, key=None, **top)
     fake_cli.plan([LIMIT])
     team.gw.plan([{"text": "Done."}])
     app.state.engine_router = team.router
@@ -261,7 +263,7 @@ def one_turn(client, fake_cli, tmp_path, monkeypatch, entry, tools=()):
 
 
 def test_a_light_turn_offers_only_the_tools_of_a_plain_conversation(client, fake_cli, tmp_path, monkeypatch):
-    gw = one_turn(client, fake_cli, tmp_path, monkeypatch, {**LOCAL, "light": None}, TOOLS)
+    gw = one_turn(client, fake_cli, tmp_path, monkeypatch, {**LOCAL, "light": None}, TOOLS, pin=True)
     names = [item["name"] for item in gw.run(0)["tools"]]
     assert sorted(names) == ["ask_person", "message_bot", "recall_personal_memory", "remember_personal_fact"]
 
