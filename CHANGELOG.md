@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Added
 
+- **A turn that needs a member's own tools no longer falls back to an engine that has none (D338).** A light local engine is skipped for such a turn; with no other engine left, the person gets one plain line (nothing done, try again shortly) instead of a model saying it cannot do the work. Not run live.
 - **A colleague's answer appears in the conversation that asked (D330).** When Iris hands work to a colleague, the person sees the colleague's own message (name, face, words) under the hand-off line, with any file it offered as the usual Download card; the opened hand-off line says in the app's language that the work was passed on, not the instruction the model reads. Not run live.
 - **Sofia, the teacher, joins the team: the text part (D320).** Teaches any subject and tutors languages, with four skills (mastery tutor, language tutor, spaced review, blind spots) and her own files; self-study only, adults only, no official grades. No mascot, site or voice reply yet. Not run live.
 - **A member's reply read aloud with a local voice (D321).** A "Listen" button under a reply, and automatic reading after a dictated message, through a speech server on the person's own machine or home network (`docs/VOICE.md`). Off by default; no cloud voice. Not run live.

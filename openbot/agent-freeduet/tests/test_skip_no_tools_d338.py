@@ -55,7 +55,7 @@ def test_the_line_is_in_the_persons_language(client, fake_cli, tmp_path):
     fake_cli.plan([SLOW])
     team["local"].plan([{"text": "Local answer."}])
     text = said(go(client, team, OWN, "it"))
-    assert "Non ho fatto nulla" in text and "riprova" in text.lower()
+    assert "non ho fatto nulla" in text and "riprova" in text.lower()
 
 
 def test_the_walk_still_reaches_a_full_engine_after_the_skipped_one(client, fake_cli, tmp_path):
