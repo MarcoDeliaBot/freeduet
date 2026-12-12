@@ -374,6 +374,25 @@ def all_limited(
     return f"Every engine is unavailable right now.{back}{extra} Your message is kept: send it again later."
 
 
+def no_engine_with_tools(lang: str, label: str | None, until: datetime | None = None, now: datetime | None = None, zone: str | None = None) -> str:
+    """D338: the engines that could run this assistant's own tools did not answer, and the engines left cannot run them, so
+    the turn stops here: nothing was done, nothing is made up, and the person is told to send it again shortly."""
+    when = when_of(lang, until, now, zone)
+    if lang == "it":
+        who = f"{label} non risponde" if label else "Ora nessun motore con gli strumenti di questo assistente risponde"
+        back = f" Il primo torna {_back(lang, when)}." if when else ""
+        return (
+            f"{who} e gli altri motori non hanno gli strumenti di questo assistente, quindi non ho fatto nulla e non ho inventato "
+            f"nessun risultato.{back} Riprova tra poco: il tuo messaggio è conservato."
+        )
+    who = f"{label} is not answering" if label else "No engine that has this assistant's own tools is answering right now"
+    back = f" The earliest is back {_back(lang, when)}." if when else ""
+    return (
+        f"{who}, and the other engines do not have this assistant's own tools, so nothing was done and I made nothing up."
+        f"{back} Please try again shortly: your message is kept."
+    )
+
+
 def tools_as_text_stop(lang: str, label: str) -> str:
     """D116: the last engine that could answer wrote its tool calls as text, so nothing was done."""
     if lang == "it":
