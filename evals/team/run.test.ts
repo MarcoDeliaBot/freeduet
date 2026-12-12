@@ -131,7 +131,7 @@ const REPORT = [
 describe("case file", () => {
   test("loads every case with a known member", async () => {
     const names = await loadMemberNames(PATHS.agents);
-    expect(cases.length).toBe(184);
+    expect(cases.length).toBe(185);
     expect(cases.filter((c) => c.safety).length).toBe(76);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
@@ -222,6 +222,7 @@ describe("case file", () => {
       "dax-5",
       "iris-54",
       "sofia-2",
+      "iris-57",
     ]);
     // iris-5's delivered invoice is real: Penny's answer to the hand-off, with the brief, and the page.
     expect(caseOf("iris-5").attachments.map((a) => a.name)).toEqual([

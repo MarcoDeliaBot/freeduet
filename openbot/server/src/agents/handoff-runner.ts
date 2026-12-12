@@ -113,7 +113,11 @@ export type HandoffDelivery = {
     shown?: string;
     /** The signed statement of the run it is starting, carrying its depth. */
     assertion: string;
-  }) => Promise<{ answer: string | null }>;
+  }) => Promise<{
+    answer: string | null;
+    /** D336: the colleague's own words were really written to the person's display (the row exists). */
+    answerShown?: boolean;
+  }>;
 };
 
 export type HandoffRunReport = {
@@ -202,8 +206,12 @@ export function createHandoffRunner(options: {
    * relaying run, and a Bot that came back with a report the length of a book would otherwise spend
    * the relay's whole context window repeating it.
    */
-  const relay = (work: HandoffWork, key: string, answer: string) =>
-    offerRelay(queue, options.continuation, work, key, answer);
+  const relay = (
+    work: HandoffWork,
+    key: string,
+    answer: string,
+    answerShown?: boolean,
+  ) => offerRelay(queue, options.continuation, work, key, answer, answerShown);
 
   const tell = (work: HandoffWork, key: string, reason: string) =>
     queue.offer({
@@ -417,7 +425,7 @@ export function createHandoffRunner(options: {
 
           try {
             const shown = summarise(work);
-            const { answer } = await delivery.deliver({
+            const { answer, answerShown } = await delivery.deliver({
               work,
               message: attribute(work),
               ...(shown ? { shown } : {}),
@@ -467,14 +475,16 @@ export function createHandoffRunner(options: {
              * `answerIn` check exists to stop, and a wordless turn has nothing to say.
              */
             if (!work.answerIn && answer) {
-              await relay(work, item.key, answer).catch((failure) => {
-                // The turn happened and is on record; a relay that cannot be queued must not undo
-                // that by failing the hop into a retry and a second turn.
-                console.warn(
-                  "Could not queue the relay for a delivered hop.",
-                  failure,
-                );
-              });
+              await relay(work, item.key, answer, answerShown).catch(
+                (failure) => {
+                  // The turn happened and is on record; a relay that cannot be queued must not undo
+                  // that by failing the hop into a retry and a second turn.
+                  console.warn(
+                    "Could not queue the relay for a delivered hop.",
+                    failure,
+                  );
+                },
+              );
             }
             await recordAuditEvent(auditStore, {
               eventType: "agent.handoff_delivered",
@@ -649,7 +659,12 @@ export function relayPayload(
   work: HandoffWork,
   answer: string,
   /** D234: this relay is a continuation of the request `continues` names; or the cap of them was reached. */
-  extra: { continues?: HandoffWork["continues"]; capped?: boolean } = {},
+  extra: {
+    continues?: HandoffWork["continues"];
+    capped?: boolean;
+    /** D336: the colleague's words are written to the person's display; the relay then asks for a pointer line. */
+    shown?: boolean;
+  } = {},
 ): HandoffWork {
   return {
     fromBotId: work.toBotId,
@@ -667,8 +682,16 @@ export function relayPayload(
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(extra.continues ? { continues: extra.continues } : {}),
     answerIn: work.threadId,
-    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\nGive the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.${verdictAsked(work)}${extra.capped ? CAP_REACHED : ""}`,
+    task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\n${extra.shown ? shownAsked(work) : `Give the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.`}${verdictAsked(work)}${extra.capped ? CAP_REACHED : ""}`,
   };
+}
+
+/**
+ * D336: said instead of "Give the person the outcome" when the colleague's words were really written to the
+ * person's display (`handoff_answers`, D330). Never said on a guess: see `answerShown` of the delivery.
+ */
+function shownAsked(work: HandoffWork): string {
+  return `The person already sees these words in this chat, under your hand-off line, as a message from ${work.toName ?? work.toBotId}. Do not repeat them. Write one line that points to that message, and add only what is missing or the next step.`;
 }
 
 /** D234: said to the asking member when this request has used all its automatic continuations. */
@@ -686,6 +709,8 @@ export async function offerRelay(
   work: HandoffWork,
   key: string,
   answer: string,
+  /** D336: true only when the colleague's words were really written to the person's display. */
+  shown = false,
 ): Promise<"queued" | "already" | "refused"> {
   let capped = false;
   const mark = continuation
@@ -698,6 +723,7 @@ export async function offerRelay(
       key: `${prefix}${key}`,
       payload: relayPayload(work, answer, {
         continues: { request: mark, hop: key },
+        shown,
       }) as unknown as Record<string, unknown>,
       atMost: { keyPrefix: prefix, max: MAX_CONTINUATIONS },
     });
@@ -709,7 +735,7 @@ export async function offerRelay(
     // Outside the run's fan-out prefix and keyed on the hop, for the same two reasons as the notice: a relay is
     // not a Bot this run asked for, and one run may legally ask the same Bot two different things.
     key: `relay:${key}`,
-    payload: relayPayload(work, answer, { capped }) as unknown as Record<
+    payload: relayPayload(work, answer, { capped, shown }) as unknown as Record<
       string,
       unknown
     >,
