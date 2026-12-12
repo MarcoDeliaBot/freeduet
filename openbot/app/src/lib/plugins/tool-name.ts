@@ -3,6 +3,8 @@ import {
   RESEARCH_ROLE_LABELS,
   researchRoleOfTool,
 } from "@openbot/shared/research";
+import type { T } from "@/freeduet/i18n/provider";
+import { OWN_TOOL_TITLE } from "@/freeduet/i18n/tool-titles";
 import type { CardLanguage } from "@/freeduet/person-language/cards";
 import { ownToolLineIn } from "@/freeduet/person-language/tool-lines";
 
@@ -35,8 +37,9 @@ export function readToolName(
   name: string,
   running: ToolState = false,
   language: CardLanguage | null = null,
+  t?: T,
 ): ToolName {
-  const own = ownToolLabel(name, running === true, language);
+  const own = ownToolLabel(name, running === true, language, t);
   if (own) return { label: running === "plain" ? humanise(name) : own };
   const parts = name.split("__");
   // Not an MCP name and not one of this deployment's: still never the bare identifier.
@@ -244,11 +247,12 @@ const UNNAMED_TOOLS = new Set(["suggest_replies", "ask_person"]);
 export function stepPhrase(
   name: string,
   language: CardLanguage | null = null,
+  t?: T,
 ): string | null {
   if (UNNAMED_TOOLS.has(name)) return null;
   // A gallery interface: `askForm`, `askChoice`, `showBarChart`, `showTable`.
   if (/^(ask|show)[A-Z]/.test(name)) return null;
-  const own = ownToolLabel(name, true, language);
+  const own = ownToolLabel(name, true, language, t);
   if (own) return own;
   if (name.startsWith("computer_")) return STEP_PHRASES.browser;
 
@@ -283,12 +287,13 @@ export function personToolLabel(
   name: string,
   state: "running" | "done" | "waiting" = "done",
   language: CardLanguage | null = null,
+  t?: T,
 ): string | null {
   const own = OWN_TOOLS[name];
   if (own)
     return state === "waiting"
       ? null
-      : (ownToolLineIn(name, state === "running", language) ?? own[state]);
+      : ownToolLabel(name, state === "running", language, t);
   const parts = name.split("__");
   if (parts.length < 3 || parts[0] !== "mcp") return null;
   const personal = PERSONAL_TOOLS[parts.slice(2).join("__")];
@@ -306,12 +311,17 @@ export function ownToolLabel(
   name: string,
   running = false,
   language: CardLanguage | null = null,
+  t?: T,
 ): string | null {
   const own = OWN_TOOLS[name];
   if (!own) return null;
-  return (
-    ownToolLineIn(name, running, language) ?? (running ? own.running : own.done)
-  );
+  // A team card language (D26) still wins for the two tools that have card words, as it always did.
+  const cards = ownToolLineIn(name, running, language);
+  if (cards) return cards;
+  // Otherwise, with the app's translator (D337), the words come from the catalogues, in the app's language.
+  const ids = OWN_TOOL_TITLE[name];
+  if (t && ids) return t(running ? ids.running : ids.done);
+  return running ? own.running : own.done;
 }
 
 /**

@@ -5695,6 +5695,24 @@ Run live on 12 December 2026 from 08:54 at dd3f04d2, one run per case (run-20261
 
 **Left to the maintainer.** (1) A plain chat turn of a member with extra tools also skips the local model as a fallback, because the router cannot tell chat from a tool request; recommendation: keep, the local model stays available as a pin. (2) The line says "try again shortly" and asks the person to resend; nothing resends by itself. Recommendation: keep, an automatic resend would be a new behaviour.
 
+## 274. English leftovers of an Italian app, in the app language (D337)
+
+**Why.** Seen live on 11 December 2026 in the maintainer's installation, with the app in Italian. (1) Dax's market tool showed the step title "Market snapshot" above its reply in the Markets channel. (2) Cam's first line in the Video channel was in English. (3) The voice settings did not say that Italian is read by Google when the Gemini voice is on (D327, D329).
+
+**What was checked.**
+- Item 1, Dax's titles, confirmed. A non-MCP tool's step title was `ownToolLabel(name) ?? humanise(name)` in `app/src/components/channels/tool-activity.tsx`, so `market_snapshot` read "Market snapshot". Now `market_snapshot`, `paper_order` and `paper_portfolio` take their title from the catalogues (`tool.title.*`, listed in `app/src/freeduet/i18n/tool-titles.ts`). Any other name keeps its English words. No tool was renamed.
+- Item 1, the other own tools, done here. The eight own tools of `OWN_TOOLS` (`app/src/lib/plugins/tool-name.ts`) read their running and finished words from catalogue keys (`tool.own.<tool>.running` and `.done`) when the step line and the pill are given the app's translator. A team card language (D26) still wins for the two tools that have card words (`morning_brief`, `offer_task`), as it did before. A failed or refused own tool keeps its English name (`humanise`); that is not translated.
+- Item 2, Cam's first line, narrowed, and one part changed here. No fixed English sentence for Cam or the Video channel exists in the app or the server. The line is the member's own reply. The run note that names the person's language came only from the team choice (`users.preferences.freeduetLanguage`) or from `FREEDUET_PERSON_LANGUAGE`. The app language (`appLanguage`, `server/src/user-preferences-routes.ts`) was not read, so an app in Italian gave the member no Italian note when neither was set. Now it is read: `personLanguageReaderFor` in `server/src/freeduet/person-language-choice.ts` takes the team choice, then the variable (which already sits on the run, so nothing is added), then the app language when it is one of the twelve codes and not `auto`, then nothing. The fixed server sentences still follow the variable only. On the maintainer's installation the variable is set to Italian, so this does not change that installation; the cause of Cam's English line there is still open.
+- Item 3, the Google line, confirmed. The server already reports the cloud languages (`cloud` in `GET /api/freeduet/voice`, `server/src/freeduet/voice-routes.ts`), and the app dropped them. The app now keeps them (`voiceStatusOf` in `app/src/freeduet/voice-out/use-voice-out.ts`), and the read-aloud setting shows `settings.readAloudCloudItalian` only when the voice is on and Italian is in the cloud list.
+
+**What changed.** Twenty keys in all twelve catalogues: `tool.title.market_snapshot`, `tool.title.paper_order`, `tool.title.paper_portfolio`, sixteen `tool.own.<tool>.running|done`, and `settings.readAloudCloudItalian`. The Italian was written by the executor. The other ten languages are short translations that no native speaker has read. The server change is in `person-language-choice.ts` with its test `server/tests/freeduet-person-language-app-fallback.test.ts`.
+
+**Tests.** `app/tests/app-i18n-english-leftovers.test.ts` (app) and `server/tests/freeduet-person-language-app-fallback.test.ts` (server). Each has assertions that fail on the code of main (numbers in the pull request).
+
+**Not run live.** None of this has run on the maintainer's installation. The Italian step titles, the own-tool words, the Google line and the fallback are checked in the test suites only.
+
+**Left open.** Cam's English first line on the maintainer's installation (the variable is set to Italian there, and the only colleague answer on record is Italian, so its cause is not this fallback). The fixed server sentences still follow the variable only. The Italian Google line says Italian only.
+
 ## 275. Iris points to a colleague's answer instead of repeating it (D336)
 
 **Why.** On 11 December 2026 at 22:24, on the maintainer's installation, Iris passed a question to Sofia. Sofia's four-sentence answer appeared in Iris's chat under the hand-off line (D330, section 267), and Iris then wrote the same four sentences again, so the person read them twice.

@@ -34,6 +34,7 @@ import {
   useReportChatPresence,
 } from "@/components/shell/chat-presence";
 import { ChatSuggestionCard } from "@/components/shell/chat-suggestion";
+import { useT } from "@/freeduet/i18n/provider";
 import { useCardLanguage } from "@/freeduet/person-language/use-card-text";
 import { useWideBand } from "@/freeduet/wide/band";
 import { PinnedApprovalsSlot } from "@/freeduet/wide/pinned";
@@ -256,10 +257,12 @@ export function ConversationView({
   }`;
   // The language of the cards, for the two own tools the pill names in it (`stepPhrase`).
   const language = useCardLanguage();
+  // The app's words for the own tools the pill names (D337).
+  const t = useT();
   const step = usePatientStep(
     // Read off the messages on every render, as the transcript reads them, because the agent
     // grows the same array in place. Only Chat's conversation has a pill to say it in.
-    inShell ? stepFor(messages, working, approvals, language) : null,
+    inShell ? stepFor(messages, working, approvals, language, t) : null,
     progress,
   );
   const presence = useReportChatPresence(inShell, {

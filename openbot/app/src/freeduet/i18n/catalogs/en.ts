@@ -513,6 +513,28 @@ export const EN = {
   "settings.sampleBot": "General Assistant",
   "settings.sampleTitle": "Plan next week",
   "settings.readAloudTitle": "Read replies aloud",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Market snapshot",
+  "tool.title.paper_order": "Paper order",
+  "tool.title.paper_portfolio": "Paper portfolio",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "Checking your apps",
+  "tool.own.show_app_access.done": "Checked your apps",
+  "tool.own.morning_brief.running": "Reading your mail and calendar",
+  "tool.own.morning_brief.done": "Read your mail and calendar",
+  "tool.own.add_tasks.running": "Adding to your Tasks",
+  "tool.own.add_tasks.done": "Added to your Tasks",
+  "tool.own.make_page.running": "Putting it together",
+  "tool.own.make_page.done": "Put it together",
+  "tool.own.offer_task.running": "Adding a task",
+  "tool.own.offer_task.done": "Added a task",
+  "tool.own.start_task.running": "Starting a task",
+  "tool.own.start_task.done": "Started a task",
+  "tool.own.recall_personal_memory.running": "Checking memory",
+  "tool.own.recall_personal_memory.done": "Checked memory",
+  "tool.own.remember_personal_fact.running": "Saving to memory",
+  "tool.own.remember_personal_fact.done": "Saved to memory",
+  "settings.readAloudCloudItalian": "Italian is read by Google (Gemini).",
   "settings.readAloudDescription":
     "Adds a Read aloud button under each member reply. It uses a voice on this computer only, and nothing is sent elsewhere.",
   "settings.noItalianVoice":

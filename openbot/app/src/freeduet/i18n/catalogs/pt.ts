@@ -571,6 +571,28 @@ export const pt: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Adiciona um botão Ler em voz alta abaixo de cada resposta de um assistente. Usa uma voz apenas deste computador, e nada é enviado para outro lugar.",
   "settings.readAloudTitle": "Ler as respostas em voz alta",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Visão geral do mercado",
+  "tool.title.paper_order": "Ordem simulada",
+  "tool.title.paper_portfolio": "Carteira simulada",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "Verificando os seus apps",
+  "tool.own.show_app_access.done": "Verifiquei os seus apps",
+  "tool.own.morning_brief.running": "Lendo o seu e-mail e a agenda",
+  "tool.own.morning_brief.done": "Li o seu e-mail e a agenda",
+  "tool.own.add_tasks.running": "Adicionando às suas tarefas",
+  "tool.own.add_tasks.done": "Adicionado às suas tarefas",
+  "tool.own.make_page.running": "Preparando",
+  "tool.own.make_page.done": "Preparado",
+  "tool.own.offer_task.running": "Adicionando uma tarefa",
+  "tool.own.offer_task.done": "Tarefa adicionada",
+  "tool.own.start_task.running": "Iniciando uma tarefa",
+  "tool.own.start_task.done": "Tarefa iniciada",
+  "tool.own.recall_personal_memory.running": "Verificando a memória",
+  "tool.own.recall_personal_memory.done": "Memória verificada",
+  "tool.own.remember_personal_fact.running": "Salvando na memória",
+  "tool.own.remember_personal_fact.done": "Salvo na memória",
+  "settings.readAloudCloudItalian": "O italiano é lido pelo Google (Gemini).",
   "settings.rename": "Renomear",
   "settings.repositories": "Repositórios",
   "settings.repositoriesDescription":

@@ -562,6 +562,29 @@ export const ja: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "アシスタントの返信ごとに「読み上げ」ボタンを追加します。読み上げには、このコンピューターの音声だけを使い、どこにも送信しません。",
   "settings.readAloudTitle": "返信を読み上げる",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "市場スナップショット",
+  "tool.title.paper_order": "模擬注文",
+  "tool.title.paper_portfolio": "模擬ポートフォリオ",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "アプリを確認しています",
+  "tool.own.show_app_access.done": "アプリを確認しました",
+  "tool.own.morning_brief.running": "メールと予定を読んでいます",
+  "tool.own.morning_brief.done": "メールと予定を読みました",
+  "tool.own.add_tasks.running": "タスクに追加しています",
+  "tool.own.add_tasks.done": "タスクに追加しました",
+  "tool.own.make_page.running": "まとめています",
+  "tool.own.make_page.done": "まとめました",
+  "tool.own.offer_task.running": "タスクを追加しています",
+  "tool.own.offer_task.done": "タスクを追加しました",
+  "tool.own.start_task.running": "タスクを開始しています",
+  "tool.own.start_task.done": "タスクを開始しました",
+  "tool.own.recall_personal_memory.running": "メモリを確認しています",
+  "tool.own.recall_personal_memory.done": "メモリを確認しました",
+  "tool.own.remember_personal_fact.running": "メモリに保存しています",
+  "tool.own.remember_personal_fact.done": "メモリに保存しました",
+  "settings.readAloudCloudItalian":
+    "イタリア語は Google（Gemini）が読み上げます。",
   "settings.rename": "名前を変更",
   "settings.repositories": "リポジトリ",
   "settings.repositoriesDescription":

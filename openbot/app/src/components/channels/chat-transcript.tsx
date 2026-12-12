@@ -1,7 +1,5 @@
 import type { ActivityMessage, Message } from "@ag-ui/core";
 import type { Attachment } from "@copilotkit/react-core/v2";
-import { useAutoRead } from "@/freeduet/voice-out/auto-read";
-import { LocalVoiceControl } from "@/freeduet/voice-out/local-voice-control";
 import {
   useRenderActivityMessage,
   useRenderToolCall,
@@ -57,14 +55,16 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { claudeProblemOf } from "@/freeduet/claude-connect";
 import { ClaudeConnectCard } from "@/freeduet/claude-connect-card";
+import { HandoffAnswers } from "@/freeduet/handoff-answers";
+import { HandoffFiles } from "@/freeduet/handoff-files";
 import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { type CardLanguage, cardTime } from "@/freeduet/person-language/cards";
 import {
   useCardLanguage,
   useCardText,
 } from "@/freeduet/person-language/use-card-text";
-import { HandoffAnswers } from "@/freeduet/handoff-answers";
-import { HandoffFiles } from "@/freeduet/handoff-files";
+import { useAutoRead } from "@/freeduet/voice-out/auto-read";
+import { LocalVoiceControl } from "@/freeduet/voice-out/local-voice-control";
 import { HandoffWorkCard } from "@/freeduet/work-status/work-card";
 import { approvalInboxOptions } from "@/lib/approvals";
 import { currentUserQueryOptions } from "@/lib/auth/queries";
@@ -76,14 +76,14 @@ import {
 } from "@/lib/channels/check-in";
 import { readFirstDay } from "@/lib/channels/first-day";
 import {
+  type UnreadItem,
+  useFirstUnreadScroll,
+} from "@/lib/channels/first-unread";
+import {
   conversationText,
   type MessageMark,
   messageMarks,
 } from "@/lib/channels/message-times";
-import {
-  type UnreadItem,
-  useFirstUnreadScroll,
-} from "@/lib/channels/first-unread";
 import { readMorningBrief } from "@/lib/channels/morning-brief";
 import { readResponsibilityTurn } from "@/lib/channels/responsibility-turn";
 import { readFiring } from "@/lib/channels/routine-firing";
@@ -1979,6 +1979,8 @@ export function ServerToolLine({
   waiting?: boolean;
 }) {
   const running = result === undefined && !waiting;
+  // The app's words for the own tools (D337): the same ones the step line and the pill use.
+  const t = useT();
   // Said no on its card: nothing was done, and the line says so rather than naming it as done.
   const declined = toolResultDeclined(result);
   /*
@@ -1998,10 +2000,11 @@ export function ServerToolLine({
     name,
     refused || failed || declined ? "plain" : running,
     language,
+    t,
   );
   const label =
     waiting && result === undefined
-      ? (personToolLabel(name, "waiting") ?? named.label)
+      ? (personToolLabel(name, "waiting", null, t) ?? named.label)
       : named.label;
   const detail = named.detail;
   /*

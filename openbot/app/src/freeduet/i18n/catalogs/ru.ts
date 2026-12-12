@@ -579,6 +579,28 @@ export const ru: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Добавляет кнопку «Прочитать вслух» под каждым ответом помощника. Используется голос только этого компьютера, и никуда ничего не отправляется.",
   "settings.readAloudTitle": "Читать ответы вслух",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Снимок рынка",
+  "tool.title.paper_order": "Симулированная заявка",
+  "tool.title.paper_portfolio": "Симулированный портфель",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "Проверяю ваши приложения",
+  "tool.own.show_app_access.done": "Проверил ваши приложения",
+  "tool.own.morning_brief.running": "Читаю почту и календарь",
+  "tool.own.morning_brief.done": "Прочитал почту и календарь",
+  "tool.own.add_tasks.running": "Добавляю в ваши задачи",
+  "tool.own.add_tasks.done": "Добавлено в ваши задачи",
+  "tool.own.make_page.running": "Готовлю это",
+  "tool.own.make_page.done": "Подготовлено",
+  "tool.own.offer_task.running": "Добавляю задачу",
+  "tool.own.offer_task.done": "Задача добавлена",
+  "tool.own.start_task.running": "Запускаю задачу",
+  "tool.own.start_task.done": "Задача запущена",
+  "tool.own.recall_personal_memory.running": "Проверяю память",
+  "tool.own.recall_personal_memory.done": "Память проверена",
+  "tool.own.remember_personal_fact.running": "Сохраняю в память",
+  "tool.own.remember_personal_fact.done": "Сохранено в память",
+  "settings.readAloudCloudItalian": "Итальянский читает Google (Gemini).",
   "settings.rename": "Переименовать",
   "settings.repositories": "Репозитории",
   "settings.repositoriesDescription":

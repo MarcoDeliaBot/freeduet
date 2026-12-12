@@ -560,6 +560,28 @@ export const es: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de esta computadora, y no se envía nada a ningún otro sitio.",
   "settings.readAloudTitle": "Leer las respuestas en voz alta",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Vista rápida del mercado",
+  "tool.title.paper_order": "Orden simulada",
+  "tool.title.paper_portfolio": "Cartera simulada",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "Revisando tus apps",
+  "tool.own.show_app_access.done": "Revisé tus apps",
+  "tool.own.morning_brief.running": "Leyendo tu correo y tu calendario",
+  "tool.own.morning_brief.done": "Leí tu correo y tu calendario",
+  "tool.own.add_tasks.running": "Añadiendo a tus tareas",
+  "tool.own.add_tasks.done": "Añadido a tus tareas",
+  "tool.own.make_page.running": "Preparándolo",
+  "tool.own.make_page.done": "Preparado",
+  "tool.own.offer_task.running": "Añadiendo una tarea",
+  "tool.own.offer_task.done": "Añadí una tarea",
+  "tool.own.start_task.running": "Iniciando una tarea",
+  "tool.own.start_task.done": "Inicié una tarea",
+  "tool.own.recall_personal_memory.running": "Revisando la memoria",
+  "tool.own.recall_personal_memory.done": "Revisé la memoria",
+  "tool.own.remember_personal_fact.running": "Guardando en la memoria",
+  "tool.own.remember_personal_fact.done": "Guardado en la memoria",
+  "settings.readAloudCloudItalian": "El italiano lo lee Google (Gemini).",
   "settings.rename": "Renombrar",
   "settings.repositories": "Repositorios",
   "settings.repositoriesDescription":

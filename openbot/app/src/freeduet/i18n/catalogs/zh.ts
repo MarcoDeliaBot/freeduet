@@ -497,6 +497,28 @@ export const zh: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "在每条助理回复下方添加“朗读”按钮。它只使用这台电脑上的语音，不会把任何内容发送到别处。",
   "settings.readAloudTitle": "朗读回复",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "市场快照",
+  "tool.title.paper_order": "模拟订单",
+  "tool.title.paper_portfolio": "模拟投资组合",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "正在查看你的应用",
+  "tool.own.show_app_access.done": "已查看你的应用",
+  "tool.own.morning_brief.running": "正在读取你的邮件和日历",
+  "tool.own.morning_brief.done": "已读取你的邮件和日历",
+  "tool.own.add_tasks.running": "正在添加到你的任务",
+  "tool.own.add_tasks.done": "已添加到你的任务",
+  "tool.own.make_page.running": "正在整理",
+  "tool.own.make_page.done": "已整理",
+  "tool.own.offer_task.running": "正在添加任务",
+  "tool.own.offer_task.done": "已添加任务",
+  "tool.own.start_task.running": "正在开始任务",
+  "tool.own.start_task.done": "已开始任务",
+  "tool.own.recall_personal_memory.running": "正在查看记忆",
+  "tool.own.recall_personal_memory.done": "已查看记忆",
+  "tool.own.remember_personal_fact.running": "正在保存到记忆",
+  "tool.own.remember_personal_fact.done": "已保存到记忆",
+  "settings.readAloudCloudItalian": "意大利语由 Google（Gemini）朗读。",
   "settings.rename": "重命名",
   "settings.repositories": "仓库",
   "settings.repositoriesDescription":

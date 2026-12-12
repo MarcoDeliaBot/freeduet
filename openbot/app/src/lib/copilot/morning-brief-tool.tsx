@@ -8,6 +8,7 @@ import {
   type BriefItem,
   MorningBriefCard,
 } from "@/components/duet/morning-brief-card";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   type CardLanguage,
   cardDate,
@@ -182,12 +183,17 @@ function BriefToolView({
   result: unknown;
   running: boolean;
 }) {
+  // The app's words for the own tool's line (D337).
+  const words = useT();
   const live = useArrivedLive(running);
   const language = useCardLanguage();
   const t = useCardText();
   if (running)
     return (
-      <ToolLine label={readToolName(TOOL, true, language).label} running />
+      <ToolLine
+        label={readToolName(TOOL, true, language, words).label}
+        running
+      />
     );
   const brief = readBrief(result);
   if (!brief)

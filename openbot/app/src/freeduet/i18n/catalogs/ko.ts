@@ -541,6 +541,29 @@ export const ko: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "비서의 답변마다 '소리 내어 읽기' 버튼을 추가합니다. 이 컴퓨터의 음성만 사용하며, 아무것도 다른 곳으로 보내지 않습니다.",
   "settings.readAloudTitle": "답변을 소리 내어 읽기",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "시장 스냅샷",
+  "tool.title.paper_order": "모의 주문",
+  "tool.title.paper_portfolio": "모의 포트폴리오",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "앱을 확인하는 중",
+  "tool.own.show_app_access.done": "앱을 확인했습니다",
+  "tool.own.morning_brief.running": "메일과 일정을 읽는 중",
+  "tool.own.morning_brief.done": "메일과 일정을 읽었습니다",
+  "tool.own.add_tasks.running": "할 일에 추가하는 중",
+  "tool.own.add_tasks.done": "할 일에 추가했습니다",
+  "tool.own.make_page.running": "정리하는 중",
+  "tool.own.make_page.done": "정리했습니다",
+  "tool.own.offer_task.running": "할 일을 추가하는 중",
+  "tool.own.offer_task.done": "할 일을 추가했습니다",
+  "tool.own.start_task.running": "할 일을 시작하는 중",
+  "tool.own.start_task.done": "할 일을 시작했습니다",
+  "tool.own.recall_personal_memory.running": "메모리를 확인하는 중",
+  "tool.own.recall_personal_memory.done": "메모리를 확인했습니다",
+  "tool.own.remember_personal_fact.running": "메모리에 저장하는 중",
+  "tool.own.remember_personal_fact.done": "메모리에 저장했습니다",
+  "settings.readAloudCloudItalian":
+    "이탈리아어는 Google(Gemini)이 읽어 줍니다.",
   "settings.rename": "이름 바꾸기",
   "settings.repositories": "저장소",
   "settings.repositoriesDescription":

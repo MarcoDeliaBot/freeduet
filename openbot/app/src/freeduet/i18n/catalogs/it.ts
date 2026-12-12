@@ -537,6 +537,28 @@ export const it: Catalog<typeof EN> = {
   "settings.sampleBot": "Assistente generale",
   "settings.sampleTitle": "Pianifica la settimana prossima",
   "settings.readAloudTitle": "Leggi le risposte ad alta voce",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Istantanea del mercato",
+  "tool.title.paper_order": "Ordine simulato",
+  "tool.title.paper_portfolio": "Portafoglio simulato",
+  // D337: the own tools' step words (lib/plugins/tool-name.ts), read by the step line and the pill.
+  "tool.own.show_app_access.running": "Controllo le tue app",
+  "tool.own.show_app_access.done": "Ho controllato le tue app",
+  "tool.own.morning_brief.running": "Leggo la tua posta e il calendario",
+  "tool.own.morning_brief.done": "Ho letto la tua posta e il calendario",
+  "tool.own.add_tasks.running": "Aggiungo alle tue Attività",
+  "tool.own.add_tasks.done": "Aggiunto alle tue Attività",
+  "tool.own.make_page.running": "Sto preparando",
+  "tool.own.make_page.done": "Ho preparato",
+  "tool.own.offer_task.running": "Aggiungo un'attività",
+  "tool.own.offer_task.done": "Ho aggiunto un'attività",
+  "tool.own.start_task.running": "Avvio un'attività",
+  "tool.own.start_task.done": "Ho avviato un'attività",
+  "tool.own.recall_personal_memory.running": "Controllo la memoria",
+  "tool.own.recall_personal_memory.done": "Ho controllato la memoria",
+  "tool.own.remember_personal_fact.running": "Salvo in memoria",
+  "tool.own.remember_personal_fact.done": "Ho salvato in memoria",
+  "settings.readAloudCloudItalian": "L'italiano è letto da Google (Gemini).",
   "settings.readAloudDescription":
     "Aggiunge un pulsante Leggi ad alta voce sotto ogni risposta di un membro. Usa una voce di questo computer soltanto, e non viene inviato nulla altrove.",
   "settings.noItalianVoice":
