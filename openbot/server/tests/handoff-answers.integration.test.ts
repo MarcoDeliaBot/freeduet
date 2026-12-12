@@ -8,7 +8,11 @@ import { Observable } from "rxjs";
 import type { RunAssertion } from "../src/agents/callback-token";
 import { createHandoffDelivery } from "../src/agents/handoff-delivery";
 import { createHopRelay } from "../src/agents/handoff-resume";
-import type { HandoffWork } from "../src/agents/handoff-runner";
+import {
+  type HandoffWork,
+  offerRelay,
+  relayPayload,
+} from "../src/agents/handoff-runner";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
 import type { AuthService } from "../src/auth/guards";
 import { createRequireUser, createRoleRepository } from "../src/auth/guards";
@@ -306,4 +310,152 @@ test("a conversation with more than 100 answers keeps the 100 newest, oldest fir
   expect(rows).toHaveLength(100);
   expect(rows[0]?.answer).toBe("answer 5");
   expect(rows[99]?.answer).toBe("answer 104");
+});
+
+describe("the relay says the words are shown only when the row was really written (D336)", () => {
+  const SHOWN =
+    "The person already sees these words in this chat, under your hand-off line, as a message from Sofia. Do not repeat them. Write one line that points to that message, and add only what is missing or the next step.";
+  const OUTCOME =
+    "Give the person the outcome. Keep what matters, drop the pleasantries, and say it came from Sofia.";
+
+  test("the delivery reports the words as shown only after the row exists", async () => {
+    const thread = `${threadId}-shown`;
+    const out = await deliver(
+      hop({ threadId: thread }),
+      memberSaying(EXPLANATION),
+    );
+    expect(out.answerShown).toBe(true);
+    expect(await store.list(owner, thread)).toHaveLength(1);
+  });
+
+  test("a failed write, nothing wired, a silent hop and a relay are not shown", async () => {
+    const failing = createHandoffDelivery({
+      admission: serverTurnAdmission,
+      agentFor: async () => memberSaying("said"),
+      history: async () => [],
+      newRunId: () => "run-3",
+      mintThreadId: () => `${prefix}-scratch`,
+      lock: {
+        acquire: async () => ({ runId: "platform-run" }),
+        renew: async () => {},
+        release: async () => {},
+      },
+      runner: {
+        run: () =>
+          new Observable<BaseEvent>((subscriber) => {
+            subscriber.next({ type: "RUN_FINISHED" } as unknown as BaseEvent);
+            subscriber.complete();
+          }),
+      },
+      colleagueSaid: handoffAnswerRecorder({
+        record: async () => {
+          throw new Error("database down");
+        },
+      }) as never,
+    });
+    const out = await failing.deliver({
+      work: hop({ threadId: `${threadId}-failing` }),
+      message: "m",
+      shown: "s",
+      assertion: "s",
+    });
+    expect(out.answerShown).toBe(false);
+    expect(
+      (
+        await deliver(
+          hop({ threadId: `${threadId}-u2` }),
+          memberSaying("q"),
+          false,
+        )
+      ).answerShown,
+    ).toBe(false);
+    expect(
+      (await deliver(hop({ threadId: `${threadId}-s2` }), memberSaying()))
+        .answerShown,
+    ).toBe(false);
+  });
+
+  test("the recorder answers false on a failed write and true on a written one", async () => {
+    const work = hop({ threadId: `${threadId}-rec` });
+    const bad = handoffAnswerRecorder({
+      record: async () => {
+        throw new Error("down");
+      },
+    });
+    expect(await bad({ work, hopKey: "k", answer: "words" })).toBe(false);
+    expect(
+      await record({ work, hopKey: answerKeyOf(work), answer: "words" }),
+    ).toBe(true);
+  });
+
+  test("relay text: shown asks for one pointer line; not shown keeps today's text", () => {
+    const work = hop();
+    const shown = String(relayPayload(work, EXPLANATION, { shown: true }).task);
+    expect(shown).toContain(`It answered:\n\n${EXPLANATION}\n\n${SHOWN}`);
+    expect(shown).not.toContain("Give the person the outcome");
+    for (const extra of [{}, { shown: false }]) {
+      const plain = String(relayPayload(work, EXPLANATION, extra).task);
+      expect(plain).toBe(
+        `You asked Sofia to help with this: explain how a GPU works\n\nIt answered:\n\n${EXPLANATION}\n\n${OUTCOME}`,
+      );
+    }
+  });
+
+  test("the queued relay carries the flag it was given", async () => {
+    const seen: string[] = [];
+    const queue = {
+      offer: async (item: { payload: { task: string } }) => {
+        seen.push(item.payload.task);
+        return "queued" as const;
+      },
+    };
+    await offerRelay(queue as never, undefined, hop(), "k1", "words", true);
+    await offerRelay(queue as never, undefined, hop(), "k2", "words", false);
+    await offerRelay(queue as never, undefined, hop(), "k3", "words");
+    expect(seen[0]).toContain(SHOWN);
+    expect(seen[1]).toContain(OUTCOME);
+    expect(seen[2]).toContain(OUTCOME);
+  });
+
+  test("a hop resumed after a card says shown only when its row was written", async () => {
+    const thread = `${threadId}-card2`;
+    const work = hop({ threadId: thread });
+    const run = {
+      botId: sofiaId,
+      actorId: owner,
+      runId: work.runId,
+      threadId: thread,
+      depth: 1,
+      handoff: { key: "k", owner: "o" },
+    } as unknown as RunAssertion;
+    const snapshot = {
+      forwardedProps: { openbotRun: "signed" },
+    } as unknown as ApprovalContinuation;
+    const tasks: string[] = [];
+    const make = (said: typeof colleagueSaid) =>
+      createHopRelay({
+        queue: {
+          offer: async (item: { payload: { task: string } }) => {
+            tasks.push(item.payload.task);
+            return "queued";
+          },
+        } as never,
+        database,
+        readRun: () => run,
+        askerOf: async () => irisId,
+        colleagueSaid: said,
+      });
+    await make(colleagueSaid)({
+      snapshot,
+      approvalId: "ap-9",
+      answer: "Done.",
+    });
+    await make((async () => {
+      throw new Error("down");
+    }) as never)({ snapshot, approvalId: "ap-10", answer: "Done." });
+    expect(tasks[0]).toContain(
+      "Do not repeat them. Write one line that points to that message",
+    );
+    expect(tasks[1]).toContain("Give the person the outcome.");
+  });
 });
