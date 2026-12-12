@@ -17,6 +17,7 @@ import {
 } from "react";
 import { toVisibleChatItems } from "@/components/channels/chat-messages";
 import { FINISH_MS, type MicOrbState } from "@/components/duet/mic-orb";
+import type { T } from "@/freeduet/i18n/provider";
 import type { CardLanguage } from "@/freeduet/person-language/cards";
 import { primaryBot } from "@/lib/agents/primary-bot";
 import { agentListQueryOptions } from "@/lib/agents/queries";
@@ -155,6 +156,7 @@ export function stepFor(
   working: boolean,
   approvals: readonly ApprovalRequest[] = [],
   language: CardLanguage | null = null,
+  t?: T,
 ): string | null {
   if (!working) return null;
   const items = toVisibleChatItems(messages);
@@ -175,7 +177,7 @@ export function stepFor(
           request.action.toolCallId === item.toolCall.id &&
           (request.decision === "deny" || request.decision === "handled"),
       )
-        ? [stepPhrase(item.toolCall.function.name, language)]
+        ? [stepPhrase(item.toolCall.function.name, language, t)]
         : [],
     )
     .findLast((phrase) => phrase !== null);

@@ -13,8 +13,9 @@ import { useConversationSend } from "@/components/channels/conversation-send";
 import { useReplyHold } from "@/components/channels/reply-hold";
 import { ToolLine } from "@/components/channels/tool-line";
 import { PageCard } from "@/components/duet/page-card";
-import { type PageSummary, pageSummarySchema } from "@/lib/pages/queries";
+import { useT } from "@/freeduet/i18n/provider";
 import { EASE_OUT } from "@/lib/motion";
+import { type PageSummary, pageSummarySchema } from "@/lib/pages/queries";
 import { readToolName } from "@/lib/plugins/tool-name";
 import { asText, REFUSAL_MARKER } from "@/lib/plugins/tool-result";
 import { useReducedMotionPreference } from "@/lib/reduced-motion";
@@ -111,6 +112,8 @@ function HeldUntilReplied({
   title: string;
   children: ReactNode;
 }) {
+  // The app's words for the own tool's line (D337).
+  const words = useT();
   const held = useReplyHold();
   const reduced = useReducedMotionPreference();
   // Decided once: a card that was ever drawn stays drawn, and only a held one makes an entrance.
@@ -140,7 +143,10 @@ function HeldUntilReplied({
   if (!shown)
     return (
       <div data-card-held="" ref={line}>
-        <ToolLine detail={title} label={readToolName(PAGE_TOOL).label} />
+        <ToolLine
+          detail={title}
+          label={readToolName(PAGE_TOOL, false, null, words).label}
+        />
       </div>
     );
   if (!wasHeld) return children;
@@ -170,12 +176,19 @@ function HeldUntilReplied({
 }
 
 export function PageCardTool() {
+  // The app's words for the own tool's line (D337).
+  const words = useT();
   useRenderTool({
     name: PAGE_TOOL,
     parameters,
     render: ({ result, status }) => {
       if (status !== "complete" && result === undefined)
-        return <ToolLine label={readToolName(PAGE_TOOL, true).label} running />;
+        return (
+          <ToolLine
+            label={readToolName(PAGE_TOOL, true, null, words).label}
+            running
+          />
+        );
       const page = readPage(result);
       /*
        * Nothing for a refusal. The Bot is told what to fix and tries again; a line saying so would

@@ -1,17 +1,23 @@
 import { expect, test } from "bun:test";
+import type { VisibleChatItem } from "@/components/channels/chat-messages";
+import { stepDetailsIn } from "@/components/channels/tool-activity";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
-import { createTranslator } from "@/freeduet/i18n/translate";
 import {
-  freeduetToolTitle,
   FREEDUET_TOOL_TITLE,
+  freeduetToolTitle,
+  OWN_TOOL_TITLE,
 } from "@/freeduet/i18n/tool-titles";
+import { createTranslator } from "@/freeduet/i18n/translate";
 import {
   cloudLineOf,
   type VoiceStatus,
   voiceStatusOf,
 } from "@/freeduet/voice-out/use-voice-out";
-import { stepDetailsIn } from "@/components/channels/tool-activity";
-import type { VisibleChatItem } from "@/components/channels/chat-messages";
+import {
+  personToolLabel,
+  readToolName,
+  stepPhrase,
+} from "@/lib/plugins/tool-name";
 
 /** D337: three English leftovers of an Italian app: Dax's tool titles, and the Google voice line. */
 
@@ -126,4 +132,65 @@ test("the Google line shows only when the voice is on and Italian is read by the
   expect(ITALIAN("settings.readAloudCloudItalian")).toBe(
     "L'italiano è letto da Google (Gemini).",
   );
+});
+
+/** D337 (second part): the own tools' step words follow the app language, in the step line and the pill. */
+
+const OWN_NAMES = [
+  "show_app_access",
+  "morning_brief",
+  "add_tasks",
+  "make_page",
+  "offer_task",
+  "start_task",
+  "recall_personal_memory",
+  "remember_personal_fact",
+] as const;
+
+test("every own tool has its running and finished words in all twelve catalogues", () => {
+  for (const name of OWN_NAMES) {
+    const ids = OWN_TOOL_TITLE[name];
+    expect(ids).toBeDefined();
+    for (const id of [ids?.running, ids?.done]) {
+      expect(Object.hasOwn(SOURCE, id as string)).toBe(true);
+      for (const [code, catalog] of Object.entries(CATALOGS)) {
+        const text = (catalog as unknown as Record<string, string>)[
+          id as string
+        ];
+        expect({
+          code,
+          id,
+          filled: typeof text === "string" && text !== "",
+        }).toEqual({
+          code,
+          id,
+          filled: true,
+        });
+      }
+    }
+  }
+});
+
+test("the own tools' words in an Italian app: the step line, the pill and the person's line", () => {
+  expect(readToolName("add_tasks", true, null, ITALIAN).label).toBe(
+    "Aggiungo alle tue Attività",
+  );
+  expect(readToolName("add_tasks", false, null, ITALIAN).label).toBe(
+    "Aggiunto alle tue Attività",
+  );
+  expect(stepPhrase("make_page", null, ITALIAN)).toBe("Sto preparando");
+  expect(personToolLabel("recall_personal_memory", "done", null, ITALIAN)).toBe(
+    "Ho controllato la memoria",
+  );
+  expect(
+    personToolLabel("recall_personal_memory", "waiting", null, ITALIAN),
+  ).toBeNull();
+});
+
+test("the own tools keep their English words without a translator, and in an English app", () => {
+  expect(readToolName("add_tasks", true).label).toBe("Adding to your Tasks");
+  expect(readToolName("add_tasks", true, null, ENGLISH).label).toBe(
+    "Adding to your Tasks",
+  );
+  expect(stepPhrase("make_page", null, ENGLISH)).toBe("Putting it together");
 });

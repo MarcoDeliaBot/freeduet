@@ -7,6 +7,7 @@ import {
   useShownInThread,
 } from "@/components/shell/chat-suggestion";
 import { SuggestionCard } from "@/components/shell/suggestion-card";
+import { useT } from "@/freeduet/i18n/provider";
 import {
   useCardLanguage,
   useCardText,
@@ -122,9 +123,10 @@ export function OfferedTaskCard({ offered }: { offered: OfferedTask }) {
 /** The tool's line while it adds the task: its own component, so it can read the card language. */
 function AddingTaskLine() {
   const language = useCardLanguage();
+  const words = useT();
   return (
     <ToolLine
-      label={readToolName(OFFER_TASK_TOOL, true, language).label}
+      label={readToolName(OFFER_TASK_TOOL, true, language, words).label}
       running
     />
   );

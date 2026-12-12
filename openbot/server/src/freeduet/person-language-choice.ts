@@ -7,8 +7,10 @@
  * migration. The codes are the ones D26 already accepts (`DICTATION_LANGUAGES`), nothing else.
  *
  * WHAT IT CHANGES. The language note agent-freeduet puts in a member's run (person_language.py): its
- * code and English name come from the person's choice when there is one, else from the variable, else
- * there is no note, exactly as before. A person who never chose gets a run byte for byte as on main.
+ * code and English name come from the person's team choice when there is one, else from the variable,
+ * else from the person's app language (`users.preferences.appLanguage`, D181, when it is a real
+ * language and not `auto`), else there is no note, exactly as before (D337). A person with neither
+ * a choice, the variable nor an app language gets a run byte for byte as on main.
  *
  * WHAT IT DOES NOT CHANGE. The app's own card texts (they exist in English and Italian, and follow
  * `/api/capabilities`, which is the same for everybody) and the few fixed sentences this server writes
@@ -22,6 +24,7 @@ import {
   Middleware,
   type RunAgentInput,
 } from "@ag-ui/client";
+import { APP_LANGUAGE_CODES } from "@openbot/shared/user-preferences";
 import { eq, sql } from "drizzle-orm";
 import { defer, from, type Observable, switchMap } from "rxjs";
 import { DICTATION_LANGUAGES } from "../dictation/languages";
@@ -30,11 +33,15 @@ import { users } from "../db/schema";
 import {
   englishName,
   PERSON_LANGUAGE_PROP,
+  PERSON_LANGUAGE_VARIABLE,
   type PersonLanguage,
 } from "./person-language";
 
 /** The key in `users.preferences` that holds the person's chosen language code. */
 export const LANGUAGE_PREFERENCE = "freeduetLanguage";
+
+/** The key in `users.preferences` that holds the app's language (D181): one of the twelve codes, or `auto`. */
+export const APP_LANGUAGE_PREFERENCE = "appLanguage";
 
 /** The person's chosen language code, from a stored value; anything that is not on the list is no choice. */
 export function parseChoice(value: unknown): string | null {
@@ -55,6 +62,28 @@ export async function readLanguageChoice(
     .where(eq(users.id, userId))
     .limit(1);
   return parseChoice(row?.choice);
+}
+
+/**
+ * The app language the person set, when it is one of the twelve codes; null for `auto`, for nothing set,
+ * and for anything else (D337: the fallback when neither the team choice nor the variable is set).
+ */
+export async function readAppLanguage(
+  database: Pick<Database, "select">,
+  userId: string,
+): Promise<string | null> {
+  const [row] = await database
+    .select({
+      app: sql<unknown>`${users.preferences} -> ${APP_LANGUAGE_PREFERENCE}`,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const value = row?.app;
+  return typeof value === "string" &&
+    (APP_LANGUAGE_CODES as readonly string[]).includes(value)
+    ? value
+    : null;
 }
 
 /** Writes `to` (null: the deployment's language) only while the choice is still `from`. Says whether it did. */
@@ -89,11 +118,21 @@ export async function swapLanguageChoice(
 /** What the middleware asks for: the language this person chose, or null when they never did. */
 export type LoadPersonLanguage = () => Promise<string | null>;
 
+/**
+ * The person's language for a run, in the order D337 gives: the team choice; else the variable, which
+ * `withPersonLanguage` already put on the run, so nothing is added here; else the app language; else
+ * none (null), and the run keeps what it had.
+ */
 export function personLanguageReaderFor(
   database: Pick<Database, "select">,
   userId: string,
 ): LoadPersonLanguage {
-  return () => readLanguageChoice(database, userId);
+  return async () => {
+    const choice = await readLanguageChoice(database, userId);
+    if (choice !== null) return choice;
+    if (process.env[PERSON_LANGUAGE_VARIABLE]?.trim()) return null;
+    return readAppLanguage(database, userId);
+  };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

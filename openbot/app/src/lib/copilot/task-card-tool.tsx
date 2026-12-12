@@ -8,6 +8,7 @@ import {
   useArrivedLive,
 } from "@/components/duet/build-in";
 import { TaskLink } from "@/components/duet/task-card";
+import { useT } from "@/freeduet/i18n/provider";
 import { START_TASK_TOOL } from "@/lib/channels/task-brief";
 import { readToolName } from "@/lib/plugins/tool-name";
 import { asText, REFUSAL_MARKER } from "@/lib/plugins/tool-result";
@@ -106,9 +107,14 @@ function TaskToolView({
   running: boolean;
 }) {
   const live = useArrivedLive(running);
+  // The app's words for the own tool's line (D337).
+  const words = useT();
   if (running)
     return (
-      <ToolLine label={readToolName(START_TASK_TOOL, true).label} running />
+      <ToolLine
+        label={readToolName(START_TASK_TOOL, true, null, words).label}
+        running
+      />
     );
   const started = readStartedTask(result);
   // Nothing for a refusal: the Bot is told what to fix and tries again.

@@ -1,17 +1,22 @@
 import { CopilotKitContext } from "@copilotkit/react-core/v2/context";
+import {
+  readConnectPrompt,
+  SHOW_APP_ACCESS_TOOL,
+} from "@openbot/shared/connect-prompt";
+import { researchRoleOfTool } from "@openbot/shared/research";
 import { useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { Streamdown } from "streamdown";
 import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
-import { freeduetToolTitle } from "@/freeduet/i18n/tool-titles";
 import {
   englishT,
   type T,
   useAppLanguage,
   useT,
 } from "@/freeduet/i18n/provider";
+import { freeduetToolTitle } from "@/freeduet/i18n/tool-titles";
 import { formatNumber } from "@/freeduet/i18n/translate";
 import { markdownComponents } from "@/lib/markdown";
 import {
@@ -28,11 +33,6 @@ import {
   toolResultFailed,
 } from "@/lib/plugins/tool-result";
 import { readTeamBotConsent } from "@/lib/team-bots";
-import {
-  readConnectPrompt,
-  SHOW_APP_ACCESS_TOOL,
-} from "@openbot/shared/connect-prompt";
-import { researchRoleOfTool } from "@openbot/shared/research";
 import { browserStepDetails, isBrowserStep } from "./browser-activity";
 import type { VisibleChatItem } from "./chat-messages";
 import { ToolLine } from "./tool-line";
@@ -293,10 +293,10 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
       label:
         (outcome.failed || outcome.refused
           ? null
-          : ownToolLabel(name, outcome.pending)) ??
+          : ownToolLabel(name, outcome.pending, null, words.t)) ??
         freeduetToolTitle(name, words.t) ??
         humanise(name),
-      ...personOf(name, outcome),
+      ...personOf(name, outcome, words.t),
       pages: 0,
     };
 
@@ -348,7 +348,7 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
     ...base,
     kind: "connector",
     ...(detail ? { detail } : {}),
-    ...personOf(name, outcome),
+    ...personOf(name, outcome, words.t),
     pages: 0,
     connector: connectorName(server),
   };
@@ -363,11 +363,12 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
 function personOf(
   name: string,
   outcome: { pending: boolean; failed: boolean; refused: boolean },
+  t?: T,
 ): { person?: string; waiting?: string } {
   if (outcome.failed || outcome.refused) return {};
-  const waiting = personToolLabel(name, "waiting");
+  const waiting = personToolLabel(name, "waiting", null, t);
   if (outcome.pending) return waiting ? { person: waiting, waiting } : {};
-  const person = personToolLabel(name, "done");
+  const person = personToolLabel(name, "done", null, t);
   return person ? { person } : {};
 }
 

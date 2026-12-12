@@ -23,3 +23,45 @@ export function freeduetToolTitle(name: string, t: T): string | null {
   if (!Object.hasOwn(FREEDUET_TOOL_TITLE, name)) return null;
   return t(FREEDUET_TOOL_TITLE[name] as MessageId);
 }
+
+/**
+ * The running and finished words of the own tools (`OWN_TOOLS` in `lib/plugins/tool-name.ts`, D337):
+ * the step line and the pill read them through `ownToolLabel` when they are given the app's translator.
+ * Keys are the tools' names as the server offers them (`show_app_access` is `SHOW_APP_ACCESS_TOOL`).
+ */
+export const OWN_TOOL_TITLE: Readonly<
+  Record<string, { running: MessageId; done: MessageId }>
+> = {
+  show_app_access: {
+    running: "tool.own.show_app_access.running",
+    done: "tool.own.show_app_access.done",
+  },
+  morning_brief: {
+    running: "tool.own.morning_brief.running",
+    done: "tool.own.morning_brief.done",
+  },
+  add_tasks: {
+    running: "tool.own.add_tasks.running",
+    done: "tool.own.add_tasks.done",
+  },
+  make_page: {
+    running: "tool.own.make_page.running",
+    done: "tool.own.make_page.done",
+  },
+  offer_task: {
+    running: "tool.own.offer_task.running",
+    done: "tool.own.offer_task.done",
+  },
+  start_task: {
+    running: "tool.own.start_task.running",
+    done: "tool.own.start_task.done",
+  },
+  recall_personal_memory: {
+    running: "tool.own.recall_personal_memory.running",
+    done: "tool.own.recall_personal_memory.done",
+  },
+  remember_personal_fact: {
+    running: "tool.own.remember_personal_fact.running",
+    done: "tool.own.remember_personal_fact.done",
+  },
+};
