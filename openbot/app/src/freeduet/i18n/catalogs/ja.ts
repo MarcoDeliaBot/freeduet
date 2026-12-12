@@ -562,6 +562,11 @@ export const ja: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "アシスタントの返信ごとに「読み上げ」ボタンを追加します。読み上げには、このコンピューターの音声だけを使い、どこにも送信しません。",
   "settings.readAloudTitle": "返信を読み上げる",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "市場スナップショット",
+  "tool.title.paper_order": "模擬注文",
+  "tool.title.paper_portfolio": "模擬ポートフォリオ",
+  "settings.readAloudCloudItalian": "イタリア語は Google（Gemini）が読み上げます。",
   "settings.rename": "名前を変更",
   "settings.repositories": "リポジトリ",
   "settings.repositoriesDescription":

@@ -530,6 +530,11 @@ export const tr: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Her asistan yanıtının altına bir Sesli oku düğmesi ekler. Yalnızca bu bilgisayardaki bir sesi kullanır; hiçbir şey başka yere gönderilmez.",
   "settings.readAloudTitle": "Yanıtları sesli oku",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Piyasa özeti",
+  "tool.title.paper_order": "Simüle emir",
+  "tool.title.paper_portfolio": "Simüle portföy",
+  "settings.readAloudCloudItalian": "İtalyancayı Google (Gemini) okur.",
   "settings.rename": "Yeniden adlandır",
   "settings.repositories": "Depolar",
   "settings.repositoriesDescription":

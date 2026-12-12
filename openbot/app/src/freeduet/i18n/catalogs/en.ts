@@ -513,6 +513,11 @@ export const EN = {
   "settings.sampleBot": "General Assistant",
   "settings.sampleTitle": "Plan next week",
   "settings.readAloudTitle": "Read replies aloud",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Market snapshot",
+  "tool.title.paper_order": "Paper order",
+  "tool.title.paper_portfolio": "Paper portfolio",
+  "settings.readAloudCloudItalian": "Italian is read by Google (Gemini).",
   "settings.readAloudDescription":
     "Adds a Read aloud button under each member reply. It uses a voice on this computer only, and nothing is sent elsewhere.",
   "settings.noItalianVoice":
