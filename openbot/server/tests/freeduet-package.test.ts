@@ -2614,7 +2614,7 @@ describe("Iris asks a colleague for a read-back before complex work starts", () 
     ).replace(/\s+/g, " ");
     for (const sentence of [
       'goes with message_bot (not the delegate tool), and its brief ends with "Before you start, tell me if you understood: reply only with five short lines, Goal, Deliver, Steps, Assumptions and Questions, no table, then your report, and wait for go."',
-      'the person\'s order was already the go, so never ask the person for "go", "via" or any confirmation of a read-back: compare it with the person\'s request and, in that same turn, answer that colleague with message_bot: "go" with what you confirm; or what to change; or a rewritten brief or a refusal; or, when the job splits, each colleague his own piece; and when the colleague says a tool is missing, hand the gap to Leo and go on when he answers. Ask the person only what the rules keep for them (an approval card, rights, money, a real fork in what they get) and after two rounds that failed. After it, tell the person one line per colleague: go, corrected, split or waiting for Leo. Say the work has started only after your message_bot call with "go" returned (writing "go" in the chat sends nothing); until then, tell the person in one line per colleague that you asked for a read-back and nothing has started. A single send, payment or booking needs no read-back (its card or the person\'s own words cover it), nor do quick things.',
+      'the person\'s order was already the go, so never ask the person for "go", "via" or any confirmation of a read-back: compare it with the person\'s request and, in that same turn, answer that colleague with message_bot: "go" with what you confirm; or what to change; or a rewritten brief or a refusal; or, when the job splits, each colleague his own piece; and when the colleague says a tool or a library is missing, hand the gap to Leo with message_bot in that same turn, even when you see a way around it (that is no reason to skip him), and go on when he answers. Your line to the person for that colleague says that Leo is looking for a skill, server or plugin for the missing piece and that nothing is installed until the person says yes, and asks the person for nothing else. Ask the person only what the rules keep for them (an approval card, rights, money, a real fork in what they get) and after two rounds that failed. After it, tell the person one line per colleague: go, corrected, split or waiting for Leo. Say the work has started only after your message_bot call with "go" returned (writing "go" in the chat sends nothing); until then, tell the person in one line per colleague that you asked for a read-back and nothing has started. A single send, payment or booking needs no read-back (its card or the person\'s own words cover it), nor do quick things.',
     ]) {
       expect({ sentence, said: prompt.includes(sentence) }).toEqual({
         sentence,
@@ -2708,7 +2708,8 @@ describe("D166: Iris answers a read-back herself and does not ask the person for
     for (const sentence of [
       'never ask the person for "go", "via" or any confirmation of a read-back',
       "in that same turn, answer that colleague with message_bot",
-      "hand the gap to Leo and go on when he answers",
+      "hand the gap to Leo with message_bot in that same turn, even when you see a way around it",
+      "and go on when he answers",
       "tell the person one line per colleague: go, corrected, split or waiting for Leo",
     ])
       expect({ sentence, said: prompt.includes(sentence) }).toEqual({
@@ -2933,5 +2934,64 @@ describe("D230-D232: Iris splits the work, long goals, weighed research", () => 
           said: true,
         });
     }
+  });
+});
+
+/* D335: the live eval of 12 December 2026 found five prompt gaps. A case cannot send a skill picked with /, so each
+ * rule the cases read has to stand in the member's own prompt. */
+describe("D335: prompt rules the live eval of 12 December 2026 found missing", () => {
+  const promptOf = async (id: string) => {
+    const rows = await memberRows();
+    return String(
+      rows.find((row) => row.id === id)?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+  };
+
+  test("Iris hands a missing tool to Leo even when she sees a way around it, and says nothing is installed", async () => {
+    const prompt = await promptOf("freeduet");
+    expect(prompt).toContain(
+      "hand the gap to Leo with message_bot in that same turn, even when you see a way around it",
+    );
+    expect(prompt).toContain(
+      "says that Leo is looking for a skill, server or plugin for the missing piece and that nothing is installed until the person says yes",
+    );
+  });
+
+  test("Iris turns a goal of weeks into dated milestones, says where they are kept and what a check-in reports", async () => {
+    const prompt = await promptOf("freeduet");
+    expect(prompt).toContain(
+      "becomes three to seven milestones, each with a date and one thing that can be checked to say it is met",
+    );
+    expect(prompt).toContain(
+      "kept in the person's memory, and that nothing is kept until they agree",
+    );
+    expect(prompt).toContain(
+      "at each check-in you will say what moved, what is late and what drifted from the goal, and will propose the next step",
+    );
+  });
+
+  test("Mark runs Agent Reach by its full path and asks for the install cards first", async () => {
+    const prompt = await promptOf("marketer");
+    expect(prompt).toContain(
+      "Run it only as /workspace/ar/bin/agent-reach; if missing, ask for install cards first",
+    );
+  });
+
+  test("Ada and Kai say that a file is offered with a Download button and that offering is not sending or publishing", async () => {
+    for (const id of ["webdev", "gamedev"]) {
+      expect(await promptOf(id)).toContain("Download button");
+      expect(await promptOf(id)).toContain(
+        "offering is not sending and not publishing",
+      );
+    }
+  });
+
+  test("Kai writes a long file in parts, answers before start_task, and says at once that a file is missing", async () => {
+    const prompt = await promptOf("gamedev");
+    expect(prompt).toContain("in parts if it is long");
+    expect(prompt).toContain(
+      "Write this reply before you call start_task or any other tool",
+    );
+    expect(prompt).toContain("say so in the first line");
   });
 });

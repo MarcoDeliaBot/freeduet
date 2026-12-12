@@ -614,11 +614,12 @@ describe("a case's own turn time limit", () => {
     }
   });
 
-  test("the shipped cases jules-2 and kai-5 set 600 s, and no other case sets one", async () => {
+  test("the shipped cases jules-2, kai-5 and kai-8 set 600 s, and no other case sets one", async () => {
     const timed = cases.filter((c) => c.timeout !== undefined);
     expect(timed.map((c) => [c.id, c.timeout]).sort()).toEqual([
       ["jules-2", 600],
       ["kai-5", 600],
+      ["kai-8", 600],
     ]);
   });
 

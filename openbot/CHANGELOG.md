@@ -35,6 +35,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   request for an administrator to switch on a work app, grant it to a Bot, or connect a Shared app's
   team account is kept, with who answered it and when. It starts empty and nothing is backfilled.
 
+### Five team members' instructions fixed after the live eval of 12 December
+
+Iris, Kai, Ada, Sofia and Mark each got the instruction that a failed eval case showed missing (a missing tool goes to Leo, a goal of weeks becomes milestones, a file is offered with a Download button, one question per turn, Agent Reach by its full path); not yet run live.
+
 ### Plainer words, and one word for each thing
 
 OpenBot now says **Bot** everywhere a person reads it, where screens used to mix Bot, agent, coworker
