@@ -1,4 +1,3 @@
-import { withoutStatement } from "../../db/query-failure";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import {
@@ -6,9 +5,10 @@ import {
   DEPLOYMENT_INITIATOR,
   recordAuditEvent,
 } from "../../audit";
+import { cutAtCodeUnits } from "../../channels/text";
+import { withoutStatement } from "../../db/query-failure";
 import { mailRuleApplied, mailRules } from "../../db/schema";
 import { tokenHeaderFor } from "../catalogue";
-import { cutAtCodeUnits } from "../../channels/text";
 import {
   ARCHIVE_MESSAGES,
   BIN_MESSAGES,
@@ -73,7 +73,76 @@ const LEASE_MS = 10 * 60_000;
 const BACKOFF_BASE_MS = 5 * 60_000;
 const BACKOFF_MAX_MS = 4 * 3_600_000;
 /** The mailbox could not be reached or refused the job: the rest of that connection's rules wait too. */
-class ConnectionFailure extends Error {}
+class ConnectionFailure extends Error {
+  constructor(
+    /** The mailbox tool's own fixed sentence: the reason the waiting rules show. */
+    readonly reason: string,
+    /** When the rule that met the failure may run again: the rules that wait with it wait until then. */
+    readonly leasedUntil: Date | null = null,
+  ) {
+    super(reason);
+  }
+}
+
+export type FailureKind = "login" | "unreachable" | "timeout" | "other";
+
+/**
+ * The kind of a failure the mailbox tool answered in words (the fixed sentences of google-imap.ts and
+ * the broker's), never from a message body or an address: only these phrases are looked for.
+ */
+export function kindOfAnswer(text: string): FailureKind {
+  if (/did not accept this address|app password/i.test(text)) return "login";
+  if (/did not answer in time|timed out/i.test(text)) return "timeout";
+  if (/could not be reached/i.test(text)) return "unreachable";
+  return "other";
+}
+
+/** The kind of an error that was thrown, from its codes and never its words (as google-imap.ts does). */
+export function kindOfError(error: unknown): FailureKind {
+  const own = kindOfOne(error);
+  if (own !== "other") return own;
+  // `fetch failed` and the like carry the code on `cause`; the message is never read.
+  const cause = (error as { cause?: unknown } | null | undefined)?.cause;
+  return cause && typeof cause === "object" ? kindOfOne(cause) : "other";
+}
+
+function kindOfOne(error: unknown): FailureKind {
+  const record = (error ?? {}) as Record<string, unknown>;
+  if (record.authenticationFailed === true || record.code === "EAUTH") {
+    return "login";
+  }
+  const text = [record.serverResponseCode, record.responseStatus]
+    .filter((part): part is string => typeof part === "string")
+    .join(" ");
+  if (/AUTHENTICATIONFAILED/i.test(text)) return "login";
+  const code = typeof record.code === "string" ? record.code : "";
+  if (/TIMEDOUT|Timeout/i.test(code) || record.name === "TimeoutError") {
+    return "timeout";
+  }
+  if (
+    [
+      "ENOTFOUND",
+      "ECONNREFUSED",
+      "ECONNRESET",
+      "ECONNECTION",
+      "ESOCKET",
+      "EHOSTUNREACH",
+      "ENETUNREACH",
+      "NoConnection",
+      "EPIPE",
+    ].includes(code)
+  ) {
+    return "unreachable";
+  }
+  return "other";
+}
+
+const REASONS: Record<FailureKind, string> = {
+  login: "The mailbox did not accept the saved sign-in for this rule.",
+  unreachable: "The mailbox could not be reached for this rule.",
+  timeout: "The mailbox did not answer in time for this rule.",
+  other: "The mailbox failed this rule for a reason the app could not read.",
+};
 /** A message dated earlier than this before its rule was made is not new mail, whatever the search said. */
 const STALE_MS = 24 * 3_600_000;
 
@@ -394,6 +463,7 @@ export function mailRuleMethods(context: StoreContext) {
           matched: 0,
           applied: 0,
           error: reasonOf(error),
+          kind: kindOfError(error),
           advance: false,
         });
       }
@@ -408,22 +478,29 @@ export function mailRuleMethods(context: StoreContext) {
         total += await runRule(rule, call, now, removed);
       } catch (error) {
         // The failing rule says why (a search the mailbox refused has already been recorded). A connection
-        // that fails once is not tried again by every other rule of the pass: they wait with it.
-        if (!(error instanceof ConnectionFailure)) {
-          await finish(rule, now, {
+        // that fails once is not tried again by every other rule of the pass: they wait with it, show the
+        // same reason, and are not counted as failures of their own (D340): they did not fail, they did not run.
+        let lease: Date | null = null;
+        if (error instanceof ConnectionFailure) {
+          lease = error.leasedUntil;
+        } else {
+          lease = await finish(rule, now, {
             matched: 0,
             applied: 0,
             error: reasonOf(error),
+            kind: kindOfError(error),
             advance: false,
           });
         }
-        const why = reasonOf(error);
+        const why =
+          error instanceof ConnectionFailure ? error.reason : reasonOf(error);
         for (const rest of rules.slice(at + 1)) {
           await finish(rest, now, {
             matched: 0,
             applied: 0,
             error: why,
             advance: false,
+            waitsFor: lease,
           });
         }
         break;
@@ -454,13 +531,14 @@ export function mailRuleMethods(context: StoreContext) {
         maxResults: SCAN_PAGE,
       });
       if (result.isError) {
-        await finish(rule, now, {
+        const lease = await finish(rule, now, {
           matched: 0,
           applied: 0,
           error: result.text,
+          kind: kindOfAnswer(result.text),
           advance: false,
         });
-        throw new ConnectionFailure(result.text);
+        throw new ConnectionFailure(result.text, lease);
       }
       const messages = foundMessages(result.text);
       let fresh = 0;
@@ -595,20 +673,28 @@ export function mailRuleMethods(context: StoreContext) {
       backfillDone?: boolean;
       /** A note on a pass that worked (more mail than it could look at), not a failure: no backoff. */
       note?: boolean;
+      /** The kind of the failure, for the trail. */
+      kind?: FailureKind;
+      /** The rule did not run: another rule's failure on the same connection holds it until this time. */
+      waitsFor?: Date | null;
     },
-  ) {
-    const failed = result.error !== null && result.note !== true;
-    const failures = failed ? rule.failures + 1 : 0;
+  ): Promise<Date | null> {
+    const waiting = result.waitsFor !== undefined;
+    const failed = !waiting && result.error !== null && result.note !== true;
+    const failures = waiting ? rule.failures : failed ? rule.failures + 1 : 0;
+    const lease = waiting
+      ? (result.waitsFor ?? null)
+      : failed
+        ? new Date(
+            now.getTime() +
+              Math.min(BACKOFF_BASE_MS * 2 ** failures, BACKOFF_MAX_MS),
+          )
+        : null;
     await database
       .update(mailRules)
       .set({
         failures,
-        leasedUntil: failed
-          ? new Date(
-              now.getTime() +
-                Math.min(BACKOFF_BASE_MS * 2 ** failures, BACKOFF_MAX_MS),
-            )
-          : null,
+        leasedUntil: lease,
         lastRunAt: now,
         lastMatched: result.matched,
         lastApplied: result.applied,
@@ -630,8 +716,11 @@ export function mailRuleMethods(context: StoreContext) {
     // An audit row when something happened or the state changed: the first failure of a run of failures, a
     // recovery, an application. A rule that keeps failing is not a row on every pass; `lastError` shows it.
     const firstFailure = failed && rule.failures === 0;
-    const recovered = !failed && rule.failures > 0;
-    if (firstFailure || (!failed && (result.applied > 0 || recovered))) {
+    const recovered = !failed && !waiting && rule.failures > 0;
+    if (
+      firstFailure ||
+      (!failed && !waiting && (result.applied > 0 || recovered))
+    ) {
       await recordAuditEvent(auditStore, {
         eventType: failed ? "mail_rule.failed" : "mail_rule.applied",
         targetType: "mail_rule",
@@ -648,9 +737,11 @@ export function mailRuleMethods(context: StoreContext) {
           ...(result.error
             ? { failure: cutAtCodeUnits(result.error, 200) }
             : {}),
+          ...(failed && result.kind ? { failureKind: result.kind } : {}),
         },
       });
     }
+    return lease;
   }
 }
 
@@ -665,7 +756,7 @@ const safeJson = (text: string): unknown => {
 const reasonOf = (error: unknown): string =>
   error instanceof PluginRefusedError
     ? withoutStatement(error)
-    : "The mailbox could not be reached for this rule.";
+    : REASONS[kindOfError(error)];
 
 /** The names of a rule's actions, for the trail: never a label's name or an address. */
 function actionNames(spec: RuleSpec): string[] {
