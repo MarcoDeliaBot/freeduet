@@ -565,7 +565,8 @@ export const de: Catalog<typeof EN> = {
   "tool.title.market_snapshot": "Marktübersicht",
   "tool.title.paper_order": "Simulierte Order",
   "tool.title.paper_portfolio": "Simuliertes Portfolio",
-  "settings.readAloudCloudItalian": "Italienisch wird von Google (Gemini) vorgelesen.",
+  "settings.readAloudCloudItalian":
+    "Italienisch wird von Google (Gemini) vorgelesen.",
   "settings.rename": "Umbenennen",
   "settings.repositories": "Repositorys",
   "settings.repositoriesDescription":

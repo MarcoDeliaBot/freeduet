@@ -545,7 +545,8 @@ export const ko: Catalog<typeof EN> = {
   "tool.title.market_snapshot": "시장 스냅샷",
   "tool.title.paper_order": "모의 주문",
   "tool.title.paper_portfolio": "모의 포트폴리오",
-  "settings.readAloudCloudItalian": "이탈리아어는 Google(Gemini)이 읽어 줍니다.",
+  "settings.readAloudCloudItalian":
+    "이탈리아어는 Google(Gemini)이 읽어 줍니다.",
   "settings.rename": "이름 바꾸기",
   "settings.repositories": "저장소",
   "settings.repositoriesDescription":

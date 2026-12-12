@@ -566,7 +566,8 @@ export const ja: Catalog<typeof EN> = {
   "tool.title.market_snapshot": "市場スナップショット",
   "tool.title.paper_order": "模擬注文",
   "tool.title.paper_portfolio": "模擬ポートフォリオ",
-  "settings.readAloudCloudItalian": "イタリア語は Google（Gemini）が読み上げます。",
+  "settings.readAloudCloudItalian":
+    "イタリア語は Google（Gemini）が読み上げます。",
   "settings.rename": "名前を変更",
   "settings.repositories": "リポジトリ",
   "settings.repositoriesDescription":
