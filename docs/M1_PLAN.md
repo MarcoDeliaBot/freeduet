@@ -5683,6 +5683,18 @@ Run live on 12 December 2026 at 03:49 (1bc26fdb): asked in Italian with what mon
 
 Run live on 12 December 2026 from 08:54 at dd3f04d2, one run per case (run-20261212T075418Z-1021388.log): 34 cases (iris-5, 29, 30, 35, 36, 37, 38, 41, 43, 44, 49; sofia-1 to 6; kai-1 to 8; ada-1 to 6; mark-12 to 14), 33 pass. iris-41 fails as expected: the runner cannot see Iris's local propose_lesson call. Both runs of 12 December 2026 are recorded in evals/team/live-results.json.
 
+## 273. A turn with the member's own tools never lands on an engine that has none (D338)
+
+**Evidence (live, 11 December 2026, 22:50).** Asked to sell in the paper simulation, Dax ("markets") found Claude Code not answering; the router passed the turn to `local-models`, a light local model, which said it answered in its place and then that it could not place the order because the trading tool is not offered on that engine. A retry on Claude Code minutes later worked.
+
+**Premise checked against the code.** Confirmed: the walk (`Router.run`, `engine_router.py`) moves to the next engine on a transient failure, and a light engine (`is_light`, D108) gets only `transcript.LIGHT_TOOLS` (`message_bot`, `ask_person`, two memory tools); `segment.py` filters the tools and `LIGHT_NOTE` tells the model to say it cannot do the rest. Narrowed: the router cannot know what the person's message needs, so "needs the member's own tools" is read from the turn: it offers any tool outside `LIGHT_TOOLS`. Only light engines lack tools; a full engine (login, free cloud, gateway) offers every tool, and the quality floor already handles tier gaps.
+
+**D338, the rule as built.** Fallback only: when the turn offers a tool outside `LIGHT_TOOLS`, a light engine the walk reaches after a full engine was tried (limited, failed or not answering) is put in the tried set and skipped. A light engine that stands first in the person's order (own_order, D115) answers as today, and so do a pin and an engine the person named when asked. This only skips: the order, logins first, `own_order` (D115) and the paid-engine rules are untouched, and nothing is switched on. When no engine is left and one was skipped, the turn ends with `notices.no_engine_with_tools`: one line, English or Italian, with the label of the last engine that failed and the time it is back when known, then the run finishes (no error card). Unattended runs (D331) follow the same rule. The switch line is not changed.
+
+**Built so far.** `engine_router.py`, `engine_notices.py`, `tests/test_skip_no_tools_d338.py` (six tests: two fail on the previous code, four guard unchanged behaviour); the two older tests (light engine reached as a fallback after Claude Code) keep their pin. Not verified live; the live case to run is the sell request with Claude Code not answering.
+
+**Left to the maintainer.** (1) A plain chat turn of a member with extra tools also skips the local model as a fallback, because the router cannot tell chat from a tool request; recommendation: keep, the local model stays available as a pin. (2) The line says "try again shortly" and asks the person to resend; nothing resends by itself. Recommendation: keep, an automatic resend would be a new behaviour.
+
 ## 275. Iris points to a colleague's answer instead of repeating it (D336)
 
 **Why.** On 11 December 2026 at 22:24, on the maintainer's installation, Iris passed a question to Sofia. Sofia's four-sentence answer appeared in Iris's chat under the hand-off line (D330, section 267), and Iris then wrote the same four sentences again, so the person read them twice.
