@@ -497,6 +497,11 @@ export const zh: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "在每条助理回复下方添加“朗读”按钮。它只使用这台电脑上的语音，不会把任何内容发送到别处。",
   "settings.readAloudTitle": "朗读回复",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "市场快照",
+  "tool.title.paper_order": "模拟订单",
+  "tool.title.paper_portfolio": "模拟投资组合",
+  "settings.readAloudCloudItalian": "意大利语由 Google（Gemini）朗读。",
   "settings.rename": "重命名",
   "settings.repositories": "仓库",
   "settings.repositoriesDescription":

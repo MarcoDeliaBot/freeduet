@@ -5,6 +5,7 @@ import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
+import { freeduetToolTitle } from "@/freeduet/i18n/tool-titles";
 import {
   englishT,
   type T,
@@ -292,7 +293,9 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
       label:
         (outcome.failed || outcome.refused
           ? null
-          : ownToolLabel(name, outcome.pending)) ?? humanise(name),
+          : ownToolLabel(name, outcome.pending)) ??
+        freeduetToolTitle(name, words.t) ??
+        humanise(name),
       ...personOf(name, outcome),
       pages: 0,
     };

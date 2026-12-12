@@ -1,10 +1,39 @@
 import { useEffect, useSyncExternalStore } from "react";
+import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { tryClient } from "@/lib/client";
 import { type PlayerState, voicePlayer } from "./player";
 
-export type VoiceStatus = { on: boolean; languages: string[] };
+/** `cloud`: the languages Google reads with the Gemini voice (D327), empty when the cloud voice is off. */
+export type VoiceStatus = { on: boolean; languages: string[]; cloud: string[] };
 
-const OFF: VoiceStatus = { on: false, languages: [] };
+const OFF: VoiceStatus = { on: false, languages: [], cloud: [] };
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : [];
+}
+
+/** The status the server's `GET /api/freeduet/voice` answered; off unless it says the voice is on. */
+export function voiceStatusOf(body: unknown): VoiceStatus {
+  const parsed = (body ?? {}) as Partial<Record<keyof VoiceStatus, unknown>>;
+  if (parsed.on !== true || !Array.isArray(parsed.languages)) return OFF;
+  return {
+    on: true,
+    languages: strings(parsed.languages),
+    cloud: strings(parsed.cloud),
+  };
+}
+
+/**
+ * The note under the read-aloud setting that says Italian is read by Google, or null. It shows only
+ * when the voice is on and the cloud voice reads Italian (D337).
+ */
+export function cloudLineOf(voice: VoiceStatus): MessageId | null {
+  return voice.on && voice.cloud.includes("it")
+    ? "settings.readAloudCloudItalian"
+    : null;
+}
 const FRESH_MS = 5 * 60_000;
 
 /*
@@ -24,21 +53,15 @@ async function ask() {
   let next = OFF;
   try {
     const response = await tryClient("/api/freeduet/voice");
-    if (response.ok) {
-      const body = (await response.json()) as Partial<VoiceStatus>;
-      if (body.on === true && Array.isArray(body.languages))
-        next = {
-          on: true,
-          languages: body.languages.filter((l) => typeof l === "string"),
-        };
-    }
+    if (response.ok) next = voiceStatusOf(await response.json());
   } catch {
     // Not signed in, an older server, no network: the voice is off.
   }
   asking = false;
   if (
     next.on !== status.on ||
-    next.languages.join() !== status.languages.join()
+    next.languages.join() !== status.languages.join() ||
+    next.cloud.join() !== status.cloud.join()
   ) {
     status = next;
     for (const listener of listeners) listener();

@@ -541,6 +541,12 @@ export const ko: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "비서의 답변마다 '소리 내어 읽기' 버튼을 추가합니다. 이 컴퓨터의 음성만 사용하며, 아무것도 다른 곳으로 보내지 않습니다.",
   "settings.readAloudTitle": "답변을 소리 내어 읽기",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "시장 스냅샷",
+  "tool.title.paper_order": "모의 주문",
+  "tool.title.paper_portfolio": "모의 포트폴리오",
+  "settings.readAloudCloudItalian":
+    "이탈리아어는 Google(Gemini)이 읽어 줍니다.",
   "settings.rename": "이름 바꾸기",
   "settings.repositories": "저장소",
   "settings.repositoriesDescription":

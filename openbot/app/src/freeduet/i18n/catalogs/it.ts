@@ -537,6 +537,11 @@ export const it: Catalog<typeof EN> = {
   "settings.sampleBot": "Assistente generale",
   "settings.sampleTitle": "Pianifica la settimana prossima",
   "settings.readAloudTitle": "Leggi le risposte ad alta voce",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Istantanea del mercato",
+  "tool.title.paper_order": "Ordine simulato",
+  "tool.title.paper_portfolio": "Portafoglio simulato",
+  "settings.readAloudCloudItalian": "L'italiano è letto da Google (Gemini).",
   "settings.readAloudDescription":
     "Aggiunge un pulsante Leggi ad alta voce sotto ogni risposta di un membro. Usa una voce di questo computer soltanto, e non viene inviato nulla altrove.",
   "settings.noItalianVoice":

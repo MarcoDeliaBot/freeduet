@@ -571,6 +571,11 @@ export const pt: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Adiciona um botão Ler em voz alta abaixo de cada resposta de um assistente. Usa uma voz apenas deste computador, e nada é enviado para outro lugar.",
   "settings.readAloudTitle": "Ler as respostas em voz alta",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Visão geral do mercado",
+  "tool.title.paper_order": "Ordem simulada",
+  "tool.title.paper_portfolio": "Carteira simulada",
+  "settings.readAloudCloudItalian": "O italiano é lido pelo Google (Gemini).",
   "settings.rename": "Renomear",
   "settings.repositories": "Repositórios",
   "settings.repositoriesDescription":

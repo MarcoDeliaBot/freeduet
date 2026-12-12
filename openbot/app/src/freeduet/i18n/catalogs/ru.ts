@@ -579,6 +579,11 @@ export const ru: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Добавляет кнопку «Прочитать вслух» под каждым ответом помощника. Используется голос только этого компьютера, и никуда ничего не отправляется.",
   "settings.readAloudTitle": "Читать ответы вслух",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Снимок рынка",
+  "tool.title.paper_order": "Симулированная заявка",
+  "tool.title.paper_portfolio": "Симулированный портфель",
+  "settings.readAloudCloudItalian": "Итальянский читает Google (Gemini).",
   "settings.rename": "Переименовать",
   "settings.repositories": "Репозитории",
   "settings.repositoriesDescription":

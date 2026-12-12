@@ -583,6 +583,11 @@ export const pl: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Dodaje przycisk „Przeczytaj na głos” pod każdą odpowiedzią asystenta. Używa głosu tylko na tym komputerze i nic nigdzie nie jest wysyłane.",
   "settings.readAloudTitle": "Czytaj odpowiedzi na głos",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Migawka rynku",
+  "tool.title.paper_order": "Zlecenie symulowane",
+  "tool.title.paper_portfolio": "Symulowany portfel",
+  "settings.readAloudCloudItalian": "Włoski czyta Google (Gemini).",
   "settings.rename": "Zmień nazwę",
   "settings.repositories": "Repozytoria",
   "settings.repositoriesDescription":

@@ -561,6 +561,12 @@ export const de: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Fügt unter jeder Antwort eines Assistenten eine Schaltfläche „Vorlesen“ hinzu. Dafür wird nur eine Stimme auf diesem Computer genutzt, und nichts wird anderswohin gesendet.",
   "settings.readAloudTitle": "Antworten vorlesen",
+  // D337: step titles of Dax's tools, and the note that Italian is read by Google.
+  "tool.title.market_snapshot": "Marktübersicht",
+  "tool.title.paper_order": "Simulierte Order",
+  "tool.title.paper_portfolio": "Simuliertes Portfolio",
+  "settings.readAloudCloudItalian":
+    "Italienisch wird von Google (Gemini) vorgelesen.",
   "settings.rename": "Umbenennen",
   "settings.repositories": "Repositorys",
   "settings.repositoriesDescription":

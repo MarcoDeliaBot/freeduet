@@ -10,6 +10,10 @@ import { Switch } from "@/components/ui/switch";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { useAppLanguage } from "@/freeduet/i18n/provider";
 import {
+  cloudLineOf,
+  useVoiceStatus,
+} from "@/freeduet/voice-out/use-voice-out";
+import {
   installedVoices,
   pickVoice,
   setReadAloudEnabled,
@@ -24,6 +28,8 @@ import {
 export function ReadAloudSetting() {
   const enabled = useReadAloudEnabled();
   const { t } = useAppLanguage();
+  const voice = useVoiceStatus();
+  const cloudLine = cloudLineOf(voice);
   const [note, setNote] = useState<MessageId | null>(null);
   return (
     <Item>
@@ -32,6 +38,7 @@ export function ReadAloudSetting() {
         <ItemDescription>
           {t(note ?? "settings.readAloudDescription")}
         </ItemDescription>
+        {cloudLine ? <ItemDescription>{t(cloudLine)}</ItemDescription> : null}
       </ItemContent>
       <ItemActions>
         <Switch
