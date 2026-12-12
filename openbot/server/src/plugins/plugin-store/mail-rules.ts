@@ -1,4 +1,3 @@
-import { withoutStatement } from "../../db/query-failure";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import {
@@ -6,9 +5,10 @@ import {
   DEPLOYMENT_INITIATOR,
   recordAuditEvent,
 } from "../../audit";
+import { cutAtCodeUnits } from "../../channels/text";
+import { withoutStatement } from "../../db/query-failure";
 import { mailRuleApplied, mailRules } from "../../db/schema";
 import { tokenHeaderFor } from "../catalogue";
-import { cutAtCodeUnits } from "../../channels/text";
 import {
   ARCHIVE_MESSAGES,
   BIN_MESSAGES,
@@ -484,9 +484,7 @@ export function mailRuleMethods(context: StoreContext) {
           });
         }
         const why =
-          error instanceof ConnectionFailure
-            ? error.message
-            : reasonOf(error);
+          error instanceof ConnectionFailure ? error.message : reasonOf(error);
         for (const rest of rules.slice(at + 1)) {
           await finish(rest, now, {
             matched: 0,
@@ -676,7 +674,7 @@ export function mailRuleMethods(context: StoreContext) {
     const failed = !waiting && result.error !== null && result.note !== true;
     const failures = waiting ? rule.failures : failed ? rule.failures + 1 : 0;
     const lease = waiting
-      ? result.waitsFor ?? null
+      ? (result.waitsFor ?? null)
       : failed
         ? new Date(
             now.getTime() +
@@ -710,7 +708,10 @@ export function mailRuleMethods(context: StoreContext) {
     // recovery, an application. A rule that keeps failing is not a row on every pass; `lastError` shows it.
     const firstFailure = failed && rule.failures === 0;
     const recovered = !failed && !waiting && rule.failures > 0;
-    if (firstFailure || (!failed && !waiting && (result.applied > 0 || recovered))) {
+    if (
+      firstFailure ||
+      (!failed && !waiting && (result.applied > 0 || recovered))
+    ) {
       await recordAuditEvent(auditStore, {
         eventType: failed ? "mail_rule.failed" : "mail_rule.applied",
         targetType: "mail_rule",

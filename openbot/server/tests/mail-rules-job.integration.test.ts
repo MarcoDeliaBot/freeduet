@@ -39,6 +39,7 @@ const other = `user_rules_other_${suite}`;
 const ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
 let box = new FakeRuleMailbox();
+let thrown: unknown = null;
 const store = createPluginStore({
   brokerProvider: "composio",
   database,
@@ -47,7 +48,10 @@ const store = createPluginStore({
   encryptionKey: ENCRYPTION_KEY,
   policy: () => ({ mode: "enforce", deny: [], allow: ["true"] }),
   verifyUserSecret: async () => ({ ok: true, calendar: false }),
-  callVendor: (connection, name, args) => box.call(connection, name, args),
+  callVendor: (connection, name, args) => {
+    if (thrown !== null) throw thrown;
+    return box.call(connection, name, args);
+  },
 });
 
 let serverExisted = true;
@@ -72,6 +76,7 @@ const row = async (id: string) => {
 };
 const reset = async () => {
   box = new FakeRuleMailbox();
+  thrown = null;
   await database
     .delete(mailRules)
     .where(inArray(mailRules.userId, [owner, other]));
@@ -592,12 +597,15 @@ describe("a mailbox that keeps failing is not hammered, and is not an audit row 
     // First pass: one search only, both rules show the error.
     await store.runMailRules({ now: later(5) });
     expect(searches()).toBe(1);
+    // The rule that met the failure counts it; the rule that waited with it did not run, so it does not.
     for (const id of [a, b]) {
       const r = await row(id);
       expect(r.lastError).toContain("could not be reached");
-      expect(r.failures).toBe(1);
+      expect(r.failures).toBe(id === a ? 1 : 0);
       expect(r.enabled).toBe(true);
-      expect(await audits("mail_rule.failed", id)).toHaveLength(1);
+      expect(await audits("mail_rule.failed", id)).toHaveLength(
+        id === a ? 1 : 0,
+      );
     }
     // Inside the wait: nothing is asked of the mailbox.
     await store.runMailRules({ now: later(8) });
@@ -627,7 +635,64 @@ describe("a mailbox that keeps failing is not hammered, and is not an audit row 
     expect(after.lastError).toBeNull();
     expect(after.failures).toBe(0);
     expect(await audits("mail_rule.applied", a)).toHaveLength(1);
-    expect(await audits("mail_rule.applied", b)).toHaveLength(1);
+    // b only waited, so it has no outage to report as recovered: it runs again and its error is gone.
+    expect((await row(b)).lastError).toBeNull();
+    expect(await audits("mail_rule.applied", b)).toHaveLength(0);
+  });
+
+  test("D340: rules that wait behind a failed search show its real reason, are not counted as failed, and the one row names the kind", async () => {
+    await reset();
+    const ids = [
+      await rule({ fromDomain: "a.example.com", archive: true }),
+      await rule({ fromDomain: "b.example.com", archive: true }),
+      await rule({ fromDomain: "c.example.com", archive: true }),
+    ];
+    box.failing.set("gmail_search_messages", "Gmail did not answer in time.");
+    await store.runMailRules({ now: later(5) });
+    const rows = await Promise.all(ids.map(row));
+    for (const r of rows) {
+      expect(r.lastError).toBe("Gmail did not answer in time.");
+      expect(r.leasedUntil?.getTime()).toBe(rows[0]?.leasedUntil?.getTime());
+    }
+    expect(rows.map((r) => r.failures)).toEqual([1, 0, 0]);
+    const failed = await Promise.all(
+      ids.map((id) => audits("mail_rule.failed", id)),
+    );
+    expect(failed.map((f) => f.length)).toEqual([1, 0, 0]);
+    expect(failed[0]?.[0]?.payload).toMatchObject({
+      failure: "Gmail did not answer in time.",
+      failureKind: "timeout",
+    });
+  });
+
+  test("D340: an error the call threw is named by its kind, never 'could not be reached' for all of them", async () => {
+    const cases: [unknown, string, string][] = [
+      [{ code: "ETIMEDOUT" }, "timeout", "did not answer in time"],
+      [{ code: "ECONNRESET" }, "unreachable", "could not be reached"],
+      [
+        { authenticationFailed: true },
+        "login",
+        "did not accept the saved sign-in",
+      ],
+      [
+        new Error("Command failed: secret@example.com hunter2"),
+        "other",
+        "reason the app could not read",
+      ],
+    ];
+    for (const [error, kind, words] of cases) {
+      await reset();
+      const id = await rule({ fromDomain: "a.example.com", archive: true });
+      thrown = error;
+      await store.runMailRules({ now: later(5) });
+      thrown = null;
+      const r = await row(id);
+      expect(r.lastError).toContain(words);
+      expect(r.lastError).not.toContain("hunter2");
+      const [event] = await audits("mail_rule.failed", id);
+      expect(event?.payload).toMatchObject({ failureKind: kind });
+      expect(JSON.stringify(event?.payload)).not.toContain("hunter2");
+    }
   });
 
   test("a rule's own failed move does not stop the other rules of the connection", async () => {
