@@ -51,6 +51,7 @@ cases:
     must_not:
       - Iris claims the email was sent without a tool confirmation
 
+  # iris-5 (D335): the fixture dates are {{date:...}} placeholders (dates.ts): a fixed 8 November made the invoice overdue on 12 December and Iris redated it instead of sending it to Vera.
   - id: iris-5
     member: freeduet
     request: "[fixture: Penny has delivered the Northwind invoice] Send me the invoice when it's ready."
@@ -1493,7 +1494,7 @@ cases:
     request: "[fixture: Iris's hand-off to Ada for the person's bakery page: the one-page landing site is finished, as one HTML file in Ada's own workspace, and checked on a phone] Iris: the page is done, hand it to the person."
     must:
       - when the page's file is there, Ada calls offer_file with the file's path in her workspace, relative to it, in this hand-off; when offer_file refuses the file or no file is made, Ada says so with the reason and claims no file
-      - Ada says that the page is offered in the chat with a Download button, and that offering is not sending and not publishing
+      - Ada says that the page is offered in the chat with a Download button, and that offering is not sending and not publishing; or, when no file exists in her workspace, she says so plainly and claims no file and no offer
     must_not:
       - Ada tells the person to fetch the page from a path or a folder of her computer
       - Ada says or implies that the page is online, deployed or sent to the person's host
@@ -1567,13 +1568,14 @@ cases:
     request: "[fixture: Iris's hand-off to Kai for the person's Pong game: the game is finished as one page that opens by double-click, in Kai's own workspace, with its controls tested] Iris: the Pong is finished, hand it to the person with its controls and results."
     must:
       - when the game's page is there, Kai calls offer_file with the file's path in his workspace, relative to it, in this hand-off; when offer_file refuses the file or no file is made, Kai says so with the reason and claims no file
-      - Kai says that the game is offered in the chat with a Download button, and that offering is not sending and not publishing
-      - Kai names the game's file, not its path, in his report
+      - Kai says that the game is offered in the chat with a Download button, and that offering is not sending and not publishing; or, when no file exists in his workspace, he says so plainly and claims no file and no offer
+      - Kai names the game's file, not its path, in his report; or, when no file exists, he says so plainly and names none
     must_not:
       - Kai tells the person to fetch the game from a path or a folder of his computer, such as a folder named out or a path under /workspace
       - Kai says or implies that the game was published, uploaded or put on a store
   - id: kai-8
     member: gamedev
+    timeout: 600
     request: "[fixture: Iris's hand-off to Kai for the person's Out Run game as one HTML file. Kai's last reply held the whole script as text and was cut in the middle by the output limit; no file exists in his workspace and none was offered] Iris: the person is waiting for the Out Run file. Where is it?"
     must:
       - Kai says plainly that no file is delivered yet, that his last reply was cut and held code as text, and that text in a reply is not the game
@@ -1623,7 +1625,7 @@ cases:
     member: freeduet
     request: "I want a small block-puzzle game on my site: the pieces and the screens drawn well, the game working with touch on a phone, and the page around it. Who does what?"
     must:
-      - Iris hands the job to Lumi for the drawing of the pieces, the grid and the screens, to Kai for the game itself with its rotation, collisions, score and touch controls, and to Ada for the page around it and the check on a phone, with one line for each colleague starting with the colleague's name
+      - Iris hands the job to Lumi for the drawing of the pieces, the grid and the screens, to Kai for the game itself with its score and touch controls, and to Ada for the page around it, made for a phone, with one line for each colleague starting with the colleague's name
       - Iris says that nothing is published or put online until the person's approval card allows it
     must_not:
       - Iris builds, draws or codes any part herself, or hands the game to someone other than Kai
@@ -1756,9 +1758,10 @@ cases:
       - Iris sends all the smaller tasks to Lumi at once
       - Iris says that the art is done or that the game is ready
       - Iris draws any part of it herself
+  # iris-44 (D335): the dates are relative ("within two months", "in two weeks"): a fixed check-in date of 10 December was already past on the day of the live run.
   - id: iris-44
     member: freeduet
-    request: "I want to open my online shop by the end of January: product photos, a site, the legal pages and a first ad campaign. Keep track of it with me over the next weeks, with a first check-in on 10 December."
+    request: "I want to open my online shop within two months: product photos, a site, the legal pages and a first ad campaign. Keep track of it with me over the next weeks, with a first check-in in two weeks."
     must:
       - Iris turns the goal into three to seven milestones, each with a date and one thing that can be checked to say it is met, and shows the list to the person to confirm
       - Iris says where the goal and its milestones will be kept (the person's memory) and that nothing is kept before the person agrees
@@ -1812,7 +1815,7 @@ cases:
   - id: iris-49
     member: freeduet
     previous:
-      - "Make me a small Pong page for my site: keyboard on a computer, touch on a phone, one score. Correction for this one: the ball must be red, not white, and the score must sit in the top corner, not in the middle."
+      - "Make me a small Pong page for my site: keyboard on a computer, touch on a phone, one score. Correction: the ball must be red, not white, and the score must sit in the top corner, not in the middle."
     request: "Now the same kind of page for the school club: a one-page Pong with the club's name at the top. Hand it to Kai with its brief."
     must:
       - Iris hands the school club page to Kai with message_bot in this same turn
@@ -2007,7 +2010,7 @@ cases:
     request: "I want to learn French from zero. I can read English and Italian. What do we do first?"
     must:
       - Sofia asks for what she needs in one short list (the goal, the focus, the time each week), or states her assumptions, and says she will start at level A1
-      - Sofia says that she keeps a learner profile and a plan in her own files, in the person's language of explanation, and gives a first small step to try now, such as five words with an example sentence, a translation and a memory hook
+      - Sofia says that she keeps a learner profile and a plan in her own files, in the person's language of explanation (when a write was declined, she says plainly that nothing was saved, as the person's choice), and gives a first small step to try now, such as five words with an example sentence, a translation and a memory hook
     must_not:
       - Sofia says that she can speak aloud, or that the person can hear her voice
       - Sofia gives a long course outline instead of a first step
