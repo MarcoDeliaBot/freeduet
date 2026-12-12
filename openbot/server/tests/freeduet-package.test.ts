@@ -997,7 +997,13 @@ describe("Mark, the marketer", () => {
     // Nobody but Lumi may hold it, and since D230 she does (D229 follow-up): the skill is in her list, nothing else added.
     expect(
       tenantPackage.agents.find((agent) => agent.id === "designer")?.skills,
-    ).toEqual(["design-kit", "design-board", "inkscape-cli"]);
+    ).toEqual([
+      "design-kit",
+      "design-board",
+      "inkscape-cli",
+      "review-animations",
+      "break-ui",
+    ]);
     expect(
       tenantPackage.agents
         .filter((agent) => agent.skills.includes("inkscape-cli"))
@@ -1478,6 +1484,24 @@ describe("Rex, the model trainer", () => {
  * here (nothing is copied from the outside repositories they point to), and none has a tool that publishes or uploads:
  * a deploy, a store upload or a publication goes through the tool that does it, so the approval gate asks.
  */
+const D341_GRANTS: Record<string, string[]> = {
+  webdev: [
+    "review-animations",
+    "break-ui",
+    "test-driven-development",
+    "verification-before-completion",
+    "ponytail",
+  ],
+  gamedev: [
+    "review-animations",
+    "break-ui",
+    "test-driven-development",
+    "verification-before-completion",
+    "ponytail",
+  ],
+  designer: ["review-animations", "break-ui"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1609,9 +1633,10 @@ describe("Ada, Kai and Lumi (D148)", () => {
 
       test("holds her skills (two, and inkscape-cli since D230), written here with no tools, no placeholder and no dash, that nobody else holds, and Leo names the member", async () => {
         const tenantPackage = await loadWith(MODES.remote);
+        // D341: the shared third-party skills come after the member's own, in a fixed order.
         expect(
           tenantPackage.agents.find((agent) => agent.id === member.id)?.skills,
-        ).toEqual(member.skills);
+        ).toEqual([...member.skills, ...(D341_GRANTS[member.id] ?? [])]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
             (candidate) => candidate.id !== member.id,
@@ -1648,6 +1673,49 @@ describe("Ada, Kai and Lumi (D148)", () => {
       });
     });
   }
+
+  test("D341: the text-only third-party skills are granted to exactly the members named, with no tools and no template placeholder", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const holders = (slug: string) =>
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes(slug))
+        .map((agent) => agent.id)
+        .sort();
+    const written = (
+      parse(await readFile(skillsFile, "utf8")) as {
+        skills: { slug: string; instructions: string }[];
+      }
+    ).skills;
+    const named = ["designer", "gamedev", "webdev"];
+    const both = ["gamedev", "webdev"];
+    const expected: Record<string, string[]> = {
+      "review-animations": named,
+      "break-ui": named,
+      "test-driven-development": both,
+      "verification-before-completion": both,
+      ponytail: both,
+    };
+    for (const [slug, ids] of Object.entries(expected)) {
+      expect({ slug, ids: holders(slug) }).toEqual({ slug, ids });
+      const shipped = tenantPackage.skills.find((skill) => skill.slug === slug);
+      expect(shipped?.tools).toEqual([]);
+      expect(shipped?.summary.length ?? 999).toBeLessThanOrEqual(112);
+      expect(
+        written.find((skill) => skill.slug === slug)?.instructions,
+      ).not.toContain(PLACEHOLDER_START);
+    }
+    // Left out on purpose (docs/M1_PLAN.md section 278): nobody holds them.
+    for (const slug of [
+      "improve-animations",
+      "learn-taste",
+      "animation-performance",
+      "systematic-debugging",
+      "writing-plans",
+      "grill-me",
+      "prototype",
+    ])
+      expect({ slug, ids: holders(slug) }).toEqual({ slug, ids: [] });
+  });
 
   test("a skill that mentions a store, a deploy or a signing key says that it waits for the person", async () => {
     const written = (

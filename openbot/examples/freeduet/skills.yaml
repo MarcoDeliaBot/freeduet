@@ -20588,7 +20588,7 @@ skills:
 
   - slug: review-animations
     title: Review animations
-    summary: "Review motion code against a high bar: easing, duration, origin, speed and reduced motion, with a findings table and a verdict."
+    summary: "Review motion code: easing, duration, origin and reduced motion, with a findings table and a verdict."
     instructions: |-
       # Reviewing Animations
 
@@ -20701,7 +20701,7 @@ skills:
 
   - slug: break-ui
     title: Break the UI
-    summary: "Feed a screen the worst realistic data (long names, empty lists, huge counts) and report everything that breaks, with a fix for each."
+    summary: "Try a screen with the worst realistic data (long names, empty lists) and report what breaks, with fixes."
     instructions: |-
       # Breaking UI
 
@@ -21338,7 +21338,7 @@ skills:
 
   - slug: ponytail
     title: Smallest change
-    summary: "Solve the task with the least new code: reuse what exists, skip what was not asked, and say what was skipped."
+    summary: "Solve the task with the least new code: reuse what exists, skip what was not asked, say what was skipped."
     instructions: |-
       # Ponytail
 
