@@ -14,9 +14,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { SETTINGS_HOME_GROUPS } from "@/freeduet/settings-home";
 import {
-  isSecurityPath,
   isSettingsPath,
-  SECURITY_SETTINGS_PATHS,
   SettingsFrameProvider,
   usesSettingsFrame,
 } from "@/freeduet/settings-mode";
@@ -241,14 +239,12 @@ test("the current row is the longest route that holds the path, and a row with a
   expect(currentSettingsRoute("/admin/engines", false)).toBeNull();
 });
 
-test("every route of the settings home is a settings page, and only the security pages are left out of the frame", () => {
-  const security = new Set<string>(SECURITY_SETTINGS_PATHS);
+test("every route of the settings home is a settings page and in the frame (D339: the security pages too)", () => {
   for (const group of SETTINGS_HOME_GROUPS)
     for (const item of group.items) {
       const to = String(item.to);
       expect(isSettingsPath(to)).toBe(true);
-      expect(usesSettingsFrame(to)).toBe(!security.has(to));
-      expect(isSecurityPath(to)).toBe(security.has(to));
+      expect(usesSettingsFrame(to)).toBe(true);
     }
   expect(isSettingsPath("/settings")).toBe(true);
   expect(isSettingsPath("/")).toBe(false);
@@ -261,7 +257,7 @@ test("every route of the settings home is a settings page, and only the security
     "/admin/credentials",
     "/admin/boundaries",
   ])
-    expect(usesSettingsFrame(path)).toBe(false);
+    expect(usesSettingsFrame(path)).toBe(true);
 });
 
 function drawPage(ui: ReactNode, framed: boolean) {
@@ -319,7 +315,7 @@ test("a page in the frame has one width and one heading size whatever width and 
   );
 });
 
-test("a security page is not in the frame: it keeps its own layout", async () => {
+test("a page outside the frame keeps its own layout", async () => {
   const view = drawPage(
     <PageShell title="Rules" width="wide">
       x

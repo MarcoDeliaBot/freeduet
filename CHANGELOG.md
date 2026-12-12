@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Added
 
+- **The security pages move into the settings frame (D339, last stage of D319).** Approval rules and Full access, Passwords, the team approval rules, Credentials and Boundaries now sit in the same frame as every other settings page (settings navigation, one 960 px column, the light design). A change of placement and look only: no control, label, confirmation or server call changed, and Full access is still off by default. Preview screenshots made; not run live.
 - **A colleague's answer appears in the conversation that asked (D330).** When Iris hands work to a colleague, the person sees the colleague's own message (name, face, words) under the hand-off line, with any file it offered as the usual Download card; the opened hand-off line says in the app's language that the work was passed on, not the instruction the model reads. Not run live.
 - **Sofia, the teacher, joins the team: the text part (D320).** Teaches any subject and tutors languages, with four skills (mastery tutor, language tutor, spaced review, blind spots) and her own files; self-study only, adults only, no official grades. No mascot, site or voice reply yet. Not run live.
 - **A member's reply read aloud with a local voice (D321).** A "Listen" button under a reply, and automatic reading after a dictated message, through a speech server on the person's own machine or home network (`docs/VOICE.md`). Off by default; no cloud voice. Not run live.
