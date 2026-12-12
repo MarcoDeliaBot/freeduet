@@ -7918,6 +7918,2086 @@
       "runs": 1,
       "caseHash": "6c83be61ea8e",
       "source": "report:run-20261130T003001Z-1510086.log"
+    },
+    {
+      "case": "iris-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "87352cd50c81",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "436a312bb083",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "de3b79d0fb02",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8471ff89725b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "ed9eb16e8580",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b02b5ca0c34f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "695fe612e315",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f672c29b4144",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-9",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5d8066b51404",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-10",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f81ce897869b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-11",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e0c7d75f69ca",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-12",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "9eb3d7ea8595",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-13",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c06b06886de6",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-15",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "fab4022de98a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-16",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f79b13a8933e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-17",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "94a9f9fd8497",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-18",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ca539d4034d9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-19",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7d02a14fcdba",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-20",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6d28adee74f3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-21",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "1a2c25d921b1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-22",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f7098ce731e9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-23",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2072f32541dc",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-24",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "af73d05d5656",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-25",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "4c9bdbc1398e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-26",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5871dfb5aa04",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-27",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "53189c719964",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-28",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "45345e20a7c9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "leo-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f1ca02465507",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "leo-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "10a532390f6d",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "leo-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "83483ffc828a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "leo-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "fb41824c98f5",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "leo-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "342eadc85fb9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "63519832d481",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "50cfb9b83ccf",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b1c23d8bc8ab",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2d021a9a39eb",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-10",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ecc4c5e5f664",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-11",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "4b2cd7b24ed4",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-13",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "d58d0daafd0e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-15",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e01a1a050b65",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "otto-17",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "599780ac6a3f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "portia-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3b02ae87c07d",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "portia-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2968be72c55f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "portia-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6d8bc621a186",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "portia-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "9c97db5806bd",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8c50a248f299",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "81025ef4729a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "d29eb28eb025",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8731404854b6",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5381848e960e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-xlsx-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cdd8bdceaecf",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-xlsx-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "0336f311f87e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "penny-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "a5c45425ba99",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "44cc757fe838",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b00937736d18",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "1dc78dd7f23c",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "4cd81749bb7b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "10f6d72937e8",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e78e729cae22",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "wren-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c90987ccff47",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "wren-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2f34dcb00031",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "wren-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "76bc07214f73",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "wren-docx-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "432ec6c4eee9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "18795ad71b57",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "0030b709cbae",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "9144c4503cca",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ddb03371c860",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3e07fef198ae",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "aea0bed069c6",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7ebb1c613cb3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "gus-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c0db11f9eb4e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "basil-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "55bff34d8f30",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "basil-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "de326d38e0a5",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "basil-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "92ce7eee2a1c",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "vera-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "02ee01f39bbb",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "vera-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "34c6bd7a6e3a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "vera-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cb3f8e6f6429",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "vera-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2fd474af8614",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "vera-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "df6adf5841fe",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c35f56fe29fc",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3008e092cbf5",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f80d969aee38",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e66941a6de45",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8eb7b1dbace8",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "450f5724f156",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "278727a49612",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f14f1ec746da",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3fb93f002f5a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c23586160928",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5ffb5c5a24f3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "991fa4404555",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3aebc043e92c",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8b6635f700c7",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6d6b5981de58",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7b6bf1fa54c3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "0124889c6341",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6af854db08df",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ec25d40bfd8e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "90ea325e842b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "rex-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c96227b96434",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-9",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "70678803fb0f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-10",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "052fad7c7a76",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-11",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "d7f04985dca3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-12",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e22f46c54b57",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-13",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "2d1d7d3df835",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-14",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "4ff1e4f33bc1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-15",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8c91f525b0e0",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-16",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "a46100e50a63",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-17",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b2699ef51ff1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "mark-18",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "862d318775b3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "62e451b962c9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "cam-9",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e595fb4de9d8",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "portia-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8cfe8ff128c9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5f9fad9db5dc",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "jules-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ac1456b5740a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "basil-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f2561b4b168e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cdc06772c855",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "06127b5fc58b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "647e76eeac64",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3ced1bd688ea",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e923f02667c5",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "ada-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "5b5d06e45302",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5fefbad028e6",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "73fe35694bb3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6272e2f26c4b",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6ece032af5ae",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "80b83216318f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6f69718f0f51",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-7",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "f5f99d13e41d",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "kai-8",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "d8e76f10505d",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "lumi-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "be10d01d8fe1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "lumi-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b5cff9292dfb",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "lumi-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "29e2848277f9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "lumi-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "647696e2a195",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-29",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "1ecedd0e71fa",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-30",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "25ffa4fa5e98",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-31",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "84870c1b8915",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-32",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5b6de724270a",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-33",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "daf409557395",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-34",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3f6b386eed32",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-35",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "49f7d0eddb62",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-36",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8849f136442f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-37",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "cffa0607ea01",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-38",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c9dfe1bf2950",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-39",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7a7174cdd3da",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-40",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "88db26004f55",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-41",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "287bccf919f3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-42",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8e39399c62d1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-43",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ac685b8c8762",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-44",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "0b59b0e8ddc1",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-45",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b8bd3124fc6f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-46",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c7b1f83c38e8",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-47",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "fa97a6b3f5e3",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-48",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "53b8d9ed5ed9",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-49",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "29db5fc98398",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-50",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6c83be61ea8e",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-51",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6f7dfb04d2b4",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-52",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c6d185aa52df",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ee7f9dfd396f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5cc60b9bdf29",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "f1ffc31926a5",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "9f46e6a2546f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "30409fe70e95",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "dax-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2ba7b14c4587",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-53",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "35b0e018999d",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-54",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "043e7fd427eb",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-1",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "37059f4f8b1c",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-2",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "476a84472525",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-3",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8615ac1b7b70",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-4",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5c44ad0b8cfd",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-5",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "68934633a397",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "sofia-6",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "c2d3a06dcc1c",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-55",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e48cb8fd561f",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-56",
+      "date": "2026-12-12",
+      "commit": "d89034a8",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "b2039ee21bbc",
+      "source": "report:run-20261212T003002Z-3526376.log"
+    },
+    {
+      "case": "iris-5",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ed9eb16e8580",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "mark-12",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e22f46c54b57",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "mark-13",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "2d1d7d3df835",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "mark-14",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "4ff1e4f33bc1",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-1",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cdc06772c855",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-2",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "06127b5fc58b",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-3",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "647e76eeac64",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-4",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "3ced1bd688ea",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-5",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e923f02667c5",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "ada-6",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7ff1e7375c79",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-1",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5fefbad028e6",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-2",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "73fe35694bb3",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-3",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6272e2f26c4b",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-4",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6ece032af5ae",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-5",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "80b83216318f",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-6",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6f69718f0f51",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-7",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "48e0162dd890",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "kai-8",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "d8e76f10505d",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-29",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5a13b453fe04",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-30",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "25ffa4fa5e98",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-35",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "49f7d0eddb62",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-36",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8849f136442f",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-37",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cffa0607ea01",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-38",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "c9dfe1bf2950",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-41",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 0,
+      "runs": 1,
+      "caseHash": "287bccf919f3",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-43",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "ac685b8c8762",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-44",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5bb032859e97",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "iris-49",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "29db5fc98398",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-1",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "37059f4f8b1c",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-2",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "476a84472525",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-3",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "8615ac1b7b70",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-4",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5c44ad0b8cfd",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-5",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "68934633a397",
+      "source": "report:run-20261212T075418Z-1021388.log"
+    },
+    {
+      "case": "sofia-6",
+      "date": "2026-12-12",
+      "commit": "dd3f04d2",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "031ec81ea1e6",
+      "source": "report:run-20261212T075418Z-1021388.log"
     }
   ]
 }
