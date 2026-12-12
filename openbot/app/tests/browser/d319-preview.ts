@@ -222,9 +222,11 @@ const answer = (path: string): unknown => {
   if (path === "/api/approvals/full-access") return { bots: {}, recent: [] };
   if (path === "/api/computers/policy")
     return {
-      mode: "enforce",
-      deny: ['intent == "type" && contains(element.name, "password")'],
-      allow: ["true"],
+      policy: {
+        mode: "enforce",
+        deny: ['intent == "type" && contains(element.name, "password")'],
+        allow: ["true"],
+      },
     };
   if (path === "/api/admin/credentials")
     return {

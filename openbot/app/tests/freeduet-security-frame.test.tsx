@@ -119,8 +119,11 @@ function serving() {
       return Response.json({ channels: [], nextCursor: null });
     if (url === "/api/openduet/tasks") return Response.json({ tasks: [] });
     if (url === "/api/computers/policy")
-      return Response.json({ mode: "enforce", deny: [], allow: ["true"] });
-    if (url === "/api/admin/credentials") return Response.json({ credentials: [] });
+      return Response.json({
+        policy: { mode: "enforce", deny: [], allow: ["true"] },
+      });
+    if (url === "/api/admin/credentials")
+      return Response.json({ credentials: [] });
     if (url.includes("passwords"))
       return Response.json({ passwordManager: true, logins: [] });
     if (url.startsWith("/api/bots/attention"))
@@ -191,7 +194,7 @@ const PAGES: [string, ComponentType][] = [
 ];
 
 test("the five security pages are settings pages, in the frame, and the list names exactly them", () => {
-  expect([...SECURITY_SETTINGS_PATHS].sort()).toEqual(
+  expect([...(SECURITY_SETTINGS_PATHS as readonly string[])].sort()).toEqual(
     PAGES.map(([path]) => path).sort(),
   );
   for (const [path] of PAGES) {
@@ -223,12 +226,18 @@ for (const [path, Page] of PAGES) {
     const h1 = frame.querySelector("h1");
     expect(h1?.className).toContain("fdf-title");
     expect(h1?.className).not.toContain("sr-only");
-    expect(view.container.querySelector('aside[aria-label="Your team"]')).toBeNull();
+    expect(
+      view.container.querySelector('aside[aria-label="Your team"]'),
+    ).toBeNull();
   });
 }
 
 test("on a phone the security page folds the navigation to one line and keeps the frame", async () => {
-  const view = drawPage("/settings/approvals", PAGES[0]?.[1] as ComponentType, 390);
+  const view = drawPage(
+    "/settings/approvals",
+    PAGES[0]?.[1] as ComponentType,
+    390,
+  );
   const nav = await view.findByTestId("settings-nav");
   expect(nav.getAttribute("data-layout")).toBe("fold");
   await waitFor(() =>
@@ -240,7 +249,9 @@ test("Full access in the frame is as it was: off for every member, a confirmatio
   const view = drawPage("/settings/approvals", PAGES[0]?.[1] as ComponentType);
   await view.findByText("Jules");
   const radio = (choice: string) =>
-    view.getByRole("radio", { name: `${choice} for Jules` }) as HTMLInputElement;
+    view.getByRole("radio", {
+      name: `${choice} for Jules`,
+    }) as HTMLInputElement;
   expect(radio("Off").checked).toBe(true);
   expect(radio("Full access").checked).toBe(false);
   expect(radio("Full access without payments").checked).toBe(false);
@@ -253,7 +264,9 @@ test("Full access in the frame is as it was: off for every member, a confirmatio
   expect(radio("Off").checked).toBe(true);
   expect(sent.filter((call) => call.path.includes("full-access"))).toEqual([]);
   await user.click(radio("Full access"));
-  await user.click(await view.findByRole("button", { name: "Give Full access" }));
+  await user.click(
+    await view.findByRole("button", { name: "Give Full access" }),
+  );
   await waitFor(() =>
     expect(sent.filter((call) => call.path.includes("full-access"))).toEqual([
       {
