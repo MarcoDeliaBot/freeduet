@@ -99,6 +99,14 @@ export function kindOfAnswer(text: string): FailureKind {
 
 /** The kind of an error that was thrown, from its codes and never its words (as google-imap.ts does). */
 export function kindOfError(error: unknown): FailureKind {
+  const own = kindOfOne(error);
+  if (own !== "other") return own;
+  // `fetch failed` and the like carry the code on `cause`; the message is never read.
+  const cause = (error as { cause?: unknown } | null | undefined)?.cause;
+  return cause && typeof cause === "object" ? kindOfOne(cause) : "other";
+}
+
+function kindOfOne(error: unknown): FailureKind {
   const record = (error ?? {}) as Record<string, unknown>;
   if (record.authenticationFailed === true || record.code === "EAUTH") {
     return "login";
