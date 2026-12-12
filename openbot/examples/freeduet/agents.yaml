@@ -1856,6 +1856,11 @@ agents:
     skills:
       - landing-from-mockup
       - web-release-check
+      - review-animations
+      - break-ui
+      - test-driven-development
+      - verification-before-completion
+      - ponytail
   - id: gamedev
     name: Kai
     title: Game and app developer
@@ -1995,6 +2000,11 @@ agents:
     skills:
       - game-build
       - playable-check
+      - review-animations
+      - break-ui
+      - test-driven-development
+      - verification-before-completion
+      - ponytail
   - id: designer
     name: Lumi
     title: Graphic designer
@@ -2119,6 +2129,8 @@ agents:
       - design-kit
       - design-board
       - inkscape-cli
+      - review-animations
+      - break-ui
   - id: markets
     name: Dax
     title: Markets analyst
