@@ -75,11 +75,12 @@ const BACKOFF_MAX_MS = 4 * 3_600_000;
 /** The mailbox could not be reached or refused the job: the rest of that connection's rules wait too. */
 class ConnectionFailure extends Error {
   constructor(
-    message: string,
+    /** The mailbox tool's own fixed sentence: the reason the waiting rules show. */
+    readonly reason: string,
     /** When the rule that met the failure may run again: the rules that wait with it wait until then. */
     readonly leasedUntil: Date | null = null,
   ) {
-    super(message);
+    super(reason);
   }
 }
 
@@ -484,7 +485,7 @@ export function mailRuleMethods(context: StoreContext) {
           });
         }
         const why =
-          error instanceof ConnectionFailure ? error.message : reasonOf(error);
+          error instanceof ConnectionFailure ? error.reason : reasonOf(error);
         for (const rest of rules.slice(at + 1)) {
           await finish(rest, now, {
             matched: 0,
