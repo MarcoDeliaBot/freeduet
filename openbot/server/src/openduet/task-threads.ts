@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { frameTaskInput, readTaskBrief } from "@openbot/shared/task-brief";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { ThreadLockBusyError } from "@openbot/toolkit/lease";
+import { TURN_LIMITS } from "@openbot/toolkit/limits";
 import type { TurnRunner } from "@openbot/toolkit/run-turn";
 import type { AgentActor } from "../agents/profile-types";
 import { PERSON_INITIATOR } from "../audit";
@@ -227,6 +228,8 @@ export function createTaskTurn(deps: {
             }
           : {}),
         initiator: PERSON_INITIATOR,
+        // D352: a task is work the person waits for; it may run as long as a hand-off may.
+        turnTimeoutMs: TURN_LIMITS.taskTurnTimeoutMs,
         signal: failing
           ? AbortSignal.any([input.signal, cut.signal])
           : input.signal,

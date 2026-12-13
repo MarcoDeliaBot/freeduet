@@ -10,6 +10,16 @@ export const TURN_LIMITS = {
   turnTimeoutMs: 5 * 60_000,
 
   /**
+   * How long a task thread's turn may take (D352). A task is work the person started and waits for
+   * (a small game, a page, a report), so it gets the same ceiling as a hand-off to a member
+   * (`HOP_CAP_MS`, D170, 25 minutes), not the five minutes of a routine. A live run of 13 December
+   * 2026 stopped two task turns at exactly 300 s with nothing delivered. Routines, check-ins and
+   * every other headless turn keep `turnTimeoutMs`. The thread lock is renewed by the heartbeat for
+   * the whole turn, so this does not change `lockTtlSeconds`.
+   */
+  taskTurnTimeoutMs: 25 * 60_000,
+
+  /**
    * The gap between stopping a turn and giving up on it.
    *
    * `abortRun` on `RunSelectedAgent` reaches the agent the run turned into, and that agent does not

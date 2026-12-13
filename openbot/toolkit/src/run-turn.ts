@@ -100,6 +100,11 @@ export type TurnRunner = (input: {
    * the run's own events, never from text a model wrote). Read-only: a thrown callback is ignored.
    */
   onToolResult?: (result: { name: string; content: string }) => void;
+  /**
+   * D352: how long THIS turn may take, instead of the runner's own limit. A task thread's turn passes
+   * `TURN_LIMITS.taskTurnTimeoutMs`; absent, the runner's limit applies, as before.
+   */
+  turnTimeoutMs?: number;
 }) => Promise<{
   replyText: string;
   components?: DrawnComponent[];
@@ -715,7 +720,7 @@ export function createTurnRunner(options: {
     learningContainerForThread,
     toolsForTurn,
     components,
-    turnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
+    turnTimeoutMs: runnerTurnTimeoutMs = TURN_LIMITS.turnTimeoutMs,
     lockTtlSeconds = TURN_LIMITS.lockTtlSeconds,
     heartbeatMs = TURN_LIMITS.heartbeatMs,
     abortGraceMs = TURN_LIMITS.abortGraceMs,
@@ -736,7 +741,12 @@ export function createTurnRunner(options: {
     depth,
     onText,
     onToolResult,
+    turnTimeoutMs: turnLimitMs,
   }) => {
+    const turnTimeoutMs =
+      turnLimitMs !== undefined && turnLimitMs > 0
+        ? turnLimitMs
+        : runnerTurnTimeoutMs;
     if (signal?.aborted) throw new Error("The headless turn was cancelled.");
     // A paused Bot or a refused capability throws here; a pause mid-turn aborts the returned signal.
     signal = await admission({ ownerUserId, agentId, signal });

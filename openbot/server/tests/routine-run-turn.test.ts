@@ -684,6 +684,45 @@ describe("the lock is released on every exit path", () => {
     ]);
   });
 
+  test("a turn's own limit (D352) replaces the runner's, and a turn with none keeps the runner's", async () => {
+    // The runner's limit is 5 ms and the turn never ends by itself. With its own, longer limit the
+    // turn is still running after 40 ms; without one it was stopped by the runner's.
+    const own = harness({
+      drive: () => undefined,
+      turnTimeoutMs: 5,
+      abortGraceMs: 5,
+    });
+    const pending = own.run({ turnTimeoutMs: 60_000 });
+    const settled = await Promise.race([
+      pending.then(
+        () => "settled",
+        () => "settled",
+      ),
+      wait(40).then(() => "running"),
+    ]);
+    expect(settled).toBe("running");
+    expect(own.agent.aborts).toBe(0);
+    pending.catch(() => undefined);
+
+    const plain = harness({
+      drive: () => undefined,
+      turnTimeoutMs: 5,
+      abortGraceMs: 5,
+    });
+    await expect(plain.run()).rejects.toThrow("could not be stopped");
+    expect(plain.agent.aborts).toBe(1);
+
+    // A shorter limit of its own stops the turn sooner than the runner's.
+    const shorter = harness({
+      drive: () => undefined,
+      turnTimeoutMs: 60_000,
+      abortGraceMs: 5,
+    });
+    await expect(shorter.run({ turnTimeoutMs: 5 })).rejects.toThrow(
+      "could not be stopped",
+    );
+  });
+
   test("when a heartbeat renew is refused as a conflict", async () => {
     const { run, calls } = harness({
       drive: ({ agent, observer }) => {
