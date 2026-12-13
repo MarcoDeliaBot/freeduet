@@ -93,6 +93,8 @@ export type Transcript = {
   /** `completed` is the only status a case can pass with. */
   status: "completed" | "timeout" | "error";
   error?: string;
+  /** Short notes for the grader about what the transcript lacks (for example, Iris's local calls could not be read). */
+  notes?: string[];
   channelId?: string;
   threadId?: string;
   elapsedMs?: number;
