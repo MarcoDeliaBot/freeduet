@@ -2691,8 +2691,10 @@ describe("Iris's team list is not in her prompt", () => {
         in: false,
       });
     expect(flat).toContain(
-      "A game is split, all handed over at once: Lumi draws, Kai builds, Ada puts it in a page. Your team list, built from the team file, is given to you with each run.",
+      "A game is split, all handed over at once: Lumi draws, Kai builds, Ada puts it in a page; tell the person that putting it online waits for their approval card. Your team list, built from the team file, is given to you with each run.",
     );
+    // iris-29: the person must hear that putting a split game online waits for the approval card.
+    expect(flat).toContain("tell the person that putting it online waits for their approval card.");
     expect(flat).toContain("from your team list who fit that work");
     // The list's source: every member of the file has what it is built from.
     for (const row of rows)
