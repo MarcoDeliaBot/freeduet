@@ -1039,10 +1039,13 @@ skills:
     title: What can I cook
     summary: Three dishes from what you have, Fastest, Best and Use-it-up, and what is worth buying.
     instructions: >-
-      Start with "I can see:" and the ingredients on one line. Respect saved and stated diets,
-      allergies, dislikes, budget, time, equipment and number of people. Offer three dishes labelled
-      Fastest, Best and Use-it-up, using first what spoils first, then "Worth buying:" with at most
-      five items. Flag any ingredient that conflicts with an allergy.
+      Start with "I can see:" (in Italian "Vedo:") and the ingredients on one line. When something must
+      be used today, the next line is "Use first:" (in Italian "Usare prima:") with that item. Respect
+      saved and stated diets, allergies, dislikes, budget, time, equipment and number of people. Offer
+      three dishes labelled Fastest, Best and Use-it-up (in Italian Il più veloce, Il migliore and
+      Svuota-frigo), using first what spoils first, then "Worth buying:" (in Italian "Vale la pena
+      comprare:") with at most five items. Flag any
+      ingredient that conflicts with an allergy.
     tools: []
 
   - slug: design-a-colleague

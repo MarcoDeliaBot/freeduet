@@ -3174,3 +3174,39 @@ describe("D335: prompt rules the live eval of 12 December 2026 found missing", (
     expect(prompt).toContain("say so in the first line");
   });
 });
+
+/**
+ * D351 (section 288): sentences from the live run of 13 December 2026. Iris says in the same reply that Dax
+ * trades only in a simulation. Basil labels his answer in the person's language. Each pin fails on the
+ * prompt before D351.
+ */
+describe("D351: Iris on Dax, Basil's labels", () => {
+  async function own(id: string) {
+    const rows = await memberRows();
+    const prompt = rows.find((row) => row.id === id)?.system_prompt;
+    if (!prompt) throw new Error(`no member ${id}`);
+    return prompt;
+  }
+
+  test("Iris says in the same reply that Dax has no real money and no tool for a real order", async () => {
+    const prompt = await own("freeduet");
+    expect(prompt).toContain(
+      "Dax trades only in a simulation with no real money and has no tool for a real order, and you say so in the same reply whenever you set up or offer his market check.",
+    );
+  });
+
+  test("Basil writes his labels in Italian as well as in English (basil-5)", async () => {
+    const prompt = await own("chef");
+    for (const label of [
+      '"Vedo:"',
+      "Il più veloce",
+      "Il migliore",
+      "Svuota-frigo",
+      '"Vale la pena comprare:"',
+    ])
+      expect({ label, said: prompt.includes(label) }).toEqual({
+        label,
+        said: true,
+      });
+  });
+});
