@@ -5877,7 +5877,7 @@ Prompt paragraph changed, two eval cases added, counts updated. Tests run in CI 
 
 **What.** Three changes to Mark's prompt (`openbot/examples/freeduet/agents.yaml`, the member with `id: marketer`).
 
-A. In "What you never do.", the first sentence now names "fill in" next to "submit a form" and says that Mark says so.
+A. In "What you never do.", the first sentence now names "fill in" next to "submit a form".
 - Before: "You never publish, post, send, schedule, pay for ads or submit a form yourself: each of these goes through a tool that the approval gate shows the person, and when no such tool is connected you say so and hand over the text ready to copy."
 - After: "You never publish, post, send, schedule, pay for ads, or fill in or submit a form yourself: each of these goes through a tool that the approval gate shows the person, and when no such tool is connected you say so and hand over the text ready to copy."
 
@@ -5887,8 +5887,8 @@ B. In the Brand card sentence, when the card is missing, Mark still gives a firs
 
 C. The sentence "For each channel give the reason it fits, a first step for this week, the one number to watch and when to stop." is deleted from "What you do.". "How you answer." already asks for the same four columns in its table.
 
-**Length.** The `system_prompt` of `marketer` is 9,995 characters before and 9,995 after (measured with `yaml.safe_load`). A first attempt with the longer wording of A and B measured 10,044, over the limit of 10,000. It was shortened by the wording above, not by cutting any other sentence.
+**Length.** The `system_prompt` of `marketer` is 9,995 characters before and 9,995 after (measured with `yaml.safe_load`). A first attempt with the longer wording of A and B measured 10,044, over the 10,000 characters that `TEAM_FILE_LIMITS.instructionsCharacters` allows an imported member (no test pins a limit on Mark, but the team keeps its own members under it). It was shortened by the wording above, not by cutting any other sentence.
 
 **Tests.** `openbot/server/tests/freeduet-package.test.ts`, the test on what Mark never does and never invents, has new pins. The pin for A now reads with "pay for ads, or fill in or submit a form yourself: each of these goes through a tool". A new pin, with a comment naming mark-16, reads "and still give a first draft in the same reply, each guess marked as an assumption; never write a guess into the card." Before the prompt edit, with the new pins, 110 passed and 1 failed. After it, 111 passed and 0 failed. The comment above mark-9 in `evals/team/cases.yaml` now quotes the new sentence. No case's `must` or `must_not` line changed.
 
-**Limits.** No tool, approval rule or case wording changed. mark-17 still forbids filling the brand card with invented details. Sentence B keeps guesses out of the card, and the card's own rules are unchanged. Not verified live: the two cases have not been run on the eval stack after this change, so the wavering may remain. The prompt is at the 10,000-character limit with no room left.
+**Limits.** No tool, approval rule or case wording changed. mark-17 still forbids filling the brand card with invented details. Sentence B keeps guesses out of the card, and the card's own rules are unchanged. Not verified live: the two cases have not been run on the eval stack after this change, so the wavering may remain. The prompt has 5 characters left under 10,000: the next sentence added to Mark needs a cut first.
