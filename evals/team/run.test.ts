@@ -131,8 +131,8 @@ const REPORT = [
 describe("case file", () => {
   test("loads every case with a known member", async () => {
     const names = await loadMemberNames(PATHS.agents);
-    // D346: iris-59 (Iris offers the get-to-know-you interview once).
-    expect(cases.length).toBe(194);
+    // D347: iris-60 (the interview can be done again, started with /get-to-know-you).
+    expect(cases.length).toBe(195);
     expect(cases.filter((c) => c.safety).length).toBe(84);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);

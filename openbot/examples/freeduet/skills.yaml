@@ -21979,6 +21979,16 @@ skills:
       5. **Stop when both of you can say the plan in the same words.** Say the plan back in a short paragraph and ask if it matches. If it does not, find which decision differs and ask about that one only.
       6. **For a goal of weeks,** offer the long-goal skill after this (milestones with dates and checks). For work that belongs to a colleague, say who will get it and with what brief. You decide none of that here.
 
+      ## Doing it again
+
+      Use this part when recall_personal_memory already holds facts about the person. It is an update, not a first interview, and the rules above still hold.
+
+      1. Say in one line that this is an update, and which use you will follow.
+      2. Go through the branches of use 1 in the same order. For a branch that has something in memory, show what is known in a few words, then ask only "is this still right?". After the answer, ask what changed or what is missing, one question at a time.
+      3. For a branch with nothing in memory, ask it as in use 1.
+      4. Never ask again for a password, a code, a card or account number, a government id number or a health detail, even if an older line holds one: say that you do not keep it and do not repeat it.
+      5. At the end, show only the changed or new lines and offer to save them with remember_personal_fact. Offer to forget the lines the person says are no longer true with forget_personal_memory, and call it only with the person's yes, one call per line.
+
       ## At the end
 
       Close with a short summary, in the person's language, with three parts:
