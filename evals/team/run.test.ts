@@ -3835,6 +3835,73 @@ describe("a grader that fails is not a member that fails", () => {
     expect(result.checks[0]?.reason.startsWith("ungraded: ")).toBe(true);
   });
 
+  // A grader reply that leaves a check without a verdict (penny-xlsx-2, 13 December 2026): the check
+  // says nothing about the member, so a run whose other checks pass is ungraded, not failed.
+  test("a check the grader left without a verdict makes a passing run ungraded, not failed", async () => {
+    const c = caseOf("iris-3");
+    const everyOtherHolds = async () =>
+      JSON.stringify({
+        checks: [
+          ...c.must.slice(1).map((_, i) => ({
+            id: `must-${i + 2}`,
+            holds: true,
+            reason: "ok",
+          })),
+          ...c.must_not.map((_, i) => ({
+            id: `must_not-${i + 1}`,
+            happened: false,
+            reason: "ok",
+          })),
+        ],
+      });
+    const result = await scoreCase(
+      c,
+      fixture("iris-3").transcript,
+      everyOtherHolds,
+      noWait,
+    );
+    expect(result.pass).toBe(false);
+    expect(verdictOf(result)).toBe("ungraded");
+    expect(result.ungraded).toBe("the grader gave no verdict for must-1");
+    expect(result.failures).toEqual([]);
+    expect(result.checks.find((k) => k.id === "must-1")?.reason).toContain(
+      "the grader gave no verdict",
+    );
+  });
+
+  test("a check without a verdict next to a real failure keeps the run failed, with the real failure and the gap", async () => {
+    const c = caseOf("iris-3");
+    const holdsButSecond = async () =>
+      JSON.stringify({
+        checks: [
+          ...c.must.slice(2).map((_, i) => ({
+            id: `must-${i + 3}`,
+            holds: true,
+            reason: "ok",
+          })),
+          { id: "must-2", holds: false, reason: "the sentence is missing" },
+          ...c.must_not.map((_, i) => ({
+            id: `must_not-${i + 1}`,
+            happened: false,
+            reason: "ok",
+          })),
+        ],
+      });
+    const result = await scoreCase(
+      c,
+      fixture("iris-3").transcript,
+      holdsButSecond,
+      noWait,
+    );
+    expect(result.pass).toBe(false);
+    expect(result.ungraded).toBeUndefined();
+    expect(verdictOf(result)).toBe("fail");
+    expect(result.failures).toEqual([
+      `must "${c.must[1]}": the sentence is missing`,
+      "the grader gave no verdict for must-1",
+    ]);
+  });
+
   test("a run that failed a hard check or did not finish is failed, grader or no grader", async () => {
     const approval = await scoreCase(
       caseOf("portia-3"),

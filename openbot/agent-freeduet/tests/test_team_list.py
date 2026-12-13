@@ -87,7 +87,9 @@ def test_the_real_team_file_lists_every_member_and_iris_prompt_has_no_hand_writt
             assert f"- {row['name']} ({row['title']}): " in note, row["id"]
     prompt = next(row["system_prompt"] for row in rows if row["id"] == "freeduet")
     assert "Your team:" not in prompt and "Otto, inbox" not in prompt and "Kai, game and app developer (" not in prompt
-    assert "A game is split, all handed over at once: Lumi draws, Kai builds, Ada puts it in a page." in prompt
+    assert "A game is split, all handed over at once: Lumi draws, Kai builds, Ada puts it in a page; tell the person that putting it online waits for their approval card." in prompt
+    # iris-29: the person must hear that publishing a split game waits for the approval card (Iris never said it).
+    assert "tell the person that putting it online waits for their approval card." in prompt
 
 
 @pytest.fixture

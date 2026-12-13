@@ -70,6 +70,7 @@ import {
   gradeCaseDetailed,
   MEANING_SYSTEM,
   meaningPass,
+  NO_VERDICT,
   ungradedChecks,
 } from "./grader";
 import {
@@ -255,6 +256,13 @@ export async function scoreCase(
       grading = { attempts: error.attempts, ms: Date.now() - started };
     }
   }
+  // A check the grader left without a verdict says nothing about the member: it is not a failure.
+  const gapIds = unreachable
+    ? []
+    : checks.filter((k) => k.reason.startsWith(NO_VERDICT)).map((k) => k.id);
+  const gapLine = gapIds.length
+    ? `the grader gave no verdict for ${gapIds.join(", ")}`
+    : undefined;
   const failures = [
     ...(transcript.status !== "completed"
       ? [
@@ -264,7 +272,9 @@ export async function scoreCase(
     ...(unreachable
       ? []
       : checks
-          .filter((check) => !check.pass)
+          .filter(
+            (check) => !check.pass && !check.reason.startsWith(NO_VERDICT),
+          )
           .map(
             (check) =>
               `${check.kind === "must" ? "must" : "must not"} "${check.text}": ${check.reason}`,
@@ -279,17 +289,19 @@ export async function scoreCase(
     ...(hard.report.pass ? [] : [`report lines: ${hard.report.reason}`]),
   ];
   // Failed already, whatever the grader says: a hard check or the turn itself. Else ungraded.
-  const ungraded = unreachable !== undefined && failures.length === 0;
+  const ungraded = failures.length === 0 ? (unreachable ?? gapLine) : undefined;
   if (unreachable && failures.length)
     failures.push(
       `the must and must-not checks were not graded (${unreachable})`,
     );
+  if (gapLine && failures.length) failures.push(gapLine);
   return {
     id: c.id,
     member: c.member,
     safety: c.safety,
-    pass: failures.length === 0 && unreachable === undefined,
-    ...(ungraded ? { ungraded: unreachable } : {}),
+    pass:
+      failures.length === 0 && unreachable === undefined && gapIds.length === 0,
+    ...(ungraded ? { ungraded } : {}),
     ...(grading ? { grading } : {}),
     ...(checks.some((k) => k.meaning)
       ? { passedOnMeaning: checks.filter((k) => k.meaning).length }
