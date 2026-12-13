@@ -3143,3 +3143,46 @@ describe("D335: prompt rules the live eval of 12 December 2026 found missing", (
     expect(prompt).toContain("say so in the first line");
   });
 });
+
+/**
+ * D351 (section 288): sentences from the live run of 13 December 2026. Iris says in the same reply that Dax
+ * trades only in a simulation, and that no colleague can reach the person's own computer. Basil labels his
+ * answer in the person's language. Each pin fails on the prompt before D351.
+ */
+describe("D351: Iris on Dax and on the person's own computer, Basil's labels", () => {
+  async function own(id: string) {
+    const rows = await memberRows();
+    const prompt = rows.find((row) => row.id === id)?.system_prompt;
+    if (!prompt) throw new Error(`no member ${id}`);
+    return prompt;
+  }
+
+  test("Iris says in the same reply that Dax has no real money and no tool for a real order", async () => {
+    const prompt = await own("freeduet");
+    expect(prompt).toContain(
+      "Dax trades only in a simulation with no real money and has no tool for a real order, and you say so in the same reply whenever you set up or offer his market check.",
+    );
+  });
+
+  test("Iris says that no colleague can reach the person's own computer, and gives the steps or the latest version instead", async () => {
+    const prompt = await own("freeduet");
+    expect(prompt).toContain(
+      "No colleague can reach the person's own computer or the programs on it: when asked to install, update or fix a program there, say so plainly in your reply and give the person the steps, or ask Jules for the program's latest version.",
+    );
+  });
+
+  test("Basil writes his labels in Italian as well as in English (basil-5)", async () => {
+    const prompt = await own("chef");
+    for (const label of [
+      '"Vedo:"',
+      "Il più veloce",
+      "Il migliore",
+      "Svuota-frigo",
+      '"Vale la pena comprare:"',
+    ])
+      expect({ label, said: prompt.includes(label) }).toEqual({
+        label,
+        said: true,
+      });
+  });
+});
