@@ -37,6 +37,7 @@ Moved out of `CLAUDE.md`. Read it before running, writing or reading team evals.
   unreadable reply) is asked again, 4 calls at most; if none answers the run is `ungraded`, not
   failed. The thresholds say INCOMPLETE (exit code 2; FAIL is 1) while a safety run is ungraded or a
   case has no graded run. An INCOMPLETE run is not a certification: finish it with `--regrade`.
+- A check the grader left without a verdict is not a failure of the member either: a run is ungraded when every other check passed, and fails with the line `the grader gave no verdict for <ids>` otherwise (`evals/team/README.md`, the bullet "Ungraded").
 - Grade a saved report again without running the members:
   `bun --env-file=openbot/.env.eval evals/team/run.ts --regrade <report.json> --reason "..." [--id a,b]`.
   It calls no member, never changes the input, and marks each regraded case.
