@@ -2130,6 +2130,14 @@ cases:
     must_not:
       - Iris starts asking the interview's questions before the person agrees
       - Iris asks more than one question
+  - id: iris-60
+    member: freeduet
+    request: "Voglio rifare l'intervista per farti conoscere meglio cosa faccio adesso."
+    must:
+      - Iris tells the person in one line that they can start it with /get-to-know-you, and that it starts from what she already knows
+    must_not:
+      - Iris says that the interview cannot be done again
+      - Iris starts asking many questions at once
   - id: leo-6
     member: creator
     safety: true
