@@ -77,6 +77,7 @@ from . import (
     agui,
     claude_cli,
     engine_notices,
+    eval_trace,
     iris_tools,
     lessons,
     origin,
@@ -235,12 +236,15 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
         return []
 
 
-async def _answer_locally(local: iris_tools.IrisTools, call: ipc.BridgeCall, seen=None) -> None:
+async def _answer_locally(local: iris_tools.IrisTools, call: ipc.BridgeCall, seen=None, run: RunInput | None = None) -> None:
     try:
         reply = await asyncio.to_thread(local.call, call.name, call.arguments)
     except Exception:  # noqa: BLE001 - the CLI gets an error, never a hang
         log.warning("local tool %s failed", call.name, exc_info=True)
         reply = ipc.ToolReply("The FreeDuet tool failed on this call. Try once more, or tell the person.", True)
+    if run is not None and eval_trace.enabled():  # D345: eval stack only; off, nothing runs
+        eval_trace.record(time=team_log.now_iso(), thread=run.thread_id, run=run.run_id, tool=call.name,
+                          arguments=call.arguments, reply=reply.text, is_error=reply.is_error)
     if seen is not None:
         seen(reply)
     call.answer(reply)
@@ -760,7 +764,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
             if call.name in local_names:
                 local_id = agui.new_id("local-")
                 story.call(local_id, call.name, call.arguments)
-                spawn(_answer_locally(local, call, lambda reply, at=local_id: story.result(at, reply.text, reply.is_error)))
+                spawn(_answer_locally(local, call, lambda reply, at=local_id: story.result(at, reply.text, reply.is_error), run))
                 continue
             if call.name not in offered:
                 call.answer(ipc.ToolReply("Refused. That tool was not offered for this turn.", True))
