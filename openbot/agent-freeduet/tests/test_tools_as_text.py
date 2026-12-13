@@ -240,3 +240,46 @@ def test_a_limited_engine_after_the_one_that_wrote_a_call_as_text_does_not_hide_
     events = posted(client, team)
     assert "wrote its tool calls as text" in said(events)
     assert types(events)[-1] == "RUN_FINISHED"
+
+
+# D344: four endings of real runs (ids made up) that D116 missed.
+D344_POSITIVE = [
+    '<tool_call id="call_demo_ui" name="mcp__freeduet__generateSandboxedUi">{"css": ":root { --a: 1; }", "html": "<div>x</div>"}',
+    'Ok. Scrivo il nuovo gioco.<tool_call id="call_0001" name="mcp__freeduet__computer_write_file">{"path": "a.html"}</tool_call>',
+    "Faccio un controllo con Playwright.<tool_call id=\"call_0002\" name=\"mcp__freeduet__c",
+    'Ora offro il file. <tool_call id="call-offer-file">mcp__freeduet__offer_file</tool_call>',
+    'Ecco: <tool_call id="x1">do_thing {"a": 1}</tool_call>',
+]
+D344_NEGATIVE = [
+    "Note: a <tool_call> tag is used by some models.",
+    'It works like this. <tool_call name="a"> is how a model asks, and then the host answers.',
+    'Example. <tool_call id="c1">{"a": 1}</tool_call> That is the format, and more words follow.',
+    "See this: <tool_call>mcp__a__b</tool_call>",  # no id or name attribute
+    'Use it. <tool_call id="c1">the tool name goes here, in prose</tool_call>',
+    'Example:\n```\nx. <tool_call name="a">{"a": 1}</tool_call>\n```\nThat was the sample.',
+]
+
+
+@pytest.mark.parametrize("text", D344_POSITIVE)
+def test_d344_the_four_missed_endings_are_recognised(text):
+    assert looks_like_tool_call_text(text)
+
+
+def test_d344_a_long_message_that_is_one_block_from_its_first_character_is_recognised():
+    text = '<tool_call id="call_demo" name="mcp__freeduet__generateSandboxedUi">{"css": "' + "a" * 30_000
+    assert looks_like_tool_call_text(text)
+    assert not looks_like_tool_call_text("Plain words. " * 3000)
+
+
+@pytest.mark.parametrize("text", D344_NEGATIVE)
+def test_d344_prose_that_mentions_a_tag_on_one_line_is_not_a_call(text):
+    assert not looks_like_tool_call_text(text)
+
+
+def test_d344_a_same_line_call_moves_to_the_next_engine(client, fake_cli, tmp_path, monkeypatch):
+    team = three(tmp_path, monkeypatch)
+    fake_cli.plan([LIMIT])
+    team.gw.plan([{"text": 'Ora offro il file. <tool_call id="call-offer-file">mcp__freeduet__offer_file</tool_call>'}])
+    team.gateways["gw2"].plan([{"text": "Done."}])
+    text = said(posted(client, team))
+    assert "<tool_call" not in text and "mcp__freeduet__offer_file" not in text and text.endswith("Done.")

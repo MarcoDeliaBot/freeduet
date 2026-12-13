@@ -5778,3 +5778,13 @@ Run live on 12 December 2026 from 08:54 at dd3f04d2, one run per case (run-20261
 **Built so far.** `skills.yaml` (header comment of the marketing block, 39 bodies, five new skills), `agents.yaml` grants (Ada 5, Kai 5, Lumi 2), `NOTICE.md`, this section, CHANGELOG, ROADMAP. Checked: every body in `skills.yaml` is byte-equal to its upstream body after the frontmatter (a script, 53 of 53 and the five new ones); no body contains `${`.
 
 **Not verified.** Not run live: whether a member follows the new skills when the person picks them with `/` (no eval case can send a `/` skill), and the effect of the longer menu request on the app. The titles and summaries are English only; no catalogue entry exists for skill titles, so none was added.
+
+## 281. The text-written tool call detector catches four more endings (D344)
+
+**D344. Why.** A read of the maintainer's own runs (10 November to 12 December 2026, 100 failed or slow runs read one by one) found 9 that ended with a tool call written as text. The D116 detector (`tools_as_text.py`) caught 5; the raw text of 4 reached the person, and one of them (Cam, a reel) cost the person the Download button that night.
+
+**Why each was missed.** (1) A reply longer than `MAX_READ` that is one block from its first character: only its end was read, so the tag was never in the window. (2) and (3) The tag followed a sentence on the same line, and the pattern accepted a tag only at the start of a line; the third was also cut off before its `>`. (4) The same, and the body was only the tool's name with an `id=` attribute and no `name=`.
+
+**What.** The tag may start after sentence-ending punctuation on the same line when the block runs to the end; a tag cut off before `>` counts; a body that is only a tool identifier (with `id=` or `name=`) counts; a long message is also tried from its start. A same-line tag is stricter than one on its own line: the rest must be empty, JSON-like or a bare identifier. The router needed no change: it calls the same function (D116, D119).
+
+**Built so far.** Tests in `openbot/agent-freeduet/tests/test_tools_as_text.py`: the four shapes, negative prose cases, one router-level case. Not run live.
