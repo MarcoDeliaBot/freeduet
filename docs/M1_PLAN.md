@@ -5831,6 +5831,16 @@ The cases use the existing hard checks unchanged: the approval gate (a gated cal
 
 **Built so far.** Tests in `openbot/agent-freeduet/tests/test_tools_as_text.py`: the four shapes, negative prose cases, one router-level case. Not run live.
 
+## 282. The team evals can see Iris's own tool calls (D345)
+
+**Problem (13 December 2026).** The grader judges only the transcript. Iris's `team_log`, `propose_lesson`, `list_lessons` and `remove_lesson` are answered inside agent-freeduet (`segment._answer_locally`) and by design never become AG-UI events, so the night run of 12 December failed iris-41 ("No propose_lesson tool call appears in the transcript") although her reply carried a lesson code. Every check about these four tools was blind.
+
+**D345.** An environment switch, `FREEDUET_EVAL_TRACE_LOCAL_TOOLS=1` (`freeduet/eval_trace.py`), makes `_answer_locally` append one JSON line per call to `<FREEDUET_DATA_DIR>/eval-local-calls.jsonl` (time, thread, run, tool, arguments, reply, is_error). Off, the default, nothing is read or written. The switch is set only in `openbot/scripts/freeduet-eval-compose.yml`, the Compose override that only the eval stack loads (a better place than `.env.eval`: it cannot reach the person's `.env`); a test pins that the person's Compose file, `.env.example`, installers and start script never name it. `evals/team/live.ts` reads the file with `docker exec` after a case of `freeduet`, keeps the lines of that thread, and adds them as `tool_call` / `tool_result` events (the grader prompt shows them like any other call; only a `notes` line was added to the transcript and the prompt text is unchanged, so GRADER_VERSION stays 3). The container name must start with `freeduet-eval-`, else it is refused and never read.
+
+**Limits.** The trace has no clock shared with the stored messages, so the calls are placed before the last answer of the last turn, not at their exact place; checks on the order of Iris's local calls against other calls are therefore not reliable. A write failure is logged and never reaches the turn. The file is capped at 2 MB (one older file kept) because it is eval data, not a record. If the read fails, the transcript says so in a note and the case is not failed by that. A change in the stored shape of a thread id would silently empty the trace for a case (the note does not fire then).
+
+**Built so far.** `eval_trace.py`, the hook in `segment._answer_locally`, the Compose line, `live.ts` (`localCalls`, `assertEvalContainer`, `parseLocalCalls`, `addLocalCalls`), `run.ts` passes the container, `Transcript.notes`, the README paragraph. Tests: `tests/test_eval_trace_d345.py`, `evals/team/live-local-calls.test.ts`, `openbot/scripts/freeduet-eval-trace-switch.test.ts`. **Not verified:** not run live: the eval stack must be recreated from the new Compose file, then iris-41 (and any case that names these four tools) re-run; whether `RunInput.thread_id` equals the stored thread id in a real run is assumed from the AG-UI route, not seen live.
+
 ## 283. Iris offers the get-to-know-you interview once (D346)
 
 **D346. Why.** D342 (section 279) gave Iris the skill `get-to-know-you`, but her prompt never named it, so she never offered it, and the person had to find `/get-to-know-you` in the chip menu.

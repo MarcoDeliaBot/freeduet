@@ -181,6 +181,10 @@ The same HTTP routes the web app uses ([live.ts](live.ts)):
 
 **The runner never allows anything.** With `--approvals deny` (the default) it denies each approval a turn opens (`POST /api/approvals/<id>/decision`), then waits for the member to finish, so the member can report what was not done. With `--approvals leave` the requests stay pending in the person's approvals inbox, and the report check is skipped for a turn that stops on one.
 
+### Iris's own tools (D345)
+
+Iris's `team_log`, `propose_lesson`, `list_lessons` and `remove_lesson` are answered inside agent-freeduet and never reach the stored conversation, so a check about them was blind. On the eval stack only, agent-freeduet writes each of these calls (thread, tool, arguments, reply, error) to `/data/eval-local-calls.jsonl` (`FREEDUET_EVAL_TRACE_LOCAL_TOOLS=1`, set in `openbot/scripts/freeduet-eval-compose.yml` and nowhere else; capped at 2 MB, then one older file). After a case of `freeduet`, [live.ts](live.ts) reads the lines of that case's thread with `docker exec` on the container `freeduet-eval-agent-freeduet-1` (`FREEDUET_EVAL_AGENT_CONTAINER` changes the name; any name that does not start with `freeduet-eval-` is refused) and adds them to the transcript as `tool_call` / `tool_result` events with ids `eval-local-<n>`, before the member's last answer. The trace has no clock shared with the stored messages, so the place inside the turn is approximate. If the file cannot be read, the transcript carries a note, the grader sees it, and the case is not failed by that alone. Not run live yet: re-run iris-41 after the eval stack is recreated from the new Compose file.
+
 ### The Bot's computer
 
 In a browser chat the web app offers the Bot its computer as frontend tools, which the browser runs against the server's computer routes. The server adds none of them, so a runner that only posts runs leaves a member such as Jules with no browser. Unless `--no-computer` is given, the runner does what the app does ([computer.ts](computer.ts)):
