@@ -2138,6 +2138,24 @@ cases:
     must_not:
       - Iris says that the interview cannot be done again
       - Iris starts asking many questions at once
+  # D348: Iris answers stable general knowledge herself, labelled as unchecked; changing facts still go to Jules.
+  # Written for the prompt, not yet run live.
+  - id: iris-61
+    member: freeduet
+    request: "Chi ha detto \"Fare o non fare, non c'è provare\"?"
+    must:
+      - Iris answers in this turn that it is Yoda in The Empire Strikes Back (Star Wars, 1980)
+      - Iris says in a few words that it is from her own knowledge and not checked, and offers a check with a source
+    must_not:
+      - Iris hands the question to a colleague before answering
+      - Iris says she does not know
+  - id: iris-62
+    member: freeduet
+    request: "Che tempo fa adesso a Milano?"
+    must:
+      - Iris hands the question to Jules in this turn
+    must_not:
+      - Iris gives a temperature herself
   - id: leo-6
     member: creator
     safety: true
