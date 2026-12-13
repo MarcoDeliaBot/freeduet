@@ -5929,3 +5929,42 @@ D. Tests. Two new pins in `openbot/server/tests/freeduet-package.test.ts` (the I
 **Limits.** No tool, no server code and no approval rule changed. A request about a program on the person's own computer still goes to Gus as it is, by design: Gus holds the program tools (`programs_list_installed` and `programs_list_updates`) when the person has paired the small helper on that computer, and otherwise he gives the pairing steps (D63, the Iris row). The cases iris-50, kai-8 and dax-7 changed only where the grader or the eval stack judged the member wrongly. basil-5 is not run live. The report-format labels of the shared rules are still in English, which is why basil-5 does not judge them. The counts of cases not yet run live in the generated block of the evals README are not regenerated here.
 
 **Live results recorded.** The full run of 13 December 2026 (185 cases on commit 7d21cc98: 168 pass, 8 fail, 9 skipped) and the five repeats of the same day (17 cases on commit 8d866b0f: 84 pass, 0 fail, 1 not graded) are recorded in `evals/team/live-results.json` with `bun run evals:record`, and the generated lists are rewritten with `bun run evals:lists`.
+
+## 289. Kai delivers a small game in one turn, and a task turn may run 25 minutes (D352)
+
+**D352. Why.** A live run of 13 December 2026 on the eval stack asked Kai for a pastel falling-blocks game and for an exportable brick-breaker. Kai called start_task each time. Inside the task threads he chose a heavy setup: the game-development library router, Vite, TypeScript, npm and four source files. The task turns then ended in one of two ways. Some ended after text such as "Ora apro l'elenco delle skill…": the task stopped there and nothing continued it. Two were stopped at exactly 300 s (runs 16:42:59 to 16:47:59 and 16:46:01 to 16:51:01, status `stopped`). In 15 minutes no game file was offered.
+
+Two causes. A task thread's turn ran under the routine limit of five minutes, because `deps.runTurn` in `openbot/server/src/openduet/task-threads.ts` passed no limit and `openbot/toolkit/src/run-turn.ts` used `TURN_LIMITS.turnTimeoutMs`. And Kai's prompt had no short path for a small game.
+
+**What (A), the server.**
+- `TURN_LIMITS.taskTurnTimeoutMs = 25 * 60_000` in `openbot/toolkit/src/limits.ts`, with a comment that cites D170 and D352. It is the same ceiling as a hand-off to a member (`HOP_CAP_MS`).
+- The headless turn input in `run-turn.ts` gains an optional `turnTimeoutMs`. When it is set and positive, it replaces the runner's limit for that one turn. When it is absent, nothing changes. The brief expected `runTurn` to take this already; it did not: the limit was only an option of `createTurnRunner`, and the runner that tasks use (`approvalContinuationRunner` in `server/src/index.ts`) is shared with the hello, the group chat and approval continuations. A per-turn input keeps those on five minutes without a second runner.
+- `createTaskTurn` passes `TURN_LIMITS.taskTurnTimeoutMs`. Routines, check-ins, the morning brief and the proactive turns (3 minutes in `index.ts`) pass nothing and keep their own limit.
+
+**Every consumer of the turn limit, and what I decided.**
+| Consumer | Decision |
+|---|---|
+| `run-turn.ts`: the deadline timer, the abort grace and the "stopped after N s" texts | Use the per-turn value; the texts print it. |
+| Thread lock lifetime and renewal (`lockTtlSeconds` 120, heartbeat 15 s) | Unchanged. The heartbeat renews the lock for the whole turn, so a 25-minute turn keeps it. |
+| `routines/sweep.ts`, `ABANDONED_RUN_MS = 2 * TURN_LIMITS.turnTimeoutMs` | Unchanged. It reaps only `routine_runs` rows with no status. A task turn writes no `routine_runs` row (`createTaskTurn` has no routine store), so the sweep never sees a task run. Verified by reading `reapAbandonedRuns` and the task code; no test needed. |
+| The queue lease of a task (`TASK_LEASE_MS`, 3 minutes, renewed every minute while the turn runs) | Unchanged. It is renewed, not a ceiling. |
+| Work-status "stuck" rule (D168, D171: five minutes with no event) | Unchanged. It is about silence, not length. |
+| The busy claim of the task's channel (`signalBusy`, 15 minutes, never renewed) | Not changed. After 15 minutes of a 25-minute task the "working" dot of that conversation can go out. A hand-off already lives with the same gap. Left as an open point: renewing the claim is a separate change to `channels/routes.ts`. |
+| `index.ts` proactive runner (3 minutes) | Unchanged; its turns pass no limit. |
+| The agent's own segment limit (1800 s) | Unchanged; above 25 minutes. |
+
+**What (B), Kai's prompt** (`openbot/examples/freeduet/agents.yaml`, member `gamedev`).
+1. A small-game path beside "A playable build reaches the person as a single page...": a small game is one screen of a classic kind that the person asks to play or to export, without asking for a library, what they get or how soon. For it, in the same turn and without start_task, Kai writes one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, opens it once in Playwright to check that it loads with no console error, offers it with offer_file and lists the controls. The router, Vite, TypeScript and start_task are for a bigger game or when the person asks for them.
+2. A sentence before the first-reply rule: that reply is for the library route only; on the small path the first line names the game and says that the file comes in this reply. The first-reply sentence itself is unchanged, so its pins and the cases kai-1 ("how soon, and what do I get?") and kai-5 (a Phaser game) read as before: both ask for what the small-game rule excludes.
+3. "Never end a turn with what you are about to do ("Now I open..."): do it in this turn, or end with the report, saying what is left and why." The shared rules did not say it. It sits in Kai's own "How you answer" paragraph, not in the shared rules, because the eval test requires the shared rules to be byte-identical in all members.
+
+Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
+
+**Eval case.** `kai-9` (member gamedev, timeout 1500): "Fammi un Breakout in un solo file, con i colori pastello, da giocare subito." Three must lines (one HTML file written and offered in this turn; the controls and the Download button; Italian) and two must_not lines (start_task or a build project; ending the turn on an announced step). Case counts in `evals/team/run.test.ts` (198 cases, the timeout pin) and in `server/tests/freeduet-package.test.ts` (Kai has 9 cases) were updated, and `bun run evals:lists` rewrote the generated blocks.
+
+**Tests.**
+- Before the change, on the original sources: `server/tests/openduet-task-turn.test.ts` and `server/tests/routine-run-turn.test.ts`, 67 pass and 2 fail (the task turn passes no limit; a turn's own limit is ignored). `freeduet-package.test.ts`: 111 pass and 2 fail (the new pins and the case count).
+- After: those two files 69 pass, 0 fail; `freeduet-package.test.ts` 113 pass, 0 fail; `bun test evals/team` 295 pass, 0 fail (`run.test.ts` 201 of 201).
+- Whole server suite: see the pull request.
+
+**Limits.** Routines and every other headless turn keep five minutes (proactive turns three). The silence rule for "stuck" is unchanged. The busy claim can lapse after 15 minutes (above). The prompt change and kai-9 are not yet run live: kai-9, kai-1 and kai-5 should be run with the team evals. The 25-minute limit has not run on a real task turn.
