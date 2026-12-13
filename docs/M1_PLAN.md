@@ -5860,3 +5860,13 @@ The cases use the existing hard checks unchanged: the approval gate (a gated cal
 **Built so far.** The prompt paragraph, the skill part and case `iris-60`, with the pins and the generated counts above. The package and team tests and the team evals pass in CI (counts in the pull request).
 
 **Not verified.** Not run live. Whether Iris holds to the one-line pointer and asks no interview question at once depends on a live run of `iris-60`. Whether the skill's update branch works depends on what `recall_personal_memory` returns in a live session. Nothing in this section changes an approval, a tool or stored data: forgetting and saving still need the person's yes, as before.
+
+## 286. A text-written tool call in the middle of a reply is caught too (D349)
+
+**Evidence.** 13 December 2026, the maintainer's own run: Jules (a free OpenRouter model) delivered one sentence, then a raw `<tool_call ... name="mcp__freeduet__computer_navigate">{...}</tool_call>` block, then a full work report that claimed results. The block never ran, so the report was invented. D116 and D344 only see a call that ends the message, so the raw text reached the person.
+
+**D349.** `looks_like_tool_call_text` also recognises a COMPLETE block anywhere in the message: a `<tool_call>` or `<function_call>` tag (or the plural) with a `name=` attribute that is a tool-like identifier (`mcp__x__y`, or snake_case with an underscore), a JSON object or list as body, and its closing tag; or the `<|tool_call|>` tokens around a JSON call with `name` and `arguments`, closed by an end token. The router needs no change: it already treats such a turn as D116 (the turn failed, the text is held, the next engine runs). It is conservative: fenced code blocks (also unclosed) and inline code in backticks are blanked first; a tag without `name=`, a one-word name, a body that is not valid JSON, or a block that is not closed does not match in the middle.
+
+**Built so far.** The rule in `openbot/agent-freeduet/freeduet/tools_as_text.py` with its docstring, 4 positive and 8 negative cases and a router-level test in `tests/test_tools_as_text.py`.
+
+**Not verified.** Not run live. The list of tools offered in the turn is not used (the name must only look like a tool). A model that writes a call with a plain one-word name in the middle of a reply is still not caught.
