@@ -5945,3 +5945,27 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 - Whole server suite: see the pull request.
 
 **Limits.** Routines and every other headless turn keep five minutes (proactive turns three). The silence rule for "stuck" is unchanged. The busy claim can lapse after 15 minutes (above). The prompt change and kai-9 are not yet run live: kai-9, kai-1 and kai-5 should be run with the team evals. The 25-minute limit has not run on a real task turn.
+
+## 290. The working indicator stays on for the whole of a long turn (D353)
+
+**Why.** D352 lets a task turn run 25 minutes. The channel's busy claim, which the app's "working" indicator and the work-status strip read, lives 15 minutes (`BUSY_CLAIM_MS`) and was written once, before the turn. So in the last ten minutes of a long turn the indicator said nobody was working while the member was. A hop may also run 25 minutes (D170), with the same gap.
+
+**What.** `renewBusy` in `approvals/busy-runner.ts` writes the busy claim again every 5 minutes, well inside the 15, until it is stopped. The caller stops it in its `finally`, before it clears the claim, so it stops however the turn ends. A failed renewal is ignored, as the first announce is. The timer does not keep the process alive. The claim's 15-minute life, the "stuck" rule (D168, D171) and every turn limit are unchanged.
+
+**Every caller that announces busy, and the decision.**
+
+| Caller | Longest turn | Decision |
+|---|---|---|
+| `openduet/task-threads.ts`, a task thread's turn | 25 minutes (D352) | Renews. |
+| `agents/handoff-delivery.ts`, a forward hop (set through `agents/handoff-wiring.ts`) | 25 minutes (`HOP_CAP_MS`, D170) | Renews. A backwards hop does not announce at all: the runtime's thread lock lights it. |
+| `openduet/channels.ts`, the hello turn of a new channel | 5 minutes (`TURN_LIMITS.turnTimeoutMs`) | Left as it is: it ends inside the claim. |
+| `signallingBusy` in `approvals/busy-runner.ts`, the continuation after Allow once | 5 minutes | Left as it is, same reason. |
+| `index.ts`, a delivery-triggered turn (`approvalContinuationRunner`) | 5 minutes | Left as it is, same reason. |
+| `index.ts`, `onRunBusy` for a run the browser starts | Held by the runtime's thread lock, which it renews | Not touched. |
+
+**Tests.** `server/tests/openduet-task-turn.test.ts`, with fake timers and a fake `signalBusy`: a 24-minute turn is renewed before 15 minutes and cleared at the end; a turn that throws clears the claim and stops renewing; a short turn announces once and clears once. `server/tests/agent-handoff-delivery.test.ts`: a hop longer than 15 minutes renews and stops at the end.
+- Before: the three new task-turn tests, two fail (renewal, throw), the short one passes; the new hop test fails.
+- After: the three files `openduet-task-turn`, `agent-handoff-delivery`, `busy-runner` 56 pass, 0 fail.
+- Whole server suite: see the pull request.
+
+**Limits.** A turn that outlives the claim for another reason, or a renewal that fails for a long time, still lapses after 15 minutes. The renewal interval (5 minutes) is a constant, not a setting. Not run on a real 25-minute turn.
