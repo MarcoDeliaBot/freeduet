@@ -1258,8 +1258,7 @@ describe("Cam, the video maker", () => {
     const shipped = new Map(
       tenantPackage.skills.map((skill) => [skill.slug, skill]),
     );
-    // The loader expands ${NAME} over the whole file and throws on one that is unset, so a body that
-    // carries one cannot be shipped: read the file as written.
+    // The loader does not expand skills.yaml (D342); the file is read as written here too.
     const written = new Map(
       (
         parse(await readFile(skillsFile, "utf8")) as {

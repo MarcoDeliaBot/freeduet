@@ -801,12 +801,17 @@ export async function loadTenantPackage(
    * on loading. Missing is a deployment with no skills of its own; present and malformed is still
    * refused.
    */
-  const skills = await readFile(join(sourcePath, "skills.yaml"), "utf8")
-    .then((file) => expandEnvironment(file, "skills.yaml"))
-    .catch((error: NodeJS.ErrnoException) => {
+  /*
+   * NOT expanded (D342). A skill body is text a model reads, and it never needs a value from the
+   * environment. Expanding it would throw on a `${` in a third-party body, and worse, would replace
+   * a name that IS set (an API key, a database URL) with its value and send that to a model.
+   */
+  const skills = await readFile(join(sourcePath, "skills.yaml"), "utf8").catch(
+    (error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return "";
       throw error;
-    });
+    },
+  );
   const agentFiles = await readAgentFiles(sourcePath);
   const tenantPackage = validateTenantPackage({
     brand,
