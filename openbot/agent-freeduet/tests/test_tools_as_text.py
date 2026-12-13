@@ -283,3 +283,46 @@ def test_d344_a_same_line_call_moves_to_the_next_engine(client, fake_cli, tmp_pa
     team.gateways["gw2"].plan([{"text": "Done."}])
     text = said(posted(client, team))
     assert "<tool_call" not in text and "mcp__freeduet__offer_file" not in text and text.endswith("Done.")
+
+
+# D349: a complete block in the MIDDLE of a message (ids and URL made up).
+D349_LIVE = (
+    "The exact search gave no results, but it suggests a name. I try variants and another engine ...\n\n"
+    '<tool_call id="call-0000aaaa-1111" name="mcp__freeduet__computer_navigate">{"url": "https://example.com/?q=demo"} </tool_call>\n\n'
+    "**Outcome**\nDone: searched.\nProof: three results found."
+)
+D349_POSITIVE = [
+    D349_LIVE,
+    'Ok.\n<function_call name="mcp__freeduet__computer_navigate">{"url": "https://example.com"}</function_call>\nDone, all good.',
+    'Fine <tool_call name="gmail_search_messages">[{"q": "x"}]</tool_call> and then more words.',
+    'Go. <|tool_call|>{"name": "computer_navigate", "arguments": {"url": "https://example.com"}}<|tool_call_end|> Result: ok.',
+]
+D349_NEGATIVE = [
+    "A <tool_call> tag is used by some models, and so is </tool_call> to close it. More words follow.",
+    'Example:\n```\n<tool_call name="mcp__a__b">{"a": 1}</tool_call>\n```\nThat was the sample, and more.',
+    'Example:\n```xml\nText <tool_call name="mcp__a__b">{"a": 1}</tool_call>\n```\nDone.\n```\nsecond fence',
+    'Write `<tool_call name="mcp__a__b">{"a": 1}</tool_call>` to call it, then wait. More words.',
+    'Text <tool_call>{"a": 1}</tool_call> without a name, and more words.',
+    'Text <tool_call name="mcp__a__b">no json here</tool_call> and more words.',
+    'Text <tool_call name="search">{"a": 1}</tool_call> a name of one plain word, and more.',
+    'Text <tool_call name="mcp__a__b">{"a": 1} never closed, and more words.',
+]
+
+
+@pytest.mark.parametrize("text", D349_POSITIVE)
+def test_d349_a_complete_block_in_the_middle_is_recognised(text):
+    assert looks_like_tool_call_text(text)
+
+
+@pytest.mark.parametrize("text", D349_NEGATIVE)
+def test_d349_prose_code_and_incomplete_blocks_are_not_calls(text):
+    assert not looks_like_tool_call_text(text)
+
+
+def test_d349_a_mid_message_call_moves_to_the_next_engine(client, fake_cli, tmp_path, monkeypatch):
+    team = three(tmp_path, monkeypatch)
+    fake_cli.plan([LIMIT])
+    team.gw.plan([{"text": D349_LIVE}])
+    team.gateways["gw2"].plan([{"text": "Done."}])
+    text = said(posted(client, team))
+    assert "<tool_call" not in text and "computer_navigate" not in text and "Proof" not in text and text.endswith("Done.")

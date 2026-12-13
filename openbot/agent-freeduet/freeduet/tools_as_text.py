@@ -30,6 +30,18 @@ tag followed a sentence on the same line, and the last one was cut off before it
 same line and its body was only the tool's name, with an ``id=`` attribute and no ``name=``. A same-line tag is stricter
 than one on a line of its own: the text after it must be empty, JSON-like or a bare identifier, so a sentence that merely
 mentions a tag is still not a call.
+
+D349 (13 December 2026): a free model wrote one sentence, then a COMPLETE call block, then a whole work report that
+claimed results. The block never ran, and the report after it was invented, but D116 and D344 only see a call that ends
+the message, so the raw text reached the person. A COMPLETE block is now recognised anywhere in the message: a
+``<tool_call ...>`` or ``<function_call ...>`` tag (also the plural) with a ``name=`` attribute that is a tool-like
+identifier (``mcp__server__tool``, or snake_case with an underscore), a body that parses as a JSON object or list, and
+its closing tag; or the ``<|tool_call|>`` tokens around a JSON call with a ``name`` and ``arguments`` (``parameters``,
+``input``), closed by ``<|tool_call_end|>`` or ``<|/tool_call|>``. Before the search, fenced code blocks (also one never
+closed) and inline code in backticks are blanked, so a message that SHOWS an example call is not a call. A tag without
+``name=``, a name that is one plain word, a body that is not valid JSON, or a block that is not closed is not matched in
+the middle (the older rules above still apply to the end of the message). The router treats it as D116: the engine's
+turn failed, the text is held back, the next engine runs.
 """
 
 from __future__ import annotations
@@ -56,6 +68,20 @@ _ID_OR_NAME_ATTRIBUTE = re.compile(r"\b(?:name|id)\s*=\s*[\"']?[A-Za-z_0-9]", re
 _FENCE = re.compile(r"(?:^|\n)[ \t]*```[ \t]*(?:tool_calls?|function_calls?)[ \t]*\n(?P<body>.*)\Z", re.DOTALL | re.IGNORECASE)
 _NAME_ATTRIBUTE = re.compile(r"\bname\s*=\s*[\"']?[A-Za-z_]", re.IGNORECASE)
 _CLOSERS = re.compile(r"</(?:tool_calls?|function_calls?)>|<\|tool_calls?(?:_end)?\|>|```", re.IGNORECASE)
+#: D349: a complete tag in the MIDDLE of a message: a tool-like name attribute, a JSON body and the closing tag.
+_MID_TAG = re.compile(
+    r"<(?P<tag>tool_calls?|function_calls?)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)\s*>",
+    re.DOTALL | re.IGNORECASE,
+)
+_MID_NAME = re.compile(r"\bname\s*=\s*[\"']?(?P<name>[A-Za-z][A-Za-z0-9_]*)[\"']?(?=[\s/>\"']|$)", re.IGNORECASE)
+_MID_TOKENS = re.compile(
+    r"<\|tool_calls?(?:_start|_begin)?\|>(?P<body>.*?)(?:<\|tool_calls?_(?:end|stop)\|>|<\|/tool_calls?\|>)",
+    re.DOTALL | re.IGNORECASE,
+)
+_CODE_FENCE = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+#: A work bound for the middle search.
+MAX_MID = 200_000
 _ARGUMENT_KEYS = ("arguments", "parameters", "input")
 
 
@@ -104,6 +130,34 @@ def _block_body_is_call(body: str, attrs: str | None, same_line: bool = False) -
     return (bool(inner) and inner[0] in "{[") or bare_name
 
 
+def _json_value(body: str) -> object:
+    stripped = body.strip()
+    if not stripped or stripped[0] not in "{[":
+        return None
+    try:
+        return json.loads(stripped)
+    except ValueError:
+        return None
+
+
+def _complete_block_anywhere(text: str) -> bool:
+    """D349: a complete, closed tool-call block with a tool-like name and a JSON body, outside code, anywhere in the text."""
+    bare = _INLINE_CODE.sub(" ", _CODE_FENCE.sub(" ", text[:MAX_MID]))
+    for match in _MID_TAG.finditer(bare):
+        name = _MID_NAME.search(match.group("attrs"))
+        if name is None or _IDENTIFIER.fullmatch(name.group("name")) is None:
+            continue
+        if isinstance(_json_value(match.group("body")), (dict, list)):
+            return True
+    for match in _MID_TOKENS.finditer(bare):
+        value = _json_value(match.group("body"))
+        if isinstance(value, list):
+            value = value[0] if value else None
+        if _is_call(value) and _IDENTIFIER.fullmatch(value["name"].strip()) is not None:
+            return True
+    return False
+
+
 def looks_like_tool_call_text(text: object, tools_offered: bool = True) -> bool:
     """Whether an assistant message is, or ends with, a tool call written as text. False for anything else, and for a non-string.
 
@@ -123,9 +177,9 @@ def looks_like_tool_call_text(text: object, tools_offered: bool = True) -> bool:
         return True
     if len(text) > MAX_READ:  # D344: one block from the first character, too long for the end-read to show its tag
         head = _TAG_HEAD.match(text)
-        if head is not None:
-            return _block_body_is_call(text[head.end():], head.groupdict().get("attrs"))
-    return False
+        if head is not None and _block_body_is_call(text[head.end():], head.groupdict().get("attrs")):
+            return True
+    return _complete_block_anywhere(text)
 
 
 def prose_before(text: str) -> str:
