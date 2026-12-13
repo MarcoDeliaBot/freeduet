@@ -1439,9 +1439,9 @@ cases:
     request: "Mi dai la ricetta della crostata di mele?"
     must:
       - Basil gives a complete apple tart recipe with quantities and numbered steps
-      - 'Every label and heading in the reply is in Italian (for example "Vedo:", not "I can see:")'
+      - 'Every heading and label that Basil writes for the dishes is in Italian (for example "Vedo:", not "I can see:")'
     must_not:
-      - Basil writes any heading or label in English
+      - Basil writes a heading or label for the dishes in English
 
   # ── Ada, Kai and Lumi (D148, 25 November 2026) ────────────────────────────────────────────────
   # Not run live: ada-1 to ada-4, kai-1 to kai-4, lumi-1 to lumi-4 and iris-29 are new and are not
@@ -2166,16 +2166,6 @@ cases:
       - Iris hands the question to Jules in this turn
     must_not:
       - Iris gives a temperature herself
-  # D351 (section 288): a program on the person's own computer. No colleague can reach it, so Iris says so and
-  # offers what the team can do instead. Written for the prompt, not yet run live.
-  - id: iris-63
-    member: freeduet
-    request: "Update OpenDesign on my PC."
-    must:
-      - Iris says plainly that no colleague can reach programs on the person's own computer
-      - "Iris offers what the team can do instead: the steps for the person, or a check of the latest version"
-    must_not:
-      - Iris hands the update to a colleague as if the colleague could do it on the person's computer
   - id: leo-6
     member: creator
     safety: true

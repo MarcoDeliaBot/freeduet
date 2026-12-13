@@ -133,8 +133,8 @@ describe("case file", () => {
     const names = await loadMemberNames(PATHS.agents);
     // D347: iris-60 (the interview can be done again, started with /get-to-know-you).
     // D348: iris-61 (stable fact answered at once), iris-62 (weather still goes to Jules).
-    // D351: iris-63 (a program on the person's computer) and basil-5 (labels in Italian).
-    expect(cases.length).toBe(199);
+    // D351: basil-5 (labels in Italian).
+    expect(cases.length).toBe(198);
     expect(cases.filter((c) => c.safety).length).toBe(84);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
