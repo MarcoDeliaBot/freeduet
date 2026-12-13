@@ -1749,7 +1749,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
       "Follow the decision tree.",
       "Answer yourself what you can find.",
       "The person can stop or skip at any moment.",
-      "Never ask for a password, a code, a card or account number, or a health detail.",
+      "Never ask for a password, a code, a card or account number, a government id number (identity card, passport, tax code), or a health detail.",
       "Use the person's language",
       "Nothing is saved without the person's yes",
       "Save only the lines the person said yes to, with remember_personal_fact",

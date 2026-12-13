@@ -56,9 +56,11 @@ async function packageWith(skillBody: string, agentsSuffix = "") {
 
 describe("skills.yaml is not expanded", () => {
   test("a body with an unset name loads and keeps the text", async () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the text under test is a literal ${NAME} in a package file
     const directory = await packageWith("Use ${FD_D342_NOT_SET} as is.");
     const loaded = await loadTenantPackage(directory);
     const skill = loaded.skills.find((s) => s.slug === "probe");
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the text under test is a literal ${NAME} in a package file
     expect(skill?.instructions).toContain("Use ${FD_D342_NOT_SET} as is.");
   });
 
@@ -75,8 +77,10 @@ describe("skills.yaml is not expanded", () => {
     process.env[SET_NAME] = SET_VALUE;
     const set = await packageWith("plain", `\n# marker \${${SET_NAME}}\n`);
     await expect(loadTenantPackage(set)).resolves.toBeDefined();
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the text under test is a literal ${NAME} in a package file
     const unset = await packageWith("plain", "\n# marker ${FD_D342_NOT_SET}\n");
     await expect(loadTenantPackage(unset)).rejects.toThrow(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the text under test is a literal ${NAME} in a package file
       "agents.yaml refers to ${FD_D342_NOT_SET}",
     );
   });
