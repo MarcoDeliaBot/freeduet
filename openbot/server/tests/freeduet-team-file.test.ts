@@ -68,7 +68,8 @@ async function packageWith(
     channels: await read("channels.yaml"),
     model: await read("model.yaml"),
     knowledge: await read("knowledge.yaml"),
-    skills: await read("skills.yaml"),
+    // D342: the loader reads skills.yaml as written, and so does this copy of it.
+    skills: await readFile(join(packageDirectory, "skills.yaml"), "utf8"),
     agentFiles: [],
     themeCss: "",
   });

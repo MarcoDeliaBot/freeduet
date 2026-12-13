@@ -1003,6 +1003,7 @@ describe("Mark, the marketer", () => {
       "inkscape-cli",
       "review-animations",
       "break-ui",
+      "animation-performance",
     ]);
     expect(
       tenantPackage.agents
@@ -1258,8 +1259,7 @@ describe("Cam, the video maker", () => {
     const shipped = new Map(
       tenantPackage.skills.map((skill) => [skill.slug, skill]),
     );
-    // The loader expands ${NAME} over the whole file and throws on one that is unset, so a body that
-    // carries one cannot be shipped: read the file as written.
+    // The loader does not expand skills.yaml (D342); the file is read as written here too.
     const written = new Map(
       (
         parse(await readFile(skillsFile, "utf8")) as {
@@ -1488,18 +1488,24 @@ const D341_GRANTS: Record<string, string[]> = {
   webdev: [
     "review-animations",
     "break-ui",
+    "animation-performance",
     "test-driven-development",
     "verification-before-completion",
+    "systematic-debugging",
+    "prototype",
     "ponytail",
   ],
   gamedev: [
     "review-animations",
     "break-ui",
+    "animation-performance",
     "test-driven-development",
     "verification-before-completion",
+    "systematic-debugging",
+    "prototype",
     "ponytail",
   ],
-  designer: ["review-animations", "break-ui"],
+  designer: ["review-animations", "break-ui", "animation-performance"],
 };
 
 describe("Ada, Kai and Lumi (D148)", () => {
@@ -1691,8 +1697,13 @@ describe("Ada, Kai and Lumi (D148)", () => {
     const expected: Record<string, string[]> = {
       "review-animations": named,
       "break-ui": named,
+      // D342
+      "animation-performance": named,
       "test-driven-development": both,
       "verification-before-completion": both,
+      "systematic-debugging": both,
+      prototype: both,
+      "get-to-know-you": ["freeduet"],
       ponytail: both,
     };
     for (const [slug, ids] of Object.entries(expected)) {
@@ -1700,21 +1711,84 @@ describe("Ada, Kai and Lumi (D148)", () => {
       const shipped = tenantPackage.skills.find((skill) => skill.slug === slug);
       expect(shipped?.tools).toEqual([]);
       expect(shipped?.summary.length ?? 999).toBeLessThanOrEqual(112);
-      expect(
-        written.find((skill) => skill.slug === slug)?.instructions,
-      ).not.toContain(PLACEHOLDER_START);
+      const body = written.find((skill) => skill.slug === slug)?.instructions;
+      if (["systematic-debugging", "animation-performance"].includes(slug)) {
+        // D342: the upstream bodies carry code examples with a ${...} form. skills.yaml is not
+        // expanded, so it ships as written, and what the loader returns is the file's text.
+        expect(body).toContain(PLACEHOLDER_START);
+        expect(shipped?.instructions).toBe(body);
+      } else {
+        expect(body).not.toContain(PLACEHOLDER_START);
+      }
     }
-    // Left out on purpose (docs/M1_PLAN.md section 278): nobody holds them.
+    // Left out on purpose (docs/M1_PLAN.md sections 278 and 279): nobody holds them. grill-me and the upstream prototype stay out; our own prototype and get-to-know-you (D342) are granted above.
     for (const slug of [
       "improve-animations",
       "learn-taste",
-      "animation-performance",
-      "systematic-debugging",
       "writing-plans",
       "grill-me",
-      "prototype",
     ])
       expect({ slug, ids: holders(slug) }).toEqual({ slug, ids: [] });
+  });
+
+  test("D342: Iris's get-to-know-you skill is written whole, keeps the rules the maintainer asked for and names only tools she holds", async () => {
+    const written = (
+      parse(await readFile(skillsFile, "utf8")) as {
+        skills: { slug: string; instructions: string }[];
+      }
+    ).skills;
+    const text = (
+      written.find((skill) => skill.slug === "get-to-know-you")?.instructions ??
+      ""
+    ).replace(/\s+/g, " ");
+    // Not simplified: the maintainer asked for a long, thorough interview.
+    expect(text.length).toBeGreaterThan(7000);
+    for (const sentence of [
+      "One question at a time.",
+      "Each question comes with your recommended answer and why.",
+      "Follow the decision tree.",
+      "Answer yourself what you can find.",
+      "The person can stop or skip at any moment.",
+      "Never ask for a password, a code, a card or account number, a government id number (identity card, passport, tax code), or a health detail.",
+      "Use the person's language",
+      "Nothing is saved without the person's yes",
+      "Save only the lines the person said yes to, with remember_personal_fact",
+      "recall_personal_memory",
+      "forget_personal_memory",
+      "Use 1: getting to know the person",
+      "Use 2: before a large goal or project",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    // Only the memory tools the server gives every run (server/src/memory/tools.ts) are named.
+    const named = new Set(text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []);
+    expect([...named].sort()).toEqual([
+      "forget_personal_memory",
+      "recall_personal_memory",
+      "remember_personal_fact",
+    ]);
+    expect(text).not.toContain("\u2014");
+  });
+
+  test("D342: prototype never commits, pushes or publishes, and offers a file only on request", async () => {
+    const written = (
+      parse(await readFile(skillsFile, "utf8")) as {
+        skills: { slug: string; instructions: string }[];
+      }
+    ).skills;
+    const text = (
+      written.find((skill) => skill.slug === "prototype")?.instructions ?? ""
+    ).replace(/\s+/g, " ");
+    expect(text).toContain(
+      "Never commit it, push it, open an issue or a pull request for it, or publish or deploy it",
+    );
+    expect(text).toContain(
+      "Never offer the file to the person on your own. Call offer_file",
+    );
+    expect(text).toContain("only when the person asks to see it");
+    expect(text).not.toContain("\u2014");
   });
 
   test("a skill that mentions a store, a deploy or a signing key says that it waits for the person", async () => {
