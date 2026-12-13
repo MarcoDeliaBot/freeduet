@@ -15,9 +15,21 @@ is not one. The shapes:
 * ``<tool_call ...>`` and ``<function_call ...>`` (also ``<tool_calls>``, ``<function_calls>``), with or without the
   closing tag, when the tag has a ``name=`` attribute or its body starts with ``{`` or ``[``;
 * ``<|tool_call|>`` and ``<|tool_call_start|>`` (the special tokens of a few small models), likewise;
+* (D344) the same tags when they start on the SAME line after sentence-ending punctuation (``. ``, ``.``, ``: ``,
+  ``! ``, ``? ``) and run to the end of the message, and a tag cut off in the middle of its opening (no ``>``);
+* (D344) a tag with an ``id=`` or ``name=`` attribute whose body is only a tool identifier (``mcp__server__tool``, or one
+  word in snake_case), optionally followed by JSON;
 * a fenced block opened with ```tool_call (or ```tool_calls, ```function_call) that runs to the end;
 * (only when the turn offered tools) the whole message being one JSON object, or a list of them, with a ``name`` and ``arguments`` (or ``parameters``,
   or ``input``).
+
+D344 (12 December 2026): a read of the maintainer's own runs found four endings that D116 missed, and the router then
+passed the raw text to the person. (1) A message of more than ``MAX_READ`` characters that is one block from its first
+character: only the end was read, so the tag was never seen; the start of the message is now also tried. (2) and (3) The
+tag followed a sentence on the same line, and the last one was cut off before its ``>``. (4) The tag followed prose on the
+same line and its body was only the tool's name, with an ``id=`` attribute and no ``name=``. A same-line tag is stricter
+than one on a line of its own: the text after it must be empty, JSON-like or a bare identifier, so a sentence that merely
+mentions a tag is still not a call.
 """
 
 from __future__ import annotations
@@ -32,11 +44,15 @@ NOTE = TOOLS_AS_TEXT
 #: A work bound: a longer message is read at its end only, where a block that "ends the message" would start.
 MAX_READ = 20_000
 
+_OPEN = r"(?:<(?:tool_calls?|function_calls?)\b(?P<attrs>[^>]*)(?:>|\Z)|<\|tool_calls?(?:_start|_begin)?\|>)"
 _TAG = re.compile(
-    r"(?:^|\n)[ \t]*(?:<(?:tool_calls?|function_calls?)\b(?P<attrs>[^>]*)>|<\|tool_calls?(?:_start|_begin)?\|>)"
-    r"(?P<body>.*)\Z",
+    r"(?:^|\n|(?P<same>(?<=[.!?:\u2026])))[ \t]*" + _OPEN + r"(?P<body>.*)\Z",
     re.DOTALL | re.IGNORECASE,
 )
+#: D344: a message that is one block from its first character, longer than MAX_READ (the end alone does not show the tag).
+_TAG_HEAD = re.compile(r"\A[ \t]*" + _OPEN, re.IGNORECASE)
+_IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:_+[A-Za-z0-9]+)+")  # mcp__server__tool, or snake_case with an underscore
+_ID_OR_NAME_ATTRIBUTE = re.compile(r"\b(?:name|id)\s*=\s*[\"']?[A-Za-z_0-9]", re.IGNORECASE)
 _FENCE = re.compile(r"(?:^|\n)[ \t]*```[ \t]*(?:tool_calls?|function_calls?)[ \t]*\n(?P<body>.*)\Z", re.DOTALL | re.IGNORECASE)
 _NAME_ATTRIBUTE = re.compile(r"\bname\s*=\s*[\"']?[A-Za-z_]", re.IGNORECASE)
 _CLOSERS = re.compile(r"</(?:tool_calls?|function_calls?)>|<\|tool_calls?(?:_end)?\|>|```", re.IGNORECASE)
@@ -70,16 +86,22 @@ def _json_call(text: str) -> bool:
     return _is_call(value)
 
 
-def _block_body_is_call(body: str, attrs: str | None) -> bool:
+def _block_body_is_call(body: str, attrs: str | None, same_line: bool = False) -> bool:
     """A tag or fence counts only with a name attribute, or a body that is JSON-like, and nothing of prose after the block."""
     closer = _CLOSERS.search(body)
     if closer is not None and body[closer.end():].strip():
         return False  # prose after the block: the message does not END with it
     inner = _CLOSERS.sub("", body).strip()
     named = attrs is not None and _NAME_ATTRIBUTE.search(attrs) is not None
+    identified = attrs is not None and _ID_OR_NAME_ATTRIBUTE.search(attrs) is not None
+    bare_name = identified and (m := _IDENTIFIER.match(inner)) is not None and (
+        not inner[m.end():].strip() or inner[m.end():].lstrip()[:1] in ("{", "[")
+    )
+    if same_line:  # after prose on the same line: the rest must look like a call, not like more prose
+        return (named or identified) and (not inner or inner[0] in "{[" or bare_name)
     if named:
         return True
-    return bool(inner) and inner[0] in "{["
+    return (bool(inner) and inner[0] in "{[") or bare_name
 
 
 def looks_like_tool_call_text(text: object, tools_offered: bool = True) -> bool:
@@ -97,7 +119,13 @@ def looks_like_tool_call_text(text: object, tools_offered: bool = True) -> bool:
     if match is not None and _block_body_is_call(match.group("body"), None):
         return True
     match = _TAG.search(read)
-    return match is not None and _block_body_is_call(match.group("body"), match.group("attrs"))
+    if match is not None and _block_body_is_call(match.group("body"), match.group("attrs"), match.group("same") is not None):
+        return True
+    if len(text) > MAX_READ:  # D344: one block from the first character, too long for the end-read to show its tag
+        head = _TAG_HEAD.match(text)
+        if head is not None:
+            return _block_body_is_call(text[head.end():], head.groupdict().get("attrs"))
+    return False
 
 
 def prose_before(text: str) -> str:
