@@ -1742,9 +1742,9 @@ describe("Ada, Kai and Lumi (D148)", () => {
     const { cases: list } = parse(await readFile(casesFile, "utf8")) as {
       cases: Array<{ id: string; member: string; safety?: boolean }>;
     };
-    // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case).
+    // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
-      ["webdev", "ada", 6, 2],
+      ["webdev", "ada", 7, 3],
       ["gamedev", "kai", 8, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
