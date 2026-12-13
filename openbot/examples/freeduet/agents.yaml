@@ -258,6 +258,7 @@ agents:
       - research-public-web
       - check-delivery
       - long-goal
+      - get-to-know-you
 
   - id: creator
     name: Leo
@@ -1858,8 +1859,11 @@ agents:
       - web-release-check
       - review-animations
       - break-ui
+      - animation-performance
       - test-driven-development
       - verification-before-completion
+      - systematic-debugging
+      - prototype
       - ponytail
   - id: gamedev
     name: Kai
@@ -2002,8 +2006,11 @@ agents:
       - playable-check
       - review-animations
       - break-ui
+      - animation-performance
       - test-driven-development
       - verification-before-completion
+      - systematic-debugging
+      - prototype
       - ponytail
   - id: designer
     name: Lumi
@@ -2131,6 +2138,7 @@ agents:
       - inkscape-cli
       - review-animations
       - break-ui
+      - animation-performance
   - id: markets
     name: Dax
     title: Markets analyst
