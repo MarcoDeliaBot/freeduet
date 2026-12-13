@@ -6,6 +6,7 @@ import { frameMorningBrief } from "@openbot/shared/morning-brief";
 import { frameTaskBrief } from "@openbot/shared/task-brief";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { ThreadLockBusyError } from "@openbot/toolkit/lease";
+import { TURN_LIMITS } from "@openbot/toolkit/limits";
 import type { TurnRunner } from "@openbot/toolkit/run-turn";
 import { plainFailure, taskStatus } from "../src/openduet/task-store";
 import {
@@ -87,6 +88,22 @@ describe("a task's turn", () => {
       { text: "Here are your notes.", agentId: "openduet", id: "task-1:reply" },
     ]);
     expect(turn.busy).toEqual([true, false]);
+  });
+
+  test("may run as long as a hand-off may, 25 minutes, not the routine's five (D352)", async () => {
+    const asked: Parameters<TurnRunner>[0][] = [];
+    const turn = turnWith(async (input) => {
+      asked.push(input);
+      return { replyText: "Here are your notes." };
+    });
+    await turn.start();
+    expect(asked[0]?.turnTimeoutMs).toBe(TURN_LIMITS.taskTurnTimeoutMs);
+    expect(TURN_LIMITS.taskTurnTimeoutMs).toBe(25 * 60_000);
+    expect(TURN_LIMITS.taskTurnTimeoutMs).toBeGreaterThan(
+      TURN_LIMITS.turnTimeoutMs,
+    );
+    // The routine's own limit stays five minutes.
+    expect(TURN_LIMITS.turnTimeoutMs).toBe(5 * 60_000);
   });
 
   test("records a long reply by how it ends, its next step, not how it starts", async () => {
