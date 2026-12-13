@@ -5860,3 +5860,13 @@ The cases use the existing hard checks unchanged: the approval gate (a gated cal
 **Built so far.** The prompt paragraph, the skill part and case `iris-60`, with the pins and the generated counts above. The package and team tests and the team evals pass in CI (counts in the pull request).
 
 **Not verified.** Not run live. Whether Iris holds to the one-line pointer and asks no interview question at once depends on a live run of `iris-60`. Whether the skill's update branch works depends on what `recall_personal_memory` returns in a live session. Nothing in this section changes an approval, a tool or stored data: forgetting and saving still need the person's yes, as before.
+
+## 285. Iris answers stable general knowledge herself, labelled (D348)
+
+| # | Decision | Why and limits |
+|---|---|---|
+| D348 | **Iris answers a question of stable general knowledge herself, at once.** Who said a famous line, a well-known date or event, a definition, how something works, the author of a book or film: one or two lines, with a few words saying it is from her own knowledge and not checked ("a memoria, non verificato"), and an offer in the same line that Jules can check it with a source. What changes or is local (weather, news, prices, hours, addresses, schedules, availability) still goes to Jules as in D122. When she is not sure of a stable fact she says so and hands it to Jules; she never invents a source. Only the paragraph "Before you say you cannot" of her prompt changed. No tool, approval or other member changed. | On 13 December 2026, in a live run, the person asked Iris who said a famous film line. She sent it to Jules and said she would report nothing from memory; after more than nine minutes there was still no answer. The paragraph told her to send every quick fact to Jules and never said she may answer a stable fact. Limit: an answer from memory can be wrong; the label and the offer to check are the guard. Eval cases iris-61 (stable fact answered, labelled) and iris-62 (weather still goes to Jules) are written for the prompt, not yet run live: run them in the team evals. |
+
+### Built so far
+
+Prompt paragraph changed, two eval cases added, counts updated. Tests run in CI order locally; the two new cases are not run live.
