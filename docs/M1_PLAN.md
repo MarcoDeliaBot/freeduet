@@ -5950,7 +5950,7 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 
 **Why.** D352 lets a task turn run 25 minutes. The channel's busy claim, which the app's "working" indicator and the work-status strip read, lives 15 minutes (`BUSY_CLAIM_MS`) and was written once, before the turn. So in the last ten minutes of a long turn the indicator said nobody was working while the member was. A hop may also run 25 minutes (D170), with the same gap.
 
-**What.** `renewBusy` in `approvals/busy-runner.ts` writes the busy claim again every 5 minutes, well inside the 15, until it is stopped. The caller stops it in its `finally`, before it clears the claim, so it stops however the turn ends. A failed renewal is ignored, as the first announce is. The timer does not keep the process alive. The claim's 15-minute life, the "stuck" rule (D168, D171) and every turn limit are unchanged.
+**What.** `renewBusy` in `approvals/busy-runner.ts` writes the busy claim again every 5 minutes, well inside the 15, until it is stopped. The caller stops it in its `finally`, before it clears the claim, so it stops however the turn ends. A failed renewal is ignored, as the first announce is. The timer does not keep the process alive. The stop function is async and waits for a renewal already under way, so a slow renewal cannot land after the caller clears the claim and show "working" when nobody is. The claim's 15-minute life, the "stuck" rule (D168, D171) and every turn limit are unchanged.
 
 **Every caller that announces busy, and the decision.**
 

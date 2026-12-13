@@ -277,7 +277,7 @@ export function createTaskTurn(deps: {
       }
       await record(error.message, scope.agentId, `${input.runId}:waiting`);
     } finally {
-      stopRenewing();
+      await stopRenewing();
       await deps.channels
         .signalBusy(scope.threadId, false, input.runId)
         .catch(() => {});

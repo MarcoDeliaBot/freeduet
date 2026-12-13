@@ -469,7 +469,7 @@ export function createHandoffDelivery(options: {
                 busy: true,
               }),
             )
-          : () => {};
+          : async () => {};
       try {
         /*
          * D176: what the addressed Bot is shown beforehand.
@@ -752,7 +752,7 @@ export function createHandoffDelivery(options: {
             .catch(() => {});
         }
       } finally {
-        stopRenewing();
+        await stopRenewing();
         if (lightsAskingChannel) {
           workNotes.end(handoffNoteKey(work));
           boards?.close(handoffNoteKey(work));

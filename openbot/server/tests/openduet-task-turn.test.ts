@@ -394,6 +394,42 @@ describe("a long task turn keeps the working indicator on (D353)", () => {
     }
   });
 
+  test("a renewal still under way when the turn ends cannot land after the clear", async () => {
+    jest.useFakeTimers();
+    try {
+      const writes: boolean[] = [];
+      let release: () => void = () => {};
+      let finish: (value: { replyText: string }) => void = () => {};
+      const run = createTaskTurn({
+        channels: {
+          recordActivity: async () => {},
+          signalBusy: async (_threadId, value) => {
+            if (value && writes.length === 1)
+              await new Promise<void>((resolve) => (release = resolve));
+            writes.push(value);
+          },
+        },
+        actorFor: async (id) => ({ id, role: "user" }),
+        runTurn: () => new Promise((resolve) => (finish = resolve)),
+      });
+      const done = run(SCOPE, {
+        runId: "task-1",
+        text: frameTaskBrief(ASK),
+        signal: new AbortController().signal,
+        final: false,
+      });
+      await advance(6 * MIN);
+      // The renewal at 5 minutes has started and not yet written.
+      finish({ replyText: "Done." });
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      release();
+      await done;
+      expect(writes).toEqual([true, true, false]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test("a short turn announces busy once and idle once, nothing extra", async () => {
     const turn = turnWith(async () => ({ replyText: "Quick." }));
     await turn.start();
