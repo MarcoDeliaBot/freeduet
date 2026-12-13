@@ -5753,6 +5753,7 @@ Run live on 12 December 2026 from 08:54 at dd3f04d2, one run per case (run-20261
 **Built so far.** `plugin-store/mail-rules.ts`; `tests/mail-rules-job.integration.test.ts` (two new tests, one changed: three fail on main, all pass after).
 
 **Not verified.** Not run against a real Gmail: the kind of a tool answer is read from the fixed sentences of the transports. The cause of Gmail's slow answers is still open until the trail shows the real reasons for a few days.
+
 ## 278. Text-only skills for Lumi, Ada and Kai, and Mark's marketing skills at version 2.0 (D341)
 
 **D341. Why.** The maintainer ordered on 13 December 2026, 00:37: "per me le skill le puoi già installare tutte". The skills he had confirmed (ROADMAP rows 271 and 273 and the entry "More skills checked (12 December 2026)") are built in one pass. Only skills whose upstream body does not tell the member to do something FreeDuet forbids or cannot do are added; the others are left out, not edited.
