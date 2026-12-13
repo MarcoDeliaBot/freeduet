@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, jest, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -339,5 +339,100 @@ describe(DEV_FAIL_TASKS_WHILE, () => {
       "/tmp/fail",
     );
     expect(devFailTasksWhile({ [DEV_FAIL_TASKS_WHILE]: " " })).toBeUndefined();
+  });
+});
+
+describe("a long task turn keeps the working indicator on (D353)", () => {
+  const MIN = 60_000;
+  // Bun has no async advance: step the fake clock a minute at a time and let promises settle.
+  const advance = async (ms: number) => {
+    for (let left = ms; left > 0; left -= MIN) {
+      jest.advanceTimersByTime(Math.min(MIN, left));
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    }
+  };
+
+  test("renews the busy claim before its 15 minutes run out, and clears it at the end", async () => {
+    jest.useFakeTimers();
+    try {
+      let finish: (value: { replyText: string }) => void = () => {};
+      const turn = turnWith(() => new Promise((resolve) => (finish = resolve)));
+      const done = turn.start();
+      await advance(14 * MIN);
+      // First announce at 0, renewals at 5 and 10 minutes: the claim written at 10 lasts to 25.
+      expect(turn.busy).toEqual([true, true, true]);
+      await advance(10 * MIN);
+      expect(turn.busy.every((v) => v)).toBe(true);
+      expect(turn.busy.length).toBeGreaterThanOrEqual(5);
+      finish({ replyText: "Done." });
+      await done;
+      expect(turn.busy.at(-1)).toBe(false);
+      const length = turn.busy.length;
+      await advance(30 * MIN);
+      expect(turn.busy).toHaveLength(length);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a turn that throws still clears the claim and stops renewing", async () => {
+    jest.useFakeTimers();
+    try {
+      let fail: (error: Error) => void = () => {};
+      const turn = turnWith(() => new Promise((_, reject) => (fail = reject)));
+      const done = turn.start().catch((error: Error) => error);
+      await advance(6 * MIN);
+      expect(turn.busy).toEqual([true, true]);
+      fail(new Error("model down"));
+      expect(await done).toBeInstanceOf(Error);
+      expect(turn.busy.at(-1)).toBe(false);
+      const length = turn.busy.length;
+      await advance(30 * MIN);
+      expect(turn.busy).toHaveLength(length);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a renewal still under way when the turn ends cannot land after the clear", async () => {
+    jest.useFakeTimers();
+    try {
+      const writes: boolean[] = [];
+      let release: () => void = () => {};
+      let finish: (value: { replyText: string }) => void = () => {};
+      const run = createTaskTurn({
+        channels: {
+          recordActivity: async () => {},
+          signalBusy: async (_threadId, value) => {
+            if (value && writes.length === 1)
+              await new Promise<void>((resolve) => (release = resolve));
+            writes.push(value);
+          },
+        },
+        actorFor: async (id) => ({ id, role: "user" }),
+        runTurn: () => new Promise((resolve) => (finish = resolve)),
+      });
+      const done = run(SCOPE, {
+        runId: "task-1",
+        text: frameTaskBrief(ASK),
+        signal: new AbortController().signal,
+        final: false,
+      });
+      await advance(6 * MIN);
+      // The renewal at 5 minutes has started and not yet written.
+      finish({ replyText: "Done." });
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      release();
+      await done;
+      expect(writes).toEqual([true, true, false]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a short turn announces busy once and idle once, nothing extra", async () => {
+    const turn = turnWith(async () => ({ replyText: "Quick." }));
+    await turn.start();
+    expect(turn.busy).toEqual([true, false]);
   });
 });

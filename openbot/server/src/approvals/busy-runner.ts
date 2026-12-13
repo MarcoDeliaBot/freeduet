@@ -23,3 +23,40 @@ export function signallingBusy(
     }
   };
 }
+
+/**
+ * How often a long turn says again that it is still working. The channel's busy claim lives 15
+ * minutes (`BUSY_CLAIM_MS` in `activity/activity.ts`) and a task turn or a hop may run 25, so the
+ * claim is written again well inside its life (D353).
+ */
+export const BUSY_RENEW_MS = 5 * 60_000;
+
+/**
+ * Announces busy again every `BUSY_RENEW_MS` until the returned function is called. The caller made
+ * the first announce; call the returned function in `finally` so the renewals stop however the turn
+ * ends, before the caller clears the claim. A failed renewal is ignored, as the first announce is,
+ * and the timer never keeps the process alive.
+ */
+export function renewBusy(
+  renew: () => Promise<void>,
+  everyMs: number = BUSY_RENEW_MS,
+): () => Promise<void> {
+  let stopped = false;
+  let inFlight: Promise<void> | undefined;
+  const timer = setInterval(() => {
+    if (stopped) return;
+    const pending = renew()
+      .catch(() => undefined)
+      .finally(() => {
+        if (inFlight === pending) inFlight = undefined;
+      });
+    inFlight = pending;
+  }, everyMs);
+  timer.unref?.();
+  // Waits for a renewal already under way, so it cannot land after the caller clears the claim.
+  return async () => {
+    stopped = true;
+    clearInterval(timer);
+    await inFlight?.catch(() => undefined);
+  };
+}

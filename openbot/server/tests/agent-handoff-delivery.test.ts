@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, jest, test } from "bun:test";
 import type { AbstractAgent, BaseEvent, Message } from "@ag-ui/client";
 import { LockLapsedError } from "@openbot/toolkit/lease";
 import { Observable } from "rxjs";
@@ -640,6 +640,59 @@ describe("the working indicator", () => {
       },
       { threadId: "thread-1", runId: busy[0]!.runId, busy: false },
     ]);
+  });
+
+  test("a hop longer than the claim's 15 minutes renews it, and stops at the end (D353)", async () => {
+    jest.useFakeTimers();
+    try {
+      const busy: boolean[] = [];
+      let end: () => void = () => {};
+      const deliver = createHandoffDelivery({
+        admission: serverTurnAdmission,
+        deadlineMs: 60 * 60_000,
+        capMs: 60 * 60_000,
+        agentFor: async () => stubAgent(),
+        history: async () => PRIOR,
+        newRunId: () => "run-2",
+        mintThreadId: () => "scratch-thread",
+        setBusy: async (input) => {
+          busy.push(input.busy);
+        },
+        lock: {
+          acquire: async () => ({ runId: "platform-run" }),
+          renew: async () => {},
+          release: async () => {},
+        },
+        runner: {
+          run: () =>
+            new Observable<BaseEvent>((subscriber) => {
+              end = () => {
+                for (const event of FINISHED) subscriber.next(event);
+                subscriber.complete();
+              };
+            }),
+        },
+      });
+      const done = deliver.deliver({
+        work: WORK,
+        message: "m",
+        shown: "s",
+        assertion: "s",
+      });
+      for (let minute = 0; minute < 14; minute++) {
+        jest.advanceTimersByTime(60_000);
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+      }
+      expect(busy).toEqual([true, true, true]);
+      end();
+      await done;
+      expect(busy.at(-1)).toBe(false);
+      const length = busy.length;
+      jest.advanceTimersByTime(30 * 60_000);
+      expect(busy).toHaveLength(length);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test("a backwards hop leaves the indicator to the runtime lock", async () => {

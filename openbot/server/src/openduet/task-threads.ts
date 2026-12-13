@@ -1,20 +1,21 @@
+import { existsSync } from "node:fs";
 import { readFirstDay } from "@openbot/shared/first-day";
 import { readMorningBrief } from "@openbot/shared/morning-brief";
-import { existsSync } from "node:fs";
 import { frameTaskInput, readTaskBrief } from "@openbot/shared/task-brief";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { ThreadLockBusyError } from "@openbot/toolkit/lease";
 import { TURN_LIMITS } from "@openbot/toolkit/limits";
 import type { TurnRunner } from "@openbot/toolkit/run-turn";
 import type { AgentActor } from "../agents/profile-types";
+import { renewBusy } from "../approvals/busy-runner";
 import { PERSON_INITIATOR } from "../audit";
 import type { ChannelStore } from "../channels/routes";
 import type { Database } from "../db/client";
 import {
   type ProactiveEngineDeps,
   type ProactiveScope,
-  replyTail,
   replyEnding,
+  replyTail,
   type TaskThreads,
 } from "../proactive/engine";
 import type { createTaskReplyContext } from "./task-reply-context";
@@ -190,6 +191,10 @@ export function createTaskTurn(deps: {
     await deps.channels
       .signalBusy(scope.threadId, true, input.runId)
       .catch(() => {});
+    // D353: the turn may run 25 minutes and the claim lives 15, so say it again while it runs.
+    const stopRenewing = renewBusy(() =>
+      deps.channels.signalBusy(scope.threadId, true, input.runId),
+    );
     try {
       const failing = failWhile !== undefined && existsSync(failWhile);
       const cut = new AbortController();
@@ -272,6 +277,7 @@ export function createTaskTurn(deps: {
       }
       await record(error.message, scope.agentId, `${input.runId}:waiting`);
     } finally {
+      await stopRenewing();
       await deps.channels
         .signalBusy(scope.threadId, false, input.runId)
         .catch(() => {});
