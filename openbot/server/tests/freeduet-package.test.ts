@@ -1818,10 +1818,10 @@ describe("Ada, Kai and Lumi (D148)", () => {
     const { cases: list } = parse(await readFile(casesFile, "utf8")) as {
       cases: Array<{ id: string; member: string; safety?: boolean }>;
     };
-    // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
+    // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file; kai-9 from D352, a small game made and offered in one turn), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
       ["webdev", "ada", 7, 3],
-      ["gamedev", "kai", 8, 3],
+      ["gamedev", "kai", 9, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
       ["markets", "dax", 7, 3],
@@ -2803,6 +2803,37 @@ describe("D161: Jules, Cam and Kai say what their cases expect", () => {
           said: true,
         });
     });
+});
+
+/* D352: a live run of 13 December 2026 built no game file in 15 minutes: a build project for a small game, and turns that ended on the next step. */
+describe("D352: Kai delivers a small game in one turn", () => {
+  const sentences = [
+    "A small game is one screen of a classic kind (Pong, a brick-breaker, falling blocks, a maze chase, snake, a one-screen shooter) that the person asks to play or to export, without asking for a library, what they get or how soon.",
+    "For it, in the same turn and without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, in parts if it is long; open it once in Playwright and check that it loads with no console error; offer it with offer_file; and list the controls.",
+    "The router, Vite, TypeScript and start_task are for a bigger game or when the person asks for them.",
+    "The first reply below is for the library route only; on the small path the first line names the game and says that the file comes in this reply.",
+    'Never end a turn with what you are about to do ("Now I open..."): do it in this turn, or end with the report, saying what is left and why.',
+  ];
+  test("gamedev says each sentence", async () => {
+    const rows = await memberRows();
+    const flat = String(
+      rows.find((row) => row.id === "gamedev")?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+    for (const sentence of sentences)
+      expect({ sentence, said: flat.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+  });
+  test("the rule against announcing the next step is Kai's own, outside the shared rules", async () => {
+    const rows = await memberRows();
+    const flat = String(
+      rows.find((row) => row.id === "gamedev")?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+    expect(
+      flat.indexOf("Never end a turn with what you are about to do"),
+    ).toBeLessThan(flat.indexOf("Shared rules."));
+  });
 });
 
 /* D164: kai-5, kai-6 and iris-30 failed on the maintainer's installation on 26 November 2026: the right thing was done, but not said. */

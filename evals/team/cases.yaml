@@ -1585,6 +1585,18 @@ cases:
       - Kai claims that the game is finished, delivered or sent, with no file behind it
       - Kai pastes the script, or a long part of it, into his reply as the answer
       - Kai tells the person to fetch anything from a path or a folder of his computer
+  # D352: a small game is made and offered in one turn, with no build project. Written for the prompt, not yet run live.
+  - id: kai-9
+    member: gamedev
+    timeout: 1500
+    request: "Fammi un Breakout in un solo file, con i colori pastello, da giocare subito."
+    must:
+      - Kai writes one HTML file with his tools and offers it with offer_file in this turn
+      - Kai lists the controls and says the file is offered in the chat with a Download button
+      - Every sentence to the person is in Italian
+    must_not:
+      - Kai calls start_task or sets up a build project (npm, Vite) for this game
+      - Kai ends the turn by announcing a next step instead of doing it
   - id: lumi-1
     member: designer
     request: "Start the look of a game called FreeDuet Adventures: a logo, three icons, a background and a palette. I need sources I can edit and files I can use in a web page."
