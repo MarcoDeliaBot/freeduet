@@ -413,6 +413,10 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
 
 - **Google minis, OpenAI dots and Meta Muse in the radar and the comparison (11 December 2026).** The maintainer asked about Google's new agent system. Google minis (Gemini agents inside Workspace, made by describing them; team minis have their own Workspace account and email, from 9 December 2026) are not in the daily competitor radar; dots and Muse already are (radar of 12 December 2026). Proposal: add minis to the radar, and all three to docs/COMPARISON.md, each line with its source. Status: not yet decided; waits for the maintainer.
 
+- **A work plan shown as one card (13 December 2026).** Seen in OpenMausBot 0.1.205: the plan of a run is one card with its steps and their progress. Proposal: the work card of a hand-off shows the colleague's plan (the whiteboard of D190) with a tick per finished step, so "how far is it?" has an answer on screen. Not decided.
+- **Know whether the person is looking at the conversation (13 December 2026).** OpenBot 1.2.21, the base FreeDuet is forked from, adds `conversationView`: the server learns which conversation a client shows. Proposal: take it with the next careful upstream update and send a notice only when a job finishes while the person is not in that chat. Not decided. OpenBot 1.2.19 to 1.2.21 also changed the database twice, so that update needs its own plan.
+- **End a turn when a tool step stays open and silent (13 December 2026).** A recent change in nightly-labs' openbot closes a turn when a tool step stays open with no sign of life. Proposal: a server limit for a silent open tool step, shorter than the 5-minute turn limit, with a report line that names the silent step. Not decided.
+
 ## Later
 
 | Item | What you get | Status | Constraints |
