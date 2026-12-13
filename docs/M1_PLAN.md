@@ -5830,3 +5830,13 @@ The cases use the existing hard checks unchanged: the approval gate (a gated cal
 **What.** The tag may start after sentence-ending punctuation on the same line when the block runs to the end; a tag cut off before `>` counts; a body that is only a tool identifier (with `id=` or `name=`) counts; a long message is also tried from its start. A same-line tag is stricter than one on its own line: the rest must be empty, JSON-like or a bare identifier. The router needed no change: it calls the same function (D116, D119).
 
 **Built so far.** Tests in `openbot/agent-freeduet/tests/test_tools_as_text.py`: the four shapes, negative prose cases, one router-level case. Not run live.
+
+## 283. Iris offers the get-to-know-you interview once (D346)
+
+**D346. Why.** D342 (section 279) gave Iris the skill `get-to-know-you`, but her prompt never named it, so she never offered it, and the person had to find `/get-to-know-you` in the chip menu.
+
+**What.** One paragraph in Iris's prompt (`openbot/examples/freeduet/agents.yaml`, after the first-day paragraph). When her memory recall holds nothing about who the person is and the message is not a request in progress, she offers the interview once, in one line, and says it can be started with `/get-to-know-you` or refused, and skipped at any time. She does not offer it again in the same conversation after a no or an unanswered offer, and never offers it instead of doing what the person asked. The first-day rule keeps its own reply: on a first day the paragraph adds nothing. The prompt grows from 25,531 to 25,996 characters; no test pins its length.
+
+**Built so far.** Case `iris-59` in `evals/team/cases.yaml`: a greeting with nothing in memory. Iris answers in a few lines, offers the interview once in one line, and asks no interview question. Pins moved: the case count in `evals/team/run.test.ts` (193 to 194). The generated case counts in README.md, `evals/team/README.md`, `docs/VERIFY.md`, `docs/COMPARISON.md` and `docs/M0_DEMO.md` were regenerated with `bun run evals:lists`.
+
+**Not verified.** Not run live: the case and the prompt paragraph have not run on the eval stack. Whether the model holds to "nothing in memory" depends on how her memory recall appears in a live run. The interaction with the first-day rule is unchecked live.
