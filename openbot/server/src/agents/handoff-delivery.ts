@@ -25,13 +25,14 @@ import {
 import { keepLease } from "@openbot/toolkit/lease";
 import type { ThreadLock, TurnAdmission } from "@openbot/toolkit/ports";
 import type { Observable } from "rxjs";
+import { renewBusy } from "../approvals/busy-runner";
 import { type AuditInitiator, handoffInitiator } from "../audit";
 import {
   createNotebook,
   NOTEBOOK_NOTE,
   type NotebookGateway,
-  noteTool,
   notesBrief,
+  noteTool,
 } from "../freeduet/notebook";
 import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
 import {
@@ -458,6 +459,17 @@ export function createHandoffDelivery(options: {
           busy: true,
         }).catch(() => {});
       }
+      // D353: a hop may run 25 minutes (`HOP_CAP_MS`) and the claim lives 15: say it again.
+      const stopRenewing =
+        lightsAskingChannel && setBusy
+          ? renewBusy(() =>
+              setBusy({
+                threadId: work.threadId,
+                runId: busyOwner,
+                busy: true,
+              }),
+            )
+          : () => {};
       try {
         /*
          * D176: what the addressed Bot is shown beforehand.
@@ -740,6 +752,7 @@ export function createHandoffDelivery(options: {
             .catch(() => {});
         }
       } finally {
+        stopRenewing();
         if (lightsAskingChannel) {
           workNotes.end(handoffNoteKey(work));
           boards?.close(handoffNoteKey(work));
