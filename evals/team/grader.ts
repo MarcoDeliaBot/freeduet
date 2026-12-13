@@ -102,6 +102,7 @@ function renderTranscript(t: Transcript): string {
         break;
     }
   }
+  for (const note of t.notes ?? []) lines.push(`[note: ${note}]`);
   if (t.status !== "completed")
     lines.push(
       `[the turn did not finish: ${t.status}${t.error ? `, ${t.error}` : ""}]`,

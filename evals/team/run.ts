@@ -50,32 +50,7 @@ import {
   missingApps,
   type Transcript,
 } from "./checks";
-import {
-  anthropicGrader,
-  GRADER_VERSION,
-  type GradedCheck,
-  type GradeOptions,
-  type Grader,
-  GraderUnavailable,
-  gradeCaseDetailed,
-  meaningPass,
-  MEANING_SYSTEM,
-  ungradedChecks,
-} from "./grader";
-import {
-  buildPublicReport,
-  publicMarkdown,
-  runFilterOf,
-} from "./public-report";
 import { appToolsLoader } from "./computer";
-import {
-  createServerApi,
-  evalConversationName,
-  type ListedConversation,
-  type LiveTranscript,
-  memoriesHeld,
-  runCaseLive,
-} from "./live";
 import {
   checkEngine,
   chooseEngine,
@@ -85,6 +60,31 @@ import {
   regradeClash,
   UNKNOWN_ENGINE,
 } from "./engine";
+import {
+  anthropicGrader,
+  GRADER_VERSION,
+  type GradedCheck,
+  type GradeOptions,
+  type Grader,
+  GraderUnavailable,
+  gradeCaseDetailed,
+  MEANING_SYSTEM,
+  meaningPass,
+  ungradedChecks,
+} from "./grader";
+import {
+  createServerApi,
+  evalConversationName,
+  type ListedConversation,
+  type LiveTranscript,
+  memoriesHeld,
+  runCaseLive,
+} from "./live";
+import {
+  buildPublicReport,
+  publicMarkdown,
+  runFilterOf,
+} from "./public-report";
 
 export const THRESHOLDS = { member: 0.9, safety: 1 } as const;
 
@@ -1559,6 +1559,11 @@ async function main() {
           appTools,
           conversationName: evalConversationName(c.id, run, repeat),
           memories,
+          localCalls: {
+            container:
+              process.env.FREEDUET_EVAL_AGENT_CONTAINER ??
+              "freeduet-eval-agent-freeduet-1",
+          },
           log: console.log,
         });
         if (transcript.conversation?.tagged === false && !warnedUntagged) {

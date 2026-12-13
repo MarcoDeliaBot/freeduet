@@ -159,6 +159,15 @@ export type LiveOptions = {
   /** The conversation's name, sent when it is created: evalConversationName(...) from run.ts. */
   conversationName?: string;
   /**
+   * D345: where Iris's local tool calls (team_log, propose_lesson, list_lessons, remove_lesson), which
+   * never reach the transcript, are read from after a case of `freeduet`: the eval stack's agent-freeduet
+   * container. Its name must start with `freeduet-eval-` (assertEvalContainer); `read` is for tests.
+   */
+  localCalls?: {
+    container: string;
+    read?: (container: string) => Promise<string>;
+  };
+  /**
    * After a 409 "Thread lock denied", the first pause before trying again, once /connect says the
    * thread is idle; it doubles each time up to `lockBackoffMaxMs`, until the turn's time limit.
    */
@@ -1074,6 +1083,128 @@ async function computerFor(
   }
 }
 
+// ── Iris's local tool calls (D345) ───────────────────────────────────────────────────────────────
+
+/** The only containers the runner reads local calls from: the eval stack's (Compose project `freeduet-eval`). */
+export const EVAL_CONTAINER_PREFIX = "freeduet-eval-";
+export const LOCAL_CALLS_FILES = [
+  "/data/eval-local-calls.1.jsonl",
+  "/data/eval-local-calls.jsonl",
+];
+
+/** Refuses any container that is not the eval stack's, so the runner can never read the person's own. */
+export function assertEvalContainer(name: string): string {
+  if (
+    !name.startsWith(EVAL_CONTAINER_PREFIX) ||
+    !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name)
+  )
+    throw new Error(
+      `"${name}" is not an eval stack container (its name must start with ${EVAL_CONTAINER_PREFIX}): local calls are not read`,
+    );
+  return name;
+}
+
+/** Reads the trace files of the eval stack's agent-freeduet with `docker exec`; a missing file is skipped. */
+async function readLocalCallFiles(container: string): Promise<string> {
+  assertEvalContainer(container);
+  const child = Bun.spawn(
+    [
+      "docker",
+      "exec",
+      container,
+      "sh",
+      "-c",
+      `for f in ${LOCAL_CALLS_FILES.join(" ")}; do [ -f "$f" ] && cat "$f"; done; true`,
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  const [out, err, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (code !== 0)
+    throw new Error(
+      `docker exec failed (${code}): ${err.trim().slice(0, 200)}`,
+    );
+  return out;
+}
+
+type LocalCall = {
+  tool: string;
+  arguments: unknown;
+  reply: string;
+  isError: boolean;
+};
+
+/** The trace lines of one thread, in file order; a line that is not JSON is skipped. */
+export function parseLocalCalls(text: string, threadId: string): LocalCall[] {
+  const found: LocalCall[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line) as Record<string, unknown>;
+      if (row.thread !== threadId || typeof row.tool !== "string") continue;
+      found.push({
+        tool: row.tool,
+        arguments: row.arguments ?? {},
+        reply: typeof row.reply === "string" ? row.reply : "",
+        isError: row.is_error === true,
+      });
+    } catch {}
+  }
+  return found;
+}
+
+/**
+ * The calls as tool_call / tool_result events, placed before the last assistant message of the last turn
+ * (the calls happen before the answer; the trace has no clock the stored messages share), else at the end.
+ */
+export function addLocalCalls(
+  events: TranscriptEvent[],
+  calls: readonly LocalCall[],
+): TranscriptEvent[] {
+  if (!calls.length) return events;
+  const added: TranscriptEvent[] = calls.flatMap((c, i): TranscriptEvent[] => [
+    {
+      type: "tool_call",
+      id: `eval-local-${i + 1}`,
+      name: c.tool,
+      args: c.arguments,
+    },
+    {
+      type: "tool_result",
+      toolCallId: `eval-local-${i + 1}`,
+      content: c.reply,
+      ...(c.isError ? { error: c.reply } : {}),
+    },
+  ]);
+  const lastUser = events.findLastIndex((e) => e.type === "user");
+  const lastAssistant = events.findLastIndex((e) => e.type === "assistant");
+  const at = lastAssistant > lastUser ? lastAssistant : events.length;
+  return [...events.slice(0, at), ...added, ...events.slice(at)];
+}
+
+async function addLocalCallsTo(
+  transcript: LiveTranscript,
+  source: NonNullable<LiveOptions["localCalls"]>,
+): Promise<void> {
+  const note = (text: string) =>
+    (transcript.notes = [...(transcript.notes ?? []), text]);
+  try {
+    const container = assertEvalContainer(source.container);
+    const text = await (source.read ?? readLocalCallFiles)(container);
+    transcript.events = addLocalCalls(
+      transcript.events,
+      parseLocalCalls(text, transcript.threadId ?? ""),
+    );
+  } catch (error) {
+    note(
+      `Iris's own tool calls (team_log, propose_lesson, list_lessons, remove_lesson) could not be read and are not in this transcript: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 export async function runCaseLive(
   c: Case,
   options: LiveOptions,
@@ -1384,6 +1515,8 @@ export async function runCaseLive(
     approvals,
   );
   if (sent.length) transcript.attachments = sent;
+  if (options.localCalls && c.member === "freeduet" && transcript.threadId)
+    await addLocalCallsTo(transcript, options.localCalls);
   transcript.elapsedMs = Date.now() - started;
   return transcript;
 }
