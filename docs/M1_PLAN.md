@@ -5753,3 +5753,28 @@ Run live on 12 December 2026 from 08:54 at dd3f04d2, one run per case (run-20261
 **Built so far.** `plugin-store/mail-rules.ts`; `tests/mail-rules-job.integration.test.ts` (two new tests, one changed: three fail on main, all pass after).
 
 **Not verified.** Not run against a real Gmail: the kind of a tool answer is read from the fixed sentences of the transports. The cause of Gmail's slow answers is still open until the trail shows the real reasons for a few days.
+
+## 278. Text-only skills for Lumi, Ada and Kai, and Mark's marketing skills at version 2.0 (D341)
+
+**D341. Why.** The maintainer ordered on 13 December 2026, 00:37: "per me le skill le puoi già installare tutte". The skills he had confirmed (ROADMAP rows 271 and 273 and the entry "More skills checked (12 December 2026)") are built in one pass. Only skills whose upstream body does not tell the member to do something FreeDuet forbids or cannot do are added; the others are left out, not edited.
+
+**Decision.** Text only (`tools: []`), the upstream body unchanged after its frontmatter, slug = upstream name (no slug collided), title and summary ours. Each source is MIT (its LICENSE file was read) and is credited in `NOTICE.md` with the pinned commit.
+
+**What.**
+1. Marketing skills, coreyhaines31/marketingskills, commit 64d38bd (2026-12-11), version 2.0: the 53 bodies are re-imported; 39 changed, 14 were already identical. The 17 renames and the cro merge of version 2.0 were already in the file (slugs unchanged, grants unchanged, Mark only). The `.agents/product-marketing.md` / `.claude/product-marketing.md` lines in these bodies stay as in the import of 11 November: they name a file in the member's own workspace, not the Claude CLI's configuration folder.
+2. emilkowalski/skills, commit 8191efe (2026-12-10): `review-animations`, `break-ui` for Lumi, Ada, Kai.
+3. obra/superpowers, commit 522986d (2026-12-11): `test-driven-development`, `verification-before-completion` for Ada, Kai. The plugin is not installed.
+4. DietrichGebert/ponytail, commit 542ac6b (2026-12-13): the text of `skills/ponytail/SKILL.md` for Ada, Kai. Not the plugin, hooks, commands or `AGENTS.md`.
+5. Grants are the `skills:` lists in `agents.yaml` (webdev, gamedev, designer).
+
+**Left out, and why (reported, not silently dropped).**
+- emilkowalski `improve-animations`: it splits the audit across subagents, writes plan files, and its `execute` mode dispatches an executor subagent in a worktree. `learn-taste`: it reads earlier sessions under `~/.claude/projects/` (a Claude configuration folder) and edits CLAUDE.md / AGENTS.md. `animation-performance`: its code samples contain `${`, which breaks the load.
+- superpowers `systematic-debugging`: a shell sample contains `${`, which breaks the load. `writing-plans`: it requires sibling superpowers skills and subagent-driven execution, and its plan template has commit steps.
+- mattpocock/skills `grill-me`: its whole body is "Call the Skill tool with grilling", a tool and a skill the member does not hold; the `grilling` skill it points to tells the model to dispatch sub-agents. `prototype`: its rule 6 commits the prototype to a branch and writes to an issue. So Iris gets no new skill, and Ada and Kai no `prototype`. Nothing of that repository is carried, so it has no NOTICE.md row.
+- The sibling files that the carried bodies link to (`STANDARDS.md` of review-animations, `CATALOG.md` of break-ui, `writing-good-tests.md` of test-driven-development) are not carried, as `references/` was not for Mark; those two skills work from their own text but name a file the member does not have. LinklyAI/best-skills is not a FreeDuet change: the daily review of public projects runs outside this repository.
+
+**Size.** Bodies only, bytes added to the `/` menu request: Mark +48,924 (the 2.0 text is longer), Lumi 21,959, Ada and Kai 37,721 each.
+
+**Built so far.** `skills.yaml` (header comment of the marketing block, 39 bodies, five new skills), `agents.yaml` grants (Ada 5, Kai 5, Lumi 2), `NOTICE.md`, this section, CHANGELOG, ROADMAP. Checked: every body in `skills.yaml` is byte-equal to its upstream body after the frontmatter (a script, 53 of 53 and the five new ones); no body contains `${`.
+
+**Not verified.** Not run live: whether a member follows the new skills when the person picks them with `/` (no eval case can send a `/` skill), and the effect of the longer menu request on the app. The titles and summaries are English only; no catalogue entry exists for skill titles, so none was added.
