@@ -774,6 +774,15 @@ export const MAILBOX_NOT_ASKED_REASON = approvalText(
   "en",
 );
 
+/** D361: the recorded stand-in for the reviewer's answer on FreeDuet's own bookkeeping write. Not a pre-approval. */
+const BOOKKEEPING_REVIEW: ReviewVerdict = {
+  verdict: "proceed",
+  preApproved: false,
+  reason:
+    "FreeDuet's own bookkeeping write (notebook note or whiteboard checkpoint): the reviewer is not asked.",
+  safety: "none",
+};
+
 /**
  * The whole decision, layer by layer. Safety first and unconditionally; then the strictest rule;
  * then the reviewer where it applies; then the person's own "ask before making changes" default.
@@ -826,6 +835,14 @@ export async function decideAction(input: {
    * through by the list in `read-only-command.ts`: it goes the ordinary way, which asks. Absent is not paused.
    */
   botPaused?: boolean;
+  /**
+   * D361: the call is FreeDuet's own bookkeeping write (a notebook note or a whiteboard checkpoint), marked by the
+   * gateway's `writeBookkeeping` through the gate's second argument, never by the candidate. It skips ONE step: where
+   * the reviewer model would be asked, a recorded "proceed" is used instead (`BOOKKEEPING_REVIEW`; `preApproved` false,
+   * safety "none"). The safety floor, every rule, D35 `alwaysAsk`, Full access, the pause and "ask before making
+   * changes" are decided as for any write, before and after that step.
+   */
+  bookkeeping?: boolean;
 }): Promise<ApprovalPolicyOutcome> {
   const { candidate } = input;
   const safety = safetyRequirement(candidate);
@@ -966,24 +983,26 @@ export async function decideAction(input: {
       ? input.handedRequest
       : undefined;
   const review = reviewWanted
-    ? await reviewAction({
-        model: input.model,
-        candidate,
-        request: mailboxChange
-          ? (mailboxChange.request ?? "")
-          : (handed ?? requestOf(input.messages)),
-        ...(handed ? { passedOn: true } : {}),
-        ...(mailboxChange ? { mailbox: true } : {}),
-        ...(input.language ? { language: input.language } : {}),
-        ...(matched
-          ? {
-              rule: {
-                behaviour: matched.rule.behaviour,
-                layer: matched.layer,
-              },
-            }
-          : {}),
-      })
+    ? input.bookkeeping && !mailboxChange
+      ? BOOKKEEPING_REVIEW
+      : await reviewAction({
+          model: input.model,
+          candidate,
+          request: mailboxChange
+            ? (mailboxChange.request ?? "")
+            : (handed ?? requestOf(input.messages)),
+          ...(handed ? { passedOn: true } : {}),
+          ...(mailboxChange ? { mailbox: true } : {}),
+          ...(input.language ? { language: input.language } : {}),
+          ...(matched
+            ? {
+                rule: {
+                  behaviour: matched.rule.behaviour,
+                  layer: matched.layer,
+                },
+              }
+            : {}),
+        })
     : undefined;
   /*
    * The reviewer's own safety classification, on top of the keyword floor above. It can only add a

@@ -98,23 +98,25 @@ import type {
   ScrollInput,
   SecretRequest,
   SecretResult,
+  SelectInput,
   SignInCodeInput,
   SignInCodeResult,
   SignInFillInput,
   SignInFillResult,
   SnapshotElement,
   SnapshotResult,
-  SelectInput,
   TypeInput,
   WriteFileInput,
   WriteFileResult,
 } from "./schema";
 import {
+  BOOKKEEPING_REASON,
   DELETE_BOARD_TOOL,
   isBoardFilePath,
+  isBookkeepingPath,
   READ_PAGES_BUDGET_MS,
-  READ_PAGES_MAX_URLS,
   READ_PAGES_ENGINES,
+  READ_PAGES_MAX_URLS,
   readPagesLimit,
 } from "./schema";
 import {
@@ -293,6 +295,20 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: { path: string },
   ): Promise<DeleteBoardResult>;
+  /**
+   * D361: FreeDuet's OWN bookkeeping write (a notebook note, D267, or a whiteboard checkpoint, D248), for server
+   * code only (`freeduet/notebook.ts`, `freeduet/whiteboard-checkpoint.ts`): not a member tool, not in any route,
+   * and nothing a model or a request body sends reaches it. The path must have one of the two fixed forms or the
+   * call is refused before the policy. The policy, the approval gate and the audit row are the same as for
+   * `writeFile` (a rule that denies the file still denies it; a remote session, a routine, a team rule and Full
+   * access decide as before); the one difference is the gate's second argument, which skips only the reviewer
+   * model (`approvals/policy.ts`, `decideAction`), and the row says why. A member's own `writeFile` to the same path is unchanged and still reviewed.
+   */
+  writeBookkeeping(
+    botId: string,
+    actor: ActionActor,
+    input: WriteFileInput,
+  ): Promise<WriteFileResult>;
   control(botId: string, requestId?: string): Promise<ControlState>;
   requestHelp(
     botId: string,
@@ -697,6 +713,11 @@ export function createComputerGateway(
       command?: string;
       /** The person's Stop, on its way to the browser. See the acting methods below. */
       signal?: AbortSignal;
+      /**
+       * D361: set only by `writeBookkeeping` below, in this process. The gate still decides; it is told, by a
+       * second argument, to skip only the reviewer model. Never read from a request, a tool argument or the path.
+       */
+      bookkeeping?: true;
     },
     run: (address?: string) => Promise<T>,
   ): Promise<T> {
@@ -772,6 +793,7 @@ export function createComputerGateway(
       filePath,
       pageUrl,
       decision,
+      ...(subject.bookkeeping ? { note: BOOKKEEPING_REASON } : {}),
     };
     if (!decision.forward) {
       await write(auditStore, subjectOf);
@@ -832,32 +854,40 @@ export function createComputerGateway(
         );
       }
       const continuation = currentApprovalContext();
-      approval = await options.approvalGate?.({
-        actorId: actor.id,
-        botId,
-        toolRef: toolName,
-        effect: ["activate", "type", "write_file", "run_command"].includes(
-          intent ?? "",
-        )
-          ? "write"
-          : "read",
-        scope: filePath
-          ? filePath.split("/").slice(0, -1).join("/") || "workspace"
-          : subject.command
-            ? "workspace"
-            : hostOf(pageUrl) || "browser",
-        args: continuation?.args ?? { ...subject, signal: undefined },
-        target: {
-          pageUrl,
-          ...(element ? { element, snapshotId } : {}),
-          ...(filePath ? { filePath } : {}),
+      // D361: a bookkeeping write of FreeDuet's own goes through the whole gate; only the reviewer step is skipped (second argument).
+      approval = await options.approvalGate?.(
+        {
+          actorId: actor.id,
+          botId,
+          toolRef: toolName,
+          effect: ["activate", "type", "write_file", "run_command"].includes(
+            intent ?? "",
+          )
+            ? "write"
+            : "read",
+          scope: filePath
+            ? filePath.split("/").slice(0, -1).join("/") || "workspace"
+            : subject.command
+              ? "workspace"
+              : hostOf(pageUrl) || "browser",
+          args: continuation?.args ?? {
+            ...subject,
+            signal: undefined,
+            bookkeeping: undefined,
+          },
+          target: {
+            pageUrl,
+            ...(element ? { element, snapshotId } : {}),
+            ...(filePath ? { filePath } : {}),
+          },
+          continuation,
+          declined: auditRow({
+            ...subjectOf,
+            refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
+          }),
         },
-        continuation,
-        declined: auditRow({
-          ...subjectOf,
-          refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
-        }),
-      });
+        subject.bookkeeping ? { bookkeeping: true } : undefined,
+      );
     } catch (error) {
       // Waiting for the person, or the re-check before an approved action runs: nothing was attempted
       // and nothing was refused, so there is nothing to record yet.
@@ -1636,6 +1666,23 @@ export function createComputerGateway(
       );
     },
 
+    writeBookkeeping(botId: string, actor: ActionActor, input: WriteFileInput) {
+      if (!isBookkeepingPath(input.path)) {
+        return Promise.reject(
+          new WorkspaceRefusedError(
+            "Only a notebook note or a whiteboard checkpoint can be written this way.",
+          ),
+        );
+      }
+      return govern(
+        "computer_write_file",
+        botId,
+        actor,
+        { filePath: input.path, bookkeeping: true },
+        () => post<WriteFileResult>(botId, "/files/write", input),
+      );
+    },
+
     writeFile(botId: string, actor: ActionActor, input: WriteFileInput) {
       return govern(
         "computer_write_file",
@@ -1787,6 +1834,8 @@ type ActionRow = {
    * waiting). `reason` is the sentence the Bot was told.
    */
   refusal?: { kind: "person_declined" | "approval"; reason: string };
+  /** D361: why no card was asked, for a bookkeeping write of FreeDuet's own. */
+  note?: string;
   /** One id for the attempt row and the failure or stop row that follows it, so the two read as one action. */
   attempt?: string;
 };
@@ -1858,6 +1907,7 @@ function auditRow(entry: ActionRow): AuditEventInput {
         : entry.ref
           ? "not in the current snapshot"
           : undefined,
+      ...(entry.note ? { bookkeeping: entry.note } : {}),
       ...(entry.failure ? { failure: entry.failure } : {}),
       ...(entry.attempt ? { attempt: entry.attempt } : {}),
       ...(entry.refusal

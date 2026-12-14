@@ -430,6 +430,25 @@ export function isBoardFilePath(path: unknown): path is string {
 }
 
 /**
+ * D361: the two files FreeDuet's own server writes in a member's workspace, by fixed form: a whiteboard checkpoint
+ * (`.ai/handoff/hop-<24 hex>/history/whiteboard.json`, D248) and a notebook note
+ * (`.ai/notes/<14 digits>-hop-<24 hex>.json`, D267). Only `writeBookkeeping` of the gateway checks this; the
+ * path is a second lock there, never the reason a write skips the card (the method is).
+ */
+const NOTE_FILE_PATH = /^\.ai\/notes\/\d{14}-hop-[0-9a-f]{24}\.json$/;
+
+export function isBookkeepingPath(path: unknown): path is string {
+  return (
+    isBoardFilePath(path) ||
+    (typeof path === "string" && NOTE_FILE_PATH.test(path))
+  );
+}
+
+/** The words the audit row carries for such a write. */
+export const BOOKKEEPING_REASON =
+  "FreeDuet's own bookkeeping write (notebook note or whiteboard checkpoint), not put to the reviewer or the person";
+
+/**
  * What a whiteboard deletion reports back (D272): the path, and how many of its two folders went with it.
  * Server code only: no member tool, and no route, has this shape.
  */

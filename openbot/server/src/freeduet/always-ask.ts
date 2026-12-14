@@ -46,8 +46,9 @@
  * WHAT THE ANSWER LOOKS LIKE. `source: "always_ask"`, the same outcome a new email already has: the
  * store refuses "Always allow" for it, a saved rule never answers it, and both cards hide the button.
  */
-import { NOT_ACCOUNT_ACTIONS, PROGRAMS_TOOLS } from "../approvals/policy";
+
 import { approvalText } from "@openbot/shared/approval-text";
+import { NOT_ACCOUNT_ACTIONS, PROGRAMS_TOOLS } from "../approvals/policy";
 import type { AuditInitiator } from "../audit";
 
 /** What the person reads on the card when the run was a routine's or a trigger's. */
@@ -109,6 +110,17 @@ export function startedUnattended(
  */
 export function startedRemote(initiator: AuditInitiator | undefined): boolean {
   return rootOf(initiator)?.kind === "remote";
+}
+
+/**
+ * D361: whether the run began in the person's own typed turn (directly or one or more hand-offs from it). A run with
+ * no known root, a routine, a trigger, a remote session or the deployment is not. Used only to decide whether the
+ * reviewer step may be skipped for FreeDuet's own bookkeeping write; it lifts nothing else.
+ */
+export function startedByPerson(
+  initiator: AuditInitiator | undefined,
+): boolean {
+  return rootOf(initiator)?.kind === "person";
 }
 
 export type AlwaysAskFacts = {

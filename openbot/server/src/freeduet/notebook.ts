@@ -192,7 +192,7 @@ export class NotebookUnreachable extends Error {
 }
 
 export type NotebookGateway = CheckpointGateway &
-  Pick<ComputerGateway, "listFiles">;
+  Pick<ComputerGateway, "listFiles" | "writeFile">;
 
 export function createNotebook(gateway: NotebookGateway) {
   /** The notes' file names, newest first. A missing folder is an empty list. */
@@ -279,7 +279,7 @@ export function createNotebook(gateway: NotebookGateway) {
           (name) => name.run === run,
         );
         const id = existing?.id ?? `${noteStamp(new Date())}-${run}`;
-        await gateway.writeFile(who.botId, actor, {
+        await gateway.writeBookkeeping(who.botId, actor, {
           path: notePath(id),
           contents: noteText(who, cleanNote(texts)),
         });
