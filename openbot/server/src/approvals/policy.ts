@@ -318,11 +318,24 @@ export const REVIEW_ACTION_LIMIT = 6000;
 
 /**
  * D77: a command or script write longer than the reviewer reads is not judged on a cut text (the
- * dangerous line could be after the cut). It is handed to the person instead. Other tools are cut as
+ * dangerous line could be after the cut). The person decides it on an "ask" card (D357; a hand-off before). Other tools are cut as
  * before.
  */
 export const TOO_LONG_TO_REVIEW_REASON =
   "This command or script is too long for the automatic reviewer to read in full, so you decide.";
+/**
+ * D357: what the gate answers for such a command or script write. It was a hand-off (the card offered only
+ * "Don't do it" / "I did it myself", so the member could never go on). It is now an "ask" card, Allow once
+ * or Refuse, with the same reason. `source: "always_ask"` is what keeps "Always allow" off: the card does
+ * not offer it and the store refuses it (`approvals/store.ts`), so a too-long script is decided each time.
+ * Only `isCommandOrScriptWrite` reaches this (the member's own computer tools); nothing runs before the
+ * person's yes, and the reviewer is still never shown the cut text.
+ */
+const TOO_LONG_TO_REVIEW_OUTCOME = (): ApprovalPolicyOutcome => ({
+  behaviour: "ask",
+  source: "always_ask",
+  reason: TOO_LONG_TO_REVIEW_REASON,
+});
 export function tooLongToReview(candidate: ApprovalCandidate): boolean {
   return (
     isCommandOrScriptWrite(candidate) &&
@@ -877,12 +890,7 @@ export async function decideAction(input: {
       // handed to the person too. No reviewer, a failed one, an unknown category or any verdict at all
       // leaves the allow as it was: this adds a hand-off and never a card.
       if (isCommandOrScriptWrite(candidate) && input.model) {
-        if (tooLongToReview(candidate))
-          return {
-            behaviour: "hand_off",
-            source: "safety",
-            reason: TOO_LONG_TO_REVIEW_REASON,
-          };
+        if (tooLongToReview(candidate)) return TOO_LONG_TO_REVIEW_OUTCOME();
         const review = await reviewAction({
           model: input.model,
           candidate,
@@ -948,11 +956,7 @@ export async function decideAction(input: {
     mailboxReview;
   // D77: a command or script write the reviewer cannot read in full is never judged on a cut text.
   if (reviewWanted && input.model && tooLongToReview(candidate))
-    return {
-      behaviour: "hand_off",
-      source: "safety",
-      reason: TOO_LONG_TO_REVIEW_REASON,
-    };
+    return TOO_LONG_TO_REVIEW_OUTCOME();
   // D317: the traced message of a hop, for a computer write or command only, when no other request counts.
   const handed =
     !mailboxChange &&

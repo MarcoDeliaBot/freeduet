@@ -1394,6 +1394,8 @@ Not built, with recommendations (all three need the maintainer):
 | Always-ask for a routine's command | Yes, later, as its own decision, for a command only and not a file. | It closes the auto-review-off gap above, at the price of a routine that runs a command waiting for a card for ever; so it needs the person to be able to pre-approve a named command first. |
 | Running the reviewer for every Full access action | No. | It costs a model call per action and changes what Full access means; B already covers the one tool whose text can carry a payment or a credential. |
 
+D357 (section 294) changes row A's too-long case: the hand-off in rows A and B is now an ask card, Allow once or Refuse, with no "Always allow"; the reviewer is still not called on a cut text.
+
 Added after the independent review (head 659d38a, "fix first"; the logic was sound, the change only adds hand-offs):
 
 | Fix | What changed |
@@ -6016,6 +6018,27 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 **Verified.** `tests/channel-summary.integration.test.ts`: 3 new cases failed before the change (the markup was stored as the title, `Expected "Which receipts count as travel?" Received "<invoke ..."`) and pass after; the 25 existing cases pass. `tests/channel-summary-tool-call.test.ts` (new, pure): 14 with the titler tests, 0 fail.
 
 **Limits.** The voice-conversation summary (`openbot/server/src/voice/summary.ts`) is a separate writer and is not changed. A title that contains one of the listed tag forms is refused even when the rest of it reads as prose; the fallback then applies.
+
+## 294. A command or script too long for the reviewer is an ask card, not a hand-off (D357)
+
+**D357. Why.** D77 handed a command or script write longer than the reviewer reads (6000 characters of the action's JSON) to the person as a hand-off. The card of a hand-off offers only "Don't do it" and "I did it myself", so the member could never go on. On 14 December 2026 this stopped Lumi (`computer_write_file` `scripts/bakesale.py`, 11.7 KB) and Penny (`scripts/make_invoice.py`, 6.4 KB) on the eval stack, both in their own isolated computers. The maintainer decided on 14 December 2026, on the coordinator's recommendation, that such a write is an ordinary ask card.
+
+**Changed.** `openbot/server/src/approvals/policy.ts`: both places that returned the D77 hand-off (the Full access check and the reviewer step) now return `{ behaviour: "ask", source: "always_ask", reason: TOO_LONG_TO_REVIEW_REASON }`. The reason text is unchanged. `source: "always_ask"` is the existing way to switch "Always allow" off: the card does not offer it (`delivery/opentag-agent.ts`) and `approvals/store.ts` refuses it, so a too-long script is decided each time.
+
+**Behaviour, before and after.**
+- `computer_write_file` of a script (script extension or `#!`) over the limit, and `computer_run_command` over the limit, review on or off-with-Full-access: hand-off before; ask card (Allow once / Refuse) now. Nothing runs before the person's yes. The reviewer is not called and never sees a cut text.
+- Full access (both settings), with a reviewer model wired: hand-off before; the same ask card now. Without a model, the old allow stands (unchanged). Full access is otherwise unchanged. This is the one place Full access changes: a hand-off there would leave the member stuck, which is the fault being fixed, and an ask is never weaker than the allow Full access gives otherwise.
+- Any non-computer tool, a short script or command, a file with no script extension: unchanged (`isCommandOrScriptWrite` covers only `computer_run_command` and `computer_write_file`; other tools are cut at 6000 for the reviewer as before).
+- A team rule that hands off or asks still wins in front of this step; a payment, credential or security setting found by the words floor or the reviewer's category is still a hand-off.
+- The card shows the whole text: `approvals/service.ts` builds the card's `args` with `approvalPreview(..., { whole: true })`, so no cut copy. The chat-channel card used the cut preview; closed after the review of PR #897, see "Channel card" below.
+
+**Tests.** `server/tests/approvals-command-floor.test.ts`: before, 1 fails (the long-text test expected `ask`); after, 20 pass. It covers a 7,000-character `computer_write_file` and a long command in all three modes (ask, `always_ask`, reviewer not called), a short script still reviewed, a non-computer tool unchanged.
+
+**Not yet run live.** The eval cases that stopped Lumi (bakesale) and Penny (make_invoice) should be re-run on the eval stack.
+
+**Limits.** "Always allow" is hidden by the source, not by a separate flag. The chat-channel card cut (above).
+
+**Channel card (added after the review of PR #897).** `delivery/opentag-agent.ts`: when the request's reason is the too-long reason, or the chat preview cuts anything (a string over 2000 characters, a list or an object over 20 items, or nesting deeper than 4 levels), the chat gets no card at all, only one line (N characters long, only the start can be shown, decide in the app where it is shown whole). The card format has no "Refuse only" button, so no card is the way to have no Allow; a refusal is therefore not offered in chat either for these. An allow or "always" answer to an earlier card is refused by the server in `decideFromCard` ("Nothing was decided"); a refusal still goes through. This also covers any other request the chat preview cuts (for example a long email body, or more than 20 recipients): it is allowed only in the app. The app inbox is unchanged. Tests: `server/tests/opentag-long-card.test.ts` (3: before the change 2 fail, after 3 pass).
 
 ## 295. A refused computer write is drawn as not done (D358)
 
