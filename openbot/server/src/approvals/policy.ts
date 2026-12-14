@@ -890,8 +890,7 @@ export async function decideAction(input: {
       // handed to the person too. No reviewer, a failed one, an unknown category or any verdict at all
       // leaves the allow as it was: this adds a hand-off and never a card.
       if (isCommandOrScriptWrite(candidate) && input.model) {
-        if (tooLongToReview(candidate))
-          return TOO_LONG_TO_REVIEW_OUTCOME();
+        if (tooLongToReview(candidate)) return TOO_LONG_TO_REVIEW_OUTCOME();
         const review = await reviewAction({
           model: input.model,
           candidate,

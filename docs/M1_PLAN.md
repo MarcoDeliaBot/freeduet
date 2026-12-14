@@ -1394,6 +1394,8 @@ Not built, with recommendations (all three need the maintainer):
 | Always-ask for a routine's command | Yes, later, as its own decision, for a command only and not a file. | It closes the auto-review-off gap above, at the price of a routine that runs a command waiting for a card for ever; so it needs the person to be able to pre-approve a named command first. |
 | Running the reviewer for every Full access action | No. | It costs a model call per action and changes what Full access means; B already covers the one tool whose text can carry a payment or a credential. |
 
+D357 (section 294) changes row A's too-long case: the hand-off in rows A and B is now an ask card, Allow once or Refuse, with no "Always allow"; the reviewer is still not called on a cut text.
+
 Added after the independent review (head 659d38a, "fix first"; the logic was sound, the change only adds hand-offs):
 
 | Fix | What changed |
@@ -6018,10 +6020,12 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 - Full access (both settings), with a reviewer model wired: hand-off before; the same ask card now. Without a model, the old allow stands (unchanged). Full access is otherwise unchanged. This is the one place Full access changes: a hand-off there would leave the member stuck, which is the fault being fixed, and an ask is never weaker than the allow Full access gives otherwise.
 - Any non-computer tool, a short script or command, a file with no script extension: unchanged (`isCommandOrScriptWrite` covers only `computer_run_command` and `computer_write_file`; other tools are cut at 6000 for the reviewer as before).
 - A team rule that hands off or asks still wins in front of this step; a payment, credential or security setting found by the words floor or the reviewer's category is still a hand-off.
-- The card shows the whole text: `approvals/service.ts` builds the card's `args` with `approvalPreview(..., { whole: true })`, so no cut copy. The chat-channel card (`delivery/opentag-agent.ts`) uses the cut preview (strings over 2000 characters end in "..."); a channel card for a too-long script therefore shows a cut file. Not changed here (channels are outside this task's files); the person can open the app card.
+- The card shows the whole text: `approvals/service.ts` builds the card's `args` with `approvalPreview(..., { whole: true })`, so no cut copy. The chat-channel card used the cut preview; closed after the review of PR #897, see "Channel card" below.
 
 **Tests.** `server/tests/approvals-command-floor.test.ts`: before, 1 fails (the long-text test expected `ask`); after, 20 pass. It covers a 7,000-character `computer_write_file` and a long command in all three modes (ask, `always_ask`, reviewer not called), a short script still reviewed, a non-computer tool unchanged.
 
 **Not yet run live.** The eval cases that stopped Lumi (bakesale) and Penny (make_invoice) should be re-run on the eval stack.
 
 **Limits.** "Always allow" is hidden by the source, not by a separate flag. The chat-channel card cut (above).
+
+**Channel card (added after the review of PR #897).** `delivery/opentag-agent.ts`: when the request's reason is the too-long reason, or any string in its preview is cut at 2000 characters, the chat gets no card at all, only one line (N characters long, only the start can be shown, decide in the app where it is shown whole). The card format has no "Refuse only" button, so no card is the way to have no Allow; a refusal is therefore not offered in chat either for these. An allow or "always" answer to an earlier card is refused by the server in `decideFromCard` ("Nothing was decided"); a refusal still goes through. This also covers any other long request (for example a long email body): it is allowed only in the app. The app inbox is unchanged. Tests: `server/tests/opentag-long-card.test.ts` (3: before the change 2 fail, after 3 pass).

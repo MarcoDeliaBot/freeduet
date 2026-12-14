@@ -7,13 +7,14 @@
  * runs.
  */
 import { randomUUID } from "node:crypto";
+import type { DrawnComponent } from "@openbot/toolkit/run-turn";
 import { z } from "zod";
+import { TOO_LONG_TO_REVIEW_REASON } from "../approvals/policy";
 import { type ApprovalDecision, approvalPreview } from "../approvals/types";
 import {
   ingestSlackEvent,
   type SlackTriggerEvent,
 } from "../responsibilities/slack";
-import type { DrawnComponent } from "@openbot/toolkit/run-turn";
 import {
   agUiStream,
   approvalFields,
@@ -56,7 +57,7 @@ export type PairedApprovals = {
         threadId: string;
         args: unknown;
         /** Only `source` is read here: a request asked about every time is `always_ask`. */
-        policy?: { source?: string };
+        policy?: { source?: string; reason?: string };
       };
     }>;
   };
@@ -340,14 +341,18 @@ async function answer(
   const parts = [result.replyText, ...questions].filter(Boolean);
   if (questions.length) parts.push("Reply here to answer.");
   if (approvalId) {
-    const card = await approvalCard(deps, result.binding, approvalId);
+    const shown = await approvalCard(deps, result.binding, approvalId);
+    const card = shown && shown.limit === undefined ? shown.interrupt : null;
     if (result.extras.approvals.length > 1)
       parts.push(
         `${result.extras.approvals.length - 1} more approval request(s) are waiting on the Bot's page in OpenBot.`,
       );
     if (card) return { text: parts.join("\n\n"), interrupt: card };
+    // D357: no card at all when the chat cannot show the whole text, so there is no Allow to press.
     parts.push(
-      "Your Bot is waiting for an approval. Open the Bot's page in OpenBot to review it.",
+      shown?.limit !== undefined
+        ? channelLimitText(shown.limit)
+        : "Your Bot is waiting for an approval. Open the Bot's page in OpenBot to review it.",
     );
   } else if (result.kind === "waiting" && !parts.length) {
     parts.push("Your Bot is waiting for a person. Open OpenBot to continue.");
@@ -503,11 +508,33 @@ async function link(
   };
 }
 
+/**
+ * D357: a request whose whole text a chat card cannot show: the reviewer's "too long to read" reason, or
+ * any string of the preview cut at 2000 characters (the cut tail is what nobody read). It returns the
+ * length of the whole text, or null. Such a request is decided in the app, where the card shows it whole
+ * (`approvals/service.ts`); from chat only a refusal is taken (`decideFromCard`).
+ */
+function channelLimit(action: {
+  args: unknown;
+  policy?: { reason?: string };
+}): number | null {
+  const whole = JSON.stringify(
+    approvalPreview(action.args, 0, { whole: true }),
+  );
+  const cut = action.policy?.reason === TOO_LONG_TO_REVIEW_REASON;
+  const clipped = JSON.stringify(approvalPreview(action.args)) !== whole;
+  return cut || clipped ? (whole ?? "").length : null;
+}
+const channelLimitText = (length: number) =>
+  `This request is ${length} characters long and only the start can be shown in chat, so it cannot be allowed here. Open the Bot's page in OpenBot, where it is shown whole, to allow or refuse it.`;
+
 async function approvalCard(
   deps: OpenTagAgentDeps,
   binding: DeliveryBinding,
   approvalId: string,
-) {
+): Promise<
+  { interrupt: unknown; limit?: undefined } | { limit: number } | null
+> {
   if (!deps.approvals) return null;
   let record: Awaited<ReturnType<PairedApprovals["store"]["get"]>>;
   try {
@@ -520,16 +547,20 @@ async function approvalCard(
     record.action.threadId !== binding.threadId
   )
     return null;
+  const limit = channelLimit(record.action);
+  if (limit !== null) return { limit };
   const bot = await deps.store.botIdentity(record.action.botId);
-  return confirmWriteInterrupt({
-    approvalId,
-    action: `${bot?.name ?? "Your Bot"}: ${record.action.toolRef}`,
-    approver: `${binding.transport}:${binding.identity}`,
-    effect: record.action.effect,
-    // The approvals preview already redacts secrets and private content.
-    fields: approvalFields(approvalPreview(record.action.args)),
-    allowAlways: record.action.policy?.source !== "always_ask",
-  });
+  return {
+    interrupt: confirmWriteInterrupt({
+      approvalId,
+      action: `${bot?.name ?? "Your Bot"}: ${record.action.toolRef}`,
+      approver: `${binding.transport}:${binding.identity}`,
+      effect: record.action.effect,
+      // The approvals preview already redacts secrets and private content.
+      fields: approvalFields(approvalPreview(record.action.args)),
+      allowAlways: record.action.policy?.source !== "always_ask",
+    }),
+  };
 }
 
 async function decideFromCard(
@@ -580,6 +611,13 @@ async function decideFromCard(
     : resume.always
       ? "allow_always"
       : "allow_once";
+  // D357: an allow of a request the chat could not show whole is refused here, not only hidden.
+  // A refusal still goes through.
+  const limit = decision === "deny" ? null : channelLimit(record.action);
+  if (limit !== null)
+    return {
+      text: `Nothing was decided. ${channelLimitText(limit)}`,
+    };
   if (
     decision === "allow_always" &&
     record.action.policy?.source === "always_ask"
