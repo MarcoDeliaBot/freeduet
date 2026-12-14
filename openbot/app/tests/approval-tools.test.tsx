@@ -1,9 +1,20 @@
-import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 import * as ReactCoreV2 from "@copilotkit/react-core/v2";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
-import { observeApprovalAgent } from "@/lib/copilot/approval-context";
+import {
+  LEFT_CONVERSATION_GRACE_MS,
+  observeApprovalAgent,
+} from "@/lib/copilot/approval-context";
 import { useFrontendTool } from "@/lib/copilot/approval-tools";
 
 /**
@@ -116,7 +127,7 @@ test("a change goes to the server's gate even when nothing about approvals has l
         return { unsubscribe: () => undefined };
       },
     };
-    const stop = observeApprovalAgent(agent as never);
+    const stop = observeApprovalAgent(agent as never, "default");
     for (const subscriber of subscribers)
       subscriber.onRunInitialized?.({
         input: {
@@ -200,7 +211,7 @@ async function handlerAnswer(answer: Response) {
         return { unsubscribe: () => undefined };
       },
     };
-    const stop = observeApprovalAgent(agent as never);
+    const stop = observeApprovalAgent(agent as never, "default");
     for (const subscriber of subscribers)
       subscriber.onRunInitialized?.({
         input: {
@@ -260,4 +271,232 @@ test("a change the gate lets through still returns the server's result", async (
       Response.json({ result: { ok: true, clicked: "Book" } }),
     ),
   ).toEqual({ ok: true, clicked: "Book" });
+});
+
+test("a gated call made in a conversation the person has left still goes to the gate, for that conversation's Bot (D355)", async () => {
+  const posted: { path: string; body: unknown }[] = [];
+  const originalFetch = global.fetch;
+  global.fetch = Object.assign(
+    async (path: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      posted.push({
+        path: String(path),
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      return Response.json({ result: { ok: true } });
+    },
+    { preconnect: originalFetch.preconnect },
+  );
+  direct.length = 0;
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Tools />
+      </QueryClientProvider>,
+    );
+    const tool = registered.find((entry) => entry.name === "computer_click");
+    const toolCall = {
+      id: "left-call",
+      type: "function" as const,
+      function: { name: "computer_click", arguments: '{"ref":"e1"}' },
+    };
+    const subscribers: {
+      onRunInitialized?: (input: { input: unknown }) => void;
+    }[] = [];
+    const agent = {
+      threadId: "thread-left",
+      state: {},
+      messages: [
+        { id: "u1", role: "user", content: "Save it" },
+        { id: "a1", role: "assistant", content: "", toolCalls: [toolCall] },
+      ],
+      subscribe: (subscriber: (typeof subscribers)[number]) => {
+        subscribers.push(subscriber);
+        return { unsubscribe: () => undefined };
+      },
+    };
+    const leave = observeApprovalAgent(agent as never, "gamedev");
+    for (const subscriber of subscribers)
+      subscriber.onRunInitialized?.({
+        input: {
+          runId: "run-left",
+          threadId: "thread-left",
+          messages: agent.messages,
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        },
+      });
+    // The person switches to another conversation: the screen unmounts, the SDK goes on.
+    leave();
+    const result = await tool?.handler?.({ ref: "e1" }, {
+      agent,
+      toolCall,
+    } as never);
+    expect(direct).toEqual([]);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]?.path).toBe("/api/approvals/computer/gamedev");
+    expect(posted[0]?.body).toEqual(
+      expect.objectContaining({ runId: "run-left", toolCallId: "left-call" }),
+    );
+    expect(result).toEqual({ ok: true });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+/** A fake SDK agent with one pending computer_click call, and the hooks the observer reads. */
+function leftAgent(id: string) {
+  const toolCall = {
+    id,
+    type: "function" as const,
+    function: { name: "computer_click", arguments: '{"ref":"e1"}' },
+  };
+  const subscribers: {
+    onRunInitialized?: (input: { input: unknown }) => void;
+  }[] = [];
+  let live = 0;
+  const agent = {
+    threadId: `thread-${id}`,
+    state: {},
+    messages: [
+      { id: "u1", role: "user", content: "Save it" },
+      { id: "a1", role: "assistant", content: "", toolCalls: [toolCall] },
+    ],
+    subscribe: (subscriber: (typeof subscribers)[number]) => {
+      subscribers.push(subscriber);
+      live += 1;
+      let done = false;
+      return {
+        unsubscribe: () => {
+          if (!done) live -= 1;
+          done = true;
+        },
+      };
+    },
+  };
+  const start = () => {
+    for (const subscriber of subscribers)
+      subscriber.onRunInitialized?.({
+        input: {
+          runId: `run-${id}`,
+          threadId: agent.threadId,
+          messages: agent.messages,
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        },
+      });
+  };
+  return { agent, toolCall, start, live: () => live };
+}
+
+async function withGate<T>(body: (posted: string[]) => Promise<T>) {
+  const posted: string[] = [];
+  const originalFetch = global.fetch;
+  global.fetch = Object.assign(
+    async (path: Parameters<typeof fetch>[0]) => {
+      posted.push(String(path));
+      return Response.json({ result: { ok: true } });
+    },
+    { preconnect: originalFetch.preconnect },
+  );
+  direct.length = 0;
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Tools />
+      </QueryClientProvider>,
+    );
+    return await body(posted);
+  } finally {
+    global.fetch = originalFetch;
+  }
+}
+
+test("a write with no snapshot is refused and the plain handler is not called (D355)", async () => {
+  await withGate(async (posted) => {
+    const tool = registered.find((entry) => entry.name === "computer_click");
+    const { agent, toolCall } = leftAgent("never-observed");
+    const result = await tool?.handler?.({ ref: "e1" }, {
+      agent,
+      toolCall,
+    } as never);
+    expect(direct).toEqual([]);
+    expect(posted).toEqual([]);
+    expect(result).toMatchObject({ ok: false });
+  });
+});
+
+test("a write whose conversation has no recorded Bot is refused, not sent to the screen's Bot (D355)", async () => {
+  await withGate(async (posted) => {
+    const tool = registered.find((entry) => entry.name === "computer_click");
+    const { agent, toolCall, start } = leftAgent("no-bot");
+    const leave = observeApprovalAgent(agent as never);
+    start();
+    const result = await tool?.handler?.({ ref: "e1" }, {
+      agent,
+      toolCall,
+    } as never);
+    leave();
+    expect(direct).toEqual([]);
+    expect(posted).toEqual([]);
+    expect(result).toMatchObject({ ok: false });
+  });
+});
+
+test("within the grace a left conversation's call goes to its gate, after it the call is refused (D355)", async () => {
+  jest.useFakeTimers();
+  try {
+    await withGate(async (posted) => {
+      const tool = registered.find((entry) => entry.name === "computer_click");
+      const { agent, toolCall, start, live } = leftAgent("grace");
+      const leave = observeApprovalAgent(agent as never, "gamedev");
+      start();
+      leave();
+      jest.advanceTimersByTime(LEFT_CONVERSATION_GRACE_MS - 1000);
+      expect(
+        await tool?.handler?.({ ref: "e1" }, { agent, toolCall } as never),
+      ).toEqual({ ok: true });
+      expect(posted).toEqual(["/api/approvals/computer/gamedev"]);
+      jest.advanceTimersByTime(2000);
+      expect(live()).toBe(0);
+      const late = await tool?.handler?.({ ref: "e1" }, {
+        agent,
+        toolCall,
+      } as never);
+      expect(late).toMatchObject({ ok: false });
+      expect(posted).toHaveLength(1);
+      expect(direct).toEqual([]);
+    });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("coming back within the grace keeps one live observation and the old release does not undo it (D355)", async () => {
+  jest.useFakeTimers();
+  try {
+    await withGate(async (posted) => {
+      const tool = registered.find((entry) => entry.name === "computer_click");
+      const { agent, toolCall, start, live } = leftAgent("back");
+      const leave = observeApprovalAgent(agent as never, "gamedev");
+      start();
+      leave();
+      jest.advanceTimersByTime(LEFT_CONVERSATION_GRACE_MS / 2);
+      const stay = observeApprovalAgent(agent as never, "gamedev");
+      start();
+      expect(live()).toBe(1);
+      jest.advanceTimersByTime(LEFT_CONVERSATION_GRACE_MS);
+      expect(live()).toBe(1);
+      expect(
+        await tool?.handler?.({ ref: "e1" }, { agent, toolCall } as never),
+      ).toEqual({ ok: true });
+      expect(posted).toEqual(["/api/approvals/computer/gamedev"]);
+      stay();
+    });
+  } finally {
+    jest.useRealTimers();
+  }
 });

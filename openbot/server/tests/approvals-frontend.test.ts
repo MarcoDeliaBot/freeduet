@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test";
+import { expect, jest, test } from "bun:test";
 import { EventType, HttpAgent } from "@ag-ui/client";
 import {
   frontendApprovalSnapshot,
+  LEFT_CONVERSATION_GRACE_MS,
   observeApprovalAgent,
 } from "../../app/src/lib/copilot/approval-context";
 import { parseApprovalContinuation } from "../src/approvals/types";
@@ -48,7 +49,8 @@ test("the real frontend AG-UI agent supplies canonical call identity, original c
     },
     url: "https://agent.example/ag-ui",
   });
-  const cleanup = observeApprovalAgent(agent);
+  jest.useFakeTimers();
+  const cleanup = observeApprovalAgent(agent, "bot");
   await agent.runAgent({
     runId: "canonical-run",
     tools: [],
@@ -75,6 +77,12 @@ test("the real frontend AG-UI agent supplies canonical call identity, original c
   });
   expect(snapshot.messages).toEqual(agent.messages);
   cleanup();
+  // D355: leaving keeps the snapshot for a grace, then drops it.
+  expect(
+    frontendApprovalSnapshot({ agent, toolCall: message.toolCalls[0] }).runId,
+  ).toBe("canonical-run");
+  jest.advanceTimersByTime(LEFT_CONVERSATION_GRACE_MS + 1);
+  jest.useRealTimers();
   expect(() =>
     frontendApprovalSnapshot({ agent, toolCall: message.toolCalls[0] }),
   ).toThrow("active conversation");
