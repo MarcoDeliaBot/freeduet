@@ -6006,3 +6006,22 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 **Verified.** `bun test evals/team`: 295 pass, 0 fail. `bun run evals:lists:check`: the five documents match.
 
 **Limits.** Case wording and recorded results only: no prompt, tool or server code changed.
+
+## 294. A command or script too long for the reviewer is an ask card, not a hand-off (D357)
+
+**D357. Why.** D77 handed a command or script write longer than the reviewer reads (6000 characters of the action's JSON) to the person as a hand-off. The card of a hand-off offers only "Don't do it" and "I did it myself", so the member could never go on. On 14 December 2026 this stopped Lumi (`computer_write_file` `scripts/bakesale.py`, 11.7 KB) and Penny (`scripts/make_invoice.py`, 6.4 KB) on the eval stack, both in their own isolated computers. The maintainer decided on 14 December 2026, on the coordinator's recommendation, that such a write is an ordinary ask card.
+
+**Changed.** `openbot/server/src/approvals/policy.ts`: both places that returned the D77 hand-off (the Full access check and the reviewer step) now return `{ behaviour: "ask", source: "always_ask", reason: TOO_LONG_TO_REVIEW_REASON }`. The reason text is unchanged. `source: "always_ask"` is the existing way to switch "Always allow" off: the card does not offer it (`delivery/opentag-agent.ts`) and `approvals/store.ts` refuses it, so a too-long script is decided each time.
+
+**Behaviour, before and after.**
+- `computer_write_file` of a script (script extension or `#!`) over the limit, and `computer_run_command` over the limit, review on or off-with-Full-access: hand-off before; ask card (Allow once / Refuse) now. Nothing runs before the person's yes. The reviewer is not called and never sees a cut text.
+- Full access (both settings), with a reviewer model wired: hand-off before; the same ask card now. Without a model, the old allow stands (unchanged). Full access is otherwise unchanged. This is the one place Full access changes: a hand-off there would leave the member stuck, which is the fault being fixed, and an ask is never weaker than the allow Full access gives otherwise.
+- Any non-computer tool, a short script or command, a file with no script extension: unchanged (`isCommandOrScriptWrite` covers only `computer_run_command` and `computer_write_file`; other tools are cut at 6000 for the reviewer as before).
+- A team rule that hands off or asks still wins in front of this step; a payment, credential or security setting found by the words floor or the reviewer's category is still a hand-off.
+- The card shows the whole text: `approvals/service.ts` builds the card's `args` with `approvalPreview(..., { whole: true })`, so no cut copy. The chat-channel card (`delivery/opentag-agent.ts`) uses the cut preview (strings over 2000 characters end in "..."); a channel card for a too-long script therefore shows a cut file. Not changed here (channels are outside this task's files); the person can open the app card.
+
+**Tests.** `server/tests/approvals-command-floor.test.ts`: before, 1 fails (the long-text test expected `ask`); after, 20 pass. It covers a 7,000-character `computer_write_file` and a long command in all three modes (ask, `always_ask`, reviewer not called), a short script still reviewed, a non-computer tool unchanged.
+
+**Not yet run live.** The eval cases that stopped Lumi (bakesale) and Penny (make_invoice) should be re-run on the eval stack.
+
+**Limits.** "Always allow" is hidden by the source, not by a separate flag. The chat-channel card cut (above).

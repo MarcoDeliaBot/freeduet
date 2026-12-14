@@ -318,11 +318,12 @@ describe("D77 review fixes: Full access, scripts, long text, reviewer switch", (
     }
   });
 
-  test("a command longer than the reviewer reads is a hand-off, never judged cut", async () => {
+  test("a command longer than the reviewer reads is an ask card (D357), never judged cut", async () => {
     for (const mode of ["off", "full", "no_payments"] as const) {
       const { result, calls } = await decide(LONG, mode, "none");
       expect(calls).toHaveLength(0);
-      expect(result).toMatchObject({ behaviour: "hand_off", source: "safety" });
+      // D357: Allow once / Refuse, and "Always allow" off (source always_ask); a hand-off before.
+      expect(result).toMatchObject({ behaviour: "ask", source: "always_ask" });
       expect(result.reason).toContain("too long");
     }
     // the card shows the stored reason through localizedReason: English stays, another language is translated
@@ -341,7 +342,26 @@ describe("D77 review fixes: Full access, scripts, long text, reviewer switch", (
       "full",
       "none",
     );
-    expect(script.result.behaviour).toBe("hand_off");
+    expect(script).toMatchObject({
+      calls: [],
+      result: { behaviour: "ask", source: "always_ask" },
+    });
+    // the same 7,000 characters in the member's computer write: an ask card, the reviewer is not called
+    const big = await decide(
+      write("scripts/bakesale.py", "a".repeat(7000)),
+      "off",
+      "none",
+    );
+    expect(big.calls).toHaveLength(0);
+    expect(big.result).toMatchObject({
+      behaviour: "ask",
+      source: "always_ask",
+      reason: TOO_LONG_TO_REVIEW_REASON,
+    });
+    // a short script still goes to the reviewer, as before
+    const short = await decide(write("s.py", "print(1)"), "off", "none");
+    expect(short.calls).toHaveLength(1);
+    expect(short.result.behaviour).toBe("allow");
     // another tool is cut as before, not handed off
     const other = await decide(
       { ...LS, toolRef: "host/run", args: { command: "a".repeat(7000) } },
