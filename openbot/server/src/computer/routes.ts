@@ -2,6 +2,8 @@ import { downloadHeaders } from "@openbot/shared/file-download";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { BotAccessCheck } from "../agents/profile-policy";
+import { DECLINED_BY_PERSON } from "../approvals/service";
+import { ApprovalRefusedError } from "../approvals/types";
 import type { AuditReader } from "../audit";
 import type { AppVariables } from "../auth/guards";
 import { requireAdmin } from "../auth/guards";
@@ -24,9 +26,9 @@ import {
   WorkspaceTooLargeError,
 } from "./gateway";
 import type { PageFrameStore } from "./page-frames";
-import type { ReadPagesEngine } from "./schema";
 import { dryRunAgainstHistory, REPLAYABLE_EVENT_TYPES } from "./policy-dry-run";
 import { type PolicyStore, parseActionPolicy } from "./policy-store";
+import type { ReadPagesEngine } from "./schema";
 
 /**
  * The Bot computer's surface, behind the same session guard as every other API route.
@@ -1228,6 +1230,14 @@ function statusFor(
     return 409;
   }
   if (error instanceof WorkspaceRefusedError) return 403;
+  // The person said no to this action: a refusal, answered as one (403 carries `refused` to the app).
+  // Matched on the person's own decline sentence only. "An identical request is already waiting" is an
+  // `ApprovalRefusedError` too, and it is not a refusal of anything: nobody has answered yet.
+  if (
+    error instanceof ApprovalRefusedError &&
+    error.message === DECLINED_BY_PERSON
+  )
+    return 403;
   if (error instanceof WorkspaceRequestError) return 400;
   if (error instanceof WorkspaceNotFoundError) return 404;
   if (error instanceof WorkspaceTooLargeError) return 413;
