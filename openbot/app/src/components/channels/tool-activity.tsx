@@ -273,7 +273,13 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
   const refused =
     (answer?.startsWith(REFUSAL_MARKER) ?? false) ||
     toolResultDeclined(step.result);
-  const body = refused ? answer?.slice(REFUSAL_MARKER.length).trim() : answer;
+  // Only a marked refusal carries its reason after the marker. A declined call has no marker, and
+  // cutting its wording by the marker's length would draw a clipped sentence, or the JSON, as output.
+  const body = answer?.startsWith(REFUSAL_MARKER)
+    ? answer.slice(REFUSAL_MARKER.length).trim()
+    : refused
+      ? undefined
+      : answer;
   // This deployment's own tools answer the model, not the person; see `ServerToolLine`.
   const own = ownToolLabel(name) !== null;
   const outcome = {

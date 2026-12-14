@@ -6017,6 +6017,18 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 
 **Limits.** The voice-conversation summary (`openbot/server/src/voice/summary.ts`) is a separate writer and is not changed. A title that contains one of the listed tag forms is refused even when the rest of it reads as prose; the fallback then applies.
 
+## 295. A refused computer write is drawn as not done (D358)
+
+**D358. Why.** On 14 December 2026, in Lumi's conversation on the eval stack, a file write the person had declined drew its card as "Refused by you" and then a line "Saved file scripts/bakesale.py" with a green check. The file was never written: the member's computer had no file in its workspace. The audit trail for that call holds a denial by the person and a refusal whose reason begins "The person declined this action".
+
+**Cause.** The server answers a declined call with the text `DECLINED_BY_PERSON` (server/src/approvals/service.ts). The computer route answers it with a 500 (its status for an error it does not map, and not the 403 a policy refusal gets), and the computer tool's answer is an object, `{ ok: false, reason }`, which the transcript keeps JSON-encoded. The refusal check in the transcript helper (`toolResultDeclined`) only read the wording at the start of the text, so an object answer was not seen as declined, and the step was drawn as done.
+
+**Changed.** `toolResultDeclined` also reads the `reason` of an object answer with `ok: false`. The activity line draws a declined step as refused and gives it no output, where it used to clip the first eight characters of the wording. No server code, no new strings.
+
+**Verified.** `bun test tests/tool-activity.test.tsx` in `openbot/app`: the new test "a computer write the person declined is never drawn as saved" fails before the change (refused false) and passes after; the other 16 tests in that file pass. `bun test app/` from `openbot/`: 3737 pass, 0 fail, 2 skip.
+
+**Not verified.** The live run of 14 December 2026 was not repeated. The object shape is read from the server code and from how the app stores tool results, not from a captured transcript of that conversation.
+
 ## 292. A gated tool call goes on when the person has left the conversation (D355)
 
 **Evidence (14 December 2026, eval stack).** gamedev (`computer_write_file`) and bookkeeper (`computer_run_command`) ended a run with a tool call, no `approval.evaluated`, no `computer.action_*` row and no later run, after the person went to another channel; designer and bookkeeper, with the person staying, wrote the audit row and carried on. The channel then showed Stop for about 15 minutes.

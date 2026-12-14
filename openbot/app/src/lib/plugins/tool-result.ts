@@ -145,7 +145,33 @@ export function toolResultDeclined(result: string | undefined): boolean {
   if (result === undefined) return false;
   const answer = asText(result);
   return (
-    answer.startsWith("The person declined this action") ||
-    answer.startsWith("An identical request is already waiting")
+    isDeclinedWording(answer) || isDeclinedWording(reasonOfOutcome(answer))
   );
+}
+
+function isDeclinedWording(text: string): boolean {
+  return (
+    text.startsWith("The person declined this action") ||
+    text.startsWith("An identical request is already waiting")
+  );
+}
+
+/**
+ * The `reason` of a computer tool's answer, when the answer is that object JSON-encoded.
+ *
+ * A computer tool (`computer_write_file` and the rest) answers `{ ok: false, reason }` rather than
+ * with text that starts with the wording, and the transcript keeps it as the JSON of that object.
+ * Anything else, including text that is not an object, gives an empty string.
+ */
+function reasonOfOutcome(answer: string): string {
+  if (!answer.trimStart().startsWith("{")) return "";
+  try {
+    const parsed: unknown = JSON.parse(answer);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return "";
+    const { ok, reason } = parsed as { ok?: unknown; reason?: unknown };
+    return ok === false && typeof reason === "string" ? reason : "";
+  } catch {
+    return "";
+  }
 }
