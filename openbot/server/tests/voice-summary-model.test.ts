@@ -363,3 +363,21 @@ test.each(["claude", "chatgpt"] as const)(
   },
   5000,
 );
+
+test("voice summaries never store a tool call written as text", async () => {
+  // A model answer that is a tool call in text is refused, like a channel title (D356), and no
+  // request leaves the process: fetchImpl is a stub.
+  const toolCallText = '<invoke name="Bash">echo</invoke>';
+  const environment = { OPENAI_API_KEY: "unused" };
+  const summarize = createVoiceSummarizer({
+    model: runtimeModelForEnvironment(packageModel, environment),
+    environment,
+    timeoutMs: 1000,
+    resolveApiKey: async () => "unused",
+    fetchImpl: async () =>
+      Response.json({ choices: [{ message: { content: toolCallText } }] }),
+  });
+  await expect(summarize(transcript)).rejects.toThrow(
+    "Voice summary model returned an invalid summary.",
+  );
+});
