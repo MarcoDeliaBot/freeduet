@@ -21,7 +21,7 @@
  * NO PATH FROM A CLIENT OR A MODEL. The run name is made here from the hop's key (a hash), so no caller names a path.
  *
  * THE WRITE goes through the same gateway call a file write of the member's own computer goes through
- * (`gateway.writeFile`): same policy and audit. A failure (no computer, a rule that refuses it) never fails the tool:
+ * (`gateway.writeBookkeeping`, D361): same policy and audit row as a file of the member, but no reviewer and no card, and the row says it is FreeDuet's own bookkeeping. A failure (no computer, a rule that refuses it) never fails the tool:
  * the board stays in memory and the tool says it was not kept on the computer. THE READ goes through `gateway.readFile`,
  * as the person (the mirror) or as the member (resume): the same access check and audit row as a file read.
  *
@@ -244,7 +244,7 @@ export type LoadResult =
   | { found: false; reason?: string };
 
 /** The two gateway calls this module uses, and nothing else of it. */
-export type CheckpointGateway = Pick<ComputerGateway, "readFile" | "writeFile">;
+export type CheckpointGateway = Pick<ComputerGateway, "readFile" | "writeBookkeeping">;
 
 export type ActorLike = Parameters<CheckpointGateway["readFile"]>[1];
 
@@ -284,7 +284,7 @@ export function createBoardFiles(gateway: CheckpointGateway) {
     /** Write the board as the member (the hop's own actor). True when it is on the computer. Never throws. */
     async save(who: Who, actor: ActorLike, board: Board): Promise<boolean> {
       try {
-        await gateway.writeFile(who.botId, actor, {
+        await gateway.writeBookkeeping(who.botId, actor, {
           path: checkpointPath(who.key),
           contents: checkpointText(who, board),
         });

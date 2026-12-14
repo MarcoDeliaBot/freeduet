@@ -111,7 +111,9 @@ import type {
 } from "./schema";
 import {
   DELETE_BOARD_TOOL,
+  BOOKKEEPING_REASON,
   isBoardFilePath,
+  isBookkeepingPath,
   READ_PAGES_BUDGET_MS,
   READ_PAGES_MAX_URLS,
   READ_PAGES_ENGINES,
@@ -293,6 +295,19 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: { path: string },
   ): Promise<DeleteBoardResult>;
+  /**
+   * D361: FreeDuet's OWN bookkeeping write (a notebook note, D267, or a whiteboard checkpoint, D248), for server
+   * code only (`freeduet/notebook.ts`, `freeduet/whiteboard-checkpoint.ts`): not a member tool, not in any route,
+   * and nothing a model or a request body sends reaches it. The path must have one of the two fixed forms or the
+   * call is refused before the policy. The policy and the audit row are the same as for `writeFile` (a rule that
+   * denies the file still denies it); only the approval gate (the reviewer and the card) is not asked, and the row
+   * says why. A member's own `writeFile` to the same path is unchanged and still reviewed.
+   */
+  writeBookkeeping(
+    botId: string,
+    actor: ActionActor,
+    input: WriteFileInput,
+  ): Promise<WriteFileResult>;
   control(botId: string, requestId?: string): Promise<ControlState>;
   requestHelp(
     botId: string,
@@ -697,6 +712,11 @@ export function createComputerGateway(
       command?: string;
       /** The person's Stop, on its way to the browser. See the acting methods below. */
       signal?: AbortSignal;
+      /**
+       * D361: set only by `writeBookkeeping` below, in this process. The approval gate is not asked for
+       * this call; policy and audit are. Never read from a request, a tool argument or the path.
+       */
+      bookkeeping?: true;
     },
     run: (address?: string) => Promise<T>,
   ): Promise<T> {
@@ -772,6 +792,7 @@ export function createComputerGateway(
       filePath,
       pageUrl,
       decision,
+      ...(subject.bookkeeping ? { note: BOOKKEEPING_REASON } : {}),
     };
     if (!decision.forward) {
       await write(auditStore, subjectOf);
@@ -832,7 +853,10 @@ export function createComputerGateway(
         );
       }
       const continuation = currentApprovalContext();
-      approval = await options.approvalGate?.({
+      // D361: FreeDuet's own bookkeeping write is not put to the person or the reviewer; its row says why.
+      approval = subject.bookkeeping
+        ? undefined
+        : await options.approvalGate?.({
         actorId: actor.id,
         botId,
         toolRef: toolName,
@@ -1636,6 +1660,27 @@ export function createComputerGateway(
       );
     },
 
+    writeBookkeeping(
+      botId: string,
+      actor: ActionActor,
+      input: WriteFileInput,
+    ) {
+      if (!isBookkeepingPath(input.path)) {
+        return Promise.reject(
+          new WorkspaceRefusedError(
+            "Only a notebook note or a whiteboard checkpoint can be written this way.",
+          ),
+        );
+      }
+      return govern(
+        "computer_write_file",
+        botId,
+        actor,
+        { filePath: input.path, bookkeeping: true },
+        () => post<WriteFileResult>(botId, "/files/write", input),
+      );
+    },
+
     writeFile(botId: string, actor: ActionActor, input: WriteFileInput) {
       return govern(
         "computer_write_file",
@@ -1787,6 +1832,8 @@ type ActionRow = {
    * waiting). `reason` is the sentence the Bot was told.
    */
   refusal?: { kind: "person_declined" | "approval"; reason: string };
+  /** D361: why no card was asked, for a bookkeeping write of FreeDuet's own. */
+  note?: string;
   /** One id for the attempt row and the failure or stop row that follows it, so the two read as one action. */
   attempt?: string;
 };
@@ -1858,6 +1905,7 @@ function auditRow(entry: ActionRow): AuditEventInput {
         : entry.ref
           ? "not in the current snapshot"
           : undefined,
+      ...(entry.note ? { bookkeeping: entry.note } : {}),
       ...(entry.failure ? { failure: entry.failure } : {}),
       ...(entry.attempt ? { attempt: entry.attempt } : {}),
       ...(entry.refusal
