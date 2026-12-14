@@ -7,7 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InlineApproval } from "@/components/approvals/inline-approval";
 import { tryClient } from "@/lib/client";
-import { useActiveBotHolder } from "./active-bot";
 import { approvalBotFor, frontendApprovalSnapshot } from "./approval-context";
 
 type RenderProps = { toolCallId: string; [key: string]: unknown };
@@ -20,6 +19,9 @@ const writes = new Set([
   "computer_run_command",
   "computer_write_file",
 ]);
+
+const NEEDS_CONVERSATION =
+  "This action needs its conversation open before it can be checked. Open the conversation and ask again.";
 
 /**
  * A change the computer could not make, as a result the Bot reads: the same `{ ok: false, reason }`
@@ -52,7 +54,6 @@ export function useFrontendTool<T extends Record<string, unknown>>(
   const { copilotkit } = useCopilotKit();
   // Stable for the provider's life, so the SDK's once-registered handler may keep it.
   const queryClient = useQueryClient();
-  const bot = useActiveBotHolder();
   const render = tool.render;
   useSDKFrontendTool({
     ...tool,
@@ -75,17 +76,22 @@ export function useFrontendTool<T extends Record<string, unknown>>(
     handler: tool.handler
       ? async (args, context) => {
           if (!writes.has(tool.name)) return tool.handler?.(args, context);
+          /*
+           * FAIL CLOSED (D355). Only the gated write tools get here (the read-only ones returned
+           * above). With no snapshot of the conversation, or no Bot recorded for it, the call is
+           * refused: the plain handler would act outside the gate and on whatever Bot the screen
+           * now holds. A result, never a throw (see `failed`).
+           */
           let snapshot: ReturnType<typeof frontendApprovalSnapshot>;
           try {
             snapshot = frontendApprovalSnapshot(context);
           } catch {
-            // A surface with no observed conversation. The server still gates the action; it can
-            // run it when nothing asks, and says why when something does.
-            return tool.handler?.(args, context);
+            return failed(NEEDS_CONVERSATION);
           }
+          const botId = approvalBotFor(context.agent);
+          if (!botId) return failed(NEEDS_CONVERSATION);
           const response = await tryClient(
-            // The Bot of the conversation the call was made in, not of the screen now (D355).
-            `/api/approvals/computer/${encodeURIComponent(approvalBotFor(context.agent) ?? bot.current)}`,
+            `/api/approvals/computer/${encodeURIComponent(botId)}`,
             { method: "POST", body: snapshot, signal: context.signal },
           );
           // A body that is not JSON (a proxy's error page) is a failed action like any other.

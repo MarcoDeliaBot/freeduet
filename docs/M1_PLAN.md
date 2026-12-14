@@ -6016,6 +6016,8 @@ Confirmed: the pause with no audit row, the claim held, the stay-on-screen cases
 
 **Built.** `observeApprovalAgent(agent, botId)` keeps the run input and the Bot for 15 minutes after the screen is left (`LEFT_CONVERSATION_GRACE_MS`), and the handler sends the call to the gate of that Bot (`approvalBotFor`). A call made in a left conversation now takes the same gate as one made in an open one: the server decides, a card or an allow, and a card still resumes on the server.
 
+**Fail closed.** For every tool in the gated write set (`writes` in `approval-tools.tsx`; the read-only tools return before the snapshot step on main and keep their path), a missing snapshot or a missing recorded Bot returns `{ ok: false, reason }` ("open the conversation and ask again"); the plain computer handler is never used for them, and there is no `bot.current` fallback in the approvals URL. After the 15-minute grace a call from a left conversation is refused the same way. Observing the same agent again clears the earlier release and subscription, so there is one live observation. `server/tests/approvals-frontend.test.ts` asserted that cleanup drops the snapshot at once; it now asserts the snapshot stays for the grace and is gone after it (fake timers).
+
 **Not built.** A server-side take-over of a frontend call when no browser carries it on (closing the tab itself); a resume when the conversation is opened again; a server clear of the busy claim. They need the server to run `frontendAction` for a person who is not looking, which touches approvals: a decision for the maintainer.
 
 **Verified.** `app/tests/approval-tools.test.tsx`: a call in a left conversation reaches `/api/approvals/computer/<its Bot>` with its snapshot (fails before, passes after). Not run live.

@@ -6,8 +6,14 @@ type Agent = NonNullable<HandlerContext["agent"]>;
 const inputs = new WeakMap<Agent, RunAgentInput>();
 /** The Bot whose conversation an agent belongs to, kept with its run input (D355). */
 const bots = new WeakMap<Agent, string>();
-/** The latest observation per agent, so an older one's late release cannot undo a newer one. */
-const observers = new WeakMap<Agent, symbol>();
+/** The one live observation of an agent: its subscription and, once left, its pending release. */
+const observations = new WeakMap<
+  Agent,
+  {
+    subscription: { unsubscribe: () => void };
+    timer?: ReturnType<typeof setTimeout>;
+  }
+>();
 
 /**
  * How long a left conversation's run input is kept (D355). Matches the channel's busy claim
@@ -25,8 +31,12 @@ export const LEFT_CONVERSATION_GRACE_MS = 15 * 60_000;
  * {@link LEFT_CONVERSATION_GRACE_MS}, with the Bot it was observed for.
  */
 export function observeApprovalAgent(agent: Agent, botId?: string) {
-  const owner = Symbol("observation");
-  observers.set(agent, owner);
+  // Observed again (the conversation was opened again within the grace): one live observation only.
+  const previous = observations.get(agent);
+  if (previous) {
+    clearTimeout(previous.timer);
+    previous.subscription.unsubscribe();
+  }
   if (botId) bots.set(agent, botId);
   const subscription = agent.subscribe({
     onRunInitialized: ({ input }) => {
@@ -40,16 +50,19 @@ export function observeApprovalAgent(agent: Agent, botId?: string) {
       });
     },
   });
+  const observation: NonNullable<ReturnType<typeof observations.get>> = {
+    subscription,
+  };
+  observations.set(agent, observation);
   return () => {
-    const release = () => {
+    if (observations.get(agent) !== observation) return;
+    observation.timer = setTimeout(() => {
       subscription.unsubscribe();
-      if (observers.get(agent) !== owner) return;
       inputs.delete(agent);
       bots.delete(agent);
-      observers.delete(agent);
-    };
-    const timer = setTimeout(release, LEFT_CONVERSATION_GRACE_MS);
-    (timer as { unref?: () => void }).unref?.();
+      observations.delete(agent);
+    }, LEFT_CONVERSATION_GRACE_MS);
+    (observation.timer as { unref?: () => void }).unref?.();
   };
 }
 
