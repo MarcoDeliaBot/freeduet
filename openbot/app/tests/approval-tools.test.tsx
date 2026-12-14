@@ -261,3 +261,75 @@ test("a change the gate lets through still returns the server's result", async (
     ),
   ).toEqual({ ok: true, clicked: "Book" });
 });
+
+test("a gated call made in a conversation the person has left still goes to the gate, for that conversation's Bot (D355)", async () => {
+  const posted: { path: string; body: unknown }[] = [];
+  const originalFetch = global.fetch;
+  global.fetch = Object.assign(
+    async (path: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      posted.push({
+        path: String(path),
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      return Response.json({ result: { ok: true } });
+    },
+    { preconnect: originalFetch.preconnect },
+  );
+  direct.length = 0;
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Tools />
+      </QueryClientProvider>,
+    );
+    const tool = registered.find((entry) => entry.name === "computer_click");
+    const toolCall = {
+      id: "left-call",
+      type: "function" as const,
+      function: { name: "computer_click", arguments: '{"ref":"e1"}' },
+    };
+    const subscribers: {
+      onRunInitialized?: (input: { input: unknown }) => void;
+    }[] = [];
+    const agent = {
+      threadId: "thread-left",
+      state: {},
+      messages: [
+        { id: "u1", role: "user", content: "Save it" },
+        { id: "a1", role: "assistant", content: "", toolCalls: [toolCall] },
+      ],
+      subscribe: (subscriber: (typeof subscribers)[number]) => {
+        subscribers.push(subscriber);
+        return { unsubscribe: () => undefined };
+      },
+    };
+    const leave = observeApprovalAgent(agent as never, "gamedev");
+    for (const subscriber of subscribers)
+      subscriber.onRunInitialized?.({
+        input: {
+          runId: "run-left",
+          threadId: "thread-left",
+          messages: agent.messages,
+          tools: [],
+          context: [],
+          state: {},
+          forwardedProps: {},
+        },
+      });
+    // The person switches to another conversation: the screen unmounts, the SDK goes on.
+    leave();
+    const result = await tool?.handler?.({ ref: "e1" }, {
+      agent,
+      toolCall,
+    } as never);
+    expect(direct).toEqual([]);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]?.path).toBe("/api/approvals/computer/gamedev");
+    expect(posted[0]?.body).toEqual(
+      expect.objectContaining({ runId: "run-left", toolCallId: "left-call" }),
+    );
+    expect(result).toEqual({ ok: true });
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

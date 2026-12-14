@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { InlineApproval } from "@/components/approvals/inline-approval";
 import { tryClient } from "@/lib/client";
 import { useActiveBotHolder } from "./active-bot";
-import { frontendApprovalSnapshot } from "./approval-context";
+import { approvalBotFor, frontendApprovalSnapshot } from "./approval-context";
 
 type RenderProps = { toolCallId: string; [key: string]: unknown };
 
@@ -84,7 +84,8 @@ export function useFrontendTool<T extends Record<string, unknown>>(
             return tool.handler?.(args, context);
           }
           const response = await tryClient(
-            `/api/approvals/computer/${encodeURIComponent(bot.current)}`,
+            // The Bot of the conversation the call was made in, not of the screen now (D355).
+            `/api/approvals/computer/${encodeURIComponent(approvalBotFor(context.agent) ?? bot.current)}`,
             { method: "POST", body: snapshot, signal: context.signal },
           );
           // A body that is not JSON (a proxy's error page) is a failed action like any other.

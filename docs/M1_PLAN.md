@@ -6006,3 +6006,16 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 **Verified.** `bun test evals/team`: 295 pass, 0 fail. `bun run evals:lists:check`: the five documents match.
 
 **Limits.** Case wording and recorded results only: no prompt, tool or server code changed.
+
+## 292. A gated tool call goes on when the person has left the conversation (D355)
+
+**Evidence (14 December 2026, eval stack).** gamedev (`computer_write_file`) and bookkeeper (`computer_run_command`) ended a run with a tool call, no `approval.evaluated`, no `computer.action_*` row and no later run, after the person went to another channel; designer and bookkeeper, with the person staying, wrote the audit row and carried on. The channel then showed Stop for about 15 minutes.
+
+**Finding, checked in the code.** The computer tools in the web app are frontend tools: the browser, not the server, runs them. `HeadlessToolsMiddleware` runs a computer call only when the browser did not offer the tool (`copilot.ts`, the `clientTools` branch), so for a browser chat the server pauses with a plain `RUN_FINISHED` and waits for the browser. The SDK's `processAgentResult` runs the handler and posts the follow-up from the run's own promise, which outlives the screen. But the handler (`approval-tools.tsx`) built its server request from `frontendApprovalSnapshot`, and `observeApprovalAgent` (`channel-chat.tsx`) dropped that snapshot when the screen unmounted. With no snapshot the handler fell back to the plain tool handler, which reads `bot.current`, which `useActiveBot` had already put back to the Bot of whatever screen is open (or `default`). So the call went outside the approval gate, to the wrong Bot's computer, and the audit rows of the gate were not written. The busy claim is released by the `finally` of `say` in `channel-chat.tsx`, which waits for that same run, so it stayed until it expired (15 minutes, `announceBusy`).
+Confirmed: the pause with no audit row, the claim held, the stay-on-screen cases working. Narrowed: I did not reproduce the browser run itself; the chain above is read from the SDK (`@copilotkit/core` `runAgent`, `processAgentResult`) and the app, and proved only at the handler. Not found: any server code that drives a frontend call.
+
+**Built.** `observeApprovalAgent(agent, botId)` keeps the run input and the Bot for 15 minutes after the screen is left (`LEFT_CONVERSATION_GRACE_MS`), and the handler sends the call to the gate of that Bot (`approvalBotFor`). A call made in a left conversation now takes the same gate as one made in an open one: the server decides, a card or an allow, and a card still resumes on the server.
+
+**Not built.** A server-side take-over of a frontend call when no browser carries it on (closing the tab itself); a resume when the conversation is opened again; a server clear of the busy claim. They need the server to run `frontendAction` for a person who is not looking, which touches approvals: a decision for the maintainer.
+
+**Verified.** `app/tests/approval-tools.test.tsx`: a call in a left conversation reaches `/api/approvals/computer/<its Bot>` with its snapshot (fails before, passes after). Not run live.
