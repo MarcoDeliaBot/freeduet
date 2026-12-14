@@ -51,7 +51,10 @@ function stack(deny: string[] = []) {
     policy: () => ({ mode: "enforce", deny, allow: ["true"] }),
     // What the reviewer and the card sit behind: a call here is a call to them.
     approvalGate: async (candidate) => {
-      if (candidate.effect === "write") asked.push(String(candidate.target?.filePath));
+      if (candidate.effect === "write")
+        asked.push(
+          String((candidate.target as { filePath?: string }).filePath),
+        );
       return undefined;
     },
   });
@@ -130,8 +133,8 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
     for (const path of [
       ".ai/notes/x.json",
       ".ai/handoff/hop-abc/history/whiteboard.json",
-      ".ai/handoff/hop-" + "a".repeat(24) + "/history/other.json",
-      "../.ai/notes/20261214120000-hop-" + "a".repeat(24) + ".json",
+      `.ai/handoff/hop-${"a".repeat(24)}/history/other.json`,
+      `../.ai/notes/20261214120000-hop-${"a".repeat(24)}.json`,
       "src/index.ts",
     ])
       await expect(

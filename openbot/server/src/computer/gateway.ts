@@ -98,25 +98,25 @@ import type {
   ScrollInput,
   SecretRequest,
   SecretResult,
+  SelectInput,
   SignInCodeInput,
   SignInCodeResult,
   SignInFillInput,
   SignInFillResult,
   SnapshotElement,
   SnapshotResult,
-  SelectInput,
   TypeInput,
   WriteFileInput,
   WriteFileResult,
 } from "./schema";
 import {
-  DELETE_BOARD_TOOL,
   BOOKKEEPING_REASON,
+  DELETE_BOARD_TOOL,
   isBoardFilePath,
   isBookkeepingPath,
   READ_PAGES_BUDGET_MS,
-  READ_PAGES_MAX_URLS,
   READ_PAGES_ENGINES,
+  READ_PAGES_MAX_URLS,
   readPagesLimit,
 } from "./schema";
 import {
@@ -857,31 +857,31 @@ export function createComputerGateway(
       approval = subject.bookkeeping
         ? undefined
         : await options.approvalGate?.({
-        actorId: actor.id,
-        botId,
-        toolRef: toolName,
-        effect: ["activate", "type", "write_file", "run_command"].includes(
-          intent ?? "",
-        )
-          ? "write"
-          : "read",
-        scope: filePath
-          ? filePath.split("/").slice(0, -1).join("/") || "workspace"
-          : subject.command
-            ? "workspace"
-            : hostOf(pageUrl) || "browser",
-        args: continuation?.args ?? { ...subject, signal: undefined },
-        target: {
-          pageUrl,
-          ...(element ? { element, snapshotId } : {}),
-          ...(filePath ? { filePath } : {}),
-        },
-        continuation,
-        declined: auditRow({
-          ...subjectOf,
-          refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
-        }),
-      });
+            actorId: actor.id,
+            botId,
+            toolRef: toolName,
+            effect: ["activate", "type", "write_file", "run_command"].includes(
+              intent ?? "",
+            )
+              ? "write"
+              : "read",
+            scope: filePath
+              ? filePath.split("/").slice(0, -1).join("/") || "workspace"
+              : subject.command
+                ? "workspace"
+                : hostOf(pageUrl) || "browser",
+            args: continuation?.args ?? { ...subject, signal: undefined },
+            target: {
+              pageUrl,
+              ...(element ? { element, snapshotId } : {}),
+              ...(filePath ? { filePath } : {}),
+            },
+            continuation,
+            declined: auditRow({
+              ...subjectOf,
+              refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
+            }),
+          });
     } catch (error) {
       // Waiting for the person, or the re-check before an approved action runs: nothing was attempted
       // and nothing was refused, so there is nothing to record yet.
@@ -1660,11 +1660,7 @@ export function createComputerGateway(
       );
     },
 
-    writeBookkeeping(
-      botId: string,
-      actor: ActionActor,
-      input: WriteFileInput,
-    ) {
+    writeBookkeeping(botId: string, actor: ActionActor, input: WriteFileInput) {
       if (!isBookkeepingPath(input.path)) {
         return Promise.reject(
           new WorkspaceRefusedError(

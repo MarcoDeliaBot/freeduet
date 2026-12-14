@@ -438,7 +438,10 @@ export function isBoardFilePath(path: unknown): path is string {
 const NOTE_FILE_PATH = /^\.ai\/notes\/\d{14}-hop-[0-9a-f]{24}\.json$/;
 
 export function isBookkeepingPath(path: unknown): path is string {
-  return isBoardFilePath(path) || (typeof path === "string" && NOTE_FILE_PATH.test(path));
+  return (
+    isBoardFilePath(path) ||
+    (typeof path === "string" && NOTE_FILE_PATH.test(path))
+  );
 }
 
 /** The words the audit row carries for such a write. */

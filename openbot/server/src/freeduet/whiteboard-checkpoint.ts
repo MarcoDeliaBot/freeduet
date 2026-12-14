@@ -31,8 +31,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { handoffInitiator } from "../audit";
-import { markUntrusted } from "../untrusted-content";
 import type { ComputerGateway } from "../computer/gateway";
+import { markUntrusted } from "../untrusted-content";
 import {
   type Board,
   boardView,
@@ -244,7 +244,10 @@ export type LoadResult =
   | { found: false; reason?: string };
 
 /** The two gateway calls this module uses, and nothing else of it. */
-export type CheckpointGateway = Pick<ComputerGateway, "readFile" | "writeBookkeeping">;
+export type CheckpointGateway = Pick<
+  ComputerGateway,
+  "readFile" | "writeBookkeeping"
+>;
 
 export type ActorLike = Parameters<CheckpointGateway["readFile"]>[1];
 
