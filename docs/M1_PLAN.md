@@ -6007,6 +6007,16 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 
 **Limits.** Case wording and recorded results only: no prompt, tool or server code changed.
 
+## 293. A tool call written as text is never a conversation's title (D356)
+
+**D356. Why.** On 14 December 2026 the eval stack titled Penny's conversation with `<invoke name="Bash"> <parameter name="command">cd /tmp/free...`, shown in the header pill. The title comes from the channel titler, one model call that answers with the title as plain text (`openbot/server/src/channels/titler.ts`). The writer in `openbot/server/src/channels/summary.ts` stored that answer after quote stripping and whitespace collapse, with no check for tool-call markup.
+
+**What changed.** `summary.ts` exports `isToolCallText`, which recognises the tags and tokens the router's detector knows (`invoke`, `parameter`, `tool_call`, `function_call` and their plural forms, the `<|tool_call|>` tokens, and a fence opened with a tool call's name). When the model's answer is tool-call text, the writer stores the person's own first words instead, cut to the usual 60 graphemes. When those are tool-call text too, the conversation stays unnamed. A conversation is offered only while its summary is empty, so no earlier title is kept: the fallback replaces nothing.
+
+**Verified.** `tests/channel-summary.integration.test.ts`: 3 new cases failed before the change (the markup was stored as the title, `Expected "Which receipts count as travel?" Received "<invoke ..."`) and pass after; the 25 existing cases pass. `tests/channel-summary-tool-call.test.ts` (new, pure): 14 with the titler tests, 0 fail.
+
+**Limits.** The voice-conversation summary (`openbot/server/src/voice/summary.ts`) is a separate writer and is not changed. A title that contains one of the listed tag forms is refused even when the rest of it reads as prose; the fallback then applies.
+
 ## 295. A refused computer write is drawn as not done (D358)
 
 **D358. Why.** On 14 December 2026, in Lumi's conversation on the eval stack, a file write the person had declined drew its card as "Refused by you" and then a line "Saved file scripts/bakesale.py" with a green check. The file was never written: the member's computer had no file in its workspace. The audit trail for that call holds a denial by the person and a refusal whose reason begins "The person declined this action".
