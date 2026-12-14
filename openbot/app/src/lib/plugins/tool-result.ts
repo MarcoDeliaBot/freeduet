@@ -144,7 +144,9 @@ export function toolResultFailed(result: string | undefined): boolean {
 export function toolResultDeclined(result: string | undefined): boolean {
   if (result === undefined) return false;
   const answer = asText(result);
-  return isDeclinedWording(answer) || isDeclinedWording(reasonOfOutcome(answer));
+  return (
+    isDeclinedWording(answer) || isDeclinedWording(reasonOfOutcome(answer))
+  );
 }
 
 function isDeclinedWording(text: string): boolean {
@@ -165,7 +167,8 @@ function reasonOfOutcome(answer: string): string {
   if (!answer.trimStart().startsWith("{")) return "";
   try {
     const parsed: unknown = JSON.parse(answer);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "";
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return "";
     const { ok, reason } = parsed as { ok?: unknown; reason?: unknown };
     return ok === false && typeof reason === "string" ? reason : "";
   } catch {
