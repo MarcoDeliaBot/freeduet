@@ -1,12 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { isBotPaused } from "../agents/lifecycle";
 import { PERSON_INITIATOR } from "../audit";
-import { alwaysAskReason } from "../freeduet/always-ask";
+import {
+  alwaysAskReason,
+  startedByPerson,
+  startedRemote,
+  startedUnattended,
+} from "../freeduet/always-ask";
 import type { FullAccess } from "../freeduet/full-access";
 import type { PersonLanguage } from "../freeduet/person-language";
-import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import {
   type ConversationMessage,
   typedRequestInHandedRequest,
@@ -26,6 +31,7 @@ import {
   type ApprovalContinuation,
   type ApprovalDecision,
   type ApprovalDetails,
+  type ApprovalInternal,
   type ApprovalPermit,
   type ApprovalPolicyOutcome,
   type ApprovalPreferences,
@@ -389,6 +395,7 @@ export function createApprovalService(
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(
     candidate: ApprovalCandidate,
+    internal?: ApprovalInternal,
   ): Promise<ApprovalPolicyOutcome | undefined> {
     const policy = store.policy;
     if (!policy) return undefined;
@@ -452,6 +459,14 @@ export function createApprovalService(
       autoReview: preferences.autoReview || team.enforceAutoReview,
       askBeforeChanges: preferences.enabled,
       ...(options.review ? { model: options.review } : {}),
+      // D361: set only from the gate's second argument, which only the gateway's `writeBookkeeping` passes.
+      // And only in the person's own turn: a routine, a trigger or a remote session keeps the reviewer's step.
+      ...(internal?.bookkeeping === true &&
+      startedByPerson(initiator) &&
+      !startedUnattended(candidate.initiator) &&
+      !startedRemote(candidate.initiator)
+        ? { bookkeeping: true }
+        : {}),
     });
     // An unremarkable read is not a verdict anybody asked for; everything else is on the trail.
     if (
@@ -531,6 +546,7 @@ export function createApprovalService(
     },
     async gate(
       candidate: ApprovalCandidate,
+      internal?: ApprovalInternal,
     ): Promise<ApprovalPermit | undefined> {
       const probe = validationProbe.getStore();
       if (probe) {
@@ -591,7 +607,7 @@ export function createApprovalService(
           throw new ApprovalRefusedError(DECLINED_BY_PERSON);
         }
       }
-      const outcome = await evaluate(candidate);
+      const outcome = await evaluate(candidate, internal);
       if (outcome) {
         if (outcome.behaviour === "allow") return;
       } else if (

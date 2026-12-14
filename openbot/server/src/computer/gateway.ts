@@ -299,9 +299,10 @@ export interface ComputerGateway {
    * D361: FreeDuet's OWN bookkeeping write (a notebook note, D267, or a whiteboard checkpoint, D248), for server
    * code only (`freeduet/notebook.ts`, `freeduet/whiteboard-checkpoint.ts`): not a member tool, not in any route,
    * and nothing a model or a request body sends reaches it. The path must have one of the two fixed forms or the
-   * call is refused before the policy. The policy and the audit row are the same as for `writeFile` (a rule that
-   * denies the file still denies it); only the approval gate (the reviewer and the card) is not asked, and the row
-   * says why. A member's own `writeFile` to the same path is unchanged and still reviewed.
+   * call is refused before the policy. The policy, the approval gate and the audit row are the same as for
+   * `writeFile` (a rule that denies the file still denies it; a remote session, a routine, a team rule and Full
+   * access decide as before); the one difference is the gate's second argument, which skips only the reviewer
+   * model (`approvals/policy.ts`, `decideAction`), and the row says why. A member's own `writeFile` to the same path is unchanged and still reviewed.
    */
   writeBookkeeping(
     botId: string,
@@ -713,8 +714,8 @@ export function createComputerGateway(
       /** The person's Stop, on its way to the browser. See the acting methods below. */
       signal?: AbortSignal;
       /**
-       * D361: set only by `writeBookkeeping` below, in this process. The approval gate is not asked for
-       * this call; policy and audit are. Never read from a request, a tool argument or the path.
+       * D361: set only by `writeBookkeeping` below, in this process. The gate still decides; it is told, by a
+       * second argument, to skip only the reviewer model. Never read from a request, a tool argument or the path.
        */
       bookkeeping?: true;
     },
@@ -853,35 +854,40 @@ export function createComputerGateway(
         );
       }
       const continuation = currentApprovalContext();
-      // D361: FreeDuet's own bookkeeping write is not put to the person or the reviewer; its row says why.
-      approval = subject.bookkeeping
-        ? undefined
-        : await options.approvalGate?.({
-            actorId: actor.id,
-            botId,
-            toolRef: toolName,
-            effect: ["activate", "type", "write_file", "run_command"].includes(
-              intent ?? "",
-            )
-              ? "write"
-              : "read",
-            scope: filePath
-              ? filePath.split("/").slice(0, -1).join("/") || "workspace"
-              : subject.command
-                ? "workspace"
-                : hostOf(pageUrl) || "browser",
-            args: continuation?.args ?? { ...subject, signal: undefined },
-            target: {
-              pageUrl,
-              ...(element ? { element, snapshotId } : {}),
-              ...(filePath ? { filePath } : {}),
-            },
-            continuation,
-            declined: auditRow({
-              ...subjectOf,
-              refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
-            }),
-          });
+      // D361: a bookkeeping write of FreeDuet's own goes through the whole gate; only the reviewer step is skipped (second argument).
+      approval = await options.approvalGate?.(
+        {
+          actorId: actor.id,
+          botId,
+          toolRef: toolName,
+          effect: ["activate", "type", "write_file", "run_command"].includes(
+            intent ?? "",
+          )
+            ? "write"
+            : "read",
+          scope: filePath
+            ? filePath.split("/").slice(0, -1).join("/") || "workspace"
+            : subject.command
+              ? "workspace"
+              : hostOf(pageUrl) || "browser",
+          args: continuation?.args ?? {
+            ...subject,
+            signal: undefined,
+            bookkeeping: undefined,
+          },
+          target: {
+            pageUrl,
+            ...(element ? { element, snapshotId } : {}),
+            ...(filePath ? { filePath } : {}),
+          },
+          continuation,
+          declined: auditRow({
+            ...subjectOf,
+            refusal: { kind: "person_declined", reason: DECLINED_BY_PERSON },
+          }),
+        },
+        subject.bookkeeping ? { bookkeeping: true } : undefined,
+      );
     } catch (error) {
       // Waiting for the person, or the re-check before an approved action runs: nothing was attempted
       // and nothing was refused, so there is nothing to record yet.

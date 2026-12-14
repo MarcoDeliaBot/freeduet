@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { RunAgentInputSchema } from "@ag-ui/core/schemas";
-import type { AuditEventInput, AuditInitiator } from "../audit";
 import {
   type ApprovalContinuation,
   currentApprovalContext,
   withApprovalContext,
 } from "@openbot/toolkit/continuation";
+import type { AuditEventInput, AuditInitiator } from "../audit";
 
 /** `handled` answers a hand-off: the person did it themselves, so it is never executed for them. */
 export type ApprovalDecision =
@@ -280,8 +280,15 @@ export type ApprovalPermit = {
   replay?: unknown;
   complete(result: unknown): Promise<void>;
 };
+/**
+ * D361: what only the server's own code can say about a call, as a second argument of the gate and never a field of the
+ * candidate (a candidate is built from tool calls). `bookkeeping`: FreeDuet's own notebook note or whiteboard checkpoint
+ * (`computer/gateway.ts` `writeBookkeeping`); the gate skips only the reviewer model for it.
+ */
+export type ApprovalInternal = { bookkeeping?: true };
 export type ApprovalGate = (
   candidate: ApprovalCandidate,
+  internal?: ApprovalInternal,
 ) => Promise<ApprovalPermit | undefined>;
 export type ApprovalStore = {
   enabled(ownerUserId: string): Promise<boolean>;

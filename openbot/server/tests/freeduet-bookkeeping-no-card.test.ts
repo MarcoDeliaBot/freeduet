@@ -1,10 +1,11 @@
 /**
- * D361: FreeDuet's own bookkeeping writes (a notebook note, D267; a whiteboard checkpoint, D248) are not put to the
- * approval gate (the reviewer and the card), and still get a policy decision and an audit row that says why. A
- * member's own `writeFile` to the same paths is unchanged, and the marker is not reachable from an argument or a path.
+ * D361: FreeDuet's own bookkeeping writes (a notebook note, D267; a whiteboard checkpoint, D248) reach the approval gate
+ * with an internal mark (its second argument), which skips only the reviewer step there (see
+ * `approvals-bookkeeping-gate.integration.test.ts`), and get a policy decision and an audit row that says why. A
+ * member's own `writeFile` to the same paths carries no mark, and the mark is not reachable from an argument or a path.
  *
- * Real: the computer gateway, the notebook and the board files, over a fetch stand-in. The gate is a spy that counts
- * its calls (a call is what would reach the reviewer). No network address is used.
+ * Real: the computer gateway, the notebook and the board files, over a fetch stand-in. The gate is a spy that records
+ * what it was called with. No network address is used.
  */
 import { describe, expect, test } from "bun:test";
 import type { AuditEventInput, AuditStore } from "../src/audit";
@@ -44,32 +45,37 @@ function stack(deny: string[] = []) {
     insert: async (event) => void rows.push(event),
   };
   const asked: string[] = [];
+  const marked: string[] = [];
   const gateway = createComputerGateway({
     provider,
     fetchImpl,
     auditStore,
     policy: () => ({ mode: "enforce", deny, allow: ["true"] }),
     // What the reviewer and the card sit behind: a call here is a call to them.
-    approvalGate: async (candidate) => {
-      if (candidate.effect === "write")
-        asked.push(
-          String((candidate.target as { filePath?: string }).filePath),
+    approvalGate: async (candidate, internal) => {
+      if (candidate.effect === "write") {
+        const path = String(
+          (candidate.target as { filePath?: string }).filePath,
         );
+        asked.push(path);
+        if (internal?.bookkeeping) marked.push(path);
+      }
       return undefined;
     },
   });
-  return { gateway, rows, asked, written };
+  return { gateway, rows, asked, marked, written };
 }
 
 const PERSON = { id: "alice", userId: "alice" };
 const WHO = { key: "iris|kai|thread-1|run-1", ownerId: "alice", botId: "kai" };
 const TEXTS = { asked: "a", worked: "b", corrected: "c" };
 
-describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
-  test("a notebook note: written, no gate call, an allow row with the bookkeeping reason", async () => {
-    const { gateway, rows, asked, written } = stack();
+describe("D361: FreeDuet's own bookkeeping write is marked for the gate", () => {
+  test("a notebook note: written, the gate is called with the mark, an allow row with the bookkeeping reason", async () => {
+    const { gateway, rows, asked, marked, written } = stack();
     expect(await createNotebook(gateway).save(WHO, PERSON, TEXTS)).toBe(true);
-    expect(asked).toEqual([]);
+    expect(asked).toEqual(written);
+    expect(marked).toEqual(written);
     expect(written).toHaveLength(1);
     const row = rows.find((r) => r.payload.file === written[0]);
     expect(row?.eventType).toBe("computer.action_allowed");
@@ -77,8 +83,8 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
     expect(JSON.stringify(row?.payload)).not.toContain('"c"');
   });
 
-  test("a whiteboard checkpoint: written, no gate call, an allow row with the bookkeeping reason", async () => {
-    const { gateway, rows, asked, written } = stack();
+  test("a whiteboard checkpoint: written, the gate is called with the mark, an allow row with the bookkeeping reason", async () => {
+    const { gateway, rows, asked, marked, written } = stack();
     const board: Board = {
       understand: "u",
       plan: "p",
@@ -89,7 +95,8 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
       updatedAt: 0,
     };
     expect(await createBoardFiles(gateway).save(WHO, PERSON, board)).toBe(true);
-    expect(asked).toEqual([]);
+    expect(asked).toEqual([checkpointPath(WHO.key)]);
+    expect(marked).toEqual(asked);
     expect(written).toEqual([checkpointPath(WHO.key)]);
     expect(rows[0]?.eventType).toBe("computer.action_allowed");
     expect(String(rows[0]?.payload.bookkeeping)).toContain("bookkeeping");
@@ -107,17 +114,18 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
   });
 
   test("a member's own write to the same paths still goes to the gate, and has no bookkeeping words", async () => {
-    const { gateway, rows, asked } = stack();
+    const { gateway, rows, asked, marked } = stack();
     const note = notePath(`20261214120000-hop-${"a".repeat(24)}`);
     const board = checkpointPath(WHO.key);
     await gateway.writeFile("kai", PERSON, { path: note, contents: "x" });
     await gateway.writeFile("kai", PERSON, { path: board, contents: "x" });
     expect(asked).toEqual([note, board]);
+    expect(marked).toEqual([]);
     for (const row of rows) expect(row.payload.bookkeeping).toBeUndefined();
   });
 
   test("an argument cannot set the marker: a field on the input of writeFile changes nothing", async () => {
-    const { gateway, asked } = stack();
+    const { gateway, asked, marked } = stack();
     const path = checkpointPath(WHO.key);
     await gateway.writeFile("kai", PERSON, {
       path,
@@ -126,6 +134,7 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
       note: "FreeDuet's own bookkeeping",
     } as never);
     expect(asked).toEqual([path]);
+    expect(marked).toEqual([]);
   });
 
   test("the bookkeeping call refuses any other path, before the policy and the computer", async () => {
