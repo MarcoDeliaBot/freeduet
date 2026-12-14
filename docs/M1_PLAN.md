@@ -6039,3 +6039,15 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 **Limits.** "Always allow" is hidden by the source, not by a separate flag. The chat-channel card cut (above).
 
 **Channel card (added after the review of PR #897).** `delivery/opentag-agent.ts`: when the request's reason is the too-long reason, or the chat preview cuts anything (a string over 2000 characters, a list or an object over 20 items, or nesting deeper than 4 levels), the chat gets no card at all, only one line (N characters long, only the start can be shown, decide in the app where it is shown whole). The card format has no "Refuse only" button, so no card is the way to have no Allow; a refusal is therefore not offered in chat either for these. An allow or "always" answer to an earlier card is refused by the server in `decideFromCard` ("Nothing was decided"); a refusal still goes through. This also covers any other request the chat preview cuts (for example a long email body, or more than 20 recipients): it is allowed only in the app. The app inbox is unchanged. Tests: `server/tests/opentag-long-card.test.ts` (3: before the change 2 fail, after 3 pass).
+
+## 295. A refused computer write is drawn as not done (D358)
+
+**D358. Why.** On 14 December 2026, in Lumi's conversation on the eval stack, a file write the person had declined drew its card as "Refused by you" and then a line "Saved file scripts/bakesale.py" with a green check. The file was never written: the member's computer had no file in its workspace. The audit trail for that call holds a denial by the person and a refusal whose reason begins "The person declined this action".
+
+**Cause.** The server answers a declined call with the text `DECLINED_BY_PERSON` (server/src/approvals/service.ts). The computer route answers it with a 500 (its status for an error it does not map, and not the 403 a policy refusal gets), and the computer tool's answer is an object, `{ ok: false, reason }`, which the transcript keeps JSON-encoded. The refusal check in the transcript helper (`toolResultDeclined`) only read the wording at the start of the text, so an object answer was not seen as declined, and the step was drawn as done.
+
+**Changed.** `toolResultDeclined` also reads the `reason` of an object answer with `ok: false`. The activity line draws a declined step as refused and gives it no output, where it used to clip the first eight characters of the wording. No server code, no new strings.
+
+**Verified.** `bun test tests/tool-activity.test.tsx` in `openbot/app`: the new test "a computer write the person declined is never drawn as saved" fails before the change (refused false) and passes after; the other 16 tests in that file pass. `bun test app/` from `openbot/`: 3737 pass, 0 fail, 2 skip.
+
+**Not verified.** The live run of 14 December 2026 was not repeated. The object shape is read from the server code and from how the app stores tool results, not from a captured transcript of that conversation.
