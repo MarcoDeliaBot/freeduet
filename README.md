@@ -86,26 +86,26 @@ Sources, read on 14 November 2026: Grok Bot's [approvals](https://docs.x.ai/grok
 
 ## Meet the team
 
-| | Name | Role | Typical request |
-|---|---|---|---|
-| <img src="assets/readme/team/iris.png" width="44" height="44" alt="Iris"> | **Iris** | right hand | "Handle everything that came in this morning." |
-| <img src="assets/readme/team/leo.png" width="44" height="44" alt="Leo"> | **Leo** | Creator: designs new team members | "I need someone who tracks my domain renewals." |
-| <img src="assets/readme/team/otto.png" width="44" height="44" alt="Otto"> | **Otto** | Inbox | "Sort my mail and draft the replies that matter." |
-| <img src="assets/readme/team/portia.png" width="44" height="44" alt="Portia"> | **Portia** | Counsel | "Can I sign this lease?" |
-| <img src="assets/readme/team/penny.png" width="44" height="44" alt="Penny"> | **Penny** | Bookkeeper | "Invoice Acme for last week's work and list who still owes me." |
-| <img src="assets/readme/team/jules.png" width="44" height="44" alt="Jules"> | **Jules** | Concierge | "Book a table for four on Friday" · "Find flights to Lisbon under €300." |
-| <img src="assets/readme/team/wren.png" width="44" height="44" alt="Wren"> | **Wren** | Writer | "Turn this voice note into a LinkedIn post in my style." |
-| <img src="assets/readme/team/gus.png" width="44" height="44" alt="Gus"> | **Gus** | Fixer | "The office door won't latch. Here's a photo." |
-| <img src="assets/readme/team/basil.png" width="44" height="44" alt="Basil"> | **Basil** | Chef | "Here's my fridge. What can I make that uses up the spinach?" |
-| <img src="assets/readme/team/vera.png" width="44" height="44" alt="Vera"> | **Vera** | Reviewer: checks important work before it reaches you | Works behind the scenes: Iris sends her every invoice, contract review, post and cart. |
-| <img src="assets/readme/team/mark.png" width="44" height="44" alt="Mark"> | **Mark** | Marketer: plans how you get customers | "I run a small bakery. Where should I look for customers this month?" |
-| <img src="assets/readme/team/cam.png" width="44" height="44" alt="Cam"> | **Cam** | Video maker: cuts, subtitles, music and sound | "Here is a link to my 3-minute interview. Make a 45-second vertical clip with subtitles." |
-| <img src="assets/readme/team/rex.png" width="44" height="44" alt="Rex"> | **Rex** | Model trainer: compares your engines on the team's tests and proposes which one fits which member | "Basil runs on my local model now. Is that good enough, and what do you propose?" |
-| <img src="assets/readme/team/ada.png" width="44" height="44" alt="Ada"> | **Ada** | Web developer: sites, landing pages and web apps, with a preview and checks; she deploys nothing until your card says yes | "Turn this mockup into a responsive landing page with a contact form." |
-| <img src="assets/readme/team/kai.png" width="44" height="44" alt="Kai"> | **Kai** | Game and app developer: browser and mobile games, playable builds, an installable web version; no store upload without your yes | "Make me a Pong with keyboard and touch controls and a score." |
-| <img src="assets/readme/team/lumi.png" width="44" height="44" alt="Lumi"> | **Lumi** | Graphic designer: interfaces, icons, sprites, backgrounds and a palette, with editable sources and exports | "Draw a logo, three icons and a palette for my new game." |
-| <img src="assets/readme/team/dax.png" width="44" height="44" alt="Dax"> | **Dax** | Markets analyst, phase 1: trades only in a simulation with no real money (D309) | "Read BTC and ETH for me, argue both sides, and record a simulated buy of 100 USDT of SOL." |
-| <img src="assets/readme/team/sofia.png" width="44" height="44" alt="Sofia"> | **Sofia** | Teacher: teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong; self-study only, never official grades (D320, text only for now: no voice reply yet) | "I want to practise my English every day. Let's start." |
+| Name | Role | Typical request |
+|:---:|---|---|
+| <img src="assets/readme/team/iris.png" width="48" height="48" alt=""><br>**Iris** | right hand | "Handle everything that came in this morning." |
+| <img src="assets/readme/team/leo.png" width="48" height="48" alt=""><br>**Leo** | Creator: designs new team members | "I need someone who tracks my domain renewals." |
+| <img src="assets/readme/team/otto.png" width="48" height="48" alt=""><br>**Otto** | Inbox | "Sort my mail and draft the replies that matter." |
+| <img src="assets/readme/team/portia.png" width="48" height="48" alt=""><br>**Portia** | Counsel | "Can I sign this lease?" |
+| <img src="assets/readme/team/penny.png" width="48" height="48" alt=""><br>**Penny** | Bookkeeper | "Invoice Acme for last week's work and list who still owes me." |
+| <img src="assets/readme/team/jules.png" width="48" height="48" alt=""><br>**Jules** | Concierge | "Book a table for four on Friday" · "Find flights to Lisbon under €300." |
+| <img src="assets/readme/team/wren.png" width="48" height="48" alt=""><br>**Wren** | Writer | "Turn this voice note into a LinkedIn post in my style." |
+| <img src="assets/readme/team/gus.png" width="48" height="48" alt=""><br>**Gus** | Fixer | "The office door won't latch. Here's a photo." |
+| <img src="assets/readme/team/basil.png" width="48" height="48" alt=""><br>**Basil** | Chef | "Here's my fridge. What can I make that uses up the spinach?" |
+| <img src="assets/readme/team/vera.png" width="48" height="48" alt=""><br>**Vera** | Reviewer: checks important work before it reaches you | Works behind the scenes: Iris sends her every invoice, contract review, post and cart. |
+| <img src="assets/readme/team/mark.png" width="48" height="48" alt=""><br>**Mark** | Marketer: plans how you get customers | "I run a small bakery. Where should I look for customers this month?" |
+| <img src="assets/readme/team/cam.png" width="48" height="48" alt=""><br>**Cam** | Video maker: cuts, subtitles, music and sound | "Here is a link to my 3-minute interview. Make a 45-second vertical clip with subtitles." |
+| <img src="assets/readme/team/rex.png" width="48" height="48" alt=""><br>**Rex** | Model trainer: compares your engines on the team's tests and proposes which one fits which member | "Basil runs on my local model now. Is that good enough, and what do you propose?" |
+| <img src="assets/readme/team/ada.png" width="48" height="48" alt=""><br>**Ada** | Web developer: sites, landing pages and web apps, with a preview and checks; she deploys nothing until your card says yes | "Turn this mockup into a responsive landing page with a contact form." |
+| <img src="assets/readme/team/kai.png" width="48" height="48" alt=""><br>**Kai** | Game and app developer: browser and mobile games, playable builds, an installable web version; no store upload without your yes | "Make me a Pong with keyboard and touch controls and a score." |
+| <img src="assets/readme/team/lumi.png" width="48" height="48" alt=""><br>**Lumi** | Graphic designer: interfaces, icons, sprites, backgrounds and a palette, with editable sources and exports | "Draw a logo, three icons and a palette for my new game." |
+| <img src="assets/readme/team/dax.png" width="48" height="48" alt=""><br>**Dax** | Markets analyst, phase 1: trades only in a simulation with no real money (D309) | "Read BTC and ETH for me, argue both sides, and record a simulated buy of 100 USDT of SOL." |
+| <img src="assets/readme/team/sofia.png" width="48" height="48" alt=""><br>**Sofia** | Teacher: teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong; self-study only, never official grades (D320, text only for now: no voice reply yet) | "I want to practise my English every day. Let's start." |
 
 **The team is Iris and 17 specialists and keeps growing: the first ten were a starting team, not a limit, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, Lumi, the graphic designer, Dax, the markets analyst, and Sofia, the teacher, are the members added after v0.1 (Ada, Kai, Lumi and Sofia are built, not yet run live). Dax is in phase 1: a simulation with no real money only, with no tool that places a real order (D309).** Every member has one job, a fixed answer format, and hard rules it never breaks. You can rename them, change their voice, train your own member for exactly the job you need (ask Leo, or write it yourself), and we will keep adding new ready-made members with each release. Full profiles are in [docs/TEAM.md](docs/TEAM.md); the definitions are in [openbot/examples/freeduet/agents.yaml](openbot/examples/freeduet/agents.yaml).
 
