@@ -255,21 +255,23 @@ async function summariseOne(
   // No member holds a thread for this channel yet, so there is nothing to read — yet.
   if (!owner) return "not yet";
 
-  const excerpt = await openingOf(options.transcript, owner);
-  if (!excerpt) return "not yet";
+  const opening = await openingOf(options.transcript, owner);
+  if (!opening) return "not yet";
 
   // Final, unlike the two above: no key or nothing usable does not change a minute later.
   const language = options.personLanguage
     ? await options.personLanguage(owner.userId).catch(() => null)
     : null;
-  const answer = await options.title(excerpt, language);
+  const answer = await options.title(opening.excerpt, language);
   if (!answer) return "nothing to name it with";
 
-  const title = oneLine(
-    stripWrappingQuotes(answer),
-    MAX_SUMMARY_GRAPHEMES,
-    MAX_CHANNEL_EVENT_TEXT_BYTES,
-  );
+  const candidate = stripWrappingQuotes(answer);
+  // A model that answered with a tool call written as text names nothing. The person's own first
+  // words stand in, cut the same way. The summary is empty when this runs (a conversation is offered
+  // only while it has none), so there is no earlier title to keep.
+  const title = isToolCallText(candidate)
+    ? toolCallFallback(opening.asked)
+    : oneLine(candidate, MAX_SUMMARY_GRAPHEMES, MAX_CHANNEL_EVENT_TEXT_BYTES);
   if (!title) return "nothing to name it with";
 
   return await options.database.transaction<Attempt>(
@@ -310,7 +312,7 @@ async function summariseOne(
 async function openingOf(
   transcript: ThreadTranscript,
   owner: { threadId: string; userId: string },
-): Promise<string | null> {
+): Promise<{ asked: string; excerpt: string } | null> {
   const history = await transcript.getThreadMessages({
     threadId: owner.threadId,
     userId: owner.userId,
@@ -350,10 +352,33 @@ async function openingOf(
     (hello ? describeChannelHello(hello) : rawAsked);
   const replied = answer ? textOf(answer.content) : "";
 
-  return oneLine(
-    replied ? `Asked: ${asked}\nAnswered: ${replied}` : `Asked: ${asked}`,
-    MAX_EXCERPT_GRAPHEMES,
-  );
+  return {
+    asked,
+    excerpt: oneLine(
+      replied ? `Asked: ${asked}\nAnswered: ${replied}` : `Asked: ${asked}`,
+      MAX_EXCERPT_GRAPHEMES,
+    ),
+  };
+}
+
+/*
+ * Markup of a tool call written out as text, in the shapes the router's detector knows (D116, D344,
+ * tools_as_text.py): the invoke and parameter tags of a call, the function and tool call tags, their
+ * special tokens, and a fence opened with a tool call's name. A title is three to six words, so no
+ * such markup in one is a name for the conversation.
+ */
+const TOOL_CALL_MARKUP =
+  /<\/?(?:invoke|parameter)\b|<\/?(?:tool_calls?|function_calls?)\b|<\|\/?tool_calls?(?:_start|_begin|_end|_stop)?\|>|```[ \t]*(?:tool_calls?|function_calls?)\b/i;
+
+/** True when the text carries a tool call written as text, which must never be stored as a title. */
+export function isToolCallText(text: string): boolean {
+  return TOOL_CALL_MARKUP.test(text);
+}
+
+/* The person's own first words, cut like any title. Nothing when those are tool-call text too. */
+function toolCallFallback(asked: string): string {
+  if (isToolCallText(asked)) return "";
+  return oneLine(asked, MAX_SUMMARY_GRAPHEMES, MAX_CHANNEL_EVENT_TEXT_BYTES);
 }
 
 /* `content` is a string or an array of parts; anything else is no text, not `[object Object]`. */
