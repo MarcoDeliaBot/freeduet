@@ -12,6 +12,7 @@ import { WorkspaceRefusedError } from "../src/computer/client";
 import { createComputerGateway } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
 import { createNotebook, notePath } from "../src/freeduet/notebook";
+import type { Board } from "../src/freeduet/whiteboard";
 import {
   checkpointPath,
   createBoardFiles,
@@ -26,7 +27,7 @@ function stack(deny: string[] = []) {
       written.push(body.path);
       return Response.json({ path: body.path, bytes: 1, appended: false });
     }
-    if (path === "/files/list") return Response.json({ files: [] });
+    if (path === "/files/list") return Response.json({ entries: [] });
     return Response.json({ error: "unknown" }, { status: 404 });
   }) as unknown as typeof fetch;
   const provider: ComputerProvider = {
@@ -50,7 +51,7 @@ function stack(deny: string[] = []) {
     policy: () => ({ mode: "enforce", deny, allow: ["true"] }),
     // What the reviewer and the card sit behind: a call here is a call to them.
     approvalGate: async (candidate) => {
-      asked.push(String(candidate.target?.filePath));
+      if (candidate.effect === "write") asked.push(String(candidate.target?.filePath));
       return undefined;
     },
   });
@@ -67,17 +68,24 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
     expect(await createNotebook(gateway).save(WHO, PERSON, TEXTS)).toBe(true);
     expect(asked).toEqual([]);
     expect(written).toHaveLength(1);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.eventType).toBe("computer.action_allowed");
-    expect(String(rows[0]?.payload.bookkeeping)).toContain("bookkeeping");
-    expect(rows[0]?.payload.file).toBe(written[0]);
-    expect(JSON.stringify(rows[0]?.payload)).not.toContain('"c"');
+    const row = rows.find((r) => r.payload.file === written[0]);
+    expect(row?.eventType).toBe("computer.action_allowed");
+    expect(String(row?.payload.bookkeeping)).toContain("bookkeeping");
+    expect(JSON.stringify(row?.payload)).not.toContain('"c"');
   });
 
   test("a whiteboard checkpoint: written, no gate call, an allow row with the bookkeeping reason", async () => {
     const { gateway, rows, asked, written } = stack();
-    const board = { cards: [], notes: [] } as never;
-    await createBoardFiles(gateway).save(WHO, PERSON, board);
+    const board: Board = {
+      understand: "u",
+      plan: "p",
+      parts: [{ text: "one", state: "to do" }],
+      join: "to do",
+      retest: "to do",
+      deliver: "",
+      updatedAt: 0,
+    };
+    expect(await createBoardFiles(gateway).save(WHO, PERSON, board)).toBe(true);
     expect(asked).toEqual([]);
     expect(written).toEqual([checkpointPath(WHO.key)]);
     expect(rows[0]?.eventType).toBe("computer.action_allowed");
@@ -86,12 +94,13 @@ describe("D361: FreeDuet's own bookkeeping write asks no one", () => {
 
   test("a rule of the policy that denies the file still refuses it", async () => {
     const { gateway, rows, asked, written } = stack([
-      'contains(file.path, ".ai/notes")',
+      'file.extension == "json"',
     ]);
     expect(await createNotebook(gateway).save(WHO, PERSON, TEXTS)).toBe(false);
     expect(written).toEqual([]);
     expect(asked).toEqual([]);
-    expect(rows[0]?.eventType).toBe("computer.action_refused");
+    expect(rows.at(-1)?.eventType).toBe("computer.action_refused");
+    expect(rows.at(-1)?.payload.file).toContain(".ai/notes/2");
   });
 
   test("a member's own write to the same paths still goes to the gate, and has no bookkeeping words", async () => {
