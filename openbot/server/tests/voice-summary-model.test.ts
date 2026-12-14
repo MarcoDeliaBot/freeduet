@@ -2,18 +2,18 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hono } from "hono";
 import type { RunAgentInput } from "@ag-ui/client";
+import { Hono } from "hono";
 import { runtimeModelForEnvironment } from "../src/copilot";
 import {
   encryptSecret,
-  resolveModelApiKey,
   type ModelCredentialSecretReader,
+  resolveModelApiKey,
 } from "../src/credentials";
 import {
   createProviderOAuthProxy,
-  mountProviderOAuthProxy,
   type ModelOAuthRecord,
+  mountProviderOAuthProxy,
 } from "../src/provider-oauth";
 import { createVoiceSummarizer } from "../src/voice/summary";
 
@@ -363,3 +363,23 @@ test.each(["claude", "chatgpt"] as const)(
   },
   5000,
 );
+
+test("voice summaries never store a tool call written as text", async () => {
+  // A model answer that is a tool call in text is refused, like a channel title (D356), and no
+  // request leaves the process: fetchImpl is a stub.
+  const toolCallText = '<invoke name="Bash">echo</invoke>';
+  const environment = { OPENAI_API_KEY: "unused" };
+  const summarize = createVoiceSummarizer({
+    model: runtimeModelForEnvironment(packageModel, environment),
+    environment,
+    timeoutMs: 1000,
+    resolveApiKey: async () => "unused",
+    fetchImpl: (async () =>
+      Response.json({
+        choices: [{ message: { content: toolCallText } }],
+      })) as unknown as typeof fetch,
+  });
+  await expect(summarize(transcript)).rejects.toThrow(
+    "Voice summary model returned an invalid summary.",
+  );
+});
