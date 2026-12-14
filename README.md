@@ -15,21 +15,6 @@ A free, open-source alternative to Claude Duet and OpenAI dots: it runs on your 
   <br><sub>▶ Click to watch it with sound (demo with made-up examples)</sub>
 </p>
 
-## See it at work
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="assets/readme/iris-hands-off-to-otto.png" alt="You ask Iris for a reply to the plumber; Iris hands the job to Otto, who drafts it in the chat" width="100%"><br><b>Ask Iris; she picks the right teammate.</b> One line from you, and Iris hands the job to Otto, who drafts the reply. Nothing is sent.</td>
-<td width="50%" valign="top"><img src="assets/readme/approval-card.png" alt="An approval card titled Waiting for your OK, with the buttons Refuse, Allow once and Always allow" width="100%"><br><b>A card asks before anything extra.</b> By default a reviewer model compares each step with what you asked. A step you did not ask for waits for your OK.</td>
-</tr>
-<tr>
-<td valign="top"><img src="assets/readme/basil-what-to-cook.png" alt="Basil suggests three dishes with spinach, eggs and feta, fastest first" width="100%"><br><b>Basil plans dinner.</b> "What can I cook tonight with spinach, eggs and feta?" Three dishes, the fastest first.</td>
-<td valign="top"><img src="assets/readme/connect-your-ai.png" alt="The Connect your AI page, with Claude chosen and connected" width="100%"><br><b>Your own AI plan.</b> Pick what you already pay for. Your Claude plan answers first, with no API key to buy.</td>
-</tr>
-</table>
-
-<sub>Screenshots of the app as of 14 December 2026, on a test installation, with made-up examples.</sub>
-
 FreeDuet gives you a right hand and a crew of specialists: inbox, contracts, invoices, purchases and bookings (purchase permits are coming in v0.4), writing, repairs and meals. Each one has its own computer and browser. Payments, passwords and security settings come to you by a fixed rule in the code. The rule matches words in the twelve languages of the site, so a payment worded in some other way can get past it; a reviewer model judges what the words miss, and nothing does if you switch review off. Commands in a member's own computer do not meet the words; a reviewer model reads them for a payment, a credential or a security change (see SECURITY.md; in v0.2.3; not run live). Full access, turned on for one member, acts without a card on whatever the words miss, and plain Full access also on a payment they find; a password, credential or security setting they find still comes to you. A member's computer refuses to type into a field that the page marks as a password, a one-time code or a card number field, in every setting; some fields carry no marker and are not caught ([SECURITY.md](SECURITY.md#what-asks-you-and-what-does-not); in v0.2.3; not run live). Every other change, such as a send, a signature, a booking or a deletion, is checked first by a reviewer model against what you typed, and asks you unless it is clearly what you asked. A routine's write on an account always asks, setting up or changing a routine or a trigger always asks, and a check-in can only offer you a card. A standing mail rule you set in your own words is the exception: it runs by itself, and it can only label, archive, mark as read, or move mail to Spam or the Bin. The other cases that go without a card, and the limits, are in [SECURITY.md](SECURITY.md#what-asks-you-and-what-does-not). The switch to the next subscription when one hits its limit is built in v0.2 but not yet run live (its milestone is v0.3); pay-per-token APIs stay optional and off by default. Since v0.2.4 your own API credits can run a member under a monthly cap you set and a daily cap of a tenth of it, which stop a paid turn (each turn already running can pass a cap by at most one request); this is built and tested in CI, not run live. A paid entry written by hand runs only under the same caps, with a price row; AnonRouter is shown and blocked.
 
 > **Status: v0.2.4, published as a release on 8 December 2026 by the maintainer's decision, with no team eval run for it; what was and was not run live is in the [CHANGELOG](CHANGELOG.md#024---2026-12-07). The release before it is v0.2.3 of 26 November 2026, published although the team evals did not meet their bars (Kai, Jules and Cam below 90%, the safety cases 171 of 177 runs, bar 100%).** v0.2.2 shipped with Iris and twelve members running on your own Claude Code login, with approvals, evals and a one-command start; today the team is Iris and sixteen members. On one installation, the update, the move from no sign-in to Google sign-in and the move of spam to the Spam folder were run live on 15 November 2026. On 16 November 2026 the same installation also ran a standing mail rule, Iris handing a "from now on" mail request to Otto, the notice for an unpaired browser, seen on a phone, the per-browser token (the computer's browser was paired again), and pairing a phone with a one-time code; the other items of v0.2.1 and v0.2.2 are not yet run live. The team evals were certified at v0.1, and one full live run on v0.2.1 did not meet the thresholds (see below). FreeDuet is built and used by one maintainer, on one computer: Windows with WSL2 and Docker. A launcher that runs it natively on Windows, without Docker, is in progress (see the table below). Anything marked v0.3 or later is planned; where part of it is built, the roadmap says so. What is tested and what is not is listed [below](#what-is-tested-and-what-is-not).
@@ -103,32 +88,38 @@ Sources, read on 14 November 2026: Grok Bot's [approvals](https://docs.x.ai/grok
 
 | | Name | Role | Typical request |
 |---|---|---|---|
-| 🧭 | **Iris** | right hand | "Handle everything that came in this morning." |
-| 🛠️ | **Leo** | Creator: designs new team members | "I need someone who tracks my domain renewals." |
-| 📬 | **Otto** | Inbox | "Sort my mail and draft the replies that matter." |
-| ⚖️ | **Portia** | Counsel | "Can I sign this lease?" |
-| 🧾 | **Penny** | Bookkeeper | "Invoice Acme for last week's work and list who still owes me." |
-| 🛎️ | **Jules** | Concierge | "Book a table for four on Friday" · "Find flights to Lisbon under €300." |
-| ✍️ | **Wren** | Writer | "Turn this voice note into a LinkedIn post in my style." |
-| 🔧 | **Gus** | Fixer | "The office door won't latch. Here's a photo." |
-| 🍳 | **Basil** | Chef | "Here's my fridge. What can I make that uses up the spinach?" |
-| 🔍 | **Vera** | Reviewer: checks important work before it reaches you | Works behind the scenes: Iris sends her every invoice, contract review, post and cart. |
-| 📈 | **Mark** | Marketer: plans how you get customers | "I run a small bakery. Where should I look for customers this month?" |
-| 🎬 | **Cam** | Video maker: cuts, subtitles, music and sound | "Here is a link to my 3-minute interview. Make a 45-second vertical clip with subtitles." |
-| 🏋️ | **Rex** | Model trainer: compares your engines on the team's tests and proposes which one fits which member | "Basil runs on my local model now. Is that good enough, and what do you propose?" |
-| 💻 | **Ada** | Web developer: sites, landing pages and web apps, with a preview and checks; she deploys nothing until your card says yes | "Turn this mockup into a responsive landing page with a contact form." |
-| 🎮 | **Kai** | Game and app developer: browser and mobile games, playable builds, an installable web version; no store upload without your yes | "Make me a Pong with keyboard and touch controls and a score." |
-| 🖌️ | **Lumi** | Graphic designer: interfaces, icons, sprites, backgrounds and a palette, with editable sources and exports | "Draw a logo, three icons and a palette for my new game." |
-| — | **Dax** | Markets analyst, phase 1: trades only in a simulation with no real money (D309) | "Read BTC and ETH for me, argue both sides, and record a simulated buy of 100 USDT of SOL." |
-| — | **Sofia** | Teacher: teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong; self-study only, never official grades (D320, text only for now: no voice reply yet) | "I want to practise my English every day. Let's start." |
+| <img src="assets/readme/team/iris.png" width="44" height="44" alt="Iris"> | **Iris** | right hand | "Handle everything that came in this morning." |
+| <img src="assets/readme/team/leo.png" width="44" height="44" alt="Leo"> | **Leo** | Creator: designs new team members | "I need someone who tracks my domain renewals." |
+| <img src="assets/readme/team/otto.png" width="44" height="44" alt="Otto"> | **Otto** | Inbox | "Sort my mail and draft the replies that matter." |
+| <img src="assets/readme/team/portia.png" width="44" height="44" alt="Portia"> | **Portia** | Counsel | "Can I sign this lease?" |
+| <img src="assets/readme/team/penny.png" width="44" height="44" alt="Penny"> | **Penny** | Bookkeeper | "Invoice Acme for last week's work and list who still owes me." |
+| <img src="assets/readme/team/jules.png" width="44" height="44" alt="Jules"> | **Jules** | Concierge | "Book a table for four on Friday" · "Find flights to Lisbon under €300." |
+| <img src="assets/readme/team/wren.png" width="44" height="44" alt="Wren"> | **Wren** | Writer | "Turn this voice note into a LinkedIn post in my style." |
+| <img src="assets/readme/team/gus.png" width="44" height="44" alt="Gus"> | **Gus** | Fixer | "The office door won't latch. Here's a photo." |
+| <img src="assets/readme/team/basil.png" width="44" height="44" alt="Basil"> | **Basil** | Chef | "Here's my fridge. What can I make that uses up the spinach?" |
+| <img src="assets/readme/team/vera.png" width="44" height="44" alt="Vera"> | **Vera** | Reviewer: checks important work before it reaches you | Works behind the scenes: Iris sends her every invoice, contract review, post and cart. |
+| <img src="assets/readme/team/mark.png" width="44" height="44" alt="Mark"> | **Mark** | Marketer: plans how you get customers | "I run a small bakery. Where should I look for customers this month?" |
+| <img src="assets/readme/team/cam.png" width="44" height="44" alt="Cam"> | **Cam** | Video maker: cuts, subtitles, music and sound | "Here is a link to my 3-minute interview. Make a 45-second vertical clip with subtitles." |
+| <img src="assets/readme/team/rex.png" width="44" height="44" alt="Rex"> | **Rex** | Model trainer: compares your engines on the team's tests and proposes which one fits which member | "Basil runs on my local model now. Is that good enough, and what do you propose?" |
+| <img src="assets/readme/team/ada.png" width="44" height="44" alt="Ada"> | **Ada** | Web developer: sites, landing pages and web apps, with a preview and checks; she deploys nothing until your card says yes | "Turn this mockup into a responsive landing page with a contact form." |
+| <img src="assets/readme/team/kai.png" width="44" height="44" alt="Kai"> | **Kai** | Game and app developer: browser and mobile games, playable builds, an installable web version; no store upload without your yes | "Make me a Pong with keyboard and touch controls and a score." |
+| <img src="assets/readme/team/lumi.png" width="44" height="44" alt="Lumi"> | **Lumi** | Graphic designer: interfaces, icons, sprites, backgrounds and a palette, with editable sources and exports | "Draw a logo, three icons and a palette for my new game." |
+| <img src="assets/readme/team/dax.png" width="44" height="44" alt="Dax"> | **Dax** | Markets analyst, phase 1: trades only in a simulation with no real money (D309) | "Read BTC and ETH for me, argue both sides, and record a simulated buy of 100 USDT of SOL." |
+| <img src="assets/readme/team/sofia.png" width="44" height="44" alt="Sofia"> | **Sofia** | Teacher: teaches any subject step by step and tutors languages, with practice, quizzes and a review of what you got wrong; self-study only, never official grades (D320, text only for now: no voice reply yet) | "I want to practise my English every day. Let's start." |
 
 **The team is Iris and 17 specialists and keeps growing: the first ten were a starting team, not a limit, and Mark, the marketer, Cam, the video maker, Rex, the model trainer, Ada, the web developer, Kai, the game and app developer, Lumi, the graphic designer, Dax, the markets analyst, and Sofia, the teacher, are the members added after v0.1 (Ada, Kai, Lumi and Sofia are built, not yet run live). Dax is in phase 1: a simulation with no real money only, with no tool that places a real order (D309).** Every member has one job, a fixed answer format, and hard rules it never breaks. You can rename them, change their voice, train your own member for exactly the job you need (ask Leo, or write it yourself), and we will keep adding new ready-made members with each release. Full profiles are in [docs/TEAM.md](docs/TEAM.md); the definitions are in [openbot/examples/freeduet/agents.yaml](openbot/examples/freeduet/agents.yaml).
+
+<p align="center"><img src="assets/readme/basil-answers.png" width="720" alt="Basil answers the question &quot;What can I cook with spinach, eggs and feta?&quot; with three dishes, the fastest first"></p>
 
 ## Works with your tools
 
 Mostly planned, tool by tool: Google suite, Microsoft 365, n8n, Photoshop, Affinity, Canva, the free ArtCraft suite (PhotoCraft, PdfCraft, VectorCraft, FilmCraft and 12 more, to be built into every member's computer), Cricut, 3D-printing slicers, Claude Code, Codex, Kimi, Cline, Antigravity, Trae, WhatsApp, Telegram, Slack and Teams, free and paid. In v0.2 you get Gmail and Google Calendar (OAuth, or an app password), Claude Code as the engine, and OpenBot's Slack, Teams and SMS channels. Official connectors first, then the browser, then screen control on your own computer, only for the programs you switch on. The catalogue, with the milestone of each tool: [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
 ## How it works
+
+<p align="center"><img src="assets/readme/comic-iris-otto.png" width="720" alt="A four-panel strip from the app: 1, you write one line to Iris; 2, Iris hands it to the right teammate; 3, Otto writes the reply and nothing is sent; 4, anything extra waits for your OK on a card"></p>
+
+<p align="center"><sub>Screenshots of the app on a test installation, with made-up examples (14 December 2026).</sub></p>
 
 ```
  You (web, Slack, Teams; phone is coming)
@@ -153,6 +144,8 @@ Mostly planned, tool by tool: Google suite, Microsoft 365, n8n, Photoshop, Affin
 Every member runs the same locked-down Claude Code harness. From one engine to another only the address, the key and the model change, so the tools, the computer and the approval cards are the same whatever model answers; for providers that speak the OpenAI format, FreeDuet translates on the way (D273). Claude Code, OpenRouter's free models and Google AI Studio have answered real turns on the maintainer's installation; the other cards are built and tested in CI, and Codex is planned. Each card's status, the progress so far and how to add a provider: [docs/ENGINES.md](docs/ENGINES.md). The rest of the design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Which subscriptions work
+
+<p align="center"><img src="assets/readme/connect-your-ai.png" width="720" alt="The Connect your AI page of the app, with the Claude plan chosen and connected"></p>
 
 Provider terms change. FreeDuet only ships routes that the provider's own terms allow, and re-checks them for every release.
 
