@@ -439,7 +439,10 @@ export function ChannelChat({
       UseAgentUpdate.OnRunStatusChanged,
     ],
   });
-  useEffect(() => observeApprovalAgent(agent), [agent]);
+  useEffect(
+    () => observeApprovalAgent(agent, runtimeAgentId),
+    [agent, runtimeAgentId],
+  );
 
   /**
    * A turn this tab did not start is going, and this tab is following it: one already running when
