@@ -6104,3 +6104,5 @@ Confirmed: the pause with no audit row, the claim held, the stay-on-screen cases
 **Not verified.** Not run live. The reviewer is a stand-in in the tests.
 
 **Decision for the maintainer.** The recommendation was built: the reviewer is not asked about the two files of the server's own, in the person's own turn. The other option is the old behaviour. Open: whether the person's own note deletion should skip the reviewer too.
+
+**Review note (second review of PR #901).** For a marked call the reviewer's D77 safety category is also not asked. It never applied to the path (a `.json` note or board is not a command or a script), but `isCommandOrScriptWrite` also looks at the tool's own arguments: a note text that started with `#!` would formerly have been read for that category. The note is a cleaned `.json` file that is never run, so nothing executable is skipped. A hop whose initiator was lost counts as the person's, the same default every D27 path uses (`handoffInitiator`).
