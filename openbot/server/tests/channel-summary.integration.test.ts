@@ -795,7 +795,9 @@ describe("naming a claimed conversation", () => {
     await summariseClaimedChannels(
       options({
         transcript: transcriptOf("Which receipts count as travel?"),
-        title: titler('<invoke name="Bash"> <parameter name="command">cd /tmp/x'),
+        title: titler(
+          '<invoke name="Bash"> <parameter name="command">cd /tmp/x',
+        ),
       }),
     );
 
@@ -837,8 +839,12 @@ describe("naming a claimed conversation", () => {
 
     const report = await summariseClaimedChannels(
       options({
-        transcript: transcriptOf('<invoke name="Bash"> <parameter name="command">ls'),
-        title: titler('<invoke name="Bash"> <parameter name="command">cd /tmp/x'),
+        transcript: transcriptOf(
+          '<invoke name="Bash"> <parameter name="command">ls',
+        ),
+        title: titler(
+          '<invoke name="Bash"> <parameter name="command">cd /tmp/x',
+        ),
       }),
     );
 

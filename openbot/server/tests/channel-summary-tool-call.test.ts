@@ -4,7 +4,9 @@ import { isToolCallText } from "../src/channels/summary";
 describe("tool-call markup is never a channel title", () => {
   test("the invoke and parameter tags the Bash call is written with", () => {
     expect(
-      isToolCallText('<invoke name="Bash"> <parameter name="command">cd /tmp/x'),
+      isToolCallText(
+        '<invoke name="Bash"> <parameter name="command">cd /tmp/x',
+      ),
     ).toBe(true);
   });
 
