@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { MiddlewareHandler } from "hono";
+import { ALREADY_WAITING, DECLINED_BY_PERSON } from "../src/approvals/service";
+import {
+  ApprovalAlreadyAnsweredError,
+  ApprovalNeedsConversationError,
+  ApprovalRefusedError,
+} from "../src/approvals/types";
 import type { AppVariables, AuthenticatedActor } from "../src/auth/guards";
 import type { ComputerGateway } from "../src/computer/gateway";
 import type { PolicyStore } from "../src/computer/policy-store";
@@ -211,5 +217,58 @@ describe("human input", () => {
 
     expect(response.status).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("a computer call the person refused", () => {
+  async function answerFor(error: Error) {
+    const gateway = {
+      snapshot: async () => {
+        throw error;
+      },
+    } as unknown as ComputerGateway;
+    const routes = createComputerRoutes(
+      gateway,
+      {} as PolicyStore,
+      async (_context, next) => next(),
+      async () => true,
+    );
+    const response = await routes.request(
+      "http://openbot.test/bot-1/snapshot",
+      {
+        method: "POST",
+      },
+    );
+    return {
+      status: response.status,
+      body: (await response.json()) as Record<string, unknown>,
+    };
+  }
+
+  test("is a 403 carrying the person's decline, not a server error", async () => {
+    for (const error of [
+      new ApprovalRefusedError(DECLINED_BY_PERSON),
+      new ApprovalAlreadyAnsweredError(DECLINED_BY_PERSON),
+    ]) {
+      const { status, body } = await answerFor(error);
+      expect(status).toBe(403);
+      expect(body.error).toBe(DECLINED_BY_PERSON);
+    }
+  });
+
+  test("an identical request still waiting is not a refusal", async () => {
+    const { status } = await answerFor(
+      new ApprovalRefusedError(ALREADY_WAITING),
+    );
+    expect(status).toBe(500);
+  });
+
+  test("a call that needs a conversation, or an earlier failure, is not a refusal", async () => {
+    expect((await answerFor(new ApprovalNeedsConversationError())).status).toBe(
+      500,
+    );
+    expect(
+      (await answerFor(new ApprovalAlreadyAnsweredError("It failed."))).status,
+    ).toBe(500);
   });
 });
