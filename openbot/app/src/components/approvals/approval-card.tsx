@@ -156,6 +156,60 @@ export function ApprovalCard({
     .filter(Boolean)
     .join(" · ");
 
+  const actions =
+    waiting && onDecide ? (
+      <div
+        className={cn("px-4 pt-1 pb-3", wide && "pr-5 pl-2 pt-3")}
+        data-approval-actions=""
+      >
+        <div
+          className={cn(
+            "flex flex-wrap gap-2",
+            wide &&
+              "flex-nowrap [&>button]:flex-none [&>button]:whitespace-nowrap [&>button]:px-6",
+          )}
+        >
+          {handOff ? (
+            <>
+              <PillButton disabled={busy} onClick={() => onDecide("deny")}>
+                {t("approvals.card.dontDoIt")}
+              </PillButton>
+              <PillButton
+                disabled={busy}
+                onClick={() => onDecide("handled")}
+                primary
+              >
+                {t("approvals.card.iDidIt")}
+              </PillButton>
+            </>
+          ) : (
+            <>
+              <PillButton disabled={busy} onClick={() => onDecide("deny")}>
+                {t("approvals.card.refuse")}
+              </PillButton>
+              <PillButton
+                disabled={busy}
+                onClick={() => onDecide("allow_once")}
+                primary
+              >
+                {t("approvals.card.allowOnce")}
+              </PillButton>
+            </>
+          )}
+        </div>
+        {handOff || askEveryTime ? null : (
+          <button
+            className="type-sub mx-auto mt-1 flex h-11 items-center rounded-full px-3 font-medium text-duet-ink-2 transition-colors hover:text-duet-ink focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-accent/40 disabled:opacity-50"
+            disabled={busy}
+            onClick={() => onDecide("allow_always")}
+            type="button"
+          >
+            {t("approvals.card.alwaysAllow")}
+          </button>
+        )}
+      </div>
+    ) : null;
+
   return (
     <DuetCard
       aria-label={waiting ? t("approvals.card.waitingAria") : undefined}
@@ -165,7 +219,7 @@ export function ApprovalCard({
     >
       <div
         className={
-          wide ? "grid grid-cols-[minmax(0,1fr)_auto] items-center" : "contents"
+          wide ? "grid grid-cols-[minmax(0,1fr)_auto] items-start" : "contents"
         }
       >
         <div className={wide ? "min-w-0 py-1" : "contents"}>
@@ -217,6 +271,7 @@ export function ApprovalCard({
               ) : null}
             </AnimatePresence>
           </div>
+          {wide ? null : actions}
           {compact ? null : (
             <ApprovalContent
               handOff={handOff}
@@ -231,58 +286,7 @@ export function ApprovalCard({
             </p>
           ) : null}
         </div>
-        {waiting && onDecide ? (
-          <div
-            className={cn("px-4 pt-1 pb-3", wide && "pr-5 pl-2 pt-3")}
-            data-approval-actions=""
-          >
-            <div
-              className={cn(
-                "flex flex-wrap gap-2",
-                wide &&
-                  "flex-nowrap [&>button]:flex-none [&>button]:whitespace-nowrap [&>button]:px-6",
-              )}
-            >
-              {handOff ? (
-                <>
-                  <PillButton disabled={busy} onClick={() => onDecide("deny")}>
-                    {t("approvals.card.dontDoIt")}
-                  </PillButton>
-                  <PillButton
-                    disabled={busy}
-                    onClick={() => onDecide("handled")}
-                    primary
-                  >
-                    {t("approvals.card.iDidIt")}
-                  </PillButton>
-                </>
-              ) : (
-                <>
-                  <PillButton disabled={busy} onClick={() => onDecide("deny")}>
-                    {t("approvals.card.refuse")}
-                  </PillButton>
-                  <PillButton
-                    disabled={busy}
-                    onClick={() => onDecide("allow_once")}
-                    primary
-                  >
-                    {t("approvals.card.allowOnce")}
-                  </PillButton>
-                </>
-              )}
-            </div>
-            {handOff || askEveryTime ? null : (
-              <button
-                className="type-sub mx-auto mt-1 flex h-11 items-center rounded-full px-3 font-medium text-duet-ink-2 transition-colors hover:text-duet-ink focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-accent/40 disabled:opacity-50"
-                disabled={busy}
-                onClick={() => onDecide("allow_always")}
-                type="button"
-              >
-                {t("approvals.card.alwaysAllow")}
-              </button>
-            )}
-          </div>
-        ) : null}
+        {wide ? actions : null}
       </div>
       <AnimatePresence initial={arrives}>
         {receipt ? (
@@ -334,9 +338,7 @@ function ApprovalContent({
             <span className="type-sub w-[66px] shrink-0 font-medium text-duet-ink-3">
               {field.label}
             </span>
-            <span className="type-sub min-w-0 font-medium [overflow-wrap:anywhere]">
-              {field.value}
-            </span>
+            <FieldValue label={field.label} value={field.value} />
           </div>
         </Fragment>
       ))}
@@ -371,6 +373,63 @@ function ApprovalContent({
         </pre>
       </details>
     </>
+  );
+}
+
+/** A field value past this many characters, or lines, is bounded to FIELD_MAX_LINES with its own scroll. */
+export const FIELD_MAX_LINES = 16;
+
+/**
+ * One field's value. A long one (a script to write to a file) is bounded to about sixteen lines and
+ * scrolls inside its own box, and "Show all" opens it in place: the whole text is always on the page
+ * and can be read before deciding, but it cannot push the decision buttons off the screen.
+ */
+function FieldValue({ label, value }: { label: string; value: string }) {
+  const valueId = useId();
+  const { t, number } = useAppLanguage();
+  const [open, setOpen] = useState(false);
+  const long =
+    value.length > FOLD_CHARS || value.split("\n").length > FIELD_MAX_LINES;
+  if (!long) {
+    return (
+      <span className="type-sub min-w-0 font-medium [overflow-wrap:anywhere]">
+        {value}
+      </span>
+    );
+  }
+  return (
+    <div className="min-w-0 flex-1">
+      <section
+        aria-label={label}
+        className={cn(
+          "type-sub whitespace-pre-wrap font-medium leading-5 [overflow-wrap:anywhere]",
+          !open && "max-h-80 overflow-y-auto overscroll-contain",
+        )}
+        data-bounded={open ? undefined : "true"}
+        id={valueId}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard
+        tabIndex={0}
+      >
+        {value}
+      </section>
+      <button
+        aria-controls={valueId}
+        aria-expanded={open}
+        className="type-label inline-flex min-h-11 items-center gap-1 rounded-full font-semibold text-duet-ink-2 transition-colors hover:text-duet-ink focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-duet-accent/40"
+        onClick={() => setOpen((shown) => !shown)}
+        type="button"
+      >
+        {open
+          ? t("approvals.card.showLess")
+          : t("approvals.card.showAll", { count: number(value.length) })}
+        <DuetIcon
+          className={open ? "-rotate-90" : "rotate-90"}
+          name="chevronRight"
+          size={14}
+          stroke={2.2}
+        />
+      </button>
+    </div>
   );
 }
 
