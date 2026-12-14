@@ -786,4 +786,63 @@ describe("naming a claimed conversation", () => {
     // is one line of plain text.
     expect((await summaryOf(channel.id))?.summary).toBe("Travel receipt rules");
   });
+
+  test("never stores a tool call written as text as the title: the person's first words stand in", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+
+    await summariseClaimedChannels(
+      options({
+        transcript: transcriptOf("Which receipts count as travel?"),
+        title: titler('<invoke name="Bash"> <parameter name="command">cd /tmp/x'),
+      }),
+    );
+
+    // The title is the question, cut to the usual length, not the markup the model answered with.
+    expect((await summaryOf(channel.id))?.summary).toBe(
+      "Which receipts count as travel?",
+    );
+  });
+
+  test("a tool-call answer of any known shape is not stored as the title", async () => {
+    const shapes = [
+      '<function_calls><invoke name="Read"></invoke></function_calls>',
+      '<tool_call id="call-1" name="gmail_search_messages">{"query": "in:inbox"}</tool_call>',
+      "<|tool_call|>",
+      "```tool_call\n{}",
+    ];
+    for (const shape of shapes) {
+      const owner = await createUser();
+      const channel = await createUsedChannel(owner);
+      await offer(channel.id);
+
+      await summariseClaimedChannels(
+        options({
+          transcript: transcriptOf("Which receipts count as travel?"),
+          title: titler(shape),
+        }),
+      );
+
+      expect((await summaryOf(channel.id))?.summary).toBe(
+        "Which receipts count as travel?",
+      );
+    }
+  });
+
+  test("a conversation whose first words are also tool-call text stays unnamed", async () => {
+    const owner = await createUser();
+    const channel = await createUsedChannel(owner);
+    await offer(channel.id);
+
+    const report = await summariseClaimedChannels(
+      options({
+        transcript: transcriptOf('<invoke name="Bash"> <parameter name="command">ls'),
+        title: titler('<invoke name="Bash"> <parameter name="command">cd /tmp/x'),
+      }),
+    );
+
+    expect(report.written).not.toContain(channel.id);
+    expect((await summaryOf(channel.id))?.summary).toBeNull();
+  });
 });
