@@ -284,6 +284,26 @@ test("show_app_access is named in words in a step's details too, and keeps its w
   expect(done.output).toBeUndefined();
 });
 
+test("a computer write the person declined is never drawn as saved", () => {
+  // A computer tool answers with an object, and the transcript keeps it JSON-encoded: its refusal
+  // reason sits inside `reason`, not at the start of the text.
+  const declined = stepDetails(
+    call(
+      "write",
+      "computer_write_file",
+      { path: "scripts/bakesale.py", contents: "print(1)" },
+      JSON.stringify({
+        ok: false,
+        reason:
+          "The person declined this action when you asked for their approval, so it was not done. This was their decision, not a policy or a boundary.",
+      }),
+    ),
+  );
+  expect(declined.refused).toBe(true);
+  expect(declined.failed).toBe(false);
+  expect(declined.output).toBeUndefined();
+});
+
 test("the summary says what was done, never which provider searched", () => {
   const steps = [
     search(),
