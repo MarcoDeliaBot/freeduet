@@ -6066,3 +6066,13 @@ Confirmed: the pause with no audit row, the claim held, the stay-on-screen cases
 **Not built.** A server-side take-over of a frontend call when no browser carries it on (closing the tab itself); a resume when the conversation is opened again; a server clear of the busy claim. They need the server to run `frontendAction` for a person who is not looking, which touches approvals: a decision for the maintainer.
 
 **Verified.** `app/tests/approval-tools.test.tsx`: a call in a left conversation reaches `/api/approvals/computer/<its Bot>` with its snapshot (fails before, passes after). Not run live.
+
+## 296. A computer call the person refused reaches the app as a refusal (D359)
+
+**Evidence (14 December 2026, from the D358 executor), checked in the code.** Confirmed: the denial is `DECLINED_BY_PERSON` (`approvals/service.ts`); on a computer call the gate's `ApprovalRefusedError` is rethrown by `computer/gateway.ts` after the audit row; `statusFor` in `computer/routes.ts` had no branch for it, so it fell to 500; `callComputer` (`app/src/lib/computers/call.ts`) sets `refused: true` only on a 403. Narrowed: `ApprovalRefusedError` is also thrown for "an identical request is already waiting" (`ALREADY_WAITING`), for a call with no conversation to ask in (`ApprovalNeedsConversationError`) and, as `ApprovalAlreadyAnsweredError`, for an earlier failure; none of those is a refusal by the person.
+
+**Built.** `statusFor` answers 403 for an `ApprovalRefusedError` whose message is exactly `DECLINED_BY_PERSON` (the person's own decline, first time or answered again). Every route that ends in `statusFor` gets it; `callComputer` already turns a 403 into `{ ok: false, refused: true }` and withdraws the activity of a call that never touched the screen, so `call.ts` is unchanged. The D358 reading of the reason text in the app stays as a second line.
+
+**Not changed.** No allow path, no retry, no audit row (the gateway writes the same rows as before, before the error leaves). A pending duplicate, a call that needs a conversation and an earlier failure keep their 500: changing them is a decision (409 would be drawn as stale refs by the app). Matching is on the decline sentence, so a change to that text in `approvals/service.ts` changes the test, not the status silently: the test imports the constant.
+
+**Verified.** `server/tests/computer-routes.test.ts`: the decline answers 403 with its sentence (fails before, passes after); the three other cases answer 500 as before. Not run live.
