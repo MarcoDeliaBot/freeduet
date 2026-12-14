@@ -11,7 +11,7 @@ A free, open-source alternative to Claude Duet and OpenAI dots: it runs on your 
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ffc0cb?style=for-the-badge&logo=github&labelColor=555555)](https://github.com/sponsors/MarcoDeliaBot)
 
 <p align="center">
-  <a href="https://freeduet.com/video/freeduet-launch.mp4"><img src="assets/freeduet-launch.gif" alt="FreeDuet in 24 seconds" width="800"></a>
+  <a href="https://freeduet.com/video/freeduet-launch.mp4"><img src="assets/freeduet-launch.gif" alt="FreeDuet in 20 seconds" width="800"></a>
   <br><sub>▶ Click to watch it with sound (demo with made-up examples)</sub>
 </p>
 

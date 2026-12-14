@@ -184,9 +184,9 @@ The public site (`site/`) loads two more fonts from Google Fonts; neither is in 
 | Schibsted Grotesk | SIL Open Font License 1.1 | `site/tools/build.py` |
 | IBM Plex Sans | SIL Open Font License 1.1 (read in the Debian `fonts-ibm-plex` copyright file, not upstream) | `site/tools/build.py` |
 
-## Audio of the launch video (to confirm)
+## The launch video
 
-The sound track of `site/video/freeduet-launch.mp4`, the video on the public site, was made with a free generator; which one, and under which terms, is not yet checked (recorded on 19 November 2026). If its terms do not allow use on a public project, the track will be replaced.
+`site/video/freeduet-launch.mp4`, the video on the public site, and `assets/freeduet-launch.gif`, its preview in the README, were made again on 14 December 2026. The pictures are built from the site's own stylesheet, mascots and demo in `site/`, with a few task labels written for the opening scene. The sound track is synthesized by a script written for this video (sine waves, noise and filters in Python with NumPy and SciPy): it uses no samples, loops or third-party generator. The text in the pictures is set in Schibsted Grotesk, Plus Jakarta Sans and JetBrains Mono (each under the SIL Open Font License 1.1); no font file is in the video. The earlier video's sound track, made with a free generator whose terms were never checked, is no longer used.
 
 ## Crates of the desktop shell under MPL-2.0 (to confirm)
 
