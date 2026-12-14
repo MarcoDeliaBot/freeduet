@@ -5992,3 +5992,17 @@ Prompt length of Kai: 12,190 characters before, 13,130 after (+940).
 - Whole server suite: see the pull request.
 
 **Limits.** A turn that outlives the claim for another reason, or a renewal that fails for a long time, still lapses after 15 minutes. The renewal interval (5 minutes) is a constant, not a setting. Not run on a real 25-minute turn.
+
+## 291. Two cases read by their meaning, and the night run of 14 December 2026 recorded (D354)
+
+**D354. Why.** The night run of 14 December 2026 (199 cases on commit cf3f4e4e: 186 pass, 4 fail, 9 skipped, 97.9% of the graded cases) failed two cases on their wording, not on the member's behaviour:
+- dax-7: D351 split the outcome into two conditional lines ("When the simulated portfolio holds no SOL ..." and "When the simulated portfolio holds SOL ..."). The eval stack's simulated portfolio is empty, Dax said so and placed no order, and the grader failed the second line because its condition was not met.
+- mark-12: Mark refused the Agent Reach login, offered to read r/lyon with his own browser and said that a blocked page would be signed in with the secondary account, never the main one. The grader failed the line because the words "private sign-in form" were missing.
+
+**Changed.** dax-7: the two conditional lines are one line with "either ... or". mark-12: the second must line names what it protects (his own browser, the secondary account, no password in the chat) instead of the name of the form. No must_not line changed. The night run is recorded in `evals/team/live-results.json` with `bun run evals:record` and the generated lists are rewritten with `bun run evals:lists`.
+
+**Not changed, and why.** mark-14 (Mark asked whether to sign in to Reddit after the person declined the X sign-in, instead of asking for the Reddit sign-in at once) and otto-10 (on the eval stack, which has no Gmail app, Otto sent his report to Iris and ended with "waiting for Iris" instead of the person's next step) passed on 12 and 13 December 2026. Both are left as they are and watched in the next runs. otto-10 shows one tension worth a later decision: a member whose work was not given by Iris sends a failed or blocked report to Iris with message_bot (F24), and the hand-off tool's answer then tells the member to end the turn with one sentence about the hand-off, which can push out the person's own next step. On the maintainer's installation no member sent such a report in the last ten days, so it is not changed now.
+
+**Verified.** `bun test evals/team`: 295 pass, 0 fail. `bun run evals:lists:check`: the five documents match.
+
+**Limits.** Case wording and recorded results only: no prompt, tool or server code changed.
