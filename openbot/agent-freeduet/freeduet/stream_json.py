@@ -215,7 +215,10 @@ class StreamParser:
     def feed(self, raw: bytes | str) -> list[Item]:
         items = self._feed(raw)
         if self.output_at is None and any(isinstance(item, (TextDelta, ToolUse)) for item in items):
-            self.output_at = self.clock()
+            try:
+                self.output_at = self.clock()
+            except Exception:  # noqa: BLE001  # the record never changes what a turn gets
+                pass
         return items
 
     def _feed(self, raw: bytes | str) -> list[Item]:
