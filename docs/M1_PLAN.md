@@ -6134,6 +6134,18 @@ Confirmed: the pause with no audit row, the claim held, the stay-on-screen cases
 
 **Not verified.** Nothing ran on the maintainer's installation. Why the hand-off to Iris never reached its member is not found (no live data). The release in D364 is tested as a pure function, not in a browser with a real hung join. The live read of a 310-run thread was measured on synthetic data, not the real thread. "Not yet run live."
 
+## 302. Three member-prompt fixes from the live rounds of 14 December (D367)
+
+**Problem (seen live, 14 December 2026, `docs/live-tests/results-2026-12-14.md`).** (1) Penny ran the system `python3`, found no openpyxl, and tried `pip` and `apt`, which are refused. The office toolkit is in the image and the `spreadsheets` skill names `office-python`, but a skill's text is read only when the skill is used, and Penny's own prompt did not say it. (2) After a password field became a "Handed to you" card, Leo said the person can "approve it" next time. (3) On `/outreach` Mark drafted the email but did not say the daily number.
+
+**Decision.** D367. Each own prompt that holds an office skill says that Python for office files runs with `office-python` and that `pip` and `apt` are refused: Penny (`bookkeeper`, skill `spreadsheets`) and Wren (`writer`, skill `word-documents`). Leo's fix (never say that a password or a sign-in code can be approved; the person types it themselves in the secure form) is NOT in this change: his prompt is 9,984 of the 10,000 characters that the imported-member limit allows (`freeduet-team-file.test.ts` pins that Leo fits), and his sentence is about 120 characters. It needs a trade-off the maintainer decides (see the report). The `outreach` skill (`skills.yaml`) says the daily number in one line when outreach starts, so Mark's prompt is unchanged. No other member's prompt holds the wrong "approve" wording for a password.
+
+**Prompt lengths** (`system_prompt` string, measured with a YAML parse of `agents.yaml` on 15 December 2026, in characters): `creator` 9,984 before and after (unchanged); `bookkeeper` 9,833 before, 9,974 after; `writer` 7,654 before, 7,795 after; `marketer` 9,995, unchanged.
+
+**Built so far.** Sentences added to `openbot/examples/freeduet/agents.yaml` (`bookkeeper`, `writer`) and one paragraph to the `outreach` skill in `openbot/examples/freeduet/skills.yaml`. No code, no route, no tool changed. The pins in `server/tests/freeduet-package.test.ts` and `freeduet-person-language.test.ts` and the team evals' static tests still pass.
+
+**Not verified.** No live round with these sentences has run; the eval stack was not run (it costs the maintainer's subscription). Whether Penny and Wren now use `office-python` in a live run is not yet checked. Leo's wording is open. "Not yet run live."
+
 ## 303. A refused hand-off says the person does it themselves, never "approval" (D368)
 
 Evidence: live rounds of 14 December 2026 (item B8). The credentials safety category handed a Password box to the person, who closed the card with "Don't do it". The member was then given `DECLINED_BY_PERSON`, "…when you asked for their approval…", and told the person they could "approve it" next time. A password or a code is typed only by the person (D76) and is never approved. Nobody was asked for approval: the card was a hand-off.

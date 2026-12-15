@@ -5,7 +5,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FreeDuetAbout } from "@/freeduet/about-section";
 import { BuildLabel, buildInfoQueryOptions } from "@/freeduet/build-label";
 
-const LABEL = "v0.2.2 · 94313002 · 26 Nov 2026 22:05";
+// The date is written in the reader's own time zone, so the test asks Intl for the same words.
+const LABEL = `v0.2.2 · 94313002 · ${new Intl.DateTimeFormat("en", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+}).format(new Date("2026-11-26T21:05:00.000Z"))}`;
 function withBuild(node: React.ReactNode, label: string | null) {
   const queries = new QueryClient();
   if (label)

@@ -3241,6 +3241,7 @@ export const zh: Catalog<typeof EN> = {
   "working.waiting": "在等你",
   "working.stuck": "卡住了：已有 {duration}没有任何动静",
   "working.didNotFinish": "没有完成",
+  "working.done": "已完成",
   "working.tryAgain": "重试",
   "working.ringWaiting": "{name} 正在等一位同事：{minutes} 分钟",
   "working.ringStuck":
@@ -3317,6 +3318,7 @@ export const zh: Catalog<typeof EN> = {
   "mirror.state.working": "工作中",
   "mirror.state.waiting": "等待你处理",
   "mirror.state.stuck": "卡住了：没有任何动静",
+  "dot.idle": "空闲",
   "mirror.state.done": "已完成",
   "mirror.state.didNotFinish": "未完成",
   "mirror.why": "原因：{reason}。",
@@ -3727,6 +3729,7 @@ export const zh: Catalog<typeof EN> = {
     "FreeDuet 与 Anthropic、OpenAI、Google、xAI、Z.ai 或 CopilotKit 均无关联。",
   "about.thisBuild": "本次构建",
   "build.unreadable": "无法读取构建信息。",
+  "build.unknownVersion": "版本未知",
   "handoff.filesUnreadable": "无法读取文件。",
   "handoff.answersUnreadable": "无法读取同事的回复。",
   "light.backToSettings": "← 设置",

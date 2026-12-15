@@ -3587,6 +3587,7 @@ export const ja: Catalog<typeof EN> = {
   "working.waiting": "あなたを待っています",
   "working.stuck": "止まっています：{duration}の間、反応がありません",
   "working.didNotFinish": "完了しませんでした",
+  "working.done": "完了",
   "working.tryAgain": "もう一度試す",
   "working.ringWaiting": "{name}は同僚を待っています：{minutes}分",
   "working.ringStuck":
@@ -3672,6 +3673,7 @@ export const ja: Catalog<typeof EN> = {
   "mirror.state.working": "作業中",
   "mirror.state.waiting": "あなたの対応待ち",
   "mirror.state.stuck": "止まっています：動いている形跡がありません",
+  "dot.idle": "待機中",
   "mirror.state.done": "完了",
   "mirror.state.didNotFinish": "完了しませんでした",
   "mirror.why": "理由：{reason}。",
@@ -4122,6 +4124,7 @@ export const ja: Catalog<typeof EN> = {
     "FreeDuetは、Anthropic、OpenAI、Google、xAI、Z.ai、CopilotKitとは提携していません。",
   "about.thisBuild": "このビルド",
   "build.unreadable": "ビルド情報を読み取れませんでした。",
+  "build.unknownVersion": "バージョン不明",
   "handoff.filesUnreadable": "ファイルを読み込めませんでした。",
   "handoff.answersUnreadable": "同僚の回答を読み込めませんでした。",
   "light.backToSettings": "← 設定",
