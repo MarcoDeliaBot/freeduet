@@ -81,6 +81,9 @@ import {
 } from "@/lib/channels/first-unread";
 import {
   conversationText,
+  type DayLineRow,
+  dayKey,
+  dayLineRows,
   type MessageMark,
   messageMarks,
 } from "@/lib/channels/message-times";
@@ -981,7 +984,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
   replay = false,
   messageId = "",
   framed = false,
-  separator = null,
   clock = null,
   full = null,
   endsRun = false,
@@ -995,8 +997,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
   messageId?: string;
   /** True when the conversation provides message tools: the time, "Copia" and the star are drawn. */
   framed?: boolean;
-  /** The day line drawn above this message (D260), when it is the first of its day. */
-  separator?: string | null;
   /** The small time under this message (D260), when it is the last of its run and the time is known. */
   clock?: string | null;
   /** The full date and time, for the hover. */
@@ -1147,7 +1147,6 @@ const TranscriptMessage = memo(function TranscriptMessage({
   );
   return (
     <>
-      {framed && separator ? <DaySeparator label={separator} /> : null}
       <MessageRow align={align}>
         <MessageContent>
           <Arriving delay={delay}>
@@ -2097,6 +2096,51 @@ function turnOf(item: TranscriptItem): string {
 }
 
 /**
+ * The rows the day line is read off (`dayLineRows`), in the transcript's order.
+ *
+ * A message somebody said is dated by its own stored time, and that is its day. A picture is dated by the
+ * time of its turn's message. A tool or activity row has no stored time of its own, so it takes the day of
+ * the last turn the person started before it (a message, a picture or a routine's firing): the card belongs to
+ * that turn. A row with no known day is never moved.
+ */
+function dayLineInput(
+  items: readonly TranscriptItem[],
+  plain: ReadonlyMap<string, MessageMark>,
+  times: Readonly<Record<string, string>>,
+): DayLineRow[] {
+  const dayOf = (id: string): string | null => {
+    const iso = times[id];
+    if (!iso) return null;
+    const at = new Date(iso);
+    return Number.isNaN(at.getTime()) ? null : dayKey(at);
+  };
+  let turnDay: string | null = null;
+  return items.map((item): DayLineRow => {
+    if (item.kind === "text") {
+      const own = dayOf(item.id);
+      if (item.role === "user") turnDay = own;
+      return {
+        id: item.id,
+        plain: plain.has(item.id),
+        day: own,
+        separator: plain.get(item.id)?.separator ?? null,
+      };
+    }
+    if (item.kind === "attachments") {
+      turnDay = dayOf(turnOf(item));
+      return { id: item.id, plain: false, day: turnDay, separator: null };
+    }
+    return { id: item.id, plain: false, day: turnDay, separator: null };
+  });
+}
+
+/** The day line drawn above a row, when `dayLineRows` gave this row the line. */
+function lineAbove(lines: ReadonlyMap<string, string>, id: string) {
+  const label = lines.get(id);
+  return label ? <DaySeparator label={label} /> : null;
+}
+
+/**
  * Which rows the scroller may lift to the top of the viewport: THE FIRST ROW OF EACH TURN THE
  * PERSON SENT, and only that one.
  *
@@ -2372,6 +2416,11 @@ export function ChatTranscript({
         tools.format,
       )
     : null;
+  // The day line goes above the first row of its day, whatever kind that row is (`dayLineRows`).
+  const dayLines: ReadonlyMap<string, string> =
+    tools && marks
+      ? dayLineRows(dayLineInput(items, marks, tools.times))
+      : new Map();
   // "Copia conversazione" reads the conversation as it is on screen when the person presses it.
   const copyAll = useRef<() => string>(() => "");
   copyAll.current = () =>
@@ -2523,6 +2572,7 @@ export function ChatTranscript({
                   messageId={item.id}
                   scrollAnchor={anchorRows.has(item.id)}
                 >
+                  {lineAbove(dayLines, item.id)}
                   <Arriving
                     delay={delays.delayFor(item.id, index, items.length)}
                   >
@@ -2538,6 +2588,7 @@ export function ChatTranscript({
                   messageId={item.id}
                   scrollAnchor={anchorRows.has(item.id)}
                 >
+                  {lineAbove(dayLines, item.id)}
                   <ReplyHoldProvider value={busy && index > turnStart}>
                     <TranscriptToolCall
                       args={item.toolCall.function.arguments}
@@ -2555,6 +2606,7 @@ export function ChatTranscript({
                   messageId={item.id}
                   scrollAnchor={anchorRows.has(item.id)}
                 >
+                  {lineAbove(dayLines, item.id)}
                   <TranscriptActivity
                     delay={delays.delayFor(item.id, index, items.length)}
                     message={item.message}
@@ -2566,6 +2618,7 @@ export function ChatTranscript({
                   messageId={item.id}
                   scrollAnchor={anchorRows.has(item.id)}
                 >
+                  {lineAbove(dayLines, item.id)}
                   <TranscriptMessage
                     commandNames={commandNames}
                     delay={delays.delayFor(item.id, index, items.length)}
@@ -2579,7 +2632,6 @@ export function ChatTranscript({
                       ? {
                           framed: true,
                           messageId: item.id,
-                          separator: marks.get(item.id)?.separator ?? null,
                           clock: marks.get(item.id)?.clock ?? null,
                           full: marks.get(item.id)?.full ?? null,
                           endsRun: marks.get(item.id)?.endsRun ?? false,
@@ -2593,6 +2645,7 @@ export function ChatTranscript({
                   messageId={item.id}
                   scrollAnchor={anchorRows.has(item.id)}
                 >
+                  {lineAbove(dayLines, item.id)}
                   <TranscriptAttachments
                     attachments={item.attachments}
                     delay={delays.delayFor(item.id, index, items.length)}
