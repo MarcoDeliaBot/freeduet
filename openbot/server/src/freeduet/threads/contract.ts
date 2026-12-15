@@ -87,6 +87,12 @@ export interface LocalThreadStore {
   /** Every message on the thread, oldest first, including the running turn's text so far. */
   getThreadMessages(threadId: string): Promise<StoredThreadMessage[]>;
 
+  /** D365: the messages of the newest `runs` turns, and whether older turns exist that are not in them. */
+  getRecentThreadMessages(
+    threadId: string,
+    runs: number,
+  ): Promise<{ messages: StoredThreadMessage[]; more: boolean }>;
+
   /**
    * When each message was said, by message id (D260): ISO times. Messages are not stored one by one, so the
    * time is the one of the RUN that added the message: the turn's start for the person's message, the
