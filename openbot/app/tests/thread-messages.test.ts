@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  RECENT_RUNS,
   readableTurns,
   readThreadMessages,
 } from "../src/lib/copilot/thread-messages";
@@ -270,6 +271,27 @@ describe("thread history retrieval outcomes", () => {
       globalThis.fetch = original;
     }
   };
+
+  test("a read asks for the newest turns only, says older ones exist, and a title read asks for the whole thread (D365)", async () => {
+    const urls: string[] = [];
+    await withFetch(
+      async (input) => {
+        urls.push(String(input instanceof Request ? input.url : input));
+        return Response.json({
+          messages: [{ id: "m1", role: "user", content: "hi" }],
+          more: true,
+        });
+      },
+      async () => {
+        const recent = await readThreadMessages("thread-1", "agent-1");
+        expect(recent.partial).toBe(true);
+        expect(recent.messages).toHaveLength(1);
+        await readThreadMessages("thread-1", "agent-1", { whole: true });
+      },
+    );
+    expect(urls[0]).toContain(`&runs=${RECENT_RUNS}`);
+    expect(urls[1]).not.toContain("runs=");
+  });
 
   test("HTTP failures are unavailable history, not valid empty history", async () => {
     await withFetch(
