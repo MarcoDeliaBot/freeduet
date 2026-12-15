@@ -264,7 +264,7 @@ function Team({ full }: { full: boolean }) {
           justDone(work.data?.handoffs ?? [], agent.id, Date.now())
         )
           dot = "done";
-        const tip = dotTooltip(dot, working);
+        const tip = dotTooltip(dot, working, t);
         const line =
           dot === "stuck" || (dot === "working" && working?.title)
             ? tip

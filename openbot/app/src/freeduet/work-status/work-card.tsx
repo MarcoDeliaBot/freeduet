@@ -18,6 +18,7 @@ import {
   workStatusQueryOptions,
 } from "./status";
 import { WatchButton } from "./work-mirror";
+import { durationText } from "./work-strip";
 import "./work-status.css";
 
 /**
@@ -79,8 +80,10 @@ function WorkCardBody({
     ? memberTarget(member, primaryBot(agents.data)?.id, roster.data)
     : null;
   const now = fixedNow ?? Date.now();
-  const line = cardLine(hop, now);
-  const { t } = useAppLanguage();
+  const { t, number } = useAppLanguage();
+  const line = cardLine(hop, now, t, (ms) =>
+    durationText(ms, { t, number: (value) => number(value) }),
+  );
   const body = (
     <>
       <span aria-hidden className="fd-ws-dot" data-state={hop.state} />

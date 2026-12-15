@@ -3722,6 +3722,7 @@ export const de: Catalog<typeof EN> = {
   "mirror.state.working": "Arbeitet",
   "mirror.state.waiting": "Wartet auf dich",
   "mirror.state.stuck": "Hängt: kein Lebenszeichen",
+  "dot.idle": "Untätig",
   "mirror.state.done": "Abgeschlossen",
   "mirror.state.didNotFinish": "Nicht abgeschlossen",
   "mirror.why": "Grund: {reason}.",
@@ -4189,6 +4190,7 @@ export const de: Catalog<typeof EN> = {
     "FreeDuet steht in keiner Verbindung zu Anthropic, OpenAI, Google, xAI, Z.ai oder CopilotKit.",
   "about.thisBuild": "Dieser Build",
   "build.unreadable": "Der Build konnte nicht gelesen werden.",
+  "build.unknownVersion": "Version unbekannt",
   "handoff.filesUnreadable": "Die Dateien konnten nicht gelesen werden.",
   "handoff.answersUnreadable":
     "Die Antwort des Kollegen konnte nicht gelesen werden.",

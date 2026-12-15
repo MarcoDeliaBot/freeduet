@@ -1,5 +1,9 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { englishT, useT } from "@/freeduet/i18n/provider";
+import {
+  type T,
+  englishT,
+  useAppLanguage,
+} from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /*
@@ -27,11 +31,37 @@ export const buildInfoQueryOptions = (
     retry: false,
   });
 
+/** The build date in the app's language (D181): the month follows the person's language, not the server's. */
+const BUILT_AT: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+};
+
+/** The same line the server works out (version · commit · build time), with the words in the app's language. */
+export function buildLine(
+  info: BuildInfo,
+  t: T,
+  date: (value: Date, options?: Intl.DateTimeFormatOptions) => string,
+): string {
+  const built = new Date(info.builtAt);
+  if (Number.isNaN(built.getTime())) return info.label;
+  return [
+    info.version === "unknown" ? t("build.unknownVersion") : `v${info.version}`,
+    info.commit,
+    date(built, BUILT_AT),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function useBuildLabel(): string | null {
-  const t = useT();
-  return (
-    useQuery(buildInfoQueryOptions(t("build.unreadable"))).data?.label ?? null
-  );
+  const { t, date } = useAppLanguage();
+  const info = useQuery(buildInfoQueryOptions(t("build.unreadable"))).data;
+  return info ? buildLine(info, t, date) : null;
 }
 
 export function BuildLabel({ className }: { className?: string }) {
