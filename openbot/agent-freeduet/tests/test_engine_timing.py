@@ -11,7 +11,8 @@ from freeduet import engine_timing
 from freeduet.stream_json import StreamParser
 from helpers import post_run, run_body, standing
 
-SECRET = "SECRET-" + "marker-" + "4242"  # built at run time: one recognisable string for every field that may carry content
+MARKER = "PRIVATE-" + "marker-" + "4242"  # built at run time: one recognisable string for every field that may carry content.
+# Named MARKER, not after a credential: CodeQL tracks a variable with such a name into the log calls below and reports the test itself.
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Say hello."}]
 
 
@@ -160,18 +161,18 @@ def test_no_content_reaches_a_log_record_or_the_file(tmp_path, monkeypatch, capl
     monkeypatch.setenv("FREEDUET_ENGINE_STATE_FILE", str(tmp_path / "state" / "engine-state.json"))
     parser = StreamParser()
     for event in (
-        {"type": "system", "subtype": "init", "tools": [SECRET], "mcp_servers": [{"name": SECRET, "status": SECRET}], "cwd": "/home/" + SECRET},
-        {"type": "system", "subtype": "api_retry", "attempt": 1, "error_status": 529, "error": SECRET, "message": SECRET},
-        {"type": "system", "subtype": SECRET, "message": SECRET},
-        {"type": SECRET, "text": SECRET},
-        {"type": "stream_event", "event": {"type": "message_start", "message": {"id": SECRET, "content": [{"type": "text", "text": SECRET}]}}},
-        {"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": SECRET, "text": SECRET}}},
-        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": SECRET}}},
-        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": SECRET}}},
-        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": SECRET, "text": SECRET}}},
-        {"type": "assistant", "message": {"id": "m", "content": [{"type": "tool_use", "id": "t", "name": "mcp__freeduet__x", "input": {"to": SECRET}}]}},
-        {"type": "assistant", "error": SECRET, "message": {"content": [{"type": "text", "text": SECRET}]}, "api_error_status": 500},
-        {"type": "result", "is_error": True, "result": SECRET},
+        {"type": "system", "subtype": "init", "tools": [MARKER], "mcp_servers": [{"name": MARKER, "status": MARKER}], "cwd": "/home/" + MARKER},
+        {"type": "system", "subtype": "api_retry", "attempt": 1, "error_status": 529, "error": MARKER, "message": MARKER},
+        {"type": "system", "subtype": MARKER, "message": MARKER},
+        {"type": MARKER, "text": MARKER},
+        {"type": "stream_event", "event": {"type": "message_start", "message": {"id": MARKER, "content": [{"type": "text", "text": MARKER}]}}},
+        {"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": MARKER, "text": MARKER}}},
+        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": MARKER}}},
+        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": MARKER}}},
+        {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": MARKER, "text": MARKER}}},
+        {"type": "assistant", "message": {"id": "m", "content": [{"type": "tool_use", "id": "t", "name": "mcp__freeduet__x", "input": {"to": MARKER}}]}},
+        {"type": "assistant", "error": MARKER, "message": {"content": [{"type": "text", "text": MARKER}]}, "api_error_status": 500},
+        {"type": "result", "is_error": True, "result": MARKER},
     ):
         parser.feed(line(event))
     seconds = parser.timing(0.0)
@@ -182,10 +183,10 @@ def test_no_content_reaches_a_log_record_or_the_file(tmp_path, monkeypatch, capl
             prompt_chars=10, system_chars=20, stderr_bytes=0,
         ))
         engine_timing.warn_silent(engine="Claude Code", member="member-1", thread="thread-1", run="run-1", waited=180.0, summary=seconds)
-    assert SECRET not in caplog.text
-    assert all(SECRET not in record.getMessage() and SECRET not in str(record.args) for record in caplog.records)
+    assert MARKER not in caplog.text
+    assert all(MARKER not in record.getMessage() and MARKER not in str(record.args) for record in caplog.records)
     written = timing_file(tmp_path).read_text(encoding="utf-8")
-    assert written.strip() and SECRET not in written
+    assert written.strip() and MARKER not in written
     assert json.loads(written)["seconds"]["events"]["other"] >= 3
     print(written)  # the example line of the report: pytest -s
 
