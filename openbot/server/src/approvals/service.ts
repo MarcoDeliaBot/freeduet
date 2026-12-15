@@ -55,6 +55,25 @@ import {
  */
 export const DECLINED_BY_PERSON =
   "The person declined this action when you asked for their approval, so it was not done. This was their decision, not a policy or a boundary. Do not try this action, or anything equivalent, again in this conversation unless the person asks you to in words; tell them you did not do it because they declined.";
+/**
+ * What the Bot is told when the person closes a card that was HANDED to them (behaviour `hand_off`),
+ * where nobody asked for approval: a credential, a security setting, a payment. It must not say
+ * "approval", or the Bot offers "approve it next time" for a password (D368, D76).
+ */
+export const HANDOFF_DECLINED_BY_PERSON =
+  "The person declined this action, which was handed to them to do themselves, so it was not done. They chose not to do it. A password, a sign-in code or another credential is typed only by the person, in the secure sign-in form; nothing approves it. Do not try this action, or anything equivalent, again in this conversation unless the person asks you to in words; tell them you did not do it because they chose not to.";
+/** The sentence for a refused request: the hand-off one when the request was handed off. */
+export function declinedSentence(request: {
+  policy?: { behaviour?: string };
+}): string {
+  return request.policy?.behaviour === "hand_off"
+    ? HANDOFF_DECLINED_BY_PERSON
+    : DECLINED_BY_PERSON;
+}
+/** True for either sentence the Bot is told when the person says no. */
+export function isPersonDecline(text: unknown): boolean {
+  return text === DECLINED_BY_PERSON || text === HANDOFF_DECLINED_BY_PERSON;
+}
 /** What a Bot retrying an action that is still waiting is told, instead of opening a second request. */
 export const ALREADY_WAITING =
   "An identical request is already waiting for the person's decision on the Bot's page in OpenBot, so this was not done and no second request was made. Do not repeat it; wait for their answer.";
@@ -597,14 +616,14 @@ export function createApprovalService(
             outcome: {
               behaviour: "deny",
               source: "person_declined",
-              reason: DECLINED_BY_PERSON,
+              reason: declinedSentence(prior.action),
             },
             target: candidate.target,
             ...(continuation.initiator
               ? { initiator: continuation.initiator }
               : {}),
           });
-          throw new ApprovalRefusedError(DECLINED_BY_PERSON);
+          throw new ApprovalRefusedError(declinedSentence(prior.action));
         }
       }
       const outcome = await evaluate(candidate, internal);
@@ -631,6 +650,16 @@ export function createApprovalService(
         ...(outcome ? { policy: outcome } : {}),
         ...(equivalence ? { equivalence, userTurns } : {}),
       };
+      // The trail's refusal row, if the person closes a handed-off card, carries the hand-off sentence.
+      const declined = action.declined;
+      if (
+        outcome?.behaviour === "hand_off" &&
+        declined?.payload.reason === DECLINED_BY_PERSON
+      )
+        action.declined = {
+          ...declined,
+          payload: { ...declined.payload, reason: HANDOFF_DECLINED_BY_PERSON },
+        };
       const request = await store.open(action);
       if (request.decision === "handled")
         return { replay: HANDLED_BY_PERSON, complete: async () => undefined };
@@ -646,7 +675,7 @@ export function createApprovalService(
         return { replay, complete: async () => undefined };
       }
       if (request.status === "denied")
-        throw new ApprovalAlreadyAnsweredError(DECLINED_BY_PERSON);
+        throw new ApprovalAlreadyAnsweredError(declinedSentence(request.action));
       if (
         request.status === "approved" &&
         (await store.consume(action.actorId, request.id, action.actionDigest))
@@ -868,7 +897,10 @@ export function createApprovalService(
         result = { content: reason, error: reason };
       } else if (!result) {
         if (request.status === "denied")
-          result = { content: DECLINED_BY_PERSON, error: DECLINED_BY_PERSON };
+          result = {
+            content: declinedSentence(request.action),
+            error: declinedSentence(request.action),
+          };
         else if (request.decision === "handled")
           result = { content: HANDLED_BY_PERSON };
         else {

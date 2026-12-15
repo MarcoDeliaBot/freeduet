@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { DECLINED_BY_PERSON } from "../approvals/service";
+import { isPersonDecline } from "../approvals/service";
 import type { Database } from "../db/client";
 
 /**
@@ -105,7 +105,7 @@ export const DATA_FUNCTIONS: DataFunction[] = [
         rows: [...rows].map((row) => ({
           ...row,
           reason:
-            row.reason === DECLINED_BY_PERSON ? "You declined it." : row.reason,
+            isPersonDecline(row.reason) ? "You declined it." : row.reason,
         })),
       };
     },

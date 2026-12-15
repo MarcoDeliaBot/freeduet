@@ -7,6 +7,8 @@ import {
   ALREADY_WAITING,
   createApprovalService,
   DECLINED_BY_PERSON,
+  HANDOFF_DECLINED_BY_PERSON,
+  isPersonDecline,
   WITHDRAWN_APPROVALS_OFF,
   WITHDRAWN_RULE_ALLOWS,
 } from "../src/approvals/service";
@@ -257,6 +259,49 @@ test("deny blocks the click and tells the conversation", async () => {
     { content: DECLINED_BY_PERSON, error: DECLINED_BY_PERSON },
   ]);
   expect(DECLINED_BY_PERSON).toContain("not a policy or a boundary");
+});
+
+test("a refused hand-off says the person does it themselves, never approval (D368)", async () => {
+  clicks.length = 0;
+  const bot = `${prefix}-bot-${randomUUID()}`;
+  const threadId = `${prefix}-handoff-${randomUUID()}`;
+  await service.createRule(owner, {
+    botId: bot,
+    toolRef: "computer_type",
+    effect: "*",
+    scope: "*",
+    behaviour: "hand_off",
+  });
+  const typing = () =>
+    snapshot({
+      threadId,
+      toolName: "computer_type",
+      args: { ref: "e2", snapshotId: 1, text: "secret" },
+    });
+  const first = await call(owner, `/computer/${bot}`, typing());
+  const { approvalId } = (await first.json()) as { approvalId: string };
+  await call(owner, `/${approvalId}/decision`, { decision: "deny" });
+  const continued = await resume(approvalId);
+  expect(clicks).toEqual([]);
+  expect(continued).toEqual([
+    {
+      content: HANDOFF_DECLINED_BY_PERSON,
+      error: HANDOFF_DECLINED_BY_PERSON,
+    },
+  ]);
+  expect(HANDOFF_DECLINED_BY_PERSON).not.toMatch(/approv/i);
+  expect(HANDOFF_DECLINED_BY_PERSON).toContain("themselves");
+  expect(HANDOFF_DECLINED_BY_PERSON).not.toBe(DECLINED_BY_PERSON);
+  expect(isPersonDecline(HANDOFF_DECLINED_BY_PERSON)).toBeTrue();
+  expect(isPersonDecline(DECLINED_BY_PERSON)).toBeTrue();
+  expect(isPersonDecline(ALREADY_WAITING)).toBeFalse();
+  // The retry refusal still fires after a refused hand-off, in the same words.
+  const retry = await call(owner, `/computer/${bot}`, typing());
+  expect(retry.status).toBe(400);
+  expect(((await retry.json()) as { error: string }).error).toBe(
+    HANDOFF_DECLINED_BY_PERSON,
+  );
+  expect(await pendingFor(threadId)).toEqual([]);
 });
 
 test("always allow runs this one and saves a rule, so the next click in this place does not ask", async () => {

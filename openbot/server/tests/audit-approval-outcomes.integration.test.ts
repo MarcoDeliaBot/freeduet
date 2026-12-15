@@ -7,6 +7,7 @@ import { createApprovalRoutes } from "../src/approvals/routes";
 import {
   createApprovalService,
   DECLINED_BY_PERSON,
+  HANDOFF_DECLINED_BY_PERSON,
 } from "../src/approvals/service";
 import { createApprovalStore } from "../src/approvals/store";
 import {
@@ -259,6 +260,46 @@ test("a write the person denies is on the trail as refused, never as allowed or 
   });
 
   // A component listing recent refusals shows it in a person's words, not the Bot's instruction.
+  const refusals = await dataFunction("recentRefusals")?.run(database, {
+    limit: 50,
+  });
+  expect(
+    (refusals as { rows: { bot: string; reason: string | null }[] }).rows.find(
+      (entry) => entry.bot === bot,
+    ),
+  ).toMatchObject({ reason: "You declined it." });
+});
+
+test("a handed-off write the person closes is a person_declined refusal with the hand-off sentence (D368)", async () => {
+  const bot = `${prefix}-handoff`;
+  written.length = 0;
+  await service.createRule(owner, {
+    botId: bot,
+    toolRef: "computer_write_file",
+    effect: "*",
+    scope: "*",
+    behaviour: "hand_off",
+  });
+  const pending = await post(
+    `/computer/${bot}`,
+    call("computer_write_file", { path: "handed.txt", contents: "no" }),
+  );
+  const { approvalId } = (await pending.json()) as { approvalId: string };
+  await post(`/${approvalId}/decision`, { decision: "deny" });
+  expect(await resume(approvalId)).toEqual([
+    {
+      content: HANDOFF_DECLINED_BY_PERSON,
+      error: HANDOFF_DECLINED_BY_PERSON,
+    },
+  ]);
+  expect(written).toEqual([]);
+  const refused = (await trailFor(bot)).find(
+    (row) => row.eventType === "computer.action_refused",
+  );
+  expect(refused?.payload).toMatchObject({
+    refusal: "person_declined",
+    reason: HANDOFF_DECLINED_BY_PERSON,
+  });
   const refusals = await dataFunction("recentRefusals")?.run(database, {
     limit: 50,
   });

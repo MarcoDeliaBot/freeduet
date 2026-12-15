@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { MiddlewareHandler } from "hono";
-import { ALREADY_WAITING, DECLINED_BY_PERSON } from "../src/approvals/service";
+import {
+  ALREADY_WAITING,
+  DECLINED_BY_PERSON,
+  HANDOFF_DECLINED_BY_PERSON,
+} from "../src/approvals/service";
 import {
   ApprovalAlreadyAnsweredError,
   ApprovalNeedsConversationError,
@@ -249,10 +253,12 @@ describe("a computer call the person refused", () => {
     for (const error of [
       new ApprovalRefusedError(DECLINED_BY_PERSON),
       new ApprovalAlreadyAnsweredError(DECLINED_BY_PERSON),
+      new ApprovalRefusedError(HANDOFF_DECLINED_BY_PERSON),
+      new ApprovalAlreadyAnsweredError(HANDOFF_DECLINED_BY_PERSON),
     ]) {
       const { status, body } = await answerFor(error);
       expect(status).toBe(403);
-      expect(body.error).toBe(DECLINED_BY_PERSON);
+      expect(body.error).toBe(error.message);
     }
   });
 

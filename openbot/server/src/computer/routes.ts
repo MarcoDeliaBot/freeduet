@@ -2,7 +2,7 @@ import { downloadHeaders } from "@openbot/shared/file-download";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { BotAccessCheck } from "../agents/profile-policy";
-import { DECLINED_BY_PERSON } from "../approvals/service";
+import { isPersonDecline } from "../approvals/service";
 import { ApprovalRefusedError } from "../approvals/types";
 import type { AuditReader } from "../audit";
 import type { AppVariables } from "../auth/guards";
@@ -1235,7 +1235,7 @@ function statusFor(
   // `ApprovalRefusedError` too, and it is not a refusal of anything: nobody has answered yet.
   if (
     error instanceof ApprovalRefusedError &&
-    error.message === DECLINED_BY_PERSON
+    isPersonDecline(error.message)
   )
     return 403;
   if (error instanceof WorkspaceRequestError) return 400;
