@@ -17,6 +17,8 @@ everything else, so an unknown event, a malformed line or a missing field never 
 
 import json
 import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 MCP_PREFIX = "mcp__freeduet__"
@@ -69,6 +71,12 @@ class Refused:
 
 Item = MessageStart | TextDelta | ToolUse | Final | Refused
 
+# D366. What a run looked like from outside, never what it said: each raw line gets a short label made of fixed words, counted.
+LABEL_PART = re.compile(r"^[a-z_]{1,40}$")
+MAX_LABELS = 40  # distinct labels kept; the rest count as "other"
+MAX_RETRIES = 10  # retry notices kept (attempt number and HTTP status, integers)
+OTHER = "other"
+
 
 def _text_of(content) -> str:
     if not isinstance(content, list):
@@ -108,6 +116,43 @@ def _cache(usage) -> tuple[int | None, int | None]:
 def _sum_known(values) -> int | None:
     found = [value for value in values if value is not None]
     return sum(found) if found else None
+
+
+def _whole(value) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _part(value) -> str | None:
+    return value if isinstance(value, str) and LABEL_PART.match(value) else None
+
+
+def _label(event: dict) -> str:
+    """A fixed-form label for one line: `type`, `system/<subtype>`, `stream_event/<inner>`, `.../content_block_delta/<delta type>`,
+    `.../content_block_start/<block type>`. A part that is not 1 to 40 lowercase letters or underscores makes it `other`: a label
+    is never a way for a byte of content to reach a log."""
+    kind = _part(event.get("type"))
+    if kind is None:
+        return OTHER
+    if kind == "system":
+        if event.get("subtype") is None:
+            return "system"
+        sub = _part(event.get("subtype"))
+        return f"system/{sub}" if sub else OTHER
+    if kind != "stream_event":
+        return kind
+    inner = event.get("event")
+    inner_type = _part(inner.get("type")) if isinstance(inner, dict) else None
+    if inner_type is None:
+        return OTHER
+    if inner_type == "content_block_delta":
+        delta = inner.get("delta")
+        sub = _part(delta.get("type")) if isinstance(delta, dict) else None
+        return f"stream_event/{inner_type}/{sub}" if sub else OTHER
+    if inner_type == "content_block_start":
+        block = inner.get("content_block")
+        sub = _part(block.get("type")) if isinstance(block, dict) else None
+        return f"stream_event/{inner_type}/{sub}" if sub else OTHER
+    return f"stream_event/{inner_type}"
 
 
 @dataclass
@@ -155,13 +200,31 @@ class StreamParser:
     # The cached part of that input, for the token counter (:meth:`cache_usage`): the same sources, read the same way.
     _cache_by_message: dict = field(default_factory=dict)
     _result_cache: tuple | None = None
+    # D366. The record of the lines seen (see :meth:`timing`): counts by label and the monotonic time of the first of each kind.
+    clock: Callable[[], float] = time.monotonic
+    label_counts: dict = field(default_factory=dict)
+    first_line_at: float | None = None
+    init_at: float | None = None
+    message_start_at: float | None = None
+    thinking_at: float | None = None
+    output_at: float | None = None
+    last_line_at: float | None = None
+    last_label: str | None = None
+    retries: list = field(default_factory=list)  # [attempt, HTTP status] pairs; integers only, None when the line has none
 
     def feed(self, raw: bytes | str) -> list[Item]:
+        items = self._feed(raw)
+        if self.output_at is None and any(isinstance(item, (TextDelta, ToolUse)) for item in items):
+            self.output_at = self.clock()
+        return items
+
+    def _feed(self, raw: bytes | str) -> list[Item]:
         if self.final is not None:
             # The result line ends the turn. Nothing after it may change what the turn amounted
             # to, which the segment reads from this parser after the reader has moved on.
             return []
         event = self._decode(raw)
+        self._observe(event)
         if event is None:
             return []
         if event.get("parent_tool_use_id"):
@@ -188,6 +251,41 @@ class StreamParser:
             self.final = Final(text=text if isinstance(text, str) else None, is_error=bool(event.get("is_error")))
             return [self.final]
         return []
+
+    def _observe(self, event: dict | None) -> None:
+        """Count the line by its label. Records no content, and never raises or changes what `feed` returns."""
+        try:
+            now = self.clock()
+            label = _label(event) if event is not None else OTHER
+            if label not in self.label_counts and len(self.label_counts) >= MAX_LABELS:
+                label = OTHER
+            self.label_counts[label] = self.label_counts.get(label, 0) + 1
+            self.last_line_at, self.last_label = now, label
+            if self.first_line_at is None:
+                self.first_line_at = now
+            if label == "system/init" and self.init_at is None:
+                self.init_at = now
+            elif label == "stream_event/message_start" and self.message_start_at is None:
+                self.message_start_at = now
+            elif label.endswith("/thinking_delta") and self.thinking_at is None:
+                self.thinking_at = now
+            elif label == "system/api_retry" and len(self.retries) < MAX_RETRIES and event is not None:
+                self.retries.append([_whole(event.get("attempt")), _whole(event.get("error_status"))])
+        except Exception:  # noqa: BLE001  # the record must never change a turn
+            return
+
+    def timing(self, start: float) -> dict:
+        """Seconds from `start` (a reading of this parser's clock) to the first line, `init`, the first message start, the first
+        thinking delta, the first output (text or a tool call) and the last line, each None when it never came; the line counts
+        by label; the last label; the retry notices as [attempt, status]. Numbers and fixed labels only."""
+        def since(moment: float | None) -> float | None:
+            return None if moment is None else round(max(moment - start, 0.0), 3)
+
+        return {
+            "first_line": since(self.first_line_at), "init": since(self.init_at), "message_start": since(self.message_start_at),
+            "thinking": since(self.thinking_at), "output": since(self.output_at), "last_line": since(self.last_line_at),
+            "last_label": self.last_label, "events": dict(self.label_counts), "retries": [list(r) for r in self.retries],
+        }
 
     def _decode(self, raw: bytes | str) -> dict | None:
         try:
