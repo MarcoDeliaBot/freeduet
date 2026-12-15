@@ -119,7 +119,7 @@ def test_a_turn_writes_one_json_line_in_the_data_folder_of_the_state_file(client
     assert 0 <= seconds["started"] <= seconds["first_line"] <= seconds["output"] <= seconds["end"]
     assert entry["prompt_chars"] > 0 and entry["system_chars"] > 0 and entry["stderr_bytes"] == 0 and entry["exit_code"] in (0, None)
     assert entry["seconds"]["events"]
-    assert any(r.name == "freeduet.engine_timing" and "engine timing" in r.getMessage() for r in caplog.records)
+    assert any(r.name == "engine_timing" and "engine timing" in r.getMessage() for r in caplog.records)
 
 
 def test_the_file_rotates_at_one_mebibyte_with_two_backups_in_utf8(client, fake_cli, tmp_path, monkeypatch):

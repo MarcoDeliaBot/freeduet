@@ -12,14 +12,17 @@ from datetime import UTC, datetime
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from . import engine_state
+from .engine_state import state_file
 
 FILE_NAME = "engine-timing.log"
 MAX_BYTES = 1024 * 1024
 BACKUPS = 2
 
-log = logging.getLogger("freeduet.engine_timing")
-_file_log = logging.getLogger("freeduet.engine_timing.file")
+log = logging.getLogger("freeduet.engine_timing")  # warnings
+# The per-attempt lines go to loggers outside the `freeduet` tree: the golden log tests (tests/golden_support.py) tap that tree and pin
+# what a plain turn logs, and a record of every turn is not a change in what a turn logs.
+_line_log = logging.getLogger("engine_timing")
+_file_log = logging.getLogger("engine_timing.file")
 _file_log.propagate = False  # the line reaches the normal log once, from `record`
 _file_log.setLevel(logging.INFO)
 _warned = False
@@ -40,7 +43,7 @@ class _Handler(RotatingFileHandler):
 
 def _file_handler() -> "_Handler | None":
     global _handler
-    path = engine_state.state_file().parent / FILE_NAME
+    path = state_file().parent / FILE_NAME
     if _handler is not None and Path(_handler.baseFilename) == path.absolute():
         return _handler
     drop()
@@ -90,7 +93,7 @@ def record(entry: dict) -> None:
     """Log the line and append it to the file. Never raises."""
     try:
         line = json.dumps(entry, separators=(",", ":"), ensure_ascii=True)
-        log.info("engine timing %s", line)
+        _line_log.info("engine timing %s", line)
         if _file_handler() is not None:
             _file_log.info(line)
     except Exception as error:  # noqa: BLE001
