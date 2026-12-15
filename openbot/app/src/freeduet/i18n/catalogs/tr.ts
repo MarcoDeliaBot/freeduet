@@ -3501,6 +3501,7 @@ export const tr: Catalog<typeof EN> = {
   "working.waiting": "seni bekliyor",
   "working.stuck": "takıldı: {duration} süredir hayat belirtisi yok",
   "working.didNotFinish": "bitmedi",
+  "working.done": "bitti",
   "working.tryAgain": "Tekrar dene",
   "working.ringWaiting": "{name} bir iş arkadaşını bekliyor: {minutes} dk",
   "working.ringStuck":

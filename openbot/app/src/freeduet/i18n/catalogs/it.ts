@@ -3624,6 +3624,7 @@ export const it: Catalog<typeof EN> = {
   "working.waiting": "aspetta una tua risposta",
   "working.stuck": "bloccato: nessun segno di vita da {duration}",
   "working.didNotFinish": "non ha finito",
+  "working.done": "finito",
   "working.tryAgain": "Riprova",
   "working.ringWaiting": "{name} aspetta un collega: {minutes} min",
   "working.ringStuck":

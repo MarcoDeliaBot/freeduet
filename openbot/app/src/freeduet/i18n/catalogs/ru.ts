@@ -3723,6 +3723,7 @@ export const ru: Catalog<typeof EN> = {
   "working.waiting": "ждёт тебя",
   "working.stuck": "застрял: нет признаков жизни уже {duration}",
   "working.didNotFinish": "не закончил",
+  "working.done": "готово",
   "working.tryAgain": "Попробовать ещё раз",
   "working.ringWaiting": "{name} ждёт коллегу: {minutes} мин",
   "working.ringStuck": "{name} ждёт коллегу и, похоже, застрял: {minutes} мин",

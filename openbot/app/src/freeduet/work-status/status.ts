@@ -113,7 +113,7 @@ export function cardLine(
   if (hop.stalled) return `${who} · ${t("working.didNotFinish")}`;
   switch (hop.state) {
     case "done":
-      return `${who} · ${t("shell.status.done")}`;
+      return `${who} · ${t("working.done")}`;
     case "waiting":
       return `${who} · ${t("working.waiting")}`;
     case "queued":

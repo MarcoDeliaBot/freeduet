@@ -3241,6 +3241,7 @@ export const zh: Catalog<typeof EN> = {
   "working.waiting": "在等你",
   "working.stuck": "卡住了：已有 {duration}没有任何动静",
   "working.didNotFinish": "没有完成",
+  "working.done": "已完成",
   "working.tryAgain": "重试",
   "working.ringWaiting": "{name} 正在等一位同事：{minutes} 分钟",
   "working.ringStuck":

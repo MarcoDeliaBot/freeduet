@@ -3496,6 +3496,7 @@ export const ko: Catalog<typeof EN> = {
   "working.waiting": "나를 기다리는 중",
   "working.stuck": "멈춤: {duration} 동안 활동 신호 없음",
   "working.didNotFinish": "끝내지 못함",
+  "working.done": "완료",
   "working.tryAgain": "다시 시도",
   "working.ringWaiting": "{name}이(가) 동료를 기다리는 중: {minutes}분",
   "working.ringStuck":

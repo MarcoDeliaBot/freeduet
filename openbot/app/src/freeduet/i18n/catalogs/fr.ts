@@ -3691,6 +3691,7 @@ export const fr: Catalog<typeof EN> = {
   "working.waiting": "t'attend",
   "working.stuck": "bloqué : aucun signe de vie depuis {duration}",
   "working.didNotFinish": "n'a pas terminé",
+  "working.done": "terminé",
   "working.tryAgain": "Réessayer",
   "working.ringWaiting": "{name} attend un collègue : {minutes} min",
   "working.ringStuck":

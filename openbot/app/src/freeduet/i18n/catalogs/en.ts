@@ -3477,6 +3477,7 @@ export const EN = {
   "working.waiting": "waiting for you",
   "working.stuck": "stuck: no sign of life for {duration}",
   "working.didNotFinish": "did not finish",
+  "working.done": "done",
   "working.tryAgain": "Try again",
   "working.ringWaiting": "{name} is waiting for a colleague: {minutes} min",
   "working.ringStuck":

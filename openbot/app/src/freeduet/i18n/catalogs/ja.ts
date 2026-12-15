@@ -3587,6 +3587,7 @@ export const ja: Catalog<typeof EN> = {
   "working.waiting": "あなたを待っています",
   "working.stuck": "止まっています：{duration}の間、反応がありません",
   "working.didNotFinish": "完了しませんでした",
+  "working.done": "完了",
   "working.tryAgain": "もう一度試す",
   "working.ringWaiting": "{name}は同僚を待っています：{minutes}分",
   "working.ringStuck":
