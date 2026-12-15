@@ -664,7 +664,9 @@ describe("(e) the mailbox is only ever read", () => {
     // Two more opens read Spam or the Bin for a search that names one (D53): the folder is the one
     // the server flagged, and the literal is the same, so no open in this module is for writing.
     expect(source).toMatch(/mailboxOpen\(path, \{ readOnly: true \}\)/);
-    expect(source.match(/mailboxOpen\(/g)?.length).toBe(3);
+    // And one more reads the Bin, read-only, for the card of a restore (D370).
+    expect(source).toMatch(/mailboxOpen\(bin, \{ readOnly: true \}\)/);
+    expect(source.match(/mailboxOpen\(/g)?.length).toBe(4);
   });
 });
 

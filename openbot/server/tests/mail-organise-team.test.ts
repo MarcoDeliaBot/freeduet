@@ -17,6 +17,7 @@ import {
   LABEL_MESSAGES,
   LIST_LABELS,
   MARK_MESSAGES,
+  RESTORE_MESSAGES,
   SPAM_MESSAGES,
 } from "../src/plugins/mail-organise";
 import { loadTenantPackage } from "../src/tenant-package";
@@ -43,6 +44,7 @@ const WRITES = [
   MARK_MESSAGES,
   BIN_MESSAGES,
   SPAM_MESSAGES,
+  RESTORE_MESSAGES,
 ];
 const NAMES = [LIST_LABELS, ...WRITES];
 // The standing-rule tools (D46) ride on the same skill.

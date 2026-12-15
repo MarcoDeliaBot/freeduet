@@ -52,6 +52,11 @@ export const APPROVAL_TEXT_ZH: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "它们会进入废纸篓并保留约 30 天。你可以从那里恢复。之后 Gmail 会永久删除。",
+  "restore.title": {
+    one: "从废纸篓恢复 {count} 封邮件",
+    other: "从废纸篓恢复 {count} 封邮件",
+  },
+  "restore.happens": "它们会从废纸篓取出并回到收件箱。不会删除任何内容。",
   "mark.read.title": {
     one: "将 {count} 封邮件 标为已读",
     other: "将 {count} 封邮件 标为已读",

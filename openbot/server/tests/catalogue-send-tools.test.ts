@@ -112,6 +112,7 @@ describe("every catalogue entry carries a send list", () => {
       "gmail_archive_messages",
       "gmail_bin_messages",
       "gmail_spam_messages",
+      "gmail_restore_messages",
       "gmail_create_label",
       "gmail_label_messages",
       "gmail_list_labels",

@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_ES: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Van a tu Papelera y se quedan unos 30 días. Puedes restaurarlos desde ahí. Después Gmail los borra para siempre.",
+  "restore.title": {
+    one: "Restaurar {count} mensaje de la Papelera",
+    other: "Restaurar {count} mensajes de la Papelera",
+  },
+  "restore.happens":
+    "Salen de tu Papelera y vuelven a tu Bandeja de entrada. No se borra nada.",
   "mark.read.title": {
     one: "Marcar como leído: {count} mensaje",
     other: "Marcar como leído: {count} mensajes",

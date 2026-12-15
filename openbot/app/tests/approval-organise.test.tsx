@@ -408,6 +408,37 @@ test("the Bin says how many and which, that they can be restored for about 30 da
   expect(one.title).toBe("Move 1 message to the Bin");
 });
 
+test("a restore says how many and which as the server read them, and that they go back to the Inbox", () => {
+  const view = describeApproval(
+    request(
+      "gmail_restore_messages",
+      { messageIds: IDS },
+      { details: { messages: [ANA, NEWS], missing: 0 } },
+    ),
+  );
+  expect(view.title).toBe("Restore 2 messages from the Bin");
+  expect(view.app).toBe("Gmail");
+  expect(view.kind).toBe("mail");
+  expect(view.fields).toEqual([
+    {
+      label: "What happens",
+      value:
+        "They are taken out of your Bin and go back to your Inbox. Nothing is deleted.",
+    },
+  ]);
+  expect(view.body).toBe(
+    "Ana <ana@example.com>: Invoice 42\nNews <news@example.org>: Weekly digest",
+  );
+  const one = describeApproval(
+    request(
+      "gmail_restore_messages",
+      { messageIds: [IDS[0]] },
+      { details: { messages: [ANA], missing: 0 }, server: "google-workspace" },
+    ),
+  );
+  expect(one.title).toBe("Restore 1 message from the Bin");
+});
+
 test("the Bin's count is the server's, and a message the mailbox does not hold is said", () => {
   const view = describeApproval(
     request(

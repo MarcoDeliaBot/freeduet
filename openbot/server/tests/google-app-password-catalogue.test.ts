@@ -111,6 +111,7 @@ describe("(b) the approval gate treats sending an email, a reply or a new one, a
     "gmail_mark_messages",
     "gmail_bin_messages",
     "gmail_spam_messages",
+    "gmail_restore_messages",
     "gmail_create_rule",
     "gmail_disable_rule",
   ];

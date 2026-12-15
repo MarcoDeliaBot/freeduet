@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_KO: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "휴지통으로 가서 약 30일 동안 남습니다. 거기서 복원할 수 있습니다. 그 뒤에는 Gmail이 영구 삭제합니다.",
+  "restore.title": {
+    one: "휴지통에서 복원: {count}개의 메시지",
+    other: "휴지통에서 복원: {count}개의 메시지",
+  },
+  "restore.happens":
+    "휴지통에서 꺼내져 받은편지함으로 돌아갑니다. 삭제되는 것은 없습니다.",
   "mark.read.title": {
     one: "읽음으로 표시: {count}개의 메시지",
     other: "읽음으로 표시: {count}개의 메시지",

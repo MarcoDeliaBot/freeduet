@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_FR: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Ils vont dans ta Corbeille et y restent environ 30 jours. Tu peux les y restaurer. Ensuite, Gmail les supprime définitivement.",
+  "restore.title": {
+    one: "Restaurer {count} message depuis la Corbeille",
+    other: "Restaurer {count} messages depuis la Corbeille",
+  },
+  "restore.happens":
+    "Ils sortent de ta Corbeille et reviennent dans ta Boîte de réception. Rien n'est supprimé.",
   "mark.read.title": {
     one: "Marquer {count} message comme lu",
     other: "Marquer {count} messages comme lus",

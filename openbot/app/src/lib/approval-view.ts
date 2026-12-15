@@ -172,7 +172,7 @@ function describeShare(
 
 /** The two Gmail connections' tools that organise a mailbox (server/src/plugins/mail-organise.ts). */
 const ORGANISE_TOOL =
-  /^(?:google-imap|google-workspace)\/(gmail_create_label|gmail_label_messages|gmail_archive_messages|gmail_mark_messages|gmail_bin_messages|gmail_spam_messages|gmail_create_rule|gmail_disable_rule)$/;
+  /^(?:google-imap|google-workspace)\/(gmail_create_label|gmail_label_messages|gmail_archive_messages|gmail_mark_messages|gmail_bin_messages|gmail_restore_messages|gmail_spam_messages|gmail_create_rule|gmail_disable_rule)$/;
 
 const names = (value: unknown): string[] =>
   Array.isArray(value)
@@ -342,6 +342,9 @@ function describeOrganise(
   } else if (tool === "gmail_bin_messages") {
     title = say(language, "bin.title", { count: total });
     happens("bin.happens");
+  } else if (tool === "gmail_restore_messages") {
+    title = say(language, "restore.title", { count: total });
+    happens("restore.happens");
   } else if (tool === "gmail_mark_messages") {
     title = say(
       language,

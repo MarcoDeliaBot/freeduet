@@ -222,9 +222,28 @@ export class FakeMailbox {
   /** The path of every folder a message was copied into, with the uids, in order. */
   copies: { range: string; destination: string }[] = [];
 
+  /** The folder a connection last opened. */
+  private selected = "";
+  /** Email ids a restore leaves in the Bin, whatever the server answered (a server that does not take them out). */
+  staysInBinAfterRestore = new Set<string>();
+
+  /**
+   * What the open folder holds. The Bin folder (the one flagged `\Trash`) holds the messages the Bin
+   * holds; every other folder is read as All Mail, as it always was here.
+   */
+  private scoped(): MailboxMessage[] {
+    const bin = this.folders.find((folder) => folder.specialUse === "\\Trash");
+    if (bin && this.selected === bin.path) {
+      return this.messages.filter((message) =>
+        message.labels.includes("\\Trash"),
+      );
+    }
+    return this.visible();
+  }
+
   private pick(range: string): MailboxMessage[] {
     const wanted = new Set(range.split(",").map(Number));
-    return this.visible().filter((message) => wanted.has(message.uid));
+    return this.scoped().filter((message) => wanted.has(message.uid));
   }
 
   private client(via: "read" | "write", allowed: Set<string>) {
@@ -262,11 +281,14 @@ export class FakeMailbox {
       },
       on: () => undefined,
       list: async () => this.folders.map((folder) => ({ ...folder })),
-      mailboxOpen: async () => ({}),
+      mailboxOpen: async (path: string) => {
+        this.selected = path;
+        return {};
+      },
       mailboxCreate: async (path: string) =>
         this.createdAnswer ?? { path, created: true },
       search: async (query: { emailId?: string }) =>
-        this.visible()
+        this.scoped()
           .filter((message) => message.emailId === query.emailId)
           .map((message) => message.uid),
       fetch: (
@@ -311,6 +333,21 @@ export class FakeMailbox {
       messageCopy: async (range: string, destination: string) => {
         this.copies.push({ range, destination });
         if (!this.copyAnswers) return false;
+        // A restore (D370): a copy from the Bin into the Inbox gives the message the Inbox label and takes
+        // it out of the Bin, unless this server is set to leave it there.
+        if (destination === "INBOX") {
+          for (const message of this.pick(range)) {
+            if (!message.labels.includes("\\Inbox")) {
+              message.labels.push("\\Inbox");
+            }
+            if (!this.staysInBinAfterRestore.has(message.emailId)) {
+              message.labels = message.labels.filter(
+                (label) => label !== "\\Trash",
+              );
+            }
+          }
+          return { path: destination };
+        }
         // Gmail: a copy into the Bin puts the message in the Bin, which keeps it for about 30 days.
         const target = this.folders.find(
           (folder) =>

@@ -16,6 +16,9 @@ import {
 import {
   binNotConfirmed,
   missingMessages,
+  noBinFolder,
+  notInTheBin,
+  restoreNotConfirmed,
   spamNotConfirmed,
 } from "../src/plugins/mail-organise";
 import { tokenFor } from "./support/fake-imap";
@@ -66,6 +69,10 @@ let refuseCopy = false;
 /** Message ids a copy into the Bin or Spam leaves in All Mail, as a server that did not move them. */
 let staysAfterCopy: string[] = [];
 let alreadyExists: string[] = [];
+/** The folder the last SELECT or EXAMINE opened. */
+let selectedFolder = "";
+/** Message ids a restore leaves in the Bin, as a server that did not take them out of it. */
+let staysInBin: string[] = [];
 let server: TCPSocketListener<undefined>;
 
 function reset() {
@@ -73,6 +80,8 @@ function reset() {
   refuseStore = false;
   refuseCopy = false;
   staysAfterCopy = [];
+  staysInBin = [];
+  selectedFolder = "";
   alreadyExists = [];
   messages = [
     {
@@ -192,6 +201,7 @@ function answer(socket: Socket<undefined>, raw: string) {
     ok();
   } else if (v === "SELECT" || v === "EXAMINE") {
     const writable = v === "SELECT";
+    selectedFolder = tokens(tail)[0] ?? "";
     socket.write(
       `* ${messages.length} EXISTS\r\n* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT 99999] ok\r\n* FLAGS (\\Answered \\Flagged \\Draft \\Deleted \\Seen)\r\n${
         writable
@@ -213,12 +223,16 @@ function answer(socket: Socket<undefined>, raw: string) {
     ok();
   } else if (v === "UID" && (rest[0] ?? "").toUpperCase() === "SEARCH") {
     const wanted = /X-GM-MSGID (\d+)/.exec(tail)?.[1];
-    // Gmail's All Mail does not hold what is in the Bin.
-    const found = messages.filter(
-      (m) =>
-        m.id === wanted &&
-        !m.labels.includes("\\Trash") &&
-        !m.labels.includes("\\Spam"),
+    // The folder flagged \\Trash holds what is in the Bin; Gmail's All Mail does not.
+    const inBinFolder = folders.some(
+      (f) => f.name === selectedFolder && /\\Trash\b/.test(f.flags),
+    );
+    const found = messages.filter((m) =>
+      inBinFolder
+        ? m.id === wanted && m.labels.includes("\\Trash")
+        : m.id === wanted &&
+          !m.labels.includes("\\Trash") &&
+          !m.labels.includes("\\Spam"),
     );
     socket.write(
       `* SEARCH${found.map((m) => ` ${m.uid}`).join("")}\r\n${tag} OK done\r\n`,
@@ -232,9 +246,29 @@ function answer(socket: Socket<undefined>, raw: string) {
       .join("");
     socket.write(`${body}${tag} OK done\r\n`);
   } else if (v === "UID" && (rest[0] ?? "").toUpperCase() === "COPY") {
-    const match = /^COPY (\S+) "((?:[^"\\]|\\.)*)"$/i.exec(tail);
+    // The library sends a folder name quoted, except INBOX, which it sends as a bare atom.
+    const match = /^COPY (\S+) (?:"((?:[^"\\]|\\.)*)"|(\S+))$/i.exec(tail);
     const range = match?.[1] ?? "";
-    const destination = (match?.[2] ?? "").replace(/\\(.)/g, "$1");
+    const destination = (match?.[2] ?? match?.[3] ?? "").replace(
+      /\\(.)/g,
+      "$1",
+    );
+    // A restore: a copy from the Bin folder into the Inbox puts the message back in the Inbox and, as
+    // Gmail does, takes it out of the Bin (unless this server is set to leave it there).
+    const fromBin = folders.some(
+      (f) => f.name === selectedFolder && /\\Trash\b/.test(f.flags),
+    );
+    if (match && destination === "INBOX" && fromBin && !refuseCopy) {
+      for (const message of messages) {
+        if (!uidsOf(range).includes(message.uid)) continue;
+        if (!message.labels.includes("\\Inbox")) message.labels.push("\\Inbox");
+        if (!staysInBin.includes(message.id)) {
+          message.labels = message.labels.filter((l) => l !== "\\Trash");
+        }
+      }
+      ok();
+      return;
+    }
     const bin = folders.find(
       (f) => f.name === destination && /\\(Trash|Junk)\b/.test(f.flags),
     );
@@ -429,11 +463,17 @@ function expectOnlyAllowed(from: readonly string[]) {
     const isSpamCopy =
       command === "UID COPY" &&
       /^UID COPY [0-9,]+ "\[Gmail\]\/Spam"$/.test(bodyOf(line));
-    if (command === "UID COPY") expect(isBinCopy || isSpamCopy).toBe(true);
+    // D370: a restore copies from the Bin folder into the Inbox, and opens the Bin folder to do it.
+    const isRestoreCopy =
+      command === "UID COPY" && /^UID COPY [0-9,]+ INBOX$/.test(bodyOf(line));
+    const isBinOpen = line.includes(' SELECT "[Gmail]/Trash"');
+    if (command === "UID COPY") {
+      expect(isBinCopy || isSpamCopy || isRestoreCopy).toBe(true);
+    }
     // Not one of the client's lines names a label or flag that deletes or hides mail.
     expect(line).not.toMatch(/\\(Deleted|Spam|Junk|Draft)\b/i);
     expect(line).not.toMatch(/\[Gmail\]\/(Bin|Drafts)/i);
-    if (!isBinCopy) {
+    if (!isBinCopy && !isBinOpen) {
       expect(line).not.toMatch(/\\Trash\b/i);
       expect(line).not.toMatch(/\[Gmail\]\/Trash/i);
     }
@@ -710,6 +750,98 @@ describe("binning, checked afterwards", () => {
     expect(result.isError).toBe(true);
     expect(result.text).toBe(binNotConfirmed(1, 1));
     expect(result.text).not.toContain("Moved to the Bin");
+    expect(lines.map(commandOf).filter((c) => c === "UID COPY")).toHaveLength(
+      1,
+    );
+    expectOnlyAllowed(lines);
+  });
+});
+
+describe("restoring from the Bin (D370)", () => {
+  const inBin = () => {
+    for (const message of messages) message.labels = ["\\Trash"];
+  };
+
+  test("it opens the folder the server flagged \\Trash, looks each message up there, copies them into INBOX with one UID COPY, and checks the Bin again: that is all", async () => {
+    inBin();
+    const result = await transport.callTool(
+      connection,
+      "gmail_restore_messages",
+      { messageIds: [HEX.a, HEX.c] },
+    );
+    expect(result.isError).toBe(false);
+    expect(JSON.parse(result.text)).toMatchObject({ restored: 2 });
+    expect(sent()).toEqual([
+      'LIST "" ""',
+      'LIST "" "*"',
+      'SELECT "[Gmail]/Trash"',
+      `UID SEARCH X-GM-MSGID ${ID_A}`,
+      `UID SEARCH X-GM-MSGID ${ID_C}`,
+      "UID COPY 11,13 INBOX",
+      `UID SEARCH X-GM-MSGID ${ID_A}`,
+      `UID SEARCH X-GM-MSGID ${ID_C}`,
+    ]);
+    // What the server understood: those two are back in the Inbox and out of the Bin, the third was not touched.
+    expect(messages[0]?.labels).toEqual(["\\Inbox"]);
+    expect(messages[2]?.labels).toEqual(["\\Inbox"]);
+    expect(messages[1]?.labels).toEqual(["\\Trash"]);
+    const commands = lines.map(commandOf);
+    for (const never of [
+      "UID STORE",
+      "STORE",
+      "EXPUNGE",
+      "UID EXPUNGE",
+      "UID MOVE",
+      "MOVE",
+    ]) {
+      expect(commands).not.toContain(never);
+    }
+    expect(lines.some((line) => /\\Deleted/i.test(line))).toBe(false);
+    expect(lines.map(commandOf).at(-1)).toBe("LOGOUT");
+    expectOnlyAllowed(lines);
+  });
+
+  test("a message that is not in the Bin refuses the whole call: nothing is copied", async () => {
+    // The first is in the Bin, the third is not.
+    messages[0].labels = ["\\Trash"];
+    const result = await transport.callTool(
+      connection,
+      "gmail_restore_messages",
+      { messageIds: [HEX.a, HEX.c] },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.text).toBe(notInTheBin(1, 2));
+    expect(lines.map(commandOf)).not.toContain("UID COPY");
+    expect(messages[0]?.labels).toEqual(["\\Trash"]);
+    expectOnlyAllowed(lines);
+  });
+
+  test("an account that reports no Bin folder is refused with no mailbox opened", async () => {
+    inBin();
+    folders = folders.filter((f) => !/\\Trash\b/.test(f.flags));
+    const result = await transport.callTool(
+      connection,
+      "gmail_restore_messages",
+      { messageIds: [HEX.a] },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.text).toBe(noBinFolder);
+    const commands = lines.map(commandOf);
+    expect(commands).not.toContain("SELECT");
+    expect(commands).not.toContain("UID COPY");
+  });
+
+  test("a server that leaves a message in the Bin after the copy is not confirmed: how many, and never that they were restored", async () => {
+    inBin();
+    staysInBin = [ID_C];
+    const result = await transport.callTool(
+      connection,
+      "gmail_restore_messages",
+      { messageIds: [HEX.a, HEX.c] },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.text).toBe(restoreNotConfirmed(1, 1));
+    expect(result.text).not.toContain("Taken out of the Bin");
     expect(lines.map(commandOf).filter((c) => c === "UID COPY")).toHaveLength(
       1,
     );

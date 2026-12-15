@@ -126,6 +126,15 @@ const CASES: {
     fr: ["Déplacer 3 messages dans la Corbeille", "restaurer"],
   },
   {
+    name: "restore 3",
+    make: () =>
+      request(IMAP("gmail_restore_messages"), { messageIds: ["a", "b", "c"] }),
+    en: ["Restore 3 messages from the Bin", "back to your Inbox"],
+    it: ["Ripristina 3 messaggi dal Cestino", "posta in arrivo"],
+    de: ["3 Nachrichten aus dem Papierkorb wiederherstellen", "Posteingang"],
+    fr: ["Restaurer 3 messages depuis la Corbeille", "Boîte de réception"],
+  },
+  {
     name: "create mail rule",
     make: () =>
       request(IMAP("gmail_create_rule"), {

@@ -22,7 +22,8 @@ import type { McpTool } from "./mcp";
  * are named by id, so the card the person answers can say how many and which. The labels that would
  * delete or hide mail (Trash and Spam) are still refused in both directions, whoever asks, and so is
  * every other system label, because each of those has a tool of its own or none: the Bin has
- * `gmail_bin_messages` and nothing else reaches it.
+ * `gmail_bin_messages` and nothing else reaches it. The way back out is `gmail_restore_messages` (D370):
+ * it takes named messages out of the Bin into the Inbox, and does nothing else.
  *
  * EVERY REFUSAL IS A SENTENCE WRITTEN HERE. None quotes what was handed in: a label name, an id or
  * an extra field may have come from a mail the Bot read, and an error is read back into its model.
@@ -37,6 +38,7 @@ export const ARCHIVE_MESSAGES = "gmail_archive_messages";
 export const MARK_MESSAGES = "gmail_mark_messages";
 export const BIN_MESSAGES = "gmail_bin_messages";
 export const SPAM_MESSAGES = "gmail_spam_messages";
+export const RESTORE_MESSAGES = "gmail_restore_messages";
 
 /** The one tool that only reads. It is granted like any other read. */
 export const ORGANISE_READ_TOOLS: readonly string[] = Object.freeze([
@@ -56,6 +58,7 @@ export const ORGANISE_WRITE_TOOLS: readonly string[] = Object.freeze([
   MARK_MESSAGES,
   BIN_MESSAGES,
   SPAM_MESSAGES,
+  RESTORE_MESSAGES,
 ]);
 
 /** The four that act on messages the Bot names, and so have a list the card can show. */
@@ -65,12 +68,19 @@ export const ORGANISE_MESSAGE_TOOLS: readonly string[] = Object.freeze([
   MARK_MESSAGES,
   BIN_MESSAGES,
   SPAM_MESSAGES,
+  RESTORE_MESSAGES,
 ]);
 
 /** Whether a message's labels put it where Gmail keeps mail out of sight: the Trash or Spam. */
 export const inHiddenFolder = (
   labelIds: readonly string[] | undefined,
 ): boolean => (labelIds ?? []).some((label) => HIDES.has(label.toUpperCase()));
+
+/** Whether a message's labels put it in the Bin and not in Spam: what a restore may act on (D370). */
+export const inTheBin = (labelIds: readonly string[] | undefined): boolean => {
+  const labels = (labelIds ?? []).map((label) => label.toUpperCase());
+  return labels.includes("TRASH") && !labels.includes("SPAM");
+};
 
 export const isOrganiseTool = (name: string): boolean =>
   ORGANISE_READ_TOOLS.includes(name) || ORGANISE_WRITE_TOOLS.includes(name);
@@ -176,7 +186,8 @@ export type OrganiseCall =
   | { tool: typeof ARCHIVE_MESSAGES; ids: string[] }
   | { tool: typeof MARK_MESSAGES; ids: string[]; state: "read" | "unread" }
   | { tool: typeof BIN_MESSAGES; ids: string[] }
-  | { tool: typeof SPAM_MESSAGES; ids: string[] };
+  | { tool: typeof SPAM_MESSAGES; ids: string[] }
+  | { tool: typeof RESTORE_MESSAGES; ids: string[] };
 
 /** A call that changes a mailbox: every call but the listing of labels. */
 export type OrganiseWriteCall = Exclude<
@@ -301,6 +312,7 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
   [MARK_MESSAGES]: new Set(["messageIds", "state"]),
   [BIN_MESSAGES]: new Set(["messageIds"]),
   [SPAM_MESSAGES]: new Set(["messageIds"]),
+  [RESTORE_MESSAGES]: new Set(["messageIds"]),
 };
 
 const sameLabel = (a: LabelRef, b: LabelRef) =>
@@ -348,6 +360,10 @@ export function parseOrganiseCall(
 
   if (tool === SPAM_MESSAGES) {
     return { ok: true, value: { tool: SPAM_MESSAGES, ids: ids.value } };
+  }
+
+  if (tool === RESTORE_MESSAGES) {
+    return { ok: true, value: { tool: RESTORE_MESSAGES, ids: ids.value } };
   }
 
   if (tool === MARK_MESSAGES) {
@@ -500,6 +516,26 @@ export const noSuchLabel =
 /** What a call says when some of the named messages are gone: it is refused whole. */
 export const missingMessages = (missing: number, total: number): string =>
   `${missing} of the ${total} named messages are not in this mailbox, so nothing was changed. They may have been deleted, or the ids are not ones a search returned.`;
+
+/**
+ * What a restore call says when some of the named messages are not in the Bin (gone, already out of it,
+ * or in Spam): it is refused whole, before anything is written. Quotes nothing handed in.
+ */
+export const notInTheBin = (missing: number, total: number): string =>
+  `${missing} of the ${total} named messages are not in the Bin, so nothing was changed. They may have been deleted for good, may already be out of the Bin, or may be in Spam; the ids must be ones a search of the Bin (in:trash) returned.`;
+
+/** What a restore call says: the messages are back in the Inbox. */
+export const restoredAnswer = (restored: number) => ({
+  restored,
+  note: "Taken out of the Bin and put back in the Inbox. Nothing was deleted.",
+});
+
+/**
+ * What a restore call says when, after the copy was accepted, a lookup in the Bin still finds some of
+ * the messages: the restore is not confirmed for those, and the answer never says they were restored.
+ */
+export const restoreNotConfirmed = (confirmed: number, still: number) =>
+  `Gmail accepted the copy to the Inbox, but ${still} ${still === 1 ? "message is" : "messages are"} still in the Bin, so the restore is not confirmed for ${still === 1 ? "it" : "them"}. ${confirmed} ${confirmed === 1 ? "was" : "were"} confirmed restored. Look in Gmail before asking again.`;
 
 /** The person's own labels, by name, and the two of Gmail's own that may be added. */
 export const labelsAnswer = (names: readonly string[]) => ({
@@ -697,6 +733,24 @@ export const ORGANISE_TOOL_DEFINITIONS: readonly McpTool[] = Object.freeze([
           minItems: 1,
           maxItems: MAX_ORGANISE_MESSAGES,
           description: "The messages' Gmail ids, as a search returned them.",
+        },
+      },
+      required: ["messageIds"],
+    },
+  },
+  {
+    name: RESTORE_MESSAGES,
+    description: `Take messages out of the Bin (Gmail's Trash) and put them back in the Inbox. Find them first with gmail_search_messages and in:trash, and name them by id, at most ${MAX_ORGANISE_MESSAGES} per call; an id that is not in the Bin refuses the whole call. Use it only when the person asked for it, and say first how many messages and which. It deletes nothing and does not empty the Bin. ${ASKS}`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        messageIds: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: MAX_ORGANISE_MESSAGES,
+          description:
+            "The messages' Gmail ids, as a search of the Bin returned them.",
         },
       },
       required: ["messageIds"],

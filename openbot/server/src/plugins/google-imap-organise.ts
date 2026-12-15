@@ -15,6 +15,10 @@ import {
   missingMessages,
   noBinFolder,
   binNotConfirmed,
+  notInTheBin,
+  RESTORE_MESSAGES,
+  restoredAnswer,
+  restoreNotConfirmed,
   noSpamFolder,
   SPAM_MESSAGES,
   spamNotConfirmed,
@@ -42,7 +46,9 @@ import type { McpCallResult } from "./mcp";
  * `MOVE`, nothing is copied anywhere but the Bin, no message is flagged for removal, Spam is never
  * touched, and the Trash and Spam labels are never an operand of a label call: the arguments are refused for naming them before a
  * connection is made ({@link ./mail-organise}), and `operand` below refuses any other system label
- * that might get through, a second time and in the place the command is built. `google-imap-organise-wire.test`
+ * that might get through, a second time and in the place the command is built. A restore (D370) is
+ * one `UID COPY` out of the folder flagged `\Trash` into `INBOX`, with the same rule: no `MOVE`, no
+ * `EXPUNGE`, no flag, and the Bin folder is only ever the source. `google-imap-organise-wire.test`
  * runs these operations through the real client against a server that records every command line.
  *
  * ALL OF THE NAMED MESSAGES OR NONE. Each id is looked up first, and one that is not in the mailbox
@@ -69,6 +75,15 @@ export function spamPath(
     )?.path ?? null
   );
 }
+
+/**
+ * The folder a restore goes back to. Gmail's IMAP treats labels as folders (developers.google.com/gmail/imap/imap-extensions), so
+ * a COPY into `INBOX` is how a client gives a message the Inbox label. Whether Gmail also takes the
+ * message out of the Bin on that COPY is NOT documented there, and was not run live (D370): the call
+ * therefore looks the ids up in the Bin again afterwards, and says "restored" only for the ones that are
+ * gone from it.
+ */
+const INBOX_FOLDER = "INBOX";
 
 /**
  * The Bin: the folder the SERVER flagged `\Trash`, and no other. Never found by a guessed name: a
@@ -152,7 +167,7 @@ export interface ImapOrganiserLike {
     options: { uid: true; useLabels?: true },
   ): Promise<boolean>;
   /**
-   * `COPY`, and only ever to the Bin folder the server flagged `\Trash`. In Gmail a copy into the Trash
+   * `COPY`, and only ever to the Bin folder the server flagged `\Trash`, or (a restore, D370) from it to `INBOX`. In Gmail a copy into the Trash
    * puts the message in the Bin; there is no `MOVE` here (a client without that extension falls back to
    * copy-then-expunge, which is exactly what must never be sent) and no `EXPUNGE` anywhere.
    */
@@ -253,13 +268,37 @@ export async function organiseOverImap(
   // The Bin is found by the server's own flag before anything is opened, and never guessed.
   let bin: string | null = null;
   let spam: string | null = null;
-  if (call.tool === BIN_MESSAGES) {
+  if (call.tool === BIN_MESSAGES || call.tool === RESTORE_MESSAGES) {
     bin = binPath(folders);
     if (bin === null) return failure(noBinFolder);
   }
   if (call.tool === SPAM_MESSAGES) {
     spam = spamPath(folders);
     if (spam === null) return failure(noSpamFolder);
+  }
+
+  // A restore (D370) reads and writes the Bin folder itself, never All Mail: a message in the Bin is not
+  // in All Mail. The Bin is found by the server's own flag, and an account with none is refused here,
+  // before anything is opened.
+  if (call.tool === RESTORE_MESSAGES) {
+    if (bin === null) return failure(noBinFolder);
+    await client.mailboxOpen(bin, { readOnly: false });
+    const inBin = await uidsOf(client, call.ids);
+    if (inBin.missing > 0) {
+      return failure(notInTheBin(inBin.missing, call.ids.length));
+    }
+    // One COPY into the Inbox, and nothing that changes after it: no flag, no expunge, no move.
+    const range = inBin.uids.join(",");
+    if (!(await client.messageCopy(range, INBOX_FOLDER, { uid: true }))) {
+      return failure(NOT_MADE);
+    }
+    // Checked afterwards, not assumed: an id the same lookup still finds in the Bin has not been
+    // confirmed as restored.
+    const still = (await uidsOf(client, call.ids)).uids.length;
+    if (still > 0) {
+      return failure(restoreNotConfirmed(call.ids.length - still, still));
+    }
+    return asJson(restoredAnswer(call.ids.length));
   }
 
   // What changes is settled first, so a label that is not there is refused before a mailbox is opened.
