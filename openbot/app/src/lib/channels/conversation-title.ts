@@ -114,7 +114,9 @@ export function firstMessageQueryOptions(
   return queryOptions({
     queryKey: ["channels", "first-message", threadId, agentId, said] as const,
     queryFn: async () => {
-      const history = await readThreadMessages(threadId, agentId, { whole: true });
+      const history = await readThreadMessages(threadId, agentId, {
+        whole: true,
+      });
       if (history.availability === "unavailable")
         throw new Error("Couldn't read this conversation's first message.");
       return firstPersonMessage(history.messages);
