@@ -58,11 +58,11 @@ function connectorName(key: string): string {
  * already titled Notion reads as a stutter. Stripped only as a leading word, and re-cased, so
  * "Notion search" becomes "Search" while "Search notion pages" is left alone.
  */
-function connectorTools(plugins: GrantedPlugins): Map<string, string[]> {
+function connectorTools(plugins: GrantedPlugins, t?: T): Map<string, string[]> {
   const connectors = new Map<string, string[]>();
   for (const tool of plugins.tools) {
     const key = tool.ref.split("/")[0] ?? tool.ref;
-    let label = readToolName(tool.toolName).label;
+    let label = readToolName(tool.toolName, false, null, t).label;
     const prefix = `${key.toLowerCase()} `;
     if (label.toLowerCase().startsWith(prefix)) {
       const rest = label.slice(prefix.length);
@@ -193,7 +193,7 @@ function Granted({ agentId }: { agentId: string }) {
     );
   }
   const admin = me?.role === "admin";
-  const tools = connectorTools(plugins.data);
+  const tools = connectorTools(plugins.data, t);
   const states = apps.data ?? [];
   /*
    * Every app the Bot holds a grant for, by the app's own name, and then any connector the grant

@@ -65,3 +65,81 @@ export const OWN_TOOL_TITLE: Readonly<
     done: "tool.own.remember_personal_fact.done",
   },
 };
+
+/**
+ * The words of the person's own mail and calendar (`PERSONAL_TOOLS` in `lib/plugins/tool-name.ts`), in
+ * the app's language. Keyed by the tool's name without its server, as `PERSONAL_TOOLS` is. The two send
+ * tools share one set of words, because to the person they are the same act.
+ */
+export const PERSONAL_TOOL_TITLE: Readonly<
+  Record<
+    string,
+    {
+      running: MessageId;
+      done: MessageId;
+      plain: MessageId;
+      waiting?: MessageId;
+    }
+  >
+> = {
+  gmail_search_messages: {
+    running: "tool.personal.searchEmail.running",
+    done: "tool.personal.searchEmail.done",
+    plain: "tool.personal.searchEmail.plain",
+  },
+  gmail_read_message: {
+    running: "tool.personal.readEmail.running",
+    done: "tool.personal.readEmail.done",
+    plain: "tool.personal.readEmail.plain",
+  },
+  calendar_list_events: {
+    running: "tool.personal.calendar.running",
+    done: "tool.personal.calendar.done",
+    plain: "tool.personal.calendar.plain",
+  },
+  gmail_send_reply: {
+    running: "tool.personal.sendEmail.running",
+    done: "tool.personal.sendEmail.done",
+    plain: "tool.personal.sendEmail.plain",
+    waiting: "tool.personal.sendEmail.waiting",
+  },
+  gmail_send_message: {
+    running: "tool.personal.sendEmail.running",
+    done: "tool.personal.sendEmail.done",
+    plain: "tool.personal.sendEmail.plain",
+    waiting: "tool.personal.sendEmail.waiting",
+  },
+};
+
+/**
+ * The pill's phrases (`STEP_PHRASES` in `lib/plugins/tool-name.ts`) in the app's language. They are the
+ * `chat.step.*` words the header already draws; keyed by the name `STEP_PHRASES` gives each phrase.
+ */
+export const STEP_PHRASE_TITLE: Readonly<
+  Record<
+    | "thinking"
+    | "searchEmail"
+    | "readEmail"
+    | "calendar"
+    | "searchWeb"
+    | "readWeb"
+    | "browser"
+    | "sendEmail"
+    | "startTask"
+    | "memory"
+    | "working",
+    MessageId
+  >
+> = {
+  thinking: "chat.step.thinking",
+  searchEmail: "chat.step.searchEmail",
+  readEmail: "chat.step.readEmail",
+  calendar: "chat.step.calendar",
+  searchWeb: "chat.step.searchWeb",
+  readWeb: "chat.step.readWeb",
+  browser: "chat.step.browser",
+  sendEmail: "chat.step.sendEmail",
+  startTask: "chat.step.startTask",
+  memory: "chat.step.memory",
+  working: "chat.step.working",
+};

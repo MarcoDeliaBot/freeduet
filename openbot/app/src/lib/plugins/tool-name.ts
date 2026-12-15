@@ -4,7 +4,11 @@ import {
   researchRoleOfTool,
 } from "@openbot/shared/research";
 import type { T } from "@/freeduet/i18n/provider";
-import { OWN_TOOL_TITLE } from "@/freeduet/i18n/tool-titles";
+import {
+  OWN_TOOL_TITLE,
+  PERSONAL_TOOL_TITLE,
+  STEP_PHRASE_TITLE,
+} from "@/freeduet/i18n/tool-titles";
 import type { CardLanguage } from "@/freeduet/person-language/cards";
 import { ownToolLineIn } from "@/freeduet/person-language/tool-lines";
 
@@ -54,15 +58,10 @@ export function readToolName(
    * these lines carry no detail beside them.
    */
   const personal = PERSONAL_TOOLS[tool];
-  if (personal)
-    return {
-      label:
-        running === "plain"
-          ? personal.plain
-          : running
-            ? personal.running
-            : personal.done,
-    };
+  if (personal) {
+    const state = running === "plain" ? "plain" : running ? "running" : "done";
+    return { label: personalWord(tool, state, t) ?? personal[state] };
+  }
   const broker = brokeredApp(server);
   /*
    * Research is named for what it did, not for who did it. `web_search_exa` would read "Web search
@@ -75,8 +74,8 @@ export function readToolName(
       label:
         running === true
           ? role === "search"
-            ? STEP_PHRASES.searchWeb
-            : STEP_PHRASES.readWeb
+            ? phraseIn("searchWeb", t)
+            : phraseIn("readWeb", t)
           : RESEARCH_ROLE_LABELS[role],
     };
   const label = humanise(tool);
@@ -254,29 +253,30 @@ export function stepPhrase(
   if (/^(ask|show)[A-Z]/.test(name)) return null;
   const own = ownToolLabel(name, true, language, t);
   if (own) return own;
-  if (name.startsWith("computer_")) return STEP_PHRASES.browser;
+  if (name.startsWith("computer_")) return phraseIn("browser", t);
 
   const parts = name.split("__");
   const isMcp = parts.length >= 3 && parts[0] === "mcp";
   const server = isMcp ? (parts[1] ?? "") : "";
   const tool = isMcp ? parts.slice(2).join("__") : name;
   const role = isMcp ? researchRoleOfTool(server, tool) : null;
-  if (role === "search") return STEP_PHRASES.searchWeb;
-  if (role === "fetch") return STEP_PHRASES.readWeb;
+  if (role === "search") return phraseIn("searchWeb", t);
+  if (role === "fetch") return phraseIn("readWeb", t);
 
   const words = new Set(wordsOf(`${server} ${tool}`));
   const has = (...any: string[]) => any.some((word) => words.has(word));
   if (has("memory", "memories", "remember", "recall"))
-    return STEP_PHRASES.memory;
-  if (has("calendar", "event", "events")) return STEP_PHRASES.calendar;
+    return phraseIn("memory", t);
+  if (has("calendar", "event", "events")) return phraseIn("calendar", t);
   if (has("gmail", "mail", "email", "emails", "inbox")) {
-    if (has("send", "reply", "forward", "draft")) return STEP_PHRASES.sendEmail;
+    if (has("send", "reply", "forward", "draft"))
+      return phraseIn("sendEmail", t);
     if (has("search", "list", "fetch", "find", "query"))
-      return STEP_PHRASES.searchEmail;
-    return STEP_PHRASES.readEmail;
+      return phraseIn("searchEmail", t);
+    return phraseIn("readEmail", t);
   }
-  if (has("search") && has("web")) return STEP_PHRASES.searchWeb;
-  return STEP_PHRASES.working;
+  if (has("search") && has("web")) return phraseIn("searchWeb", t);
+  return phraseIn("working", t);
 }
 
 /**
@@ -296,9 +296,31 @@ export function personToolLabel(
       : ownToolLabel(name, state === "running", language, t);
   const parts = name.split("__");
   if (parts.length < 3 || parts[0] !== "mcp") return null;
-  const personal = PERSONAL_TOOLS[parts.slice(2).join("__")];
-  if (!personal) return null;
-  return state === "waiting" ? (personal.waiting ?? null) : personal[state];
+  const tool = parts.slice(2).join("__");
+  if (!PERSONAL_TOOLS[tool]) return null;
+  return personalWord(tool, state, t);
+}
+
+/**
+ * A pill phrase in the app's language when a translator is given, or the English `STEP_PHRASES` word.
+ */
+function phraseIn(key: keyof typeof STEP_PHRASES, t?: T): string {
+  return t ? t(STEP_PHRASE_TITLE[key]) : STEP_PHRASES[key];
+}
+
+/**
+ * One of the person's own mail or calendar words (`PERSONAL_TOOLS`) in the app's language when a
+ * translator is given; null for a tool or a state the table does not name.
+ */
+function personalWord(
+  tool: string,
+  state: "running" | "done" | "plain" | "waiting",
+  t?: T,
+): string | null {
+  const english = PERSONAL_TOOLS[tool]?.[state];
+  if (english === undefined) return null;
+  const id = PERSONAL_TOOL_TITLE[tool]?.[state];
+  return t && id ? t(id) : english;
 }
 
 /**
