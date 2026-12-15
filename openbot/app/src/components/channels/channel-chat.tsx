@@ -42,8 +42,10 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { attachmentUrl } from "@/lib/channels/attachments";
 import { readFirstDay } from "@/lib/channels/first-day";
 import {
+  createIdleRelease,
   followTurn,
   freshConnectionAfterStop,
+  IDLE_PROBE_MS,
   joinOrFollow,
   liveRun,
 } from "@/lib/channels/follow-turn";
@@ -452,6 +454,8 @@ export function ChannelChat({
    */
   const [following, setFollowing] = useState(false);
   const followingRef = useRef(false);
+  /** D364: the follow in progress waits for a run the server has yet to start (Allow once), so an idle thread is expected. */
+  const followWaitsForRunRef = useRef(false);
   /** The follow in progress, for a seed that has to wait for it. */
   const followDone = useRef<Promise<void>>(Promise.resolve());
   const follow = useRef<
@@ -1552,6 +1556,7 @@ export function ChannelChat({
   follow.current = ({ first, done } = {}) => {
     if (followingRef.current) return followDone.current;
     followingRef.current = true;
+    followWaitsForRunRef.current = done !== undefined;
     setFollowing(true);
     // Reads already in flight would race the stream for the same messages.
     historyReadVersion.current++;
@@ -1609,6 +1614,7 @@ export function ChannelChat({
       } finally {
         counting.unsubscribe();
         followingRef.current = false;
+        followWaitsForRunRef.current = false;
         setFollowing(false);
         setFollowQuiet(false);
         if (alive.current) pullRef.current();
@@ -1663,6 +1669,34 @@ export function ChannelChat({
     check();
     return queryClient.getQueryCache().subscribe(check);
   }, [channel.threadId]);
+
+  /*
+   * D364: A CONVERSATION HELD BUSY BY A JOIN THE SERVER NO LONGER HAS A RUN FOR.
+   *
+   * With no turn of this tab in flight, the conversation reads busy only because the agent's connection is open
+   * (`agent.isRunning`, or a follow of a turn this tab did not start). Whatever is typed meanwhile is parked, and a
+   * parked message is sent when the conversation stops reading busy, which a connection nobody closes never does.
+   * So while that is the only reason, the server is asked every {@link IDLE_PROBE_MS} whether a run is there, and
+   * after two "none" answers in a row the connection is let go and the queue drains. A follow that waits for the
+   * server's continuation (Allow once) is left alone: the run it waits for has not started yet.
+   */
+  const heldByJoinOnly =
+    (agent.isRunning || following) && turnsInFlight === 0 && !task?.send;
+  useEffect(() => {
+    if (!heldByJoinOnly) return;
+    const idle = createIdleRelease({
+      probe: () =>
+        followWaitsForRunRef.current
+          ? Promise.resolve(undefined)
+          : liveRun({ agentId: runtimeAgentId, threadId: channel.threadId }),
+      release: () => void agentRef.current.detachActiveRun(),
+    });
+    const timer = setInterval(
+      () => void idle.tick().catch(() => false),
+      IDLE_PROBE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [heldByJoinOnly, runtimeAgentId, channel.threadId]);
 
   /**
    * Component buttons speak as user turns without forcing every transcript card to re-render.

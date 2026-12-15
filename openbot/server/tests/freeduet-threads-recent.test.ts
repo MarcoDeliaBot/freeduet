@@ -32,11 +32,17 @@ beforeAll(async () => {
         threadId,
         runId,
         input: {
-          messages: [{ id: `u${turn}`, role: "user", content: `question ${turn}` }],
+          messages: [
+            { id: `u${turn}`, role: "user", content: `question ${turn}` },
+          ],
         },
       },
       { type: "TEXT_MESSAGE_START", messageId: `a${turn}`, role: "assistant" },
-      { type: "TEXT_MESSAGE_CONTENT", messageId: `a${turn}`, delta: `answer ${turn}` },
+      {
+        type: "TEXT_MESSAGE_CONTENT",
+        messageId: `a${turn}`,
+        delta: `answer ${turn}`,
+      },
       { type: "TEXT_MESSAGE_END", messageId: `a${turn}` },
       { type: "RUN_FINISHED", threadId, runId },
     ];

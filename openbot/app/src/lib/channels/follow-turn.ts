@@ -156,6 +156,46 @@ export async function followTurn({
 }
 
 /**
+ * D364: how often a conversation held busy only by a followed or joined run asks the server whether a run is there.
+ * The composer parks what is typed while the conversation reads busy, and drains it only when it stops reading busy.
+ * A join the server never closed (a replay of a long thread, a run that ended without telling this tab) kept it busy
+ * for as long as the tab stayed open, with the member idle: every message stayed "Queued", a reload lost it, and the
+ * server never saw it.
+ */
+export const IDLE_PROBE_MS = 10_000;
+/** The server must say "no run" this many times in a row before the hold is let go: one answer can land in the gap between two runs. */
+export const IDLE_PROBES_NEEDED = 2;
+
+/**
+ * Let go of a hold the server says is not there.
+ *
+ * `tick` asks (`probe` answers the live run's id, null when the thread is idle, undefined when it cannot say) and
+ * calls `release` after {@link IDLE_PROBES_NEEDED} idle answers in a row. An answer that names a run, or none at all,
+ * starts the count again, so a server that cannot be asked never releases anything.
+ */
+export function createIdleRelease({
+  probe,
+  release,
+  needed = IDLE_PROBES_NEEDED,
+}: {
+  probe: () => Promise<string | null | undefined>;
+  release: () => void;
+  needed?: number;
+}): { tick: () => Promise<boolean> } {
+  let idle = 0;
+  return {
+    async tick() {
+      const answer = await probe();
+      idle = answer === null ? idle + 1 : 0;
+      if (idle < needed) return false;
+      idle = 0;
+      release();
+      return true;
+    },
+  };
+}
+
+/**
  * After Stop, let the agent build a fresh realtime connection for its next run.
  *
  * WHY. Stop asks the realtime channel to stop the run and leaves it in the same breath, so the
