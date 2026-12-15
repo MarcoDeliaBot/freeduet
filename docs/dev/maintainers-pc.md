@@ -13,6 +13,9 @@ Moved out of `CLAUDE.md`. Read it before updating or restarting the stack on the
 - A Windows watchdog restarts the stack whenever port 3010 stops answering. Before an update, expect it: stopping the
   stack by hand makes it run its own `start.sh` within a minute, and two starts collide once (container name conflict)
   before one wins. Back up the database first (`pg_dump -Fc` from the postgres container), then update.
+- Since 15 December 2026 the Windows logon task ("FreeDuet avvio", `start-main.sh` in the maintainer's setup folder) runs `start.sh` only
+  when `freeduet.service` is not enabled; when it is, the task only waits for port 3010 and holds the distro open. Before, both started the
+  stack at boot and collided (container name conflict, the service shown as failed). The old script is kept beside it with a dated name.
 - The stack runs as a systemd service inside WSL (`freeduet.service`, a `oneshot` unit with `RemainAfterExit`).
   To update, back up the database, pull, run `systemctl restart --no-block freeduet.service` as root, then poll
   port 3010 until it answers. A holder process must still keep the distro alive. The Windows watchdog now checks
