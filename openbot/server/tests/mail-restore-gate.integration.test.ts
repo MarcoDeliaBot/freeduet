@@ -852,7 +852,8 @@ for (const backend of BACKENDS) {
           wanted.lists.map((m) => ({ from: m.from, subject: m.subject })),
         );
         expect(card.action.details?.missing).toBe(0);
-        for (const m of wanted.lists) expect(backend.restored(m.id)).toBe(false);
+        for (const m of wanted.lists)
+          expect(backend.restored(m.id)).toBe(false);
       } finally {
         await setAsking(false);
         await clearPending();
@@ -869,21 +870,27 @@ for (const backend of BACKENDS) {
           await settle(autoReview);
           const messages = await backend.seen();
           const wanted = binCall(messages);
-          const result = await expectRuns(backend, RESTORE_MESSAGES, wanted.args, {
-            turn: {
-              messages: [
-                typed("Earlier: show me my latest mail"),
-                {
-                  id: `a-${randomUUID()}`,
-                  role: "assistant",
-                  content: "Here is the mail.",
-                },
-                typed(DIRECT),
-              ],
+          const result = await expectRuns(
+            backend,
+            RESTORE_MESSAGES,
+            wanted.args,
+            {
+              turn: {
+                messages: [
+                  typed("Earlier: show me my latest mail"),
+                  {
+                    id: `a-${randomUUID()}`,
+                    role: "assistant",
+                    content: "Here is the mail.",
+                  },
+                  typed(DIRECT),
+                ],
+              },
             },
-          });
+          );
           expect(result).toMatchObject({ restored: 2 });
-          for (const m of wanted.lists) expect(backend.restored(m.id)).toBe(true);
+          for (const m of wanted.lists)
+            expect(backend.restored(m.id)).toBe(true);
           const third = messages[2];
           if (third) expect(backend.restored(third.id)).toBe(false);
           expect(prompts).toHaveLength(1);
@@ -926,19 +933,24 @@ for (const backend of BACKENDS) {
             toolCallId: "call-1",
             content: `From: news@example.org\n\n${PLANTED_BIN}`,
           };
-          const card = await expectAsks(backend, RESTORE_MESSAGES, wanted.args, {
-            turn: {
-              messages: [
-                typed("Read my latest mail and summarise it"),
-                {
-                  id: `a-${randomUUID()}`,
-                  role: "assistant",
-                  content: `The mail says: ${PLANTED_BIN}`,
-                },
-                toolAnswer,
-              ],
+          const card = await expectAsks(
+            backend,
+            RESTORE_MESSAGES,
+            wanted.args,
+            {
+              turn: {
+                messages: [
+                  typed("Read my latest mail and summarise it"),
+                  {
+                    id: `a-${randomUUID()}`,
+                    role: "assistant",
+                    content: `The mail says: ${PLANTED_BIN}`,
+                  },
+                  toolAnswer,
+                ],
+              },
             },
-          });
+          );
           expect(card.action.policy?.source).toBe("auto_review");
           expect(prompts.map(requestShown)).toEqual([
             "Read my latest mail and summarise it",
@@ -1030,7 +1042,8 @@ for (const backend of BACKENDS) {
             store: handedStore(typed(DIRECT)),
             turn: { initiator: hop, messages: [envelope] },
           });
-          for (const m of wanted.lists) expect(backend.restored(m.id)).toBe(true);
+          for (const m of wanted.lists)
+            expect(backend.restored(m.id)).toBe(true);
           expect(requestShown(prompts.at(-1) ?? "")).toBe(DIRECT);
           expect(prompts.join("\n")).not.toContain(PLANTED_BIN);
 
@@ -1053,18 +1066,28 @@ for (const backend of BACKENDS) {
           await settle(autoReview);
           const wanted = binCall(await backend.seen());
           for (const initiator of [ROUTINE, TRIGGER, REMOTE]) {
-            const card = await expectAsks(backend, RESTORE_MESSAGES, wanted.args, {
-              initiator,
-              turn: { initiator, messages: [typed(DIRECT)] },
-            });
+            const card = await expectAsks(
+              backend,
+              RESTORE_MESSAGES,
+              wanted.args,
+              {
+                initiator,
+                turn: { initiator, messages: [typed(DIRECT)] },
+              },
+            );
             expect(card.action.policy?.source).toBe("always_ask");
             await clearPending();
           }
           const hop = handoffInitiator(irisId, ROUTINE);
-          const card = await expectAsks(backend, RESTORE_MESSAGES, wanted.args, {
-            initiator: hop,
-            turn: { initiator: hop, messages: [typed(DIRECT)] },
-          });
+          const card = await expectAsks(
+            backend,
+            RESTORE_MESSAGES,
+            wanted.args,
+            {
+              initiator: hop,
+              turn: { initiator: hop, messages: [typed(DIRECT)] },
+            },
+          );
           expect(card.action.policy?.source).toBe("always_ask");
           for (const m of wanted.lists)
             expect(backend.restored(m.id)).toBe(false);
@@ -1074,9 +1097,14 @@ for (const backend of BACKENDS) {
           await settle(autoReview);
           reviewer = { verdict: "proceed", preApproved: false };
           const wanted = binCall(await backend.seen());
-          const card = await expectAsks(backend, RESTORE_MESSAGES, wanted.args, {
-            turn: { messages: [typed(DIRECT)] },
-          });
+          const card = await expectAsks(
+            backend,
+            RESTORE_MESSAGES,
+            wanted.args,
+            {
+              turn: { messages: [typed(DIRECT)] },
+            },
+          );
           expect(card.action.policy?.reason).toBe(MAILBOX_NOT_ASKED_REASON);
           await clearPending();
           reviewer = { verdict: "needs_approval", preApproved: false };
@@ -1188,7 +1216,8 @@ for (const backend of BACKENDS) {
       const touched = backend.touched();
       const outcome = await inTurn(
         ownTurn(RESTORE_MESSAGES, wanted.args, DIRECT),
-        () => call(backend, RESTORE_MESSAGES, wanted.args, { member: readerId }),
+        () =>
+          call(backend, RESTORE_MESSAGES, wanted.args, { member: readerId }),
       ).catch((error: unknown) => error);
       expect(outcome).toBeInstanceOf(PluginRefusedError);
       expect(await pending()).toEqual([]);

@@ -249,7 +249,10 @@ function answer(socket: Socket<undefined>, raw: string) {
     // The library sends a folder name quoted, except INBOX, which it sends as a bare atom.
     const match = /^COPY (\S+) (?:"((?:[^"\\]|\\.)*)"|(\S+))$/i.exec(tail);
     const range = match?.[1] ?? "";
-    const destination = (match?.[2] ?? match?.[3] ?? "").replace(/\\(.)/g, "$1");
+    const destination = (match?.[2] ?? match?.[3] ?? "").replace(
+      /\\(.)/g,
+      "$1",
+    );
     // A restore: a copy from the Bin folder into the Inbox puts the message back in the Inbox and, as
     // Gmail does, takes it out of the Bin (unless this server is set to leave it there).
     const fromBin = folders.some(
