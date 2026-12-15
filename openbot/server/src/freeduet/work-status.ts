@@ -28,6 +28,14 @@ export const STUCK_AFTER_MS = 5 * 60 * 1000;
 /** A finished hop stays on the card this long, so the person sees "done" and not just a card that vanished. */
 export const DONE_VISIBLE_MS = 30 * 60 * 1000;
 
+/**
+ * D363: how long a hand-off that gave up (all attempts used, not finished) stays in the strip. The row itself stays for
+ * a day (`REAP_OLDER_THAN_MS` in `agents/handoff-runner.ts`) so the person can retry or dismiss it, and until now the
+ * strip showed it, as "waiting for you", for that whole day, in every chat. After this window the strip and the
+ * open-hand-offs note told to Iris no longer carry it.
+ */
+export const STALLED_VISIBLE_MS = 2 * 60 * 60 * 1000;
+
 /** A note for a hop nobody finished (a crash) is dropped after this long. */
 const NOTE_KEEP_MS = 6 * 60 * 60 * 1000;
 
@@ -264,6 +272,8 @@ export function buildWorkStatus(input: {
       hop.leaseUntil !== null &&
       hop.leaseUntil.getTime() > input.now;
     const gaveUp = !finished && hop.attempts >= input.maxAttempts;
+    if (gaveUp && input.now - hop.updatedAt.getTime() > STALLED_VISIBLE_MS)
+      continue;
     const startedAt = note?.startedAt ?? hop.updatedAt.getTime();
     const alive = note?.lastEventAt ?? hop.updatedAt.getTime();
     let state: HandoffState;

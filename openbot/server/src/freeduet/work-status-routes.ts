@@ -40,8 +40,12 @@ export type WorkStatusSources = {
   turns?: (ownerUserId: string) => Promise<readonly OwnTurn[]>;
 };
 
-/** D248: how long a hop with no board file is not asked about again (the strip polls; each ask is one audited file read). */
-const NO_FILE_RECHECK_MS = 60_000;
+/**
+ * D248: how long a hop with no board file is not asked about again (the strip polls; each ask is one audited file read).
+ * D363: five minutes, not one. A hop that never wrote a board was asked about every minute for as long as it stayed in
+ * the strip: over a thousand audited reads a day for one dead hand-off.
+ */
+const NO_FILE_RECHECK_MS = 5 * 60_000;
 
 /** The one reader of a board file: the same `load` as `createBoardFiles`, nothing else of it. */
 export type WhiteboardReader = Pick<BoardFiles, "load">;
@@ -73,6 +77,9 @@ export function createWorkStatusRoutes(
     for (const row of rows) {
       const payload = row.payload as { toBotId?: unknown };
       if (typeof payload.toBotId !== "string") continue;
+      // D363: a hop that is over, or gave up, runs nothing that could write a board: its file is not read for the strip.
+      if (row.finishedAt !== null || row.attempts >= DEFAULT_MAX_ATTEMPTS)
+        continue;
       const key = handoffNoteKey(
         row.payload as Parameters<typeof handoffNoteKey>[0],
       );

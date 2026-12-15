@@ -647,7 +647,13 @@ describe("the mirror reads the checkpoint through the gateway", () => {
     expect(asked.filter((line) => line.startsWith("/files/read"))).toHaveLength(
       1,
     );
+    // D363: five minutes, not one.
     now += 61_000;
+    await get();
+    expect(asked.filter((line) => line.startsWith("/files/read"))).toHaveLength(
+      1,
+    );
+    now += 5 * 60_000;
     await get();
     expect(asked.filter((line) => line.startsWith("/files/read"))).toHaveLength(
       2,
