@@ -97,21 +97,37 @@ export function elapsedText(sinceIso: string, now: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
-/** The card's one line, in the order the maintainer asked: member, how long, last step. */
-export function cardLine(hop: WorkHandoff, now: number): string {
+/**
+ * The card's one line, in the order the maintainer asked: member, how long, last step. Said in the app's language
+ * (D181); `duration` is the strip's own duration words, so the card and the strip read the same.
+ */
+export function cardLine(
+  hop: WorkHandoff,
+  now: number,
+  t: T,
+  duration: (ms: number) => string,
+): string {
   const who = hop.toName;
-  if (hop.stalled) return `${who} · did not finish`;
+  const since = new Date(hop.since).getTime();
+  const alive = new Date(hop.lastEventAt ?? hop.since).getTime();
+  if (hop.stalled) return `${who} · ${t("working.didNotFinish")}`;
   switch (hop.state) {
     case "done":
-      return `${who} · done`;
+      return `${who} · ${t("working.done")}`;
     case "waiting":
-      return `${who} · waiting for you`;
+      return `${who} · ${t("working.waiting")}`;
     case "queued":
-      return `${who} · waiting to start`;
+      return `${who} · ${t("working.queued")}`;
     case "stuck":
-      return `${who} · stuck: no sign of life for ${elapsedText(hop.lastEventAt ?? hop.since, now)}`;
-    default:
-      return `${who} · working for ${elapsedText(hop.since, now)} · last step: ${hop.lastStep?.label ?? "just started"}`;
+      return `${who} · ${t("working.stuck", { duration: duration(now - alive) })}`;
+    default: {
+      const step = t("working.lastStep", {
+        step: hop.lastStep
+          ? stepText(hop.lastStep.label, t)
+          : t("working.justStarted"),
+      });
+      return `${who} · ${t("working.for", { duration: duration(now - since) })} · ${step}`;
+    }
   }
 }
 
@@ -129,13 +145,21 @@ export function dotState(
   return "idle";
 }
 
-export const DOT_TEXT: Record<DotState, string> = {
-  working: "Working",
-  waiting: "Waiting for you",
-  idle: "Idle",
-  stuck: "Stuck: no sign of life",
-  done: "Done",
-};
+/** What a dot says, in the app's language: the same words the member's own page uses for each state. */
+export function dotText(state: DotState, t: T): string {
+  switch (state) {
+    case "working":
+      return t("mirror.state.working");
+    case "waiting":
+      return t("mirror.state.waiting");
+    case "idle":
+      return t("dot.idle");
+    case "stuck":
+      return t("mirror.state.stuck");
+    case "done":
+      return t("shell.status.done");
+  }
+}
 
 /** D180: a member whose latest hand-off just finished and who has nothing else going on shows a green ring for a moment. */
 export const DONE_RING_WINDOW_MS = 15_000;
@@ -154,10 +178,14 @@ export function justDone(
 }
 
 /** What a hover or a screen reader says about a dot. */
-export function dotTooltip(state: DotState, work: WorkMember | undefined) {
+export function dotTooltip(
+  state: DotState,
+  work: WorkMember | undefined,
+  t: T,
+) {
   if ((state === "working" || state === "stuck") && work?.title)
-    return `${DOT_TEXT[state]}: ${work.title}`;
-  return DOT_TEXT[state];
+    return `${dotText(state, t)}: ${work.title}`;
+  return dotText(state, t);
 }
 
 /**

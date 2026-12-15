@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -10,12 +10,13 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { englishT } from "@/freeduet/i18n/provider";
 import {
-  cardLine,
+  cardLine as cardLineWith,
   dotState,
-  justDone,
   dotTooltip,
   elapsedText,
+  justDone,
   type WorkHandoff,
   type WorkMember,
   type WorkStatus,
@@ -23,6 +24,7 @@ import {
 } from "@/freeduet/work-status/status";
 import { WorkCard } from "@/freeduet/work-status/work-card";
 import { WorkDot } from "@/freeduet/work-status/work-dot";
+import { durationText } from "@/freeduet/work-status/work-strip";
 import { settleReactWork } from "./settle-react-work";
 
 /** D168: the card's states, the dots' states, a click to the member's conversation, and polling that stops when idle. */
@@ -35,6 +37,10 @@ afterAll(async () => {
 });
 
 const NOW = Date.parse("2026-11-27T10:00:00Z");
+const cardLine = (hop: WorkHandoff, now: number) =>
+  cardLineWith(hop, now, englishT, (ms) =>
+    durationText(ms, { t: englishT, number: String }),
+  );
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const hop = (over: Partial<WorkHandoff> = {}): WorkHandoff => ({
   id: "k1",
@@ -93,8 +99,10 @@ test("a dot is stuck, waiting, working or idle, in that order of weight", () => 
   expect(dotState(member("working"), true, false)).toBe("waiting");
   expect(dotState(member("waiting"), false, false)).toBe("waiting");
   expect(dotState(member("stuck"), true, false)).toBe("stuck");
-  expect(dotTooltip("working", member("working"))).toBe("Working: Game");
-  expect(dotTooltip("idle", undefined)).toBe("Idle");
+  expect(dotTooltip("working", member("working"), englishT)).toBe(
+    "Working: Game",
+  );
+  expect(dotTooltip("idle", undefined, englishT)).toBe("Idle");
 });
 
 test("idle draws no ring, every other state draws one with its state (D180)", () => {

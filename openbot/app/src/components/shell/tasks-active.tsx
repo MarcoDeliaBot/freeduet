@@ -7,6 +7,7 @@ import { DuetIcon } from "@/components/duet/icons";
 import type { TileTone } from "@/components/duet/kit";
 import { SafeSvg } from "@/components/duet/page-rich-block";
 import { TASK_STATUS_KEY, TryTaskAgain } from "@/components/duet/task-card";
+import { useT } from "@/freeduet/i18n/provider";
 import { botNameForDecision } from "@/lib/agents/bot-names";
 import type { AgentProfile } from "@/lib/agents/queries";
 import { clockTime } from "@/lib/approval-view";
@@ -19,7 +20,6 @@ import {
 import { stopHandoffMutationOptions } from "@/lib/bot-lifecycle/mutations";
 import { botActivityQueryOptions } from "@/lib/bot-lifecycle/queries";
 import { channelListQueryOptions } from "@/lib/channels/queries";
-import { useT } from "@/freeduet/i18n/provider";
 import { agoShort } from "@/lib/relative-time";
 import {
   type ActiveGroup,
@@ -283,6 +283,8 @@ function Group({
   drawItem: (item: ActiveItem<ActivityRow>) => ReactNode;
 }) {
   const t = useT();
+  // The group's name in the person's language, from the same keys as the task pill (TASK_STATUS_KEY).
+  const label = t(TASK_STATUS_KEY[group.id]);
   const resolved = group.id === "resolved";
   const stamp = updated ? (
     <span className="type-sub ml-auto shrink-0 text-duet-ink-2">
@@ -290,7 +292,7 @@ function Group({
     </span>
   ) : null;
   return (
-    <section aria-label={group.label} className="flex flex-col gap-5">
+    <section aria-label={label} className="flex flex-col gap-5">
       {/*
        * Wraps at large text: the heading keeps its words on one line, and "Updated …" drops under
        * it on the right, rather than squeezing "Needs input 1" into a column a word wide.
@@ -304,7 +306,7 @@ function Group({
               onClick={onToggle}
               type="button"
             >
-              <span className="type-row font-normal">{group.label}</span>
+              <span className="type-row font-normal">{label}</span>
               <DuetIcon
                 className={cn(
                   "shrink-0 transition-transform motion-reduce:transition-none",
@@ -317,8 +319,7 @@ function Group({
             </button>
           ) : (
             <span className="type-row font-normal text-duet-ink-2">
-              {group.label}{" "}
-              <span className="tabular-nums">{group.items.length}</span>
+              {label} <span className="tabular-nums">{group.items.length}</span>
             </span>
           )}
         </h2>
