@@ -3501,6 +3501,7 @@ export const tr: Catalog<typeof EN> = {
   "working.waiting": "seni bekliyor",
   "working.stuck": "takıldı: {duration} süredir hayat belirtisi yok",
   "working.didNotFinish": "bitmedi",
+  "working.done": "bitti",
   "working.tryAgain": "Tekrar dene",
   "working.ringWaiting": "{name} bir iş arkadaşını bekliyor: {minutes} dk",
   "working.ringStuck":
@@ -3585,6 +3586,7 @@ export const tr: Catalog<typeof EN> = {
   "mirror.state.working": "Çalışıyor",
   "mirror.state.waiting": "Senden bekliyor",
   "mirror.state.stuck": "Takıldı: hareket belirtisi yok",
+  "dot.idle": "Boşta",
   "mirror.state.done": "Bitti",
   "mirror.state.didNotFinish": "Bitmedi",
   "mirror.why": "Neden: {reason}.",
@@ -4026,6 +4028,7 @@ export const tr: Catalog<typeof EN> = {
     "FreeDuet; Anthropic, OpenAI, Google, xAI, Z.ai veya CopilotKit ile bağlantılı değildir.",
   "about.thisBuild": "Bu derleme",
   "build.unreadable": "Derleme bilgisi okunamadı.",
+  "build.unknownVersion": "bilinmeyen sürüm",
   "handoff.filesUnreadable": "Dosyalar okunamadı.",
   "handoff.answersUnreadable": "Meslektaşın yanıtı okunamadı.",
   "light.backToSettings": "← Ayarlar",

@@ -3477,6 +3477,7 @@ export const EN = {
   "working.waiting": "waiting for you",
   "working.stuck": "stuck: no sign of life for {duration}",
   "working.didNotFinish": "did not finish",
+  "working.done": "done",
   "working.tryAgain": "Try again",
   "working.ringWaiting": "{name} is waiting for a colleague: {minutes} min",
   "working.ringStuck":
@@ -3557,6 +3558,7 @@ export const EN = {
   "mirror.state.working": "Working",
   "mirror.state.waiting": "Waiting for you",
   "mirror.state.stuck": "Stuck: no sign of life",
+  "dot.idle": "Idle",
   "mirror.state.done": "Finished",
   "mirror.state.didNotFinish": "Did not finish",
   "mirror.why": "Why: {reason}.",
@@ -3960,6 +3962,7 @@ export const EN = {
     "FreeDuet isn't affiliated with Anthropic, OpenAI, Google, xAI, Z.ai or CopilotKit.",
   "about.thisBuild": "This build",
   "build.unreadable": "The build could not be read.",
+  "build.unknownVersion": "unknown version",
   "handoff.filesUnreadable": "Could not read the files.",
   "handoff.answersUnreadable": "Could not read the colleague's answer.",
   "light.backToSettings": "← Settings",

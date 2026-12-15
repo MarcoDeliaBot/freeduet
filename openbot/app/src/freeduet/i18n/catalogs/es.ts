@@ -3666,6 +3666,7 @@ export const es: Catalog<typeof EN> = {
   "working.waiting": "te está esperando",
   "working.stuck": "atascado: sin señal de vida desde hace {duration}",
   "working.didNotFinish": "no terminó",
+  "working.done": "terminado",
   "working.tryAgain": "Reintentar",
   "working.ringWaiting": "{name} está esperando a un compañero: {minutes} min",
   "working.ringStuck":
@@ -3750,6 +3751,7 @@ export const es: Catalog<typeof EN> = {
   "mirror.state.working": "Trabajando",
   "mirror.state.waiting": "Esperando tu respuesta",
   "mirror.state.stuck": "Atascado: no hay señales de actividad",
+  "dot.idle": "Inactivo",
   "mirror.state.done": "Terminado",
   "mirror.state.didNotFinish": "No terminó",
   "mirror.why": "Motivo: {reason}.",
@@ -4199,6 +4201,7 @@ export const es: Catalog<typeof EN> = {
     "FreeDuet no está afiliado a Anthropic, OpenAI, Google, xAI, Z.ai ni CopilotKit.",
   "about.thisBuild": "Esta compilación",
   "build.unreadable": "No se pudo leer la compilación.",
+  "build.unknownVersion": "versión desconocida",
   "handoff.filesUnreadable": "No se pudieron leer los archivos.",
   "handoff.answersUnreadable": "No se pudo leer la respuesta del compañero.",
   "light.backToSettings": "← Ajustes",
