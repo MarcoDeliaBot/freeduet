@@ -778,7 +778,6 @@ describe("whatever a tool is asked, these are the only requests it can make", ()
     expect(organising.length).toBeGreaterThan(3000);
     for (const forbidden of [
       "batchDelete",
-      "/untrash",
       "/delete",
       '"DELETE"',
       "method: 'DELETE'",
@@ -798,6 +797,17 @@ describe("whatever a tool is asked, these are the only requests it can make", ()
     expect(organising).toContain(
       `/messages/$${"{"}encodeURIComponent(id)}/trash`,
     );
+    // D370: the one untrash call there is takes a message out of the Bin, in the restore's own function,
+    // and nothing else was let in with it (no delete, no batchDelete, no TRASH or SPAM above).
+    expect(organising.match(/\/untrash/g)).toHaveLength(1);
+    expect(organising).toContain(
+      `/messages/$${"{"}encodeURIComponent(id)}/untrash`,
+    );
+    const restore = organising.slice(
+      organising.indexOf("async function restoreMessages("),
+      organising.indexOf("async function spamMessages("),
+    );
+    expect(restore).toContain("/untrash");
     // The one single-message modify there is moves a message to Spam, in Spam's own function: it adds
     // SPAM, takes INBOX off, and the label `SPAM` is named nowhere else.
     expect(organising.match(/\/modify/g)).toHaveLength(1);

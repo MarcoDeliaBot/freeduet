@@ -288,11 +288,8 @@ export async function organiseOverImap(
       return failure(notInTheBin(inBin.missing, call.ids.length));
     }
     // One COPY into the Inbox, and nothing that changes after it: no flag, no expunge, no move.
-    if (
-      !(await client.messageCopy(inBin.uids.join(","), INBOX_FOLDER, {
-        uid: true,
-      }))
-    ) {
+    const range = inBin.uids.join(",");
+    if (!(await client.messageCopy(range, INBOX_FOLDER, { uid: true }))) {
       return failure(NOT_MADE);
     }
     // Checked afterwards, not assumed: an id the same lookup still finds in the Bin has not been

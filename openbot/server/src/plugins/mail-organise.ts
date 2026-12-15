@@ -76,6 +76,12 @@ export const inHiddenFolder = (
   labelIds: readonly string[] | undefined,
 ): boolean => (labelIds ?? []).some((label) => HIDES.has(label.toUpperCase()));
 
+/** Whether a message's labels put it in the Bin and not in Spam: what a restore may act on (D370). */
+export const inTheBin = (labelIds: readonly string[] | undefined): boolean => {
+  const labels = (labelIds ?? []).map((label) => label.toUpperCase());
+  return labels.includes("TRASH") && !labels.includes("SPAM");
+};
+
 export const isOrganiseTool = (name: string): boolean =>
   ORGANISE_READ_TOOLS.includes(name) || ORGANISE_WRITE_TOOLS.includes(name);
 

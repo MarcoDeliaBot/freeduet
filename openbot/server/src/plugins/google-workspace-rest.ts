@@ -14,6 +14,7 @@ import {
   createdAnswer,
   isOrganiseMessageTool,
   inHiddenFolder,
+  inTheBin,
   isOrganiseTool,
   LABEL_MESSAGES,
   type LabelRef,
@@ -1094,12 +1095,6 @@ function labelIdsOf(
   return { ids, names };
 }
 
-/** Whether a message's labels put it in the Bin and not in Spam. */
-const inTheBin = (labelIds: readonly string[] | undefined): boolean => {
-  const labels = (labelIds ?? []).map((label) => label.toUpperCase());
-  return labels.includes("TRASH") && !labels.includes("SPAM");
-};
-
 /**
  * The named messages as Gmail holds them, and how many it does not. Read by this server, from the
  * mailbox, so what the person is shown and what a call checks is not something a Bot said.
@@ -1202,8 +1197,8 @@ async function binMessages(
 
 /**
  * Take the named messages out of the Bin: Gmail's own `users.messages.untrash`, once for each id, and
- * no other call (D370). It removes the TRASH label and nothing else; `users.messages.delete` and
- * `batchDelete` are never called, nothing empties the Bin, and no call here adds TRASH or SPAM. One at
+ * no other call (D370). It takes the message out of the Bin and nothing else; the permanent delete is
+ * never called, nothing empties the Bin, and no call here puts a message in the Bin or in Spam. One at
  * a time, so that a failure part way says how many were restored.
  */
 async function restoreMessages(
