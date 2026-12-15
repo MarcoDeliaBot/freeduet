@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { TASK_STATUS_KEY } from "@/components/duet/task-card";
 import { buildLine } from "@/freeduet/build-label";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator, formatDate } from "@/freeduet/i18n/translate";
@@ -13,6 +14,7 @@ import { durationText } from "@/freeduet/work-status/work-strip";
 /** The work strip card, the dot words and the build date, in Italian: no English word may remain in them. */
 
 const ITALIAN = createTranslator(SOURCE, CATALOGS, "it");
+const ENGLISH = createTranslator(SOURCE, CATALOGS, "en");
 const NOW = Date.parse("2026-12-15T10:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 const hop = (over: Partial<WorkHandoff> = {}): WorkHandoff => ({
@@ -107,4 +109,26 @@ test("the build line has the Italian month and no English word", () => {
     (value, options) => formatDate(value, "it", options),
   );
   expect(unknown.startsWith("versione sconosciuta · ")).toBe(true);
+});
+
+test("the task groups and pills say their status in Italian", () => {
+  expect(TASK_STATUS_KEY.working).toBeDefined();
+  expect(
+    (
+      [
+        "working",
+        "needs_input",
+        "ready_for_review",
+        "resolved",
+        "failed",
+      ] as const
+    ).map((status) => ITALIAN(TASK_STATUS_KEY[status])),
+  ).toEqual([
+    "Al lavoro",
+    "Serve una risposta",
+    "Pronto da controllare",
+    "Risolto",
+    "Fallito",
+  ]);
+  expect(ENGLISH(TASK_STATUS_KEY.needs_input)).toBe("Needs input");
 });
