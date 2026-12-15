@@ -137,6 +137,50 @@ export function messageMarks(
 }
 
 /**
+ * One row of the transcript as the day line sees it. A row is a plain bubble (a message somebody said, the
+ * only kind that carries a separator in `messageMarks`) or any other row: a picture, a tool card, an activity.
+ */
+export type DayLineRow = {
+  id: string;
+  /** True for a plain bubble. */
+  plain: boolean;
+  /** The day (`YYYY-MM-DD`) the row belongs to, or null when the store does not date it. */
+  day: string | null;
+  /** The separator the plain bubble carries (its day's first message), or null. */
+  separator: string | null;
+};
+
+/**
+ * Which row shows each day line: a map from the row drawn BELOW the line to the line's label.
+ *
+ * The line stands above the first row of its day. That is the first row after the last plain bubble
+ * before the separator whose day is the separator's day. A picture or a tool card has no stored time of its
+ * own, so its day is the day of the turn it belongs to (see `ChatTranscript`): a card of today's turn goes
+ * below the line, and a card of yesterday's turn stays above it. A row whose day is unknown is never moved.
+ */
+export function dayLineRows(rows: readonly DayLineRow[]): Map<string, string> {
+  const lines = new Map<string, string>();
+  let windowStart = 0;
+  rows.forEach((row, index) => {
+    if (row.plain && row.separator !== null) {
+      let anchor = index;
+      if (row.day !== null) {
+        for (let before = windowStart; before < index; before += 1) {
+          if (rows[before]?.day === row.day) {
+            anchor = before;
+            break;
+          }
+        }
+      }
+      const anchorRow = rows[anchor];
+      if (anchorRow) lines.set(anchorRow.id, row.separator);
+    }
+    if (row.plain) windowStart = index + 1;
+  });
+  return lines;
+}
+
+/**
  * The conversation as plain text, for "Copia conversazione": a header "Name — HH:MM" for each run of
  * messages from one sender (the time of its last message, left out when unknown), then the messages'
  * own text, Markdown kept. A line with the day stands where the day changes.
