@@ -371,6 +371,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         run.thread_id, run.run_id, lambda: origin.is_handoff_run(run.messages, run.assertion),
         frozenset(offered), handed_over,
     )
+    diagnostics.member = member.id  # D369: the timing record names the member on an unrouted turn too
     attempt_started = usage_counter.monotonic()  # D126: this attempt's wall-clock time, for the usage counter
     # D313: the private folder and its empty `work` (no project files, no CLAUDE.md) are the same path for every turn of this member in this thread
     with segment_folder.Claim(member.id, run.thread_id) as claim:

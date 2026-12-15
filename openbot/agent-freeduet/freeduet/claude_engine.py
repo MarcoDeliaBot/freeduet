@@ -119,6 +119,11 @@ class ClaudeEngine(EngineAdapter):
             seconds["end"] = round(parser.clock() - began, 3)
             return seconds
 
+        def idle() -> float | None:
+            # D369: the engine is silent only when it gave no line. The start counts until its first line comes.
+            since = parser.last_line_at if parser.last_line_at is not None else marks.get("started")
+            return None if since is None else max(parser.clock() - since, 0.0)
+
         def outcome_word() -> str:
             if ended["not_started"]:
                 return "failed:not_started"
@@ -142,6 +147,7 @@ class ClaudeEngine(EngineAdapter):
             ))
 
         ctx.diagnostics.timing = timing
+        ctx.diagnostics.idle = idle
 
         def log_the_end() -> None:
             record_timing()

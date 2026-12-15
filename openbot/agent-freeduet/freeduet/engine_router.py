@@ -180,6 +180,15 @@ class _Attempt(EngineAdapter):
         except Exception:  # noqa: BLE001  # a note for the log must never change what the turn does
             return None
 
+    def idle_seconds(self, diagnostics=None) -> float | None:
+        """D369. How long the engine itself has given no line; None when it cannot say (the router then waits as before)."""
+        try:
+            about = diagnostics or self.diagnostics
+            seconds = self._engine.idle_seconds(about) if about is not None else None
+            return float(seconds) if seconds is not None else None
+        except Exception:  # noqa: BLE001  # a note for the wait must never change what the turn does
+            return None
+
     def settle(self) -> None:
         if self._settled:
             return
@@ -699,6 +708,14 @@ class Router:
                             said_reading = True
                             for event in _say(notices.local_reading(lang, self.adapters[key].label)):
                                 yield event
+                            continue
+                    if not pending_event.done() and not saw_output:
+                        # D369: the limit is for a SILENT engine. The segment may hold what the engine says (the iron rule, a guard's
+                        # second turn) and thinking never reaches this loop, so while the engine itself gave a line within `limit`
+                        # seconds the wait goes on, counted from that line.
+                        idle = attempt.idle_seconds()
+                        if idle is not None and idle < limit:
+                            waited = idle
                             continue
                     if not pending_event.done():
                         # The hint is set BEFORE the segment is stopped, because stopping it settles the ticket.

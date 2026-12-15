@@ -110,6 +110,9 @@ class Diagnostics:
     # the router writes when it stops waiting.
     member: str | None = None
     timing: Callable[[], dict | None] | None = None
+    # D369. Once the engine has started, a function that says how many seconds ago the engine last produced a line (or, before
+    # its first line, started); None for an engine that cannot say. The router reads it to tell a silent engine from a thinking one.
+    idle: Callable[[], float | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +183,11 @@ class EngineAdapter(ABC):
         """D366. How this attempt looks so far (seconds from its start to each first event, counts by label), for the line the
         router logs when it stops waiting for a first output. Numbers and fixed labels only. None when the engine keeps none."""
         return diagnostics.timing() if diagnostics.timing is not None else None
+
+    def idle_seconds(self, diagnostics: "Diagnostics") -> float | None:
+        """D369. Seconds since this attempt's engine last gave a line (its start, before the first line); None when the engine
+        keeps no such clock or has not started. A line the segment holds back still counts: the engine is not silent."""
+        return diagnostics.idle() if diagnostics.idle is not None else None
 
     @abstractmethod
     async def run_turn(self, ctx: TurnContext, sink: Sink, gate: Gate) -> Outcome:
