@@ -1,9 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import {
-  type T,
-  englishT,
-  useAppLanguage,
-} from "@/freeduet/i18n/provider";
+import { englishT, type T, useAppLanguage } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
 
 /*

@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -14,9 +14,9 @@ import { englishT } from "@/freeduet/i18n/provider";
 import {
   cardLine as cardLineWith,
   dotState,
-  justDone,
   dotTooltip,
   elapsedText,
+  justDone,
   type WorkHandoff,
   type WorkMember,
   type WorkStatus,

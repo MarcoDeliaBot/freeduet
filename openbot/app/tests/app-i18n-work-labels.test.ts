@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { buildLine } from "@/freeduet/build-label";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
-import { formatDate, createTranslator } from "@/freeduet/i18n/translate";
+import { createTranslator, formatDate } from "@/freeduet/i18n/translate";
 import {
   cardLine as cardLineWith,
   dotTooltip,
@@ -45,9 +45,7 @@ test("the card line is in Italian, with the step and the time", () => {
   expect(cardLine(hop({ state: "waiting" }))).toBe(
     "Kai · aspetta una tua risposta",
   );
-  expect(cardLine(hop({ state: "queued" }))).toBe(
-    "Kai · in attesa di partire",
-  );
+  expect(cardLine(hop({ state: "queued" }))).toBe("Kai · in attesa di partire");
   expect(cardLine(hop({ state: "stuck", lastEventAt: ago(5) }))).toBe(
     "Kai · bloccato: nessun segno di vita da 5 minuti",
   );
@@ -76,9 +74,7 @@ test("the dot words are in Italian, and a working dot names the task", () => {
   expect(dotTooltip("working", member("working"), ITALIAN)).toBe(
     "Al lavoro: Gioco",
   );
-  expect(dotTooltip("waiting", member("waiting"), ITALIAN)).toBe(
-    "Aspetta te",
-  );
+  expect(dotTooltip("waiting", member("waiting"), ITALIAN)).toBe("Aspetta te");
   expect(dotTooltip("stuck", member("stuck"), ITALIAN)).toBe(
     "Bloccato: nessun segno di vita: Gioco",
   );
