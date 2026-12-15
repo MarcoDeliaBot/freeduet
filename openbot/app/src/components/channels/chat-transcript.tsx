@@ -2107,13 +2107,12 @@ function dayLineInput(
   items: readonly TranscriptItem[],
   plain: ReadonlyMap<string, MessageMark>,
   times: Readonly<Record<string, string>>,
-  timeZone: string | undefined,
 ): DayLineRow[] {
   const dayOf = (id: string): string | null => {
     const iso = times[id];
     if (!iso) return null;
     const at = new Date(iso);
-    return Number.isNaN(at.getTime()) ? null : dayKey(at, timeZone);
+    return Number.isNaN(at.getTime()) ? null : dayKey(at);
   };
   let turnDay: string | null = null;
   return items.map((item): DayLineRow => {
@@ -2420,9 +2419,7 @@ export function ChatTranscript({
   // The day line goes above the first row of its day, whatever kind that row is (`dayLineRows`).
   const dayLines: ReadonlyMap<string, string> =
     tools && marks
-      ? dayLineRows(
-          dayLineInput(items, marks, tools.times, tools.format.timeZone),
-        )
+      ? dayLineRows(dayLineInput(items, marks, tools.times))
       : new Map();
   // "Copia conversazione" reads the conversation as it is on screen when the person presses it.
   const copyAll = useRef<() => string>(() => "");
