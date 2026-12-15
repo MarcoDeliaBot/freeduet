@@ -705,7 +705,7 @@ class Router:
                         attempt.hint = "first_output"
                         # D366: the summary is read before the stop, while the attempt's parser still shows what it had seen.
                         engine_timing.warn_silent(
-                            engine=key, member=member.id, thread=run.thread_id, run=run.run_id, waited=waited,
+                            engine=self.adapters[key].label, member=member.id, thread=run.thread_id, run=run.run_id, waited=waited,
                             summary=attempt.timing_summary(),
                         )
                         pending_event.cancel()

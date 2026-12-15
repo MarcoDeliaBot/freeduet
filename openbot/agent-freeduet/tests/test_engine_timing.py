@@ -114,10 +114,10 @@ def test_a_turn_writes_one_json_line_in_the_data_folder_of_the_state_file(client
     assert len(lines) == 1
     entry = json.loads(lines[0])
     print(lines[0])  # the example line of the report: pytest -s
-    assert (entry["engine"], entry["thread"], entry["run"], entry["outcome"]) == ("claude-code", "thread-t1", "run-t1", "answered")
+    assert (entry["engine"], entry["thread"], entry["run"], entry["outcome"]) == ("Claude Code", "thread-t1", "run-t1", "answered")
     seconds = entry["seconds"]
     assert 0 <= seconds["started"] <= seconds["first_line"] <= seconds["output"] <= seconds["end"]
-    assert entry["prompt_chars"] > 0 and entry["system_chars"] > 0 and entry["stderr_bytes"] == 0 and entry["exit_code"] in (0, None)
+    assert entry["prompt_chars"] > 0 and entry["system_chars"] > 0 and entry["stderr_bytes"] == 0
     assert entry["seconds"]["events"]
     assert any(r.name == "engine_timing" and "engine timing" in r.getMessage() for r in caplog.records)
 
@@ -178,10 +178,10 @@ def test_no_content_reaches_a_log_record_or_the_file(tmp_path, monkeypatch, capl
     seconds["started"], seconds["end"] = 0.1, 1.0
     with caplog.at_level(logging.DEBUG):
         engine_timing.record(engine_timing.attempt_line(
-            engine="claude-code", member="member-1", thread="thread-1", run="run-1", outcome="stopped", seconds=seconds,
-            prompt_chars=10, system_chars=20, stderr_bytes=0, exit_code=None,
+            engine="Claude Code", member="member-1", thread="thread-1", run="run-1", outcome="stopped", seconds=seconds,
+            prompt_chars=10, system_chars=20, stderr_bytes=0,
         ))
-        engine_timing.warn_silent(engine="claude-code", member="member-1", thread="thread-1", run="run-1", waited=180.0, summary=seconds)
+        engine_timing.warn_silent(engine="Claude Code", member="member-1", thread="thread-1", run="run-1", waited=180.0, summary=seconds)
     assert SECRET not in caplog.text
     assert all(SECRET not in record.getMessage() and SECRET not in str(record.args) for record in caplog.records)
     written = timing_file(tmp_path).read_text(encoding="utf-8")

@@ -136,9 +136,9 @@ class ClaudeEngine(EngineAdapter):
 
         def write_timing() -> None:
             engine_timing.record(engine_timing.attempt_line(
-                engine=self.key, member=ctx.diagnostics.member, thread=ctx.diagnostics.thread_id, run=ctx.diagnostics.run_id,
+                engine=self.label, member=ctx.diagnostics.member, thread=ctx.diagnostics.thread_id, run=ctx.diagnostics.run_id,
                 outcome=outcome_word(), seconds=timing(), prompt_chars=len(ctx.prompt), system_chars=len(ctx.system),
-                stderr_bytes=len(stderr), exit_code=process.returncode if process is not None else None,
+                stderr_bytes=len(stderr),
             ))
 
         ctx.diagnostics.timing = timing

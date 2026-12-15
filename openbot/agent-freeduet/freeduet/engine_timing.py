@@ -79,13 +79,13 @@ def reset_warning() -> None:
 
 def attempt_line(
     *, engine: str, member: str | None, thread: str, run: str, outcome: str, seconds: dict, prompt_chars: int, system_chars: int,
-    stderr_bytes: int, exit_code: int | None,
+    stderr_bytes: int,
 ) -> dict:
     """The record of one attempt. `seconds` is StreamParser.timing plus `started` and `end` (seconds from the start of the attempt)."""
     return {
         "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "engine": engine, "member": member, "thread": thread, "run": run,
         "outcome": outcome, "seconds": seconds, "prompt_chars": prompt_chars, "system_chars": system_chars,
-        "stderr_bytes": stderr_bytes, "exit_code": exit_code,
+        "stderr_bytes": stderr_bytes,
     }
 
 

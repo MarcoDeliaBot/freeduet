@@ -383,7 +383,7 @@ def test_the_first_output_timeout_is_logged_with_the_engine_thread_and_run(clien
     silent = [r for r in caplog.records if r.levelno == logging.WARNING and "first output" in r.getMessage()]
     assert len(silent) == 1
     text = silent[0].getMessage()
-    assert "claude-code" in text and "thread" in text and "run" in text
+    assert "Claude Code" in text and "thread" in text and "run" in text
     assert "waited 1" in text
 
 
