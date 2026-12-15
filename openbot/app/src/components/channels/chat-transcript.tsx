@@ -80,10 +80,10 @@ import {
   useFirstUnreadScroll,
 } from "@/lib/channels/first-unread";
 import {
+  conversationText,
   type DayLineRow,
   dayKey,
   dayLineRows,
-  conversationText,
   type MessageMark,
   messageMarks,
 } from "@/lib/channels/message-times";
