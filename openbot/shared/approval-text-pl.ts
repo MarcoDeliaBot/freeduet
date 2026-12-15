@@ -65,6 +65,14 @@ export const APPROVAL_TEXT_PL: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Trafiają do Kosza i zostają tam około 30 dni. Możesz je stamtąd przywrócić. Potem Gmail usuwa je na stałe.",
+  "restore.title": {
+    one: "Przywróć z Kosza: {count} wiadomość",
+    few: "Przywróć z Kosza: {count} wiadomości",
+    many: "Przywróć z Kosza: {count} wiadomości",
+    other: "Przywróć z Kosza: {count} wiadomości",
+  },
+  "restore.happens":
+    "Wychodzą z Kosza i wracają do Odebranych. Nic nie jest usuwane.",
   "mark.read.title": {
     one: "Oznacz jako przeczytane: {count} wiadomość",
     few: "Oznacz jako przeczytane: {count} wiadomości",

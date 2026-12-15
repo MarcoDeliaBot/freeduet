@@ -94,6 +94,12 @@ const EN = {
   },
   "bin.happens":
     "They go to your Bin and stay there for about 30 days. You can restore them from it. After that Gmail deletes them for good.",
+  "restore.title": {
+    one: "Restore {count} message from the Bin",
+    other: "Restore {count} messages from the Bin",
+  },
+  "restore.happens":
+    "They are taken out of your Bin and go back to your Inbox. Nothing is deleted.",
   "mark.read.title": {
     one: "Mark {count} message as read",
     other: "Mark {count} messages as read",

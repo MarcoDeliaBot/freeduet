@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_TR: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Çöp kutusuna gider ve orada yaklaşık 30 gün kalır. Oradan geri yükleyebilirsin. Sonra Gmail kalıcı olarak siler.",
+  "restore.title": {
+    one: "{count} iletiyi Çöp kutusundan geri yükle",
+    other: "{count} iletiyi Çöp kutusundan geri yükle",
+  },
+  "restore.happens":
+    "Çöp kutusundan çıkarılır ve Gelen kutusuna geri döner. Hiçbir şey silinmez.",
   "mark.read.title": {
     one: "Okundu olarak işaretle: {count} ileti",
     other: "Okundu olarak işaretle: {count} ileti",

@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_PT: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Vão para o teu Lixo e ficam lá cerca de 30 dias. Podes restaurá-los a partir daí. Depois o Gmail apaga-os para sempre.",
+  "restore.title": {
+    one: "Restaurar {count} mensagem do Lixo",
+    other: "Restaurar {count} mensagens do Lixo",
+  },
+  "restore.happens":
+    "Saem do teu Lixo e voltam para a Caixa de entrada. Nada é apagado.",
   "mark.read.title": {
     one: "Marcar como lido: {count} mensagem",
     other: "Marcar como lido: {count} mensagens",

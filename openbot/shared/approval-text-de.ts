@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_DE: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Sie landen im Papierkorb und bleiben dort etwa 30 Tage. Du kannst sie von dort wiederherstellen. Danach löscht Gmail sie endgültig.",
+  "restore.title": {
+    one: "{count} Nachricht aus dem Papierkorb wiederherstellen",
+    other: "{count} Nachrichten aus dem Papierkorb wiederherstellen",
+  },
+  "restore.happens":
+    "Sie werden aus dem Papierkorb geholt und landen wieder im Posteingang. Nichts wird gelöscht.",
   "mark.read.title": {
     one: "{count} Nachricht als gelesen markieren",
     other: "{count} Nachrichten als gelesen markieren",

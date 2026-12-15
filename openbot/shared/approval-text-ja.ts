@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_JA: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "ゴミ箱に移動し、約30日間そこに残ります。そこから復元できます。その後、Gmailが完全に削除します。",
+  "restore.title": {
+    one: "ゴミ箱から復元: {count}件のメッセージ",
+    other: "ゴミ箱から復元: {count}件のメッセージ",
+  },
+  "restore.happens":
+    "ゴミ箱から出て、受信トレイに戻ります。何も削除されません。",
   "mark.read.title": {
     one: "既読にする: {count}件のメッセージ",
     other: "既読にする: {count}件のメッセージ",

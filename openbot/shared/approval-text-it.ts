@@ -59,6 +59,12 @@ export const APPROVAL_TEXT_IT: CompleteApprovalTextTable = {
   },
   "bin.happens":
     "Vanno nel Cestino e ci restano per circa 30 giorni. Puoi ripristinarli da lì. Dopo, Gmail li cancella per sempre.",
+  "restore.title": {
+    one: "Ripristina {count} messaggio dal Cestino",
+    other: "Ripristina {count} messaggi dal Cestino",
+  },
+  "restore.happens":
+    "Escono dal Cestino e tornano nella posta in arrivo. Non viene cancellato nulla.",
   "mark.read.title": {
     one: "Segna {count} messaggio come letto",
     other: "Segna {count} messaggi come letti",
