@@ -65,7 +65,7 @@ import time
 from collections.abc import AsyncIterator, Mapping
 from datetime import datetime
 
-from . import agui, engine_choices, engine_notices as notices
+from . import agui, engine_choices, engine_notices as notices, engine_timing
 from .agui import RunInput
 from .claude_cli import ENGINE_LIMITED
 from .compatible_engine import adapters_from_config
@@ -145,8 +145,10 @@ class _Attempt(EngineAdapter):
     only the router knows: a first-output timeout is a transient failure; the whole-turn timeout is one only when
     the engine had said nothing."""
 
-    def __init__(self, engine: EngineAdapter, state: EngineState, ticket):
+    def __init__(self, engine: EngineAdapter, state: EngineState, ticket, member_id: str | None = None):
         self._engine, self._state, self._ticket = engine, state, ticket
+        self.member_id = member_id  # D366: for the log line when the engine stays silent
+        self.diagnostics = None
         self.key, self.label, self.kind, self.capabilities = engine.key, engine.label, engine.kind, engine.capabilities
         self.health: Health | None = None
         self.hint: str | None = None  # "first_output" or "whole_turn"
@@ -163,10 +165,20 @@ class _Attempt(EngineAdapter):
 
     async def run_turn(self, ctx: TurnContext, sink: Sink, gate: Gate) -> Outcome:
         self.health = ctx.diagnostics.health
+        self.diagnostics = ctx.diagnostics
+        ctx.diagnostics.member = self.member_id
         try:
             return await self._engine.run_turn(ctx, sink, gate)
         finally:
             self.settle()
+
+    def timing_summary(self, diagnostics=None) -> dict | None:
+        """D366: what the engine's own attempt shows so far; None when the engine has not started or keeps none."""
+        try:
+            about = diagnostics or self.diagnostics
+            return self._engine.timing_summary(about) if about is not None else None
+        except Exception:  # noqa: BLE001  # a note for the log must never change what the turn does
+            return None
 
     def settle(self) -> None:
         if self._settled:
@@ -644,7 +656,7 @@ class Router:
                     f"These tools are not available on this engine: {', '.join(sorted(missing))}. Do not pretend to "
                     "use them; if the person needs one, say it needs a better engine and why."
                 )
-            attempt = _Attempt(self.adapters[key], self.state, ticket)
+            attempt = _Attempt(self.adapters[key], self.state, ticket, member.id)
             sub = dataclasses.replace(run, messages=[*run.messages, *produced], tools=tools)
             stream = run_segment(
                 sub, member, notes, attempt, announce=False, extra_notes=tuple(attempt_notes),
@@ -691,6 +703,11 @@ class Router:
                     if not pending_event.done():
                         # The hint is set BEFORE the segment is stopped, because stopping it settles the ticket.
                         attempt.hint = "first_output"
+                        # D366: the summary is read before the stop, while the attempt's parser still shows what it had seen.
+                        engine_timing.warn_silent(
+                            engine=self.adapters[key].label, member=member.id, thread=run.thread_id, run=run.run_id, waited=waited,
+                            summary=attempt.timing_summary(),
+                        )
                         pending_event.cancel()
                         with contextlib.suppress(asyncio.CancelledError, Exception):
                             await pending_event

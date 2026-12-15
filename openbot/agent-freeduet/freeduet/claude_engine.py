@@ -5,9 +5,10 @@ claude_cli.py still holds the command, the environment and the failure text."""
 import asyncio
 import logging
 import os
+import time
 from contextlib import suppress
 
-from . import agui, claude_cli
+from . import agui, claude_cli, engine_timing
 from .claude_status import MISSING_SENTENCE
 from .failure_classifier import REJECTED, Failure
 from .engine_adapter import EngineAdapter, Finished, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
@@ -108,8 +109,42 @@ class ClaudeEngine(EngineAdapter):
         process = None
 
         pictures = ctx.pictures if ctx.picture_prompt is not None and pictures_on() else ()
+        began = parser.clock()  # D366: every second of the timing line counts from here
+        marks: dict[str, float] = {}
+        ended = {"returned": False, "not_started": False}
+
+        def timing() -> dict:
+            seconds = parser.timing(began)
+            seconds["started"] = None if "started" not in marks else round(marks["started"] - began, 3)
+            seconds["end"] = round(parser.clock() - began, 3)
+            return seconds
+
+        def outcome_word() -> str:
+            if ended["not_started"]:
+                return "failed:not_started"
+            if not ended["returned"] and parser.final is None:
+                return "stopped"  # the router (or the segment) cancelled this attempt before the engine finished
+            if health.failure is not None:
+                return f"failed:{health.failure.kind}"
+            return "answered" if health.answered else "no_output"
+
+        def record_timing() -> None:
+            try:
+                write_timing()
+            except Exception:  # noqa: BLE001  # the record never fails a turn
+                return
+
+        def write_timing() -> None:
+            engine_timing.record(engine_timing.attempt_line(
+                engine=self.label, member=ctx.diagnostics.member, thread=ctx.diagnostics.thread_id, run=ctx.diagnostics.run_id,
+                outcome=outcome_word(), seconds=timing(), prompt_chars=len(ctx.prompt), system_chars=len(ctx.system),
+                stderr_bytes=len(stderr),
+            ))
+
+        ctx.diagnostics.timing = timing
 
         def log_the_end() -> None:
+            record_timing()
             if stderr and parser.final is None:
                 if pictures:
                     log.info("claude wrote %d bytes on stderr (not logged: the turn carried pictures)", len(stderr))
@@ -148,7 +183,9 @@ class ClaudeEngine(EngineAdapter):
             try:
                 process = await claude_cli.start(command, ctx.work, self.child_env())
             except OSError:
+                ended["not_started"] = ended["returned"] = True
                 return Outcome(agui.run_error(MISSING_SENTENCE))
+            marks["started"] = parser.clock()
             sink.started()
             if pictures:
                 # Counts and types only: never a byte of a picture, and never a name the person gave it.
@@ -197,6 +234,7 @@ class ClaudeEngine(EngineAdapter):
                 await asyncio.wait_for(asyncio.shield(stderr_task), 2)
             said = claude_cli.without_pictures(bytes(stderr).decode("utf-8", errors="replace"), pictures)
             note_stream_end(health, parser, said, process.returncode, pictures)
+            ended["returned"] = True
             return Outcome(claude_cli.failure_event(parser, said, process.returncode, pictures) or agui.run_error(
                 f"{claude_cli.LABEL} ended without an answer."
             ))

@@ -369,6 +369,24 @@ def test_an_engine_that_says_nothing_for_too_long_is_transient_and_the_turn_move
     assert row.last_failure_kind == "transient"
 
 
+def test_the_first_output_timeout_is_logged_with_the_engine_thread_and_run(client, fake_cli, tmp_path, monkeypatch, caplog):
+    """D366. The router used to cancel a silent segment without a word in the log."""
+    import logging
+
+    monkeypatch.setenv("FREEDUET_FIRST_OUTPUT_SECONDS", "1")
+    monkeypatch.setenv("FREEDUET_ENGINE_STATE_FILE", str(tmp_path / "state" / "engine-state.json"))
+    team = build(tmp_path, fake_cli)
+    fake_cli.plan([{"sleep": 20}])
+    team["codex"].plan([{"text": "Codex answered."}])
+    with caplog.at_level(logging.WARNING):
+        posted(client, team)
+    silent = [r for r in caplog.records if r.levelno == logging.WARNING and "first output" in r.getMessage()]
+    assert len(silent) == 1
+    text = silent[0].getMessage()
+    assert "Claude Code" in text and "thread" in text and "run" in text
+    assert "waited 1" in text
+
+
 def test_a_whole_turn_timeout_counts_only_when_the_engine_said_nothing(client, fake_cli, tmp_path, monkeypatch):
     from freeduet import segment
 

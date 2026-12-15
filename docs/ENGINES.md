@@ -93,6 +93,10 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 | 7 December 2026 (v0.2.4) | Release v0.2.4. Seen live the same night: a chain moving on when its engines fail (OpenRouter not answering, Claude Code not signed in, then a local model) | — |
 | 8 December 2026 | The `llamacpp` card is also a member route in the OpenAI format, keyless and local, at its own address (a model that answers with reasoning only needs its server started with reasoning off) | D308 |
 
+## The timing record (D366)
+
+Every Claude Code attempt writes one line of JSON when it ends, to the normal log (logger `freeduet.engine_timing`) and to `engine-timing.log` in the agent's data directory (the folder of the engine state file, `/data` on the `freeduet-data` volume, so it survives an update that recreates the container). The file holds at most 1 MiB, with 2 backups. A line has the engine label (for example "Claude Code"), the member (empty when the turn is not routed), the thread and run ids, the outcome (`answered`, `no_output`, `failed:<kind>`, `stopped` when the router cancelled it), the seconds from the start to the process start, the first output line, `init`, the first message start, the first thinking delta, the first output (text or a tool call), the last line and the end, the lengths of the prompt and the system text in characters, the count of lines by fixed label, the bytes on stderr (no exit code, so that nothing is read from the process). A retry notice of the CLI adds its attempt number and HTTP status. When the first-output timeout fires, the router logs one warning with the same summary. The record never holds a message, a tool's input or output, thinking, an error's words, an address, a subject or a path of the person's; a label that is not 1 to 40 lowercase letters or underscores is counted as `other`. If the file cannot be written, the turn goes on and one warning is logged. Not yet seen on the maintainer's installation.
+
 ## Adding a provider
 
 Most providers speak the OpenAI format, so a new card is mostly data. The files a new card touches, using the Kimi card (D299) as the example:

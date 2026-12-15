@@ -105,6 +105,11 @@ class Diagnostics:
     at_close: list[Callable[[], None]] = field(default_factory=list)
     # How the engine says the turn went. Read after the segment, by the wrapper that records it.
     health: Health = field(default_factory=Health)
+    # D366. The member this attempt runs for (set by the router; None when the turn is not routed), and, once the engine has
+    # started, a function that says how the attempt looks so far (seconds, counts, labels: numbers only) for the log line
+    # the router writes when it stops waiting.
+    member: str | None = None
+    timing: Callable[[], dict | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -170,6 +175,11 @@ class EngineAdapter(ABC):
         seconds, never a model call (it must not spend the person's subscription), never an account in
         the answer or in a log, and started like any turn (the engine's own environment, no secret of this
         service, a folder of its own, stopped at the deadline). Never raises."""
+
+    def timing_summary(self, diagnostics: "Diagnostics") -> dict | None:
+        """D366. How this attempt looks so far (seconds from its start to each first event, counts by label), for the line the
+        router logs when it stops waiting for a first output. Numbers and fixed labels only. None when the engine keeps none."""
+        return diagnostics.timing() if diagnostics.timing is not None else None
 
     @abstractmethod
     async def run_turn(self, ctx: TurnContext, sink: Sink, gate: Gate) -> Outcome:
