@@ -806,7 +806,7 @@ const binCall = (messages: Seen[]) => {
 };
 
 for (const backend of BACKENDS) {
-  describe(`${backend.key}: gmail_bin_messages`, () => {
+  describe(`${backend.key}: gmail_restore_messages`, () => {
     const settle = async (autoReview: boolean) => {
       if (!approvals.policy) throw new Error("no policy store");
       await approvals.policy.setPreferences(owner, {
