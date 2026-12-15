@@ -41,6 +41,7 @@ import {
 import {
   allMailPath,
   isOrganiseMessageTool,
+  RESTORE_MESSAGES,
   isOrganiseTool,
   LIST_LABELS,
   labelsAnswer,
@@ -1320,7 +1321,14 @@ export function createGoogleImapTransport(
       return withConnection(
         deps.imap(connectionOptions(preset, secret)),
         async (client) => {
-          await openAllMail(client);
+          if (toolName === RESTORE_MESSAGES) {
+            // The messages a restore names are in the Bin, which All Mail does not hold.
+            const bin = binPath(await client.list());
+            if (bin === null) return undefined;
+            await client.mailboxOpen(bin, { readOnly: true });
+          } else {
+            await openAllMail(client);
+          }
           return describeMessages(client, ids);
         },
         // Not being able to read them is not a failure of the call: the card says so instead.

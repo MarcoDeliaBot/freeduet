@@ -4,6 +4,9 @@ import {
   ARCHIVE_MESSAGES,
   archivedAnswer,
   BIN_MESSAGES,
+  RESTORE_MESSAGES,
+  notInTheBin,
+  restoredAnswer,
   SPAM_MESSAGES,
   spammedAnswer,
   binnedAnswer,
@@ -1091,6 +1094,12 @@ function labelIdsOf(
   return { ids, names };
 }
 
+/** Whether a message's labels put it in the Bin and not in Spam. */
+const inTheBin = (labelIds: readonly string[] | undefined): boolean => {
+  const labels = (labelIds ?? []).map((label) => label.toUpperCase());
+  return labels.includes("TRASH") && !labels.includes("SPAM");
+};
+
 /**
  * The named messages as Gmail holds them, and how many it does not. Read by this server, from the
  * mailbox, so what the person is shown and what a call checks is not something a Bot said.
@@ -1098,6 +1107,7 @@ function labelIdsOf(
 async function lookUpMessages(
   connection: Connection,
   ids: readonly string[],
+  where: "mailbox" | "bin" = "mailbox",
 ): Promise<Outcome<{ found: GmailMessage[]; missing: number }>> {
   const looked = await lookUpAll<string, GmailMessage | null>(
     ids,
@@ -1118,9 +1128,14 @@ async function lookUpMessages(
   if (!looked.ok) return looked;
   // A message that Gmail keeps out of sight is not in this mailbox, as it is not over IMAP, where All Mail
   // does not hold one: the two connections answer "not found" for it, in the same words.
+  // A restore looks the other way round (D370): only a message in the Bin counts, and one in Spam, or
+  // in no hidden folder at all, is "not found".
   const found = looked.value.filter(
     (message): message is GmailMessage =>
-      message !== null && !inHiddenFolder(message.labelIds),
+      message !== null &&
+      (where === "bin"
+        ? inTheBin(message.labelIds)
+        : !inHiddenFolder(message.labelIds)),
   );
   return { ok: true, value: { found, missing: ids.length - found.length } };
 }
@@ -1140,7 +1155,11 @@ export async function describeCall(
   if (!isOrganiseMessageTool(toolName)) return undefined;
   const parsed = parseOrganiseCall(toolName, args);
   if (!parsed.ok || !("ids" in parsed.value)) return undefined;
-  const looked = await lookUpMessages(connection, parsed.value.ids);
+  const looked = await lookUpMessages(
+    connection,
+    parsed.value.ids,
+    parsed.value.tool === RESTORE_MESSAGES ? "bin" : "mailbox",
+  );
   if (!looked.ok) return undefined;
   return {
     messages: looked.value.found.map((message) => {
@@ -1179,6 +1198,36 @@ async function binMessages(
     moved++;
   }
   return asJson(binnedAnswer(moved));
+}
+
+/**
+ * Take the named messages out of the Bin: Gmail's own `users.messages.untrash`, once for each id, and
+ * no other call (D370). It removes the TRASH label and nothing else; `users.messages.delete` and
+ * `batchDelete` are never called, nothing empties the Bin, and no call here adds TRASH or SPAM. One at
+ * a time, so that a failure part way says how many were restored.
+ */
+async function restoreMessages(
+  connection: Connection,
+  ids: readonly string[],
+): Promise<McpCallResult> {
+  let restored = 0;
+  for (const id of ids) {
+    const done = await request<Record<string, unknown>>(
+      connection,
+      "Gmail",
+      `${GMAIL}/messages/${encodeURIComponent(id)}/untrash`,
+      { json: {} },
+    );
+    if (!done.ok) {
+      return failure(
+        restored === 0
+          ? done.message
+          : `${done.message} Only ${restored} of the ${ids.length} messages were taken out of the Bin before it stopped; look in Gmail before asking again.`,
+      );
+    }
+    restored++;
+  }
+  return asJson(restoredAnswer(restored));
 }
 
 /**
@@ -1270,22 +1319,38 @@ async function organise(
     removedNames = removing.names;
   } else if (call.tool === ARCHIVE_MESSAGES) {
     remove = ["INBOX"];
-  } else if (call.tool === BIN_MESSAGES || call.tool === SPAM_MESSAGES) {
-    // Nothing is added or removed by label here: Gmail's own `trash` or `modify` call does the move, below.
+  } else if (
+    call.tool === BIN_MESSAGES ||
+    call.tool === SPAM_MESSAGES ||
+    call.tool === RESTORE_MESSAGES
+  ) {
+    // Nothing is added or removed by label here: Gmail's own `trash`, `untrash` or `modify` call does the move, below.
   } else {
     if (call.state === "read") remove = ["UNREAD"];
     else add = ["UNREAD"];
   }
 
   // All of the named messages or none: a message gone since the person was asked is not skipped.
-  const looked = await lookUpMessages(connection, call.ids);
+  const restoring = call.tool === RESTORE_MESSAGES;
+  const looked = await lookUpMessages(
+    connection,
+    call.ids,
+    restoring ? "bin" : "mailbox",
+  );
   if (!looked.ok) return failure(looked.message);
   if (looked.value.missing > 0) {
-    return failure(missingMessages(looked.value.missing, call.ids.length));
+    return failure(
+      restoring
+        ? notInTheBin(looked.value.missing, call.ids.length)
+        : missingMessages(looked.value.missing, call.ids.length),
+    );
   }
 
   if (call.tool === BIN_MESSAGES) return binMessages(connection, call.ids);
   if (call.tool === SPAM_MESSAGES) return spamMessages(connection, call.ids);
+  if (call.tool === RESTORE_MESSAGES) {
+    return restoreMessages(connection, call.ids);
+  }
 
   const changed = await request<Record<string, never>>(
     connection,
