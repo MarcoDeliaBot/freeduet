@@ -71,7 +71,7 @@ describe("the strip reads a board file only for a hand-off that can have one", (
     context,
     next,
   ) => {
-    context.set("actor", { id: "p1", email: "someone@openbot.test" });
+    context.set("actor", { id: "p1", email: "someone@openbot.test" } as never);
     return next();
   };
   function strip(rows: HopRow[]) {
@@ -84,7 +84,7 @@ describe("the strip reads a board file only for a hand-off that can have one", (
         { hops: async () => rows, attention: async () => [] },
         createWorkNotes(() => clock),
         () => clock,
-        { get: () => undefined, restore: () => undefined },
+        { get: () => null, restore: () => undefined },
         {
           load: async (who) => {
             reads.push(who.key);
