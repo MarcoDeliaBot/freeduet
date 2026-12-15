@@ -313,6 +313,8 @@ export function stepDetailsIn(words: Words, step: ToolItem): StepDetails {
   const { label, detail } = readToolName(
     name,
     outcome.failed || outcome.refused ? "plain" : outcome.pending,
+    null,
+    words.t,
   );
   const urls = role === "fetch" ? urlsOf(args) : [];
   const base = { ...outcome, label };
