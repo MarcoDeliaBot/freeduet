@@ -61,7 +61,7 @@ export const DECLINED_BY_PERSON =
  * "approval", or the Bot offers "approve it next time" for a password (D368, D76).
  */
 export const HANDOFF_DECLINED_BY_PERSON =
-  "The person declined this action, which was handed to them to do themselves, so it was not done. They chose not to do it. A password, a sign-in code or another credential is typed only by the person, in the secure sign-in form; nothing approves it. Do not try this action, or anything equivalent, again in this conversation unless the person asks you to in words; tell them you did not do it because they chose not to.";
+  "The person declined this action, which was handed to them to do themselves, so it was not done. They chose not to do it. A password, a sign-in code or another credential is typed only by the person, in the secure sign-in form, and no one else can do it for them. Do not try this action, or anything equivalent, again in this conversation unless the person asks you to in words; tell them you did not do it because they chose not to.";
 /** The sentence for a refused request: the hand-off one when the request was handed off. */
 export function declinedSentence(request: {
   policy?: { behaviour?: string };
