@@ -198,6 +198,30 @@ describe("one chat turn, kept in FreeDuet's store", () => {
     expect(fake.store.locks.size).toBe(0);
   });
 
+  test("`?runs=n` answers the newest turns and says that older ones exist, for the owner only (D365)", async () => {
+    await chat("ada", "thread-long", "run-l1");
+    const whole = (await (
+      await call("/threads/thread-long/messages?agentId=bot&runs=1", {
+        person: "ada",
+      })
+    ).json()) as { messages: { id: string }[]; more?: boolean };
+    // The fake keeps messages, not runs: it answers the last n of them and says if more are left.
+    expect(whole.messages).toHaveLength(1);
+    expect(whole.more).toBe(true);
+    const all = (await (
+      await call("/threads/thread-long/messages?agentId=bot&runs=50", {
+        person: "ada",
+      })
+    ).json()) as { messages: unknown[]; more?: boolean };
+    expect(all.messages).toHaveLength(2);
+    expect(all.more).toBe(false);
+    const stranger = await call(
+      "/threads/thread-long/messages?agentId=bot&runs=1",
+      { person: "ben" },
+    );
+    expect(stranger.status).toBe(404);
+  });
+
   test("`message-times` gives the time of each message to its owner only, and `messages` is unchanged (D260)", async () => {
     await chat("ada", "thread-t", "run-t");
     const plain = (await (

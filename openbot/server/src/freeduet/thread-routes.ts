@@ -55,6 +55,9 @@ type Refusal = typeof LOCK_DENIED_CODE | typeof UNKNOWN_THREAD_CODE;
  */
 const FIRST_EVENT_WAIT_MS = 2_000;
 
+/** D365: the most turns one `?runs=` read of a conversation's messages will take. */
+const MAX_RECENT_RUNS = 200;
+
 /**
  * The shared runner as the runtime is given it: the SAME instance, with the store's two refusals
  * turned into an event.
@@ -386,6 +389,15 @@ export function createThreadGuard(options: {
       if (request.method !== "GET") return UNSUPPORTED();
       const thread = await store.getThread(route.threadId);
       if (thread && thread.userId !== user.id) return NOT_FOUND();
+      // D365: `?runs=<n>` asks for the newest n turns only (the app's first read of a long conversation).
+      const asked = Number(new URL(request.url).searchParams.get("runs"));
+      if (thread && Number.isInteger(asked) && asked > 0) {
+        const recent = await store.getRecentThreadMessages(
+          route.threadId,
+          Math.min(asked, MAX_RECENT_RUNS),
+        );
+        return Response.json({ messages: recent.messages, more: recent.more });
+      }
       // A thread nobody has run yet reads as empty, as IntelligenceKnowingANewThread made it read.
       return Response.json({
         messages: thread ? await store.getThreadMessages(route.threadId) : [],

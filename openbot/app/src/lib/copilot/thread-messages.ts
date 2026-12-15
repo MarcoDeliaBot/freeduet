@@ -49,6 +49,8 @@ export type StoredThread = {
    * the thread is empty or belongs to another project.
    */
   availability: "ready" | "unavailable";
+  /** D365: older turns exist that this read did not ask for (the newest {@link RECENT_RUNS} were read). */
+  partial?: boolean;
 };
 
 const UNAVAILABLE_THREAD: StoredThread = {
@@ -59,7 +61,17 @@ const UNAVAILABLE_THREAD: StoredThread = {
 
 const THREAD_MESSAGES_DEADLINE_MS = 1500;
 
+/**
+ * D365: how many of the newest turns one read asks for. A conversation of 310 turns (about 6 MB stored) took the
+ * server about 15 seconds to answer whole, longer than the 1.5 s and 6 s waits below, so Chat said it could not
+ * load earlier messages and showed none. The newest turns come in well under a second; the join still replays
+ * the rest of the thread into the transcript.
+ */
+export const RECENT_RUNS = 25;
+
 type ReadThreadMessagesOptions = {
+  /** The whole thread, not its newest turns: for a reader that needs the first message, such as a title. */
+  whole?: boolean;
   /** Shorter only in tests; production uses the mount/send ordering deadline. */
   deadlineMs?: number;
 };
@@ -188,7 +200,7 @@ export async function readThreadMessages(
   try {
     const read = async () => {
       const response = await tryClient(
-        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/messages?agentId=${encodeURIComponent(agentId)}`,
+        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/messages?agentId=${encodeURIComponent(agentId)}${options.whole ? "" : `&runs=${RECENT_RUNS}`}`,
         { signal: controller.signal },
       );
       if (!response.ok) return UNAVAILABLE_THREAD;
@@ -197,7 +209,11 @@ export async function readThreadMessages(
         typeof body === "object" && body !== null && "messages" in body
           ? body.messages
           : null;
-      return Array.isArray(stored) ? readableTurns(stored) : UNAVAILABLE_THREAD;
+      if (!Array.isArray(stored)) return UNAVAILABLE_THREAD;
+      const read = readableTurns(stored);
+      return (body as { more?: unknown }).more === true
+        ? { ...read, partial: true }
+        : read;
     };
 
     const deadline = new Promise<StoredThread>((resolve) => {

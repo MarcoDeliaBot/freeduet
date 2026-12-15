@@ -27,7 +27,7 @@ import type {
   StoredThreadMessage,
 } from "./contract";
 import { reduceEvents, storedEvents, toStoredMessage } from "./events";
-import { readRunChain, rowsOf } from "./runs";
+import { readRunChain, readRunChainTail, rowsOf } from "./runs";
 
 /**
  * Refused: the thread exists and belongs to somebody else.
@@ -191,6 +191,23 @@ export class PgLocalThreadStore implements LocalThreadStore {
     );
     const { messages } = await reduceEvents(compactEvents(events));
     return messages.map(toStoredMessage);
+  }
+
+  /**
+   * D365: the messages of the newest `runs` turns only, and whether older turns exist. What a long conversation's
+   * Chat asks for on opening: the whole chain of a 310-run thread took about 15 seconds to read and reduce.
+   */
+  async getRecentThreadMessages(
+    threadId: string,
+    runs: number,
+  ): Promise<{ messages: StoredThreadMessage[]; more: boolean }> {
+    const tail = await readRunChainTail(this.database, threadId, runs);
+    const live = this.liveRun(threadId);
+    const events = tail.runs.flatMap((run) =>
+      live && run.runId === live.runId ? storedEvents(live.events) : run.events,
+    );
+    const { messages } = await reduceEvents(compactEvents(events));
+    return { messages: messages.map(toStoredMessage), more: tail.more };
   }
 
   async getMessageTimes(threadId: string): Promise<Record<string, string>> {
