@@ -104,8 +104,7 @@ export const DATA_FUNCTIONS: DataFunction[] = [
       return {
         rows: [...rows].map((row) => ({
           ...row,
-          reason:
-            isPersonDecline(row.reason) ? "You declined it." : row.reason,
+          reason: isPersonDecline(row.reason) ? "You declined it." : row.reason,
         })),
       };
     },

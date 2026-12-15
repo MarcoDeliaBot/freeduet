@@ -1233,10 +1233,7 @@ function statusFor(
   // The person said no to this action: a refusal, answered as one (403 carries `refused` to the app).
   // Matched on the person's own decline sentence only. "An identical request is already waiting" is an
   // `ApprovalRefusedError` too, and it is not a refusal of anything: nobody has answered yet.
-  if (
-    error instanceof ApprovalRefusedError &&
-    isPersonDecline(error.message)
-  )
+  if (error instanceof ApprovalRefusedError && isPersonDecline(error.message))
     return 403;
   if (error instanceof WorkspaceRequestError) return 400;
   if (error instanceof WorkspaceNotFoundError) return 404;

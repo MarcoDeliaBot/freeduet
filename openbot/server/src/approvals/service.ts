@@ -675,7 +675,9 @@ export function createApprovalService(
         return { replay, complete: async () => undefined };
       }
       if (request.status === "denied")
-        throw new ApprovalAlreadyAnsweredError(declinedSentence(request.action));
+        throw new ApprovalAlreadyAnsweredError(
+          declinedSentence(request.action),
+        );
       if (
         request.status === "approved" &&
         (await store.consume(action.actorId, request.id, action.actionDigest))
