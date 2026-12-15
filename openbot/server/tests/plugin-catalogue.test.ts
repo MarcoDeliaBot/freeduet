@@ -258,7 +258,7 @@ describe("Gmail and Google Calendar", () => {
     ]);
   });
 
-  test("names its reads and its ten writes explicitly", () => {
+  test("names its reads and its eleven writes explicitly", () => {
     expect(entry?.readTools).toEqual([
       "gmail_search_messages",
       "gmail_read_message",
@@ -275,6 +275,7 @@ describe("Gmail and Google Calendar", () => {
       "gmail_mark_messages",
       "gmail_bin_messages",
       "gmail_spam_messages",
+      "gmail_restore_messages",
       "gmail_create_rule",
       "gmail_disable_rule",
     ]);

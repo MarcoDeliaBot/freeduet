@@ -124,6 +124,7 @@ const ORGANISE_ARGS: Record<string, Record<string, unknown>> = {
   gmail_mark_messages: { messageIds: ["1a2b3c"], state: "read" },
   gmail_bin_messages: { messageIds: ["1a2b3c"] },
   gmail_spam_messages: { messageIds: ["1a2b3c"] },
+  gmail_restore_messages: { messageIds: ["1a2b3c"] },
 };
 
 /** Arguments a tool will accept, read off its own schema. Arrays get one address. */
@@ -203,6 +204,7 @@ describe("what the adapter offers", () => {
       "gmail_mark_messages",
       "gmail_bin_messages",
       "gmail_spam_messages",
+      "gmail_restore_messages",
       // D46: kept by the plugin store, not by this adapter; it offers them and never carries them out.
       "gmail_list_rules",
       "gmail_create_rule",
@@ -213,7 +215,12 @@ describe("what the adapter offers", () => {
   test("every advertised tool is one the dispatcher handles", async () => {
     for (const tool of await listTools(connection)) {
       if (isMailRuleTool(tool.name)) continue;
-      const calls = stubGoogle(() => anyToolBody);
+      // A restore only acts on a message that is in the Bin (D370), so it is shown one.
+      const body =
+        tool.name === "gmail_restore_messages"
+          ? { ...anyToolBody, labelIds: ["TRASH"] }
+          : anyToolBody;
+      const calls = stubGoogle(() => body);
       const result = await callTool(connection, tool.name, argsFor(tool));
       expect(calls.length).toBeGreaterThan(0);
       expect(result.isError).toBe(false);

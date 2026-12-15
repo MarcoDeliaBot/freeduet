@@ -716,6 +716,23 @@ export const ORGANISE_TOOL_DEFINITIONS: readonly McpTool[] = Object.freeze([
     },
   },
   {
+    name: SPAM_MESSAGES,
+    description: `Move messages to Spam, the mailbox's Spam folder; Gmail deletes mail in Spam after ${SPAM_KEEPS}, and until then the person can move it back. It deletes nothing now and does not block the sender or make a filter. Use it only when the person ordered it, and say first how many messages and which. Name them by id, at most ${MAX_ORGANISE_MESSAGES} per call; there is no way to act on everything a search matches. ${ASKS}`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        messageIds: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: MAX_ORGANISE_MESSAGES,
+          description: "The messages' Gmail ids, as a search returned them.",
+        },
+      },
+      required: ["messageIds"],
+    },
+  },
+  {
     name: RESTORE_MESSAGES,
     description: `Take messages out of the Bin (Gmail's Trash) and put them back in the Inbox. Find them first with gmail_search_messages and in:trash, and name them by id, at most ${MAX_ORGANISE_MESSAGES} per call; an id that is not in the Bin refuses the whole call. Use it only when the person asked for it, and say first how many messages and which. It deletes nothing and does not empty the Bin. ${ASKS}`,
     inputSchema: {
@@ -728,23 +745,6 @@ export const ORGANISE_TOOL_DEFINITIONS: readonly McpTool[] = Object.freeze([
           maxItems: MAX_ORGANISE_MESSAGES,
           description:
             "The messages' Gmail ids, as a search of the Bin returned them.",
-        },
-      },
-      required: ["messageIds"],
-    },
-  },
-  {
-    name: SPAM_MESSAGES,
-    description: `Move messages to Spam, the mailbox's Spam folder; Gmail deletes mail in Spam after ${SPAM_KEEPS}, and until then the person can move it back. It deletes nothing now and does not block the sender or make a filter. Use it only when the person ordered it, and say first how many messages and which. Name them by id, at most ${MAX_ORGANISE_MESSAGES} per call; there is no way to act on everything a search matches. ${ASKS}`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        messageIds: {
-          type: "array",
-          items: { type: "string" },
-          minItems: 1,
-          maxItems: MAX_ORGANISE_MESSAGES,
-          description: "The messages' Gmail ids, as a search returned them.",
         },
       },
       required: ["messageIds"],

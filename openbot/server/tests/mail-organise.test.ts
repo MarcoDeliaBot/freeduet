@@ -28,6 +28,7 @@ import {
   parseLabelRef,
   parseMessageIds,
   parseOrganiseCall,
+  RESTORE_MESSAGES,
   shownMessage,
   shownText,
 } from "../src/plugins/mail-organise";
@@ -49,7 +50,7 @@ const refused = (result: { ok: boolean; message?: string }) =>
   result.ok ? null : (result.message ?? null);
 
 describe("the tools and how they are told apart", () => {
-  test("one tool only reads, and six change a mailbox", () => {
+  test("one tool only reads, and seven change a mailbox", () => {
     expect([...ORGANISE_READ_TOOLS]).toEqual(["gmail_list_labels"]);
     expect([...ORGANISE_WRITE_TOOLS]).toEqual([
       "gmail_create_label",
@@ -58,6 +59,7 @@ describe("the tools and how they are told apart", () => {
       "gmail_mark_messages",
       "gmail_bin_messages",
       "gmail_spam_messages",
+      "gmail_restore_messages",
     ]);
     for (const name of ORGANISE_READ_TOOLS) {
       expect(isOrganiseTool(name)).toBe(true);
@@ -95,7 +97,7 @@ describe("the tools and how they are told apart", () => {
     }
   });
 
-  test("the definitions are exactly the seven tools, each with an object schema", () => {
+  test("the definitions are exactly the eight tools, each with an object schema", () => {
     expect(ORGANISE_TOOL_DEFINITIONS.map((tool) => tool.name)).toEqual([
       LIST_LABELS,
       CREATE_LABEL,
@@ -104,6 +106,7 @@ describe("the tools and how they are told apart", () => {
       MARK_MESSAGES,
       BIN_MESSAGES,
       SPAM_MESSAGES,
+      RESTORE_MESSAGES,
     ]);
     for (const tool of ORGANISE_TOOL_DEFINITIONS) {
       expect(tool.inputSchema.type).toBe("object");
