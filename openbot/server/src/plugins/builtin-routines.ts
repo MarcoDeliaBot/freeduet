@@ -104,7 +104,9 @@ const TOOLS: readonly McpTool[] = Object.freeze([
       "",
       "The routine posts its reply into a channel. Leave `channelId` out and it goes into the conversation",
       "you are in now; if that is not known and you share more than one channel with this person, you will",
-      "be told so, and the answer to that is to ask them which.",
+      "be told so, and the answer to that is to ask them which. Pass their answer as `channelId`: the channel's",
+      'name is accepted (and, for channels that share a name, the exact label you were shown, such as "General',
+      'Assistant (made 2026-12-16 07:58:12 UTC)"). Only a channel you and they both are in can be named.',
       "",
       "It takes no owner and no Bot. The routine belongs to the person you are talking to and runs as you;",
       "both are taken from the run itself, and there is no field for either.",
@@ -130,7 +132,7 @@ const TOOLS: readonly McpTool[] = Object.freeze([
         channelId: {
           type: "string",
           description:
-            "Where the reply is posted. Omit it and the routine posts into the conversation you are in now.",
+            "Where the reply is posted: a channel name (or the exact label you were shown for channels that share a name). Omit it and the routine posts into the conversation you are in now.",
         },
       },
       required: ["instruction", "cron"],

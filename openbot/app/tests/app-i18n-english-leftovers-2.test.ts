@@ -4,10 +4,10 @@ import {
   detailWord,
   workingRow,
 } from "@/components/shell/activity-screen";
-import { describeApproval } from "@/lib/approval-view";
 import { readableEngineName } from "@/freeduet/engines-text";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator } from "@/freeduet/i18n/translate";
+import { describeApproval } from "@/lib/approval-view";
 import type { ActivityItem } from "@/lib/bot-lifecycle/queries";
 import { readToolName } from "@/lib/plugins/tool-name";
 
@@ -166,7 +166,8 @@ test("D376: a create_routine card with no time zone says UTC; with one it is unc
   ]);
   expect(rows(base, "update_routine")).toEqual([]);
   expect(
-    describeApproval(routineCard(base)).fields.find((f) => f.label === "Time zone")
-      ?.value,
+    describeApproval(routineCard(base)).fields.find(
+      (f) => f.label === "Time zone",
+    )?.value,
   ).toBe("UTC (no time zone given)");
 });

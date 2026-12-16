@@ -12,7 +12,6 @@ import {
   undoChange,
 } from "./engines-members";
 import { liveDraft, OrderEditor } from "./engines-order-editor";
-import { tokensQueryOptions } from "./engines-tokens";
 import {
   aloneText,
   blockText,
@@ -33,10 +32,11 @@ import {
   orderWarningText,
   orderWarningTitle,
   pinText,
+  readableEngineName,
   sourceText,
   undoLabel,
-  readableEngineName,
 } from "./engines-text";
+import { tokensQueryOptions } from "./engines-tokens";
 import { type T, useAppLanguage } from "./i18n/provider";
 import { formatNumber } from "./i18n/translate";
 import { MemberPicture } from "./wide/mascot";

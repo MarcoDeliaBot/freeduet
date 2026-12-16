@@ -25,9 +25,9 @@ import {
   ORDER_BREAK_KINDS,
   type OrderBreakKind,
   pinText,
+  readableEngineName,
   sourceText,
   undoLabel,
-  readableEngineName,
 } from "./engines-text";
 import { englishT, type T, useAppLanguage } from "./i18n/provider";
 

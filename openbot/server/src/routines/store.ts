@@ -20,6 +20,8 @@
  * `locked_until` — is exactly the duplicated firing mechanism #235 exists to prevent: two half-right
  * implementations of the same hard thing, one of which nobody tests.
  */
+
+import type { HeadlessWaiting } from "@openbot/toolkit/headless-tools";
 import {
   and,
   asc,
@@ -43,7 +45,6 @@ import {
   routineSweeps,
   routines,
 } from "../db/schema";
-import type { HeadlessWaiting } from "@openbot/toolkit/headless-tools";
 import { describeCron, nextOccurrence, ScheduleRefusedError } from "./schedule";
 
 const SWEEP_ID = "routines";
@@ -428,14 +429,14 @@ function withinHistoryWindow() {
  * cannot read and the model then recites). A candidate with a unique name stays bare, so the common case — and the
  * sentence's length — is unaffected by a collision elsewhere in the list.
  */
-function nameThem(
+function labelThem(
   candidates: { id: string; name: string; createdAt: Date }[],
-): string {
+): string[] {
   const counts = new Map<string, number>();
   for (const candidate of candidates) {
     counts.set(candidate.name, (counts.get(candidate.name) ?? 0) + 1);
   }
-  const labels = candidates.map((candidate) =>
+  return candidates.map((candidate) =>
     (counts.get(candidate.name) ?? 0) > 1
       ? `${candidate.name} (made ${candidate.createdAt
           .toISOString()
@@ -443,6 +444,12 @@ function nameThem(
           .replace("T", " ")} UTC)`
       : candidate.name,
   );
+}
+
+function nameThem(
+  candidates: { id: string; name: string; createdAt: Date }[],
+): string {
+  const labels = labelThem(candidates);
   if (labels.length <= MAX_NAMED_CHANNELS) return labels.join(", ");
   return [...labels.slice(0, MAX_NAMED_CHANNELS), "and others"].join(", ");
 }
@@ -485,12 +492,72 @@ export function createRoutineStore(database: Database): RoutineStore {
     return rows[0]?.id ?? null;
   }
 
+  /** The channels the owner and this agent share (the same joins and the same not-deleted check), newest first. */
+  async function sharedCandidates(
+    ownerUserId: string,
+    agentId: string,
+    handle: Database | Transaction,
+    limit: number,
+  ) {
+    return handle
+      .select({
+        id: channels.id,
+        name: channels.name,
+        createdAt: channels.createdAt,
+      })
+      .from(channels)
+      .innerJoin(
+        channelMemberships,
+        and(
+          eq(channelMemberships.channelId, channels.id),
+          eq(channelMemberships.userId, ownerUserId),
+        ),
+      )
+      .innerJoin(
+        channelAgents,
+        and(
+          eq(channelAgents.channelId, channels.id),
+          eq(channelAgents.agentId, agentId),
+        ),
+      )
+      .where(isNull(channels.deletedAt))
+      .orderBy(desc(channels.createdAt), desc(channels.id))
+      .limit(limit);
+  }
+
+  /**
+   * D376: a channel NAME the model passes back after the several-channels refusal. Resolved only among the channels
+   * the owner and this agent share, so nothing outside them can be reached by a name. The exact label the refusal
+   * showed ("Name (made 2026-12-16 07:58:12 UTC)") or a name that only one shared channel has resolves; a name that
+   * several share, or none, is refused.
+   */
+  async function channelByName(
+    ownerUserId: string,
+    agentId: string,
+    asked: string,
+    handle: Database | Transaction,
+  ): Promise<string> {
+    const wanted = asked.trim();
+    const shared = await sharedCandidates(ownerUserId, agentId, handle, 1000);
+    const labels = labelThem(shared);
+    const byLabel = shared.filter((_, at) => labels[at] === wanted);
+    if (byLabel.length === 1 && byLabel[0]) return byLabel[0].id;
+    const byName = shared.filter((candidate) => candidate.name === wanted);
+    if (byName.length === 0) throw new RoutineRefusedError(NO_SHARED_CHANNEL);
+    throw new RoutineRefusedError(
+      `More than one channel is named that — ${nameThem(
+        byName,
+      )}. Ask the person which one they mean.`,
+    );
+  }
+
   async function resolveChannel(
     ownerUserId: string,
     agentId: string,
     channelId?: string,
     handle: Database | Transaction = database,
     threadId?: string,
+    allowName = false,
   ): Promise<string> {
     if (channelId !== undefined) {
       // The channel exists, it is not deleted, the owner is a member, and this agent is in it. Any
@@ -502,8 +569,11 @@ export function createRoutineStore(database: Database): RoutineStore {
         channelId,
         handle,
       );
-      if (found === null) throw new RoutineRefusedError(NO_SHARED_CHANNEL);
-      return found;
+      if (found !== null) return found;
+      // D376: an id that matches nothing may be a name; only a new routine takes one, and only among shared channels.
+      if (allowName)
+        return channelByName(ownerUserId, agentId, channelId, handle);
+      throw new RoutineRefusedError(NO_SHARED_CHANNEL);
     }
 
     /*
@@ -536,30 +606,12 @@ export function createRoutineStore(database: Database): RoutineStore {
 
     // Six rows is enough to answer the question: one resolves, more than one refuses, and the
     // sentence names at most five before it says "and others".
-    const candidates = await handle
-      .select({
-        id: channels.id,
-        name: channels.name,
-        createdAt: channels.createdAt,
-      })
-      .from(channels)
-      .innerJoin(
-        channelMemberships,
-        and(
-          eq(channelMemberships.channelId, channels.id),
-          eq(channelMemberships.userId, ownerUserId),
-        ),
-      )
-      .innerJoin(
-        channelAgents,
-        and(
-          eq(channelAgents.channelId, channels.id),
-          eq(channelAgents.agentId, agentId),
-        ),
-      )
-      .where(isNull(channels.deletedAt))
-      .orderBy(desc(channels.createdAt), desc(channels.id))
-      .limit(MAX_NAMED_CHANNELS + 1);
+    const candidates = await sharedCandidates(
+      ownerUserId,
+      agentId,
+      handle,
+      MAX_NAMED_CHANNELS + 1,
+    );
 
     const only = candidates[0];
     if (!only) throw new RoutineRefusedError(NO_CHANNEL_AT_ALL);
@@ -714,6 +766,7 @@ export function createRoutineStore(database: Database): RoutineStore {
         input.channelId,
         database,
         input.threadId,
+        true,
       );
       const nextRunAt = nextRunFor(input.cron, timezone, new Date());
 

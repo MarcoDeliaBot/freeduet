@@ -21,7 +21,6 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { orderLike } from "@/freeduet/engines-members-list";
-import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import {
   EngineSections,
   enginesQueryOptions,
@@ -31,6 +30,7 @@ import type {
   MemberSummary,
   OrderBreakKind,
 } from "@/freeduet/engines-text";
+import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import { chipOf, moveChip } from "./engines-order-helper";
 import { settleReactWork } from "./settle-react-work";
 
@@ -767,7 +767,11 @@ test("a box that went stale (the chain changed in another tab) is dropped, and s
 test("D376: in Italian the per-member order list names local models and the llama.cpp card by their card titles, not ids", async () => {
   const extra = [
     { id: "local-models", name: "local-models", kind: "openai-compatible" },
-    { id: "llamacpp-member", name: "llamacpp-member", kind: "openai-compatible" },
+    {
+      id: "llamacpp-member",
+      name: "llamacpp-member",
+      kind: "openai-compatible",
+    },
   ].map((engine) => ({
     ...engine,
     kind: "openai-compatible" as const,
@@ -776,21 +780,31 @@ test("D376: in Italian the per-member order list names local models and the llam
     refusal: null,
   }));
   ENGINES.push(...extra);
-  members[0] = member("freeduet", ["claude-code", "local-models", "llamacpp-member"]);
+  members[0] = member("freeduet", [
+    "claude-code",
+    "local-models",
+    "llamacpp-member",
+  ]);
   try {
     const view = render(
       <AppLanguageValue language="it">
         <QueryClientProvider
-          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
         >
           <Page />
         </QueryClientProvider>
       </AppLanguageValue>,
     );
     await waitFor(() => {
-      expect(view.container.querySelector('[data-member="freeduet"]')).not.toBeNull();
+      expect(
+        view.container.querySelector('[data-member="freeduet"]'),
+      ).not.toBeNull();
     });
-    const text = view.container.querySelector('[data-member="freeduet"]')?.textContent ?? "";
+    const text =
+      view.container.querySelector('[data-member="freeduet"]')?.textContent ??
+      "";
     expect(text).toContain("Modelli locali");
     expect(text).toContain("llama.cpp server");
     expect(text).not.toContain("local-models");
