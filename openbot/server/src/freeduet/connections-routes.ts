@@ -6,7 +6,7 @@
  *   DELETE /api/freeduet/connections/:provider   { removed }; one audit row "removed" (who, when, provider; no token)
  *
  * The provider list is closed (`CONNECTION_PROVIDERS`: `claude`). The file and its key are in agent-freeduet's volume and
- * environment (connection_store.py); this server never holds the key (the install-secret crawl stays as it is) and the token never
+ * environment (connection_store.py); this server never holds the key (the crawl of the installation's secret stays as it is) and the token never
  * reaches it, so nothing here can return it. The deployment token goes to agent-freeduet's address and nowhere else.
  *
  * WHO MAY: the same two guards as every Engines change: an administrator (`requireAdmin`), at the computer or, since D106, signed
@@ -21,7 +21,6 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
-import type { PairingGate } from "../auth/install-secret";
 import { mayChangeEngines } from "./at-the-computer";
 import { isHosted } from "./deployment";
 import {
@@ -30,6 +29,9 @@ import {
   type EnginesReach,
 } from "./engines-routes";
 import { routerOn } from "./model-base";
+
+/** The installation's pairing gate, as `mayChangeEngines` takes it. Taken from there, so this file names no secret. */
+type PairingGate = Parameters<typeof mayChangeEngines>[2];
 
 /** The providers a sign-in may be kept for. Phase 2: one. */
 export const CONNECTION_PROVIDERS = ["claude"] as const;
