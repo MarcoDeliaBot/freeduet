@@ -19,6 +19,7 @@ from freeduet import claude_cli, connection_store
 from freeduet.app import app
 from helpers import MANAGED_TOKEN
 
+PROVIDER = "claude"
 HEADERS = {"x-openbot-agent-token": MANAGED_TOKEN}
 POSIX = sys.platform != "win32"
 PACKAGE = Path(connection_store.__file__).parent
@@ -158,7 +159,7 @@ def test_another_process_holding_the_lock_makes_a_writer_wait(env):
 
     folder = env["file"].parent
     folder.mkdir(parents=True)
-    held = os.open(folder / ".claude.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    held = os.open(folder / f".{PROVIDER}.lock", os.O_RDWR | os.O_CREAT, 0o600)
     fcntl.flock(held, fcntl.LOCK_EX)
     done = threading.Event()
 
