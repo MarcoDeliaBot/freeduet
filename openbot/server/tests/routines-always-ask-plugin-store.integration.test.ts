@@ -483,6 +483,84 @@ describe("(b) setting up, changing or deleting a routine or a trigger waits for 
     expect(storeCalls.filter((name) => name === "create")).toEqual(["create"]);
   });
 
+  // D373: a routine asked for "here" carries the asking conversation to the store, and an approved call
+  // that runs after its card is decided in a later request still names the conversation stored with the card.
+  test("D373: create_routine without a channel is given the asking conversation, also when it runs after its card", async () => {
+    await reset();
+    const seen: (string | undefined)[] = [];
+    useRoutineTools({
+      async create(input) {
+        seen.push(input.threadId);
+        return ROUTINE;
+      },
+      async listFor() {
+        return [];
+      },
+      async update() {
+        return ROUTINE;
+      },
+      async remove() {},
+    });
+    try {
+      const asking = `thread-asking-${randomUUID()}`;
+      const turn = {
+        messages: [typed("Make a routine here that says drink water at nine")],
+        threadId: asking,
+        runId: randomUUID(),
+        toolCallId: randomUUID(),
+      };
+      const held = await inTurn(turn, () =>
+        call(FULL, "create_routine", ARGS.create_routine ?? {}),
+      ).catch((error: unknown) => error);
+      expect(held).toBeInstanceOf(HeadlessToolSuspension);
+      expect(seen).toEqual([]);
+      const asked = await pending();
+      expect(asked).toHaveLength(1);
+      // What the card kept at creation is what the later run reads, not whatever is current then.
+      const card = asked[0];
+      if (!card) throw new Error("no card was made");
+      const stored = (
+        card.action as unknown as {
+          continuation: { threadId: string };
+        }
+      ).continuation.threadId;
+      expect(stored).toBe(asking);
+      await approvals.decide(owner, asked[0]?.id as string, "allow_once");
+      const done = await inTurn(again({ ...turn, threadId: stored }), () =>
+        call(FULL, "create_routine", ARGS.create_routine ?? {}),
+      );
+      expect(done.isError).toBe(false);
+      expect(seen).toEqual([asking]);
+      // A model-supplied threadId is not a declared argument: it is refused, never read.
+      const sneaky = await inTurn({ messages: [typed("x")] }, () =>
+        call(FULL, "create_routine", {
+          ...(ARGS.create_routine ?? {}),
+          threadId: "thread-of-someone-else",
+        }),
+      ).catch((error: unknown) => error);
+      expect(sneaky).not.toBeInstanceOf(HeadlessToolSuspension);
+      expect(seen).toEqual([asking]);
+    } finally {
+      useRoutineTools({
+        async create() {
+          storeCalls.push("create");
+          return ROUTINE;
+        },
+        async listFor() {
+          storeCalls.push("listFor");
+          return [];
+        },
+        async update() {
+          storeCalls.push("update");
+          return ROUTINE;
+        },
+        async remove() {
+          storeCalls.push("remove");
+        },
+      });
+    }
+  });
+
   test("every tool that creates, changes, switches or deletes one is held, for the member with Full access", async () => {
     await reset();
     for (const tool of Object.keys(ARGS)) {

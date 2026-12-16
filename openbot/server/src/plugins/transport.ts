@@ -110,6 +110,8 @@ export type VendorTransport = {
       actorId?: string;
       /** The Bot the run belongs to. A routine runs as its Bot, which is never a name a model supplies. */
       botId?: string;
+      /** The conversation the call was asked in; read by Routines only (D373), from the approval context. */
+      threadId?: string;
     },
     toolName: string,
     args: Record<string, unknown>,

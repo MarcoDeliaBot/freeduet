@@ -517,7 +517,7 @@ describe("resolving the channel to post into", () => {
     const message = (failure as Error).message;
     expect(message).toContain(channel.name);
     expect(message).toContain(other.name);
-    expect(message).toContain("Say which one.");
+    expect(message).toContain("Ask the person which one they mean.");
   });
 
   test("names at most five channels before it gives up and says 'and others'", async () => {
@@ -550,18 +550,11 @@ describe("resolving the channel to post into", () => {
     expect(occurrences).toBe(5);
   });
 
-  test("names a colliding channel by id when its name cannot tell it apart from another", async () => {
-    // The finding this guards: a real account had six channels all named "General Assistant" with
-    // the same Bot, and the refusal read "General Assistant, General Assistant, … and others" —
-    // circular, because the person cannot answer it and the model cannot map an answer back to a
-    // channelId. Two same-named channels plus one distinctly-named one is the smallest case that
-    // proves the fix: the colliding pair gets ids, the distinct one stays bare.
+  test("tells a colliding channel apart by when it was made, never by a raw id (D373)", async () => {
     const owner = await createUser();
     const agentId = await createAgent(owner);
     const twinOne = await createChannel(owner, [agentId]);
     const twinTwo = await createChannel(owner, [agentId]);
-    // channelStore.create names channels itself, so force the collision directly rather than
-    // trusting default naming to produce two identical names.
     await database
       .update(channels)
       .set({ name: "General Assistant" })
@@ -590,15 +583,129 @@ describe("resolving the channel to post into", () => {
 
     expect(failure).toBeInstanceOf(RoutineRefusedError);
     const message = (failure as Error).message;
-    // Both same-named channels are named by their full id, because that is the one thing the model
-    // can pass back as `channelId` when the names alone cannot disambiguate.
-    expect(message).toContain(twinOne.id);
-    expect(message).toContain(twinTwo.id);
-    // The distinctly-named channel is not: its name alone already disambiguates it, and appending
-    // an id it does not need would make the common, non-colliding case's sentence longer for
-    // nothing.
+    expect(message).not.toContain("channel_");
+    expect(message).not.toContain(twinOne.id);
+    expect(message).not.toContain(twinTwo.id);
+    expect(message).toMatch(/General Assistant \(made \d{4}-\d{2}-\d{2} /);
     expect(message).toContain("Marketing Bot");
-    expect(message).not.toContain(`Marketing Bot (${distinct.id})`);
+    expect(message).not.toMatch(/Marketing Bot \(/);
+  });
+});
+
+describe("a routine asked for here (D373)", () => {
+  async function threeChannels() {
+    const owner = await createUser();
+    const agentId = await createAgent(owner);
+    const a = await createChannel(owner, [agentId]);
+    const b = await createChannel(owner, [agentId]);
+    const c = await createChannel(owner, [agentId]);
+    return { owner, agentId, a, b, c };
+  }
+  const thread = (channelId: string) => `thread-${channelId}-${randomUUID()}`;
+  async function mapThread(userId: string, channelId: string) {
+    const threadId = thread(channelId);
+    await database
+      .insert(intelligenceChannelMappings)
+      .values({ userId, channelId, threadId })
+      .onConflictDoUpdate({
+        target: [
+          intelligenceChannelMappings.userId,
+          intelligenceChannelMappings.channelId,
+        ],
+        set: { threadId },
+      });
+    return threadId;
+  }
+
+  test("with three shared channels and no channelId, the run's own channel is used", async () => {
+    const { owner, agentId, b } = await threeChannels();
+    const threadId = await mapThread(owner.id, b.id);
+    const made = await store.create({
+      ownerUserId: owner.id,
+      agentId,
+      instruction: "Drink water.",
+      cron: DAILY,
+      threadId,
+    });
+    expect(made.channelId).toBe(b.id);
+  });
+
+  test("an unknown thread falls back to the old rule and its refusal has no raw id", async () => {
+    const { owner, agentId } = await threeChannels();
+    const failure = await store
+      .create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        threadId: "no-such-thread",
+      })
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+    expect(failure).toBeInstanceOf(RoutineRefusedError);
+    expect((failure as Error).message).toContain("more than one channel");
+    expect((failure as Error).message).not.toContain("channel_");
+  });
+
+  test("another person's thread is not used", async () => {
+    const { owner, agentId } = await threeChannels();
+    const stranger = await createUser();
+    const strangerAgent = await createAgent(stranger);
+    const theirs = await createChannel(stranger, [strangerAgent]);
+    const threadId = await mapThread(stranger.id, theirs.id);
+    const failure = await store
+      .create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        threadId,
+      })
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+    expect(failure).toBeInstanceOf(RoutineRefusedError);
+    expect((failure as Error).message).toContain("more than one channel");
+  });
+
+  test("a thread whose channel the agent is not in is not used", async () => {
+    const { owner, agentId } = await threeChannels();
+    const otherAgent = await createAgent(owner, "Other Bot");
+    const without = await createChannel(owner, [otherAgent]);
+    const threadId = await mapThread(owner.id, without.id);
+    const failure = await store
+      .create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        threadId,
+      })
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+    expect(failure).toBeInstanceOf(RoutineRefusedError);
+  });
+
+  test("an explicit channelId the agent is not in is refused as before, whatever the thread", async () => {
+    const { owner, agentId, b } = await threeChannels();
+    const otherAgent = await createAgent(owner, "Other Bot");
+    const without = await createChannel(owner, [otherAgent]);
+    const threadId = await mapThread(owner.id, b.id);
+    await expect(
+      store.create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        channelId: without.id,
+        threadId,
+      }),
+    ).rejects.toBeInstanceOf(RoutineRefusedError);
   });
 });
 

@@ -102,9 +102,9 @@ const TOOLS: readonly McpTool[] = Object.freeze([
       "time — the default is UTC and there is no deployment timezone to inherit, so a schedule set without",
       "one fires at a UTC hour rather than at theirs.",
       "",
-      "The routine posts its reply into a channel. Leave `channelId` out and it goes to the one channel you",
-      "share with this person; when you share more than one you will be told so and asked to pick, and the",
-      "answer to that is to ask them which.",
+      "The routine posts its reply into a channel. Leave `channelId` out and it goes into the conversation",
+      "you are in now; if that is not known and you share more than one channel with this person, you will",
+      "be told so, and the answer to that is to ask them which.",
       "",
       "It takes no owner and no Bot. The routine belongs to the person you are talking to and runs as you;",
       "both are taken from the run itself, and there is no field for either.",
@@ -130,7 +130,7 @@ const TOOLS: readonly McpTool[] = Object.freeze([
         channelId: {
           type: "string",
           description:
-            "Where the reply is posted. Omit for the one channel you share with this person.",
+            "Where the reply is posted. Omit it and the routine posts into the conversation you are in now.",
         },
       },
       required: ["instruction", "cron"],
@@ -227,6 +227,11 @@ type Connection = {
   token?: string;
   actorId?: string;
   botId?: string;
+  /**
+   * The conversation the request came from, read by the server from the run's approval context (D373).
+   * Never from `args`: a model that could name a thread could post into somebody else's channel.
+   */
+  threadId?: string;
 };
 
 /**
@@ -463,6 +468,7 @@ export async function callTool(
         // zone nobody chose on a routine that then fires at the wrong hour for ever.
         timezone: stringArg(args, "timezone"),
         channelId: stringArg(args, "channelId"),
+        ...(connection.threadId ? { threadId: connection.threadId } : {}),
       });
       return await describeWritten(
         tools,

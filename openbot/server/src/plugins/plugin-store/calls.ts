@@ -966,6 +966,18 @@ export function callMethods(context: StoreContext) {
             tokenHeader: tokenHeaderFor(entry),
             actorId: vendorUserId ?? input.credentialActorId ?? input.actorId,
             botId: input.botId,
+            /*
+             * D373: the conversation this call was asked in, for a routine made "here". From the run's
+             * approval context, which the pending action stored when its card was made and which the
+             * approved call runs inside, so a decision in a later request still names the asking
+             * conversation. Only the Routines connector is told; never from the model's arguments.
+             */
+            ...(access.transport === "builtin-routines"
+              ? (() => {
+                  const threadId = currentApprovalContext()?.threadId;
+                  return threadId ? { threadId } : {};
+                })()
+              : {}),
           },
           /*
            * THE NAME THE VENDOR KNOWS, WHICH IS THE ONLY ONE IT WILL ANSWER TO. `toolName` is this
