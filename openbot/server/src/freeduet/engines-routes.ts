@@ -545,7 +545,7 @@ async function callPanel(
   }
 }
 
-async function readProviders(
+export async function readProviders(
   reach: EnginesReach,
 ): Promise<ProvidersReading | null> {
   const answer = await callPanel(reach, "GET", "");
@@ -763,14 +763,14 @@ export function memberOf(row: unknown): AgentMember | null {
 }
 
 /** What agent-freeduet answered, reduced: the engines, the members, and whether it honours the person's choices. */
-type AgentReading = {
+export type AgentReading = {
   reading: EnginesReading;
   members: AgentMember[];
   /** agent-freeduet's `choices_version`; null when it does not say (an older one). */
   choicesVersion: number | null;
 };
 
-async function readAgent(reach: EnginesReach): Promise<AgentReading> {
+export async function readAgent(reach: EnginesReach): Promise<AgentReading> {
   const none = (reading: EnginesReading): AgentReading => ({
     reading,
     members: [],
@@ -836,7 +836,10 @@ export async function readEngines(
 const CHOICES_VERSION = 1;
 
 /** One member as the page shows it: the file's values, and the person's mode over them when they chose one. */
-function viewOf(member: AgentMember, choices: ChoicesSnapshot): MemberSummary {
+export function viewOf(
+  member: AgentMember,
+  choices: ChoicesSnapshot,
+): MemberSummary {
   const chosen =
     choices.state === "ok" ? choices.members.get(member.id)?.mode : undefined;
   return {
