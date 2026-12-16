@@ -1380,6 +1380,7 @@ export const fr: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Consigne",
   "approvals.view.routine.schedule": "Horaire",
   "approvals.view.routine.timezone": "Fuseau horaire",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (aucun fuseau horaire indiqué)",
   "approvals.view.routine.channel": "Canal",
   "approvals.view.routine.enabled": "Activée",
   "approvals.view.routine.kind": "Type",

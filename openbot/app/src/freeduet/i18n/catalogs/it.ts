@@ -1317,6 +1317,7 @@ export const it: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Istruzione",
   "approvals.view.routine.schedule": "Orario",
   "approvals.view.routine.timezone": "Fuso orario",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (nessun fuso indicato)",
   "approvals.view.routine.channel": "Canale",
   "approvals.view.routine.enabled": "Attiva",
   "approvals.view.routine.kind": "Tipo",

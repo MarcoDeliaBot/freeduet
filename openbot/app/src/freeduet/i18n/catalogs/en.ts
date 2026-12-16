@@ -1275,6 +1275,7 @@ export const EN = {
   "approvals.view.routine.instruction": "Instruction",
   "approvals.view.routine.schedule": "Schedule",
   "approvals.view.routine.timezone": "Time zone",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (no time zone given)",
   "approvals.view.routine.channel": "Channel",
   "approvals.view.routine.enabled": "Switched on",
   "approvals.view.routine.kind": "Kind",

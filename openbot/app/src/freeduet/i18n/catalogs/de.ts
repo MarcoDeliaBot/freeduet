@@ -1339,6 +1339,7 @@ export const de: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Anweisung",
   "approvals.view.routine.schedule": "Zeitplan",
   "approvals.view.routine.timezone": "Zeitzone",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (keine Zeitzone angegeben)",
   "approvals.view.routine.channel": "Kanal",
   "approvals.view.routine.enabled": "Eingeschaltet",
   "approvals.view.routine.kind": "Art",

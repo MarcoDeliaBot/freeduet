@@ -1288,6 +1288,7 @@ export const tr: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Talimat",
   "approvals.view.routine.schedule": "Zamanlama",
   "approvals.view.routine.timezone": "Saat dilimi",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (saat dilimi belirtilmedi)",
   "approvals.view.routine.channel": "Kanal",
   "approvals.view.routine.enabled": "Açık",
   "approvals.view.routine.kind": "Tür",

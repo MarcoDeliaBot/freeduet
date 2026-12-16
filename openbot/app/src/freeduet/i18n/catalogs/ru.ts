@@ -1403,6 +1403,7 @@ export const ru: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Задание",
   "approvals.view.routine.schedule": "Расписание",
   "approvals.view.routine.timezone": "Часовой пояс",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (часовой пояс не указан)",
   "approvals.view.routine.channel": "Канал",
   "approvals.view.routine.enabled": "Включена",
   "approvals.view.routine.kind": "Тип",

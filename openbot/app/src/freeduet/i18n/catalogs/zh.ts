@@ -1207,6 +1207,7 @@ export const zh: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "指令",
   "approvals.view.routine.schedule": "时间安排",
   "approvals.view.routine.timezone": "时区",
+  "approvals.view.routine.timezoneUtcDefault": "UTC(未指定时区)",
   "approvals.view.routine.channel": "频道",
   "approvals.view.routine.enabled": "已开启",
   "approvals.view.routine.kind": "类型",
