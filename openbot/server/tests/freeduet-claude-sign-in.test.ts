@@ -267,11 +267,11 @@ async function setup(
     ),
   );
   stops.push(() => void signIn?.cancel());
-  const post = (
+  const post = async (
     action: "start" | "finish" | "cancel",
     headers: Record<string, string> = {},
     body?: unknown,
-  ) =>
+  ): Promise<Response> =>
     app.request(
       `${BASE}/${action}`,
       {
@@ -499,11 +499,15 @@ describe("the flow", () => {
     const t = await setup();
     await t.start();
     const first = t.port();
-    expect(await t.post("cancel", t.asComputer).then((r) => r.json())).toEqual({
+    expect(
+      await t.post("cancel", t.asComputer).then((r: Response) => r.json()),
+    ).toEqual({
       cancelled: true,
     });
     expect(await refused(first)).toBe(true);
-    expect(await t.post("cancel", t.asComputer).then((r) => r.json())).toEqual({
+    expect(
+      await t.post("cancel", t.asComputer).then((r: Response) => r.json()),
+    ).toEqual({
       cancelled: false,
     });
 
@@ -665,7 +669,7 @@ describe("nothing secret leaves", () => {
       );
       await t
         .redirectBack(t.port(), `code=${first.code}&state=wrong`)
-        .then((r) => r.text());
+        .then((r: Response) => r.text());
       const verifierSeen = async () =>
         String(t.idp.exchanges[0]?.code_verifier ?? "");
       // a success by the callback
