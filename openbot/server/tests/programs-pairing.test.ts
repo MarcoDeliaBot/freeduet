@@ -748,3 +748,35 @@ describe("the new routes are on the remote deny list", () => {
     expect(text).not.toMatch(/insert\(|\.values\(|writeFile|console\./);
   });
 });
+
+describe("the pairing page follows the person's language (D371)", () => {
+  async function pageFor(acceptLanguage?: string) {
+    const id = await person();
+    const { routes } = build(id);
+    const page = await routes.request(
+      "/api/programs/pairing",
+      acceptLanguage ? { headers: { "accept-language": acceptLanguage } } : {},
+      LOOPBACK_PEER as never,
+    );
+    return { html: await page.text(), page };
+  }
+
+  test("Italian with Accept-Language it, the same script and the same policy", async () => {
+    const { html, page } = await pageFor("it-IT,it;q=0.9,en;q=0.8");
+    expect(html).toContain("Programmi su questo computer");
+    expect(html).not.toContain("Switch on");
+    expect(html).toContain(`<script>${PAIRING_SCRIPT}</script>`);
+    expect(html).toContain("Unblock-File .\\*.ps1");
+    const hash = new Bun.CryptoHasher("sha256")
+      .update(PAIRING_SCRIPT)
+      .digest("base64");
+    expect(page.headers.get("content-security-policy")).toContain(
+      `script-src 'sha256-${hash}'`,
+    );
+  });
+
+  test("English by default and for any other language", async () => {
+    expect((await pageFor()).html).toContain("Programs on this computer");
+    expect((await pageFor("de-DE,de;q=0.9")).html).toContain("Switch on");
+  });
+});

@@ -29,9 +29,14 @@ export type EngineState =
 /**
  * The readable name of an engine row (D311). A member or assistant route of a provider card (`google-paid-member`, `openrouter-assist`)
  * takes the card's own name, as the Engines page writes it for that card (`PROVIDER_TEXT`); any other engine, a bare card id included,
- * keeps the server's name.
+ * keeps the server's name. The local models' row has no card: it takes the catalog's word.
  */
-export function readableEngineName(id: string, serverName: string): string {
+export function readableEngineName(
+  id: string,
+  serverName: string,
+  t: T = englishT,
+): string {
+  if (id === "local-models") return t("engines.name.localModels");
   const route = /^(.+)-(member|assist)$/.exec(id);
   const card = route?.[1];
   return card !== undefined && Object.hasOwn(PROVIDER_TEXT, card)

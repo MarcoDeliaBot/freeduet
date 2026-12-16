@@ -63,6 +63,8 @@ export type ActivityItem = {
   cancellable: boolean;
   /** D171: set on a hand-off that gave up. */
   stalled?: { toName: string; reason: string; retryable: boolean } | null;
+  /** Which way a hand-off went and with whom, for the app to word in the person's language. */
+  handoff?: { direction: "delegated" | "asked"; name: string };
 };
 
 export type BotActivity = {

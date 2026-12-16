@@ -546,3 +546,50 @@ test("an app write the person denies is on the trail as a refused call, and so i
       .map((row) => row.eventType),
   ).toEqual(["mcp.call_rejected", "mcp.call_rejected", "mcp.call_succeeded"]);
 });
+
+test("an app call handed to the person and closed is on the trail with the hand-off sentence (D371)", async () => {
+  const bot = `${prefix}-app-handoff`;
+  await database.insert(agents).values({
+    id: bot,
+    name: "Notes hand-off",
+    type: "built_in",
+    configuration: {},
+  });
+  await database
+    .insert(pluginGrants)
+    .values({ kind: "mcp", ref: APP_TOOL, agentId: bot });
+  await service.createRule(owner, {
+    botId: bot,
+    toolRef: APP_TOOL,
+    effect: "*",
+    scope: "*",
+    behaviour: "hand_off",
+  });
+  const threadId = `${prefix}-app-handoff-${randomUUID()}`;
+  const asked = await withApprovalContext(appCall(threadId), () =>
+    plugins.callTool({
+      ref: APP_TOOL,
+      args: { title: "Friday" },
+      botId: bot,
+      actorId: owner,
+    }),
+  ).then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  expect(asked).toBeInstanceOf(HeadlessToolSuspension);
+  const [request] = (await store.list(owner)).filter(
+    (row) => row.action.threadId === threadId,
+  );
+  if (!request) throw new Error("the handed-off call was not asked about");
+  await service.decide(owner, request.id, "deny");
+  const rows = (await trailFor(bot)).filter(
+    (row) => row.eventType === "mcp.call_rejected",
+  );
+  expect(
+    rows.map((row) => (row.payload as { refusal?: string }).refusal),
+  ).toEqual(["person_declined"]);
+  expect(rows[0]?.payload).toMatchObject({
+    reason: HANDOFF_DECLINED_BY_PERSON,
+  });
+});
