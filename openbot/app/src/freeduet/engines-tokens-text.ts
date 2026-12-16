@@ -582,6 +582,12 @@ export function planLimitViews(
       const iso = isoOf(seconds);
       return iso === null ? null : untilText(iso, now, timeZone, language);
     };
+    // A reading whose window has already reset is stale: its share and its "until" belong to a window that ended.
+    const past = (seconds: number | null | undefined) =>
+      typeof seconds === "number" &&
+      Number.isFinite(seconds) &&
+      seconds > 0 &&
+      seconds * 1000 <= now.getTime();
     let percents = 0;
     for (const [name, withTime, without] of [
       ["five_hour", "engines.usage.limitFive", "engines.usage.limitFiveNoTime"],
@@ -596,6 +602,10 @@ export function planLimitViews(
             : null,
       );
       if (share === null) continue;
+      if (
+        past(window?.resetsAt ?? (limit.type === name ? limit.resetsAt : null))
+      )
+        continue;
       const percent = `${formatNumber(Math.round(share * 100), language, { maximumFractionDigits: 0, useGrouping: false })}%`;
       const time = when(
         window?.resetsAt ?? (limit.type === name ? limit.resetsAt : null),
@@ -607,11 +617,11 @@ export function planLimitViews(
       );
       percents += 1;
     }
-    if (limit.status === "rejected") {
-      const time = when(
-        limit.resetsAt ??
-          limit.windows.find((item) => item.name === limit.type)?.resetsAt,
-      );
+    const rejectedUntil =
+      limit.resetsAt ??
+      limit.windows.find((item) => item.name === limit.type)?.resetsAt;
+    if (limit.status === "rejected" && !past(rejectedUntil)) {
+      const time = when(rejectedUntil);
       lines.push(
         time === null
           ? t("engines.usage.limitHitNow")

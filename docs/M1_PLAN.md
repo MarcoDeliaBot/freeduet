@@ -6245,7 +6245,7 @@ Claude login or config (no OAuth usage endpoint is called).
 **Source of the field names.** Public descriptions of the CLI's stream (the "Claude Code stream-json event cheatsheet", 16 November 2026,
 CLI 2.1.283) and the one `rate_limit_event` per turn seen in the live timing log of 16 December 2026.
 
-**Not known.** Which fields the maintainer's CLI version sends. `limit_fields` in `engine-timing.log` answers it after one turn; until
+**Not known.** Which fields the maintainer's CLI version sends. `limit_fields` in `engine-timing.log` answers it after one turn; until The unit of `utilization` (a share from 0 to 1, as the public references say) is not confirmed on that CLI either; a value read on a 0 to 100 scale would be dropped as outside 0..1, not shown wrong. A window whose reset time has passed is not shown, so a reading from before a reset never stays on the page as current.
 then the page may show only status words or nothing. The unit of `resetsAt` (seconds, as the existing code reads it) is assumed; a value
 above 1e11 is read as milliseconds.
 

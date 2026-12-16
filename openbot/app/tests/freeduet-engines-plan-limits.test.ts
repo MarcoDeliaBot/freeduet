@@ -24,6 +24,18 @@ const view = (limit: PlanLimit, language = "en") =>
   planLimitViews([limit], names, NOW, translatorFor(language), language, "UTC");
 
 describe("planLimitViews", () => {
+  test("a window that has already reset shows nothing stale", () => {
+    const passed = Date.parse("2026-12-16T05:00:00Z") / 1000;
+    expect(
+      view({
+        ...base,
+        status: "rejected",
+        resetsAt: passed,
+        windows: [{ name: "five_hour", utilization: 0.97, resetsAt: passed }],
+      }),
+    ).toEqual([]);
+  });
+
   test("a window with a share shows the percentage, the reset time and when it was read", () => {
     const [one] = view({
       ...base,
