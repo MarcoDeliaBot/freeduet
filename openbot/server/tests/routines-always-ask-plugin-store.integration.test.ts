@@ -517,8 +517,10 @@ describe("(b) setting up, changing or deleting a routine or a trigger waits for 
       const asked = await pending();
       expect(asked).toHaveLength(1);
       // What the card kept at creation is what the later run reads, not whatever is current then.
+      const card = asked[0];
+      if (!card) throw new Error("no card was made");
       const stored = (
-        asked[0]?.action as unknown as {
+        card.action as unknown as {
           continuation: { threadId: string };
         }
       ).continuation.threadId;
