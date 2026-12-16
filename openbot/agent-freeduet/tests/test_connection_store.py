@@ -280,7 +280,7 @@ def test_the_only_route_that_writes_a_sign_in_is_the_put():
     paths = {(m, r.path) for r in app.routes if "/connections" in getattr(r, "path", "") for m in getattr(r, "methods", ())}
     # D383 (phase 3a) adds the one PUT, on purpose; its own tests are in test_connection_write.py.
     assert paths == {("GET", "/connections/{provider}"), ("DELETE", "/connections/{provider}"), ("PUT", "/connections/{provider}")}
-    assert "connection_store.write" not in (PACKAGE / "app.py").read_text(encoding="utf-8")
+    assert (PACKAGE / "app.py").read_text(encoding="utf-8").count("connection_store.write(") == 1
 
 
 # ── the leak ─────────────────────────────────────────────────────────────────────────────────────
