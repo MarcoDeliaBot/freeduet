@@ -6353,3 +6353,14 @@ Where the design did not match the code: (1) the server process is started with 
 
 Not verified: the Docker image build with `cryptography` (not run here; the package has a prebuilt wheel for Python 3.12 on Linux), the PowerShell tests (`pwsh` is not installed here), Windows file locking (`msvcrt`) and modes, and everything live.
 
+## 318. Phase 3a: the Claude plan sign-in flow, stored, not yet used (D383)
+
+Built 16 December 2026, from `docs/design/connect-your-ai.md` sections 4 to 7, 9 and 12. **Built, not run live.**
+
+**D383.** The sign-in flow is ported from OpenBot (MIT, commit 184dbc82) into `server/src/freeduet/claude-sign-in.ts` and ends with the token handed once to agent-freeduet's `PUT /connections/{provider}`, which writes the phase 2 store. Nothing uses the token yet and there is no button: phase 3b makes it reach `claude -p` and adds the button together, so a person never sees "Connected" while the members still use the CLI's own login.
+
+What was built: three routes (`start`, `finish`, `cancel`) under `/api/freeduet/connections/claude`, with the phase 2 guards; a listener on 127.0.0.1 only, on a random port, one use, 15 minutes, one sign-in at a time (a second start cancels the first); `state` checked before anything is sent; the code exchanged once; only a token that starts `sk-ant-oat01` is kept, so an API key never is; the PUT in agent-freeduet; one audit row for each step (started, signed in, failed with a closed reason, cancelled) with no token, code, state or verifier; the tab's page in plain words. The existing `LEDGER` row for `/api/freeduet/connections/*` already refuses the new paths to a remote session, so none was added. Test-only addresses: `FREEDUET_TEST_CLAUDE_OAUTH_AUTHORIZE_URL` and `..._TOKEN_URL` are read only when `NODE_ENV=test` and `FREEDUET_TEST_CLAUDE_OAUTH=1`, and must be loopback.
+
+Where it differs from upstream or the design: (1) the listener is IPv4 loopback only, as asked (upstream also binds `[::1]`); the redirect still names `localhost`, as Claude's client registered it. (2) The wait is 15 minutes (upstream 10). (3) A pasted code must carry its `state` (upstream accepts a bare code). (4) The token must start `sk-ant-oat01` (upstream `sk-ant-oat`). (5) The `state` is in the authorize URL by necessity, so "in no route answer" holds for every answer except the two URLs of `start`; the verifier, code and token are in none. (6) A tunnel with a live `computer` pairing is allowed, as for the D382 routes (D106); a tunnel without one, a phone, a remote session and a non-administrator are refused. (7) `start` asks the store for its status first, so a person is not sent to Claude when the store is not set up.
+
+Not verified: any flow against Claude itself; a browser that resolves `localhost` to `::1` first; the listener in a container install (the browser cannot reach it, the manual path is the way and the port is a phase 3b matter).

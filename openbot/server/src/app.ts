@@ -101,6 +101,7 @@ import { readVoiceSetting } from "./freeduet/voice";
 import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
 import type { EngineChoices } from "./freeduet/engine-choices";
+import { createClaudeSignInRoutes } from "./freeduet/claude-sign-in-routes";
 import { createConnectionsRoutes } from "./freeduet/connections-routes";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
 import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
@@ -840,7 +841,20 @@ export function createApp(
       auditStore ? auditSink(auditStore) : undefined,
     ),
   );
-  // D382: the encrypted store for a plan sign-in (status and remove only; no route stores one). The same two guards as the Engines page.
+  // D383: the Claude plan sign-in flow (start, finish, cancel), before the status route so "claude" is not read as a provider path.
+  app.route(
+    "/api/freeduet/connections/claude",
+    createClaudeSignInRoutes(
+      requireUser,
+      () => ({
+        environment: process.env,
+        managedAgent: config.managedAgent,
+      }),
+      pairingGate,
+      auditStore ? auditSink(auditStore) : undefined,
+    ),
+  );
+  // D382: the encrypted store for a plan sign-in (status and remove). The same two guards as the Engines page.
   app.route(
     "/api/freeduet/connections",
     createConnectionsRoutes(
