@@ -1296,6 +1296,7 @@ export const ko: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "지시",
   "approvals.view.routine.schedule": "일정",
   "approvals.view.routine.timezone": "시간대",
+  "approvals.view.routine.timezoneUtcDefault": "UTC (시간대 지정 없음)",
   "approvals.view.routine.channel": "채널",
   "approvals.view.routine.enabled": "켜짐",
   "approvals.view.routine.kind": "종류",

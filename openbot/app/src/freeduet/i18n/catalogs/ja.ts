@@ -1327,6 +1327,7 @@ export const ja: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "指示",
   "approvals.view.routine.schedule": "スケジュール",
   "approvals.view.routine.timezone": "タイムゾーン",
+  "approvals.view.routine.timezoneUtcDefault": "UTC(タイムゾーン指定なし)",
   "approvals.view.routine.channel": "チャンネル",
   "approvals.view.routine.enabled": "オン",
   "approvals.view.routine.kind": "種類",

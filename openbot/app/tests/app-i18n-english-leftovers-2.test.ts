@@ -4,10 +4,10 @@ import {
   detailWord,
   workingRow,
 } from "@/components/shell/activity-screen";
-import { describeApproval } from "@/lib/approval-view";
 import { readableEngineName } from "@/freeduet/engines-text";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator } from "@/freeduet/i18n/translate";
+import { describeApproval } from "@/lib/approval-view";
 import type { ActivityItem } from "@/lib/bot-lifecycle/queries";
 import { readToolName } from "@/lib/plugins/tool-name";
 
@@ -150,4 +150,24 @@ test("Rex's Engines page tool has a step line in Italian and in English", () => 
     "Leggo la pagina Motori",
   );
   expect(readToolName("engines_overview").label).toBe("Read the Engines page");
+});
+
+test("D376: a create_routine card with no time zone says UTC; with one it is unchanged; update_routine with none adds no row", () => {
+  const rows = (args: Record<string, unknown>, tool: string) =>
+    describeApproval(routineCard(args, tool), "it", ITALIAN).fields.filter(
+      (field) => field.label === "Fuso orario",
+    );
+  const base = { instruction: "x", cron: "0 9 * * *" };
+  expect(rows(base, "create_routine")).toEqual([
+    { label: "Fuso orario", value: "UTC (nessun fuso indicato)" },
+  ]);
+  expect(rows({ ...base, timezone: "Europe/Rome" }, "create_routine")).toEqual([
+    { label: "Fuso orario", value: "Europe/Rome" },
+  ]);
+  expect(rows(base, "update_routine")).toEqual([]);
+  expect(
+    describeApproval(routineCard(base)).fields.find(
+      (f) => f.label === "Time zone",
+    )?.value,
+  ).toBe("UTC (no time zone given)");
 });

@@ -468,10 +468,16 @@ function describeRoutineFields(
   args: Record<string, unknown>,
   language: ApprovalLanguage,
   t: ViewWords,
+  tool = "",
 ): ApprovalView["fields"] {
   const fields: ApprovalView["fields"] = [];
   for (const [key, label] of ROUTINE_FIELDS) {
-    const shown = display(args[key]);
+    // D376: the server makes a new routine with no time zone in UTC (routines/store.ts), so the card says so. Only
+    // `create_routine`: an update with no time zone keeps the one the routine has.
+    const shown =
+      key === "timezone" && tool === "create_routine" && !display(args[key])
+        ? t("approvals.view.routine.timezoneUtcDefault")
+        : display(args[key]);
     // A simple schedule is said in words; any other keeps the cron line as written (Details holds it too).
     const value =
       key === "cron" && shown
@@ -528,7 +534,12 @@ export function describeApproval(
     !Array.isArray(args)
   ) {
     fields.push(
-      ...describeRoutineFields(args as Record<string, unknown>, language, t),
+      ...describeRoutineFields(
+        args as Record<string, unknown>,
+        language,
+        t,
+        name,
+      ),
     );
   } else if (args && typeof args === "object" && !Array.isArray(args)) {
     const entries = Object.entries(args as Record<string, unknown>);

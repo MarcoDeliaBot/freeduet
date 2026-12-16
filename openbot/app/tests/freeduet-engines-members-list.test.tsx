@@ -30,6 +30,7 @@ import type {
   MemberSummary,
   OrderBreakKind,
 } from "@/freeduet/engines-text";
+import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import { chipOf, moveChip } from "./engines-order-helper";
 import { settleReactWork } from "./settle-react-work";
 
@@ -761,4 +762,54 @@ test("a box that went stale (the chain changed in another tab) is dropped, and s
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
+});
+
+test("D376: in Italian the per-member order list names local models and the llama.cpp card by their card titles, not ids", async () => {
+  const extra = [
+    { id: "local-models", name: "local-models", kind: "openai-compatible" },
+    {
+      id: "llamacpp-member",
+      name: "llamacpp-member",
+      kind: "openai-compatible",
+    },
+  ].map((engine) => ({
+    ...engine,
+    kind: "openai-compatible" as const,
+    state: "ready" as const,
+    until: null,
+    refusal: null,
+  }));
+  ENGINES.push(...extra);
+  members[0] = member("freeduet", [
+    "claude-code",
+    "local-models",
+    "llamacpp-member",
+  ]);
+  try {
+    const view = render(
+      <AppLanguageValue language="it">
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
+        >
+          <Page />
+        </QueryClientProvider>
+      </AppLanguageValue>,
+    );
+    await waitFor(() => {
+      expect(
+        view.container.querySelector('[data-member="freeduet"]'),
+      ).not.toBeNull();
+    });
+    const text =
+      view.container.querySelector('[data-member="freeduet"]')?.textContent ??
+      "";
+    expect(text).toContain("Modelli locali");
+    expect(text).toContain("llama.cpp server");
+    expect(text).not.toContain("local-models");
+    expect(text).not.toContain("llamacpp-member");
+  } finally {
+    ENGINES.length -= extra.length;
+  }
 });

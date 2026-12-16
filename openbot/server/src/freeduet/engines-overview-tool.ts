@@ -86,6 +86,19 @@ const scrub = (text: string) =>
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, "[removed]")
     .replace(/\S+@\S+/g, "[removed]");
 
+/**
+ * What the Engines page calls an engine row (D376; app/src/freeduet/engines-text.ts, `readableEngineName`): a member or assistant
+ * route of a card (`openrouter-member`, `llamacpp-assist`) takes the card's title, the local models' row is "Local models", and
+ * any other engine keeps the server's name (scrubbed). The id stands in only when the server sent no name.
+ */
+export function engineTitle(id: string, serverName: string): string {
+  if (id === "local-models") return "Local models";
+  const card = /^(.+)-(member|assist)$/.exec(id)?.[1];
+  return card !== undefined && Object.hasOwn(PROVIDER_NAMES, card)
+    ? PROVIDER_NAMES[card as ProviderId]
+    : scrub(serverName);
+}
+
 const parameters = z.object({}).strict();
 
 export type EnginesOverviewDependencies = {
@@ -154,7 +167,7 @@ export async function enginesOverview(
     state: "unreadable" as const,
   };
   const names = new Map(
-    agent.reading.engines.map((e) => [e.id, scrub(e.name)]),
+    agent.reading.engines.map((e) => [e.id, engineTitle(e.id, e.name)]),
   );
   const [cards, usage] = await Promise.all([
     readProviders(reach),
@@ -164,7 +177,7 @@ export async function enginesOverview(
     source:
       "the Engines page, read now; read only, nothing here can be changed from this tool",
     engines: agent.reading.engines.map((engine) => ({
-      name: scrub(engine.name),
+      name: engineTitle(engine.id, engine.name),
       kind: engine.kind,
       state: engine.state,
       ...(engine.until ? { limited_until: engine.until } : {}),

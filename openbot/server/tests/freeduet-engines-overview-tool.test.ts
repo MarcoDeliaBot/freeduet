@@ -276,6 +276,52 @@ describe("what the tool returns", () => {
     expect(out).not.toMatch(/api_key|base_url|baseUrl/);
   });
 
+  test("D376: chain entries are the card titles the page shows, not engine ids, and no key or address comes with them", async () => {
+    const reach = reachWith((path) => {
+      const body = agentAnswer(path) as {
+        engines?: Record<string, unknown>[];
+        members?: { chain: string[] }[];
+      };
+      if (path === "/engines" && body.engines && body.members) {
+        for (const id of [
+          "openrouter-member",
+          "local-models",
+          "llamacpp-member",
+          "mystery-engine",
+        ])
+          body.engines.push({
+            id,
+            label: id === "mystery-engine" ? "Mystery" : id,
+            kind: "openai-compatible",
+            state: "ready",
+            api_key: KEY,
+            base_url: SECRET_URL,
+          });
+        body.members[0].chain = [
+          "claude",
+          "openrouter-member",
+          "local-models",
+          "llamacpp-member",
+          "mystery-engine",
+        ];
+      }
+      return body;
+    });
+    const out = String(await (await rexTool(reach))?.execute({}));
+    const parsed = JSON.parse(out);
+    expect(parsed.members[0].chain).toEqual([
+      "Claude Code",
+      "OpenRouter",
+      "Local models",
+      "llama.cpp server",
+      "Mystery",
+    ]);
+    for (const id of ["openrouter-member", "local-models", "llamacpp-member"])
+      expect(out).not.toContain(id);
+    for (const marker of [KEY, "pw-marker-33", "internal.example"])
+      expect(out).not.toContain(marker);
+  });
+
   test("a name that is an address is not passed on", async () => {
     const reach = reachWith((path) => {
       const body = agentAnswer(path) as { engines?: { label: string }[] };

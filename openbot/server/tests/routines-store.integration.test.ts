@@ -630,6 +630,90 @@ describe("a routine asked for here (D373)", () => {
     expect(made.channelId).toBe(b.id);
   });
 
+  describe("D376: a channel NAME as channelId", () => {
+    async function named(id: string, name: string) {
+      await database.update(channels).set({ name }).where(eq(channels.id, id));
+    }
+    const refusal = async (
+      owner: { id: string },
+      agentId: string,
+      channelId: string,
+    ) =>
+      store
+        .create({
+          ownerUserId: owner.id,
+          agentId,
+          instruction: "Drink water.",
+          cron: DAILY,
+          channelId,
+        })
+        .then(
+          () => null,
+          (error: unknown) => error,
+        );
+
+    test("a name only one shared channel has resolves to that channel", async () => {
+      const { owner, agentId, a, b } = await threeChannels();
+      await named(a.id, "Household");
+      await named(b.id, "Work");
+      const made = await store.create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        channelId: "Work",
+      });
+      expect(made.channelId).toBe(b.id);
+    });
+
+    test("a name two shared channels have is refused, and nothing is created", async () => {
+      const { owner, agentId, a, b, c } = await threeChannels();
+      await named(a.id, "Same");
+      await named(b.id, "Same");
+      await named(c.id, "Other");
+      const failure = await refusal(owner, agentId, "Same");
+      expect(failure).toBeInstanceOf(RoutineRefusedError);
+      expect((failure as Error).message).toContain("(made ");
+      expect(await store.listFor(owner.id)).toHaveLength(0);
+    });
+
+    test("the exact '(made ...)' label the refusal showed picks that one of two duplicates", async () => {
+      const { owner, agentId, a, b, c } = await threeChannels();
+      await named(a.id, "Same");
+      await named(b.id, "Same");
+      await named(c.id, "Other");
+      const day = new Date("2026-12-01T08:00:00Z");
+      await database
+        .update(channels)
+        .set({ createdAt: day })
+        .where(eq(channels.id, a.id));
+      const made = await store.create({
+        ownerUserId: owner.id,
+        agentId,
+        instruction: "Drink water.",
+        cron: DAILY,
+        channelId: "Same (made 2026-12-01 08:00:00 UTC)",
+      });
+      expect(made.channelId).toBe(a.id);
+    });
+
+    test("the name of a channel the Bot is not in, or that is another person's, is refused", async () => {
+      const { owner, agentId } = await threeChannels();
+      const otherAgent = await createAgent(owner, "Other Bot");
+      const without = await createChannel(owner, [otherAgent]);
+      await named(without.id, "Without the Bot");
+      const stranger = await createUser();
+      const strangerAgent = await createAgent(stranger);
+      const theirs = await createChannel(stranger, [strangerAgent]);
+      await named(theirs.id, "Theirs");
+      for (const asked of ["Without the Bot", "Theirs", "No such name"]) {
+        const failure = await refusal(owner, agentId, asked);
+        expect(failure).toBeInstanceOf(RoutineRefusedError);
+      }
+      expect(await store.listFor(owner.id)).toHaveLength(0);
+    });
+  });
+
   test("an unknown thread falls back to the old rule and its refusal has no raw id", async () => {
     const { owner, agentId } = await threeChannels();
     const failure = await store
