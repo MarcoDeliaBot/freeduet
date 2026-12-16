@@ -4660,5 +4660,24 @@ export const tr: Catalog<typeof EN> = {
     "Yeniden başlatıldı. Maliyetini bildirmeyen turlar sayılmaz: sağlayıcının kendi kullanım sayfasına bakın.",
   "engines.providers.refusal.cap_replace":
     "Ücretli motorlarınız tek bir aylık limiti paylaşır ve bu kayıt onu değiştirir. Değiştirmek için kutuyu işaretleyin. Hiçbir şey kaydedilmedi.",
+  // D379: ayarlar sayfasındaki Sürüm bölümü.
+  "updates.title": "Sürüm",
+  "updates.lead":
+    "FreeDuet yeni bir sürümü yalnızca düğmeye bastığınızda arar. Hiçbir şeyi güncellemez.",
+  "updates.check": "Güncellemeleri denetle",
+  "updates.checking": "Denetleniyor…",
+  "updates.same": "En yeni sürümü kullanıyorsunuz ({version}).",
+  "updates.newer": "Daha yeni bir sürüm çıktı: {latest} (sizde {current} var).",
+  "updates.unknown":
+    "En yeni sürüm {latest}. Bu kopya hangi sürüm olduğunu söylemiyor.",
+  "updates.command":
+    "Güncellemek için bu komutu kopyalayın ve FreeDuet'in çalıştığı bilgisayarda bir terminalde çalıştırın. Önce FreeDuet'i kendiliğinden yeniden başlatan her şeyi durdurun.",
+  "updates.failed": "Denetleme çalışmadı. Yeniden deneyin.",
+  "updates.reason.offline":
+    "Bu bilgisayardan GitHub'a ulaşılamıyor. Daha sonra yeniden deneyin.",
+  "updates.reason.github_error":
+    "GitHub beklendiği gibi yanıt vermedi. Daha sonra yeniden deneyin.",
+  "updates.reason.bad_answer":
+    "GitHub'ın yanıtı FreeDuet'in tanıdığı bir sürümü göstermiyor. Hiçbir şey değiştirilmedi.",
   // D286-engines-end
 };

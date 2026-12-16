@@ -314,6 +314,8 @@ export const LEDGER: readonly LedgerEntry[] = [
   ),
   ...refused("admin", "ALL /api/admin/*"),
   ...refused("engines", "ALL /api/freeduet/engines/*"),
+  // D379: "Check for updates" is an administrator's button at the computer; a phone session does not press it.
+  ...refused("updates", "ALL /api/freeduet/updates/*"),
   // D162: the build label is read-only and holds no secret, so a phone session sees it too.
   ...allowed("build", "GET /api/freeduet/build"),
   ...refused("build", "ALL /api/freeduet/build/*"),

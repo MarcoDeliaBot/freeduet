@@ -4791,5 +4791,25 @@ export const it: Catalog<typeof EN> = {
     "Ripartito. I turni che non hanno dichiarato il costo non sono contati: controlla la pagina di utilizzo del fornitore.",
   "engines.providers.refusal.cap_replace":
     "I tuoi motori a pagamento condividono un solo limite mensile e questo salvataggio lo cambierebbe. Spunta la casella per sostituirlo. Non è stato salvato nulla.",
+  // D379: la sezione Versione della pagina di configurazione.
+  "updates.title": "Versione",
+  "updates.lead":
+    "FreeDuet cerca una versione più recente solo quando premi il pulsante. Non aggiorna nulla.",
+  "updates.check": "Controlla aggiornamenti",
+  "updates.checking": "Controllo in corso…",
+  "updates.same": "Hai la versione più recente ({version}).",
+  "updates.newer":
+    "È uscita una versione più recente: {latest} (tu hai {current}).",
+  "updates.unknown":
+    "La versione più recente è {latest}. Questa copia non dice quale versione è.",
+  "updates.command":
+    "Per aggiornare, copia questo comando ed eseguilo in un terminale sul computer dove gira FreeDuet. Prima ferma tutto ciò che riavvia FreeDuet da solo.",
+  "updates.failed": "Il controllo non è riuscito. Riprova.",
+  "updates.reason.offline":
+    "Da questo computer non riesco a raggiungere GitHub. Riprova più tardi.",
+  "updates.reason.github_error":
+    "GitHub non ha risposto come previsto. Riprova più tardi.",
+  "updates.reason.bad_answer":
+    "La risposta di GitHub non indica una versione che FreeDuet conosce. Non è cambiato nulla.",
   // D286-engines-end
 };

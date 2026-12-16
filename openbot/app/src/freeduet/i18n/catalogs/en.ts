@@ -4587,6 +4587,25 @@ export const EN = {
     "Started again. The turns that did not report their cost are not counted: check the provider's own usage page.",
   "engines.providers.refusal.cap_replace":
     "Your paid engines share one monthly limit, and this Save would change it. Tick the box to replace it. Nothing was saved.",
+  // D379: the Version section of the Configuration page.
+  "updates.title": "Version",
+  "updates.lead":
+    "FreeDuet looks for a newer version only when you press the button. It updates nothing.",
+  "updates.check": "Check for updates",
+  "updates.checking": "Checking…",
+  "updates.same": "You have the newest version ({version}).",
+  "updates.newer": "A newer version is out: {latest} (you have {current}).",
+  "updates.unknown":
+    "The newest version is {latest}. This copy does not say which version it is.",
+  "updates.command":
+    "To update, copy this command and run it in a terminal on the computer where FreeDuet runs. First stop anything that restarts FreeDuet by itself.",
+  "updates.failed": "The check did not work. Try again.",
+  "updates.reason.offline":
+    "Could not reach GitHub from this computer. Try again later.",
+  "updates.reason.github_error":
+    "GitHub did not answer as expected. Try again later.",
+  "updates.reason.bad_answer":
+    "GitHub's answer does not name a version FreeDuet knows. Nothing was changed.",
   // D286-engines-end
 } satisfies Entries;
 

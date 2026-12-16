@@ -4649,5 +4649,24 @@ export const ko: Catalog<typeof EN> = {
     "다시 시작했습니다. 비용을 보고하지 않은 턴은 집계되지 않습니다. 제공업체의 사용량 페이지를 확인하세요.",
   "engines.providers.refusal.cap_replace":
     "유료 엔진은 월 한도 하나를 함께 사용하며, 이번 저장은 그것을 바꿉니다. 바꾸려면 상자를 선택하세요. 아무것도 저장되지 않았습니다.",
+  // D379: 설정 페이지의 버전 항목.
+  "updates.title": "버전",
+  "updates.lead":
+    "FreeDuet은 버튼을 누를 때만 새 버전을 확인합니다. 아무것도 업데이트하지 않습니다.",
+  "updates.check": "업데이트 확인",
+  "updates.checking": "확인하는 중…",
+  "updates.same": "최신 버전을 사용 중입니다({version}).",
+  "updates.newer": "새 버전이 나왔습니다: {latest} (현재 {current}).",
+  "updates.unknown":
+    "최신 버전은 {latest}입니다. 이 사본은 자신의 버전을 알려 주지 않습니다.",
+  "updates.command":
+    "업데이트하려면 이 명령을 복사해서 FreeDuet이 실행 중인 컴퓨터의 터미널에서 실행하세요. 먼저 FreeDuet을 스스로 다시 시작하는 것들을 멈추세요.",
+  "updates.failed": "확인하지 못했습니다. 다시 시도하세요.",
+  "updates.reason.offline":
+    "이 컴퓨터에서 GitHub에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+  "updates.reason.github_error":
+    "GitHub이 예상대로 응답하지 않았습니다. 나중에 다시 시도하세요.",
+  "updates.reason.bad_answer":
+    "GitHub의 응답이 FreeDuet이 아는 버전을 가리키지 않습니다. 아무것도 바뀌지 않았습니다.",
   // D286-engines-end
 };

@@ -4862,5 +4862,26 @@ export const de: Catalog<typeof EN> = {
     "Wieder gestartet. Durchläufe, die ihre Kosten nicht gemeldet haben, werden nicht gezählt: Prüfe die Nutzungsseite des Anbieters.",
   "engines.providers.refusal.cap_replace":
     "Deine kostenpflichtigen Engines teilen sich ein Monatslimit, und dieses Speichern würde es ändern. Setze den Haken, um es zu ersetzen. Es wurde nichts gespeichert.",
+  // D379: der Abschnitt Version auf der Einstellungsseite.
+  "updates.title": "Version",
+  "updates.lead":
+    "FreeDuet sucht nur dann nach einer neueren Version, wenn Sie die Taste drücken. Es aktualisiert nichts.",
+  "updates.check": "Nach Updates suchen",
+  "updates.checking": "Wird geprüft…",
+  "updates.same": "Sie haben die neueste Version ({version}).",
+  "updates.newer":
+    "Eine neuere Version ist da: {latest} (Sie haben {current}).",
+  "updates.unknown":
+    "Die neueste Version ist {latest}. Diese Kopie gibt nicht an, welche Version sie ist.",
+  "updates.command":
+    "Zum Aktualisieren kopieren Sie diesen Befehl und führen ihn in einem Terminal auf dem Computer aus, auf dem FreeDuet läuft. Vorher beenden Sie alles, was FreeDuet selbstständig neu startet.",
+  "updates.failed":
+    "Die Prüfung hat nicht funktioniert. Versuchen Sie es erneut.",
+  "updates.reason.offline":
+    "Von diesem Computer aus ist GitHub nicht erreichbar. Versuchen Sie es später erneut.",
+  "updates.reason.github_error":
+    "GitHub hat nicht wie erwartet geantwortet. Versuchen Sie es später erneut.",
+  "updates.reason.bad_answer":
+    "Die Antwort von GitHub nennt keine Version, die FreeDuet kennt. Es wurde nichts geändert.",
   // D286-engines-end
 };
