@@ -61,7 +61,7 @@ def candidates_from(messages: list[dict]) -> list[str]:
 class RepeatFilter:
     def __init__(self, candidates: list[str]):
         self._candidates = [c.strip() for c in candidates if c and len(c.strip()) >= MIN_REPEAT]
-        self._state = "idle" if self._candidates else "done"  # idle: no text yet; holding: deciding; done: pass through
+        self._state = "idle" if self._candidates else "pass"  # idle: no text yet; holding: deciding; tail: rest of the first message; pass: unchanged
         self._start: dict | None = None  # a text message start not yet sent
         self._buffer = ""
         self._open_id: str | None = None
@@ -86,7 +86,7 @@ class RepeatFilter:
             used, status = _match(body, candidate)
             if status == "open" and not final:
                 return None
-            if status == "diverged" and used < len(body) and not (body[used - 1 : used].isspace() or body[used].isspace()):
+            if status != "open" and used < len(body) and not (body[used - 1 : used].isspace() or body[used].isspace()):
                 used = max((i + 1 for i, ch in enumerate(body[:used]) if ch.isspace()), default=0)  # stopped inside a word: keep it whole
             best = max(best, used)
         if best < MIN_REPEAT:
@@ -97,7 +97,7 @@ class RepeatFilter:
         text = self._decide(final)
         if text is None:
             return
-        self._state = "done"
+        self._state = "tail"  # decided; the rest of this first message follows, then everything passes through
         self._buffer = ""
         if text:
             self._emit_start(out)
@@ -106,16 +106,17 @@ class RepeatFilter:
     def feed(self, event: dict) -> list[dict]:
         kind = event["type"]
         out: list[dict] = []
-        if self._state == "done":
-            if kind == "TEXT_MESSAGE_START":
-                self._start, self._open_id = event, event.get("messageId")
-                return []
-            if kind == "TEXT_MESSAGE_CONTENT" and self._start is not None:
+        if self._state == "pass":
+            return [event]
+        if self._state == "tail":
+            if kind == "TEXT_MESSAGE_CONTENT":
                 self._emit_start(out)
+                return [*out, event]
+            self._state = "pass"
             if kind == "TEXT_MESSAGE_END" and self._start is not None:
-                self._start = None  # the whole message was a repeat: no empty message
+                self._start = None  # the whole first message was a repeat: no empty message
                 return []
-            return [*out, event]
+            return [event]
         if kind == "TEXT_MESSAGE_START" and self._state == "idle":
             self._state, self._start, self._open_id, self._buffer = "holding", event, event.get("messageId"), ""
             return []
@@ -125,9 +126,11 @@ class RepeatFilter:
                 self._settle(out, final=False)
                 return out
             self._settle(out, final=True)  # the message ended, or another event came: decide with what is held
-            if kind == "TEXT_MESSAGE_END" and self._start is not None:
-                self._start = None
-                return out
+            if kind == "TEXT_MESSAGE_END":
+                self._state = "pass"
+                if self._start is not None:
+                    self._start = None
+                    return out
         return [*out, event]
 
     def flush(self) -> list[dict]:

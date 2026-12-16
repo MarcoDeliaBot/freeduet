@@ -103,3 +103,32 @@ def test_the_helper_passes_tool_events_and_a_short_match_through():
 def test_the_helper_drops_a_repeat_split_over_many_small_deltas():
     out = feed_all(repeat_filter.RepeatFilter([EARLIER]), list(EARLIER + " New.") )
     assert said(out) == " New."
+
+
+# ── D384 review: nothing to compare, only the first message, a match that ends inside a word ───────
+
+
+def test_a_filter_with_nothing_to_compare_changes_no_event():
+    filt = repeat_filter.RepeatFilter([])
+    events = [
+        {"type": "TEXT_MESSAGE_START", "messageId": "a"}, {"type": "TEXT_MESSAGE_END", "messageId": "a"},
+        {"type": "TEXT_MESSAGE_START", "messageId": "b"}, {"type": "STEP_STARTED", "stepName": "x"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "b", "delta": "Hi"}, {"type": "TEXT_MESSAGE_END", "messageId": "b"},
+    ]
+    assert [filt.feed(e) for e in events] == [[e] for e in events] and filt.flush() == []
+
+
+def test_only_the_first_message_of_a_continuation_is_held_or_dropped():
+    filt = repeat_filter.RepeatFilter([EARLIER])
+    first = feed_all(filt, [EARLIER])
+    assert first == []
+    later = [{"type": "TEXT_MESSAGE_START", "messageId": "n"}, {"type": "TEXT_MESSAGE_END", "messageId": "n"},
+             {"type": "TEXT_MESSAGE_START", "messageId": "o"}, {"type": "TEXT_MESSAGE_CONTENT", "messageId": "o", "delta": EARLIER},
+             {"type": "TEXT_MESSAGE_END", "messageId": "o"}]
+    assert [e for ev in later for e in filt.feed(ev)] == later
+
+
+def test_a_match_that_ends_inside_a_word_keeps_the_whole_word():
+    candidate = "Here is the answer for the whole world"
+    out = feed_all(repeat_filter.RepeatFilter([candidate]), [candidate + "wide view"])
+    assert said(out) == "worldwide view"
