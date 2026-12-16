@@ -2961,6 +2961,16 @@ export const fr: Catalog<typeof EN> = {
     "Aucun moteur n'est retenu par une limite pour le moment.",
   "engines.usage.limitNote":
     "Un pourcentage de la limite hebdomadaire de ton forfait n'est pas affiché : l'abonnement ne le communique pas à FreeDuet. Un moteur ne le signale que lorsqu'il a atteint une limite, avec l'heure à laquelle il est attendu de nouveau.",
+  "engines.usage.limitFive":
+    "5 dernières heures : {percent}, se réinitialise à {time}",
+  "engines.usage.limitFiveNoTime": "5 dernières heures : {percent}",
+  "engines.usage.limitWeek": "Semaine : {percent}, se réinitialise à {time}",
+  "engines.usage.limitWeekNoTime": "Semaine : {percent}",
+  "engines.usage.limitSeen": "lu à {time}",
+  "engines.usage.limitOk": "dans les limites",
+  "engines.usage.limitWarn": "proche de la limite",
+  "engines.usage.limitHit": "limite atteinte jusqu'à {time}",
+  "engines.usage.limitHitNow": "limite atteinte",
   "engines.usage.range": "du {from} au {to}, jours UTC",
   "engines.usage.splitBy": "Répartir par",
   "engines.usage.measure": "Mesure",

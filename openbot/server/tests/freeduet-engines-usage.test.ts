@@ -300,4 +300,57 @@ describe("readUsage", () => {
       daily: [],
     });
   });
+
+  test("D375: the plan's windows are kept as short words, shares from 0 to 1 and reset times; anything else is dropped", async () => {
+    const reply = stubAgent(() =>
+      Response.json({
+        rows: [],
+        engines: [],
+        limits: [
+          {
+            engine: "claude-code",
+            seen_at: 1794700000,
+            status: "allowed",
+            type: "five_hour",
+            utilization: 0.09,
+            using_overage: false,
+            text: "a message the person wrote",
+            windows: [
+              {
+                name: "five_hour",
+                utilization: 0.09,
+                resets_at: 1794722400,
+                note: "x",
+              },
+              { name: "seven_day", utilization: 15, resets_at: "soon" },
+              { name: "Bad Name", utilization: 0.5 },
+            ],
+          },
+          { engine: "", status: "allowed" },
+          "nope",
+        ],
+      }),
+    );
+    const usage = await readUsage(reachTo(reply.url));
+    expect(usage.limits).toEqual([
+      {
+        engine: "claude-code",
+        seenAt: 1794700000,
+        status: "allowed",
+        type: "five_hour",
+        utilization: 0.09,
+        resetsAt: null,
+        usingOverage: false,
+        windows: [
+          { name: "five_hour", utilization: 0.09, resetsAt: 1794722400 },
+        ],
+      },
+    ]);
+    expect(JSON.stringify(usage)).not.toContain("a message the person wrote");
+  });
+
+  test("D375: an agent that sends no limits gives an empty list", async () => {
+    const older = stubAgent(() => Response.json({ rows: [], engines: [] }));
+    expect((await readUsage(reachTo(older.url))).limits).toEqual([]);
+  });
 });

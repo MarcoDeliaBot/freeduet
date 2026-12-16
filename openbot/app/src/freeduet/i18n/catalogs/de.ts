@@ -2910,6 +2910,16 @@ export const de: Catalog<typeof EN> = {
     "Im Moment wird keine Engine durch ein Limit zurückgehalten.",
   "engines.usage.limitNote":
     "Ein Prozentsatz des Wochenlimits deines Tarifs wird nicht angezeigt: Das Abonnement meldet ihn nicht an FreeDuet. Eine Engine sagt es nur, wenn sie ein Limit erreicht hat, zusammen mit der Zeit, zu der sie zurückerwartet wird.",
+  "engines.usage.limitFive":
+    "Letzte 5 Stunden: {percent}, wird zurückgesetzt um {time}",
+  "engines.usage.limitFiveNoTime": "Letzte 5 Stunden: {percent}",
+  "engines.usage.limitWeek": "Woche: {percent}, wird zurückgesetzt um {time}",
+  "engines.usage.limitWeekNoTime": "Woche: {percent}",
+  "engines.usage.limitSeen": "gelesen um {time}",
+  "engines.usage.limitOk": "innerhalb der Limits",
+  "engines.usage.limitWarn": "nahe am Limit",
+  "engines.usage.limitHit": "Limit erreicht bis {time}",
+  "engines.usage.limitHitNow": "Limit erreicht",
   "engines.usage.range": "{from} bis {to}, UTC-Tage",
   "engines.usage.splitBy": "Aufteilen nach",
   "engines.usage.measure": "Messgröße",

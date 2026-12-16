@@ -2812,6 +2812,16 @@ export const tr: Catalog<typeof EN> = {
     "Şu an hiçbir motor bir sınır yüzünden bekletilmiyor.",
   "engines.usage.limitNote":
     "Planının haftalık sınırının yüzdesi gösterilmez: abonelik bunu FreeDuet'e bildirmez. Bir motor bunu yalnızca bir sınıra ulaştığında, geri dönmesi beklenen saatle birlikte söyler.",
+  "engines.usage.limitFive":
+    "Son 5 saat: {percent}, {time} saatinde sıfırlanır",
+  "engines.usage.limitFiveNoTime": "Son 5 saat: {percent}",
+  "engines.usage.limitWeek": "Hafta: {percent}, {time} saatinde sıfırlanır",
+  "engines.usage.limitWeekNoTime": "Hafta: {percent}",
+  "engines.usage.limitSeen": "{time} saatinde okundu",
+  "engines.usage.limitOk": "sınırlar içinde",
+  "engines.usage.limitWarn": "sınıra yakın",
+  "engines.usage.limitHit": "sınıra ulaşıldı, {time} saatine kadar",
+  "engines.usage.limitHitNow": "sınıra ulaşıldı",
   "engines.usage.range": "{from} – {to}, UTC günleri",
   "engines.usage.splitBy": "Ayır",
   "engines.usage.measure": "Ölçü",

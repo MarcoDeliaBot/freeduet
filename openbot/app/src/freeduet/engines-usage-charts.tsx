@@ -2,26 +2,28 @@ import { Component, type ReactNode, useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
 import { SERIES_COLOURS } from "@/components/gallery/palette";
 import { type EngineSummary, engineStateText } from "./engines-text";
-import { englishT, type T, useAppLanguage, useT } from "./i18n/provider";
 import {
-  breakdownLabels,
   type Breakdown,
+  breakdownLabels,
   compactTokens,
   dayLabel,
-  metricLabels,
   type Metric,
+  metricLabels,
   metricText,
   niceMax,
+  type PlanLimit,
   percentText,
+  planLimitViews,
   REST_KEY,
   type TokenDay,
   type UsageView,
   usageView,
 } from "./engines-tokens-text";
+import { englishT, type T, useAppLanguage, useT } from "./i18n/provider";
 
 /**
  * D134: the usage charts of the Tokens section. A card for the engines that are held back by a limit (read from the same engine
- * state the cards above show; no percentage of a weekly limit is drawn, because the subscription does not report one), a card
+ * state the cards above show; D375: a percentage of the five-hour or weekly window is drawn only when the engine's own stream reported one), a card
  * with a toggle between "By source" and "By member", one stacked bar with its legend, and seven stacked days. Plain SVG, no
  * library. Every number is also in text: the legend, the table for screen readers and each segment's title. A colour is never the
  * only way to tell two parts apart.
@@ -55,9 +57,23 @@ export function heldEngines(
     }));
 }
 
-function LimitCard({ engines }: { engines: EngineSummary[] }) {
+function LimitCard({
+  engines,
+  limits,
+}: {
+  engines: EngineSummary[];
+  limits?: PlanLimit[];
+}) {
   const { t, language } = useAppLanguage();
   const held = heldEngines(engines, new Date(), t, language);
+  const plan = planLimitViews(
+    limits,
+    (id) => engines.find((engine) => engine.id === id)?.name ?? id,
+    new Date(),
+    t,
+    language,
+  );
+  const shown = plan.some((view) => view.percents > 0);
   return (
     <DuetCard className="mt-4">
       <section
@@ -68,8 +84,29 @@ function LimitCard({ engines }: { engines: EngineSummary[] }) {
         <h3 className="font-semibold text-sm">
           {t("engines.usage.limitTitle")}
         </h3>
+        {plan.length > 0 ? (
+          <ul className="mt-2 space-y-1 text-sm" data-testid="usage-plan">
+            {plan.map((view) => (
+              <li data-testid="usage-plan-engine" key={view.engine}>
+                <span className="font-medium">{view.engine}</span>
+                {view.lines.map((line) => (
+                  <span className="block" key={line}>
+                    {line}
+                  </span>
+                ))}
+                {view.seen ? (
+                  <span className="type-label block text-duet-ink-2">
+                    {view.seen}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {held.length === 0 ? (
-          <p className="mt-2 text-sm">{t("engines.usage.limitNone")}</p>
+          plan.length === 0 ? (
+            <p className="mt-2 text-sm">{t("engines.usage.limitNone")}</p>
+          ) : null
         ) : (
           <ul className="mt-2 space-y-1 text-sm">
             {held.map((item) => (
@@ -79,9 +116,11 @@ function LimitCard({ engines }: { engines: EngineSummary[] }) {
             ))}
           </ul>
         )}
-        <p className="type-label mt-2 text-duet-ink-2">
-          {t("engines.usage.limitNote")}
-        </p>
+        {shown ? null : (
+          <p className="type-label mt-2 text-duet-ink-2">
+            {t("engines.usage.limitNote")}
+          </p>
+        )}
       </section>
     </DuetCard>
   );
@@ -341,6 +380,7 @@ class ChartsBoundary extends Component<
 export function UsageCharts(props: {
   daily: TokenDay[];
   engines: EngineSummary[];
+  limits?: PlanLimit[];
   memberName: (id: string | null) => string;
 }) {
   return (
@@ -353,22 +393,25 @@ export function UsageCharts(props: {
 function UsageChartsInner({
   daily,
   engines,
+  limits,
   memberName,
 }: {
   daily: TokenDay[];
   engines: EngineSummary[];
+  limits?: PlanLimit[];
   memberName: (id: string | null) => string;
 }) {
   const { t, language } = useAppLanguage();
   const [breakdown, setBreakdown] = useState<Breakdown>("source");
   const [metric, setMetric] = useState<Metric>("tokens");
   const view = usageView(daily, breakdown, metric, (id) => memberName(id), t);
-  if (daily.length === 0) return <LimitCard engines={engines} />;
+  if (daily.length === 0)
+    return <LimitCard engines={engines} limits={limits} />;
   const first = daily[0]?.day;
   const last = daily[daily.length - 1]?.day;
   return (
     <>
-      <LimitCard engines={engines} />
+      <LimitCard engines={engines} limits={limits} />
       <DuetCard className="mt-4">
         <section
           aria-label={t("engines.usage.title")}

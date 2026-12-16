@@ -1,6 +1,6 @@
 """D366. One line per Claude Code attempt saying when each thing happened, so a silent engine can be explained later.
 
-The line holds ids, whole numbers, seconds and fixed labels (stream_json.StreamParser.timing): never a message, a tool's input or
+The line holds ids, whole numbers, seconds and fixed labels (stream_json.StreamParser.timing; D375: also `limit_fields`, the NAMES of the fields the plan report carried, no value): never a message, a tool's input or
 output, thinking, an error's words, an address, a subject or a path of the person's. It goes to the normal log and to
 `engine-timing.log` in the data directory (the folder of the engine state file, on the `freeduet-data` volume), because the
 container's own log is lost at every update. The record never fails a turn: whatever goes wrong here is one warning, once.

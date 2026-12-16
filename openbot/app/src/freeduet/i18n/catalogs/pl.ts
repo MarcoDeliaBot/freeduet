@@ -2991,6 +2991,16 @@ export const pl: Catalog<typeof EN> = {
     "Żaden silnik nie jest teraz wstrzymany przez limit.",
   "engines.usage.limitNote":
     "Procent tygodniowego limitu Twojego planu nie jest pokazywany: subskrypcja nie zgłasza go FreeDuet. Silnik mówi o tym tylko wtedy, gdy osiągnął limit, wraz z godziną, o której ma wrócić.",
+  "engines.usage.limitFive":
+    "Ostatnie 5 godzin: {percent}, zeruje się o {time}",
+  "engines.usage.limitFiveNoTime": "Ostatnie 5 godzin: {percent}",
+  "engines.usage.limitWeek": "Tydzień: {percent}, zeruje się o {time}",
+  "engines.usage.limitWeekNoTime": "Tydzień: {percent}",
+  "engines.usage.limitSeen": "odczytano o {time}",
+  "engines.usage.limitOk": "w granicach limitu",
+  "engines.usage.limitWarn": "blisko limitu",
+  "engines.usage.limitHit": "limit osiągnięty do {time}",
+  "engines.usage.limitHitNow": "limit osiągnięty",
   "engines.usage.range": "{from} do {to}, dni UTC",
   "engines.usage.splitBy": "Podziel według",
   "engines.usage.measure": "Miara",
