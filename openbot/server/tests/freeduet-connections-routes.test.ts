@@ -374,15 +374,21 @@ describe("no hand-off and no tool reaches these routes", () => {
           !s.file.endsWith("connections-routes.ts"),
       )
       .map((s) => s.file.slice(SRC.length + 1));
-    expect(importers).toEqual(["app.ts"]);
+    // D383 (phase 3a): the sign-in routes import `statusOf` from here, on purpose, and nothing else does.
+    expect(importers.sort()).toEqual([
+      "app.ts",
+      "freeduet/claude-sign-in-routes.ts",
+    ]);
     const namers = sources
       .filter((s) => s.text.includes("/api/freeduet/connections"))
       .map((s) => s.file.slice(SRC.length + 1))
       .sort();
     // The two files that decide the path (the route's own comment, the remote ledger) and the one that mounts it.
+    // D383: and the sign-in routes' own comment.
     expect(namers).toEqual([
       "app.ts",
       "auth/remote-limits.ts",
+      "freeduet/claude-sign-in-routes.ts",
       "freeduet/connections-routes.ts",
     ]);
   });
