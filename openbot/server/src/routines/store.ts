@@ -38,6 +38,7 @@ import {
   channelAgents,
   channelMemberships,
   channels,
+  intelligenceChannelMappings,
   routineRuns,
   routineSweeps,
   routines,
@@ -149,6 +150,12 @@ export type RoutineInput = {
   ownerUserId: string;
   agentId: string;
   channelId?: string;
+  /**
+   * The conversation (thread) the request came from, when the server knows it (D373). Used only when
+   * `channelId` is absent, and only if the owner and this agent are both in that conversation's
+   * channel. The server reads it from the run's approval context, never from a model's arguments.
+   */
+  threadId?: string;
   instruction: string;
   cron: string;
   timezone?: string;
@@ -417,19 +424,23 @@ function withinHistoryWindow() {
  * "General Assistant" with the same Bot, and a refusal built from names alone read "General
  * Assistant, General Assistant, … and others" — circular, because the person cannot answer it and
  * the model cannot map an answer back to a channelId. So every candidate whose name is shared by
- * another candidate gets its full id appended in parentheses; the id is the one thing the model can
- * pass back as `channelId` when names cannot tell two channels apart, and a person pasting it back
- * is ugly but functional. A candidate with a unique name stays bare, so the common case — and the
+ * another candidate gets the date it was made in parentheses (D373: never a raw id, which the person
+ * cannot read and the model then recites). A candidate with a unique name stays bare, so the common case — and the
  * sentence's length — is unaffected by a collision elsewhere in the list.
  */
-function nameThem(candidates: { id: string; name: string }[]): string {
+function nameThem(
+  candidates: { id: string; name: string; createdAt: Date }[],
+): string {
   const counts = new Map<string, number>();
   for (const candidate of candidates) {
     counts.set(candidate.name, (counts.get(candidate.name) ?? 0) + 1);
   }
   const labels = candidates.map((candidate) =>
     (counts.get(candidate.name) ?? 0) > 1
-      ? `${candidate.name} (${candidate.id})`
+      ? `${candidate.name} (made ${candidate.createdAt
+          .toISOString()
+          .slice(0, 19)
+          .replace("T", " ")} UTC)`
       : candidate.name,
   );
   if (labels.length <= MAX_NAMED_CHANNELS) return labels.join(", ");
@@ -440,49 +451,92 @@ export function createRoutineStore(database: Database): RoutineStore {
   /**
    * Where the reply lands, decided here rather than at the tool boundary.
    *
-   * Discovery confirmed the conversation's own channel is not reachable at the tool layer, so a model
-   * asked to make a routine either names a channel or names nothing. Both are resolved against what
+   * A model names a channel or names nothing; with nothing named, the conversation the request came
+   * from is used when the server knows it (D373, `threadId`). Every path is resolved against what
    * the owner and this agent actually share, which is the only check that stops a routine posting
    * one person's summary into another person's conversation.
    */
+  /** One query for all four conditions; null for any miss (see the explicit branch below). */
+  async function sharedChannel(
+    ownerUserId: string,
+    agentId: string,
+    channelId: string,
+    handle: Database | Transaction,
+  ): Promise<string | null> {
+    const rows = await handle
+      .select({ id: channels.id })
+      .from(channels)
+      .innerJoin(
+        channelMemberships,
+        and(
+          eq(channelMemberships.channelId, channels.id),
+          eq(channelMemberships.userId, ownerUserId),
+        ),
+      )
+      .innerJoin(
+        channelAgents,
+        and(
+          eq(channelAgents.channelId, channels.id),
+          eq(channelAgents.agentId, agentId),
+        ),
+      )
+      .where(and(eq(channels.id, channelId), isNull(channels.deletedAt)))
+      .limit(1);
+    return rows[0]?.id ?? null;
+  }
+
   async function resolveChannel(
     ownerUserId: string,
     agentId: string,
     channelId?: string,
     handle: Database | Transaction = database,
+    threadId?: string,
   ): Promise<string> {
     if (channelId !== undefined) {
-      // One query for all four conditions: the channel exists, it is not deleted, the owner is a
-      // member, and this agent is in it. Any miss is the same refusal, because telling them apart
-      // would tell a caller which channel ids exist.
-      const rows = await handle
-        .select({ id: channels.id })
-        .from(channels)
-        .innerJoin(
-          channelMemberships,
+      // The channel exists, it is not deleted, the owner is a member, and this agent is in it. Any
+      // miss is the same refusal, because telling them apart would tell a caller which channel ids
+      // exist.
+      const found = await sharedChannel(ownerUserId, agentId, channelId, handle);
+      if (found === null) throw new RoutineRefusedError(NO_SHARED_CHANNEL);
+      return found;
+    }
+
+    /*
+     * D373: no channel named, so the conversation the request came from. The thread is the server's
+     * (the run's approval context, which a card carries from the moment it is made), the mapping is
+     * the owner's own, and the channel it names must pass the same four checks as an explicit one.
+     * Anything short of that falls through to the old rule below, never to a guess.
+     */
+    if (threadId !== undefined && threadId !== "") {
+      const [mapped] = await handle
+        .select({ channelId: intelligenceChannelMappings.channelId })
+        .from(intelligenceChannelMappings)
+        .where(
           and(
-            eq(channelMemberships.channelId, channels.id),
-            eq(channelMemberships.userId, ownerUserId),
+            eq(intelligenceChannelMappings.threadId, threadId),
+            eq(intelligenceChannelMappings.userId, ownerUserId),
           ),
         )
-        .innerJoin(
-          channelAgents,
-          and(
-            eq(channelAgents.channelId, channels.id),
-            eq(channelAgents.agentId, agentId),
-          ),
-        )
-        .where(and(eq(channels.id, channelId), isNull(channels.deletedAt)))
         .limit(1);
-      const found = rows[0];
-      if (!found) throw new RoutineRefusedError(NO_SHARED_CHANNEL);
-      return found.id;
+      if (mapped) {
+        const found = await sharedChannel(
+          ownerUserId,
+          agentId,
+          mapped.channelId,
+          handle,
+        );
+        if (found !== null) return found;
+      }
     }
 
     // Six rows is enough to answer the question: one resolves, more than one refuses, and the
     // sentence names at most five before it says "and others".
     const candidates = await handle
-      .select({ id: channels.id, name: channels.name })
+      .select({
+        id: channels.id,
+        name: channels.name,
+        createdAt: channels.createdAt,
+      })
       .from(channels)
       .innerJoin(
         channelMemberships,
@@ -510,7 +564,7 @@ export function createRoutineStore(database: Database): RoutineStore {
       throw new RoutineRefusedError(
         `You are in more than one channel with me — ${nameThem(
           candidates,
-        )}. Say which one.`,
+        )}. Ask the person which one they mean.`,
       );
     }
     return only.id;
@@ -653,6 +707,8 @@ export function createRoutineStore(database: Database): RoutineStore {
         input.ownerUserId,
         input.agentId,
         input.channelId,
+        database,
+        input.threadId,
       );
       const nextRunAt = nextRunFor(input.cron, timezone, new Date());
 
