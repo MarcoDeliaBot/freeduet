@@ -658,7 +658,7 @@ if [ "$FREEDUET_ROUTER" != "off" ]; then
   # Asked of the CLI itself; nothing here reads its sign-in directory.
   CLAUDE_AUTH_STATUS="$(compose exec -T agent-freeduet claude auth status --json 2>/dev/null || true)"
   if ! [[ "$CLAUDE_AUTH_STATUS" =~ \"loggedIn\"[[:space:]]*:[[:space:]]*true ]]; then
-    info "  Claude Code is not signed in yet. Sign in once, from openbot/: $COMPOSE_HINT exec -it agent-freeduet claude"
+    info "  Claude Code is not signed in yet. Connect it on the app's Connect your AI page, http://localhost:$APP_PORT/settings/connect; the other way is, from openbot/: $COMPOSE_HINT exec -it agent-freeduet claude"
   fi
 fi
 

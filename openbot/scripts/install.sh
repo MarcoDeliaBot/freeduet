@@ -1126,7 +1126,7 @@ if [ "${#PORT_PROBLEMS[@]}" -gt 0 ]; then die_ports; fi
 heading "Starting FreeDuet"
 say "Running: bash scripts/start.sh"
 note "The first start downloads npm packages and Docker images and builds the services: several minutes."
-note "When it finishes it says how to sign in to Claude. That step is yours; this installer never touches it."
+note "When it finishes it points you to Connect your AI, at $FREEDUET_APP_URL/settings/connect; the terminal command is the other way. That step is yours; this installer never touches it."
 cleanup
 trap - EXIT
 unset FREEDUET_INSTALL_ROOT

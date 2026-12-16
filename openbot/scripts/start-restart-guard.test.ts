@@ -2754,3 +2754,21 @@ describe("the eval stack's settings file (D39)", () => {
     }
   });
 });
+
+/**
+ * First start (docs/design/first-start.md, S7): the last line of start.sh when Claude is not signed in names the app's
+ * own page first, and keeps the terminal command as the other way. The clean-start check still looks for its first words.
+ */
+describe("scripts/start.sh says where to connect Claude (first start S7)", () => {
+  test("names Connect your AI first, with the page's address, and keeps the command as the other way", async () => {
+    const result = await runStartWithStaleServerProbe(400, {});
+
+    expect(result.stdout).toContain("Claude Code is not signed in yet.");
+    expect(result.stdout).toContain(
+      "Connect it on the app's Connect your AI page, http://localhost:3010/settings/connect;",
+    );
+    expect(result.stdout).toContain(
+      "the other way is, from openbot/: docker compose exec -it agent-freeduet claude",
+    );
+  });
+});
