@@ -103,7 +103,7 @@ What the page never does: type a password for the person, read the page the prov
 **Decision proposed (inside D155).** The person's sign-in lives on the person's own server, in `<FREEDUET_DATA_DIR>/connections/<provider>.json`:
 
 - one file per provider and per person, in a folder with mode 700 and a file with mode 600, written by a rename from a temporary file (as `engine_panel.py` writes keys); a link in its place is refused (`O_NOFOLLOW`, as upstream's record reader); a size cap of 64 KiB; a lock for the renewal, so two processes never renew one refresh token at once [up: server/src/provider-oauth-lock.ts];
-- **encrypted at rest** with AES-256-GCM, a 12-byte random IV for each write, under a key derived (HKDF) from `FREEDUET_INSTALL_SECRET` with the provider id as context. This is the same primitive as upstream's `encryptSecret` [up: server/src/credentials.ts] with FreeDuet's own per-installation secret in place of `KEY_ENCRYPTION_KEY`. A file copied away alone, an unencrypted backup of the data folder, or a screenshot of a folder is not enough to use the token. **It does not defend against someone who holds both the data folder and the install secret on the same computer**: no scheme on a computer that must decrypt the token to use it can. This is said on the page and in the docs, in those words;
+- **encrypted at rest** with AES-256-GCM, a 12-byte random IV for each write, under a key derived (HKDF) from the connections key, `FREEDUET_CONNECTIONS_KEY` (D382, section 13), with the provider id as context. This is the same primitive as upstream's `encryptSecret` [up: server/src/credentials.ts] with FreeDuet's own secret, held by agent-freeduet only, in place of `KEY_ENCRYPTION_KEY`; the install secret is not used, because it is kept out of that container. A file copied away alone, an unencrypted backup of the data folder, or a screenshot of a folder is not enough to use the token. **It does not defend against someone who holds both the data folder and the connections key on the same computer**: no scheme on a computer that must decrypt the token to use it can. This is said on the page and in the docs, in those words;
 - **never** returned by any route (a status says "connected", the provider, the expiry and the last check, nothing else), never in the browser's storage, never in a log, an audit row, an error text or the chat, and never in a member's prompt or a tool's output. The audit trail records "signed in", "renewed", "removed", with no token;
 - the run reads it only to start one process: the engine adapter decrypts it in memory and places it in the environment of that one `claude -p` (or Codex) process, in an empty home; no member container, tool or MCP server sees it. The install-secret crawl and the redaction tests (D39) are extended to cover it;
 - **Disconnect** deletes the file and, where the provider has a revoke address, asks it to revoke; the Engines page shows it as off at once;
@@ -147,7 +147,7 @@ None change in phases 1 to 4. The first-start card's words and the notices are p
 ## 9. Risks
 
 1. **Provider terms (said once, plainly).** Some providers' terms may forbid a third-party program from using a consumer plan: Anthropic's published rule is that developers may not offer Claude.ai login in their apps or route requests through plan credentials on users' behalf, and may not collect, store or intermediate plan credentials or session tokens (PROVIDERS.md). The maintainer decided on 25 November 2026, after being told, to go ahead. The consequence can be a limit, a refusal or a suspension of the person's own account, and it falls on the person, not on FreeDuet. So the screen says, before the first plan sign-in, in one plain sentence, that the provider's terms may not allow a plan to be used through another program and that an API key or a free model avoids it, with a link to PROVIDERS.md. The rest of this document does not repeat it.
-2. **A leaked sign-in is a full plan.** Section 5's protection is real but local (a computer that holds both the folder and the install secret can read it). Disconnect and revoke are one click.
+2. **A leaked sign-in is a full plan.** Section 5's protection is real but local (a computer that holds both the folder and the connections key can read it). Disconnect and revoke are one click.
 3. **Upstream is not the same product.** Its server half is missing, so the behaviour of a plan token's renewal, expiry and error codes is learned by running it. Claude's year-long token has no refresh; ChatGPT's does [assumed].
 4. **Client ids belong to the providers' own tools.** A provider can change or block a client id at any time; the flows would then stop, and the screen falls back to the key path and says so.
 5. **Port 1455 and loopback.** A server in a container needs the port published to the computer's loopback only (never to the network); a wrong mapping would expose the listener to the home network. The listener binds loopback, accepts one `state`, and stops after use.
@@ -182,7 +182,9 @@ Each pull request opens with "built, not run live" until the maintainer has run 
 
 ## 12. Built so far
 
-*Phase 2 design (D381, 16 December 2026): section 13 resolves where the sign-in file and its key live. Design only, nothing built.*
+*Phase 2 design (D381, 16 December 2026): section 13 resolves where the sign-in file and its key live. Phase 2 is built below, not run live (D382).*
+
+**Phase 2 (16 December 2026, D382, `docs/M1_PLAN.md` section 317): built, not run live.** The encrypted store (`agent-freeduet/freeduet/connection_store.py`), `GET` and `DELETE /connections/{provider}` on agent-freeduet, the server's `GET` and `DELETE /api/freeduet/connections/:provider` for the administrator at the computer, the key `FREEDUET_CONNECTIONS_KEY` made by `start.sh` and given to agent-freeduet only. No route stores a sign-in yet, and no token reaches `claude -p` (phase 3). Not verified: the image build with `cryptography`, the PowerShell tests, Windows file locking, and every flow live. Two facts differ from section 13: on a Linux or macOS install the server process reads the whole settings file, so its environment holds the key although no server code names it; and a hosted deployment answers 404 on both routes.
 
 **Phase 1 (2 December 2026, D285, `docs/M1_PLAN.md` section 224): built, not run live.** The page at `/settings/connect` with the seven tiles of section 3, in the approved light design; it writes through the Engines page's own routes and adds no server or agent code. Claude leads to today's way (the Claude program's own sign-in in a terminal), counted honestly as four clicks and a terminal; ChatGPT and Grok say they are not available yet; Gemini and GLM write a key and switch the free card on; "I have none" finds Ollama or offers OpenRouter's free key; "Look around first" says it comes next. The six decisions of section 11 were taken as recommended.
 
@@ -192,7 +194,7 @@ Not built: phases 2 to 6 (the encrypted store, every plan sign-in, a Grok key ca
 
 ## 13. Phase 2 as it will be built (D381)
 
-*Design only (D381, `docs/M1_PLAN.md` section 316): nothing in this section is built. It resolves a gap in section 5 before phase 2 starts.*
+*Design (D381, `docs/M1_PLAN.md` section 316); built as phase 2 by D382 (section 317), not run live. It resolves a gap in section 5 before phase 2 starts.*
 
 ### 13.1 The gap
 
