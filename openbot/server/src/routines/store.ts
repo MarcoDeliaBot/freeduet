@@ -496,7 +496,12 @@ export function createRoutineStore(database: Database): RoutineStore {
       // The channel exists, it is not deleted, the owner is a member, and this agent is in it. Any
       // miss is the same refusal, because telling them apart would tell a caller which channel ids
       // exist.
-      const found = await sharedChannel(ownerUserId, agentId, channelId, handle);
+      const found = await sharedChannel(
+        ownerUserId,
+        agentId,
+        channelId,
+        handle,
+      );
       if (found === null) throw new RoutineRefusedError(NO_SHARED_CHANNEL);
       return found;
     }

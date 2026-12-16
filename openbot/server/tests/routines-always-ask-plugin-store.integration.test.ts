@@ -517,13 +517,13 @@ describe("(b) setting up, changing or deleting a routine or a trigger waits for 
       const asked = await pending();
       expect(asked).toHaveLength(1);
       // What the card kept at creation is what the later run reads, not whatever is current then.
-      const stored = (asked[0]?.action.continuation as { threadId: string })
-        .threadId;
+      const stored = (
+        asked[0]?.action.continuation as unknown as { threadId: string }
+      ).threadId;
       expect(stored).toBe(asking);
       await approvals.decide(owner, asked[0]?.id as string, "allow_once");
-      const done = await inTurn(
-        again({ ...turn, threadId: stored }),
-        () => call(FULL, "create_routine", ARGS.create_routine ?? {}),
+      const done = await inTurn(again({ ...turn, threadId: stored }), () =>
+        call(FULL, "create_routine", ARGS.create_routine ?? {}),
       );
       expect(done.isError).toBe(false);
       expect(seen).toEqual([asking]);

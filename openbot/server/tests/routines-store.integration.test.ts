@@ -601,8 +601,7 @@ describe("a routine asked for here (D373)", () => {
     const c = await createChannel(owner, [agentId]);
     return { owner, agentId, a, b, c };
   }
-  const thread = (channelId: string) =>
-    `thread-${channelId}-${randomUUID()}`;
+  const thread = (channelId: string) => `thread-${channelId}-${randomUUID()}`;
   async function mapThread(userId: string, channelId: string) {
     const threadId = thread(channelId);
     await database
