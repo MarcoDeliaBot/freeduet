@@ -1406,7 +1406,8 @@ export const pl: Catalog<typeof EN> = {
   "approvals.view.routine.instruction": "Polecenie",
   "approvals.view.routine.schedule": "Harmonogram",
   "approvals.view.routine.timezone": "Strefa czasowa",
-  "approvals.view.routine.timezoneUtcDefault": "UTC (nie podano strefy czasowej)",
+  "approvals.view.routine.timezoneUtcDefault":
+    "UTC (nie podano strefy czasowej)",
   "approvals.view.routine.channel": "Kanał",
   "approvals.view.routine.enabled": "Włączona",
   "approvals.view.routine.kind": "Rodzaj",
