@@ -6306,3 +6306,13 @@ above 1e11 is read as milliseconds.
 **Tests.** `openbot/scripts/install.test.ts`: the fake curl takes an exit code and a stderr line from state files, and nine new tests cover codes 6, 5 (the proxy value is not printed, even with credentials in the environment), 7, 28, 60, 22 (HTTP 403), 23, 56 and an unknown code 99. The existing "download that fails" test is unchanged.
 
 **Not verified.** Not run live: no real proxy, no DNS failure, no certificate failure on a machine. The cause table was checked with a driver that runs the real `download_cause` and `fetch_bun` against a fake curl, outside the test harness. In the sandbox that ran the change, the whole install test file fails on the unchanged main as well (24 of 135), because a `rm` guard on the PATH makes the test's cleanup exit 127; the new tests are therefore not seen passing there. `shellcheck` was not installed here. `bash -n` passes.
+
+## 314. Check for updates, only when the person asks (D379)
+
+**What.** The Configuration page has a Version section. **Check for updates** asks GitHub for the newest release, once per press, and keeps that answer for 60 seconds. It shows either "You have the newest version (vX)" or "A newer version is out: vY (you have vX)", with `bash scripts/update.sh` to copy. Nothing is checked at start-up or on a timer, and nothing is updated. `POST /api/freeduet/updates/check` is for administrators only (`openbot/server/src/freeduet/updates-routes.ts`). The root `scripts/update.sh` runs `openbot/scripts/update.sh`, as `start.sh` and `stop.sh` do.
+
+**Why.** Decisions 4 and 5 of `docs/design/update-and-go-back.md`, taken as (a) and (b). A press is the person's own request, so the notice adds no outbound call they did not ask for.
+
+**Tests.** `openbot/server/tests/freeduet-updates-check.test.ts`: 17 tests (administrators only, the newer, same and ahead answers, the three failures, the 60-second kept answer, fixed git arguments). `openbot/app/tests/freeduet-update-check.test.tsx`: 6 tests. Before: both files fail to load without the new modules (server 0 pass and 1 error; app 0 pass and 1 error). After: 17 and 6 pass. The remote ledger refuses the route for a phone session. `openbot/server/tests/remote-limits-ledger.test.ts` had 2 failing tests before the route was listed and 0 after; the sharded server suite passes (11,484 pass, 0 fail, 24 skip, 13 shards).
+
+**Not verified.** Not run live: no real GitHub answer on an installation, and no Docker image, with or without its `.git` (there the version comes from `FREEDUET_VERSION`). The texts in the ten languages other than English and Italian are plain translations, not read by a native speaker.
