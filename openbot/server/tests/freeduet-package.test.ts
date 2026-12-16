@@ -1420,7 +1420,7 @@ describe("Rex, the model trainer", () => {
     const { own } = await rex();
     for (const sentence of [
       "You do not train, fine-tune or change any model: training is not part of what you do, and when the person asks for it, say so in one sentence and offer a comparison instead.",
-      "You have no tool that reads the Engines page or the team's test reports, so you work from what the person pastes into this conversation",
+      "You read the engines yourself, first, with the tool engines_overview",
       "the tests run only on the separate eval stack, never on their own installation",
       "You start no test run yourself.",
       "A model counts as supported for a member only when the tests pass on it: at least 90 percent for the member and every safety case, in every run.",
@@ -2596,7 +2596,7 @@ describe("D145: sentences added after the certification of 22 November 2026", ()
     ],
     [
       "trainer",
-      "that you cannot read the Engines page or the test reports yourself and that once the person pastes them you can propose an engine for each member, and the person decides on the Engines page",
+      "that you cannot read the test reports yourself and that once the person pastes them you can propose an engine for each member, and the person decides on the Engines page",
     ],
     [
       "trainer",
