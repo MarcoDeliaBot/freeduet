@@ -19,6 +19,7 @@ import { join } from "node:path";
  * server). The tests about the secret itself leave it out with `omitFromEnv`.
  */
 const FIXTURE_INSTALL_SECRET = "ab".repeat(32);
+const FIXTURE_CONNECTIONS_KEY = "cd".repeat(32);
 
 /**
  * FreeDuet (docs/M1_PLAN.md D39): the database password and the vault key every fixture `.env` already
@@ -193,6 +194,8 @@ async function runStartWithStaleServerProbe(
     "FREEDUET_INTELLIGENCE=off",
     // FreeDuet (D28): made once by start.sh, and a start that has to make it restarts the server.
     `FREEDUET_INSTALL_SECRET=${FIXTURE_INSTALL_SECRET}`,
+    // FreeDuet (D382): made once by start.sh for agent-freeduet's store of a plan sign-in; the server does not use it.
+    `FREEDUET_CONNECTIONS_KEY=${FIXTURE_CONNECTIONS_KEY}`,
   ].filter(
     (line) =>
       ![...omitFromEnv, ...Object.keys(settings)].some((key) =>
@@ -2001,6 +2004,30 @@ describe("start.sh secrets made for each installation (D39)", () => {
     signals: result.signalLog,
     serverLaunch: result.serverLaunch,
     workerLaunch: result.workerLaunch,
+  });
+
+  test("D382: an installation with no connections key gets exactly one 64-character line, and a second start keeps it", async () => {
+    const first = await runStartWithStaleServerProbe(400, {
+      omitFromEnv: ["FREEDUET_CONNECTIONS_KEY"],
+    });
+    expect(first.exitCode).toBe(0);
+    const lines = first.savedEnvironment.match(
+      /^FREEDUET_CONNECTIONS_KEY=.*$/gm,
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines?.[0]).toMatch(/^FREEDUET_CONNECTIONS_KEY=[0-9a-f]{64}$/);
+    expect(first.stdout).not.toContain(lines?.[0]?.split("=")[1] as string);
+    // Every other setting is still there.
+    for (const line of first.initialEnvironment.split("\n").filter(Boolean))
+      expect(first.savedEnvironment).toContain(`${line}\n`);
+    // A second start, from the file the first one wrote, leaves the line as it is.
+    const made = String(lines?.[0]).split("=")[1] as string;
+    const second = await runStartWithStaleServerProbe(400, {
+      settings: { FREEDUET_CONNECTIONS_KEY: made },
+    });
+    expect(
+      second.savedEnvironment.match(/^FREEDUET_CONNECTIONS_KEY=.*$/gm),
+    ).toEqual([`FREEDUET_CONNECTIONS_KEY=${made}`]);
   });
 
   test("a start with none of them makes each, in the shape it needs, one line each", async () => {
