@@ -13,18 +13,21 @@ WHAT IT NEVER DOES
   the interface; nothing in its settings can name another one.
 - It never relays to anything but a loopback address, and never to a port of FreeDuet's own services.
 - It never reads, parses or logs what it copies. It prints a few fixed lines when it starts, and nothing per connection.
-- It never serves a member's computer. The browser and the shell of a member's computer run in containers on the default
-  bridge (the subnet of `docker0` itself) when COMPUTER_NETWORK is empty: a peer in that subnet is closed at once, before any
-  connection to Ollama is made. When COMPUTER_NETWORK names the compose network, the computers would share a subnet with
-  agent-freeduet and could not be told apart, so the bridge stays idle instead.
+- It never serves a member's computer. A peer is accepted only from the subnet of a Docker user-defined bridge (`br-*`, where
+  compose puts agent-freeduet), never from `docker0`'s own subnet (where a member's computer runs when COMPUTER_NETWORK is
+  empty) and never from the local network. The check is made when each connection arrives, before any connection to Ollama.
+  When COMPUTER_NETWORK names the compose network, or the computers are the shared `agent-computer` service of the compose
+  network (OPENBOT_ONE_COMPUTER_EACH is not "true"), they could not be told from agent-freeduet, so the bridge stays idle.
+- It never lets a request through that FreeDuet does not make. Ollama has no login, so each request head is read and only the
+  routes in ALLOWED_ROUTES pass; anything else (delete, pull, create, copy, push, blobs...) gets a 403 and the connection ends.
 
 WHEN THERE IS NOTHING TO DO. No `docker0` with an IPv4 address (a machine where `host.docker.internal` already reaches the host),
 or the port already taken (a relay the person made by hand): it prints one line and stays idle (it does not exit, so the
 container never restarts in a loop).
 
 Settings (environment): FREEDUET_OLLAMA_BRIDGE_PORT (11435), FREEDUET_OLLAMA_TARGET (127.0.0.1:11434),
-FREEDUET_OLLAMA_ALLOWED_PEERS (comma-separated networks that may connect; default: any private address outside docker0's own
-subnet), FREEDUET_OLLAMA_COMPUTER_NETWORK (the value of COMPUTER_NETWORK).
+FREEDUET_OLLAMA_ALLOWED_PEERS (comma-separated networks that may connect, narrowing the br-* subnets further), FREEDUET_OLLAMA_COMPUTER_NETWORK (the value of COMPUTER_NETWORK), FREEDUET_OLLAMA_ONE_COMPUTER_EACH (the value of
+OPENBOT_ONE_COMPUTER_EACH: anything but exactly "true" keeps the bridge idle).
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ import socket
 import struct
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 
 try:  # Linux only; elsewhere there is no `docker0` to find
     import fcntl
@@ -53,6 +56,24 @@ MAX_CONNECTIONS = 32
 IDLE_TIMEOUT_S = 900.0  # no byte in either direction: a model may think a long while before it answers
 CONNECT_TIMEOUT_S = 5.0
 CHUNK = 65536
+MAX_HEAD = 64 * 1024
+#: The routes FreeDuet itself uses on Ollama: the probe (`GET /api/version`), the model list (`GET /v1/models`, `GET /api/tags`), the
+#: context size (`POST /api/show`), the card's test (`POST /v1/chat/completions`), the members' and helpers' Anthropic-format calls
+#: (`POST /v1/messages`), and Ollama's own chat and generate routes.
+ALLOWED_ROUTES = frozenset(
+    {
+        ("GET", "/api/version"),
+        ("GET", "/api/tags"),
+        ("POST", "/api/show"),
+        ("POST", "/api/chat"),
+        ("POST", "/api/generate"),
+        ("GET", "/v1/models"),
+        ("POST", "/v1/messages"),
+        ("POST", "/v1/chat/completions"),
+        ("POST", "/v1/completions"),
+    }
+)
+_BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 INTERFACE = "docker0"
 _SIOCGIFADDR = 0x8915
 _SIOCGIFNETMASK = 0x891B
@@ -82,6 +103,21 @@ def parse_port(text: str) -> int:
     return int(text)
 
 
+def user_bridges() -> list[ipaddress.IPv4Network]:
+    """The IPv4 subnets of the local Docker user-defined bridges (interfaces named `br-*`). Read at each call: compose creates
+    its network after this process starts."""
+    try:
+        names = [name for _index, name in socket.if_nameindex() if name.startswith("br-")]
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        info = docker_bridge(name)
+        if info is not None:
+            found.append(info[1])
+    return found
+
+
 def docker_bridge(interface: str = INTERFACE) -> tuple[ipaddress.IPv4Address, ipaddress.IPv4Network] | None:
     """The IPv4 address and subnet of the Docker bridge, or None when there is none."""
     if fcntl is None:
@@ -104,18 +140,30 @@ def check_bind(address: ipaddress.IPv4Address) -> None:
 
 
 class PeerPolicy:
-    """Who may connect. With `allowed`, only those networks. Without, any private address that is not loopback and not inside
-    `blocked` (docker0's own subnet, where a member's computer runs when it is not on the compose network)."""
+    """Who may connect: a peer inside the subnet of a Docker user-defined bridge (`bridges()`, read at each connection), never one
+    inside `blocked` (docker0's own subnet, where a member's computer runs), never loopback, never the local network. `allowed`,
+    when given, narrows that further."""
 
-    def __init__(self, allowed: list[ipaddress.IPv4Network] | None, blocked: list[ipaddress.IPv4Network]):
+    def __init__(
+        self,
+        allowed: list[ipaddress.IPv4Network] | None,
+        blocked: list[ipaddress.IPv4Network],
+        bridges: Callable[[], list[ipaddress.IPv4Network]] = user_bridges,
+    ):
         self.allowed = allowed
         self.blocked = blocked
+        self.bridges = bridges
 
     @classmethod
-    def from_environment(cls, environ: Mapping[str, str], blocked: list[ipaddress.IPv4Network]) -> PeerPolicy:
+    def from_environment(
+        cls,
+        environ: Mapping[str, str],
+        blocked: list[ipaddress.IPv4Network],
+        bridges: Callable[[], list[ipaddress.IPv4Network]] = user_bridges,
+    ) -> PeerPolicy:
         text = (environ.get("FREEDUET_OLLAMA_ALLOWED_PEERS") or "").strip()
         allowed = [ipaddress.IPv4Network(part.strip(), strict=False) for part in text.split(",") if part.strip()] if text else None
-        return cls(allowed, blocked)
+        return cls(allowed, blocked, bridges)
 
     def permits(self, peer: str | None) -> bool:
         try:
@@ -128,9 +176,54 @@ class PeerPolicy:
             return False
         if any(address in net for net in self.blocked):
             return False
-        if self.allowed is not None:
-            return any(address in net for net in self.allowed)
-        return address.is_private
+        if self.allowed is not None and not any(address in net for net in self.allowed):
+            return False
+        return any(address in net for net in self.bridges())
+
+
+class Refusal(Exception):
+    def __init__(self, reason: str, status: int = 403):
+        super().__init__(reason)
+        self.reason = reason
+        self.status = status
+
+
+def check_head(head: bytes) -> tuple[int, str]:
+    """Judge one request head (the bytes up to and with the blank line). Returns (body length, method) or raises Refusal. Only the
+    method and the path without its query are looked at; nothing is kept."""
+    lines = head[:-4].split(b"\r\n")
+    parts = lines[0].split(b" ")
+    if len(parts) != 3 or not parts[2].startswith(b"HTTP/1."):
+        raise Refusal("bad_request")
+    try:
+        method, target = parts[0].decode("ascii"), parts[1].decode("ascii")
+    except UnicodeDecodeError as error:
+        raise Refusal("bad_request") from error
+    headers: dict[str, str] = {}
+    for line in lines[1:]:
+        name, sep, value = line.partition(b":")
+        if not sep or not name or name != name.strip() or line[:1] in (b" ", b"\t"):
+            raise Refusal("bad_request")
+        key = name.decode("latin-1").lower()
+        if key in headers and key in ("content-length", "transfer-encoding"):
+            raise Refusal("bad_request")
+        headers[key] = value.decode("latin-1").strip()
+    if "transfer-encoding" in headers:
+        raise Refusal("transfer_encoding")
+    if "upgrade" in headers:
+        raise Refusal("upgrade")
+    if not target.startswith("/"):
+        raise Refusal("bad_request")
+    if (method, target.split("?", 1)[0]) not in ALLOWED_ROUTES:
+        raise Refusal("route")
+    length = headers.get("content-length")
+    if length is None:
+        if method in _BODY_METHODS:
+            raise Refusal("content_length", 411)
+        return 0, method
+    if not length.isascii() or not length.isdigit() or len(length) > 12:
+        raise Refusal("content_length", 411)
+    return int(length), method
 
 
 class Relay:
@@ -148,11 +241,13 @@ class Relay:
         self.idle_timeout = idle_timeout
         self.connect_timeout = connect_timeout
         self.active = 0
+        self.refusals: dict[str, int] = {}  # by reason; never a path
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername")
         upstream: asyncio.StreamWriter | None = None
         counted = False
+        tasks: list[asyncio.Future] = []
         try:
             # Judged before anything else, and before a connection to Ollama exists.
             if not peer or not self.policy.permits(peer[0]) or self.active >= self.max_connections:
@@ -166,12 +261,30 @@ class Relay:
             except (OSError, asyncio.TimeoutError):
                 return
             last = [time.monotonic()]
-            await asyncio.gather(
-                self._pump(reader, upstream, last), self._pump(up_reader, writer, last), return_exceptions=True
-            )
+            req = asyncio.ensure_future(self._requests(reader, upstream, last))
+            resp = asyncio.ensure_future(self._pump(up_reader, writer, last))
+            tasks = [req, resp]
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            if req.done() and not resp.done():
+                failure = req.exception()
+                if failure is None:
+                    await asyncio.wait([resp])  # the client is done sending: let the answer finish
+                else:
+                    resp.cancel()
+                    if isinstance(failure, Refusal):
+                        self.refusals[failure.reason] = self.refusals.get(failure.reason, 0) + 1
+                        words = {403: "Forbidden", 411: "Length Required"}[failure.status]
+                        writer.write(f"HTTP/1.1 {failure.status} {words}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".encode())
+                        await writer.drain()
+            else:
+                req.cancel()
         except Exception:  # noqa: BLE001 - one connection never takes the bridge down, and nothing is logged
             pass
         finally:
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
             if counted:
                 self.active -= 1
             for stream in (writer, upstream):
@@ -180,6 +293,44 @@ class Relay:
                         stream.close()
                     except Exception:  # noqa: BLE001
                         pass
+
+    async def _idle_read(self, call: Callable[[], Awaitable[bytes]], last: list[float]) -> bytes:
+        while True:
+            try:
+                return await asyncio.wait_for(call(), timeout=self.idle_timeout)
+            except asyncio.TimeoutError:
+                if time.monotonic() - last[0] < self.idle_timeout:
+                    continue  # the other direction moved: the connection is not idle
+                raise
+
+    async def _requests(self, source: asyncio.StreamReader, sink: asyncio.StreamWriter, last: list[float]) -> None:
+        """Client to Ollama, one request at a time: the head is judged, then forwarded with its body (by Content-Length); then the
+        next head is read, so a keep-alive connection is checked on every request."""
+        while True:
+            try:
+                head = await self._idle_read(lambda: source.readuntil(b"\r\n\r\n"), last)
+            except asyncio.LimitOverrunError as error:
+                raise Refusal("head_too_large") from error
+            except asyncio.IncompleteReadError as error:
+                if error.partial:
+                    raise Refusal("bad_request") from error
+                if sink.can_write_eof():
+                    sink.write_eof()
+                return
+            if len(head) > MAX_HEAD:
+                raise Refusal("head_too_large")
+            length, _method = check_head(head)
+            last[0] = time.monotonic()
+            sink.write(head)
+            while length > 0:
+                data = await self._idle_read(lambda: source.read(min(length, CHUNK)), last)
+                if not data:
+                    return
+                length -= len(data)
+                last[0] = time.monotonic()
+                sink.write(data)
+                await sink.drain()
+            await sink.drain()
 
     async def _pump(self, source: asyncio.StreamReader, sink: asyncio.StreamWriter, last: list[float]) -> None:
         while True:
@@ -200,7 +351,7 @@ class Relay:
 
 async def serve(bind: str, port: int, relay: Relay) -> asyncio.AbstractServer:
     """Start listening. The caller has already judged `bind` (`check_bind`)."""
-    return await asyncio.start_server(relay.handle, host=bind, port=port)
+    return await asyncio.start_server(relay.handle, host=bind, port=port, limit=MAX_HEAD)
 
 
 async def run(
@@ -229,6 +380,8 @@ async def run(
         return await refuse(error)
     if (environ.get("FREEDUET_OLLAMA_COMPUTER_NETWORK") or "").strip():
         return await idle("the members' computers share the compose network, so they could not be told from agent-freeduet")
+    if (environ.get("FREEDUET_OLLAMA_ONE_COMPUTER_EACH") or "") != "true":
+        return await idle("the members' computers are the shared agent-computer service, which could not be told from agent-freeduet")
     found = discover()
     if found is None:
         return await idle(f"no IPv4 address on {INTERFACE} (host.docker.internal already reaches this computer)")

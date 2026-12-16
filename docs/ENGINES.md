@@ -62,7 +62,7 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 Ollama on this computer (D377): Ollama's default is to listen on 127.0.0.1 only, which a container cannot reach. The compose service
 `ollama-bridge` listens on the Docker bridge's address (port 11435) and relays to Ollama's loopback, for the containers of the
 compose network and never for a member's computer. The card's models look tries `http://host.docker.internal:11435/v1` once when the
-stock address cannot be connected to, and the page saves the address that answered. Nothing is set on Ollama itself.
+stock address cannot be connected to, and the page saves the address that answered. Nothing is set on Ollama itself. Ollama has no login, so the bridge lets only FreeDuet's agent in (a peer on a user-defined Docker network, never `docker0`'s subnet, never the local network) and only the routes FreeDuet uses.
 
 ## The cards today
 

@@ -73,7 +73,7 @@ def test_the_real_policy_closes_a_peer_at_once_and_never_reaches_ollama():
     async def go():
         seen: list[bytes] = []
         ollama, ollama_port = await fake_ollama(seen)
-        policy = bridge.PeerPolicy(None, [])  # the real rules: a loopback peer is not a container of the compose network
+        policy = bridge.PeerPolicy(None, [], lambda: BRIDGES)  # the real rules: a loopback peer is not a container of a br-* network
         server = await bridge.serve("127.0.0.2", 0, bridge.Relay(("127.0.0.1", ollama_port), policy))
         port = server.sockets[0].getsockname()[1]
         reader, writer = await asyncio.open_connection("127.0.0.2", port)
@@ -91,13 +91,18 @@ def test_the_real_policy_closes_a_peer_at_once_and_never_reaches_ollama():
     assert got == b"" and seen == []
 
 
+BRIDGES = [ipaddress.IPv4Network("172.18.0.0/16")]
+DOCKER0 = [ipaddress.IPv4Network("172.17.0.0/16")]
+
+
 @pytest.mark.parametrize(
     ("peer", "expected"),
     [
-        ("172.18.0.5", True),  # a container of the compose network
-        ("198.19.0.4", True),
-        ("127.0.0.1", False),  # loopback is this computer, not a container
+        ("172.18.0.5", True),  # a container of a user-defined (br-*) network: where agent-freeduet lives
         ("172.17.0.9", False),  # inside docker0's own subnet: where a member's computer runs
+        ("192.168.1.50", False),  # the local network
+        ("10.0.0.7", False),
+        ("127.0.0.1", False),  # loopback is this computer, not a container
         ("8.8.8.8", False),
         ("::1", False),
         ("not an address", False),
@@ -105,15 +110,32 @@ def test_the_real_policy_closes_a_peer_at_once_and_never_reaches_ollama():
     ],
 )
 def test_who_may_connect_by_default(peer, expected):
-    policy = bridge.PeerPolicy(None, [ipaddress.IPv4Network("172.17.0.0/16")])
+    policy = bridge.PeerPolicy(None, DOCKER0, lambda: BRIDGES)
     assert policy.permits(peer) is expected
 
 
-def test_an_allowed_list_in_the_settings_narrows_it_to_those_networks():
+def test_a_bridge_made_after_the_start_is_seen_when_its_peer_arrives():
+    found: list[ipaddress.IPv4Network] = []
+    policy = bridge.PeerPolicy(None, DOCKER0, lambda: found)
+    assert not policy.permits("172.20.0.3")
+    found.append(ipaddress.IPv4Network("172.20.0.0/16"))  # compose creates its network after the bridge started
+    assert policy.permits("172.20.0.3")
+
+
+def test_a_bridge_subnet_inside_docker0s_is_still_refused():
+    policy = bridge.PeerPolicy(None, DOCKER0, lambda: [ipaddress.IPv4Network("172.17.0.0/16")])
+    assert not policy.permits("172.17.0.9")
+
+
+def test_an_allowed_list_in_the_settings_narrows_it_further_and_never_widens_it():
     policy = bridge.PeerPolicy.from_environment(
-        {"FREEDUET_OLLAMA_ALLOWED_PEERS": "172.20.0.0/16"}, [ipaddress.IPv4Network("172.17.0.0/16")]
+        {"FREEDUET_OLLAMA_ALLOWED_PEERS": "172.18.1.0/24,192.168.1.0/24"}, DOCKER0, lambda: BRIDGES
     )
-    assert policy.permits("172.20.1.2") and not policy.permits("172.18.0.5") and not policy.permits("172.17.0.2")
+    assert policy.permits("172.18.1.2") and not policy.permits("172.18.2.2") and not policy.permits("192.168.1.50")
+
+
+def test_the_real_interface_reader_does_not_fail_here():
+    assert isinstance(bridge.user_bridges(), list)
 
 
 def test_it_never_listens_on_all_interfaces_loopback_or_a_public_address():
@@ -141,6 +163,7 @@ async def started(environ, discover):
     """Run the bridge for a moment; return (lines, task, stop)."""
     lines: list[str] = []
     stop = asyncio.Event()
+    environ = {"FREEDUET_OLLAMA_ONE_COMPUTER_EACH": "true", **environ}
     task = asyncio.ensure_future(bridge.run(environ, stop, lines.append, discover))
     await asyncio.sleep(0.2)
     return lines, task, stop
@@ -159,6 +182,24 @@ def test_a_wrong_setting_is_refused_with_one_line_and_the_process_stays_up(envir
 
     lines, alive, result = asyncio.run(go())
     assert len(lines) == 1 and "refused" in lines[0] and alive and result == "refused"
+
+
+def test_with_the_shared_computer_service_it_idles_unless_the_switch_is_exactly_true():
+    async def go(value):
+        environ = {"FREEDUET_OLLAMA_ONE_COMPUTER_EACH": value} if value is not None else {}
+        lines: list[str] = []
+        stop = asyncio.Event()
+        task = asyncio.ensure_future(
+            bridge.run(environ, stop, lines.append, lambda: (ipaddress.IPv4Address("172.17.0.1"), ipaddress.IPv4Network("172.17.0.0/16")))
+        )
+        await asyncio.sleep(0.2)
+        alive = not task.done()
+        stop.set()
+        return lines, alive, await task
+
+    for value in ("false", "", "TRUE", None):
+        lines, alive, result = asyncio.run(go(value))
+        assert len(lines) == 1 and "agent-computer" in lines[0] and alive and result == "idle"
 
 
 def test_with_no_docker_bridge_it_prints_one_line_and_idles():
@@ -251,3 +292,98 @@ def test_a_silent_connection_is_closed_after_the_idle_timeout():
 
 def test_a_missing_interface_is_no_bridge():
     assert bridge.docker_bridge("no-such-if0") is None
+
+
+# ── The routes: Ollama has no login, so only what FreeDuet calls gets through ─────────────────────────
+
+
+async def through_bridge(requests: list[bytes], max_head=None):
+    """Send raw requests on one connection through a bridge to a fake Ollama that records each request line. Returns (answers
+    read, request lines the fake saw, refusals)."""
+    seen: list[bytes] = []
+
+    async def handle(reader, writer):
+        try:
+            while True:
+                head = await reader.readuntil(b"\r\n\r\n")
+                seen.append(head.split(b"\r\n")[0])
+                length = 0
+                for line in head.split(b"\r\n"):
+                    if line.lower().startswith(b"content-length:"):
+                        length = int(line.split(b":")[1])
+                if length:
+                    await reader.readexactly(length)
+                writer.write(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok")
+                await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            writer.close()
+
+    ollama = await asyncio.start_server(handle, "127.0.0.1", 0)
+    relay = bridge.Relay(("127.0.0.1", ollama.sockets[0].getsockname()[1]), AnyPeer())
+    server = await bridge.serve("127.0.0.2", 0, relay)
+    reader, writer = await asyncio.open_connection("127.0.0.2", server.sockets[0].getsockname()[1])
+    answers = b""
+    for raw in requests:
+        writer.write(raw)
+        await writer.drain()
+        await asyncio.sleep(0.15)
+    try:
+        answers = await asyncio.wait_for(reader.read(65536), timeout=1)
+    except (asyncio.TimeoutError, ConnectionResetError):
+        pass
+    writer.close()
+    server.close()
+    ollama.close()
+    return answers, seen, relay.refusals
+
+
+def post(path: str, body: bytes = b"{}") -> bytes:
+    return f"POST {path} HTTP/1.1\r\nHost: x\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+
+
+def test_every_route_freeduet_uses_is_relayed_with_its_body_and_query():
+    requests = [
+        b"GET /api/version HTTP/1.1\r\nHost: x\r\n\r\n",
+        b"GET /v1/models?x=1 HTTP/1.1\r\nHost: x\r\n\r\n",
+        post("/api/show", b'{"model":"m"}'),
+        post("/v1/messages"),
+        post("/v1/chat/completions"),
+    ]
+    answers, seen, refusals = asyncio.run(through_bridge(requests))
+    assert answers.count(b"200 OK") == 5 and len(seen) == 5 and refusals == {}
+
+
+@pytest.mark.parametrize("path", ["/api/delete", "/api/pull", "/api/create", "/api/copy", "/api/push", "/api/blobs/sha256:ab", "/api/tags/", "//api/delete", "/api/%64elete"])
+def test_a_route_freeduet_does_not_use_gets_403_and_ollama_sees_nothing(path):
+    answers, seen, refusals = asyncio.run(through_bridge([post(path)]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"route": 1}
+
+
+def test_a_method_that_does_not_match_its_route_is_refused():
+    answers, seen, _ = asyncio.run(through_bridge([b"DELETE /api/chat HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n"]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == []
+
+
+def test_a_chunked_request_is_refused():
+    raw = b"POST /api/chat HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n"
+    answers, seen, refusals = asyncio.run(through_bridge([raw]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"transfer_encoding": 1}
+
+
+def test_a_body_with_no_valid_length_is_refused_with_411():
+    for raw in (b"POST /api/chat HTTP/1.1\r\nHost: x\r\n\r\n", b"POST /api/chat HTTP/1.1\r\nContent-Length: -1\r\n\r\n", b"POST /api/chat HTTP/1.1\r\nContent-Length: 1x\r\n\r\n"):
+        answers, seen, _ = asyncio.run(through_bridge([raw]))
+        assert answers.startswith(b"HTTP/1.1 411") and seen == []
+
+
+def test_the_second_request_on_a_keep_alive_connection_is_checked_too():
+    answers, seen, refusals = asyncio.run(through_bridge([post("/api/chat"), post("/api/delete")]))
+    assert b"200 OK" in answers and b"403" in answers and seen == [b"POST /api/chat HTTP/1.1"] and refusals == {"route": 1}
+
+
+def test_an_oversized_head_is_refused():
+    raw = b"GET /api/version HTTP/1.1\r\nX-Fill: " + b"a" * (70 * 1024) + b"\r\n\r\n"
+    answers, seen, refusals = asyncio.run(through_bridge([raw]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"head_too_large": 1}
