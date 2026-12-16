@@ -152,6 +152,29 @@ def test_two_writers_take_turns(env, monkeypatch):
     assert order == ["first in", "first out", "second in"]
 
 
+@pytest.mark.skipif(not POSIX, reason="flock")
+def test_another_process_holding_the_lock_makes_a_writer_wait(env):
+    import fcntl
+
+    folder = env["file"].parent
+    folder.mkdir(parents=True)
+    held = os.open(folder / ".claude.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    done = threading.Event()
+
+    def writer():
+        connection_store.write("claude", _canary())
+        done.set()
+
+    thread = threading.Thread(target=writer)
+    thread.start()
+    assert not done.wait(0.4), "the writer must wait for the lock file"
+    fcntl.flock(held, fcntl.LOCK_UN)
+    os.close(held)
+    assert done.wait(5)
+    thread.join(5)
+
+
 def test_many_writers_leave_one_whole_file(env):
     tokens = [_canary() for _ in range(12)]
     threads = [threading.Thread(target=connection_store.write, args=("claude", t)) for t in tokens]
