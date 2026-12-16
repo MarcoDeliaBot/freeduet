@@ -75,6 +75,7 @@ import {
   handoffAnswerRecorder,
 } from "./freeduet/handoff-answers";
 import { daxTools } from "./freeduet/dax-tools";
+import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
@@ -1668,6 +1669,22 @@ const daxPaperTools = daxTools({
   market: publicMarketSource(boundedFetcher((url, init) => fetch(url, init))),
 });
 
+// FreeDuet (D374): Rex reads the Engines page himself, read only, offered to Rex only (freeduet/engines-overview-tool.ts).
+const enginesOverview = enginesOverviewTools({
+  reach: () => ({
+    environment: process.env,
+    managedAgent: config.managedAgent,
+  }),
+  choices: engineChoices,
+  isAdmin: async (ownerUserId) => {
+    try {
+      return (await actorFor(ownerUserId)).role === "admin";
+    } catch {
+      return false;
+    }
+  },
+});
+
 // FreeDuet (D177): a file a colleague offered during a hand-off reaches the person's conversation and the asker.
 const handoffFileStore = createHandoffFileStore(database);
 const recordHandoffFile = handoffFileRecorder({
@@ -1713,6 +1730,11 @@ const loadToolsForActor =
     ...openDuetTools(actorId, botId, initiator),
     ...(await memberFiles({ ownerUserId: actorId, agentId: botId, initiator })),
     ...(await daxPaperTools({
+      ownerUserId: actorId,
+      agentId: botId,
+      initiator,
+    })),
+    ...(await enginesOverview({
       ownerUserId: actorId,
       agentId: botId,
       initiator,
