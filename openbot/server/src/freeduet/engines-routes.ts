@@ -1819,7 +1819,10 @@ export function createEnginesRoutes(
     // D377: the Ollama card's look may also say which of two addresses answered (the stock one, or the bridge on the Docker
     // host's bridge address). Only those two exact words pass; anything else is dropped.
     const address = OLLAMA_ADDRESSES.find(
-      (known) => id === "ollama" && code === "ok" && known === (answer.body as { address?: unknown }).address,
+      (known) =>
+        id === "ollama" &&
+        code === "ok" &&
+        known === (answer.body as { address?: unknown }).address,
     );
     return context.json(
       { ok: code === "ok", code, models, ...(address ? { address } : {}) },
