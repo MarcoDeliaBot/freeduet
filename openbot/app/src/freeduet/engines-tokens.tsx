@@ -235,6 +235,7 @@ export function EngineTokens({ reading }: { reading: EnginesReading }) {
       {data && !data.reason && data.rows.length > 0 ? (
         <UsageCharts
           daily={data.daily ?? []}
+          limits={data.limits}
           engines={reading.engines}
           memberName={memberName}
         />

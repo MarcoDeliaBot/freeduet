@@ -179,6 +179,7 @@ async def engines_usage():
     """D102: the token counter, read-only, behind the same token as `GET /engines`. Counts only (usage_counter.py)."""
     try:
         body = usage_counter.counter().view()
+        body["limits"] = usage_counter.limits()  # D375
     except Exception:  # noqa: BLE001 - a counter that fails is "not available", never a refusal of the page
         log.warning("token counter unavailable", exc_info=True)
         body = {"timezone": "UTC", "window_days": usage_counter.WINDOW_DAYS, "rows": [], "engines": [], "problem": True}

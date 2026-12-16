@@ -951,6 +951,23 @@ export type TokenDay = {
   sources: Partial<Record<TokenSource, TokenCounts>>;
   members: Record<string, TokenCounts>;
 };
+/** D375. One window of the plan's use (`five_hour`, `seven_day`) as the engine's own stream reported it: a share from 0 to 1 and a reset time. */
+export type PlanWindow = {
+  name: string;
+  utilization: number | null;
+  resetsAt: number | null;
+};
+/** D375. The latest plan report of one engine and when it was read (seconds since 1970). Plain fields only. */
+export type PlanLimit = {
+  engine: string;
+  seenAt: number | null;
+  status: string | null;
+  type: string | null;
+  utilization: number | null;
+  resetsAt: number | null;
+  usingOverage: boolean | null;
+  windows: PlanWindow[];
+};
 /** D102. Counts by member and engine, today and the last seven days, in UTC. Numbers and ids only: no text, no key. */
 export type TokenUsage = {
   reason: EnginesReason | null;
@@ -960,6 +977,8 @@ export type TokenUsage = {
   engines: TokenRow[];
   /** D134: the last seven UTC days, oldest first; empty when agent-freeduet is older and sends none. */
   daily: TokenDay[];
+  /** D375: what each engine's own stream said about the plan's use; empty when it said nothing or agent-freeduet is older. */
+  limits: PlanLimit[];
   /** agent-freeduet could not read its own counter file: the numbers may be missing. */
   problem: boolean;
 };
@@ -1016,6 +1035,70 @@ function usageRowOf(raw: unknown, withMember: boolean): TokenRow | null {
   };
 }
 
+const WORD = /^[a-z_]{1,40}$/;
+const MAX_LIMITS = 16;
+const MAX_WINDOWS = 6;
+const MAX_EPOCH = 4e12;
+
+function shareOf(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1
+    ? value
+    : null;
+}
+
+function epochOf(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_EPOCH
+    ? value
+    : null;
+}
+
+function wordOf(value: unknown): string | null {
+  return typeof value === "string" && WORD.test(value) ? value : null;
+}
+
+/** D375: the plan reports, reduced to short words, shares from 0 to 1, reset times and ids. Anything else is dropped. */
+function limitsOf(raw: unknown): PlanLimit[] {
+  if (!Array.isArray(raw)) return [];
+  const limits: PlanLimit[] = [];
+  for (const item of raw.slice(0, MAX_LIMITS)) {
+    if (typeof item !== "object" || item === null) continue;
+    const entry = item as Record<string, unknown>;
+    const engine = textOf(entry.engine);
+    if (engine === null) continue;
+    const windows: PlanWindow[] = [];
+    if (Array.isArray(entry.windows)) {
+      for (const win of entry.windows.slice(0, MAX_WINDOWS)) {
+        if (typeof win !== "object" || win === null) continue;
+        const fields = win as Record<string, unknown>;
+        const name = wordOf(fields.name);
+        if (name === null) continue;
+        const utilization = shareOf(fields.utilization);
+        const resetsAt = epochOf(fields.resets_at);
+        if (utilization === null && resetsAt === null) continue;
+        windows.push({ name, utilization, resetsAt });
+      }
+    }
+    limits.push({
+      engine,
+      seenAt: epochOf(entry.seen_at),
+      status: wordOf(entry.status),
+      type: wordOf(entry.type),
+      utilization: shareOf(entry.utilization),
+      resetsAt: epochOf(entry.resets_at),
+      usingOverage:
+        typeof entry.using_overage === "boolean" ? entry.using_overage : null,
+      windows,
+    });
+  }
+  return limits;
+}
+
 /** D134: the daily series, reduced to a real date, the five source words, member ids and whole counts. Anything else is dropped. */
 function dailyOf(raw: unknown): TokenDay[] {
   if (!Array.isArray(raw)) return [];
@@ -1062,6 +1145,7 @@ export async function readUsage(reach: EnginesReach): Promise<TokenUsage> {
     rows: [],
     engines: [],
     daily: [],
+    limits: [],
     problem: false,
   });
   try {
@@ -1096,6 +1180,7 @@ export async function readUsage(reach: EnginesReach): Promise<TokenUsage> {
         .map((row) => usageRowOf(row, false))
         .filter((row): row is TokenRow => row !== null),
       daily: dailyOf(body.daily),
+      limits: limitsOf(body.limits),
       problem: body.problem === true,
     };
   } catch {

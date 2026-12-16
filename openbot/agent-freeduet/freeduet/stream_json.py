@@ -77,6 +77,12 @@ MAX_LABELS = 40  # distinct labels kept; the rest count as "other"
 MAX_RETRIES = 10  # retry notices kept (attempt number and HTTP status, integers)
 OTHER = "other"
 
+# D375. The plan's own report, as `rate_limit_event` carries it: kept as an allowlist of plain fields, never the whole object.
+FIELD_PART = re.compile(r"^[A-Za-z_]{1,40}$")
+MAX_WINDOWS = 6
+MAX_FIELD_NAMES = 40
+MAX_EPOCH_MS = 1e11  # a reset time above this is in milliseconds
+
 
 def _text_of(content) -> str:
     if not isinstance(content, list):
@@ -124,6 +130,83 @@ def _whole(value) -> int | None:
 
 def _part(value) -> str | None:
     return value if isinstance(value, str) and LABEL_PART.match(value) else None
+
+
+def _utilization(value) -> float | None:
+    """A share of a window used, as the CLI reports it: a number from 0 to 1, else None (never a guess, never a percentage made up)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        return None
+    return float(value) if 0 <= value <= 1 else None
+
+
+def _epoch(value) -> float | None:
+    """A reset time as seconds since 1970 (the CLI's own seconds; milliseconds are turned into seconds), else None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value <= 0 or value > 4e12:
+        return None
+    return float(value) / 1000 if value > MAX_EPOCH_MS else float(value)
+
+
+def _word(value) -> str | None:
+    return value if isinstance(value, str) and LABEL_PART.match(value) else None
+
+
+def reduce_rate_limit(info) -> dict | None:
+    """D375. One `rate_limit_info`, cut down to plain fields: `status`, `type` (rateLimitType), `resets_at`, `utilization`,
+    `using_overage` and `windows` (a list of `name`, `utilization`, `resets_at`, from `unifiedWindows`). A field that is not the
+    expected kind of number or short word is left out; anything not listed here is dropped. None when nothing is left."""
+    if not isinstance(info, dict):
+        return None
+    out: dict = {}
+    for key, value in (
+        ("status", _word(info.get("status"))), ("type", _word(info.get("rateLimitType"))),
+        ("resets_at", _epoch(info.get("resetsAt"))), ("utilization", _utilization(info.get("utilization"))),
+        ("using_overage", info.get("isUsingOverage") if isinstance(info.get("isUsingOverage"), bool) else None),
+    ):
+        if value is not None:
+            out[key] = value
+    windows = info.get("unifiedWindows")
+    kept: list[dict] = []
+    if isinstance(windows, dict):
+        for name, window in windows.items():
+            if len(kept) >= MAX_WINDOWS:
+                break
+            if _word(name) is None or not isinstance(window, dict):
+                continue
+            entry = {"name": name}
+            share, resets = _utilization(window.get("utilization")), _epoch(window.get("resetsAt"))
+            if share is not None:
+                entry["utilization"] = share
+            if resets is not None:
+                entry["resets_at"] = resets
+            if len(entry) > 1:
+                kept.append(entry)
+    if kept:
+        out["windows"] = kept
+    return out or None
+
+
+def rate_limit_fields(info) -> list[str]:
+    """D375. The NAMES of the fields a `rate_limit_info` carried (`status`, `unifiedWindows.five_hour.utilization`), never a value, so the
+    timing record tells which fields this CLI sends. A name that is not letters and underscores is left out."""
+    names: list[str] = []
+
+    def add(*parts) -> None:
+        if len(names) < MAX_FIELD_NAMES and all(isinstance(p, str) and FIELD_PART.match(p) for p in parts):
+            name = ".".join(parts)
+            if name not in names:
+                names.append(name)
+
+    if not isinstance(info, dict):
+        return names
+    for key, value in info.items():
+        add(key)
+        if key == "unifiedWindows" and isinstance(value, dict):
+            for window, body in value.items():
+                add(key, window)
+                if isinstance(body, dict):
+                    for inner in body:
+                        add(key, window, inner)
+    return names
 
 
 def _label(event: dict) -> str:
@@ -174,6 +257,9 @@ class StreamParser:
     # A usage or rate limit refusing this account (`rate_limit_event`, status "rejected").
     limit_refused: bool = False
     limit_resets_at: float | None = None
+    # D375. The last `rate_limit_event` of the turn, reduced (:func:`reduce_rate_limit`), and the names of its fields.
+    rate_limit: dict | None = None
+    rate_limit_names: list = field(default_factory=list)
     # D207. The last message of the turn ended because the model reached its output limit (stop_reason
     # "max_tokens"): the answer was cut where it stands. Read from `message_delta` and from the result line.
     cut_off: bool = False
@@ -288,6 +374,7 @@ class StreamParser:
             "first_line": since(self.first_line_at), "init": since(self.init_at), "message_start": since(self.message_start_at),
             "thinking": since(self.thinking_at), "output": since(self.output_at), "last_line": since(self.last_line_at),
             "last_label": self.last_label, "events": dict(self.label_counts), "retries": [list(r) for r in self.retries],
+            "limit_fields": list(self.rate_limit_names),
         }
 
     def _decode(self, raw: bytes | str) -> dict | None:
@@ -306,6 +393,13 @@ class StreamParser:
         return decoded
 
     def _rate_limit(self, info) -> None:
+        try:
+            reduced = reduce_rate_limit(info)
+            if reduced is not None:
+                self.rate_limit = reduced
+                self.rate_limit_names = rate_limit_fields(info)
+        except Exception:  # noqa: BLE001  # what the plan reports never changes a turn
+            pass
         if not isinstance(info, dict) or info.get("status") != "rejected" or info.get("isUsingOverage") is True:
             return
         self.limit_refused = True

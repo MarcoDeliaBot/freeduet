@@ -8,7 +8,7 @@ import os
 import time
 from contextlib import suppress
 
-from . import agui, claude_cli, engine_timing
+from . import agui, claude_cli, engine_timing, usage_counter
 from .claude_status import MISSING_SENTENCE
 from .failure_classifier import REJECTED, Failure
 from .engine_adapter import EngineAdapter, Finished, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
@@ -246,6 +246,7 @@ class ClaudeEngine(EngineAdapter):
             ))
         finally:
             note_usage(health, parser)
+            usage_counter.note_limit(self.key, parser.rate_limit)  # D375: never raises
             await claude_cli.stop(process)
             # The CLI's process group is gone: let its pipes reach end of file, so the subprocess
             # transport closes with the segment rather than some time after it.
