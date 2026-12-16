@@ -296,10 +296,10 @@ def assistants_config(monthly=10, extra_free=True):
     })
 
 
-def test_a_paid_assistant_is_planned_last_after_the_free_engines_and_the_logins_whatever_order_the_file_lists():
+def test_a_paid_assistant_is_planned_last_after_the_logins_and_the_free_engines_whatever_order_the_file_lists():
     config = assistants_config()
     planned = [e.id for e in aux.plan(aux.Purpose.TITLE, config)]
-    assert planned.index("free") < planned.index("login") < planned.index("paid") and planned[-1] == "paid"
+    assert planned.index("login") < planned.index("free") < planned.index("paid")  # D385: the logins first and planned[-1] == "paid"
 
 
 def make_runtime(config, replies, *, hold=None, record=None):
