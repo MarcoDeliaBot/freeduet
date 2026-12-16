@@ -297,6 +297,7 @@ export function EngineMembers({
     readableEngineName(
       id,
       reading.engines.find((engine) => engine.id === id)?.name ?? id,
+      t,
     );
   const memberName = (id: string) =>
     agents.data?.find((agent) => agent.id === id)?.name ?? id;
