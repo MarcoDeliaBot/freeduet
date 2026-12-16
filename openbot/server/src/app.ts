@@ -96,6 +96,7 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
+import { createUpdatesRoutes } from "./freeduet/updates-routes";
 import { readVoiceSetting } from "./freeduet/voice";
 import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
@@ -861,6 +862,8 @@ export function createApp(
     );
   // D162: which build is running (version, commit, time). Signed in, read-only.
   app.route("/api/freeduet/build", createBuildInfoRoutes(requireUser));
+  // D379: "Check for updates" on the Configuration page. Administrators only; asks GitHub only when pressed.
+  app.route("/api/freeduet/updates", createUpdatesRoutes(requireUser));
   // D321: a member's reply read aloud with a local voice. Off unless FREEDUET_VOICE_URL names this machine or the home network.
   const voiceSetting = readVoiceSetting(process.env);
   if (!voiceSetting.on && voiceSetting.reason)
