@@ -130,8 +130,12 @@ describe("the first-day greeting waits for Claude", () => {
 
     fireEvent.click(checkAgain(view));
     await waitFor(() => expect(sends).toBe(1));
-    await waitFor(() => expect(view.queryByTestId("claude-connect-card")).toBeNull());
-    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).not.toBeNull();
+    await waitFor(() =>
+      expect(view.queryByTestId("claude-connect-card")).toBeNull(),
+    );
+    expect(
+      window.localStorage.getItem(firstDayClaimKey(claimKey)),
+    ).not.toBeNull();
 
     // The greeting went and the card is gone; Chat opened again (a fresh mount, same claim) sends nothing more.
     cleanup();
@@ -157,7 +161,11 @@ describe("the first-day greeting waits for Claude", () => {
 
     fireEvent.click(retry);
     await waitFor(() => expect(sends).toBe(2));
-    await waitFor(() => expect(view.queryByTestId("claude-connect-card")).toBeNull());
-    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).not.toBeNull();
+    await waitFor(() =>
+      expect(view.queryByTestId("claude-connect-card")).toBeNull(),
+    );
+    expect(
+      window.localStorage.getItem(firstDayClaimKey(claimKey)),
+    ).not.toBeNull();
   });
 });

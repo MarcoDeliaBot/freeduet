@@ -166,6 +166,9 @@ function serve() {
       return answerBrief();
     if (path === "/api/channels/first-day" && method === "POST")
       return answerCreate();
+    // Claude is signed in here, so the first-day greeting is sent (first-start S6 asks before it sends).
+    if (path === "/api/freeduet/engines/claude/check")
+      return Response.json({ installed: true, signedIn: true, reason: null });
     if (path === "/api/route" && method === "POST")
       return Response.json({
         agentId: BOT.id,

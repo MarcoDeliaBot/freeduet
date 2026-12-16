@@ -1,9 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useChatDrafting } from "@/components/shell/chat-presence";
-import {
-  type CheckOutcome,
-  type ClaudeProblem,
-} from "@/freeduet/claude-connect";
+import type { CheckOutcome, ClaudeProblem } from "@/freeduet/claude-connect";
 import { checkClaudeNow } from "@/freeduet/claude-connect-card";
 import { claimFirstDay } from "@/lib/channels/first-day-claim";
 
@@ -61,6 +58,8 @@ export function useFirstDayGreeting({
   const [turn, setTurn] = useState(0);
 
   useEffect(() => {
+    // `turn` is what runs this again: a Check again that found Claude, or a retry of a failed send.
+    void turn;
     if (claimKey === null) return;
     /*
      * No cancellation on cleanup, on purpose. StrictMode runs this, cleans it up and runs it again
