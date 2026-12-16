@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import stat
 import tempfile
 import threading
@@ -44,11 +45,12 @@ DATA_ENV = "FREEDUET_DATA_DIR"
 DEFAULT_DATA_DIR = "/data"
 DIR_NAME = "connections"
 #: The closed list of providers. Phase 2 has one.
-PROVIDERS = ("claude",)
+_FILE_NAMES = {"claude": "claude.json"}
+_LOCK_NAMES = {"claude": "claude.lock"}
+PROVIDERS = tuple(_FILE_NAMES)
 MAX_BYTES = 64 * 1024
-#: The key is written by start.sh as 64 hex characters; a shorter or non-ASCII value is no key.
-KEY_MIN_LENGTH = 32
-KEY_MAX_LENGTH = 512
+#: The key is written by start.sh (`openssl rand -hex 32`) and by `New-Secret` as 64 lower-case hex characters; nothing else is a key.
+KEY_SHAPE = re.compile(r"[0-9a-f]{64}")
 IV_BYTES = 12
 MAGIC = b"FDC1"
 _CONTEXT = b"freeduet-connection:"
@@ -72,9 +74,12 @@ def _env(environ: Mapping[str, str] | None) -> Mapping[str, str]:
 
 
 def _provider(provider: Any) -> str:
-    if not isinstance(provider, str) or provider not in PROVIDERS:
-        raise ConnectionRefused("unknown_provider")
-    return provider
+    """The matching literal of the closed list, never the caller's own string: no request value is joined into a path."""
+    if isinstance(provider, str):
+        for known in _FILE_NAMES:
+            if provider == known:
+                return known
+    raise ConnectionRefused("unknown_provider")
 
 
 def data_dir(environ: Mapping[str, str] | None = None) -> Path:
@@ -86,7 +91,7 @@ def connections_dir(environ: Mapping[str, str] | None = None) -> Path:
 
 
 def connection_file(provider: str, environ: Mapping[str, str] | None = None) -> Path:
-    return connections_dir(environ) / f"{_provider(provider)}.json"
+    return connections_dir(environ) / _FILE_NAMES[_provider(provider)]
 
 
 def key_is_set(environ: Mapping[str, str] | None = None) -> bool:
@@ -100,7 +105,7 @@ def key_is_set(environ: Mapping[str, str] | None = None) -> bool:
 def _master(environ: Mapping[str, str] | None) -> bytes:
     """The connections key as bytes, or a refusal: a missing or short key never falls back to a plain file."""
     raw = (_env(environ).get(KEY_ENV) or "").strip()
-    if not KEY_MIN_LENGTH <= len(raw) <= KEY_MAX_LENGTH or not raw.isascii():
+    if not KEY_SHAPE.fullmatch(raw):
         raise ConnectionRefused("not_set_up")
     return raw.encode("ascii")
 
@@ -109,6 +114,17 @@ def _provider_key(provider: str, environ: Mapping[str, str] | None) -> bytes:
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_CONTEXT + provider.encode("ascii")).derive(
         _master(environ)
     )
+
+
+def _folder_is_plain(folder: Path) -> bool:
+    """A missing folder is fine (nothing there); a link, or anything but a folder, is not."""
+    try:
+        info = os.lstat(folder)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode)
 
 
 def _ensure_dir(folder: Path) -> None:
@@ -126,7 +142,7 @@ def _locked(provider: str, environ: Mapping[str, str] | None) -> Iterator[None]:
         try:
             folder = connections_dir(environ)
             _ensure_dir(folder)
-            lock_path = folder / f".{provider}.lock"
+            lock_path = folder / _LOCK_NAMES[_provider(provider)]
             descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
         except OSError as error:
             raise ConnectionRefused("not_written") from error
@@ -159,6 +175,8 @@ def _open(provider: str, environ: Mapping[str, str] | None = None) -> dict[str, 
     provider = _provider(provider)
     key = _provider_key(provider, environ)
     path = connection_file(provider, environ)
+    if not _folder_is_plain(path.parent):
+        raise ConnectionRefused("unreadable")
     try:
         descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError as error:
@@ -238,6 +256,8 @@ def remove(provider: str, environ: Mapping[str, str] | None = None) -> bool:
     path = connection_file(provider, environ)
     if not os.path.lexists(connections_dir(environ)):
         return False
+    if not _folder_is_plain(connections_dir(environ)):
+        raise ConnectionRefused("unsafe_path")
     with _locked(provider, environ):
         try:
             existed = os.path.lexists(path)

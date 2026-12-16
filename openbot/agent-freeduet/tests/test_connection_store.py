@@ -115,7 +115,8 @@ def test_one_edited_byte_fails_the_check(env, where):
 
 def test_the_provider_is_associated_data(env, monkeypatch):
     # A file moved to another provider's name must fail. The list is closed, so open it for this one test.
-    monkeypatch.setattr(connection_store, "PROVIDERS", ("claude", "other"))
+    monkeypatch.setitem(connection_store._FILE_NAMES, "other", "other.json")
+    monkeypatch.setitem(connection_store._LOCK_NAMES, "other", "other.lock")
     connection_store.write("claude", _canary())
     moved = env["file"].parent / "other.json"
     moved.write_bytes(env["file"].read_bytes())
@@ -159,7 +160,7 @@ def test_another_process_holding_the_lock_makes_a_writer_wait(env):
 
     folder = env["file"].parent
     folder.mkdir(parents=True)
-    held = os.open(folder / f".{PROVIDER}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    held = os.open(folder / f"{PROVIDER}.lock", os.O_RDWR | os.O_CREAT, 0o600)
     fcntl.flock(held, fcntl.LOCK_EX)
     done = threading.Event()
 
@@ -207,7 +208,7 @@ def test_an_unknown_provider_is_refused(env):
     assert not (env["data"] / "connections").exists()
 
 
-@pytest.mark.parametrize("bad", ["", "short", "é" * 40, "x" * 600])
+@pytest.mark.parametrize("bad", ["", "short", "é" * 40, "x" * 600, "a" * 32, "A" * 64, "a" * 63, "a" * 65, "g" * 64])
 def test_a_missing_or_bad_key_never_falls_back_to_a_plain_file(env, monkeypatch, bad):
     monkeypatch.setenv("FREEDUET_CONNECTIONS_KEY", bad)
     with pytest.raises(connection_store.ConnectionRefused) as refused:
@@ -327,3 +328,26 @@ def test_the_key_is_named_by_one_agent_file_and_the_install_secret_by_none():
     assert named == ["connection_store.py"]
     assert [p.name for p in PACKAGE.rglob("*.py") if "FREEDUET_INSTALL_SECRET" in p.read_text(encoding="utf-8")] == []
     assert re.search(r"connection_store", (PACKAGE / "app.py").read_text(encoding="utf-8"))
+
+
+@pytest.mark.skipif(not POSIX, reason="symlinks")
+def test_a_linked_connections_folder_is_not_read_or_emptied(env, tmp_path):
+    connection_store.write("claude", _canary())
+    real = tmp_path / "real-folder"
+    env["file"].parent.rename(real)
+    env["file"].parent.symlink_to(real, target_is_directory=True)
+    assert connection_store.status("claude")["connected"] is False
+    with pytest.raises(connection_store.ConnectionRefused) as read:
+        connection_store._open("claude")
+    assert read.value.code == "unreadable"
+    with pytest.raises(connection_store.ConnectionRefused) as gone:
+        connection_store.remove("claude")
+    assert gone.value.code == "unsafe_path"
+    assert (real / "claude.json").exists()
+
+
+def test_no_request_value_is_joined_into_a_path():
+    text = (PACKAGE / "connection_store.py").read_text(encoding="utf-8")
+    assert 'f"{_provider(provider)}.json"' not in text and 'f".{provider}.lock"' not in text
+    returned = connection_store._provider("claude")
+    assert returned == "claude" and any(returned is k for k in connection_store._FILE_NAMES)

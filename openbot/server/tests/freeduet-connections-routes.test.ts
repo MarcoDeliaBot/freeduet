@@ -98,6 +98,7 @@ async function setup(
     withAudit?: boolean;
     reply?: (request: Request) => Response;
     noSession?: boolean;
+    failingAudit?: boolean;
   } = {},
 ) {
   const { role = "admin", withGate = true, withAudit = true } = options;
@@ -131,6 +132,7 @@ async function setup(
   }[] = [];
   const audit: AuditSink = {
     record: async (event) => {
+      if (options.failingAudit) throw new Error(`audit down ${CANARY}`);
       events.push(event as never);
     },
   };
@@ -220,6 +222,32 @@ describe("the routes, as the administrator at the computer", () => {
     });
     expect(response.status).toBe(200);
     expect(t.events[0]?.payload).toMatchObject({ via: "tunnel" });
+  });
+
+  test("an audit record that fails after the delete still answers removed, and logs one line with no token", async () => {
+    const t = await setup();
+    const errors: string[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args.join(" "));
+    };
+    try {
+      // Replace the sink's behaviour through a second app whose sink throws.
+      const failing = await setup({ failingAudit: true });
+      const response = await failing.call(
+        "DELETE",
+        cookie(failing.computer.setCookie),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ removed: true });
+      expect(failing.stub.state.connected).toBe(false);
+    } finally {
+      console.error = original;
+    }
+    expect(errors.length).toBe(1);
+    expect(errors[0]).toContain("could not be written");
+    expect(errors[0]).not.toContain(CANARY);
+    expect(t.events).toEqual([]);
   });
 
   test("an unknown provider is 404 and the agent is not asked", async () => {

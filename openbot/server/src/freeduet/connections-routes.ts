@@ -6,7 +6,7 @@
  *   DELETE /api/freeduet/connections/:provider   { removed }; one audit row "removed" (who, when, provider; no token)
  *
  * The provider list is closed (`CONNECTION_PROVIDERS`: `claude`). The file and its key are in agent-freeduet's volume and
- * environment (connection_store.py); this server never holds the key (the crawl of the installation's secret stays as it is) and the token never
+ * environment (connection_store.py); no server code names the key (the crawl of the installation's secret stays as it is; on Linux and macOS the server process still carries it in its environment through `bun --env-file`, docs/M1_PLAN.md section 317) and the token never
  * reaches it, so nothing here can return it. The deployment token goes to agent-freeduet's address and nowhere else.
  *
  * WHO MAY: the same two guards as every Engines change: an administrator (`requireAdmin`), at the computer or, since D106, signed
@@ -193,18 +193,26 @@ export function createConnectionsRoutes(
         : undefined;
     if (typeof removed !== "boolean")
       return context.json({ error: problemOf(answer) }, 503, NO_STORE);
-    if (removed)
-      await audit.record({
-        eventType: "configuration.changed",
-        targetType: "connection",
-        targetId: checked.provider,
-        actorUserId: context.var.actor.id,
-        payload: {
-          change: "connection_removed",
-          provider: checked.provider,
-          ...(checked.viaTunnel ? { via: "tunnel" } : {}),
-        },
-      });
+    if (removed) {
+      // The file is already gone: a failed record is said in one line (no token, no error text) and does not undo or hide it.
+      try {
+        await audit.record({
+          eventType: "configuration.changed",
+          targetType: "connection",
+          targetId: checked.provider,
+          actorUserId: context.var.actor.id,
+          payload: {
+            change: "connection_removed",
+            provider: checked.provider,
+            ...(checked.viaTunnel ? { via: "tunnel" } : {}),
+          },
+        });
+      } catch {
+        console.error(
+          "connections: the audit record of a removed sign-in could not be written",
+        );
+      }
+    }
     return context.json({ removed }, 200, NO_STORE);
   });
 

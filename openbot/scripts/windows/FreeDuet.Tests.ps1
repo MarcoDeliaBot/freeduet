@@ -142,7 +142,7 @@ Describe 'secrets' {
         [Convert]::FromBase64String($map['KEY_ENCRYPTION_KEY']).Length | Should -Be 32
         # D310: every member's computer token is made from this, and the supervisor refuses one shorter than 32 characters.
         $map['SUPERVISOR_TOKEN'] | Should -Match '^[0-9a-f]{64}$'
-        # D382: the key that seals a plan sign-in; agent-freeduet's store takes 32 to 512 ASCII characters, start.sh makes 64 hex.
+        # D382: the key that seals a plan sign-in; agent-freeduet's store takes exactly 64 lower-case hex characters, as start.sh makes.
         $map['FREEDUET_CONNECTIONS_KEY'] | Should -Match '^[0-9a-f]{64}$'
     }
     It 'keeps what is there: the vault key above all, and an Intelligence setting the person chose' {
