@@ -332,7 +332,12 @@ function FreeFlow({
         method: "POST",
       });
       const body = await response.json().catch(() => null);
-      return ollamaLook(response.status, body);
+      // D377: the address that answered (the stock one, or the bridge on the Docker host), so Use saves that one.
+      const said = (body as { address?: unknown } | null)?.address;
+      return {
+        ...ollamaLook(response.status, body),
+        address: typeof said === "string" ? said : undefined,
+      };
     },
   });
   const use = useMutation({
@@ -341,7 +346,11 @@ function FreeFlow({
         `${PROVIDERS_PATH}/ollama`,
         {
           method: "PUT",
-          body: { enabled: true, baseUrl: ollama?.baseUrl, model },
+          body: {
+            enabled: true,
+            baseUrl: look.data?.address ?? ollama?.baseUrl,
+            model,
+          },
           fallback: t("engines.providers.changeFailed"),
         },
         t,

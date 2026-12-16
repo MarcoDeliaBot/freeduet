@@ -215,9 +215,15 @@ function ProviderCard({
         `${PROVIDERS_PATH}/${encodeURIComponent(card.id)}/models`,
         { method: "POST", fallback: t("engines.providers.listFailed") },
       );
-      return (await response.json()) as Check & { models: string[] };
+      return (await response.json()) as Check & {
+        models: string[];
+        address?: string;
+      };
     },
     onSuccess: (result) => {
+      // D377: Ollama answered at the bridge, not at the address the card holds: that is the one Save then writes.
+      if (card.id === "ollama" && result.ok && result.address)
+        setAddress(result.address);
       setModels(result.models);
       setCheck(result.ok ? null : result);
       setSaid(result.ok ? modelsLoadedText(result.models.length, t) : null);

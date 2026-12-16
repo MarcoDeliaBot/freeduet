@@ -457,6 +457,34 @@ describe("Test and Load list", () => {
     expect(test_ + list).not.toContain(KEY);
     expect(events).toHaveLength(0);
   });
+
+  test("D377: an Ollama look passes on which of the two known addresses answered, and no other word", async () => {
+    const bridge = "http://host.docker.internal:11435/v1";
+    const said = async (address: unknown, provider = "ollama") => {
+      const stub = agent(() =>
+        ok({ ok: true, code: "ok", models: ["m"], address }),
+      );
+      return (
+        await setup(stub.reach).call("POST", `/providers/${provider}/models`)
+      ).json();
+    };
+    expect(await said(bridge)).toEqual({
+      ok: true,
+      code: "ok",
+      models: ["m"],
+      address: bridge,
+    });
+    expect(await said("http://169.254.169.254/v1")).toEqual({
+      ok: true,
+      code: "ok",
+      models: ["m"],
+    });
+    expect(await said(bridge, "groq")).toEqual({
+      ok: true,
+      code: "ok",
+      models: ["m"],
+    });
+  });
 });
 
 describe("the free models that support tools (D116)", () => {

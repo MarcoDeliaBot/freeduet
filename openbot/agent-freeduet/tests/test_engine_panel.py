@@ -187,6 +187,7 @@ def test_a_cloud_provider_keeps_to_its_own_host_and_cloudflare_only_the_account_
         ("http://169.254.1.1:8080", False),  # link-local is refused whole
         ("http://[fd00::1]:8080/v1", True),
         ("http://studio.local:1234/v1", True),
+        ("http://host.docker.internal:11435/v1", True),  # D377: the bridge on the Docker host's bridge address
         ("http://198.19.255.1:11435/v1", True),  # the host forwarder for Ollama: exactly this one
         ("http://198.19.255.1:11434/v1", False),
         ("http://198.19.255.1:8080/v1", False),
@@ -341,6 +342,73 @@ def test_the_model_list_is_cleaned_and_openrouter_shows_only_free_ones(data):
     assert result["models"] == ["gemini-2.0-flash"]
     result = asyncio.run(panel.list_models("google", transport=transport(401)))
     assert result["code"] == "key_rejected" and result["models"] == []
+
+
+# ── D377: the Ollama card and the bridge ────────────────────────────────────────────────────────
+
+STOCK = "http://host.docker.internal:11434/v1"
+BRIDGE = "http://host.docker.internal:11435/v1"
+LISTED = {"data": [{"id": "qwen2.5:7b"}]}
+
+
+def ollama_host(answers):
+    """A fake host: `answers` maps a port to a status (an int), or to an exception to raise. Returns (transport, ports asked)."""
+    ports: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        ports.append(request.url.port)
+        answer = answers[request.url.port]
+        if isinstance(answer, Exception):
+            raise answer
+        return httpx.Response(answer, json=LISTED if answer == 200 else {})
+
+    return httpx.MockTransport(handler), ports
+
+
+def test_the_stock_ollama_address_that_refuses_a_connection_is_asked_again_at_the_bridge(data):
+    mock, ports = ollama_host({11434: httpx.ConnectError("refused"), 11435: 200})
+    result = asyncio.run(panel.list_models("ollama", transport=mock))
+    assert ports == [11434, 11435]
+    assert result == {"ok": True, "code": "ok", "models": ["qwen2.5:7b"], "address": BRIDGE}
+
+
+def test_the_stock_ollama_address_that_answers_keeps_its_address_and_asks_once(data):
+    mock, ports = ollama_host({11434: 200})
+    result = asyncio.run(panel.list_models("ollama", transport=mock))
+    assert ports == [11434] and result["address"] == STOCK
+
+
+def test_both_addresses_refusing_is_one_unreachable_with_no_address(data):
+    mock, ports = ollama_host({11434: httpx.ConnectError("refused"), 11435: httpx.ConnectError("refused")})
+    result = asyncio.run(panel.list_models("ollama", transport=mock))
+    assert ports == [11434, 11435] and result == {"ok": False, "code": "unreachable", "models": []}
+
+
+@pytest.mark.parametrize("failure", [500, httpx.ReadTimeout("slow"), httpx.ConnectTimeout("slow")])
+def test_an_answer_with_an_error_or_a_timeout_is_not_retried_at_the_bridge(data, failure):
+    mock, ports = ollama_host({11434: failure, 11435: 200})
+    result = asyncio.run(panel.list_models("ollama", transport=mock))
+    assert ports == [11434] and result["ok"] is False and "address" not in result
+
+
+def test_an_address_the_person_chose_is_never_retried_at_the_bridge(data):
+    panel.apply_change("ollama", base_url="http://localhost:11434/v1", model="qwen2.5:7b")
+    mock, ports = ollama_host({11434: httpx.ConnectError("refused"), 11435: 200})
+    result = asyncio.run(panel.list_models("ollama", transport=mock))
+    assert ports == [11434] and result["ok"] is False
+
+
+def test_another_local_provider_is_never_retried_at_the_bridge(data):
+    mock, ports = ollama_host({1234: httpx.ConnectError("refused"), 11435: 200})
+    result = asyncio.run(panel.list_models("lmstudio", transport=mock))
+    assert ports == [1234] and result["ok"] is False and "address" not in result
+
+
+def test_a_found_bridge_address_is_one_the_card_accepts_and_its_member_address_follows(data):
+    provider = panel._provider("ollama")
+    assert panel.checked_address(provider, BRIDGE) == BRIDGE
+    panel.apply_change("ollama", enabled=True, base_url=BRIDGE, model="qwen2.5:7b")
+    assert load_engines().engines["ollama-member"].base_url == "http://host.docker.internal:11435"
 
 
 # ── Through the real service ─────────────────────────────────────────────────────────────────────
