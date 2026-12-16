@@ -258,6 +258,10 @@ for a in "$@"; do
   prev="$a"
 done
 if [ -f "$STATE/curl_fails" ]; then
+  if [ -f "$STATE/curl_exit" ]; then
+    if [ -f "$STATE/curl_stderr" ]; then cat "$STATE/curl_stderr" >&2; fi
+    exit "$(cat "$STATE/curl_exit")"
+  fi
   echo "curl: (22) The requested URL returned error: 404" >&2
   exit 22
 fi
@@ -363,6 +367,9 @@ type Scenario = {
   environment?: Record<string, string>;
   /** apt_update_fails, apt_install_fails, curl_fails, daemon_wont_start, unzip_empty */
   flags?: readonly string[];
+  /** With curl_fails: the exit code the fake curl returns, and the stderr it prints. */
+  curlExit?: number;
+  curlStderr?: string;
 };
 
 const READY = {
@@ -491,6 +498,8 @@ async function build(overrides: Scenario = {}) {
       .join("\n"),
   );
   for (const flag of o.flags) await put(flag, "1");
+  if (o.curlExit !== undefined) await put("curl_exit", String(o.curlExit));
+  if (o.curlStderr !== undefined) await put("curl_stderr", o.curlStderr);
 
   const asset =
     o.machine === "aarch64"
@@ -2065,6 +2074,165 @@ describe("downloads are verified before anything is unpacked or installed", () =
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain("Could not download Bun");
       expect(await machine.sudo()).toEqual([]);
+    },
+    slow,
+  );
+
+  async function failedDownload(
+    curlExit: number,
+    curlStderr: string,
+    environment: Record<string, string> = {},
+  ) {
+    const machine = await build({
+      missing: ["bun"],
+      flags: ["curl_fails"],
+      curlExit,
+      curlStderr,
+      environment,
+    });
+    const result = await machine.run(["--yes"]);
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Could not download Bun");
+    expect(result.stderr).toContain(
+      "Nothing was installed from this download.",
+    );
+    expect(await machine.sudo()).toEqual([]);
+    return result;
+  }
+
+  test(
+    "a download that fails names the cause: the name github.com was not found",
+    async () => {
+      const result = await failedDownload(
+        6,
+        "curl: (6) Could not resolve host: github.com",
+      );
+
+      expect(result.stderr).toContain("The name github.com was not found.");
+      expect(result.stderr).toContain("DNS server");
+      expect(result.stderr).toContain(
+        "curl said: curl: (6) Could not resolve host: github.com",
+      );
+    },
+    slow,
+  );
+
+  test(
+    "a download through a proxy that refuses names the proxy, and never prints its value",
+    async () => {
+      const result = await failedDownload(
+        5,
+        "curl: (5) Could not resolve proxy: http://user:secret@proxy:8080",
+        { https_proxy: "http://user:secret@proxy:8080" },
+      );
+
+      expect(result.stderr).toContain("The proxy could not be reached");
+      expect(result.stderr).toContain("https_proxy or HTTPS_PROXY");
+      expect(result.stderr).not.toContain("secret");
+      expect(result.stderr).not.toContain("user:");
+    },
+    slow,
+  );
+
+  test(
+    "a download that cannot connect says the connection was refused",
+    async () => {
+      const result = await failedDownload(
+        7,
+        "curl: (7) Failed to connect to github.com port 443: Connection refused",
+      );
+
+      expect(result.stderr).toContain("The connection to GitHub was refused");
+      expect(result.stderr).toContain("firewall");
+    },
+    slow,
+  );
+
+  test(
+    "a download that times out says so",
+    async () => {
+      const result = await failedDownload(
+        28,
+        "curl: (28) Connection timed out after 30001 milliseconds",
+      );
+
+      expect(result.stderr).toContain("The download timed out.");
+      expect(result.stderr).toContain("try again");
+    },
+    slow,
+  );
+
+  test(
+    "a download with a certificate that cannot be verified names ca-certificates",
+    async () => {
+      const result = await failedDownload(
+        60,
+        "curl: (60) SSL certificate problem: unable to get local issuer certificate",
+      );
+
+      expect(result.stderr).toContain("could not be verified");
+      expect(result.stderr).toContain("sudo apt-get install ca-certificates");
+    },
+    slow,
+  );
+
+  test(
+    "a download that GitHub answers with HTTP 403 gives the status and the proxy hint",
+    async () => {
+      const result = await failedDownload(
+        22,
+        "curl: (22) The requested URL returned error: 403",
+      );
+
+      expect(result.stderr).toContain("HTTP 403");
+      expect(result.stderr).toContain("a proxy often blocks GitHub");
+    },
+    slow,
+  );
+
+  test(
+    "a download that cannot be written names the temporary folder",
+    async () => {
+      const result = await failedDownload(
+        23,
+        "curl: (23) Failure writing output to destination",
+      );
+
+      expect(result.stderr).toContain(
+        "could not be written to the temporary folder",
+      );
+      expect(result.stderr).toContain("/tmp");
+    },
+    slow,
+  );
+
+  test(
+    "a download whose connection breaks says so and asks for another try",
+    async () => {
+      const result = await failedDownload(
+        56,
+        "curl: (56) Recv failure: Connection reset by peer",
+      );
+
+      expect(result.stderr).toContain(
+        "The connection broke during the download.",
+      );
+      expect(result.stderr).toContain(
+        "Check the internet connection and try again.",
+      );
+    },
+    slow,
+  );
+
+  test(
+    "a download that stops with a code the script does not know says the code",
+    async () => {
+      const result = await failedDownload(99, "curl: (99) Something new");
+
+      expect(result.stderr).toContain("curl stopped with code 99.");
+      expect(result.stderr).toContain(
+        "Check the internet connection and try again.",
+      );
     },
     slow,
   );

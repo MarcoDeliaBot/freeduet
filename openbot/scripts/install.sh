@@ -841,16 +841,65 @@ run_sudo() {
   SUDO_HINT=""
 }
 
+# Turns curl's exit code (and the HTTP status curl printed, if any) into one cause and one next step.
+# Sets DL_CAUSE and DL_NEXT. Codes follow curl(1), EXIT CODES. Never reads or prints a proxy's value.
+download_cause() {
+  local code="$1" status="$2"
+  DL_NEXT="Check the internet connection and try again."
+  case "$code" in
+    5|97)
+      DL_CAUSE="The proxy could not be reached, or it refused the connection."
+      DL_NEXT="Check the https_proxy or HTTPS_PROXY setting in this terminal (its value is not shown here), then try again." ;;
+    6)
+      DL_CAUSE="The name github.com was not found."
+      DL_NEXT="Check the internet connection and the DNS server this computer uses, then try again." ;;
+    7)
+      DL_CAUSE="The connection to GitHub was refused, or GitHub could not be reached."
+      DL_NEXT="Check the network and any firewall on this computer, then try again." ;;
+    28)
+      DL_CAUSE="The download timed out."
+      DL_NEXT="The network is slow or blocked: try again later." ;;
+    35|51|58|60|77|83)
+      DL_CAUSE="The certificate of GitHub could not be verified."
+      DL_NEXT="Run sudo apt-get install ca-certificates. If a proxy inspects HTTPS, its certificate must be added to this computer, then try again." ;;
+    22)
+      if [ "$status" = 403 ]; then
+        DL_CAUSE="GitHub answered with HTTP 403: a proxy often blocks GitHub."
+        DL_NEXT="Check whether a proxy blocks github.com for this computer, then try again."
+      elif [ -n "$status" ]; then
+        DL_CAUSE="GitHub answered with HTTP $status."
+        DL_NEXT="Try again later; if it repeats, tell the FreeDuet maintainers."
+      else
+        DL_CAUSE="GitHub answered with an error."
+        DL_NEXT="Try again later; if it repeats, tell the FreeDuet maintainers."
+      fi ;;
+    23)
+      DL_CAUSE="The download could not be written to the temporary folder."
+      DL_NEXT="Free space in the temporary folder (/tmp, or TMPDIR) and make sure it is writable, then try again." ;;
+    18|52|56)
+      DL_CAUSE="The connection broke during the download." ;;
+    *)
+      DL_CAUSE="curl stopped with code $code." ;;
+  esac
+}
+
 # Downloads Bun, checks it, and leaves it unpacked. No sudo, no change to the machine.
 fetch_bun() {
-  local expected actual candidate version
+  local expected actual candidate version curl_code=0 curl_line status
   expected="$(bun_expected_sha256 "$BUN_ASSET")"
   WORKDIR="$(mktemp -d)"
   say "  Downloading $BUN_URL"
-  if ! curl --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 30 -fSL --retry 3 \
-       --output "$WORKDIR/bun.zip" "$BUN_URL"; then
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 --connect-timeout 30 -fSL --retry 3 \
+    --output "$WORKDIR/bun.zip" "$BUN_URL" 2>"$WORKDIR/curl.err" || curl_code=$?
+  if [ "$curl_code" -ne 0 ]; then
+    # curl's own last line, with any user:password in a URL removed, at most 200 characters.
+    curl_line="$(tail -n 1 "$WORKDIR/curl.err" | sed -E 's#://[^/ ]*@#://#g' | cut -c1-200)"
+    status="$(printf '%s\n' "$curl_line" | sed -n 's/.*returned error: \([0-9][0-9][0-9]\).*/\1/p')"
+    download_cause "$curl_code" "$status"
     die 1 "Could not download Bun from $BUN_URL." \
-      "Check the internet connection and try again. If curl said it could not verify a certificate: sudo apt-get install ca-certificates." \
+      "$DL_CAUSE" \
+      "Next step: $DL_NEXT" \
+      "  curl said: ${curl_line:-(no message)}" \
       "Nothing was installed from this download."
   fi
   actual="$(sha256sum "$WORKDIR/bun.zip" | cut -d' ' -f1)"
