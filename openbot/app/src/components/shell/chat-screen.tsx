@@ -290,6 +290,7 @@ function FirstMessage({
       me.isPending || gmail.isPending || gmailAppPassword.isPending
         ? null
         : `${me.data?.id ?? "unknown"}:${bot.id}`,
+    memberId: bot.id,
     clear: () => !begun.current && !typed.current,
     greet: () => {
       const which = canReadMail ? "with_mail" : "without_mail";

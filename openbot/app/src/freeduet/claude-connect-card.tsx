@@ -3,7 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
 import { useT } from "@/freeduet/i18n/provider";
-import { tryClient } from "@/lib/client";
+import { client, tryClient } from "@/lib/client";
 import { deploymentCapabilitiesQueryOptions } from "@/lib/deployment/queries";
 import {
   type CheckAnswer,
@@ -60,6 +60,22 @@ export async function checkClaudeNow(): Promise<CheckOutcome> {
     return checkOutcome(response.status, body);
   } catch {
     return "no_engine";
+  }
+}
+
+/**
+ * The engine chain a member is given, read from the Engines page's own read (`GET /api/freeduet/engines`, the members'
+ * `chain`). Undefined when it cannot be read or the member is not in it: the caller then sends the greeting as before.
+ */
+export async function memberChain(memberId: string): Promise<unknown> {
+  try {
+    const response = await client("/api/freeduet/engines");
+    const reading = (await response.json()) as {
+      members?: { id?: unknown; chain?: unknown }[];
+    };
+    return reading.members?.find((member) => member.id === memberId)?.chain;
+  } catch {
+    return undefined;
   }
 }
 

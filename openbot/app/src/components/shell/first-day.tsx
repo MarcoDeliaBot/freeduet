@@ -1,7 +1,11 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useChatDrafting } from "@/components/shell/chat-presence";
-import type { CheckOutcome, ClaudeProblem } from "@/freeduet/claude-connect";
-import { checkClaudeNow } from "@/freeduet/claude-connect-card";
+import {
+  type CheckOutcome,
+  chainIsClaudeOnly,
+  type ClaudeProblem,
+} from "@/freeduet/claude-connect";
+import { checkClaudeNow, memberChain } from "@/freeduet/claude-connect-card";
 import { claimFirstDay } from "@/lib/channels/first-day-claim";
 
 /**
@@ -38,10 +42,13 @@ function problemOf(outcome: CheckOutcome): ClaudeProblem {
  */
 export function useFirstDayGreeting({
   claimKey,
+  memberId,
   clear,
   greet,
 }: {
   claimKey: string | null;
+  /** The Bot the greeting goes to: its engine chain decides whether the greeting waits for Claude. */
+  memberId: string;
   clear: () => boolean;
   greet: () => Promise<void>;
 }): {
@@ -49,8 +56,8 @@ export function useFirstDayGreeting({
   connected: () => void;
   retry: () => void;
 } {
-  const latest = useRef({ clear, greet });
-  latest.current = { clear, greet };
+  const latest = useRef({ clear, greet, memberId });
+  latest.current = { clear, greet, memberId };
   /** Claude said signed in (or there is no Claude card) on this page: no need to ask again. */
   const confirmed = useRef(false);
   const [held, setHeld] = useState<ClaudeProblem | null>(null);
@@ -68,7 +75,14 @@ export function useFirstDayGreeting({
      */
     claimFirstDay(claimKey, async () => {
       if (!latest.current.clear()) return false;
-      if (!confirmed.current) {
+      /*
+       * Only a chain that is Claude Code and nothing else waits for Claude. With any other engine in it the chain falls
+       * back by itself, and an unreadable chain sends as before, so this can never hold a greeting by mistake.
+       */
+      const claudeOnly = chainIsClaudeOnly(
+        await memberChain(latest.current.memberId),
+      );
+      if (claudeOnly && !confirmed.current) {
         const outcome = await checkClaudeNow();
         if (outcome !== "connected" && outcome !== "hosted") {
           setHeld(problemOf(outcome));

@@ -9,6 +9,7 @@
 
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { englishT, type T } from "@/freeduet/i18n/provider";
+import { CLAUDE_ENGINE_ID } from "./engines-text";
 
 /** What the failed turn's sentence says about Claude: not connected, not installed, or neither (null). */
 export type ClaudeProblem = "not_connected" | "not_installed";
@@ -17,6 +18,17 @@ export type ClaudeProblem = "not_connected" | "not_installed";
 // their first words, which are the part a person reads first; the rest of a sentence may change without this moving.
 const NOT_CONNECTED = "Claude is not connected yet.";
 const NOT_INSTALLED = "Claude is not installed on this computer yet.";
+
+/**
+ * Whether a member's chain names Claude Code and nothing else (first start S6, as corrected on the branch). The chain
+ * lists only the engines that will be tried, in order, so any other engine in it lets the chain fall back by itself and
+ * the greeting goes as before. An empty or unreadable chain is not Claude-only either: the feature must never hold a
+ * greeting on a guess.
+ */
+export function chainIsClaudeOnly(chain: unknown): boolean {
+  if (!Array.isArray(chain) || chain.length === 0) return false;
+  return chain.every((id) => id === CLAUDE_ENGINE_ID);
+}
 
 export function claudeProblemOf(reason: string): ClaudeProblem | null {
   const text = reason.trim();

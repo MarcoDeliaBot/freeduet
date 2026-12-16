@@ -242,11 +242,11 @@ Slices S1 and S2 (branch `first-start-s1-s2`, merged) and, on branch `first-star
 
 **S6, the first message waits for Claude: built.**
 
-- The first-day greeting (`useFirstDayGreeting` in `openbot/app/src/components/shell/first-day.tsx`) asks the server once, through `POST /api/freeduet/engines/claude/check`, before it sends. Signed in, or a hosted deployment (404), it sends as before. Not signed in, or the answer is unclear, it sends nothing and the Claude card stands in the chat's notice slot (`chat-screen.tsx`).
+- The hold rule as built (the maintainer's correction on the branch, FreeDuet must work with free engines and no Claude): the greeting (`useFirstDayGreeting` in `openbot/app/src/components/shell/first-day.tsx`) waits for Claude only when the Bot's chain, read from the existing `GET /api/freeduet/engines` (`members[].chain`, `memberChain` in `claude-connect-card.tsx`), is Claude Code alone (`chainIsClaudeOnly` in `claude-connect.ts`). Only then it asks `POST /api/freeduet/engines/claude/check`; signed out, it sends nothing and the Claude card stands in the chat's notice slot (`chat-screen.tsx`). Any other engine in the chain, an unreadable read, a member missing from it, or a 403 sends as before. Signed in or hosted sends.
 - The claim rule: the claim (`first-day-claim.ts`, unchanged) is given back by a send that throws, so a failed send does not spend it. A held greeting gives its claim back too. Only a sent greeting clears the card.
 - "Send my message again" is on the card once Check again says connected, and calls the same claim again. It is offered only where the card has a retry: the first-day greeting has one. The card under a failed turn in the transcript has none; giving it the chat's retry needs `channel-chat.tsx`, `conversation-view.tsx` and `chat-transcript.tsx` to pass it down, and is not built.
 - New words in the twelve catalogs: `claude.sendAgain`.
-- Tests: `openbot/app/tests/first-day-claude.test.tsx` (3, failed before the change, pass after) and the first-day tests answer the check as signed in.
+- Tests: `openbot/app/tests/first-day-claude.test.tsx` (6): the three first tests failed before and pass after; the two chain-rule tests (a free engine in the chain, an unreadable chain) fail on the previous code and pass after; `chainIsClaudeOnly` has a unit test. The first-day and morning-brief tests answer the check as signed in.
 
 **S7, the words around it: built.**
 

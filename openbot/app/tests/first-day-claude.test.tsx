@@ -11,6 +11,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { useFirstDayGreeting } from "@/components/shell/first-day";
+import { chainIsClaudeOnly } from "@/freeduet/claude-connect";
 import { ClaudeConnectCard } from "@/freeduet/claude-connect-card";
 import { firstDayClaimKey } from "@/lib/channels/first-day-claim";
 import { settleReactWork } from "./settle-react-work";
@@ -29,6 +30,13 @@ let claimKey = "";
 let claimSeq = 0;
 const originalFetch = globalThis.fetch;
 let checks: { status: number; body: unknown }[] = [];
+/** What the Engines page reads for the Bot: by default its chain is Claude Code only. */
+const MEMBER = "openduet";
+let engines: { status: number; body: unknown };
+const CLAUDE_ONLY = {
+  status: 200,
+  body: { members: [{ id: MEMBER, chain: ["claude-code"] }] },
+};
 let sends: number;
 let failNextSend: boolean;
 
@@ -42,12 +50,15 @@ beforeEach(() => {
   claimSeq += 1;
   claimKey = `person-${claimSeq}:openduet`;
   checks = [];
+  engines = CLAUDE_ONLY;
   sends = 0;
   failNextSend = false;
   window.localStorage.clear();
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.endsWith("/api/capabilities")) return Response.json({});
+    if (url.endsWith("/api/freeduet/engines"))
+      return Response.json(engines.body, { status: engines.status });
     if (url.endsWith("/api/freeduet/engines/claude/check")) {
       const next = checks.shift() ?? { status: 200, body: {} };
       return Response.json(next.body, { status: next.status });
@@ -82,6 +93,7 @@ async function greet() {
 function Greeting() {
   const first = useFirstDayGreeting({
     claimKey,
+    memberId: MEMBER,
     clear: () => true,
     greet,
   });
@@ -120,6 +132,28 @@ describe("the first-day greeting waits for Claude", () => {
     );
     expect(sends).toBe(0);
     expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).toBeNull();
+  });
+
+  test("a free engine in the chain and Claude signed out: the greeting is sent, and no card is shown", async () => {
+    engines = {
+      status: 200,
+      body: {
+        members: [{ id: MEMBER, chain: ["openrouter-free", "claude-code"] }],
+      },
+    };
+    checks = [NOT_CONNECTED];
+    const view = mount();
+    await waitFor(() => expect(sends).toBe(1));
+    expect(view.queryByTestId("claude-connect-card")).toBeNull();
+    expect(view.getByTestId("no-card")).toBeTruthy();
+  });
+
+  test("the chain cannot be read: the greeting is sent as before, and no card is shown", async () => {
+    engines = { status: 403, body: { error: "administrator only" } };
+    checks = [NOT_CONNECTED];
+    const view = mount();
+    await waitFor(() => expect(sends).toBe(1));
+    expect(view.queryByTestId("claude-connect-card")).toBeNull();
   });
 
   test("Check again answers signed in: the held greeting is sent exactly once, and a later open sends nothing more", async () => {
@@ -167,5 +201,16 @@ describe("the first-day greeting waits for Claude", () => {
     expect(
       window.localStorage.getItem(firstDayClaimKey(claimKey)),
     ).not.toBeNull();
+  });
+});
+
+describe("the hold rule reads the chain", () => {
+  test("only a chain of Claude Code alone is Claude-only; empty, unreadable or mixed chains are not", () => {
+    expect(chainIsClaudeOnly(["claude-code"])).toBe(true);
+    expect(chainIsClaudeOnly(["claude-code", "openrouter-free"])).toBe(false);
+    expect(chainIsClaudeOnly(["openrouter-free", "claude-code"])).toBe(false);
+    expect(chainIsClaudeOnly([])).toBe(false);
+    expect(chainIsClaudeOnly(undefined)).toBe(false);
+    expect(chainIsClaudeOnly("claude-code")).toBe(false);
   });
 });
