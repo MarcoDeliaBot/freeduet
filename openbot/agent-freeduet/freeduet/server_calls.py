@@ -7,8 +7,9 @@ routes every request by its purpose:
 
 - **auto-review** (``approvals/policy.ts``) decides when the person is asked, so it runs only on a
   tier A engine, logins first (Claude Code in M1), never on an assistant;
-- **titles, routing, tool selection, triage and voice summaries** run on the free assistants chain
-  and fall back to the person's subscription (Claude Code) when no free engine answers;
+- **titles, routing, tool selection, triage and voice summaries** (the light calls) run on the person's
+  subscription first (D385: Claude Code, model ``haiku``, effort ``low``, at most 8 s), then the free assistants,
+  then the person's local models (D238), then a paid light assistant last (D287);
 - anything not recognised is treated as auto-review, the strictest route.
 
 The purpose is read from the fixed text each server caller puts at the very start of its prompt,
@@ -22,6 +23,7 @@ The runtime mounts :data:`router` and wires Claude Code in with :func:`configure
 
 from __future__ import annotations
 
+import asyncio
 import enum
 import hmac
 import inspect
@@ -343,7 +345,7 @@ def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
     assistants = engines_mod.assistant_chain(config)
     free = [engine for engine in assistants if engine.billing == "free"]
     paid = [engine for engine in assistants if engine.billing == "metered"]  # D287: the person's own credits, always LAST
-    planned = [*free, *(engine for engine in logins if engine not in free)]
+    planned = [*logins, *(engine for engine in free if engine not in logins)]  # D385: the logins first
     # D238: last, the person's own local models of the default chain (on this machine, free): when the free assistants and the
     # logins are all out (Claude at its weekly limit, a free router answering 503), a title, a route or a tool choice still gets an answer,
     # and nothing leaves the computer. Never a cloud engine, never a metered one.
@@ -360,21 +362,42 @@ def _is_claude_code(engine: Engine) -> bool:
     return engine.kind == "cli" and os.path.basename(command) == "claude"
 
 
-def _claude_model(engine: Engine, request: TextRequest) -> str | None:
+#: D385: a light call on Claude Code runs on the light, fast setting of the plan (words of claude_choice.MODELS and EFFORTS), unless the
+#: engines file names a model for the engine.
+LIGHT_CLAUDE_MODEL = "haiku"
+LIGHT_CLAUDE_EFFORT = "low"
+#: D385: the longest a light call waits for Claude Code before the next engine of the plan is tried: the same 8 s a free helper gets
+#: (assistants.DEFAULT_TIMEOUT_S). The CLI's own bound is 9 s (claude_cli.TEXT_TIMEOUT_SECONDS), and the server gives up after 10 s.
+LIGHT_CLAUDE_TIMEOUT_S = 8.0
+
+
+def _claude_model(engine: Engine, request: TextRequest, light: bool = False) -> str | None:
     if engine.model:
         return engine.model
+    if light:
+        return LIGHT_CLAUDE_MODEL
     # The server's own model name, only when it is a Claude model the CLI can take.
     return request.model if request.model.startswith("claude-") else None
 
 
-async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str | None) -> str:
+def _takes_effort(run: Any) -> bool:
+    """True when the runner accepts an `effort` keyword (the member runtime does; a plain three-argument runner does not)."""
+    try:
+        params = inspect.signature(run).parameters
+    except (TypeError, ValueError):
+        return False
+    return "effort" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+
+
+async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str | None, effort: str | None = None) -> str:
+    extra = {"effort": effort} if effort and _takes_effort(run) else {}
     is_async = inspect.iscoroutinefunction(run) or inspect.iscoroutinefunction(
         getattr(run, "__call__", None)
     )
     if is_async:
-        result: Any = await run(system, prompt, model)
+        result: Any = await run(system, prompt, model, **extra)
     else:
-        result = await run_in_threadpool(run, system, prompt, model)
+        result = await run_in_threadpool(lambda: run(system, prompt, model, **extra))
         if inspect.isawaitable(result):
             result = await result
     if not isinstance(result, str):
@@ -382,16 +405,23 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
     return result
 
 
-async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
+async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
     if engine.billing == "metered":
         return await _run_paid(runtime, engine, request)
     if _is_claude_code(engine):
-        return await _call_claude(
+        call = _call_claude(
             runtime.run_claude_text,
             request.system,
             render_prompt(request.messages),
-            _claude_model(engine, request),
+            _claude_model(engine, request, light),
+            LIGHT_CLAUDE_EFFORT if light else None,
         )
+        if not light:
+            return await call
+        try:
+            return await asyncio.wait_for(call, LIGHT_CLAUDE_TIMEOUT_S)  # D385: a slow Claude does not stall the person
+        except TimeoutError:
+            raise EngineUnavailable(f"Claude Code did not answer within {LIGHT_CLAUDE_TIMEOUT_S:g} s") from None
     if engine.kind == "openai-compatible" and engine.billing == "free":
         api_key = None
         if engine.credential_secret_ref:
@@ -533,13 +563,18 @@ async def _try(
     runtime: AuxRuntime, engine: Engine, request: TextRequest, purpose: Purpose, failures: list[str]
 ) -> str | None:
     """Run one engine. Its text, or None after writing the reason to `failures` (and holding a free helper that did not answer, D372)."""
+    started = time.monotonic()
     try:
-        text = await _run_engine(runtime, engine, request)
+        text = await _run_engine(runtime, engine, request, light=purpose not in STRICT_PURPOSES)
     except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
+        if purpose not in STRICT_PURPOSES:
+            log.info("server call %s: %s took %.1f s (no answer)", purpose, engine.id, time.monotonic() - started)
         failures.append(f"{engine.id}: {_describe(error)}")
         log.warning("server call %s: %s did not answer: %s", purpose, engine.id, failures[-1])
         _hold_helper(runtime, engine, error)
         return None
+    if purpose not in STRICT_PURPOSES:
+        log.info("server call %s: %s took %.1f s", purpose, engine.id, time.monotonic() - started)
     if text.strip():
         runtime.helper_holds.pop(engine.id, None)
         return text.strip()

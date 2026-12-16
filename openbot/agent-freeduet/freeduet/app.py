@@ -653,9 +653,9 @@ def claude_text_runner(module):
     """The `run_claude_text` handed to server_calls: the person's Claude Code login, locked down
     with no tools at all; a plain failure becomes the module's EngineUnavailable."""
 
-    async def run_claude_text(system: str, prompt: str, model: str | None = None) -> str:
+    async def run_claude_text(system: str, prompt: str, model: str | None = None, effort: str | None = None) -> str:
         try:
-            return await claude_cli.run_text(system or "", prompt, model)
+            return await claude_cli.run_text(system or "", prompt, model, effort=effort)
         except claude_cli.TextCallFailed as error:
             raise module.EngineUnavailable(str(error)) from None
 
