@@ -62,7 +62,8 @@ The order is the safety. Everything from the stop on ends at the copy.
 
 ## 3. What is not built
 
-- The notice in the app that a newer version exists (the next slice).
+The notice in the app that a newer version exists is built (D379): the Version section of the Configuration page checks only when the person presses Check for updates. It is not run live yet.
+
 - The first update. A checkout older than the command does not have it, so that one has to be moved forward once by hand (`git pull --ff-only`, then `scripts/start.sh`). The docs say so.
 - Updating by itself, on a schedule. The roadmap row says nothing is updated without the person's command.
 - A copy of each Bot's own computer. Its profile and its workspace are Docker volumes with the Bot's files and logins; a stop removes the container and keeps them [code: openbot/supervisor/src/docker.ts:519]. The update leaves them alone and the copy does not include them (decision 3).
@@ -117,5 +118,5 @@ The tests cover: what it is asked (bad options); the update that works, in order
 | 1. Where the copies go | (a) `~/.freeduet/updates` (built); (b) `openbot/.logs/`, beside the adopt backups | (a) | A copy must outlive the checkout and survive a `git clean`. It is still on the person's computer and private. `--copies` moves it |
 | 2. How long to wait for a watchdog by default | (a) 75 seconds (built); (b) 0; (c) 120 | (a), then measure on a real machine | It adds 75 seconds to every update, also on a computer with no watchdog, because the wait ends early only when the stack comes back. It prevents a database taken from under a running app. The minute is documented [code: CLAUDE.md, last section]; the margin is a guess |
 | 3. Copy each Bot's profile and workspace volumes too | (a) no (built); (b) yes, in a separate private folder | (a) for this slice | The profile volume holds signed-in browser sessions: a copy is more secrets at rest, which is a security and public question. Not needed for the app's data to come back |
-| 4. A `scripts/update.sh` at the root, like `start.sh` and `stop.sh` | (a) add one line that runs `openbot/scripts/update.sh`; (b) not now | (a), in the slice that adds the notice in the app | The person would type the same path they type for start and stop. The notice would name the command |
-| 5. How the app learns that a newer version exists (next slice) | (a) the server asks the public releases list of the repository once a day; (b) only when the person presses a button; (c) not at all, `update.sh --check` is enough | (b) | (a) is an outbound call the person did not ask for, and reveals that this computer runs FreeDuet. (b) is one the person asked for |
+| 4. A `scripts/update.sh` at the root, like `start.sh` and `stop.sh` | (a) add one line that runs `openbot/scripts/update.sh`; (b) not now | (a), in the slice that adds the notice in the app. Taken as D379: (a) | The person would type the same path they type for start and stop. The notice would name the command |
+| 5. How the app learns that a newer version exists. Taken as D379: (b) | (a) the server asks the public releases list of the repository once a day; (b) only when the person presses a button; (c) not at all, `update.sh --check` is enough | (b) | (a) is an outbound call the person did not ask for, and reveals that this computer runs FreeDuet. (b) is one the person asked for |
