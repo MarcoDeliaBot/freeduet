@@ -42,12 +42,42 @@ function Plain({ reason }: { reason: string }) {
   );
 }
 
+/**
+ * Asks the server whether Claude is signed in now, and says the answer as one outcome. The card's Check again and the
+ * first-day greeting (first-day.tsx) both ask this way, so both read the same answer.
+ */
+export async function checkClaudeNow(): Promise<CheckOutcome> {
+  try {
+    const response = await tryClient("/api/freeduet/engines/claude/check", {
+      method: "POST",
+    });
+    let body: Partial<CheckAnswer> | null = null;
+    try {
+      body = (await response.json()) as Partial<CheckAnswer>;
+    } catch {
+      // Not JSON: the outcome below says the engine did not answer.
+    }
+    return checkOutcome(response.status, body);
+  } catch {
+    return "no_engine";
+  }
+}
+
 export function ClaudeConnectCard({
   problem,
   reason,
+  onConnected,
+  onRetry,
 }: {
   problem: ClaudeProblem;
   reason: string;
+  /** Called once Check again answers signed in (the first-day greeting waits for it). */
+  onConnected?: () => void;
+  /**
+   * Offered once Claude is signed in, as "Send my message again": the message whose send failed is sent through
+   * the retry its owner gives. Absent where there is no message to send again.
+   */
+  onRetry?: () => void;
 }) {
   const t = useT();
   // Drawn with no router (a test of the card on its own) the link is a plain address; in the app it is a Link.
@@ -64,22 +94,10 @@ export function ClaudeConnectCard({
 
   const checkAgain = async () => {
     setChecking(true);
-    try {
-      const response = await tryClient("/api/freeduet/engines/claude/check", {
-        method: "POST",
-      });
-      let body: Partial<CheckAnswer> | null = null;
-      try {
-        body = (await response.json()) as Partial<CheckAnswer>;
-      } catch {
-        // Not JSON: the outcome below says the engine did not answer.
-      }
-      setOutcome(checkOutcome(response.status, body));
-    } catch {
-      setOutcome("no_engine");
-    } finally {
-      setChecking(false);
-    }
+    const answer = await checkClaudeNow();
+    setOutcome(answer);
+    setChecking(false);
+    if (answer === "connected") onConnected?.();
   };
 
   const copy = async () => {
@@ -183,6 +201,16 @@ export function ClaudeConnectCard({
         >
           {outcomeWordsOf(outcome, t)}
         </p>
+      ) : null}
+      {outcome === "connected" && onRetry ? (
+        <button
+          className={`${BUTTON} mt-2 bg-duet-black text-duet-on-black hover:brightness-125`}
+          data-testid="claude-connect-send-again"
+          onClick={onRetry}
+          type="button"
+        >
+          {t("claude.sendAgain")}
+        </button>
       ) : null}
     </DuetCard>
   );

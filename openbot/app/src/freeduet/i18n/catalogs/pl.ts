@@ -3763,6 +3763,7 @@ export const pl: Catalog<typeof EN> = {
   "claude.aria": "Połącz swój abonament Claude",
   "claude.checking": "Sprawdzanie",
   "claude.checkAgain": "Sprawdź ponownie",
+  "claude.sendAgain": "Wyślij moją wiadomość ponownie",
   "claude.copied": "Skopiowano",
   "claude.copy": "Skopiuj polecenie",
   // onboarding-end

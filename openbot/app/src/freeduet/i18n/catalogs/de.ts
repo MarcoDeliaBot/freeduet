@@ -3673,6 +3673,7 @@ export const de: Catalog<typeof EN> = {
   "claude.aria": "Deinen Claude-Tarif verbinden",
   "claude.checking": "Wird geprüft",
   "claude.checkAgain": "Erneut prüfen",
+  "claude.sendAgain": "Meine Nachricht noch einmal senden",
   "claude.copied": "Kopiert",
   "claude.copy": "Den Befehl kopieren",
   // onboarding-end

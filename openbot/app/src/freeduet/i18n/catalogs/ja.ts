@@ -3622,6 +3622,7 @@ export const ja: Catalog<typeof EN> = {
   "claude.aria": "Claudeのプランを接続",
   "claude.checking": "確認中",
   "claude.checkAgain": "もう一度確認",
+  "claude.sendAgain": "メッセージをもう一度送る",
   "claude.copied": "コピーしました",
   "claude.copy": "コマンドをコピー",
   // onboarding-end

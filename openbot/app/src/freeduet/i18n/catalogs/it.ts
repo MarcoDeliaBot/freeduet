@@ -3659,6 +3659,7 @@ export const it: Catalog<typeof EN> = {
   "claude.aria": "Collega il tuo piano Claude",
   "claude.checking": "Controllo",
   "claude.checkAgain": "Controlla di nuovo",
+  "claude.sendAgain": "Invia di nuovo il mio messaggio",
   "claude.copied": "Copiato",
   "claude.copy": "Copia il comando",
   // onboarding-end

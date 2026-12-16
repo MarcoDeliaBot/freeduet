@@ -8,6 +8,7 @@ import {
   test,
 } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { useFirstDayGreeting } from "@/components/shell/first-day";
 import { ClaudeConnectCard } from "@/freeduet/claude-connect-card";
@@ -20,7 +21,12 @@ import { settleReactWork } from "./settle-react-work";
  * capabilities. Nothing here sends a real message.
  */
 
-const CLAIM_KEY = "person-1:openduet";
+/*
+ * Each test has its own person and Bot: claim-once keeps the claims of this page for its whole life (a sent greeting
+ * is never sent again here), so a shared key would let only the first test send.
+ */
+let claimKey = "";
+let claimSeq = 0;
 const originalFetch = globalThis.fetch;
 let checks: { status: number; body: unknown }[] = [];
 let sends: number;
@@ -33,6 +39,8 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  claimSeq += 1;
+  claimKey = `person-${claimSeq}:openduet`;
   checks = [];
   sends = 0;
   failNextSend = false;
@@ -73,7 +81,7 @@ async function greet() {
 
 function Greeting() {
   const first = useFirstDayGreeting({
-    claimKey: CLAIM_KEY,
+    claimKey,
     clear: () => true,
     greet,
   });
@@ -88,34 +96,46 @@ function Greeting() {
   );
 }
 
+/** The greeting drawn the way the app draws it: under the query client the card reads the deployment with. */
+const mount = () =>
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <Greeting />
+    </QueryClientProvider>,
+  );
+
 const checkAgain = (view: ReturnType<typeof render>) =>
   view.getByRole("button", { name: "Check again" });
 
 describe("the first-day greeting waits for Claude", () => {
   test("signed out: no greeting is sent and the card is shown", async () => {
     checks = [NOT_CONNECTED];
-    const view = render(<Greeting />);
+    const view = mount();
     await waitFor(() =>
       expect(view.getByTestId("claude-connect-card")).toBeTruthy(),
     );
     expect(sends).toBe(0);
-    expect(window.localStorage.getItem(firstDayClaimKey(CLAIM_KEY))).toBeNull();
+    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).toBeNull();
   });
 
   test("Check again answers signed in: the held greeting is sent exactly once, and a later open sends nothing more", async () => {
     checks = [NOT_CONNECTED, CONNECTED, CONNECTED];
-    const view = render(<Greeting />);
+    const view = mount();
     await waitFor(() => expect(checkAgain(view)).toBeTruthy());
     expect(sends).toBe(0);
 
     fireEvent.click(checkAgain(view));
     await waitFor(() => expect(sends).toBe(1));
     await waitFor(() => expect(view.queryByTestId("claude-connect-card")).toBeNull());
-    expect(window.localStorage.getItem(firstDayClaimKey(CLAIM_KEY))).not.toBeNull();
+    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).not.toBeNull();
 
     // The greeting went and the card is gone; Chat opened again (a fresh mount, same claim) sends nothing more.
     cleanup();
-    const again = render(<Greeting />);
+    const again = mount();
     await settleReactWork();
     expect(sends).toBe(1);
     expect(again.getByTestId("no-card")).toBeTruthy();
@@ -124,13 +144,13 @@ describe("the first-day greeting waits for Claude", () => {
   test("a failed send does not spend the claim, and Send my message again sends it once more", async () => {
     checks = [NOT_CONNECTED, CONNECTED];
     failNextSend = true;
-    const view = render(<Greeting />);
+    const view = mount();
     await waitFor(() => expect(checkAgain(view)).toBeTruthy());
 
     fireEvent.click(checkAgain(view));
     await waitFor(() => expect(sends).toBe(1));
     // The send failed: the claim is given back, and the card stays with its retry.
-    expect(window.localStorage.getItem(firstDayClaimKey(CLAIM_KEY))).toBeNull();
+    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).toBeNull();
     const retry = await waitFor(() =>
       view.getByRole("button", { name: "Send my message again" }),
     );
@@ -138,6 +158,6 @@ describe("the first-day greeting waits for Claude", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(sends).toBe(2));
     await waitFor(() => expect(view.queryByTestId("claude-connect-card")).toBeNull());
-    expect(window.localStorage.getItem(firstDayClaimKey(CLAIM_KEY))).not.toBeNull();
+    expect(window.localStorage.getItem(firstDayClaimKey(claimKey))).not.toBeNull();
   });
 });

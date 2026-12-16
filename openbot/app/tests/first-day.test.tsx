@@ -147,6 +147,9 @@ function serve() {
     requests.push({ method, path, body });
     if (path === "/api/me") return answerMe();
     if (path === GMAIL_PATH) return answerGmail();
+    // Claude is signed in here, so the greeting is sent (first-start S6 asks before it sends).
+    if (path === "/api/freeduet/engines/claude/check")
+      return Response.json({ installed: true, signedIn: true, reason: null });
     if (path === "/api/route" && method === "POST") return answerRoute();
     if (path === "/api/channels/first-day" && method === "POST") {
       const response = await answerCreate();

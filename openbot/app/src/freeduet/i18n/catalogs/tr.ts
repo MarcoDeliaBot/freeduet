@@ -3537,6 +3537,7 @@ export const tr: Catalog<typeof EN> = {
   "claude.aria": "Claude planını bağla",
   "claude.checking": "Kontrol ediliyor",
   "claude.checkAgain": "Tekrar kontrol et",
+  "claude.sendAgain": "Mesajımı yeniden gönder",
   "claude.copied": "Kopyalandı",
   "claude.copy": "Komutu kopyala",
   // onboarding-end

@@ -3748,6 +3748,7 @@ export const ru: Catalog<typeof EN> = {
   "claude.aria": "Подключить твой тарифный план Claude",
   "claude.checking": "Проверка",
   "claude.checkAgain": "Проверить ещё раз",
+  "claude.sendAgain": "Отправить моё сообщение снова",
   "claude.copied": "Скопировано",
   "claude.copy": "Скопировать команду",
   // onboarding-end
