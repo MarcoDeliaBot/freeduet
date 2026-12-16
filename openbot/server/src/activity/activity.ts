@@ -61,6 +61,11 @@ export type ActivityItem = {
   cancellable: boolean;
   /** D171: a hand-off that gave up, for the "did not finish" row: who, and why in plain words. */
   stalled: { toName: string; reason: string; retryable: boolean } | null;
+  /**
+   * A hand-off, as fields: which way it went and with whom, so the app writes the words in the
+   * person's language. `detail` keeps the English sentence for any reader that does not know this field.
+   */
+  handoff?: { direction: "delegated" | "asked"; name: string };
 };
 
 /** D171: one stalled hand-off, as the Bots page names it. */
@@ -304,6 +309,10 @@ export function createActivityStore(database: Database) {
           kind: "handoff",
           title: clip(work.task, 120) ?? "Delegated task",
           detail: asked ? `Delegated to ${other}` : `Asked by ${other}`,
+          handoff: {
+            direction: asked ? "delegated" : "asked",
+            name: String(other ?? ""),
+          },
           status: hop.finishedAt
             ? hop.lastError === "Stopped by the person"
               ? "stopped"

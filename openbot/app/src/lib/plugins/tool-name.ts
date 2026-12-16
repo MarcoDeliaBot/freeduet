@@ -76,7 +76,13 @@ export function readToolName(
           ? role === "search"
             ? phraseIn("searchWeb", t)
             : phraseIn("readWeb", t)
-          : RESEARCH_ROLE_LABELS[role],
+          : t
+            ? t(
+                role === "search"
+                  ? "tool.research.search"
+                  : "tool.research.fetch",
+              )
+            : RESEARCH_ROLE_LABELS[role],
     };
   const label = humanise(tool);
 

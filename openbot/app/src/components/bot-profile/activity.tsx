@@ -1,3 +1,4 @@
+import { detailWord } from "@/components/shell/activity-screen";
 import {
   IconArrowsExchange,
   type IconBell,
@@ -132,6 +133,7 @@ function PlainActivityRow({
       {cancel.isPending ? t("bot.activity.cancelling") : t("settings.cancel")}
     </Button>
   ) : null;
+  const detail = detailWord(item, t);
   const content = (
     <>
       <ItemMedia variant="icon">
@@ -143,7 +145,7 @@ function PlainActivityRow({
           {t(KIND_LABEL[item.kind])} ·{" "}
           {item.needsYou ? t("bot.activity.needsYou") : item.status}
           {when ? ` · ${when}` : ""}
-          {item.detail ? ` · ${item.detail}` : ""}
+          {detail ? ` · ${detail}` : ""}
         </ItemDescription>
       </ItemContent>
     </>

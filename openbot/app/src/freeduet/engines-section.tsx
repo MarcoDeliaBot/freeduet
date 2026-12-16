@@ -7,6 +7,7 @@ import { EngineMembers } from "./engines-members";
 import { EngineMembersList } from "./engines-members-list";
 import { EngineProviders } from "./engines-providers";
 import {
+  readableEngineName,
   type EngineSummary,
   type EnginesReading,
   enginePill,
@@ -49,7 +50,7 @@ function EngineCard({ engine, now }: { engine: EngineSummary; now: Date }) {
         </OutcomePill>
       </div>
       <h3 className="type-body font-semibold [overflow-wrap:anywhere]">
-        {engine.name}
+        {readableEngineName(engine.id, engine.name, t)}
       </h3>
       <p className="type-label mt-auto border-duet-hair-2 border-t pt-3 text-duet-ink-2">
         {engineStateText(engine, now, undefined, t, language)}
