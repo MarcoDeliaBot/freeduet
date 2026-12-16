@@ -439,6 +439,9 @@ services:
       AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:-}
       # The key the server's own model calls present on `/v1/messages`. scripts/start.sh writes it.
       FREEDUET_LOCAL_KEY: ${FREEDUET_LOCAL_KEY:-}
+      # D382: seals a plan sign-in kept on this service's volume (connection_store.py). scripts/start.sh writes it. This service only:
+      # no other service is given it, and it is derived from nothing the server holds.
+      FREEDUET_CONNECTIONS_KEY: ${FREEDUET_CONNECTIONS_KEY:-}
       # The tenant package, mounted below. agent-freeduet reads each member's prompt from it by id.
       FREEDUET_AGENTS_FILE: /app/tenant/agents.yaml
       FREEDUET_ENGINES_FILE: ${FREEDUET_ENGINES_FILE:-/app/engines.yaml}

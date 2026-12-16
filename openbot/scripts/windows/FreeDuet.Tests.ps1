@@ -132,7 +132,7 @@ Describe 'secrets' {
     It 'makes every secret start.sh makes that this version uses, and FREEDUET_INTELLIGENCE=off' {
         $map = [ordered]@{}
         $made = @(Add-MissingSettings -Map $map)
-        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN') {
+        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN', 'FREEDUET_CONNECTIONS_KEY') {
             $made | Should -Contain $name
             $map[$name] | Should -Not -BeNullOrEmpty
         }
@@ -142,6 +142,8 @@ Describe 'secrets' {
         [Convert]::FromBase64String($map['KEY_ENCRYPTION_KEY']).Length | Should -Be 32
         # D310: every member's computer token is made from this, and the supervisor refuses one shorter than 32 characters.
         $map['SUPERVISOR_TOKEN'] | Should -Match '^[0-9a-f]{64}$'
+        # D382: the key that seals a plan sign-in; agent-freeduet's store takes 32 to 512 ASCII characters, start.sh makes 64 hex.
+        $map['FREEDUET_CONNECTIONS_KEY'] | Should -Match '^[0-9a-f]{64}$'
     }
     It 'keeps what is there: the vault key above all, and an Intelligence setting the person chose' {
         $map = [ordered]@{ KEY_ENCRYPTION_KEY = 'kept-key-value'; FREEDUET_INTELLIGENCE = 'on' }
@@ -858,6 +860,15 @@ Describe 'the members'' browser-only computers (D310)' {
             $e['AGENT_COMPUTER_DIR'] | Should -Be 'C:\fd\openbot\agent-computer'
             foreach ($name in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'ANTHROPIC_API_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'AGENT_TOOL_TOKEN') {
                 $e.ContainsKey($name) | Should -BeFalse -Because "$name is not the supervisor's"
+            }
+        }
+        It 'gives the connections key to agent-freeduet and to no other service, and never to a computer (D382)' {
+            $key = $script:Map['FREEDUET_CONNECTIONS_KEY']
+            $key | Should -Not -BeNullOrEmpty
+            (Get-AgentEnv -Settings $script:Settings -Map $script:Map)['FREEDUET_CONNECTIONS_KEY'] | Should -Be $key
+            foreach ($e in (Get-ServerEnv -Settings $script:Settings -Map $script:Map), (Get-WorkerEnv -Settings $script:Settings -Map $script:Map), (Get-ComputersEnv -Settings $script:Settings -Map $script:Map)) {
+                $e.ContainsKey('FREEDUET_CONNECTIONS_KEY') | Should -BeFalse
+                (@($e.Values) | Where-Object { "$_" -eq $key }).Count | Should -Be 0
             }
         }
         It 'keeps the supervisor''s secret out of the worker and out of agent-freeduet' {
