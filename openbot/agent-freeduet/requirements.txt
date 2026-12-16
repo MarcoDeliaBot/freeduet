@@ -6,3 +6,5 @@ pytest==9.2.0
 websockets==17.4
 # D293: Windows has no time zone database of its own, and zoneinfo (person_time_zone.py) reads this one there.
 tzdata==2026.6; sys_platform == "win32"
+# D382: the encrypted store for a plan sign-in (connection_store.py), AES-256-GCM and HKDF.
+cryptography==50.0.1
