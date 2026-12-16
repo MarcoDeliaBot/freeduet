@@ -76,7 +76,13 @@ export function readToolName(
           ? role === "search"
             ? phraseIn("searchWeb", t)
             : phraseIn("readWeb", t)
-          : RESEARCH_ROLE_LABELS[role],
+          : t
+            ? t(
+                role === "search"
+                  ? "tool.research.search"
+                  : "tool.research.fetch",
+              )
+            : RESEARCH_ROLE_LABELS[role],
     };
   const label = humanise(tool);
 
@@ -159,6 +165,11 @@ const OWN_TOOLS: Record<string, { running: string; done: string }> = {
   recall_personal_memory: {
     running: "Checking memory",
     done: "Checked memory",
+  },
+  // Rex's read-only look at the Engines page (D374); matched by the tool's name only.
+  engines_overview: {
+    running: "Reading the Engines page",
+    done: "Read the Engines page",
   },
   remember_personal_fact: {
     running: "Saving to memory",

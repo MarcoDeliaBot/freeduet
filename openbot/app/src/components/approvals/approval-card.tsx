@@ -152,7 +152,16 @@ export function ApprovalCard({
   const receiptId =
     waiting || !request.decision ? undefined : RECEIPT_WORDS[request.decision];
   const receipt = receiptId ? t(receiptId) : null;
-  const caption = [botName, view.app, approvalPlace(request)]
+  // The place is the server's matching key; when it only repeats the app's name ("Routines · routines"), it is left out.
+  const place = approvalPlace(request);
+  const caption = [
+    botName,
+    view.app,
+    view.app?.toLowerCase() === place.toLowerCase() ||
+    place.toLowerCase() === "routines"
+      ? null
+      : place,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -335,7 +344,7 @@ function ApprovalContent({
         <Fragment key={field.label}>
           <Rule />
           <div className="flex min-h-[43px] items-baseline gap-2 px-4 py-2.5">
-            <span className="type-sub w-[66px] shrink-0 font-medium text-duet-ink-3">
+            <span className="type-sub min-w-[66px] max-w-[45%] shrink-0 font-medium text-duet-ink-3">
               {field.label}
             </span>
             <FieldValue label={field.label} value={field.value} />

@@ -66,9 +66,14 @@ export const NOT_AT_THE_COMPUTER =
 const change = z.strictObject({ enabled: z.boolean() });
 const redeemBody = z.strictObject({ code: z.string().min(1).max(64) });
 
-/** The plain page of the first live trial. One inline script, allowed by its hash and nothing else. */
+/**
+ * The plain page of the first live trial. One inline script, allowed by its hash and nothing else. The script
+ * holds no words: it reads the sentences it shows from the data attributes of the page's body, so the page can
+ * be written in the person's language while the hash in the policy stays the same.
+ */
 export const PAIRING_SCRIPT = `
 const out = document.getElementById("out");
+const words = document.body.dataset;
 async function call(method, path, body) {
   out.textContent = "...";
   try {
@@ -78,30 +83,111 @@ async function call(method, path, body) {
 }
 document.getElementById("on").addEventListener("click", async () => {
   const [ok, j] = await call("PUT", "/api/programs/switch", { enabled: true });
-  out.textContent = ok ? "Switched on." : (j.error || "Not possible.");
+  out.textContent = ok ? words.switchedOn : (j.error || words.notPossible);
 });
 document.getElementById("off").addEventListener("click", async () => {
   const [ok, j] = await call("PUT", "/api/programs/switch", { enabled: false });
-  out.textContent = ok ? "Switched off." : (j.error || "Not possible.");
+  out.textContent = ok ? words.switchedOff : (j.error || words.notPossible);
 });
 document.getElementById("go").addEventListener("click", async () => {
   const [ok, j] = await call("POST", "/api/programs/pairing/code", {});
-  out.textContent = ok ? j.code + "  (good for 2 minutes, once)" : (j.error || "Not possible.");
+  out.textContent = ok ? j.code + "  " + words.codeGood : (j.error || words.notPossible);
 });
 `;
-const PAIRING_PAGE = `<!doctype html><meta charset="utf-8"><title>Programs on this computer</title>
-<body style="font-family:system-ui;max-width:36rem;margin:3rem auto;line-height:1.5">
-<h1>Programs on this computer</h1>
-<p>A temporary page, until Settings has its own screen. Do the three steps on this computer, in this order.</p>
-<p><b>1.</b> <button id="on">Switch on</button> <button id="off">Switch off</button></p>
-<p><b>2.</b> <a id="dl" href="/api/programs/pairing/helper.zip" download>Download the helper</a> (a zip of four files). Save it and extract it into a folder of your own, for example <code>Downloads\\freeduet-programs-helper</code>.</p>
-<p><b>3.</b> Open a normal PowerShell window (not "as administrator") in that folder and run these two lines, one after the other:</p>
+
+type PairingWords = {
+  lang: string;
+  title: string;
+  temporary: string;
+  switchOn: string;
+  switchOff: string;
+  download: string;
+  zipNote: string;
+  step3: string;
+  scripts: string;
+  showCode: string;
+  codeNote: string;
+  switchedOn: string;
+  switchedOff: string;
+  notPossible: string;
+  codeGood: string;
+};
+
+const PAIRING_WORDS: Record<"en" | "it", PairingWords> = {
+  en: {
+    lang: "en",
+    title: "Programs on this computer",
+    temporary:
+      "A temporary page, until Settings has its own screen. Do the three steps on this computer, in this order.",
+    switchOn: "Switch on",
+    switchOff: "Switch off",
+    download: "Download the helper",
+    zipNote:
+      "(a zip of four files). Save it and extract it into a folder of your own, for example",
+    step3:
+      'Open a normal PowerShell window (not "as administrator") in that folder and run these two lines, one after the other:',
+    scripts:
+      'These scripts come from this FreeDuet installation, and they are plain text: open each one in Notepad and read it before you run it. <code>Unblock-File</code> removes the "downloaded from the Internet" mark that Windows puts on these files; that mark is what stops Windows running them under <code>RemoteSigned</code>.',
+    showCode: "Show a code",
+    codeNote:
+      "When the window asks for the code, press {button} here and type the code <b>into that window only</b>. It works once and for two minutes. Never type it into a chat and never give it to anyone.",
+    switchedOn: "Switched on.",
+    switchedOff: "Switched off.",
+    notPossible: "Not possible.",
+    codeGood: "(good for 2 minutes, once)",
+  },
+  it: {
+    lang: "it",
+    title: "Programmi su questo computer",
+    temporary:
+      "Una pagina provvisoria, finché le Impostazioni non hanno una schermata propria. Fai i tre passi su questo computer, in quest'ordine.",
+    switchOn: "Attiva",
+    switchOff: "Disattiva",
+    download: "Scarica l'assistente",
+    zipNote:
+      "(uno zip di quattro file). Salvalo ed estrailo in una cartella tua, per esempio",
+    step3:
+      'Apri una normale finestra di PowerShell (non "come amministratore") in quella cartella ed esegui queste due righe, una dopo l\'altra:',
+    scripts:
+      'Questi script vengono da questa installazione di FreeDuet e sono testo semplice: aprine ognuno con il Blocco note e leggilo prima di eseguirlo. <code>Unblock-File</code> toglie il contrassegno "scaricato da Internet" che Windows mette su questi file; è quel contrassegno che impedisce a Windows di eseguirli con <code>RemoteSigned</code>.',
+    showCode: "Mostra un codice",
+    codeNote:
+      "Quando la finestra chiede il codice, premi {button} qui e scrivi il codice <b>solo in quella finestra</b>. Vale una volta sola e per due minuti. Non scriverlo mai in una chat e non darlo a nessuno.",
+    switchedOn: "Attivato.",
+    switchedOff: "Disattivato.",
+    notPossible: "Non è possibile.",
+    codeGood: "(valido 2 minuti, una volta)",
+  },
+};
+
+/** The language of the page: Italian when the request's Accept-Language names it first, English otherwise. */
+export function pairingLanguage(
+  acceptLanguage: string | undefined,
+): "en" | "it" {
+  const first =
+    (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+  return first === "it" || first.startsWith("it-") || first.startsWith("it;")
+    ? "it"
+    : "en";
+}
+
+function pairingPage(language: "en" | "it"): string {
+  const w = PAIRING_WORDS[language];
+  const attr = (text: string) => text.replaceAll('"', "&quot;");
+  return `<!doctype html><meta charset="utf-8"><title>${w.title}</title>
+<body data-switched-on="${attr(w.switchedOn)}" data-switched-off="${attr(w.switchedOff)}" data-not-possible="${attr(w.notPossible)}" data-code-good="${attr(w.codeGood)}" style="font-family:system-ui;max-width:36rem;margin:3rem auto;line-height:1.5">
+<h1>${w.title}</h1>
+<p>${w.temporary}</p>
+<p><b>1.</b> <button id="on">${w.switchOn}</button> <button id="off">${w.switchOff}</button></p>
+<p><b>2.</b> <a id="dl" href="/api/programs/pairing/helper.zip" download>${w.download}</a> ${w.zipNote} <code>Downloads\\freeduet-programs-helper</code>.</p>
+<p><b>3.</b> ${w.step3}</p>
 <pre style="background:#f3f3f3;padding:.6rem;overflow:auto;user-select:all">Unblock-File .\\*.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\\setup.ps1</pre>
-<p>These scripts come from this FreeDuet installation, and they are plain text: open each one in Notepad and read it before you run it. <code>Unblock-File</code> removes the "downloaded from the Internet" mark that Windows puts on these files; that mark is what stops Windows running them under <code>RemoteSigned</code>.</p>
-<p>When the window asks for the code, press <button id="go">Show a code</button> here and type the code <b>into that window only</b>. It works once and for two minutes. Never type it into a chat and never give it to anyone.</p>
+<p>${w.scripts}</p>
+<p>${w.codeNote.replace("{button}", `<button id="go">${w.showCode}</button>`)}</p>
 <p id="out" style="font:600 1.6rem ui-monospace,monospace"></p>
 <script>${PAIRING_SCRIPT}</script>`;
+}
 const PAIRING_CSP = `default-src 'none'; script-src 'sha256-${createHash("sha256").update(PAIRING_SCRIPT).digest("base64")}'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 export function createProgramsRoutes(options: {
@@ -280,11 +366,15 @@ export function createProgramsRoutes(options: {
       ))
     )
       return context.json({ error: NOT_AT_THE_COMPUTER }, 403);
-    return context.html(PAIRING_PAGE, 200, {
-      "Cache-Control": "no-store",
-      "Content-Security-Policy": PAIRING_CSP,
-      "X-Frame-Options": "DENY",
-    });
+    return context.html(
+      pairingPage(pairingLanguage(context.req.header("accept-language"))),
+      200,
+      {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": PAIRING_CSP,
+        "X-Frame-Options": "DENY",
+      },
+    );
   });
 
   routes.get("/", requireUser, async (context) => {

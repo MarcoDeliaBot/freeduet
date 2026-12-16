@@ -294,7 +294,7 @@ test("the engine lines name each engine as the Engines page does, with the state
   expect(lines?.[0]?.name).toBe("Google AI (paid)");
   expect(lines?.[0]?.note).toContain("Disconnesso");
   expect(lines?.[0]?.note).not.toContain("Signed out");
-  expect(lines?.[1]?.name).toBe("local-models");
+  expect(lines?.[1]?.name).toBe("Modelli locali");
   expect(engineLines(reading as never, usage)?.[0]?.note).toContain(
     "Signed out",
   );

@@ -60,6 +60,10 @@ export const OWN_TOOL_TITLE: Readonly<
     running: "tool.own.recall_personal_memory.running",
     done: "tool.own.recall_personal_memory.done",
   },
+  engines_overview: {
+    running: "tool.own.engines_overview.running",
+    done: "tool.own.engines_overview.done",
+  },
   remember_personal_fact: {
     running: "tool.own.remember_personal_fact.running",
     done: "tool.own.remember_personal_fact.done",

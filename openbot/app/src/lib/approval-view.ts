@@ -6,6 +6,7 @@ import {
 import { CATALOGS, type MessageId, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator, type Translator } from "@/freeduet/i18n/translate";
 import type { ApprovalRequest } from "./approvals";
+import { cronInWords } from "./cron-words";
 
 /**
  * D50: the MESSAGES on an approval card (its title, what happens, the rule in words) are drawn in the
@@ -38,6 +39,10 @@ const TOOL_TITLE: Record<string, MessageId> = {
   list_files: "approvals.view.tool.listFiles",
   download_file: "approvals.view.tool.downloadFile",
   run_command: "approvals.view.tool.runCommand",
+  create_routine: "approvals.view.tool.createRoutine",
+  update_routine: "approvals.view.tool.updateRoutine",
+  delete_routine: "approvals.view.tool.deleteRoutine",
+  create_trigger: "approvals.view.tool.createTrigger",
 };
 
 /**
@@ -440,32 +445,39 @@ export function personWasAsked(
  * and what it listens for. Nothing is cut: a long instruction wraps, and Details holds the raw request. Only
  * names the tools declare are read here; the server refuses any other argument before a card is made.
  */
-const ROUTINE_FIELDS: [string, string][] = [
-  ["instruction", "Instruction"],
-  ["cron", "Schedule"],
-  ["timezone", "Time zone"],
-  ["channelId", "Channel"],
-  ["enabled", "Switched on"],
-  ["kind", "Kind"],
-  ["eventTypes", "Listens for"],
-  ["fieldPath", "Field"],
-  ["fieldEquals", "Equals"],
-  ["repository", "Repository"],
-  ["allowedSenders", "Senders"],
-  ["teamId", "Team"],
-  ["mode", "Mode"],
-  ["channels", "Channels"],
-  ["phrases", "Phrases"],
-  ["reactions", "Reactions"],
+const ROUTINE_FIELDS: [string, MessageId][] = [
+  ["instruction", "approvals.view.routine.instruction"],
+  ["cron", "approvals.view.routine.schedule"],
+  ["timezone", "approvals.view.routine.timezone"],
+  ["channelId", "approvals.view.routine.channel"],
+  ["enabled", "approvals.view.routine.enabled"],
+  ["kind", "approvals.view.routine.kind"],
+  ["eventTypes", "approvals.view.routine.listens"],
+  ["fieldPath", "approvals.view.routine.field"],
+  ["fieldEquals", "approvals.view.routine.equals"],
+  ["repository", "approvals.view.routine.repository"],
+  ["allowedSenders", "approvals.view.routine.senders"],
+  ["teamId", "approvals.view.routine.team"],
+  ["mode", "approvals.view.routine.mode"],
+  ["channels", "approvals.view.routine.channels"],
+  ["phrases", "approvals.view.routine.phrases"],
+  ["reactions", "approvals.view.routine.reactions"],
 ];
 
 function describeRoutineFields(
   args: Record<string, unknown>,
+  language: ApprovalLanguage,
+  t: ViewWords,
 ): ApprovalView["fields"] {
   const fields: ApprovalView["fields"] = [];
   for (const [key, label] of ROUTINE_FIELDS) {
     const shown = display(args[key]);
-    if (shown) fields.push({ label, value: shown });
+    // A simple schedule is said in words; any other keeps the cron line as written (Details holds it too).
+    const value =
+      key === "cron" && shown
+        ? (cronInWords(shown, t, language) ?? shown)
+        : shown;
+    if (value) fields.push({ label: t(label), value });
   }
   return fields;
 }
@@ -490,7 +502,9 @@ export function describeApproval(
   const prefix = segments.length > 1 ? segments[0] : null;
   const app =
     prefix && !["host", "bot", "computer"].includes(prefix.toLowerCase())
-      ? sentence(words(prefix))
+      ? prefix === "routines"
+        ? t("approvals.view.app.routines")
+        : sentence(words(prefix))
       : null;
   let parts = words(name.replace(/^computer_/, ""));
   // "gmail/GMAIL_SEND_EMAIL" reads "Send email", with Gmail as the app.
@@ -513,7 +527,9 @@ export function describeApproval(
     typeof args === "object" &&
     !Array.isArray(args)
   ) {
-    fields.push(...describeRoutineFields(args as Record<string, unknown>));
+    fields.push(
+      ...describeRoutineFields(args as Record<string, unknown>, language, t),
+    );
   } else if (args && typeof args === "object" && !Array.isArray(args)) {
     const entries = Object.entries(args as Record<string, unknown>);
     const pick = (pattern: RegExp, label: string) => {

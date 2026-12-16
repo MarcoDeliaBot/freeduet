@@ -81,6 +81,19 @@ const statusWord = (status: string, t: T) => {
   return key ? t(key) : status.charAt(0).toUpperCase() + status.slice(1);
 };
 
+/** The item's own detail line: a hand-off is worded here, in the person's language; any other keeps the server's text. */
+export function detailWord(item: ActivityItem, t: T): string | null {
+  if (item.handoff?.name) {
+    return t(
+      item.handoff.direction === "delegated"
+        ? "shell.activity.handoffDelegated"
+        : "shell.activity.handoffAsked",
+      { name: item.handoff.name },
+    );
+  }
+  return item.detail;
+}
+
 const FAILED = /fail|error|gave up|stopped|cancel/i;
 
 /** A finished item: green when it worked, amber when it did not. */
@@ -91,7 +104,11 @@ export function completedRow(item: ActivityItem, t: T = englishT): ActivityRow {
     icon: failed ? "x" : "check",
     tone: failed ? "amber" : "green",
     title: item.title,
-    detail: [kindWord(item.kind, t), statusWord(item.status, t), item.detail]
+    detail: [
+      kindWord(item.kind, t),
+      statusWord(item.status, t),
+      detailWord(item, t),
+    ]
       .filter(Boolean)
       .join(" · "),
     at: item.at,
@@ -106,7 +123,11 @@ export function workingRow(item: ActivityItem, t: T = englishT): ActivityRow {
     icon: item.needsYou ? "inbox" : KIND_ICON[item.kind],
     tone: item.needsYou ? "violet" : "blue",
     title: item.title,
-    detail: [kindWord(item.kind, t), statusWord(item.status, t), item.detail]
+    detail: [
+      kindWord(item.kind, t),
+      statusWord(item.status, t),
+      detailWord(item, t),
+    ]
       .filter(Boolean)
       .join(" · "),
     at: item.at,
@@ -121,7 +142,9 @@ export function upcomingRow(item: ActivityItem, t: T = englishT): ActivityRow {
     icon: KIND_ICON[item.kind],
     tone: "neutral",
     title: item.title,
-    detail: [kindWord(item.kind, t), item.detail].filter(Boolean).join(" · "),
+    detail: [kindWord(item.kind, t), detailWord(item, t)]
+      .filter(Boolean)
+      .join(" · "),
     at: item.at,
     channelId: item.channelId,
   };
