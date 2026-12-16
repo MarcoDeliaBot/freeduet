@@ -387,6 +387,28 @@ def counter() -> TokenCounter:
     return _counter
 
 
+# D375. The plan's use as the engine's own stream last reported it, per engine, in memory only (a restart forgets it until the next turn).
+_limits: dict[str, dict] = {}
+MAX_LIMIT_ENGINES = 16
+
+
+def note_limit(engine_id: str, limit: dict | None, *, at: float | None = None) -> None:
+    """Keep ``limit`` (stream_json.reduce_rate_limit) as the latest for ``engine_id``, with the time it was seen. Never raises."""
+    try:
+        if not limit or not isinstance(engine_id, str):
+            return
+        if engine_id not in _limits and len(_limits) >= MAX_LIMIT_ENGINES:
+            return
+        _limits[engine_id] = {**limit, "seen_at": time.time() if at is None else float(at)}
+    except Exception:  # noqa: BLE001
+        log.warning("token counter: a limit reading was not kept", exc_info=True)
+
+
+def limits() -> list[dict]:
+    """The latest reading per engine, for ``GET /engines/usage``."""
+    return [{"engine": engine, **reading} for engine, reading in sorted(_limits.items())]
+
+
 def note_turn(member_id: str, engine_id: str, health: Health, seconds: float = 0, source: str = "other") -> None:
     """The segment is over after ``seconds``: count what the engine reported, and the time. A turn that reported nothing and answered nothing is not counted.
     Never raises."""
