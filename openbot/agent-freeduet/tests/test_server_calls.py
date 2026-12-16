@@ -278,16 +278,16 @@ def voice_body() -> dict:
 
 
 PURPOSE_CASES = {
-    "title": (titler_body(), Purpose.TITLE, "local"),
+    "title": (titler_body(), Purpose.TITLE, "claude-code"),
     "routing": (
         completer_body(routing_prompt("What should I cook with leftover rice?", ROSTER)),
         Purpose.ROUTING,
-        "local",
+        "claude-code",
     ),
     "tool-selection": (
         completer_body(selection_prompt("Plan dinners for next week", SKILLS)),
         Purpose.TOOL_SELECTION,
-        "local",
+        "claude-code",
     ),
     "auto-review": (
         completer_body(review_prompt("Ask Marta whether she can cover Friday.", REVIEW_CANDIDATE)),
@@ -297,9 +297,9 @@ PURPOSE_CASES = {
     "triage": (
         completer_body(triage_prompt(EMAIL, PERSON, "2026-11-08T08:00:00.000Z")),
         Purpose.TRIAGE,
-        "local",
+        "claude-code",
     ),
-    "voice-summary": (voice_body(), Purpose.VOICE_SUMMARY, "local"),
+    "voice-summary": (voice_body(), Purpose.VOICE_SUMMARY, "claude-code"),
 }
 
 # ── Harness ──────────────────────────────────────────────────────────────────────────────────────
@@ -550,12 +550,18 @@ def test_auto_review_skips_an_assistant_engine_even_when_rated_tier_a():
 
 @pytest.mark.parametrize("mode", ["500", "connect", "timeout", "empty", "not-json"])
 def test_a_failing_free_engine_falls_back_to_claude_code(mode):
-    app, free, claude = harness(free_mode=mode)
+    # D385: the free engine is now second; a failing one after a Claude that did not answer ends in a 503.
+    app, free, claude = harness(free_mode=mode, claude=FakeClaude(error=aux.EngineUnavailable("limit")))
     response = post(app, titler_body())
-    assert response.status_code == 200, response.text
-    assert response.headers["x-freeduet-engine"] == "claude-code"
+    assert response.status_code == 503, response.text
     assert len(free.requests) == 1 and len(claude.calls) == 1
-    assert response.json()["content"][0]["text"] == "Claude answer"
+
+
+def test_claude_code_that_does_not_answer_falls_to_the_free_engine():
+    app, free, claude = harness(claude=FakeClaude(error=aux.EngineUnavailable("limit")))
+    response = post(app, titler_body())
+    assert response.headers["x-freeduet-engine"] == "local"
+    assert len(claude.calls) == 1 and len(free.requests) == 1
 
 
 def test_assistants_switched_off_go_straight_to_claude_code():
@@ -746,7 +752,7 @@ def test_a_body_that_is_not_json_is_refused():
 
 
 def test_the_response_is_an_anthropic_message():
-    app, _, _ = harness()
+    app, _, _ = harness(claude=FakeClaude(error=aux.EngineUnavailable("limit")))
     response = post(app, titler_body())
     body = response.json()
     assert set(body) == {"id", "type", "role", "model", "content", "stop_reason", "stop_sequence", "usage"}
@@ -764,7 +770,7 @@ def test_the_response_is_an_anthropic_message():
 
 
 def test_the_free_engine_gets_text_only_on_its_own_model():
-    app, free, _ = harness()
+    app, free, _ = harness(claude=FakeClaude(error=aux.EngineUnavailable("limit")))
     post(app, titler_body("Ada: flour suppliers"))
     [payload] = free.payloads()
     assert set(payload) == {"model", "messages", "stream", "max_tokens"}

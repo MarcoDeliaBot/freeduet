@@ -188,6 +188,10 @@ def test_the_router_never_runs_a_refused_entry_and_lists_it_with_the_new_word(cl
     assert team["claude-code"].runs() == 0 and team["codex"].runs() == 0
 
 
+def claude_down(system, prompt, model):
+    raise aux.EngineUnavailable("down")
+
+
 def test_the_light_turns_never_reach_a_refused_assistant():
     data = with_refused("openrouter")
     config = parse_engines(data)
@@ -198,7 +202,7 @@ def test_the_light_turns_never_reach_a_refused_assistant():
         return httpx.Response(200, json={"choices": [{"message": {"content": "A title"}}]})
 
     runtime = aux.AuxRuntime(
-        run_claude_text=lambda system, prompt, model: "claude", engines=config,
+        run_claude_text=claude_down, engines=config,  # D385: Claude is first, so it must not answer for the free assistants to be reached
         assistant=AssistantClient(transport=httpx.MockTransport(handler)), local_key="k",
     )
     api = FastAPI()

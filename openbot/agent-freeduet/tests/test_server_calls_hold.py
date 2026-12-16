@@ -31,10 +31,18 @@ class Helper:
         return self.text
 
 
+def attempt(call):
+    """D385: Claude is first and these tests make it fail, so a helper that fails too leaves no answer."""
+    try:
+        return call()
+    except aux.NoEngineAnswered:
+        return None
+
+
 def run(helper, claude=None, clock=None, hold=None):
     clock = clock or Clock()
     runtime = aux.AuxRuntime(
-        run_claude_text=claude or FakeClaude(),
+        run_claude_text=claude or FakeClaude(error=aux.EngineUnavailable("Claude Code is not available")),  # D385: Claude is first, so these tests make it fail to reach the helper
         engines=engines_config(),
         assistant=helper,
         clock=clock,
@@ -49,40 +57,48 @@ def run(helper, claude=None, clock=None, hold=None):
 
 
 def test_a_helper_that_timed_out_is_not_started_on_the_next_call():
-    helper, claude = Helper(AssistantError("no answer within 8 s")), FakeClaude()
+    helper, claude = Helper(AssistantError("no answer within 8 s")), FakeClaude(error=aux.EngineUnavailable("down"))
     _, call, _ = run(helper, claude)
+    try:
+        call()
+    except aux.NoEngineAnswered:
+        pass
+    claude.error = None  # D385: Claude is first; once it answers, the held helper is not started
     assert call()[1].id == "claude-code"
     assert call()[1].id == "claude-code"
     assert helper.calls == 1
-    assert len(claude.calls) == 2
+    assert len(claude.calls) == 3
 
 
 def test_it_is_tried_again_after_the_hold():
-    helper, _ = Helper(AssistantError("unreachable (ConnectError)")), FakeClaude()
-    _, call, clock = run(helper)
-    call()
+    helper = Helper(AssistantError("unreachable (ConnectError)"))
+    claude = FakeClaude(error=aux.EngineUnavailable("down"))
+    _, call, clock = run(helper, claude)
+    attempt(call)
+    claude.error = None  # D385: Claude is first, so while it answers the helper is not reached at all
     clock.now += aux.HELPER_HOLD_FAILED_S - 1
     call()
     assert helper.calls == 1
+    claude.error = aux.EngineUnavailable("down")
     clock.now += 2
-    call()
+    attempt(call)  # Claude fails again and the hold has ended: the helper is tried again
     assert helper.calls == 2
 
 
 def test_an_empty_answer_holds_for_the_shorter_time():
     helper = Helper(AssistantError("the engine's answer had no text"))
     _, call, clock = run(helper)
-    call()
+    attempt(call)
     clock.now += aux.HELPER_HOLD_EMPTY_S + 1
     assert aux.HELPER_HOLD_EMPTY_S < aux.HELPER_HOLD_FAILED_S
-    call()
+    attempt(call)
     assert helper.calls == 2
 
 
 def test_a_whitespace_answer_holds_for_the_shorter_time():
     helper = Helper(text="   ")
     runtime, call, _ = run(helper)
-    call()
+    attempt(call)
     until, _why = runtime.helper_holds["local"]
     assert until == 1000.0 + aux.HELPER_HOLD_EMPTY_S
 
@@ -90,8 +106,8 @@ def test_a_whitespace_answer_holds_for_the_shorter_time():
 def test_an_error_status_is_not_remembered():
     helper = Helper(AssistantError("answered 503"))
     _, call, _ = run(helper)
-    call()
-    call()
+    attempt(call)
+    attempt(call)
     assert helper.calls == 2
 
 
@@ -122,7 +138,7 @@ def test_when_every_helper_is_held_the_call_still_tries_it():
 
 def test_changed_settings_clear_the_holds():
     runtime, call, _ = run(Helper(AssistantError("no answer within 8 s")))
-    call()
+    attempt(call)
     assert runtime.helper_holds
     previous = aux._runtime
     aux._runtime = runtime

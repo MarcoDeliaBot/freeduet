@@ -231,12 +231,13 @@ def without_pictures(text: str, pictures) -> str:
     return _LONG_BASE64.sub("[picture data]", text) if pictures else text
 
 
-def build_text_command(executable: str, system_text: str, model: str | None, directory: Path) -> list[str]:
+def build_text_command(executable: str, system_text: str, model: str | None, directory: Path, effort: str | None = None) -> list[str]:
     """A server-side text call (stream B's `/v1/messages`): the same lockdown with no MCP server
     at all, so no tool exists. `--strict-mcp-config` without `--mcp-config` loads none."""
     command = [executable, *TEXT_ARGS]
     if model:
-        command += ["--model", model]
+        command += ["--model", model]  # a word of the closed list, or a full model name from the engines file or the server
+    command += claude_choice.args(claude_choice.ClaudeChoice(effort=effort))  # D385: `--effort` for a word of the closed list only
     return [*command, *_system_args(system_text, directory)]
 
 
@@ -325,14 +326,14 @@ class TextCallFailed(Exception):
     """A server-side text call got no answer. The message is plain and safe to show."""
 
 
-async def run_text(system: str, prompt: str, model: str | None = None, timeout: float = TEXT_TIMEOUT_SECONDS) -> str:
+async def run_text(system: str, prompt: str, model: str | None = None, timeout: float = TEXT_TIMEOUT_SECONDS, effort: str | None = None) -> str:
     """One text-only answer from the person's Claude Code login, for the server's own calls."""
     with tempfile.TemporaryDirectory(prefix="freeduet-text-") as folder:
         directory = Path(folder)
         work = directory / "work"
         work.mkdir()
         try:
-            process = await start(build_text_command(claude_bin(), system, model, directory), work)
+            process = await start(build_text_command(claude_bin(), system, model, directory, effort), work)
         except OSError:
             raise TextCallFailed(MISSING_SENTENCE) from None
         try:
