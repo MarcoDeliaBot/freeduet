@@ -3530,6 +3530,7 @@ export const ko: Catalog<typeof EN> = {
   "claude.aria": "Claude 요금제 연결",
   "claude.checking": "확인하는 중",
   "claude.checkAgain": "다시 확인",
+  "claude.sendAgain": "메시지 다시 보내기",
   "claude.copied": "복사됨",
   "claude.copy": "명령 복사",
   // onboarding-end

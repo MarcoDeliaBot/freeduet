@@ -3511,6 +3511,7 @@ export const EN = {
   "claude.aria": "Connect your Claude plan",
   "claude.checking": "Checking",
   "claude.checkAgain": "Check again",
+  "claude.sendAgain": "Send my message again",
   "claude.copied": "Copied",
   "claude.copy": "Copy the command",
   // onboarding-end

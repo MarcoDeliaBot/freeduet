@@ -3727,6 +3727,7 @@ export const fr: Catalog<typeof EN> = {
   "claude.aria": "Connecter ton abonnement Claude",
   "claude.checking": "Vérification",
   "claude.checkAgain": "Vérifier à nouveau",
+  "claude.sendAgain": "Renvoyer mon message",
   "claude.copied": "Copié",
   "claude.copy": "Copier la commande",
   // onboarding-end

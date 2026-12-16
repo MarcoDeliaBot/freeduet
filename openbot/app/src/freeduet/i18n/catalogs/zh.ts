@@ -3275,6 +3275,7 @@ export const zh: Catalog<typeof EN> = {
   "claude.aria": "连接你的 Claude 套餐",
   "claude.checking": "正在检查",
   "claude.checkAgain": "再次检查",
+  "claude.sendAgain": "再次发送我的消息",
   "claude.copied": "已复制",
   "claude.copy": "复制命令",
   // onboarding-end

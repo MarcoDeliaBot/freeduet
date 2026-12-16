@@ -38,6 +38,7 @@ import {
 import { routeMessage } from "@/lib/channels/route";
 import { startWithChosen } from "@/lib/channels/start";
 import { newId } from "@/lib/new-id";
+import { ClaudeConnectCard } from "@/freeduet/claude-connect-card";
 import { useT } from "@/freeduet/i18n/provider";
 
 /**
@@ -265,6 +266,8 @@ function FirstMessage({
       });
     } catch (caught) {
       startingRef.current = false;
+      // The send did not happen, so the first-day greeting may still be sent later (first-day.tsx).
+      begun.current = false;
       setStarting(false);
       setSent(null);
       setError(caught instanceof Error ? caught.message : t("chat.startError"));
@@ -280,13 +283,14 @@ function FirstMessage({
   const canReadMail =
     gmail.data?.state === "ready" || gmailAppPassword.data?.state === "ready";
 
-  useFirstDayGreeting({
+  const firstDay = useFirstDayGreeting({
     // Whose first day, with which Bot. Waits for the account and for whether the Bot can read their
     // mail; an account that failed to load still greets, and a state that failed reads as no mail.
     claimKey:
       me.isPending || gmail.isPending || gmailAppPassword.isPending
         ? null
         : `${me.data?.id ?? "unknown"}:${bot.id}`,
+    memberId: bot.id,
     clear: () => !begun.current && !typed.current,
     greet: () => {
       const which = canReadMail ? "with_mail" : "without_mail";
@@ -301,10 +305,27 @@ function FirstMessage({
         inShell
         messages={sent ? [sent] : []}
         notice={
-          error ? (
-            <p className="type-label pb-2 text-duet-red" role="alert">
-              {error}
-            </p>
+          error || firstDay.held ? (
+            <>
+              {error ? (
+                <p className="type-label pb-2 text-duet-red" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              {/* FreeDuet (first-start S6): the greeting waits for Claude, and the card says how to connect it. */}
+              {firstDay.held ? (
+                <ClaudeConnectCard
+                  onConnected={firstDay.connected}
+                  onRetry={firstDay.retry}
+                  problem={firstDay.held}
+                  reason={
+                    firstDay.held === "not_installed"
+                      ? t("claude.notInstalled.body")
+                      : t("claude.notConnected.body")
+                  }
+                />
+              ) : null}
+            </>
           ) : null
         }
         // The composer keeps the draft for another try when this throws.

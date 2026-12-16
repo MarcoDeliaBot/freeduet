@@ -3698,6 +3698,7 @@ export const es: Catalog<typeof EN> = {
   "claude.aria": "Conecta tu plan de Claude",
   "claude.checking": "Comprobando",
   "claude.checkAgain": "Comprobar de nuevo",
+  "claude.sendAgain": "Enviar mi mensaje otra vez",
   "claude.copied": "Copiado",
   "claude.copy": "Copiar el comando",
   // onboarding-end
