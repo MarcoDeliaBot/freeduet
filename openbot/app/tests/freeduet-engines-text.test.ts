@@ -247,7 +247,7 @@ describe("the readable name of an engine row (D311)", () => {
 
   test("any other engine keeps the server's name", () => {
     expect(readableEngineName("local-models", "local-models")).toBe(
-      "local-models",
+      "Local models",
     );
     expect(readableEngineName("claude", "Claude (subscription)")).toBe(
       "Claude (subscription)",

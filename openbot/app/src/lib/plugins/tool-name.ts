@@ -166,6 +166,11 @@ const OWN_TOOLS: Record<string, { running: string; done: string }> = {
     running: "Checking memory",
     done: "Checked memory",
   },
+  // Rex's read-only look at the Engines page (D374); matched by the tool's name only.
+  engines_overview: {
+    running: "Reading the Engines page",
+    done: "Read the Engines page",
+  },
   remember_personal_fact: {
     running: "Saving to memory",
     done: "Saved to memory",

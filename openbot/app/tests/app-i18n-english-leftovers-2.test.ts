@@ -4,6 +4,7 @@ import {
   detailWord,
   workingRow,
 } from "@/components/shell/activity-screen";
+import { describeApproval } from "@/lib/approval-view";
 import { readableEngineName } from "@/freeduet/engines-text";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator } from "@/freeduet/i18n/translate";
@@ -85,4 +86,68 @@ test("the engines page names an engine by its card, and the local models by the 
   expect(readableEngineName("claude", "Claude Code", ITALIAN)).toBe(
     "Claude Code",
   );
+});
+
+const routineCard = (args: Record<string, unknown>, tool = "create_routine") =>
+  ({
+    action: { toolRef: `routines/${tool}`, args, scope: "routines" },
+  }) as never;
+
+test("a routine card reads in Italian: title, app, labels, and the schedule in words", () => {
+  const view = describeApproval(
+    routineCard({
+      instruction: "Scrivi il riepilogo",
+      cron: "0 9 * * *",
+      timezone: "Europe/Rome",
+    }),
+    "it",
+    ITALIAN,
+  );
+  expect(view.title).toBe("Crea una routine");
+  expect(view.app).toBe("Routine");
+  expect(view.fields).toEqual([
+    { label: "Istruzione", value: "Scrivi il riepilogo" },
+    { label: "Orario", value: "Ogni giorno, ore 9:00" },
+    { label: "Fuso orario", value: "Europe/Rome" },
+  ]);
+});
+
+test("a routine card in English says the schedule in words too, and weekly and weekday patterns", () => {
+  const of = (cron: string) =>
+    describeApproval(routineCard({ instruction: "x", cron })).fields[1]?.value;
+  expect(of("30 7 * * *")).toBe("Every day, at 7:30");
+  expect(of("0 9 * * 1")).toBe("Every Monday, at 9:00");
+  expect(of("0 18 * * 1-5")).toBe("Monday to Friday, at 18:00");
+  expect(
+    describeApproval(
+      routineCard({ instruction: "x", cron: "0 9 * * 1" }),
+      "it",
+      ITALIAN,
+    ).fields[1]?.value,
+  ).toBe("Ogni lunedì, ore 9:00");
+});
+
+test("an unusual cron stays as written", () => {
+  for (const cron of [
+    "*/15 * * * *",
+    "0 9 1 * *",
+    "0 9,17 * * *",
+    "0 9 * * 1,3",
+    "61 9 * * *",
+    "0 9 * *",
+  ])
+    expect(
+      describeApproval(routineCard({ instruction: "x", cron })).fields[1]
+        ?.value,
+    ).toBe(cron);
+});
+
+test("Rex's Engines page tool has a step line in Italian and in English", () => {
+  expect(readToolName("engines_overview", false, null, ITALIAN).label).toBe(
+    "Ho letto la pagina Motori",
+  );
+  expect(readToolName("engines_overview", true, null, ITALIAN).label).toBe(
+    "Leggo la pagina Motori",
+  );
+  expect(readToolName("engines_overview").label).toBe("Read the Engines page");
 });

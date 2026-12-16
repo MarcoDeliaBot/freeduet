@@ -238,7 +238,7 @@ export function engineLines(
       first > 0 ? ` · ${t("dash.firstFor", { count: first })}` : "";
     return {
       id: engine.id,
-      name: readableEngineName(engine.id, engine.name),
+      name: readableEngineName(engine.id, engine.name, t),
       note: `${pill.label}${firstNote}`,
       value,
       tone:

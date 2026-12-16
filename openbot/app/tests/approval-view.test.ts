@@ -200,7 +200,7 @@ test("a routine card shows the instruction and the schedule first, even when the
     "Channel",
   ]);
   expect(view.fields[0]?.value).toBe("Summarise the inbox for me.");
-  expect(view.fields[1]?.value).toBe("0 9 * * 1-5");
+  expect(view.fields[1]?.value).toBe("Monday to Friday, at 9:00");
 });
 
 test("a routine card never cuts a long instruction", () => {
@@ -220,7 +220,7 @@ test("an update card shows what changes, and not the routine's id", () => {
     }),
   );
   expect(view.fields).toEqual([
-    { label: "Schedule", value: "0 8 * * *" },
+    { label: "Schedule", value: "Every day, at 8:00" },
     { label: "Switched on", value: "false" },
   ]);
 });
