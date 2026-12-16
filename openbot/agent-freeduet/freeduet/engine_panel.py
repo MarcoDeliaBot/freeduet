@@ -663,6 +663,9 @@ def panel_state(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
 
 #: Ports of FreeDuet's own services, which a local card never points at (the agent itself, the server, the app, the supervisor and its published port, the database, the Docker API on 2375 and 2376).
 _REFUSED_LOCAL_PORTS = frozenset({2375, 2376, 3001, 3010, 3101, 3110, 4230, 4231, 4300, 4500, 5432})
+#: D377: where the Ollama card looks second when its stock address cannot be connected to: the bridge on the Docker host's bridge
+#: address (`host.docker.internal` is that address), which relays to an Ollama that listens on this computer's loopback only.
+OLLAMA_BRIDGE_ADDRESS = "http://host.docker.internal:11435/v1"
 _ACCOUNT = re.compile(r"[A-Za-z0-9]{8,64}")
 _LOCAL_PATH = re.compile(r"(/[A-Za-z0-9._~\-]*){0,8}")
 
@@ -1240,9 +1243,12 @@ async def _ask(
     key: str | None,
     body: dict[str, Any] | None,
     transport: httpx.AsyncBaseTransport | None,
+    refused: list[bool] | None = None,
 ) -> tuple[str, Any]:
     """One request. ``(code, json-or-None)`` with the code from the closed list of :func:`_classify`. The key goes in a header
-    to the address :func:`checked_address` already judged; nothing it can appear in comes back."""
+    to the address :func:`checked_address` already judged; nothing it can appear in comes back. ``refused`` (D377) is a list the
+    caller passes to learn that no connection could be made at all (a refused connection or an unknown name), as against an
+    answer with an error status or a timeout: it gets one True in that case and nothing else changes."""
     headers = {"content-type": "application/json"}
     if key:
         headers["authorization"] = f"Bearer {key}"
@@ -1251,7 +1257,9 @@ async def _ask(
             timeout=REQUEST_TIMEOUT_S, transport=transport, trust_env=False, follow_redirects=False
         ) as client:
             response = await client.request(method, url, json=body, headers=headers)
-    except Exception:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+    except Exception as error:  # noqa: BLE001 - a timeout, a refused connection, anything: one word, never what the library wrote
+        if refused is not None and isinstance(error, httpx.ConnectError):
+            refused.append(True)
         return "unreachable", None
     parsed: Any = None
     if response.status_code == 200:
@@ -1553,9 +1561,18 @@ async def list_models(
     environ: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> dict[str, Any]:
-    """The model ids the provider lists (the OpenAI format's `GET /models`), at most 300. For OpenRouter only the free ones."""
+    """The model ids the provider lists (the OpenAI format's `GET /models`), at most 300. For OpenRouter only the free ones.
+
+    D377: the Ollama card at its stock address (`host.docker.internal:11434`) that cannot be connected to at all is asked once more at
+    the bridge (`host.docker.internal:11435`, scripts/ollama-bridge.py). The answer then carries `address`, the one of the two that
+    answered, so the caller saves that one. No other card, address or kind of failure is retried."""
     provider, base, _model, key = _configured(provider_id, environ)
-    code, body = await _ask("GET", f"{base}/models", key, None, transport)
+    refused: list[bool] = []
+    code, body = await _ask("GET", f"{base}/models", key, None, transport, refused)
+    if code != "ok" and refused and provider.id == "ollama" and base == provider.base_url.rstrip("/"):
+        code, body = await _ask("GET", f"{OLLAMA_BRIDGE_ADDRESS}/models", key, None, transport)
+        if code == "ok":
+            base = OLLAMA_BRIDGE_ADDRESS
     if code != "ok":
         return {"ok": False, "code": code, "models": []}
     rows = body.get("data") if isinstance(body, dict) else None
@@ -1573,7 +1590,10 @@ async def list_models(
             continue  # D276: Live, speech, image, audio, embedding and other models do not answer a chat turn
         if _MODEL.fullmatch(name) and (not provider.free_model_only or name == OPENROUTER_FREE_ROUTER or _FREE_SUFFIX.fullmatch(name)):
             ids.append(name)
-    return {"ok": True, "code": "ok", "models": sorted(set(ids))[:MAX_MODELS]}
+    answer: dict[str, Any] = {"ok": True, "code": "ok", "models": sorted(set(ids))[:MAX_MODELS]}
+    if provider.id == "ollama":
+        answer["address"] = base  # only ever the stock address or the bridge's
+    return answer
 
 
 # ── The context size of a local model (D121) ─────────────────────────────────────────────────────
