@@ -191,7 +191,7 @@ Recommendation: (a), in S4. Why: the gate is a safety line, so it is cheap to bu
 
 ## 10. Built so far
 
-Slices S1 and S2 (branch `first-start-s1-s2`, merged) and, on branch `first-start-decisions-and-slices`, S4 and S5 in its option-(b) form. S3, S6, S7, S8 and S9 are not built.
+Slices S1 and S2 (branch `first-start-s1-s2`, merged) and, on branch `first-start-decisions-and-slices`, S4 and S5 in its option-(b) form. S3, S8 and S9 are not built. S6 and S7 are built on branch `first-start-s6-s7-d380` (below).
 
 **S1, Check again (backend): built.**
 
@@ -237,12 +237,27 @@ Slices S1 and S2 (branch `first-start-s1-s2`, merged) and, on branch `first-star
 
 - `openbot/app/src/freeduet/claude-connect.ts` (new, pure) holds the words, the two commands and the reading of the check's answer. `claude-connect-card.tsx` (new) is the card: it says in plain words that Claude is not connected (or not installed), shows the exact command to copy (`cd openbot && docker compose exec -it agent-freeduet claude`, or `bash scripts/start.sh` for a missing program), has Copy and **Check again**, and says the result in words (connected, sign-in not seen yet, still not installed, not at the computer, engine not running), in green when Claude is connected and in coral otherwise (the coral of the wide approval card, D55) (grey while FreeDuet could not tell; the maintainer's look change of 16 November 2026, the sentence stays so colour is never the only signal). Main has no separate coral token, so the card uses `text-duet-red`, the status "problem" colour (5.4:1 green and 6.5:1 red on a light card, 9.8:1 and 6.2:1 on a dark one).
 - It replaces the red sentence under a failed turn (`Stopped` in `chat-transcript.tsx`) when the sentence is one of the two the service gives for Claude (matched by its first words), and only once `/api/capabilities` has said this is not a hosted deployment; until then, and on a hosted deployment, the sentence stands alone. Any other stop reason is untouched.
-- **Check again works with nothing restarted**: it calls `POST /api/freeduet/engines/claude/check` (S1), which probes now. The card has no input of any kind. It does not yet offer "Send my message again" (S6) and it is not on the Engines page.
+- **Check again works with nothing restarted**: it calls `POST /api/freeduet/engines/claude/check` (S1), which probes now. The card has no input of any kind. "Send my message again" is offered once Claude is signed in, where the card has a retry to give (S6, below). It is not on the Engines page.
 - New tests: `server/tests/freeduet-claude-connect.test.ts` (10), `app/tests/freeduet-claude-connect-card.test.tsx` (11), `agent-freeduet/tests/test_no_code_route.py` (2, a guard of unchanged behaviour: the service has no login or code route and the check route ignores a body).
+
+**S6, the first message waits for Claude: built.**
+
+- The first-day greeting (`useFirstDayGreeting` in `openbot/app/src/components/shell/first-day.tsx`) asks the server once, through `POST /api/freeduet/engines/claude/check`, before it sends. Signed in, or a hosted deployment (404), it sends as before. Not signed in, or the answer is unclear, it sends nothing and the Claude card stands in the chat's notice slot (`chat-screen.tsx`).
+- The claim rule: the claim (`first-day-claim.ts`, unchanged) is given back by a send that throws, so a failed send does not spend it. A held greeting gives its claim back too. Only a sent greeting clears the card.
+- "Send my message again" is on the card once Check again says connected, and calls the same claim again. It is offered only where the card has a retry: the first-day greeting has one. The card under a failed turn in the transcript has none; giving it the chat's retry needs `channel-chat.tsx`, `conversation-view.tsx` and `chat-transcript.tsx` to pass it down, and is not built.
+- New words in the twelve catalogs: `claude.sendAgain`.
+- Tests: `openbot/app/tests/first-day-claude.test.tsx` (3, failed before the change, pass after) and the first-day tests answer the check as signed in.
+
+**S7, the words around it: built.**
+
+- `openbot/scripts/start.sh`: the signed-out line now starts "Claude Code is not signed in yet." (kept, because `freeduet-clean-start-check.sh` looks for those words) and points to `http://localhost:$APP_PORT/settings/connect` before the terminal command, which is the other way.
+- `README.md` Quick start: the code block keeps `docker compose exec` marked as the other way; one sentence after "Then open" names the Connect your AI page.
+- `openbot/scripts/install.sh`: the closing note names `$FREEDUET_APP_URL/settings/connect` first. No test pins it.
+- Test: `openbot/scripts/start-restart-guard.test.ts` (1 new, failed on the old script, passes on the new one).
 
 **Not built.**
 
-- S3 (the login child and the code), S6, S7, S8 and S9; the install messages of section 5 (S8); the card's sentences for "the code was wrong", "the page did not open" and "no plan" (they belong to S3's flow). The card is not on the Engines page.
+- S3 (the login child and the code), S8 and S9; the install messages of section 5 (S8); the card's sentences for "the code was wrong", "the page did not open" and "no plan" (they belong to S3's flow). The card is not on the Engines page.
 - "Signed in elsewhere but not seen" (a card state, S5), "the account has no Claude plan" (the CLI's wording is not known), and the remote, hosted and "agent does not answer" rows (S4 and S5).
 - Old sentences still in code: `engine_notices.py` ("Claude Code is not signed in", pinned by `test_engine_router.py:283`), `compatible_engine.py` ("the Claude Code CLI is not installed in this service") and the generic "could not finish this turn" path.
 
