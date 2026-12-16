@@ -11,6 +11,7 @@ import asyncio
 import hmac
 import importlib
 import importlib.util
+import json
 import logging
 import os
 import sys
@@ -384,8 +385,8 @@ async def engines_panel_remove_key(provider: str):
 
 
 # ── CONNECTIONS (D382, docs/design/connect-your-ai.md section 13) ────────────────────────────────
-# The encrypted store for a plan sign-in. Phase 2 has a status and a remove and NO write route: nothing can store a sign-in
-# through the app yet. The token is in no answer; the status has four fields. The server decides WHO may (D106).
+# The encrypted store for a plan sign-in: a status, a remove and (D383, phase 3a) one PUT that the server calls after its own sign-in.
+# The token is in no answer; the status has four fields. The server decides WHO may (D106).
 def _connection_refusal(error: connection_store.ConnectionRefused) -> JSONResponse:
     status_code = {"unknown_provider": 404, "not_set_up": 503}.get(error.code, 500)
     return JSONResponse({"error": error.code}, status_code=status_code, headers={"Cache-Control": "no-store"})
@@ -394,6 +395,37 @@ def _connection_refusal(error: connection_store.ConnectionRefused) -> JSONRespon
 @app.get("/connections/{provider}")
 async def connections_status(provider: str):
     try:
+        body = connection_store.status(provider)
+    except connection_store.ConnectionRefused as error:
+        return _connection_refusal(error)
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+
+PLAN_TOKEN_PREFIX = "sk-ant-oat01"
+PLAN_TOKEN_MAX = 4096
+CONNECTION_BODY_MAX = 16 * 1024
+
+
+@app.put("/connections/{provider}")
+async def connections_write(provider: str, request: Request):
+    """D383 (phase 3a): the server hands over a plan token once, after its own PKCE exchange. Body ``{token, expiresAt?}``.
+    A token that is not a plan token (``sk-ant-oat01``, so never an API key) or is over 4096 characters is refused. The answer is the
+    status (the four keys) and never the token, whatever happens."""
+    try:
+        raw = await request.body()
+        if len(raw) > CONNECTION_BODY_MAX:
+            return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})
+        body = json.loads(raw)
+    except ValueError:
+        return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})
+    token = body.get("token") if isinstance(body, dict) else None
+    expires_at = body.get("expiresAt") if isinstance(body, dict) else None
+    if not isinstance(token, str) or not token.startswith(PLAN_TOKEN_PREFIX) or len(token) > PLAN_TOKEN_MAX:
+        return JSONResponse({"error": "not_a_plan_token"}, status_code=400, headers={"Cache-Control": "no-store"})
+    if expires_at is not None and (isinstance(expires_at, bool) or not isinstance(expires_at, int) or expires_at < 0):
+        return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})
+    try:
+        connection_store.write(provider, token, expires_at)
         body = connection_store.status(provider)
     except connection_store.ConnectionRefused as error:
         return _connection_refusal(error)
