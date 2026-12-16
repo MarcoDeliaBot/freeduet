@@ -403,6 +403,7 @@ async def connections_status(provider: str):
 
 PLAN_TOKEN_PREFIX = "sk-ant-oat01"
 PLAN_TOKEN_MAX = 4096
+PLAN_TOKEN_MIN = 30  # longer than this, as the server requires
 CONNECTION_BODY_MAX = 16 * 1024
 
 
@@ -411,16 +412,23 @@ async def connections_write(provider: str, request: Request):
     """D383 (phase 3a): the server hands over a plan token once, after its own PKCE exchange. Body ``{token, expiresAt?}``.
     A token that is not a plan token (``sk-ant-oat01``, so never an API key) or is over 4096 characters is refused. The answer is the
     status (the four keys) and never the token, whatever happens."""
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit() or int(declared) > CONNECTION_BODY_MAX):
+        return JSONResponse({"error": "too_large"}, status_code=413, headers={"Cache-Control": "no-store"})
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > CONNECTION_BODY_MAX:
+            return JSONResponse({"error": "too_large"}, status_code=413, headers={"Cache-Control": "no-store"})
+        chunks.append(chunk)
     try:
-        raw = await request.body()
-        if len(raw) > CONNECTION_BODY_MAX:
-            return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})
-        body = json.loads(raw)
+        body = json.loads(b"".join(chunks))
     except ValueError:
         return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})
     token = body.get("token") if isinstance(body, dict) else None
     expires_at = body.get("expiresAt") if isinstance(body, dict) else None
-    if not isinstance(token, str) or not token.startswith(PLAN_TOKEN_PREFIX) or len(token) > PLAN_TOKEN_MAX:
+    if not isinstance(token, str) or not token.startswith(PLAN_TOKEN_PREFIX) or not PLAN_TOKEN_MIN < len(token) <= PLAN_TOKEN_MAX:
         return JSONResponse({"error": "not_a_plan_token"}, status_code=400, headers={"Cache-Control": "no-store"})
     if expires_at is not None and (isinstance(expires_at, bool) or not isinstance(expires_at, int) or expires_at < 0):
         return JSONResponse({"error": "bad_body"}, status_code=400, headers={"Cache-Control": "no-store"})

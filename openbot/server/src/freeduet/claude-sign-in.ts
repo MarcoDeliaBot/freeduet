@@ -44,6 +44,7 @@ const MAX_TOKEN = 4096;
 const MAX_CODE = 2048;
 export const SIGN_IN_PATIENCE_MS = 15 * 60 * 1000;
 const EXCHANGE_TIMEOUT_MS = 25_000;
+const MAX_ANSWER_BYTES = 16 * 1024;
 const REQUEST_HEAD_PATIENCE_MS = 2_000;
 
 /** One reason of a closed list for every way a sign-in ends badly. Never a quoted message. */
@@ -144,6 +145,27 @@ export function endpointsFor(
   if (!isLoopbackUrl(authorize) || !isLoopbackUrl(token))
     throw new Error("the test sign-in addresses must be on loopback");
   return { authorize, token };
+}
+
+/** The provider's answer, at most 16 KiB: a longer one throws, and the caller says "unreadable". */
+async function readCapped(response: Response): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > MAX_ANSWER_BYTES) throw new Error("too_big");
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_ANSWER_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error("too_big");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 const base64url = (bytes: Buffer) => bytes.toString("base64url");
@@ -269,7 +291,7 @@ export function createClaudeSignIn(deps: SignInDeps) {
     if (!response.ok) return { ok: false, reason: "refused" };
     let body: unknown;
     try {
-      body = JSON.parse(await response.text());
+      body = JSON.parse(await readCapped(response));
     } catch {
       return { ok: false, reason: "unreadable" };
     }

@@ -481,6 +481,27 @@ describe("the flow", () => {
     expect(t.stub.state.connected).toBe(false);
   });
 
+  test("a provider answer over 16 KiB is unreadable and nothing is stored", async () => {
+    const t = await setup({
+      provider: provider({
+        answerWith: (issued) => ({
+          access_token: issued.token,
+          pad: "x".repeat(40_000),
+        }),
+      }),
+    });
+    const { url } = await t.start();
+    const { code } = t.idp.approve(url.toString());
+    const html = await (
+      await t.redirectBack(
+        t.port(),
+        `code=${code}&state=${url.searchParams.get("state")}`,
+      )
+    ).text();
+    expect(html).toContain("Not connected");
+    expect(t.stub.puts).toHaveLength(0);
+  });
+
   test("the person pressing Deny ends it", async () => {
     const t = await setup();
     const { url } = await t.start();
