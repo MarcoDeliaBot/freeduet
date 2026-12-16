@@ -6213,3 +6213,29 @@ Evidence, live on the maintainer's installation, 16 December 2026, 06:54 Berlin:
 **Built so far.** `engines-overview-tool.ts` (the tool and the card names), `engines-routes.ts` (four exports), `index.ts` (one import, one factory, one line in `loadToolsForActor`), `agents.yaml` (Rex's prompt only), `docs/TEAM.md` (his row). Tests: `freeduet-engines-overview-tool.test.ts` (fake agent answers with marker keys and addresses that must not appear; titles, on and off, chains, own order, states, usage; read-only requests; unreachable and off; not an administrator; only Rex holds it; the file imports no approval code; the card names equal the page's), and the two pins in `freeduet-package.test.ts` that quoted the old sentences.
 
 **Not verified.** Not run live. Rex's new sentence and the tool description are text a model reads: run the team eval cases `rex-1` (it still says in `evals/team/cases.yaml` that Rex cannot read the Engines page, so it is out of date and must be changed in the same run), `rex-5` and a new case for "which free engine that is already on do you recommend for Basil, using only what you have". The app has no title for the tool in `tool-titles.ts` yet (the step shows the tool's name): a follow-up for the app files.
+
+## 310. The plan's five-hour and weekly use, from Claude Code's own stream (D375)
+
+**What.** Claude Code prints a `rate_limit_event` line in its `stream-json` output on each turn. `stream_json.py` already read it for
+`status == "rejected"` (unchanged). It now also keeps the last `rate_limit_info` of a turn, cut to an allowlist (`reduce_rate_limit`):
+`status`, `rateLimitType`, `resetsAt`, `utilization`, `isUsingOverage`, and for each window of `unifiedWindows` its name, `utilization` and
+`resetsAt`. Only short lowercase words, numbers, booleans and at most six windows survive; a `utilization` that is not a number from 0 to 1
+is dropped, never rescaled. `usage_counter.note_limit` keeps the latest reading per login engine, with the time it was seen, in memory only
+(a restart forgets it until the next turn); `GET /engines/usage` adds it as `limits`. The server's `readUsage` reduces it a second time
+(`limitsOf`). The Engines page ("Plan limits") shows "Last 5 hours: 9%, resets at 14:30", "Week: 15%, resets ..." and "read at 06:52" in the
+person's language and time zone, only for a share from 0 to 1; with only a status it says "within the limits", "close to the limit" or
+"limit reached until ..." and no percentage; with nothing known the page keeps its old sentence. The timing record (D366) gains
+`limit_fields`: the NAMES of the fields the report carried (for example `unifiedWindows.five_hour.utilization`), never a value.
+
+**Why.** Row 4 of the roadmap said no percentage could be shown because the subscription does not report one. The CLI's own stream does
+carry it in recent versions, and reading the CLI's output needs no login, no token and no network call: FreeDuet still never reads the
+Claude login or config (no OAuth usage endpoint is called).
+
+**Source of the field names.** Public descriptions of the CLI's stream (the "Claude Code stream-json event cheatsheet", 16 November 2026,
+CLI 2.1.283) and the one `rate_limit_event` per turn seen in the live timing log of 16 December 2026.
+
+**Not known.** Which fields the maintainer's CLI version sends. `limit_fields` in `engine-timing.log` answers it after one turn; until
+then the page may show only status words or nothing. The unit of `resetsAt` (seconds, as the existing code reads it) is assumed; a value
+above 1e11 is read as milliseconds.
+
+**Built so far.** Parser, memory, route, server reduction, page and 12 catalogs, with tests; not run live. Team evals: none (no prompt changed).

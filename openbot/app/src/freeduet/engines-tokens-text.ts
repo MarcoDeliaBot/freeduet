@@ -5,7 +5,7 @@
  * nothing is "not reported", never zero and never a guess. Days are UTC, as the server counts them.
  */
 
-import { timeLocale } from "./engines-text";
+import { timeLocale, untilText } from "./engines-text";
 import type { MessageId } from "./i18n/catalogs";
 import { englishT, type T } from "./i18n/provider";
 import { formatDate, formatNumber } from "./i18n/translate";
@@ -47,6 +47,25 @@ export type TokenDay = {
   members: Record<string, TokenCounts>;
 };
 
+/** D375: one window of the plan's use as the engine's own stream reported it (`five_hour`, `seven_day`). Shares are 0 to 1. */
+export type PlanWindow = {
+  name: string;
+  utilization: number | null;
+  resetsAt: number | null;
+};
+
+/** D375: the latest plan report of one engine; `seenAt` and `resetsAt` are seconds since 1970. */
+export type PlanLimit = {
+  engine: string;
+  seenAt: number | null;
+  status: string | null;
+  type: string | null;
+  utilization: number | null;
+  resetsAt: number | null;
+  usingOverage: boolean | null;
+  windows: PlanWindow[];
+};
+
 export type TokenUsage = {
   reason: "off" | "not_set_up" | "unreachable" | null;
   timezone: "UTC";
@@ -55,6 +74,8 @@ export type TokenUsage = {
   engines: TokenRow[];
   /** D134: absent from a server that is older than the charts. */
   daily?: TokenDay[];
+  /** D375: absent from a server that is older. */
+  limits?: PlanLimit[];
   problem: boolean;
 };
 
@@ -517,4 +538,103 @@ export function niceMax(value: number): number {
     if (step * power >= value) return step * power;
   }
   return 10 * power;
+}
+
+/** One engine's plan report as sentences. `percents` is how many of the lines carry a percentage. */
+export type PlanLimitView = {
+  engine: string;
+  lines: string[];
+  seen: string | null;
+  percents: number;
+};
+
+function shareIn(value: number | null | undefined): number | null {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 1
+    ? value
+    : null;
+}
+
+function isoOf(seconds: number | null | undefined): string | null {
+  return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
+    ? new Date(seconds * 1000).toISOString()
+    : null;
+}
+
+/**
+ * D375: what to say about the plan's use, from what each engine's own stream reported. A percentage appears only for a window whose
+ * utilization is a number from 0 to 1 (never made up); with only a status, the status in words; with nothing, no entry at all.
+ */
+export function planLimitViews(
+  limits: PlanLimit[] | undefined,
+  engineName: (id: string) => string,
+  now: Date = new Date(),
+  t: T = englishT,
+  language = "en",
+  timeZone?: string,
+): PlanLimitView[] {
+  const views: PlanLimitView[] = [];
+  for (const limit of limits ?? []) {
+    const lines: string[] = [];
+    const when = (seconds: number | null | undefined) => {
+      const iso = isoOf(seconds);
+      return iso === null ? null : untilText(iso, now, timeZone, language);
+    };
+    let percents = 0;
+    for (const [name, withTime, without] of [
+      ["five_hour", "engines.usage.limitFive", "engines.usage.limitFiveNoTime"],
+      ["seven_day", "engines.usage.limitWeek", "engines.usage.limitWeekNoTime"],
+    ] as const) {
+      const window = limit.windows.find((item) => item.name === name);
+      const share = shareIn(
+        window
+          ? window.utilization
+          : limit.type === name
+            ? limit.utilization
+            : null,
+      );
+      if (share === null) continue;
+      const percent = `${formatNumber(Math.round(share * 100), language, { maximumFractionDigits: 0, useGrouping: false })}%`;
+      const time = when(
+        window?.resetsAt ?? (limit.type === name ? limit.resetsAt : null),
+      );
+      lines.push(
+        time === null
+          ? t(without, { percent })
+          : t(withTime, { percent, time }),
+      );
+      percents += 1;
+    }
+    if (limit.status === "rejected") {
+      const time = when(
+        limit.resetsAt ??
+          limit.windows.find((item) => item.name === limit.type)?.resetsAt,
+      );
+      lines.push(
+        time === null
+          ? t("engines.usage.limitHitNow")
+          : t("engines.usage.limitHit", { time }),
+      );
+    } else if (limit.status === "allowed_warning") {
+      lines.push(t("engines.usage.limitWarn"));
+    } else if (limit.status === "allowed" && percents === 0) {
+      lines.push(t("engines.usage.limitOk"));
+    }
+    if (lines.length === 0) continue;
+    const seenIso = isoOf(limit.seenAt);
+    views.push({
+      engine: engineName(limit.engine),
+      lines,
+      seen:
+        seenIso === null
+          ? null
+          : t("engines.usage.limitSeen", {
+              time: untilText(seenIso, now, timeZone, language) ?? "",
+            }),
+      percents,
+    });
+  }
+  return views;
 }
