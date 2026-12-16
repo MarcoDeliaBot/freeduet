@@ -38,6 +38,9 @@ whether the router asks before it switches. It never decides what may run: the l
 engine of the order, whatever the mode, and whatever the person answers to a question (``switch``, or the name of an
 engine), so an engine held by a cap is skipped in either mode and no answer lifts the hold.
 
+NO REPEAT AFTER A CONTINUATION (D384). The new attempt is told not to repeat the earlier text, and ``repeat_filter.RepeatFilter`` drops
+what it repeats anyway from the first text it says (see that module); tool calls and their results pass through unchanged.
+
 SHORT HOLDS WAIT (D121). When the engine that should answer asks for a short wait (``HOLD_WAIT_MAX_SECONDS``, a rate limit or a
 usage limit whose end is within that time, from ``Retry-After`` or the breaker's hold), the turn says so in one line, waits and
 tries THAT engine again, once per turn (``MAX_HOLD_WAITS``), instead of switching. A second failure, a longer hold, a cap the
@@ -104,6 +107,7 @@ from . import origin, plan_leak
 from .plan_leak import PLAN_LEAK
 from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
+from .repeat_filter import RepeatFilter, candidates_from
 from . import transcript
 from .segment import CONTEXT_TOO_SMALL, SegmentNotes, run_segment
 
@@ -684,6 +688,8 @@ class Router:
                 else None
             )
             pending_event = None
+            # D384: after text was said, a model that ignores the note and says it again does not put it on the screen twice.
+            repeats = RepeatFilter(candidates_from(produced))
             try:
                 limit = first_answer_limit(engine) or first_output_seconds()  # D108: only a local model has its own
                 local = is_local_model(engine)
@@ -761,11 +767,15 @@ class Router:
                     if kind == "RUN_FINISHED":
                         finished = True
                     saw_output = saw_output or kind.startswith(("TEXT_MESSAGE_CONTENT", "TOOL_CALL"))
-                    for out in (guard.feed(event) if guard is not None else [event]):
-                        builder.see(out)
-                        yield out
+                    for seen in (guard.feed(event) if guard is not None else [event]):
+                        for out in repeats.feed(seen):
+                            builder.see(out)
+                            yield out
                     if finished:
                         break
+                for out in repeats.flush():  # D384: text still held back while it could be a repeat is said now
+                    builder.see(out)
+                    yield out
             finally:
                 if pending_event is not None and not pending_event.done():
                     # The client went away while a notice was being yielded: the read of the stream must not outlive it.
