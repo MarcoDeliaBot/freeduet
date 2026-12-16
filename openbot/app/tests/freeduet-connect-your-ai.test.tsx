@@ -356,6 +356,24 @@ describe("I have none: start free", () => {
     expect(JSON.stringify(sent)).not.toContain("metered");
   });
 
+  test("D377: Ollama found through the bridge: Use saves the address that answered", async () => {
+    const bridge = "http://host.docker.internal:11435/v1";
+    ollamaAnswer = {
+      status: 200,
+      body: { ok: true, code: "ok", models: ["qwen3:4b"], address: bridge },
+    };
+    const view = draw(reading());
+    const chosen = await pick(view, "free");
+    await within(chosen).findByTestId("connect-ollama-found");
+    await userEvent.click(within(chosen).getByTestId("connect-ollama-use"));
+    await waitFor(() => expect(sent.length).toBe(2));
+    expect(sent[1].body).toEqual({
+      enabled: true,
+      baseUrl: bridge,
+      model: "qwen3:4b",
+    });
+  });
+
   test("Ollama missing: the page says so and offers OpenRouter's free key, with the data warning and the no-paid note", async () => {
     const view = draw(reading());
     const chosen = await pick(view, "free");

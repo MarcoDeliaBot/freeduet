@@ -412,6 +412,12 @@ const CHECK_CODES = [
   "unreachable",
 ] as const;
 
+/** D377: the two addresses an Ollama look may report as the one that answered: the stock one and the bridge's. */
+const OLLAMA_ADDRESSES = [
+  "http://host.docker.internal:11434/v1",
+  "http://host.docker.internal:11435/v1",
+] as const;
+
 function providerOf(value: unknown): ProviderView | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
@@ -1810,7 +1816,16 @@ export function createEnginesRoutes(
           typeof name === "string" && name.length <= 120,
       )
       .slice(0, MAX_MODELS);
-    return context.json({ ok: code === "ok", code, models }, 200, noStore);
+    // D377: the Ollama card's look may also say which of two addresses answered (the stock one, or the bridge on the Docker
+    // host's bridge address). Only those two exact words pass; anything else is dropped.
+    const address = OLLAMA_ADDRESSES.find(
+      (known) => id === "ollama" && code === "ok" && known === (answer.body as { address?: unknown }).address,
+    );
+    return context.json(
+      { ok: code === "ok", code, models, ...(address ? { address } : {}) },
+      200,
+      noStore,
+    );
   });
 
   // D116: the free models that support tools, from OpenRouter's public list (no key is used), read through the agent. Nothing

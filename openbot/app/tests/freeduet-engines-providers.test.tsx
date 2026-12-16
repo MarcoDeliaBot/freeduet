@@ -155,7 +155,14 @@ beforeEach(() => {
         return json({ keySaved: false });
       }
       if (url.pathname.endsWith("/models"))
-        return json({ ok: true, code: "ok", models: ["m-one", "m-two"] });
+        return json({
+          ok: true,
+          code: "ok",
+          models: ["m-one", "m-two"],
+          ...(id === "ollama"
+            ? { address: "http://host.docker.internal:11435/v1" }
+            : {}),
+        });
       if (url.pathname.endsWith("/test")) return json(testAnswer);
       if (target && method === "PUT") {
         if (Array.isArray(body.members) && target.useFor)
@@ -453,6 +460,26 @@ test("Load list fills the model box with what the provider lists", async () => {
     view.container.querySelectorAll("datalist option"),
   ).map((node) => node.getAttribute("value"));
   expect(options).toEqual(["m-one", "m-two"]);
+});
+
+test("D377: Load list on the Ollama card puts the address that answered into the box, so Save writes it", async () => {
+  const user = userEvent.setup({ document });
+  const view = draw();
+  const ollama = cardOf(view, "Ollama");
+  await user.click(ollama.getByRole("button", { name: "Turn on" }));
+  await user.click(ollama.getByRole("button", { name: "Load list" }));
+  await waitFor(() =>
+    expect(
+      (ollama.getByLabelText("Server address") as HTMLInputElement).value,
+    ).toBe("http://host.docker.internal:11435/v1"),
+  );
+  await user.type(ollama.getByLabelText("Model"), "m-one");
+  await user.click(ollama.getByRole("button", { name: "Save settings" }));
+  await waitFor(() =>
+    expect(sent.at(-1)?.body).toMatchObject({
+      baseUrl: "http://host.docker.internal:11435/v1",
+    }),
+  );
 });
 
 test("Remove deletes the key and the card goes off", async () => {
