@@ -20,7 +20,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, engine_choices, engine_panel, engine_router, engine_state, origin, report, team_log, usage_counter
+from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, origin, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -381,6 +381,32 @@ async def engines_panel_remove_key(provider: str):
     except engine_panel.PanelRefused as error:
         return _refusal(error)
     return JSONResponse({"keySaved": False}, headers={"Cache-Control": "no-store"})
+
+
+# ── CONNECTIONS (D382, docs/design/connect-your-ai.md section 13) ────────────────────────────────
+# The encrypted store for a plan sign-in. Phase 2 has a status and a remove and NO write route: nothing can store a sign-in
+# through the app yet. The token is in no answer; the status has four fields. The server decides WHO may (D106).
+def _connection_refusal(error: connection_store.ConnectionRefused) -> JSONResponse:
+    status_code = {"unknown_provider": 404, "not_set_up": 503}.get(error.code, 500)
+    return JSONResponse({"error": error.code}, status_code=status_code, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/connections/{provider}")
+async def connections_status(provider: str):
+    try:
+        body = connection_store.status(provider)
+    except connection_store.ConnectionRefused as error:
+        return _connection_refusal(error)
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/connections/{provider}")
+async def connections_remove(provider: str):
+    try:
+        removed = connection_store.remove(provider)
+    except connection_store.ConnectionRefused as error:
+        return _connection_refusal(error)
+    return JSONResponse({"removed": removed}, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/engines/panel/{provider}/models")
