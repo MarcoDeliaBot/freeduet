@@ -288,6 +288,16 @@ if [ "$FREEDUET_ROUTER" != "off" ]; then
     freeduet_env_line ANTHROPIC_API_KEY "$FREEDUET_LOCAL_KEY"
   fi
   export FREEDUET_LOCAL_KEY
+  # D382: the key that seals a plan sign-in on agent-freeduet's volume (agent-freeduet/freeduet/connection_store.py). Generated
+  # once, here, so it cannot be missing when a sign-in is first stored. compose gives it to agent-freeduet and to nothing else;
+  # the supervisor and the members' computers never hold it (the server process reads the whole settings file, but no server code names the key). Losing it only means signing in again. Not part of SECRETS_ROTATED:
+  # the server does not use it.
+  FREEDUET_CONNECTIONS_KEY="$(setting FREEDUET_CONNECTIONS_KEY "")"
+  if [ -z "$FREEDUET_CONNECTIONS_KEY" ]; then
+    FREEDUET_CONNECTIONS_KEY="$(openssl rand -hex 32)"
+    freeduet_env_line FREEDUET_CONNECTIONS_KEY "$FREEDUET_CONNECTIONS_KEY"
+    printf '\033[2m%s\033[0m\n' "Generated FREEDUET_CONNECTIONS_KEY and wrote it to $ENV_NAME."
+  fi
   # The server refuses a localhost agent endpoint unless it is named (server/src/config.ts).
   AGENT_ENDPOINT_ALLOWED_HOSTS="$(setting AGENT_ENDPOINT_ALLOWED_HOSTS "localhost:$FREEDUET_PORT")"
   export AGENT_ENDPOINT_ALLOWED_HOSTS

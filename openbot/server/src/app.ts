@@ -101,6 +101,7 @@ import { readVoiceSetting } from "./freeduet/voice";
 import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
 import type { EngineChoices } from "./freeduet/engine-choices";
+import { createConnectionsRoutes } from "./freeduet/connections-routes";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
 import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
 import { createTeamFileRoutes } from "./freeduet/team-file-routes";
@@ -836,6 +837,19 @@ export function createApp(
       // With sign-in and a secret, "at the computer" also asks for a live pairing of this person (at-the-computer.ts).
       pairingGate,
       // D109: provider and key changes are recorded, and refused where there is nowhere to record them.
+      auditStore ? auditSink(auditStore) : undefined,
+    ),
+  );
+  // D382: the encrypted store for a plan sign-in (status and remove only; no route stores one). The same two guards as the Engines page.
+  app.route(
+    "/api/freeduet/connections",
+    createConnectionsRoutes(
+      requireUser,
+      () => ({
+        environment: process.env,
+        managedAgent: config.managedAgent,
+      }),
+      pairingGate,
       auditStore ? auditSink(auditStore) : undefined,
     ),
   );
