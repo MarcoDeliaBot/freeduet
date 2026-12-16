@@ -29,6 +29,7 @@ import logging
 import math
 import os
 import re
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Mapping, Protocol
@@ -266,6 +267,10 @@ class AuxRuntime:
     #: `paid_hold` answers a sentence when the person's limits hold the engine now, else None; `paid_record` takes the call's usage.
     paid_hold: Callable[[str], str | None] | None = None
     paid_record: Callable[[str, Any], None] | None = None
+    #: D372: the clock for the helper hold below (seconds, monotonic). Tests pass their own.
+    clock: Callable[[], float] = time.monotonic
+    #: D372: a free helper that just failed to answer -> (time it is tried again, why). In memory, per process; emptied by `reload_engines`.
+    helper_holds: dict[str, tuple[float, str]] = field(default_factory=dict)
 
     def engines_config(self) -> EnginesConfig:
         if self.engines is None:
@@ -305,6 +310,7 @@ def reload_engines() -> None:
     """Read engines.yaml again at the next request (the Engines page changed it, D109)."""
     if _runtime is not None:
         _runtime.engines = None
+        _runtime.helper_holds.clear()  # D372: the settings changed, so a helper may be fixed
 
 
 def get_runtime() -> AuxRuntime:
@@ -468,10 +474,78 @@ def _describe(error: Exception) -> str:
     return f"failed ({type(error).__name__})"
 
 
+#: D372: how long a free helper that did not answer is skipped by the server's short calls. A timeout or a refused connection means the
+#: helper is off or stuck (a local model not started, a sleeping computer): a call waits up to 8 s on it, so 5 minutes saves that wait
+#: on every call of a run (a brief made 35 such calls in 87 s) and the helper is still tried again soon after it comes back. An empty
+#: answer is often a one-off (a model that thought and wrote no text), so it is held for 2 minutes only.
+HELPER_HOLD_FAILED_S = 300.0
+HELPER_HOLD_EMPTY_S = 120.0
+_EMPTY_ANSWER = "empty answer"
+
+
+def _hold_seconds(error: Exception | None) -> float | None:
+    """How long to skip a free helper after this failure, or None when the failure is not a "does not answer" one (a bad status, a
+    missing credential, a too long input: those are not remembered here)."""
+    if error is None:
+        return HELPER_HOLD_EMPTY_S
+    if isinstance(error, AssistantError):
+        text = str(error)
+        if text.startswith(("no answer within", "unreachable")):
+            return HELPER_HOLD_FAILED_S
+        if text in ("the engine's answer had no text", "the engine's answer was empty"):
+            return HELPER_HOLD_EMPTY_S
+    return None
+
+
+def _helper_held(runtime: AuxRuntime, engine: Engine) -> bool:
+    """True while a free helper is in its D372 hold. Logs once when the hold ends. Only `billing: free`, never the login or a paid one."""
+    if engine.billing != "free" or _is_claude_code(engine):
+        return False
+    entry = runtime.helper_holds.get(engine.id)
+    if entry is None:
+        return False
+    if runtime.clock() >= entry[0]:
+        del runtime.helper_holds[engine.id]
+        log.info("server call: %s is tried again", engine.id)
+        return False
+    return True
+
+
+def _hold_helper(runtime: AuxRuntime, engine: Engine, error: Exception | None) -> None:
+    if engine.billing != "free" or _is_claude_code(engine):
+        return
+    seconds = _hold_seconds(error)
+    if seconds is None:
+        return
+    new = engine.id not in runtime.helper_holds
+    runtime.helper_holds[engine.id] = (runtime.clock() + seconds, _EMPTY_ANSWER if error is None else _describe(error))
+    if new:
+        log.warning("server call: %s is skipped for %d s after: %s", engine.id, seconds, runtime.helper_holds[engine.id][1])
+
+
 class NoEngineAnswered(RuntimeError):
     def __init__(self, failures: list[str]):
         self.failures = failures
         super().__init__("; ".join(failures) or "no engine is enabled for this request")
+
+
+async def _try(
+    runtime: AuxRuntime, engine: Engine, request: TextRequest, purpose: Purpose, failures: list[str]
+) -> str | None:
+    """Run one engine. Its text, or None after writing the reason to `failures` (and holding a free helper that did not answer, D372)."""
+    try:
+        text = await _run_engine(runtime, engine, request)
+    except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
+        failures.append(f"{engine.id}: {_describe(error)}")
+        log.warning("server call %s: %s did not answer: %s", purpose, engine.id, failures[-1])
+        _hold_helper(runtime, engine, error)
+        return None
+    if text.strip():
+        runtime.helper_holds.pop(engine.id, None)
+        return text.strip()
+    failures.append(f"{engine.id}: empty answer")
+    _hold_helper(runtime, engine, None)
+    return None
 
 
 async def answer(
@@ -480,6 +554,7 @@ async def answer(
     """Try each planned engine until one answers with text."""
     failures: list[str] = []
     size = estimate_tokens(request.system + "".join(text for _, text in request.messages))
+    skipped: list[Engine] = []  # D372: free helpers in their hold; tried at the end if nothing else answered
     for engine in plan(purpose, config):
         if engine.billing == "free" and size > config.assistants.max_input_tokens:
             failures.append(f"{engine.id}: longer than assistants.max_input_tokens")
@@ -490,15 +565,17 @@ async def answer(
             failures.append(f"{engine.id}: {held}")
             log.info("server call %s: %s skipped: %s", purpose, engine.id, held)
             continue
-        try:
-            text = await _run_engine(runtime, engine, request)
-        except Exception as error:  # noqa: BLE001 - every failure moves to the next engine
-            failures.append(f"{engine.id}: {_describe(error)}")
-            log.warning("server call %s: %s did not answer: %s", purpose, engine.id, failures[-1])
+        if _helper_held(runtime, engine):
+            skipped.append(engine)
             continue
-        if text.strip():
-            return text.strip(), engine
-        failures.append(f"{engine.id}: empty answer")
+        text = await _try(runtime, engine, request, purpose, failures)
+        if text:
+            return text, engine
+    for engine in skipped:
+        # D372: a hold never makes a call fail with nothing tried: the held helpers are tried once, after the others.
+        text = await _try(runtime, engine, request, purpose, failures)
+        if text:
+            return text, engine
     raise NoEngineAnswered(failures)
 
 
