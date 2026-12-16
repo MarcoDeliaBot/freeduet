@@ -459,6 +459,9 @@ services:
       #   it back at itself.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # D377: an Ollama on this computer's loopback is reached through the bridge below (it idles when there is nothing to do).
+    depends_on:
+      - ollama-bridge
     volumes:
       # The tenant package, read-only. The folder rather than the one file, so an editor that saves
       # by replacing agents.yaml is seen without a restart. start.sh points this at TENANT_PACKAGE_DIR.
@@ -476,6 +479,35 @@ services:
       retries: 5
     networks:
       - default
+
+  # FreeDuet (D377): Ollama on this computer, with its default settings (it listens on 127.0.0.1 only), reached from the containers.
+  # `host.docker.internal` is the Docker bridge's address, where nothing listens, and telling the person to put Ollama on every
+  # interface would open it to the local network. This listens on the bridge's address only, port 11435, and relays to
+  # 127.0.0.1:11434 (scripts/ollama-bridge.py, whose header says what it never does). It needs the host's network to see that
+  # interface, and nothing else: no capabilities, a read-only root, no Docker socket, no volume but the script. agent-freeduet
+  # depends on it only so that `compose up agent-freeduet` (scripts/start.sh names no other service) starts it too.
+  # It serves containers of the compose network, never the default bridge where a member's computer runs; with COMPUTER_NETWORK
+  # set the computers share this network and it stays idle. It idles, never exits, when there is no docker0 address or the port is taken.
+  ollama-bridge:
+    build:
+      context: .
+      dockerfile: agent-freeduet/Dockerfile
+    image: ${FREEDUET_IMAGE:-freeduet-agent-freeduet:latest}
+    pull_policy: ${IMAGE_PULL_POLICY:-build}
+    network_mode: host
+    restart: unless-stopped
+    command: ["python3", "/opt/ollama-bridge.py"]
+    environment:
+      FREEDUET_OLLAMA_BRIDGE_PORT: ${FREEDUET_OLLAMA_BRIDGE_PORT:-11435}
+      FREEDUET_OLLAMA_TARGET: ${FREEDUET_OLLAMA_TARGET:-127.0.0.1:11434}
+      FREEDUET_OLLAMA_COMPUTER_NETWORK: ${COMPUTER_NETWORK:-}
+    volumes:
+      - ./scripts/ollama-bridge.py:/opt/ollama-bridge.py:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   # FreeDuet: dictation with a local Whisper (docs/M1_PLAN.md D25). Off unless .env has
   # FREEDUET_DICTATION=local: scripts/start.sh names this service then, and only then. It is behind a

@@ -45,6 +45,10 @@ agent-freeduet only. The plan is in [ENGINES_PLAN.md](../ENGINES_PLAN.md) 9.1.
 2. **Linux exposure.** The example asks for `OLLAMA_HOST=0.0.0.0:11434`, which listens on every interface and has no
    login. Choose a firewall rule, a bind to the Docker bridge address (check first), or accept the exposure.
    Recommendation: check the bridge bind, and document it if it works.
+   **Taken on 16 December 2026 (D377): the recommendation.** The compose service `ollama-bridge` (`openbot/scripts/ollama-bridge.py`)
+   listens on the address of `docker0` only, port 11435, and relays to 127.0.0.1:11434, so Ollama keeps its default and is not
+   on the local network. The Ollama card tries it once when its stock address cannot be connected to
+   (`docs/M1_PLAN.md`, section 312).
 3. **The probe.** `GET /api/version` shows that Ollama answers, not that a model can. Row 8 of the plan asked for a tiny
    generation. Decide whether that cost in local time is worth it.
 4. **Tools.** Once the bridge's tools are offered, Claude Code may send `tool_choice`, which Ollama lists as

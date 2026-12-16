@@ -59,6 +59,11 @@ Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off 
 - The limit holds during a turn as well as before it: the hop asks before each upstream request whether the running cost still fits (`spend_guard.py`), and the ledger keeps what was spent (`ledger.py`).
 - A provider's own prepaid credit, with automatic top-up off, is a second brake outside FreeDuet.
 
+Ollama on this computer (D377): Ollama's default is to listen on 127.0.0.1 only, which a container cannot reach. The compose service
+`ollama-bridge` listens on the Docker bridge's address (port 11435) and relays to Ollama's loopback, for the containers of the
+compose network and never for a member's computer. The card's models look tries `http://host.docker.internal:11435/v1` once when the
+stock address cannot be connected to, and the page saves the address that answered. Nothing is set on Ollama itself.
+
 ## The cards today
 
 | Card | Kind | Members use it through | For members | Status |
