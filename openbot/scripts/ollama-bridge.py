@@ -36,6 +36,7 @@ import asyncio
 import errno
 import ipaddress
 import os
+import re
 import signal
 import socket
 import struct
@@ -191,7 +192,14 @@ class Refusal(Exception):
 def check_head(head: bytes) -> tuple[int, str]:
     """Judge one request head (the bytes up to and with the blank line). Returns (body length, method) or raises Refusal. Only the
     method and the path without its query are looked at; nothing is kept."""
-    lines = head[:-4].split(b"\r\n")
+    body = head[:-4]
+    # A bare LF or CR is a line end for some servers (Go's net/http takes a bare LF), so a header the relay does not see could be
+    # one Ollama sees (request smuggling): refuse them, and every other control byte except a tab inside a header value.
+    if re.search(rb"(?<!\r)\n|\r(?!\n)", body) or re.search(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", body):
+        raise Refusal("bad_request")
+    lines = body.split(b"\r\n")
+    if b"\t" in lines[0]:
+        raise Refusal("bad_request")
     parts = lines[0].split(b" ")
     if len(parts) != 3 or not parts[2].startswith(b"HTTP/1."):
         raise Refusal("bad_request")
@@ -207,7 +215,10 @@ def check_head(head: bytes) -> tuple[int, str]:
         key = name.decode("latin-1").lower()
         if key in headers and key in ("content-length", "transfer-encoding"):
             raise Refusal("bad_request")
-        headers[key] = value.decode("latin-1").strip()
+        text = value.decode("latin-1").strip()
+        if "transfer-encoding" in text.lower() or "content-length" in text.lower():
+            raise Refusal("bad_request")
+        headers[key] = text
     if "transfer-encoding" in headers:
         raise Refusal("transfer_encoding")
     if "upgrade" in headers:

@@ -10,6 +10,9 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import ipaddress
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -387,3 +390,74 @@ def test_an_oversized_head_is_refused():
     raw = b"GET /api/version HTTP/1.1\r\nX-Fill: " + b"a" * (70 * 1024) + b"\r\n\r\n"
     answers, seen, refusals = asyncio.run(through_bridge([raw]))
     assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"head_too_large": 1}
+
+
+# ── Request smuggling through a bare line feed ────────────────────────────────────────────────────────
+
+SMUGGLE = b"POST /api/chat HTTP/1.1\r\nHost: a\r\nX: a\nTransfer-Encoding: chunked\r\nContent-Length: 60\r\n\r\n"
+
+
+def test_a_bare_lf_that_hides_a_transfer_encoding_is_refused_and_ollama_gets_no_byte():
+    answers, seen, refusals = asyncio.run(through_bridge([SMUGGLE + b"0\r\n\r\nPOST /api/delete HTTP/1.1\r\n\r\n"]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"bad_request": 1}
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"POST /api/chat\nX HTTP/1.1\r\nContent-Length: 0\r\n\r\n",  # a bare LF in the request line
+        b"POST /api/chat HTTP/1.1\r\nHost: a\rX: b\r\nContent-Length: 0\r\n\r\n",  # a bare CR
+        b"POST /api/chat HTTP/1.1\r\nHost: a\x00b\r\nContent-Length: 0\r\n\r\n",  # a NUL byte
+        b"POST /api/chat HTTP/1.1\r\nX: a\x0bb\r\nContent-Length: 0\r\n\r\n",  # another control byte
+        b"POST /api/chat HTTP/1.1\r\nX: Transfer-Encoding: chunked\r\nContent-Length: 0\r\n\r\n",  # the second line of defence
+        b"POST /api/chat HTTP/1.1\r\nX: content-length: 5\r\nContent-Length: 0\r\n\r\n",
+    ],
+)
+def test_a_head_with_a_bare_line_end_or_control_byte_is_refused(raw):
+    answers, seen, _ = asyncio.run(through_bridge([raw]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == []
+
+
+def test_a_normal_head_with_a_tab_inside_a_header_value_still_passes():
+    raw = b"POST /api/chat HTTP/1.1\r\nHost: a\r\nX-Note: one\ttwo\r\nContent-Length: 2\r\n\r\n{}"
+    answers, seen, refusals = asyncio.run(through_bridge([raw]))
+    assert b"200 OK" in answers and seen == [b"POST /api/chat HTTP/1.1"] and refusals == {}
+
+
+GO_READER = """package main
+
+import (
+\t"bufio"
+\t"fmt"
+\t"io"
+\t"net/http"
+\t"os"
+)
+
+func main() {
+\traw, _ := io.ReadAll(os.Stdin)
+\treq, err := http.ReadRequest(bufio.NewReader(bytes_reader(raw)))
+\tif err != nil {
+\t\tfmt.Println("error")
+\t\treturn
+\t}
+\tfmt.Println(len(req.TransferEncoding), req.ContentLength)
+}
+"""
+
+
+@pytest.mark.skipif(shutil.which("go") is None, reason="Go is not installed")
+def test_go_reads_the_hostile_head_as_a_chunked_request_which_is_why_it_is_refused(tmp_path):
+    """Shows the reason for the refusal: Go's http.ReadRequest (what Ollama uses) takes the bare LF as a line end, so it sees
+    Transfer-Encoding: chunked where the relay saw one header line and a Content-Length of 60."""
+    source = GO_READER.replace("bytes_reader(raw)", "bytes.NewReader(raw)").replace('"bufio"', '"bufio"\n\t"bytes"')
+    (tmp_path / "main.go").write_text(source)
+    (tmp_path / "go.mod").write_text("module probe\n\ngo 1.21\n")
+    run = subprocess.run(
+        ["go", "run", "."], cwd=tmp_path, input=SMUGGLE, capture_output=True, timeout=120,
+        env={**os.environ, "GOFLAGS": "-mod=mod", "GOPROXY": "off", "GOCACHE": str(tmp_path / "cache")},
+    )
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.split() == [b"1", b"-1"]  # one Transfer-Encoding, no Content-Length: a chunked body follows
+    with pytest.raises(bridge.Refusal):
+        bridge.check_head(SMUGGLE)
