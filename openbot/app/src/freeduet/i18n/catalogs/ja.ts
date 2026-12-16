@@ -4778,5 +4778,25 @@ export const ja: Catalog<typeof EN> = {
     "再開しました。費用が報告されなかったターンは数えません。プロバイダー自身の利用状況ページを確認してください。",
   "engines.providers.refusal.cap_replace":
     "有料エンジンは月額の上限を1つ共有しており、この保存で変更されます。置き換えるにはチェックを入れてください。何も保存されていません。",
+  // D379: 設定ページの「バージョン」の項目。
+  "updates.title": "バージョン",
+  "updates.lead":
+    "FreeDuet は、ボタンを押したときだけ新しいバージョンを確認します。何も更新しません。",
+  "updates.check": "アップデートを確認",
+  "updates.checking": "確認中…",
+  "updates.same": "最新バージョンを使っています（{version}）。",
+  "updates.newer":
+    "新しいバージョンが出ています：{latest}（現在は {current}）。",
+  "updates.unknown":
+    "最新バージョンは {latest} です。このコピーはどのバージョンか示していません。",
+  "updates.command":
+    "アップデートするには、このコマンドをコピーして、FreeDuet が動いているコンピュータのターミナルで実行します。先に、FreeDuet を自動で再起動するものを止めてください。",
+  "updates.failed": "確認できませんでした。もう一度試してください。",
+  "updates.reason.offline":
+    "このコンピュータから GitHub に接続できません。後でもう一度試してください。",
+  "updates.reason.github_error":
+    "GitHub が期待どおりに応答しませんでした。後でもう一度試してください。",
+  "updates.reason.bad_answer":
+    "GitHub の応答は FreeDuet が知っているバージョンを示していません。何も変更していません。",
   // D286-engines-end
 };

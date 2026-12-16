@@ -4325,5 +4325,21 @@ export const zh: Catalog<typeof EN> = {
     "已重新启动。未报告费用的回合不计入：请查看服务商自己的用量页面。",
   "engines.providers.refusal.cap_replace":
     "你的付费引擎共用同一个月度额度，此次保存会更改它。勾选方框以替换。未保存任何内容。",
+  // D379：设置页面的“版本”部分。
+  "updates.title": "版本",
+  "updates.lead":
+    "FreeDuet 只在你按下按钮时查找更新的版本。它不会更新任何东西。",
+  "updates.check": "检查更新",
+  "updates.checking": "正在检查…",
+  "updates.same": "你已是最新版本（{version}）。",
+  "updates.newer": "有更新的版本：{latest}（你当前是 {current}）。",
+  "updates.unknown": "最新版本是 {latest}。此副本没有显示自己的版本。",
+  "updates.command":
+    "要更新，请复制此命令，并在运行 FreeDuet 的电脑上的终端中执行。请先停止所有会自动重启 FreeDuet 的程序。",
+  "updates.failed": "检查没有成功。请重试。",
+  "updates.reason.offline": "这台电脑无法连接 GitHub。请稍后再试。",
+  "updates.reason.github_error": "GitHub 没有按预期响应。请稍后再试。",
+  "updates.reason.bad_answer":
+    "GitHub 的响应没有指出 FreeDuet 认识的版本。未做任何更改。",
   // D286-engines-end
 };

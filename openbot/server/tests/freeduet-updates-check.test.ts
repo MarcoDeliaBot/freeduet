@@ -25,12 +25,18 @@ function setup(options: {
   const gitCalls: { args: readonly string[]; options: unknown }[] = [];
   let clock = options.start ?? 1_000_000;
   const requireUser = createMiddleware(async (context, next) => {
-    context.set("actor", { id: "test-person", role: options.role ?? "admin" } as never);
+    context.set("actor", {
+      id: "test-person",
+      role: options.role ?? "admin",
+    } as never);
     await next();
   });
   const fetchStub = async (url: string, init: RequestInit) => {
     asked.push({ url, init });
-    const latest = options.latest ?? { status: 200, body: JSON.stringify({ tag_name: "v0.2.4" }) };
+    const latest = options.latest ?? {
+      status: 200,
+      body: JSON.stringify({ tag_name: "v0.2.4" }),
+    };
     if (latest instanceof Error) throw latest;
     return new Response(latest.body, { status: latest.status });
   };
@@ -122,24 +128,39 @@ describe("the answer", () => {
     });
     const response = await post(app);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: false, reason: "github_error" });
+    expect(await response.json()).toEqual({
+      ok: false,
+      reason: "github_error",
+    });
   });
 
   test("a network error gives offline", async () => {
     const { app } = setup({ latest: new TypeError("fetch failed") });
-    expect(await (await post(app)).json()).toEqual({ ok: false, reason: "offline" });
+    expect(await (await post(app)).json()).toEqual({
+      ok: false,
+      reason: "offline",
+    });
   });
 
   test("a tag that does not match the pattern gives bad_answer", async () => {
     const { app } = setup({
-      latest: { status: 200, body: JSON.stringify({ tag_name: "v0.2.4<script>" }) },
+      latest: {
+        status: 200,
+        body: JSON.stringify({ tag_name: "v0.2.4<script>" }),
+      },
     });
-    expect(await (await post(app)).json()).toEqual({ ok: false, reason: "bad_answer" });
+    expect(await (await post(app)).json()).toEqual({
+      ok: false,
+      reason: "bad_answer",
+    });
   });
 
   test("an answer that is not JSON gives bad_answer", async () => {
     const { app } = setup({ latest: { status: 200, body: "not json" } });
-    expect(await (await post(app)).json()).toEqual({ ok: false, reason: "bad_answer" });
+    expect(await (await post(app)).json()).toEqual({
+      ok: false,
+      reason: "bad_answer",
+    });
   });
 });
 

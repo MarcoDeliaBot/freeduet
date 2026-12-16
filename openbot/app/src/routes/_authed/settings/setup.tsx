@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
 import { SetupChecklist } from "@/components/onboarding/setup-checklist";
 import { useT } from "@/freeduet/i18n/provider";
+import { UpdateCheck } from "@/freeduet/update-check";
 
 export const Route = createFileRoute("/_authed/settings/setup")({
   /*
@@ -46,6 +47,7 @@ function SetupPage() {
           returnTo="settings-setup"
         />
       </div>
+      <UpdateCheck />
     </PageShell>
   );
 }
