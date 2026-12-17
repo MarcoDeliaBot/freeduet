@@ -53,7 +53,7 @@ follow-up, recorded as followup-<n>.json, so the plans of ordinary runs keep the
 plan it answers a line that is no report, and the guard adds nothing.
 """
 
-import hashlib
+import hmac
 import json
 import os
 import select
@@ -74,9 +74,16 @@ def out(event: dict) -> None:
     sys.stdout.flush()
 
 
-def digest(value: str | None) -> str | None:
-    """D386: a record never holds a token's value, only its SHA-256 hex digest (None when unset, "" for an empty value)."""
-    return None if value is None else hashlib.sha256(value.encode("utf-8")).hexdigest()
+def plan_token_facts(value: str | None, prefix: str = "") -> dict:
+    """D386: only booleans about CLAUDE_CODE_OAUTH_TOKEN, never its value, a digest or a length. `matches` compares it with the
+    test's own expected value in $FAKE_CLAUDE_DIR/expected_plan_token, when the test wrote one."""
+    present = bool(value)
+    expected_file = DIR / "expected_plan_token"
+    matches = (
+        present and expected_file.exists()
+        and hmac.compare_digest(value.encode("utf-8"), expected_file.read_bytes())
+    )
+    return {f"{prefix}plan_token_present": present, f"{prefix}plan_token_matches": matches}
 
 
 def value_after(args: list[str], flag: str) -> str | None:
@@ -86,7 +93,7 @@ def value_after(args: list[str], flag: str) -> str | None:
 class McpClient:
     def __init__(self, server: dict):
         env = {**os.environ, **server.get("env", {})}
-        self.token_given = digest(env.get("CLAUDE_CODE_OAUTH_TOKEN"))  # D386: a digest of what the server we start inherits from us
+        self.token_given = env.get("CLAUDE_CODE_OAUTH_TOKEN")  # D386: held in memory only; the record gets booleans (plan_token_facts)
         self.proc = subprocess.Popen(
             [server["command"], *server.get("args", [])],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env,
@@ -220,7 +227,7 @@ def probe_call(args: list[str]) -> int | None:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
             "env": sorted(os.environ), "stdin": arrived,
-            "plan_token": digest(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
+            **plan_token_facts(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
         }, record, indent=1)
     plan_file = DIR / "probe.json"
     plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
@@ -271,7 +278,7 @@ def main(args: list[str]) -> int:
     config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
     record = {
         "argv": args, "pid": os.getpid(), "env": sorted(os.environ), "cwd": os.getcwd(),
-        "plan_token": digest(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),  # D386: a SHA-256 digest, never the value
+        **plan_token_facts(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
         "cwd_entries": sorted(os.listdir(".")), "prompt": prompt, "mcp_config": config,
     }
     if pictures is not None:
@@ -283,7 +290,7 @@ def main(args: list[str]) -> int:
     tools = []
     if "freeduet" in servers:
         turn.mcp = McpClient(servers["freeduet"])
-        turn.record["bridge_plan_token"] = turn.mcp.token_given
+        turn.record.update(plan_token_facts(turn.mcp.token_given, "bridge_"))
         turn.save()
         init = turn.mcp.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "fake-claude", "version": "0"}})
         turn.mcp.notify("notifications/initialized")
