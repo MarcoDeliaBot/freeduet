@@ -16,7 +16,7 @@ test("every setup sentence has an Italian text, and English says what the server
   const ids = Object.keys(SOURCE).filter((id) => id.startsWith("setup."));
   expect(ids.length).toBeGreaterThan(40);
   for (const id of ids) {
-    const italian = (CATALOGS.it as Record<string, string>)[id];
+    const italian = (CATALOGS.it as unknown as Record<string, string>)[id];
     expect({ id, empty: italian === "" }).toEqual({ id, empty: false });
   }
 });

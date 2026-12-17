@@ -10,7 +10,11 @@ import {
   type OwnedRunRecord,
   routineHistoryQueryOptions,
 } from "@/lib/routines/schedule-queries";
-import { routinesById, stampOf } from "@/lib/routines/schedule-view";
+import {
+  routineScheduleText,
+  routinesById,
+  stampOf,
+} from "@/lib/routines/schedule-view";
 import { cn } from "@/lib/utils";
 import { useBotNames } from "./bot-names";
 
@@ -157,7 +161,7 @@ function HistoryRow({
       {routine ? (
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-sm">
-            {routine.schedule}
+            {routineScheduleText(routine, t, language)}
             <span className="ml-1.5 text-muted-foreground text-xs">
               {routine.timezone}
             </span>
