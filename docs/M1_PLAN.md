@@ -6411,7 +6411,8 @@ Tests: `tests/test_server_calls_plan_first.py`, 15 tests (9 fail on `origin/main
 
 Not run live: a real Claude Code with `--model haiku --effort low` (the flag words are those `claude --help` listed for D139); the time a title takes on the plan against a free helper; how often 8 s is hit. No prompt or tool text changed, so no team evals. Decision left to the maintainer: the 8 s bound (shorter, such as 5 s, leaves the free helper more of the server's 10 s; recommended only if titles feel slow).
 
-<<<<<<< HEAD
+Run live on 16 December 2026, installed at 15:49: the running agent reads haiku at low effort with an 8.0 s bound, and one light call through the Claude plan answered in 2.3 s on the maintainer's computer. No light call by the server was seen in the agent log in the first minutes after the restart.
+
 ## 323. Better Auth 1.7.30 in server, app and mobile (D388)
 
 Built 17 December 2026. **Built; sign-in not run live.**
@@ -6422,7 +6423,4 @@ Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAu
 
 Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
 
-Not read: the upstream OpenBot v1.2.24 diff (GitHub access to that repository was refused in this session), so its other dependency fixes were not ported. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
-=======
-Run live on 16 December 2026, installed at 15:49: the running agent reads haiku at low effort with an 8.0 s bound, and one light call through the Claude plan answered in 2.3 s on the maintainer's computer. No light call by the server was seen in the agent log in the first minutes after the restart.
->>>>>>> origin/main
+Upstream OpenBot v1.2.24 (read by the coordinator from the release tags): between v1.2.23 and v1.2.24 no better-auth version and no dependency security fix changed; the manifests only move `@ag-ui/mastra` 2.1.0 to 2.1.1 and add `phoenix`, so nothing else is ported here. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
