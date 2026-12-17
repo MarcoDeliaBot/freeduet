@@ -112,6 +112,7 @@ Found while running this demo on the maintainer's computer on 2026-11-08.
 | Ollama is not reachable from Ubuntu and `wsl --shutdown` is not an option (it would stop other distributions' services) | Mirrored networking needs a WSL restart | Run a small stdin/stdout bridge from Windows into Ubuntu on a free local port, and point `ANTHROPIC_BASE_URL` at it. The maintainer's demo used one on port 11437 |
 | A member stops after its first step with `unknown input item type: "item_reference"` in `server.log` | Profile A was set to the OpenAI format | Use the Anthropic-format block above |
 | `wsl: Failed to start the systemd user session` | Harmless warning | None |
+| Settings shows Bot computer: set up, but the computer service didn't answer; the server log has `egress-policy-push-incomplete` with ECONNRESET | Docker's docker0 bridge was recreated while containers ran; their veths are no longer attached | Restart the stack (`start.sh`), or attach each orphaned veth to docker0 (`ip link set <veth> master docker0`) |
 
 ## Eval stack
 
