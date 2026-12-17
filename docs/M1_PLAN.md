@@ -6425,6 +6425,8 @@ Run live on 16 December 2026, installed at 15:49: the running agent reads haiku 
 
 **Limits.** The run that the CLI refused is not repeated on the CLI's own login: the next one is (the router already moves to the next engine). Not run live: no real CLI was started with the token, so it is not known that `claude -p` takes a token from this flow in that variable. Pins changed: `test_command.py` (the bridge's `mcp.json` env now has the blank name).
 
+Run live on 17 December 2026: installed at 11:40 (b30c0be); the running agent has `with_plan_sign_in` and `without_plan_token`, and its own environment holds no `CLAUDE_CODE_OAUTH_TOKEN` (0 lines). Not used yet: it starts working once the person signs in on the Connect page.
+
 ## 322. Small follow-ups from the 16 December live runs (D387)
 
 Each item was checked against the code first.
@@ -6438,6 +6440,8 @@ Each item was checked against the code first.
 7. `repeat_filter.py` (confirmed). In the tail state a non-text event ended the tail and a held `TEXT_MESSAGE_START` was lost. The tail now lasts until `TEXT_MESSAGE_END` (or a start of another message); other events pass in order. Tests: two new ones in `test_continuation_repeat.py` (both fail before).
 8. Flaky `freeduet-threads-pauses` sweep test (not reproduced). `interruptRuns` selects `for update skip locked`, so a row the still-alive "crashed" runner is writing at that instant (flush or lock renewal) is skipped and one sweep can find 0. The test now repeats the sweep until it finds the row (up to 2 s). The code is unchanged: a real restart has no live runner, and skipping a locked row is right there.
 
+Run live on 17 December 2026, installed at 11:03 (3422e49): the Configuration page reads in Italian, the routine cards say "Ogni giorno, ore 7:45", Check again on the Connect page says only "Claude è collegato.", and "I have none" with Ollama found shows no cloud notes. Not checked: a phone width and the English texts.
+
 ## 323. Better Auth 1.7.30 in server, app and mobile (D388)
 
 Built 17 December 2026. **Built; sign-in not run live.**
@@ -6449,6 +6453,8 @@ Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAu
 Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
 
 Upstream OpenBot v1.2.24 (read by the coordinator from the release tags): between v1.2.23 and v1.2.24 no better-auth version and no dependency security fix changed; the manifests only move `@ag-ui/mastra` 2.1.0 to 2.1.1 and add `phoenix`, so nothing else is ported here. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
+
+Run live on 17 December 2026, installed at 11:03: the server reads better-auth 1.7.30. On this head, 278 tests of sign-in, sessions, SSO, SCIM and OAuth passed against a real Postgres (0 failed).
 
 ## 324. A tool the message names is always offered (D389)
 
@@ -6463,6 +6469,8 @@ Fix. `selectTools` (`server/src/plugins/selection.ts`) also offers a granted too
 Tests (`server/tests/plugin-selection.test.ts`): the morning-brief case, an unnamed tool still dropped, a name not granted offers nothing, `gmail_read_message_v2` does not name `gmail_read_message`.
 
 Recommendation, not built. A routine could skip narrowing: its prompt is fixed by the person and runs unattended, so a drop ends the run, while narrowing buys only accuracy. Rule (a) covers tools the prompt names; a routine that says "find the mail and answer it" without names could still lose a tool. Decision for the maintainer: skip narrowing for routine runs (costs a larger tool list per routine run; saves one model call).
+
+Run live on 17 December 2026: installed at 11:40; "Run now" on the routine "Competitor digest" at 11:44 chose the skill morning-brief and offered 28 of 28 tools (audit row `mcp.tools_discovered`), and Iris read the digest email and compared it with the roadmap.
 
 ## 325. The Ollama bridge sends a loopback Host header (D390)
 

@@ -14,7 +14,8 @@ WHAT IT NEVER DOES
 - It never relays to anything but a loopback address, and never to a port of FreeDuet's own services.
 - It sends `Host: <target>` on every request, in place of the client's Host (D390): a loopback Ollama answers 403 to a Host that is
   not a loopback or local name. A request with two Host headers is refused.
-- It never reads, parses or logs what it copies. It prints a few fixed lines when it starts, and nothing per connection.
+- It never parses or logs a request body or an answer; it parses request heads only, to check them and set Host. It prints a few fixed
+  lines when it starts, and nothing per connection.
 - It never serves a member's computer. A peer is accepted only from the subnet of a Docker user-defined bridge (`br-*`, where
   compose puts agent-freeduet), never from `docker0`'s own subnet (where a member's computer runs when COMPUTER_NETWORK is
   empty) and never from the local network. The check is made when each connection arrives, before any connection to Ollama.
