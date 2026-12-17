@@ -1,7 +1,11 @@
 import { Component, type ReactNode, useState } from "react";
 import { DuetCard } from "@/components/duet/kit";
 import { SERIES_COLOURS } from "@/components/gallery/palette";
-import { type EngineSummary, engineStateText } from "./engines-text";
+import {
+  type EngineSummary,
+  engineStateText,
+  readableEngineName,
+} from "./engines-text";
 import {
   type Breakdown,
   breakdownLabels,
@@ -53,7 +57,7 @@ export function heldEngines(
     )
     .map((engine) => ({
       id: engine.id,
-      text: `${engine.name}: ${engineStateText(engine, now, undefined, t, language)}`,
+      text: `${readableEngineName(engine.id, engine.name, t)}: ${engineStateText(engine, now, undefined, t, language)}`,
     }));
 }
 
@@ -68,7 +72,12 @@ function LimitCard({
   const held = heldEngines(engines, new Date(), t, language);
   const plan = planLimitViews(
     limits,
-    (id) => engines.find((engine) => engine.id === id)?.name ?? id,
+    (id) =>
+      readableEngineName(
+        id,
+        engines.find((engine) => engine.id === id)?.name ?? id,
+        t,
+      ),
     new Date(),
     t,
     language,
