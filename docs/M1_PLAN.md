@@ -6424,3 +6424,15 @@ Run live on 16 December 2026, installed at 15:49: the running agent reads haiku 
 **Server.** `claude-sign-in.ts` also listens on `[::1]`, same port, same one-shot state and pages, closed together; if that cannot be bound it keeps 127.0.0.1 alone.
 
 **Limits.** The run that the CLI refused is not repeated on the CLI's own login: the next one is (the router already moves to the next engine). Not run live: no real CLI was started with the token, so it is not known that `claude -p` takes a token from this flow in that variable. Pins changed: `test_command.py` (the bridge's `mcp.json` env now has the blank name).
+
+## 323. Better Auth 1.7.30 in server, app and mobile (D388)
+
+Built 17 December 2026. **Built; sign-in not run live.**
+
+**D388.** `better-auth` and every `@better-auth/*` package are at 1.7.30 (the latest 1.7.x on the registry on 17 December 2026; 1.8 not taken). Before: server 1.7.7 (`better-auth`, `drizzle-adapter`, `electron`, `expo`, `scim`, `sso`), app `better-auth` ^1.6.27 and `sso` ^1.7.1, mobile `better-auth` 1.7.25 and `core`, `expo`, `sso` 1.7.1. Mobile also takes `@better-fetch/fetch` 1.3.1 to 1.3.3 (an exact peer of `@better-auth/core` 1.7.30). `openbot/bun.lock` is made by `bun install`; `openbot/mobile/package-lock.json` by `npm install --package-lock-only`. `ag2` was already 1.3.4 in `openbot/agent-ag2/requirements.txt` on main, so nothing changed there.
+
+Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAuth`, Okta), `better-auth/react`, `@better-auth/drizzle-adapter`, `electron`, `expo`, `scim`, `sso`. The advisory list (GitLab advisory database, 17 December 2026) has no fixed-version column in the page we could read, so each advisory's range was not checked one by one. Not used by us, so these do not apply: the oidc-provider, mcp, oauth-provider and organization plugins, the device-authorization plugin, magic-link, email-OTP, api-key, multi-session, two-factor (the plugin list in `server/src/auth/index.ts` is expo, scim, electron, genericOAuth with Okta, and sso; `server/src/auth/organization.ts` is our own code, not the plugin). Rate limiter, session and SSO/SCIM core fixes apply.
+
+Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
+
+Upstream OpenBot v1.2.24 (read by the coordinator from the release tags): between v1.2.23 and v1.2.24 no better-auth version and no dependency security fix changed; the manifests only move `@ag-ui/mastra` 2.1.0 to 2.1.1 and add `phoenix`, so nothing else is ported here. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
