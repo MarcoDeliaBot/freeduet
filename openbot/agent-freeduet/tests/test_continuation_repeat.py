@@ -132,3 +132,34 @@ def test_a_match_that_ends_inside_a_word_keeps_the_whole_word():
     candidate = "Here is the answer for the whole world"
     out = feed_all(repeat_filter.RepeatFilter([candidate]), [candidate + "wide view"])
     assert said(out) == "worldwide view"
+
+
+# ── D387: the tail lasts until the first message ends ───────────────────────────────────────────────
+
+
+def test_a_tool_event_inside_the_first_message_does_not_lose_its_start():
+    filt = repeat_filter.RepeatFilter([EARLIER])
+    call = {"type": "TOOL_CALL_START", "toolCallId": "t", "toolCallName": "x"}
+    events = [
+        {"type": "TEXT_MESSAGE_START", "messageId": "m"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "m", "delta": EARLIER},  # the whole earlier text: decided, start still held
+        call,
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "m", "delta": " New words."},
+        {"type": "TEXT_MESSAGE_END", "messageId": "m"},
+    ]
+    out = [e for event in events for e in filt.feed(event)]
+    assert [e["type"] for e in out] == ["TOOL_CALL_START", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END"]
+    assert said(out) == " New words."
+    assert out[1]["messageId"] == "m" and filt.flush() == []
+
+
+def test_a_first_message_that_was_all_repeat_leaves_no_empty_message_after_a_tool_event():
+    filt = repeat_filter.RepeatFilter([EARLIER])
+    call = {"type": "TOOL_CALL_START", "toolCallId": "t", "toolCallName": "x"}
+    events = [
+        {"type": "TEXT_MESSAGE_START", "messageId": "m"},
+        {"type": "TEXT_MESSAGE_CONTENT", "messageId": "m", "delta": EARLIER},
+        call,
+        {"type": "TEXT_MESSAGE_END", "messageId": "m"},
+    ]
+    assert [e["type"] for event in events for e in filt.feed(event)] == ["TOOL_CALL_START"]

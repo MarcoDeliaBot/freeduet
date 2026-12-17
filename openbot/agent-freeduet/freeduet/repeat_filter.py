@@ -61,7 +61,7 @@ def candidates_from(messages: list[dict]) -> list[str]:
 class RepeatFilter:
     def __init__(self, candidates: list[str]):
         self._candidates = [c.strip() for c in candidates if c and len(c.strip()) >= MIN_REPEAT]
-        self._state = "idle" if self._candidates else "pass"  # idle: no text yet; holding: deciding; tail: rest of the first message; pass: unchanged
+        self._state = "idle" if self._candidates else "pass"  # idle: no text yet; holding: deciding; tail: rest of the first message, until it ends; pass: unchanged
         self._start: dict | None = None  # a text message start not yet sent
         self._buffer = ""
         self._open_id: str | None = None
@@ -109,13 +109,17 @@ class RepeatFilter:
         if self._state == "pass":
             return [event]
         if self._state == "tail":
+            # The tail lasts until the first message ends (D387): a tool call or a step event in the middle of it passes in order
+            # and must not end the tail, or the content that follows would arrive without its start.
             if kind == "TEXT_MESSAGE_CONTENT":
                 self._emit_start(out)
                 return [*out, event]
-            self._state = "pass"
-            if kind == "TEXT_MESSAGE_END" and self._start is not None:
+            if kind == "TEXT_MESSAGE_END" or (kind == "TEXT_MESSAGE_START" and event.get("messageId") != self._open_id):
+                self._state = "pass"
+                held = self._start is not None
                 self._start = None  # the whole first message was a repeat: no empty message
-                return []
+                if held and kind == "TEXT_MESSAGE_END":
+                    return []
             return [event]
         if kind == "TEXT_MESSAGE_START" and self._state == "idle":
             self._state, self._start, self._open_id, self._buffer = "holding", event, event.get("messageId"), ""
@@ -138,4 +142,6 @@ class RepeatFilter:
         out: list[dict] = []
         if self._state == "holding":
             self._settle(out, final=True)
+        elif self._state == "tail":
+            self._state, self._start = "pass", None  # the stream ended inside a first message that was all repeat
         return out
