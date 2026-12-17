@@ -1,5 +1,5 @@
-import { textOf } from "../agents/message-text";
 import { researchRoleOf } from "@openbot/shared/research";
+import { textOf } from "../agents/message-text";
 import { researchRoleFor } from "./catalogue";
 /**
  * Choosing which of a Bot's tools to put in front of the model, one run at a time.
@@ -213,6 +213,27 @@ function declaredBy(
 }
 
 /**
+ * The granted tools whose exact name the message spells out (D389).
+ *
+ * A person who writes `gmail_read_message` in the message has chosen that tool; a selector that
+ * picked only the skill "morning-brief" must not take it away (17 December 2026: the daily routine
+ * named the read tool and the run was told "No such tool available"). Only a name already in
+ * `granted` can be returned, so this never widens the grant. The name is matched as a whole word:
+ * `gmail_read_message` does not match inside `gmail_read_message_v2`.
+ */
+function namedIn(text: string, granted: ReadonlySet<string>): Set<string> {
+  const named = new Set<string>();
+  for (const ref of granted) {
+    const name = ref.slice(ref.lastIndexOf("/") + 1);
+    if (name === "") continue;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(?<![A-Za-z0-9_])${escaped}(?![A-Za-z0-9_])`).test(text))
+      named.add(ref);
+  }
+  return named;
+}
+
+/**
  * Narrow one Bot's granted tools for one run.
  *
  * `choose` is pass one, injected rather than called here so this stays a plain function a test can
@@ -283,6 +304,7 @@ export async function selectTools<Tool extends SelectableTool>(input: {
     skills.filter((skill) => chosen.includes(skill.slug)),
     grantedRefs,
   );
+  const named = namedIn(text, grantedRefs);
   return {
     /*
      * The chosen skills' tools, plus every granted tool no skill claims at all.
@@ -291,9 +313,11 @@ export async function selectTools<Tool extends SelectableTool>(input: {
      * a tool that no skill has been written for yet, and dropping it would silently remove a
      * capability somebody deliberately handed over. The offer therefore shrinks as skills come to
      * cover the catalogue, and a deployment that has declared nothing is never punished for it.
+     * A granted tool the message names by its exact name is offered too (D389).
      */
     offered: tools.filter(
-      (tool) => !declared.has(tool.ref) || wanted.has(tool.ref),
+      (tool) =>
+        !declared.has(tool.ref) || wanted.has(tool.ref) || named.has(tool.ref),
     ),
     skills: chosen,
     reason: "selected",
