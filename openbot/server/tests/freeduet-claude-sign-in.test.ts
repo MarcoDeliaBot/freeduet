@@ -23,13 +23,13 @@ import {
   AUTHORIZE_URL,
   CLIENT_ID,
   type ClaudeSignIn,
+  createClaudeSignIn,
   endpointsFor,
   MANUAL_REDIRECT,
   PLAN_TOKEN_PREFIX,
   SIGN_IN_PATIENCE_MS,
   TOKEN_URL,
 } from "../src/freeduet/claude-sign-in";
-import { createClaudeSignIn } from "../src/freeduet/claude-sign-in";
 import { createClaudeSignInRoutes } from "../src/freeduet/claude-sign-in-routes";
 import type { EnginesReach } from "../src/freeduet/engines-routes";
 import { LOOPBACK_PEER } from "./support/loopback-peer";
@@ -804,7 +804,11 @@ describe("who may", () => {
 /** D386: whether this computer can listen on [::1] at all (a runner without IPv6 cannot). */
 const ipv6Available = (() => {
   try {
-    const probe = Bun.serve({ port: 0, hostname: "::1", fetch: () => new Response("") });
+    const probe = Bun.serve({
+      port: 0,
+      hostname: "::1",
+      fetch: () => new Response(""),
+    });
     probe.stop(true);
     return true;
   } catch {
@@ -830,7 +834,9 @@ describe("the [::1] listener (D386)", () => {
       expect(listener?.ipv6).toBe(true);
       const port = t.port();
       const { code } = t.idp.approve(url.toString());
-      const wrong = await fetch(`http://[::1]:${port}/callback?code=${code}&state=${uid()}`);
+      const wrong = await fetch(
+        `http://[::1]:${port}/callback?code=${code}&state=${uid()}`,
+      );
       expect(wrong.status).toBe(400);
       expect(await wrong.text()).toContain("out of date");
       expect(t.idp.exchanges).toHaveLength(0);
@@ -855,7 +861,10 @@ describe("the [::1] listener (D386)", () => {
       const { url } = await t.start();
       const port = t.port();
       const { code } = t.idp.approve(url.toString());
-      await t.redirectBack(port, `code=${code}&state=${url.searchParams.get("state")}`);
+      await t.redirectBack(
+        port,
+        `code=${code}&state=${url.searchParams.get("state")}`,
+      );
       expect(await refusedV6(port)).toBe(true);
       await t.start();
       const second = t.port();
@@ -870,7 +879,10 @@ describe("the [::1] listener (D386)", () => {
     const stored: string[] = [];
     const signIn = createClaudeSignIn({
       environment: {},
-      storeToken: async (token) => (stored.push(token), true),
+      storeToken: async (token) => {
+        stored.push(token);
+        return true;
+      },
       log: () => {},
       ipv6Host: "::2", // an address this computer does not have: the bind fails
     });

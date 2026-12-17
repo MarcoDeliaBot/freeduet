@@ -458,14 +458,18 @@ export function createClaudeSignIn(deps: SignInDeps) {
     // D386: the same listener on [::1], same port, only when that port is free there. Any failure keeps 127.0.0.1 alone.
     const serverV6 = await new Promise<Server | null>((resolve) => {
       const second = listen((url) =>
-        held ? onCallback(url, held) : Promise.resolve({ status: 404, body: "" }),
+        held
+          ? onCallback(url, held)
+          : Promise.resolve({ status: 404, body: "" }),
       );
       second.once("error", () => {
         second.close();
         resolve(null);
       });
       try {
-        second.listen(address.port, deps.ipv6Host ?? "::1", () => resolve(second));
+        second.listen(address.port, deps.ipv6Host ?? "::1", () =>
+          resolve(second),
+        );
       } catch {
         resolve(null);
       }
