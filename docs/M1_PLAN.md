@@ -6463,3 +6463,19 @@ Fix. `selectTools` (`server/src/plugins/selection.ts`) also offers a granted too
 Tests (`server/tests/plugin-selection.test.ts`): the morning-brief case, an unnamed tool still dropped, a name not granted offers nothing, `gmail_read_message_v2` does not name `gmail_read_message`.
 
 Recommendation, not built. A routine could skip narrowing: its prompt is fixed by the person and runs unattended, so a drop ends the run, while narrowing buys only accuracy. Rule (a) covers tools the prompt names; a routine that says "find the mail and answer it" without names could still lose a tool. Decision for the maintainer: skip narrowing for routine runs (costs a larger tool list per routine run; saves one model call).
+
+## 325. The Ollama bridge sends a loopback Host header (D390)
+
+Built 17 December 2026. **Built; not run live.**
+
+Evidence. On the maintainer's computer Ollama 0.40.22 answered 403 (empty body) to a request through a relay whose `Host` was the Docker address, and 200 with `-H 'Host: localhost:11434'`. The nightly team evals reached the grader through such a relay and failed on 16 and 17 December with "grader endpoint answered HTTP 403".
+
+What Ollama checks (`allowedHostsMiddleware` and `allowedHost` in `server/routes.go`, read on 17 December 2026). When Ollama listens on a loopback address, the `Host` (port removed) must be: an IP that is loopback, private (Go's `IsPrivate`), unspecified or assigned to a local interface; or empty, `localhost`, the machine's hostname, or a name ending `.localhost`, `.local` or `.internal`. Anything else gets 403. When it listens on a non-loopback address nothing is checked. So the bridge's usual Host (`host.docker.internal`, or 172.17.x.x) passes; a docker0 address outside the private ranges (198.19.255.1, the range `docs/M0_DEMO.md` recommends) does not.
+
+Built. `openbot/scripts/ollama-bridge.py` replaces the client's Host with `Host: <target host>:<target port>` (the loopback it connects to) on every forwarded request (`with_target_host`); a head with two Host headers is now refused (`bad_request`, 403), as for Content-Length. All other checks are unchanged.
+
+Detection. The Connect page's "found" needs `POST /providers/ollama/models` to answer `ok` with models (`ollamaLook`). The agent maps any 403 to `key_rejected`, which is not `ok`, so a 403 never counted as found (pinned by a test). Only a refused connection is retried at the bridge, not a 403.
+
+Tests: 3 new in `tests/test_ollama_bridge.py` fail before (a Host-checking fake Ollama, the Host rewrite, two Hosts) and pass after; 1 new in `tests/test_engine_panel.py` pins 403 as not found.
+
+Not run live: a real Ollama behind the rebuilt `ollama-bridge` image. The nightly grader relay is the maintainer's own, not this code.

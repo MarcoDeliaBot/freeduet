@@ -1016,3 +1016,19 @@ def test_removing_a_key_that_was_never_saved_is_a_clean_answer_and_changes_no_fi
     assert not (data / "keys").exists() and not (data / "engines.yaml").exists()
     panel.remove_key("groq")
     assert sorted(path.name for path in data.iterdir()) == before
+
+
+def test_d390_ollama_answering_403_is_not_found():
+    import asyncio
+
+    import httpx
+
+    from freeduet import engine_panel
+
+    async def go():
+        transport = httpx.MockTransport(lambda request: httpx.Response(403))
+        code, body = await engine_panel._ask("GET", "http://host.docker.internal:11435/v1/models", None, None, transport)
+        return code, body
+
+    code, body = asyncio.run(go())
+    assert code != "ok" and body is None
