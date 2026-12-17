@@ -6392,3 +6392,15 @@ Speed trade-off and bound: Starting the CLI for each call may make a title slowe
 Tests: `tests/test_server_calls_plan_first.py`, 15 tests (9 fail on `origin/main`, the 6 others guard what did not change). Older tests that pinned the free-first order were updated: in `test_server_calls.py` the purpose table (light cases now answered by `claude-code`), the fall-back test, the message shape and the free-engine payload tests (Claude is made to fail first); in `test_server_calls_hold.py` the Claude fake fails by default and four tests attempt calls that can end with no answer.
 
 Not run live: a real Claude Code with `--model haiku --effort low` (the flag words are those `claude --help` listed for D139); the time a title takes on the plan against a free helper; how often 8 s is hit. No prompt or tool text changed, so no team evals. Decision left to the maintainer: the 8 s bound (shorter, such as 5 s, leaves the free helper more of the server's 10 s; recommended only if titles feel slow).
+
+## 323. Better Auth 1.7.30 in server, app and mobile (D388)
+
+Built 17 December 2026. **Built; sign-in not run live.**
+
+**D388.** `better-auth` and every `@better-auth/*` package are at 1.7.30 (the latest 1.7.x on the registry on 17 December 2026; 1.8 not taken). Before: server 1.7.7 (`better-auth`, `drizzle-adapter`, `electron`, `expo`, `scim`, `sso`), app `better-auth` ^1.6.27 and `sso` ^1.7.1, mobile `better-auth` 1.7.25 and `core`, `expo`, `sso` 1.7.1. Mobile also takes `@better-fetch/fetch` 1.3.1 to 1.3.3 (an exact peer of `@better-auth/core` 1.7.30). `openbot/bun.lock` is made by `bun install`; `openbot/mobile/package-lock.json` by `npm install --package-lock-only`. `ag2` was already 1.3.4 in `openbot/agent-ag2/requirements.txt` on main, so nothing changed there.
+
+Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAuth`, Okta), `better-auth/react`, `@better-auth/drizzle-adapter`, `electron`, `expo`, `scim`, `sso`. The advisory list (GitLab advisory database, 17 December 2026) has no fixed-version column in the page we could read, so each advisory's range was not checked one by one. Not used by us, so these do not apply: the oidc-provider, mcp, oauth-provider and organization plugins, the device-authorization plugin, magic-link, email-OTP, api-key, multi-session, two-factor (check `server/src/auth/index.ts` plugin list before relying on this). Rate limiter, session and SSO/SCIM core fixes apply.
+
+Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
+
+Not read: the upstream OpenBot v1.2.24 diff (GitHub access to that repository was refused in this session), so its other dependency fixes were not ported. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
