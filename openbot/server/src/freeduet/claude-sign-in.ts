@@ -1,13 +1,14 @@
 /**
  * The Claude plan sign-in flow (D383, docs/design/connect-your-ai.md, phase 3a). It ends with the plan token handed once to
- * agent-freeduet's store (phase 2); nothing here keeps the token, and no token reaches `claude -p` yet (phase 3b).
+ * agent-freeduet's store (phase 2); nothing here keeps the token. Phase 3b (D386) lets the member's `claude -p` use it, in agent-freeduet.
  *
  * PORTED, MIT, from OpenBot (CopilotKit), commit 184dbc824045f895adbd672b0c4bed0adde4bf60: `desktop/src-tauri/src/claude_sign_in.rs`
  * (the constants, PKCE S256, the state, the authorize URL and its parameter order, the exchange body, the plan-token shape check, the
  * manual `code#state` path) and `loopback_redirect.rs` (the one-shot listener: a callback with another state is told its link is out
  * of date and the wait goes on; only the matching request ends it). See NOTICE.md. Written again in TypeScript; where it differs:
- *  - the listener is the FreeDuet server's, on 127.0.0.1 only (upstream also takes `[::1]`; the redirect still names `localhost`, as
- *    registered, so a browser that tries `::1` first falls back to IPv4);
+ *  - the listener is the FreeDuet server's, on 127.0.0.1 and, when the same port is free there, on `[::1]` (D386; upstream takes both
+ *    as well). Both follow the same rules (one state, the same pages, one shared one-shot) and close together. Where `[::1]` cannot be
+ *    bound the listener is on 127.0.0.1 alone, as before. The redirect names `localhost`, as registered;
  *  - the wait is 15 minutes (upstream: 10);
  *  - a pasted code must carry its state (upstream tolerates a bare code);
  *  - the token must start `sk-ant-oat01` (upstream: `sk-ant-oat`), so no API key can be stored this way.
@@ -114,6 +115,8 @@ export type SignInDeps = {
   /** The audit trail's side. Failures are swallowed by the caller of this function. */
   record?: (record: SignInRecord, actorId: string) => Promise<void> | void;
   log?: (line: string) => void;
+  /** For the tests: the IPv6 loopback address to try (default `::1`). An address this computer lacks shows the fallback to IPv4 alone. */
+  ipv6Host?: string;
 };
 
 export type Endpoints = { authorize: string; token: string };
@@ -216,6 +219,8 @@ type Pending = {
   loopbackRedirect: string;
   tokenUrl: string;
   server: Server;
+  /** D386: the same listener on `[::1]`, on the same port; null when that port was not free there or IPv6 is off. */
+  serverV6: Server | null;
   address: AddressInfo;
   cancelTimer: () => void;
 };
@@ -253,8 +258,10 @@ export function createClaudeSignIn(deps: SignInDeps) {
     pending = null;
     if (!taken) return null;
     taken.cancelTimer();
-    taken.server.close();
-    taken.server.closeIdleConnections?.();
+    for (const server of [taken.server, taken.serverV6]) {
+      server?.close();
+      server?.closeIdleConnections?.();
+    }
     return taken;
   };
 
@@ -448,6 +455,21 @@ export function createClaudeSignIn(deps: SignInDeps) {
         resolve(server.address() as AddressInfo),
       );
     });
+    // D386: the same listener on [::1], same port, only when that port is free there. Any failure keeps 127.0.0.1 alone.
+    const serverV6 = await new Promise<Server | null>((resolve) => {
+      const second = listen((url) =>
+        held ? onCallback(url, held) : Promise.resolve({ status: 404, body: "" }),
+      );
+      second.once("error", () => {
+        second.close();
+        resolve(null);
+      });
+      try {
+        second.listen(address.port, deps.ipv6Host ?? "::1", () => resolve(second));
+      } catch {
+        resolve(null);
+      }
+    });
     const loopbackRedirect = `http://localhost:${address.port}${CALLBACK_PATH}`;
     const cancelTimer = schedule(() => {
       if (pending !== held) return;
@@ -465,6 +487,7 @@ export function createClaudeSignIn(deps: SignInDeps) {
       loopbackRedirect,
       tokenUrl: endpoints.token,
       server,
+      serverV6,
       address,
       cancelTimer,
     };
@@ -531,9 +554,13 @@ export function createClaudeSignIn(deps: SignInDeps) {
     },
 
     /** For the tests: where the listener is, or null. Holds no secret. */
-    listenerAddress(): { address: string; port: number } | null {
+    listenerAddress(): { address: string; port: number; ipv6: boolean } | null {
       return pending
-        ? { address: pending.address.address, port: pending.address.port }
+        ? {
+            address: pending.address.address,
+            port: pending.address.port,
+            ipv6: pending.serverV6 !== null,
+          }
         : null;
     },
   };

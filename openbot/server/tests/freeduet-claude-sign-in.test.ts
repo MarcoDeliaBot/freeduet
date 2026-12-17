@@ -29,6 +29,7 @@ import {
   SIGN_IN_PATIENCE_MS,
   TOKEN_URL,
 } from "../src/freeduet/claude-sign-in";
+import { createClaudeSignIn } from "../src/freeduet/claude-sign-in";
 import { createClaudeSignInRoutes } from "../src/freeduet/claude-sign-in-routes";
 import type { EnginesReach } from "../src/freeduet/engines-routes";
 import { LOOPBACK_PEER } from "./support/loopback-peer";
@@ -797,5 +798,93 @@ describe("who may", () => {
     const response = await t.post("start", t.asComputer);
     expect(response.status).toBe(503);
     expect(t.signIn().listenerAddress()).toBeNull();
+  });
+});
+
+/** D386: whether this computer can listen on [::1] at all (a runner without IPv6 cannot). */
+const ipv6Available = (() => {
+  try {
+    const probe = Bun.serve({ port: 0, hostname: "::1", fetch: () => new Response("") });
+    probe.stop(true);
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const refusedV6 = async (port: number) => {
+  try {
+    await fetch(`http://[::1]:${port}/callback?code=x&state=y`);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
+describe("the [::1] listener (D386)", () => {
+  test.skipIf(!ipv6Available)(
+    "the same port is open on [::1], with the same rules: a wrong state is told it is out of date, the right one connects once, both close together",
+    async () => {
+      const t = await setup();
+      const { url } = await t.start();
+      const listener = t.signIn().listenerAddress();
+      expect(listener?.ipv6).toBe(true);
+      const port = t.port();
+      const { code } = t.idp.approve(url.toString());
+      const wrong = await fetch(`http://[::1]:${port}/callback?code=${code}&state=${uid()}`);
+      expect(wrong.status).toBe(400);
+      expect(await wrong.text()).toContain("out of date");
+      expect(t.idp.exchanges).toHaveLength(0);
+      const right = await fetch(
+        `http://[::1]:${port}/callback?code=${code}&state=${url.searchParams.get("state")}`,
+      );
+      expect(right.status).toBe(200);
+      expect(await right.text()).toContain("Connected");
+      expect(right.headers.get("cache-control")).toBe("no-store");
+      expect(t.stub.puts).toHaveLength(1);
+      // one-shot across both listeners: the replay on IPv4 finds nothing, and so does a new one on IPv6
+      expect(await refused(port)).toBe(true);
+      expect(await refusedV6(port)).toBe(true);
+      expect(t.signIn().listenerAddress()).toBeNull();
+    },
+  );
+
+  test.skipIf(!ipv6Available)(
+    "a callback on 127.0.0.1 ends the sign-in on [::1] too, and cancel closes both",
+    async () => {
+      const t = await setup();
+      const { url } = await t.start();
+      const port = t.port();
+      const { code } = t.idp.approve(url.toString());
+      await t.redirectBack(port, `code=${code}&state=${url.searchParams.get("state")}`);
+      expect(await refusedV6(port)).toBe(true);
+      await t.start();
+      const second = t.port();
+      expect(await refusedV6(second)).toBe(false);
+      await t.post("cancel", t.asComputer);
+      expect(await refused(second)).toBe(true);
+      expect(await refusedV6(second)).toBe(true);
+    },
+  );
+
+  test("where [::1] cannot be bound the listener is on 127.0.0.1 alone, and works as before", async () => {
+    const stored: string[] = [];
+    const signIn = createClaudeSignIn({
+      environment: {},
+      storeToken: async (token) => (stored.push(token), true),
+      log: () => {},
+      ipv6Host: "::2", // an address this computer does not have: the bind fails
+    });
+    stops.push(() => void signIn.cancel());
+    await signIn.start("person-1");
+    const listener = signIn.listenerAddress();
+    expect(listener?.ipv6).toBe(false);
+    expect(listener?.address).toBe("127.0.0.1");
+    const answer = await fetch(
+      `http://127.0.0.1:${listener?.port}/callback?code=x&state=${uid()}`,
+    );
+    expect(answer.status).toBe(400);
+    expect(await refusedV6(listener?.port as number)).toBe(true);
+    await signIn.cancel();
+    expect(await refused(listener?.port as number)).toBe(true);
   });
 });
