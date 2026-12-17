@@ -12,6 +12,8 @@ WHAT IT NEVER DOES
 - It never listens on 0.0.0.0, on loopback, or on any address that is not the address of `docker0`. It reads that address from
   the interface; nothing in its settings can name another one.
 - It never relays to anything but a loopback address, and never to a port of FreeDuet's own services.
+- It sends `Host: <target>` on every request, in place of the client's Host (D390): a loopback Ollama answers 403 to a Host that is
+  not a loopback or local name. A request with two Host headers is refused.
 - It never reads, parses or logs what it copies. It prints a few fixed lines when it starts, and nothing per connection.
 - It never serves a member's computer. A peer is accepted only from the subnet of a Docker user-defined bridge (`br-*`, where
   compose puts agent-freeduet), never from `docker0`'s own subnet (where a member's computer runs when COMPUTER_NETWORK is
@@ -213,7 +215,7 @@ def check_head(head: bytes) -> tuple[int, str]:
         if not sep or not name or name != name.strip() or line[:1] in (b" ", b"\t"):
             raise Refusal("bad_request")
         key = name.decode("latin-1").lower()
-        if key in headers and key in ("content-length", "transfer-encoding"):
+        if key in headers and key in ("content-length", "transfer-encoding", "host"):
             raise Refusal("bad_request")
         text = value.decode("latin-1").strip()
         if "transfer-encoding" in text.lower() or "content-length" in text.lower():
@@ -235,6 +237,17 @@ def check_head(head: bytes) -> tuple[int, str]:
     if not length.isascii() or not length.isdigit() or len(length) > 12:
         raise Refusal("content_length", 411)
     return int(length), method
+
+
+def with_target_host(head: bytes, target: tuple[str, int]) -> bytes:
+    """D390. The head with its Host header replaced by the loopback target the bridge connects to. Ollama on a loopback address
+    answers 403 to a Host that is not a loopback or local name (its allowed-hosts check against DNS rebinding), and the client's
+    Host is the Docker bridge address. `check_head` has already passed this head: one Host header at most, no bare CR or LF."""
+    host, port = target
+    shown = f"[{host}]" if ":" in host else host
+    lines = head[:-4].split(b"\r\n")
+    kept = [line for line in lines[1:] if line.partition(b":")[0].lower() != b"host"]
+    return b"\r\n".join([lines[0], f"Host: {shown}:{port}".encode("ascii"), *kept]) + b"\r\n\r\n"
 
 
 class Relay:
@@ -332,7 +345,7 @@ class Relay:
                 raise Refusal("head_too_large")
             length, _method = check_head(head)
             last[0] = time.monotonic()
-            sink.write(head)
+            sink.write(with_target_host(head, self.target))
             while length > 0:
                 data = await self._idle_read(lambda: source.read(min(length, CHUNK)), last)
                 if not data:

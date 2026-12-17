@@ -461,3 +461,56 @@ def test_go_reads_the_hostile_head_as_a_chunked_request_which_is_why_it_is_refus
     assert run.stdout.split() == [b"1", b"-1"]  # one Transfer-Encoding, no Content-Length: a chunked body follows
     with pytest.raises(bridge.Refusal):
         bridge.check_head(SMUGGLE)
+
+
+# ── D390: a loopback Ollama answers 403 to a Host that is not a loopback name ─────────────────────
+
+
+async def host_checking_ollama(seen_hosts: list[str]):
+    """Like Ollama's allowed-hosts check: 403 unless Host is a loopback name or address."""
+
+    async def handle(reader, writer):
+        try:
+            while True:
+                head = await reader.readuntil(b"\r\n\r\n")
+                hosts = [l.split(b":", 1)[1].strip().decode() for l in head.split(b"\r\n") if l.lower().startswith(b"host:")]
+                seen_hosts.append(",".join(hosts))
+                name = hosts[0].rsplit(":", 1)[0] if hosts else ""
+                ok = name in ("localhost", "127.0.0.1", "[::1]", "")
+                writer.write(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok" if ok else b"HTTP/1.1 403 Forbidden\r\ncontent-length: 0\r\n\r\n")
+                await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            writer.close()
+
+    return await asyncio.start_server(handle, "127.0.0.1", 0)
+
+
+def test_the_client_host_is_replaced_by_the_loopback_target_so_a_host_checking_ollama_answers_200():
+    async def go():
+        hosts: list[str] = []
+        ollama = await host_checking_ollama(hosts)
+        port = ollama.sockets[0].getsockname()[1]
+        server = await bridge.serve("127.0.0.2", 0, bridge.Relay(("127.0.0.1", port), AnyPeer()))
+        raw = b"GET /api/version HTTP/1.1\r\nHost: 198.19.255.1:11435\r\nAccept: */*\r\n\r\n"
+        answer = await exchange("127.0.0.2", server.sockets[0].getsockname()[1], raw)
+        server.close()
+        ollama.close()
+        return answer, hosts
+
+    answer, hosts = asyncio.run(go())
+    assert answer.startswith(b"HTTP/1.1 200") and hosts[0].startswith("127.0.0.1:")
+
+
+def test_a_request_without_a_host_gets_the_target_host_and_other_headers_stay():
+    head = b"POST /api/chat HTTP/1.1\r\nContent-Length: 2\r\nX-A: b\r\n\r\n"
+    out = bridge.with_target_host(head, ("127.0.0.1", 11434))
+    assert out == b"POST /api/chat HTTP/1.1\r\nHost: 127.0.0.1:11434\r\nContent-Length: 2\r\nX-A: b\r\n\r\n"
+    assert bridge.with_target_host(b"GET /api/tags HTTP/1.1\r\nhost: x\r\n\r\n", ("::1", 11434)).count(b"ost:") == 1
+
+
+def test_two_host_headers_are_refused_and_ollama_sees_nothing():
+    raw = b"GET /api/version HTTP/1.1\r\nHost: a\r\nHost: localhost\r\n\r\n"
+    answers, seen, refusals = asyncio.run(through_bridge([raw]))
+    assert answers.startswith(b"HTTP/1.1 403") and seen == [] and refusals == {"bad_request": 1}
