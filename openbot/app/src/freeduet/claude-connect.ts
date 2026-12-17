@@ -113,8 +113,18 @@ const OUTCOME_IDS: Record<CheckOutcome, MessageId> = {
   no_engine: "claude.outcome.noEngine",
 };
 
-/** The sentence after Check again, in the app's language; `OUTCOME_WORDS` is the same text in English. */
-export function outcomeWordsOf(outcome: CheckOutcome, t: T = englishT): string {
+/**
+ * The sentence after Check again, in the app's language; `OUTCOME_WORDS` is the same text in English. `messageHeld` is true
+ * where a message of the person was held for the sign-in (the card under a failed turn): only there "connected" also says
+ * to send it again. The settings page holds no message, so it passes false and says only that Claude is connected (D387).
+ */
+export function outcomeWordsOf(
+  outcome: CheckOutcome,
+  t: T = englishT,
+  messageHeld = true,
+): string {
+  if (outcome === "connected" && !messageHeld)
+    return t("connect.claude.connected");
   return t(OUTCOME_IDS[outcome]);
 }
 

@@ -302,7 +302,7 @@ function ClaudeFlow({
       </div>
       {outcome ? (
         <p className={OUTCOME_TONE[outcome]} role="status">
-          {outcomeWordsOf(outcome, t)}
+          {outcomeWordsOf(outcome, t, false)}
         </p>
       ) : null}
     </div>
@@ -433,11 +433,22 @@ function FreeFlow({
             provider="openrouter"
             testOnSave
           />
+          {CLOUD_NOTES.map((id) => (
+            <p className="fdc-note" data-testid="connect-cloud-note" key={id} role="note">
+              {t(id)}
+            </p>
+          ))}
         </>
       ) : null}
     </div>
   );
 }
+
+/** What the free cloud option says about itself; shown only with the cloud options. */
+const CLOUD_NOTES: MessageId[] = [
+  "connect.free.members",
+  "engines.providers.cloudWarning",
+];
 
 type Detail = {
   steps: MessageId[];
@@ -462,11 +473,9 @@ const DETAILS: Record<TileId, Detail> = {
   },
   free: {
     steps: [],
-    note: [
-      "connect.free.note",
-      "connect.free.members",
-      "engines.providers.cloudWarning",
-    ],
+    // The two cloud notes ("connect.free.members", "engines.providers.cloudWarning") are shown by FreeFlow, under the cloud
+    // options only: next to a found Ollama they would read as if they were about Ollama (D387).
+    note: ["connect.free.note"],
   },
   look: { steps: [], note: ["connect.look.note"] },
 };

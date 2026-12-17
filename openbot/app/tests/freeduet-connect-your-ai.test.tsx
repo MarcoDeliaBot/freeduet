@@ -341,6 +341,12 @@ describe("I have none: start free", () => {
     const view = draw(reading());
     const chosen = await pick(view, "free");
     await within(chosen).findByTestId("connect-ollama-found");
+    // D387: the free-cloud notes belong to the cloud options, not to a found Ollama.
+    expect(chosen.textContent).not.toContain("leaves your computer");
+    expect(chosen.textContent).not.toContain("A free cloud model answers");
+    expect(within(chosen).queryAllByTestId("connect-cloud-note")).toHaveLength(
+      0,
+    );
     expect(sent[0].path).toBe("/api/freeduet/engines/providers/ollama/models");
     await userEvent.click(within(chosen).getByTestId("connect-ollama-use"));
     await waitFor(() => expect(sent.length).toBe(2));
@@ -380,6 +386,9 @@ describe("I have none: start free", () => {
     await within(chosen).findByTestId("connect-ollama-missing");
     expect(chosen.textContent).toContain("Nothing paid turns on by itself.");
     expect(chosen.textContent).toContain("leaves your computer");
+    expect(within(chosen).queryAllByTestId("connect-cloud-note")).toHaveLength(
+      2,
+    );
     const links = [...chosen.querySelectorAll("a.fdc-link")].map(
       (a) => (a as HTMLAnchorElement).href,
     );
@@ -440,10 +449,13 @@ describe("Claude: today's way, with its real clicks", () => {
     expect(chosen.textContent).not.toContain("no code to paste");
     await userEvent.click(within(chosen).getByTestId("connect-claude-check"));
     await waitFor(() =>
-      expect(chosen.textContent).toContain(
-        englishT("claude.outcome.connected"),
-      ),
+      expect(chosen.textContent).toContain(englishT("connect.claude.connected")),
     );
+    // D387: the settings page holds no message, so it never says to send one again.
+    expect(chosen.textContent).not.toContain(
+      englishT("claude.outcome.connected"),
+    );
+    expect(chosen.textContent).not.toContain("Send your message again");
     expect(sent.at(-1)?.path).toBe("/api/freeduet/engines/claude/check");
     // Plan sign-ins carry the terms sentence.
     expect(chosen.textContent).toContain("third-party apps");
