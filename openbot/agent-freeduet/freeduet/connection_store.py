@@ -7,9 +7,11 @@ associated data (so a file moved to another provider's name fails), under a key 
 with the provider id as context. That key is in this service's environment only (start.sh, compose, ``Get-AgentEnv``): the
 install secret is never here.
 
-PHASE 2 ONLY STORES AND REPORTS. No function here returns the token: ``status`` says whether a sign-in is there, which provider,
-when it expires and when it was last checked (``None``, nothing checks yet), and ``remove`` deletes it. ``write`` exists for the
-tests and for phase 3's sign-in; no route calls it. The token is in no message, no log line and no exception text.
+``status`` says whether a sign-in is there, which provider, when it expires and when it was last checked (``None``, nothing checks
+yet), and ``remove`` deletes it. No route returns the token. The ONE function that returns it is ``token_for_run`` (D386, phase 3b):
+for the adapter that starts the member's ``claude -p``, in memory, for one run. A sign-in that has expired, or that the CLI refused
+(``mark_needs_sign_in``), is not handed out and reads as "not connected" in ``status`` (the file stays; a new ``write`` clears the
+mark). The token is in no message, no log line and no exception text.
 
 WHAT THIS DOES NOT DEFEND AGAINST. A computer that holds both the data folder and ``FREEDUET_CONNECTIONS_KEY`` can read the
 token: no scheme on a computer that must decrypt the token to use it can do otherwise. A copy of the data folder alone, or of the
@@ -25,6 +27,7 @@ import re
 import stat
 import tempfile
 import threading
+import time
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -47,6 +50,8 @@ DIR_NAME = "connections"
 #: The closed list of providers. Phase 2 has one.
 _FILE_NAMES = {"claude": "claude.json"}
 _LOCK_NAMES = {"claude": "claude.lock"}
+#: D386. An empty marker beside the sign-in: the CLI refused it, or it had expired. No content, so nothing to leak.
+_STALE_NAMES = {"claude": "claude.stale"}
 PROVIDERS = tuple(_FILE_NAMES)
 MAX_BYTES = 64 * 1024
 #: The key is written by start.sh (`openssl rand -hex 32`) and by `New-Secret` as 64 lower-case hex characters; nothing else is a key.
@@ -218,6 +223,8 @@ def write(provider: str, token: str, expires_at: int | None = None, environ: Map
     path = connection_file(provider, environ)
     with _locked(provider, environ):
         try:
+            with contextlib.suppress(OSError):
+                os.unlink(_stale_path(provider, environ))  # a new sign-in clears the mark
             if os.path.lexists(path) and stat.S_ISLNK(os.lstat(path).st_mode):
                 raise ConnectionRefused("unsafe_path")
             handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".connection-")
@@ -247,6 +254,8 @@ def status(provider: str, environ: Mapping[str, str] | None = None) -> dict[str,
     expires = payload.get("expiresAt")
     if isinstance(expires, bool) or not isinstance(expires, int):
         expires = None
+    if _is_stale(provider, environ) or (expires is not None and expires <= _now_ms()):
+        return {"connected": False, "provider": provider, "expiresAt": expires, "lastCheckedAt": None}
     return {"connected": True, "provider": provider, "expiresAt": expires, "lastCheckedAt": None}
 
 
@@ -263,7 +272,54 @@ def remove(provider: str, environ: Mapping[str, str] | None = None) -> bool:
             existed = os.path.lexists(path)
             if existed:
                 os.unlink(path)
+            with contextlib.suppress(OSError):
+                os.unlink(_stale_path(provider, environ))
         except OSError as error:
             raise ConnectionRefused("not_written") from error
     return existed
 
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _stale_path(provider: str, environ: Mapping[str, str] | None) -> Path:
+    return connections_dir(environ) / _STALE_NAMES[_provider(provider)]
+
+
+def _is_stale(provider: str, environ: Mapping[str, str] | None) -> bool:
+    return os.path.lexists(_stale_path(provider, environ))
+
+
+def mark_needs_sign_in(provider: str, environ: Mapping[str, str] | None = None) -> None:
+    """D386. The CLI refused the stored sign-in: leave a mark, so ``status`` says "not connected" and ``token_for_run`` hands out
+    nothing until a new ``write``. A status and nothing else; the file and the token are not touched. Never raises."""
+    try:
+        provider = _provider(provider)
+        if not os.path.lexists(connection_file(provider, environ)):
+            return
+        with _locked(provider, environ):
+            descriptor = os.open(_stale_path(provider, environ), os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            os.close(descriptor)
+    except (OSError, ConnectionRefused):
+        return
+
+
+def token_for_run(provider: str = "claude", environ: Mapping[str, str] | None = None, now_ms: int | None = None) -> str | None:
+    """D386 (phase 3b). The stored token, decrypted in memory, for the adapter that starts ONE run of the CLI; or None when there
+    is none, the key is missing, the file is unreadable, the sign-in was marked as refused, or it has expired (an expired one is
+    marked, so nothing asks again). Never raises and never says why: the caller then runs on the CLI's own login, as before.
+    ``environ`` is the service's own environment (the connections key and data folder); the token is never read from it."""
+    try:
+        provider = _provider(provider)
+        if _is_stale(provider, environ):
+            return None
+        payload = _open(provider, environ)
+    except ConnectionRefused:
+        return None
+    expires = payload.get("expiresAt")
+    if isinstance(expires, int) and not isinstance(expires, bool) and expires <= (_now_ms() if now_ms is None else now_ms):
+        mark_needs_sign_in(provider, environ)
+        return None
+    return payload["token"]

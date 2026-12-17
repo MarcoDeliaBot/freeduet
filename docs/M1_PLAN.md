@@ -6413,6 +6413,18 @@ Not run live: a real Claude Code with `--model haiku --effort low` (the flag wor
 
 Run live on 16 December 2026, installed at 15:49: the running agent reads haiku at low effort with an 8.0 s bound, and one light call through the Claude plan answered in 2.3 s on the maintainer's computer. No light call by the server was seen in the agent log in the first minutes after the restart.
 
+## 321. The members use the Claude plan sign-in (D386)
+
+**What.** Phase 3b of "Connect your AI" ([design/connect-your-ai.md](design/connect-your-ai.md), section 12). The sign-in that D383 stores encrypted is read in memory for one run and put in the environment of the `claude-code` adapter's child as `CLAUDE_CODE_OAUTH_TOKEN` (`claude_cli.with_plan_sign_in`, called from `claude_engine.py`) and of the server's small calls (`claude_cli.run_text`, D385, which also talk to Anthropic's own address, so they follow "logins first"). Without a stored sign-in nothing changes.
+
+**Safety.** The only source is `connection_store.token_for_run`; this service's own variable is still stripped by `child_env` and refused. A compatible engine starts its own environment and never calls the function; the function also refuses any environment that names an `ANTHROPIC_*` variable. The bridge is a child of the CLI, so it starts with the token in its initial environment: the `mcp.json` block sets the name to an empty value, and `freeduet.bridge` removes it at start without reading it. The start-up copy in `/proc/<pid>/environ` stays readable only by the same OS user; the bridge runs no member code and starts nothing. A string shaped like a plan token is taken out of stderr lines and failure texts. The probe does not pass the token to `claude auth status`; it says signed in when a usable sign-in is stored. The CLI's own login folders are not opened.
+
+**Expiry and refusal.** An expired sign-in, or a run that the CLI refused with the sign-in failure, leaves an empty marker file beside the sign-in: `status` says "not connected", the next runs use the CLI's own login, and a new `write` or `remove` clears the marker. No loop.
+
+**Server.** `claude-sign-in.ts` also listens on `[::1]`, same port, same one-shot state and pages, closed together; if that cannot be bound it keeps 127.0.0.1 alone.
+
+**Limits.** The run that the CLI refused is not repeated on the CLI's own login: the next one is (the router already moves to the next engine). Not run live: no real CLI was started with the token, so it is not known that `claude -p` takes a token from this flow in that variable. Pins changed: `test_command.py` (the bridge's `mcp.json` env now has the blank name).
+
 ## 322. Small follow-ups from the 16 December live runs (D387)
 
 Each item was checked against the code first.

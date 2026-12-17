@@ -353,8 +353,8 @@ services:
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
       GOOGLE_GENERATIVE_AI_BASE_URL: ${GOOGLE_GENERATIVE_AI_BASE_URL:-}
       BOT_PROVIDER: ${BOT_PROVIDER:-openai}
-      # FreeDuet: CLAUDE_CODE_OAUTH_TOKEN is never passed on. Storing a Claude plan token breaks
-      # Anthropic's terms; see docs/PROVIDERS.md and docs/UPSTREAM_TOUCHES.md.
+      # FreeDuet: CLAUDE_CODE_OAUTH_TOKEN is not passed on as a setting. A sign-in made on the Connect page
+      # is stored encrypted by agent-freeduet instead (D386); see docs/PROVIDERS.md and docs/UPSTREAM_TOUCHES.md.
       # A path into the mount below, set only when a ChatGPT plan was signed in to. The file is
       # there either way; this variable is what tells the harness to read it.
       CHATGPT_AUTH_FILE: ${CHATGPT_AUTH_FILE:-}
@@ -455,8 +455,9 @@ services:
       # Where the Claude Code CLI keeps its sign-in: the named volume below, whatever HOME is.
       CLAUDE_CONFIG_DIR: /home/freeduet/.claude
       # FreeDuet: never passed here, on purpose.
-      # - CLAUDE_CODE_OAUTH_TOKEN: storing a Claude plan token breaks Anthropic's terms
-      #   (docs/PROVIDERS.md). The person signs in to the CLI instead.
+      # - CLAUDE_CODE_OAUTH_TOKEN: not taken from this environment. The sign-in the person made on the
+      #   Connect page is read from agent-freeduet's encrypted store and put in the member's CLI process (the bridge it starts inherits it at start and removes it; see docs/PROVIDERS.md)
+      #   (D386, docs/PROVIDERS.md); otherwise the person signs in to the CLI.
       # - ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL: .env sets them for the server's own calls to this
       #   service. Handed to the CLI they would bill an API key instead of the person's plan, or point
       #   it back at itself.
