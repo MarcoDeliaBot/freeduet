@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useState } from "react";
-import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { GmailLogo, GoogleCalendarLogo } from "@/components/duet/google-logos";
 import type { DuetIconName } from "@/components/duet/icons";
 import { DuetCard, OutcomePill, Tile } from "@/components/duet/kit";
+import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { deliveryQueryOptions } from "@/lib/delivery";
 import { appConfig } from "@/lib/generated/application-config";
 import { connectAccountMutationOptions } from "@/lib/plugins/mutations";
@@ -20,6 +20,11 @@ import {
   type SetupRowId,
   setupChecklistQueryOptions,
 } from "@/lib/setup/queries";
+import {
+  setupDetailText,
+  setupLabelText,
+  setupTitleText,
+} from "@/lib/setup/setup-text";
 
 const ICONS: Record<SetupRowId, DuetIconName> = {
   intelligence: "bulb",
@@ -301,7 +306,7 @@ function SetupItem({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="type-row font-semibold text-duet-ink [overflow-wrap:anywhere]">
-              {row.title}
+              {setupTitleText(row, t)}
             </h3>
             {row.required ? (
               <p className="type-label text-duet-ink-3">
@@ -318,7 +323,7 @@ function SetupItem({
           </OutcomePill>
         </div>
         <p className="type-sub mt-1 text-duet-ink-2 [overflow-wrap:anywhere]">
-          {row.detail}
+          {setupDetailText(row.detail, t)}
         </p>
         {!row.ready && row.fix ? (
           <Fix
@@ -376,7 +381,7 @@ function Fix({
         openPage(target.path);
       }}
     >
-      {target.label}
+      {setupLabelText(target.label, t)}
     </a>
   );
   const guide = (url: string) => (

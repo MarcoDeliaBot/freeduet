@@ -338,8 +338,9 @@ export function setupRows(
  * EACH STATE SAYS ITS OWN THING, because they ask different people for different acts. Not
  * configured is the admin's to set, and names the variables. Configured and answering, with no Bot's
  * computer running yet, is how a correct install starts, so it reads Ready and says when one starts.
- * Configured but not checked has nothing to fix yet. Configured and failing is the address or the
- * token, so it names those. It used to name the variables in every state but Ready, which told
+ * Configured but not checked has nothing to fix yet. Configured and failing says the computer service
+ * did not answer and lists the likely causes (not running, the network between the containers, the address or the token)
+ * without asserting one (D387). It used to name the variables in every state but Ready, which told
  * somebody who had already set both to set them.
  */
 function computerRow(facts: SetupFacts): {
@@ -392,7 +393,7 @@ function computerRow(facts: SetupFacts): {
       return {
         status: "needs_setup",
         readyDetail: ready,
-        gapDetail: `${facts.computersBrowserOnly ? "Members have browser-only computers, with no shell on this PC. " : ""}Set up, but the computer service didn't answer. Check its address and token.`,
+        gapDetail: `${facts.computersBrowserOnly ? "Members have browser-only computers, with no shell on this PC. " : ""}Set up, but the computer service didn't answer. It may not be running, the network between the containers may be down, or its address or token may be wrong.`,
         fix: variables,
       };
   }

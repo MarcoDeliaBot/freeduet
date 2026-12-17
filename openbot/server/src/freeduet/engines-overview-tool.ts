@@ -116,9 +116,10 @@ const counts = (c: TokenCounts) => ({
   seconds: c.seconds,
 });
 
-const usageRow = (row: TokenRow) => ({
+/** A usage row names its engine as the Engines page does (D387): an id such as `openrouter-member` is never what a member repeats. */
+const usageRow = (row: TokenRow, names: Map<string, string>) => ({
   ...(row.member ? { member: row.member } : {}),
-  engine: row.engine,
+  engine: names.get(row.engine) ?? engineTitle(row.engine, row.engine),
   ...counts(row.week),
 });
 
@@ -195,10 +196,10 @@ export async function enginesOverview(
             window: "last 7 days, UTC",
             per_member_and_engine: usage.rows
               .filter((row) => row.week.turns > 0)
-              .map(usageRow),
+              .map((row) => usageRow(row, names)),
             per_engine: usage.engines
               .filter((row) => row.week.turns > 0)
-              .map(usageRow),
+              .map((row) => usageRow(row, names)),
             ...(usage.problem
               ? { note: "The counter file could not be read fully." }
               : {}),

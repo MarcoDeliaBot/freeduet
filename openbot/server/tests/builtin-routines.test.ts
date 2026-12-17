@@ -52,6 +52,7 @@ const SUMMARY: RoutineSummary = {
   agentId: "bot_helper",
   instruction: "Post the standup summary.",
   schedule: "Weekdays at 09:00",
+  cron: "0 9 * * 1-5",
   timezone: "Europe/Madrid",
   enabled: true,
   nextRunAt: new Date("2026-01-05T08:00:00.000Z"),

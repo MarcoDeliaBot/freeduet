@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { PageEmpty, PageRows } from "@/components/layout/page-shell";
-import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { Separator } from "@/components/ui/separator";
+import { useAppLanguage } from "@/freeduet/i18n/provider";
 import type { RoutineRecord } from "@/lib/routines/queries";
 import { routineCalendarQueryOptions } from "@/lib/routines/schedule-queries";
 import {
@@ -15,6 +15,7 @@ import {
   clockOf,
   groupByDay,
   ownClockNote,
+  routineScheduleText,
 } from "@/lib/routines/schedule-view";
 import { useBotNames } from "./bot-names";
 
@@ -131,7 +132,7 @@ function CalendarItem({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-sm">
-          {row.routine.schedule}
+          {routineScheduleText(row.routine, t, language)}
           <span className="ml-1.5 text-muted-foreground text-xs">
             {row.routine.timezone}
           </span>

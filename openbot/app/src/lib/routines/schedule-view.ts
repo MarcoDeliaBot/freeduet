@@ -1,4 +1,5 @@
 import { englishT, type T as Translate } from "@/freeduet/i18n/provider";
+import { cronInWords } from "@/lib/cron-words";
 import type { RoutineRecord } from "./queries";
 import type { UpcomingRunRecord } from "./schedule-queries";
 
@@ -187,4 +188,18 @@ export function routinesById(
 /** "1 routine" or "3 routines". */
 export function countRoutines(count: number, t: Translate = englishT): string {
   return t("bot.settings.routineCount", { count });
+}
+
+/**
+ * A routine's schedule in the person's own language (D387). The server's `schedule` is English display text; when the routine
+ * carries its expression and it is one of the shapes `cronInWords` can say (every day, weekdays, one weekday), that is used.
+ * Any other shape keeps the server's text, so nothing is ever guessed.
+ */
+export function routineScheduleText(
+  routine: Pick<RoutineRecord, "schedule" | "cron">,
+  t: Translate,
+  language?: string | null,
+): string {
+  const words = routine.cron ? cronInWords(routine.cron, t, language) : null;
+  return words ?? routine.schedule;
 }
