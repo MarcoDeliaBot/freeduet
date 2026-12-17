@@ -80,6 +80,7 @@ def value_after(args: list[str], flag: str) -> str | None:
 class McpClient:
     def __init__(self, server: dict):
         env = {**os.environ, **server.get("env", {})}
+        self.token_given = env.get("CLAUDE_CODE_OAUTH_TOKEN")  # D386: what the server we start inherits from us
         self.proc = subprocess.Popen(
             [server["command"], *server.get("args", [])],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env,
@@ -213,6 +214,7 @@ def probe_call(args: list[str]) -> int | None:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
             "env": sorted(os.environ), "stdin": arrived,
+            "plan_token": os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),
         }, record, indent=1)
     plan_file = DIR / "probe.json"
     plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
@@ -263,6 +265,7 @@ def main(args: list[str]) -> int:
     config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
     record = {
         "argv": args, "pid": os.getpid(), "env": sorted(os.environ), "cwd": os.getcwd(),
+        "plan_token": os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),  # D386: a test's own canary, in a temporary folder
         "cwd_entries": sorted(os.listdir(".")), "prompt": prompt, "mcp_config": config,
     }
     if pictures is not None:
@@ -274,6 +277,8 @@ def main(args: list[str]) -> int:
     tools = []
     if "freeduet" in servers:
         turn.mcp = McpClient(servers["freeduet"])
+        turn.record["bridge_plan_token"] = turn.mcp.token_given
+        turn.save()
         init = turn.mcp.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "fake-claude", "version": "0"}})
         turn.mcp.notify("notifications/initialized")
         tools = turn.mcp.request("tools/list", {}).get("result", {}).get("tools", [])
