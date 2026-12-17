@@ -10,7 +10,7 @@ from contextlib import suppress
 
 from . import agui, claude_cli, engine_timing, usage_counter
 from .claude_status import MISSING_SENTENCE
-from .failure_classifier import REJECTED, Failure
+from .failure_classifier import AUTH, REJECTED, Failure
 from .engine_adapter import EngineAdapter, Finished, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
 from .stream_json import MCP_PREFIX, Final, StreamParser
 
@@ -97,8 +97,12 @@ class ClaudeEngine(EngineAdapter):
     def child_env(self, source: dict[str, str] | None = None) -> dict[str, str]:
         return claude_cli.child_env(source)
 
+    def _own(self) -> bool:
+        """D386. Only Claude Code itself (key `claude-code`) runs on the stored plan sign-in; the tests' second engines do not."""
+        return self.key == "claude-code"
+
     async def probe(self) -> ProbeResult:
-        return await claude_cli.probe()
+        return await claude_cli.probe(stored_sign_in=self._own())
 
     async def run_turn(self, ctx: TurnContext, sink: Sink, gate: Gate) -> Outcome:
         parser = StreamParser()
@@ -107,6 +111,7 @@ class ClaudeEngine(EngineAdapter):
         tasks: set[asyncio.Task] = set()
         readers: tuple[asyncio.Task, ...] = ()
         process = None
+        plan_token: str | None = None  # D386: set only when the stored sign-in rides in this run's child environment
 
         pictures = ctx.pictures if ctx.picture_prompt is not None and pictures_on() else ()
         began = parser.clock()  # D366: every second of the timing line counts from here
@@ -155,7 +160,7 @@ class ClaudeEngine(EngineAdapter):
                 if pictures:
                     log.info("claude wrote %d bytes on stderr (not logged: the turn carried pictures)", len(stderr))
                 else:
-                    log.info("claude stderr: %s", bytes(stderr[-2000:]).decode("utf-8", errors="replace"))
+                    log.info("claude stderr: %s", claude_cli.without_plan_token(bytes(stderr[-2000:]).decode("utf-8", errors="replace")))
             if pictures and not health.answered:
                 # The one place a failure of the stream-json input with pictures shows in the logs: counts only.
                 log.warning(
@@ -187,7 +192,10 @@ class ClaudeEngine(EngineAdapter):
                 choice=ctx.claude_choice,
             )
             try:
-                process = await claude_cli.start(command, ctx.work, self.child_env())
+                env = self.child_env()
+                if self._own():
+                    env, plan_token = claude_cli.with_plan_sign_in(env)  # D386: Anthropic's own address; never a compatible engine
+                process = await claude_cli.start(command, ctx.work, env)
             except OSError:
                 ended["not_started"] = ended["returned"] = True
                 return Outcome(agui.run_error(MISSING_SENTENCE))
@@ -238,13 +246,14 @@ class ClaudeEngine(EngineAdapter):
                 await asyncio.wait_for(process.wait(), 5)
             with suppress(TimeoutError, asyncio.CancelledError):
                 await asyncio.wait_for(asyncio.shield(stderr_task), 2)
-            said = claude_cli.without_pictures(bytes(stderr).decode("utf-8", errors="replace"), pictures)
+            said = claude_cli.without_plan_token(claude_cli.without_pictures(bytes(stderr).decode("utf-8", errors="replace"), pictures))
             note_stream_end(health, parser, said, process.returncode, pictures)
             ended["returned"] = True
             return Outcome(claude_cli.failure_event(parser, said, process.returncode, pictures) or agui.run_error(
                 f"{claude_cli.LABEL} ended without an answer."
             ))
         finally:
+            claude_cli.note_refused(plan_token, kind_is_auth=health.failure is not None and health.failure.kind == AUTH)
             note_usage(health, parser)
             usage_counter.note_limit(self.key, parser.rate_limit)  # D375: never raises
             await claude_cli.stop(process)

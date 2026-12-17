@@ -300,7 +300,7 @@ def test_the_only_tool_source_is_the_freeduet_bridge(fake_cli, tmp_path, monkeyp
     servers = gw.run(0)["mcp_config"]["mcpServers"]
     assert list(servers) == ["freeduet"]
     assert servers["freeduet"]["command"] == sys.executable and servers["freeduet"]["args"] == ["-m", "freeduet.bridge"]
-    assert set(servers["freeduet"]["env"]) == {"FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH", *claude_cli._BRIDGE_EXTRA_ENV}
+    assert set(servers["freeduet"]["env"]) == {"CLAUDE_CODE_OAUTH_TOKEN", "FREEDUET_BRIDGE_PORT", "FREEDUET_BRIDGE_SECRET", "PYTHONPATH", *claude_cli._BRIDGE_EXTRA_ENV}
     assert KEY not in json.dumps(servers)
 
 

@@ -113,6 +113,7 @@
          "freeduet.bridge"
         ],
         "env": {
+         "CLAUDE_CODE_OAUTH_TOKEN": "",
          "FREEDUET_BRIDGE_PORT": "<port>",
          "FREEDUET_BRIDGE_SECRET": "<secret of 43 characters>",
          "PYTHONPATH": "<package root>"
@@ -193,6 +194,7 @@
        "freeduet.bridge"
       ],
       "env": {
+       "CLAUDE_CODE_OAUTH_TOKEN": "<value>",
        "FREEDUET_BRIDGE_PORT": "<value>",
        "FREEDUET_BRIDGE_SECRET": "<value>",
        "PYTHONPATH": "<value>"
