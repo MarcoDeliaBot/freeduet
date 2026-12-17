@@ -24,7 +24,7 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from . import agui, claude_choice, proc_tree
+from . import agui, claude_choice, connection_store, proc_tree
 from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
@@ -138,6 +138,38 @@ def child_env(source: dict[str, str] | None = None) -> dict[str, str]:
     return {name: value for name, value in env.items() if not _key_or_token(name)}
 
 
+PLAN_TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
+_PLAN_TOKEN = re.compile(r"sk-ant-oat01[\w\-]*")
+
+
+def without_plan_token(text: str) -> str:
+    """D386. `text` with anything shaped like a Claude plan token taken out, for whatever may be logged or shown: the CLI could
+    echo part of its environment on stderr."""
+    return _PLAN_TOKEN.sub("[sign-in]", text) if text else text
+
+
+def with_plan_sign_in(env: dict[str, str]) -> tuple[dict[str, str], str | None]:
+    """D386 (phase 3b). `env` plus the plan sign-in the person stored on the Connect page, and that token (None when there is
+    none to use). The token comes ONLY from `connection_store.token_for_run`, never from this service's own environment (which
+    `child_env` strips). Call it for the child that talks to Anthropic's own address and for no other: an `env` that names any
+    ANTHROPIC_* variable (a base URL, a key) or already holds a plan token gets nothing, so a gateway's child can never receive it."""
+    if any(_key_or_token(name) for name in env):
+        return env, None
+    token = connection_store.token_for_run("claude")
+    if token is None:
+        return env, None
+    return {**env, PLAN_TOKEN_ENV: token}, token
+
+
+def note_refused(token: str | None, failure: dict | None = None, *, kind_is_auth: bool = False) -> None:
+    """D386. The CLI refused a run that carried the stored sign-in: mark it (a status only), so the next run uses the CLI's own
+    login and nothing asks again. Never raises."""
+    if token is None:
+        return
+    if kind_is_auth or (failure is not None and failure.get("code") == AUTH_REQUIRED):
+        connection_store.mark_needs_sign_in("claude")
+
+
 def _one_per_name_ignoring_case(env: dict[str, str]) -> dict[str, str]:
     """D293. Windows names an environment variable without regard to case, so `HTTP_PROXY` and `http_proxy` are one
     variable there, and the allowlist's two spellings would put one name in the block twice. The first spelling stays."""
@@ -164,6 +196,8 @@ def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
                 "command": sys.executable,
                 "args": ["-m", "freeduet.bridge"],
                 "env": {
+                    # D386. If the CLI merges this block into its own environment, the bridge still gets no plan token.
+                    PLAN_TOKEN_ENV: "",
                     ipc.PORT_ENV: str(port),
                     ipc.SECRET_ENV: secret,
                     "PYTHONPATH": str(PACKAGE_ROOT),
@@ -280,7 +314,7 @@ def _clip(text: str, limit: int = 300) -> str:
 def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None = None, pictures=()) -> dict | None:
     """The RUN_ERROR this run ended in, or None when it answered. With `pictures` (D72), what the CLI said is
     cleaned of their bytes before it can reach the chat."""
-    clean = (lambda text: without_pictures(text, pictures) if text else text) if pictures else (lambda text: text)
+    clean = lambda text: without_plan_token(without_pictures(text, pictures)) if text else text  # noqa: E731
     final = parser.final
     failed = final is None or final.is_error or parser.api_error_kind == "authentication_failed"
     if not failed:
@@ -332,8 +366,9 @@ async def run_text(system: str, prompt: str, model: str | None = None, timeout: 
         directory = Path(folder)
         work = directory / "work"
         work.mkdir()
+        env, token = with_plan_sign_in(child_env())  # D386: Anthropic's own address, so the stored sign-in goes too
         try:
-            process = await start(build_text_command(claude_bin(), system, model, directory, effort), work)
+            process = await start(build_text_command(claude_bin(), system, model, directory, effort), work, env)
         except OSError:
             raise TextCallFailed(MISSING_SENTENCE) from None
         try:
@@ -346,6 +381,7 @@ async def run_text(system: str, prompt: str, model: str | None = None, timeout: 
     streamed = [item.text for line in stdout.splitlines() for item in parser.feed(line) if isinstance(item, TextDelta)]
     failure = failure_event(parser, stderr.decode("utf-8", errors="replace"), process.returncode)
     if failure is not None:
+        note_refused(token, failure)
         raise TextCallFailed(failure["message"])
     final = parser.final.text if parser.final and parser.final.text else ""
     return final.strip() or "".join(streamed).strip()
@@ -409,7 +445,7 @@ def _signed_in(stdout: bytes) -> bool | None:
     return logged_in if isinstance(logged_in, bool) else None
 
 
-async def probe(timeout: float = PROBE_TIMEOUT_SECONDS) -> ProbeResult:
+async def probe(timeout: float = PROBE_TIMEOUT_SECONDS, stored_sign_in: bool = True) -> ProbeResult:
     """Whether the CLI is installed, its version, and whether it holds a sign-in: `claude --version`, then
     `claude auth status`, under one deadline. No prompt goes in and no model answers, so a probe costs the
     person's subscription nothing; about a quarter of a second each on a laptop. What the CLI's sign-in
@@ -421,12 +457,12 @@ async def probe(timeout: float = PROBE_TIMEOUT_SECONDS) -> ProbeResult:
     for what it could not read, and never what the CLI printed.
     """
     try:
-        return await _probe(timeout)
+        return await _probe(timeout, stored_sign_in)
     except Exception:  # noqa: BLE001 - asked in a failure path: whatever went wrong, the answer is "could not tell"
         return ProbeResult(problem=COULD_NOT_RUN)
 
 
-async def _probe(timeout: float) -> ProbeResult:
+async def _probe(timeout: float, stored_sign_in: bool = True) -> ProbeResult:
     loop = asyncio.get_running_loop()
     deadline = loop.time() + max(timeout, 0.0)
     with tempfile.TemporaryDirectory(prefix="freeduet-probe-") as folder:
@@ -446,6 +482,8 @@ async def _probe(timeout: float) -> ProbeResult:
         except TimeoutError:
             return ProbeResult(installed=True, version=version, problem=TIMED_OUT)
         signed_in = _signed_in(printed)
+        if stored_sign_in and connection_store.token_for_run("claude") is not None:
+            signed_in = True  # D386: the stored sign-in is what the members' runs use, so it is the sign-in that counts
         return ProbeResult(
             installed=True, version=version, signed_in=signed_in, problem=None if signed_in is not None else UNREADABLE
         )

@@ -7,6 +7,7 @@ sees are exactly this segment's RunAgentInput.tools and nothing here decides wha
 
 import asyncio
 import json
+import os
 import sys
 import threading
 from contextlib import suppress
@@ -138,4 +139,7 @@ async def _main() -> None:
 
 
 def main() -> None:
+    # D386. The member's CLI may run on the person's stored plan sign-in; the bridge, a child of the CLI, never holds it.
+    # Same rule as agent-claude-sdk's `_refuse_plan_token`, here without a word on stdout (stdout is the protocol's).
+    os.environ.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
     asyncio.run(_main())
