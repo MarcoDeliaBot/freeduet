@@ -4680,5 +4680,73 @@ export const tr: Catalog<typeof EN> = {
     "GitHub beklendiği gibi yanıt vermedi. Daha sonra yeniden deneyin.",
   "updates.reason.bad_answer":
     "GitHub'ın yanıtı FreeDuet'in tanıdığı bir sürümü göstermiyor. Hiçbir şey değiştirilmedi.",
+  // D387-setup-start
+  "setup.s.notChecked": "Set up, not checked yet.",
+  "setup.s.adminSets": "Your admin sets this up.",
+  "setup.s.intelReady":
+    "Keeps your conversations and what {product} remembers.",
+  "setup.s.off": "Off.",
+  "setup.s.intelOff":
+    "{product} keeps your conversations and what it remembers on its own server.",
+  "setup.s.intelUnreachable":
+    "{product} couldn't reach Intelligence, so conversations and memory may fail.",
+  "setup.s.intelRetry":
+    "Check again in a moment, or check its address and key.",
+  "setup.s.modelReady": "Lets {product} answer you.",
+  "setup.s.modelNoKey": "Without a model key, {product} can't answer.",
+  "setup.s.modelRefusedKey":
+    "{provider} refused the model key, so {product} can't answer.",
+  "setup.s.modelRefusedModel":
+    "The model key can't use {model}, so {product} can't answer.",
+  "setup.s.keySet": "Key set.",
+  "setup.s.customEndpoint":
+    "It uses a custom endpoint, which {product} can't check.",
+  "setup.s.keySetNotChecked": "Key set, not checked yet.",
+  "setup.s.checkToAsk": "Check again to ask {provider}.",
+  "setup.s.googleReady": "People can connect Gmail and Google Calendar.",
+  "setup.s.googleGap":
+    "Without it, nobody can connect Gmail or Google Calendar.",
+  "setup.s.gmailReady": "{product} can read your mail and calendar.",
+  "setup.s.gmailReconnect": "Your connection needs reconnecting.",
+  "setup.s.gmailUntil": "Until then, it can't read your mail or calendar.",
+  "setup.s.gmailWithout":
+    "Without it, {product} can't read your mail or calendar.",
+  "setup.s.googleFirstAdmin": "Set up Google apps first.",
+  "setup.s.googleFirstMember": "Your admin has to set up Google first.",
+  "setup.s.gmailNotGranted":
+    "{product} hasn't been given Gmail and Calendar yet.",
+  "setup.s.adminHasToGive": "Your admin has to give it.",
+  "setup.s.sharedNeedsAdmin": "Its shared account needs an admin.",
+  "setup.s.adminHasToSet": "Your admin has to set this up.",
+  "setup.s.compBrowserOnlyReady":
+    "Members have browser-only computers: they can browse the web and work with files, with no shell on this PC.",
+  "setup.s.compReady": "Bots can browse the web and work with files.",
+  "setup.s.compStarts":
+    "Each Bot's computer starts the first time it's needed.",
+  "setup.s.compNone":
+    "This version of FreeDuet has no computer for the team yet, so members can't browse the web or work with files.",
+  "setup.s.compGap":
+    "Without it, Bots can't browse the web or work with files.",
+  "setup.s.compBrowserOnly":
+    "Members have browser-only computers, with no shell on this PC.",
+  "setup.s.compNoAnswer": "Set up, but the computer service didn't answer.",
+  "setup.s.compCauses":
+    "It may not be running, the network between the containers may be down, or its address or token may be wrong.",
+  "setup.s.appsReady": "People can connect apps beyond Gmail and Calendar.",
+  "setup.s.appsGap":
+    "Without it, people can connect only the apps an admin adds.",
+  "setup.s.chatReady":
+    "People can talk to {product} in Slack and Microsoft Teams.",
+  "setup.s.chatGap": "Without it, people can talk to {product} only here.",
+  "setup.title.model": "AI model",
+  "setup.title.google": "Google apps",
+  "setup.title.gmail": "Your Gmail and Calendar",
+  "setup.title.computer": "Bot computer",
+  "setup.title.apps": "More apps",
+  "setup.title.chat": "Slack and Teams",
+  "setup.label.google": "Gmail and Google Calendar",
+  "setup.label.credentials": "Credentials",
+  "setup.label.gmailTools": "{product}'s Gmail and Calendar tools",
+  // D387-setup-end
   // D286-engines-end
 };

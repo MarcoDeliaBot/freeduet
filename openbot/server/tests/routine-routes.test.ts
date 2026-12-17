@@ -22,6 +22,7 @@ function summary(overrides: Partial<RoutineSummary> = {}): RoutineSummary {
     agentId: "agent-1",
     instruction: "Post the weather every weekday morning.",
     schedule: "Weekdays at 09:00",
+    cron: "0 9 * * 1-5",
     timezone: "UTC",
     enabled: true,
     nextRunAt: new Date("2026-08-27T09:00:00.000Z"),
@@ -131,6 +132,7 @@ describe("GET /", () => {
           id: "routine-1",
           agentId: "agent-1",
           schedule: "Weekdays at 09:00",
+          cron: "0 9 * * 1-5",
           timezone: "UTC",
           instruction: "Post the weather every weekday morning.",
           channel: { id: "channel-1", name: "Assistant channel", gone: false },
@@ -186,13 +188,15 @@ describe("GET /", () => {
     });
   });
 
-  test("the DTO carries the schedule as words and never a cron field", async () => {
+  test("the DTO carries the schedule as words, and the expression apart for the app to say in its own language (D387)", async () => {
     const store = fakeStore();
     const response = await appFor(store).request("http://openbot.test/");
     const body = await json(response);
 
     expect(body.routines[0].schedule).toBe("Weekdays at 09:00");
-    expect(JSON.stringify(body)).not.toContain("cron");
+    // The words are never the expression, and the expression is its own field: nothing is made to parse the words.
+    expect(body.routines[0].schedule).not.toContain("*");
+    expect(body.routines[0].cron).toBe("0 9 * * 1-5");
   });
 
   test("refuses without a session, before the store is asked", async () => {

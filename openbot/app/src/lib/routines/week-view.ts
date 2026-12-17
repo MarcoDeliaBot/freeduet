@@ -1,6 +1,7 @@
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { englishT, type T } from "@/freeduet/i18n/provider";
 import type { RoutineRecord } from "./queries";
+import { routineScheduleText } from "./schedule-view";
 
 /**
  * The week grid of the Routines page: which block goes in which day and time slot. Pure, so the rules have
@@ -446,7 +447,7 @@ export function blockLabel(
   } else {
     parts.push(dayAndClock(block.at, zone, locale));
   }
-  parts.push(block.routine.schedule);
+  parts.push(routineScheduleText(block.routine, t, locale));
   const status =
     block.kind === "summary"
       ? block.doneCount > 0

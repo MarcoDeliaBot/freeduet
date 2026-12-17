@@ -16,6 +16,8 @@ export type RoutineRecord = {
   /** Which Bot carries it out, so a Bot's own dialog can show only its routines. */
   agentId: string;
   schedule: string;
+  /** The expression `schedule` was described from. Read only by `routineScheduleText`, to say common shapes in the person's language. */
+  cron?: string;
   timezone: string;
   instruction: string;
   channel: { id: string; name: string | null; gone: boolean };

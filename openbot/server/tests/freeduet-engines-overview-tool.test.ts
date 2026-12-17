@@ -241,7 +241,7 @@ describe("what the tool returns", () => {
     expect(text.usage.per_member_and_engine).toEqual([
       {
         member: "basil",
-        engine: "ollama",
+        engine: "Ollama",
         turns: 7,
         input_tokens: 700,
         output_tokens: 70,
@@ -249,7 +249,7 @@ describe("what the tool returns", () => {
       },
     ]);
     expect(text.usage.per_engine[0]).toMatchObject({
-      engine: "ollama",
+      engine: "Ollama",
       seconds: 321,
     });
     // Read only: three GETs, each with the token to the one address, and nothing else.
@@ -274,6 +274,32 @@ describe("what the tool returns", () => {
     ])
       expect(out).not.toContain(marker);
     expect(out).not.toMatch(/api_key|base_url|baseUrl/);
+  });
+
+  test("D387: usage rows name the engine as the page does, never by its id", async () => {
+    const reach = reachWith((path) => {
+      const body = agentAnswer(path) as { rows?: Record<string, unknown>[] };
+      if (path === "/engines/usage" && body.rows) {
+        const week = counts(3, 9);
+        for (const engine of ["openrouter-member", "local-models"])
+          body.rows.push({
+            member: "basil",
+            engine,
+            class: "free",
+            today: week,
+            week,
+          });
+      }
+      return body;
+    });
+    const text = JSON.parse(String(await (await rexTool(reach))?.execute({})));
+    const named = text.usage.per_member_and_engine.map(
+      (row: { engine: string }) => row.engine,
+    );
+    expect(named).toContain("OpenRouter");
+    expect(named).toContain("Local models");
+    expect(JSON.stringify(text.usage)).not.toContain("openrouter-member");
+    expect(JSON.stringify(text.usage)).not.toContain("local-models");
   });
 
   test("D376: chain entries are the card titles the page shows, not engine ids, and no key or address comes with them", async () => {

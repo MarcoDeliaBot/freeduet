@@ -14,11 +14,11 @@ import {
   PageSection,
 } from "@/components/layout/page-shell";
 import { RoutineCalendar } from "@/components/routines/routine-calendar";
-import { RoutineWeek } from "@/components/routines/routine-week";
 import {
   RoutineHistory,
   runStatusOf,
 } from "@/components/routines/routine-history";
+import { RoutineWeek } from "@/components/routines/routine-week";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,6 +55,7 @@ import {
   routineRunsQueryOptions,
   routinesQueryOptions,
 } from "@/lib/routines/queries";
+import { routineScheduleText } from "@/lib/routines/schedule-view";
 import { readRememberedView, rememberView } from "@/lib/routines/week-view";
 import { cn } from "@/lib/utils";
 import { queryClient } from "@/query-client";
@@ -345,7 +346,7 @@ export function RoutinesList({
                   {/* Paused reads at a glance: the content dims, and a chip below says the word. */}
                   <ItemContent className={routine.enabled ? "" : "opacity-60"}>
                     <ItemTitle>
-                      {routine.schedule}
+                      {routineScheduleText(routine, t, language)}
                       <span className="font-normal text-muted-foreground text-xs">
                         {routine.timezone}
                       </span>
@@ -361,7 +362,7 @@ export function RoutinesList({
                      */}
                     <Switch
                       aria-label={t("routines.enableAria", {
-                        schedule: routine.schedule,
+                        schedule: routineScheduleText(routine, t, language),
                       })}
                       checked={routine.enabled}
                       disabled={
@@ -440,7 +441,7 @@ export function RoutinesList({
                        */}
                       <Button
                         aria-label={t("routines.runNowAria", {
-                          schedule: routine.schedule,
+                          schedule: routineScheduleText(routine, t, language),
                         })}
                         disabled={
                           !routine.enabled ||
@@ -466,7 +467,7 @@ export function RoutinesList({
                       <Button
                         aria-expanded={historyId === routine.id}
                         aria-label={t("routines.historyAria", {
-                          schedule: routine.schedule,
+                          schedule: routineScheduleText(routine, t, language),
                         })}
                         onClick={() =>
                           setHistoryId(
@@ -482,7 +483,7 @@ export function RoutinesList({
                       </Button>
                       <Button
                         aria-label={t("routines.deleteAria", {
-                          schedule: routine.schedule,
+                          schedule: routineScheduleText(routine, t, language),
                         })}
                         onClick={() => {
                           deleteRoutine.reset();
@@ -527,7 +528,9 @@ export function RoutinesList({
           <DialogHeader>
             <DialogTitle>
               {t("routines.deleteTitle", {
-                schedule: confirming?.schedule ?? "",
+                schedule: confirming
+                  ? routineScheduleText(confirming, t, language)
+                  : "",
               })}
             </DialogTitle>
             <DialogDescription>

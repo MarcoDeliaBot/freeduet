@@ -764,9 +764,15 @@ describe("a run that really ends without a terminal event", () => {
 
     const restarted = boot();
     try {
-      expect(
-        await restarted.runner.sweepInterruptedRuns(),
-      ).toBeGreaterThanOrEqual(1);
+      // D387: the sweep selects `for update skip locked`, so a row the dead process's runner is writing at that instant (its
+      // flush or its lock renewal, still alive here because it is the same process) is skipped, not waited for: one call can
+      // find 0 on a slow machine. A real restart sweeps once with no live runner; here the sweep is repeated until it finds the row.
+      let swept = 0;
+      for (let attempt = 0; swept === 0 && attempt < 100; attempt++) {
+        swept = await restarted.runner.sweepInterruptedRuns();
+        if (swept === 0) await Bun.sleep(20);
+      }
+      expect(swept).toBeGreaterThanOrEqual(1);
       const stored = await storedEventsOf(threadId);
       expect(stored.rows.map((row) => row.status)).toEqual(["interrupted"]);
       expect(

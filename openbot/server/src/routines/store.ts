@@ -130,6 +130,11 @@ export type RoutineSummary = {
    * and the sweep both derive from the expression itself.
    */
   schedule: string;
+  /**
+   * The five-field expression the schedule was described from (D387). The app reads it only to say the common shapes in the
+   * person's own language; `schedule` stays the text for every other shape. It is the person's own routine, not a secret.
+   */
+  cron: string;
   timezone: string;
   enabled: boolean;
   nextRunAt: Date;
@@ -869,6 +874,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           agentId: routine.agentId,
           instruction: routine.instruction,
           schedule: describeCron(routine.cron),
+          cron: routine.cron,
           timezone: routine.timezone,
           enabled: routine.enabled,
           nextRunAt: routine.nextRunAt,

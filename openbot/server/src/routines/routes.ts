@@ -253,6 +253,8 @@ type RoutineDto = {
   /** Which Bot carries it out, so a Bot's own screen can show only its routines. */
   agentId: string;
   schedule: string;
+  /** The expression `schedule` was described from, so the app can say a common shape in its own language (D387). */
+  cron: string;
   timezone: string;
   instruction: string;
   channel: { id: string; name: string | null; gone: boolean };
@@ -286,6 +288,7 @@ function routineDto(routine: RoutineSummary): RoutineDto {
     id: routine.id,
     agentId: routine.agentId,
     schedule: routine.schedule,
+    cron: routine.cron,
     timezone: routine.timezone,
     instruction: routine.instruction,
     channel: {
