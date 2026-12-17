@@ -403,3 +403,71 @@ describe("which message pass one reads", () => {
     expect(latestUserText([])).toBe("");
   });
 });
+
+describe("a tool the message names (D389)", () => {
+  const mail = [
+    ...manyTools,
+    tool("google-workspace/gmail_search_messages"),
+    tool("google-workspace/gmail_read_message"),
+    tool("google-workspace/calendar_list_events"),
+  ];
+  const mailSkills = [
+    {
+      slug: "morning-brief",
+      title: "Morning brief",
+      summary: "Mail and calendar.",
+      tools: [
+        "google-workspace/gmail_search_messages",
+        "google-workspace/calendar_list_events",
+      ],
+    },
+    {
+      slug: "reply",
+      title: "Reply",
+      summary: "Answer a mail.",
+      tools: ["google-workspace/gmail_read_message"],
+    },
+  ];
+  const run = (text: string, granted = mail) =>
+    selectTools({
+      tools: granted,
+      skills: mailSkills,
+      text,
+      choose: answering(["morning-brief"]),
+    });
+
+  test("the morning-brief case: the read tool the routine names is offered", async () => {
+    const result = await run(
+      "Call gmail_search_messages, then gmail_read_message on the email.",
+    );
+    expect(result.reason).toBe("selected");
+    const refs = result.offered.map((t) => t.ref);
+    expect(refs).toContain("google-workspace/gmail_read_message");
+    expect(refs).toContain("google-workspace/gmail_search_messages");
+  });
+
+  test("an unnamed tool outside the chosen skills is still dropped", async () => {
+    const result = await run("Check my mail and calendar.");
+    expect(result.offered.map((t) => t.ref)).not.toContain(
+      "google-workspace/gmail_read_message",
+    );
+  });
+
+  test("a name that is not granted offers nothing new", async () => {
+    const result = await run("Use gmail_read_message now.", [
+      ...manyTools,
+      tool("google-workspace/gmail_search_messages"),
+      tool("google-workspace/calendar_list_events"),
+    ]);
+    expect(result.offered.map((t) => t.ref)).not.toContain(
+      "google-workspace/gmail_read_message",
+    );
+  });
+
+  test("a longer name does not count as naming the tool", async () => {
+    const result = await run("Use gmail_read_message_v2 now.");
+    expect(result.offered.map((t) => t.ref)).not.toContain(
+      "google-workspace/gmail_read_message",
+    );
+  });
+});

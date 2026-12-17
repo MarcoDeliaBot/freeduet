@@ -6437,3 +6437,17 @@ Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAu
 Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
 
 Upstream OpenBot v1.2.24 (read by the coordinator from the release tags): between v1.2.23 and v1.2.24 no better-auth version and no dependency security fix changed; the manifests only move `@ag-ui/mastra` 2.1.0 to 2.1.1 and add `phoenix`, so nothing else is ported here. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
+
+## 324. A tool the message names is always offered (D389)
+
+Built 17 December 2026. **Built; not run live.**
+
+Evidence (the maintainer's database, read only). The routine "Competitor digest" (Iris, every day 07:45 Europe/Rome) tells Iris to call `gmail_search_messages`, then `gmail_read_message`. On 17 December at 06:45 UTC Iris found the mail and the CLI answered "No such tool available" for the read tool; the routine ended blocked. Audit rows `mcp.tools_discovered` for `freeduet`: 16 December 06:45 UTC reason `unavailable`, granted 28, offered 28 (worked); 17 December 06:45 UTC reason `selected`, granted 28, offered 27, skills ["morning-brief"] (failed). Before 16 December almost every row was `unavailable`.
+
+Cause. D385 (#931) made the selection call run on the Claude plan first, so it now succeeds and narrows. The skill `morning-brief` (`examples/freeduet/skills.yaml`) declares `gmail_search_messages` and `calendar_list_events` and not `gmail_read_message`; other skills (`reply`, `first-day` family) declare `gmail_read_message`. In `selectTools` a tool that some skill declares is offered only if a chosen skill declares it, so the read tool was the one dropped (28 to 27), although the message names it.
+
+Fix. `selectTools` (`server/src/plugins/selection.ts`) also offers a granted tool whose exact name is in the message (whole word; for a routine the message is its prompt). The grant is still the only permission: only a name already granted can be offered. Every error still offers the whole catalogue. Not built: (b) pairing tools (read with search) in the narrowing; (a) covers the named case, and a skill's own list is the place to say that a skill needs a tool. `morning-brief`'s list was left as it is: it describes what the server brief reads, and the run did not use that skill's tool.
+
+Tests (`server/tests/plugin-selection.test.ts`): the morning-brief case, an unnamed tool still dropped, a name not granted offers nothing, `gmail_read_message_v2` does not name `gmail_read_message`.
+
+Recommendation, not built. A routine could skip narrowing: its prompt is fixed by the person and runs unattended, so a drop ends the run, while narrowing buys only accuracy. Rule (a) covers tools the prompt names; a routine that says "find the mail and answer it" without names could still lose a tool. Decision for the maintainer: skip narrowing for routine runs (costs a larger tool list per routine run; saves one model call).
