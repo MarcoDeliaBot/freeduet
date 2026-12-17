@@ -4812,5 +4812,82 @@ export const it: Catalog<typeof EN> = {
     "GitHub non ha risposto come previsto. Riprova più tardi.",
   "updates.reason.bad_answer":
     "La risposta di GitHub non indica una versione che FreeDuet conosce. Non è cambiato nulla.",
+  // D387-setup-start
+  "setup.s.notChecked": "Configurato, non ancora verificato.",
+  "setup.s.adminSets": "Lo configura il tuo amministratore.",
+  "setup.s.intelReady":
+    "Conserva le tue conversazioni e ciò che {product} ricorda.",
+  "setup.s.off": "Disattivato.",
+  "setup.s.intelOff":
+    "{product} conserva le tue conversazioni e ciò che ricorda sul proprio server.",
+  "setup.s.intelUnreachable":
+    "{product} non ha raggiunto Intelligence, quindi conversazioni e memoria potrebbero non funzionare.",
+  "setup.s.intelRetry":
+    "Riprova tra un attimo oppure controlla il suo indirizzo e la sua chiave.",
+  "setup.s.modelReady": "Permette a {product} di risponderti.",
+  "setup.s.modelNoKey":
+    "Senza una chiave del modello, {product} non può rispondere.",
+  "setup.s.modelRefusedKey":
+    "{provider} ha rifiutato la chiave del modello, quindi {product} non può rispondere.",
+  "setup.s.modelRefusedModel":
+    "La chiave del modello non può usare {model}, quindi {product} non può rispondere.",
+  "setup.s.keySet": "Chiave impostata.",
+  "setup.s.customEndpoint":
+    "Usa un indirizzo personalizzato, che {product} non può verificare.",
+  "setup.s.keySetNotChecked": "Chiave impostata, non ancora verificata.",
+  "setup.s.checkToAsk": "Controlla di nuovo per chiederlo a {provider}.",
+  "setup.s.googleReady":
+    "Le persone possono collegare Gmail e Google Calendar.",
+  "setup.s.googleGap":
+    "Senza questo, nessuno può collegare Gmail o Google Calendar.",
+  "setup.s.gmailReady":
+    "{product} può leggere la tua posta e il tuo calendario.",
+  "setup.s.gmailReconnect": "Il tuo collegamento va rifatto.",
+  "setup.s.gmailUntil":
+    "Fino ad allora non può leggere la tua posta o il tuo calendario.",
+  "setup.s.gmailWithout":
+    "Senza questo, {product} non può leggere la tua posta o il tuo calendario.",
+  "setup.s.googleFirstAdmin": "Configura prima le app Google.",
+  "setup.s.googleFirstMember":
+    "Prima il tuo amministratore deve configurare Google.",
+  "setup.s.gmailNotGranted":
+    "A {product} non sono ancora stati dati Gmail e Calendar.",
+  "setup.s.adminHasToGive": "Deve darglieli il tuo amministratore.",
+  "setup.s.sharedNeedsAdmin":
+    "Il suo account condiviso richiede un amministratore.",
+  "setup.s.adminHasToSet": "Deve configurarlo il tuo amministratore.",
+  "setup.s.compBrowserOnlyReady":
+    "I membri hanno computer solo con browser: possono navigare sul web e lavorare con i file, senza una shell su questo PC.",
+  "setup.s.compReady": "I bot possono navigare sul web e lavorare con i file.",
+  "setup.s.compStarts":
+    "Il computer di ogni bot parte la prima volta che serve.",
+  "setup.s.compNone":
+    "Questa versione di FreeDuet non ha ancora un computer per il team, quindi i membri non possono navigare sul web né lavorare con i file.",
+  "setup.s.compGap":
+    "Senza questo, i bot non possono navigare sul web né lavorare con i file.",
+  "setup.s.compBrowserOnly":
+    "I membri hanno computer solo con browser, senza una shell su questo PC.",
+  "setup.s.compNoAnswer":
+    "Configurato, ma il servizio del computer non ha risposto.",
+  "setup.s.compCauses":
+    "Potrebbe non essere in esecuzione, la rete tra i container potrebbe non funzionare, oppure il suo indirizzo o il suo token potrebbero essere sbagliati.",
+  "setup.s.appsReady":
+    "Le persone possono collegare app oltre a Gmail e Calendar.",
+  "setup.s.appsGap":
+    "Senza questo, le persone possono collegare solo le app aggiunte da un amministratore.",
+  "setup.s.chatReady":
+    "Le persone possono parlare con {product} in Slack e Microsoft Teams.",
+  "setup.s.chatGap":
+    "Senza questo, le persone possono parlare con {product} solo qui.",
+  "setup.title.model": "Modello IA",
+  "setup.title.google": "App Google",
+  "setup.title.gmail": "Il tuo Gmail e Calendar",
+  "setup.title.computer": "Computer dei bot",
+  "setup.title.apps": "Altre app",
+  "setup.title.chat": "Slack e Teams",
+  "setup.label.google": "Gmail e Google Calendar",
+  "setup.label.credentials": "Credenziali",
+  "setup.label.gmailTools": "Gli strumenti Gmail e Calendar di {product}",
+  // D387-setup-end
   // D286-engines-end
 };

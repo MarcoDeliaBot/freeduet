@@ -11,7 +11,6 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { FreeDuetEngines } from "@/freeduet/engines-section";
-import { heldEngines } from "@/freeduet/engines-usage-charts";
 import {
   dayLabel,
   metricText,
@@ -23,6 +22,7 @@ import {
   type TokenUsage,
   usageView,
 } from "@/freeduet/engines-tokens-text";
+import { heldEngines } from "@/freeduet/engines-usage-charts";
 import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import { createTranslator } from "@/freeduet/i18n/translate";
 import { settleReactWork } from "./settle-react-work";

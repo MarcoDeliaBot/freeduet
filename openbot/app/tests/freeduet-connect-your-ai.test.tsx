@@ -449,7 +449,9 @@ describe("Claude: today's way, with its real clicks", () => {
     expect(chosen.textContent).not.toContain("no code to paste");
     await userEvent.click(within(chosen).getByTestId("connect-claude-check"));
     await waitFor(() =>
-      expect(chosen.textContent).toContain(englishT("connect.claude.connected")),
+      expect(chosen.textContent).toContain(
+        englishT("connect.claude.connected"),
+      ),
     );
     // D387: the settings page holds no message, so it never says to send one again.
     expect(chosen.textContent).not.toContain(

@@ -1184,12 +1184,13 @@ describe("the Bot computer row", () => {
     expect(computer.detail).not.toContain("Without it");
   });
 
-  test("configured and failing names the address and token to check", () => {
+  test("D387: configured and failing says the service did not answer and lists causes, blaming none", () => {
     const computer = computerOf("needs_setup");
     expect(computer.status).toBe("needs_setup");
     expect(computer.detail).toBe(
-      "Set up, but the computer service didn't answer. Check its address and token.",
+      "Set up, but the computer service didn't answer. It may not be running, the network between the containers may be down, or its address or token may be wrong.",
     );
+    expect(computer.detail).not.toContain("Check its address and token");
     expect(computer.fix).toMatchObject({
       kind: "env",
       names: ["AGENT_COMPUTER_URL", "COMPUTER_TOKEN"],

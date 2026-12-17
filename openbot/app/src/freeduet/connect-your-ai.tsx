@@ -434,7 +434,12 @@ function FreeFlow({
             testOnSave
           />
           {CLOUD_NOTES.map((id) => (
-            <p className="fdc-note" data-testid="connect-cloud-note" key={id} role="note">
+            <p
+              className="fdc-note"
+              data-testid="connect-cloud-note"
+              key={id}
+              role="note"
+            >
               {t(id)}
             </p>
           ))}
