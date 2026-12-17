@@ -6392,3 +6392,15 @@ Speed trade-off and bound: Starting the CLI for each call may make a title slowe
 Tests: `tests/test_server_calls_plan_first.py`, 15 tests (9 fail on `origin/main`, the 6 others guard what did not change). Older tests that pinned the free-first order were updated: in `test_server_calls.py` the purpose table (light cases now answered by `claude-code`), the fall-back test, the message shape and the free-engine payload tests (Claude is made to fail first); in `test_server_calls_hold.py` the Claude fake fails by default and four tests attempt calls that can end with no answer.
 
 Not run live: a real Claude Code with `--model haiku --effort low` (the flag words are those `claude --help` listed for D139); the time a title takes on the plan against a free helper; how often 8 s is hit. No prompt or tool text changed, so no team evals. Decision left to the maintainer: the 8 s bound (shorter, such as 5 s, leaves the free helper more of the server's 10 s; recommended only if titles feel slow).
+
+## 321. The members use the Claude plan sign-in (D386)
+
+**What.** Phase 3b of "Connect your AI" ([design/connect-your-ai.md](design/connect-your-ai.md), section 12). The sign-in that D383 stores encrypted is read in memory for one run and put in the environment of the `claude-code` adapter's child as `CLAUDE_CODE_OAUTH_TOKEN` (`claude_cli.with_plan_sign_in`, called from `claude_engine.py`) and of the server's small calls (`claude_cli.run_text`, D385, which also talk to Anthropic's own address, so they follow "logins first"). Without a stored sign-in nothing changes.
+
+**Safety.** The only source is `connection_store.token_for_run`; this service's own variable is still stripped by `child_env` and refused. A compatible engine starts its own environment and never calls the function; the function also refuses any environment that names an `ANTHROPIC_*` variable. The `mcp.json` block sets the name to an empty value for the bridge, and `freeduet.bridge` drops it at start. A string shaped like a plan token is taken out of stderr lines and failure texts. The probe does not pass the token to `claude auth status`; it says signed in when a usable sign-in is stored. The CLI's own login folders are not opened.
+
+**Expiry and refusal.** An expired sign-in, or a run that the CLI refused with the sign-in failure, leaves an empty marker file beside the sign-in: `status` says "not connected", the next runs use the CLI's own login, and a new `write` or `remove` clears the marker. No loop.
+
+**Server.** `claude-sign-in.ts` also listens on `[::1]`, same port, same one-shot state and pages, closed together; if that cannot be bound it keeps 127.0.0.1 alone.
+
+**Limits.** The run that the CLI refused is not repeated on the CLI's own login: the next one is (the router already moves to the next engine). Not run live: no real CLI was started with the token, so it is not known that `claude -p` takes a token from this flow in that variable. Pins changed: `test_command.py` (the bridge's `mcp.json` env now has the blank name).
