@@ -139,7 +139,7 @@ async def _main() -> None:
 
 
 def main() -> None:
-    # D386. The member's CLI may run on the person's stored plan sign-in; the bridge, a child of the CLI, never holds it.
+    # D386. The member's CLI may run on the person's stored plan sign-in; the bridge is a child of the CLI, so it starts with the token in its initial environment; this code never reads it and removes it here. The start-up copy in /proc stays readable by the same OS user only; the bridge runs no member code and starts nothing.
     # Same rule as agent-claude-sdk's `_refuse_plan_token`, here without a word on stdout (stdout is the protocol's).
     os.environ.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
     asyncio.run(_main())

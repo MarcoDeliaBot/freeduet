@@ -53,6 +53,7 @@ follow-up, recorded as followup-<n>.json, so the plans of ordinary runs keep the
 plan it answers a line that is no report, and the guard adds nothing.
 """
 
+import hashlib
 import json
 import os
 import select
@@ -73,6 +74,11 @@ def out(event: dict) -> None:
     sys.stdout.flush()
 
 
+def digest(value: str | None) -> str | None:
+    """D386: a record never holds a token's value, only its SHA-256 hex digest (None when unset, "" for an empty value)."""
+    return None if value is None else hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
 def value_after(args: list[str], flag: str) -> str | None:
     return args[args.index(flag) + 1] if flag in args else None
 
@@ -80,7 +86,7 @@ def value_after(args: list[str], flag: str) -> str | None:
 class McpClient:
     def __init__(self, server: dict):
         env = {**os.environ, **server.get("env", {})}
-        self.token_given = env.get("CLAUDE_CODE_OAUTH_TOKEN")  # D386: what the server we start inherits from us
+        self.token_given = digest(env.get("CLAUDE_CODE_OAUTH_TOKEN"))  # D386: a digest of what the server we start inherits from us
         self.proc = subprocess.Popen(
             [server["command"], *server.get("args", [])],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env,
@@ -214,7 +220,7 @@ def probe_call(args: list[str]) -> int | None:
         json.dump({
             "command": which, "argv": args, "pid": os.getpid(), "cwd": os.getcwd(), "cwd_entries": sorted(os.listdir(".")),
             "env": sorted(os.environ), "stdin": arrived,
-            "plan_token": os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),
+            "plan_token": digest(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),
         }, record, indent=1)
     plan_file = DIR / "probe.json"
     plan = (json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else {}).get(which, {})
@@ -265,7 +271,7 @@ def main(args: list[str]) -> int:
     config = json.loads(Path(config_path).read_text(encoding="utf-8")) if config_path else {}
     record = {
         "argv": args, "pid": os.getpid(), "env": sorted(os.environ), "cwd": os.getcwd(),
-        "plan_token": os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"),  # D386: a test's own canary, in a temporary folder
+        "plan_token": digest(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")),  # D386: a SHA-256 digest, never the value
         "cwd_entries": sorted(os.listdir(".")), "prompt": prompt, "mcp_config": config,
     }
     if pictures is not None:

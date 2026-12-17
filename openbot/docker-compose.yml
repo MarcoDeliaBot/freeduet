@@ -456,7 +456,7 @@ services:
       CLAUDE_CONFIG_DIR: /home/freeduet/.claude
       # FreeDuet: never passed here, on purpose.
       # - CLAUDE_CODE_OAUTH_TOKEN: not taken from this environment. The sign-in the person made on the
-      #   Connect page is read from agent-freeduet's encrypted store and put in the member's CLI alone
+      #   Connect page is read from agent-freeduet's encrypted store and put in the member's CLI process (the bridge it starts inherits it at start and removes it; see docs/PROVIDERS.md)
       #   (D386, docs/PROVIDERS.md); otherwise the person signs in to the CLI.
       # - ANTHROPIC_API_KEY and ANTHROPIC_BASE_URL: .env sets them for the server's own calls to this
       #   service. Handed to the CLI they would bill an API key instead of the person's plan, or point

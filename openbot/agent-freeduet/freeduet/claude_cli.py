@@ -196,7 +196,7 @@ def write_mcp_config(directory: Path, port: int, secret: str) -> Path:
                 "command": sys.executable,
                 "args": ["-m", "freeduet.bridge"],
                 "env": {
-                    # D386. If the CLI merges this block into its own environment, the bridge still gets no plan token.
+                    # D386. If the CLI merges this block into its own environment, the bridge's own process environment is cleared of it (the bridge also removes it at start; see mcp_server.main).
                     PLAN_TOKEN_ENV: "",
                     ipc.PORT_ENV: str(port),
                     ipc.SECRET_ENV: secret,
