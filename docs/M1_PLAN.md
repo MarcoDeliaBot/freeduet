@@ -6261,6 +6261,8 @@ above 1e11 is read as milliseconds.
 
 **Built so far.** Parser, memory, route, server reduction, page and 12 catalogs, with tests; not run live. Team evals: none (no prompt changed).
 
+Run live on 16 December 2026: the plan meter read 37% in FreeDuet at 08:37, and the plan's own usage page showed 38% at 12:56 with the same Sunday 07:00 reset, so the unit 0 to 1 is confirmed. The CLI sent a `rate_limit_event` with a seven-day window and no five-hour window in that turn.
+
 ## 311. Three small follow-ups of the live run of 16 December (D376)
 
 **Evidence.** On 16 December 2026 at 07:58, after the install, the person saw three small faults: the per-member order lists on the Engines page ("Ordine dei motori per membro") still read "Prova Claude Code, poi OpenRouter, poi Local models, poi ll…"; Rex's `engines_overview` gave each chain as engine ids (`openrouter-member`, `local-models`, `llamacpp-member`), which he then quoted to the person; and a routine card said "Ogni giorno, ore 9:00" without saying that, with no time zone given, the server makes the routine in UTC (`input.timezone ?? "UTC"` in `routines/store.ts`), which is 10:00 for a person in Italy. The several-channels refusal of D373 names channels without ids, so the model had nothing to pass back as the person's answer.
@@ -6274,6 +6276,8 @@ above 1e11 is read as milliseconds.
 **Built so far.** The two app files, `engines-overview-tool.ts`, `approval-view.ts` (the routine rows), the twelve catalogs, `routines/store.ts`, `builtin-routines.ts` (description only). Tests: a member order list in Italian reads "Modelli locali" and "llama.cpp server" (`freeduet-engines-members-list.test.tsx`); `engines_overview` chain entries are card titles and no key or address appears (`freeduet-engines-overview-tool.test.ts`); the routine card with no time zone, with one, and for an update (`app-i18n-english-leftovers-2.test.ts`); a unique name, an ambiguous name, a name of a channel the Bot is not in or of another person's, and the "(made ...)" label (`routines-store.integration.test.ts`). Each new test fails on the code before the change.
 
 **Not verified.** Not run live. The tool description and the engines tool's output are text a model reads: run the team eval cases `rex-5` and a "which engines does Basil use" question for Rex, and an Iris case where a routine is asked with several channels and the person answers with a channel name. The "(made ...)" label is built from all shared channels, while the refusal shows the first five: a duplicate that only appears beyond the fifth would be shown bare and refused as ambiguous.
+
+Run live on 16 December 2026: the member lists show the cards' names ("Modelli locali"). The routine card without a time zone and the channel-by-name case were not seen live.
 
 ## 312. Ollama on this computer, reached through a bridge on the Docker host (D377)
 
@@ -6297,6 +6301,8 @@ above 1e11 is read as milliseconds.
 
 **Not verified.** Not run on a real Docker host: the `docker0` lookup, `network_mode: host` from compose, and the whole path from a container to a real Ollama. On Docker Desktop (macOS, Windows) the Linux VM has its own `docker0`: the bridge may listen there, harmlessly, because `host.docker.internal` already reaches the host and the fallback is tried only after that fails. The maintainer's hand-made relay on 198.19.255.1:11435 makes the bridge idle (port taken); the card's address keeps working as it does.
 
+Run live on 16 December 2026, installed at 09:40: the bridge container started and idled, as designed, because the maintainer's own relay holds port 11435. The Connect page found Ollama through the bridge address (not pressed). Follow-up: the found state still shows the free-cloud notes.
+
 ## 313. The installer says why a download failed (D378)
 
 **What.** When `install.sh` cannot download Bun, the message names the real cause and one next step, instead of the generic "Check the internet connection". `fetch_bun` keeps curl's exit code and its last stderr line (with any `user:password` in a URL removed, at most 200 characters) and shows that line under the message. `download_cause` maps the code: 5 or 97 a proxy (it names `https_proxy` / `HTTPS_PROXY`, never the value), 6 a name not found, 7 a refused or unreachable connection, 28 a timeout, 35/51/58/60/77/83 a certificate that cannot be verified (ca-certificates, or the certificate of an inspecting proxy), 22 the HTTP status (403 with a hint that a proxy often blocks GitHub), 23 the temporary folder, 18/52/56 a broken connection, anything else the code itself. The last line stays "Nothing was installed from this download."
@@ -6307,6 +6313,8 @@ above 1e11 is read as milliseconds.
 
 **Not verified.** Not run live: no real proxy, no DNS failure, no certificate failure on a machine. The cause table was checked with a driver that runs the real `download_cause` and `fetch_bun` against a fake curl, outside the test harness. In the sandbox that ran the change, the whole install test file fails on the unchanged main as well (24 of 135), because a `rm` guard on the PATH makes the test's cleanup exit 127; the new tests are therefore not seen passing there. `shellcheck` was not installed here. `bash -n` passes.
 
+Run live on 16 December 2026: merged; the installer change was not exercised on a machine.
+
 ## 314. Check for updates, only when the person asks (D379)
 
 **What.** The Configuration page has a Version section. **Check for updates** asks GitHub for the newest release, once per press, and keeps that answer for 60 seconds. It shows either "You have the newest version (vX)" or "A newer version is out: vY (you have vX)", with `bash scripts/update.sh` to copy. Nothing is checked at start-up or on a timer, and nothing is updated. `POST /api/freeduet/updates/check` is for administrators only (`openbot/server/src/freeduet/updates-routes.ts`). The root `scripts/update.sh` runs `openbot/scripts/update.sh`, as `start.sh` and `stop.sh` do.
@@ -6316,6 +6324,8 @@ above 1e11 is read as milliseconds.
 **Tests.** `openbot/server/tests/freeduet-updates-check.test.ts`: 17 tests (administrators only, the newer, same and ahead answers, the three failures, the 60-second kept answer, fixed git arguments). `openbot/app/tests/freeduet-update-check.test.tsx`: 6 tests. Before: both files fail to load without the new modules (server 0 pass and 1 error; app 0 pass and 1 error). After: 17 and 6 pass. The remote ledger refuses the route for a phone session. `openbot/server/tests/remote-limits-ledger.test.ts` had 2 failing tests before the route was listed and 0 after; the sharded server suite passes (11,484 pass, 0 fail, 24 skip, 13 shards).
 
 **Not verified.** Not run live: no real GitHub answer on an installation, and no Docker image, with or without its `.git` (there the version comes from `FREEDUET_VERSION`). The texts in the ten languages other than English and Italian are plain translations, not read by a native speaker.
+
+Run live on 16 December 2026, installed at 10:48: Check for updates on the maintainer's installation answered that v0.2.4 is the newest version, with one call to GitHub, made only on the press.
 
 ## 315. The first message waits for Claude, and the words point to Connect your AI (D380)
 
@@ -6330,6 +6340,8 @@ above 1e11 is read as milliseconds.
 **Tests.** `openbot/app/tests/first-day-claude.test.tsx`: 6 tests. The first three (signed out sends nothing and shows the card; Check again sends once and a later open sends nothing more; a failed send does not spend the claim and Send my message again sends it once more) fail before the first change (the hook returned nothing) and pass after. The two added for the chain rule (a free engine in the chain with Claude signed out sends and shows no card; an unreadable chain sends and shows no card) fail on the previous code (2 fail, 3 pass) and pass after (5 pass). A unit test of `chainIsClaudeOnly` passes. `openbot/scripts/start-restart-guard.test.ts`: one new test for the signed-out line; before, 1 fail on the old script; after, it passes, and the file has 146 pass. The first-day and morning-brief tests answer the check as signed in. The full app suite: 3794 pass, 0 fail, 3796 tests in 423 files. `scripts/install.test.ts`: 111 pass and 24 fail, the same numbers on origin/main in this sandbox, so they are not from this change.
 
 **Not verified.** No live run: no real `claude` binary, no container, no browser on a first day. The ten catalogs other than English and Italian are plain translations, not read by a native speaker. The clean-start check still looks for "Claude Code is not signed in yet", which the new line keeps; it was not run.
+
+Run live on 16 December 2026, installed at 11:24: Iris's main thread loaded with its history and no Claude card, because Claude was signed in. The first-day hold itself was not run (it needs a fresh install with Claude signed out).
 
 ## 316. Where the plan sign-in is kept and who can decrypt it (D381)
 
@@ -6353,6 +6365,8 @@ Where the design did not match the code: (1) the server process is started with 
 
 Not verified: the Docker image build with `cryptography` (not run here; the package has a prebuilt wheel for Python 3.12 on Linux), the PowerShell tests (`pwsh` is not installed here), Windows file locking (`msvcrt`) and modes, and everything live.
 
+Run live on 16 December 2026, installed at 12:46: the agent image was rebuilt with cryptography 50.0.1; the key was written once to `.env` and is present in agent-freeduet only. GET `/api/freeduet/connections/claude` answered `connected: false`, and `/connections/openai` answered unknown_provider. CodeQL's four path alerts cleared after the fix.
+
 ## 318. Phase 3a: the Claude plan sign-in flow, stored, not yet used (D383)
 
 Built 16 December 2026, from `docs/design/connect-your-ai.md` sections 4 to 7, 9 and 12. **Built, not run live.**
@@ -6364,6 +6378,8 @@ What was built: three routes (`start`, `finish`, `cancel`) under `/api/freeduet/
 Where it differs from upstream or the design: (1) the listener is IPv4 loopback only, as asked (upstream also binds `[::1]`); the redirect still names `localhost`, as Claude's client registered it. (2) The wait is 15 minutes (upstream 10). (3) A pasted code must carry its `state` (upstream accepts a bare code). (4) The token must start `sk-ant-oat01` (upstream `sk-ant-oat`). (5) The `state` is in the authorize URL by necessity, so "in no route answer" holds for every answer except the two URLs of `start`; the verifier, code and token are in none. (6) A tunnel with a live `computer` pairing is allowed, as for the D382 routes (D106); a tunnel without one, a phone, a remote session and a non-administrator are refused. (7) `start` asks the store for its status first, so a person is not sent to Claude when the store is not set up.
 
 Not verified: any flow against Claude itself; a browser that resolves `localhost` to `::1` first; the listener in a container install (the browser cannot reach it, the manual path is the way and the port is a phase 3b matter).
+
+Run live on 16 December 2026, installed at 13:37, through the tunnel with a computer pairing: status, cancel and finish answered as expected with nothing pending; start gave a manual address with the same state and challenge. The listener stayed on 127.0.0.1 on a random port, refused a wrong state with the fixed page, and closed on cancel. The real consent on Claude's page was not run.
 
 ## 319. A continued turn does not repeat what is already on screen (D384)
 
@@ -6379,6 +6395,8 @@ Tests: `tests/test_continuation_repeat.py`, 10 tests (a whole repeat, other spac
 
 Not verified: any live engine that repeats; the delay a person sees while the start of a continuation is held (bounded by the earlier text, a few hundred characters at most for an ordinary answer, but not measured live).
 
+Run live on 16 December 2026, installed at 14:35: not run live, because a continuation needs an engine to fail after text was said. The coordinator asked for three fixes before the merge.
+
 ## 320. The small model jobs run on the Claude plan first (D385)
 
 Built 16 December 2026. **Built, not run live.**
@@ -6393,6 +6411,7 @@ Tests: `tests/test_server_calls_plan_first.py`, 15 tests (9 fail on `origin/main
 
 Not run live: a real Claude Code with `--model haiku --effort low` (the flag words are those `claude --help` listed for D139); the time a title takes on the plan against a free helper; how often 8 s is hit. No prompt or tool text changed, so no team evals. Decision left to the maintainer: the 8 s bound (shorter, such as 5 s, leaves the free helper more of the server's 10 s; recommended only if titles feel slow).
 
+<<<<<<< HEAD
 ## 323. Better Auth 1.7.30 in server, app and mobile (D388)
 
 Built 17 December 2026. **Built; sign-in not run live.**
@@ -6404,3 +6423,6 @@ Used by us: `better-auth`, `better-auth/api`, `better-auth/plugins` (`genericOAu
 Migration: none. A diff of `@better-auth/core` `db/get-tables` and `db/schema/*`, and of the sso and scim plugins, between 1.7.7 and 1.7.30 shows no table, column or index change.
 
 Not read: the upstream OpenBot v1.2.24 diff (GitHub access to that repository was refused in this session), so its other dependency fixes were not ported. `bun audit` still lists other packages (undici, vite, ws, zod 3.x and more) for a later pull request.
+=======
+Run live on 16 December 2026, installed at 15:49: the running agent reads haiku at low effort with an 8.0 s bound, and one light call through the Claude plan answered in 2.3 s on the maintainer's computer. No light call by the server was seen in the agent log in the first minutes after the restart.
+>>>>>>> origin/main
