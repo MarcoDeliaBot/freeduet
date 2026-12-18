@@ -27,3 +27,14 @@ Moved out of `CLAUDE.md`. Read it before updating or restarting the stack on the
 - Before an update, check the person's engines file against the incoming code first: `git archive origin/main openbot/agent-freeduet/freeduet`
   and `load_engines` in the agent image. Stop when it is refused (30 November 2026: a stricter engine check took the stack down for 8
   minutes; since D278 the free-model guards lock an entry instead of refusing the file, but every other problem still does).
+- WSL is limited to 48 GB of memory since 18 December 2026 (`memory=48GB` under `[wsl2]` in the maintainer's `.wslconfig`, the old file kept
+  beside it with a dated name). The night before, Windows ran out of memory while WSL held about 53 GB and other local AI work on the same PC
+  held about 43 GB: Windows restarted WSL at 03:55, the stack came back by itself, and the nightly eval stopped at case 151 of 199. WSL keeps its
+  page cache, and `autoMemoryReclaim` (on by default) acts only when WSL is idle, which it never is while the stack runs. A change to
+  `.wslconfig` needs `wsl --shutdown`: the stack is down about two minutes and the watchdog starts it again. If the limit is not enough, the next
+  step is to move the nightly eval later in the night.
+- A process started with `nohup` inside a `wsl.exe` command dies when that command ends (the Android emulator, 18 December 2026). Start a
+  long-running process with `systemd-run`, as the nightly eval is started, or end the script with `exec sleep infinity`.
+- Two listeners can take `198.19.255.1:11435` at WSL boot: the eval stack's `ollama-bridge` (host network, restarted by Docker) and the
+  maintainer's own relay service. Whichever starts first holds the port; the other stays idle or retries. Both send Ollama its own Host
+  (D390), so either serves members and the eval grader. Check which one answers with `ss -ltnp | grep 11435`.
