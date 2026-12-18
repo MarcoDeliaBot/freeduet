@@ -260,6 +260,12 @@ FreeDuet can read a member's reply aloud through any speech server in the OpenAI
 | [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | Apache-2.0 | No. Referenced in `docs/VOICE.md`; the person runs the image. |
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), the voice model | Apache-2.0 | No. The image downloads it. |
 
+## Loop guard (D392)
+
+Paperclip (github.com/paperclipai/paperclip), MIT, Copyright (c) 2025 Paperclip AI — loop guard logic adapted from server/src/services/native-runtime/repeated-tool-failure-guard.ts
+
+The idea and the two limits (a call refused twice is not run again; six stops end the turn) come from that file. The code in `openbot/agent-freeduet/freeduet/loop_guard.py` is written from scratch in Python for this runtime and shares none of its text. The MIT permission notice above applies.
+
 ## Team prompts
 
 The starter team's prompts, all test cases and the documentation were written from scratch for this project. Pack members adapted from a public library name their source and license in their own description.
