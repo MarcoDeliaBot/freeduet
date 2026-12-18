@@ -395,6 +395,35 @@ describe("a built-in Bot", () => {
     expect(offered).toHaveLength(8);
   });
 
+  test("a routine run is offered every granted tool and the record says so (D391)", async () => {
+    recorded.length = 0;
+    answerWith(["drive-audit"]);
+    const agents = await buildAgents(
+      [builtIn],
+      model,
+      "test-key",
+      undefined,
+      async () => granted,
+      undefined,
+      undefined,
+      undefined,
+      selection(),
+      undefined,
+      undefined,
+      undefined,
+      { kind: "routine", id: "routine-1" },
+    );
+
+    await ask(agents.analyst as never, "read the Drive doc");
+
+    const offered = toolsOfferedToModel();
+    expect(offered).toContain("mcp__slack__tool_0");
+    expect(offered).toHaveLength(granted.length);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]?.reason).toBe("routine");
+    expect(recorded[0]?.offered).toHaveLength(granted.length);
+  });
+
   test("pass one really happened, against the real endpoint", async () => {
     answerWith(["drive-audit"]);
     const agents = await buildAgents(
