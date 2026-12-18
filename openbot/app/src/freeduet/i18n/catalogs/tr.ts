@@ -947,6 +947,13 @@ export const tr: Catalog<typeof EN> = {
     "Henüz sorumluluk yok. “Yeni sorumluluk” ile bir tane ekle.",
   "responsibilities.emptyBot":
     "Bu asistanın henüz sorumluluğu yok. “Yeni sorumluluk” ile bir tane ekle.",
+  "routines.skippedQuiet": "Atlandı: yeni bir şey yok {when}",
+  "routines.status.skippedQuiet": "Atlandı: yeni bir şey yok",
+  "routines.skipWhenQuiet.label": "Yeni bir şey yoksa atla",
+  "routines.skipWhenQuiet.help":
+    "Son çalışmadan beri yeni bir şey olmadıysa zamanlanmış çalışmayı ücretsiz atlar. E-postanı okuyan rutinler için değildir. «Şimdi çalıştır» her zaman çalışır.",
+  "routines.skipWhenQuiet.aria":
+    "{schedule} zamanlanmış rutini yeni bir şey yoksa atla",
   "routines.neverRun": "Henüz çalışmadı",
   "routines.running": "Çalışıyor…",
   "routines.missed": "Kaçırıldı: {when}",
@@ -1291,6 +1298,7 @@ export const tr: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (saat dilimi belirtilmedi)",
   "approvals.view.routine.channel": "Kanal",
   "approvals.view.routine.enabled": "Açık",
+  "approvals.view.routine.skipWhenQuiet": "Yeni bir şey yoksa atla",
   "approvals.view.routine.kind": "Tür",
   "approvals.view.routine.listens": "Dinlediği",
   "approvals.view.routine.field": "Alan",

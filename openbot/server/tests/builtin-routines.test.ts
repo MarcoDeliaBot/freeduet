@@ -44,6 +44,7 @@ const ROUTINE: Routine = {
   enabled: true,
   nextRunAt: new Date("2026-01-05T08:00:00.000Z"),
   lastRunAt: null,
+  skipWhenQuiet: false,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
@@ -59,6 +60,7 @@ const SUMMARY: RoutineSummary = {
   channelId: "channel_1",
   channelName: "Standup",
   channelDeleted: false,
+  skipWhenQuiet: false,
   lastRun: {
     status: "succeeded",
     finishedAt: new Date("2026-01-02T08:00:03.000Z"),
@@ -131,6 +133,78 @@ describe("a list too long for one result", () => {
     expect(result.text.split("\n\n[truncated")[0]).toBe(
       `${probe.text.slice(0, before)}${filler}`,
     );
+  });
+});
+
+describe("skipWhenQuiet (D393)", () => {
+  test("create passes it on only when it is true, and an absent value stays absent", async () => {
+    const calls = recordingTools();
+    await callTool(CONNECTION, "create_routine", {
+      instruction: "Summarise the day.",
+      cron: "30 8 * * *",
+      skipWhenQuiet: true,
+    });
+    await callTool(CONNECTION, "create_routine", {
+      instruction: "Summarise the day.",
+      cron: "30 8 * * *",
+    });
+    await callTool(CONNECTION, "create_routine", {
+      instruction: "Summarise the day.",
+      cron: "30 8 * * *",
+      skipWhenQuiet: "yes",
+    });
+    const inputs = calls.flatMap((call) =>
+      call.method === "create" ? [call.input] : [],
+    );
+    expect(inputs[0]?.skipWhenQuiet).toBe(true);
+    expect("skipWhenQuiet" in (inputs[1] ?? {})).toBe(false);
+    expect("skipWhenQuiet" in (inputs[2] ?? {})).toBe(false);
+  });
+
+  test("update takes it as a real boolean, and as the only change", async () => {
+    const calls = recordingTools();
+    const result = await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      skipWhenQuiet: false,
+    });
+    expect(result.isError).toBe(false);
+    expect(calls.find((call) => call.method === "update")).toMatchObject({
+      patch: { skipWhenQuiet: false },
+    });
+  });
+
+  test("both write tools declare it, and the text says it is for what the person asked", async () => {
+    const tools = await listTools();
+    for (const name of ["create_routine", "update_routine"]) {
+      const tool = tools.find((candidate) => candidate.name === name);
+      const schema = tool?.inputSchema as unknown as {
+        properties: Record<string, { type: string; description: string }>;
+      };
+      const property = schema.properties.skipWhenQuiet;
+      expect(property?.type).toBe("boolean");
+      expect(property?.description).toContain("ONLY when the person asked");
+      expect(property?.description).toContain("mail");
+    }
+  });
+
+  test("an undeclared argument is still refused before anything is written", async () => {
+    const calls = recordingTools();
+    const result = await callTool(CONNECTION, "update_routine", {
+      id: "routine_1",
+      skipWhenQuite: true,
+    });
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  test("list_routines says so for a routine that has it on", async () => {
+    recordingTools({
+      async listFor() {
+        return [{ ...SUMMARY, skipWhenQuiet: true }];
+      },
+    });
+    const result = await callTool(CONNECTION, "list_routines", {});
+    expect(result.text).toContain("skips a scheduled run when nothing is new");
   });
 });
 

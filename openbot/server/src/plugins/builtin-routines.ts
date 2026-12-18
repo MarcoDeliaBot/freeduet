@@ -79,6 +79,18 @@ export function useRoutineTools(tools: RoutineTools | null): void {
  * existed, said so, and appended nothing, successfully. `toolkit/run-turn.ts` now frames the firing
  * turn as a firing; this is the other half, so the sentence is written as work to begin with.
  */
+/**
+ * D393. What `skipWhenQuiet` is, written for the model. Not yet run live: the team evals should show that a
+ * member leaves it off unless the person asked, and keeps it away from routines that read the person's mail.
+ */
+const SKIP_WHEN_QUIET_HELP = [
+  "Set this ONLY when the person asked for it in their own message. True makes a scheduled run be skipped, with no",
+  "model call, when nothing new happened since the last run: no new message in a conversation you share with them,",
+  "no hand-off, no approval card and no responsibility run for you. Never use it for a routine that reads their mail,",
+  "a calendar, a website or any other outside account: the server cannot see those, so every run would look quiet",
+  "and be skipped. Running it by hand is never skipped. The default is off.",
+].join(" ");
+
 const TOOLS: readonly McpTool[] = Object.freeze([
   {
     name: "create_routine",
@@ -133,6 +145,10 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           type: "string",
           description:
             "Where the reply is posted: a channel name (or the exact label you were shown for channels that share a name). Omit it and the routine posts into the conversation you are in now.",
+        },
+        skipWhenQuiet: {
+          type: "boolean",
+          description: SKIP_WHEN_QUIET_HELP,
         },
       },
       required: ["instruction", "cron"],
@@ -194,6 +210,10 @@ const TOOLS: readonly McpTool[] = Object.freeze([
           type: "boolean",
           description:
             "False switches it off without deleting it; true switches it back on.",
+        },
+        skipWhenQuiet: {
+          type: "boolean",
+          description: SKIP_WHEN_QUIET_HELP,
         },
       },
       required: ["id"],
@@ -350,6 +370,9 @@ function inWords(summary: RoutineSummary): string {
       ? `next ${summary.nextRunAt.toISOString()}`
       : "next when switched back on",
     lastRunOf(summary),
+    ...(summary.skipWhenQuiet
+      ? ["skips a scheduled run when nothing is new"]
+      : []),
     // The model needs this to change or delete the routine later, and it cannot derive it.
     `id: ${summary.id}`,
   ];
@@ -470,6 +493,7 @@ export async function callTool(
         // zone nobody chose on a routine that then fires at the wrong hour for ever.
         timezone: stringArg(args, "timezone"),
         channelId: stringArg(args, "channelId"),
+        ...(args.skipWhenQuiet === true ? { skipWhenQuiet: true } : {}),
         ...(connection.threadId ? { threadId: connection.threadId } : {}),
       });
       return await describeWritten(
@@ -508,6 +532,9 @@ export async function callTool(
       const channelId = stringArg(args, "channelId");
       if (channelId !== undefined) patch.channelId = channelId;
       if (typeof args.enabled === "boolean") patch.enabled = args.enabled;
+      if (typeof args.skipWhenQuiet === "boolean") {
+        patch.skipWhenQuiet = args.skipWhenQuiet;
+      }
 
       // An empty patch is not a change, and sending it would answer "changed" having changed
       // nothing — which a model will report to somebody as done.

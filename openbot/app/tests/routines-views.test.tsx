@@ -37,6 +37,12 @@ const SOON = new Date(Date.now() + 60 * 60_000).toISOString();
 const MISSED_TEXT =
   "The server reached this occurrence too late to run it, so no run was started.";
 
+/** The writes the screen made while a test ran, with the body each carried. */
+const puts: { url: string; body: string }[] = [];
+afterEach(() => {
+  puts.length = 0;
+});
+
 const routine = {
   id: "r1",
   agentId: "expenses",
@@ -59,30 +65,47 @@ function serving(
     routinesFail?: boolean;
     runChannelId?: string | null;
     missed?: boolean;
+    /** D393: the last firing was skipped because nothing was new. */
+    quiet?: boolean;
   } = {},
 ) {
   const runChannelId =
     options.runChannelId === undefined ? "c_run" : options.runChannelId;
   const missed = options.missed === true;
+  const quiet = options.quiet === true;
   const sent: string[] = [];
-  global.fetch = (async (input: RequestInfo | URL) => {
+  global.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     sent.push(url);
+    if (init?.method === "PUT") {
+      puts.push({ url, body: String(init.body) });
+      return Response.json({});
+    }
     if (url === "/api/routines") {
       if (options.routinesFail)
         return Response.json({ error: "The server is busy." }, { status: 500 });
       return Response.json({
         routines: [
-          missed
+          quiet
             ? {
                 ...routine,
+                skipWhenQuiet: true,
                 lastRun: {
-                  status: "skipped",
+                  status: "skipped_quiet",
                   at: "2026-11-15T08:00:00.000Z",
-                  missed: true,
+                  missed: false,
                 },
               }
-            : routine,
+            : missed
+              ? {
+                  ...routine,
+                  lastRun: {
+                    status: "skipped",
+                    at: "2026-11-15T08:00:00.000Z",
+                    missed: true,
+                  },
+                }
+              : routine,
         ],
         sweep: { lastSweptAt: new Date().toISOString(), working: true },
       });
@@ -101,7 +124,7 @@ function serving(
             id: "run_1",
             routineId: "r1",
             agentId: "expenses",
-            status: missed ? "skipped" : "succeeded",
+            status: quiet ? "skipped_quiet" : missed ? "skipped" : "succeeded",
             startedAt: "2026-11-15T08:00:00.000Z",
             finishedAt: missed
               ? "2026-11-15T08:00:00.000Z"
@@ -118,7 +141,7 @@ function serving(
         runs: [
           {
             id: "run_1",
-            status: missed ? "skipped" : "succeeded",
+            status: quiet ? "skipped_quiet" : missed ? "skipped" : "succeeded",
             startedAt: "2026-11-15T08:00:00.000Z",
             finishedAt: missed
               ? "2026-11-15T08:00:00.000Z"
@@ -269,4 +292,35 @@ test("the routines list says Missed, not Skipped, when the last firing was misse
   const view = draw(() => <RoutinesList />);
   expect(await view.findByText(/^Missed /)).toBeTruthy();
   expect(view.queryByText(/^Skipped /)).toBeNull();
+});
+
+test("a firing skipped because nothing was new reads that way, in the list and in History (D393)", async () => {
+  serving({ quiet: true });
+  const view = draw(() => <RoutinesList />);
+  expect(await view.findByText(/^Skipped: nothing new /)).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "History" }));
+  expect(await view.findByText("Skipped: nothing new")).toBeTruthy();
+  // Not drawn as a miss, and not as a failure.
+  expect(view.queryByText("Missed")).toBeNull();
+  expect(view.queryByText("Failed")).toBeNull();
+});
+
+test("the routine's card has the switch and its one line of help, off until it is turned on (D393)", async () => {
+  serving();
+  const view = draw(() => <RoutinesList />);
+  await view.findByText("Every weekday at 9:00");
+  expect(view.getByText("Skip when nothing is new")).toBeTruthy();
+  expect(view.getByText(/Not for routines that read your mail/)).toBeTruthy();
+  const toggle = view.getByRole("switch", {
+    name: "Skip the routine scheduled Every weekday at 9:00 when nothing is new",
+  });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(toggle);
+  await settleReactWork();
+  expect(puts).toEqual([
+    {
+      url: "/api/routines/r1/skip-when-quiet",
+      body: JSON.stringify({ skipWhenQuiet: true }),
+    },
+  ]);
 });

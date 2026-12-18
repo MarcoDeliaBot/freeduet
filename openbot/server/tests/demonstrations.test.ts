@@ -282,6 +282,7 @@ test("scheduling creates a routine for the recording's own Bot through the routi
           enabled: true,
           nextRunAt: new Date("2026-09-30T09:00:00Z"),
           lastRunAt: null,
+          skipWhenQuiet: false,
           createdAt: new Date(),
         };
       },

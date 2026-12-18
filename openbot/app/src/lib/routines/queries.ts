@@ -22,6 +22,8 @@ export type RoutineRecord = {
   instruction: string;
   channel: { id: string; name: string | null; gone: boolean };
   enabled: boolean;
+  /** D393: a scheduled run is skipped when nothing new happened since the last one. Optional: an older server omits it. */
+  skipWhenQuiet?: boolean;
   nextRunAt: string;
   /**
    * Null means no run has ever finished. An object with `status: null` means a run is open —
@@ -29,7 +31,7 @@ export type RoutineRecord = {
    * dispatch failures. Neither is a failure; only `status: "failed"` is.
    */
   lastRun: {
-    status: "succeeded" | "failed" | "skipped" | null;
+    status: "succeeded" | "failed" | "skipped" | "skipped_quiet" | null;
     at: string | null;
     /** A firing the server did not run: its status is `skipped` and `at` is when it was due. */
     missed: boolean;
@@ -62,7 +64,13 @@ export const routineKeys = {
 /** One firing of a routine, scheduled or Run now. */
 export type RoutineRunRecord = {
   id: string;
-  status: "running" | "succeeded" | "failed" | "skipped" | "waiting";
+  status:
+    | "running"
+    | "succeeded"
+    | "failed"
+    | "skipped"
+    | "skipped_quiet"
+    | "waiting";
   startedAt: string;
   finishedAt: string | null;
   error: string | null;

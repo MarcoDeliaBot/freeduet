@@ -999,6 +999,13 @@ export const es: Catalog<typeof EN> = {
     "Todavía no hay responsabilidades. Añade una con «Nueva responsabilidad».",
   "responsibilities.emptyBot":
     "Este asistente todavía no tiene responsabilidades. Añade una con «Nueva responsabilidad».",
+  "routines.skippedQuiet": "Omitida: nada nuevo {when}",
+  "routines.status.skippedQuiet": "Omitida: nada nuevo",
+  "routines.skipWhenQuiet.label": "Omitir si no hay nada nuevo",
+  "routines.skipWhenQuiet.help":
+    "Omite una ejecución programada, sin costo, si desde la última no pasó nada nuevo. No sirve para rutinas que leen tu correo. «Ejecutar ahora» siempre se ejecuta.",
+  "routines.skipWhenQuiet.aria":
+    "Omitir la rutina programada {schedule} si no hay nada nuevo",
   "routines.neverRun": "Todavía no se ha ejecutado",
   "routines.running": "En marcha…",
   "routines.missed": "Perdida {when}",
@@ -1363,6 +1370,7 @@ export const es: Catalog<typeof EN> = {
     "UTC (sin zona horaria indicada)",
   "approvals.view.routine.channel": "Canal",
   "approvals.view.routine.enabled": "Activada",
+  "approvals.view.routine.skipWhenQuiet": "Omitir si no hay nada nuevo",
   "approvals.view.routine.kind": "Tipo",
   "approvals.view.routine.listens": "Escucha",
   "approvals.view.routine.field": "Campo",

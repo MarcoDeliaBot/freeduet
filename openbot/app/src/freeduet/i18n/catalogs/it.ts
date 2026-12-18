@@ -968,6 +968,13 @@ export const it: Catalog<typeof EN> = {
     "Non hai ancora responsabilità. Aggiungine una con Nuova responsabilità.",
   "responsibilities.emptyBot":
     "Questo membro non ha ancora responsabilità. Aggiungine una con Nuova responsabilità.",
+  "routines.skippedQuiet": "Saltata: niente di nuovo {when}",
+  "routines.status.skippedQuiet": "Saltata: niente di nuovo",
+  "routines.skipWhenQuiet.label": "Salta se non c'è niente di nuovo",
+  "routines.skipWhenQuiet.help":
+    "Salta una run pianificata, senza costi, se dopo l'ultima non è successo niente di nuovo. Non per routine che leggono la tua posta. «Esegui ora» parte sempre.",
+  "routines.skipWhenQuiet.aria":
+    "Salta la routine pianificata {schedule} se non c'è niente di nuovo",
   "routines.neverRun": "Non ancora eseguita",
   "routines.running": "In esecuzione…",
   "routines.missed": "Mancata {when}",
@@ -1320,6 +1327,7 @@ export const it: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (nessun fuso indicato)",
   "approvals.view.routine.channel": "Canale",
   "approvals.view.routine.enabled": "Attiva",
+  "approvals.view.routine.skipWhenQuiet": "Salta se non c'è niente di nuovo",
   "approvals.view.routine.kind": "Tipo",
   "approvals.view.routine.listens": "Ascolta",
   "approvals.view.routine.field": "Campo",

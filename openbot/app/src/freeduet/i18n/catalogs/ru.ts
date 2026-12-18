@@ -1034,6 +1034,13 @@ export const ru: Catalog<typeof EN> = {
     "Обязанностей пока нет. Добавь одну кнопкой «Новая обязанность».",
   "responsibilities.emptyBot":
     "У этого помощника пока нет обязанностей. Добавь одну кнопкой «Новая обязанность».",
+  "routines.skippedQuiet": "Пропущено: ничего нового {when}",
+  "routines.status.skippedQuiet": "Пропущено: ничего нового",
+  "routines.skipWhenQuiet.label": "Пропускать, если ничего нового",
+  "routines.skipWhenQuiet.help":
+    "Пропускает запуск по расписанию, бесплатно, если с прошлого запуска ничего нового не произошло. Не для рутин, которые читают твою почту. «Запустить сейчас» работает всегда.",
+  "routines.skipWhenQuiet.aria":
+    "Пропускать рутину по расписанию {schedule}, если ничего нового",
   "routines.neverRun": "Ещё не запускалась",
   "routines.running": "Выполняется…",
   "routines.missed": "Упущена {when}",
@@ -1406,6 +1413,7 @@ export const ru: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (часовой пояс не указан)",
   "approvals.view.routine.channel": "Канал",
   "approvals.view.routine.enabled": "Включена",
+  "approvals.view.routine.skipWhenQuiet": "Пропускать, если ничего нового",
   "approvals.view.routine.kind": "Тип",
   "approvals.view.routine.listens": "Отслеживает",
   "approvals.view.routine.field": "Поле",

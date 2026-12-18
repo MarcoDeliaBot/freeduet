@@ -32,7 +32,7 @@ import {
   isNotNull,
   isNull,
   lte,
-  ne,
+  notInArray,
   sql,
 } from "drizzle-orm";
 import type { Database } from "../db/client";
@@ -45,6 +45,7 @@ import {
   routineSweeps,
   routines,
 } from "../db/schema";
+import { type QuietGateAnswer, quietGate } from "./quiet-gate";
 import { describeCron, nextOccurrence, ScheduleRefusedError } from "./schedule";
 
 const SWEEP_ID = "routines";
@@ -98,7 +99,13 @@ const TOO_MANY_ENABLED = `You already have ${MAX_ENABLED_ROUTINES} routines swit
 /** How many names an ambiguity refusal reads out before it gives up and says "and others". */
 const MAX_NAMED_CHANNELS = 5;
 
-export type RoutineRunOutcome = "succeeded" | "failed" | "skipped" | "waiting";
+export type RoutineRunOutcome =
+  | "succeeded"
+  | "failed"
+  | "skipped"
+  | "waiting"
+  /** D393: a scheduled firing dropped because nothing new had happened. See `quiet-gate.ts`. */
+  | "skipped_quiet";
 
 export type Routine = {
   id: string;
@@ -111,6 +118,8 @@ export type Routine = {
   enabled: boolean;
   nextRunAt: Date;
   lastRunAt: Date | null;
+  /** D393: skip a scheduled firing when nothing new happened since the last run. Off unless asked for. */
+  skipWhenQuiet: boolean;
   createdAt: Date;
 };
 
@@ -138,6 +147,8 @@ export type RoutineSummary = {
   timezone: string;
   enabled: boolean;
   nextRunAt: Date;
+  /** D393: whether a scheduled firing is skipped when nothing new happened since the last run. */
+  skipWhenQuiet: boolean;
   channelId: string;
   /** The target channel's name, or null when the row is gone entirely rather than soft-deleted. */
   channelName: string | null;
@@ -165,6 +176,8 @@ export type RoutineInput = {
   instruction: string;
   cron: string;
   timezone?: string;
+  /** D393. Absent means off. */
+  skipWhenQuiet?: boolean;
 };
 
 /**
@@ -234,6 +247,7 @@ export type RoutinePatch = Partial<{
   timezone: string;
   channelId: string;
   enabled: boolean;
+  skipWhenQuiet: boolean;
 }>;
 
 export type RoutineStore = {
@@ -305,7 +319,18 @@ export type RoutineStore = {
    */
   routineForFiring(
     id: string,
-  ): Promise<{ id: string; enabled: boolean } | null>;
+  ): Promise<{ id: string; enabled: boolean; skipWhenQuiet: boolean } | null>;
+  /**
+   * D393: is there nothing new for this routine since its last succeeded run? Server tables only; never a
+   * model, never an outside account. Called by the sweep for a scheduled firing of a routine that asked
+   * for it, and by nothing else: a manual run does not go through it.
+   */
+  quietGate(routineId: string): Promise<QuietGateAnswer>;
+  /**
+   * D393: write the finished row of a scheduled firing that was skipped because nothing new had happened.
+   * One row, opened and closed at once; `skipped_quiet` is not counted by the fatigue rule.
+   */
+  recordQuietSkip(routineId: string): Promise<{ runId: string }>;
   /**
    * Note the conversation a run posts into. The runner calls it once the channel is known to be open to
    * the owner, so the History can link the run to it. Not owner-scoped, like `finishRun`: the run id
@@ -384,6 +409,7 @@ function toRoutine(row: RoutineRow): Routine {
     enabled: row.enabled,
     nextRunAt: row.nextRunAt,
     lastRunAt: row.lastRunAt,
+    skipWhenQuiet: row.skipWhenQuiet,
     createdAt: row.createdAt,
   };
 }
@@ -713,6 +739,9 @@ export function createRoutineStore(database: Database): RoutineStore {
         );
       }
       if (patch.enabled !== undefined) values.enabled = patch.enabled;
+      if (patch.skipWhenQuiet !== undefined) {
+        values.skipWhenQuiet = patch.skipWhenQuiet;
+      }
 
       const enabling = patch.enabled === true && !existing.enabled;
 
@@ -797,6 +826,7 @@ export function createRoutineStore(database: Database): RoutineStore {
               cron: input.cron,
               timezone,
               nextRunAt,
+              skipWhenQuiet: input.skipWhenQuiet ?? false,
             })
             .returning();
         },
@@ -878,6 +908,7 @@ export function createRoutineStore(database: Database): RoutineStore {
           timezone: routine.timezone,
           enabled: routine.enabled,
           nextRunAt: routine.nextRunAt,
+          skipWhenQuiet: routine.skipWhenQuiet,
           channelId: routine.channelId,
           channelName,
           channelDeleted: channelExists === null || channelDeletedAt !== null,
@@ -1120,11 +1151,31 @@ export function createRoutineStore(database: Database): RoutineStore {
       // A single select, not owner-scoped — the sweep's read, like `dueRoutines`. A routine id here
       // comes from a work item's own payload, not from a person, so there is no owner to check.
       const [row] = await database
-        .select({ id: routines.id, enabled: routines.enabled })
+        .select({
+          id: routines.id,
+          enabled: routines.enabled,
+          skipWhenQuiet: routines.skipWhenQuiet,
+        })
         .from(routines)
         .where(eq(routines.id, id))
         .limit(1);
       return row ?? null;
+    },
+
+    async quietGate(routineId) {
+      return await quietGate(database, routineId);
+    },
+
+    async recordQuietSkip(routineId) {
+      const runId = `routine_run_${crypto.randomUUID()}`;
+      // Opened and closed in one statement: no turn runs, so there is no in-flight state to show.
+      await database.insert(routineRuns).values({
+        id: runId,
+        routineId,
+        status: "skipped_quiet",
+        finishedAt: sql`now()`,
+      });
+      return { runId };
     },
 
     async recordRunChannel(runId, channelId) {
@@ -1290,7 +1341,7 @@ export function createRoutineStore(database: Database): RoutineStore {
              * failure must still be able to count past ten failures, not top out around six or
              * seven because skips ate two-thirds of the rows the window could hold.
              */
-            ne(routineRuns.status, "skipped"),
+            notInArray(routineRuns.status, ["skipped", "skipped_quiet"]),
             /*
              * ONLY SINCE IT WAS LAST SWITCHED ON. The rule switches a routine off after ten failures
              * and says a person must switch it back on; counting across that would leave the eleventh

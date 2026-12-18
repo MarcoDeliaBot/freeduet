@@ -17,12 +17,14 @@
  * tries again on the next tick. So every phase below gets its own try/catch, and nothing here ever
  * lets a phase's error reach the top and take the process down.
  */
+
+import { createAuditStore } from "../../server/src/audit";
 import { createDatabase } from "../../server/src/db/client";
 import { createRoutineStore } from "../../server/src/routines/store";
 import {
-  ROUTINE_FIRE_KIND,
   dispatchClaimedRoutines,
   offerDueRoutines,
+  ROUTINE_FIRE_KIND,
   type RoutineSweepOptions,
 } from "../../server/src/routines/sweep";
 import { createWorkQueue } from "../../server/src/work/queue";
@@ -83,7 +85,13 @@ async function dispatch(routineRunId: string): Promise<void> {
   }
 }
 
-const options: RoutineSweepOptions = { routineStore, queue, dispatch, owner };
+const options: RoutineSweepOptions = {
+  routineStore,
+  queue,
+  dispatch,
+  owner,
+  audit: createAuditStore(database),
+};
 
 /** How often both sweep phases run. A laptop's clock, standing in for the CronJob's schedule. */
 const TICK_MS = 30_000;

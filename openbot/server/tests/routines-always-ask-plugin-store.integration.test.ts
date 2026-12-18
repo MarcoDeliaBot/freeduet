@@ -98,6 +98,7 @@ const ROUTINE: Routine = {
   enabled: true,
   nextRunAt: new Date("2026-01-05T08:00:00.000Z"),
   lastRunAt: null,
+  skipWhenQuiet: false,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 const TRIGGER_ID = "5b0f5a36-8f3e-4b0e-9f53-0a4c1d1e2f30";

@@ -935,6 +935,13 @@ export const EN = {
     "No responsibilities yet. Add one with New responsibility.",
   "responsibilities.emptyBot":
     "No responsibilities for this member yet. Add one with New responsibility.",
+  "routines.skippedQuiet": "Skipped: nothing new {when}",
+  "routines.status.skippedQuiet": "Skipped: nothing new",
+  "routines.skipWhenQuiet.label": "Skip when nothing is new",
+  "routines.skipWhenQuiet.help":
+    "Skips a scheduled run, at no cost, when nothing new happened since the last run. Not for routines that read your mail. Run now always runs.",
+  "routines.skipWhenQuiet.aria":
+    "Skip the routine scheduled {schedule} when nothing is new",
   "routines.neverRun": "Hasn't run yet",
   "routines.running": "Running…",
   "routines.missed": "Missed {when}",
@@ -1278,6 +1285,7 @@ export const EN = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (no time zone given)",
   "approvals.view.routine.channel": "Channel",
   "approvals.view.routine.enabled": "Switched on",
+  "approvals.view.routine.skipWhenQuiet": "Skip when nothing is new",
   "approvals.view.routine.kind": "Kind",
   "approvals.view.routine.listens": "Listens for",
   "approvals.view.routine.field": "Field",

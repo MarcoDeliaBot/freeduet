@@ -51,6 +51,12 @@ export const RUN_STATUS: Record<
     dot: "bg-sky-500",
     className: "",
   },
+  // D393: the server found nothing new and did not call a model. Said as that, not as a failure.
+  skipped_quiet: {
+    key: "routines.status.skippedQuiet",
+    dot: "bg-muted-foreground/40",
+    className: "text-muted-foreground",
+  },
 };
 
 /**

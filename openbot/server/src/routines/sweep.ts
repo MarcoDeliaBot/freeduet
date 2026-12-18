@@ -22,6 +22,7 @@
  * prevent.
  */
 import { TURN_LIMITS } from "@openbot/toolkit/limits";
+import { type AuditStore, recordAuditEvent } from "../audit";
 import { DEFAULT_MAX_ATTEMPTS, type WorkQueue } from "../work/queue";
 import { RoutineRefusedError, type RoutineStore } from "./store";
 
@@ -103,6 +104,11 @@ export type RoutineSweepOptions = {
   limit?: number;
   /** How late a firing may be and still be offered. Default ten minutes; see the policy below. */
   graceMs?: number;
+  /**
+   * Where a quiet skip is written to the audit trail (D393). Optional so a caller that has no trail still
+   * sweeps; the skip's history row is written either way.
+   */
+  audit?: AuditStore;
   now?: () => Date;
 };
 
@@ -467,6 +473,59 @@ export async function dispatchClaimedRoutines(
         await finishOrSay(options, item.key, routineId, reason);
         report.skipped.push({ routineId, reason });
         continue;
+      }
+
+      /*
+       * D393: A SCHEDULED FIRING OF A ROUTINE THAT ASKED FOR IT is skipped when nothing new happened since its
+       * last succeeded run. This is the only place the gate is asked, and this loop is only ever the schedule's:
+       * a manual run opens its own row (`startManualRun`) and a trigger never comes through the queue, so
+       * neither can be skipped. The answer comes from the server's tables and no model is called. The clock
+       * already moved when the firing was offered, so `next_run_at` is normal. A gate that cannot answer runs
+       * the routine.
+       */
+      if (routine.skipWhenQuiet) {
+        let quiet = false;
+        try {
+          quiet = (await options.routineStore.quietGate(routineId)).quiet;
+        } catch (gateError) {
+          console.warn(
+            JSON.stringify({
+              type: "routine-quiet-gate-failed",
+              routineId,
+              reason:
+                gateError instanceof Error
+                  ? gateError.message
+                  : String(gateError),
+            }),
+          );
+        }
+        if (quiet) {
+          const { runId } =
+            await options.routineStore.recordQuietSkip(routineId);
+          if (options.audit) {
+            try {
+              await recordAuditEvent(options.audit, {
+                eventType: "routine.skipped_quiet",
+                targetType: "routine",
+                targetId: routineId,
+                initiator: { kind: "routine", id: routineId },
+                payload: { source: "schedule", runId },
+              });
+            } catch (auditError) {
+              console.warn(
+                JSON.stringify({
+                  type: "routine-quiet-skip-unaudited",
+                  routineId,
+                  reason: String(auditError),
+                }),
+              );
+            }
+          }
+          const reason = "nothing new since the last run";
+          await finishOrSay(options, item.key, routineId, reason);
+          report.skipped.push({ routineId, reason });
+          continue;
+        }
       }
 
       /*
