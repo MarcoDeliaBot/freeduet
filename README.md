@@ -36,19 +36,19 @@ FreeDuet gives you a right hand and a crew of specialists: inbox, contracts, inv
 
 ## What we do that others don't
 
-| | **FreeDuet** | Claude Duet | OpenDuet / OpenBot | open-duet | openbot (nightly-labs) | OpenMausBot |
-|---|---|---|---|---|---|---|
-| Open source, free for business use | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| Available outside the United States | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Runs on your subscriptions with zero API keys | ✅ | ✅ Claude only | ⚠️ | ✅ | ✅ | ✅ |
-| Switches subscription automatically at the limit | ⚠️ built in v0.2; the move at a limit not yet run live, a move after an engine failed seen live (7 December 2026) | ❌ | ❌ | ⚠️ | — | — |
-| Many engines per agent: logins, free cloud models, local models, your own API credits | ⚠️ built; Claude Code, OpenRouter's free models and Google AI Studio answered live, local models twice (7 and 8 December 2026), the rest tested in CI | ❌ Claude only | — | ⚠️ | ⚠️ | ✅ |
-| Your own API credits only last, with a daily and a monthly cap that stop a turn | ⚠️ built in v0.2.4, not run live | — | — | — | — | — |
-| Own computer with a real browser per agent | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ |
-| Asks before a payment, and before other sends, signatures and deletions unless they are clearly what you asked | ✅ by default | ✅ | ✅ | ✅ | ❌ | ⚠️ |
-| Payments blocked without a permit bound to shop and total | 🗓️ planned (v0.4) | — | ❌ | ❌ | ❌ | — |
-| Spending caps per purchase, day and month | 🗓️ planned (v0.4) | — | ❌ | ❌ | ❌ | — |
-| Ready-made, tested team with a right hand | ✅ | ❌ | ⚠️ | ❌ | — | ⚠️ |
+| | **FreeDuet** | Claude Duet | OpenDuet / OpenBot | open-duet | openbot (nightly-labs) | OpenMausBot | Paperclip |
+|---|---|---|---|---|---|---|---|
+| Open source, free for business use | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| Available outside the United States | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | — |
+| Runs on your subscriptions with zero API keys | ✅ | ✅ Claude only | ⚠️ | ✅ | ✅ | ✅ | ⚠️ Claude and Codex sign-in through their own tools |
+| Switches subscription automatically at the limit | ⚠️ built in v0.2; the move at a limit not yet run live, a move after an engine failed seen live (7 December 2026) | ❌ | ❌ | ⚠️ | — | — | ⚠️ waits for the reset an account reported; pooling is in a private plugin |
+| Many engines per agent: logins, free cloud models, local models, your own API credits | ⚠️ built; Claude Code, OpenRouter's free models and Google AI Studio answered live, local models twice (7 and 8 December 2026), the rest tested in CI | ❌ Claude only | — | ⚠️ | ⚠️ | ✅ | ⚠️ a harness and model per agent; local models not documented |
+| Your own API credits only last, with a daily and a monthly cap that stop a turn | ⚠️ built in v0.2.4, not run live | — | — | — | — | — | — |
+| Own computer with a real browser per agent | ✅ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ host or optional sandboxes; an `agent-browser` skill |
+| Asks before a payment, and before other sends, signatures and deletions unless they are clearly what you asked | ✅ by default | ✅ | ✅ | ✅ | ❌ | ⚠️ | ⚠️ approval stages and Allowed / Ask first / Off per app action; Claude runs with `--dangerously-skip-permissions` on by default |
+| Payments blocked without a permit bound to shop and total | 🗓️ planned (v0.4) | — | ❌ | ❌ | ❌ | — | — |
+| Spending caps per purchase, day and month | 🗓️ planned (v0.4) | — | ❌ | ❌ | ❌ | — | — |
+| Ready-made, tested team with a right hand | ✅ | ❌ | ⚠️ | ❌ | — | ⚠️ | ⚠️ no fixed team; a catalogue of teams to install |
 
 ✅ yes · ⚠️ partly · ❌ no · — not documented. A version means planned, not available yet. Full table with sources: [docs/COMPARISON.md](docs/COMPARISON.md).
 
