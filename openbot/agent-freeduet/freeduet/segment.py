@@ -88,6 +88,7 @@ from . import (
     delivery_guard,
     handoff_claim_guard,
     iron_rule,
+    loop_guard,
     report,
     report_guard,
     segment_folder,
@@ -597,6 +598,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     handed = 0  # calls left for OpenBot to run
     blocked: list[tuple[dict, str]] = []  # hand-offs that need the person (arguments, refusal)
     refused: list[tuple[str, dict]] = []  # calls the CLI refused and this segment handed over (name, input)
+    loops = loop_guard.LoopGuard(run.messages, (run.person_language or ("en",))[0])  # D392
 
     def ask_the_person() -> list[dict]:
         message_id = agui.new_id("msg-")
@@ -769,6 +771,18 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 continue
             if call.name not in offered:
                 call.answer(ipc.ToolReply("Refused. That tool was not offered for this turn.", True))
+                continue
+            # D392 (loop_guard.py): an exact call refused twice in this turn is not run, announced or handed over a third time.
+            stop = loops.check(call.name, call.arguments, story.messages)
+            if stop is not None:
+                claim(call)  # the CLI's own tool_use line for it is dropped, nothing is announced
+                call.answer(ipc.ToolReply(stop, True))
+                if loops.ends_the_turn:
+                    message_id = agui.new_id("msg-")
+                    for event in [*text.close(), agui.text_start(message_id), agui.text_content(message_id, loops.line(call.name)),
+                                  agui.text_end(message_id), agui.run_finished(run)]:
+                        yield event
+                    return
                 continue
             again = next((entry for entry in refused if entry[0] == call.name and _same(entry[1], call.arguments)), None)
             if again is not None:
