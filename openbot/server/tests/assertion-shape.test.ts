@@ -857,7 +857,7 @@ const ALLOW: Allowed[] = [
   },
   {
     file: "server/tests/demonstrations.test.ts",
-    line: 294,
+    line: 295,
     shape: "c",
     finding: "NEW (round 2 did not find this)",
     why: 'expect(created).toEqual([ { ownerUserId: "owner", agentId: "bot", instruction: demonstrationRoutineInstruction',
