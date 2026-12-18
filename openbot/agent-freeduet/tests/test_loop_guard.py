@@ -65,14 +65,14 @@ def test_changed_arguments_are_not_counted(client, fake_cli):
 
 
 def test_a_denied_approval_counts_and_the_call_is_not_asked_again(client, fake_cli):
-    messages = history(attempt(1, DECLINED, error=False))
+    messages = history(attempt(1, DECLINED))
     events, run = run_with(client, fake_cli, messages, [{"tool": {"name": "make_page", "input": ARGS}}, {"text": "Understood."}])
     assert "TOOL_CALL_START" not in types(events)
     assert run["results"][0]["isError"] is True
 
 
 def test_a_denial_before_the_persons_latest_message_does_not_count(client, fake_cli):
-    messages = [*history(attempt(1, DECLINED, error=False)), {"id": "u2", "role": "user", "content": "Yes, do it."}]
+    messages = [*history(attempt(1, DECLINED)), {"id": "u2", "role": "user", "content": "Yes, do it."}]
     events, _ = run_with(client, fake_cli, messages, [{"tool": {"name": "make_page", "input": ARGS}}])
     assert "TOOL_CALL_START" in types(events)
 
@@ -118,3 +118,35 @@ def test_the_count_keeps_the_order_and_no_text(caplog):
     with caplog.at_level("WARNING"):
         assert guard.check("mcp__freeduet__make_page", ARGS, []) is not None
     assert "make_page" in caplog.text and "secret-looking" not in caplog.text and "March" not in caplog.text
+
+
+def test_a_success_that_starts_with_refused_is_not_a_refusal(client, fake_cli):
+    page = "Refused. This page text only begins like a refusal."
+    messages = history(attempt(1, page, error=False), attempt(2, page, error=False))
+    events, _ = run_with(client, fake_cli, messages, [{"tool": {"name": "make_page", "input": ARGS}}])
+    assert "TOOL_CALL_START" in types(events)
+
+
+def test_a_success_that_starts_with_the_decline_sentence_is_not_counted(client, fake_cli):
+    messages = history(attempt(1, DECLINED, error=False))
+    events, _ = run_with(client, fake_cli, messages, [{"tool": {"name": "make_page", "input": ARGS}}])
+    assert "TOOL_CALL_START" in types(events)
+
+
+def test_an_error_that_is_not_a_refusal_is_never_stopped(client, fake_cli):
+    missing = "No such file: out/x"
+    messages = history(attempt(1, missing), attempt(2, missing), attempt(3, missing))
+    events, _ = run_with(client, fake_cli, messages, [{"tool": {"name": "make_page", "input": ARGS}}])
+    assert "TOOL_CALL_START" in types(events)
+
+
+def test_a_success_with_the_word_timeout_resets_the_count():
+    counts = loop_guard.refusals(history(
+        attempt(1, "Refused. No."), attempt(2, "Refused. No."), attempt(3, "The timeout setting is saved.", error=False),
+    ))
+    assert counts == {}
+
+
+def test_a_non_refusal_error_does_not_reset_the_count():
+    counts = loop_guard.refusals(history(attempt(1, "Refused. No."), attempt(2, "No such file"), attempt(3, "Refused. No.")))
+    assert list(counts.values()) == [2]

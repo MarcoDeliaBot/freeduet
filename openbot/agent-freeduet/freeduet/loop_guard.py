@@ -11,7 +11,16 @@ announce it, so no hand-off, card or deployment call is made. Six such stops in 
 a line to the person. A call with other arguments is a different call. A timeout, a server error or a lost
 connection is not a refusal (it can pass on a second try) and is not counted. A success of the same call
 clears its count. A card the person answered "no" counts as the limit at once: the member was told not to try
-it again, and the server never asks twice.
+it again, and the server does not ask again until the person has spoken (`prior?.decision === "deny"` in
+server/src/approvals/service.ts).
+
+REFUSALS ONLY. Only a result that is an error (the `error` field set by the server or by the segment) can count, and
+only when its text starts with "Refused"/"REFUSED" (this includes the server's "Refused. Invalid ... arguments"), with
+"That handoff was not sent", or with the sentence for a declined card. Any other error (a file not found, a failed
+build) neither counts nor resets, because the world can change between two tries. Every successful result, whatever
+its text says, starts the count again and never counts: a page that begins with "Refused" cannot block a read.
+Argument errors are counted only where they carry the "Refused" start; other schema messages are not identifiable
+from text and are left out.
 
 WHERE IT SITS, AND WHY. In the segment (`segment.py`, the `call` branch of `_drive_events`), not in the bridge
 process and not in the server. The bridge is a child of the CLI and holds nothing between calls; the server
@@ -38,8 +47,12 @@ log = logging.getLogger("freeduet.loop_guard")
 REPEAT_LIMIT = 2  # refusals of one exact call after which it is not run again
 STOP_LIMIT = 6  # calls this guard stopped in one segment, after which the turn ends
 _NAME = re.compile(r"[A-Za-z][\w.-]{0,63}")
-# What the server tells a member when the person says no (server/src/approvals/service.ts).
+# What the server tells a member when the person says no: `DECLINED_BY_PERSON` and `HANDOFF_DECLINED_BY_PERSON` in
+# server/src/approvals/service.ts, saved as a result with `content` and `error` both set to the sentence (the `denied` branch).
 _DECLINE_START = "The person declined this action"
+# The server's refusal sentences: "Refused." (the plugin and tool refusals, app.ts, memory/tools.ts, openduet/*.ts, bridge/callback.py)
+# and the hand-off's "That handoff was not sent: <reason>" (agents/handoff-tool.ts).
+_REFUSAL_START = ("Refused", "REFUSED", "That handoff was not sent")
 # A result that can pass on a second try: never counted.
 _TRANSIENT = ("could not be completed", "did not answer in time", "timed out", "timeout", "HTTP 5", "HTTP 429", "HTTP 408")
 
@@ -63,14 +76,20 @@ def _arguments(raw) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def _weight(result: dict) -> int:
-    """0 for a result that is not a refusal, 1 for a refusal, REPEAT_LIMIT for a card the person declined."""
+def _weight(result: dict) -> int | None:
+    """What one result adds to its call's count. Only a result the server or the segment marked as an error can be a refusal;
+    a successful result is tool output (a page, a file) and never matches, whatever its text says.
+
+    None: a success, which starts the call's count again. 0: an error that is not a refusal (a file not found, a failed build)
+    or can pass on a second try (a timeout): it neither counts nor resets. 1: a refusal. REPEAT_LIMIT: a card the person declined."""
     text = str(result.get("content") or "")
+    if not result.get("error"):
+        return None
     if text.startswith(_DECLINE_START):
         return REPEAT_LIMIT
     if any(marker in text for marker in _TRANSIENT):
         return 0
-    return 1 if result.get("error") or text.startswith(("Refused", "REFUSED")) else 0
+    return 1 if text.startswith(_REFUSAL_START) else 0
 
 
 def refusals(messages: Iterable[dict]) -> dict[str, int]:
@@ -87,10 +106,10 @@ def refusals(messages: Iterable[dict]) -> dict[str, int]:
                 continue  # a call with no result yet (waiting for a card) is neither
             key = _key(name, _arguments(function.get("arguments")))
             weight = _weight(result)
-            if weight:
-                counts[key] = counts.get(key, 0) + weight
-            elif not any(marker in str(result.get("content") or "") for marker in _TRANSIENT):
+            if weight is None:
                 counts.pop(key, None)
+            elif weight:
+                counts[key] = counts.get(key, 0) + weight
     return counts
 
 
