@@ -1040,6 +1040,13 @@ export const pl: Catalog<typeof EN> = {
     "Nie ma jeszcze żadnych obowiązków. Dodaj pierwszy przyciskiem „Nowy obowiązek”.",
   "responsibilities.emptyBot":
     "Ten asystent nie ma jeszcze żadnych obowiązków. Dodaj pierwszy przyciskiem „Nowy obowiązek”.",
+  "routines.skippedQuiet": "Pominięte: nic nowego {when}",
+  "routines.status.skippedQuiet": "Pominięte: nic nowego",
+  "routines.skipWhenQuiet.label": "Pomiń, gdy nic się nie zmieniło",
+  "routines.skipWhenQuiet.help":
+    "Pomija zaplanowane uruchomienie, bez kosztów, jeśli od ostatniego nic nowego się nie stało. Nie dla rutyn czytających twoją pocztę. „Uruchom teraz” zawsze działa.",
+  "routines.skipWhenQuiet.aria":
+    "Pomiń rutynę zaplanowaną {schedule}, gdy nic się nie zmieniło",
   "routines.neverRun": "Jeszcze nie uruchomiono",
   "routines.running": "W toku…",
   "routines.missed": "Przegapiona {when}",
@@ -1410,6 +1417,7 @@ export const pl: Catalog<typeof EN> = {
     "UTC (nie podano strefy czasowej)",
   "approvals.view.routine.channel": "Kanał",
   "approvals.view.routine.enabled": "Włączona",
+  "approvals.view.routine.skipWhenQuiet": "Pomiń, gdy nic się nie zmieniło",
   "approvals.view.routine.kind": "Rodzaj",
   "approvals.view.routine.listens": "Nasłuchuje",
   "approvals.view.routine.field": "Pole",

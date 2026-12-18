@@ -48,6 +48,7 @@ import {
   deleteRoutineMutationOptions,
   runRoutineNowMutationOptions,
   setRoutineEnabledMutationOptions,
+  setRoutineSkipWhenQuietMutationOptions,
 } from "@/lib/routines/mutations";
 import {
   nothingIsFiring,
@@ -108,6 +109,13 @@ function lastRunLabel(
       text: t("routines.failed", { when }),
       className: "text-destructive",
       dot: "bg-destructive",
+    };
+  }
+  if (lastRun.status === "skipped_quiet") {
+    return {
+      text: t("routines.skippedQuiet", { when }),
+      className: "text-muted-foreground",
+      dot: "bg-muted-foreground/40",
     };
   }
   if (lastRun.status === "skipped") {
@@ -251,6 +259,9 @@ export function RoutinesList({
   const setEnabled = useMutation(
     setRoutineEnabledMutationOptions(queryClient, t),
   );
+  const setSkipWhenQuiet = useMutation(
+    setRoutineSkipWhenQuietMutationOptions(queryClient, t),
+  );
   const deleteRoutine = useMutation(
     deleteRoutineMutationOptions(queryClient, t),
   );
@@ -293,9 +304,11 @@ export function RoutinesList({
         ))}
       </fieldset>
 
-      {setEnabled.error || runNow.error ? (
+      {setEnabled.error || runNow.error || setSkipWhenQuiet.error ? (
         <p className="mt-4 text-destructive text-sm" role="alert">
-          {setEnabled.error?.message ?? runNow.error?.message}
+          {setEnabled.error?.message ??
+            runNow.error?.message ??
+            setSkipWhenQuiet.error?.message}
         </p>
       ) : null}
 
@@ -498,6 +511,37 @@ export function RoutinesList({
                       </Button>
                     </div>
                   </ItemFooter>
+                  {/*
+                   * D393. One switch and one line of help: a scheduled run is skipped, with no model call,
+                   * when nothing new happened since the last run. Run now is never skipped.
+                   */}
+                  <div className="flex basis-full items-start gap-2">
+                    <Switch
+                      aria-label={t("routines.skipWhenQuiet.aria", {
+                        schedule: routineScheduleText(routine, t, language),
+                      })}
+                      checked={routine.skipWhenQuiet === true}
+                      disabled={
+                        setSkipWhenQuiet.isPending &&
+                        setSkipWhenQuiet.variables?.id === routine.id
+                      }
+                      onCheckedChange={(next) =>
+                        setSkipWhenQuiet.mutate({
+                          id: routine.id,
+                          skipWhenQuiet: next,
+                        })
+                      }
+                      size="sm"
+                    />
+                    <div className="flex flex-col">
+                      <span className="text-xs">
+                        {t("routines.skipWhenQuiet.label")}
+                      </span>
+                      <span className="text-muted-foreground text-xs">
+                        {t("routines.skipWhenQuiet.help")}
+                      </span>
+                    </div>
+                  </div>
                   {historyId === routine.id ? (
                     <div className="basis-full border-border border-t pt-2">
                       <RoutineRuns routine={routine} />

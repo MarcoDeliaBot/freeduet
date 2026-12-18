@@ -956,6 +956,13 @@ export const ko: Catalog<typeof EN> = {
     "아직 맡은 일이 없습니다. '새 맡은 일'을 눌러 추가하세요.",
   "responsibilities.emptyBot":
     "이 비서에 아직 맡은 일이 없습니다. '새 맡은 일'을 눌러 추가하세요.",
+  "routines.skippedQuiet": "건너뜀: 새로운 것 없음 {when}",
+  "routines.status.skippedQuiet": "건너뜀: 새로운 것 없음",
+  "routines.skipWhenQuiet.label": "새로운 것이 없으면 건너뛰기",
+  "routines.skipWhenQuiet.help":
+    "마지막 실행 이후 새로운 일이 없으면 예약된 실행을 비용 없이 건너뜁니다. 메일을 읽는 루틴에는 맞지 않습니다. '지금 실행'은 항상 실행됩니다.",
+  "routines.skipWhenQuiet.aria":
+    "{schedule} 루틴을 새로운 것이 없으면 건너뛰기",
   "routines.neverRun": "아직 실행되지 않음",
   "routines.running": "실행 중…",
   "routines.missed": "{when} 놓침",
@@ -1299,6 +1306,7 @@ export const ko: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (시간대 지정 없음)",
   "approvals.view.routine.channel": "채널",
   "approvals.view.routine.enabled": "켜짐",
+  "approvals.view.routine.skipWhenQuiet": "새로운 것이 없으면 건너뛰기",
   "approvals.view.routine.kind": "종류",
   "approvals.view.routine.listens": "감지 대상",
   "approvals.view.routine.field": "필드",

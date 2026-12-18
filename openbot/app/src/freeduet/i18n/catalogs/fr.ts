@@ -1017,6 +1017,13 @@ export const fr: Catalog<typeof EN> = {
     "Aucune responsabilité pour l'instant. Ajoutes-en une avec « Nouvelle responsabilité ».",
   "responsibilities.emptyBot":
     "Aucune responsabilité pour ce membre pour l'instant. Ajoutes-en une avec « Nouvelle responsabilité ».",
+  "routines.skippedQuiet": "Ignorée : rien de nouveau {when}",
+  "routines.status.skippedQuiet": "Ignorée : rien de nouveau",
+  "routines.skipWhenQuiet.label": "Ignorer s'il n'y a rien de nouveau",
+  "routines.skipWhenQuiet.help":
+    "Ignore une exécution planifiée, sans frais, si rien de nouveau n'est arrivé depuis la dernière. Pas pour les routines qui lisent ton courrier. « Lancer maintenant » s'exécute toujours.",
+  "routines.skipWhenQuiet.aria":
+    "Ignorer la routine planifiée {schedule} s'il n'y a rien de nouveau",
   "routines.neverRun": "Pas encore exécutée",
   "routines.running": "En cours…",
   "routines.missed": "Manquée {when}",
@@ -1384,6 +1391,7 @@ export const fr: Catalog<typeof EN> = {
     "UTC (aucun fuseau horaire indiqué)",
   "approvals.view.routine.channel": "Canal",
   "approvals.view.routine.enabled": "Activée",
+  "approvals.view.routine.skipWhenQuiet": "Ignorer s'il n'y a rien de nouveau",
   "approvals.view.routine.kind": "Type",
   "approvals.view.routine.listens": "Écoute",
   "approvals.view.routine.field": "Champ",

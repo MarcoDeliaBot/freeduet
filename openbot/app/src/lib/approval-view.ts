@@ -451,6 +451,7 @@ const ROUTINE_FIELDS: [string, MessageId][] = [
   ["timezone", "approvals.view.routine.timezone"],
   ["channelId", "approvals.view.routine.channel"],
   ["enabled", "approvals.view.routine.enabled"],
+  ["skipWhenQuiet", "approvals.view.routine.skipWhenQuiet"],
   ["kind", "approvals.view.routine.kind"],
   ["eventTypes", "approvals.view.routine.listens"],
   ["fieldPath", "approvals.view.routine.field"],

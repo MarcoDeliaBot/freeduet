@@ -222,6 +222,33 @@ export function createRoutineRoutes(
     }
   });
 
+  /*
+   * D393: the person's own switch on the routine's card, "skip a scheduled run when nothing is new". The
+   * same kind of click as the on/off switch above: one setting, the owner's own routine, no model, and it
+   * moves no clock. A Bot reaches the same setting only through `update_routine`, which asks with a card.
+   */
+  routes.put("/:id/skip-when-quiet", requireUser, async (context) => {
+    const body = await context.req.json().catch(() => null);
+    const skipWhenQuiet = (body as { skipWhenQuiet?: unknown } | null)
+      ?.skipWhenQuiet;
+    if (typeof skipWhenQuiet !== "boolean") {
+      return context.json(
+        { error: "skipWhenQuiet must be true or false." },
+        400,
+      );
+    }
+    const id = context.req.param("id");
+    if (!id.trim()) {
+      return context.json({ error: "A routine id is required." }, 400);
+    }
+    try {
+      await routineStore.update(context.var.actor.id, id, { skipWhenQuiet });
+      return context.json({ skipWhenQuiet });
+    } catch (error) {
+      return mapStoreError(context, error);
+    }
+  });
+
   routes.delete("/:id", requireUser, async (context) => {
     const id = context.req.param("id");
     if (!id.trim()) {
@@ -259,6 +286,8 @@ type RoutineDto = {
   instruction: string;
   channel: { id: string; name: string | null; gone: boolean };
   enabled: boolean;
+  /** D393: a scheduled run is skipped when nothing new happened since the last one. */
+  skipWhenQuiet: boolean;
   nextRunAt: string;
   lastRun: {
     status: RoutineRunOutcome | null;
@@ -297,6 +326,7 @@ function routineDto(routine: RoutineSummary): RoutineDto {
       gone: routine.channelDeleted,
     },
     enabled: routine.enabled,
+    skipWhenQuiet: routine.skipWhenQuiet,
     nextRunAt: routine.nextRunAt.toISOString(),
     lastRun: routine.lastRun
       ? {

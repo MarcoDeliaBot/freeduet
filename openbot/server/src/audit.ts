@@ -622,6 +622,12 @@ export const auditEventTypes = [
   "routine.updated",
   "routine.deleted",
   "routine.enabled_changed",
+  /*
+   * D393: a scheduled firing the server dropped because nothing new had happened since the routine's last
+   * run (the routine's own switch, checked from the server's tables with no model). Target the routine;
+   * actor the owner; initiator the routine. Payload: `source` ("schedule") only, never the instruction.
+   */
+  "routine.skipped_quiet",
   /* A run refused because its model is not on the team model allowlist. */
   "model.refused",
   /*

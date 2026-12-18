@@ -119,6 +119,8 @@ export const routineRunStatus = pgEnum("routine_run_status", [
   "failed",
   "skipped",
   "waiting",
+  /** D393: a scheduled firing the server dropped because nothing new had happened. Not a failure, not a miss. */
+  "skipped_quiet",
 ]);
 
 /**
@@ -165,6 +167,12 @@ export const routines = pgTable(
     enabledAt: timestamp("enabled_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /**
+     * D393: skip a scheduled firing when nothing new happened since the last run that finished. Off by
+     * default, so every routine written before this column behaves as it did. The check is the server's
+     * own and never calls a model (`routines/quiet-gate.ts`).
+     */
+    skipWhenQuiet: boolean("skip_when_quiet").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

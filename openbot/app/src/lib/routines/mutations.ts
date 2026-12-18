@@ -31,6 +31,28 @@ export function setRoutineEnabledMutationOptions(
   });
 }
 
+/**
+ * D393: switch "skip a scheduled run when nothing is new" on or off for one routine. Immediate, like the
+ * on/off switch. It changes only when the server skips a scheduled run; Run now is never skipped.
+ */
+export function setRoutineSkipWhenQuietMutationOptions(
+  queryClient: QueryClient,
+  t: T = englishT,
+) {
+  return mutationOptions({
+    mutationFn: (variables: { id: string; skipWhenQuiet: boolean }) =>
+      client(
+        `/api/routines/${encodeURIComponent(variables.id)}/skip-when-quiet`,
+        {
+          method: "PUT",
+          body: { skipWhenQuiet: variables.skipWhenQuiet },
+          fallback: t("routines.err.change"),
+        },
+      ),
+    onSuccess: () => invalidateRoutines(queryClient),
+  });
+}
+
 export function deleteRoutineMutationOptions(
   queryClient: QueryClient,
   t: T = englishT,

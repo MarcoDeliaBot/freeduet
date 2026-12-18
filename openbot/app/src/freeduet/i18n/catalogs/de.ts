@@ -986,6 +986,13 @@ export const de: Catalog<typeof EN> = {
     "Noch keine Verantwortungen. Füge eine mit „Neue Verantwortung“ hinzu.",
   "responsibilities.emptyBot":
     "Dieser Assistent hat noch keine Verantwortungen. Füge eine mit „Neue Verantwortung“ hinzu.",
+  "routines.skippedQuiet": "Übersprungen: nichts Neues {when}",
+  "routines.status.skippedQuiet": "Übersprungen: nichts Neues",
+  "routines.skipWhenQuiet.label": "Überspringen, wenn nichts Neues ist",
+  "routines.skipWhenQuiet.help":
+    "Überspringt einen geplanten Lauf ohne Kosten, wenn seit dem letzten nichts Neues passiert ist. Nicht für Routinen, die deine E-Mails lesen. „Jetzt ausführen“ läuft immer.",
+  "routines.skipWhenQuiet.aria":
+    "Routine mit dem Zeitplan {schedule} überspringen, wenn nichts Neues ist",
   "routines.neverRun": "Noch nicht gelaufen",
   "routines.running": "Läuft…",
   "routines.missed": "Verpasst {when}",
@@ -1342,6 +1349,7 @@ export const de: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC (keine Zeitzone angegeben)",
   "approvals.view.routine.channel": "Kanal",
   "approvals.view.routine.enabled": "Eingeschaltet",
+  "approvals.view.routine.skipWhenQuiet": "Überspringen, wenn nichts Neues ist",
   "approvals.view.routine.kind": "Art",
   "approvals.view.routine.listens": "Reagiert auf",
   "approvals.view.routine.field": "Feld",

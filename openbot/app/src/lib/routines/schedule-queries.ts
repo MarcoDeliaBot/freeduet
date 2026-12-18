@@ -31,7 +31,13 @@ export type OwnedRunRecord = {
   id: string;
   routineId: string;
   agentId: string;
-  status: "running" | "succeeded" | "failed" | "skipped" | "waiting";
+  status:
+    | "running"
+    | "succeeded"
+    | "failed"
+    | "skipped"
+    | "skipped_quiet"
+    | "waiting";
   startedAt: string;
   finishedAt: string | null;
   error: string | null;

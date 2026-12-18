@@ -984,6 +984,13 @@ export const ja: Catalog<typeof EN> = {
     "まだ担当業務はありません。「新しい担当業務」から追加してください。",
   "responsibilities.emptyBot":
     "このアシスタントの担当業務はまだありません。「新しい担当業務」から追加してください。",
+  "routines.skippedQuiet": "スキップ: 新しい動きなし {when}",
+  "routines.status.skippedQuiet": "スキップ: 新しい動きなし",
+  "routines.skipWhenQuiet.label": "新しい動きがなければスキップ",
+  "routines.skipWhenQuiet.help":
+    "前回の実行以降に新しい動きがなければ、予定された実行を無料でスキップします。メールを読むルーティンには向きません。「今すぐ実行」は常に実行されます。",
+  "routines.skipWhenQuiet.aria":
+    "{schedule} のルーティンを、新しい動きがなければスキップ",
   "routines.neverRun": "まだ実行されていません",
   "routines.running": "実行中…",
   "routines.missed": "{when}の実行を逃しました",
@@ -1330,6 +1337,7 @@ export const ja: Catalog<typeof EN> = {
   "approvals.view.routine.timezoneUtcDefault": "UTC(タイムゾーン指定なし)",
   "approvals.view.routine.channel": "チャンネル",
   "approvals.view.routine.enabled": "オン",
+  "approvals.view.routine.skipWhenQuiet": "新しい動きがなければスキップ",
   "approvals.view.routine.kind": "種類",
   "approvals.view.routine.listens": "対象",
   "approvals.view.routine.field": "フィールド",
