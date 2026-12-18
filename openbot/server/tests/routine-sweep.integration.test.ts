@@ -9,14 +9,18 @@ import {
 } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { and, eq, like } from "drizzle-orm";
+import { HANDOFF_KIND } from "../src/agents/handoff";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
+import { createAuditStore } from "../src/audit";
 import { createChannelStore } from "../src/channels/routes";
 import { createThreadIdentity } from "../src/channels/thread-identity";
 import { createDatabase } from "../src/db/client";
 import {
   agentProfiles,
   agents,
+  approvalRequests,
+  auditEvents,
   channels,
   intelligenceChannelMappings,
   routineRuns,
@@ -25,6 +29,8 @@ import {
   users,
   workItems,
 } from "../src/db/schema";
+import { QUIET_GATE_HANDOFF_KIND } from "../src/routines/quiet-gate";
+import { createRoutineRunner } from "../src/routines/runner";
 import { MINIMUM_INTERVAL_MS } from "../src/routines/schedule";
 import { createRoutineStore } from "../src/routines/store";
 import {
@@ -1449,5 +1455,326 @@ describe("saying that a sweep happened at all", () => {
     const rows = await database.select().from(routineSweeps);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.owner).toBe("sweeper-two");
+  });
+});
+
+/**
+ * D393: a scheduled firing of a routine with "skip when nothing is new" on.
+ *
+ * The routine's last run succeeded two hours ago; whatever a case writes after that is "new". The sweep's own
+ * clock is the ancient one the rest of this file uses: the gate reads the database's times, not the sweep's.
+ */
+describe("skipping a scheduled firing when nothing is new (D393)", () => {
+  const due = new Date("2001-01-01T09:00:00Z");
+  const at = () => new Date("2001-01-01T09:01:00Z");
+  const audit = createAuditStore(database);
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+
+  /** A routine switched to skip when quiet, with a succeeded run that closed an hour and fifty-nine minutes ago. */
+  async function quietRoutine(skipWhenQuiet = true) {
+    const made = await makeRoutine("Read team_log and summarise.");
+    if (skipWhenQuiet) {
+      await store.update(made.owner.id, made.routine.id, {
+        skipWhenQuiet: true,
+      });
+    }
+    await database.insert(routineRuns).values({
+      id: `${testPrefix}-run-${randomUUID()}`,
+      routineId: made.routine.id,
+      startedAt: hoursAgo(2),
+      finishedAt: hoursAgo(2 - 1 / 60),
+      status: "succeeded",
+    });
+    return made;
+  }
+
+  /** One scheduled firing, offered and then consumed by the real halves of the sweep. */
+  async function fire(
+    routineId: string,
+    overrides: Record<string, unknown> = {},
+  ) {
+    await offerFiring(routineId, due, at());
+    return await dispatchClaimedRoutines(
+      sweepOptions({ now: at, audit, ...overrides }),
+    );
+  }
+
+  async function quietRows(routineId: string) {
+    return (await runsFor(routineId)).filter(
+      (run) => run.status === "skipped_quiet",
+    );
+  }
+
+  test("the handoff kind written in the gate is the one the hand-off code uses", () => {
+    expect(QUIET_GATE_HANDOFF_KIND).toBe(HANDOFF_KIND);
+  });
+
+  test("nothing new: the firing is skipped, written down, audited, and no model is reached", async () => {
+    const { routine, owner } = await quietRoutine();
+    const stamp = await makeDueAt(routine.id, due);
+
+    const report = await fire(routine.id);
+
+    // The runner's dispatch is the only way a model is reached from a sweep; it was never called.
+    expect(dispatched).toEqual([]);
+    expect(report.fired).toEqual([]);
+    expect(report.skipped).toEqual([
+      { routineId: routine.id, reason: "nothing new since the last run" },
+    ]);
+    const rows = await quietRows(routine.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.source).toBe("schedule");
+    expect(rows[0]?.finishedAt).not.toBeNull();
+    // The clock moved as for any firing, and the item is finished rather than left to come back.
+    expect(
+      (await readRoutine(routine.id))?.nextRunAt.getTime(),
+    ).toBeGreaterThan(stamp.getTime());
+    expect(
+      await queue.claim({
+        kind: ROUTINE_FIRE_KIND,
+        owner: "again",
+        leaseMs: 60_000,
+        limit: 10,
+      }),
+    ).toEqual([]);
+
+    const [event] = await database
+      .select()
+      .from(auditEvents)
+      .where(
+        and(
+          eq(auditEvents.eventType, "routine.skipped_quiet"),
+          eq(auditEvents.targetId, routine.id),
+        ),
+      );
+    expect(event?.initiatorKind).toBe("routine");
+    expect(Object.keys(event?.payload ?? {}).sort()).toEqual([
+      "runId",
+      "source",
+    ]);
+    expect(JSON.stringify(event?.payload)).not.toContain("team_log");
+    expect(owner.id).toBeTruthy();
+  });
+
+  test("the history reads it as a skip of its own kind", async () => {
+    const { routine, owner } = await quietRoutine();
+    await fire(routine.id);
+    const runs = await store.listRuns(owner.id, routine.id);
+    expect(runs[0]?.status).toBe("skipped_quiet");
+    expect(runs[0]?.missed).toBe(false);
+    const [summary] = await store.listFor(owner.id);
+    expect(summary?.skipWhenQuiet).toBe(true);
+    expect(summary?.lastRun?.status).toBe("skipped_quiet");
+  });
+
+  test("a new message in a conversation the person shares with the member: it runs", async () => {
+    const { routine, channel } = await quietRoutine();
+    await database
+      .update(channels)
+      .set({
+        lastMessageAt: hoursAgo(1),
+        lastMessage: "hello",
+        lastMessageAgentId: null,
+      })
+      .where(eq(channels.id, channel.id));
+
+    const report = await fire(routine.id);
+
+    expect(report.fired).toEqual([routine.id]);
+    expect(dispatched).toHaveLength(1);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("the routine's own reply in its own channel, written inside its own run, is not news", async () => {
+    const { routine, channel, agentId } = await quietRoutine();
+    await database
+      .update(channels)
+      .set({
+        lastMessageAt: hoursAgo(2 - 0.5 / 60),
+        lastMessage: "summary",
+        lastMessageAgentId: agentId,
+      })
+      .where(eq(channels.id, channel.id));
+
+    await fire(routine.id);
+
+    expect(dispatched).toEqual([]);
+    expect(await quietRows(routine.id)).toHaveLength(1);
+  });
+
+  test("a hand-off to or from the member after the last run: it runs", async () => {
+    const { routine, owner, agentId } = await quietRoutine();
+    await database.insert(workItems).values({
+      kind: HANDOFF_KIND,
+      key: `${testPrefix}-hop-${randomUUID()}`,
+      payload: { actorId: owner.id, fromBotId: "bot_other", toBotId: agentId },
+    });
+
+    await fire(routine.id);
+
+    expect(dispatched).toHaveLength(1);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("a hand-off between other people's members does not count", async () => {
+    const { routine, agentId } = await quietRoutine();
+    await database.insert(workItems).values({
+      kind: HANDOFF_KIND,
+      key: `${testPrefix}-hop-${randomUUID()}`,
+      payload: { actorId: "somebody_else", fromBotId: "x", toBotId: agentId },
+    });
+
+    await fire(routine.id);
+
+    expect(dispatched).toEqual([]);
+    expect(await quietRows(routine.id)).toHaveLength(1);
+  });
+
+  test("an approval card for the member after the last run: it runs", async () => {
+    const { routine, owner, agentId } = await quietRoutine();
+    await database.insert(approvalRequests).values({
+      id: `${testPrefix}-approval-${randomUUID()}`,
+      ownerUserId: owner.id,
+      runId: "run",
+      toolCallId: "call",
+      actionDigest: "digest",
+      action: { botId: agentId } as never,
+    });
+
+    await fire(routine.id);
+
+    expect(dispatched).toHaveLength(1);
+  });
+
+  test("the setting off: a quiet firing runs exactly as before", async () => {
+    const { routine } = await quietRoutine(false);
+
+    const report = await fire(routine.id);
+
+    expect(report.fired).toEqual([routine.id]);
+    expect(dispatched).toHaveLength(1);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("a first run, with no earlier run at all, never skips", async () => {
+    const { routine, owner } = await makeRoutine();
+    await store.update(owner.id, routine.id, { skipWhenQuiet: true });
+
+    await fire(routine.id);
+
+    expect(dispatched).toHaveLength(1);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("when the last run failed, or is still open, the routine runs again", async () => {
+    const { routine } = await quietRoutine();
+    await database.insert(routineRuns).values({
+      id: `${testPrefix}-run-${randomUUID()}`,
+      routineId: routine.id,
+      startedAt: hoursAgo(1),
+      finishedAt: hoursAgo(1),
+      status: "failed",
+    });
+
+    await fire(routine.id);
+
+    expect(dispatched).toHaveLength(1);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("earlier skips do not move the cut: activity before them still counts", async () => {
+    const { routine, channel } = await quietRoutine();
+    // A message three hours ago is older than the run (two hours ago) and does not count.
+    await database
+      .update(channels)
+      .set({ lastMessageAt: hoursAgo(3), lastMessageAgentId: null })
+      .where(eq(channels.id, channel.id));
+    await fire(routine.id);
+    expect(await quietRows(routine.id)).toHaveLength(1);
+    // A skip row exists now. A message after the last real run still wakes it.
+    await database
+      .update(channels)
+      .set({ lastMessageAt: hoursAgo(1) })
+      .where(eq(channels.id, channel.id));
+    await database
+      .update(workItems)
+      .set({ finishedAt: new Date("2001-01-01") })
+      .where(eq(workItems.kind, ROUTINE_FIRE_KIND));
+    await database
+      .delete(workItems)
+      .where(eq(workItems.kind, ROUTINE_FIRE_KIND));
+    await database
+      .update(routines)
+      .set({ nextRunAt: due })
+      .where(eq(routines.id, routine.id));
+    await offerDueRoutines(
+      sweepOptions({ now: () => new Date("2001-01-01T09:01:00Z") }),
+    );
+    await dispatchClaimedRoutines(sweepOptions({ now: at, audit }));
+    expect(dispatched).toHaveLength(1);
+  });
+
+  test("a gate that cannot answer runs the routine rather than hiding it", async () => {
+    const { routine } = await quietRoutine();
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const broken = Object.create(store) as typeof store;
+      broken.quietGate = async () => {
+        throw new Error("database blip");
+      };
+      await offerFiring(routine.id, due, at());
+      await dispatchClaimedRoutines(
+        sweepOptions({ now: at, audit, routineStore: broken }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+    expect(dispatched).toHaveLength(1);
+  });
+
+  test("quiet skips are not failures: they neither count toward the fatigue rule nor break its streak", async () => {
+    const { routine } = await quietRoutine();
+    // The streak counts from when the routine was last switched on, so put that before the runs below.
+    await database
+      .update(routines)
+      .set({ enabledAt: hoursAgo(5) })
+      .where(eq(routines.id, routine.id));
+    for (let index = 0; index < 3; index += 1) {
+      await database.insert(routineRuns).values({
+        id: `${testPrefix}-run-${randomUUID()}`,
+        routineId: routine.id,
+        startedAt: new Date(Date.now() - (60 - index) * 60_000),
+        finishedAt: new Date(Date.now() - (60 - index) * 60_000),
+        status: "failed",
+      });
+    }
+    expect(await store.consecutiveFailures(routine.id)).toBe(3);
+    for (let index = 0; index < 12; index += 1) {
+      await store.recordQuietSkip(routine.id);
+    }
+    expect(await store.consecutiveFailures(routine.id)).toBe(3);
+  });
+
+  test("Run now never skips: it opens its own run and the runner carries it out", async () => {
+    const { routine, owner } = await quietRoutine();
+    const turns: string[] = [];
+    const runner = createRoutineRunner({
+      routineStore: store,
+      channelStore,
+      runTurn: async (input) => {
+        turns.push(input.routineId);
+        return { replyText: "done" };
+      },
+    } as Parameters<typeof createRoutineRunner>[0]);
+
+    const { runId } = await store.startManualRun(owner.id, routine.id);
+    await runner.run(runId);
+
+    expect(turns).toEqual([routine.id]);
+    const runs = await runsFor(routine.id);
+    const manual = runs.find((run) => run.id === runId);
+    expect(manual?.source).toBe("run_now");
+    expect(manual?.status).toBe("succeeded");
+    expect(await quietRows(routine.id)).toEqual([]);
   });
 });
