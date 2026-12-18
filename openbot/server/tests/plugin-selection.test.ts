@@ -471,3 +471,58 @@ describe("a tool the message names (D389)", () => {
     );
   });
 });
+
+describe("a routine run (D391)", () => {
+  const routineTools = [
+    ...manyTools,
+    tool("google-workspace/gmail_search_messages"),
+    tool("google-workspace/gmail_read_message"),
+  ];
+  const routineSkills = [
+    {
+      slug: "search",
+      title: "Search",
+      summary: "Search mail.",
+      tools: ["google-workspace/gmail_search_messages"],
+    },
+    {
+      slug: "read",
+      title: "Read",
+      summary: "Read a mail.",
+      tools: ["google-workspace/gmail_read_message"],
+    },
+  ];
+  const run = (routine?: boolean) =>
+    selectTools({
+      tools: routineTools,
+      skills: routineSkills,
+      text: "Check my mail.",
+      choose: answering(["search"]),
+      ...(routine === undefined ? {} : { routine }),
+    });
+
+  test("gets every granted tool even when one skill would be chosen", async () => {
+    const result = await run(true);
+    expect(result.reason).toBe("routine");
+    expect(result.offered.map((t) => t.ref)).toEqual(
+      routineTools.map((t) => t.ref),
+    );
+    expect(result.granted).toBe(routineTools.length);
+  });
+
+  test("an interactive run still narrows", async () => {
+    for (const result of [await run(), await run(false)]) {
+      expect(result.reason).toBe("selected");
+      expect(result.offered.map((t) => t.ref)).not.toContain(
+        "google-workspace/gmail_read_message",
+      );
+    }
+  });
+
+  test("never offers a tool that was not granted", async () => {
+    const result = await run(true);
+    const granted = new Set(routineTools.map((t) => t.ref));
+    for (const offered of result.offered)
+      expect(granted.has(offered.ref)).toBe(true);
+  });
+});
