@@ -29,6 +29,7 @@ function summary(overrides: Partial<RoutineSummary> = {}): RoutineSummary {
     channelId: "channel-1",
     channelName: "Assistant channel",
     channelDeleted: false,
+    skipWhenQuiet: false,
     lastRun: {
       status: "succeeded",
       finishedAt: new Date("2026-08-26T09:00:00.000Z"),
@@ -49,6 +50,12 @@ function fakeStore(
       throw new Error("not used by these tests");
     },
     async recordMissed() {
+      throw new Error("not used by these tests");
+    },
+    async quietGate() {
+      throw new Error("not used by these tests");
+    },
+    async recordQuietSkip() {
       throw new Error("not used by these tests");
     },
     async create() {
@@ -137,6 +144,7 @@ describe("GET /", () => {
           instruction: "Post the weather every weekday morning.",
           channel: { id: "channel-1", name: "Assistant channel", gone: false },
           enabled: true,
+          skipWhenQuiet: false,
           nextRunAt: "2026-08-27T09:00:00.000Z",
           lastRun: {
             status: "succeeded",
@@ -207,6 +215,49 @@ describe("GET /", () => {
 
     expect(response.status).toBe(401);
     expect(store.calls).toEqual([]);
+  });
+});
+
+describe("PUT /:id/skip-when-quiet (D393)", () => {
+  test("changes only that setting, for the caller's own routine", async () => {
+    const calls: unknown[][] = [];
+    const store = fakeStore({
+      async update(ownerUserId, id, patch) {
+        calls.push([ownerUserId, id, patch]);
+        return {} as never;
+      },
+    });
+    const response = await appFor(store).request(
+      "http://openbot.test/routine-1/skip-when-quiet",
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ skipWhenQuiet: true }),
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(await json(response)).toEqual({ skipWhenQuiet: true });
+    expect(calls).toEqual([[actor.id, "routine-1", { skipWhenQuiet: true }]]);
+  });
+
+  test.each([
+    ["{"],
+    [JSON.stringify({})],
+    [JSON.stringify({ skipWhenQuiet: "yes" })],
+  ])("refuses %s", async (body) => {
+    const response = await appFor(fakeStore()).request(
+      "http://openbot.test/routine-1/skip-when-quiet",
+      { method: "PUT", body },
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("is behind the same sign-in as the rest", async () => {
+    const response = await appFor(fakeStore(), denied).request(
+      "http://openbot.test/routine-1/skip-when-quiet",
+      { method: "PUT", body: JSON.stringify({ skipWhenQuiet: true }) },
+    );
+    expect(response.status).toBe(401);
   });
 });
 

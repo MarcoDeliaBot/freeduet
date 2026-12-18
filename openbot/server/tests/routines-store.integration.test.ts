@@ -1575,6 +1575,7 @@ describe("the sweep's by-id read of a routine before firing", () => {
     expect(await store.routineForFiring(routine.id)).toEqual({
       id: routine.id,
       enabled: true,
+      skipWhenQuiet: false,
     });
   });
 
@@ -1585,6 +1586,7 @@ describe("the sweep's by-id read of a routine before firing", () => {
     expect(await store.routineForFiring(routine.id)).toEqual({
       id: routine.id,
       enabled: false,
+      skipWhenQuiet: false,
     });
   });
 

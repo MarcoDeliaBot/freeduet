@@ -481,7 +481,7 @@ export async function dispatchClaimedRoutines(
        * a manual run opens its own row (`startManualRun`) and a trigger never comes through the queue, so
        * neither can be skipped. The answer comes from the server's tables and no model is called. The clock
        * already moved when the firing was offered, so `next_run_at` is normal. A gate that cannot answer runs
-       * the routine: a skip may never be what hides work.
+       * the routine.
        */
       if (routine.skipWhenQuiet) {
         let quiet = false;

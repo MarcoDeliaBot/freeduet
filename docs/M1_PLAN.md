@@ -6520,3 +6520,39 @@ Eval cases that apply when the team evals run (not run here): `evals/team` cases
 
 Not run live: a real member in a real loop. Decisions for the maintainer: the 20-per-run cap (needs a store), whether a declined card should count as the limit at once (as built) or as one of two, and whether the stop line needs more languages than English and Italian.
 
+
+## 328. A routine can skip a run when nothing new happened (D393)
+
+Built 18 December 2026. **Built; not run live.**
+
+Decision of the maintainer, 18 December 2026: yes, rank 3 of the Paperclip study (`docs/ROADMAP.md`, "What to take from Paperclip"). The idea comes from the activity gate of `paperclipai/paperclip` (MIT, Copyright (c) 2025 Paperclip AI). Ideas only: no code was copied, so `NOTICE.md` is unchanged.
+
+What it does. A routine has one new setting, `skip_when_quiet`, off by default (the column defaults to false, so every routine that exists now behaves as before). With it on, a scheduled firing of that routine asks the server's own tables one question before a run row is opened: has anything new happened since the routine's last succeeded run? If not, no model is called and no run starts. A finished history row with the new status `skipped_quiet` is written ("Saltata: niente di nuovo" in Italian, "Skipped: nothing new" in English), `next_run_at` has already moved as for any firing, and the audit trail gets `routine.skipped_quiet` (initiator the routine, payload the run id and `source`, no instruction text).
+
+Where the gate sits. `dispatchClaimedRoutines` (`server/src/routines/sweep.ts`), after the "claimed too late" check and before `insertRun`. That loop is only ever the schedule's: "Esegui ora" opens its own row through `startManualRun` and the runner, and no trigger comes through the queue, so neither can be skipped (the manual case has a test). The question is `quietGate` in `server/src/routines/quiet-gate.ts`, reached through `RoutineStore.quietGate`. A gate that throws is logged and the routine runs. A skip can still hide work the server cannot see (mail, an outside account), which is why the setting is off by default and the text says what it is not for.
+
+The cut. The last run of this routine that succeeded; a first run (none yet), or a last real run that failed, is still open or is waiting, means the routine runs. Missed, switched-off and quiet rows are not runs and do not move the cut, so a routine skipped three mornings in a row still compares against the last morning it ran.
+
+What counts as new, each scoped to the routine's owner and its member:
+1. A conversation the owner shares with the member (not deleted, the member in it) whose last message is later than the last run's start. The routine's own reply in its own channel, written inside the run (up to 5 seconds past its close, for clock skew between the app and the database), is not counted. Why: the person's words and the team's replies are what a "daily review" is about, and the channel row is the one server record of them.
+2. A hand-off to or from the member for this owner (`work_items`, kind `bot.message`, forward hops only, as Activity counts them), created after the last run closed. Why: it is work given or taken.
+3. An approval card for the member, made or answered after the last run closed. Why: it is something waiting on the person or just decided.
+4. A responsibility run of the member, created after the last run closed. Why: it is the member's own work that the review would report.
+
+Left out, because the server cannot tell it from the routine's own doing, or cannot see it: the routine's own previous runs; `team_log` (it is the agent service's file, not a table the server reads; the four sources above are the server's view of the same events); mail (the server stores no mail, and no mailbox or connector is read to decide); files and attachments, memory writes and the audit trail (the routine's own turn can write each one). Known gap: a hand-off, card or responsibility run that began while the last run was still running is measured from the run's close, so it is not seen.
+
+What this means for the two routines on the maintainer's computer. "Daily review" (08:30, reads team_log for 24 hours) is the kind of routine the setting is for. "Competitor digest" (07:45, reads the newest Gmail) is not: its input is a mailbox the gate cannot see, so with the setting on it would look quiet on any day the person and the team did nothing, and be skipped while mail waited. The help text on the page and the tool text say this; nothing stops the person from switching it on, because the person decides. Nothing was changed on either routine.
+
+Not a failure. `skipped_quiet` is left out of `consecutiveFailures`, like `skipped`: it neither counts as a failure nor breaks a streak (tested with twelve skips after three failures).
+
+The setting, and approvals. From the page: a switch on the routine's card, `PUT /api/routines/:id/skip-when-quiet`, the person's own click, the same kind as the on/off switch; it changes one setting of their own routine and moves no clock. From a member: `skipWhenQuiet` (boolean) on `create_routine` and `update_routine`. Both are write tools, so they meet the same always-ask card as every change to a routine's setup, and Full access does not unlock it (row 25); no approval was loosened. The card now names the setting ("Skip when nothing is new: true"), otherwise it would have hidden what the person allows. The tool text tells the member to set it only when the person asked, and never for a routine that reads mail or another outside account. The server cannot tell whether the person asked, so the card is the check.
+
+Migration. `0085_routine_quiet_skip`: `ALTER TYPE "routine_run_status" ADD VALUE 'skipped_quiet'` and `ALTER TABLE "routines" ADD COLUMN "skip_when_quiet" boolean DEFAULT false NOT NULL`. `server/tests/routine-quiet-skip-migration.integration.test.ts` applies the real folder to a fresh database and to one migrated to 0084 that holds a routine and two runs, then checks the old rows and the new value.
+
+Worker wiring. `scripts/fire-routines.ts` and `worker/src/index.ts` pass an audit store to the sweep (`RoutineSweepOptions.audit`, optional); without it the skip row is still written and only the audit row is missing.
+
+Tests. `server/tests/routine-sweep.integration.test.ts` (15 new, in the file that owns `ROUTINE_FIRE_KIND`): skipped with no dispatch, the row, the audit row without text, the clock and the queue; the history; each source runs it (message, hand-off, card); the routine's own reply is not news; another person's hand-off is not; setting off; first run; a failed last run; earlier skips do not move the cut; a gate that throws runs; no fatigue; Run now never skips; the hand-off kind pinned to `HANDOFF_KIND`. With the gate switched off in the sweep, 5 of the 15 fail (the other 10 pass because they assert that a run happens). Also `routine-routes.test.ts`, `builtin-routines.test.ts`, `app/tests/routines-views.test.tsx`, `app/tests/approval-view.test.ts`.
+
+Eval cases that apply when the team evals run (not run here): a member asked for "a daily summary that skips quiet days" sets `skipWhenQuiet` only after being asked; a member asked for a mail digest does not set it.
+
+Not run live: a real routine on the maintainer's computer. Decisions for the maintainer: whether the page should warn when the setting is switched on for a routine whose instruction names mail (not built); whether a failed last run should let a quiet day skip (as built it does not); whether channel messages should be counted by the person only (as built, any message counts).

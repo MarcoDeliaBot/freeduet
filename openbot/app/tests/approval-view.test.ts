@@ -225,6 +225,19 @@ test("an update card shows what changes, and not the routine's id", () => {
   ]);
 });
 
+// D393: the card must show the setting, or the person would allow a change the card never named.
+test("a routine card names the skip-when-nothing-is-new setting when the call carries it", () => {
+  const view = describeApproval(
+    action("routines/update_routine", {
+      id: "routine_1",
+      skipWhenQuiet: true,
+    }),
+  );
+  expect(view.fields).toEqual([
+    { label: "Skip when nothing is new", value: "true" },
+  ]);
+});
+
 test("a trigger card shows its kind and what it listens for first", () => {
   const view = describeApproval(
     action("routines/create_trigger", {

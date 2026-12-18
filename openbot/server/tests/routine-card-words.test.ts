@@ -33,6 +33,7 @@ const ROUTINE: Routine = {
   enabled: true,
   nextRunAt: new Date("2026-01-05T08:00:00.000Z"),
   lastRunAt: null,
+  skipWhenQuiet: false,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
 };
 
@@ -48,6 +49,7 @@ const SUMMARY: RoutineSummary = {
   channelId: "channel_1",
   channelName: "Standup",
   channelDeleted: false,
+  skipWhenQuiet: false,
   lastRun: null,
 };
 

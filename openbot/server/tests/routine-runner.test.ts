@@ -104,6 +104,8 @@ function harness(options: {
     },
     // Written by the sweep, never by a run: a run that reached this would be the wrong writer.
     recordMissed: () => unreachable("recordMissed"),
+    quietGate: () => unreachable("quietGate"),
+    recordQuietSkip: () => unreachable("recordQuietSkip"),
     async finishRun(runId, status, error) {
       recorded.finished.push({ runId, status, error });
     },
