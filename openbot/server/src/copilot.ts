@@ -988,6 +988,8 @@ async function buildAgent(
       text: latestUserText(input.messages),
       choose: narrowing.choose,
       signal,
+      // A routine run keeps every granted tool (D391); the audit row says so.
+      routine: initiator?.kind === "routine",
       ...(narrowing.floor === undefined ? {} : { floor: narrowing.floor }),
     });
     signal?.throwIfAborted();

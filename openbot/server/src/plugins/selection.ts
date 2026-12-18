@@ -52,6 +52,12 @@ export type SelectableTool = {
  * three read as "the Bot did not use its tools".
  */
 export type SelectionReason =
+  /**
+   * An unattended routine run (D391). A routine is a fixed prompt written by the person and nobody
+   * watches it, so a wrong narrowing cannot be fixed by the next turn. Every granted tool is offered,
+   * and the grant stays the only permission.
+   */
+  | "routine"
   /** Few enough tools that a model chooses well among them unaided. Nothing was narrowed. */
   | "under-floor"
   /** No granted skill declares any granted tool, so there is no unit to select over. */
@@ -252,6 +258,8 @@ export async function selectTools<Tool extends SelectableTool>(input: {
   signal?: AbortSignal;
   /** Overridable so a deployment that measured its own knee is not stuck with ours. */
   floor?: number;
+  /** A routine run (D391): offer every granted tool, with no pass one. */
+  routine?: boolean;
 }): Promise<Selection<Tool>> {
   const { tools, skills, text } = input;
   input.signal?.throwIfAborted();
@@ -263,6 +271,7 @@ export async function selectTools<Tool extends SelectableTool>(input: {
     granted: tools.length,
   });
 
+  if (input.routine === true) return everything("routine");
   if (tools.length <= floor) return everything("under-floor");
 
   const grantedRefs = new Set(tools.map((tool) => tool.ref));

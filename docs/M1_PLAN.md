@@ -6488,6 +6488,20 @@ Tests: 3 new in `tests/test_ollama_bridge.py` fail before (a Host-checking fake 
 
 Not run live: a real Ollama behind the rebuilt `ollama-bridge` image. The nightly grader relay is the maintainer's own, not this code.
 
+## 326. A routine run gets every granted tool (D391)
+
+Built 18 December 2026. **Built; not run live.**
+
+Decision of the maintainer, 18 December 2026: "Sì, le routine con tutti gli strumenti". It is the recommendation left open in section 324 (D389).
+
+How a routine run is known. `createTurnRunner` (`openbot/toolkit/src/run-turn.ts`) gives every routine turn the initiator `{ kind: "routine", id: <routineId> }` and passes it to `buildAgentFor`, which resolves the Bot with that initiator; `buildAgent` (`server/src/copilot.ts`) receives it. The same kind marks wake-ups and proactive runs (`proactive/restriction.ts`), which are also unattended; their granted list is already cut to read-only refs before it reaches `buildAgent`, so offering "every granted tool" offers only what that list holds.
+
+Built. `selectTools` (`server/src/plugins/selection.ts`) takes `routine`; when true it returns every granted tool with the new reason `routine`, before the floor check and without pass one (one model call fewer). `buildAgent` passes `routine: initiator?.kind === "routine"`. The audit row `mcp.tools_discovered` is written as before, with `reason: "routine"`. Interactive turns, and D389, are unchanged. The grant is the only permission: the offer is a subset of the granted tools, and approvals, full access and the policy are not touched (routines never get full access).
+
+Tests: `server/tests/plugin-selection.test.ts` (3 new: a routine gets all granted tools although one skill would be chosen; an interactive run still narrows; nothing outside the grant is offered) and `server/tests/tool-selection.integration.test.ts` (1 new: the tool list the model receives and the audit reason). The first two fail before the change.
+
+Not run live: a real routine run on the maintainer's computer.
+
 ## 327. A member that repeats a refused tool call is stopped (D392)
 
 Built 18 December 2026. **Built; not run live.**
