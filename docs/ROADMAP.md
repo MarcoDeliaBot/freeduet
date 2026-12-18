@@ -368,6 +368,17 @@ What a reader can check for themselves about FreeDuet and how it is run, and wha
 - **Read-only Search Console and Google Analytics for Mark (2 December 2026): decided, D282 (row 228).** Moved after the two weeks of live runs; no new feature is started before then.
 - **Telegram (2 December 2026): decided, D282 (row 228; row 78).** Moved after the first ten users.
 - **FreeDuet with free models only, and no GPU (16 December 2026).** The members can run on free cloud engines (OpenRouter's free models, Google AI Studio, Kilo, Z.ai), which run on the provider's side, so the person's computer needs no graphics card and no AI subscription. Proposal: one clean installation with free engines only, no Claude plan and no GPU, run by an outside tester (the second person of the launch test), before any public page says so. Limits to state: daily caps of the free tiers, the providers may keep what they are sent (D101), and free models fail at tools more often (D116, D331).
+- **What to take from Paperclip (18 December 2026).** A study of the MIT-licensed project `paperclipai/paperclip`; none of ranks 2 to 10 is decided or built, each waits for the maintainer. Rank 1, the loop guard, is built: D392 (section 327), not yet run live.
+  - Rank 2: run caps per member over 24 hours and 7 days, split by trigger (typed, routine, hand-off, retry); the person's own typed turn is never refused without a visible line.
+  - Rank 3: routines that skip when nothing is new (a server-side check, never a model call), with "Skipped: nothing new" in History.
+  - Rank 4: "always allow" and waiting approvals bound to the tool's definition and the account, so a changed tool or a reconnected account asks again.
+  - Rank 5: a reflection coach for members, with evidence quotes, a prompt growth cap, a replay of the eval cases, and a diff on a card that applies only after the person's yes.
+  - Rank 6: Claude's weekly and per-model limits read through the CLI's own `/usage` screen, never through its credentials.
+  - Rank 7: an audit of imported skills (fetch-and-run, secret exfiltration, symlinks, binaries, size, pinned commits), at import and in CI.
+  - Rank 8: Iris offers to automate what the person repeats (silent by default, one offer at a time, the routine made only through the routine card).
+  - Rank 9: a quality check bound to the exact version of the file, with a cap on review rounds, then the person decides.
+  - Rank 10: an instant acknowledgement from a local or free helper while the main member starts, never on a metered engine by default.
+  - Not taken: anything that reads subscription credentials, permissive defaults (skipping permissions, self-loosening agents), telemetry or paid services on by default.
 These came up in talks on 22 to 25 November 2026. None is decided; each waits for the maintainer.
 
 - **See that a colleague is really working (28 November 2026).** Iris said a colleague was working when nothing had been handed over (D184 fixes the words). Proposal: a waiting ring on Iris that fills with time; a fixed "Working now: ..." strip under her conversation, from the server, that says "nobody" when nobody is; a notice from the server after 5 minutes without a sign of life instead of Iris checking (which would cost a model turn each time); and Iris saying so when she hands work over. Status: Decided on 28 November 2026 (D188, row 152).

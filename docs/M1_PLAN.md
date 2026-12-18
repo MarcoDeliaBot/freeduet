@@ -6487,3 +6487,22 @@ Detection. The Connect page's "found" needs `POST /providers/ollama/models` to a
 Tests: 3 new in `tests/test_ollama_bridge.py` fail before (a Host-checking fake Ollama, the Host rewrite, two Hosts) and pass after; 1 new in `tests/test_engine_panel.py` pins 403 as not found.
 
 Not run live: a real Ollama behind the rebuilt `ollama-bridge` image. The nightly grader relay is the maintainer's own, not this code.
+
+## 327. A member that repeats a refused tool call is stopped (D392)
+
+Built 18 December 2026. **Built; not run live.**
+
+Evidence. A model can send one tool call again and again, unchanged, after it was refused (a validation error, a policy refusal, a card the person answered "no" to). Each try costs a segment, a card or a hand-off. The server already refuses an equivalent action the person declined (`declinedSentence` in `server/src/approvals/service.ts`), but nothing stopped the member from asking. Source of the idea: `server/src/services/native-runtime/repeated-tool-failure-guard.ts` in Paperclip (MIT; line in `NOTICE.md`); the code is written from scratch in Python, so this is an idea with adapted limits, not a port.
+
+Where it sits, and why. In the segment (`openbot/agent-freeduet/freeduet/segment.py`, the `call` branch of `_drive_events`, before a call is claimed, announced or handed over), with the logic in `freeduet/loop_guard.py`. Not in the bridge: the bridge process is a child of the CLI and keeps nothing between calls. Not in the server: it sees only what a segment hands over, and the approval gate stays untouched. The segment has the whole turn: `run.messages` (each call since the person's last message and its result, including what the server decided on a call it ran) and this segment's own `Story`. The count is read from that transcript, so no state is lost when a segment ends.
+
+Rule. The identity of a call is its tool name (without the `mcp__freeduet__` prefix) and its arguments with sorted keys. A result counts as a refusal when it carries an error, starts with "Refused", or is the server's sentence for a declined card; a declined card counts as the limit at once (REPEAT_LIMIT = 2), so the member is not asked again in the same turn. Other results that mean a timeout, a lost connection, HTTP 5xx, 429 or 408 are not counted. A success of the same call starts its count again; a call with other arguments is another call; a new message of the person starts the count again. After two refusals the third try is answered to the CLI with "This call was not run", never announced, never handed over, never run. After 6 such stops in one segment (STOP_LIMIT) the segment ends with one visible line ("I stopped repeating the same refused action: <tool> ...", in the person's language when it is English or Italian) and RUN_FINISHED, also in the person's own typed turn. The log holds the tool's name and the count only, never an argument or a result.
+
+Differences from the source. No cap of 20 per run: a segment keeps no state across segments, and a segment that is stopped does not announce the stopped calls, so a run-wide count would need a new store. A refusal the CLI makes itself (`Refused` stream lines, handed over) is not counted.
+
+Tests: `tests/test_loop_guard.py`, 10 tests; 4 fail before (the same call refused twice, a denied card, six stops, the language of the line) and 6 pass before and after (they pin unchanged behaviour: one refusal, changed arguments, a denial before the person's newer message, a timeout, a success, the log text). Agent suite run in full.
+
+Eval cases that apply when the team evals run (not run here): `evals/team` cases with a refused or declined tool call, such as the hand-off and approval refusal cases; the member's wording after the "not run" text is a model's.
+
+Not run live: a real member in a real loop. Decisions for the maintainer: the 20-per-run cap (needs a store), whether a declined card should count as the limit at once (as built) or as one of two, and whether the stop line needs more languages than English and Italian.
+
