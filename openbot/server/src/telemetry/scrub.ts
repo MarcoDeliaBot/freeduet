@@ -73,8 +73,10 @@ const RULES: [RegExp, (match: string, ...groups: string[]) => string][] = [
   // `sshpass -p secret ssh user@host`, where `-p` is the password handed to ssh. Only sshpass's own
   // options are read, `-f file`, `-d fd` and `-P prompt` with the word after them, so the command it
   // wraps keeps its `-p` and `-P`, which are ports. Case matters here: `-P` is sshpass's prompt.
+  // The two kinds of option are disjoint (a `-f` that takes a word is only the first kind), so a long
+  // run of options cannot be split in two ways: that doubled the work for each option (CodeQL #91).
   [
-    /(\bsshpass(?:(?:[ \t]|\\\r?\n)+(?:-[fdP][ \t]*(?:"[^"]*"|'[^']*'|[^\s'"-]\S*)|-[^\sp]\S*))*?(?:[ \t]|\\\r?\n)+-p[ \t]*)("[^"]*"|'[^']*'|[^\s'"-]\S*)/g,
+    /(\bsshpass(?:(?:[ \t]|\\\r?\n)+(?:-[fdP][ \t]*(?:"[^"]*"|'[^']*'|[^\s'"-]\S*)|-(?:[^\sfdPp]|[fdP](?![ \t]*(?:"[^"]*"|'[^']*'|[^\s'"-])))\S*))*?(?:[ \t]|\\\r?\n)+-p[ \t]*)("[^"]*"|'[^']*'|[^\s'"-]\S*)/g,
     (_m, lead) => `${lead}${REDACTED}`,
   ],
   // `redis-cli -a secret`, `-asecret` and `--pass secret`, the same shape under redis-cli's names.

@@ -6584,3 +6584,16 @@ Migration. The column is added and backfilled with `last_message_at`. Conservati
 Limits. The own-post exclusion hides a person's or a member's message written in the routine's own channel inside the routine's own run window while the member is the last speaker (as before D395). Not run live. Rows in tests that wrote `last_message_at` directly now also write `last_activity_at`.
 
 Tests. `server/tests/routine-sweep.integration.test.ts` (D395 cases): shared channel quiet; person message before the other routine's reply not quiet; late report not quiet; other channel quiet; a member's non-routine post in another channel not quiet. The runner test pins the flag.
+
+## 331. Code scanning triage: 15 alerts in product code (D396)
+
+Decision D396. The 25 open CodeQL alerts on main at 6a37c2f were read one by one against the code. 10 are in test files (out of scope). Of the 15 in product code, 3 groups are real and fixed, the rest are false positives with a reason for the maintainer to dismiss them.
+
+Real, fixed (each with a test that fails before and passes after):
+- #91 `telemetry/scrub.ts`, the sshpass rule: its two kinds of option (`-f`, `-d`, `-P` with a word, and any other `-x`) both matched `-fa`, so a run of n options with no `-p` cost 2^n steps (24 options: about 1.2 s). A command line in a tool call is model or page controlled. The kinds are now disjoint. Test in `server/tests/enterprise-controls.test.ts`.
+- #80, #81 `plugins/google-drive-rest.ts`, the markdown link of a file: a name with `\` before `]` cancelled the escape and closed the link text, so a shared file's name could carry a link of its own into a tool result. The backslash is escaped first. Test in `server/tests/google-drive-rest.test.ts`.
+- #76 `evals/dictation/wer.ts`, the report table cell: `\|` split a row. Same fix. Test in `evals/dictation/wer.test.ts`. Eval code only.
+
+False positives (to dismiss, with these reasons): #90 `scripts/check-rendered-chart.ts` (dev script, input is our own helm output); #86, #87 `responsibilities/email.ts` SNS certificate (the host of `SigningCertURL` is already matched by an anchored regex, the certificate is fetched from there over HTTPS and the signature is checked with its key; the substring test is a second check); #74, #75 `email.ts`, #71, #72, #73 `google-workspace-rest.ts` (HTML to plain text for a model; the output is never put in a page as HTML); #69, #70 `approvals/types.ts`, `approvals/service.ts` (SHA-256 of an action's fields to compare two actions, not a password or a secret; no password is hashed here); #92, #93 `agent-freeduet` (the texts that reach a response are fixed sentences, `_describe` names only the kind for an unknown exception, and the endpoint needs the key).
+
+Not verified: the alerts themselves were not read through the API (403); lines were matched by hand. Alerts close only when CodeQL runs on main.
