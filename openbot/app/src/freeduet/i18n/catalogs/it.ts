@@ -972,7 +972,7 @@ export const it: Catalog<typeof EN> = {
   "routines.status.skippedQuiet": "Saltata: niente di nuovo",
   "routines.skipWhenQuiet.label": "Salta se non c'è niente di nuovo",
   "routines.skipWhenQuiet.help":
-    "Salta una run pianificata, senza costi, se dopo l'ultima non è successo niente di nuovo. Non per routine che leggono la tua posta. «Esegui ora» parte sempre.",
+    "Salta un'esecuzione pianificata, senza costi, se dopo l'ultima non è successo niente di nuovo. Non per routine che leggono la tua posta. «Esegui ora» parte sempre.",
   "routines.skipWhenQuiet.aria":
     "Salta la routine pianificata {schedule} se non c'è niente di nuovo",
   "routines.neverRun": "Non ancora eseguita",
