@@ -356,6 +356,14 @@ export const channels = pgTable(
       .notNull()
       .default({}),
     lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+    /**
+     * D395: the last time something happened here that a routine's quiet skip (D393) should read as news.
+     * Set wherever `last_message_at` is, except for a routine run's own reply, so a routine's post cannot
+     * hide a person's earlier message the way the single `last_message_at` column does. Never later than
+     * `last_message_at`. Null: nothing but routine replies so far. Migration 0086 backfills it from
+     * `last_message_at`, so a message from before the column existed counts.
+     */
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
     /** Which agent spoke, so a channel with several can show the right one. Null for a person. */
     lastMessageAgentId: text("last_message_agent_id").references(
       () => agents.id,

@@ -1573,6 +1573,7 @@ describe("skipping a scheduled firing when nothing is new (D393)", () => {
       .update(channels)
       .set({
         lastMessageAt: hoursAgo(1),
+        lastActivityAt: hoursAgo(1),
         lastMessage: "hello",
         lastMessageAgentId: null,
       })
@@ -1591,6 +1592,7 @@ describe("skipping a scheduled firing when nothing is new (D393)", () => {
       .update(channels)
       .set({
         lastMessageAt: hoursAgo(2 - 0.5 / 60),
+        lastActivityAt: hoursAgo(2 - 0.5 / 60),
         lastMessage: "summary",
         lastMessageAgentId: agentId,
       })
@@ -1600,6 +1602,92 @@ describe("skipping a scheduled firing when nothing is new (D393)", () => {
 
     expect(dispatched).toEqual([]);
     expect(await quietRows(routine.id)).toHaveLength(1);
+  });
+
+  /** A second routine of the same person and member, on `channelId`, as the real runner would post for it. */
+  async function otherRoutinePosts(
+    owner: AgentActor,
+    agentId: string,
+    channelId: string,
+    at: Date,
+  ) {
+    await store.create({
+      ownerUserId: owner.id,
+      agentId,
+      channelId,
+      instruction: "Another routine of the same member.",
+      cron: DAILY,
+    });
+    await channelStore.recordActivity(owner, channelId, {
+      text: "digest",
+      agentId,
+      at,
+      routineReply: true,
+    });
+  }
+
+  test("D395: another routine of the member posts in the shared channel after the last run: still quiet", async () => {
+    const { routine, owner, agentId, channel } = await quietRoutine();
+    await otherRoutinePosts(owner, agentId, channel.id, hoursAgo(1));
+
+    await fire(routine.id);
+
+    expect(dispatched).toEqual([]);
+    expect(await quietRows(routine.id)).toHaveLength(1);
+  });
+
+  test("D395: a person's message earlier in that channel is not hidden by the other routine's reply", async () => {
+    const { routine, owner, agentId, channel } = await quietRoutine();
+    await channelStore.recordActivity(owner, channel.id, {
+      text: "please look at this",
+      agentId: null,
+      at: hoursAgo(1.5),
+    });
+    await otherRoutinePosts(owner, agentId, channel.id, hoursAgo(1));
+
+    const report = await fire(routine.id);
+
+    expect(report.fired).toEqual([routine.id]);
+    expect(await quietRows(routine.id)).toEqual([]);
+  });
+
+  test("D395: a person's message reported late, after the routine's reply, still counts", async () => {
+    const { routine, owner, agentId, channel } = await quietRoutine();
+    await otherRoutinePosts(owner, agentId, channel.id, hoursAgo(1));
+    await channelStore.recordActivity(owner, channel.id, {
+      text: "late report",
+      agentId: null,
+      at: hoursAgo(1.5),
+    });
+
+    const report = await fire(routine.id);
+
+    expect(report.fired).toEqual([routine.id]);
+  });
+
+  test("D395: the other routine posts in another channel of the same person and member: still quiet", async () => {
+    const { routine, owner, agentId } = await quietRoutine();
+    const other = await createChannel(owner, [agentId]);
+    await otherRoutinePosts(owner, agentId, other.id, hoursAgo(1));
+
+    await fire(routine.id);
+
+    expect(dispatched).toEqual([]);
+    expect(await quietRows(routine.id)).toHaveLength(1);
+  });
+
+  test("D395: a member's post that is not a routine reply, in another channel, still wakes it", async () => {
+    const { routine, owner, agentId } = await quietRoutine();
+    const other = await createChannel(owner, [agentId]);
+    await channelStore.recordActivity(owner, other.id, {
+      text: "a proactive result",
+      agentId,
+      at: hoursAgo(1),
+    });
+
+    const report = await fire(routine.id);
+
+    expect(report.fired).toEqual([routine.id]);
   });
 
   test("a hand-off to or from the member after the last run: it runs", async () => {
@@ -1687,14 +1775,18 @@ describe("skipping a scheduled firing when nothing is new (D393)", () => {
     // A message three hours ago is older than the run (two hours ago) and does not count.
     await database
       .update(channels)
-      .set({ lastMessageAt: hoursAgo(3), lastMessageAgentId: null })
+      .set({
+        lastMessageAt: hoursAgo(3),
+        lastActivityAt: hoursAgo(3),
+        lastMessageAgentId: null,
+      })
       .where(eq(channels.id, channel.id));
     await fire(routine.id);
     expect(await quietRows(routine.id)).toHaveLength(1);
     // A skip row exists now. A message after the last real run still wakes it.
     await database
       .update(channels)
-      .set({ lastMessageAt: hoursAgo(1) })
+      .set({ lastMessageAt: hoursAgo(1), lastActivityAt: hoursAgo(1) })
       .where(eq(channels.id, channel.id));
     await database
       .update(workItems)

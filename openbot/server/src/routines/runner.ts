@@ -120,6 +120,8 @@ export function createRoutineRunner(options: {
           text,
           agentId,
           at: new Date(),
+          // D395: the quiet skip must not read a routine's own post as news.
+          routineReply: true,
         });
       } catch (error) {
         /*

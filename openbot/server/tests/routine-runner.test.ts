@@ -188,6 +188,8 @@ describe("createRoutineRunner", () => {
       "Three people are blocked.",
     );
     expect(recorded.activity[0]?.activity.agentId).toBe(CONTEXT.agentId);
+    // D395: the quiet skip must be able to tell a routine's own post from news.
+    expect(recorded.activity[0]?.activity.routineReply).toBe(true);
     expect(recorded.finished).toStrictEqual([
       { runId: RUN_ID, status: "succeeded", error: undefined },
     ]);
