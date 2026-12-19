@@ -17,6 +17,12 @@ FreeDuet is an early release (version 0.2.4, published 8 December 2026) built an
 - [Security](https://github.com/MarcoDeliaBot/freeduet/blob/main/SECURITY.md): threat model, approvals, and how to report a vulnerability.
 - [Full access](https://github.com/MarcoDeliaBot/freeduet/blob/main/docs/FULL_ACCESS.md): the per-member option that removes approval cards; off by default.
 
+## Alternatives
+
+- [An open-source alternative to Claude Duet](https://freeduet.com/alternatives/claude-duet/): a sourced side-by-side, checked 18 December 2026.
+- [An open-source alternative to OpenAI dots](https://freeduet.com/alternatives/openai-dots/): a sourced side-by-side, checked 18 December 2026.
+- [An open-source alternative to Grok Bot](https://freeduet.com/alternatives/grok-bot/): a sourced side-by-side, checked 18 December 2026.
+
 ## Optional
 
 - [Architecture](https://github.com/MarcoDeliaBot/freeduet/blob/main/docs/ARCHITECTURE.md): how the server, the subscription router and the members fit together.
