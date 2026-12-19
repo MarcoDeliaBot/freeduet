@@ -9,6 +9,7 @@ import {
   startEgressFilter,
   stopEgressFilter,
 } from "../src/egress";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * The canary that decides whether Firefox or WebKit may be used at all (D156), tested with Chromium
@@ -25,7 +26,7 @@ const asked = process.env.OPENBOT_COMPUTER_BROWSER === "1";
 describe.skipIf(!asked)("the engine canary", () => {
   afterEach(async () => {
     await stopEgressFilter();
-  });
+  }, BROWSER_HOOK_TIMEOUT_MS);
 
   test("a browser that goes through the filter passes, and is used", async () => {
     await startEgressFilter({ env: {} });

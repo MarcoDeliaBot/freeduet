@@ -15,6 +15,7 @@ import {
   matchOption,
   OPTIONS_LIMIT,
 } from "../src/select-field";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * Native menus and date fields for a model (D123, item 2).
@@ -109,10 +110,10 @@ beforeAll(async () => {
   if (!asked) return;
   const { chromium } = await import("playwright");
   browser = await chromium.launch();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 afterAll(async () => {
   await browser?.close();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 const PAGE = `
 <label>Country <select id="country">

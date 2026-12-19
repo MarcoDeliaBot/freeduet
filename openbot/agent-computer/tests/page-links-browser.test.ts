@@ -8,6 +8,7 @@ import {
   pageBaseUrl,
 } from "../src/page-links";
 import { SECRET_ATTRIBUTE } from "../src/secret-masking";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * The addresses of a page's links, read from a real page.
@@ -81,12 +82,12 @@ beforeAll(async () => {
   if (!asked) return;
   const { chromium } = await import("playwright");
   browser = await chromium.launch();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 afterAll(async () => {
   server?.stop(true);
   await browser?.close();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 async function open(path: string) {
   const tab = await browser.newPage();

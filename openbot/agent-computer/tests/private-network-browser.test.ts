@@ -12,6 +12,7 @@ import {
   startEgressFilter,
   stopEgressFilter,
 } from "../src/egress";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * A Bot's real browser and the network around its computer (D36).
@@ -190,7 +191,7 @@ describe.skipIf(!asked)("a Bot's browser and the home network", () => {
   afterEach(async () => {
     await closedWithin(stopEgressFilter());
     setEgressResolver(null);
-  });
+  }, BROWSER_HOOK_TIMEOUT_MS);
 
   async function launch() {
     const { createProfiles } = await import("../src/profiles");

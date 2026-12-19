@@ -10,6 +10,7 @@ import {
   SENSITIVE_FIELD_SELECTOR,
   SecretFieldError,
 } from "../src/secret-masking";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * A model cannot type into a password, a code or a card field (D76).
@@ -34,11 +35,11 @@ beforeAll(async () => {
   if (!asked) return;
   const { chromium } = await import("playwright");
   browser = await chromium.launch();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 afterAll(async () => {
   await browser?.close();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 async function pageWith(body: string): Promise<Page> {
   const tab = await browser.newPage();
