@@ -3151,8 +3151,18 @@ describe("D335: prompt rules the live eval of 12 December 2026 found missing", (
 
   test("Mark runs Agent Reach by its full path and asks for the install cards first", async () => {
     const prompt = await promptOf("marketer");
+    // D394 (was: "if missing, ask for install cards first"): a missing tool is never the whole answer (mark-13 failed on 18 and 19 December 2026).
     expect(prompt).toContain(
-      "Run it only as /workspace/ar/bin/agent-reach; if missing, ask for install cards first",
+      'Run it only as /workspace/ar/bin/agent-reach. Captions: youtube subtitle <link>. If it is missing, ask for the first install card in that reply, never only "not found"',
+    );
+  });
+
+  test("Dax says that few trades are not a result and that the costs are already in the fills", async () => {
+    const prompt = await promptOf("markets");
+    // D394: dax-5 failed on 17 and 19 December 2026 because the costs sentence was never said.
+    expect(prompt).toContain("say how many trades it rests on");
+    expect(prompt).toContain(
+      "the costs, the taker fee and the slippage, are already in the fills",
     );
   });
 
