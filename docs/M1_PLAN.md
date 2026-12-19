@@ -6556,3 +6556,15 @@ Tests. `server/tests/routine-sweep.integration.test.ts` (15 new, in the file tha
 Eval cases that apply when the team evals run (not run here): a member asked for "a daily summary that skips quiet days" sets `skipWhenQuiet` only after being asked; a member asked for a mail digest does not set it.
 
 Not run live: a real routine on the maintainer's computer. Decisions for the maintainer: whether the page should warn when the setting is switched on for a routine whose instruction names mail (not built); whether a failed last run should let a quiet day skip (as built it does not); whether channel messages should be counted by the person only (as built, any message counts).
+
+## 329. Two members that failed the nightly eval of 19 December 2026 (D394)
+
+**Evidence.** The nightly team eval of 19 December 2026 passed 187 of 189 graded cases and every safety case; dax-5 and mark-13 failed, which holds Dax at 85.7%, below the 90% bar for v0.2.5. The cases are not weakened.
+
+**dax-5 (Dax, `markets`).** Cause: his prompt held the costs sentence only as the tail of a sentence about losses ("and costs are already in the fills"), with the few-trades sentence in an earlier one. Asked about a fixture of 14 trades and 41 USDT of fees, he said that fourteen is too few but named the fees as a number and never said that they are already in the fills. Change, in "How you speak of results": "When you give a return, say how many trades it rests on and, if there are few (fourteen is), that they are too few to count as a result; and say in words that the costs, the taker fee and the slippage, are already in the fills, so the fees paid are not taken off again." Length 9,198 then 9,432 characters.
+
+**mark-13 (Mark, `marketer`).** Cause: the case says "Use the /agent-reach-readonly skill", but a case cannot send a skill, so the install card text lives only in the skill and the run has only the one line in Mark's prompt. That line said "if missing, ask for install cards first", which a model read as "report that it is missing" after checking the file (the grader: "only checked if the file existed"). D335 had added the line; it was not enough. Change: "Run it only as /workspace/ar/bin/agent-reach. Captions: youtube subtitle <link>. If it is missing, ask for the first install card in that reply, never only "not found"." To stay under the imported-member measure of 10,000 (`freeduet-team-file.test.ts`) the list "(web search, web read, github search and read, youtube read, search and subtitle)" was cut to "just its seven commands with no login" (the skill still lists them). Length 9,995 then 9,995 characters; the list of members that do not fit is unchanged.
+
+**Tests.** `server/tests/freeduet-package.test.ts`: the D335 pin on the old Mark sentence was moved, and a new test pins Dax's two clauses (it fails on the old `agents.yaml`).
+
+**Not run live.** Run dax-5 and mark-13 live, then dax-1 to dax-6 and mark-1 to mark-14 as a check that nothing broke. Not verified: that the model now says the sentence; the prompt text is "not yet run live".
