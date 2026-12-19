@@ -268,11 +268,13 @@ function fileLine(file: DriveFile): string {
    * URL depends on the renderer choosing to autolink, and reads as noise when it does not.
    *
    * The brackets in the name are escaped because a `]` in a file name would otherwise close the link
-   * text early and leave the rest of the name and the URL as literal characters on screen.
+   * text early and leave the rest of the name and the URL as literal characters on screen. The
+   * backslash is escaped first: a name ending in `\` would otherwise cancel the escape of the bracket
+   * after it and close the text anyway (CodeQL #80, #81).
    */
   const parts = [
     file.webViewLink
-      ? `[${name.replace(/\[/g, "\\[").replace(/\]/g, "\\]")}](${file.webViewLink})`
+      ? `[${name.replace(/\\/g, "\\\\").replace(/\[/g, "\\[").replace(/\]/g, "\\]")}](${file.webViewLink})`
       : name,
   ];
   if (file.mimeType) parts.push(file.mimeType);
