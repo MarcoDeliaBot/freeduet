@@ -6568,3 +6568,19 @@ Not run live: a real routine on the maintainer's computer. Decisions for the mai
 **Tests.** `server/tests/freeduet-package.test.ts`: the D335 pin on the old Mark sentence was moved, and a new test pins Dax's two clauses (it fails on the old `agents.yaml`).
 
 **Not run live.** Run dax-5 and mark-13 live, then dax-1 to dax-6 and mark-1 to mark-14 as a check that nothing broke. Not verified: that the model now says the sentence; the prompt text is "not yet run live".
+
+## 330. The quiet skip ignores routine replies, not person messages (D395)
+
+Built 19 December 2026. **Built; not run live.**
+
+Problem. D393 (section 328) never skipped in a normal set-up. On a live install two routines of one member (Iris) shared a channel; the second one's reply was the channel's last message, later than the first one's last run, so the gate read it as new activity. The gate read one column per channel, `last_message_at`, which holds the last message of any kind. Most routines go through Iris, so any second daily routine of the same member stopped the skip for good, in its own channel or another.
+
+What was built. A new nullable column `channels.last_activity_at` (migration `0086_channel_last_activity.sql`). `recordActivity` (`channels/routes.ts`) sets it to the later of its value and the message time wherever it sets `last_message_at`, except when the activity carries `routineReply: true`. Only the routine runner (`routines/runner.ts`, `say`) passes that flag; it is the single place a routine run posts its result, a failure notice or a waiting notice, for scheduled and manual runs of every routine. The HTTP route that browsers use builds the activity from named fields, so a client cannot set the flag. So a routine's reply is told apart by the server's own call and not by its text, and it cannot catch a person's message: a person's message never carries the flag, and a routine reply does not touch `last_activity_at`, so an earlier person message in the same channel stays visible after it (the one-row-per-channel limit is met by not overwriting). A report of a person's or member's message that arrives late, when a newer routine reply already holds `last_message_at`, still moves `last_activity_at` (the update that guards `last_message_at` would drop it).
+
+The gate (`routines/quiet-gate.ts`) reads `last_activity_at` for the message source. The own-post exclusion of D393 stays, on the new column, for rows the migration backfilled.
+
+Migration. The column is added and backfilled with `last_message_at`. Conservative: an unknown past message counts as activity. Cost: once, after the update, a routine's last reply in a channel that is not its own may count as news; the cut moves past it at that routine's next run.
+
+Limits. The own-post exclusion hides a person's or a member's message written in the routine's own channel inside the routine's own run window while the member is the last speaker (as before D395). Not run live. Rows in tests that wrote `last_message_at` directly now also write `last_activity_at`.
+
+Tests. `server/tests/routine-sweep.integration.test.ts` (D395 cases): shared channel quiet; person message before the other routine's reply not quiet; late report not quiet; other channel quiet; a member's non-routine post in another channel not quiet. The runner test pins the flag.
