@@ -721,8 +721,13 @@ export function reportName(
 
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const seconds = (value: number) => `${value.toFixed(2)} s`;
+// The backslash is escaped first, or a `\` before a `|` would cancel the escape and split the row.
 const cell = (text: string) =>
-  text.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+  text
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\s+/g, " ")
+    .trim();
 
 export function renderMarkdown(report: Report): string {
   const lines: string[] = [

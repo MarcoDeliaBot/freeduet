@@ -634,6 +634,28 @@ describe("7c cases where speech must survive", () => {
     ]);
   });
 
+  test("a backslash before a pipe in a transcript cannot split a table row (CodeQL #76)", () => {
+    const text = renderMarkdown({
+      date: "2026-11-11",
+      label: "x",
+      service: describeService({
+        provider: "openai-compatible",
+        baseUrl: "http://127.0.0.1:1/v1",
+        model: "m",
+      }),
+      dataset: "d",
+      silence: {
+        cases: [{ name: "n", transcript: "a\\|b" }],
+        passed: true,
+        problems: [],
+      },
+      passed: true,
+      problems: [],
+    });
+    const row = text.split("\n").find((line) => line.startsWith("| n |"));
+    expect(row).toBe("| n | \"a\\\\\\\\\\|b\" |");
+  });
+
   test("the report has no per-segment columns and names the clips cases", () => {
     const text = renderMarkdown({
       date: "2026-11-11",
