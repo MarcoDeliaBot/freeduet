@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * `/read-page` (D127) against the real process and a real Chromium, with the pages served from this
@@ -149,7 +150,7 @@ beforeAll(async () => {
   });
   origin = `http://127.0.0.1:${site.port}`;
   await import(`../src/index?read-page-browser=${Date.now()}`);
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 afterAll(async () => {
   if (!asked) return;

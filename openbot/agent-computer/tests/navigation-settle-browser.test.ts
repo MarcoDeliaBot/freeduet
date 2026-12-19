@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * Pages that move while they are read, and calls that overlap, against the real process and a real
@@ -211,7 +212,7 @@ beforeAll(async () => {
   });
   origin = `http://127.0.0.1:${site.port}`;
   await import(`../src/index?settle-browser=${Date.now()}`);
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 afterAll(async () => {
   if (!asked) return;

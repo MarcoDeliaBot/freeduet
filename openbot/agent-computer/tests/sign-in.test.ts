@@ -14,6 +14,7 @@ import {
   parseSignInCode,
   parseSignInFill,
 } from "../src/sign-in";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * The computer's half of the private sign-in, against a real Chromium and a real login page served
@@ -106,12 +107,12 @@ beforeAll(async () => {
   if (!asked) return;
   const { chromium } = await import("playwright");
   browser = await chromium.launch();
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 afterAll(async () => {
   await browser?.close();
   server?.stop(true);
-});
+}, BROWSER_HOOK_TIMEOUT_MS);
 
 async function open(path: string): Promise<Page> {
   const tab = await browser.newPage();
