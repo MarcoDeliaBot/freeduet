@@ -358,7 +358,8 @@ export function createClaudeSignIn(deps: SignInDeps) {
         "referrer-policy": "no-referrer",
         "x-content-type-options": "nosniff",
         "content-security-policy":
-          "default-src 'none'; style-src 'unsafe-inline'",
+          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+        "x-frame-options": "DENY",
         connection: "close",
       };
       const send = (status: number, body: string) => {

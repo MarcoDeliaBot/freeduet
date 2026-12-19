@@ -412,6 +412,28 @@ describe("the flow", () => {
     expect(t.stub.puts).toHaveLength(1);
   });
 
+  test("the sign-in page refuses to be framed, on a good answer and on a refusal", async () => {
+    const t = await setup();
+    const { url } = await t.start();
+    const port = t.port();
+    const refusal = await t.redirectBack(port, `code=x&state=${uid()}`);
+    expect(refusal.status).toBe(400);
+    expect(refusal.headers.get("x-frame-options")).toBe("DENY");
+    expect(refusal.headers.get("content-security-policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+    const { code } = t.idp.approve(url.toString());
+    const ok = await t.redirectBack(
+      port,
+      `code=${code}&state=${url.searchParams.get("state")}`,
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("x-frame-options")).toBe("DENY");
+    expect(ok.headers.get("content-security-policy")).toContain(
+      "frame-ancestors 'none'",
+    );
+  });
+
   test("a replayed redirect is refused, even one that arrives while the first is being exchanged", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
@@ -851,6 +873,21 @@ describe("the [::1] listener (D386)", () => {
       expect(await refused(port)).toBe(true);
       expect(await refusedV6(port)).toBe(true);
       expect(t.signIn().listenerAddress()).toBeNull();
+    },
+  );
+
+  test.skipIf(!ipv6Available)(
+    "the [::1] page refuses to be framed too",
+    async () => {
+      const t = await setup();
+      await t.start();
+      const answer = await fetch(
+        `http://[::1]:${t.port()}/callback?code=x&state=${uid()}`,
+      );
+      expect(answer.headers.get("x-frame-options")).toBe("DENY");
+      expect(answer.headers.get("content-security-policy")).toContain(
+        "frame-ancestors 'none'",
+      );
     },
   );
 
