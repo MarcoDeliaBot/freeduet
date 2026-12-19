@@ -521,4 +521,13 @@ describe("scrubbing commands", () => {
       "ls -la /workspace && git status",
     );
   });
+  test("a long run of sshpass options, with no -p, is scanned in linear time (CodeQL #91)", () => {
+    const input = `sshpass${" -fa".repeat(30)} x`;
+    const started = performance.now();
+    expect(scrubCommand(input)).toBe(input);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(scrubCommand(`sshpass${" -fa".repeat(30)} -p hunter2 ssh h`)).toBe(
+      `sshpass${" -fa".repeat(30)} -p [REDACTED] ssh h`,
+    );
+  });
 });
