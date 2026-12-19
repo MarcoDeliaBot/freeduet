@@ -24,7 +24,7 @@
  *    From the run's own start, except the routine's own post in its own channel (kept from D393 for rows
  *    that migration 0086 backfilled from `last_message_at`, where a routine's last reply is not told
  *    apart): that one is skipped by name.
- * *  - Hand-offs the owner's team made to or from this member, created after the last run closed.
+ *  - Hand-offs the owner's team made to or from this member, created after the last run closed.
  *  - Approval cards for this member, made or answered after the last run closed.
  *  - Responsibility runs of this member, created after the last run closed.
  *
