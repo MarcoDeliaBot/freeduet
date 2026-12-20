@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4FAFC">
+<title>An open-source alternative to Claude Duet | FreeDuet</title>
+<meta name="description" content="FreeDuet is a free, MIT-licensed team of AI assistants that runs on your own computer and your own Claude login. A fair side-by-side with Claude Duet, with sources and the date checked.">
+<link rel="canonical" href="https://freeduet.com/alternatives/claude-duet/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="An open-source alternative to Claude Duet | FreeDuet">
+<meta property="og:description" content="FreeDuet is a free, MIT-licensed team of AI assistants that runs on your own computer and your own Claude login. A fair side-by-side with Claude Duet, with sources and the date checked.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://freeduet.com/alternatives/claude-duet/">
+<meta property="og:site_name" content="FreeDuet">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://freeduet.com/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="An open-source alternative to Claude Duet | FreeDuet">
+<meta name="twitter:description" content="FreeDuet is a free, MIT-licensed team of AI assistants that runs on your own computer and your own Claude login. A fair side-by-side with Claude Duet, with sources and the date checked.">
+<meta name="twitter:image" content="https://freeduet.com/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/alternatives/alt.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is FreeDuet affiliated with Anthropic?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. FreeDuet is an independent open-source project, not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Duet are trademarks of their owner and are named only to describe compatibility."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does FreeDuet use my Claude subscription?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Members run on your own Claude Code login, which you sign in to yourself. FreeDuet never reads or stores the login. Whether a given use fits your plan's terms is for you to check with Anthropic."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use FreeDuet without a Claude plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, in part: free cloud models and local models through Ollama can run members, but most of them have been tried only a few times. Claude Code is the engine that has been used most."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<!-- Sources for every statement about Claude Duet, checked 18 December 2026:
+  Claude Duet product page, Anthropic: https://claude.com/product/claude-duet
+  9to5Mac, 10 December 2026, quoting the announcement of the end of the waitlist: https://9to5mac.com/2026/12/10/claude-duet-drops-waitlist-expands-to-more-than-150-countries
+Statements about FreeDuet follow README.md of v0.2.5 (see https://github.com/MarcoDeliaBot/freeduet/blob/main/README.md). -->
+<a class="skip-link" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap"><a class="brand" href="/">FreeDuet</a><a class="back" href="/">Back to freeduet.com</a></div></header>
+<main id="main" class="wrap">
+<p class="eyebrow">Alternatives</p>
+<h1>An open-source alternative to Claude Duet</h1>
+<p class="lead">For people who like the idea of an always-on AI coworker that works on their mail, calendar and browser, but want the software to run on their own computer, with code they can read, and to use a subscription they already pay for. If you want a finished, hosted product with no setup, read the last section first.</p>
+<p>FreeDuet is a free, MIT-licensed team of AI assistants, led by Iris, the right hand, that runs on your own computer. It is v0.2.5, an early release built and used by one maintainer. <a href="https://github.com/MarcoDeliaBot/freeduet/blob/main/README.md#what-is-tested-and-what-is-not" rel="noopener">What is tested and what is not</a> is listed in its README.</p>
+
+<h2>FreeDuet and Claude Duet side by side</h2>
+<p class="checked">Checked on 18 December 2026, from the sources below. Products change, so check them before you decide.</p>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col"></th><th scope="col">FreeDuet</th><th scope="col">Claude Duet</th></tr></thead>
+<tbody>
+<tr><th scope="row">Source code and licence</th><td data-label="FreeDuet">MIT licence, free to use for business. The code is public on GitHub.</td><td data-label="Claude Duet">A closed product of Anthropic. We found no source code or open licence.</td></tr>
+<tr><th scope="row">Where it runs</th><td data-label="FreeDuet">On your own computer, started with Docker and Bash. Your conversations are kept in a database on that computer. What you send to a model still goes to that model&#x27;s provider.</td><td data-label="Claude Duet">Its own computer in Anthropic&#x27;s cloud. With your permission it can switch to your Chrome browser.</td></tr>
+<tr><th scope="row">What you pay with</th><td data-label="FreeDuet">Runs on your own Claude Code login (the only subscription login built today), with no API key. Optional: free cloud models, local models through Ollama, and your own API credits under a daily and a monthly cap. Your own AI plan or hardware is still your cost.</td><td data-label="Claude Duet">Included with the Claude Pro, Max, Ultra and Team plans, and it uses your plan&#x27;s limits. Enterprise: private beta through sales.</td></tr>
+<tr><th scope="row">Where you can get it</th><td data-label="FreeDuet">Available wherever you can run it and sign in to your model provider; there is no waitlist or region list.</td><td data-label="Claude Duet">More than 150 countries, no waitlist, since 10 December 2026. The EEA, the UK and Switzerland are not covered yet.</td></tr>
+<tr><th scope="row">Asking before it acts</th><td data-label="FreeDuet">By default it asks before a payment, a password or a security setting (a fixed rule that reads words in the twelve languages of the site, so it can miss a payment worded in another way); a reviewer model checks other sends, signatures and deletions. Optional Full access, per member, turns cards off. Limits are listed in SECURITY.md.</td><td data-label="Claude Duet">Designed to check with you before actions like sending a sensitive message or making a payment. It may not ask for scheduled tasks. You can set rules for what it does without asking.</td></tr>
+<tr><th scope="row">Apps and devices</th><td data-label="FreeDuet">A web app on your computer. A phone browser with real sign-in is in progress. The maintainer runs it on Windows with WSL2 and Docker; CI starts it on Linux only; there is no macOS run. Gmail and Google Calendar today. No catalogue of hundreds of apps.</td><td data-label="Claude Duet">iOS, Android, Mac desktop and the web. Works in apps you connect, with 15,000+ tools through plugins, according to its page.</td></tr>
+<tr><th scope="row">Maturity</th><td data-label="FreeDuet">Early release, v0.2.5 (20 December 2026), built and used by one maintainer. Its team evals did not meet their bars at v0.2.5, and many features are built but not yet run live.</td><td data-label="Claude Duet">Out of research preview since 10 December 2026 (launched in preview in October 2026).</td></tr>
+</tbody></table></div>
+
+<h2>When Claude Duet is the better choice</h2>
+<ul class="better">
+<li>You want a finished product that is hosted for you: nothing to install, no Docker, no terminal.</li>
+<li>You want it on your phone today. Claude Duet has iOS and Android apps; FreeDuet&#x27;s phone access is still in progress.</li>
+<li>You need a very large catalogue of connected apps. FreeDuet has Gmail and Google Calendar and the connectors of the project it is forked from.</li>
+<li>You want a product that is out of preview, with a company behind it. FreeDuet is an early release by one maintainer, and its own README lists what is not yet tested.</li>
+<li>You are in a country it covers and are happy for the work to run in the vendor&#x27;s cloud rather than on your own machine.</li>
+</ul>
+
+<h2>How to try FreeDuet</h2>
+<p>You need Docker, Bash and Bun. Clone the repository, copy the settings file, run the start script, then open <code>http://localhost:3010</code> and connect your own Claude plan. The exact steps are in the quick start of the README.</p>
+<p><a class="btn" href="https://github.com/MarcoDeliaBot/freeduet/blob/main/README.md#quick-start" rel="noopener">Open the quick start</a> <a class="btn ghost" href="https://github.com/MarcoDeliaBot/freeduet/blob/main/docs/COMPARISON.md" rel="noopener">Full comparison table</a></p>
+
+<h2>Questions</h2>
+<h3>Is FreeDuet affiliated with Anthropic?</h3><p>No. FreeDuet is an independent open-source project, not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Duet are trademarks of their owner and are named only to describe compatibility.</p>
+<h3>Does FreeDuet use my Claude subscription?</h3><p>Yes. Members run on your own Claude Code login, which you sign in to yourself. FreeDuet never reads or stores the login. Whether a given use fits your plan&#x27;s terms is for you to check with Anthropic.</p>
+<h3>Can I use FreeDuet without a Claude plan?</h3><p>Yes, in part: free cloud models and local models through Ollama can run members, but most of them have been tried only a few times. Claude Code is the engine that has been used most.</p>
+
+<h2>Sources</h2>
+<ul class="sources">
+<li><a href="https://claude.com/product/claude-duet" rel="noopener">Claude Duet product page, Anthropic</a></li>
+<li><a href="https://9to5mac.com/2026/12/10/claude-duet-drops-waitlist-expands-to-more-than-150-countries" rel="noopener">9to5Mac, 10 December 2026, quoting the announcement of the end of the waitlist</a></li>
+<li><a href="https://github.com/MarcoDeliaBot/freeduet/blob/main/README.md" rel="noopener">FreeDuet README, v0.2.5</a></li>
+<li><a href="https://github.com/MarcoDeliaBot/freeduet/blob/main/docs/COMPARISON.md" rel="noopener">FreeDuet comparison with other projects</a></li>
+</ul>
+<p class="fine">Checked on 18 December 2026. If we got something wrong about Claude Duet, <a href="https://github.com/MarcoDeliaBot/freeduet/issues" rel="noopener">open an issue</a> and we will fix it. FreeDuet is an independent project, not affiliated with, endorsed by or sponsored by Anthropic. Claude Duet is named only to describe what it is compared with.</p>
+</main>
+<footer class="foot"><div class="wrap">
+<div><strong>Other alternatives</strong><ul>
+<li><a href="/alternatives/openai-dots/">OpenAI dots</a></li>
+<li><a href="/alternatives/grok-bot/">Grok Bot</a></li>
+</ul></div>
+<div><strong>FreeDuet</strong><ul><li><a href="/">Home</a></li><li><a href="https://github.com/MarcoDeliaBot/freeduet" rel="noopener">GitHub</a></li><li><a href="https://github.com/MarcoDeliaBot/freeduet/blob/main/docs/COMPARISON.md" rel="noopener">Comparison</a></li></ul></div>
+</div></footer>
+</body>
+</html>
