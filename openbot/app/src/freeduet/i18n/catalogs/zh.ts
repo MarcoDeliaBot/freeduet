@@ -500,7 +500,7 @@ export const zh: Catalog<typeof EN> = {
   "settings.privacy": "隐私",
   "settings.maskingTitle": "对云端引擎隐藏密钥和个人数据",
   "settings.maskingDescription":
-    "在请求到达云端引擎之前，密钥、密码、电子邮件地址和银行卡号会被替换为占位符，并在回复中还原。不在此范围内：使用您自己套餐的 Claude Code，以及无需密钥或运行在本机或家庭网络上的免费引擎。",
+    "在请求到达云端引擎之前，密钥、密码、电子邮件地址和银行卡号会被替换为占位符，并在回复中还原。使用您自己套餐的 Claude Code 也包括在内：FreeDuet 会在交给 Claude Code 的文本和工具结果中隐藏它们，并在显示或执行任何内容之前还原。不在此范围内：图片、工具列表，以及 FreeDuet 无法识别其形式的机密。无需密钥或运行在本机或家庭网络上的免费引擎保持原样。",
   "settings.maskingSaveError": "无法保存此设置。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市场快照",

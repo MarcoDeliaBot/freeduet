@@ -565,7 +565,7 @@ export const ja: Catalog<typeof EN> = {
   "settings.privacy": "プライバシー",
   "settings.maskingTitle": "クラウドのエンジンにキーと個人データを見せない",
   "settings.maskingDescription":
-    "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。対象外：ご自身のプランの Claude Code、およびキー不要、またはこのコンピューター／家庭内ネットワークで動く無料エンジン。",
+    "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。ご自身のプランの Claude Code も対象です。FreeDuet は Claude Code に渡すテキストとツールの結果の中でこれらを隠し、表示や実行の前に元に戻します。対象外：画像、ツールの一覧、FreeDuet が認識できない形式の秘密情報。キー不要、またはこのコンピューター／家庭内ネットワークで動く無料エンジンはそのままです。",
   "settings.maskingSaveError": "この設定を保存できませんでした。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市場スナップショット",

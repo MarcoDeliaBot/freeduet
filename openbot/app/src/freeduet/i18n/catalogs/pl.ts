@@ -587,7 +587,7 @@ export const pl: Catalog<typeof EN> = {
   "settings.maskingTitle":
     "Ukrywaj klucze i dane osobowe przed silnikami w chmurze",
   "settings.maskingDescription":
-    "Klucze, hasła, adresy e-mail i numery kart są zastępowane znacznikami, zanim zapytanie trafi do silnika w chmurze, i przywracane w odpowiedzi. Nieobjęte: Claude Code z Twoim własnym planem oraz darmowe silniki bez klucza lub działające na tym komputerze albo w Twojej sieci domowej.",
+    "Klucze, hasła, adresy e-mail i numery kart są zastępowane znacznikami, zanim zapytanie trafi do silnika w chmurze, i przywracane w odpowiedzi. Dotyczy to także Claude Code z Twoim własnym planem: FreeDuet ukrywa je w tekście i wynikach narzędzi, które przekazuje Claude Code, i przywraca, zanim cokolwiek zostanie pokazane lub wykonane. Nieobjęte: obrazy, lista narzędzi i sekrety w postaci, której FreeDuet nie rozpoznaje. Darmowe silniki bez klucza lub działające na tym komputerze albo w Twojej sieci domowej pozostają bez zmian.",
   "settings.maskingSaveError": "Nie udało się zapisać tego ustawienia.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Migawka rynku",
