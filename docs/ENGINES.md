@@ -55,7 +55,7 @@ On a fresh installation, the first-start page **Connect your AI** offers every c
 Paid cards (new in v0.2.4, D287) use the person's own API credits. They are off by default and never first unless the person confirmed that order for a member.
 
 - A paid card needs three things: a key, a **monthly limit in USD** and a model. The daily limit is a tenth of the monthly one. One limit covers all the paid cards together.
-- The cost of a turn is **the tokens the provider returned times the price of that exact model**, never an estimate (`engine_prices.py`). Prices live in [`paid_prices.json`](../openbot/agent-freeduet/freeduet/paid_prices.json): 32 rows for six providers today, each with the page it was copied from and the day it was read. **A model with no price row is never run.**
+- The cost of a turn is **the tokens the provider returned times the price of that exact model**, never an estimate (`engine_prices.py`). Prices live in [`paid_prices.json`](../openbot/agent-freeduet/freeduet/paid_prices.json): 36 rows for seven providers today, each with the page it was copied from and the day it was read. **A model with no price row is never run.**
 - The limit holds during a turn as well as before it: the hop asks before each upstream request whether the running cost still fits (`spend_guard.py`), and the ledger keeps what was spent (`ledger.py`).
 - A provider's own prepaid credit, with automatic top-up off, is a second brake outside FreeDuet.
 
@@ -82,6 +82,7 @@ stock address cannot be connected to, and the page saves the address that answer
 | Google AI (paid) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287); its Test answered on 6 December 2026 |
 | Kimi (Moonshot) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D299, D303, D304, D306); its Test answered on 6 December 2026 on the eval stack |
 | Anthropic API | Your API credits | Anthropic's OpenAI-compatibility layer | yes, members ticked | New in v0.2.4 (D299) |
+| Mistral (paid models) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.5 (D398): Mistral 5 Nano and Mistral 5 Flash, public preview. Built and tested in CI only; not run live. The open weights carry a licence with a separate agreement above 1 billion dollars of revenue ([PROVIDERS.md](PROVIDERS.md)) |
 | OpenAI API, xAI (Grok), Z.ai (paid models) | Your API credits | OpenAI format (translation) | yes, members ticked | New in v0.2.4 (D287, D303) |
 | Codex (ChatGPT plans) | Login | — | — | Planned: after a hands-on check of its limits and the provider's terms |
 
