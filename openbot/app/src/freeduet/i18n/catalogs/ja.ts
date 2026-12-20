@@ -4560,6 +4560,10 @@ export const ja: Catalog<typeof EN> = {
     "以前のメッセージを読み込めませんでした。この会話はそのまま使えます。",
   "channel.oneUnreadable":
     "以前のメッセージが1件読み込めなかったため、表示していません。それ以外はすべてここにあります。",
+  "channel.earlier.load": "以前のメッセージを読み込む",
+  "channel.earlier.loading": "以前のメッセージを読み込み中…",
+  "channel.earlier.failed":
+    "以前のメッセージを読み込めませんでした。もう一度お試しください。",
   "channel.someUnreadable":
     "以前のメッセージ{count}件が読み込めなかったため、表示していません。それ以外はすべてここにあります。",
   "channel.sendFailed":

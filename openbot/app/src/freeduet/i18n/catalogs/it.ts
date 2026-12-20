@@ -4576,6 +4576,10 @@ export const it: Catalog<typeof EN> = {
     "Non riesco a caricare i messaggi precedenti. Puoi continuare a usare questa conversazione.",
   "channel.oneUnreadable":
     "Un messaggio precedente non si è potuto leggere, quindi non viene mostrato. Il resto è qui.",
+  "channel.earlier.load": "Carica i messaggi precedenti",
+  "channel.earlier.loading": "Carico i messaggi precedenti…",
+  "channel.earlier.failed":
+    "Non riesco a caricare i messaggi precedenti. Riprova.",
   "channel.someUnreadable":
     "{count} messaggi precedenti non si sono potuti leggere, quindi non vengono mostrati. Il resto è qui.",
   "channel.sendFailed": "Non riesco a inviare il messaggio. Riprova.",

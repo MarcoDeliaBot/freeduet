@@ -293,6 +293,28 @@ describe("thread history retrieval outcomes", () => {
     expect(urls[1]).not.toContain("runs=");
   });
 
+  test("a read with before asks for the turns before that one and hands on the oldest turn it holds (D401)", async () => {
+    const urls: string[] = [];
+    await withFetch(
+      async (input) => {
+        urls.push(String(input instanceof Request ? input.url : input));
+        return Response.json({
+          messages: [{ id: "m1", role: "user", content: "hi" }],
+          more: true,
+          firstRunId: "run-20",
+        });
+      },
+      async () => {
+        const read = await readThreadMessages("thread-1", "agent-1", {
+          before: "run 45",
+        });
+        expect(read.partial).toBe(true);
+        expect(read.firstRunId).toBe("run-20");
+      },
+    );
+    expect(urls[0]).toContain(`&runs=${RECENT_RUNS}&before=run%2045`);
+  });
+
   test("HTTP failures are unavailable history, not valid empty history", async () => {
     await withFetch(
       async () => new Response("broken", { status: 500 }),

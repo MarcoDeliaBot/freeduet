@@ -51,6 +51,8 @@ export type StoredThread = {
   availability: "ready" | "unavailable";
   /** D365: older turns exist that this read did not ask for (the newest {@link RECENT_RUNS} were read). */
   partial?: boolean;
+  /** D401: the oldest turn this read holds; pass it as `before` to read the turns that come before it. */
+  firstRunId?: string;
 };
 
 const UNAVAILABLE_THREAD: StoredThread = {
@@ -72,6 +74,8 @@ export const RECENT_RUNS = 25;
 type ReadThreadMessagesOptions = {
   /** The whole thread, not its newest turns: for a reader that needs the first message, such as a title. */
   whole?: boolean;
+  /** D401: the turn to read back from: the {@link RECENT_RUNS} turns before it, not the newest ones. */
+  before?: string;
   /** Shorter only in tests; production uses the mount/send ordering deadline. */
   deadlineMs?: number;
 };
@@ -200,7 +204,7 @@ export async function readThreadMessages(
   try {
     const read = async () => {
       const response = await tryClient(
-        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/messages?agentId=${encodeURIComponent(agentId)}${options.whole ? "" : `&runs=${RECENT_RUNS}`}`,
+        `/api/copilotkit/threads/${encodeURIComponent(threadId)}/messages?agentId=${encodeURIComponent(agentId)}${options.whole ? "" : `&runs=${RECENT_RUNS}`}${options.before && !options.whole ? `&before=${encodeURIComponent(options.before)}` : ""}`,
         { signal: controller.signal },
       );
       if (!response.ok) return UNAVAILABLE_THREAD;
@@ -211,8 +215,16 @@ export async function readThreadMessages(
           : null;
       if (!Array.isArray(stored)) return UNAVAILABLE_THREAD;
       const read = readableTurns(stored);
-      return (body as { more?: unknown }).more === true
-        ? { ...read, partial: true }
+      const { more, firstRunId } = body as {
+        more?: unknown;
+        firstRunId?: unknown;
+      };
+      return more === true
+        ? {
+            ...read,
+            partial: true,
+            ...(typeof firstRunId === "string" ? { firstRunId } : {}),
+          }
         : read;
     };
 
