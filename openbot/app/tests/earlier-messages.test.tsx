@@ -6,6 +6,7 @@ import { useState } from "react";
 import { withEarlierMessages } from "@/components/channels/channel-chat";
 import { EarlierMessages } from "@/components/channels/earlier-messages";
 import { readThreadMessages } from "@/lib/copilot/thread-messages";
+import { settleReactWork } from "./settle-react-work";
 
 /**
  * D401: "Load earlier messages". The pieces ChannelChat wires together, wired the same way in a small harness:
@@ -15,7 +16,10 @@ import { readThreadMessages } from "@/lib/copilot/thread-messages";
 
 beforeAll(() => GlobalRegistrator.register());
 afterEach(cleanup);
-afterAll(() => GlobalRegistrator.unregister());
+afterAll(async () => {
+  await settleReactWork();
+  GlobalRegistrator.unregister();
+});
 
 const say = (id: string, content: string) =>
   ({ id, role: "user", content }) as Message;

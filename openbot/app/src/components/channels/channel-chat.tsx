@@ -613,20 +613,24 @@ export function ChannelChat({
     failed: boolean;
   } | null>(null);
   const earlierFor = useRef<string | null>(null);
-  const noteEarlier = (stored: StoredThread) => {
-    if (
-      stored.availability !== "ready" ||
-      earlierFor.current === channel.threadId
-    )
-      return;
-    earlierFor.current = channel.threadId;
-    setEarlier({
-      threadId: channel.threadId,
-      cursor: stored.partial && stored.firstRunId ? stored.firstRunId : null,
-      busy: false,
-      failed: false,
-    });
-  };
+  // Stable per thread, so the read effects below can list it without running again on every render.
+  const noteEarlier = useCallback(
+    (stored: StoredThread) => {
+      if (
+        stored.availability !== "ready" ||
+        earlierFor.current === channel.threadId
+      )
+        return;
+      earlierFor.current = channel.threadId;
+      setEarlier({
+        threadId: channel.threadId,
+        cursor: stored.partial && stored.firstRunId ? stored.firstRunId : null,
+        busy: false,
+        failed: false,
+      });
+    },
+    [channel.threadId],
+  );
   const loadEarlier = async () => {
     const asked = earlier;
     if (
@@ -642,7 +646,7 @@ export function ChannelChat({
       deadlineMs: STAND_IN_READ_MS,
     }).catch(() => null);
     if (earlierFor.current !== asked.threadId) return;
-    if (!stored || stored.availability !== "ready") {
+    if (stored?.availability !== "ready") {
       setEarlier({ ...asked, busy: false, failed: true });
       return;
     }
@@ -852,7 +856,14 @@ export function ChannelChat({
     return () => {
       current = false;
     };
-  }, [copilotkit, agent, isReady, channel.threadId, runtimeAgentId]);
+  }, [
+    copilotkit,
+    agent,
+    isReady,
+    channel.threadId,
+    runtimeAgentId,
+    noteEarlier,
+  ]);
 
   /*
    * A turn nobody here streamed, surfaced while the channel is open.
@@ -1009,7 +1020,13 @@ export function ChannelChat({
       cancelled = true;
       unsubscribe();
     };
-  }, [channel.id, channel.threadId, joinGatePromise, runtimeAgentId]);
+  }, [
+    channel.id,
+    channel.threadId,
+    joinGatePromise,
+    runtimeAgentId,
+    noteEarlier,
+  ]);
 
   // Tool calls from this conversation act on this coworker's own computer.
   useActiveBot(runtimeAgentId);
