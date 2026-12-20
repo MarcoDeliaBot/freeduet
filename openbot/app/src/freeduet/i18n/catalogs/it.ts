@@ -972,7 +972,7 @@ export const it: Catalog<typeof EN> = {
   "routines.status.skippedQuiet": "Saltata: niente di nuovo",
   "routines.skipWhenQuiet.label": "Salta se non c'è niente di nuovo",
   "routines.skipWhenQuiet.help":
-    "Salta una run pianificata, senza costi, se dopo l'ultima non è successo niente di nuovo. Non per routine che leggono la tua posta. «Esegui ora» parte sempre.",
+    "Salta un'esecuzione pianificata, senza costi, se dopo l'ultima non è successo niente di nuovo. Non per routine che leggono la tua posta. «Esegui ora» parte sempre.",
   "routines.skipWhenQuiet.aria":
     "Salta la routine pianificata {schedule} se non c'è niente di nuovo",
   "routines.neverRun": "Non ancora eseguita",
@@ -4740,6 +4740,8 @@ export const it: Catalog<typeof EN> = {
   "connect.chat.choices": "Modi per collegare un'AI",
   "engines.providers.blurb.xai": "Grok con i tuoi crediti xAI.",
   "engines.providers.blurb.kimi-api": "Kimi con i tuoi crediti Moonshot.",
+  "engines.providers.blurb.mistral-api":
+    "Mistral 5 con i tuoi crediti Mistral.",
   "engines.providers.blurb.openai-api": "L'API di OpenAI con i tuoi crediti.",
   "engines.providers.blurb.zai-paid":
     "I modelli a pagamento di Z.ai con i tuoi crediti.",

@@ -58,7 +58,7 @@ def test_every_row_of_the_repository_table_has_a_public_source_a_date_and_whole_
     assert len(raw["rows"]) == len(rows)  # no row was dropped for being malformed
     for item in raw["rows"]:
         assert item["source"].startswith("https://") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["read_on"])
-        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.x.ai", "api.anthropic.com", "api.moonshot.ai")
+        assert item["host"] in ("api.z.ai", "generativelanguage.googleapis.com", "api.openai.com", "api.x.ai", "api.anthropic.com", "api.moonshot.ai", "api.mistral.ai")
         assert Decimal(item["input"]) > 0 and Decimal(item["output"]) > 0 and Decimal(item["cached_input"]) >= 0
 
 

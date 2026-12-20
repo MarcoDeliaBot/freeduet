@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import suppress
 
 import pytest
 
@@ -221,7 +222,9 @@ def _alive(pid: int) -> bool:
         with open(f"/proc/{pid}/stat", encoding="utf-8") as stat:
             return stat.read().rsplit(")", 1)[1].split()[0] != "Z"
     except OSError:
-        return True
+        # /proc/<pid> is gone: the process was reaped between the two checks. It is dead, not alive (reading it
+        # as alive made the cleanup below kill a pid that no longer existed, CI of 19 December 2026).
+        return False
 
 
 def _until(predicate, seconds=15.0):
@@ -260,7 +263,16 @@ def test_stop_ends_the_cli_and_the_bridge_it_launched(tmp_path, parent_exits_fir
             if WINDOWS:
                 subprocess.run(proc_tree.taskkill_command(child), capture_output=True)
             else:
-                os.kill(child, 9)
+                with suppress(ProcessLookupError):  # it may exit between the check and the kill
+                    os.kill(child, 9)
+
+
+def test_a_process_reaped_between_the_two_checks_is_dead(monkeypatch):
+    # kill(pid, 0) still sees the zombie, then its reaper removes it before /proc/<pid>/stat is read.
+    if WINDOWS:
+        pytest.skip("reads /proc")
+    monkeypatch.setattr(sys.modules[__name__], "alive", lambda pid: True)
+    assert _alive(2**22 + 12345) is False
 
 
 # ---- the key files and the folders a key may not be read from ----

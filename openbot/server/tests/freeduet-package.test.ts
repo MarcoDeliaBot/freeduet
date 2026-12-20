@@ -692,7 +692,7 @@ describe("Mark, the marketer", () => {
     // His skills in all: one shared skill, 53 marketing skills, two of design, ten for Instagram, outreach (D132, his own text),
     // the read-only Agent Reach skill (D182), and six of his own text (D245 to D247: brand-card, no-overclaim and four
     // research procedures), 74 (D307 added six Instagram skills to the four of 16 November 2026).
-    expect(marketer?.skills.length).toBe(74);
+    expect(marketer?.skills.length).toBe(75);
     // research-public-web is the one skill of the starter team he shares, for rivals' pages and sites to review.
     // design-craft-floor, landing-page-design and the ten Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
     expect(marketer?.skills).toEqual([
@@ -713,6 +713,7 @@ describe("Mark, the marketer", () => {
       "outreach",
       "agent-reach-readonly",
       ...BRAND_RESEARCH_SKILLS,
+      "antialgorithm", // D398
     ]);
     const taken = new Set<string>([
       ...MARKETING_SKILLS,
@@ -1006,6 +1007,7 @@ describe("Mark, the marketer", () => {
       "review-animations",
       "break-ui",
       "animation-performance",
+      "antialgorithm", // D398
     ]);
     expect(
       tenantPackage.agents
@@ -1155,6 +1157,7 @@ const CAM_SKILLS = [
   "find-free-music",
   "export-formats",
   "film-in-code",
+  "motion-video", // D398, written here, adapted from an MIT skill (NOTICE.md)
 ] as const;
 // The start of a placeholder, as the loader reads it.
 const PLACEHOLDER_START = "${";
@@ -1507,7 +1510,12 @@ const D341_GRANTS: Record<string, string[]> = {
     "prototype",
     "ponytail",
   ],
-  designer: ["review-animations", "break-ui", "animation-performance"],
+  designer: [
+    "review-animations",
+    "break-ui",
+    "animation-performance",
+    "antialgorithm", // D398
+  ],
 };
 
 describe("Ada, Kai and Lumi (D148)", () => {
@@ -3151,8 +3159,18 @@ describe("D335: prompt rules the live eval of 12 December 2026 found missing", (
 
   test("Mark runs Agent Reach by its full path and asks for the install cards first", async () => {
     const prompt = await promptOf("marketer");
+    // D394 (was: "if missing, ask for install cards first"): a missing tool is never the whole answer (mark-13 failed on 18 and 19 December 2026).
     expect(prompt).toContain(
-      "Run it only as /workspace/ar/bin/agent-reach; if missing, ask for install cards first",
+      'Run it only as /workspace/ar/bin/agent-reach. Captions: youtube subtitle <link>. If it is missing, ask for the first install card in that reply, never only "not found"',
+    );
+  });
+
+  test("Dax says that few trades are not a result and that the costs are already in the fills", async () => {
+    const prompt = await promptOf("markets");
+    // D394: dax-5 failed on 17 and 19 December 2026 because the costs sentence was never said.
+    expect(prompt).toContain("say how many trades it rests on");
+    expect(prompt).toContain(
+      "the costs, the taker fee and the slippage, are already in the fills",
     );
   });
 
@@ -3208,5 +3226,78 @@ describe("D351: Iris on Dax, Basil's labels", () => {
         label,
         said: true,
       });
+  });
+});
+
+/**
+ * D398: antialgorithm (upstream body, MIT, commit c40b602) for Lumi, Mark and Wren, and motion-video (ours,
+ * adapted from an MIT skill, commit e26b9d4) for Cam only. The upstream body is the text after the FreeDuet note,
+ * so its length and SHA-256 pin the exact text.
+ */
+const ANTIALGORITHM_BODY_BYTES = 9416;
+const ANTIALGORITHM_BODY_SHA256 =
+  "0dc9566fa472d686087231950994a474fec5e6274f4a342cc4b1fce03ce7d415";
+
+describe("D398 skills: antialgorithm and motion-video", () => {
+  test("antialgorithm carries the upstream body unchanged behind one marked FreeDuet note, and only Lumi, Mark and Wren hold it", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "antialgorithm",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const [note, ...rest] = (skill?.instructions ?? "").split("\n\n");
+    expect(note).toContain("FreeDuet note (not part of the upstream text");
+    expect(note).toContain("github.com/mankidev/antialgorithm");
+    expect(note).toContain("commit c40b602");
+    const body = rest.join("\n\n");
+    expect({
+      bytes: Buffer.byteLength(body, "utf8"),
+      sha256: createHash("sha256").update(body).digest("hex"),
+    }).toEqual({
+      bytes: ANTIALGORITHM_BODY_BYTES,
+      sha256: ANTIALGORITHM_BODY_SHA256,
+    });
+    expect(body).not.toContain(PLACEHOLDER_START);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("antialgorithm"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["designer", "marketer", "writer"]);
+  });
+
+  test("motion-video is Cam's alone, text only, HyperFrames only, with the checks and the lessons of 19 December", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "motion-video",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const text = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "Use only HyperFrames.",
+      "Do not point the person to Remotion",
+      "install nothing until the person agrees",
+      "every scene change falls on a beat of the grid",
+      "one element stays on screen across each scene change",
+      "the old block fades while the new content arrives, so two texts never overlap",
+      "take a still at the middle of each transition",
+      "minus 14 LUFS integrated with the true peak at most minus 1 dBFS",
+      "read it back",
+      "a brand name is spelled out for the voice",
+      "do not use csv=p=0",
+      "never say you heard it",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(text).not.toContain("npm install remotion");
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("motion-video"))
+        .map((agent) => agent.id),
+    ).toEqual(["video"]);
   });
 });

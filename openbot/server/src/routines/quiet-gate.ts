@@ -14,10 +14,16 @@
  *
  * WHAT COUNTS, each scoped to this routine's owner and its member, so a stranger's activity and another
  * member's work never wake it:
- *  - Conversations the owner is in with this member: a new last message. One column per channel, so a
- *    person's message that the member has already answered shows as the member's reply: still a hit.
- *    From the run's own start, except the routine's own post in its own channel (its reply is written just
- *    before the run closes, so it falls inside the run's window): that one is skipped by name.
+ *  - Conversations the owner is in with this member: a new `channels.last_activity_at` (D395). It is set
+ *    wherever `last_message_at` is, except for a routine run's own reply (any routine, scheduled or
+ *    manual: `recordActivity` with `routineReply`, which only the routine runner passes). So a person's
+ *    message, a member's reply to a person, and a member's own post that is not a routine reply (a
+ *    proactive result, a check-in, a hand-off answer) all count, and a routine's reply never hides an
+ *    earlier one of these, because it does not touch the column. A second routine of the same member,
+ *    in this routine's channel or any other, therefore no longer wakes this one.
+ *    From the run's own start, except the routine's own post in its own channel (kept from D393 for rows
+ *    that migration 0086 backfilled from `last_message_at`, where a routine's last reply is not told
+ *    apart): that one is skipped by name.
  *  - Hand-offs the owner's team made to or from this member, created after the last run closed.
  *  - Approval cards for this member, made or answered after the last run closed.
  *  - Responsibility runs of this member, created after the last run closed.
@@ -31,9 +37,13 @@
  *  - Files, attachments, memory writes and the audit trail: each can be written by the routine's own turn,
  *    so a hit could not be told from its own work.
  *
- * KNOWN GAP. A hand-off, card or responsibility run that begins while the last run was still running is
- * measured from the run's end, so it is not seen. A message in a channel is measured from the run's start
- * and has no such gap.
+ * KNOWN GAP. A message that the person or the member writes in this routine's own channel inside the
+ * routine's own run window, with the member as the channel's last speaker, is read as the routine's own
+ * post and not seen (the same as before D395). A conversation whose last message predates migration 0086
+ * counts that message, a routine's reply included, as activity once; the cut then moves past it.
+ * A hand-off, card or responsibility run that begins while the last run was still running is
+ * measured from the run's end, so it is not seen. Apart from the case above, a message in a channel is
+ * measured from the run's start.
  */
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "../db/client";
@@ -139,12 +149,12 @@ export async function quietGate(
     .where(
       and(
         isNull(channels.deletedAt),
-        gt(channels.lastMessageAt, startedAt),
+        gt(channels.lastActivityAt, startedAt),
         // The routine's own reply, in its own channel, written inside its own run.
         sql`not (
           ${channels.id} = ${routine.channelId}
           and ${channels.lastMessageAgentId} = ${agentId}
-          and ${channels.lastMessageAt} <= ${finishedAt.toISOString()}::timestamptz + (${OWN_POST_SKEW_MS}::int * interval '1 millisecond')
+          and ${channels.lastActivityAt} <= ${finishedAt.toISOString()}::timestamptz + (${OWN_POST_SKEW_MS}::int * interval '1 millisecond')
         )`,
       ),
     )

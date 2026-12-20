@@ -4539,6 +4539,8 @@ export const EN = {
   "connect.chat.choices": "Ways to connect an AI",
   "engines.providers.blurb.xai": "Grok on your own xAI credits.",
   "engines.providers.blurb.kimi-api": "Kimi on your own Moonshot credits.",
+  "engines.providers.blurb.mistral-api":
+    "Mistral 5 on your own Mistral credits.",
   "engines.providers.blurb.openai-api": "OpenAI's API on your own credits.",
   "engines.providers.blurb.zai-paid": "Z.ai's paid models on your own credits.",
   "engines.providers.blurb.google-paid": "Gemini on a billed Google project.",

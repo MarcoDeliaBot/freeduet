@@ -189,6 +189,12 @@ PROVIDERS: Mapping[str, Provider] = {
             "kimi-api", PAID, "https://api.moonshot.ai/v1", True,
             member_base="https://api.moonshot.ai/v1", member_format="openai", address_fixed=True,
         ),
+        # D398. Mistral 5 Nano and Mistral 5 Flash (public preview, open weights) on the person's own Mistral credits, through the OpenAI
+        # format like the other paid cards. A different card from the free `mistral` one (helpers only): own key, own cap, own prices.
+        Provider(
+            "mistral-api", PAID, "https://api.mistral.ai/v1", True,
+            member_base="https://api.mistral.ai/v1", member_format="openai", address_fixed=True,
+        ),
         Provider(
             "xai", PAID, "https://api.x.ai/v1", True, member_base="https://api.x.ai/v1", member_format="openai", address_fixed=True,
         ),

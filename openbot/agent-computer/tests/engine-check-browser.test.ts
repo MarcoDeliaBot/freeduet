@@ -9,6 +9,7 @@ import {
   startEgressFilter,
   stopEgressFilter,
 } from "../src/egress";
+import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
 
 /**
  * Firefox and WebKit as read-only page checks (D156), behind the same egress filter as a Bot's Chromium.
@@ -130,7 +131,7 @@ describe.skipIf(!asked)("Firefox and WebKit page checks", () => {
   afterEach(async () => {
     await stopEgressFilter();
     setEgressResolver(null);
-  });
+  }, BROWSER_HOOK_TIMEOUT_MS);
 
   for (const engine of ["firefox", "webkit"] as const) {
     test(`${engine}: this computer, the home network and cloud metadata are refused with the switch off and on, and none connected`, async () => {

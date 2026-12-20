@@ -116,6 +116,12 @@ export type ChannelActivity = {
   agentId: string | null;
   at: Date;
   needsInput?: boolean;
+  /**
+   * D395: this is a routine run's own reply (its result, a failure notice, a waiting notice). It still
+   * becomes the channel's last message, but it does not move `last_activity_at`, which is what a
+   * routine's quiet skip reads. Set only by the routine runner, which is the one place that posts them.
+   */
+  routineReply?: boolean;
 };
 
 /** One page of somebody's channels, newest activity first. */
@@ -1089,6 +1095,12 @@ export function createChannelStore(
                 (activity.needsInput ?? replyEnding(activity.text).asks),
               lastMessageAt: activity.at,
               lastMessageAgentId: activity.agentId,
+              // D395: a routine's own reply is not news to a routine's quiet skip.
+              ...(activity.routineReply
+                ? {}
+                : {
+                    lastActivityAt: sql`greatest(coalesce(${channels.lastActivityAt}, ${activity.at.toISOString()}::timestamptz), ${activity.at.toISOString()}::timestamptz)`,
+                  }),
               updatedAt: new Date(),
             })
             .where(
@@ -1113,7 +1125,22 @@ export function createChannelStore(
             )
             .returning({ id: channels.id });
           // Nothing changed, so there is nothing to announce: a stale report is not news.
-          if (applied.length === 0) return;
+          if (applied.length === 0) {
+            /*
+             * D395: but a late report of a person's or member's own message is still activity, and the
+             * channel's last message may by now be a routine's reply that is newer. Without this, such a
+             * message would be hidden from the quiet skip. The same column rule: never for a routine reply.
+             */
+            if (!activity.routineReply) {
+              await transaction
+                .update(channels)
+                .set({
+                  lastActivityAt: sql`greatest(coalesce(${channels.lastActivityAt}, ${activity.at.toISOString()}::timestamptz), ${activity.at.toISOString()}::timestamptz)`,
+                })
+                .where(eq(channels.id, channelId));
+            }
+            return;
+          }
 
           const members = await transaction
             .select({ userId: channelMemberships.userId })
