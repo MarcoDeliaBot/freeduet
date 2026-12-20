@@ -513,6 +513,11 @@ export const EN = {
   "settings.sampleBot": "General Assistant",
   "settings.sampleTitle": "Plan next week",
   "settings.readAloudTitle": "Read replies aloud",
+  "settings.privacy": "Privacy",
+  "settings.maskingTitle": "Hide keys and personal data from cloud engines",
+  "settings.maskingDescription":
+    "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. Claude Code with your own plan is not covered.",
+  "settings.maskingSaveError": "Could not save this setting.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Market snapshot",
   "tool.title.paper_order": "Paper order",

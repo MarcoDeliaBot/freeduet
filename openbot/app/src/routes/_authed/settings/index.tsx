@@ -9,6 +9,7 @@ import {
   PageSection,
   PageShell,
 } from "@/components/layout/page-shell";
+import { MaskingSetting } from "@/components/settings/masking-setting";
 import { PairDevicesSection } from "@/components/settings/pair-devices";
 import { ReadAloudSetting } from "@/components/settings/read-aloud-setting";
 import { StandingInstructions } from "@/components/settings/standing-instructions";
@@ -158,6 +159,7 @@ function RouteComponent() {
       <PageSection title={t("settings.voice")}>
         <ReadAloudSetting />
       </PageSection>
+      <MaskingSetting />
     </>
   );
   const devicesAndInfo = (

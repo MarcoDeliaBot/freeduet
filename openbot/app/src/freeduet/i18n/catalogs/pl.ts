@@ -583,6 +583,11 @@ export const pl: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Dodaje przycisk „Przeczytaj na głos” pod każdą odpowiedzią asystenta. Używa głosu tylko na tym komputerze i nic nigdzie nie jest wysyłane.",
   "settings.readAloudTitle": "Czytaj odpowiedzi na głos",
+  "settings.privacy": "Prywatność",
+  "settings.maskingTitle": "Ukrywaj klucze i dane osobowe przed silnikami w chmurze",
+  "settings.maskingDescription":
+    "Klucze, hasła, adresy e-mail i numery kart są zastępowane znacznikami, zanim zapytanie trafi do silnika w chmurze, i przywracane w odpowiedzi. Claude Code z Twoim własnym planem nie jest objęty.",
+  "settings.maskingSaveError": "Nie udało się zapisać tego ustawienia.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Migawka rynku",
   "tool.title.paper_order": "Zlecenie symulowane",

@@ -541,6 +541,11 @@ export const ko: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "비서의 답변마다 '소리 내어 읽기' 버튼을 추가합니다. 이 컴퓨터의 음성만 사용하며, 아무것도 다른 곳으로 보내지 않습니다.",
   "settings.readAloudTitle": "답변을 소리 내어 읽기",
+  "settings.privacy": "개인정보",
+  "settings.maskingTitle": "클라우드 엔진에 키와 개인 데이터 숨기기",
+  "settings.maskingDescription":
+    "요청이 클라우드 엔진에 도달하기 전에 키, 비밀번호, 이메일 주소, 카드 번호를 자리표시자로 바꾸고 답변에서 다시 되돌립니다. 본인 요금제의 Claude Code는 포함되지 않습니다.",
+  "settings.maskingSaveError": "이 설정을 저장하지 못했습니다.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "시장 스냅샷",
   "tool.title.paper_order": "모의 주문",

@@ -497,6 +497,11 @@ export const zh: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "在每条助理回复下方添加“朗读”按钮。它只使用这台电脑上的语音，不会把任何内容发送到别处。",
   "settings.readAloudTitle": "朗读回复",
+  "settings.privacy": "隐私",
+  "settings.maskingTitle": "对云端引擎隐藏密钥和个人数据",
+  "settings.maskingDescription":
+    "在请求到达云端引擎之前，密钥、密码、电子邮件地址和银行卡号会被替换为占位符，并在回复中还原。使用您自己套餐的 Claude Code 不在此范围内。",
+  "settings.maskingSaveError": "无法保存此设置。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市场快照",
   "tool.title.paper_order": "模拟订单",
