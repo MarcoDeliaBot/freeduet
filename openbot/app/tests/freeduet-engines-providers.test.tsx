@@ -238,6 +238,7 @@ test("every provider is a card with its tag, in the order of the design", () => 
     "Cerebras",
     "Anthropic API",
     "Kimi (Moonshot)",
+    "Mistral (paid models)",
     "Grok (xAI)",
     "OpenAI API",
     "Z.ai (paid models)",
