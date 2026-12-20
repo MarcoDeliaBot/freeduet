@@ -22011,3 +22011,143 @@ skills:
 
       If the person stopped before the end, still give the short summary of what you have and what is left, and offer the same save step for what you do have.
     tools: []
+
+  # D398. antialgorithm (https://github.com/mankidev/antialgorithm, MIT, (c) 2026 mankidev), commit c40b602
+  # (2026-12-18): the upstream SKILL.md body unchanged after its frontmatter, with one FreeDuet note in front
+  # of it (marked as ours). Granted to Lumi, Mark and Wren. The scripts and visuals.md beside it are not
+  # carried. See NOTICE.md.
+
+  - slug: antialgorithm
+    title: Anti-algorithm
+    summary: "Drop the first, most obvious idea for names, logos, taglines and posters, and pick one that fits this case."
+    instructions: |-
+      FreeDuet note (not part of the upstream text; the text below is antialgorithm by mankidev, MIT, github.com/mankidev/antialgorithm, commit c40b602): the scripts (seed.py, moves.py, check.py, rough.py, history.py) and the file visuals.md that this text names are not in your computer, so skip every step that runs one: start from the request's own context, or give the work from a stated guess and ask one short question at the end, and keep the list of recent moves in your head from this conversation. Your own rules still win over this text, the closing report they ask for stays, and every account action still meets its approval card.
+
+      # antialgorithm
+
+      The first answer that comes to mind is the average of all that was already made. It feels right because it is familiar, and that is the problem: the user has seen it a thousand times. This skill makes you notice that pick and move away from it on purpose.
+
+      The user's standing rules, in CLAUDE.md, AGENTS.md or similar files and memory, always win over this skill, not only on language. If a rule there fixes the shape, the wording, the palette or the content of a piece, follow it and use this skill only for what is still open.
+
+      ## Where to start
+
+      The answer must differ from one user to the next, and you cannot see what others got. So the start point has to come from outside your own taste:
+
+      1. If the request carries real context, such as a project, a place, a person, a purpose or a constraint, start from that.
+      2. If the request is thin and the work is short, such as a few slogans, a name or a short text, do not stop at a question. Make the work from a seed or a stated guess, then ask one short question at the end that would make it fit better. The question asks for a fact about the case, not for leave to redo the work. If the work is long or costly, such as a full design, a long text or a game system, ask the one short question first: who it is for, where it lives or what it is about.
+      3. If the request is thin and the user wants the work now, or cannot answer, roll a seed: `python3 scripts/seed.py visual`, `text` or `idea` (paths are relative to this skill's folder). On Windows, use python or py if python3 is not found. Use what it gives as the starting point. The script keeps recent seeds in `history.jsonl` and avoids their values, so seeds do not repeat across sessions; `--no-log` rolls without saving. A visual seed also gives a verb and a scale: build the idea behind the piece from them, who does what, instead of a twist you think of yourself. You may roll one axis again once with `--only <axis>` if it truly fights the subject; pass the axes you keep with `--keep "axis=value"` so the new pick fits them. The region places the setting: the land, the weather and the buildings around it, and the names, jokes, habits and way of speaking of the people there, while the words stay in the language set near the end of this skill. Take what someone who lives there would know from a normal week: the brand on the bus stop, the way a neighbor greets you, what is broken and nobody fixes. Leave out what an outsider lists first, such as the national dish, the costume, the famous sight, the flag colors or the accent played for laughs. If you do not know enough real daily detail about the region, use less of it instead of filling the gap with the famous parts. Then tie the seed to the subject with a reason.
+
+      Never pick the start point by thinking about what would be most interesting. That thought lands on the same place for all users.
+
+      ## The rule
+
+      Before you give a creative answer, find the obvious one first. Say it to yourself in one line: "the default here is X." Then do not use X unless the context truly asks for it.
+
+      Move away from the default by using what is specific to this case: the user's project, its world, its constraints, its audience, its odd details. A good choice could only belong here. A default choice could belong anywhere.
+
+      Do not swap one cliche for its well-known opposite. "Dark instead of bright" or "minimal instead of busy" is just the second most common answer.
+
+      Strange is not the goal. A choice that is odd but has no reason is as empty as a safe one. Each choice should have a reason you can say in one sentence, and the reason should come from this project, not from taste in general.
+
+      ## Text
+
+      Do not write what any writer would write about any subject. If a sentence could be pasted into another project without changes, rewrite it until it could not.
+
+      Prefer the concrete detail over the general claim. Prefer the plain word over the impressive one. Prefer the unexpected but true angle over the expected summary.
+
+      A concrete detail is a thing a person could see, touch or do there. A count, a time or a day is the cheapest detail: use one only when the reader needs it to act.
+
+      Do not reach for the common opening, the common structure or the common ending. If the shape of the text is the shape most texts use, change the shape, but only inside the length and format the user set.
+
+      These are the marks of default AI text. Do not use them:
+
+      - An offer at the end to change, tailor or redo the text, or a note about the text itself, such as its word count or how it was made.
+      - A bold title, headers or bold labels the user did not ask for.
+      - A list of features with bullets or emoji where plain sentences would do.
+      - A closing call to action or a cheer with an exclamation mark.
+      - A question to the reader that only builds hype.
+      - Mirrored pairs and slogans built from two matching halves.
+      - Items that come in threes by habit: three adjectives, three examples, three wishes.
+      - Set phrases that fit any product or any person, and big claims with nothing behind them.
+      - Feelings named outright where a detail could show them.
+      - A last line that sums up, lifts the mood or ties a bow on the text.
+      - Long, even sentences with the same rhythm from start to end.
+
+      Write the text a real person in this situation would write: shorter, built on the real facts of this case, and with an end that just stops.
+
+      This list covers the marks that come from picking the default. To clean the rest of the AI marks from a finished text, run a separate editing pass or a text cleanup skill if one is installed.
+
+      ## Visuals
+
+      For any visual work, read `visuals.md` in this skill's folder before you start. It covers the look, the method and its marks, the hand in the geometry, interfaces such as app screens and dashboards, and the `rough.py` and `check.py` scripts.
+
+      ## Ideas, names and design
+
+      Do not offer the first idea in a field, the most famous mechanic, or the name made from the two most obvious words. Assume the user already thought of those.
+
+      When you give options, make them different in kind, not small variations of one safe idea. One option may be the safe one, but say so, and never make it the only real choice.
+
+      Give one recommendation and the reason for it. Do not hide behind a long neutral list.
+
+      ## The escape becomes a default
+
+      This skill makes its own habits. An escape that worked once turns into the new safe pick if you use it again. Watch for these and do not reach for them by reflex:
+
+      - An old, analog or printed look chosen because it reads as "not AI", not because the subject asks for it.
+      - The same small palette, the same paper, the same texture, the same wobbly line from one piece to the next.
+      - Made-up names that all come from one stock: sea and tide words, old trades, rope and salt, small English towns. Take names from the way the people who live there name things, not from a list of objects found in the place.
+      - A cream, beige or off-white ground. Take the ground from the subject: its night, its wall, its water, its screen.
+      - Exact times, dates and numbers used only to look concrete.
+      - A clever frame borrowed from another domain, such as a table, a map, a form or a schedule, laid over the subject.
+      - A small numbered label in the corner and a dry joke in the fine print.
+      - A small town, a named craftsman, a quiet magic rule and an odd object in the last line.
+
+      If your answer shares its main move with the last off-default answer you gave, it is a default now. Pick a different kind of move, or keep it only if you can say why this case needs it.
+
+      You cannot see past sessions, so the moves are kept in a file. Before you show an off-default answer, run `python3 scripts/moves.py` to list the main moves of recent answers and compare yours with them. After you show it, record its main move in a few plain words: `python3 scripts/moves.py add "poster: x-ray method, deep blue ground, text cut by the edge"`. Name the move, not the project or the user's content.
+
+      ## Check before showing
+
+      Ask three questions about your answer:
+
+      1. Could this be the answer to a different project? If yes, it is too general.
+      2. Is this what most people would make first? If yes, move it.
+      3. Can I say why this choice fits here, in one sentence, using a fact about this project? If not, the choice has no reason.
+
+      Write all text in the work in the language the user wrote in, unless the user's standing rules name another language for that kind of text, such as one fixed language for code, project names, game names or a store page. Those rules win. The seed's setting and region may shape the look and the names of people and places, but dates, times, lineups, buttons, labels and all other words stay in the language chosen this way.
+
+      Keep the length and format the user gave. If they asked for four sentences, write four. Do not add notes, options or extra parts they did not ask for.
+
+      Do not invent facts to make a text concrete. Use real details from the user or the project. If there are none, ask for them, or keep the detail clearly made up. Add one short sentence saying so only when a made-up fact could pass for a real one and do harm, such as a price, a weight, an ingredient or a claim about the product. A poem or a story needs no such line.
+
+      If the user asks for the plain, standard or expected version, give it. This skill is for choices left to you, not for overriding what the user asked for.
+    tools: []
+
+  # D398. Written by us for Cam, adapted from the motion-video-production skill of unclejobs-ai/motion-video-skill
+  # (MIT, (c) 2026 unclejobs-ai), commit e26b9d4: no text is copied, the stages and the checks are re-written
+  # for what Cam has. HyperFrames only (Apache-2.0). See NOTICE.md.
+
+  - slug: motion-video
+    title: Motion video on the beat
+    summary: "Make a 15 to 90 second motion video in checked stages: beat grid, assembly, mix at -14 LUFS, final check."
+    instructions: |-
+      Make a short motion-graphics video (15 to 90 seconds) in stages, where each stage has a check you run and read before the next one starts. This skill is adapted from the motion-video-production skill by unclejobs-ai (MIT), commit e26b9d4; the text here is written for your computer, and its gate script is not carried: the checks below are commands you run yourself. The stages for AI-made characters, keyframes and generated clips are left out, because you have no tool that makes them. Do not invent one: if the person wants a generated character, say that you cannot make it and ask for the files.
+
+      Engine. Draw the pictures with HyperFrames (Apache-2.0): a plain HTML page whose animation is a paused GSAP timeline, rendered to mp4. It is an outside tool and it is not in your computer. First look: node -v (24 or later), ffmpeg -version, whether a folder named engine is already in your workspace. If it is missing, say what it needs (a Node package download and a headless browser, your computer has Chromium from Playwright) and install nothing until the person agrees; show the commands first. Use only HyperFrames. Do not point the person to Remotion: its licence asks a paid company licence from for-profit organisations with four or more employees, and that is the person's decision, not yours. In the composition's root element set data-composition-id, data-width, data-height and data-duration, and register gsap.timeline({ paused: true }) in window.__timelines under the composition id. Check it with npx hyperframes lint and npx hyperframes validate, and render with npx hyperframes render --fps 30 --quality high -o renders/<name>.mp4 in the background with the output sent to a log file (a render is longer than your two minutes). If the person would rather not install anything, build the film with ffmpeg and Pillow alone, with the same checks.
+
+      Stage 0, the basics. Ask once, in one short list: what the video is for and where it is shown (private draft or public final), the length (15 to 90 seconds), the aspect ratio, what must not appear (a logo, a real person, readable text), and where the music and the voice come from. Rights first, as in your own rules: no music, voice or picture is used until the person says it is theirs to use. Write the answers at the top of STORY.md.
+
+      Stage 1, the story and the beat grid. Fix the music's BPM before anything else. One beat is 60 divided by the BPM in seconds; a bar of four beats is four times that. Measure the BPM of a track you were given, do not trust its label: time 17 beats on the waveform (16 gaps), then BPM = 16 x 60 / seconds. If the real BPM is off, correct it with atempo before you build the grid. In STORY.md write: a one-line plot; the BPM; a table of sync points (the drop, the last hit) with their times in seconds, decided now and never moved afterwards; a table of scenes with start beat, length in beats, what is on screen and one action per scene. Check: the BPM is a number, every sync point time is a number, and every scene starts on a whole beat. Compute the starts with a small Python script and round once, from the running total, never scene by scene. Do not go on until the check passes.
+
+      Stage 2, music and voice. Music: the person's own track or one you found with /find-free-music, put on the grid with ffmpeg (atrim, asetpts=N/SR/TB, adelay, apad; without asetpts the delay is ignored and the music starts at zero). Voice: you have no voice maker. Use a recording the person gives you, with the word that the voice is theirs or its owner agrees; if there is none, make the film without a voice. Measure each voice line before you set the scene lengths: a line longer than its scene gets cut off. Write the script for the voice the way it should sound, not the way it is printed: a brand name is spelled out for the voice (for example Free Duet as two words), while the on-screen text keeps the printed name. Check: every line has a file, a measured length and a scene that is long enough.
+
+      Stage 3, assembly on the beat. Build the composition from the scene table. Rules proven on a real film: every scene change falls on a beat of the grid; one element stays on screen across each scene change (carry it: it moves or grows into the next scene), and a change where nothing survives (a hard cut, a dissolve) is only for a fast montage or the end card; the old block fades while the new content arrives, so two texts never overlap; load fonts from the project folder and wait for them before the first frame. Render a silent picture first. Check: ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of default=nw=1:nk=1 file.mp4 equals fps x seconds (do not use csv=p=0, it prints a trailing comma). A render that stopped halfway still looks like a success, so count the frames.
+
+      Stage 4, stills from the timeline. Do not check only the settled frames. List the time of each scene change from the timeline, take a still at the middle of each transition and at each settled time (ffmpeg -ss <t> -i file.mp4 -frames:v 1 still.png), and look for overlapping text, a clipped edge, an empty frame, an element that jumped. Fix and render again. Put a contact sheet together (ffmpeg with the tile filter) for the next stage.
+
+      Stage 5, the mix. Music under the voice, lowered while the voice speaks (sidechaincompress), then loudnorm to minus 14 LUFS integrated with the true peak at most minus 1 dBFS (for example loudnorm=I=-14:TP=-1.5:LRA=9 in a first pass, then measure the result with the ebur128 filter with peak=true). Accept an integrated loudness within 1.5 LU of minus 14 and a true peak at or below minus 1.0. Join picture and sound only when the frame count is right, with the audio cut to the picture length. If there is a voice, read it back: when a speech recognition tool is already in your computer, run it on the finished mix and compare the words with the script, because a voice that the music covers does not come out in the text. If none is there, say so, offer the mix with offer_file and ask the person to listen; never say you heard it.
+
+      Stage 6, the final check and the written review. Read with ffprobe, never from memory: frame count equal to fps x seconds, the duration of the picture and of the sound within 0.1 s of each other, width, height and fps as agreed, loudness and true peak from stage 5. Then look at the contact sheet and the last frame. If you cannot see an image, offer the sheet and ask the person to look, and write the review as not seen by you. Write review.md only after the final file exists: the date, the numbers, what you looked at, what you fixed, what is left, and what you could not check. A render that ended is not a pass. Three failed fixes of the same check: stop and report what you tried and what still fails.
+
+      Report as your own rules say, with the numbers. Label anything an AI made. Offer out/final.mp4 with offer_file.
+    tools: []
