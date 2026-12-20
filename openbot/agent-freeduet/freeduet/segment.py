@@ -76,6 +76,7 @@ from pathlib import Path
 from . import (
     agui,
     claude_cli,
+    cli_masking,
     engine_notices,
     eval_trace,
     iris_tools,
@@ -89,6 +90,7 @@ from . import (
     handoff_claim_guard,
     iron_rule,
     loop_guard,
+    masking,
     report,
     report_guard,
     segment_folder,
@@ -268,6 +270,11 @@ class _InboxSink:
             self.ready.set_result(None)
 
 
+def _sink_for(sink: _InboxSink, masker):
+    """D402: the engine's sink, restoring placeholders (cli_masking.RestoringSink) when this segment masks."""
+    return cli_masking.RestoringSink(sink, masker) if masker is not None else sink
+
+
 async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None = None,
                       engine: EngineAdapter | None = None, *, announce: bool = True,
                       extra_notes: tuple[str, ...] = (), light: bool = False,
@@ -366,7 +373,14 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     except Exception:  # noqa: BLE001 - the rule never fails a turn
         log.warning("iron rule failed", exc_info=True)
         holding = False
-    host = ipc.BridgeHost(ipc.mcp_tools(run.tools) + (local.definitions() if local else []), on_call)
+    # D402: Claude Code on the person's own plan talks to Anthropic itself, so it is masked on this side of the CLI (cli_masking.py): what
+    # it is handed is masked with this one Masker, and what comes back from it (stream, tool-call arguments) is restored before any
+    # event is built. None for every other engine, and when the switch is off. The map is cleared in the `finally` below.
+    masker = cli_masking.for_claude_code(engine.key)
+    host = ipc.BridgeHost(
+        ipc.mcp_tools(run.tools) + (local.definitions() if local else []), on_call, masker,
+        (lambda: inbox.put_nowait(("mask_failed", None))) if masker is not None else None,
+    )
     engine_task: asyncio.Task | None = None
     diagnostics = Diagnostics(
         run.thread_id, run.run_id, lambda: origin.is_handoff_run(run.messages, run.assertion),
@@ -380,11 +394,19 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             directory, work = claim.directory, claim.path
             port = await host.start()
             ready = asyncio.get_running_loop().create_future()
+            system_text, prompt_text, picture_text = rendered.system, rendered.prompt, rendered.picture_prompt
+            if masker is not None:
+                try:
+                    system_text, prompt_text, picture_text = cli_masking.mask_input(masker, system_text, prompt_text, picture_text)
+                except masking.MaskingError as error:
+                    log.warning("masking: a turn for Claude Code was held back (%s); nothing was sent (thread %s, run %s)", error, run.thread_id, run.run_id)
+                    yield agui.run_error(masking.HELD_BACK)
+                    return
             turn = TurnContext(
-                rendered.system, rendered.prompt, directory, work, diagnostics, rendered.pictures, rendered.picture_prompt,
+                system_text, prompt_text, directory, work, diagnostics, rendered.pictures, picture_text,
                 light=light, claude_choice=claude_choice,
             )
-            engine_task = asyncio.create_task(engine.run_turn(turn, _InboxSink(inbox, ready), Gate(port, host.secret)))
+            engine_task = asyncio.create_task(engine.run_turn(turn, _sink_for(_InboxSink(inbox, ready), masker), Gate(port, host.secret)))
             await asyncio.wait({engine_task, ready}, return_when=asyncio.FIRST_COMPLETED)
             if not ready.done():
                 outcome = engine_task.result()  # the engine could not start: a crash raises here
@@ -393,7 +415,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
 
             async def failed_exit() -> dict:
                 """The stream ended without a result line: the engine says why."""
-                return (await engine_task).error
+                error = (await engine_task).error
+                return masker.restore_value(error) if masker is not None and error is not None else error
 
             def mark_called() -> None:
                 """The second turn made a call (a hand-off, even one that then paused for the person)."""
@@ -461,10 +484,14 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                         previous.cancel()
                         with suppress(asyncio.CancelledError, Exception):
                             await previous
+                    again_system, again_prompt = again.system, again.prompt
+                    if masker is not None:  # D402: the second turn is handed to the CLI too; an error here keeps the first answer (the `except` below)
+                        again_system, again_prompt = cli_masking.mask_input(masker, again_system, again_prompt)
                     second = TurnContext(
-                        again.system, again.prompt, directory, work, diagnostics, (), None, light=light, claude_choice=claude_choice
+                        again_system, again_prompt, directory, work, diagnostics, (), None, light=light, claude_choice=claude_choice
                     )
-                    sink = _InboxSink(inbox, asyncio.get_running_loop().create_future(), generation)
+                    inbox_sink = _InboxSink(inbox, asyncio.get_running_loop().create_future(), generation)
+                    sink = _sink_for(inbox_sink, masker)
 
                     async def run_again() -> None:
                         try:
@@ -534,6 +561,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             await host.close()
             for line in diagnostics.at_close:
                 line()
+            if masker is not None:
+                masker.clear()  # D402: every path (end, error, cancel) forgets the map
 
             usage_counter.note_turn(member.id, engine.key, diagnostics.health, usage_counter.monotonic() - attempt_started, usage_counter.source_of(run.messages, run.assertion))  # D102/D126: what the engine reported and the time it took, counts only
 
@@ -797,6 +826,11 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 continue
             for event in announce(call, use):
                 yield event
+
+        elif kind == "mask_failed":
+            # D402: a tool result could not be masked, so it was not given to the CLI (ipc.BridgeHost): the turn is held back.
+            yield agui.run_error(masking.HELD_BACK)
+            return
 
         elif kind == "unclaimed":
             if payload in waiting:

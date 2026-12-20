@@ -15,8 +15,10 @@ entry (in the Messages format, the OpenAI format and Gemini Live) and the server
 ``openai-compatible`` entry (the reviewer and the other small calls decide on masked input when they run on such an engine).
 NOT MASKED, exactly (:func:`is_unmasked_engine`): a ``billing: free`` entry that takes no key, whatever its address, and a
 ``billing: free`` entry whose address is a loopback or private (home network) one. A paid entry, a router entry and any entry with
-a key on a public address are masked. NOT COVERED AT ALL: Claude Code with the person's own plan, whose CLI talks to Anthropic
-directly (FreeDuet has no hop there; see docs/M1_PLAN.md D400).
+a key on a public address are masked. CLAUDE CODE WITH THE PERSON'S OWN PLAN (D402, ``cli_masking.py``): its CLI talks to Anthropic
+itself and FreeDuet has no hop there, so it is masked on FreeDuet's own side of the CLI: what agent-freeduet hands to the CLI (system
+text, prompt, the results the MCP bridge returns) is masked, and what comes back (the stream, the arguments of the CLI's tool calls) is
+restored before anything else sees it. Pictures, tool definitions and the CLI's thinking are not covered (docs/M1_PLAN.md D402).
 
 WHAT IT DOES NOT TOUCH. Only text the model reads is masked: ``system``, the text of ``messages`` (text blocks, tool results,
 the arguments of earlier tool calls, plain-text documents). Tool definitions, ids, names, media and thinking blocks are left as
@@ -347,6 +349,33 @@ class Masker:
 
     def stream(self) -> SseRestorer:
         return SseRestorer(self)
+
+
+class TextRestorer:
+    """Puts the placeholders back in text that arrives in pieces (the CLI's text deltas). A piece that ends inside what may become a
+    placeholder is held until the next piece (or :meth:`finish`), so a placeholder cut in two is never shown half. The pieces are whole
+    strings, so a multi-byte character is never cut."""
+
+    def __init__(self, masker: Masker):
+        self._masker = masker
+        self._held = ""
+
+    def feed(self, text: str) -> str:
+        joined = self._held + text
+        cut = _held_tail(joined)
+        if cut >= 0:
+            self._held, joined = joined[cut:], joined[:cut]
+        else:
+            self._held = ""
+        return self._masker.restore_text(joined)
+
+    def held(self) -> bool:
+        return bool(self._held)
+
+    def finish(self) -> str:
+        """What was held at the end: it never became a placeholder, so it is given as it is."""
+        held, self._held = self._held, ""
+        return self._masker.restore_text(held)
 
 
 def _held_tail(text: str) -> int:
