@@ -23,6 +23,7 @@ import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import type {
   LocalThreadStore,
+  RecentThreadMessages,
   StoredThread,
   StoredThreadMessage,
 } from "./contract";
@@ -200,14 +201,24 @@ export class PgLocalThreadStore implements LocalThreadStore {
   async getRecentThreadMessages(
     threadId: string,
     runs: number,
-  ): Promise<{ messages: StoredThreadMessage[]; more: boolean }> {
-    const tail = await readRunChainTail(this.database, threadId, runs);
+    beforeRunId?: string,
+  ): Promise<RecentThreadMessages> {
+    const tail = await readRunChainTail(
+      this.database,
+      threadId,
+      runs,
+      beforeRunId,
+    );
     const live = this.liveRun(threadId);
     const events = tail.runs.flatMap((run) =>
       live && run.runId === live.runId ? storedEvents(live.events) : run.events,
     );
     const { messages } = await reduceEvents(compactEvents(events));
-    return { messages: messages.map(toStoredMessage), more: tail.more };
+    return {
+      messages: messages.map(toStoredMessage),
+      more: tail.more,
+      firstRunId: tail.runs[0]?.runId ?? null,
+    };
   }
 
   async getMessageTimes(threadId: string): Promise<Record<string, string>> {

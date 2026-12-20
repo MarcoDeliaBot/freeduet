@@ -16,7 +16,7 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const store = createLocalThreadStore(database);
 const threadId = `fd-recent-${randomUUID()}`;
-const TURNS = 40;
+const TURNS = 70;
 
 beforeAll(async () => {
   await applyFreeDuetThreadMigrations(database);
@@ -88,5 +88,49 @@ describe("the newest turns of a long conversation", () => {
     const exact = await store.getRecentThreadMessages(threadId, TURNS);
     expect(exact.more).toBe(false);
     expect(exact.messages).toHaveLength(TURNS * 2);
+  });
+});
+
+describe("D401: the turns before one, 25 at a time", () => {
+  const ids = (messages: { id: string }[]) => messages.map((m) => m.id);
+  const turnsOf = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, i) => [
+      `u${from + i}`,
+      `a${from + i}`,
+    ]).flat();
+
+  test("the cursor walks back with no gap, no duplicate and the order kept", async () => {
+    const first = await store.getRecentThreadMessages(threadId, 25);
+    expect(first.more).toBe(true);
+    expect(ids(first.messages)).toEqual(turnsOf(45, 70));
+    expect(first.firstRunId).toBe(`run-45-${threadId}`);
+
+    const second = await store.getRecentThreadMessages(
+      threadId,
+      25,
+      first.firstRunId as string,
+    );
+    expect(second.more).toBe(true);
+    expect(ids(second.messages)).toEqual(turnsOf(20, 45));
+    expect(second.firstRunId).toBe(`run-20-${threadId}`);
+
+    const third = await store.getRecentThreadMessages(
+      threadId,
+      25,
+      second.firstRunId as string,
+    );
+    expect(third.more).toBe(false);
+    expect(ids(third.messages)).toEqual(turnsOf(0, 20));
+  });
+
+  test("a run that is not on the thread, or the first run, gives nothing", async () => {
+    const none = await store.getRecentThreadMessages(threadId, 25, "no-such-run");
+    expect(none).toEqual({ messages: [], more: false, firstRunId: null });
+    const atStart = await store.getRecentThreadMessages(
+      threadId,
+      25,
+      `run-0-${threadId}`,
+    );
+    expect(atStart).toEqual({ messages: [], more: false, firstRunId: null });
   });
 });

@@ -106,11 +106,15 @@ export async function readRunChain(
  * and answer, and the app waits 1.5 s and then 6 s for it, so Chat showed "could not load the earlier
  * messages" and nothing at all. The chain is walked on the light columns only (no events), the newest
  * `count` ids are taken, and only those rows' events are read.
+ *
+ * D401: with `beforeRunId`, the `count` runs that come before that run instead (the app's "Load earlier
+ * messages"); a run that is not on this thread gives none. Read only.
  */
 export async function readRunChainTail(
   database: Database,
   threadId: string,
   count: number,
+  beforeRunId?: string,
 ): Promise<{ runs: StoredRun[]; more: boolean }> {
   const limit = Math.max(1, Math.trunc(count));
   const rows = await rowsOf<{
@@ -131,7 +135,11 @@ export async function readRunChainTail(
       join chain c on r.parent_run_id = c.run_id
       where r.thread_id = ${threadId}
     ), tail as (
-      select id from chain order by id desc limit ${limit + 1}
+      select id from chain
+      where ${beforeRunId ?? null}::text is null
+        or id < (select b.id from freeduet_thread_runs b
+                 where b.thread_id = ${threadId} and b.run_id = ${beforeRunId ?? null}::text)
+      order by id desc limit ${limit + 1}
     )
     select r.run_id, r.parent_run_id, r.status, r.events, r.created_at, r.finished_at
     from freeduet_thread_runs r join tail t on t.id = r.id
