@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, origin, report, team_log, usage_counter
+from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -223,6 +223,27 @@ async def _json_body(request: Request) -> dict:
     except ValueError:
         return {}
     return body if isinstance(body, dict) else {}
+
+
+@app.get("/engines/masking")
+async def masking_state():
+    """D400: whether keys and personal data are hidden before a prompt leaves the computer (default on), and which engines that covers."""
+    return JSONResponse({"enabled": masking.is_on()}, headers={"Cache-Control": "no-store"})
+
+
+@app.put("/engines/masking")
+async def masking_change(request: Request):
+    """D400: the Settings switch. The body is {"enabled": true|false}; anything else is refused and nothing is written. It applies from
+    the next request of a turn, and the choice is one small file in the data directory."""
+    body = await _json_body(request)
+    enabled = body.get("enabled")
+    if not isinstance(enabled, bool):
+        return JSONResponse({"error": "enabled must be true or false"}, status_code=400, headers={"Cache-Control": "no-store"})
+    try:
+        masking.set_enabled(enabled)
+    except OSError:
+        return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"enabled": masking.is_on()}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/engines/panel")

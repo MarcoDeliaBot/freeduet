@@ -579,6 +579,11 @@ export const ru: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Добавляет кнопку «Прочитать вслух» под каждым ответом помощника. Используется голос только этого компьютера, и никуда ничего не отправляется.",
   "settings.readAloudTitle": "Читать ответы вслух",
+  "settings.privacy": "Конфиденциальность",
+  "settings.maskingTitle": "Скрывать ключи и личные данные от облачных движков",
+  "settings.maskingDescription":
+    "Ключи, пароли, адреса почты и номера карт заменяются метками, прежде чем запрос попадёт в облачный движок, и возвращаются в ответе. Не охвачены: Claude Code с вашим собственным тарифом и бесплатные движки без ключа или работающие на этом компьютере или в домашней сети.",
+  "settings.maskingSaveError": "Не удалось сохранить эту настройку.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Снимок рынка",
   "tool.title.paper_order": "Симулированная заявка",

@@ -560,6 +560,12 @@ export const es: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de esta computadora, y no se envía nada a ningún otro sitio.",
   "settings.readAloudTitle": "Leer las respuestas en voz alta",
+  "settings.privacy": "Privacidad",
+  "settings.maskingTitle":
+    "Ocultar claves y datos personales a los motores en la nube",
+  "settings.maskingDescription":
+    "Las claves, contraseñas, direcciones de correo y números de tarjeta se sustituyen por marcadores antes de que una petición llegue a un motor en la nube, y se restituyen en la respuesta. No cubiertos: Claude Code con tu propio plan y los motores gratuitos sin clave o que funcionan en este ordenador o en tu red doméstica.",
+  "settings.maskingSaveError": "No se pudo guardar este ajuste.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Vista rápida del mercado",
   "tool.title.paper_order": "Orden simulada",

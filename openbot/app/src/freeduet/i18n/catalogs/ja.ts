@@ -562,6 +562,11 @@ export const ja: Catalog<typeof EN> = {
   "settings.readAloudDescription":
     "アシスタントの返信ごとに「読み上げ」ボタンを追加します。読み上げには、このコンピューターの音声だけを使い、どこにも送信しません。",
   "settings.readAloudTitle": "返信を読み上げる",
+  "settings.privacy": "プライバシー",
+  "settings.maskingTitle": "クラウドのエンジンにキーと個人データを見せない",
+  "settings.maskingDescription":
+    "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。対象外：ご自身のプランの Claude Code、およびキー不要、またはこのコンピューター／家庭内ネットワークで動く無料エンジン。",
+  "settings.maskingSaveError": "この設定を保存できませんでした。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市場スナップショット",
   "tool.title.paper_order": "模擬注文",

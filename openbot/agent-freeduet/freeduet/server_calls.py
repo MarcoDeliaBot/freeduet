@@ -42,6 +42,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import engines as engines_mod
 from . import spend_guard
+from . import masking
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
 from .engines import Engine, EnginesConfig, EnginesFileError
@@ -436,6 +437,7 @@ async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest,
             messages=request.messages,
             api_key=api_key,
             max_tokens=request.max_tokens,
+            mask=masking.should_mask(engine),  # D400
         )
     if engine.kind == engines_mod.COMPATIBLE_KIND and engines_mod.is_local_model(engine):
         # D238: a model on this machine that speaks the Messages format (Ollama). Only a local one: a gateway is still not used for the
@@ -484,7 +486,7 @@ async def _run_paid(runtime: AuxRuntime, engine: Engine, request: TextRequest) -
     try:
         return await runtime.assistant.complete(
             base_url=engine.base_url or "", model=engine.model or "", system=request.system, messages=request.messages,
-            api_key=api_key, max_tokens=request.max_tokens, meter=meter,
+            api_key=api_key, max_tokens=request.max_tokens, meter=meter, mask=masking.should_mask(engine),  # D400
         )
     finally:
         try:

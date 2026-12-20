@@ -12,6 +12,9 @@
  *                                                        Claude model and effort, from two closed lists (`CLAUDE_MODELS`,
  *                                                        `CLAUDE_EFFORTS`), written by agent-freeduet to its own marked file
  *   POST /api/freeduet/engines/changes/:changeId/undo    the administrator at the computer: put the old choice back
+ *   GET  /api/freeduet/engines/masking                   administrators only (D400): { enabled } for hiding keys and personal data before a prompt
+ *                                                        leaves the computer, or { enabled: null } when agent-freeduet does not answer
+ *   PUT  /api/freeduet/engines/masking                   the administrator at the computer (D400): { enabled: boolean }; recorded in the audit trail
  *   POST /api/freeduet/engines/claude/check              the administrator at the computer: check Claude Code now
  *                                                        (docs/design/first-start.md, "Check again"); three facts back
  *
@@ -277,6 +280,8 @@ export const PROVIDER_IDS = [
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 const PROVIDER_TAGS = ["local", "router", "free", "trial", "paid"] as const;
 const PANEL_PATH = "/engines/panel";
+/** D400: agent-freeduet's masking switch (agent-freeduet app.py, `masking_state` and `masking_change`). */
+const MASKING_PATH = "/engines/masking";
 /** A key is short; anything much longer is not one, and is never read further. */
 const MAX_KEY_BODY_CHARACTERS = 2_048;
 const MAX_MODELS = 300;
@@ -526,13 +531,14 @@ async function callPanel(
   method: string,
   path: string,
   body?: unknown,
+  base: string = PANEL_PATH,
 ): Promise<AgentAnswer | null> {
   try {
     if (!routerOn(reach.environment)) return null;
     const agent = reach.managedAgent;
     if (!agent?.endpoint || !agent.token) return null;
     const response = await (reach.fetch ?? fetch)(
-      new URL(`${PANEL_PATH}${path}`, agent.endpoint),
+      new URL(`${base}${path}`, agent.endpoint),
       {
         method,
         headers: {
@@ -1878,6 +1884,62 @@ export function createEnginesRoutes(
   // agent-freeduet to look at Claude Code now and keeps nothing here: no change is stored and no audit row is written.
   // Hosted FreeDuet (FREEDUET_DEPLOYMENT=hosted, first-start decision D6) does not offer a Claude plan's sign-in, so the
   // route does not exist there: 404, for everybody, before any other question is asked.
+  // D400: the Settings switch for masking keys and personal data. Read by an administrator; changed only by the administrator at the
+  // computer (the two guards of a change), with an audit row, and the value is read back from the agent's own answer.
+  routes.get("/masking", async (context) => {
+    const denied = requireAdmin(context);
+    if (denied) return denied;
+    const answer = await callPanel(reach(), "GET", "", undefined, MASKING_PATH);
+    const raw = answer?.body as { enabled?: unknown } | null;
+    const enabled =
+      answer?.status === 200 && typeof raw?.enabled === "boolean"
+        ? raw.enabled
+        : null;
+    return context.json({ enabled }, 200, { "Cache-Control": "no-store" });
+  });
+  routes.put("/masking", async (context) => {
+    const { refused, viaTunnel } = await mayChange(context);
+    if (refused) return refused;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    let sent = null as { enabled?: unknown } | null;
+    try {
+      sent = (await context.req.json()) as { enabled?: unknown } | null;
+    } catch {
+      // Not JSON: nothing is chosen, and the check below says so.
+    }
+    if (typeof sent?.enabled !== "boolean")
+      return context.json(
+        { error: "enabled must be true or false", code: "masking_invalid" },
+        400,
+      );
+    const answer = await callPanel(
+      reach(),
+      "PUT",
+      "",
+      { enabled: sent.enabled },
+      MASKING_PATH,
+    );
+    const raw = answer?.body as { enabled?: unknown } | null;
+    if (answer?.status !== 200 || typeof raw?.enabled !== "boolean")
+      return context.json(
+        { error: "FreeDuet could not save this setting.", code: "unreachable" },
+        502,
+      );
+    await audit.record({
+      eventType: "configuration.changed",
+      targetType: "engine_masking",
+      targetId: "masking",
+      actorUserId: context.var.actor.id,
+      payload: {
+        change: "engine_masking_changed",
+        newValue: raw.enabled,
+        ...(viaTunnel ? { via: "tunnel" } : {}),
+      },
+    });
+    return context.json({ enabled: raw.enabled }, 200, {
+      "Cache-Control": "no-store",
+    });
+  });
   routes.post("/claude/check", async (context) => {
     if (isHosted(reach().environment))
       return context.json({ error: "Not found" }, 404);

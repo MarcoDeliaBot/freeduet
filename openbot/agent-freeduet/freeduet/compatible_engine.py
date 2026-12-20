@@ -74,6 +74,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import agui, claude_cli
+from . import masking
 from .claude_engine import MAX_STDERR, PIPE_DRAIN_SECONDS, _not_the_engines, mcp_state, pictures_on
 from .engine_adapter import (
     COULD_NOT_RUN,
@@ -664,6 +665,7 @@ class CompatibleEngine(EngineAdapter):
                 guard=guard,
                 cache_prompt=bool(openai_format and host and is_local_host(host)),  # a local server only (llama-server's switch)
                 drop_billing_header=bool(not openai_format and not live and host and is_local_host(host)),  # D316: a local Anthropic-format server only
+                mask=masking.should_mask(self._engine),  # D400: keys and personal data hidden for an engine that is not on this computer
             ).__aenter__()
             env["ANTHROPIC_BASE_URL"] = proxy.url
             _bypass_proxy(env, "127.0.0.1")
