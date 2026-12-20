@@ -4442,6 +4442,12 @@ export const ko: Catalog<typeof EN> = {
     "이전 메시지를 불러오지 못했습니다. 이 대화는 계속 사용할 수 있습니다.",
   "channel.oneUnreadable":
     "이전 메시지 한 개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
+  "channel.earlier.load":
+    "이전 메시지 불러오기",
+  "channel.earlier.loading":
+    "이전 메시지를 불러오는 중…",
+  "channel.earlier.failed":
+    "이전 메시지를 불러오지 못했습니다. 다시 시도하세요.",
   "channel.someUnreadable":
     "이전 메시지 {count}개를 읽을 수 없어 표시하지 않았습니다. 나머지는 모두 여기에 있습니다.",
   "channel.sendFailed": "메시지를 보내지 못했습니다. 다시 시도하세요.",

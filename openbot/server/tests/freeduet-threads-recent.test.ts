@@ -124,7 +124,11 @@ describe("D401: the turns before one, 25 at a time", () => {
   });
 
   test("a run that is not on the thread, or the first run, gives nothing", async () => {
-    const none = await store.getRecentThreadMessages(threadId, 25, "no-such-run");
+    const none = await store.getRecentThreadMessages(
+      threadId,
+      25,
+      "no-such-run",
+    );
     expect(none).toEqual({ messages: [], more: false, firstRunId: null });
     const atStart = await store.getRecentThreadMessages(
       threadId,

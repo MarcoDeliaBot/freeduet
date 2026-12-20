@@ -4131,6 +4131,12 @@ export const zh: Catalog<typeof EN> = {
   "channel.historyFailed": "无法加载更早的消息，但仍可继续使用此对话。",
   "channel.oneUnreadable":
     "有一条更早的消息无法读取，因此没有显示。其余内容都在这里。",
+  "channel.earlier.load":
+    "加载更早的消息",
+  "channel.earlier.loading":
+    "正在加载更早的消息…",
+  "channel.earlier.failed":
+    "无法加载更早的消息。请再试一次。",
   "channel.someUnreadable":
     "{count} 条更早的消息无法读取，因此没有显示。其余内容都在这里。",
   "channel.sendFailed": "无法发送消息。请再试一次。",

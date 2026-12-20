@@ -4384,6 +4384,12 @@ export const EN = {
     "Couldn't load earlier messages. You can keep using this conversation.",
   "channel.oneUnreadable":
     "One earlier message couldn't be read, so it isn't shown. Everything else is here.",
+  "channel.earlier.load":
+    "Load earlier messages",
+  "channel.earlier.loading":
+    "Loading earlier messages…",
+  "channel.earlier.failed":
+    "Couldn't load earlier messages. Try again.",
   "channel.someUnreadable":
     "{count} earlier messages couldn't be read, so they aren't shown. Everything else is here.",
   "channel.sendFailed": "Couldn't send your message. Try again.",

@@ -4641,6 +4641,12 @@ export const de: Catalog<typeof EN> = {
     "Frühere Nachrichten konnten nicht geladen werden. Du kannst diese Unterhaltung weiter nutzen.",
   "channel.oneUnreadable":
     "Eine frühere Nachricht konnte nicht gelesen werden und wird deshalb nicht angezeigt. Alles andere ist hier.",
+  "channel.earlier.load":
+    "Frühere Nachrichten laden",
+  "channel.earlier.loading":
+    "Frühere Nachrichten werden geladen …",
+  "channel.earlier.failed":
+    "Frühere Nachrichten konnten nicht geladen werden. Versuche es noch einmal.",
   "channel.someUnreadable":
     "{count} frühere Nachrichten konnten nicht gelesen werden und werden deshalb nicht angezeigt. Alles andere ist hier.",
   "channel.sendFailed":
