@@ -4458,6 +4458,9 @@ export const tr: Catalog<typeof EN> = {
     "Önceki mesajlar yüklenemedi. Bu konuşmayı kullanmaya devam edebilirsin.",
   "channel.oneUnreadable":
     "Önceki mesajlardan biri okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
+  "channel.earlier.load": "Önceki mesajları yükle",
+  "channel.earlier.loading": "Önceki mesajlar yükleniyor…",
+  "channel.earlier.failed": "Önceki mesajlar yüklenemedi. Tekrar dene.",
   "channel.someUnreadable":
     "{count} önceki mesaj okunamadığı için gösterilmiyor. Geri kalan her şey burada.",
   "channel.sendFailed": "Mesajın gönderilemedi. Tekrar dene.",

@@ -101,7 +101,11 @@ export function createFakeThreadStore(now: () => number = Date.now) {
     /** D365: this fake keeps no runs, so it answers the last `runs` messages. */
     async getRecentThreadMessages(threadId, runs) {
       const all = messages.get(threadId) ?? [];
-      return { messages: all.slice(-runs), more: all.length > runs };
+      return {
+        messages: all.slice(-runs),
+        more: all.length > runs,
+        firstRunId: null,
+      };
     },
     /** D260: this fake keeps no clock per message, so it dates each one at a fixed time the test can read. */
     async getMessageTimes(threadId) {

@@ -2262,6 +2262,58 @@ function useSmoothSendScroll(
   }, [newestUserMessageId, reducedMotion, viewport]);
 }
 
+/**
+ * D401: when earlier turns are put in front of the transcript ("Load earlier messages"), the row the reader was
+ * looking at stays where it was. The first row's id changes while the rows grow; the viewport is then moved down by
+ * exactly the height that came in above. Nothing else (a new turn at the end, a streamed reply) changes the first
+ * row, so nothing else is touched. Runs after the scroller's own effects, which belong to its children.
+ */
+function useKeepPlaceOnPrepend(
+  viewport: React.RefObject<HTMLDivElement | null>,
+  ids: readonly string[],
+) {
+  const before = useRef<{
+    ids: readonly string[];
+    height: number;
+    top: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const last = before.current;
+    const firstId = ids[0];
+    const lastFirst = last?.ids[0];
+    if (
+      last &&
+      lastFirst !== undefined &&
+      firstId !== undefined &&
+      firstId !== lastFirst &&
+      ids.length > last.ids.length &&
+      ids.includes(lastFirst)
+    ) {
+      element.scrollTop = last.top + (element.scrollHeight - last.height);
+    }
+    before.current = {
+      ids,
+      height: element.scrollHeight,
+      top: element.scrollTop,
+    };
+  });
+  // The reader may scroll while the earlier turns load: remember where they are, not where they were.
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const note = () => {
+      if (before.current) {
+        before.current.top = element.scrollTop;
+        before.current.height = element.scrollHeight;
+      }
+    };
+    element.addEventListener("scroll", note, { passive: true });
+    return () => element.removeEventListener("scroll", note);
+  }, [viewport]);
+}
+
 export function ChatTranscript({
   busy = false,
   commandNames = "",
@@ -2365,6 +2417,10 @@ export function ChatTranscript({
         item.kind === "attachments",
     )?.id ?? null;
   useSmoothSendScroll(viewportRef, newestUserMessageId);
+  useKeepPlaceOnPrepend(
+    viewportRef,
+    items.map((item) => item.id),
+  );
   /*
    * NO FOLLOWING THE BOTTOM WHILE A MORNING BRIEF ARRIVES. The scroller holds the brief's row at the
    * top (`anchorRowIds`), but it lets go of a held turn the moment that turn outgrows the pane: its

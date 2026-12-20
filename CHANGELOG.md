@@ -6,9 +6,13 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Changed
+
+- A long conversation opens on its newest 25 turns and a "Load earlier messages" button at the top reads the 25 before them, keeping your place; the messages route takes an optional `before` turn (D401). Not run live.
+
 ### Security
 
-- **Keys and personal data are hidden before a prompt leaves the computer (D400).** For an engine that is not on this computer, API keys and tokens, `password: x` forms, email addresses and Luhn-valid card numbers are replaced with placeholders on the loopback hop and in the server's small calls to an `openai-compatible` entry, and put back in the reply (tool-call arguments too); a request that cannot be masked is not sent. A Settings switch turns it off (on by default). It does not cover Claude Code signed in with your own plan, which talks to Anthropic directly. Not run live.
+- **Keys and personal data are hidden before a prompt leaves the computer (D400).** For a paid engine, a router, or an engine that takes a key and is on a public address, API keys and tokens, `password: x` forms, email addresses and Luhn-valid card numbers are replaced with placeholders on the loopback hop and in the server's small calls to an `openai-compatible` entry, and put back in the reply (tool-call arguments too); a request that cannot be masked is not sent. A Settings switch turns it off (on by default). It does not cover Claude Code signed in with your own plan, which talks to Anthropic directly, nor a free engine that takes no key. Not run live.
 
 ## [0.2.5] - 2026-12-20
 

@@ -35,6 +35,7 @@ import {
 import { VoiceCallWidget } from "@/components/channels/voice-call-widget";
 import { HandoffResumeNotice } from "@/components/computer/handoff-resume-notice";
 import { Topic } from "@/components/duet/kit";
+import { EarlierMessages } from "./earlier-messages";
 import { englishT, type T, useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { type ApprovalInboxData, approvalInboxOptions } from "@/lib/approvals";
@@ -84,7 +85,10 @@ import { ConversationProvider } from "@/lib/copilot/conversation";
 import { afterMs } from "@/lib/copilot/join-thread";
 import { repairUnansweredToolCalls } from "@/lib/copilot/repair-history";
 import { stoppedReason } from "@/lib/copilot/stopped-turn";
-import { readThreadMessages } from "@/lib/copilot/thread-messages";
+import {
+  readThreadMessages,
+  type StoredThread,
+} from "@/lib/copilot/thread-messages";
 import { appConfig } from "@/lib/generated/application-config";
 import { useSkillCommands } from "@/lib/plugins/skill-commands";
 import {
@@ -266,6 +270,26 @@ function sameContent(left: Message, right: Message): boolean {
       "toolCalls" in message ? message.toolCalls : null,
     ]);
   return said(left) === said(right);
+}
+
+/**
+ * D401: put turns read from before the oldest one on screen in front of the transcript, once each.
+ * `mergeStoredMessages` cannot do this: it places a stored message before a shared anchor and appends
+ * the rest, and older turns have no anchor after them that is not already local. Returns the original
+ * array when nothing is new.
+ */
+export function withEarlierMessages(
+  local: Message[],
+  earlier: Message[],
+): Message[] {
+  const seen = new Set(local.map((message) => message.id));
+  const added: Message[] = [];
+  for (const message of earlier) {
+    if (seen.has(message.id)) continue;
+    seen.add(message.id);
+    added.push(message);
+  }
+  return added.length === 0 ? local : [...added, ...local];
 }
 
 /** Note the ids a merge added from the store, so a later read may correct them. */
@@ -576,6 +600,69 @@ export function ChannelChat({
   const historyReadVersion = useRef(0);
   /** Messages the transcript took from the store, which a later read may correct; see the merge. */
   const fromStore = useRef(new Set<string>());
+  /*
+   * D401: where "Load earlier messages" reads back from. Taken from the first successful read of this
+   * thread only: a later read of the newest turns starts after turns the transcript already holds, and
+   * moving the cursor there would leave a gap. `cursor` is the oldest turn loaded, null when nothing
+   * earlier is left.
+   */
+  const [earlier, setEarlier] = useState<{
+    threadId: string;
+    cursor: string | null;
+    busy: boolean;
+    failed: boolean;
+  } | null>(null);
+  const earlierFor = useRef<string | null>(null);
+  // Stable per thread, so the read effects below can list it without running again on every render.
+  const noteEarlier = useCallback(
+    (stored: StoredThread) => {
+      if (
+        stored.availability !== "ready" ||
+        earlierFor.current === channel.threadId
+      )
+        return;
+      earlierFor.current = channel.threadId;
+      setEarlier({
+        threadId: channel.threadId,
+        cursor: stored.partial && stored.firstRunId ? stored.firstRunId : null,
+        busy: false,
+        failed: false,
+      });
+    },
+    [channel.threadId],
+  );
+  const loadEarlier = async () => {
+    const asked = earlier;
+    if (
+      !asked ||
+      asked.threadId !== channel.threadId ||
+      !asked.cursor ||
+      asked.busy
+    )
+      return;
+    setEarlier({ ...asked, busy: true, failed: false });
+    const stored = await readThreadMessages(channel.threadId, runtimeAgentId, {
+      before: asked.cursor,
+      deadlineMs: STAND_IN_READ_MS,
+    }).catch(() => null);
+    if (earlierFor.current !== asked.threadId) return;
+    if (stored?.availability !== "ready") {
+      setEarlier({ ...asked, busy: false, failed: true });
+      return;
+    }
+    const current = agentRef.current;
+    const messages = withEarlierMessages(current.messages, stored.messages);
+    if (messages !== current.messages) {
+      rememberFromStore(fromStore.current, current.messages, messages);
+      current.setMessages(messages);
+    }
+    setEarlier({
+      threadId: asked.threadId,
+      cursor: stored.partial && stored.firstRunId ? stored.firstRunId : null,
+      busy: false,
+      failed: false,
+    });
+  };
   useEffect(() => {
     if (isReady) openReadyGate.current();
   }, [isReady]);
@@ -752,6 +839,7 @@ export function ChannelChat({
          */
         if (isCurrent) {
           setUnreadable(stored.unreadable);
+          noteEarlier(stored);
           setHistoryAvailability(stored.availability);
           // A gateway snapshot may be partial; neither it nor a later send proves this read succeeded.
           setHistoryReadFailed(stored.availability === "unavailable");
@@ -768,7 +856,14 @@ export function ChannelChat({
     return () => {
       current = false;
     };
-  }, [copilotkit, agent, isReady, channel.threadId, runtimeAgentId]);
+  }, [
+    copilotkit,
+    agent,
+    isReady,
+    channel.threadId,
+    runtimeAgentId,
+    noteEarlier,
+  ]);
 
   /*
    * A turn nobody here streamed, surfaced while the channel is open.
@@ -855,6 +950,7 @@ export function ChannelChat({
           sawReady = true;
           // A ready read owns the notice even when every readable id is already on screen.
           setUnreadable(stored.unreadable);
+          noteEarlier(stored);
           setHistoryAvailability("ready");
           setHistoryReadFailed(false);
           const current = agentRef.current;
@@ -924,7 +1020,13 @@ export function ChannelChat({
       cancelled = true;
       unsubscribe();
     };
-  }, [channel.id, channel.threadId, joinGatePromise, runtimeAgentId]);
+  }, [
+    channel.id,
+    channel.threadId,
+    joinGatePromise,
+    runtimeAgentId,
+    noteEarlier,
+  ]);
 
   // Tool calls from this conversation act on this coworker's own computer.
   useActiveBot(runtimeAgentId);
@@ -1763,6 +1865,24 @@ export function ChannelChat({
   const botName =
     agentProfiles?.find((profile) => profile.id === runtimeAgentId)?.name ??
     channel.name;
+  const topLead = lead ?? (topic ? <Topic>{topic}</Topic> : null);
+  const leadNode =
+    !folded &&
+    !restoring &&
+    standIn === null &&
+    earlier?.threadId === channel.threadId &&
+    earlier.cursor ? (
+      <>
+        {topLead}
+        <EarlierMessages
+          busy={earlier.busy}
+          failed={earlier.failed}
+          onLoad={() => void loadEarlier()}
+        />
+      </>
+    ) : (
+      topLead
+    );
   const messages = transcriptMessages(
     restoring ? NOTHING : (standIn ?? agent.messages),
     seed,
@@ -1816,7 +1936,7 @@ export function ChannelChat({
               folded={folded}
               serverQueued={task?.queued}
               inShell={inShell}
-              lead={lead ?? (topic ? <Topic>{topic}</Topic> : null)}
+              lead={leadNode}
               placeholder={
                 task
                   ? t("member.question.reply", { name: botName })

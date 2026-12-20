@@ -390,13 +390,21 @@ export function createThreadGuard(options: {
       const thread = await store.getThread(route.threadId);
       if (thread && thread.userId !== user.id) return NOT_FOUND();
       // D365: `?runs=<n>` asks for the newest n turns only (the app's first read of a long conversation).
-      const asked = Number(new URL(request.url).searchParams.get("runs"));
+      // D401: `&before=<runId>` asks for the turns before that one (the app's "Load earlier messages").
+      const query = new URL(request.url).searchParams;
+      const asked = Number(query.get("runs"));
+      const before = query.get("before") || undefined;
       if (thread && Number.isInteger(asked) && asked > 0) {
         const recent = await store.getRecentThreadMessages(
           route.threadId,
           Math.min(asked, MAX_RECENT_RUNS),
+          before,
         );
-        return Response.json({ messages: recent.messages, more: recent.more });
+        return Response.json({
+          messages: recent.messages,
+          more: recent.more,
+          firstRunId: recent.firstRunId,
+        });
       }
       // A thread nobody has run yet reads as empty, as IntelligenceKnowingANewThread made it read.
       return Response.json({

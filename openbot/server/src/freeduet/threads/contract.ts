@@ -37,6 +37,13 @@ import type { AgentRunner } from "@copilotkit/runtime/v2";
 import type { Database } from "../../db/client";
 
 /** One message as Intelligence returned it, which every reader in OpenBot already understands. */
+/** D401: a read of the newest turns, or of the turns before one: the messages, whether older turns exist, and the oldest turn read. */
+export type RecentThreadMessages = {
+  messages: StoredThreadMessage[];
+  more: boolean;
+  firstRunId: string | null;
+};
+
 export type StoredThreadMessage = {
   id: string;
   role: string;
@@ -87,11 +94,15 @@ export interface LocalThreadStore {
   /** Every message on the thread, oldest first, including the running turn's text so far. */
   getThreadMessages(threadId: string): Promise<StoredThreadMessage[]>;
 
-  /** D365: the messages of the newest `runs` turns, and whether older turns exist that are not in them. */
+  /**
+   * D365: the messages of the newest `runs` turns, and whether older turns exist that are not in them.
+   * D401: with `beforeRunId`, the `runs` turns before that one; `firstRunId` is the oldest turn read, the next cursor.
+   */
   getRecentThreadMessages(
     threadId: string,
     runs: number,
-  ): Promise<{ messages: StoredThreadMessage[]; more: boolean }>;
+    beforeRunId?: string,
+  ): Promise<RecentThreadMessages>;
 
   /**
    * When each message was said, by message id (D260): ISO times. Messages are not stored one by one, so the
