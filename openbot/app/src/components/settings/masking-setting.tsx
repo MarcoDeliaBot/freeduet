@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageSection } from "@/components/layout/page-shell";
 import {
   Item,
   ItemActions,
@@ -6,7 +7,6 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { PageSection } from "@/components/layout/page-shell";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/freeduet/i18n/provider";
 import { client } from "@/lib/client";
@@ -27,7 +27,9 @@ export function MaskingSetting() {
     queryKey: maskingKey,
     retry: false,
     queryFn: async (): Promise<{ enabled: boolean | null }> =>
-      (await client(MASKING_URL, { fallback: t("settings.maskingSaveError") })).json(),
+      (
+        await client(MASKING_URL, { fallback: t("settings.maskingSaveError") })
+      ).json(),
   });
   const change = useMutation({
     mutationFn: async (enabled: boolean) =>
@@ -46,22 +48,22 @@ export function MaskingSetting() {
   return (
     <PageSection title={t("settings.privacy")}>
       <Item>
-      <ItemContent>
-        <ItemTitle>{t("settings.maskingTitle")}</ItemTitle>
-        <ItemDescription>
-          {change.isError
-            ? t("settings.maskingSaveError")
-            : t("settings.maskingDescription")}
-        </ItemDescription>
-      </ItemContent>
-      <ItemActions>
-        <Switch
-          aria-label={t("settings.maskingTitle")}
-          checked={enabled}
-          disabled={change.isPending}
-          onCheckedChange={(on) => change.mutate(on)}
-        />
-      </ItemActions>
+        <ItemContent>
+          <ItemTitle>{t("settings.maskingTitle")}</ItemTitle>
+          <ItemDescription>
+            {change.isError
+              ? t("settings.maskingSaveError")
+              : t("settings.maskingDescription")}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Switch
+            aria-label={t("settings.maskingTitle")}
+            checked={enabled}
+            disabled={change.isPending}
+            onCheckedChange={(on) => change.mutate(on)}
+          />
+        </ItemActions>
       </Item>
     </PageSection>
   );

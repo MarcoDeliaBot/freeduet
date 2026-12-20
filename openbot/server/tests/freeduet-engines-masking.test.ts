@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import {
-  createRequireUser,
   type AuthService,
+  createRequireUser,
   type RoleRepository,
 } from "../src/auth/guards";
 import type { EngineChoices } from "../src/freeduet/engine-choices";
@@ -57,8 +57,7 @@ function agent(panel: (request: Request, path: string) => Response) {
   return {
     seen,
     reach,
-    maskingCalls: () =>
-      seen.filter((call) => call.path === "/engines/masking"),
+    maskingCalls: () => seen.filter((call) => call.path === "/engines/masking"),
   };
 }
 
@@ -132,7 +131,9 @@ describe("the masking switch", () => {
     const stub = agent(() => ok({ enabled: true }));
     const { call, events } = setup(stub.reach, { role: "user" });
     expect((await call("GET", URL_MASKING)).status).toBe(403);
-    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(403);
+    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(
+      403,
+    );
     expect(stub.maskingCalls()).toHaveLength(0);
     expect(events).toHaveLength(0);
   });
@@ -176,14 +177,18 @@ describe("the masking switch", () => {
   test("with nowhere to record the change, it is not made", async () => {
     const stub = agent(() => ok({ enabled: false }));
     const { call } = setup(stub.reach, { audit: false });
-    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(503);
+    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(
+      503,
+    );
     expect(stub.maskingCalls()).toHaveLength(0);
   });
 
   test("an agent that cannot save it is said so and nothing is recorded", async () => {
     const stub = agent(() => new Response("no", { status: 500 }));
     const { call, events } = setup(stub.reach);
-    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(502);
+    expect((await call("PUT", URL_MASKING, { enabled: false })).status).toBe(
+      502,
+    );
     expect(events).toHaveLength(0);
   });
 });

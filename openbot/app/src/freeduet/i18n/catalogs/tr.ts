@@ -531,7 +531,8 @@ export const tr: Catalog<typeof EN> = {
     "Her asistan yanıtının altına bir Sesli oku düğmesi ekler. Yalnızca bu bilgisayardaki bir sesi kullanır; hiçbir şey başka yere gönderilmez.",
   "settings.readAloudTitle": "Yanıtları sesli oku",
   "settings.privacy": "Gizlilik",
-  "settings.maskingTitle": "Anahtarları ve kişisel verileri bulut motorlarından gizle",
+  "settings.maskingTitle":
+    "Anahtarları ve kişisel verileri bulut motorlarından gizle",
   "settings.maskingDescription":
     "Anahtarlar, parolalar, e-posta adresleri ve kart numaraları, bir istek bulut motoruna ulaşmadan önce yer tutucularla değiştirilir ve yanıtta geri konur. Kendi planınızla Claude Code kapsanmaz.",
   "settings.maskingSaveError": "Bu ayar kaydedilemedi.",

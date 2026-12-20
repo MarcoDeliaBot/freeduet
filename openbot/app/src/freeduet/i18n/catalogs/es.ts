@@ -561,7 +561,8 @@ export const es: Catalog<typeof EN> = {
     "Añade un botón «Leer en voz alta» bajo cada respuesta de un asistente. Usa solo una voz de esta computadora, y no se envía nada a ningún otro sitio.",
   "settings.readAloudTitle": "Leer las respuestas en voz alta",
   "settings.privacy": "Privacidad",
-  "settings.maskingTitle": "Ocultar claves y datos personales a los motores en la nube",
+  "settings.maskingTitle":
+    "Ocultar claves y datos personales a los motores en la nube",
   "settings.maskingDescription":
     "Las claves, contraseñas, direcciones de correo y números de tarjeta se sustituyen por marcadores antes de que una petición llegue a un motor en la nube, y se restituyen en la respuesta. Claude Code con tu propio plan no está cubierto.",
   "settings.maskingSaveError": "No se pudo guardar este ajuste.",

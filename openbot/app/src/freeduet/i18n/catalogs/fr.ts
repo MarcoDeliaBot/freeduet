@@ -580,7 +580,8 @@ export const fr: Catalog<typeof EN> = {
     "Ajoute un bouton Lire à voix haute sous chaque réponse d'un membre. Il utilise une voix de cet ordinateur seulement, et rien n'est envoyé ailleurs.",
   "settings.readAloudTitle": "Lire les réponses à voix haute",
   "settings.privacy": "Confidentialité",
-  "settings.maskingTitle": "Masquer les clés et données personnelles aux moteurs cloud",
+  "settings.maskingTitle":
+    "Masquer les clés et données personnelles aux moteurs cloud",
   "settings.maskingDescription":
     "Les clés, mots de passe, adresses e-mail et numéros de carte sont remplacés par des repères avant qu'une requête n'atteigne un moteur cloud, puis remis dans la réponse. Claude Code avec votre propre forfait n'est pas couvert.",
   "settings.maskingSaveError": "Impossible d'enregistrer ce réglage.",

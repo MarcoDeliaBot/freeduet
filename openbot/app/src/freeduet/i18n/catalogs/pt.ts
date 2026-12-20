@@ -572,7 +572,8 @@ export const pt: Catalog<typeof EN> = {
     "Adiciona um botão Ler em voz alta abaixo de cada resposta de um assistente. Usa uma voz apenas deste computador, e nada é enviado para outro lugar.",
   "settings.readAloudTitle": "Ler as respostas em voz alta",
   "settings.privacy": "Privacidade",
-  "settings.maskingTitle": "Ocultar chaves e dados pessoais dos motores na nuvem",
+  "settings.maskingTitle":
+    "Ocultar chaves e dados pessoais dos motores na nuvem",
   "settings.maskingDescription":
     "Chaves, senhas, endereços de e-mail e números de cartão são trocados por marcadores antes de um pedido chegar a um motor na nuvem, e devolvidos na resposta. O Claude Code com o seu próprio plano não é coberto.",
   "settings.maskingSaveError": "Não foi possível guardar esta definição.",
