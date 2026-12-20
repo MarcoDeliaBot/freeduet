@@ -516,7 +516,7 @@ export const EN = {
   "settings.privacy": "Privacy",
   "settings.maskingTitle": "Hide keys and personal data from cloud engines",
   "settings.maskingDescription":
-    "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. Claude Code with your own plan is not covered.",
+    "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. Not covered: Claude Code with your own plan, and free engines that take no key or run on this computer or your home network.",
   "settings.maskingSaveError": "Could not save this setting.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Market snapshot",

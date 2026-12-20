@@ -13,6 +13,7 @@ import logging
 import httpx
 import pytest
 
+import freeduet.compatible_engine as ce
 from freeduet import masking
 from freeduet.assistants import AssistantClient, AssistantError
 from freeduet.engines import Engine
@@ -33,6 +34,12 @@ EMAIL = "anna.rossi@example.com"
 CARD = "4111 1111 1111 1111"  # a documented test number: it passes the Luhn check
 
 
+@pytest.fixture(autouse=True)
+def fixed_tag(monkeypatch):
+    """The tag is random per Masker; the tests fix it so a placeholder can be written out."""
+    monkeypatch.setattr(masking.secrets, "token_hex", lambda n=8: "abcd1234")
+
+
 # ── each kind of value ───────────────────────────────────────────────────────────────────────────
 
 
@@ -40,13 +47,13 @@ CARD = "4111 1111 1111 1111"  # a documented test number: it passes the Luhn che
 def test_a_key_or_token_of_a_known_kind_is_masked(secret):
     masker = Masker()
     out = masker.mask_text(f"use {secret} for the call")
-    assert secret not in out and "[[FD_KEY_1]]" in out
+    assert secret not in out and "[[FD_KEY_1_abcd1234]]" in out
     assert masker.restore_text(out) == f"use {secret} for the call"
 
 
 def test_a_bearer_token_is_masked_and_the_word_bearer_stays():
     out = Masker().mask_text(f"Authorization: {BEARER}")
-    assert out == "Authorization: Bearer [[FD_KEY_1]]"
+    assert out == "Authorization: Bearer [[FD_KEY_1_abcd1234]]"
 
 
 @pytest.mark.parametrize(
@@ -55,19 +62,19 @@ def test_a_bearer_token_is_masked_and_the_word_bearer_stays():
 )
 def test_a_password_in_an_obvious_form_is_masked(text):
     out = Masker().mask_text(text)
-    assert "hunter22" not in out and "[[FD_PASSWORD_1]]" in out
+    assert "hunter22" not in out and "[[FD_PASSWORD_1_abcd1234]]" in out
 
 
 def test_an_email_address_is_masked():
     masker = Masker()
     out = masker.mask_text(f"Write to {EMAIL}, then to {EMAIL} again and to b@example.org.")
-    assert EMAIL not in out and out.count("[[FD_EMAIL_1]]") == 2 and "[[FD_EMAIL_2]]" in out
+    assert EMAIL not in out and out.count("[[FD_EMAIL_1_abcd1234]]") == 2 and "[[FD_EMAIL_2_abcd1234]]" in out
 
 
 @pytest.mark.parametrize("number", [CARD, "4111-1111-1111-1111", "4111111111111111", "5500 0000 0000 0004"])
 def test_a_card_number_that_passes_luhn_is_masked(number):
     out = Masker().mask_text(f"card {number}.")
-    assert number not in out and "[[FD_CARD_1]]" in out
+    assert number not in out and "[[FD_CARD_1_abcd1234]]" in out
 
 
 @pytest.mark.parametrize(
@@ -83,6 +90,14 @@ def test_a_card_number_that_passes_luhn_is_masked(number):
         "task-abcdefghijklmnopqrstuvwxyz",  # "sk-" inside a word
         "mail @anna and user@localhost",
         "sk-short",
+        "sk-learn-something-long-name-here",  # no digit: a word, not a key
+        "password: get_password()",
+        "password: string",
+        "password: None",
+        "password = os.environ[X]",
+        "password: ${DB_PASSWORD}",
+        "password: $PASSWORD",
+        "see logo@2x.png and icon@3x.webp and app.min@v2.js",
         "AKIA is a prefix",
         "a Bearer of news",
     ],
@@ -92,17 +107,17 @@ def test_near_misses_are_left_alone(text):
 
 
 def test_a_word_after_password_and_a_colon_is_taken_as_its_value_on_purpose():
-    assert Masker().mask_text("Reset your password: see the guide") == "Reset your password: [[FD_PASSWORD_1]] the guide"
+    assert Masker().mask_text("Reset your password: see the guide") == "Reset your password: [[FD_PASSWORD_1_abcd1234]] the guide"
 
 
 def test_the_same_value_gets_the_same_placeholder_and_a_new_masker_starts_again():
     first, second = Masker(), Masker()
     one = first.mask_text(f"{EMAIL} {EMAIL}")
-    assert one == "[[FD_EMAIL_1]] [[FD_EMAIL_1]]"
-    assert first.mask_text(f"again {EMAIL}") == "again [[FD_EMAIL_1]]"
-    assert second.mask_text("x@example.com") == "[[FD_EMAIL_1]]"
+    assert one == "[[FD_EMAIL_1_abcd1234]] [[FD_EMAIL_1_abcd1234]]"
+    assert first.mask_text(f"again {EMAIL}") == "again [[FD_EMAIL_1_abcd1234]]"
+    assert second.mask_text("x@example.com") == "[[FD_EMAIL_1_abcd1234]]"
     first.clear()
-    assert first.restore_text("[[FD_EMAIL_1]]") == "[[FD_EMAIL_1]]"  # the map is gone
+    assert first.restore_text("[[FD_EMAIL_1_abcd1234]]") == "[[FD_EMAIL_1_abcd1234]]"  # the map is gone
 
 
 def test_a_request_is_masked_in_system_messages_tool_results_and_earlier_tool_calls_only():
@@ -121,7 +136,7 @@ def test_a_request_is_masked_in_system_messages_tool_results_and_earlier_tool_ca
     for value in (ANT_KEY, EMAIL.replace("anna", "anna"), CARD):
         assert value not in text.replace(f"for example {EMAIL}", "")
     assert body["tools"][0]["description"] == f"for example {EMAIL}"  # a tool's definition is not the person's data
-    assert body["messages"][1]["content"][0]["input"] == {"to": "[[FD_EMAIL_1]]"}
+    assert body["messages"][1]["content"][0]["input"] == {"to": "[[FD_EMAIL_1_abcd1234]]"}
     assert body["messages"][1]["content"][0]["id"] == "toolu_1"
 
 
@@ -138,12 +153,12 @@ def stream_with_placeholders() -> bytes:
             event("message_start", message={"id": "msg_1", "role": "assistant", "content": []}),
             event("content_block_start", index=0, content_block={"type": "text", "text": ""}),
             event("content_block_delta", index=0, delta={"type": "text_delta", "text": "Write to [[FD_EM"}),
-            event("content_block_delta", index=0, delta={"type": "text_delta", "text": "AIL_1]] now, [[FD"}),
-            event("content_block_delta", index=0, delta={"type": "text_delta", "text": "_KEY_1]]."}),
+            event("content_block_delta", index=0, delta={"type": "text_delta", "text": "AIL_1_abcd1234]] now, [[FD"}),
+            event("content_block_delta", index=0, delta={"type": "text_delta", "text": "_KEY_1_abcd1234]]."}),
             event("content_block_stop", index=0),
             event("content_block_start", index=1, content_block={"type": "tool_use", "id": "toolu_9", "name": "send_mail", "input": {}}),
             event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": '{"to": "[[FD_'}),
-            event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": 'PASSWORD_1]]", "n": 1}'}),
+            event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": 'PASSWORD_1_abcd1234]]", "n": 1}'}),
             event("content_block_stop", index=1),
             event("message_stop"),
         ]
@@ -187,7 +202,7 @@ def test_a_half_placeholder_is_never_sent_and_a_lookalike_is_released_at_the_blo
 
 
 def test_a_placeholder_this_turn_did_not_make_is_left_as_it_is():
-    assert primed().restore_text("[[FD_EMAIL_9]]") == "[[FD_EMAIL_9]]"
+    assert primed().restore_text("[[FD_EMAIL_9_abcd1234]]") == "[[FD_EMAIL_9_abcd1234]]"
 
 
 # ── the hop: what the engine receives, what the CLI gets back ────────────────────────────────────
@@ -227,10 +242,10 @@ def test_a_cloud_engine_gets_placeholders_and_the_cli_gets_the_real_values_back(
         b"".join(
             [
                 event("content_block_start", index=0, content_block={"type": "text", "text": ""}),
-                event("content_block_delta", index=0, delta={"type": "text_delta", "text": "Sent to [[FD_EMAIL_1]], card [[FD_CARD_1]]."}),
+                event("content_block_delta", index=0, delta={"type": "text_delta", "text": "Sent to [[FD_EMAIL_1_abcd1234]], card [[FD_CARD_1_abcd1234]]."}),
                 event("content_block_stop", index=0),
                 event("content_block_start", index=1, content_block={"type": "tool_use", "id": "t1", "name": "send_mail", "input": {}}),
-                event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": '{"to":"[[FD_EMAIL_1]]"}'}),
+                event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": '{"to":"[[FD_EMAIL_1_abcd1234]]"}'}),
                 event("content_block_stop", index=1),
             ]
         )
@@ -240,7 +255,7 @@ def test_a_cloud_engine_gets_placeholders_and_the_cli_gets_the_real_values_back(
     sent = raw.decode()
     for value in (ANT_KEY, EMAIL, CARD, "hunter22"):
         assert value not in sent
-    assert "[[FD_EMAIL_1]]" in sent and "[[FD_KEY_1]]" in sent and "[[FD_CARD_1]]" in sent and "[[FD_PASSWORD_1]]" in sent
+    assert "[[FD_EMAIL_1_abcd1234]]" in sent and "[[FD_KEY_1_abcd1234]]" in sent and "[[FD_CARD_1_abcd1234]]" in sent and "[[FD_PASSWORD_1_abcd1234]]" in sent
     assert headers["accept-encoding"] == "identity" and int(headers["content-length"]) == len(raw)
     assert answer.status_code == 200
     assert answer_text(answer.text) == f"Sent to {EMAIL}, card {CARD}."
@@ -249,7 +264,7 @@ def test_a_cloud_engine_gets_placeholders_and_the_cli_gets_the_real_values_back(
 
 
 def test_one_json_answer_is_restored_too():
-    body = json.dumps({"type": "message", "content": [{"type": "text", "text": "to [[FD_EMAIL_1]]"}, {"type": "tool_use", "id": "t", "name": "n", "input": {"to": "[[FD_EMAIL_1]]"}}]}).encode()
+    body = json.dumps({"type": "message", "content": [{"type": "text", "text": "to [[FD_EMAIL_1_abcd1234]]"}, {"type": "tool_use", "id": "t", "name": "n", "input": {"to": "[[FD_EMAIL_1_abcd1234]]"}}]}).encode()
     answer, _, _ = through_the_hop(reply_with("200 OK", body), mask=True)
     assert answer.json()["content"][0]["text"] == f"to {EMAIL}"
     assert answer.json()["content"][1]["input"] == {"to": EMAIL}
@@ -310,13 +325,13 @@ def through_the_hop_raw(content: bytes, *, mask: bool):
 
 
 def test_the_openai_format_path_is_masked_and_restored_too():
-    reply = reply_with("200 OK", json.dumps({"choices": [{"message": {"content": "Sent to [[FD_EMAIL_1]]"}, "finish_reason": "stop"}]}).encode())
+    reply = reply_with("200 OK", json.dumps({"choices": [{"message": {"content": "Sent to [[FD_EMAIL_1_abcd1234]]"}, "finish_reason": "stop"}]}).encode())
     answer, requests, _ = through_the_hop(reply, mask=True, openai_format=True, pinned_model="m")
     ((line, _, raw),) = requests
     assert line.startswith("POST /chat/completions")
     for value in (ANT_KEY, EMAIL, CARD, "hunter22"):
         assert value not in raw.decode()
-    assert "[[FD_EMAIL_1]]" in raw.decode()
+    assert "[[FD_EMAIL_1_abcd1234]]" in raw.decode()
     assert answer_text(answer.text) == f"Sent to {EMAIL}"
 
 
@@ -325,7 +340,7 @@ def test_no_value_and_no_map_reaches_the_logs(caplog, monkeypatch):
     monkeypatch.setattr(Masker, "mask_request", lambda self, body: (_ for _ in ()).throw(RuntimeError(EMAIL + ANT_KEY)))
     through_the_hop(reply_with("200 OK", b"{}"), mask=True)  # the held-back path logs
     monkeypatch.undo()
-    through_the_hop(reply_with("200 OK", b'{"content":[{"type":"text","text":"[[FD_EMAIL_1]]"}]}'), mask=True)
+    through_the_hop(reply_with("200 OK", b'{"content":[{"type":"text","text":"[[FD_EMAIL_1_abcd1234]]"}]}'), mask=True)
     log_text = caplog.text
     for value in (EMAIL, ANT_KEY, CARD, "hunter22"):
         assert value not in log_text
@@ -346,7 +361,7 @@ def test_the_map_is_dropped_with_the_turn():
 # ── the server's light calls ─────────────────────────────────────────────────────────────────────
 
 
-def light_call(mask: bool, reply: str = "Replied to [[FD_EMAIL_1]]"):
+def light_call(mask: bool, reply: str = "Replied to [[FD_EMAIL_1_abcd1234]]"):
     seen = []
 
     def handler(request):
@@ -362,13 +377,13 @@ def light_call(mask: bool, reply: str = "Replied to [[FD_EMAIL_1]]"):
 
 def test_a_light_call_to_a_cloud_engine_is_masked_and_restored():
     text, sent = light_call(True)
-    assert EMAIL not in sent and ANT_KEY not in sent and "[[FD_EMAIL_1]]" in sent
+    assert EMAIL not in sent and ANT_KEY not in sent and "[[FD_EMAIL_1_abcd1234]]" in sent
     assert text == f"Replied to {EMAIL}"
 
 
 def test_a_light_call_to_a_local_engine_is_not_masked():
-    text, sent = light_call(False, reply="[[FD_EMAIL_1]]")
-    assert EMAIL in sent and text == "[[FD_EMAIL_1]]"
+    text, sent = light_call(False, reply="[[FD_EMAIL_1_abcd1234]]")
+    assert EMAIL in sent and text == "[[FD_EMAIL_1_abcd1234]]"
 
 
 def test_a_light_call_that_cannot_be_masked_is_not_sent(monkeypatch):
@@ -404,3 +419,128 @@ def test_mask_raw_keeps_the_bytes_when_nothing_is_masked_and_refuses_what_is_not
     assert Masker().mask_raw(b"") == b""
     with pytest.raises(MaskingError):
         Masker().mask_raw(b"[1, 2]")
+
+
+# ── review round ─────────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_stream_with_multibyte_characters_is_restored_byte_for_byte_at_every_cut():
+    text = "perché 5 € 😀 [[FD_EMAIL_1_abcd1234]] fine"
+    arguments = '{"to": "[[FD_EMAIL_1_abcd1234]]", "note": "perché € 😀"}'
+    original = b"".join(
+        [
+            event("content_block_start", index=0, content_block={"type": "text", "text": ""}),
+            event("content_block_delta", index=0, delta={"type": "text_delta", "text": text}),
+            event("content_block_stop", index=0),
+            event("content_block_start", index=1, content_block={"type": "tool_use", "id": "t", "name": "n", "input": {}}),
+            event("content_block_delta", index=1, delta={"type": "input_json_delta", "partial_json": arguments}),
+            event("content_block_stop", index=1),
+        ]
+    )
+    whole = primed().stream()
+    expected = whole.feed(original) + whole.finish()
+    assert "\ufffd" not in expected.decode() and "perché 5 € 😀" in expected.decode()
+    for cut in range(1, len(original)):
+        restorer = primed().stream()
+        out = restorer.feed(original[:cut]) + restorer.feed(original[cut:]) + restorer.finish()
+        assert out == expected, cut
+
+
+def test_a_placeholder_without_this_turns_tag_is_never_restored():
+    masker = Masker()
+    masker.mask_text(EMAIL)
+    assert masker.restore_text("[[FD_EMAIL_1_ffff0000]] and [[FD_EMAIL_1]]") == "[[FD_EMAIL_1_ffff0000]] and [[FD_EMAIL_1]]"
+    # a literal placeholder in the input is left as written, and the model's echo of it is not a way to a real value
+    other = Masker()
+    out = other.mask_text(f"literal [[FD_EMAIL_1_abcd1234]] and {EMAIL}")
+    assert out.startswith("literal [[FD_EMAIL_1_abcd1234]] and ")
+    assert Masker().restore_text("[[FD_EMAIL_1_abcd1234]]") == "[[FD_EMAIL_1_abcd1234]]"
+
+
+def test_the_tag_is_random_per_masker(monkeypatch):
+    monkeypatch.undo()
+    assert Masker()._tag != Masker()._tag
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"messages": "hello"},
+        {"messages": [{"role": "user", "content": 5}]},
+        {"messages": [{"role": "user", "content": [{"type": "text", "text": None}]}]},
+        {"messages": [{"role": "user", "content": [7]}]},
+        {"messages": ["x"]},
+        {"messages": [{"role": "user"}]},
+        {"system": 42, "messages": []},
+    ],
+)
+def test_a_request_of_an_unexpected_shape_is_held_back(body):
+    with pytest.raises(MaskingError):
+        Masker().mask_request(body)
+    with pytest.raises(MaskingError):
+        Masker().mask_raw(json.dumps(body).encode())
+    answer, requests, stopped = through_the_hop(reply_with("200 OK", b"{}"), mask=True, request=body)
+    assert answer.status_code == 400 and requests == [] and stopped == masking.HELD_BACK
+
+
+def test_a_tool_result_without_content_and_images_pass():
+    body = {"messages": [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t"}, {"type": "image", "source": {"type": "base64", "data": "AAAA"}}]}]}
+    Masker().mask_request(body)
+
+
+def _cloud_turn_rig(tmp_path, monkeypatch, plan):
+    from gateway_support import rig
+
+    built = []
+
+    class Recording(SystemRoleProxy):
+        def __init__(self, upstream, **kwargs):
+            super().__init__(upstream, **kwargs)
+            self._masker.mask_text(EMAIL)  # a value this turn holds, as a request would have put there
+            built.append(self)
+
+    monkeypatch.setattr(ce, "SystemRoleProxy", Recording)
+    gw = rig(tmp_path, monkeypatch, {"base_url": "https://gateway.example/api"})
+    gw.plan(plan)
+    return gw, built
+
+
+def test_the_map_is_cleared_when_a_turn_ends_with_an_error(fake_cli, tmp_path, monkeypatch):
+    from test_compatible_engine_local import play
+
+    gw, built = _cloud_turn_rig(tmp_path, monkeypatch, [{"exit": 1, "stderr": "boom"}])
+    play(gw.engine)
+    assert len(built) == 1 and built[0]._masker.count() == 0
+
+
+def test_the_map_is_cleared_when_a_turn_is_cancelled(fake_cli, tmp_path, monkeypatch):
+    from freeduet import agui, segment
+    from helpers import run_body
+    from test_compatible_engine_local import ASK
+    from freeduet.members import resolve_member
+
+    gw, built = _cloud_turn_rig(tmp_path, monkeypatch, [{"sleep": 30}])
+
+    async def go():
+        run = agui.parse_run_input(run_body(ASK))
+        member = resolve_member(run.bot_id, run.messages)
+
+        async def turn():
+            return [event async for event in segment.run_segment(run, member, engine=gw.engine)]
+
+        task = asyncio.create_task(turn())
+        for _ in range(100):
+            await asyncio.sleep(0.05)
+            if built:
+                break
+        await asyncio.sleep(0.5)
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+    asyncio.run(go())
+    assert len(built) == 1 and built[0]._masker.count() == 0
+
+

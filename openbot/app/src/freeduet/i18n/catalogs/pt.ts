@@ -575,7 +575,7 @@ export const pt: Catalog<typeof EN> = {
   "settings.maskingTitle":
     "Ocultar chaves e dados pessoais dos motores na nuvem",
   "settings.maskingDescription":
-    "Chaves, senhas, endereços de e-mail e números de cartão são trocados por marcadores antes de um pedido chegar a um motor na nuvem, e devolvidos na resposta. O Claude Code com o seu próprio plano não é coberto.",
+    "Chaves, senhas, endereços de e-mail e números de cartão são trocados por marcadores antes de um pedido chegar a um motor na nuvem, e devolvidos na resposta. Não cobertos: o Claude Code com o seu próprio plano e os motores gratuitos sem chave ou que correm neste computador ou na sua rede doméstica.",
   "settings.maskingSaveError": "Não foi possível guardar esta definição.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Visão geral do mercado",

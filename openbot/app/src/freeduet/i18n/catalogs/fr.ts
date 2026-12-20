@@ -583,7 +583,7 @@ export const fr: Catalog<typeof EN> = {
   "settings.maskingTitle":
     "Masquer les clés et données personnelles aux moteurs cloud",
   "settings.maskingDescription":
-    "Les clés, mots de passe, adresses e-mail et numéros de carte sont remplacés par des repères avant qu'une requête n'atteigne un moteur cloud, puis remis dans la réponse. Claude Code avec votre propre forfait n'est pas couvert.",
+    "Les clés, mots de passe, adresses e-mail et numéros de carte sont remplacés par des repères avant qu'une requête n'atteigne un moteur cloud, puis remis dans la réponse. Non couverts : Claude Code avec votre propre forfait, et les moteurs gratuits sans clé ou qui tournent sur cet ordinateur ou sur votre réseau domestique.",
   "settings.maskingSaveError": "Impossible d'enregistrer ce réglage.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Aperçu du marché",

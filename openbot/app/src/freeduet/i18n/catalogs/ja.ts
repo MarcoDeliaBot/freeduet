@@ -565,7 +565,7 @@ export const ja: Catalog<typeof EN> = {
   "settings.privacy": "プライバシー",
   "settings.maskingTitle": "クラウドのエンジンにキーと個人データを見せない",
   "settings.maskingDescription":
-    "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。ご自身のプランの Claude Code は対象外です。",
+    "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。対象外：ご自身のプランの Claude Code、およびキー不要、またはこのコンピューター／家庭内ネットワークで動く無料エンジン。",
   "settings.maskingSaveError": "この設定を保存できませんでした。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市場スナップショット",

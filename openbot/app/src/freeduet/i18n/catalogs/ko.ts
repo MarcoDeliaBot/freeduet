@@ -544,7 +544,7 @@ export const ko: Catalog<typeof EN> = {
   "settings.privacy": "개인정보",
   "settings.maskingTitle": "클라우드 엔진에 키와 개인 데이터 숨기기",
   "settings.maskingDescription":
-    "요청이 클라우드 엔진에 도달하기 전에 키, 비밀번호, 이메일 주소, 카드 번호를 자리표시자로 바꾸고 답변에서 다시 되돌립니다. 본인 요금제의 Claude Code는 포함되지 않습니다.",
+    "요청이 클라우드 엔진에 도달하기 전에 키, 비밀번호, 이메일 주소, 카드 번호를 자리표시자로 바꾸고 답변에서 다시 되돌립니다. 포함되지 않음: 본인 요금제의 Claude Code, 키가 필요 없거나 이 컴퓨터 또는 가정 내 네트워크에서 실행되는 무료 엔진.",
   "settings.maskingSaveError": "이 설정을 저장하지 못했습니다.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "시장 스냅샷",

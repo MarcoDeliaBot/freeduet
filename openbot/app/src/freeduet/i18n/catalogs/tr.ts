@@ -534,7 +534,7 @@ export const tr: Catalog<typeof EN> = {
   "settings.maskingTitle":
     "Anahtarları ve kişisel verileri bulut motorlarından gizle",
   "settings.maskingDescription":
-    "Anahtarlar, parolalar, e-posta adresleri ve kart numaraları, bir istek bulut motoruna ulaşmadan önce yer tutucularla değiştirilir ve yanıtta geri konur. Kendi planınızla Claude Code kapsanmaz.",
+    "Anahtarlar, parolalar, e-posta adresleri ve kart numaraları, bir istek bulut motoruna ulaşmadan önce yer tutucularla değiştirilir ve yanıtta geri konur. Kapsanmayanlar: kendi planınızla Claude Code ve anahtar istemeyen ya da bu bilgisayarda veya ev ağınızda çalışan ücretsiz motorlar.",
   "settings.maskingSaveError": "Bu ayar kaydedilemedi.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Piyasa özeti",

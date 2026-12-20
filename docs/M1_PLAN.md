@@ -6638,7 +6638,7 @@ Decided by the maintainer on 19 December 2026 (his reply "si" to the coordinator
 
 **D400. What.** The maintainer decided on 19 December 2026 (`docs/ROADMAP.md`, "Proposed, not yet decided") that FreeDuet hides keys and personal data in a prompt before it goes to an engine outside the computer, with a switch in Settings. This section records what was built. Only ideas were taken from the project the roadmap names: no code.
 
-**What is masked.** Five kinds, by pattern: API keys and tokens (`sk-`, `sk-ant-`, `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`, `github_pat_`, `xox?-`, `AIza`, `AKIA`/`ASIA`, Bearer tokens, JWTs); passwords in the forms `password: x`, `password=x` and `"password": "x"` (also `passwd`, `pwd`, `passphrase`); email addresses; payment card numbers of 13 to 19 digits that pass the Luhn check (not one repeated digit). Each becomes a placeholder such as `[[FD_EMAIL_1]]`; the same value keeps the same placeholder while one `Masker` lives (one turn at the hop, one call in `assistants.py`). Of a request only the text the model reads is masked: `system`, text blocks, tool results, the arguments of earlier tool calls and plain-text documents. Tool definitions, ids, names, media and thinking blocks are left as they are. A word after `password:` is taken as its value on purpose (a false positive costs nothing, because it is put back).
+**What is masked.** Five kinds, by pattern: API keys and tokens (`sk-`, `sk-ant-`, `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`, `github_pat_`, `xox?-`, `AIza`, `AKIA`/`ASIA`, Bearer tokens, JWTs); passwords in the forms `password: x`, `password=x` and `"password": "x"` (also `passwd`, `pwd`, `passphrase`); email addresses; payment card numbers of 13 to 19 digits that pass the Luhn check (not one repeated digit). Each becomes a placeholder such as `[[FD_EMAIL_1_a7f3c2d1]]` (a random tag per turn: a placeholder written in the input or guessed by a model is never restored); the same value keeps the same placeholder while one `Masker` lives (one turn at the hop, one call in `assistants.py`). Of a request only the text the model reads is masked: `system`, text blocks, tool results, the arguments of earlier tool calls and plain-text documents. Tool definitions, ids, names, media and thinking blocks are left as they are. A word after `password:` is taken as its value on purpose (a false positive costs nothing, because it is put back).
 
 **Where it runs (`openbot/agent-freeduet/freeduet/masking.py`).**
 
@@ -6646,11 +6646,15 @@ Decided by the maintainer on 19 December 2026 (his reply "si" to the coordinator
 |---|---|---|
 | An `anthropic-compatible` entry that is not on this computer, in the Messages format, the OpenAI format and Gemini Live | Yes | `system_role_proxy.py` (`mask=` from `compatible_engine.py`): the request is masked after the system-role move, the reply is restored as it streams (a placeholder cut in two pieces is held until its end) |
 | The server's small calls (titles, routing, triage, review) to a free or paid `openai-compatible` entry that is not on this computer | Yes | `assistants.py` `complete(mask=...)`, from `server_calls.py` |
-| An engine on this computer or the home network (Ollama, llama.cpp, any entry whose test is `engines.is_local_model`'s: `billing: free` and no key, or a loopback or private address) | No: the data does not leave the home | `masking.is_unmasked_engine` |
+| A `billing: free` entry that takes no key (whatever its host), and a `billing: free` entry on a loopback or private (home network) address (Ollama, llama.cpp) | No | `masking.is_unmasked_engine` |
 | A router entry (`router: true`, FreeLLMAPI), even on this computer | Yes: it forwards to a provider | same |
 | **Claude Code with the person's own plan** (the login engine, `claude_engine.py`) | **No** | The CLI talks to Anthropic directly; FreeDuet has no hop there |
 | The server's small calls that go through the Claude CLI (`_call_claude`) | **No** | Same reason |
 | The read-aloud cloud voice (D327) and the Engines page's key test | **No** | They send their own short text, not a member's prompt |
+
+**Light calls decide on masked input.** The server's reviewer and other small calls run through `assistants.py`; on a cloud engine they see placeholders, not the real values, and what they decide is made on that.
+
+**Fail closed, review round.** A request of an unexpected shape (messages not a list, content that is not text or a list, a text block with no text) raises and is not sent. Not masked as false positives: a password value that is a call, a type name or a variable reference; `name@2x.png`-style strings; `sk-` words with no digit.
 
 **Replies.** The placeholders in the engine's reply, text and tool-call arguments, are put back before the CLI receives the stream, so a tool that sends mail reaches the real address and the approval card, which the server builds from the call, shows the real address: approvals are no weaker. A placeholder this turn did not make is left as it is. One JSON answer (no stream) is restored whole.
 

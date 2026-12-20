@@ -565,7 +565,7 @@ export const de: Catalog<typeof EN> = {
   "settings.maskingTitle":
     "Schlüssel und persönliche Daten vor Cloud-Engines verbergen",
   "settings.maskingDescription":
-    "Schlüssel, Passwörter, E-Mail-Adressen und Kartennummern werden durch Platzhalter ersetzt, bevor eine Anfrage eine Cloud-Engine erreicht, und in der Antwort wieder eingesetzt. Claude Code mit Ihrem eigenen Tarif ist nicht abgedeckt.",
+    "Schlüssel, Passwörter, E-Mail-Adressen und Kartennummern werden durch Platzhalter ersetzt, bevor eine Anfrage eine Cloud-Engine erreicht, und in der Antwort wieder eingesetzt. Nicht abgedeckt: Claude Code mit Ihrem eigenen Tarif sowie kostenlose Engines ohne Schlüssel oder auf diesem Computer oder in Ihrem Heimnetz.",
   "settings.maskingSaveError":
     "Diese Einstellung konnte nicht gespeichert werden.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.

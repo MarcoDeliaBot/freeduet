@@ -1,7 +1,7 @@
 """Masking keys and personal data before a prompt leaves the computer (D400).
 
 WHAT. Before a request goes to an engine that is not on this computer, five kinds of value in it are replaced with stable
-placeholders (``[[FD_EMAIL_1]]``): API keys and tokens (known prefixes: ``sk-``, ``sk-ant-``, ``ghp_`` and its kin,
+placeholders (``[[FD_EMAIL_1_a7f3c2d1]]``: a kind, a number and a tag that only this turn knows): API keys and tokens (known prefixes: ``sk-``, ``sk-ant-``, ``ghp_`` and its kin,
 ``github_pat_``, ``xox?-``, ``AIza``, ``AKIA``/``ASIA``, ``Bearer`` tokens, JWTs), passwords in the obvious ``password: x`` /
 ``password=x`` / ``"password": "x"`` forms, email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
 The same value gets the same placeholder for as long as one :class:`Masker` lives, which is one turn at the loopback hop
@@ -12,9 +12,11 @@ still sees the real address.
 
 WHERE. Only on the paths that pass through FreeDuet's own code to a provider: the loopback hop of an ``anthropic-compatible``
 entry (in the Messages format, the OpenAI format and Gemini Live) and the server's light calls through ``assistants.py`` to an
-``openai-compatible`` entry. NOT on Claude Code with the person's own login: the CLI talks to Anthropic directly and FreeDuet
-has no hop there (see docs/M1_PLAN.md D400). NOT on an engine that is on this computer (:func:`is_unmasked_engine`): the data
-does not leave it.
+``openai-compatible`` entry (the reviewer and the other small calls decide on masked input when they run on such an engine).
+NOT MASKED, exactly (:func:`is_unmasked_engine`): a ``billing: free`` entry that takes no key, whatever its address, and a
+``billing: free`` entry whose address is a loopback or private (home network) one. A paid entry, a router entry and any entry with
+a key on a public address are masked. NOT COVERED AT ALL: Claude Code with the person's own plan, whose CLI talks to Anthropic
+directly (FreeDuet has no hop there; see docs/M1_PLAN.md D400).
 
 WHAT IT DOES NOT TOUCH. Only text the model reads is masked: ``system``, the text of ``messages`` (text blocks, tool results,
 the arguments of earlier tool calls, plain-text documents). Tool definitions, ids, names, media and thinking blocks are left as
@@ -33,7 +35,9 @@ from __future__ import annotations
 
 import json
 import os
+import codecs
 import re
+import secrets
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -82,8 +86,8 @@ def set_enabled(enabled: bool) -> None:
 
 
 def is_unmasked_engine(engine: Any) -> bool:
-    """True for an engine on this computer or this network, which FreeDuet does not mask: an entry that says ``billing: free`` and
-    takes no key, or whose host is a loopback or private address (the same test as ``engines.is_local_model``, for both
+    """True for an engine that FreeDuet does not mask: an entry that says ``billing: free`` and takes no key (whatever its host), or
+    ``billing: free`` with a loopback or private (home network) address (the same test as ``engines.is_local_model``, for both
     ``anthropic-compatible`` and ``openai-compatible`` entries). A router entry (a gateway that forwards to a provider) is never
     unmasked, even on this computer."""
     from . import engines
@@ -103,7 +107,8 @@ def should_mask(engine: Any) -> bool:
 _EDGE = r"(?<![A-Za-z0-9_-])"  # a prefix is a prefix only at the start of a word: "task-..." is not "sk-..."
 _KEY_PATTERNS = (
     re.compile(_EDGE + r"sk-ant-[A-Za-z0-9_-]{20,}"),
-    re.compile(_EDGE + r"sk-[A-Za-z0-9_-]{20,}"),
+    # D400 review: the body must hold a digit, so a long hyphenated word after "sk-" is not taken for a key.
+    re.compile(_EDGE + r"sk-(?=[A-Za-z0-9_-]{20,})(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}"),
     re.compile(_EDGE + r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}"),
     re.compile(_EDGE + r"github_pat_[A-Za-z0-9_]{30,}"),
     re.compile(_EDGE + r"xox[abeoprs]-[A-Za-z0-9-]{10,}"),
@@ -118,7 +123,14 @@ _PASSWORD = re.compile(
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 _CARD = re.compile(r"(?<![\w.-])\d(?:[ -]?\d){12,18}(?![\w-]|\.\d)")
 
-_PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+\]\]")
+_PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+_[0-9a-f]+\]\]")
+#: A password "value" that is code or a reference, not a secret: a call, a bare type name, a variable or environment reference.
+_CODE_VALUE = re.compile(
+    r"^(?:[A-Za-z_][\w.]*\(|\$|\{\{|%|@|<|process\.env|os\.environ|os\.getenv|env\.|self\.|this\.)"
+)
+_TYPE_NAMES = frozenset({"string", "str", "int", "integer", "bool", "boolean", "none", "null", "nil", "undefined", "true", "false", "secret", "required"})
+#: "name@2x.png" is a file name, not an address.
+_FILE_EXTENSIONS = frozenset({"png", "jpg", "jpeg", "gif", "svg", "webp", "css", "js", "ts", "tsx", "jsx", "json", "map", "ico", "avif"})
 _OPEN = "[[FD_"
 _MAX_PLACEHOLDER = 40
 
@@ -146,6 +158,8 @@ class Masker:
     """One turn's map between real values and placeholders. In memory only; ``clear()`` forgets it."""
 
     def __init__(self) -> None:
+        #: A tag that only this Masker knows: a placeholder written in the input or guessed by a model never carries it, so it is never restored.
+        self._tag = secrets.token_hex(4)
         self._by_value: dict[str, str] = {}
         self._by_placeholder: dict[str, str] = {}
         self._counts: dict[str, int] = {}
@@ -169,7 +183,7 @@ class Masker:
             return known
         number = self._counts.get(kind, 0) + 1
         self._counts[kind] = number
-        placeholder = f"[[FD_{kind}_{number}]]"
+        placeholder = f"[[FD_{kind}_{number}_{self._tag}]]"
         self._by_value[value] = placeholder
         self._by_placeholder[placeholder] = value
         return placeholder
@@ -181,10 +195,20 @@ class Masker:
         for pattern in _KEY_PATTERNS:
             text = pattern.sub(lambda match: self._placeholder("KEY", match.group(0)), text)
         text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
-        text = _PASSWORD.sub(
-            lambda m: m.group(0) if m.group(2).startswith("[[FD_") else m.group(1) + self._placeholder("PASSWORD", m.group(2)), text
-        )
-        text = _EMAIL.sub(lambda match: self._placeholder("EMAIL", match.group(0)), text)
+
+        def password(match: re.Match) -> str:
+            value = match.group(2)
+            if value.startswith("[[FD_") or _CODE_VALUE.match(value) or value.lower() in _TYPE_NAMES:
+                return match.group(0)
+            return match.group(1) + self._placeholder("PASSWORD", value)
+
+        def email(match: re.Match) -> str:
+            if match.group(0).rsplit(".", 1)[-1].lower() in _FILE_EXTENSIONS:
+                return match.group(0)
+            return self._placeholder("EMAIL", match.group(0))
+
+        text = _PASSWORD.sub(password, text)
+        text = _EMAIL.sub(email, text)
 
         def card(match: re.Match) -> str:
             digits = re.sub(r"\D", "", match.group(0))
@@ -204,24 +228,30 @@ class Masker:
             return {key: self._mask_value(item) for key, item in value.items()}
         return value
 
-    def _mask_blocks(self, content: Any) -> Any:
+    def _mask_blocks(self, content: Any, *, optional: bool = False) -> Any:
+        """Text or a list of blocks, masked. A shape that is not one of those raises :class:`MaskingError` (fail closed): text of
+        an unknown shape is never forwarded unmasked."""
+        if content is None and optional:
+            return content
         if isinstance(content, str):
             return self.mask_text(content)
         if not isinstance(content, list):
-            return content
+            raise MaskingError("content of an unexpected shape")
         out = []
         for block in content:
             if isinstance(block, str):
                 out.append(self.mask_text(block))
             elif not isinstance(block, dict):
-                out.append(block)
+                raise MaskingError("a block of an unexpected shape")
             else:
                 block = dict(block)
                 kind = block.get("type")
-                if kind == "text" and isinstance(block.get("text"), str):
+                if kind == "text":
+                    if not isinstance(block.get("text"), str):
+                        raise MaskingError("a text block without text")
                     block["text"] = self.mask_text(block["text"])
                 elif kind == "tool_result":
-                    block["content"] = self._mask_blocks(block.get("content"))
+                    block["content"] = self._mask_blocks(block.get("content"), optional=True)
                 elif kind == "tool_use":
                     block["input"] = self._mask_value(block.get("input"))
                 elif kind == "document" and isinstance(block.get("source"), dict) and block["source"].get("type") == "text":
@@ -232,20 +262,24 @@ class Masker:
         return out
 
     def mask_request(self, body: dict) -> bool:
-        """Mask a Messages-format request in place: ``system`` and the content of ``messages``. True when anything changed."""
+        """Mask a Messages-format request in place: ``system`` and the content of ``messages``. True when anything changed. A request
+        of an unexpected shape raises :class:`MaskingError`: it is not sent."""
         before = self.count()
         changed = False
-        if "system" in body:
+        if body.get("system") is not None:
             masked = self._mask_blocks(body["system"])
             changed = changed or masked != body["system"]
             body["system"] = masked
         messages = body.get("messages")
-        if isinstance(messages, list):
+        if messages is not None:
+            if not isinstance(messages, list):
+                raise MaskingError("messages is not a list")
             for message in messages:
-                if isinstance(message, dict) and "content" in message:
-                    masked = self._mask_blocks(message["content"])
-                    changed = changed or masked != message["content"]
-                    message["content"] = masked
+                if not isinstance(message, dict) or "content" not in message:
+                    raise MaskingError("a message of an unexpected shape")
+                masked = self._mask_blocks(message["content"])
+                changed = changed or masked != message["content"]
+                message["content"] = masked
         return changed or self.count() != before
 
     def mask_raw(self, raw: bytes) -> bytes:
@@ -263,6 +297,8 @@ class Masker:
             if not self.mask_request(body):
                 return raw
             return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        except MaskingError:
+            raise
         except Exception as error:  # noqa: BLE001 - whatever went wrong, the request is held back
             raise MaskingError(type(error).__name__) from None
 
@@ -328,10 +364,12 @@ class SseRestorer:
     def __init__(self, masker: Masker):
         self._masker = masker
         self._buffer = ""
+        #: A character cut in two by the network is completed by the next piece, never turned into U+FFFD.
+        self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self._hold: dict[int, tuple[str, str, str]] = {}  # index -> (held text, delta type, field)
 
     def feed(self, data: bytes) -> bytes:
-        self._buffer += data.decode("utf-8", errors="replace")
+        self._buffer += self._decoder.decode(data)
         out: list[str] = []
         while True:
             match = re.search(r"\r?\n\r?\n", self._buffer)
@@ -343,7 +381,7 @@ class SseRestorer:
 
     def finish(self) -> bytes:
         """What is left at the end of the stream: a half event and any held tail, restored as far as it can be."""
-        rest, self._buffer = self._buffer, ""
+        rest, self._buffer = self._buffer + self._decoder.decode(b"", final=True), ""
         tails, self._hold = self._hold, {}
         out = ""
         for index, (held, kind, field) in tails.items():

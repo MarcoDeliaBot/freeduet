@@ -540,7 +540,7 @@ export const it: Catalog<typeof EN> = {
   "settings.privacy": "Riservatezza",
   "settings.maskingTitle": "Nascondi chiavi e dati personali ai motori cloud",
   "settings.maskingDescription":
-    "Chiavi, password, indirizzi email e numeri di carta sono sostituiti da segnaposto prima che una richiesta arrivi a un motore cloud, e rimessi nella risposta. Claude Code con il tuo piano non è coperto.",
+    "Chiavi, password, indirizzi email e numeri di carta sono sostituiti da segnaposto prima che una richiesta arrivi a un motore cloud, e rimessi nella risposta. Non coperti: Claude Code con il tuo piano e i motori gratuiti senza chiave o che girano su questo computer o sulla rete di casa.",
   "settings.maskingSaveError":
     "Non è stato possibile salvare questa impostazione.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
