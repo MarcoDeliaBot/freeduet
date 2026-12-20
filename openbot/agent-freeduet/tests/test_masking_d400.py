@@ -106,6 +106,26 @@ def test_near_misses_are_left_alone(text):
     assert Masker().mask_text(text) == text
 
 
+@pytest.mark.parametrize(
+    "value",
+    ["Pa(ss)word1", "$ecret99", "@Pa55word", "%Sup3r", "envelope123", "selfish99"],
+)
+def test_a_real_password_that_only_starts_like_code_is_still_masked(value):
+    # Review of PR #962: the code forms are matched on the WHOLE value, so "$ecret99" is a password.
+    masker = Masker()
+    masked = masker.mask_text(f"password: {value}")
+    assert masked == "password: [[FD_PASSWORD_1_abcd1234]]"
+    assert masker.restore_text(masked) == f"password: {value}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["password: os.getenv(KEY)", "password: process.env.DB_PASS", "password: env.DB_PASS", "password: self.password", "password: {{secret}}", "password: %PASS%"],
+)
+def test_whole_code_forms_are_left_alone(text):
+    assert Masker().mask_text(text) == text
+
+
 def test_a_word_after_password_and_a_colon_is_taken_as_its_value_on_purpose():
     assert Masker().mask_text("Reset your password: see the guide") == "Reset your password: [[FD_PASSWORD_1_abcd1234]] the guide"
 

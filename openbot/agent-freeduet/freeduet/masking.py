@@ -125,8 +125,16 @@ _CARD = re.compile(r"(?<![\w.-])\d(?:[ -]?\d){12,18}(?![\w-]|\.\d)")
 
 _PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+_[0-9a-f]+\]\]")
 #: A password "value" that is code or a reference, not a secret: a call, a bare type name, a variable or environment reference.
+#: A password "value" that is code, not a secret: the WHOLE value must be one of these forms. A real
+#: password that only starts with "$", "@", "%" or a word and "(" is still masked (review of PR #962).
 _CODE_VALUE = re.compile(
-    r"^(?:[A-Za-z_][\w.]*\(|\$|\{\{|%|@|<|process\.env|os\.environ|os\.getenv|env\.|self\.|this\.)"
+    r"^(?:[A-Za-z_][\w.]*\([^()]*\)"  # a whole call: get_password(), os.getenv(KEY)
+    r"|\$\{[A-Za-z_]\w*\}|\$[A-Z_][A-Z0-9_]*"  # ${NAME}, $UPPER_NAME
+    r"|\{\{.*\}\}"  # {{ template }}
+    r"|%[A-Za-z_]\w*%"  # %NAME%
+    r"|(?:process\.env|os\.environ|os\.getenv)[\w.\[\]()]*"
+    r"|(?:env|self|this)\.[\w.\[\]()]+"
+    r")$"
 )
 _TYPE_NAMES = frozenset({"string", "str", "int", "integer", "bool", "boolean", "none", "null", "nil", "undefined", "true", "false", "secret", "required"})
 #: "name@2x.png" is a file name, not an address.
