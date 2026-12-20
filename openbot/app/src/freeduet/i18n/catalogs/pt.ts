@@ -4806,6 +4806,7 @@ export const pt: Catalog<typeof EN> = {
   "engines.providers.blurb.xai": "Grok com os seus próprios créditos xAI.",
   "engines.providers.blurb.kimi-api":
     "Kimi com os seus próprios créditos Moonshot.",
+  "engines.providers.blurb.mistral-api": "Mistral 5 com os seus próprios créditos Mistral.",
   "engines.providers.blurb.openai-api":
     "A API da OpenAI com os seus próprios créditos.",
   "engines.providers.blurb.zai-paid":

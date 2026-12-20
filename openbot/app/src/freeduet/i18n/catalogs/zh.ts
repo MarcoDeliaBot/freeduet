@@ -4277,6 +4277,7 @@ export const zh: Catalog<typeof EN> = {
   "connect.chat.choices": "连接 AI 的方式",
   "engines.providers.blurb.xai": "用你自己的 xAI 额度使用 Grok。",
   "engines.providers.blurb.kimi-api": "用你自己的 Moonshot 额度使用 Kimi。",
+  "engines.providers.blurb.mistral-api": "用你自己的 Mistral 额度使用 Mistral 5。",
   "engines.providers.blurb.openai-api": "用你自己的额度使用 OpenAI API。",
   "engines.providers.blurb.zai-paid": "用你自己的额度使用 Z.ai 的付费模型。",
   "engines.providers.blurb.google-paid":

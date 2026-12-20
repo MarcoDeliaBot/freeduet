@@ -50,6 +50,7 @@ const freeCalls: { method: string; path: string }[] = [];
 const PAID_IDS = [
   "anthropic-api",
   "kimi-api",
+  "mistral-api",
   "anonrouter",
   "xai",
   "openai-api",

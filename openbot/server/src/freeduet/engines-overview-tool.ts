@@ -56,6 +56,7 @@ export const PROVIDER_NAMES: Record<ProviderId, string> = {
   cerebras: "Cerebras",
   "anthropic-api": "Anthropic API",
   "kimi-api": "Kimi (Moonshot)",
+  "mistral-api": "Mistral (paid models)",
   xai: "Grok (xAI)",
   "openai-api": "OpenAI API",
   "zai-paid": "Z.ai (paid models)",
