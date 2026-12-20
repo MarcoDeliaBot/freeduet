@@ -4725,10 +4725,8 @@ export const pl: Catalog<typeof EN> = {
     "Nie udało się wczytać wcześniejszych wiadomości. Możesz dalej korzystać z tej rozmowy.",
   "channel.oneUnreadable":
     "Jednej wcześniejszej wiadomości nie dało się odczytać, więc nie jest pokazana. Reszta jest tutaj.",
-  "channel.earlier.load":
-    "Wczytaj wcześniejsze wiadomości",
-  "channel.earlier.loading":
-    "Wczytuję wcześniejsze wiadomości…",
+  "channel.earlier.load": "Wczytaj wcześniejsze wiadomości",
+  "channel.earlier.loading": "Wczytuję wcześniejsze wiadomości…",
   "channel.earlier.failed":
     "Nie udało się wczytać wcześniejszych wiadomości. Spróbuj ponownie.",
   "channel.someUnreadable":
