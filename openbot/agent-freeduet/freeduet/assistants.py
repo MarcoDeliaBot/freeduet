@@ -13,6 +13,7 @@ from typing import Any, Iterable, Mapping
 
 import httpx
 
+from . import masking
 from .engine_prices import UsageMeter, bound_of, cache_counts, limit_field
 
 DEFAULT_TIMEOUT_S = 8.0
@@ -89,12 +90,22 @@ class AssistantClient:
         api_key: str | None = None,
         max_tokens: int | None = None,
         meter: UsageMeter | None = None,
+        mask: bool = False,
     ) -> str:
-        """`meter` (D287): a PAID entry's call. The usage the provider returned is added to it; a request that may have been billed and
+        """`mask` (D400): the engine is not on this computer, so keys and personal data in the text are replaced before it is sent and
+        put back in the answer; a request that cannot be masked raises :class:`AssistantError` and nothing is sent.
+        `meter` (D287): a PAID entry's call. The usage the provider returned is added to it; a request that may have been billed and
         returned no usage (a timeout after it was sent, a body that is not JSON) marks it incomplete, so its cost is unknown."""
+        masker = masking.Masker() if mask else None
+        try:
+            built = build_messages(system, messages)
+            if masker is not None:
+                built = [{**item, "content": masker.mask_text(item["content"]) if isinstance(item.get("content"), str) else item.get("content")} for item in built]
+        except Exception as error:  # noqa: BLE001 - whatever went wrong, nothing is sent
+            raise AssistantError("not sent: the text could not be masked") from error
         payload: dict[str, Any] = {
             "model": model,
-            "messages": build_messages(system, messages),
+            "messages": built,
             "stream": False,
         }
         field = limit_field(base_url) if meter is not None else "max_tokens"
@@ -136,7 +147,8 @@ class AssistantClient:
             raise AssistantError("the engine's answer was not JSON") from error
         if meter is not None:
             _meter_openai(meter, body, bound, base_url)
-        return _answer_text(body)
+        text = _answer_text(body)
+        return masker.restore_text(text) if masker is not None else text
 
     async def complete_anthropic(
         self,

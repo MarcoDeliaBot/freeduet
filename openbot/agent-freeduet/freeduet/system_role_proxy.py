@@ -33,7 +33,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import gemini_live, google_limits, openai_bridge
+from . import gemini_live, google_limits, masking, openai_bridge
 from .engine_prices import AnthropicUsageReader, UsageMeter, bound_of, host_of, limit_field
 
 log = logging.getLogger("freeduet.system_role_proxy")
@@ -201,12 +201,15 @@ class SystemRoleProxy:
         self, upstream: str, *, use_environment_proxy: bool = False, pinned_model: str | None = None, read_seconds: float = 900.0,
         openai_format: bool = False, thought_signatures: bool = False, gemini_live_model: str | None = None,
         google_limits: bool = False, meter: UsageMeter | None = None, guard: Callable[[], str | None] | None = None,
-        cache_prompt: bool = False, drop_billing_header: bool = False,
+        cache_prompt: bool = False, drop_billing_header: bool = False, mask: bool = False,
     ):
         """`read_seconds`: how long the upstream may be silent (D108: a local model's first read of a long prompt).
         `meter` (D287): a paid engine's turn. Every request that reaches the provider adds the usage the provider returned to it, and
         a request that returned none marks it incomplete (the cost is then unknown, never zero)."""
         self._meter = meter
+        #: D400: set for an engine that is not on this computer: the request is masked on its way out and the reply restored on its way back.
+        #: The map lives in this object (one turn) and is dropped in ``__aexit__``.
+        self._masker: masking.Masker | None = masking.Masker() if mask else None
         #: D313: the OpenAI-format path only: a local server is asked to reuse the prompt.
         self._cache_prompt = cache_prompt
         #: D316: the Anthropic-format path only, a local server only: the CLI's billing-header block is not forwarded, so the prompt start stays the same.
@@ -243,6 +246,8 @@ class SystemRoleProxy:
         return self
 
     async def __aexit__(self, *_exc) -> None:
+        if self._masker is not None:
+            self._masker.clear()
         if self._server is not None:
             self._server.close()
         for task in list(self._handlers):
@@ -295,7 +300,16 @@ class SystemRoleProxy:
         path = urlsplit(target)
         if path.path.rstrip("/").endswith("/v1/messages"):
             body = rewrite(body, self._pinned, drop_billing=self._drop_billing)
+        if self._masker is not None and body:
+            try:
+                body = self._masker.mask_raw(body)  # D400: after the system-role move, so what moved is masked too
+            except masking.MaskingError as error:
+                await self._held_back(writer, error)
+                return
         sent = [(name, value) for name, value in headers if name.lower() not in _HOP]
+        if self._masker is not None:
+            # D400: the answer is read to put the placeholders back, so its bytes must not be compressed.
+            sent = [(name, value) for name, value in sent if name.lower() != "accept-encoding"] + [("accept-encoding", "identity")]
         counting = self._meter is not None and method == "POST" and path.path.rstrip("/").endswith("/v1/messages")
         if counting and await self._stopped(writer):
             return
@@ -322,13 +336,32 @@ class SystemRoleProxy:
             head += ["transfer-encoding: chunked", "connection: close"]
             writer.write(("\r\n".join(head) + "\r\n\r\n").encode("latin-1"))
             reader = AnthropicUsageReader() if counting and response.status_code == 200 else None
+            kind = response.headers.get("content-type", "").lower()
+            restorer = self._masker.stream() if self._masker is not None and kind.startswith("text/event-stream") else None
+            whole = self._masker is not None and restorer is None and "json" in kind  # D400: one JSON answer is restored whole
+            collected = bytearray()
             try:
                 async for chunk in response.aiter_raw():
                     if chunk:
                         if reader is not None:
                             reader.feed(chunk)
+                        if whole:
+                            collected.extend(chunk)
+                            continue
+                        if restorer is not None:
+                            chunk = restorer.feed(chunk)
+                            if not chunk:
+                                continue
                         writer.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
                         await writer.drain()
+                if restorer is not None:
+                    chunk = restorer.finish()
+                elif whole:
+                    chunk = self._masker.restore_body(bytes(collected))
+                else:
+                    chunk = b""
+                if chunk:
+                    writer.write(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
                 writer.write(b"0\r\n\r\n")
                 await writer.drain()
             finally:
@@ -336,6 +369,20 @@ class SystemRoleProxy:
                     reader.finish(self._meter, bound)  # also when the answer broke off: what was billed is then not known
         finally:
             await response.aclose()
+
+    async def _held_back(self, writer: asyncio.StreamWriter, error: Exception) -> None:
+        """D400. The request could not be masked: it is not sent, and the turn ends with the sentence below. Only the kind of failure
+        is logged, never a value."""
+        log.warning("system-role proxy: a request was held back, it could not be masked (%s)", type(error).__name__)
+        self.stopped = masking.HELD_BACK
+        await self._refuse(writer, "400 Bad Request", masking.HELD_BACK)
+
+    @staticmethod
+    async def _flush(writer: asyncio.StreamWriter, restorer: masking.SseRestorer) -> None:
+        data = restorer.finish()
+        if data:
+            writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+            await writer.drain()
 
     async def _stopped(self, writer: asyncio.StreamWriter) -> bool:
         """D287. True (and the request answered with the cap's sentence, never sent) when the guard says the cap was reached."""
@@ -386,6 +433,12 @@ class SystemRoleProxy:
         except ValueError:
             await self._fail(writer, 400, "the request is not JSON", token)
             return
+        if self._masker is not None:
+            try:
+                self._masker.mask_request(request)  # D400: the Messages-format request, before it is translated or handed to Live
+            except Exception as error:  # noqa: BLE001 - whatever went wrong, the request is held back
+                await self._held_back(writer, error)
+                return
         if self._live is not None:
             await self._stream_live(request, writer, token)
             return
@@ -466,7 +519,13 @@ class SystemRoleProxy:
         self, response: httpx.Response, writer: asyncio.StreamWriter, translator: openai_bridge.StreamTranslator, token: str
     ) -> None:
 
+        restorer = self._masker.stream() if self._masker is not None else None  # D400
+
         async def send(data: bytes) -> None:
+            if restorer is not None:
+                data = restorer.feed(data)
+                if not data:
+                    return
             writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
             await writer.drain()
 
@@ -513,6 +572,8 @@ class SystemRoleProxy:
         else:
             text = problem.replace(token, "[key]") if token else problem
             await send(openai_bridge.sse("error", openai_bridge.error_body(problem_kind, text)))
+        if restorer is not None:
+            await self._flush(writer, restorer)
         writer.write(b"0\r\n\r\n")
         await writer.drain()
 
@@ -546,8 +607,13 @@ class SystemRoleProxy:
         """One request of the CLI, answered from a Live session. Nothing is sent before Google has answered, so a failure before that
         is a plain HTTP error (the router reads its status); a failure after that is an ``error`` event, as in the OpenAI path."""
         steps = self._live.step(request, token)
+        restorer = self._masker.stream() if self._masker is not None else None  # D400
 
         async def send(data: bytes) -> None:
+            if restorer is not None:
+                data = restorer.feed(data)
+                if not data:
+                    return
             writer.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
             await writer.drain()
 
@@ -570,6 +636,8 @@ class SystemRoleProxy:
             except gemini_live.LiveError as error:
                 text = error.message.replace(token, "[key]") if token else error.message
                 await send(openai_bridge.sse("error", openai_bridge.error_body(error.kind, text)))
+            if restorer is not None:
+                await self._flush(writer, restorer)
             writer.write(b"0\r\n\r\n")
             await writer.drain()
         finally:
