@@ -1045,6 +1045,7 @@ agents:
       - write-posts
       - humanizer
       - word-documents
+      - antialgorithm
 
   - id: fixer
     name: Gus
@@ -1517,6 +1518,7 @@ agents:
       - competitor-social-research
       - comment-mining
       - social-listening-brief
+      - antialgorithm
 
   - id: video
     name: Cam
@@ -1634,6 +1636,7 @@ agents:
       - find-free-music
       - export-formats
       - film-in-code
+      - motion-video
 
   - id: trainer
     name: Rex
@@ -2160,6 +2163,7 @@ agents:
       - review-animations
       - break-ui
       - animation-performance
+      - antialgorithm
   - id: markets
     name: Dax
     title: Markets analyst

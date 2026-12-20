@@ -4727,6 +4727,8 @@ export const ja: Catalog<typeof EN> = {
   "connect.chat.choices": "AIをつなぐ方法",
   "engines.providers.blurb.xai": "自分の xAI クレジットで使う Grok。",
   "engines.providers.blurb.kimi-api": "自分の Moonshot クレジットで使う Kimi。",
+  "engines.providers.blurb.mistral-api":
+    "自分の Mistral クレジットで使う Mistral 5。",
   "engines.providers.blurb.openai-api": "自分のクレジットで使う OpenAI API。",
   "engines.providers.blurb.zai-paid":
     "自分のクレジットで使う Z.ai の有料モデル。",

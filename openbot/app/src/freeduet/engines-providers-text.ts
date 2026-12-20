@@ -24,6 +24,7 @@ export type ProviderId =
   | "cloudflare"
   | "anthropic-api"
   | "kimi-api"
+  | "mistral-api"
   | "xai"
   | "openai-api"
   | "zai-paid"
@@ -86,6 +87,7 @@ export const PROVIDER_ORDER: readonly ProviderId[] = [
   "cerebras",
   "anthropic-api",
   "kimi-api",
+  "mistral-api",
   "xai",
   "openai-api",
   "zai-paid",
@@ -179,6 +181,12 @@ export const PROVIDER_TEXT: Record<
   "kimi-api": {
     name: "Kimi (Moonshot)",
     blurb: englishT("engines.providers.blurb.kimi-api"),
+    suggestedModel: "",
+  },
+  // D398: Mistral 5 Nano and Flash through the paid API, two models with a price row.
+  "mistral-api": {
+    name: "Mistral (paid models)",
+    blurb: englishT("engines.providers.blurb.mistral-api"),
     suggestedModel: "",
   },
   // D286: paid API credits, shown and blocked until FreeDuet can hold them to the person's cap.

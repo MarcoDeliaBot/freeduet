@@ -50,6 +50,7 @@ const freeCalls: { method: string; path: string }[] = [];
 const PAID_IDS = [
   "anthropic-api",
   "kimi-api",
+  "mistral-api",
   "anonrouter",
   "xai",
   "openai-api",
@@ -237,6 +238,7 @@ test("every provider is a card with its tag, in the order of the design", () => 
     "Cerebras",
     "Anthropic API",
     "Kimi (Moonshot)",
+    "Mistral (paid models)",
     "Grok (xAI)",
     "OpenAI API",
     "Z.ai (paid models)",

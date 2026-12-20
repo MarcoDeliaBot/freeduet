@@ -41,7 +41,7 @@ Leo and the pack members start from these public libraries before writing anythi
 
 | Library | What it gives | License | Used by | Checked |
 |---|---|---|---|---|
-| [The Agency](https://github.com/msitarzewski/agency-agents) | About 185 role profiles, grouped by division | MIT | Leo, as starting profiles for pack members | 2026-11-07 |
+| [The Agency](https://github.com/msitarzewski/agency-agents) | 283 role profiles in 18 division folders (academic, design, engineering, finance, game development, GIS, healthcare, marketing, paid media, product, project management, research, sales, security, spatial computing, specialized, support, testing), counted on 2026-12-20 as the Markdown files with a `name:` heading in their frontmatter, at commit dca2ec4 (3 December 2026); it had about 185 on 2026-11-07. Nothing from the new profiles is imported into a package | MIT | Leo, as starting profiles for pack members | 2026-12-20 |
 | [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | 79 game-development skills and a router that loads only the ones a request needs: 12 engines (Godot, Unity, Unreal, Phaser, PixiJS, three.js, Bevy, pygame, LÖVE, Defold, Ebitengine, Roblox), 15 disciplines (game AI, level design, save systems, art direction with asset provenance and others), 9 genres and 4 workflows (game jam, fast prototype, Steam, itch.io). Each skill is pinned to a stated engine version and checked by the project's own validator | Apache-2.0 | Kai | 2026-11-25 (pinned `c6ca6c41c839b68319ffc08430b99ab768debc32`) |
 
 Rules for skill libraries:

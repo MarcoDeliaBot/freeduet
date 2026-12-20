@@ -4836,6 +4836,8 @@ export const fr: Catalog<typeof EN> = {
   "connect.chat.choices": "Façons de connecter une IA",
   "engines.providers.blurb.xai": "Grok avec tes propres crédits xAI.",
   "engines.providers.blurb.kimi-api": "Kimi avec tes propres crédits Moonshot.",
+  "engines.providers.blurb.mistral-api":
+    "Mistral 5 avec tes propres crédits Mistral.",
   "engines.providers.blurb.openai-api":
     "L'API d'OpenAI avec tes propres crédits.",
   "engines.providers.blurb.zai-paid":
