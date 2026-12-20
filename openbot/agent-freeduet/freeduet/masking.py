@@ -1,0 +1,395 @@
+"""Masking keys and personal data before a prompt leaves the computer (D400).
+
+WHAT. Before a request goes to an engine that is not on this computer, five kinds of value in it are replaced with stable
+placeholders (``[[FD_EMAIL_1]]``): API keys and tokens (known prefixes: ``sk-``, ``sk-ant-``, ``ghp_`` and its kin,
+``github_pat_``, ``xox?-``, ``AIza``, ``AKIA``/``ASIA``, ``Bearer`` tokens, JWTs), passwords in the obvious ``password: x`` /
+``password=x`` / ``"password": "x"`` forms, email addresses, and payment card numbers (13 to 19 digits that pass the Luhn check).
+The same value gets the same placeholder for as long as one :class:`Masker` lives, which is one turn at the loopback hop
+(``system_role_proxy.py``) or one light call (``assistants.py``). The engine's reply is read on its way back and every
+placeholder in it, in text and in a tool call's arguments, is put back before the Claude Code CLI (and so before any tool, card
+or screen) sees it. A tool call to send mail to a masked address therefore reaches the real address, and the approval gate
+still sees the real address.
+
+WHERE. Only on the paths that pass through FreeDuet's own code to a provider: the loopback hop of an ``anthropic-compatible``
+entry (in the Messages format, the OpenAI format and Gemini Live) and the server's light calls through ``assistants.py`` to an
+``openai-compatible`` entry. NOT on Claude Code with the person's own login: the CLI talks to Anthropic directly and FreeDuet
+has no hop there (see docs/M1_PLAN.md D400). NOT on an engine that is on this computer (:func:`is_unmasked_engine`): the data
+does not leave it.
+
+WHAT IT DOES NOT TOUCH. Only text the model reads is masked: ``system``, the text of ``messages`` (text blocks, tool results,
+the arguments of earlier tool calls, plain-text documents). Tool definitions, ids, names, media and thinking blocks are left as
+they are. The placeholder map lives in the ``Masker`` object, in memory, for the turn, and is dropped with it: it is never
+written to a file, a log, the ledger, a trace or the database, and the log lines of this module and its callers carry no value.
+
+A request that cannot be masked (a body that is not a JSON object, or any error while masking) raises :class:`MaskingError`;
+the callers then do not send it.
+
+ONE LIMIT, SAID PLAINLY. Masking is pattern based. A secret in a form that the patterns do not know (a password in a sentence, a
+key with no known prefix, a card number split by other words) is not caught. It lowers what a provider sees; it does not make a
+request safe to send.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from . import checkpoints
+
+#: The file the Settings switch writes: ``{"enabled": false}`` in the data directory. Absent or unreadable means ON.
+SETTING_FILE = "masking.json"
+ENV_OFF = "FREEDUET_MASKING"
+HELD_BACK = (
+    "FreeDuet did not send this request: it could not hide your keys and personal data in it first. "
+    "Nothing left your computer. Send your message again, or turn masking off in Settings if you accept that."
+)
+
+
+class MaskingError(Exception):
+    """The request could not be masked safely, so it must not be sent as written."""
+
+
+# ── the switch ───────────────────────────────────────────────────────────────────────────────────
+
+
+def setting_path() -> Path:
+    return checkpoints.default_root() / SETTING_FILE
+
+
+def is_on() -> bool:
+    """Whether masking is on for this installation. ON unless the environment says off (``FREEDUET_MASKING=off``) or the
+    file the Settings switch writes says ``{"enabled": false}``. A file that cannot be read leaves it ON."""
+    if os.environ.get(ENV_OFF, "").strip().lower() in {"off", "0", "false", "no"}:
+        return False
+    try:
+        data = json.loads(setting_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return not (isinstance(data, dict) and data.get("enabled") is False)
+
+
+def set_enabled(enabled: bool) -> None:
+    """Write the switch (the Settings page, through agent-freeduet's ``PUT /engines/masking``)."""
+    path = setting_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps({"enabled": bool(enabled)}), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def is_unmasked_engine(engine: Any) -> bool:
+    """True for an engine on this computer or this network, which FreeDuet does not mask: an entry that says ``billing: free`` and
+    takes no key, or whose host is a loopback or private address (the same test as ``engines.is_local_model``, for both
+    ``anthropic-compatible`` and ``openai-compatible`` entries). A router entry (a gateway that forwards to a provider) is never
+    unmasked, even on this computer."""
+    from . import engines
+
+    if getattr(engine, "router", False):
+        return False
+    return engines._local_endpoint(getattr(engine, "billing", None), getattr(engine, "base_url", None), getattr(engine, "no_key", False))
+
+
+def should_mask(engine: Any) -> bool:
+    """Whether a request to this engine is masked: the switch is on and the engine is not on this computer."""
+    return is_on() and not is_unmasked_engine(engine)
+
+
+# ── what is a secret ─────────────────────────────────────────────────────────────────────────────
+
+_EDGE = r"(?<![A-Za-z0-9_-])"  # a prefix is a prefix only at the start of a word: "task-..." is not "sk-..."
+_KEY_PATTERNS = (
+    re.compile(_EDGE + r"sk-ant-[A-Za-z0-9_-]{20,}"),
+    re.compile(_EDGE + r"sk-[A-Za-z0-9_-]{20,}"),
+    re.compile(_EDGE + r"(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}"),
+    re.compile(_EDGE + r"github_pat_[A-Za-z0-9_]{30,}"),
+    re.compile(_EDGE + r"xox[abeoprs]-[A-Za-z0-9-]{10,}"),
+    re.compile(_EDGE + r"AIza[0-9A-Za-z_-]{35}"),
+    re.compile(_EDGE + r"(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Za-z0-9])"),
+    re.compile(_EDGE + r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
+)
+_BEARER = re.compile(r"(?i)(\bBearer[ \t]+)([A-Za-z0-9._~+/=-]{16,})")
+_PASSWORD = re.compile(
+    r"(?i)(\b(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=][ \t]*[\"']?)([^\s\"',;<>]{3,})"
+)
+_EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+_CARD = re.compile(r"(?<![\w.-])\d(?:[ -]?\d){12,18}(?![\w-]|\.\d)")
+
+_PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+\]\]")
+_OPEN = "[[FD_"
+_MAX_PLACEHOLDER = 40
+
+
+def luhn(digits: str) -> bool:
+    """The Luhn check of a card number written as digits only."""
+    total, flip = 0, False
+    for char in reversed(digits):
+        number = int(char)
+        if flip:
+            number *= 2
+            if number > 9:
+                number -= 9
+        total += number
+        flip = not flip
+    return total % 10 == 0
+
+
+def _json_inner(text: str) -> str:
+    """A value as it must be written inside a JSON string (no outer quotes)."""
+    return json.dumps(text, ensure_ascii=False)[1:-1]
+
+
+class Masker:
+    """One turn's map between real values and placeholders. In memory only; ``clear()`` forgets it."""
+
+    def __init__(self) -> None:
+        self._by_value: dict[str, str] = {}
+        self._by_placeholder: dict[str, str] = {}
+        self._counts: dict[str, int] = {}
+
+    def __repr__(self) -> str:  # never the values
+        return f"<Masker {len(self._by_value)} value(s)>"
+
+    def clear(self) -> None:
+        self._by_value.clear()
+        self._by_placeholder.clear()
+        self._counts.clear()
+
+    def count(self) -> int:
+        return len(self._by_value)
+
+    # -- masking ----------------------------------------------------------------------------------
+
+    def _placeholder(self, kind: str, value: str) -> str:
+        known = self._by_value.get(value)
+        if known is not None:
+            return known
+        number = self._counts.get(kind, 0) + 1
+        self._counts[kind] = number
+        placeholder = f"[[FD_{kind}_{number}]]"
+        self._by_value[value] = placeholder
+        self._by_placeholder[placeholder] = value
+        return placeholder
+
+    def mask_text(self, text: str) -> str:
+        """The text with every value of the five kinds replaced. A placeholder already in the text is left alone."""
+        if not text:
+            return text
+        for pattern in _KEY_PATTERNS:
+            text = pattern.sub(lambda match: self._placeholder("KEY", match.group(0)), text)
+        text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
+        text = _PASSWORD.sub(
+            lambda m: m.group(0) if m.group(2).startswith("[[FD_") else m.group(1) + self._placeholder("PASSWORD", m.group(2)), text
+        )
+        text = _EMAIL.sub(lambda match: self._placeholder("EMAIL", match.group(0)), text)
+
+        def card(match: re.Match) -> str:
+            digits = re.sub(r"\D", "", match.group(0))
+            if not 13 <= len(digits) <= 19 or not luhn(digits) or len(set(digits)) == 1:
+                return match.group(0)
+            return self._placeholder("CARD", match.group(0))
+
+        return _CARD.sub(card, text)
+
+    def _mask_value(self, value: Any) -> Any:
+        """Every string inside a JSON value (the arguments of a tool call)."""
+        if isinstance(value, str):
+            return self.mask_text(value)
+        if isinstance(value, list):
+            return [self._mask_value(item) for item in value]
+        if isinstance(value, dict):
+            return {key: self._mask_value(item) for key, item in value.items()}
+        return value
+
+    def _mask_blocks(self, content: Any) -> Any:
+        if isinstance(content, str):
+            return self.mask_text(content)
+        if not isinstance(content, list):
+            return content
+        out = []
+        for block in content:
+            if isinstance(block, str):
+                out.append(self.mask_text(block))
+            elif not isinstance(block, dict):
+                out.append(block)
+            else:
+                block = dict(block)
+                kind = block.get("type")
+                if kind == "text" and isinstance(block.get("text"), str):
+                    block["text"] = self.mask_text(block["text"])
+                elif kind == "tool_result":
+                    block["content"] = self._mask_blocks(block.get("content"))
+                elif kind == "tool_use":
+                    block["input"] = self._mask_value(block.get("input"))
+                elif kind == "document" and isinstance(block.get("source"), dict) and block["source"].get("type") == "text":
+                    source = dict(block["source"])
+                    source["data"] = self._mask_blocks(source.get("data"))
+                    block["source"] = source
+                out.append(block)
+        return out
+
+    def mask_request(self, body: dict) -> bool:
+        """Mask a Messages-format request in place: ``system`` and the content of ``messages``. True when anything changed."""
+        before = self.count()
+        changed = False
+        if "system" in body:
+            masked = self._mask_blocks(body["system"])
+            changed = changed or masked != body["system"]
+            body["system"] = masked
+        messages = body.get("messages")
+        if isinstance(messages, list):
+            for message in messages:
+                if isinstance(message, dict) and "content" in message:
+                    masked = self._mask_blocks(message["content"])
+                    changed = changed or masked != message["content"]
+                    message["content"] = masked
+        return changed or self.count() != before
+
+    def mask_raw(self, raw: bytes) -> bytes:
+        """The request body, masked. The same bytes when nothing was masked. Raises :class:`MaskingError` for a body that is not a
+        JSON object (it cannot be masked, so it is not sent), and for any error while masking."""
+        if not raw.strip():
+            return raw
+        try:
+            body = json.loads(raw)
+        except ValueError as error:
+            raise MaskingError("the body is not JSON") from error
+        if not isinstance(body, dict):
+            raise MaskingError("the body is not a JSON object")
+        try:
+            if not self.mask_request(body):
+                return raw
+            return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        except Exception as error:  # noqa: BLE001 - whatever went wrong, the request is held back
+            raise MaskingError(type(error).__name__) from None
+
+    # -- putting back -----------------------------------------------------------------------------
+
+    def restore_text(self, text: str, *, json_text: bool = False) -> str:
+        """The text with every placeholder this turn made replaced by its value. ``json_text``: the text is a piece of JSON (a tool
+        call's argument being streamed), so the value goes in escaped. A placeholder this turn did not make is left as it is."""
+        if not self._by_placeholder or "[[FD_" not in text:
+            return text
+
+        def put(match: re.Match) -> str:
+            value = self._by_placeholder.get(match.group(0))
+            if value is None:
+                return match.group(0)
+            return _json_inner(value) if json_text else value
+
+        return _PLACEHOLDER.sub(put, text)
+
+    def restore_value(self, value: Any) -> Any:
+        """Every string inside a JSON value, restored."""
+        if isinstance(value, str):
+            return self.restore_text(value)
+        if isinstance(value, list):
+            return [self.restore_value(item) for item in value]
+        if isinstance(value, dict):
+            return {key: self.restore_value(item) for key, item in value.items()}
+        return value
+
+    def restore_body(self, raw: bytes) -> bytes:
+        """A whole (not streamed) JSON answer, restored; bytes that are not JSON get the escaped text replacement."""
+        if not self._by_placeholder or b"[[FD_" not in raw:
+            return raw
+        try:
+            return json.dumps(self.restore_value(json.loads(raw)), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        except ValueError:
+            return self.restore_text(raw.decode("utf-8", errors="replace"), json_text=True).encode("utf-8")
+
+    def stream(self) -> SseRestorer:
+        return SseRestorer(self)
+
+
+def _held_tail(text: str) -> int:
+    """Where the end of ``text`` starts a placeholder that may be completed by the next piece, or -1."""
+    index = text.rfind("[")
+    if index < 0:
+        return -1
+    if index > 0 and text[index - 1] == "[":
+        index -= 1
+    tail = text[index:]
+    if len(tail) > _MAX_PLACEHOLDER or "]]" in tail:
+        return -1
+    if _OPEN.startswith(tail) or (tail.startswith(_OPEN) and not tail.endswith("]]")):
+        return index
+    return -1
+
+
+class SseRestorer:
+    """Puts the placeholders back in a stream of Messages-format events (``event:`` and ``data:`` lines, a blank line between). The
+    text of a ``text_delta`` and the argument text of an ``input_json_delta`` are restored; a placeholder cut in two pieces is held
+    until its end comes (or the block stops), so it is never sent half. Everything else passes through as it came."""
+
+    def __init__(self, masker: Masker):
+        self._masker = masker
+        self._buffer = ""
+        self._hold: dict[int, tuple[str, str, str]] = {}  # index -> (held text, delta type, field)
+
+    def feed(self, data: bytes) -> bytes:
+        self._buffer += data.decode("utf-8", errors="replace")
+        out: list[str] = []
+        while True:
+            match = re.search(r"\r?\n\r?\n", self._buffer)
+            if match is None:
+                break
+            event, self._buffer = self._buffer[: match.start()], self._buffer[match.end():]
+            out.append(self._event(event))
+        return "".join(out).encode("utf-8")
+
+    def finish(self) -> bytes:
+        """What is left at the end of the stream: a half event and any held tail, restored as far as it can be."""
+        rest, self._buffer = self._buffer, ""
+        tails, self._hold = self._hold, {}
+        out = ""
+        for index, (held, kind, field) in tails.items():
+            if held:
+                out += self._delta_event(index, kind, field, held)
+        if rest.strip():
+            out += self._masker.restore_text(rest, json_text=True)
+        return out.encode("utf-8")
+
+    @staticmethod
+    def _delta_event(index: int, kind: str, field: str, text: str) -> str:
+        data = {"type": "content_block_delta", "index": index, "delta": {"type": kind, field: text}}
+        return f"event: content_block_delta\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+    def _event(self, event: str) -> str:
+        lines = event.splitlines()
+        name = next((line[6:].strip() for line in lines if line.startswith("event:")), None)
+        data_lines = [line for line in lines if line.startswith("data:")]
+        if len(data_lines) != 1:
+            return self._masker.restore_text(event, json_text=True) + "\n\n"
+        try:
+            data = json.loads(data_lines[0][5:].strip())
+        except ValueError:
+            return self._masker.restore_text(event, json_text=True) + "\n\n"
+        if not isinstance(data, dict):
+            return event + "\n\n"
+        kind = data.get("type")
+        index = data.get("index") if isinstance(data.get("index"), int) else -1
+        prefix = ""
+        if kind == "content_block_stop":
+            held, held_kind, held_field = self._hold.pop(index, ("", "", ""))
+            if held:
+                prefix = self._delta_event(index, held_kind, held_field, held)  # sent as it is: it never became a placeholder
+        elif kind == "content_block_delta" and isinstance(data.get("delta"), dict):
+            delta = data["delta"]
+            field = {"text_delta": "text", "input_json_delta": "partial_json"}.get(delta.get("type"))
+            if field is not None and isinstance(delta.get(field), str):
+                joined = self._hold.pop(index, ("", "", ""))[0] + delta[field]
+                cut = _held_tail(joined)
+                if cut >= 0:
+                    self._hold[index] = (joined[cut:], delta["type"], field)
+                    joined = joined[:cut]
+                if not joined:
+                    return ""
+                delta[field] = self._masker.restore_text(joined, json_text=field == "partial_json")
+        elif kind in {"content_block_start", "message_start", "message_delta"}:
+            data = self._masker.restore_value(data) if kind == "content_block_start" else data
+        head = f"event: {name}\n" if name else ""
+        return prefix + f"{head}data: {json.dumps(data, ensure_ascii=False)}\n\n"
