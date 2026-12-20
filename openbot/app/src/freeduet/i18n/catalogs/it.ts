@@ -540,7 +540,7 @@ export const it: Catalog<typeof EN> = {
   "settings.privacy": "Riservatezza",
   "settings.maskingTitle": "Nascondi chiavi e dati personali ai motori cloud",
   "settings.maskingDescription":
-    "Chiavi, password, indirizzi email e numeri di carta sono sostituiti da segnaposto prima che una richiesta arrivi a un motore cloud, e rimessi nella risposta. Non coperti: Claude Code con il tuo piano e i motori gratuiti senza chiave o che girano su questo computer o sulla rete di casa.",
+    "Chiavi, password, indirizzi email e numeri di carta sono sostituiti da segnaposto prima che una richiesta arrivi a un motore cloud, e rimessi nella risposta. Vale anche per Claude Code con il tuo piano: FreeDuet li nasconde nel testo e nei risultati degli strumenti che dà a Claude Code, e li rimette prima che qualcosa sia mostrato o eseguito. Non coperti: le immagini, l'elenco degli strumenti e i segreti in una forma che FreeDuet non riconosce. I motori gratuiti senza chiave, o che girano su questo computer o sulla rete di casa, restano come sono.",
   "settings.maskingSaveError":
     "Non è stato possibile salvare questa impostazione.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.

@@ -516,7 +516,7 @@ export const EN = {
   "settings.privacy": "Privacy",
   "settings.maskingTitle": "Hide keys and personal data from cloud engines",
   "settings.maskingDescription":
-    "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. Not covered: Claude Code with your own plan, and free engines that take no key or run on this computer or your home network.",
+    "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. This includes Claude Code with your own plan: FreeDuet hides them in the text and the tool results it hands to Claude Code, and puts them back before anything is shown or run. Not covered: pictures, the tool list, and secrets in a form FreeDuet does not recognise. Free engines that take no key, or run on this computer or your home network, are left as they are.",
   "settings.maskingSaveError": "Could not save this setting.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Market snapshot",

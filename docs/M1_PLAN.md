@@ -6650,6 +6650,7 @@ Decided by the maintainer on 19 December 2026 (his reply "si" to the coordinator
 | A router entry (`router: true`, FreeLLMAPI), even on this computer | Yes: it forwards to a provider | same |
 | **Claude Code with the person's own plan** (the login engine, `claude_engine.py`) | **No** | The CLI talks to Anthropic directly; FreeDuet has no hop there |
 | The server's small calls that go through the Claude CLI (`_call_claude`) | **No** | Same reason |
+| **D402 (section 337) covers the two Claude Code rows above**, on FreeDuet's side of the CLI (prompt, system text and bridge results masked; stream and tool-call arguments restored); the two rows are kept as D400 left them | See section 337 | `cli_masking.py` |
 | The read-aloud cloud voice (D327) and the Engines page's key test | **No** | They send their own short text, not a member's prompt |
 
 **Light calls decide on masked input.** The server's reviewer and other small calls run through `assistants.py`; on a cloud engine they see placeholders, not the real values, and what they decide is made on that.
@@ -6685,3 +6686,33 @@ Roadmap row 263. **Decision (the coordinator's, after a read-only survey):** the
 **Tests.** `server/tests/freeduet-threads-recent.test.ts` (70 turns: newest 25, then 25, then 20 with `more` false; no gap, no duplicate; an unknown run and the first run give nothing), fail before (2 of 5), pass after. `app/tests/thread-messages.test.ts` (the `before` read), `app/tests/earlier-messages.test.tsx` (the merge and the button: shown when partial, click reads with `before`, turns in front, button gone at the end; this uses a small harness of the same pieces, not the whole `ChannelChat`).
 
 **Not run live.** The look of the button, the scroll position after loading and a real 300-turn thread were not seen. Evals: none (no model text changed).
+
+## 337. Masking on FreeDuet's side of Claude Code (D402)
+
+**D402. What.** The follow-up that section 335 proposed. Members' turns on Claude Code with the person's own plan are masked as D400 masks the other engines, but on FreeDuet's own side of the CLI, because the CLI talks to Anthropic itself. This is option (b) of section 335. Option (c), a loopback hop for the login engine, was rejected: it would pass the plan's own Authorization header through FreeDuet's code. No credential is read, copied or forwarded, and no login or config folder of the CLI is opened.
+
+**How the CLI is fed (the paths).** `segment.py` renders the system text and the prompt (`transcript.render`); `claude_cli.build_command` puts the system text on the command line (`--append-system-prompt`) or, past `MAX_INLINE_SYSTEM_BYTES`, in `system.txt` in the segment's private folder (`_system_args`); `claude_engine.py` `feed_stdin` writes the prompt to the CLI's stdin (as one stream-json line when pictures are sent, `claude_cli.picture_input`). The MCP bridge is a child process of the CLI (`bridge/mcp_server.py`) that asks the parent over a loopback line (`bridge/ipc.py`, `BridgeHost._handle`); the parent answers with the tool result. No history is written to a file or an argument other than these.
+
+**What is masked, and where.** One `Masker` (D400's, from `masking.py`: the same patterns, the same random tag per turn, the same switch) is made for each segment when the engine key is `claude-code` and masking is on (`cli_masking.for_claude_code`, read at the start of the segment).
+- The system text, the prompt and the picture note are masked before the engine is started (`segment.py`, in `run_segment`); the second turn of a guard is masked the same way.
+- Every result the bridge returns to the CLI is masked in `BridgeHost` (`bridge/ipc.py`): deployment tools, Iris's own tools and refusals. Results of tools that OpenBot runs come back in the next turn's transcript, masked there.
+- The server's small calls through the CLI (`claude_cli.run_text`: the report guard and the server's `_call_claude`) are masked, and their answer restored.
+
+**What is restored, and where (before anything acts on it).** `cli_masking.RestoringSink` wraps the sink: text deltas are restored (a piece that may start a placeholder is held until the next piece, so a placeholder cut in two is never shown half), and so are the arguments of a streamed `tool_use`, of a refused call, the result text and the failure text. `BridgeHost` restores the arguments of a call before it hands the call to the segment. So the AG-UI events the segment builds, the approval card the server builds from them, the D27 typed-recipient check, the full-access outcome and the reviewer model see the real values: approvals are no weaker. A placeholder this turn did not make is left as it is.
+
+**Fail closed, memory, logs.** A masking error before the start ends the turn with D400's sentence and the CLI is not started; a bridge result that cannot be masked is not sent (the CLI gets that sentence as an error result) and the turn is ended with it; a text call raises `TextCallFailed` with it. The map is in memory in the `Masker`, cleared in the `finally` of `run_segment` (end, error, cancel) and of `run_text`; it is never written. The new log lines carry the kind of error only.
+
+**Not covered, exactly.**
+- Anything the CLI could read by itself outside the bridge. The command is `LOCKDOWN_ARGS` (`claude_cli.py`): `--tools ""` (no built-in tool), `--strict-mcp-config` with the `freeduet` server only, `--allowedTools mcp__freeduet`, `--disable-slash-commands`, `--permission-mode dontAsk`. So the only data path in is the bridge, and it is masked. This rests on the CLI honouring those flags (checked against 2.1.311's `--help` by the earlier work, not tested again here).
+- Pictures: their bytes are sent as they are; text in a picture is not seen.
+- The tool list the bridge offers (names, descriptions), as in D400. The arguments of a call the model made earlier are masked, being part of the prompt.
+- The CLI's thinking: not restored, and not shown to the person.
+- A restored value is real again in what FreeDuet stores and shows; the CLI's own stderr is logged only as the CLI wrote it, so it holds placeholders at most.
+- Pattern limits of D400 (a key with an unknown prefix, a password in a sentence).
+- A placeholder the model changes (writes an address with a different case, spelling out the number) is not restored; a call made with a changed placeholder reaches the server with the placeholder, and the server's own checks see a value that is not an address.
+
+**Narrowed.** The bridge failure sentence is D400's (it speaks of "this request"), shown to the CLI as a tool error and to the person as the turn's error. Engines other than `claude-code` (a compatible entry that runs the CLI against its own hop) are left to D400's hop.
+
+**Tests.** `openbot/agent-freeduet/tests/test_masking_d402.py` (24 tests; 16 fail with the masking of this section switched off and pass with it): the prompt, the system text (inline and in the file) hold placeholders; a bridge result with a key and an address is masked; a call with a placeholder reaches the callback server and the AG-UI call events with the real address; a refused call is handed over with the real address; a placeholder of another turn is left; the stream is restored at every cut size, with multi-byte text; the switch off and a different engine mask nothing; the map is cleared on end, error and cancel; a masking error holds the turn back and the CLI does not start; a bridge result that cannot be masked is not sent; the logs hold no value; the server's text call. The whole agent-freeduet suite passed before these tests were added.
+
+**Not run live.** No real Claude Code turn was run. The server's approval check (TypeScript) was not run against these events: only that the events carry the real values was checked. Cases for the team evals: a member asked to mail an address that is in a file it read, with Claude Code first in the chain (the card must show the real address); a prompt that carries a key; a tool result with a card number; a reply that repeats a masked value; a member that writes a placeholder in its own words.

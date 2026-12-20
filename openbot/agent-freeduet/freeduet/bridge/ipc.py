@@ -64,8 +64,13 @@ def mcp_tools(offered: list[dict]) -> list[dict]:
 class BridgeHost:
     """The parent's end: a loopback server for one segment, closed with it."""
 
-    def __init__(self, tools: list[dict], on_call: Callable[[BridgeCall], Awaitable[None]]):
+    def __init__(self, tools: list[dict], on_call: Callable[[BridgeCall], Awaitable[None]], masker=None, on_mask_failure: Callable[[], None] | None = None):
+        """D402. `masker` (a `masking.Masker`, or None): the placeholders in a call's arguments are put back BEFORE `on_call` (so the
+        approval policy, the card and the tools see the real values), and the text of every reply is masked on its way to the CLI. A
+        reply that cannot be masked is never sent: the CLI gets one fixed error sentence and `on_mask_failure` is called."""
         self.tools = tools
+        self._masker = masker
+        self._on_mask_failure = on_mask_failure
         self.secret = secrets.token_urlsafe(32)
         self._on_call = on_call
         self._server: asyncio.Server | None = None
@@ -87,6 +92,17 @@ class BridgeHost:
             with suppress(asyncio.CancelledError, Exception):
                 await task
 
+    def _for_the_cli(self, text: str) -> str | None:
+        """The reply text as the CLI may read it: masked. None when it could not be masked (nothing real is sent)."""
+        if self._masker is None:
+            return text
+        try:
+            return self._masker.mask_text(text)
+        except Exception:  # noqa: BLE001 - fail closed: the value never reaches the CLI
+            if self._on_mask_failure is not None:
+                self._on_mask_failure()
+            return None
+
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         task = asyncio.current_task()
         self._handlers.add(task)
@@ -102,6 +118,8 @@ class BridgeHost:
                 answer = {"tools": self.tools}
             elif request.get("op") == "call" and isinstance(request.get("name"), str):
                 arguments = request.get("arguments")
+                if self._masker is not None and isinstance(arguments, dict):
+                    arguments = self._masker.restore_value(arguments)
                 call = BridgeCall(
                     name=request["name"],
                     arguments=arguments if isinstance(arguments, dict) else {},
@@ -109,7 +127,11 @@ class BridgeHost:
                 )
                 await self._on_call(call)
                 reply: ToolReply = await call.reply
-                answer = {"text": reply.text, "isError": reply.is_error}
+                answer = {"text": self._for_the_cli(reply.text), "isError": reply.is_error}
+                if answer["text"] is None:
+                    from .. import masking  # only the parent holds it; the bridge's own process never imports it
+
+                    answer = {"text": masking.HELD_BACK, "isError": True}
             else:
                 return
             writer.write(json.dumps(answer, ensure_ascii=False).encode("utf-8") + b"\n")

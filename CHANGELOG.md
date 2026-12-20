@@ -13,6 +13,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 ### Security
 
 - **Keys and personal data are hidden before a prompt leaves the computer (D400).** For a paid engine, a router, or an engine that takes a key and is on a public address, API keys and tokens, `password: x` forms, email addresses and Luhn-valid card numbers are replaced with placeholders on the loopback hop and in the server's small calls to an `openai-compatible` entry, and put back in the reply (tool-call arguments too); a request that cannot be masked is not sent. A Settings switch turns it off (on by default). It does not cover Claude Code signed in with your own plan, which talks to Anthropic directly, nor a free engine that takes no key. Not run live.
+- **Claude Code with your own plan is covered by the masking too (D402).** FreeDuet hides keys, passwords, emails and card numbers in the text and the tool results it hands to Claude Code (and in the server's small calls through it), and puts them back in what comes out (the reply and the arguments of tool calls) before the approval card or any tool sees it; pictures and the tool list are not covered. Not run live.
 
 ## [0.2.5] - 2026-12-20
 
