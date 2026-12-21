@@ -140,6 +140,10 @@ export function createLocalTtsRoutes(
   routes.post("/speak", async (context) => {
     if (!setting.on)
       return context.json({ error: "The voice is off.", code: "off" }, 503);
+    // As for /licence: a cross-origin HTML form cannot set this header, so another site cannot make
+    // this computer spend its processor on a reading (independent review of PR #976).
+    if (context.req.header("x-freeduet-tts") !== "1")
+      return context.json({ error: "Invalid request." }, 403);
     let body: unknown;
     try {
       body = await context.req.json();

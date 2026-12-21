@@ -2,6 +2,7 @@ import { isVoiceMessageId } from "@openbot/shared/voice-message";
 import { useEffect, useRef } from "react";
 import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { speakableChunks } from "./chunks";
+import { sofiaPlayer } from "./local-tts";
 import { voicePlayer } from "./player";
 import { useVoiceStatus } from "./use-voice-out";
 
@@ -52,6 +53,7 @@ export function useAutoRead(items: readonly Item[], busy: boolean) {
     const reply = replyToReadAloud(items, read.current);
     if (!reply) return;
     read.current.add(reply.id);
+    sofiaPlayer.stop(); // D410: never two voices at once
     void voicePlayer.play(
       reply.id,
       speakableChunks(reply.text, {

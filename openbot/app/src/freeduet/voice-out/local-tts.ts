@@ -182,7 +182,7 @@ export const sofiaPlayer = createVoicePlayer({
     const response = await fetch(`${BASE}/speak`, {
       method: "POST",
       credentials: "include",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-freeduet-tts": "1" },
       body: JSON.stringify({ member: TTS_MEMBER, text: chunk.text }),
       signal,
     });

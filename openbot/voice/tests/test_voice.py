@@ -179,6 +179,20 @@ def test_a_redirect_to_http_is_refused(tmp_path):
         ensure_model(tiny_registry({"config.json": b"{}"}), tmp_path, confirmed=True, opener=opener)
 
 
+def test_the_default_opener_refuses_a_redirect_to_http_before_following_it():
+    import urllib.error
+    from email.message import Message
+
+    from fetch import _HttpsOnlyRedirect
+
+    handler = _HttpsOnlyRedirect()
+    request = urllib.request.Request("https://huggingface.co/k2-fsa/OmniVoice/resolve/x/config.json")
+    with pytest.raises(urllib.error.HTTPError):
+        handler.redirect_request(request, io.BytesIO(b""), 302, "Found", Message(), "http://evil.invalid/x")
+    followed = handler.redirect_request(request, io.BytesIO(b""), 302, "Found", Message(), "https://cdn-lfs.hf.co/x")
+    assert followed is not None and followed.full_url == "https://cdn-lfs.hf.co/x"
+
+
 # ---- the service ----------------------------------------------------------------------------------------
 def make_service(tmp_path, engine=None, files=FILES):
     engine = engine or FakeEngine()

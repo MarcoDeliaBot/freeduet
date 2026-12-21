@@ -6,11 +6,18 @@ deleted, never loaded; a file already on disk is hashed again on every start.
 
 It never starts before the person has confirmed the licence: `ensure_model` takes `confirmed` and raises
 `LicenceNotConfirmed` before it opens any connection.
+
+Redirects: Hugging Face answers a file request with a redirect, and the large files come from its own
+download hosts, so a redirect to another host is followed. Every hop must be https (a redirect to plain
+http is refused before it is followed, `_HttpsOnlyRedirect`), and what arrives is trusted only through
+the pinned size and SHA-256.
 """
 from __future__ import annotations
 
 import hashlib
 import os
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -47,10 +54,18 @@ def _intact(path: Path, entry: PinnedFile) -> bool:
     return path.is_file() and path.stat().st_size == entry.bytes and _sha256_of(path) == entry.sha256
 
 
-def default_opener(url: str) -> _Response:
-    import urllib.request
+class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to an https address; any other hop is refused before it is requested."""
 
-    return urllib.request.urlopen(url, timeout=60)  # noqa: S310 - https only, checked by the caller
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not str(newurl).lower().startswith("https://"):
+            raise urllib.error.HTTPError(newurl, code, "redirect to an address that is not https refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def default_opener(url: str) -> _Response:
+    opener = urllib.request.build_opener(_HttpsOnlyRedirect)
+    return opener.open(url, timeout=60)  # noqa: S310 - https only: checked by the caller and on every redirect
 
 
 def ensure_model(

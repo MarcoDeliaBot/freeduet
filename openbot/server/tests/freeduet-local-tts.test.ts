@@ -108,7 +108,11 @@ function appFor(
 const speak = (app: Hono, body: unknown, person = "p1") =>
   app.request("/api/freeduet/local-tts/speak", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-test-person": person },
+    headers: {
+      "content-type": "application/json",
+      "x-test-person": person,
+      "x-freeduet-tts": "1",
+    },
     body: JSON.stringify(body),
   });
 
@@ -229,6 +233,18 @@ describe("local-tts routes", () => {
     ]) {
       expect((await speak(app, body)).status).toBe(400);
     }
+    expect(seen).toEqual([]);
+  });
+
+  test("speak: without the header the request is refused before the service", async () => {
+    const { fetcher, seen } = fakeService();
+    const app = appFor(true, undefined, fetcher);
+    const response = await app.request("/api/freeduet/local-tts/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-person": "p1" },
+      body: JSON.stringify({ member: "teacher", text: "Ciao" }),
+    });
+    expect(response.status).toBe(403);
     expect(seen).toEqual([]);
   });
 
