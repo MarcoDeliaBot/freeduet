@@ -6818,6 +6818,24 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 
 **Decisions left to the maintainer.** (1) The row says the video file is deleted; Cam's prompt says never to change an original. The skill deletes the file in the workspace, after the card, unless the person says to keep it. Option: delete only a working copy and keep the file; recommendation as built, because the row asks for it and the card shows the file. (2) A local transcriber: add `faster-whisper` or whisper.cpp to the computer image (a download of a model and a larger image, a change to the Dockerfile and a `full-ci` run), or leave the transcript to subtitles. Recommendation: leave it until a person asks, because a model download is a size and a licence question to be decided separately.
 
+## 342. Members learn from their own mistakes (D407)
+
+**Decided** by the maintainer on 21 December 2026 ("Iris e i membri imparano dai propri errori"); phase 1 built the same day. Design and "Built so far": `docs/design/learning-from-mistakes.md`.
+
+**What.** Every member has `note_mistake` (what went wrong, the person's correction, confidence; member, thread, run and time are set by the server; at most 3 per run). The first Iris run of each UTC day that is not a hop carries a review note of the unreviewed mistakes, fenced as data. Iris's `review_mistakes` tags them with a pattern; the server counts the distinct days per pattern and names those at 3 days or more; she then proposes a lesson with `propose_lesson`, pending until the person approves it (D16, unchanged). Mode in `learning.json`: off or propose (default); "apply alone" is not built and reads as propose.
+
+**Hook.** The review note rides in `run_notes` in `segment.py` (agent-freeduet), next to the other run notes, for Iris's own non-light, non-hop turns. The server needed no change. The D405 look-back lives in the server's task path; it was not reused, since the day marker is simpler here and needs no model call. The tool is served through `iris_tools.py`, which now also serves `note_mistake` to every member.
+
+**Sources of ideas** (own text and code, nothing copied; the coordinator adds the credit line to NOTICE.md): lobehub/lobehub (learning intent, at most 3 per task, nightly review), rebelytics/one-skill-to-rule-them-all (CC BY 4.0, one note per observation, a structural barrier on the second violation), yetone/magpie (MIT, "seen N days", promoted after 3 days).
+
+**Limits.** UTC days. A day is used up even when nothing waits. 200 rows per member, so counts look back over what is kept. A model writes the notes: a member can note something that was not a mistake, and Iris groups by her own words; that is why nothing becomes a rule without the person's "approve". Prompts and tool texts not yet run live.
+
+**Left to the maintainer.**
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| Names every pattern at 3 days again at each review | A. every pattern at 3 days or more (built); B. only once, until its lesson is decided | B for a later change | A may ask for the same lesson each day; `propose_lesson` already returns the existing one, so it costs only words |
+
 ## 343. A routine can act without asking, when the person sets it (D408)
 
 **Decision (the maintainer, 21 December 2026, 15:10, switch 1 of his list).** His rule: the person decides; the machine advises and does not forbid. Every block FreeDuet created gets a setting that lifts it, off by default, with a clear warning and an audit line when it is used. D35 case 1 (a write by a run nobody watches always asks) can now be lifted for ONE routine, or one trigger's run, by the person, for the tools they pick.

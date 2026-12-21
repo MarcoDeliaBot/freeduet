@@ -358,11 +358,13 @@
      "make_page",
      "message_bot",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "c6d963a074fece363a388c0c43060e08013ce86deaa12ed37556bfc2f9358cb3"
+    "sha256": "170b67209c8b6edbee552ac0735053646121465926dc11a8bc3515683939ac0f"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -439,11 +441,13 @@
      "make_page",
      "message_bot",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "c6d963a074fece363a388c0c43060e08013ce86deaa12ed37556bfc2f9358cb3"
+    "sha256": "170b67209c8b6edbee552ac0735053646121465926dc11a8bc3515683939ac0f"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

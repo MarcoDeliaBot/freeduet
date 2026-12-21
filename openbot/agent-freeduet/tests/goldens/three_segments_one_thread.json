@@ -397,8 +397,10 @@
     "no_proxy"
    ],
    "tools": {
-    "names": [],
-    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    "names": [
+     "note_mistake"
+    ],
+    "sha256": "abda8f70ddfab2f674e72944d01b741568b27e6e09e17e683969448578f98360"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -460,9 +462,10 @@
    ],
    "tools": {
     "names": [
-     "make_page"
+     "make_page",
+     "note_mistake"
     ],
-    "sha256": "7bc8461d4e017eea2b71322f29b5885585df7cb3f642c9a05364042ba0dc9eba"
+    "sha256": "9579aee86617912b86bd12f8fbd722b672bd4c638de25f97ac57121fcd21f019"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -531,8 +534,10 @@
     "no_proxy"
    ],
    "tools": {
-    "names": [],
-    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    "names": [
+     "note_mistake"
+    ],
+    "sha256": "abda8f70ddfab2f674e72944d01b741568b27e6e09e17e683969448578f98360"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

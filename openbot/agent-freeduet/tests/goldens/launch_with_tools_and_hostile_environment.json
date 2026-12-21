@@ -225,11 +225,13 @@
     "names": [
      "make_page",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "cb4f5c18fa0fec8ba9f250081c391ebc4d88dc46c0468f81fff1d7171f8d28a7"
+    "sha256": "58ab648e877570ce95dbf1e6cb4efe011a64d37e19cd7273c3081e4768110c08"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
