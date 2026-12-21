@@ -59,7 +59,7 @@ export function RoutineAutonomyControl({
   const { t } = useAppLanguage();
   const queryClient = useQueryClient();
   const state = useQuery(listOptions(t("routineAutonomy.err.load")));
-  const entry = state.data?.entries[`${kind}:${id}`];
+  const entry = state.data?.entries?.[`${kind}:${id}`];
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [limit, setLimit] = useState(String(DEFAULT_LIMIT));
