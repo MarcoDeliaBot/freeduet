@@ -21,7 +21,9 @@ the Engines route of the server writes it, for the administrator at the computer
 THE LAST WEEKLY READING. The stream's latest report can lack the weekly window (a turn that reports only the five-hour window), so the
 weekly figure is kept apart: :func:`note` keeps the last one that had a share and a reset time (two numbers, nothing else), in memory and in
 ``plan-cap-week.json`` next to the setting (written in one step), and :func:`hold_of` uses it until its reset passes. After a restart the file
-is read, so the cap holds without waiting for a turn; a file whose reset is past holds nothing.
+is read, so the cap holds without waiting for a turn; a file whose reset is past holds nothing, and a week's end more than eight days
+ahead, or a value that is not a finite number, is not believed. The file is written on every turn that reports the week, whether or not a
+cap is set; it holds the share and the week's end only.
 
 WHAT IS NOT KNOWN. A reading with no reset time is not used (nothing is built on a guess), and a login that has never reported a weekly
 figure is never held. The cap covers a member's turn through the router; small calls that start the CLI directly (light assistants, the
@@ -31,6 +33,7 @@ server's calls, the report guard) are not held.
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -43,6 +46,9 @@ WEEK_FILE = "plan-cap-week.json"
 #: The logins that report the plan's use in their own stream. Only these can carry a cap.
 CAPPABLE = ("claude-code",)
 WEEK = "seven_day"
+#: A weekly window ends at most seven days after it is read; a week's end further ahead than this is not believed (a damaged or
+#: altered file must never hold a login for longer than a week).
+MAX_AHEAD_SECONDS = 8 * 86400
 LOWEST, HIGHEST = 1, 99  # a share of the plan, in whole percent
 
 
@@ -91,8 +97,21 @@ def _saved_week(key: str) -> tuple[float, float] | None:
         used, resets = entry["used"], entry["resets_at"]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
-    ok = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (used, resets))
-    return (float(used), float(resets)) if ok and 0 <= used <= 1 and resets > 0 else None
+    return (float(used), float(resets)) if _plausible(used, resets) else None
+
+
+def _plausible(used: object, resets: object) -> bool:
+    """A share from 0 to 1 and a finite week's end after 1970 (how far ahead it may be is checked against the moment of use)."""
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (used, resets)):
+        return False
+    if not (math.isfinite(used) and math.isfinite(resets)):
+        return False
+    return 0 <= used <= 1 and resets > 0
+
+
+def _believed(resets: float, moment: datetime) -> bool:
+    """The week has not ended and ends at most eight days after ``moment``."""
+    return moment.timestamp() < resets <= moment.timestamp() + MAX_AHEAD_SECONDS
 
 
 def note(key: str, reading: dict | None) -> None:
@@ -103,7 +122,9 @@ def note(key: str, reading: dict | None) -> None:
         if found is None or key not in CAPPABLE:
             return
         used, resets, _ = found
-        _week[key] = (used, resets)
+        if not _plausible(used, resets):
+            return
+        _week[key] = (float(used), float(resets))
         path = week_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -172,8 +193,10 @@ def hold_of(key: str, now: datetime | None = None) -> PlanHold | None:
             return None
         used, resets = found
         moment = (now or datetime.now(UTC)).astimezone(UTC)
+        if not _believed(resets, moment):
+            return None
         until = datetime.fromtimestamp(resets, UTC)
-        if until <= moment or used * 100 < percent:
+        if used * 100 < percent:
             return None
         return PlanHold(percent, used, until)
     except Exception:  # noqa: BLE001 - a broken reading must never stop a turn, and never hold one
@@ -187,7 +210,10 @@ def view(key: str = "claude-code", now: datetime | None = None, in_force: bool =
     moment = (now or datetime.now(UTC)).astimezone(UTC)
     out: dict = {"engine": key, "percent": cap_of(key), "used": None, "resets_at": None, "seen_at": None, "held": False, "in_force": bool(in_force)}
     found = last_week(key)
-    if found is not None and found[1] > moment.timestamp():
-        out["used"], out["resets_at"] = found[0], datetime.fromtimestamp(found[1], UTC).isoformat()
+    if found is not None and _believed(found[1], moment):
+        try:
+            out["used"], out["resets_at"] = found[0], datetime.fromtimestamp(found[1], UTC).isoformat()
+        except (OverflowError, OSError, ValueError):
+            pass
     out["held"] = in_force and hold_of(key, moment) is not None
     return out

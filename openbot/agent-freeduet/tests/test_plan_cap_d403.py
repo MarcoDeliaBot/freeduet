@@ -172,10 +172,12 @@ def test_the_setting_is_read_written_and_refused_out_of_range(client):
 
 
 def test_the_view_shows_use_and_reset_and_nothing_else(client):
-    read(0.42)
+    soon = datetime.now(UTC).timestamp() + 3 * 86400  # the view reads the real clock: a week's end three days away
+    read(0.42, resets=soon)
     plan_cap.set_cap("claude-code", 40)
     body = client.get("/engines/plan-cap", headers=AUTH).json()
-    assert body["used"] == 0.42 and body["held"] is True and body["resets_at"].startswith("2100-01-01")
+    shown = datetime.fromtimestamp(soon, UTC).date().isoformat()
+    assert body["used"] == 0.42 and body["held"] is True and body["resets_at"].startswith(shown)
     assert set(body) == {"engine", "percent", "used", "resets_at", "seen_at", "held", "in_force"}
 
 
@@ -233,3 +235,17 @@ def test_the_view_says_when_the_cap_is_not_in_force(client):
     app.state.engine_router = None
     body = client.get("/engines/plan-cap", headers=AUTH).json()
     assert body["in_force"] is False and body["held"] is False
+
+
+@pytest.mark.parametrize("resets", [253402300799, 1e30, "Infinity"])
+def test_a_week_end_too_far_ahead_or_not_finite_holds_nothing_and_the_view_still_answers(tmp_path, monkeypatch, resets):
+    monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
+    plan_cap.set_cap("claude-code", 50)
+    value = resets if isinstance(resets, str) else repr(float(resets))
+    (tmp_path / plan_cap.WEEK_FILE).write_text('{"claude-code": {"used": 0.9, "resets_at": ' + value + "}}")
+    now = datetime(2099, 12, 31, 19, 0, tzinfo=UTC)
+    assert plan_cap.hold_of("claude-code", now) is None  # a damaged file never holds a login for longer than a week
+    shown = plan_cap.view(now=now)
+    assert shown["held"] is False and shown["used"] is None and shown["resets_at"] is None
+    read(0.9, resets=now.timestamp() + 9 * 86400)  # nine days ahead, from the stream itself: not believed either
+    assert plan_cap.hold_of("claude-code", now) is None
