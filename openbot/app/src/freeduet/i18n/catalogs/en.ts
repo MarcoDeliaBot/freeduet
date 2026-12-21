@@ -4032,6 +4032,10 @@ export const EN = {
   "notebook.confirmAll": "Yes, delete all",
   "notebook.cancel": "Cancel",
   "notebook.deleteError": "Couldn't delete the notes.",
+  "notebook.dropped": "Ideas dropped: {text}",
+  "notebook.reviewsTitle": "Weekly look-backs",
+  "notebook.reviewsLead":
+    "Once a week {name} looks back at the ideas it dropped. You can read them and delete them.",
   // d267-end
   // D274-settings-start
   "about.title": "About",

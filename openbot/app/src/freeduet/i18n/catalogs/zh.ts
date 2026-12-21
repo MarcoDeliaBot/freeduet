@@ -3797,6 +3797,9 @@ export const zh: Catalog<typeof EN> = {
   "notebook.confirmAll": "是的，全部删除",
   "notebook.cancel": "取消",
   "notebook.deleteError": "无法删除笔记。",
+  "notebook.dropped": "放弃的想法：{text}",
+  "notebook.reviewsTitle": "每周回顾",
+  "notebook.reviewsLead": "{name} 每周回顾一次放弃的想法。你可以查看并删除。",
   // d267-end
   // D274-settings-start
   "about.title": "关于",

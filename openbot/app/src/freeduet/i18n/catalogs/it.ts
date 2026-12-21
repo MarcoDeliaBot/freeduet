@@ -4208,6 +4208,10 @@ export const it: Catalog<typeof EN> = {
   "notebook.confirmAll": "Sì, cancella tutte",
   "notebook.cancel": "Annulla",
   "notebook.deleteError": "Non riesco a cancellare le note.",
+  "notebook.dropped": "Idee scartate: {text}",
+  "notebook.reviewsTitle": "Riesami settimanali",
+  "notebook.reviewsLead":
+    "Una volta a settimana {name} riesamina le idee che ha scartato. Puoi leggerli e cancellarli.",
   // d267-end
   // D274-settings-start
   "about.title": "Informazioni",

@@ -4196,6 +4196,10 @@ export const ja: Catalog<typeof EN> = {
   "notebook.confirmAll": "はい、すべて削除します",
   "notebook.cancel": "キャンセル",
   "notebook.deleteError": "メモを削除できませんでした。",
+  "notebook.dropped": "見送ったアイデア: {text}",
+  "notebook.reviewsTitle": "週ごとの振り返り",
+  "notebook.reviewsLead":
+    "{name} は週に一度、見送ったアイデアを振り返ります。読むことも削除することもできます。",
   // d267-end
   // D274-settings-start
   "about.title": "概要",

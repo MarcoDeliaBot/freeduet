@@ -4102,6 +4102,10 @@ export const tr: Catalog<typeof EN> = {
   "notebook.confirmAll": "Evet, hepsini sil",
   "notebook.cancel": "İptal",
   "notebook.deleteError": "Notlar silinemedi.",
+  "notebook.dropped": "Elenen fikirler: {text}",
+  "notebook.reviewsTitle": "Haftalık değerlendirmeler",
+  "notebook.reviewsLead":
+    "{name} haftada bir elediği fikirlere geri döner. Bunları okuyabilir ve silebilirsin.",
   // d267-end
   // D274-settings-start
   "about.title": "Hakkında",
