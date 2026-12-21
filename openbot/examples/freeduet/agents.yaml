@@ -267,6 +267,8 @@ agents:
       - check-delivery
       - long-goal
       - get-to-know-you
+      - thinking-out-loud
+      - antialgorithm-when-stuck
 
   - id: creator
     name: Leo
@@ -1520,6 +1522,8 @@ agents:
       - social-listening-brief
       - antialgorithm
       - reel-split
+      - reel-study
+      - hook-and-title-check
 
   - id: video
     name: Cam
@@ -1639,6 +1643,9 @@ agents:
       - film-in-code
       - motion-video
       - reel-split
+      - reel-study
+      - hook-and-title-check
+      - antialgorithm-when-stuck
 
   - id: trainer
     name: Rex
@@ -2041,6 +2048,9 @@ agents:
       - phaser-core
       - phaser-arcade-physics
       - game-feel
+      - web-game-playtest
+      - game-loop
+      - antialgorithm-when-stuck
   - id: designer
     name: Lumi
     title: Graphic designer
