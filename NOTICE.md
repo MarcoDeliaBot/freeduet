@@ -273,6 +273,18 @@ FreeDuet can read a member's reply aloud through any speech server in the OpenAI
 | [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) (image `ghcr.io/remsky/kokoro-fastapi-cpu`) | Apache-2.0 | No. Referenced in `docs/VOICE.md`; the person runs the image. |
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), the voice model | Apache-2.0 | No. The image downloads it. |
 
+## Sofia's local voice (D410)
+
+FreeDuet can read Sofia's replies aloud with OmniVoice on the person's own computer (`openbot/voice/`, `docs/design/voice.md` S5). The service pins the OmniVoice library as a dependency (`openbot/voice/requirements.txt`). **FreeDuet ships no model weights.** The person downloads them from Hugging Face, after the app has shown the notice below and the person has confirmed.
+
+| Component | License | Shipped by FreeDuet? |
+|---|---|---|
+| [OmniVoice](https://github.com/k2-fsa/OmniVoice) (`omnivoice` 0.2.1, the code) | Apache-2.0 | Installed as a dependency into the `voice` image (with torch and torchaudio 2.8.0, CPU builds, under their own licenses) |
+| [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), the model weights (`model.safetensors`) | CC-BY-NC: non-commercial use only, because of the data they were trained on (the model card's words) | No. The person downloads it at a pinned revision; every file is checked against a pinned SHA-256 |
+| `audio_tokenizer/` in that repository, a copy of [bosonai/higgs-audio-v2-tokenizer](https://huggingface.co/bosonai/higgs-audio-v2-tokenizer) | Boson Higgs Audio 2 Community License Agreement (its own terms; its LICENSE file is downloaded and kept beside the weights). The file's header says it is based on the Meta Llama 3 Community License. Its terms are not summarised here: read the file | No. Same download, same checks |
+
+The notice the person confirms before the download (in English and Italian) is in `openbot/voice/models.json` and names both licenses. The non-commercial weights make this voice a personal, optional download: a person or company who uses FreeDuet commercially has to check the licenses, or keep the browser voice.
+
 ## Loop guard (D392)
 
 Paperclip (github.com/paperclipai/paperclip), MIT, Copyright (c) 2025 Paperclip AI — loop guard logic adapted from server/src/services/native-runtime/repeated-tool-failure-guard.ts

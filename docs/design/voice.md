@@ -1,6 +1,6 @@
 # Voice plan: read aloud and a call
 
-Plan, with slice S1 built (section 8). Written 2026-11-14 for the roadmap row "Voice" ([ROADMAP.md](../ROADMAP.md), Later). Read on origin/main at commit 452e060.
+Plan, with slice S1 built (section 8) and slice S5 built for Sofia with OmniVoice (section 12). Written 2026-11-14 for the roadmap row "Voice" ([ROADMAP.md](../ROADMAP.md), Later). Read on origin/main at commit 452e060.
 
 Tags: **[code: path:line]** read in this repository on origin/main. **[doc: URL]** stated by a public page, read 2026-11-14. **[assumed]** my inference, or not checked. Nothing tagged [assumed] may be built on as fact.
 
@@ -71,7 +71,7 @@ Browser facts behind V1:
 
 ### 3.2 What comes after
 
-- **V2: local neural voice on the server (CPU).** Opt-in like dictation (`FREEDUET_TTS=local`). A closed voice list pinned by SHA-256, as in `whisper-models.ts`. Audio returned to the browser and kept in memory only. Runtime candidate: sherpa-onnx, Apache-2.0 per an aggregator page ([doc: https://awesome.ecosyste.ms/projects/github.com%2Fk2-fsa%2Fsherpa-onnx]); the repository itself was not opened. Needs D2, D5 and a benchmark on the maintainer's computer. Size L.
+- **V2: local neural voice on the server (CPU).** Built for Sofia only, with OmniVoice (section 12, D410). Opt-in like dictation (`FREEDUET_TTS=local`). A closed voice list pinned by SHA-256, as in `whisper-models.ts`. Audio returned to the browser and kept in memory only. Runtime candidate: sherpa-onnx, Apache-2.0 per an aggregator page ([doc: https://awesome.ecosyste.ms/projects/github.com%2Fk2-fsa%2Fsherpa-onnx]); the repository itself was not opened. Needs D2, D5 and a benchmark on the maintainer's computer. Size L.
 - **V3: cloud voice with the person's own key.** Off by default. The `VOICE_*` path stays as it is. Needs D1 and D6. Size M.
 - **V4: real-time duplex on this computer.** Not recommended now. Speech-to-text is batch (one file after Stop). Voice detection runs inside the whisper server ([code: openbot/whisper/entrypoint.sh:54]), not on a live stream. The default model needs about 10 s per request. The cloud call already has barge-in.
 
@@ -139,10 +139,10 @@ A real person's voice needs that person's consent. XTTS-v2 clones from a short c
 | # | Decision | Options | Recommendation | Reason |
 |---|---|---|---|---|
 | D1 | Keep call transcripts? Today they are saved at call end and kept in the browser until saved | (a) keep as is; (b) opt-in, off by default; (c) delete after N days | (b) | Nothing is kept unless the person asks (section 5) |
-| D2 | Engine for the first read-aloud | (a) browser voices, local only; (b) local neural voice on the server (Piper or Kokoro); (c) cloud voice with own key | (a) now; (b) after a benchmark and the licence check | (a) costs nothing, needs no install, writes no file |
+| D2 | Engine for the first read-aloud | (a) browser voices, local only; (b) local neural voice on the server (Piper or Kokoro); (c) cloud voice with own key | (a) now; (b) after a benchmark and the licence check | (a) costs nothing, needs no install, writes no file | **Decided 21 December 2026, 18:26 (D410): (b) for Sofia only, with OmniVoice and a fixed voice model (section 12).**
 | D3 | Can a spoken answer ever approve an action? | (a) never by voice; (b) spoken yes for low-risk items; (c) spoken phrase bound to the card on screen | (a) for every version in this plan. Decided 14 November 2026: (a). An approval is always a press on the card; voice can read the card out, never approve it. | A spoken yes is not the person's written approval; (c) can be designed later |
 | D4 | Which local speech-to-text model for calls | (a) default `large-v3-turbo-q5_0`: WER 2.8%, median 9.78 s; (b) `small`: WER 7.9%, 1.83 s; (c) measure both on call-like clips first | (c), then choose | 9.78 s per request is slow for a conversation; `small` makes more errors. The figures come from read speech |
-| D5 | Licences of voices and tools | (a) only MIT or Apache-2.0 code and voices with clear licences; (b) a GPL component as a separate program the person installs; (c) CC BY voices with attribution | (a) and (c); no GPL component in the image | A copyleft component in an MIT product needs a licence review [assumed] |
+| D5 | Licences of voices and tools | (a) only MIT or Apache-2.0 code and voices with clear licences; (b) a GPL component as a separate program the person installs; (c) CC BY voices with attribution | (a) and (c); no GPL component in the image | A copyleft component in an MIT product needs a licence review [assumed] | **Changed by the maintainer's decision of 21 December 2026 (D410): OmniVoice's code is Apache-2.0, but its weights are CC-BY-NC (non-commercial) and its `audio_tokenizer/` folder is a copy of `bosonai/higgs-audio-v2-tokenizer` under the Boson Higgs Audio 2 Community License Agreement (its own terms; its LICENSE file was not summarised here). They are allowed only as an opt-in download that FreeDuet never ships, shown in a notice that names both licences, with the person's confirmation before any file is fetched. Both are in `NOTICE.md`.**
 | D6 | Status of the existing cloud call in the roadmap and docs | (a) describe the two cloud engines, off by default; (b) hide until the design is chosen; (c) remove one engine | (a) | The code works behind `VOICE_*`; the roadmap says "not chosen yet" |
 
 ## 7. What was not verified
@@ -259,3 +259,22 @@ Not verified: no real microphone, no real voice call, no real browser, no provid
 | D13 | The old advice "keep the cloud voice off for anyone who sends email" can go. | (a) drop it; (b) keep | (a) | The hole it covered is closed. Not tested with a real call |
 
 Not decided here and not changed: the cloud voice route and its default, the call transcripts (D1 in section 6), and the speech-to-text model (D4).
+
+## 12. Built so far: S5 for Sofia, with OmniVoice (D410)
+
+Decided by the maintainer on 21 December 2026, 18:26 ("Sì, Sofia con il modello fisso"). Section 3.2 V2, with OmniVoice as the engine instead of sherpa-onnx, and one voice: `sofia-it`.
+
+What it does:
+
+- `openbot/voice/` is a service behind the compose profile `voice`, off unless `FREEDUET_TTS=local` (`start.sh` names it then, `stop.sh` stops it). CPU only. Port 4250 on 127.0.0.1 only, read-only root, `cap_drop: ALL`, `/data` volume.
+- It starts with nothing downloaded. Its status is `licence` until the person has read the notice in Settings (English or Italian, both licences named, links, the size, 3.3 GB) and confirmed. Then it fetches nine files from `k2-fsa/OmniVoice` at a pinned revision, checks every size and SHA-256 against `openbot/voice/models.json` (a closed list; a wrong or placeholder value refuses), loads the model and makes the fixed voice model.
+- The fixed model: `/data/voices/sofia-it.wav` and `.txt`, made once from "female, middle-aged, moderate pitch", seed 1234, 32 steps, speed 0.95, saying "Ciao! Oggi impariamo insieme i verbi al passato prossimo.". From then on every text is read with that sample as the voice-clone prompt. A real person's voice is never used or accepted (section 3.7): the reference is only ever this generated sample.
+- The API server's route `/api/freeduet/local-tts` (session required): status, the licence confirmation, and `POST /speak` with `{member, text}`. Only `teacher` has a voice. 600 characters at most, 503 when off or not ready, audio in memory, `Cache-Control: private, no-store`.
+- The app: Sofia's replies use the server voice when the server says it is ready, split into sentences (the first one is made first, the next while it plays); otherwise the browser voice of S1. Other members keep the browser voice. Nothing is spoken with the read-aloud switch off.
+
+Rules of section 5 that hold: no audio leaves the machine (the service is on loopback, the model is local); audio stays in memory (the only files are the checked model and the fixed voice model); nothing is recorded; a voice never approves anything; the weights are not in the repository or the image; `NOTICE.md` names the code and both licences of the download.
+
+Files: new `openbot/voice/` (Dockerfile, `models.json`, `registry.py`, `fetch.py`, `licence.py`, `engine.py`, `service.py`, `server.py`, `tests/`), `server/src/freeduet/tts.ts`, `tts-routes.ts`, `app/src/freeduet/voice-out/local-tts.ts`; changed: see `docs/UPSTREAM_TOUCHES.md`.
+
+Tests: see `docs/M1_PLAN.md` section 345. Not verified: the real model, the download, the sound, the speed (about 3 s of work per second of speech at 32 steps in the trial) and the Docker image build, none of which ran in the pull request's sandbox; they are checked on the maintainer's computer after the merge. The D321 "Listen" control and auto-read are unchanged and may play at the same time as this one.
+
