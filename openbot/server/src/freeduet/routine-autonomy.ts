@@ -159,7 +159,9 @@ export function createRoutineAutonomy(deps: {
       id: string;
       toolRef: string;
       runId: string;
-    }): Promise<{ limit: number; used: number; release: () => void } | undefined> {
+    }): Promise<
+      { limit: number; used: number; release: () => void } | undefined
+    > {
       if (!input.runId) return undefined;
       const entry = (await list(input.actorId))[keyOf(input.kind, input.id)];
       if (!entry || !entry.tools.includes(input.toolRef)) return undefined;
@@ -215,7 +217,9 @@ export function createRoutineAutonomy(deps: {
         if (
           tools.length === 0 ||
           tools.length > MAX_TOOLS ||
-          tools.some((tool) => !tool || tool.length > MAX_ID || /[*?]/.test(tool))
+          tools.some(
+            (tool) => !tool || tool.length > MAX_ID || /[*?]/.test(tool),
+          )
         )
           throw new ApprovalRefusedError(
             "Pick at least one tool, and no more than 50. A tool is named in full, with no wildcard.",

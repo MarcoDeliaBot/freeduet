@@ -40,6 +40,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { englishT, type T, useT } from "@/freeduet/i18n/provider";
+import { RoutineAutonomyControl } from "@/freeduet/routine-autonomy-control";
 import { markdownComponents } from "@/lib/markdown";
 import {
   type ResponsibilityRecord,
@@ -389,6 +390,15 @@ export function ResponsibilityDialog({
             </div>
           ) : null}
 
+          {/* D408: the person's own switch, off by default (docs/design/routine-autonomy.md). */}
+          <div className="mt-4">
+            <RoutineAutonomyControl
+              botId={goal.agentId}
+              id={goal.id}
+              kind="responsibility"
+              name={goal.title}
+            />
+          </div>
           <Triggers goal={goal} />
           <Runs
             channelId={goal.channelId}

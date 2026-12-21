@@ -4984,5 +4984,24 @@ export const pt: Catalog<typeof EN> = {
   "setup.label.credentials": "Credentials",
   "setup.label.gmailTools": "{product}'s Gmail and Calendar tools",
   // D387-setup-end
+  // D408-routine-autonomy
+  "routineAutonomy.label": "",
+  "routineAutonomy.help": "",
+  "routineAutonomy.aria": "",
+  "routineAutonomy.summary": "",
+  "routineAutonomy.edit": "",
+  "routineAutonomy.dialog.title": "",
+  "routineAutonomy.warning.aria": "",
+  "routineAutonomy.warning": "",
+  "routineAutonomy.tools.legend": "",
+  "routineAutonomy.tools.loading": "",
+  "routineAutonomy.tools.empty": "",
+  "routineAutonomy.limit.label": "",
+  "routineAutonomy.limit.help": "",
+  "routineAutonomy.understood": "",
+  "routineAutonomy.save": "",
+  "routineAutonomy.err.load": "",
+  "routineAutonomy.err.save": "",
+  // D408-routine-autonomy-end
   // D286-engines-end
 };

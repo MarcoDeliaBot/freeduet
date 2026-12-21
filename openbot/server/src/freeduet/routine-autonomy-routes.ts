@@ -82,7 +82,8 @@ export function createRoutineAutonomyRoutes(
       current === undefined ||
       [...chosen].some((tool) => !current.tools.includes(tool)) ||
       (input.limit ?? 10) > current.limit;
-    if (raises && input.confirm !== true) throw new ApprovalRefusedError(CONFIRM);
+    if (raises && input.confirm !== true)
+      throw new ApprovalRefusedError(CONFIRM);
     return context.json({
       entries: shown(
         await autonomy.set(actorId, kind, id, {

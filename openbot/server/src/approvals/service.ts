@@ -12,8 +12,8 @@ import {
   startedUnattended,
 } from "../freeduet/always-ask";
 import type { FullAccess } from "../freeduet/full-access";
-import type { RoutineAutonomy } from "../freeduet/routine-autonomy";
 import type { PersonLanguage } from "../freeduet/person-language";
+import type { RoutineAutonomy } from "../freeduet/routine-autonomy";
 import {
   type ConversationMessage,
   typedRequestInHandedRequest,

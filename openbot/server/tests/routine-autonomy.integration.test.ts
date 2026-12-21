@@ -58,7 +58,9 @@ const autonomy = createRoutineAutonomy({
   audit,
   owns: async (_user, _kind, id) => mine.has(id),
   toolsOf: async (_user, botId) =>
-    botId === BOT ? [{ ref: CRM, name: "update_contact", description: "x" }] : [],
+    botId === BOT
+      ? [{ ref: CRM, name: "update_contact", description: "x" }]
+      : [],
 });
 const service = createApprovalService(store, undefined, undefined, {
   routineAutonomy: autonomy,
@@ -109,7 +111,9 @@ afterAll(async () => {
       ),
     ),
   );
-  await database.delete(approvalTeamRules).where(inArray(approvalTeamRules.id, teamRuleIds));
+  await database
+    .delete(approvalTeamRules)
+    .where(inArray(approvalTeamRules.id, teamRuleIds));
   await database.delete(users).where(inArray(users.id, people));
   await database.$client.close();
 });
@@ -167,7 +171,13 @@ async function outcomeOf(c: ApprovalCandidate): Promise<string> {
 
 const ALWAYS = "ask/always_ask";
 const THROUGH = "went through";
-const on = (id = R1, tools = [CRM], limit?: number, kind: "routine" | "responsibility" = "routine", user = owner) =>
+const on = (
+  id = R1,
+  tools = [CRM],
+  limit?: number,
+  kind: "routine" | "responsibility" = "routine",
+  user = owner,
+) =>
   autonomy.set(user, kind, id, {
     enabled: true,
     tools,
@@ -176,7 +186,9 @@ const on = (id = R1, tools = [CRM], limit?: number, kind: "routine" | "responsib
 
 describe("the setting off changes nothing", () => {
   test("a routine's and a trigger's write asks, as D35 says", async () => {
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(ALWAYS);
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      ALWAYS,
+    );
     expect(await outcomeOf(candidate({}, { initiator: TRIGGER }))).toBe(ALWAYS);
   });
 });
@@ -207,7 +219,9 @@ describe("the setting on", () => {
 
   test("an event trigger can be switched the same way", async () => {
     await on(T1, [CRM], undefined, "responsibility");
-    expect(await outcomeOf(candidate({}, { initiator: TRIGGER }))).toBe(THROUGH);
+    expect(await outcomeOf(candidate({}, { initiator: TRIGGER }))).toBe(
+      THROUGH,
+    );
   });
 
   test("a tool that is not on the list asks", async () => {
@@ -227,9 +241,15 @@ describe("the setting on", () => {
     await on(); // default limit 10
     const runId = randomUUID();
     for (let n = 0; n < 10; n += 1)
-      expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId }))).toBe(THROUGH);
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId }))).toBe(ALWAYS);
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(THROUGH);
+      expect(
+        await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId })),
+      ).toBe(THROUGH);
+    expect(
+      await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId })),
+    ).toBe(ALWAYS);
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      THROUGH,
+    );
   });
 
   test("calls made at once cannot both take the last place", async () => {
@@ -248,12 +268,18 @@ describe("the setting on", () => {
     await on(R1, [CRM], 2);
     const runId = randomUUID();
     for (let n = 0; n < 2; n += 1)
-      expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId }))).toBe(THROUGH);
+      expect(
+        await outcomeOf(candidate({}, { initiator: ROUTINE(R1), runId })),
+      ).toBe(THROUGH);
     // A second service and autonomy object, as after a restart: no reservation in memory.
     const fresh = createRoutineAutonomy({ database, owns: async () => true });
-    const again = createApprovalService(store, undefined, undefined, { routineAutonomy: fresh });
+    const again = createApprovalService(store, undefined, undefined, {
+      routineAutonomy: fresh,
+    });
     const write = candidate({}, { initiator: ROUTINE(R1), runId });
-    await expect(again.gate(write)).rejects.toBeInstanceOf(HeadlessToolSuspension);
+    await expect(again.gate(write)).rejects.toBeInstanceOf(
+      HeadlessToolSuspension,
+    );
   });
 
   test("a payment or a purchase still goes to the person", async () => {
@@ -270,7 +296,9 @@ describe("the setting on", () => {
     const reset = "mcp/crm/reset_password";
     await on(R1, [reset]);
     expect(
-      await outcomeOf(candidate({ toolRef: reset }, { initiator: ROUTINE(R1) })),
+      await outcomeOf(
+        candidate({ toolRef: reset }, { initiator: ROUTINE(R1) }),
+      ),
     ).toBe("hand_off/safety");
   });
 
@@ -279,9 +307,12 @@ describe("the setting on", () => {
     await on(R1, [remove]);
     expect(
       await outcomeOf(
-        candidate({ toolRef: remove, destructive: true } as Partial<ApprovalCandidate>, {
-          initiator: ROUTINE(R1),
-        }),
+        candidate(
+          { toolRef: remove, destructive: true } as Partial<ApprovalCandidate>,
+          {
+            initiator: ROUTINE(R1),
+          },
+        ),
       ),
     ).toBe(ALWAYS);
   });
@@ -310,7 +341,9 @@ describe("the setting on", () => {
     const program = "programs/open";
     await on(R1, [program]);
     expect(
-      await outcomeOf(candidate({ toolRef: program }, { initiator: ROUTINE(R1) })),
+      await outcomeOf(
+        candidate({ toolRef: program }, { initiator: ROUTINE(R1) }),
+      ),
     ).toBe(ALWAYS);
   });
 
@@ -319,12 +352,16 @@ describe("the setting on", () => {
     expect(
       await outcomeOf(candidate({}, { initiator: { kind: "remote" } })),
     ).toBe(ALWAYS);
-    expect(await outcomeOf(candidate({}, { initiator: hop({ kind: "remote" }) }))).toBe(ALWAYS);
+    expect(
+      await outcomeOf(candidate({}, { initiator: hop({ kind: "remote" }) })),
+    ).toBe(ALWAYS);
   });
 
   test("a hop a routine starts still asks: the receiving member's writes are not lifted", async () => {
     await on();
-    expect(await outcomeOf(candidate({}, { initiator: hop(ROUTINE(R1)) }))).toBe(ALWAYS);
+    expect(
+      await outcomeOf(candidate({}, { initiator: hop(ROUTINE(R1)) })),
+    ).toBe(ALWAYS);
     // The hop named only by the signed call, with the routine in the run: two facts that differ.
     expect(
       await outcomeOf(
@@ -353,12 +390,18 @@ describe("the setting on", () => {
 
   test("another routine's setting, and another person's, do not apply", async () => {
     await on(R2);
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(ALWAYS);
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      ALWAYS,
+    );
     await on(R1, [CRM], undefined, "routine", other);
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(ALWAYS);
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      ALWAYS,
+    );
     // The same routine id under the other person's own account: their setting is theirs.
     expect(
-      await outcomeOf(candidate({ actorId: other }, { initiator: ROUTINE(R1) })),
+      await outcomeOf(
+        candidate({ actorId: other }, { initiator: ROUTINE(R1) }),
+      ),
     ).toBe(THROUGH);
   });
 
@@ -372,7 +415,9 @@ describe("the setting on", () => {
       behaviour: "hand_off",
     });
     teamRuleIds.push(rule.id);
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe("hand_off/team_rule");
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      "hand_off/team_rule",
+    );
   });
 
   test("the person's own live turn is not changed by the setting", async () => {
@@ -394,35 +439,94 @@ describe("the person's route", () => {
     routes.route("/api/approvals", createApprovalRoutes(service, session(id)));
     return routes;
   };
-  const put = (id: string | null, kind: string, target: string, body: unknown) =>
-    app(id).request(`/api/approvals/routine-autonomy/${kind}/${encodeURIComponent(target)}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  const put = (
+    id: string | null,
+    kind: string,
+    target: string,
+    body: unknown,
+  ) =>
+    app(id).request(
+      `/api/approvals/routine-autonomy/${kind}/${encodeURIComponent(target)}`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
 
   test("without the person's session nothing is read or written", async () => {
-    expect((await app(null).request("/api/approvals/routine-autonomy")).status).toBe(401);
-    expect((await put(null, "routine", R1, { enabled: true, tools: [CRM], confirm: true })).status).toBe(401);
+    expect(
+      (await app(null).request("/api/approvals/routine-autonomy")).status,
+    ).toBe(401);
+    expect(
+      (
+        await put(null, "routine", R1, {
+          enabled: true,
+          tools: [CRM],
+          confirm: true,
+        })
+      ).status,
+    ).toBe(401);
     expect(await autonomy.list(owner)).toEqual({});
   });
 
   test("turning it on needs the confirm; turning it off does not", async () => {
-    expect((await put(owner, "routine", R1, { enabled: true, tools: [CRM] })).status).toBe(400);
+    expect(
+      (await put(owner, "routine", R1, { enabled: true, tools: [CRM] })).status,
+    ).toBe(400);
     expect(await autonomy.list(owner)).toEqual({});
-    const turnedOn = await put(owner, "routine", R1, { enabled: true, tools: [CRM], limit: 5, confirm: true });
+    const turnedOn = await put(owner, "routine", R1, {
+      enabled: true,
+      tools: [CRM],
+      limit: 5,
+      confirm: true,
+    });
     expect(turnedOn.status).toBe(200);
     expect((await autonomy.list(owner))[`routine:${R1}`]?.limit).toBe(5);
     // Narrowing needs no confirm; adding a tool does.
-    expect((await put(owner, "routine", R1, { enabled: true, tools: [CRM], limit: 3 })).status).toBe(200);
-    expect((await put(owner, "routine", R1, { enabled: true, tools: [CRM, MAIL], limit: 3 })).status).toBe(400);
-    expect((await put(owner, "routine", R1, { enabled: false })).status).toBe(200);
+    expect(
+      (
+        await put(owner, "routine", R1, {
+          enabled: true,
+          tools: [CRM],
+          limit: 3,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await put(owner, "routine", R1, {
+          enabled: true,
+          tools: [CRM, MAIL],
+          limit: 3,
+        })
+      ).status,
+    ).toBe(400);
+    expect((await put(owner, "routine", R1, { enabled: false })).status).toBe(
+      200,
+    );
     expect(await autonomy.list(owner)).toEqual({});
   });
 
   test("a routine that is not the person's, a bad body and a bad limit are refused", async () => {
-    expect((await put(owner, "routine", "not-mine", { enabled: true, tools: [CRM], confirm: true })).status).toBe(400);
-    expect((await put(owner, "other", R1, { enabled: true, tools: [CRM], confirm: true })).status).toBe(400);
+    expect(
+      (
+        await put(owner, "routine", "not-mine", {
+          enabled: true,
+          tools: [CRM],
+          confirm: true,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await put(owner, "other", R1, {
+          enabled: true,
+          tools: [CRM],
+          confirm: true,
+        })
+      ).status,
+    ).toBe(400);
     for (const body of [
       { enabled: true, tools: [CRM], confirm: true, limit: 0 },
       { enabled: true, tools: [CRM], confirm: true, limit: 101 },
@@ -434,10 +538,18 @@ describe("the person's route", () => {
   });
 
   test("one person's request never reaches another person's setting; the picker lists the member's tools", async () => {
-    await put(other, "routine", R1, { enabled: true, tools: [CRM], confirm: true });
+    await put(other, "routine", R1, {
+      enabled: true,
+      tools: [CRM],
+      confirm: true,
+    });
     expect(await autonomy.list(owner)).toEqual({});
-    const picker = await app(owner).request(`/api/approvals/routine-autonomy/tools/${BOT}`);
-    expect(((await picker.json()) as { tools: unknown[] }).tools).toHaveLength(1);
+    const picker = await app(owner).request(
+      `/api/approvals/routine-autonomy/tools/${BOT}`,
+    );
+    expect(((await picker.json()) as { tools: unknown[] }).tools).toHaveLength(
+      1,
+    );
     await autonomy.set(other, "routine", R1, { enabled: false });
   });
 
@@ -445,7 +557,9 @@ describe("the person's route", () => {
     const response = await app(owner).request("/api/approvals/preferences", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ freeduetRoutineAutonomy: { [`routine:${R1}`]: {} } }),
+      body: JSON.stringify({
+        freeduetRoutineAutonomy: { [`routine:${R1}`]: {} },
+      }),
     });
     expect(response.status).toBe(400);
     expect(await autonomy.list(owner)).toEqual({});
@@ -465,8 +579,13 @@ describe("the person's route", () => {
       })
       .where(eq(users.id, owner));
     expect(await autonomy.list(owner)).toEqual({});
-    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(ALWAYS);
-    await database.update(users).set({ preferences: {} }).where(eq(users.id, owner));
+    expect(await outcomeOf(candidate({}, { initiator: ROUTINE(R1) }))).toBe(
+      ALWAYS,
+    );
+    await database
+      .update(users)
+      .set({ preferences: {} })
+      .where(eq(users.id, owner));
   });
 });
 
@@ -478,17 +597,29 @@ describe("the source", () => {
       text: stripComments(readFileSync(file, "utf8")),
     }));
     const naming = files
-      .filter(({ text }) => text.includes("freeduetRoutineAutonomy") || text.includes("ROUTINE_AUTONOMY_PREFERENCE"))
+      .filter(
+        ({ text }) =>
+          text.includes("freeduetRoutineAutonomy") ||
+          text.includes("ROUTINE_AUTONOMY_PREFERENCE"),
+      )
       .map(({ file }) => file);
     expect(naming).toEqual(["freeduet/routine-autonomy.ts"]);
     const writers = files
-      .filter(({ text }) => /routineAutonomy\??\.set\(|autonomy\.set\(/.test(text))
+      .filter(({ text }) =>
+        /routineAutonomy\??\.set\(|autonomy\.set\(/.test(text),
+      )
       .map(({ file }) => file);
     expect(writers).toEqual(["freeduet/routine-autonomy-routes.ts"]);
     const importing = files
-      .filter(({ text }) => /freeduet\/routine-autonomy(?!-routes)["']/.test(text))
+      .filter(({ text }) =>
+        /freeduet\/routine-autonomy(?!-routes)["']/.test(text),
+      )
       .map(({ file }) => file);
-    expect(importing).toEqual(["approvals/service.ts", "approvals/wiring.ts", "index.ts"]);
+    expect(importing).toEqual([
+      "approvals/service.ts",
+      "approvals/wiring.ts",
+      "index.ts",
+    ]);
     const routeImporters = files
       .filter(({ text }) => /routine-autonomy-routes["']/.test(text))
       .map(({ file }) => file);
