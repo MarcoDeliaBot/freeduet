@@ -896,7 +896,7 @@ jobs:
           . .venv-microsoft/bin/activate
           python -m pip install --requirement agent-microsoft/requirements.txt --requirement agent-microsoft/requirements-test.txt
           python -m pytest agent-microsoft/tests -q
-      - name: Local voice service (D410, no model and no torch: the engine is a fake)
+      - name: Local voice service (D410; no model and no torch, the engine is a fake)
         run: |
           set -euo pipefail
           python -m venv .venv-voice
