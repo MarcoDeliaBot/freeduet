@@ -673,11 +673,13 @@ def test_the_probe_says_not_installed_when_there_is_no_cli(fake_cli, tmp_path, m
 
 def test_a_probe_that_does_not_finish_in_time_says_so_and_stops_the_process(fake_cli, tmp_path, monkeypatch):
     gw = rig(tmp_path, monkeypatch)
-    shape(gw, version={"sleep": 30})
-    monkeypatch.setattr(claude_cli, "PROBE_TIMEOUT_SECONDS", 0.5)
-    started = time.time()
+    shape(gw, version={"sleep": 60})
+    # The deadline leaves room for a slow machine to start the fake CLI (a Python start) and record itself: at 0.5 s a
+    # hosted Windows runner stopped it before it began, so there was no process to check (as in test_engine_probe.py).
+    monkeypatch.setattr(claude_cli, "PROBE_TIMEOUT_SECONDS", 2.5)
+    started = time.monotonic()
     assert probe_of(gw.engine) == ProbeResult(problem=TIMED_OUT)
-    assert time.time() - started < 5
+    assert time.monotonic() - started < 15  # stopped at the deadline, not after the fake's sleep
     assert gone(gw.probes()[0]["pid"])
 
 
