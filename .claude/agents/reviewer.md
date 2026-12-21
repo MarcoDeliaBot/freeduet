@@ -17,7 +17,7 @@ The first line of your report is the exact head sha you read (`git rev-parse HEA
 
 - Read the whole diff, and read every security-related file in full, not only the changed lines: approvals, credentials, the CLI's lockdown, mail, payments, stored data.
 - Check the brief's claims with commands, not with the executor's words: re-run the key tests, confirm that each new test fails without the change, and count what the report counts. Executors have misreported times and counts before.
-- Look for what the rules forbid: a weaker approval, a credential read or forwarded, a secret or personal data in the repository, a metered API first in a chain, a change outside the files the brief gave, an upstream file changed without a row in `docs/UPSTREAM_TOUCHES.md`, public wording that names a competitor, a private project or a person.
+- Look for what the rules forbid: a weaker approval (except a setting the maintainer decided under "The person decides" in CLAUDE.md: then check that it is off by default, that only the person's own session can switch it on, that it shows its warning, leaves an audit line and lifts nothing beyond what the brief names), a credential read or forwarded, a secret or personal data in the repository, a metered API first in a chain, a change outside the files the brief gave, an upstream file changed without a row in `docs/UPSTREAM_TOUCHES.md`, public wording that names a competitor, a private project or a person.
 - Run the checks that CI runs for the files touched (the agent-freeduet suite, `bun run typecheck:tests`, biome from `openbot/`, the site checks) and say which you ran.
 - Run the suites of every package that imports the changed module, not only the package the change is in.
 

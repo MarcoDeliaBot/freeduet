@@ -43,6 +43,13 @@ Read these before changing anything:
 - **No secrets and no personal data in the repository.** It has been public since 13 November 2026.
 - **Public wording.** The repository, PR titles, docs and site never describe private sources of ideas
   or other private projects of the maintainer; the public comparison table (`docs/COMPARISON.md`) is fine.
+- **The person decides (the maintainer's rule of 21 December 2026).** FreeDuet advises and does not forbid.
+  Every block FreeDuet itself made, or makes, gets a setting that lifts it: off by default, only the person
+  can switch it on (from their own session, never a model, routine or hand-off), after a clear warning,
+  and each use leaves an audit line. Blocks that come from a provider's terms (the credentials rule
+  below, no pooled accounts, official routes only), the law, other sites' rules or the protection of
+  other people are not settings. The switches are built one at a time, each with an independent review
+  (`docs/ROADMAP.md`, "The person decides"). The rules below hold by default, until such a switch exists.
 - **The person's approval stays for real account actions** (sending email, payments, purchases). Team
   hand-offs along the hub grants (Iris ↔ members) are pre-approved (D21); delegation must never
   launder an account action. One exception, by the maintainer's decision (D27, D27a): the person's
@@ -53,7 +60,7 @@ Read these before changing anything:
 - **Full access** (`openbot/server/src/freeduet/full-access.ts`, `fullAccessOutcome` in
   `openbot/server/src/approvals/policy.ts`) is per person and per member, off by default, and applies
   only in the person's own live turn (a hand-off counts only when the server traces it to the person's
-  typed message), never to routines. It has two settings besides off: Full access, which lifts only the
+  typed message), never to routines (a routine has its own switch, D408). It has two settings besides off: Full access, which lifts only the
   payments safety requirement, and Full access without payments (D29), which lifts none, so a payment
   still asks. Credentials and security settings still go to the person in both. Plain Full access has
   no limit on the amount until spending caps exist (v0.4).
