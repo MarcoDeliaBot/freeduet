@@ -35,6 +35,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   request for an administrator to switch on a work app, grant it to a Bot, or connect a Shared app's
   team account is kept, with who answered it and when. It starts empty and nothing is backfilled.
 
+### Added: ideas a member drops, and a weekly look-back
+
+Each member's note can now carry the ideas it considered and dropped, with the reason (a fourth short field, `dropped`). In the first task you start after 7 days, a member that dropped something that week is asked to write a short look-back at those ideas; it is shown, read only, under the notes on the member's Files page, and you can delete it. It adds no routine, no extra run and no cost beyond a few hundred tokens once a week; not run live.
+
 ### Five team members' instructions fixed after the live eval of 12 December
 
 Iris, Kai, Ada, Sofia and Mark each got the instruction that a failed eval case showed missing (a missing tool goes to Leo, a goal of weeks becomes milestones, a file is offered with a Download button, one question per turn, Agent Reach by its full path); not yet run live.
