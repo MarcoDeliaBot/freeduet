@@ -415,13 +415,42 @@ export function createApprovalService(
       callInitiator: candidate.initiator,
     });
   }
-  /** D408: what a write was given, cut short, for the audit line of a write let through without a card. */
-  function argumentsText(args: unknown): string {
+  /**
+   * D408: what the audit line of a write let through without a card keeps of its arguments: the
+   * target's ids (top-level keys named `id`, `...Id`, `..._id` or `...Ids`, `..._ids`, scalars only,
+   * at most 5, each cut to 64 characters), plus a SHA-256 prefix and the length of the whole. Never
+   * the other values, so a mail or record body does not enter the retained audit trail.
+   */
+  const TARGET_ID_KEY = /^(id|ids|.+_id|.+_ids|.+Id|.+Ids)$/;
+  function argumentsFingerprint(args: unknown): {
+    targetIds: Record<string, string>;
+    argumentsDigest: string;
+    argumentsLength: number;
+  } {
+    let text = "";
     try {
-      return (JSON.stringify(args) ?? "").slice(0, 300);
+      text = JSON.stringify(args) ?? "";
     } catch {
-      return "";
+      text = "";
     }
+    const targetIds: Record<string, string> = {};
+    if (args && typeof args === "object" && !Array.isArray(args)) {
+      for (const [key, value] of Object.entries(args)) {
+        if (Object.keys(targetIds).length >= 5) break;
+        if (!TARGET_ID_KEY.test(key)) continue;
+        const values = Array.isArray(value) ? value.slice(0, 5) : [value];
+        const scalars = values.filter(
+          (item) => typeof item === "string" || typeof item === "number",
+        );
+        if (scalars.length === 0) continue;
+        targetIds[key] = scalars.map(String).join(",").slice(0, 64);
+      }
+    }
+    return {
+      targetIds,
+      argumentsDigest: `sha256:${createHash("sha256").update(text).digest("hex").slice(0, 16)}`,
+      argumentsLength: text.length,
+    };
   }
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(
@@ -505,7 +534,7 @@ export function createApprovalService(
               runId: continuation.runId,
               limit: routineAutonomy.limit,
               used: routineAutonomy.used,
-              arguments: argumentsText(candidate.args),
+              ...argumentsFingerprint(candidate.args),
             },
           }
         : {}),

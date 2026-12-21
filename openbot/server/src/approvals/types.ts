@@ -68,8 +68,10 @@ export type ApprovalPolicyOutcome = {
     runId: string;
     limit: number;
     used: number;
-    /** What the write was given, cut short, for the audit line: the target of a connector write. */
-    arguments?: string;
+    /** The target's ids from the arguments, and a fingerprint (SHA-256 prefix and length) of the whole. */
+    targetIds?: Record<string, string>;
+    argumentsDigest?: string;
+    argumentsLength?: number;
   };
   review?: {
     verdict: "proceed" | "needs_approval" | "hand_off";

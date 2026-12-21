@@ -40,7 +40,7 @@ Counted per run id. A reservation is held in the process (so two calls made at o
 
 ## 6. Audit
 
-Every write let through leaves an `approval.evaluated` row (the gate already writes one for any outcome that is not an unremarkable read) with `outcome.source = routine_autonomy`, the initiator (kind and id of the routine or trigger), the tool, the bot, the scope, the place in the run (`used`, `limit`, `runId`) and the arguments cut to 300 characters (`routineAutonomy.arguments`), which is the target of a connector write. Changing the setting writes `configuration.changed` with `routine_autonomy_on` or `_off`, the tools and the limit.
+Every write let through leaves an `approval.evaluated` row (the gate already writes one for any outcome that is not an unremarkable read) with `outcome.source = routine_autonomy`, the initiator (kind and id of the routine or trigger), the tool, the bot, the scope, the place in the run (`used`, `limit`, `runId`) the target's ids from the arguments (`routineAutonomy.targetIds`: top-level keys named `id`, `...Id`, `..._id` or their plurals, scalars only, at most 5, each cut to 64 characters) and a fingerprint of the whole (`argumentsDigest`, the first 16 hex characters of their SHA-256, and `argumentsLength`), never the other values, so a mail or record body does not enter the retained audit trail (the independent review of 21 December 2026 found that the first version stored 300 characters of it). Changing the setting writes `configuration.changed` with `routine_autonomy_on` or `_off`, the tools and the limit.
 
 ## 7. The app
 
@@ -53,5 +53,7 @@ Built (21 December 2026, branch `d408-routine-switch`): the setting and its modu
 Verified: `server/tests/routine-autonomy.integration.test.ts` (28 tests, real gate and database; 6 of them fail when the gate lift is removed, the rest guard behaviour that must not change); the existing gate suites (1111 tests in the approval, remote-limit, routines-always-ask and full-access files); server and app typecheck; `app/tests/routine-autonomy-control.test.tsx`.
 
 Not verified: no live run of a real routine with the switch on; the whole server suite on a schema with the `vector` extension (the sandbox has none: the schema was applied with that one column as `real[]`); the dialog in a real browser at phone width; the ten catalogues other than English and Italian; the reviewer is not asked for a listed write (as with Full access), so a credential or payment that the fixed words do not find goes through for a listed tool.
+
+Known limit, found by the independent review: moving an account to another sign-in (the adopt tool, `freeduet/adopt/apply.ts`) copies the whole preferences object, so this setting moves with the person, as Full access does, but the move's plan (`adopt/plan.ts`, `standing`) names Full access and not this setting. The entries keep naming the person's own routines and triggers, which move with them; an entry for an id that does not exist does nothing. Follow-up: list this setting in the plan beside Full access.
 
 Open decisions: see the report of the pull request.
