@@ -4360,6 +4360,10 @@ export const pl: Catalog<typeof EN> = {
   "notebook.confirmAll": "Tak, usuń wszystkie",
   "notebook.cancel": "Anuluj",
   "notebook.deleteError": "Nie udało się usunąć notatek.",
+  "notebook.dropped": "Odrzucone pomysły: {text}",
+  "notebook.reviewsTitle": "Tygodniowe przeglądy",
+  "notebook.reviewsLead":
+    "Raz w tygodniu {name} wraca do odrzuconych pomysłów. Możesz je przeczytać i usunąć.",
   // d267-end
   // D274-settings-start
   "about.title": "O programie",

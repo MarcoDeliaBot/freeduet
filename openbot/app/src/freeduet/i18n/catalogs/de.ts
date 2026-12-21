@@ -4267,6 +4267,10 @@ export const de: Catalog<typeof EN> = {
   "notebook.confirmAll": "Ja, alle löschen",
   "notebook.cancel": "Abbrechen",
   "notebook.deleteError": "Die Notizen konnten nicht gelöscht werden.",
+  "notebook.dropped": "Verworfene Ideen: {text}",
+  "notebook.reviewsTitle": "Wöchentliche Rückblicke",
+  "notebook.reviewsLead":
+    "Einmal pro Woche blickt {name} auf die verworfenen Ideen zurück. Du kannst sie lesen und löschen.",
   // d267-end
   // D274-settings-start
   "about.title": "Info",

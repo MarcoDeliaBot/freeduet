@@ -20,7 +20,12 @@ export type NotebookNote = {
   asked: string;
   worked: string;
   corrected: string;
+  /** D405: ideas the member dropped for the task, with the reason; absent or empty when nothing was dropped. */
+  dropped?: string;
 };
+
+/** D405: a weekly look-back of the member, read only. */
+export type NotebookReview = { id: string; at: string; text: string };
 
 export const notebookUrl = (botId: string) =>
   `/api/freeduet/notebook/${encodeURIComponent(botId)}`;
@@ -60,6 +65,49 @@ function NoteRow({
           <p className="type-sub text-duet-ink-2 [overflow-wrap:anywhere]">
             {t("notebook.corrected", { text: note.corrected })}
           </p>
+          {note.dropped ? (
+            <p className="type-sub text-duet-ink-2 [overflow-wrap:anywhere]">
+              {t("notebook.dropped", { text: note.dropped })}
+            </p>
+          ) : null}
+        </div>
+        <button
+          className={`${quiet} ml-auto`}
+          disabled={busy}
+          onClick={onDelete}
+          type="button"
+        >
+          {t("notebook.delete")}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function ReviewRow({
+  review,
+  busy,
+  onDelete,
+}: {
+  review: NotebookReview;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  const { t, date } = useAppLanguage();
+  return (
+    <li className="py-3" data-testid="notebook-review">
+      <div className="flex flex-wrap items-start gap-3">
+        <Tile icon="file" />
+        <div className="min-w-[10rem] flex-1">
+          <p className="type-label text-duet-ink-3">
+            {date(new Date(review.at), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+          <p className="type-sub text-duet-ink-2 [overflow-wrap:anywhere]">
+            {review.text}
+          </p>
         </div>
         <button
           className={`${quiet} ml-auto`}
@@ -86,12 +134,21 @@ export function MemberNotebook({
   const queryClient = useQueryClient();
   const notes = useQuery({
     queryKey: notebookQueryKey(botId),
-    queryFn: async (): Promise<NotebookNote[]> => {
+    queryFn: async (): Promise<{
+      notes: NotebookNote[];
+      reviews: NotebookReview[];
+    }> => {
       const response = await client(notebookUrl(botId), {
         fallback: t("notebook.loadError"),
       });
-      const body = (await response.json()) as { notes?: NotebookNote[] };
-      return Array.isArray(body.notes) ? body.notes : [];
+      const body = (await response.json()) as {
+        notes?: NotebookNote[];
+        reviews?: NotebookReview[];
+      };
+      return {
+        notes: Array.isArray(body.notes) ? body.notes : [],
+        reviews: Array.isArray(body.reviews) ? body.reviews : [],
+      };
     },
   });
   const [busy, setBusy] = useState(false);
@@ -135,7 +192,8 @@ export function MemberNotebook({
             {t("notebook.lead", { name })}
           </p>
         </div>
-        {notes.data && notes.data.length > 0 ? (
+        {notes.data &&
+        (notes.data.notes.length > 0 || notes.data.reviews.length > 0) ? (
           confirming ? (
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
@@ -182,7 +240,7 @@ export function MemberNotebook({
             ? notes.error.message
             : t("notebook.loadError")}
         </p>
-      ) : notes.data.length === 0 ? (
+      ) : notes.data.notes.length === 0 ? (
         <DuetCard className="px-4 py-4" role="status">
           <p className="type-sub text-duet-ink-2">
             {t("notebook.empty", { name })}
@@ -191,7 +249,7 @@ export function MemberNotebook({
       ) : (
         <DuetCard className="px-4 py-2">
           <ul className="divide-y divide-duet-hair">
-            {notes.data.map((note) => (
+            {notes.data.notes.map((note) => (
               <NoteRow
                 busy={busy}
                 key={note.id}
@@ -206,6 +264,34 @@ export function MemberNotebook({
           </ul>
         </DuetCard>
       )}
+      {notes.data && notes.data.reviews.length > 0 ? (
+        <div className="flex flex-col gap-2" data-testid="notebook-reviews">
+          <div>
+            <h3 className="type-row font-semibold">
+              {t("notebook.reviewsTitle")}
+            </h3>
+            <p className="type-sub text-duet-ink-2">
+              {t("notebook.reviewsLead", { name })}
+            </p>
+          </div>
+          <DuetCard className="px-4 py-2">
+            <ul className="divide-y divide-duet-hair">
+              {notes.data.reviews.map((review) => (
+                <ReviewRow
+                  busy={busy}
+                  key={review.id}
+                  onDelete={() =>
+                    void remove(
+                      `${notebookUrl(botId)}/${encodeURIComponent(review.id)}`,
+                    )
+                  }
+                  review={review}
+                />
+              ))}
+            </ul>
+          </DuetCard>
+        </div>
+      ) : null}
     </section>
   );
 }

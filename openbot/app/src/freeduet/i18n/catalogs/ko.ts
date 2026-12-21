@@ -4090,6 +4090,10 @@ export const ko: Catalog<typeof EN> = {
   "notebook.confirmAll": "예, 모두 삭제합니다",
   "notebook.cancel": "취소",
   "notebook.deleteError": "메모를 삭제할 수 없습니다.",
+  "notebook.dropped": "보류한 아이디어: {text}",
+  "notebook.reviewsTitle": "주간 회고",
+  "notebook.reviewsLead":
+    "{name}은(는) 일주일에 한 번 보류한 아이디어를 돌아봅니다. 읽고 삭제할 수 있습니다.",
   // d267-end
   // D274-settings-start
   "about.title": "정보",

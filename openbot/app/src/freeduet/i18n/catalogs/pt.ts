@@ -4279,6 +4279,10 @@ export const pt: Catalog<typeof EN> = {
   "notebook.confirmAll": "Sim, excluir todas",
   "notebook.cancel": "Cancelar",
   "notebook.deleteError": "Não foi possível excluir as notas.",
+  "notebook.dropped": "Ideias descartadas: {text}",
+  "notebook.reviewsTitle": "Revisões semanais",
+  "notebook.reviewsLead":
+    "Uma vez por semana, {name} revê as ideias que descartou. Você pode lê-las e excluí-las.",
   // d267-end
   // D274-settings-start
   "about.title": "Sobre",

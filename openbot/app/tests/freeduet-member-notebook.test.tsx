@@ -24,10 +24,12 @@ afterAll(async () => {
 
 const originalFetch = global.fetch;
 let notes: Array<Record<string, string>>;
+let reviews: Array<Record<string, string>>;
 let calls: string[];
 
 beforeEach(() => {
   calls = [];
+  reviews = [];
   notes = [
     {
       id: "20261129120000-hop-aaaaaaaaaaaaaaaaaaaaaaaa",
@@ -50,9 +52,10 @@ beforeEach(() => {
     if (method === "DELETE") {
       const id = String(input).split("/")[5];
       notes = id ? notes.filter((note) => note.id !== id) : [];
+      reviews = id ? reviews.filter((review) => review.id !== id) : [];
       return Response.json({ deleted: 1 });
     }
-    return Response.json({ notes });
+    return Response.json({ notes, reviews });
   }) as unknown as typeof fetch;
 });
 afterEach(() => {
@@ -127,5 +130,43 @@ test("says plainly when the computer cannot be reached", async () => {
   const page = draw("en");
   await waitFor(() =>
     expect(page.getByRole("alert").textContent).toContain("could not be read"),
+  );
+});
+
+test("D405: a note shows its dropped ideas, and the weekly look-backs are listed read only with Delete", async () => {
+  notes[0] = {
+    ...(notes[0] as Record<string, string>),
+    dropped: "a slider: too slow",
+  };
+  reviews = [
+    {
+      id: "20261130120000-review-hop-cccccccccccccccccccccccc",
+      at: "2026-11-30T12:00:00Z",
+      text: "the slider deserves a second look",
+    },
+  ];
+  const page = draw("it");
+  await waitFor(() =>
+    expect(
+      page.queryByText("Idee scartate: a slider: too slow") ? "yes" : "no",
+    ).toBe("yes"),
+  );
+  // only the first note has the line
+  expect(page.getAllByText(/Idee scartate/)).toHaveLength(1);
+  expect(page.getByText("Riesami settimanali")).toBeTruthy();
+  expect(page.getByText("the slider deserves a second look")).toBeTruthy();
+  expect(page.queryAllByRole("textbox")).toHaveLength(0);
+  // 2 notes + 1 look-back
+  expect(page.getAllByRole("button", { name: "Cancella" })).toHaveLength(3);
+  fireEvent.click(
+    page.getAllByRole("button", { name: "Cancella" })[2] as HTMLElement,
+  );
+  await waitFor(() =>
+    expect(page.queryByText("Riesami settimanali") ? "listed" : "gone").toBe(
+      "gone",
+    ),
+  );
+  expect(calls).toContain(
+    "DELETE /api/freeduet/notebook/ada/20261130120000-review-hop-cccccccccccccccccccccccc",
   );
 });

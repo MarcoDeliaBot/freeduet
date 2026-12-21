@@ -4344,6 +4344,10 @@ export const ru: Catalog<typeof EN> = {
   "notebook.confirmAll": "Да, удалить все",
   "notebook.cancel": "Отмена",
   "notebook.deleteError": "Не удалось удалить заметки.",
+  "notebook.dropped": "Отклонённые идеи: {text}",
+  "notebook.reviewsTitle": "Еженедельные итоги",
+  "notebook.reviewsLead":
+    "Раз в неделю {name} пересматривает отклонённые идеи. Вы можете прочитать их и удалить.",
   // d267-end
   // D274-settings-start
   "about.title": "О программе",

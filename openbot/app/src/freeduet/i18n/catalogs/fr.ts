@@ -4303,6 +4303,10 @@ export const fr: Catalog<typeof EN> = {
   "notebook.confirmAll": "Oui, tout supprimer",
   "notebook.cancel": "Annuler",
   "notebook.deleteError": "Impossible de supprimer les notes.",
+  "notebook.dropped": "Idées écartées : {text}",
+  "notebook.reviewsTitle": "Bilans hebdomadaires",
+  "notebook.reviewsLead":
+    "Une fois par semaine, {name} fait le point sur les idées qu’il a écartées. Tu peux les lire et les supprimer.",
   // d267-end
   // D274-settings-start
   "about.title": "À propos",
