@@ -262,10 +262,14 @@ describe("local-tts routes", () => {
   });
 
   test("speak: a service that answers something that is not audio is 502", async () => {
-    const app = appFor(true, undefined, (async () =>
-      new Response("<html>", {
-        headers: { "content-type": "text/html" },
-      })) as never);
+    const app = appFor(
+      true,
+      undefined,
+      (async () =>
+        new Response("<html>", {
+          headers: { "content-type": "text/html" },
+        })) as never,
+    );
     expect((await speak(app, { member: "teacher", text: "Ciao" })).status).toBe(
       502,
     );
