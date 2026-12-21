@@ -1,14 +1,19 @@
 /**
  * `/api/freeduet/notebook/:botId` (D267): the person's own notes of one member, read only, with a delete for each note and
  * for all of them. Behind `requireUser`, and a member the person may not use answers 404, the same as one that does not
- * exist. A note that is not the person's own answers 404 too, so nobody can tell whether it exists. The reads and the
+ * exist. A weekly look-back (D405) is listed and deleted the same way. A note that is not the person's own answers 404 too, so nobody can tell whether it exists. The reads and the
  * deletes go through the computer gateway as the person (`notebook.ts`), so each is a file call with its own policy
  * decision and audit row.
  */
 import { Hono, type MiddlewareHandler } from "hono";
 import type { BotAccessCheck } from "../agents/profile-policy";
 import type { AppVariables } from "../auth/guards";
-import { isNoteId, type Notebook, NotebookUnreachable } from "./notebook";
+import {
+  isNoteId,
+  isReviewId,
+  type Notebook,
+  NotebookUnreachable,
+} from "./notebook";
 
 const DEV_ACTOR_EMAIL = "dev@openbot.local";
 
@@ -34,6 +39,8 @@ export function createNotebookRoutes(
     try {
       return context.json({
         notes: await notebook.list(botId, actorOf(actor), actor.id),
+        // D405: the weekly look-backs, read only, deleted like a note.
+        reviews: await notebook.listReviews(botId, actorOf(actor), actor.id),
       });
     } catch (error) {
       if (error instanceof NotebookUnreachable)
@@ -49,7 +56,7 @@ export function createNotebookRoutes(
     const id = context.req.param("id");
     try {
       if (
-        !isNoteId(id) ||
+        (!isNoteId(id) && !isReviewId(id)) ||
         !(await notebook.remove(botId, actorOf(actor), actor.id, id))
       )
         return context.json({ error: "There is no such note." }, 404);

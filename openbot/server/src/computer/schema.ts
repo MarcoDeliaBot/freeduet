@@ -435,7 +435,8 @@ export function isBoardFilePath(path: unknown): path is string {
  * (`.ai/notes/<14 digits>-hop-<24 hex>.json`, D267) or a weekly look-back (`.ai/notes/<14 digits>-review-hop-<24 hex>.json`, D405). Only `writeBookkeeping` of the gateway checks this; the
  * path is a second lock there, never the reason a write skips the card (the method is).
  */
-const NOTE_FILE_PATH = /^\.ai\/notes\/\d{14}-(?:review-)?hop-[0-9a-f]{24}\.json$/;
+const NOTE_FILE_PATH =
+  /^\.ai\/notes\/\d{14}-(?:review-)?hop-[0-9a-f]{24}\.json$/;
 
 export function isBookkeepingPath(path: unknown): path is string {
   return (
