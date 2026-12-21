@@ -1,5 +1,7 @@
 # Working on FreeDuet
 
+Installing FreeDuet for a person rather than developing it? Follow docs/SETUP_WITH_CLAUDE.md; the rest of this file is for people who develop FreeDuet.
+
 This file is read by every Claude Code session that opens this repository. Keep it current: when a
 session learns something the next one would otherwise rediscover the hard way, add it here.
 

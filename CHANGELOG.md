@@ -6,6 +6,10 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Added
+
+- **Set up FreeDuet by asking Claude Code (D404).** `docs/SETUP_WITH_CLAUDE.md` is a guide that Claude Code follows to install FreeDuet on the person's computer, asking before each step that installs software; not yet run on a clean computer.
+
 ### Changed
 
 - A long conversation opens on its newest 25 turns and a "Load earlier messages" button at the top reads the 25 before them, keeping your place; the messages route takes an optional `before` turn (D401). Not run live.
