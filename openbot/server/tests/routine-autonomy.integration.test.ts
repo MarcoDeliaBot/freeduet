@@ -25,12 +25,7 @@ import type { ApprovalCandidate } from "../src/approvals/types";
 import { type AuditInitiator, createAuditStore } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { createDatabase } from "../src/db/client";
-import {
-  approvalRules,
-  approvalTeamRules,
-  auditEvents,
-  users,
-} from "../src/db/schema";
+import { approvalTeamRules, auditEvents, users } from "../src/db/schema";
 import { workItems } from "../src/db/schema/work";
 import { createRoutineAutonomy } from "../src/freeduet/routine-autonomy";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";

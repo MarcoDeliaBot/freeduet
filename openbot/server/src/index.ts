@@ -878,7 +878,11 @@ const routineAutonomy = createRoutineAutonomy({
     return Boolean(await responsibilityStore.get(userId, id).catch(() => null));
   },
   toolsOf: async (userId, botId) => {
-    if (!(await agentProfileStore.get(await actorFor(userId), botId).catch(() => null)))
+    if (
+      !(await agentProfileStore
+        .get(await actorFor(userId), botId)
+        .catch(() => null))
+    )
       return [];
     const granted = await pluginStore.listForAgent(botId);
     return granted.tools.map((tool) => ({

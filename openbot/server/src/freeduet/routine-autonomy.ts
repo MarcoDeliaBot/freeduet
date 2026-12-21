@@ -164,7 +164,7 @@ export function createRoutineAutonomy(deps: {
     > {
       if (!input.runId) return undefined;
       const entry = (await list(input.actorId))[keyOf(input.kind, input.id)];
-      if (!entry || !entry.tools.includes(input.toolRef)) return undefined;
+      if (!entry?.tools.includes(input.toolRef)) return undefined;
       const slot = `${input.actorId}\u0000${input.kind}:${input.id}\u0000${input.runId}`;
       let used = reserved.get(slot);
       if (used === undefined) {
