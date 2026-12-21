@@ -120,6 +120,8 @@ export const APPROVAL_TEXT_KO: CompleteApprovalTextTable = {
   "reason.fullAccess": "이 멤버는 Full access가 켜져 있습니다.",
   "reason.fullAccessNoPayments":
     "이 멤버는 결제 제외 Full access가 켜져 있습니다.",
+  "reason.routineAutonomy":
+    "이 루틴 또는 트리거에서는 이 도구에 대해 '묻지 않고 실행'이 켜져 있습니다.",
   "reason.ruleHandsOff": "규칙에 따라 이런 작업은 당신에게 넘어옵니다.",
   "reason.ruleAsks": "규칙에 따라 이런 작업 전에 먼저 묻습니다.",
   "reason.ruleAllows": "규칙이 이런 작업을 허용합니다.",

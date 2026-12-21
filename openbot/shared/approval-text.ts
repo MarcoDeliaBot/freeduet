@@ -157,6 +157,8 @@ const EN = {
   "reason.fullAccess": "Full access is on for this member.",
   "reason.fullAccessNoPayments":
     "Full access without payments is on for this member.",
+  "reason.routineAutonomy":
+    "Act without asking is on for this routine or trigger, for this tool.",
   "reason.ruleHandsOff": "A rule hands this kind of action to the person.",
   "reason.ruleAsks": "A rule asks before this kind of action.",
   "reason.ruleAllows": "A rule allows this kind of action.",

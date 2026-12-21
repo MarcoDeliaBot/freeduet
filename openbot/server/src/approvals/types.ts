@@ -51,11 +51,24 @@ export type ApprovalPolicyOutcome = {
     /** FreeDuet: the person switched this member to Full access (docs/FULL_ACCESS.md). */
     | "full_access"
     /** FreeDuet, D243: a command in a member's own workspace that the read-only list proves harmless. */
-    | "read_only_command";
+    | "read_only_command"
+    /** FreeDuet, D408: the person switched one routine or trigger to act without asking, for this tool. */
+    | "routine_autonomy";
   reason: string;
   ruleId?: string;
   /** FreeDuet: which setting of Full access decided, when `source` is `full_access`. */
   fullAccessMode?: FullAccessMode;
+  /**
+   * FreeDuet, D408: which routine (or trigger) and which run a write let through by `routine_autonomy`
+   * belongs to, and its place against the limit. The run's id is what the next write is counted by.
+   */
+  routineAutonomy?: {
+    kind: "routine" | "responsibility";
+    id: string;
+    runId: string;
+    limit: number;
+    used: number;
+  };
   review?: {
     verdict: "proceed" | "needs_approval" | "hand_off";
     preApproved: boolean;

@@ -294,6 +294,7 @@ export const LEDGER: readonly LedgerEntry[] = [
   ...refused(
     "approvals",
     "ALL /api/approvals/full-access/*",
+    "ALL /api/approvals/routine-autonomy/*",
     "ALL /api/approvals/computer/*",
     "ALL /api/approvals/preferences/*",
     "ALL /api/approvals/rules/*",

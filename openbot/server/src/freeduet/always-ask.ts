@@ -185,3 +185,36 @@ export function alwaysAskReason(facts: AlwaysAskFacts): string | undefined {
   if (facts.changesSetting) return SETTING_CHANGE_REASON;
   return remote ? REMOTE_WRITE_REASON : undefined;
 }
+
+/**
+ * D408 (docs/design/routine-autonomy.md): the routine or trigger whose "Act without asking" setting may
+ * lift THIS write, or `undefined` when nothing may. Yes only when the one reason to ask is D35 case 1: a
+ * write, made directly by a routine's or a trigger's own run (the run's initiator, from the approval
+ * context or from the signed call, never a hop that began there: the receiving member's writes ask), not
+ * on the Routines or the Settings connector, not on a program of the person's computer, not in a remote
+ * session, and not a write the person just answered on a card. An id that names a check-in, a proactive
+ * run, a follow-up or any other run the server made up (it has a colon) is no routine of the person's.
+ */
+export function liftableUnattended(
+  facts: AlwaysAskFacts,
+): { kind: "routine" | "responsibility"; id: string } | undefined {
+  if (alwaysAskReason(facts) !== UNATTENDED_WRITE_REASON) return undefined;
+  if (facts.configuresAutomation || facts.changesSetting) return undefined;
+  if (facts.answeredByCard || facts.effect !== "write") return undefined;
+  const seen = [facts.runInitiator, facts.callInitiator].filter(
+    (initiator): initiator is AuditInitiator => initiator !== undefined,
+  );
+  const first = seen[0];
+  if (
+    !first ||
+    (first.kind !== "routine" && first.kind !== "responsibility") ||
+    !first.id ||
+    first.id.includes(":")
+  )
+    return undefined;
+  // Two places that name the run must agree; a call that says another run began it is not lifted.
+  for (const other of seen)
+    if (other.kind !== first.kind || !("id" in other) || other.id !== first.id)
+      return undefined;
+  return { kind: first.kind, id: first.id };
+}

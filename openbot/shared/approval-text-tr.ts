@@ -121,6 +121,8 @@ export const APPROVAL_TEXT_TR: CompleteApprovalTextTable = {
     "Otomatik kontrol, bunun ödeme yaptığını, satın aldığını veya para taşıdığını gördü. Bunu her zaman sen yaparsın.",
   "reason.fullAccess": "Bu üye için Full access açık.",
   "reason.fullAccessNoPayments": "Bu üye için ödemesiz Full access açık.",
+  "reason.routineAutonomy":
+    "Bu rutin veya tetikleyici için, bu araçta «Sormadan davran» açık.",
   "reason.ruleHandsOff": "Bir kural bu tür işlemi sana bırakıyor.",
   "reason.ruleAsks": "Bir kural bu tür işlemden önce soruyor.",
   "reason.ruleAllows": "Bir kural bu tür işleme izin veriyor.",
