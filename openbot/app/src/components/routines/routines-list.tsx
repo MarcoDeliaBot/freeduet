@@ -42,6 +42,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import { type T, useAppLanguage } from "@/freeduet/i18n/provider";
+import { RoutineAutonomyControl } from "@/freeduet/routine-autonomy-control";
 import { appConfig } from "@/lib/generated/application-config";
 import { relativeTime } from "@/lib/relative-time";
 import {
@@ -542,6 +543,13 @@ export function RoutinesList({
                       </span>
                     </div>
                   </div>
+                  {/* D408: the person's own switch, off by default (docs/design/routine-autonomy.md). */}
+                  <RoutineAutonomyControl
+                    botId={routine.agentId}
+                    id={routine.id}
+                    kind="routine"
+                    name={routineScheduleText(routine, t, language)}
+                  />
                   {historyId === routine.id ? (
                     <div className="basis-full border-border border-t pt-2">
                       <RoutineRuns routine={routine} />

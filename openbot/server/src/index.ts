@@ -63,6 +63,7 @@ import {
   useEngineChoices,
 } from "./freeduet/engine-choices";
 import { useTeamFile } from "./freeduet/team-file-routes";
+import { createRoutineAutonomy } from "./freeduet/routine-autonomy";
 import { createFullAccess, withFullAccess } from "./freeduet/full-access";
 import {
   createHandoffFileStore,
@@ -861,8 +862,39 @@ const fullAccess = createFullAccess({
       (profile) => profile.id,
     ),
 });
+/*
+ * FreeDuet, D408: "Act without asking" for one routine or one trigger (docs/design/routine-autonomy.md). The
+ * stores it asks are built further down; they are read when the person makes a request, never while this
+ * file loads.
+ */
+const routineAutonomy = createRoutineAutonomy({
+  database,
+  audit: bootAuditStore,
+  owns: async (userId, kind, id) => {
+    if (kind === "routine")
+      return (await routineStore.listFor(userId)).some(
+        (routine) => routine.id === id,
+      );
+    return Boolean(await responsibilityStore.get(userId, id).catch(() => null));
+  },
+  toolsOf: async (userId, botId) => {
+    if (
+      !(await agentProfileStore
+        .get(await actorFor(userId), botId)
+        .catch(() => null))
+    )
+      return [];
+    const granted = await pluginStore.listForAgent(botId);
+    return granted.tools.map((tool) => ({
+      ref: tool.ref,
+      name: tool.toolName,
+      description: String(tool.description ?? "").slice(0, 200),
+    }));
+  },
+});
 const approvalService = createServerApprovalService({
   fullAccess,
+  routineAutonomy,
   handedRequest,
   storedApprovals,
   config,

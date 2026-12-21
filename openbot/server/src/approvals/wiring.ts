@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import { and, eq, sql } from "drizzle-orm";
 import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
 import type { IntelligenceLike } from "@openbot/toolkit/run-turn";
+import { and, eq, sql } from "drizzle-orm";
 import { type RunAssertion, readRunAssertion } from "../agents/callback-token";
 import type { AgentProfileStore } from "../agents/profile-store";
 import type { AgentActor } from "../agents/profile-types";
@@ -13,6 +13,7 @@ import type { DeliveryScope } from "../delivery/types";
 import type { FullAccess } from "../freeduet/full-access";
 import { englishName } from "../freeduet/person-language";
 import { readLanguageChoice } from "../freeduet/person-language-choice";
+import type { RoutineAutonomy } from "../freeduet/routine-autonomy";
 import type { ConversationMessage } from "../plugins/typed-recipients";
 import type { ReviewModel } from "./policy";
 import { createApprovalQuestions, type PersonQuestion } from "./questions";
@@ -46,6 +47,8 @@ export function createServerApprovalService(deps: {
   review: ReviewModel;
   /** FreeDuet: the Full access setting (docs/FULL_ACCESS.md). */
   fullAccess?: FullAccess;
+  /** FreeDuet, D408: "Act without asking" for one routine or trigger (docs/design/routine-autonomy.md). */
+  routineAutonomy?: RoutineAutonomy;
   /** D317: the person's message a hop was made from (the loader D27 and Full access use). */
   handedRequest?: (input: {
     assertion: unknown;
@@ -217,6 +220,9 @@ export function createServerApprovalService(deps: {
     {
       review: deps.review,
       ...(deps.fullAccess ? { fullAccess: deps.fullAccess } : {}),
+      ...(deps.routineAutonomy
+        ? { routineAutonomy: deps.routineAutonomy }
+        : {}),
       ...(deps.handedRequest ? { handedRequest: deps.handedRequest } : {}),
       personLanguage: async (ownerUserId) => {
         const choice = await readLanguageChoice(database, ownerUserId);

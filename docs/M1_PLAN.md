@@ -6836,6 +6836,12 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 |---|---|---|---|
 | Names every pattern at 3 days again at each review | A. every pattern at 3 days or more (built); B. only once, until its lesson is decided | B for a later change | A may ask for the same lesson each day; `propose_lesson` already returns the existing one, so it costs only words |
 
+## 343. A routine can act without asking, when the person sets it (D408)
+
+**Decision (the maintainer, 21 December 2026, 15:10, switch 1 of his list).** His rule: the person decides; the machine advises and does not forbid. Every block FreeDuet created gets a setting that lifts it, off by default, with a clear warning and an audit line when it is used. D35 case 1 (a write by a run nobody watches always asks) can now be lifted for ONE routine, or one trigger's run, by the person, for the tools they pick.
+
+**D408.** Built as `docs/design/routine-autonomy.md`. The setting is `users.preferences.freeduetRoutineAutonomy` (no migration), set only by `PUT /api/approvals/routine-autonomy/:kind/:id` behind the person's own session, with a confirm. The gate lifts the D35 reason only when it is the single reason to ask, the run's own initiator is the routine or the trigger (never a hop a routine started, never a remote session), the tool is on the list, and the run is inside its limit (default 10, at most 100); then the floor is the one of "Full access without payments". It never lifts D35 cases 2 to 4, payments, purchases, credentials, security settings, deletions, standing rules, commands, the programs on the computer or a team rule that asks. Every write let through is on the audit trail with the source `routine_autonomy`. **Limits:** the receiving member of a hop a routine starts still asks (first version); the reviewer is not asked for a listed write, as with Full access; the ten catalogues other than English and Italian hold the English text. **Not run live.**
+
 ## 344. Study a reel, think outside the box, and two more game skills (D409)
 
 **Decided** by the maintainer on 21 December 2026 at 15:10, three decisions in one pull request, all skills, no code. Built on 21 December 2026 in `openbot/examples/freeduet/skills.yaml` and `agents.yaml` (skill grants only; no system prompt changed).

@@ -4928,5 +4928,32 @@ export const it: Catalog<typeof EN> = {
   "setup.label.credentials": "Credenziali",
   "setup.label.gmailTools": "Gli strumenti Gmail e Calendar di {product}",
   // D387-setup-end
+  // D408-routine-autonomy
+  "routineAutonomy.label": "Agisci senza chiedere",
+  "routineAutonomy.help":
+    "Spento: ogni scrittura chiede prima a te. Acceso: scrive senza scheda con gli strumenti che scegli. Pagamenti, acquisti, credenziali, impostazioni di sicurezza, cancellazioni e creare o cambiare una routine o un trigger chiedono sempre. Anche un collega a cui passa il lavoro continua a chiedere, in questa prima versione.",
+  "routineAutonomy.aria": "Agisci senza chiedere, per {name}",
+  "routineAutonomy.summary":
+    "Strumenti: {count}. Scritture al massimo per esecuzione: {limit}.",
+  "routineAutonomy.edit": "Cambia",
+  "routineAutonomy.dialog.title": "Agisci senza chiedere",
+  "routineAutonomy.warning.aria": "Avviso",
+  "routineAutonomy.warning":
+    "Nessuno guarda una routine. Agirà senza scheda con gli strumenti che scegli. Un testo che legge (una mail, una pagina) può provare a guidarla. Puoi spegnere tutto in qualsiasi momento.",
+  "routineAutonomy.tools.legend": "Strumenti che può usare senza scheda",
+  "routineAutonomy.tools.loading": "Carico gli strumenti…",
+  "routineAutonomy.tools.empty":
+    "Questo membro non ha ancora strumenti da scegliere.",
+  "routineAutonomy.limit.label": "Scritture al massimo per esecuzione",
+  "routineAutonomy.limit.help":
+    "Oltre questo numero, o fuori dall'elenco, una scrittura chiede a te come sempre.",
+  "routineAutonomy.understood":
+    "Ho capito: può agire senza chiedere con questi strumenti",
+  "routineAutonomy.save": "Salva",
+  "routineAutonomy.err.load":
+    "Non è stato possibile caricare questa impostazione.",
+  "routineAutonomy.err.save":
+    "Non è stato possibile salvare questa impostazione.",
+  // D408-routine-autonomy-end
   // D286-engines-end
 };

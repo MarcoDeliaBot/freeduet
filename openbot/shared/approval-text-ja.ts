@@ -120,6 +120,8 @@ export const APPROVAL_TEXT_JA: CompleteApprovalTextTable = {
   "reason.fullAccess": "このメンバーはFull accessがオンです。",
   "reason.fullAccessNoPayments":
     "このメンバーは支払いなしのFull accessがオンです。",
+  "reason.routineAutonomy":
+    "このルーティンまたはトリガーでは、このツールについて「確認なしで実行」がオンです。",
   "reason.ruleHandsOff": "ルールにより、この種の操作はあなたに任されます。",
   "reason.ruleAsks": "ルールにより、この種の操作の前に確認します。",
   "reason.ruleAllows": "ルールでこの種の操作は許可されています。",

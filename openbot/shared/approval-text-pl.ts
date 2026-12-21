@@ -148,6 +148,8 @@ export const APPROVAL_TEXT_PL: CompleteApprovalTextTable = {
   "reason.fullAccess": "Full access jest włączony dla tego członka.",
   "reason.fullAccessNoPayments":
     "Full access bez płatności jest włączony dla tego członka.",
+  "reason.routineAutonomy":
+    "„Działaj bez pytania” jest włączone dla tej rutyny lub tego wyzwalacza, dla tego narzędzia.",
   "reason.ruleHandsOff": "Reguła przekazuje Tobie ten rodzaj działania.",
   "reason.ruleAsks": "Reguła pyta przed tym rodzajem działania.",
   "reason.ruleAllows": "Reguła zezwala na ten rodzaj działania.",

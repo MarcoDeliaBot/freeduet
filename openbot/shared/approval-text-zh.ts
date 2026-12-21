@@ -109,6 +109,8 @@ export const APPROVAL_TEXT_ZH: CompleteApprovalTextTable = {
     "自动检查发现这会付款、购买或转账。这始终由你自己来做。",
   "reason.fullAccess": "这位成员已开启 Full access。",
   "reason.fullAccessNoPayments": "这位成员已开启不含付款的 Full access。",
+  "reason.routineAutonomy":
+    "此例行任务或触发器已为该工具开启“无需询问即可执行”。",
   "reason.ruleHandsOff": "有一条规则把这类操作交给你处理。",
   "reason.ruleAsks": "有一条规则要求在这类操作前先询问。",
   "reason.ruleAllows": "有一条规则允许这类操作。",

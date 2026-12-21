@@ -6,12 +6,14 @@ import { isBotPaused } from "../agents/lifecycle";
 import { PERSON_INITIATOR } from "../audit";
 import {
   alwaysAskReason,
+  liftableUnattended,
   startedByPerson,
   startedRemote,
   startedUnattended,
 } from "../freeduet/always-ask";
 import type { FullAccess } from "../freeduet/full-access";
 import type { PersonLanguage } from "../freeduet/person-language";
+import type { RoutineAutonomy } from "../freeduet/routine-autonomy";
 import {
   type ConversationMessage,
   typedRequestInHandedRequest,
@@ -262,6 +264,8 @@ export function createApprovalService(
     review?: ReviewModel;
     /** FreeDuet: members the person switched to Full access (docs/FULL_ACCESS.md). Absent, none is. */
     fullAccess?: FullAccess;
+    /** FreeDuet, D408: the routines and triggers the person let write without asking (freeduet/routine-autonomy.ts). */
+    routineAutonomy?: RoutineAutonomy;
     /**
      * D50: the language this person reads (their own choice, else the deployment's), or null for
      * English. Asked once when a card is opened, so the reviewer writes its reason in it, and by the
@@ -411,6 +415,39 @@ export function createApprovalService(
       callInitiator: candidate.initiator,
     });
   }
+  /**
+   * D408: what the audit line of a write let through without a card keeps of its arguments: the
+   * target's ids (top-level keys named `id`, `...Id`, `..._id` or `...Ids`, `..._ids`, scalars only,
+   * at most 5, each cut to 64 characters) and the length of the whole. Never the other values, so a
+   * mail or record body does not enter the retained audit trail, and no hash of them either: the
+   * arguments can hold a password or a key, and a fast hash of one is a guessable record of it.
+   */
+  const TARGET_ID_KEY = /^(id|ids|.+_id|.+_ids|.+Id|.+Ids)$/;
+  function argumentsFingerprint(args: unknown): {
+    targetIds: Record<string, string>;
+    argumentsLength: number;
+  } {
+    let length = 0;
+    try {
+      length = (JSON.stringify(args) ?? "").length;
+    } catch {
+      length = 0;
+    }
+    const targetIds: Record<string, string> = {};
+    if (args && typeof args === "object" && !Array.isArray(args)) {
+      for (const [key, value] of Object.entries(args)) {
+        if (Object.keys(targetIds).length >= 5) break;
+        if (!TARGET_ID_KEY.test(key)) continue;
+        const values = Array.isArray(value) ? value.slice(0, 5) : [value];
+        const scalars = values.filter(
+          (item) => typeof item === "string" || typeof item === "number",
+        );
+        if (scalars.length === 0) continue;
+        targetIds[key] = scalars.map(String).join(",").slice(0, 64);
+      }
+    }
+    return { targetIds, argumentsLength: length };
+  }
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(
     candidate: ApprovalCandidate,
@@ -428,7 +465,7 @@ export function createApprovalService(
     // FreeDuet, D35 (freeduet/always-ask.ts): a write by a routine's or a trigger's run, and any write
     // that sets one up, changes it or removes it, is held to a card whatever else the person switched
     // on. Decided here, from what the server holds, so no door has to remember to ask.
-    const alwaysAsk = alwaysAskReason({
+    const alwaysAskFacts = {
       effect: candidate.effect,
       toolRef: candidate.toolRef,
       runInitiator: continuation?.initiator,
@@ -436,7 +473,25 @@ export function createApprovalService(
       configuresAutomation: candidate.configuresAutomation === true,
       changesSetting: candidate.changesSetting === true,
       answeredByCard: candidate.answeredByCard === true,
-    });
+    };
+    const alwaysAsk = alwaysAskReason(alwaysAskFacts);
+    // FreeDuet, D408 (freeduet/routine-autonomy.ts): the person may let ONE routine or trigger write with no
+    // card for the tools they picked. Asked only when the one reason to ask is D35 case 1 and the run is the
+    // routine's own (never a hop, never a remote session), from the signed run's facts. A place in the
+    // run's limit is reserved here and given back below when the gate does not use it.
+    const lifted = alwaysAsk ? liftableUnattended(alwaysAskFacts) : undefined;
+    const routineAutonomy =
+      lifted && options.routineAutonomy && continuation?.runId
+        ? await options.routineAutonomy
+            .grant({
+              actorId: candidate.actorId,
+              kind: lifted.kind,
+              id: lifted.id,
+              toolRef: candidate.toolRef,
+              runId: continuation.runId,
+            })
+            .catch(() => undefined)
+        : undefined;
     // FreeDuet: Full access, for an action and a turn it applies to, and in which of its two
     // settings (docs/FULL_ACCESS.md). Undefined is the switch off, and so is any action D35 holds.
     const fullAccess =
@@ -467,6 +522,18 @@ export function createApprovalService(
       ...(botPaused ? { botPaused } : {}),
       ...(language ? { language } : {}),
       ...(alwaysAsk ? { alwaysAsk } : {}),
+      ...(routineAutonomy && lifted && continuation
+        ? {
+            routineAutonomy: {
+              kind: lifted.kind,
+              id: lifted.id,
+              runId: continuation.runId,
+              limit: routineAutonomy.limit,
+              used: routineAutonomy.used,
+              ...argumentsFingerprint(candidate.args),
+            },
+          }
+        : {}),
       // mail-organise: a change to a mailbox is judged against the person's typed words only.
       ...(candidate.organisesMailbox
         ? { mailboxChange: candidate.organisesMailbox }
@@ -487,6 +554,8 @@ export function createApprovalService(
         ? { bookkeeping: true }
         : {}),
     });
+    if (routineAutonomy && outcome.source !== "routine_autonomy")
+      routineAutonomy.release();
     // An unremarkable read is not a verdict anybody asked for; everything else is on the trail.
     if (
       outcome.review ||
@@ -509,6 +578,8 @@ export function createApprovalService(
     store,
     /** FreeDuet: the Full access setting, for the routes that let the person change it. */
     fullAccess: options.fullAccess,
+    /** FreeDuet, D408: the setting, for the routes that let the person change it. */
+    routineAutonomy: options.routineAutonomy,
     async frontendAction(ownerUserId: string, botId: string, input: unknown) {
       if (!frontend)
         throw new ApprovalRefusedError(

@@ -4,6 +4,7 @@ import { type AppVariables, requireAdmin } from "../auth/guards";
 import type { PairingGate } from "../auth/install-secret";
 import { isRemote } from "../auth/remote-limits";
 import { createFullAccessRoutes } from "../freeduet/full-access-routes";
+import { createRoutineAutonomyRoutes } from "../freeduet/routine-autonomy-routes";
 import { remoteAnswerRefusal, remoteMayAnswer } from "./remote-answer";
 import type { ApprovalService } from "./service";
 import {
@@ -73,6 +74,12 @@ export function createApprovalRoutes(
     routes.route(
       "/full-access",
       createFullAccessRoutes(service.fullAccess, requireUser),
+    );
+  // FreeDuet, D408: the person's own "Act without asking" switches, one routine or trigger at a time.
+  if (service.routineAutonomy)
+    routes.route(
+      "/routine-autonomy",
+      createRoutineAutonomyRoutes(service.routineAutonomy, requireUser),
     );
   routes.post("/computer/:botId", async (context) => {
     try {

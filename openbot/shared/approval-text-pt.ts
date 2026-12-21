@@ -120,6 +120,8 @@ export const APPROVAL_TEXT_PT: CompleteApprovalTextTable = {
   "reason.fullAccess": "O Full access está ligado para este membro.",
   "reason.fullAccessNoPayments":
     "O Full access sem pagamentos está ligado para este membro.",
+  "reason.routineAutonomy":
+    "«Agir sem perguntar» está ativado para esta rotina ou este gatilho, para esta ferramenta.",
   "reason.ruleHandsOff": "Uma regra passa este tipo de ação para ti.",
   "reason.ruleAsks": "Uma regra pergunta antes deste tipo de ação.",
   "reason.ruleAllows": "Uma regra permite este tipo de ação.",

@@ -825,6 +825,16 @@ export async function decideAction(input: {
    * every action as before.
    */
   alwaysAsk?: string;
+  /**
+   * FreeDuet, D408 (docs/design/routine-autonomy.md): the person switched this routine or trigger to "Act
+   * without asking" for this tool, and the server found a place for this write inside the limit
+   * (`freeduet/routine-autonomy.ts`). It is read only together with `alwaysAsk`, and lifts only that D35
+   * reason: it is the "without payments" kind of Full access and no more (`fullAccessOutcome`), so a
+   * payment, a purchase, a credential, a security setting, a deletion, a standing rule, a command or
+   * script, a change to a mailbox and a rule of the team that asks all stay as they were. Absent is
+   * every action as before.
+   */
+  routineAutonomy?: NonNullable<ApprovalPolicyOutcome["routineAutonomy"]>;
   /** D50: the language the person reads, for the reviewer's `reason` (see `reasonLanguageLines`). */
   language?: { code: string; name: string } | null;
   /**
@@ -905,6 +915,30 @@ export async function decideAction(input: {
         source: "read_only_command",
         reason: READ_ONLY_COMMAND_REASON,
         ...(strictest ? { ruleId: strictest.rule.id } : {}),
+      };
+  }
+  if (
+    input.routineAutonomy &&
+    input.alwaysAsk &&
+    // A deletion or an archive asks every time (D206), and the D35 reason above would hide that one.
+    !deletingAskReason(candidate, { mailboxChange: false }) &&
+    !standingRule &&
+    !input.mailboxChange &&
+    !isCommandOrScriptWrite(candidate)
+  ) {
+    const granted = fullAccessOutcome(
+      candidate,
+      safety,
+      input.team,
+      "no_payments",
+    );
+    // Not granted (the safety floor, a rule of the team that asks): the D35 card below stands.
+    if (granted)
+      return {
+        behaviour: "allow",
+        source: "routine_autonomy",
+        reason: approvalText("reason.routineAutonomy", "en"),
+        routineAutonomy: input.routineAutonomy,
       };
   }
   if (input.fullAccess && !alwaysAsk && !standingRule) {

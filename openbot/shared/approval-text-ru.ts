@@ -147,6 +147,8 @@ export const APPROVAL_TEXT_RU: CompleteApprovalTextTable = {
   "reason.fullAccess": "Для этого участника включён Full access.",
   "reason.fullAccessNoPayments":
     "Для этого участника включён Full access без платежей.",
+  "reason.routineAutonomy":
+    "«Действовать без вопросов» включено для этой рутины или этого триггера и этого инструмента.",
   "reason.ruleHandsOff": "Правило передаёт тебе такие действия.",
   "reason.ruleAsks": "Правило требует спрашивать перед такими действиями.",
   "reason.ruleAllows": "Правило разрешает такие действия.",
