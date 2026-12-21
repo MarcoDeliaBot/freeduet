@@ -572,7 +572,7 @@ export const de: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "Claude Code bei diesem Anteil der Wochennutzung des Tarifs nicht mehr nutzen",
   "settings.planCapDescription":
-    "Erreicht die Nutzung des Tarifs in dieser Woche diesen Anteil, nutzt FreeDuet Claude Code mit deinem Tarif bis zum Ende der Woche nicht mehr, und die Mitglieder wechseln zur nächsten Engine ihrer Kette. Der Tarif meldet einen einzigen Anteil für den ganzen Zugang, deine eigene Arbeit eingeschlossen: FreeDuet sieht den Rest nicht, und der Tarif meldet sein Limit nicht in Token. Das fügt keiner Kette eine kostenpflichtige Engine hinzu: Eine kostenpflichtige Engine läuft nur, wenn du sie selbst mit eigenen Limits eingeschaltet hast. Standardmäßig aus.",
+    "Erreicht die Nutzung des Tarifs in dieser Woche diesen Anteil, nutzt FreeDuet Claude Code mit deinem Tarif bis zum Ende der Woche nicht mehr, und die Mitglieder wechseln zur nächsten Engine ihrer Kette. Der Tarif meldet einen einzigen Anteil für den ganzen Zugang, deine eigene Arbeit eingeschlossen: FreeDuet sieht den Rest nicht, und der Tarif meldet sein Limit nicht in Token. Das fügt keiner Kette eine kostenpflichtige Engine hinzu: Eine kostenpflichtige Engine läuft nur, wenn du sie selbst mit eigenen Limits eingeschaltet hast. Standardmäßig aus. Gilt nur für die Durchgänge der Mitglieder, nicht für kleine Hilfsaufrufe.",
   "settings.planCapOff": "Aus",
   "settings.planCapUse":
     "Tarifnutzung diese Woche: {percent}. Die Woche endet {time}.",
@@ -581,6 +581,8 @@ export const de: Catalog<typeof EN> = {
     "Diese Woche noch kein Messwert: er erscheint nach dem nächsten Durchgang mit Claude Code.",
   "settings.planCapSaveError":
     "Diese Einstellung konnte nicht gespeichert werden.",
+  "settings.planCapNotInForce":
+    "Das Limit ist gerade nicht aktiv: FreeDuet konnte seinen Engine-Router nicht starten.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Marktübersicht",
   "tool.title.paper_order": "Simulierte Order",

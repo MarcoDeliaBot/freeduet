@@ -8,7 +8,7 @@ import os
 import time
 from contextlib import suppress
 
-from . import agui, claude_cli, engine_timing, usage_counter
+from . import agui, claude_cli, engine_timing, plan_cap, usage_counter
 from .claude_status import MISSING_SENTENCE
 from .failure_classifier import AUTH, REJECTED, Failure
 from .engine_adapter import EngineAdapter, Finished, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
@@ -256,6 +256,7 @@ class ClaudeEngine(EngineAdapter):
             claude_cli.note_refused(plan_token, kind_is_auth=health.failure is not None and health.failure.kind == AUTH)
             note_usage(health, parser)
             usage_counter.note_limit(self.key, parser.rate_limit)  # D375: never raises
+            plan_cap.note(self.key, parser.rate_limit)  # D403: the last weekly reading, kept apart; never raises
             await claude_cli.stop(process)
             # The CLI's process group is gone: let its pipes reach end of file, so the subprocess
             # transport closes with the segment rather than some time after it.

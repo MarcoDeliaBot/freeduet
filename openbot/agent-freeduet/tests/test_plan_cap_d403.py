@@ -1,6 +1,7 @@
 """D403: the cap on the plan's weekly use. Nothing here is a real login: the reading is the one `rate_limit_event` leaves in memory
 (D375), the CLI is the fake, and every time is a fixed one (the router's clock is 31 December 2099, 19:00 UTC; the week ends 1 January 2100)."""
 
+import json
 from datetime import UTC, datetime
 
 import pytest
@@ -22,15 +23,19 @@ OPT_IN = {"enabled": True, "daily_cap": 5, "monthly_cap": 50}
 @pytest.fixture(autouse=True)
 def _clean():
     usage_counter._limits.clear()
+    plan_cap._week.clear()
     yield
     usage_counter._limits.clear()
+    plan_cap._week.clear()
 
 
 def read(used: float, resets: float | None = WEEK_END, name: str = "seven_day") -> None:
     window = {"name": name, "utilization": used}
     if resets is not None:
         window["resets_at"] = resets
-    usage_counter.note_limit("claude-code", {"status": "allowed", "windows": [window]}, at=1000.0)
+    reading = {"status": "allowed", "windows": [window]}
+    usage_counter.note_limit("claude-code", reading, at=1000.0)
+    plan_cap.note("claude-code", reading)  # what the engine does after each turn
 
 
 def said(events) -> str:
@@ -55,7 +60,7 @@ def test_the_budget_reached_moves_the_turn_to_the_next_engine_and_says_why(clien
     team.gw.plan([{"text": "Done on gw."}])
     events = posted(client, team)
     assert said(events) == (
-        "Claude Code is held for your share of the plan: its weekly use reached the cap you set (50%), until Jan 1, 2100 at 00:00 UTC, "
+        "Claude Code is held for your share of the plan: the plan's weekly use (your own work included) reached the cap you set (50%), until Jan 1, 2100 at 00:00 UTC, "
         "so gw is answering instead.Done on gw."
     )
     assert Fake(fake_cli.dir).runs() == 0  # the login was not started
@@ -108,8 +113,9 @@ def test_a_reading_with_no_reset_time_or_not_the_week_holds_nothing(tmp_path, mo
     assert plan_cap.hold_of("claude-code", now) is None
     read(0.9, name="five_hour")
     assert plan_cap.hold_of("claude-code", now) is None
-    usage_counter._limits.clear()
-    assert plan_cap.hold_of("claude-code", now) is None  # no reading at all (a restart): not held
+    plan_cap._week.clear()
+    (tmp_path / plan_cap.WEEK_FILE).unlink(missing_ok=True)
+    assert plan_cap.hold_of("claude-code", now) is None  # no reading at all: not held
 
 
 # ── the money check ──────────────────────────────────────────────────────────────────────────────
@@ -148,7 +154,7 @@ def test_the_cap_module_imports_nothing_that_can_reach_a_paid_engine_or_a_login(
             imported.add(("." * node.level) + (node.module or "") + ":" + ",".join(sorted(a.name for a in node.names)))
         elif isinstance(node, ast.Import):
             imported.update(a.name for a in node.names)
-    assert {name for name in imported if name.startswith(".")} == {".:checkpoints,usage_counter"}
+    assert {name for name in imported if name.startswith(".")} == {".:checkpoints"}
 
 
 # ── the setting ──────────────────────────────────────────────────────────────────────────────────
@@ -170,7 +176,7 @@ def test_the_view_shows_use_and_reset_and_nothing_else(client):
     plan_cap.set_cap("claude-code", 40)
     body = client.get("/engines/plan-cap", headers=AUTH).json()
     assert body["used"] == 0.42 and body["held"] is True and body["resets_at"].startswith("2100-01-01")
-    assert set(body) == {"engine", "percent", "used", "resets_at", "seen_at", "held"}
+    assert set(body) == {"engine", "percent", "used", "resets_at", "seen_at", "held", "in_force"}
 
 
 def test_only_a_login_that_reports_the_plan_can_carry_a_cap(tmp_path, monkeypatch):
@@ -185,3 +191,45 @@ def test_the_stream_reading_feeds_the_cap():
         '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"seven_day":{"utilization":0.7,"resetsAt":4102444800}}}}'
     )
     assert plan_cap.weekly(parser.rate_limit) == (0.7, 4102444800.0, None)
+
+
+# ── the last weekly reading, kept apart and kept across a restart ────────────────────────────────
+
+
+def test_a_later_reading_with_only_the_five_hour_window_keeps_the_hold(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
+    plan_cap.set_cap("claude-code", 50)
+    read(0.7)
+    read(0.1, name="five_hour")  # the next turn's report has no weekly window
+    assert plan_cap.hold_of("claude-code", datetime(2099, 12, 31, tzinfo=UTC)) is not None
+    assert plan_cap.view(now=datetime(2099, 12, 31, tzinfo=UTC))["held"] is True
+
+
+def test_after_a_restart_the_file_holds_without_waiting_for_a_turn(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
+    plan_cap.set_cap("claude-code", 50)
+    read(0.7)
+    plan_cap._week.clear()  # a fresh process
+    usage_counter._limits.clear()
+    hold = plan_cap.hold_of("claude-code", datetime(2099, 12, 31, tzinfo=UTC))
+    assert hold is not None and hold.used == 0.7
+    saved = json.loads((tmp_path / plan_cap.WEEK_FILE).read_text())
+    assert saved == {"claude-code": {"used": 0.7, "resets_at": WEEK_END}}  # two numbers, nothing else
+
+
+def test_a_file_whose_week_has_ended_holds_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
+    plan_cap.set_cap("claude-code", 50)
+    read(0.9)
+    plan_cap._week.clear()
+    assert plan_cap.hold_of("claude-code", datetime(2100, 1, 1, 0, 1, tzinfo=UTC)) is None
+    (tmp_path / plan_cap.WEEK_FILE).write_text("not json")
+    assert plan_cap.hold_of("claude-code", datetime(2099, 12, 31, tzinfo=UTC)) is None
+
+
+def test_the_view_says_when_the_cap_is_not_in_force(client):
+    read(0.9)
+    plan_cap.set_cap("claude-code", 50)
+    app.state.engine_router = None
+    body = client.get("/engines/plan-cap", headers=AUTH).json()
+    assert body["in_force"] is False and body["held"] is False

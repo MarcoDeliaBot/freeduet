@@ -540,7 +540,7 @@ export const tr: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "Planın haftalık kullanımı bu paya ulaşınca Claude Code'u kullanma",
   "settings.planCapDescription":
-    "Planın o haftaki kullanımı bu paya ulaşınca FreeDuet, hafta bitene kadar planınla Claude Code'u kullanmayı bırakır ve üyeler zincirlerindeki sonraki motora geçer. Plan, tüm oturum için tek bir pay bildirir ve kendi işin de buna dahildir: FreeDuet gerisini göremez, plan da sınırını token olarak bildirmez. Bu, hiçbir zincire ücretli motor eklemez: ücretli motor yalnızca onu kendin, kendi sınırlarınla açtıysan çalışır. Varsayılan olarak kapalı.",
+    "Planın o haftaki kullanımı bu paya ulaşınca FreeDuet, hafta bitene kadar planınla Claude Code'u kullanmayı bırakır ve üyeler zincirlerindeki sonraki motora geçer. Plan, tüm oturum için tek bir pay bildirir ve kendi işin de buna dahildir: FreeDuet gerisini göremez, plan da sınırını token olarak bildirmez. Bu, hiçbir zincire ücretli motor eklemez: ücretli motor yalnızca onu kendin, kendi sınırlarınla açtıysan çalışır. Varsayılan olarak kapalı. Yalnızca üyelerin turlarını kapsar, küçük yardımcı çağrıları kapsamaz.",
   "settings.planCapOff": "Kapalı",
   "settings.planCapUse":
     "Bu haftaki plan kullanımı: {percent}. Hafta {time} biter.",
@@ -548,6 +548,8 @@ export const tr: Catalog<typeof EN> = {
   "settings.planCapNoReading":
     "Bu hafta henüz okuma yok: Claude Code ile bir sonraki turdan sonra görünür.",
   "settings.planCapSaveError": "Bu ayar kaydedilemedi.",
+  "settings.planCapNotInForce":
+    "Sınır şu an etkin değil: FreeDuet motor yönlendiricisini başlatamadı.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Piyasa özeti",
   "tool.title.paper_order": "Simüle emir",

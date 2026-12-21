@@ -589,7 +589,7 @@ export const fr: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "Ne plus utiliser Claude Code à cette part de la semaine du forfait",
   "settings.planCapDescription":
-    "Quand l'usage du forfait dans la semaine atteint cette part, FreeDuet cesse d'utiliser Claude Code avec ton forfait jusqu'à la fin de la semaine, et les membres passent au moteur suivant de leur chaîne. Le forfait ne donne qu'une seule part pour tout l'accès, ton propre travail compris : FreeDuet ne voit pas le reste, et le forfait n'indique pas sa limite en jetons. Cela n'ajoute aucun moteur payant à aucune chaîne : un moteur payant ne tourne que si tu l'as activé toi-même, avec tes propres limites. Désactivé par défaut.",
+    "Quand l'usage du forfait dans la semaine atteint cette part, FreeDuet cesse d'utiliser Claude Code avec ton forfait jusqu'à la fin de la semaine, et les membres passent au moteur suivant de leur chaîne. Le forfait ne donne qu'une seule part pour tout l'accès, ton propre travail compris : FreeDuet ne voit pas le reste, et le forfait n'indique pas sa limite en jetons. Cela n'ajoute aucun moteur payant à aucune chaîne : un moteur payant ne tourne que si tu l'as activé toi-même, avec tes propres limites. Désactivé par défaut. Ne couvre que les tours des membres, pas les petits appels auxiliaires.",
   "settings.planCapOff": "Désactivé",
   "settings.planCapUse":
     "Usage du forfait cette semaine : {percent}. La semaine se termine {time}.",
@@ -597,6 +597,8 @@ export const fr: Catalog<typeof EN> = {
   "settings.planCapNoReading":
     "Pas encore de relevé cette semaine : il apparaît après le prochain tour sur Claude Code.",
   "settings.planCapSaveError": "Impossible d'enregistrer ce réglage.",
+  "settings.planCapNotInForce":
+    "Le plafond n'est pas actif pour le moment : FreeDuet n'a pas pu démarrer son routeur de moteurs.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Aperçu du marché",
   "tool.title.paper_order": "Ordre simulé",

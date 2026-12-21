@@ -249,7 +249,7 @@ async def masking_change(request: Request):
 @app.get("/engines/plan-cap")
 async def plan_cap_state():
     """D403: the cap on the plan's weekly use (default off), the use as the login's own stream last reported it, and whether the login is held now."""
-    return JSONResponse(plan_cap.view("claude-code"), headers={"Cache-Control": "no-store"})
+    return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
 
 
 @app.put("/engines/plan-cap")
@@ -264,7 +264,7 @@ async def plan_cap_change(request: Request):
         plan_cap.set_cap("claude-code", percent)
     except OSError:
         return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
-    return JSONResponse(plan_cap.view("claude-code"), headers={"Cache-Control": "no-store"})
+    return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/engines/panel")

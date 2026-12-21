@@ -581,7 +581,7 @@ export const pt: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "Deixar de usar o Claude Code a esta parte da semana do plano",
   "settings.planCapDescription":
-    "Quando o uso do plano na semana chega a esta parte, o FreeDuet deixa de usar o Claude Code com o teu plano até ao fim da semana, e os membros passam ao motor seguinte da sua cadeia. O plano indica uma só parte para todo o acesso, com o teu próprio trabalho incluído: o FreeDuet não vê o resto, e o plano não indica o limite em tokens. Isto não junta nenhum motor pago a nenhuma cadeia: um motor pago só corre se o tiveres ativado tu, com os teus próprios limites. Desativado por predefinição.",
+    "Quando o uso do plano na semana chega a esta parte, o FreeDuet deixa de usar o Claude Code com o teu plano até ao fim da semana, e os membros passam ao motor seguinte da sua cadeia. O plano indica uma só parte para todo o acesso, com o teu próprio trabalho incluído: o FreeDuet não vê o resto, e o plano não indica o limite em tokens. Isto não junta nenhum motor pago a nenhuma cadeia: um motor pago só corre se o tiveres ativado tu, com os teus próprios limites. Desativado por predefinição. Cobre só os turnos dos membros, não as pequenas chamadas auxiliares.",
   "settings.planCapOff": "Desativado",
   "settings.planCapUse":
     "Uso do plano esta semana: {percent}. A semana termina {time}.",
@@ -589,6 +589,8 @@ export const pt: Catalog<typeof EN> = {
   "settings.planCapNoReading":
     "Ainda sem leitura esta semana: aparece depois do próximo turno com o Claude Code.",
   "settings.planCapSaveError": "Não foi possível guardar esta definição.",
+  "settings.planCapNotInForce":
+    "O limite não está ativo agora: o FreeDuet não conseguiu iniciar o seu encaminhador de motores.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Visão geral do mercado",
   "tool.title.paper_order": "Ordem simulada",

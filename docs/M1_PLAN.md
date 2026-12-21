@@ -2240,7 +2240,7 @@ Details, the file format and the older-file rule are in `docs/design/token-count
 | Decision | Options | Recommendation | Reason |
 |---|---|---|---|
 | The look | Merge as previewed; or change the layout or colours first | Preview first, merge on a yes | A look change waits for the maintainer's yes (CLAUDE.md) |
-| A percentage of the weekly limit | Not shown (built); or estimate it from an assumed limit | Keep it not shown | The subscription reports no limit; an assumed one would be a made-up number |
+| A percentage of the weekly limit | Not shown (built); or estimate it from an assumed limit | Keep it not shown | The subscription reports no limit; an assumed one would be a made-up number; since D375 the CLI's own stream gives the weekly figure, and D403 (section 338) reads it for the cap on the plan's use |
 | Source for older days | Show them as "Earlier (not recorded)" (built); or hide them | Keep showing | Hiding would make the week's total disagree with the table |
 
 ## 95. Choose the Claude model and effort per member (D139)
@@ -6735,9 +6735,11 @@ Roadmap row 263. **Decision (the coordinator's, after a read-only survey):** the
 
 **Money check.** The hold only removes an engine from the walk; it adds none. What follows the held login is decided by the chain and by the money rules as before: a paid engine is not run in this release, whatever the `metered:` block says, and with the person's caps the spend ledger decides (D287). `plan_cap.py` imports `checkpoints` and `usage_counter` only (a test pins it). The test with a paid gateway in the chain shows the member stops with a message and the paid engine is not started.
 
-**Not covered.** Light assistants and any path that does not go through the router (a router that could not be built runs Claude Code alone, as before). The reading is in memory: after a restart the cap is not enforced until one turn has run on the login (that turn runs and reads the figure). The cap works on the last reading: a turn that starts just below the cap can end above it.
+**Review fixes.** The last weekly reading (share and week's end only) is kept apart from the latest reading, in memory and in `plan-cap-week.json` next to `plan-cap.json` (written in one step, read after a restart, ignored once its reset is past), so a later report with only the five-hour window does not end the hold. The turn sentence says it is the plan's weekly use, own work included. The view carries `in_force`: false when the router could not be built, and Settings says so.
 
-**Tests.** `openbot/agent-freeduet/tests/test_plan_cap_d403.py` (14; 5 fail with the router hook off and pass with it), `openbot/server/tests/freeduet-engines-plan-cap.test.ts`, `openbot/app/tests/plan-cap-setting.test.tsx`.
+**Not covered.** Light assistants, the server's calls and the report guard (they start the CLI directly), and any path that does not go through the router (a router that could not be built runs Claude Code alone, as before). The cap works on the last reading: a turn that starts just below the cap can end above it.
+
+**Tests.** `openbot/agent-freeduet/tests/test_plan_cap_d403.py` (18; 5 fail with the router hook off and pass with it), `openbot/server/tests/freeduet-engines-plan-cap.test.ts`, `openbot/app/tests/plan-cap-setting.test.tsx`.
 
 **Built so far.** Everything above. **Not run live.** No real Claude Code turn was run with a cap set. Cases for a live run: set 25% while the plan's use is above it and send a message to a member (it moves on with the sentence); set it below and see it keep using Claude Code; look at the week's end on the page against the plan's own usage page.
 

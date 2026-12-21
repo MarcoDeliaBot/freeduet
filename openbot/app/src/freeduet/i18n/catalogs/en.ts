@@ -522,13 +522,15 @@ export const EN = {
   "settings.planCapTitle":
     "Stop using Claude Code at this share of the plan's week",
   "settings.planCapDescription":
-    "When the plan's use for the week reaches this share, FreeDuet stops using Claude Code with your plan until the week ends, and members move to the next engine of their chain. The plan reports one share for the whole login, your own work included: FreeDuet cannot see the rest, and the plan does not report its limit in tokens. This adds no paid engine to any chain: a paid engine runs only if you switched it on yourself, with your own limits. Off by default.",
+    "When the plan's use for the week reaches this share, FreeDuet stops using Claude Code with your plan until the week ends, and members move to the next engine of their chain. The plan reports one share for the whole login, your own work included: FreeDuet cannot see the rest, and the plan does not report its limit in tokens. This adds no paid engine to any chain: a paid engine runs only if you switched it on yourself, with your own limits. Off by default. It covers members' turns only, not small helper calls.",
   "settings.planCapOff": "Off",
   "settings.planCapUse": "Plan use this week: {percent}. The week ends {time}.",
   "settings.planCapHeld": "Held for FreeDuet until {time}.",
   "settings.planCapNoReading":
     "No reading yet this week: it appears after the next turn on Claude Code.",
   "settings.planCapSaveError": "Could not save this setting.",
+  "settings.planCapNotInForce":
+    "The cap is not in force now: FreeDuet could not start its engine router.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Market snapshot",
   "tool.title.paper_order": "Paper order",

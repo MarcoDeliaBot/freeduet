@@ -593,7 +593,7 @@ export const pl: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "Przestań używać Claude Code przy tym udziale tygodnia planu",
   "settings.planCapDescription":
-    "Gdy zużycie planu w tygodniu osiągnie ten udział, FreeDuet przestaje używać Claude Code z Twoim planem do końca tygodnia, a członkowie przechodzą do następnego silnika swojego łańcucha. Plan podaje jeden udział dla całego dostępu, razem z Twoją własną pracą: FreeDuet nie widzi reszty, a plan nie podaje limitu w tokenach. To nie dodaje płatnego silnika do żadnego łańcucha: płatny silnik działa tylko wtedy, gdy sam go włączysz, z własnymi limitami. Domyślnie wyłączone.",
+    "Gdy zużycie planu w tygodniu osiągnie ten udział, FreeDuet przestaje używać Claude Code z Twoim planem do końca tygodnia, a członkowie przechodzą do następnego silnika swojego łańcucha. Plan podaje jeden udział dla całego dostępu, razem z Twoją własną pracą: FreeDuet nie widzi reszty, a plan nie podaje limitu w tokenach. To nie dodaje płatnego silnika do żadnego łańcucha: płatny silnik działa tylko wtedy, gdy sam go włączysz, z własnymi limitami. Domyślnie wyłączone. Dotyczy tylko tur członków, nie małych wywołań pomocniczych.",
   "settings.planCapOff": "Wyłączone",
   "settings.planCapUse":
     "Zużycie planu w tym tygodniu: {percent}. Tydzień kończy się {time}.",
@@ -601,6 +601,8 @@ export const pl: Catalog<typeof EN> = {
   "settings.planCapNoReading":
     "W tym tygodniu nie ma jeszcze odczytu: pojawi się po następnej turze z Claude Code.",
   "settings.planCapSaveError": "Nie udało się zapisać tego ustawienia.",
+  "settings.planCapNotInForce":
+    "Limit nie działa teraz: FreeDuet nie mógł uruchomić routera silników.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Migawka rynku",
   "tool.title.paper_order": "Zlecenie symulowane",

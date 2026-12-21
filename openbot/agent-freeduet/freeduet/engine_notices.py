@@ -152,9 +152,9 @@ def _reason(lang: str, label: str, kind: str, until: tuple[str | None, str] | No
         if kind.which == PLAN:  # D403: the person's own cap on the plan's weekly use, with the end of the week
             if lang == "it":
                 tail = f", {_until(lang, until)}" if until else ""
-                return f"{label} è tenuto fermo per la tua quota del piano: l'uso settimanale ha raggiunto il limite che hai impostato ({kind.cap}){tail}"
+                return f"{label} è tenuto fermo per la tua quota del piano: l'uso settimanale del piano (il tuo lavoro compreso) ha raggiunto il limite che hai impostato ({kind.cap}){tail}"
             tail = f", {_until(lang, until)}" if until else ""
-            return f"{label} is held for your share of the plan: its weekly use reached the cap you set ({kind.cap}){tail}"
+            return f"{label} is held for your share of the plan: the plan's weekly use (your own work included) reached the cap you set ({kind.cap}){tail}"
         return _held(lang, label, kind)
     limited = kind in (RATE_LIMIT, USAGE_LIMIT, CREDITS)
     if kind == TOO_LONG:  # D121: said when the turn moves on from this engine

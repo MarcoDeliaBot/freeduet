@@ -137,6 +137,7 @@ describe("the cap on the plan's weekly use", () => {
       used: 0.42,
       resetsAt: "2100-01-01T00:00:00+00:00",
       held: false,
+      inForce: true,
     });
   });
 
@@ -147,6 +148,12 @@ describe("the cap on the plan's weekly use", () => {
     expect((await call("PUT", URL_CAP, { percent: 10 })).status).toBe(403);
     expect(stub.maskingCalls()).toHaveLength(0);
     expect(events).toHaveLength(0);
+  });
+
+  test("an agent that says the cap is not in force is passed on", async () => {
+    const stub = agent(() => ok({ ...READ, in_force: false }));
+    const { call } = setup(stub.reach);
+    expect((await (await call("GET", URL_CAP)).json()).inForce).toBe(false);
   });
 
   test("an agent that does not answer reads as unknown, not as off", async () => {

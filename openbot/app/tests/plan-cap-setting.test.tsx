@@ -86,3 +86,16 @@ test("it draws nothing when the server does not say, and says it in Italian", as
     await it.findByText(/Uso del piano questa settimana: 10%/),
   ).toBeTruthy();
 });
+
+test("it says when the cap is not in force", async () => {
+  globalThis.fetch = (async () =>
+    Response.json({
+      percent: 50,
+      used: null,
+      resetsAt: null,
+      held: false,
+      inForce: false,
+    })) as unknown as typeof fetch;
+  const view = draw();
+  expect(await view.findByText(/The cap is not in force now/)).toBeTruthy();
+});

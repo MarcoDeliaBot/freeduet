@@ -571,7 +571,7 @@ export const ja: Catalog<typeof EN> = {
   "settings.planCapTitle":
     "プランの週の使用量がこの割合に達したらClaude Codeを使わない",
   "settings.planCapDescription":
-    "プランの週の使用量がこの割合に達すると、FreeDuetは週の終わりまであなたのプランでのClaude Codeの利用をやめ、メンバーはそれぞれのチェーンの次のエンジンに切り替わります。プランが報告する割合はログイン全体で1つだけで、あなた自身の作業も含まれます。FreeDuetにはそれ以外は見えず、プランは上限をトークン数では報告しません。これはどのチェーンにも有料エンジンを加えません。有料エンジンは、あなた自身が自分の上限付きで有効にした場合だけ動きます。初期設定ではオフです。",
+    "プランの週の使用量がこの割合に達すると、FreeDuetは週の終わりまであなたのプランでのClaude Codeの利用をやめ、メンバーはそれぞれのチェーンの次のエンジンに切り替わります。プランが報告する割合はログイン全体で1つだけで、あなた自身の作業も含まれます。FreeDuetにはそれ以外は見えず、プランは上限をトークン数では報告しません。これはどのチェーンにも有料エンジンを加えません。有料エンジンは、あなた自身が自分の上限付きで有効にした場合だけ動きます。初期設定ではオフです。メンバーのやり取りだけが対象で、小さな補助呼び出しは対象外です。",
   "settings.planCapOff": "オフ",
   "settings.planCapUse":
     "今週のプラン使用量：{percent}。週は{time}に終わります。",
@@ -579,6 +579,8 @@ export const ja: Catalog<typeof EN> = {
   "settings.planCapNoReading":
     "今週はまだ読み取り値がありません。Claude Codeでの次のやり取りの後に表示されます。",
   "settings.planCapSaveError": "この設定を保存できませんでした。",
+  "settings.planCapNotInForce":
+    "上限は現在有効ではありません。FreeDuetがエンジンルーターを起動できませんでした。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市場スナップショット",
   "tool.title.paper_order": "模擬注文",

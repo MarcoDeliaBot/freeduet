@@ -505,13 +505,15 @@ export const zh: Catalog<typeof EN> = {
   "settings.planCapSection": "Claude 套餐",
   "settings.planCapTitle": "套餐本周用量达到此比例时，停止使用 Claude Code",
   "settings.planCapDescription":
-    "当套餐本周的用量达到此比例时，FreeDuet 会在本周结束前停止通过你的套餐使用 Claude Code，成员改用各自链条中的下一个引擎。套餐只为整个登录报告一个比例，其中包含你自己的工作：FreeDuet 看不到其余部分，套餐也不以 token 报告其上限。这不会向任何链条添加付费引擎：付费引擎只有在你亲自开启并设置了自己的限额后才会运行。默认关闭。",
+    "当套餐本周的用量达到此比例时，FreeDuet 会在本周结束前停止通过你的套餐使用 Claude Code，成员改用各自链条中的下一个引擎。套餐只为整个登录报告一个比例，其中包含你自己的工作：FreeDuet 看不到其余部分，套餐也不以 token 报告其上限。这不会向任何链条添加付费引擎：付费引擎只有在你亲自开启并设置了自己的限额后才会运行。默认关闭。仅涵盖成员的轮次，不包括小型辅助调用。",
   "settings.planCapOff": "关闭",
   "settings.planCapUse": "本周套餐用量：{percent}。本周于 {time} 结束。",
   "settings.planCapHeld": "对 FreeDuet 暂停至 {time}。",
   "settings.planCapNoReading":
     "本周还没有读数：在 Claude Code 的下一轮之后出现。",
   "settings.planCapSaveError": "无法保存此设置。",
+  "settings.planCapNotInForce":
+    "限额当前未生效：FreeDuet 无法启动其引擎路由器。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市场快照",
   "tool.title.paper_order": "模拟订单",

@@ -18,8 +18,14 @@ the next turn reads a new figure.
 DEFAULT OFF. No setting file, or a login with no value in it, means no hold, ever. The setting is one small file in the data directory;
 the Engines route of the server writes it, for the administrator at the computer only, with an audit row.
 
-WHAT IS NOT KNOWN. The reading is in memory: after a restart there is none until one turn has run (that turn runs, then reads). A reading
-with no reset time is not used (nothing is built on a guess), and a login that has never reported a weekly figure is never held.
+THE LAST WEEKLY READING. The stream's latest report can lack the weekly window (a turn that reports only the five-hour window), so the
+weekly figure is kept apart: :func:`note` keeps the last one that had a share and a reset time (two numbers, nothing else), in memory and in
+``plan-cap-week.json`` next to the setting (written in one step), and :func:`hold_of` uses it until its reset passes. After a restart the file
+is read, so the cap holds without waiting for a turn; a file whose reset is past holds nothing.
+
+WHAT IS NOT KNOWN. A reading with no reset time is not used (nothing is built on a guess), and a login that has never reported a weekly
+figure is never held. The cap covers a member's turn through the router; small calls that start the CLI directly (light assistants, the
+server's calls, the report guard) are not held.
 """
 
 from __future__ import annotations
@@ -30,9 +36,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import checkpoints, usage_counter
+from . import checkpoints
 
 SETTING_FILE = "plan-cap.json"
+WEEK_FILE = "plan-cap-week.json"
 #: The logins that report the plan's use in their own stream. Only these can carry a cap.
 CAPPABLE = ("claude-code",)
 WEEK = "seven_day"
@@ -69,6 +76,53 @@ def caps() -> dict[str, int]:
         key: value for key, value in data.items()
         if key in CAPPABLE and isinstance(value, int) and not isinstance(value, bool) and LOWEST <= value <= HIGHEST
     }
+
+
+_week: dict[str, tuple[float, float]] = {}  # key -> (share used 0..1, the week's end as epoch seconds): the last weekly reading
+
+
+def week_path() -> Path:
+    return checkpoints.default_root() / WEEK_FILE
+
+
+def _saved_week(key: str) -> tuple[float, float] | None:
+    try:
+        entry = json.loads(week_path().read_text(encoding="utf-8")).get(key)
+        used, resets = entry["used"], entry["resets_at"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    ok = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (used, resets))
+    return (float(used), float(resets)) if ok and 0 <= used <= 1 and resets > 0 else None
+
+
+def note(key: str, reading: dict | None) -> None:
+    """Keep the weekly share and week's end of this reading if it has them (a reading without them leaves the last one as it was), in
+    memory and in the small file. Never raises."""
+    try:
+        found = weekly(reading)
+        if found is None or key not in CAPPABLE:
+            return
+        used, resets, _ = found
+        _week[key] = (used, resets)
+        path = week_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            current = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            current = {}
+        if not isinstance(current, dict):
+            current = {}
+        current[key] = {"used": used, "resets_at": resets}
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(json.dumps(current), encoding="utf-8")
+        os.replace(temporary, path)
+    except Exception:  # noqa: BLE001 - a reading that cannot be kept must never fail a turn
+        pass
+
+
+def last_week(key: str) -> tuple[float, float] | None:
+    """(share used, week's end) of the last weekly reading: memory first, else the file (a restart)."""
+    return _week.get(key) or _saved_week(key)
 
 
 def cap_of(key: str) -> int | None:
@@ -113,10 +167,10 @@ def hold_of(key: str, now: datetime | None = None) -> PlanHold | None:
         percent = cap_of(key)
         if percent is None:
             return None
-        found = weekly(usage_counter.latest(key))
+        found = last_week(key)
         if found is None:
             return None
-        used, resets, _ = found
+        used, resets = found
         moment = (now or datetime.now(UTC)).astimezone(UTC)
         until = datetime.fromtimestamp(resets, UTC)
         if until <= moment or used * 100 < percent:
@@ -126,13 +180,14 @@ def hold_of(key: str, now: datetime | None = None) -> PlanHold | None:
         return None
 
 
-def view(key: str = "claude-code", now: datetime | None = None) -> dict:
+def view(key: str = "claude-code", now: datetime | None = None, in_force: bool = True) -> dict:
     """What Settings shows: the cap (None: off), the weekly use as last read (None: no reading this week), when the week ends, and
-    whether the login is held for FreeDuet now. Counts and times only."""
+    whether the login is held for FreeDuet now, and whether the cap is in force at all (``in_force``: false when the router could not be
+    built, so members run on Claude Code alone, as before). Counts and times only."""
     moment = (now or datetime.now(UTC)).astimezone(UTC)
-    out: dict = {"engine": key, "percent": cap_of(key), "used": None, "resets_at": None, "seen_at": None, "held": False}
-    found = weekly(usage_counter.latest(key))
+    out: dict = {"engine": key, "percent": cap_of(key), "used": None, "resets_at": None, "seen_at": None, "held": False, "in_force": bool(in_force)}
+    found = last_week(key)
     if found is not None and found[1] > moment.timestamp():
-        out["used"], out["resets_at"], out["seen_at"] = found[0], datetime.fromtimestamp(found[1], UTC).isoformat(), found[2]
-    out["held"] = hold_of(key, moment) is not None
+        out["used"], out["resets_at"] = found[0], datetime.fromtimestamp(found[1], UTC).isoformat()
+    out["held"] = in_force and hold_of(key, moment) is not None
     return out

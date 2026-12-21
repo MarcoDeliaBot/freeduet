@@ -26,6 +26,7 @@ type PlanCap = {
   used?: number | null;
   resetsAt?: string | null;
   held?: boolean;
+  inForce?: boolean;
   unknown?: boolean;
 };
 
@@ -66,11 +67,13 @@ export function PlanCapSetting() {
   const status =
     cap.percent === null
       ? null
-      : cap.held && resets
-        ? t("settings.planCapHeld", { time: resets })
-        : used && resets
-          ? t("settings.planCapUse", { percent: used, time: resets })
-          : t("settings.planCapNoReading");
+      : cap.inForce === false
+        ? t("settings.planCapNotInForce")
+        : cap.held && resets
+          ? t("settings.planCapHeld", { time: resets })
+          : used && resets
+            ? t("settings.planCapUse", { percent: used, time: resets })
+            : t("settings.planCapNoReading");
   const options = [...CHOICES] as number[];
   if (cap.percent !== null && !options.includes(cap.percent))
     options.push(cap.percent);

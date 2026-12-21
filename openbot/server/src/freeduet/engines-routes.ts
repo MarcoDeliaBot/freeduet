@@ -1953,6 +1953,7 @@ export function createEnginesRoutes(
       used?: unknown;
       resets_at?: unknown;
       held?: unknown;
+      in_force?: unknown;
     } | null;
     if (answer?.status !== 200 || !raw) return null;
     const percent =
@@ -1970,7 +1971,13 @@ export function createEnginesRoutes(
       !Number.isNaN(Date.parse(raw.resets_at))
         ? raw.resets_at
         : null;
-    return { percent, used, resetsAt, held: raw.held === true };
+    return {
+      percent,
+      used,
+      resetsAt,
+      held: raw.held === true,
+      inForce: raw.in_force !== false,
+    };
   };
   routes.get("/plan-cap", async (context) => {
     const denied = requireAdmin(context);
