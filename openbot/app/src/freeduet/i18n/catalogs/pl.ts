@@ -645,15 +645,20 @@ export const pl: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "Wyślij wiadomość",
   "tool.personal.sendEmail.waiting":
     "Czekam na twoją zgodę na wysłanie wiadomości",
-  "settings.localVoiceTitle": "",
-  "settings.localVoiceIntro": "",
-  "settings.localVoiceConfirmCheck": "",
-  "settings.localVoiceConfirmButton": "",
-  "settings.localVoiceDownloading": "",
-  "settings.localVoicePreparing": "",
-  "settings.localVoiceReady": "",
-  "settings.localVoiceUnreachable": "",
-  "settings.localVoiceError": "",
+  "settings.localVoiceTitle": "Lokalny głos Sofii",
+  "settings.localVoiceIntro":
+    "Odpowiedzi Sofii są czytane stałym głosem, utworzonym na tym komputerze. Włącz powyżej czytanie na głos, aby go usłyszeć.",
+  "settings.localVoiceConfirmCheck":
+    "Przeczytałem(-am) informację o licencji i potwierdzam pobranie ({size}).",
+  "settings.localVoiceConfirmButton": "Potwierdź i pobierz",
+  "settings.localVoiceDownloading": "Pobieranie głosu: {percent}%",
+  "settings.localVoicePreparing":
+    "Przygotowanie głosu. Może to potrwać minutę lub dwie.",
+  "settings.localVoiceReady":
+    "Gotowe. Sofia czyta odpowiedzi swoim lokalnym głosem.",
+  "settings.localVoiceUnreachable":
+    "Usługa głosu nie odpowiada na tym komputerze.",
+  "settings.localVoiceError": "Głos nie wystartował: {error}",
   "settings.readAloudCloudItalian": "Włoski czyta Google (Gemini).",
   "settings.rename": "Zmień nazwę",
   "settings.repositories": "Repozytoria",

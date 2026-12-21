@@ -640,15 +640,20 @@ export const ru: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "Отправить письмо",
   "tool.personal.sendEmail.waiting":
     "Жду вашего подтверждения, чтобы отправить письмо",
-  "settings.localVoiceTitle": "",
-  "settings.localVoiceIntro": "",
-  "settings.localVoiceConfirmCheck": "",
-  "settings.localVoiceConfirmButton": "",
-  "settings.localVoiceDownloading": "",
-  "settings.localVoicePreparing": "",
-  "settings.localVoiceReady": "",
-  "settings.localVoiceUnreachable": "",
-  "settings.localVoiceError": "",
+  "settings.localVoiceTitle": "Локальный голос Софии",
+  "settings.localVoiceIntro":
+    "Ответы Софии читаются одним постоянным голосом, созданным на этом компьютере. Включите чтение вслух выше, чтобы его услышать.",
+  "settings.localVoiceConfirmCheck":
+    "Я прочитал(а) уведомление о лицензии и подтверждаю загрузку ({size}).",
+  "settings.localVoiceConfirmButton": "Подтвердить и скачать",
+  "settings.localVoiceDownloading": "Загрузка голоса: {percent}%",
+  "settings.localVoicePreparing":
+    "Подготовка голоса. Это может занять минуту или две.",
+  "settings.localVoiceReady":
+    "Готово. София читает свои ответы локальным голосом.",
+  "settings.localVoiceUnreachable":
+    "Служба голоса не отвечает на этом компьютере.",
+  "settings.localVoiceError": "Голос не удалось запустить: {error}",
   "settings.readAloudCloudItalian": "Итальянский читает Google (Gemini).",
   "settings.rename": "Переименовать",
   "settings.repositories": "Репозитории",

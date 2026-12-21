@@ -632,15 +632,20 @@ export const pt: Catalog<typeof EN> = {
   "tool.personal.sendEmail.done": "Enviou o seu e-mail",
   "tool.personal.sendEmail.plain": "Envie o seu e-mail",
   "tool.personal.sendEmail.waiting": "Aguardando o seu OK para enviar o e-mail",
-  "settings.localVoiceTitle": "",
-  "settings.localVoiceIntro": "",
-  "settings.localVoiceConfirmCheck": "",
-  "settings.localVoiceConfirmButton": "",
-  "settings.localVoiceDownloading": "",
-  "settings.localVoicePreparing": "",
-  "settings.localVoiceReady": "",
-  "settings.localVoiceUnreachable": "",
-  "settings.localVoiceError": "",
+  "settings.localVoiceTitle": "A voz local da Sofia",
+  "settings.localVoiceIntro":
+    "As respostas da Sofia são lidas com uma voz fixa, criada neste computador. Ative a leitura em voz alta acima para ouvi-la.",
+  "settings.localVoiceConfirmCheck":
+    "Li o aviso de licença e confirmo o download ({size}).",
+  "settings.localVoiceConfirmButton": "Confirmar e baixar",
+  "settings.localVoiceDownloading": "Baixando a voz: {percent}%",
+  "settings.localVoicePreparing":
+    "Preparando a voz. Pode levar um ou dois minutos.",
+  "settings.localVoiceReady":
+    "Pronta. A Sofia lê as respostas com a sua voz local.",
+  "settings.localVoiceUnreachable":
+    "O serviço de voz não responde neste computador.",
+  "settings.localVoiceError": "A voz não conseguiu iniciar: {error}",
   "settings.readAloudCloudItalian": "O italiano é lido pelo Google (Gemini).",
   "settings.rename": "Renomear",
   "settings.repositories": "Repositórios",

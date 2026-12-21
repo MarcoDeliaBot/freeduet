@@ -625,15 +625,20 @@ export const de: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "Mail senden",
   "tool.personal.sendEmail.waiting":
     "Warte auf dein OK, um deine Mail zu senden",
-  "settings.localVoiceTitle": "",
-  "settings.localVoiceIntro": "",
-  "settings.localVoiceConfirmCheck": "",
-  "settings.localVoiceConfirmButton": "",
-  "settings.localVoiceDownloading": "",
-  "settings.localVoicePreparing": "",
-  "settings.localVoiceReady": "",
-  "settings.localVoiceUnreachable": "",
-  "settings.localVoiceError": "",
+  "settings.localVoiceTitle": "Sofias lokale Stimme",
+  "settings.localVoiceIntro":
+    "Sofias Antworten werden mit einer festen Stimme vorgelesen, die auf diesem Computer erzeugt wird. Schalte oben das Vorlesen ein, um sie zu hören.",
+  "settings.localVoiceConfirmCheck":
+    "Ich habe den Lizenzhinweis gelesen und bestätige den Download ({size}).",
+  "settings.localVoiceConfirmButton": "Bestätigen und herunterladen",
+  "settings.localVoiceDownloading": "Stimme wird heruntergeladen: {percent} %",
+  "settings.localVoicePreparing":
+    "Die Stimme wird vorbereitet. Das kann ein bis zwei Minuten dauern.",
+  "settings.localVoiceReady":
+    "Bereit. Sofia liest ihre Antworten mit ihrer lokalen Stimme.",
+  "settings.localVoiceUnreachable":
+    "Der Stimmdienst antwortet auf diesem Computer nicht.",
+  "settings.localVoiceError": "Die Stimme konnte nicht starten: {error}",
   "settings.readAloudCloudItalian":
     "Italienisch wird von Google (Gemini) vorgelesen.",
   "settings.rename": "Umbenennen",

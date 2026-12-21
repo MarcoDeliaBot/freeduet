@@ -592,15 +592,18 @@ export const tr: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "E-postanı gönder",
   "tool.personal.sendEmail.waiting":
     "E-postanı göndermek için onayını bekliyor",
-  "settings.localVoiceTitle": "",
-  "settings.localVoiceIntro": "",
-  "settings.localVoiceConfirmCheck": "",
-  "settings.localVoiceConfirmButton": "",
-  "settings.localVoiceDownloading": "",
-  "settings.localVoicePreparing": "",
-  "settings.localVoiceReady": "",
-  "settings.localVoiceUnreachable": "",
-  "settings.localVoiceError": "",
+  "settings.localVoiceTitle": "Sofia'nın yerel sesi",
+  "settings.localVoiceIntro":
+    "Sofia'nın yanıtları, bu bilgisayarda üretilen sabit bir sesle okunur. Duymak için yukarıdan sesli okumayı aç.",
+  "settings.localVoiceConfirmCheck":
+    "Lisans bildirimini okudum ve indirmeyi ({size}) onaylıyorum.",
+  "settings.localVoiceConfirmButton": "Onayla ve indir",
+  "settings.localVoiceDownloading": "Ses indiriliyor: %{percent}",
+  "settings.localVoicePreparing": "Ses hazırlanıyor. Bir iki dakika sürebilir.",
+  "settings.localVoiceReady": "Hazır. Sofia yanıtlarını yerel sesiyle okuyor.",
+  "settings.localVoiceUnreachable":
+    "Ses hizmeti bu bilgisayarda yanıt vermiyor.",
+  "settings.localVoiceError": "Ses başlatılamadı: {error}",
   "settings.readAloudCloudItalian": "İtalyancayı Google (Gemini) okur.",
   "settings.rename": "Yeniden adlandır",
   "settings.repositories": "Depolar",
