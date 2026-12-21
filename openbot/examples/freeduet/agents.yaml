@@ -1519,6 +1519,7 @@ agents:
       - comment-mining
       - social-listening-brief
       - antialgorithm
+      - reel-split
 
   - id: video
     name: Cam
@@ -1637,6 +1638,7 @@ agents:
       - export-formats
       - film-in-code
       - motion-video
+      - reel-split
 
   - id: trainer
     name: Rex
@@ -2036,6 +2038,9 @@ agents:
       - systematic-debugging
       - prototype
       - ponytail
+      - phaser-core
+      - phaser-arcade-physics
+      - game-feel
   - id: designer
     name: Lumi
     title: Graphic designer
