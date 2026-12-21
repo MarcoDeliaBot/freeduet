@@ -625,6 +625,15 @@ export const de: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "Mail senden",
   "tool.personal.sendEmail.waiting":
     "Warte auf dein OK, um deine Mail zu senden",
+  "settings.localVoiceTitle": "",
+  "settings.localVoiceIntro": "",
+  "settings.localVoiceConfirmCheck": "",
+  "settings.localVoiceConfirmButton": "",
+  "settings.localVoiceDownloading": "",
+  "settings.localVoicePreparing": "",
+  "settings.localVoiceReady": "",
+  "settings.localVoiceUnreachable": "",
+  "settings.localVoiceError": "",
   "settings.readAloudCloudItalian":
     "Italienisch wird von Google (Gemini) vorgelesen.",
   "settings.rename": "Umbenennen",

@@ -600,6 +600,20 @@ export const it: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "Invia la tua mail",
   "tool.personal.sendEmail.waiting":
     "In attesa del tuo ok per inviare la tua mail",
+  "settings.localVoiceTitle": "La voce locale di Sofia",
+  "settings.localVoiceIntro":
+    "Le risposte di Sofia sono lette con una voce fissa, creata su questo computer. Attiva la lettura ad alta voce qui sopra per ascoltarla.",
+  "settings.localVoiceConfirmCheck":
+    "Ho letto l'avviso sulla licenza e confermo il download ({size}).",
+  "settings.localVoiceConfirmButton": "Conferma e scarica",
+  "settings.localVoiceDownloading": "Download della voce: {percent}%",
+  "settings.localVoicePreparing":
+    "Preparazione della voce. Può richiedere uno o due minuti.",
+  "settings.localVoiceReady":
+    "Pronta. Sofia legge le sue risposte con la sua voce locale.",
+  "settings.localVoiceUnreachable":
+    "Il servizio della voce non risponde su questo computer.",
+  "settings.localVoiceError": "La voce non è partita: {error}",
   "settings.readAloudCloudItalian": "L'italiano è letto da Google (Gemini).",
   "settings.readAloudDescription":
     "Aggiunge un pulsante Leggi ad alta voce sotto ogni risposta di un membro. Usa una voce di questo computer soltanto, e non viene inviato nulla altrove.",

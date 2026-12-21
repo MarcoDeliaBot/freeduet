@@ -64,6 +64,14 @@ import {
   useCardText,
 } from "@/freeduet/person-language/use-card-text";
 import { useAutoRead } from "@/freeduet/voice-out/auto-read";
+import { speakableChunks } from "@/freeduet/voice-out/chunks";
+import {
+  serverVoiceFor,
+  sofiaPlayer,
+  useLocalTtsStatus,
+  useSofiaPlayerState,
+} from "@/freeduet/voice-out/local-tts";
+import { voicePlayer } from "@/freeduet/voice-out/player";
 import { LocalVoiceControl } from "@/freeduet/voice-out/local-voice-control";
 import { HandoffWorkCard } from "@/freeduet/work-status/work-card";
 import { approvalInboxOptions } from "@/lib/approvals";
@@ -91,6 +99,7 @@ import { readMorningBrief } from "@/lib/channels/morning-brief";
 import { readResponsibilityTurn } from "@/lib/channels/responsibility-turn";
 import { readFiring } from "@/lib/channels/routine-firing";
 import { readTaskBrief } from "@/lib/channels/task-brief";
+import { useActiveBotId } from "@/lib/copilot/active-bot";
 import { ReplyChips } from "@/lib/copilot/reply-chips-tool";
 import { markdownComponents } from "@/lib/markdown";
 import { EASE_OUT, ENTRANCE_SECONDS } from "@/lib/motion";
@@ -274,16 +283,44 @@ function RestoringTranscript() {
  * (Settings). Pressing it reads this reply with a local Italian voice; pressing again stops it. The
  * decision and the text cleaning are in `lib/voice/speech.ts`, where they are tested.
  */
-export function ReadAloudControl({ reply }: { reply: string }) {
+export function ReadAloudControl({
+  reply,
+  member,
+}: {
+  reply: string;
+  /** D410: the member who wrote the reply. Sofia's replies use the server voice when it is ready. */
+  member?: string;
+}) {
   const enabled = useReadAloudEnabled();
   const t = useT();
   const [speaking, setSpeaking] = useState(false);
-  if (!enabled || !speechAvailable()) return null;
+  const tts = useLocalTtsStatus();
+  const player = useSofiaPlayerState();
+  const server = serverVoiceFor(tts, member);
+  const serverKey = `tts:${reply.length}:${reply.slice(0, 60)}`;
+  const serverSpeaking = player.key === serverKey && player.status !== "idle";
+  if (!enabled || (!server && !speechAvailable())) return null;
+  const on = server ? serverSpeaking : speaking;
   return (
     <button
-      aria-pressed={speaking}
+      aria-pressed={on}
       className="type-label text-duet-ink-3 underline-offset-2 hover:underline"
       onClick={() => {
+        if (server) {
+          if (serverSpeaking) {
+            sofiaPlayer.stop();
+            return;
+          }
+          // One voice at a time: the other readers stop first.
+          voicePlayer.stop();
+          stopSpeaking();
+          // Sofia reads Italian in this voice. The first chunk is one sentence, so it starts soon, and the player makes the next while it plays.
+          void sofiaPlayer.play(
+            serverKey,
+            speakableChunks(reply, { languages: ["it"], appLanguage: "it" }),
+          );
+          return;
+        }
         if (speaking) {
           stopSpeaking();
           setSpeaking(false);
@@ -295,12 +332,13 @@ export function ReadAloudControl({ reply }: { reply: string }) {
           reply,
         });
         if (!plan) return;
+        sofiaPlayer.stop();
         setSpeaking(true);
         speakPlan(plan, () => setSpeaking(false));
       }}
       type="button"
     >
-      {speaking ? t("chat.stopReading") : t("chat.readAloud")}
+      {on ? t("chat.stopReading") : t("chat.readAloud")}
     </button>
   );
 }
@@ -988,9 +1026,12 @@ const TranscriptMessage = memo(function TranscriptMessage({
   full = null,
   endsRun = false,
   voiceKey = "",
+  member = "",
 }: {
   /** D321: the id the local voice control plays this reply under. Empty while the reply is still arriving: no control. */
   voiceKey?: string;
+  /** D410: the member of this conversation, so Sofia's replies can use her server voice. */
+  member?: string;
   commandNames?: string;
   delay: number;
   /** D260 to D262: the message's id, for its star and for "Apri" on the page Salvati. */
@@ -1139,7 +1180,7 @@ const TranscriptMessage = memo(function TranscriptMessage({
             {voiceKey ? (
               <LocalVoiceControl playKey={voiceKey} reply={text} />
             ) : null}
-            <ReadAloudControl reply={text} />
+            <ReadAloudControl member={member} reply={text} />
           </div>
         </div>
       )}
@@ -2327,6 +2368,7 @@ export function ChatTranscript({
   folded = false,
 }: ChatTranscriptProps) {
   const isDrawn = useDrawnTool();
+  const activeMember = useActiveBotId();
   /*
    * NOT MEMOISED, AND THAT IS DELIBERATE. `useMemo` keyed on `messages` looks obviously right and
    * silently broke the transcript: the agent hands back the SAME array and mutates it, so the
@@ -2683,6 +2725,7 @@ export function ChatTranscript({
                     replay={item.taskInput?.replay}
                     seen={item.id === seenId}
                     text={item.text}
+                    member={activeMember}
                     voiceKey={busy && item.id === lastTextId ? "" : item.id}
                     {...(marks?.has(item.id)
                       ? {

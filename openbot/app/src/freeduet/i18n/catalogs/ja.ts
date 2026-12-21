@@ -623,6 +623,15 @@ export const ja: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "メールを送信",
   "tool.personal.sendEmail.waiting":
     "メールの送信について、あなたの承認を待っています",
+  "settings.localVoiceTitle": "",
+  "settings.localVoiceIntro": "",
+  "settings.localVoiceConfirmCheck": "",
+  "settings.localVoiceConfirmButton": "",
+  "settings.localVoiceDownloading": "",
+  "settings.localVoicePreparing": "",
+  "settings.localVoiceReady": "",
+  "settings.localVoiceUnreachable": "",
+  "settings.localVoiceError": "",
   "settings.readAloudCloudItalian":
     "イタリア語は Google（Gemini）が読み上げます。",
   "settings.rename": "名前を変更",
