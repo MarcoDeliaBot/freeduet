@@ -144,6 +144,10 @@ describe("D361: FreeDuet's own bookkeeping write is marked for the gate", () => 
       ".ai/handoff/hop-abc/history/whiteboard.json",
       `.ai/handoff/hop-${"a".repeat(24)}/history/other.json`,
       `../.ai/notes/20261214120000-hop-${"a".repeat(24)}.json`,
+      `.ai/notes/20261214120000-review-review-hop-${"a".repeat(24)}.json`,
+      `.ai/notes/20261214120000-REVIEW-hop-${"a".repeat(24)}.json`,
+      `.ai/notes/sub/20261214120000-review-hop-${"a".repeat(24)}.json`,
+      `.ai/notes/20261214120000-review-hop-${"a".repeat(24)}.json.sh`,
       "src/index.ts",
     ])
       await expect(

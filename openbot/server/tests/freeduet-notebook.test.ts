@@ -26,12 +26,12 @@ import {
   createNotebook,
   NOTE_MAX_CHARS,
   NOTE_TOOL,
-  REVIEW_NOTE,
-  REVIEW_TOOL,
   NOTEBOOK_NOTE,
   NOTES_FOLDER,
   notesBrief,
   noteTool,
+  REVIEW_NOTE,
+  REVIEW_TOOL,
 } from "../src/freeduet/notebook";
 import { createNotebookRoutes } from "../src/freeduet/notebook-routes";
 import { createWhiteboards } from "../src/freeduet/whiteboard";
