@@ -6,6 +6,11 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Added
+
+- **Set up FreeDuet by asking Claude Code (D404).** `docs/SETUP_WITH_CLAUDE.md` is a guide that Claude Code follows to install FreeDuet on the person's computer, asking before each step that installs software; not yet run on a clean computer.
+- **A cap on the plan's weekly use (D403).** In Settings, an administrator can set a share (25 to 90%) of the Claude plan's week: when the plan's weekly use, as Claude Code reports it for the whole login, reaches it, FreeDuet stops using that login until the week ends and members move to the next engine of their chain; it covers members' turns through the router, not small helper calls (light assistants, server calls, the report guard), adds no paid engine and is off by default. Not run live.
+
 ### Changed
 
 - A long conversation opens on its newest 25 turns and a "Load earlier messages" button at the top reads the 25 before them, keeping your place; the messages route takes an optional `before` turn (D401). Not run live.
@@ -21,7 +26,6 @@ Tag `v0.2.5`, published as a GitHub release on 20 December 2026 by the maintaine
 
 ### Added
 
-- **A cap on the plan's weekly use (D403).** In Settings, an administrator can set a share (25 to 90%) of the Claude plan's week: when the plan's weekly use, as Claude Code reports it for the whole login, reaches it, FreeDuet stops using that login until the week ends and members move to the next engine of their chain; it covers members' turns through the router, not small helper calls (light assistants, server calls, the report guard), adds no paid engine and is off by default. Not run live.
 - **Anti-algorithm skill for Lumi, Mark and Wren (D398).** The upstream text of mankidev/antialgorithm (MIT, commit c40b602) makes the member drop the first, most obvious idea for names, logos, taglines and posters; a short FreeDuet note in front says its scripts are not in the member's computer. Not run live; the evals cannot send a `/` skill.
 - **Motion-video skill for Cam (D398).** A short motion video of 15 to 90 seconds in checked stages: story with a beat grid, music and voice, assembly on the beat with HyperFrames (installed only when the person agrees), stills taken mid-transition, a mix at -14 LUFS with a true peak of at most -1 dBFS, and a written review. Written for Cam's own tools after unclejobs-ai/motion-video-skill (MIT, commit e26b9d4); Remotion is not offered. Not run live.
 - **Mistral 5 Nano and Mistral 5 Flash as a paid card (D398).** On the person's own Mistral credits, off by default, never first in a chain, only under their `metered:` words and caps, with a price row for each model id (read from Mistral's release note of 17 December 2026; the models are in public preview). The open weights carry a licence with a separate agreement above 1 billion dollars of revenue. Built and tested in CI; not run live, no real key used.

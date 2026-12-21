@@ -6746,3 +6746,19 @@ Roadmap row 263. **Decision (the coordinator's, after a read-only survey):** the
 | Decision | Options | Recommendation | Reason |
 |---|---|---|---|
 | Cap on the plan's use, or on FreeDuet's own share | The plan's weekly use, whole login (built); FreeDuet's own tokens against a budget | The plan's use | It is the only figure the plan reports; a token budget would rest on an assumed limit |
+
+## 339. Set up FreeDuet by asking Claude (D404)
+
+**D404. What.** A guide in the repository, `docs/SETUP_WITH_CLAUDE.md`, that a person can have Claude Code follow to install FreeDuet on their own computer. The person pastes one sentence that names the guide into Claude Code. The guide has two parts: a short one for the person (what it does, what they need, the sentence, what they do themselves) and one for Claude Code (the steps, checked against the installer and start scripts, and the rules it keeps while it installs). It is written from scratch, with no text or code from another project. ROADMAP row 269.
+
+**Why.** The first barrier for someone who is not a developer is the setup by hand: Docker, Bun, the terminal and the first start. FreeDuet is for everyone with an ordinary computer and the plans they already pay for, so the guide is aimed at a person who has Claude Code and nothing else. Nothing in it may make anyone spend money: no API key, no paid engine, no sign-up for a paid service.
+
+**What the guide does.** Detects the system and says which route applies: Ubuntu 22.04, 24.04 or 26.04, or Windows through WSL 2. Reports what is already there (git, Docker, Compose, Bash, Bun) before it installs anything. Uses the repository's own installers, `openbot/scripts/install.sh` (inside Ubuntu) and `openbot/scripts/install.ps1` (on Windows, first with `-Check`), then `scripts/start.sh`. Sends the person to `http://localhost:3010/settings/connect` to connect their own Claude plan. Says how to stop and how to update, with `scripts/stop.sh` and `scripts/update.sh --check` first. On an error it stops, shows the exact message and suggests the next check.
+
+**What the guide does not do.** It does not install on macOS: there is no installer there, and the README's Quick start is the route by hand. It does not promise a Free Claude plan, since the README lists Pro, Max, Ultra and Team. It does not sign in to Claude for the person, does not read the sign-in or the secrets in `.env`, and does not open FreeDuet to the network.
+
+**The safety rules in the guide.** Claude Code asks before any command that installs software or uses `sudo` or administrator rights. The person types every password, code and sign-in. Claude Code never opens the Claude CLI's login or config folders, the sign-in volume or the secrets in `.env`. It never adds an API key, never switches on a metered engine and never signs up for a paid service. It keeps FreeDuet on this computer (no `OPENBOT_HOST`, no open port). It runs no destructive command (no prune, no volume or data deletion, no reset) unless the person asks in their own words. After two failures of a step it stops and reports.
+
+**Not run live.** The guide was written on 21 December 2026 and has not been run end to end on a clean computer, on Ubuntu or on Windows. The Windows installer has never run on a person's computer (its header says so). The sentence that starts the guide, and Claude Code's behaviour under it, have not been tried.
+
+**Found while checking (not changed here).** The README's Quick start says `cp .env.example .env` at the repository root. The Ubuntu installer creates `openbot/.env` instead, and `scripts/env.sh` refuses to start when both exist. The guide therefore copies only when neither file exists. Decision left open: whether the README should say the same.
