@@ -20,7 +20,7 @@
  *
  * WHO CAN CHANGE IT. Only `set`, and the only caller of `set` is the route in `routine-autonomy-routes.ts`,
  * behind the person's own session. No member tool, routine, hand-off, skill, connector or Settings-in-chat
- * tool reaches it, and `routine-autonomy.test.ts` reads the source to hold that.
+ * tool reaches it, and `routine-autonomy.integration.test.ts` reads the source to hold that.
  *
  * WHO DECIDES AT THE GATE. `grant` is asked by the approval gate (`approvals/service.ts`) with facts the
  * server holds: the owner of the action, the run's initiator and its run id from the signed approval
