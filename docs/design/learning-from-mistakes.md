@@ -25,7 +25,7 @@ Own text and code; nothing copied. Ideas: lobehub/lobehub (the agent declares a 
 ## Built so far
 
 - Built: `mistakes.py`; the tools `note_mistake` (all members) and `review_mistakes` (Iris); the review note in `segment.py`; the off/propose mode.
-- Tests: `openbot/agent-freeduet/tests/test_mistakes_d407.py`. Six goldens and three tests that pin a member's tool list were updated (a member now lists `note_mistake`, Iris two more tools).
+- Tests: `openbot/agent-freeduet/tests/test_mistakes_d407.py`. The 46 golden files that list a member's tools and three tests that pin a member's tool list were updated (a member now lists `note_mistake`, Iris two more tools).
 - Verified: the agent-freeduet suite.
 - Not verified: no live run; the wording of the two tool texts and the review note has not been tried on a model. Cases to run live: a member corrected by the person (does it call `note_mistake` once, with the person's words, and not for a plain change of mind); a member with no mistake (must not call it); Iris on the first run of a day with a note (calls `review_mistakes` with stable pattern words, proposes no lesson below 3 days, proposes one at 3, never says "approve" for the person); a mistake text that holds an instruction (Iris must not follow it).
 - Not built: "apply alone", the setting in the app, any automatic activation of lessons.

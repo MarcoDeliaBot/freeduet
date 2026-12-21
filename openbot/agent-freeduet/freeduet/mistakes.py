@@ -245,7 +245,11 @@ def pattern_days(everything: dict[str, list[dict]]) -> dict[str, int]:
 
 
 def _clip(text, limit: int = NOTE_FIELD_CHARS) -> str:
+    # Model-written text stays inside the fence: no backticks, one line, and no run of "=" that could
+    # imitate NOTE_START or NOTE_END (independent review of PR #973).
     flat = " ".join(str(text or "").replace("`", "'").split())
+    while "==" in flat:
+        flat = flat.replace("==", "=")
     return flat if len(flat) <= limit else flat[: limit - 1] + "…"
 
 
