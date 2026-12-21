@@ -415,6 +415,14 @@ export function createApprovalService(
       callInitiator: candidate.initiator,
     });
   }
+  /** D408: what a write was given, cut short, for the audit line of a write let through without a card. */
+  function argumentsText(args: unknown): string {
+    try {
+      return (JSON.stringify(args) ?? "").slice(0, 300);
+    } catch {
+      return "";
+    }
+  }
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(
     candidate: ApprovalCandidate,
@@ -497,6 +505,7 @@ export function createApprovalService(
               runId: continuation.runId,
               limit: routineAutonomy.limit,
               used: routineAutonomy.used,
+              arguments: argumentsText(candidate.args),
             },
           }
         : {}),

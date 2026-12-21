@@ -68,6 +68,8 @@ export type ApprovalPolicyOutcome = {
     runId: string;
     limit: number;
     used: number;
+    /** What the write was given, cut short, for the audit line: the target of a connector write. */
+    arguments?: string;
   };
   review?: {
     verdict: "proceed" | "needs_approval" | "hand_off";

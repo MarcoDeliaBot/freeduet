@@ -920,7 +920,8 @@ export async function decideAction(input: {
   if (
     input.routineAutonomy &&
     input.alwaysAsk &&
-    alwaysAsk === input.alwaysAsk &&
+    // A deletion or an archive asks every time (D206), and the D35 reason above would hide that one.
+    !deletingAskReason(candidate, { mailboxChange: false }) &&
     !standingRule &&
     !input.mailboxChange &&
     !isCommandOrScriptWrite(candidate)
