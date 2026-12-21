@@ -692,7 +692,7 @@ describe("Mark, the marketer", () => {
     // His skills in all: one shared skill, 53 marketing skills, two of design, ten for Instagram, outreach (D132, his own text),
     // the read-only Agent Reach skill (D182), and six of his own text (D245 to D247: brand-card, no-overclaim and four
     // research procedures), 74 (D307 added six Instagram skills to the four of 16 November 2026).
-    expect(marketer?.skills.length).toBe(75);
+    expect(marketer?.skills.length).toBe(76); // D406 added reel-split
     // research-public-web is the one skill of the starter team he shares, for rivals' pages and sites to review.
     // design-craft-floor, landing-page-design and the ten Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
     expect(marketer?.skills).toEqual([
@@ -714,6 +714,7 @@ describe("Mark, the marketer", () => {
       "agent-reach-readonly",
       ...BRAND_RESEARCH_SKILLS,
       "antialgorithm", // D398
+      "reel-split", // D406, shared with Cam
     ]);
     const taken = new Set<string>([
       ...MARKETING_SKILLS,
@@ -1299,7 +1300,7 @@ describe("Cam, the video maker", () => {
     }
 
     const video = tenantPackage.agents.find((agent) => agent.id === "video");
-    expect(video?.skills).toEqual([...CAM_SKILLS]);
+    expect(video?.skills).toEqual([...CAM_SKILLS, "reel-split"]); // D406: reel-split is shared with Mark
     const taken = new Set<string>(CAM_SKILLS);
     for (const agent of tenantPackage.agents.filter(
       (candidate) => candidate.id !== "video",
@@ -1518,6 +1519,11 @@ const D341_GRANTS: Record<string, string[]> = {
   ],
 };
 
+/** D406: three skills of the game-development library for Kai, granted after his D341 skills. */
+const D406_GRANTS: Record<string, string[]> = {
+  gamedev: ["phaser-core", "phaser-arcade-physics", "game-feel"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1652,7 +1658,11 @@ describe("Ada, Kai and Lumi (D148)", () => {
         // D341: the shared third-party skills come after the member's own, in a fixed order.
         expect(
           tenantPackage.agents.find((agent) => agent.id === member.id)?.skills,
-        ).toEqual([...member.skills, ...(D341_GRANTS[member.id] ?? [])]);
+        ).toEqual([
+          ...member.skills,
+          ...(D341_GRANTS[member.id] ?? []),
+          ...(D406_GRANTS[member.id] ?? []),
+        ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
             (candidate) => candidate.id !== member.id,
@@ -3299,5 +3309,111 @@ describe("D398 skills: antialgorithm and motion-video", () => {
         .filter((agent) => agent.skills.includes("motion-video"))
         .map((agent) => agent.id),
     ).toEqual(["video"]);
+  });
+});
+
+/**
+ * D406: reel-split (ours, method of claude-video, MIT, commit 03ceb42) for Cam and Mark, and three skills of the
+ * game-development library (Apache-2.0, commit c6ca6c4) for Kai. The library bodies are unchanged behind one
+ * FreeDuet note, so the length and SHA-256 of each body pin the exact text.
+ */
+const D406_LIBRARY_BODIES: Record<string, { bytes: number; sha256: string }> = {
+  "phaser-core": {
+    bytes: 11408,
+    sha256: "06ba3eabe186e58863b64091bc767cff8b2c7272ed1f239714212030a2e5e925",
+  },
+  "phaser-arcade-physics": {
+    bytes: 8643,
+    sha256: "6c866c06d5242f072784f784dae9e749a0b3a085e57f2bae59273ede9f40eb72",
+  },
+  "game-feel": {
+    bytes: 9151,
+    sha256: "3aa1923343cfdda6e4ed0e7d67b253bc21ddc422b18e973c0b01291c561aba61",
+  },
+};
+
+describe("D406 skills: reel-split and three game-development skills", () => {
+  async function written() {
+    return (
+      parse(await readFile(skillsFile, "utf8")) as {
+        skills: { slug: string; instructions: string }[];
+      }
+    ).skills;
+  }
+
+  test("reel-split is text only, held by Cam and Mark alone, takes no download and no paid or online transcription, and deletes only after the card", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "reel-split",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("reel-split"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["marketer", "video"]);
+    const raw = (await written()).find(
+      (candidate) => candidate.slug === "reel-split",
+    )?.instructions;
+    expect(raw).not.toContain(PLACEHOLDER_START);
+    expect(raw).not.toContain("\u2014");
+    const text = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "You never download a video and never open a link to fetch one.",
+      "never use an online transcription service or any key",
+      "Install nothing and download no model without the person's yes",
+      "Transcript: not available on this computer",
+      "never write words you did not read",
+      "with its own rm command, so that the approval card shows the person exactly that file",
+      "never say a file is deleted until the command has run",
+      "if the person says to keep it, keep it",
+      "nothing from the video (no frame, sound or cut) goes into a video you make until the person says they have the rights",
+      "select='gt(scene,",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    // No tool that fetches or calls out: the script is ffprobe and ffmpeg on a local file.
+    for (const word of ["yt-dlp", "curl ", "wget", "http://", "https://api"])
+      expect({ word, found: text.includes(word) }).toEqual({
+        word,
+        found: false,
+      });
+  });
+
+  test("the three library skills carry the upstream body unchanged behind one FreeDuet note, and only Kai holds them", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const all = await written();
+    for (const [slug, pin] of Object.entries(D406_LIBRARY_BODIES)) {
+      const skill = tenantPackage.skills.find(
+        (candidate) => candidate.slug === slug,
+      );
+      expect(skill?.tools).toEqual([]);
+      expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+      const raw =
+        all.find((candidate) => candidate.slug === slug)?.instructions ?? "";
+      // The loader does not expand skills.yaml: what ships is what is written.
+      expect(skill?.instructions).toBe(raw);
+      const [note, ...rest] = raw.split("\n\n");
+      expect(note).toContain("FreeDuet note (not part of the upstream text");
+      expect(note).toContain("Apache-2.0");
+      expect(note).toContain("Copyright 2026 Abhishek Barali and contributors");
+      expect(note).toContain("commit c6ca6c4");
+      expect(note).toContain("do not");
+      const body = rest.join("\n\n");
+      expect({
+        slug,
+        bytes: Buffer.byteLength(body, "utf8"),
+        sha256: createHash("sha256").update(body).digest("hex"),
+      }).toEqual({ slug, ...pin });
+      expect(
+        tenantPackage.agents
+          .filter((agent) => agent.skills.includes(slug))
+          .map((agent) => agent.id),
+      ).toEqual(["gamedev"]);
+    }
   });
 });
