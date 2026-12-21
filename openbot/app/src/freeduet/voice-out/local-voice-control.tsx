@@ -2,6 +2,7 @@ import { IconPlayerStopFilled, IconVolume } from "@tabler/icons-react";
 import { useT } from "@/freeduet/i18n/provider";
 import { useAppLanguage } from "@/freeduet/i18n/provider";
 import { speakableChunks } from "./chunks";
+import { sofiaPlayer } from "./local-tts";
 import { voicePlayer } from "./player";
 import { useVoicePlayerState, useVoiceStatus } from "./use-voice-out";
 
@@ -46,6 +47,7 @@ export function LocalVoiceControl({
           voicePlayer.stop();
           return;
         }
+        sofiaPlayer.stop(); // D410: never two voices at once
         void voicePlayer.play(
           playKey,
           speakableChunks(reply, {

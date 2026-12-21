@@ -565,6 +565,47 @@ services:
     networks:
       - default
 
+  # FreeDuet: a local voice for Sofia, OmniVoice on the CPU (docs/M1_PLAN.md D410, docs/design/voice.md S5). Off unless .env has
+  # FREEDUET_TTS=local: scripts/start.sh names this service then, and only then, for the same reason as `whisper`. The
+  # model is NOT in the image and is not fetched at start: the weights are CC-BY-NC and the audio tokenizer has its own
+  # licence, so the service downloads them into the volume only after the person confirmed the licence in the app.
+  voice:
+    profiles: ["voice"]
+    build:
+      context: .
+      dockerfile: voice/Dockerfile
+    image: ${VOICE_IMAGE:-freeduet-voice:latest}
+    pull_policy: ${IMAGE_PULL_POLICY:-build}
+    ports:
+      # Loopback only. The API server is a host process and reaches this at http://127.0.0.1:4250. The service has no
+      # sign-in of its own: loopback is the whole boundary, and the API server checks the person's session.
+      - "127.0.0.1:${FREEDUET_TTS_PORT:-4250}:4250"
+    environment:
+      # Decoding steps per sentence: unset is 32 (the voice as chosen); 16 is about twice as fast and a little rougher.
+      FREEDUET_TTS_STEPS: ${FREEDUET_TTS_STEPS:-}
+      # Read-only root below: nothing here should need a home directory or a runtime cache.
+      HOME: /tmp
+    volumes:
+      # The checked model, the person's licence confirmation and the fixed voice model, kept between restarts.
+      - voice-data:/data
+    # The only writable places are /data and a /tmp for the numeric libraries. Audio is made in memory.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # Answers as soon as the process is up, even while it waits for the licence; /status has the state.
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4250/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - default
+
 networks:
   # The database and the one service that reaches it by name. Nothing a Bot can reach is on it.
   #
@@ -588,5 +629,7 @@ volumes:
   freeduet-data:
   # FreeDuet: the Whisper model the local dictation service downloaded and checked (D25).
   whisper-models:
+  # FreeDuet: the voice model Sofia's local voice downloaded and checked, and its fixed voice (D410).
+  voice-data:
   # FreeDuet: stands in for the documents folder, read-only inside the supervisor, while none is set.
   documents-off:

@@ -334,6 +334,13 @@ export const LEDGER: readonly LedgerEntry[] = [
     "POST /api/freeduet/voice/speak",
   ),
   ...refused("local-voice", "ALL /api/freeduet/voice/*"),
+  // D410: Sofia's local voice (docs/design/voice.md S5). Its status, the licence confirmation that starts a 3.3 GB download on the
+  // home computer, and the reading are for the person at the computer: a paired phone or a remote session does not use them.
+  ...refused(
+    "local-tts",
+    "ALL /api/freeduet/local-tts",
+    "ALL /api/freeduet/local-tts/*",
+  ),
   // D168: who is working and on what is read-only, narrowed to the person, with no argument or secret.
   ...allowed("work-status", "GET /api/freeduet/work-status"),
   ...refused("work-status", "ALL /api/freeduet/work-status/*"),

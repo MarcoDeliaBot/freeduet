@@ -97,6 +97,8 @@ import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
 import { createUpdatesRoutes } from "./freeduet/updates-routes";
+import { readTtsSetting } from "./freeduet/tts";
+import { createLocalTtsRoutes } from "./freeduet/tts-routes";
 import { readVoiceSetting } from "./freeduet/voice";
 import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
@@ -906,6 +908,11 @@ export function createApp(
       // D327: the cloud voice is asked of agent-freeduet, which holds the key.
       { agent: () => config.managedAgent },
     ),
+  );
+  // D410: Sofia's local voice (OmniVoice in the `voice` service). Off unless FREEDUET_TTS=local; nothing is downloaded before the person confirms the licence.
+  app.route(
+    "/api/freeduet/local-tts",
+    createLocalTtsRoutes(requireUser, readTtsSetting(process.env)),
   );
   // The team file export (docs/design/team-file.md, slice S2): administrators only, read-only.
   app.route("/api/freeduet/team-file", createTeamFileRoutes(requireUser));

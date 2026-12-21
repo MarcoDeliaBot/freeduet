@@ -66,6 +66,7 @@ import { type RejectedFile, RejectedFiles } from "./rejected-files";
 import { PLACEHOLDER_COMMANDS } from "./sources";
 import { type AgentOption, buildTriggers } from "./triggers";
 import { useDictation } from "./use-dictation";
+import { sofiaPlayer } from "@/freeduet/voice-out/local-tts";
 import { voicePlayer } from "@/freeduet/voice-out/player";
 import { VoiceSheet } from "./voice-sheet";
 import { useT } from "@/freeduet/i18n/provider";
@@ -400,6 +401,7 @@ export function Composer({
   const micOpen = dictation.busy || voiceCall?.active === true;
   useEffect(() => {
     voicePlayer.setMicOpen(micOpen);
+    sofiaPlayer.setMicOpen(micOpen); // D410
   }, [micOpen]);
   // A quiet stop with nothing said leaves a hint on the sheet, so it stays until the person acts.
   if (voiceSheet && !dictation.busy && !dictation.state.notice)

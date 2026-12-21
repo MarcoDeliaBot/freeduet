@@ -623,6 +623,20 @@ export const ja: Catalog<typeof EN> = {
   "tool.personal.sendEmail.plain": "メールを送信",
   "tool.personal.sendEmail.waiting":
     "メールの送信について、あなたの承認を待っています",
+  "settings.localVoiceTitle": "Sofia のローカル音声",
+  "settings.localVoiceIntro":
+    "Sofia の返信は、このコンピューターで作られた固定の声で読み上げられます。聞くには、上の読み上げをオンにしてください。",
+  "settings.localVoiceConfirmCheck":
+    "ライセンスの通知を読み、ダウンロード（{size}）を確認します。",
+  "settings.localVoiceConfirmButton": "確認してダウンロード",
+  "settings.localVoiceDownloading": "音声をダウンロード中：{percent}%",
+  "settings.localVoicePreparing":
+    "音声を準備しています。1～2分かかることがあります。",
+  "settings.localVoiceReady":
+    "準備完了。Sofia はローカル音声で返信を読み上げます。",
+  "settings.localVoiceUnreachable":
+    "このコンピューターの音声サービスが応答しません。",
+  "settings.localVoiceError": "音声を起動できませんでした：{error}",
   "settings.readAloudCloudItalian":
     "イタリア語は Google（Gemini）が読み上げます。",
   "settings.rename": "名前を変更",

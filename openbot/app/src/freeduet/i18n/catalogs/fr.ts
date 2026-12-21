@@ -640,6 +640,20 @@ export const fr: Catalog<typeof EN> = {
   "tool.personal.sendEmail.done": "J'ai envoyé ton mail",
   "tool.personal.sendEmail.plain": "Envoie ton mail",
   "tool.personal.sendEmail.waiting": "J'attends ton OK pour envoyer ton mail",
+  "settings.localVoiceTitle": "La voix locale de Sofia",
+  "settings.localVoiceIntro":
+    "Les réponses de Sofia sont lues avec une voix fixe, créée sur cet ordinateur. Activez la lecture à voix haute ci-dessus pour l'entendre.",
+  "settings.localVoiceConfirmCheck":
+    "J'ai lu l'avis de licence et je confirme le téléchargement ({size}).",
+  "settings.localVoiceConfirmButton": "Confirmer et télécharger",
+  "settings.localVoiceDownloading": "Téléchargement de la voix : {percent} %",
+  "settings.localVoicePreparing":
+    "Préparation de la voix. Cela peut prendre une ou deux minutes.",
+  "settings.localVoiceReady":
+    "Prête. Sofia lit ses réponses avec sa voix locale.",
+  "settings.localVoiceUnreachable":
+    "Le service de voix ne répond pas sur cet ordinateur.",
+  "settings.localVoiceError": "La voix n'a pas pu démarrer : {error}",
   "settings.readAloudCloudItalian": "L'italien est lu par Google (Gemini).",
   "settings.rename": "Renommer",
   "settings.repositories": "Dépôts",

@@ -1,0 +1,73 @@
+{
+  "_comment": "The closed list of what the local voice service may download (docs/M1_PLAN.md D410). The files, sizes and SHA-256 were computed on the maintainer's computer on 21 December 2026 from the files at this revision of the model repository; model.safetensors also equals the value its Hugging Face file page shows. Nothing else is ever fetched. A file whose size or hash differs is deleted and the service refuses to start the voice. To check one by hand: curl -sL <baseUrl><revision>/<path> | sha256sum",
+  "repository": "k2-fsa/OmniVoice",
+  "revision": "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+  "baseUrl": "https://huggingface.co/k2-fsa/OmniVoice/resolve/",
+  "licenceVersion": "2026-12-21",
+  "sizeLabel": "3.3 GB",
+  "files": [
+    {
+      "path": "chat_template.jinja",
+      "bytes": 4168,
+      "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8"
+    },
+    {
+      "path": "config.json",
+      "bytes": 2238,
+      "sha256": "5e359117e13b420c5e0c925d4aba650d624767131f1d1746928f8b850d5dc372"
+    },
+    {
+      "path": "model.safetensors",
+      "bytes": 2450344112,
+      "sha256": "730839316de585f4c8298ec0e1712efc10fb19c6fa4e36eb741cb8d51ebcf6aa"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 11423986,
+      "sha256": "408f669b7e2b045fdf54201d815bd364e6667dbd845115da81239c40bc6dcfd1"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "bytes": 533,
+      "sha256": "49f78845596a82bf15c83673794bdf9f76f812b11f60ab6a2239d9be65b00676"
+    },
+    {
+      "path": "audio_tokenizer/config.json",
+      "bytes": 2531,
+      "sha256": "eefb20806f7104e77c9a5277c9df0f9bb8826b08eb1d4e8ab2b9829b6ef9fac1"
+    },
+    {
+      "path": "audio_tokenizer/LICENSE",
+      "bytes": 9171,
+      "sha256": "ac933dc084d119bd20401956b90d11ae87c248b2da62622cd580d82cdf2fa049"
+    },
+    {
+      "path": "audio_tokenizer/model.safetensors",
+      "bytes": 805665628,
+      "sha256": "fe7c5e8785e0a05833e1bfc3e002ec7f55af21e306b2e7154a448c1f54ccfb0d"
+    },
+    {
+      "path": "audio_tokenizer/preprocessor_config.json",
+      "bytes": 206,
+      "sha256": "ae61eea88558608ee2fa86d2aec9fce8d99a5ff75d09cb7651ccce21ae1d9084"
+    }
+  ],
+  "licence": {
+    "links": [
+      "https://huggingface.co/k2-fsa/OmniVoice",
+      "https://huggingface.co/bosonai/higgs-audio-v2-tokenizer"
+    ],
+    "en": "This voice downloads about 3.3 GB to this computer, once. It is made of two parts with their own licences. (1) The OmniVoice model weights are licensed CC-BY-NC: non-commercial use only, because of the data they were trained on. The OmniVoice code is Apache-2.0. (2) The audio tokenizer folder is a copy of bosonai/higgs-audio-v2-tokenizer, under the Boson Higgs Audio 2 Community License Agreement, which has its own terms; its LICENSE file is saved beside the weights. FreeDuet does not ship either part: you download them from Hugging Face, and the voice reads Sofia's replies on this computer only. Read both licences (links below) before you confirm.",
+    "it": "Questa voce scarica circa 3,3 GB su questo computer, una volta sola. È fatta di due parti con licenze proprie. (1) I pesi del modello OmniVoice hanno licenza CC-BY-NC: solo uso non commerciale, a causa dei dati con cui sono stati addestrati. Il codice di OmniVoice è Apache-2.0. (2) La cartella del tokenizzatore audio è una copia di bosonai/higgs-audio-v2-tokenizer, con la Boson Higgs Audio 2 Community License Agreement, che ha condizioni proprie; il suo file LICENSE viene salvato accanto ai pesi. FreeDuet non distribuisce nessuna delle due parti: le scarichi tu da Hugging Face, e la voce legge le risposte di Sofia solo su questo computer. Leggi entrambe le licenze (link qui sotto) prima di confermare."
+  },
+  "voices": {
+    "sofia-it": {
+      "language": "it",
+      "instruct": "female, middle-aged, moderate pitch",
+      "referenceText": "Ciao! Oggi impariamo insieme i verbi al passato prossimo.",
+      "seed": 1234,
+      "steps": 32,
+      "speed": 0.95
+    }
+  }
+}

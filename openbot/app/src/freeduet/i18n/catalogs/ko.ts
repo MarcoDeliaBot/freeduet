@@ -601,6 +601,20 @@ export const ko: Catalog<typeof EN> = {
   "tool.personal.sendEmail.done": "메일을 보냈습니다",
   "tool.personal.sendEmail.plain": "메일 보내기",
   "tool.personal.sendEmail.waiting": "메일을 보내기 위해 승인을 기다리는 중",
+  "settings.localVoiceTitle": "Sofia의 로컬 음성",
+  "settings.localVoiceIntro":
+    "Sofia의 답변은 이 컴퓨터에서 만든 고정된 목소리로 읽어 줍니다. 들으려면 위에서 소리 내어 읽기를 켜세요.",
+  "settings.localVoiceConfirmCheck":
+    "라이선스 안내를 읽었고 다운로드({size})를 확인합니다.",
+  "settings.localVoiceConfirmButton": "확인하고 다운로드",
+  "settings.localVoiceDownloading": "음성 다운로드 중: {percent}%",
+  "settings.localVoicePreparing":
+    "음성을 준비하는 중입니다. 1~2분 걸릴 수 있습니다.",
+  "settings.localVoiceReady":
+    "준비되었습니다. Sofia가 로컬 음성으로 답변을 읽어 줍니다.",
+  "settings.localVoiceUnreachable":
+    "이 컴퓨터의 음성 서비스가 응답하지 않습니다.",
+  "settings.localVoiceError": "음성을 시작하지 못했습니다: {error}",
   "settings.readAloudCloudItalian":
     "이탈리아어는 Google(Gemini)이 읽어 줍니다.",
   "settings.rename": "이름 바꾸기",

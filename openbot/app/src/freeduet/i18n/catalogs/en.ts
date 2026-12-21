@@ -572,6 +572,20 @@ export const EN = {
   "tool.personal.sendEmail.done": "Sent your email",
   "tool.personal.sendEmail.plain": "Send your email",
   "tool.personal.sendEmail.waiting": "Waiting for your OK to send your email",
+  "settings.localVoiceTitle": "Sofia's local voice",
+  "settings.localVoiceIntro":
+    "Sofia's replies are read in one fixed voice made on this computer. Switch on read aloud above to hear it.",
+  "settings.localVoiceConfirmCheck":
+    "I have read the licence notice and I confirm the download ({size}).",
+  "settings.localVoiceConfirmButton": "Confirm and download",
+  "settings.localVoiceDownloading": "Downloading the voice: {percent}%",
+  "settings.localVoicePreparing":
+    "Preparing the voice. This can take a minute or two.",
+  "settings.localVoiceReady":
+    "Ready. Sofia reads her replies in her local voice.",
+  "settings.localVoiceUnreachable":
+    "The voice service is not answering on this computer.",
+  "settings.localVoiceError": "The voice could not start: {error}",
   "settings.readAloudCloudItalian": "Italian is read by Google (Gemini).",
   "settings.readAloudDescription":
     "Adds a Read aloud button under each member reply. It uses a voice on this computer only, and nothing is sent elsewhere.",
