@@ -418,20 +418,20 @@ export function createApprovalService(
   /**
    * D408: what the audit line of a write let through without a card keeps of its arguments: the
    * target's ids (top-level keys named `id`, `...Id`, `..._id` or `...Ids`, `..._ids`, scalars only,
-   * at most 5, each cut to 64 characters), plus a SHA-256 prefix and the length of the whole. Never
-   * the other values, so a mail or record body does not enter the retained audit trail.
+   * at most 5, each cut to 64 characters) and the length of the whole. Never the other values, so a
+   * mail or record body does not enter the retained audit trail, and no hash of them either: the
+   * arguments can hold a password or a key, and a fast hash of one is a guessable record of it.
    */
   const TARGET_ID_KEY = /^(id|ids|.+_id|.+_ids|.+Id|.+Ids)$/;
   function argumentsFingerprint(args: unknown): {
     targetIds: Record<string, string>;
-    argumentsDigest: string;
     argumentsLength: number;
   } {
-    let text = "";
+    let length = 0;
     try {
-      text = JSON.stringify(args) ?? "";
+      length = (JSON.stringify(args) ?? "").length;
     } catch {
-      text = "";
+      length = 0;
     }
     const targetIds: Record<string, string> = {};
     if (args && typeof args === "object" && !Array.isArray(args)) {
@@ -446,11 +446,7 @@ export function createApprovalService(
         targetIds[key] = scalars.map(String).join(",").slice(0, 64);
       }
     }
-    return {
-      targetIds,
-      argumentsDigest: `sha256:${createHash("sha256").update(text).digest("hex").slice(0, 16)}`,
-      argumentsLength: text.length,
-    };
+    return { targetIds, argumentsLength: length };
   }
   /** Safety, rules, auto-review and the person's default, settled once per action and audited. */
   async function evaluate(

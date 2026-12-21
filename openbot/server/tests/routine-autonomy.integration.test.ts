@@ -210,7 +210,7 @@ describe("the setting on", () => {
     expect(rows[0]?.initiatorId).toBe(R1);
     expect(rows[0]?.payload.tool).toBe(CRM);
     expect(JSON.stringify(rows[0]?.payload)).toContain("c1");
-    // The body of the write never enters the audit trail: only the target's id and a fingerprint.
+    // The body of the write never enters the audit trail: only the target's id and the length.
     expect(JSON.stringify(rows[0]?.payload)).not.toContain("Called back");
     const audited = rows[0]?.payload as
       | { outcome?: { routineAutonomy?: { targetIds?: unknown } } }

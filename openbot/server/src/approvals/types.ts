@@ -68,9 +68,8 @@ export type ApprovalPolicyOutcome = {
     runId: string;
     limit: number;
     used: number;
-    /** The target's ids from the arguments, and a fingerprint (SHA-256 prefix and length) of the whole. */
+    /** The target's ids from the arguments, and the length of the whole (never their text or a hash). */
     targetIds?: Record<string, string>;
-    argumentsDigest?: string;
     argumentsLength?: number;
   };
   review?: {
