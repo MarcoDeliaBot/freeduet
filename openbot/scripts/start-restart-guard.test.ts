@@ -1493,13 +1493,50 @@ describe("start.sh local dictation (D25)", () => {
     );
   });
 
+  test.each([
+    ["unset", {}],
+    ["off", { FREEDUET_TTS: "off" }],
+  ])(
+    "with FREEDUET_TTS %s the service list and .env are what they were (D410)",
+    async (_name, settings) => {
+      const result = await runStartWithStaleServerProbe(401, { settings });
+      expect(result.exitCode).toBe(0);
+      expect(upLine(result.dockerLog)).toBe(BASELINE_UP);
+      expect(result.savedEnvironment).toBe(result.initialEnvironment);
+      expect(result.stdout).not.toContain("Sofia's voice is local");
+    },
+  );
+
+  test("FREEDUET_TTS=local adds the voice service, says nothing is downloaded before the licence, and writes nothing (D410)", async () => {
+    const result = await runStartWithStaleServerProbe(401, {
+      settings: { FREEDUET_TTS: "local" },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(upLine(result.dockerLog)).toBe(`${BASELINE_UP} voice`);
+    expect(result.savedEnvironment).toBe(result.initialEnvironment);
+    expect(result.stdout).toContain(
+      "Nothing is downloaded until you read the licence and confirm in Settings",
+    );
+  });
+
+  test("a mistyped FREEDUET_TTS or port stops start.sh before Docker (D410)", async () => {
+    for (const settings of [
+      { FREEDUET_TTS: "cloud" },
+      { FREEDUET_TTS: "local", FREEDUET_TTS_PORT: "x" },
+    ]) {
+      const result = await runStartWithStaleServerProbe(401, { settings });
+      expect(result.exitCode).toBe(1);
+      expect(result.dockerLog).toBe("");
+    }
+  });
+
   test("stop.sh names the profile, so Compose stops the Whisper it started", async () => {
     const result = await runStartWithStaleServerProbe(400, {
       script: "stop",
       worker: "own",
     });
     expect(result.exitCode).toBe(0);
-    expect(result.dockerLog).toContain("COMPOSE_PROFILES=whisper");
+    expect(result.dockerLog).toContain("COMPOSE_PROFILES=whisper,voice");
     expect(result.dockerLog).toContain("compose ps --quiet");
   });
 });

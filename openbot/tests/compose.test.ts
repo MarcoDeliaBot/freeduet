@@ -691,6 +691,7 @@ test("names the secret in no file a Bot's computer, a Compose service or the bro
         "shared",
         "spire",
         "whisper",
+        "voice",
         "docker",
         "charts",
         "mobile",

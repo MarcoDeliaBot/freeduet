@@ -396,6 +396,29 @@ if [ "$LOCAL_DICTATION" = "true" ]; then
   info "Dictation is local: a Whisper on this computer hears the microphone and nothing leaves it. The first start downloads the model $FREEDUET_WHISPER_MODEL ($WHISPER_MODEL_SIZE) once, and until it has finished the microphone answers that it cannot reach the service."
 fi
 
+# FreeDuet: a local voice for Sofia, off unless .env says FREEDUET_TTS=local (docs/M1_PLAN.md D410). Unset, nothing below
+# runs: no service is added, nothing is written to .env and nothing is downloaded. Even with it on, the model (about 3.3 GB)
+# is not downloaded until the person has read the licence and confirmed in Settings.
+FREEDUET_TTS="$(setting FREEDUET_TTS "")"
+FREEDUET_TTS_PORT="$(setting FREEDUET_TTS_PORT 4250)"
+LOCAL_TTS=false
+case "$FREEDUET_TTS" in
+  ""|off) ;;
+  local) LOCAL_TTS=true ;;
+  *)
+    red "FREEDUET_TTS must be local, or unset. It is \"$FREEDUET_TTS\" in $ENV_NAME."
+    exit 1
+    ;;
+esac
+if [ "$LOCAL_TTS" = "true" ]; then
+  if ! [[ "$FREEDUET_TTS_PORT" =~ ^[0-9]{1,5}$ ]]; then
+    red "FREEDUET_TTS_PORT must be a port number. It is \"$FREEDUET_TTS_PORT\" in $ENV_NAME."
+    exit 1
+  fi
+  export FREEDUET_TTS_PORT
+  info "Sofia's voice is local: a voice on this computer reads her replies and nothing leaves it. Nothing is downloaded until you read the licence and confirm in Settings; the download is about 3.3 GB."
+fi
+
 # curl as the person (D28), for the calls this script makes that only the person may make. The
 # cookie goes in a config file of its own, readable by this user alone and removed at once, because a
 # command-line argument is visible to every process on this machine and the secret must not be.
@@ -578,6 +601,10 @@ fi
 # Not waited for: the first start downloads the model, which takes longer than a health check should.
 if [ "$LOCAL_DICTATION" = "true" ]; then
   SERVICES+=(whisper)
+fi
+# FreeDuet: the local voice for Sofia (D410). Named here for the same reason; it downloads nothing until the person confirms.
+if [ "$LOCAL_TTS" = "true" ]; then
+  SERVICES+=(voice)
 fi
 
 # FreeDuet (docs/M1_PLAN.md D39): the database's password. Not made with own_secret like the others,
