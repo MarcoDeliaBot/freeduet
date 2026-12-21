@@ -692,7 +692,7 @@ describe("Mark, the marketer", () => {
     // His skills in all: one shared skill, 53 marketing skills, two of design, ten for Instagram, outreach (D132, his own text),
     // the read-only Agent Reach skill (D182), and six of his own text (D245 to D247: brand-card, no-overclaim and four
     // research procedures), 74 (D307 added six Instagram skills to the four of 16 November 2026).
-    expect(marketer?.skills.length).toBe(76); // D406 added reel-split
+    expect(marketer?.skills.length).toBe(78); // D406 added reel-split, D409 added reel-study and hook-and-title-check
     // research-public-web is the one skill of the starter team he shares, for rivals' pages and sites to review.
     // design-craft-floor, landing-page-design and the ten Instagram skills are his skills that are not marketing skills: their own files, see NOTICE.md.
     expect(marketer?.skills).toEqual([
@@ -715,6 +715,8 @@ describe("Mark, the marketer", () => {
       ...BRAND_RESEARCH_SKILLS,
       "antialgorithm", // D398
       "reel-split", // D406, shared with Cam
+      "reel-study", // D409, shared with Cam
+      "hook-and-title-check", // D409, shared with Cam
     ]);
     const taken = new Set<string>([
       ...MARKETING_SKILLS,
@@ -1300,7 +1302,14 @@ describe("Cam, the video maker", () => {
     }
 
     const video = tenantPackage.agents.find((agent) => agent.id === "video");
-    expect(video?.skills).toEqual([...CAM_SKILLS, "reel-split"]); // D406: reel-split is shared with Mark
+    // D406: reel-split is shared with Mark. D409: reel-study and hook-and-title-check are shared with Mark, and antialgorithm-when-stuck is Cam's.
+    expect(video?.skills).toEqual([
+      ...CAM_SKILLS,
+      "reel-split",
+      "reel-study",
+      "hook-and-title-check",
+      "antialgorithm-when-stuck",
+    ]);
     const taken = new Set<string>(CAM_SKILLS);
     for (const agent of tenantPackage.agents.filter(
       (candidate) => candidate.id !== "video",
@@ -1524,6 +1533,11 @@ const D406_GRANTS: Record<string, string[]> = {
   gamedev: ["phaser-core", "phaser-arcade-physics", "game-feel"],
 };
 
+/** D409: two more game-development skills for Kai, and the "only when stuck" anti-algorithm skill for Kai. */
+const D409_GRANTS: Record<string, string[]> = {
+  gamedev: ["web-game-playtest", "game-loop", "antialgorithm-when-stuck"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1662,6 +1676,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
           ...member.skills,
           ...(D341_GRANTS[member.id] ?? []),
           ...(D406_GRANTS[member.id] ?? []),
+          ...(D409_GRANTS[member.id] ?? []),
         ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
@@ -3314,21 +3329,21 @@ describe("D398 skills: antialgorithm and motion-video", () => {
 
 /**
  * D406: reel-split (ours, method of claude-video, MIT, commit 03ceb42) for Cam and Mark, and three skills of the
- * game-development library (Apache-2.0, commit c6ca6c4) for Kai. The library bodies are unchanged behind one
- * FreeDuet note, so the length and SHA-256 of each body pin the exact text.
+ * game-development library (Apache-2.0, commit c6ca6c4, re-synced to commit 2edd54a by D409) for Kai. The library
+ * bodies are unchanged behind one FreeDuet note, so the length and SHA-256 of each body pin the exact text.
  */
 const D406_LIBRARY_BODIES: Record<string, { bytes: number; sha256: string }> = {
   "phaser-core": {
-    bytes: 11408,
-    sha256: "06ba3eabe186e58863b64091bc767cff8b2c7272ed1f239714212030a2e5e925",
+    bytes: 12810,
+    sha256: "70f7bb3770e940544a621aa118241304a904d3dbd8773b3bb6acd9f89c4c72d4",
   },
   "phaser-arcade-physics": {
-    bytes: 8643,
-    sha256: "6c866c06d5242f072784f784dae9e749a0b3a085e57f2bae59273ede9f40eb72",
+    bytes: 9383,
+    sha256: "fefa92d89137992dc4dcf2523775a4bc2b74f55f690d07d4fad206c2fd48449c",
   },
   "game-feel": {
-    bytes: 9151,
-    sha256: "3aa1923343cfdda6e4ed0e7d67b253bc21ddc422b18e973c0b01291c561aba61",
+    bytes: 10700,
+    sha256: "a45add285c8d9b4c0e0adaa7afd5acf910fcab002a2cd20ddcca272c1702b04c",
   },
 };
 
@@ -3401,7 +3416,7 @@ describe("D406 skills: reel-split and three game-development skills", () => {
       expect(note).toContain("FreeDuet note (not part of the upstream text");
       expect(note).toContain("Apache-2.0");
       expect(note).toContain("Copyright 2026 Abhishek Barali and contributors");
-      expect(note).toContain("commit c6ca6c4");
+      expect(note).toContain("commit 2edd54a");
       expect(note).toContain("do not");
       const body = rest.join("\n\n");
       expect({
@@ -3415,5 +3430,220 @@ describe("D406 skills: reel-split and three game-development skills", () => {
           .map((agent) => agent.id),
       ).toEqual(["gamedev"]);
     }
+  });
+});
+
+/**
+ * D409: reel-study and hook-and-title-check (ours, method of four MIT projects, commits in NOTICE.md) for Cam and
+ * Mark; antialgorithm-when-stuck (the antialgorithm body, MIT, commit c40b602) for Iris, Kai and Cam; thinking-out-loud
+ * (Apache-2.0, awesome-llm-apps commit 103bd4e) for Iris; game-loop and web-game-playtest (Apache-2.0, commit 2edd54a)
+ * for Kai. Library and antialgorithm bodies are unchanged behind one FreeDuet note: the length and SHA-256 pin them.
+ */
+const D409_LIBRARY_BODIES: Record<string, { bytes: number; sha256: string }> = {
+  "game-loop": {
+    bytes: 6820,
+    sha256: "24d1638e8b314258ee5dcc4dd2cfc218eee9a52888cfee44ed22fc6b7b5a7e09",
+  },
+  "web-game-playtest": {
+    bytes: 5119,
+    sha256: "313ba75c0893eeff5f34a91bb8e120320e33091a9ac1b0d1399e19743bb3b431",
+  },
+  "thinking-out-loud": {
+    bytes: 6301,
+    sha256: "5ebd63eb51ccd24b47abaedfd67019a016eab3b8037b56ffc67199a6e1ba568a",
+  },
+  "antialgorithm-when-stuck": {
+    bytes: 9416,
+    sha256: "0dc9566fa472d686087231950994a474fec5e6274f4a342cc4b1fce03ce7d415",
+  },
+};
+
+describe("D409 skills: study a reel, think outside the box, two game skills", () => {
+  async function written() {
+    return (
+      parse(await readFile(skillsFile, "utf8")) as {
+        skills: { slug: string; instructions: string }[];
+      }
+    ).skills;
+  }
+
+  async function holders(slug: string) {
+    const tenantPackage = await loadWith(MODES.remote);
+    return tenantPackage.agents
+      .filter((agent) => agent.skills.includes(slug))
+      .map((agent) => agent.id)
+      .sort();
+  }
+
+  test("reel-study and hook-and-title-check are text only, held by Cam and Mark alone, and say what they never do", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    for (const slug of ["reel-study", "hook-and-title-check"]) {
+      const skill = tenantPackage.skills.find(
+        (candidate) => candidate.slug === slug,
+      );
+      expect(skill?.tools).toEqual([]);
+      expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+      const raw =
+        (await written()).find((candidate) => candidate.slug === slug)
+          ?.instructions ?? "";
+      expect(raw).not.toContain(PLACEHOLDER_START);
+      expect(raw).not.toContain("\u2014");
+      expect({ slug, holders: await holders(slug) }).toEqual({
+        slug,
+        holders: ["marketer", "video"],
+      });
+    }
+    const reel = (
+      tenantPackage.skills.find((candidate) => candidate.slug === "reel-study")
+        ?.instructions ?? ""
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "You never download a video and never open a link to fetch one;",
+      "Nothing from the reference goes into what you make",
+      "python3 -I reel_measure.py measure",
+      "Do not say that a cut is done while the compare says NOT DONE.",
+      "the person may skip any of them",
+      "Save the look as `style.md` in the project only after a thumbs up.",
+    ])
+      expect({ sentence, said: reel.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    // The script is standard library only, and it refuses a stale measurement.
+    for (const word of ["import numpy", "import cv2", "pip install", "def compare", "STALE"])
+      expect({ word, found: reel.includes(word) }).toEqual({
+        word,
+        found: word !== "pip install" && word !== "import numpy" && word !== "import cv2",
+      });
+    // No tool that fetches or calls out.
+    for (const word of ["yt-dlp", "curl ", "wget", "http://", "https://"])
+      expect({ word, found: reel.includes(word) }).toEqual({
+        word,
+        found: false,
+      });
+    const hook = (
+      tenantPackage.skills.find(
+        (candidate) => candidate.slug === "hook-and-title-check",
+      )?.instructions ?? ""
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "You never publish anything",
+      "Write five. Score each one on five rules",
+      "Never hand over one hook alone.",
+      "About 60 characters is where a title is cut in desktop search",
+    ])
+      expect({ sentence, said: hook.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+  });
+
+  test("antialgorithm-when-stuck carries the antialgorithm body unchanged behind a note that limits its use, and Iris, Kai and Cam hold it", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "antialgorithm-when-stuck",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const [note, ...rest] = (skill?.instructions ?? "").split("\n\n");
+    expect(note).toContain("FreeDuet note (not part of the upstream text");
+    expect(note).toContain("commit c40b602");
+    expect(note).toContain(
+      "only when the person says that the ideas feel average or obvious",
+    );
+    expect(note).toContain("Never use it for code, money, security or facts.");
+    const body = rest.join("\n\n");
+    const always = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "antialgorithm",
+    );
+    expect(body).toBe((always?.instructions ?? "").split("\n\n").slice(1).join("\n\n"));
+    expect({
+      bytes: Buffer.byteLength(body, "utf8"),
+      sha256: createHash("sha256").update(body).digest("hex"),
+    }).toEqual({
+      bytes: D409_LIBRARY_BODIES["antialgorithm-when-stuck"]?.bytes,
+      sha256: D409_LIBRARY_BODIES["antialgorithm-when-stuck"]?.sha256,
+    });
+    expect(await holders("antialgorithm-when-stuck")).toEqual([
+      "freeduet",
+      "gamedev",
+      "video",
+    ]);
+  });
+
+  test("thinking-out-loud is Iris's alone, carries the Apache-2.0 body unchanged behind a note, and says it does not write files", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "thinking-out-loud",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const [note, ...rest] = (skill?.instructions ?? "").split("\n\n");
+    expect(note).toContain("FreeDuet note (not part of the upstream text");
+    expect(note).toContain("Apache-2.0");
+    expect(note).toContain("commit 103bd4e");
+    expect(note).toContain("Its Persistence section does not apply to you");
+    const body = rest.join("\n\n");
+    expect({
+      bytes: Buffer.byteLength(body, "utf8"),
+      sha256: createHash("sha256").update(body).digest("hex"),
+    }).toEqual(D409_LIBRARY_BODIES["thinking-out-loud"]);
+    expect(await holders("thinking-out-loud")).toEqual(["freeduet"]);
+  });
+
+  test("game-loop and web-game-playtest are Kai's alone, carry the Apache-2.0 bodies unchanged behind notes that limit Ultra and the runner", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const all = await written();
+    for (const slug of ["game-loop", "web-game-playtest"]) {
+      const skill = tenantPackage.skills.find(
+        (candidate) => candidate.slug === slug,
+      );
+      expect(skill?.tools).toEqual([]);
+      expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+      const raw =
+        all.find((candidate) => candidate.slug === slug)?.instructions ?? "";
+      expect(skill?.instructions).toBe(raw);
+      const [note, ...rest] = raw.split("\n\n");
+      expect(note).toContain("FreeDuet note (not part of the upstream text");
+      expect(note).toContain("Apache-2.0");
+      expect(note).toContain("Copyright 2026 Abhishek Barali and contributors");
+      expect(note).toContain("commit 2edd54a");
+      const body = rest.join("\n\n");
+      expect({
+        slug,
+        bytes: Buffer.byteLength(body, "utf8"),
+        sha256: createHash("sha256").update(body).digest("hex"),
+      }).toEqual({ slug, ...D409_LIBRARY_BODIES[slug] });
+      expect(await holders(slug)).toEqual(["gamedev"]);
+    }
+    const loop = (
+      tenantPackage.skills.find((candidate) => candidate.slug === "game-loop")
+        ?.instructions ?? ""
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "only when the person asks for it in words",
+      "Ultra graphics",
+      "tell the person in one short message that it can use much of their plan's usage",
+      "scripts/game_loop.py",
+    ])
+      expect({ sentence, said: loop.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    const playtest = (
+      tenantPackage.skills.find(
+        (candidate) => candidate.slug === "web-game-playtest",
+      )?.instructions ?? ""
+    ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "scripts/playtest.mjs",
+      "/ms-playwright",
+      "do not look for them and do not download them",
+      "chromium.launch()",
+    ])
+      expect({ sentence, said: playtest.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
   });
 });
