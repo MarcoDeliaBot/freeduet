@@ -107,7 +107,7 @@ def test_penny_runs_the_hop_she_was_handed(client, fake_cli):
     assert "freeduet has asked you to help with this, on behalf of the person in this conversation." in seen["prompt"]
     assert "Task: Check what Northwind owes for March and draft a polite reminder." in seen["prompt"]
     assert seen["prompt"].endswith("Reply to the last user message, as the assistant.")
-    assert sorted(t["name"] for t in seen["tools"]) == ["ask_person", "make_page"]
+    assert sorted(t["name"] for t in seen["tools"]) == ["ask_person", "make_page", "note_mistake"]
 
     [entry] = team_log(fake_cli)
     assert entry["member"] == "bookkeeper"

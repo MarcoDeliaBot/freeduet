@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import logging
 
-from . import lessons, team_log
+from . import lessons, mistakes, team_log
 from .agui import RunInput
 from .bridge.ipc import ToolReply
 from .members import MemberError, load_prompts
@@ -68,6 +68,54 @@ DEFINITIONS = {
             "additionalProperties": False,
         },
     },
+    "note_mistake": {
+        "description": (
+            "Note one mistake of yours, so the team can learn from it. Use it only when the person corrected "
+            "you in this turn, or when your own check found that you delivered something wrong. Never for "
+            "a doubt, a taste or a change of plan. At most 3 per run. This changes nothing by itself: it "
+            "is a note that Iris reviews; only a lesson the person approves ever changes how you work. "
+            "Never put a secret, a password or a private person's data in it. When learning is off, the "
+            "result says so and nothing is stored."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "what": {"type": "string", "maxLength": mistakes.MAX_WHAT, "description": "What went wrong, in one short sentence."},
+                "correction": {"type": "string", "maxLength": mistakes.MAX_CORRECTION, "description": "The person's correction in their own words, trimmed; or what your check found."},
+                "confidence": {"type": "string", "enum": list(mistakes.CONFIDENCE), "description": "How sure you are that this was really a mistake."},
+            },
+            "required": ["what", "correction", "confidence"],
+            "additionalProperties": False,
+        },
+    },
+    "review_mistakes": {
+        "description": (
+            "Review the mistakes listed in the daily review note: give each a short pattern (a few words, "
+            "your own grouping; use the same words for the same cause) and mark it reviewed. The result "
+            "says on how many different days each pattern was seen, counted by the server, and names every "
+            "pattern seen on 3 or more days. For those, propose a lesson with propose_lesson; it stays "
+            "pending until the person approves it. This tool activates nothing."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "reviews": {
+                    "type": "array", "minItems": 1, "maxItems": mistakes.MAX_REVIEWS_PER_CALL,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string", "description": "The mistake's id from the note, such as M-7K3Q."},
+                            "pattern": {"type": "string", "maxLength": mistakes.MAX_PATTERN, "description": "A few words naming the cause."},
+                        },
+                        "required": ["id", "pattern"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["reviews"],
+            "additionalProperties": False,
+        },
+    },
     "list_lessons": {
         "description": "List pending and active lessons, for one colleague or for everyone. Only lessons with status active are in effect.",
         "inputSchema": {"type": "object", "properties": {"member": _MEMBER}, "additionalProperties": False},
@@ -83,6 +131,7 @@ DEFINITIONS = {
     },
 }
 NAMES = frozenset(DEFINITIONS)
+MEMBER_NAMES = frozenset({"note_mistake"})  # what every member other than Iris gets (D407)
 
 
 def _json(value) -> str:
@@ -100,17 +149,21 @@ def _known_members():
 class IrisTools:
     """The local tools for one of Iris's segments."""
 
-    def __init__(self, run: RunInput, offered: set[str]):
+    def __init__(self, run: RunInput, offered: set[str], member_id: str = IRIS_ID):
         self.run = run
-        self.names = frozenset(name for name in NAMES if name not in offered)
+        self.member_id = member_id
+        allowed = NAMES if member_id == IRIS_ID else MEMBER_NAMES
+        self.names = frozenset(name for name in allowed if name not in offered)
 
     def definitions(self) -> list[dict]:
         return [{"name": name, **DEFINITIONS[name]} for name in sorted(self.names)]
 
     def call(self, name: str, arguments: dict) -> ToolReply:
+        if name not in self.names:
+            return ToolReply(f"Refused. {name} is not a tool of this member.", True)
         try:
             return getattr(self, f"_{name}")(arguments)
-        except (ValueError, TypeError) as error:  # LessonError is a ValueError
+        except (ValueError, TypeError) as error:  # LessonError and MistakeError are ValueErrors
             return ToolReply(f"Refused. {error}", True)
 
     def _team_log(self, arguments: dict) -> ToolReply:
@@ -146,6 +199,30 @@ class IrisTools:
             f"{lessons.approval_sentence(code)}"
         )
 
+    def _note_mistake(self, arguments: dict) -> ToolReply:
+        # Member, thread, run and time are the server's: the schema refuses any such key and none is read here.
+        found = mistakes.note(
+            self.member_id, arguments.get("what"), arguments.get("correction"), arguments.get("confidence"),
+            thread=self.run.thread_id, run=self.run.run_id, now=team_log.now_iso(),
+        )
+        if not found["stored"]:
+            return ToolReply("Learning from mistakes is off. Nothing was stored. Carry on with your work.")
+        return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. Nothing changes until the person approves a lesson.")
+
+    def _review_mistakes(self, arguments: dict) -> ToolReply:
+        found = mistakes.review(arguments.get("reviews"), now=team_log.now_iso())
+        if found.get("reason") == "off":
+            return ToolReply("Learning from mistakes is off. Nothing was changed.")
+        reached = found["reached"]
+        text = _json(found)
+        if reached:
+            text += (
+                "\nThese patterns were seen on 3 or more different days: " + ", ".join(reached) + ". For each, "
+                "propose one lesson with propose_lesson (the member it is for, the rule, the evidence). It stays "
+                "pending: only the person can approve it."
+            )
+        return ToolReply(text)
+
     def _list_lessons(self, arguments: dict) -> ToolReply:
         found = lessons.list_lessons(arguments.get("member") or None)
         return ToolReply(_json({"lessons": found, "note": "Only lessons with status active are in effect."}))
@@ -163,5 +240,7 @@ class IrisTools:
 
 
 def for_run(run: RunInput, member_id: str, offered: set[str]) -> IrisTools | None:
-    """Iris's local tools for this run, or None for every other member."""
-    return IrisTools(run, offered) if member_id == IRIS_ID else None
+    """The local tools for this run: Iris's, or for every other member only `note_mistake` (D407). None when
+    that member has nothing left to serve."""
+    tools = IrisTools(run, offered, member_id)
+    return tools if tools.names else None

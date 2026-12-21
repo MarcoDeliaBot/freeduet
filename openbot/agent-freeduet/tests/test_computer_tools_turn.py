@@ -99,7 +99,7 @@ def test_a_relay_turn_lists_no_computer_tool_so_the_cli_refuses_the_call_and_not
     events, _ = post_run(client, jules([PERSON, EARLIER, RELAY], HANDOFF_TOOLS))
     seen = fake_cli.run(0)
     # The bridge lists this run's tools and nothing else, so the CLI has no computer_navigate...
-    assert {t["name"] for t in seen["tools"]} == {"ask_person", "make_page"}
+    assert {t["name"] for t in seen["tools"]} == {"ask_person", "make_page", "note_mistake"}
     # ...answers the model's call itself, and the call is in no stored transcript.
     assert seen["unavailable"] == ["computer_navigate"] and "calls" not in seen
     assert "TOOL_CALL_START" not in types(events) and types(events)[-1] == "RUN_FINISHED"
@@ -210,7 +210,7 @@ def test_the_note_never_offers_a_tool_openbot_did_not_offer(client, fake_cli):
     with_concierge(fake_cli)
     fake_cli.plan([{"text": "Noted."}])
     post_run(client, jules([PERSON, EARLIER, RELAY], HANDOFF_TOOLS))
-    assert {t["name"] for t in fake_cli.run(0)["tools"]} == {"ask_person", "make_page"}
+    assert {t["name"] for t in fake_cli.run(0)["tools"]} == {"ask_person", "make_page", "note_mistake"}
 
 
 # ── the log ──────────────────────────────────────────────────────────────────────────────────────
