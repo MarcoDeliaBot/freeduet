@@ -404,6 +404,12 @@ def note_limit(engine_id: str, limit: dict | None, *, at: float | None = None) -
         log.warning("token counter: a limit reading was not kept", exc_info=True)
 
 
+def latest(engine_id: str) -> dict | None:
+    """D403: the latest reading kept for one engine (a copy), or None."""
+    reading = _limits.get(engine_id)
+    return dict(reading) if reading is not None else None
+
+
 def limits() -> list[dict]:
     """The latest reading per engine, for ``GET /engines/usage``."""
     return [{"engine": engine, **reading} for engine, reading in sorted(_limits.items())]

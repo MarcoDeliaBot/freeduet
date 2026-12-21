@@ -20,6 +20,9 @@ from .plan_leak import PLAN_LEAK
 from .tools_as_text import TOOLS_AS_TEXT
 from .ledger import DAILY, MONTHLY
 
+#: D403: the `which` of a `Held` that is not the spend ledger's: the person's cap on the plan's weekly use was reached (plan_cap.py).
+PLAN = "plan"
+
 NONE, TEXT, TOOL = "none", "text", "tool"  # how far the turn got on the engine that stopped
 class Upstream(str):
     """D121: the kind of an engine whose model the provider behind a router rate-limited (OpenRouter's free models: the
@@ -58,10 +61,11 @@ class Held(str):
 
     which: str
     cap: str
+    until: datetime | None  # D403: only the plan cap carries the end of the week
 
-    def __new__(cls, which: str, cap: str = ""):
+    def __new__(cls, which: str, cap: str = "", until: datetime | None = None):
         held = super().__new__(cls, f"held-{which}")
-        held.which, held.cap = which, cap
+        held.which, held.cap, held.until = which, cap, until
         return held
 
 
@@ -145,6 +149,12 @@ def _held(lang: str, label: str, held: Held) -> str:
 def _reason(lang: str, label: str, kind: str, until: tuple[str | None, str] | None) -> str:
     """The first half of a notice: why `label` cannot take the turn."""
     if isinstance(kind, Held):
+        if kind.which == PLAN:  # D403: the person's own cap on the plan's weekly use, with the end of the week
+            if lang == "it":
+                tail = f", {_until(lang, until)}" if until else ""
+                return f"{label} è tenuto fermo per la tua quota del piano: l'uso settimanale ha raggiunto il limite che hai impostato ({kind.cap}){tail}"
+            tail = f", {_until(lang, until)}" if until else ""
+            return f"{label} is held for your share of the plan: its weekly use reached the cap you set ({kind.cap}){tail}"
         return _held(lang, label, kind)
     limited = kind in (RATE_LIMIT, USAGE_LIMIT, CREDITS)
     if kind == TOO_LONG:  # D121: said when the turn moves on from this engine
@@ -352,7 +362,7 @@ def held_off(lang: str, held: Sequence[tuple[str, str]]) -> str:
     """The engines of the chain the spend ledger holds back, each with the sentence of why (label and `Held` kind): a limit
     the person set, or a ledger that cannot tell what was spent. They are said, and not folded into "unavailable", because
     the person set the limit and can change it. Empty when there is none."""
-    return "".join(f" {reason(lang, label, kind, None)}." for label, kind in held)
+    return "".join(f" {reason(lang, label, kind, getattr(kind, 'until', None))}." for label, kind in held)
 
 
 def all_limited(
