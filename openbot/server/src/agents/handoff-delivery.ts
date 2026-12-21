@@ -29,10 +29,13 @@ import { renewBusy } from "../approvals/busy-runner";
 import { type AuditInitiator, handoffInitiator } from "../audit";
 import {
   createNotebook,
+  droppedBrief,
   NOTEBOOK_NOTE,
   type NotebookGateway,
   notesBrief,
   noteTool,
+  REVIEW_NOTE,
+  reviewTool,
 } from "../freeduet/notebook";
 import { type Whiteboards, whiteboardTool } from "../freeduet/whiteboard";
 import {
@@ -559,6 +562,20 @@ export function createHandoffDelivery(options: {
                 keep: (texts) => notebook.save(who, actor, texts),
               }),
             );
+            /*
+             * D405, THE WEEKLY LOOK-BACK, inside this same person-started task: when this member has dropped ideas from the
+             * last 7 days and no look-back of this person in the last 7 days, the brief gets one fixed paragraph and those
+             * ideas (outside data), and the member gets the tool. No routine, no extra run, no extra model call.
+             */
+            const dropped = await notebook.lookBack(who, actor);
+            if (dropped.length > 0) {
+              runMessage = `${runMessage}\n\n${REVIEW_NOTE}\n\n${droppedBrief(dropped)}`;
+              computer.push(
+                reviewTool({
+                  keep: (text) => notebook.saveReview(who, actor, text),
+                }),
+              );
+            }
           }
           computer.push(
             whiteboardTool({
