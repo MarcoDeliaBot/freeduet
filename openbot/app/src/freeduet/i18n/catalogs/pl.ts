@@ -589,6 +589,18 @@ export const pl: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "Klucze, hasła, adresy e-mail i numery kart są zastępowane znacznikami, zanim zapytanie trafi do silnika w chmurze, i przywracane w odpowiedzi. Dotyczy to także Claude Code z Twoim własnym planem: FreeDuet ukrywa je w tekście i wynikach narzędzi, które przekazuje Claude Code, i przywraca, zanim cokolwiek zostanie pokazane lub wykonane. Nieobjęte: obrazy, lista narzędzi i sekrety w postaci, której FreeDuet nie rozpoznaje. Darmowe silniki bez klucza lub działające na tym komputerze albo w Twojej sieci domowej pozostają bez zmian.",
   "settings.maskingSaveError": "Nie udało się zapisać tego ustawienia.",
+  "settings.planCapSection": "Plan Claude",
+  "settings.planCapTitle":
+    "Przestań używać Claude Code przy tym udziale tygodnia planu",
+  "settings.planCapDescription":
+    "Gdy zużycie planu w tygodniu osiągnie ten udział, FreeDuet przestaje używać Claude Code z Twoim planem do końca tygodnia, a członkowie przechodzą do następnego silnika swojego łańcucha. Plan podaje jeden udział dla całego dostępu, razem z Twoją własną pracą: FreeDuet nie widzi reszty, a plan nie podaje limitu w tokenach. To nie dodaje płatnego silnika do żadnego łańcucha: płatny silnik działa tylko wtedy, gdy sam go włączysz, z własnymi limitami. Domyślnie wyłączone.",
+  "settings.planCapOff": "Wyłączone",
+  "settings.planCapUse":
+    "Zużycie planu w tym tygodniu: {percent}. Tydzień kończy się {time}.",
+  "settings.planCapHeld": "Wstrzymany dla FreeDuet do {time}.",
+  "settings.planCapNoReading":
+    "W tym tygodniu nie ma jeszcze odczytu: pojawi się po następnej turze z Claude Code.",
+  "settings.planCapSaveError": "Nie udało się zapisać tego ustawienia.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Migawka rynku",
   "tool.title.paper_order": "Zlecenie symulowane",

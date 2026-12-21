@@ -577,6 +577,18 @@ export const pt: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "Chaves, senhas, endereços de e-mail e números de cartão são trocados por marcadores antes de um pedido chegar a um motor na nuvem, e devolvidos na resposta. Isto inclui o Claude Code com o seu próprio plano: o FreeDuet oculta-os no texto e nos resultados de ferramentas que entrega ao Claude Code, e repõe-nos antes de algo ser mostrado ou executado. Não cobertos: as imagens, a lista de ferramentas e segredos numa forma que o FreeDuet não reconhece. Os motores gratuitos sem chave, ou que correm neste computador ou na sua rede doméstica, ficam como estão.",
   "settings.maskingSaveError": "Não foi possível guardar esta definição.",
+  "settings.planCapSection": "Plano Claude",
+  "settings.planCapTitle":
+    "Deixar de usar o Claude Code a esta parte da semana do plano",
+  "settings.planCapDescription":
+    "Quando o uso do plano na semana chega a esta parte, o FreeDuet deixa de usar o Claude Code com o teu plano até ao fim da semana, e os membros passam ao motor seguinte da sua cadeia. O plano indica uma só parte para todo o acesso, com o teu próprio trabalho incluído: o FreeDuet não vê o resto, e o plano não indica o limite em tokens. Isto não junta nenhum motor pago a nenhuma cadeia: um motor pago só corre se o tiveres ativado tu, com os teus próprios limites. Desativado por predefinição.",
+  "settings.planCapOff": "Desativado",
+  "settings.planCapUse":
+    "Uso do plano esta semana: {percent}. A semana termina {time}.",
+  "settings.planCapHeld": "Em pausa para o FreeDuet até {time}.",
+  "settings.planCapNoReading":
+    "Ainda sem leitura esta semana: aparece depois do próximo turno com o Claude Code.",
+  "settings.planCapSaveError": "Não foi possível guardar esta definição.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Visão geral do mercado",
   "tool.title.paper_order": "Ordem simulada",

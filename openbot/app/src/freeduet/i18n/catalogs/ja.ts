@@ -567,6 +567,18 @@ export const ja: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "リクエストがクラウドのエンジンに届く前に、キー、パスワード、メールアドレス、カード番号をプレースホルダーに置き換え、返信では元に戻します。ご自身のプランの Claude Code も対象です。FreeDuet は Claude Code に渡すテキストとツールの結果の中でこれらを隠し、表示や実行の前に元に戻します。対象外：画像、ツールの一覧、FreeDuet が認識できない形式の秘密情報。キー不要、またはこのコンピューター／家庭内ネットワークで動く無料エンジンはそのままです。",
   "settings.maskingSaveError": "この設定を保存できませんでした。",
+  "settings.planCapSection": "Claudeプラン",
+  "settings.planCapTitle":
+    "プランの週の使用量がこの割合に達したらClaude Codeを使わない",
+  "settings.planCapDescription":
+    "プランの週の使用量がこの割合に達すると、FreeDuetは週の終わりまであなたのプランでのClaude Codeの利用をやめ、メンバーはそれぞれのチェーンの次のエンジンに切り替わります。プランが報告する割合はログイン全体で1つだけで、あなた自身の作業も含まれます。FreeDuetにはそれ以外は見えず、プランは上限をトークン数では報告しません。これはどのチェーンにも有料エンジンを加えません。有料エンジンは、あなた自身が自分の上限付きで有効にした場合だけ動きます。初期設定ではオフです。",
+  "settings.planCapOff": "オフ",
+  "settings.planCapUse":
+    "今週のプラン使用量：{percent}。週は{time}に終わります。",
+  "settings.planCapHeld": "{time}までFreeDuetでは停止中です。",
+  "settings.planCapNoReading":
+    "今週はまだ読み取り値がありません。Claude Codeでの次のやり取りの後に表示されます。",
+  "settings.planCapSaveError": "この設定を保存できませんでした。",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "市場スナップショット",
   "tool.title.paper_order": "模擬注文",

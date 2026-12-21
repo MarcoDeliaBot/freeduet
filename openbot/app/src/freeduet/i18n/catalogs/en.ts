@@ -518,6 +518,17 @@ export const EN = {
   "settings.maskingDescription":
     "Keys, passwords, email addresses and card numbers are replaced with placeholders before a prompt reaches a cloud engine, and put back in the reply. This includes Claude Code with your own plan: FreeDuet hides them in the text and the tool results it hands to Claude Code, and puts them back before anything is shown or run. Not covered: pictures, the tool list, and secrets in a form FreeDuet does not recognise. Free engines that take no key, or run on this computer or your home network, are left as they are.",
   "settings.maskingSaveError": "Could not save this setting.",
+  "settings.planCapSection": "Claude plan",
+  "settings.planCapTitle":
+    "Stop using Claude Code at this share of the plan's week",
+  "settings.planCapDescription":
+    "When the plan's use for the week reaches this share, FreeDuet stops using Claude Code with your plan until the week ends, and members move to the next engine of their chain. The plan reports one share for the whole login, your own work included: FreeDuet cannot see the rest, and the plan does not report its limit in tokens. This adds no paid engine to any chain: a paid engine runs only if you switched it on yourself, with your own limits. Off by default.",
+  "settings.planCapOff": "Off",
+  "settings.planCapUse": "Plan use this week: {percent}. The week ends {time}.",
+  "settings.planCapHeld": "Held for FreeDuet until {time}.",
+  "settings.planCapNoReading":
+    "No reading yet this week: it appears after the next turn on Claude Code.",
+  "settings.planCapSaveError": "Could not save this setting.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Market snapshot",
   "tool.title.paper_order": "Paper order",

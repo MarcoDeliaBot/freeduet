@@ -585,6 +585,18 @@ export const fr: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "Les clés, mots de passe, adresses e-mail et numéros de carte sont remplacés par des repères avant qu'une requête n'atteigne un moteur cloud, puis remis dans la réponse. Cela inclut Claude Code avec votre propre forfait : FreeDuet les masque dans le texte et les résultats d'outils qu'il remet à Claude Code, et les remet en place avant que quoi que ce soit soit affiché ou exécuté. Non couverts : les images, la liste des outils et les secrets sous une forme que FreeDuet ne reconnaît pas. Les moteurs gratuits sans clé, ou qui tournent sur cet ordinateur ou sur votre réseau domestique, restent tels quels.",
   "settings.maskingSaveError": "Impossible d'enregistrer ce réglage.",
+  "settings.planCapSection": "Forfait Claude",
+  "settings.planCapTitle":
+    "Ne plus utiliser Claude Code à cette part de la semaine du forfait",
+  "settings.planCapDescription":
+    "Quand l'usage du forfait dans la semaine atteint cette part, FreeDuet cesse d'utiliser Claude Code avec ton forfait jusqu'à la fin de la semaine, et les membres passent au moteur suivant de leur chaîne. Le forfait ne donne qu'une seule part pour tout l'accès, ton propre travail compris : FreeDuet ne voit pas le reste, et le forfait n'indique pas sa limite en jetons. Cela n'ajoute aucun moteur payant à aucune chaîne : un moteur payant ne tourne que si tu l'as activé toi-même, avec tes propres limites. Désactivé par défaut.",
+  "settings.planCapOff": "Désactivé",
+  "settings.planCapUse":
+    "Usage du forfait cette semaine : {percent}. La semaine se termine {time}.",
+  "settings.planCapHeld": "Suspendu pour FreeDuet jusqu'à {time}.",
+  "settings.planCapNoReading":
+    "Pas encore de relevé cette semaine : il apparaît après le prochain tour sur Claude Code.",
+  "settings.planCapSaveError": "Impossible d'enregistrer ce réglage.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Aperçu du marché",
   "tool.title.paper_order": "Ordre simulé",

@@ -543,6 +543,19 @@ export const it: Catalog<typeof EN> = {
     "Chiavi, password, indirizzi email e numeri di carta sono sostituiti da segnaposto prima che una richiesta arrivi a un motore cloud, e rimessi nella risposta. Vale anche per Claude Code con il tuo piano: FreeDuet li nasconde nel testo e nei risultati degli strumenti che dà a Claude Code, e li rimette prima che qualcosa sia mostrato o eseguito. Non coperti: le immagini, l'elenco degli strumenti e i segreti in una forma che FreeDuet non riconosce. I motori gratuiti senza chiave, o che girano su questo computer o sulla rete di casa, restano come sono.",
   "settings.maskingSaveError":
     "Non è stato possibile salvare questa impostazione.",
+  "settings.planCapSection": "Piano Claude",
+  "settings.planCapTitle":
+    "Smetti di usare Claude Code a questa quota della settimana del piano",
+  "settings.planCapDescription":
+    "Quando l'uso del piano nella settimana raggiunge questa quota, FreeDuet smette di usare Claude Code con il tuo piano fino alla fine della settimana, e i membri passano al motore successivo della loro catena. Il piano comunica una sola quota per tutto l'accesso, il tuo lavoro compreso: FreeDuet non vede il resto, e il piano non comunica il limite in token. Non aggiunge nessun motore a pagamento a nessuna catena: un motore a pagamento gira solo se lo hai attivato tu, con i tuoi limiti. Spento di default.",
+  "settings.planCapOff": "Spento",
+  "settings.planCapUse":
+    "Uso del piano questa settimana: {percent}. La settimana finisce {time}.",
+  "settings.planCapHeld": "Fermo per FreeDuet fino a {time}.",
+  "settings.planCapNoReading":
+    "Nessuna lettura questa settimana: compare dopo il prossimo turno su Claude Code.",
+  "settings.planCapSaveError":
+    "Non è stato possibile salvare questa impostazione.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Istantanea del mercato",
   "tool.title.paper_order": "Ordine simulato",
