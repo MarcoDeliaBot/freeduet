@@ -6761,7 +6761,7 @@ Roadmap row 263. **Decision (the coordinator's, after a read-only survey):** the
 
 **Not run live.** The guide was written on 21 December 2026 and has not been run end to end on a clean computer, on Ubuntu or on Windows. The Windows installer has never run on a person's computer (its header says so). The sentence that starts the guide, and Claude Code's behaviour under it, have not been tried.
 
-**Found while checking (not changed here).** The README's Quick start says `cp .env.example .env` at the repository root. The Ubuntu installer creates `openbot/.env` instead, and `scripts/env.sh` refuses to start when both exist. The guide therefore copies only when neither file exists. Decision left open: whether the README should say the same.
+**Found while checking (not changed here).** The README's Quick start says `cp .env.example .env` at the repository root. The Ubuntu installer creates `openbot/.env` instead, and `scripts/env.sh` refuses to start when both exist. The guide therefore copies only when neither file exists. Closed on 21 December 2026: the README's Quick start now says the same on the copy line (skip it if `.env` or `openbot/.env` already exists).
 
 ## 340. A register of discarded ideas, and a weekly look-back (D405)
 

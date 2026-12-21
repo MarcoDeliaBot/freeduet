@@ -169,7 +169,7 @@ Sources and the exact rules are in [docs/PROVIDERS.md](docs/PROVIDERS.md); what 
 ```bash
 git clone https://github.com/MarcoDeliaBot/freeduet.git
 cd freeduet
-cp .env.example .env
+cp .env.example .env                                          # only on a fresh clone: skip it if .env or openbot/.env already exists
 bash scripts/start.sh                                         # the app, the team, one computer per member
 cd openbot && docker compose exec -it agent-freeduet claude   # the other way: sign in in a terminal with your own Claude plan
 ```
