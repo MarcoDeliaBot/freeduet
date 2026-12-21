@@ -168,11 +168,13 @@
      "computer_read",
      "make_page",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "484bcb7f9dc7d164f6e6bd8726adee8beb05120255242ccfcfad4c9c7055f3db"
+    "sha256": "f1781ca7c1d3b1119614a17150ff75cb34ccab8c1f0bc6acf5e4f3f4b173a106"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

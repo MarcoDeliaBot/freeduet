@@ -230,11 +230,13 @@
      "ask_person",
      "make_page",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "6d04b2e6deb20d081cef6fca84fa3d3f47c2cdc95627af7b9f9f84d58e213a26"
+    "sha256": "23ef0128b34b624e6b400384099281b30d38003e4bcdecc78fc64ee14b6cdd9d"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

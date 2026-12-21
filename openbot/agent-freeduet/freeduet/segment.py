@@ -81,6 +81,7 @@ from . import (
     eval_trace,
     iris_tools,
     lessons,
+    mistakes,
     origin,
     open_handoffs,
     person_language,
@@ -239,6 +240,17 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
         return []
 
 
+async def _review_notes(run: RunInput) -> list[str]:
+    """D407: the daily review note, for Iris's own turns only (never a hop). A failure is logged and never fails the run."""
+    try:
+        if origin.is_handoff_run(run.messages, run.assertion):
+            return []
+        return await asyncio.to_thread(mistakes.review_note, run.run_id, team_log.now_iso())
+    except Exception:  # noqa: BLE001
+        log.warning("mistake review note not made", exc_info=True)
+        return []
+
+
 async def _answer_locally(local: iris_tools.IrisTools, call: ipc.BridgeCall, seen=None, run: RunInput | None = None) -> None:
     try:
         reply = await asyncio.to_thread(local.call, call.name, call.arguments)
@@ -296,6 +308,8 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") in transcript.LIGHT_TOOLS])
     # Written after the light filter, so no note describes a tool this turn does not offer.
     run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *open_handoffs.notes_for(run, member), *team_list.notes_for(member), *extra_notes]
+    if member.id == origin.IRIS_ID and not light:
+        run_notes.extend(await _review_notes(run))
     if light:
         run_notes.append(transcript.LIGHT_NOTE)
     offered = {tool["name"] for tool in run.tools}

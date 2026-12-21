@@ -218,9 +218,10 @@
    ],
    "tools": {
     "names": [
-     "computer_click"
+     "computer_click",
+     "note_mistake"
     ],
-    "sha256": "023cf240b12c1ba0b2b0e5c286171a016f4c840bc56e284af5647675ac74a396"
+    "sha256": "efa09dadc4a826ec67d3078474ae14b4f1581cfb69b8876ae9a0bbb9fe65bdcd"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

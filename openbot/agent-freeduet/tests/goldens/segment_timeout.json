@@ -149,11 +149,13 @@
    "tools": {
     "names": [
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "40bfa60106335d031cabde35369de8c1099ff9f7edee3b20ab86461c01127fe8"
+    "sha256": "eacc5720cfa5d136d221db9d70770f46b23454924ba46a0604473c57ec73464d"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

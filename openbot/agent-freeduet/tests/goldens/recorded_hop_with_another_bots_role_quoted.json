@@ -228,9 +228,10 @@
    "tools": {
     "names": [
      "ask_person",
-     "make_page"
+     "make_page",
+     "note_mistake"
     ],
-    "sha256": "c8d8b24488888dfa48eb211fab01b0e50aa721250552cb0f570520edbec3f246"
+    "sha256": "473dc7006e1e17565a1830461cedc496795147cd89090040ec1431279792f205"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

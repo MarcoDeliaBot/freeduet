@@ -269,9 +269,10 @@
    ],
    "tools": {
     "names": [
-     "message_bot"
+     "message_bot",
+     "note_mistake"
     ],
-    "sha256": "d093a6cb6d1f227ee1f23df4eedbe52c78ba83fd99db12d1a85c215e809c932f"
+    "sha256": "947fdcaf58cdb33cb34e72f406bb8248485b82108f83e8d7e4b45b01f3e7e453"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

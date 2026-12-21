@@ -207,11 +207,13 @@
      "message_bot",
      "ask_person",
      "list_lessons",
+     "note_mistake",
      "propose_lesson",
      "remove_lesson",
+     "review_mistakes",
      "team_log"
     ],
-    "sha256": "beb0d473ae96f5f46fe0da9af71b67c2b5b10df7817f2cb38883f2be80e94591"
+    "sha256": "bee56a8f3f42b8ff089ba60157e0679fd6e416e6e5b26ec56820d315ba03144f"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
