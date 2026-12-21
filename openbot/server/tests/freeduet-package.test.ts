@@ -3510,10 +3510,19 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         said: true,
       });
     // The script is standard library only, and it refuses a stale measurement.
-    for (const word of ["import numpy", "import cv2", "pip install", "def compare", "STALE"])
+    for (const word of [
+      "import numpy",
+      "import cv2",
+      "pip install",
+      "def compare",
+      "STALE",
+    ])
       expect({ word, found: reel.includes(word) }).toEqual({
         word,
-        found: word !== "pip install" && word !== "import numpy" && word !== "import cv2",
+        found:
+          word !== "pip install" &&
+          word !== "import numpy" &&
+          word !== "import cv2",
       });
     // No tool that fetches or calls out.
     for (const word of ["yt-dlp", "curl ", "wget", "http://", "https://"])
@@ -3556,7 +3565,9 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
     const always = tenantPackage.skills.find(
       (candidate) => candidate.slug === "antialgorithm",
     );
-    expect(body).toBe((always?.instructions ?? "").split("\n\n").slice(1).join("\n\n"));
+    expect(body).toBe(
+      (always?.instructions ?? "").split("\n\n").slice(1).join("\n\n"),
+    );
     expect({
       bytes: Buffer.byteLength(body, "utf8"),
       sha256: createHash("sha256").update(body).digest("hex"),
