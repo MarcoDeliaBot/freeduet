@@ -15,6 +15,9 @@
  *   GET  /api/freeduet/engines/masking                   administrators only (D400): { enabled } for hiding keys and personal data before a prompt
  *                                                        leaves the computer, or { enabled: null } when agent-freeduet does not answer
  *   PUT  /api/freeduet/engines/masking                   the administrator at the computer (D400): { enabled: boolean }; recorded in the audit trail
+ *   GET  /api/freeduet/engines/plan-cap                   administrators only (D403): the cap on the share of the Claude plan's weekly use, off by default:
+ *                                                        { percent, used, resetsAt, held } or { percent: null, unknown: true } when agent-freeduet does not answer
+ *   PUT  /api/freeduet/engines/plan-cap                   the administrator at the computer (D403): { percent: 1..99 | null }; recorded in the audit trail
  *   POST /api/freeduet/engines/claude/check              the administrator at the computer: check Claude Code now
  *                                                        (docs/design/first-start.md, "Check again"); three facts back
  *
@@ -282,6 +285,8 @@ const PROVIDER_TAGS = ["local", "router", "free", "trial", "paid"] as const;
 const PANEL_PATH = "/engines/panel";
 /** D400: agent-freeduet's masking switch (agent-freeduet app.py, `masking_state` and `masking_change`). */
 const MASKING_PATH = "/engines/masking";
+/** D403: agent-freeduet's cap on the plan's weekly use (agent-freeduet app.py, `plan_cap_state` and `plan_cap_change`). */
+const PLAN_CAP_PATH = "/engines/plan-cap";
 /** A key is short; anything much longer is not one, and is never read further. */
 const MAX_KEY_BODY_CHARACTERS = 2_048;
 const MAX_MODELS = 300;
@@ -1939,6 +1944,100 @@ export function createEnginesRoutes(
     return context.json({ enabled: raw.enabled }, 200, {
       "Cache-Control": "no-store",
     });
+  });
+  // D403: the cap on how far into the Claude plan's weekly use FreeDuet may go (default off). The same two guards and audit row as the masking
+  // switch. The answer is cut to four plain fields; the plan's use is the plan's own report for the whole login, not FreeDuet's alone.
+  const planCapOf = (answer: Awaited<ReturnType<typeof callPanel>>) => {
+    const raw = answer?.body as {
+      percent?: unknown;
+      used?: unknown;
+      resets_at?: unknown;
+      held?: unknown;
+      in_force?: unknown;
+    } | null;
+    if (answer?.status !== 200 || !raw) return null;
+    const percent =
+      Number.isInteger(raw.percent) &&
+      (raw.percent as number) >= 1 &&
+      (raw.percent as number) <= 99
+        ? (raw.percent as number)
+        : null;
+    const used =
+      typeof raw.used === "number" && raw.used >= 0 && raw.used <= 1
+        ? raw.used
+        : null;
+    const resetsAt =
+      typeof raw.resets_at === "string" &&
+      !Number.isNaN(Date.parse(raw.resets_at))
+        ? raw.resets_at
+        : null;
+    return {
+      percent,
+      used,
+      resetsAt,
+      held: raw.held === true,
+      inForce: raw.in_force !== false,
+    };
+  };
+  routes.get("/plan-cap", async (context) => {
+    const denied = requireAdmin(context);
+    if (denied) return denied;
+    const cap = planCapOf(
+      await callPanel(reach(), "GET", "", undefined, PLAN_CAP_PATH),
+    );
+    return context.json(cap ?? { percent: null, unknown: true }, 200, {
+      "Cache-Control": "no-store",
+    });
+  });
+  routes.put("/plan-cap", async (context) => {
+    const { refused, viaTunnel } = await mayChange(context);
+    if (refused) return refused;
+    if (!audit) return context.json({ error: NO_AUDIT, code: "no_audit" }, 503);
+    let sent = null as { percent?: unknown } | null;
+    try {
+      sent = (await context.req.json()) as { percent?: unknown } | null;
+    } catch {
+      // Not JSON: nothing is chosen, and the check below says so.
+    }
+    const percent = sent?.percent;
+    if (
+      sent === null ||
+      typeof sent !== "object" ||
+      !("percent" in sent) ||
+      (percent !== null &&
+        !(
+          Number.isInteger(percent) &&
+          (percent as number) >= 1 &&
+          (percent as number) <= 99
+        ))
+    )
+      return context.json(
+        {
+          error: "percent must be a whole number from 1 to 99, or null",
+          code: "plan_cap_invalid",
+        },
+        400,
+      );
+    const cap = planCapOf(
+      await callPanel(reach(), "PUT", "", { percent }, PLAN_CAP_PATH),
+    );
+    if (!cap || cap.percent !== percent)
+      return context.json(
+        { error: "FreeDuet could not save this setting.", code: "unreachable" },
+        502,
+      );
+    await audit.record({
+      eventType: "configuration.changed",
+      targetType: "engine_plan_cap",
+      targetId: "claude-code",
+      actorUserId: context.var.actor.id,
+      payload: {
+        change: "engine_plan_cap_changed",
+        newValue: cap.percent,
+        ...(viaTunnel ? { via: "tunnel" } : {}),
+      },
+    });
+    return context.json(cap, 200, { "Cache-Control": "no-store" });
   });
   routes.post("/claude/check", async (context) => {
     if (isHosted(reach().environment))

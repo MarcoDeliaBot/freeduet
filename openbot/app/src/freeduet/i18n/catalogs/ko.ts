@@ -546,6 +546,20 @@ export const ko: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "요청이 클라우드 엔진에 도달하기 전에 키, 비밀번호, 이메일 주소, 카드 번호를 자리표시자로 바꾸고 답변에서 다시 되돌립니다. 본인 요금제의 Claude Code도 포함됩니다. FreeDuet이 Claude Code에 넘기는 텍스트와 도구 결과에서 이를 가리고, 무언가를 표시하거나 실행하기 전에 되돌립니다. 포함되지 않음: 이미지, 도구 목록, FreeDuet이 알아보지 못하는 형태의 비밀 정보. 키가 필요 없거나 이 컴퓨터 또는 가정 내 네트워크에서 실행되는 무료 엔진은 그대로 둡니다.",
   "settings.maskingSaveError": "이 설정을 저장하지 못했습니다.",
+  "settings.planCapSection": "Claude 요금제",
+  "settings.planCapTitle":
+    "요금제의 주간 사용량이 이 비율에 이르면 Claude Code 사용 중지",
+  "settings.planCapDescription":
+    "요금제의 주간 사용량이 이 비율에 이르면 FreeDuet은 주가 끝날 때까지 당신의 요금제로 Claude Code를 쓰지 않고, 멤버들은 각자 체인의 다음 엔진으로 넘어갑니다. 요금제는 로그인 전체에 대해 하나의 비율만 알려 주며 당신 자신의 작업도 포함됩니다. FreeDuet은 나머지를 볼 수 없고, 요금제는 한도를 토큰으로 알려 주지 않습니다. 이 설정은 어떤 체인에도 유료 엔진을 추가하지 않습니다. 유료 엔진은 당신이 직접 자신의 한도와 함께 켠 경우에만 실행됩니다. 기본값은 꺼짐입니다. 멤버의 턴에만 적용되며 작은 보조 호출에는 적용되지 않습니다.",
+  "settings.planCapOff": "꺼짐",
+  "settings.planCapUse":
+    "이번 주 요금제 사용량: {percent}. 주는 {time}에 끝납니다.",
+  "settings.planCapHeld": "{time}까지 FreeDuet에서 중지됨.",
+  "settings.planCapNoReading":
+    "이번 주에는 아직 읽은 값이 없습니다. Claude Code에서 다음 턴이 끝나면 표시됩니다.",
+  "settings.planCapSaveError": "이 설정을 저장하지 못했습니다.",
+  "settings.planCapNotInForce":
+    "지금은 한도가 적용되지 않습니다. FreeDuet이 엔진 라우터를 시작하지 못했습니다.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "시장 스냅샷",
   "tool.title.paper_order": "모의 주문",

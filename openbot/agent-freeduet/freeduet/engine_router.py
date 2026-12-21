@@ -103,7 +103,7 @@ from .engines import (
 )
 from .failure_classifier import AUTH, CREDITS, RATE_LIMIT, REJECTED, TRANSIENT, USAGE_LIMIT, Failure
 from .tools_as_text import NOTE as TOOLS_AS_TEXT_NOTE, TOOLS_AS_TEXT, looks_like_tool_call_text
-from . import origin, plan_leak
+from . import origin, plan_cap, plan_leak
 from .plan_leak import PLAN_LEAK
 from .ledger import DAILY, Ledger, Limits, shared as shared_ledger
 from .members import Member
@@ -390,6 +390,9 @@ class Router:
             len(self._runnable(member_id)) > 1
             or switching_for(member_id, self.config).pin is not None
             or bool(self._paid_left_out(member_id))
+            # D403: a login held by the person's cap on the plan's weekly use, even when it is the only engine: the turn goes through here
+            # so that it stops with the cap's own words and does not start the login.
+            or any(plan_cap.hold_of(key, self.state.now()) is not None for key in self._runnable(member_id))
         )
 
     def overview(self, member_ids) -> list[dict]:
@@ -834,6 +837,10 @@ class Router:
         looked: list[tuple[str, tuple[str, object, datetime | None] | None]] = []
         for key in order:
             if key in tried:
+                continue
+            plan = plan_cap.hold_of(key, self.state.now())  # D403: the person's cap on the plan's weekly use (default: none)
+            if plan is not None:
+                looked.append((key, (self.adapters[key].label, notices.Held(notices.PLAN, plan.cap_text, plan.until), plan.until)))
                 continue
             hold = self.state.hold_of(key)  # what the engine has cost: a limit the person set, or a ledger that cannot tell
             if hold is not None:

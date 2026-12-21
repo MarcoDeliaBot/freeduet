@@ -9,6 +9,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 ### Added
 
 - **Set up FreeDuet by asking Claude Code (D404).** `docs/SETUP_WITH_CLAUDE.md` is a guide that Claude Code follows to install FreeDuet on the person's computer, asking before each step that installs software; not yet run on a clean computer.
+- **A cap on the plan's weekly use (D403).** In Settings, an administrator can set a share (25 to 90%) of the Claude plan's week: when the plan's weekly use, as Claude Code reports it for the whole login, reaches it, FreeDuet stops using that login until the week ends and members move to the next engine of their chain; it covers members' turns through the router, not small helper calls (light assistants, server calls, the report guard), adds no paid engine and is off by default. Not run live.
 
 ### Changed
 

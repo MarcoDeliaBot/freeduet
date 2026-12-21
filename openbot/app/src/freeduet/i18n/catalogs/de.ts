@@ -568,6 +568,21 @@ export const de: Catalog<typeof EN> = {
     "Schlüssel, Passwörter, E-Mail-Adressen und Kartennummern werden durch Platzhalter ersetzt, bevor eine Anfrage eine Cloud-Engine erreicht, und in der Antwort wieder eingesetzt. Das gilt auch für Claude Code mit Ihrem eigenen Tarif: FreeDuet verbirgt sie im Text und in den Werkzeugergebnissen, die es an Claude Code gibt, und setzt sie wieder ein, bevor etwas angezeigt oder ausgeführt wird. Nicht abgedeckt: Bilder, die Werkzeugliste und Geheimnisse in einer Form, die FreeDuet nicht erkennt. Kostenlose Engines ohne Schlüssel oder auf diesem Computer oder in Ihrem Heimnetz bleiben unverändert.",
   "settings.maskingSaveError":
     "Diese Einstellung konnte nicht gespeichert werden.",
+  "settings.planCapSection": "Claude-Tarif",
+  "settings.planCapTitle":
+    "Claude Code bei diesem Anteil der Wochennutzung des Tarifs nicht mehr nutzen",
+  "settings.planCapDescription":
+    "Erreicht die Nutzung des Tarifs in dieser Woche diesen Anteil, nutzt FreeDuet Claude Code mit deinem Tarif bis zum Ende der Woche nicht mehr, und die Mitglieder wechseln zur nächsten Engine ihrer Kette. Der Tarif meldet einen einzigen Anteil für den ganzen Zugang, deine eigene Arbeit eingeschlossen: FreeDuet sieht den Rest nicht, und der Tarif meldet sein Limit nicht in Token. Das fügt keiner Kette eine kostenpflichtige Engine hinzu: Eine kostenpflichtige Engine läuft nur, wenn du sie selbst mit eigenen Limits eingeschaltet hast. Standardmäßig aus. Gilt nur für die Durchgänge der Mitglieder, nicht für kleine Hilfsaufrufe.",
+  "settings.planCapOff": "Aus",
+  "settings.planCapUse":
+    "Tarifnutzung diese Woche: {percent}. Die Woche endet {time}.",
+  "settings.planCapHeld": "Für FreeDuet gesperrt bis {time}.",
+  "settings.planCapNoReading":
+    "Diese Woche noch kein Messwert: er erscheint nach dem nächsten Durchgang mit Claude Code.",
+  "settings.planCapSaveError":
+    "Diese Einstellung konnte nicht gespeichert werden.",
+  "settings.planCapNotInForce":
+    "Das Limit ist gerade nicht aktiv: FreeDuet konnte seinen Engine-Router nicht starten.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Marktübersicht",
   "tool.title.paper_order": "Simulierte Order",

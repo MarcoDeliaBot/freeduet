@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, report, team_log, usage_counter
+from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, plan_cap, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -244,6 +244,27 @@ async def masking_change(request: Request):
     except OSError:
         return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
     return JSONResponse({"enabled": masking.is_on()}, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/engines/plan-cap")
+async def plan_cap_state():
+    """D403: the cap on the plan's weekly use (default off), the use as the login's own stream last reported it, and whether the login is held now."""
+    return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
+
+
+@app.put("/engines/plan-cap")
+async def plan_cap_change(request: Request):
+    """D403: the body is {"percent": 1..99} to set the cap or {"percent": null} to take it away. Anything else is refused and nothing is
+    written. It applies from the next turn; the choice is one small file in the data directory."""
+    body = await _json_body(request)
+    percent = body.get("percent") if "percent" in body else False
+    if percent is False or (percent is not None and (isinstance(percent, bool) or not isinstance(percent, int) or not 1 <= percent <= 99)):
+        return JSONResponse({"error": "percent must be a whole number from 1 to 99, or null"}, status_code=400, headers={"Cache-Control": "no-store"})
+    try:
+        plan_cap.set_cap("claude-code", percent)
+    except OSError:
+        return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
+    return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/engines/panel")

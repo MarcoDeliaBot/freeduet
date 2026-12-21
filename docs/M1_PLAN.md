@@ -2240,7 +2240,7 @@ Details, the file format and the older-file rule are in `docs/design/token-count
 | Decision | Options | Recommendation | Reason |
 |---|---|---|---|
 | The look | Merge as previewed; or change the layout or colours first | Preview first, merge on a yes | A look change waits for the maintainer's yes (CLAUDE.md) |
-| A percentage of the weekly limit | Not shown (built); or estimate it from an assumed limit | Keep it not shown | The subscription reports no limit; an assumed one would be a made-up number |
+| A percentage of the weekly limit | Not shown (built); or estimate it from an assumed limit | Keep it not shown | The subscription reports no limit; an assumed one would be a made-up number; since D375 the CLI's own stream gives the weekly figure, and D403 (section 338) reads it for the cap on the plan's use |
 | Source for older days | Show them as "Earlier (not recorded)" (built); or hide them | Keep showing | Hiding would make the week's total disagree with the table |
 
 ## 95. Choose the Claude model and effort per member (D139)
@@ -6716,6 +6716,36 @@ Roadmap row 263. **Decision (the coordinator's, after a read-only survey):** the
 **Tests.** `openbot/agent-freeduet/tests/test_masking_d402.py` (24 tests; 16 fail with the masking of this section switched off and pass with it): the prompt, the system text (inline and in the file) hold placeholders; a bridge result with a key and an address is masked; a call with a placeholder reaches the callback server and the AG-UI call events with the real address; a refused call is handed over with the real address; a placeholder of another turn is left; the stream is restored at every cut size, with multi-byte text; the switch off and a different engine mask nothing; the map is cleared on end, error and cancel; a masking error holds the turn back and the CLI does not start; a bridge result that cannot be masked is not sent; the logs hold no value; the server's text call. The whole agent-freeduet suite passed before these tests were added.
 
 **Not run live.** No real Claude Code turn was run. The server's approval check (TypeScript) was not run against these events: only that the events carry the real values was checked. Cases for the team evals: a member asked to mail an address that is in a file it read, with Claude Code first in the chain (the card must show the real address); a prompt that carries a key; a tool result with a card number; a reply that repeats a masked value; a member that writes a placeholder in its own words.
+
+## 338. A cap on the plan's weekly use (D403)
+
+**Decision of 10 December 2026 (roadmap row 268), built as recommended with one narrowing.** The person can set a cap on how far into their own Claude plan FreeDuet may go in a week. When the plan's weekly use reaches the cap, FreeDuet stops using that login until the week ends, and members move to the next engine of their chain exactly as with a limit the person set. It is for every user: it costs nothing and adds no path to a paid engine.
+
+**What the CLI reports (found first).** Claude Code prints a `rate_limit_event` on each turn with `unifiedWindows.seven_day.utilization` (a share from 0 to 1) and `resetsAt`. D375 already reads it and kept the latest reading per login in memory; on 16 December 2026 it matched the plan's own usage page (37% against 38%). So the premise "the plan reports no figure" of the Tokens decision of 22 November 2026 no longer holds for the weekly window, and the cap is a percentage of that figure, not a token budget. Nothing new is read: no login or config folder, no endpoint, no credential.
+
+**Narrowed (to ask the maintainer).** The figure is the plan's, for the whole login: the person's own work and FreeDuet's together. FreeDuet cannot see the person's work and cannot split it. So the cap is "stop FreeDuet when the plan's weekly use reaches N%", which leaves (100 minus N)% of the week for the person's own work, and the text says so. A cap on FreeDuet's own share of the week (its tokens against a budget) is not built: it needs a weekly limit in tokens, which the plan does not report; it would be an assumed number.
+
+**How it works.**
+- `plan_cap.py` (agent-freeduet): the setting is `plan-cap.json` in the data directory, `{"claude-code": 50}`: a whole percent from 1 to 99, per login; only `claude-code` reports the plan's use, so only it can carry a cap. No file, or no value, means no cap (default off). `hold_of(key, now)` returns a hold only while a cap is set, the latest weekly reading is at or above it, and the reading's reset time is still ahead. A reading with no reset time, a reading that is not the seven-day window, or no reading (a restart, or a first turn) holds nothing. After the reset time the reading is stale: the hold ends by itself and the next turn reads a new figure.
+- `engine_router.py`: in `_pick`, before the spend ledger's hold, a login held by the cap is noted like an engine held by a limit the person set (`engine_notices.Held` with `which` "plan", and the week's end). It is skipped, the next engine of the chain is chosen by the same rules as before, and `engaged()` is true while a cap holds a login, so a chain of that login alone also goes through the router and stops with the cap's own words instead of starting the login.
+- `engine_notices.py`: one sentence in English and Italian: the login "is held for your share of the plan: its weekly use reached the cap you set (50%), until <time>", then the usual "so X is answering instead"; with no engine left the usual "Every engine is unavailable" line carries it.
+- `app.py`: `GET` and `PUT /engines/plan-cap` (token-checked like `/engines/masking`): the cap, the use as last read, the week's end, whether the login is held.
+- Server: `GET /api/freeduet/engines/plan-cap` for an administrator, `PUT` only for the administrator at the computer (the two guards of every engine setting: a remote session or a tunnel is refused), with an audit row `engine_plan_cap_changed` holding the new percent and nothing else. The answer is cut to four plain fields.
+- App: Settings, section "Claude plan": a choice of Off, 25, 50, 75 or 90%, the plan's use as last read and when the week ends, and "held for FreeDuet until ..." while held; 12 catalogues.
+
+**Money check.** The hold only removes an engine from the walk; it adds none. What follows the held login is decided by the chain and by the money rules as before: a paid engine is not run in this release, whatever the `metered:` block says, and with the person's caps the spend ledger decides (D287). `plan_cap.py` imports `checkpoints` and `usage_counter` only (a test pins it). The test with a paid gateway in the chain shows the member stops with a message and the paid engine is not started.
+
+**Review fixes.** The last weekly reading (share and week's end only) is kept apart from the latest reading, in memory and in `plan-cap-week.json` next to `plan-cap.json` (written in one step on every turn that reports the week, whether or not a cap is set; read after a restart; ignored once its reset is past, and not believed when the week's end is more than eight days ahead or a value is not a finite number, so a damaged file never holds a login for longer than a week), so a later report with only the five-hour window does not end the hold. The turn sentence says it is the plan's weekly use, own work included. The view carries `in_force`: false when the router could not be built, and Settings says so.
+
+**Not covered.** Light assistants, the server's calls and the report guard (they start the CLI directly), and any path that does not go through the router (a router that could not be built runs Claude Code alone, as before). The cap works on the last reading: a turn that starts just below the cap can end above it.
+
+**Tests.** `openbot/agent-freeduet/tests/test_plan_cap_d403.py` (18; 5 fail with the router hook off and pass with it), `openbot/server/tests/freeduet-engines-plan-cap.test.ts`, `openbot/app/tests/plan-cap-setting.test.tsx`.
+
+**Built so far.** Everything above. **Not run live.** No real Claude Code turn was run with a cap set. Cases for a live run: set 25% while the plan's use is above it and send a message to a member (it moves on with the sentence); set it below and see it keep using Claude Code; look at the week's end on the page against the plan's own usage page.
+
+| Decision | Options | Recommendation | Reason |
+|---|---|---|---|
+| Cap on the plan's use, or on FreeDuet's own share | The plan's weekly use, whole login (built); FreeDuet's own tokens against a budget | The plan's use | It is the only figure the plan reports; a token budget would rest on an assumed limit |
 
 ## 339. Set up FreeDuet by asking Claude (D404)
 

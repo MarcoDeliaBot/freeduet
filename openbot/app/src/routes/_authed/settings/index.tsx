@@ -10,6 +10,7 @@ import {
   PageShell,
 } from "@/components/layout/page-shell";
 import { MaskingSetting } from "@/components/settings/masking-setting";
+import { PlanCapSetting } from "@/components/settings/plan-cap-setting";
 import { PairDevicesSection } from "@/components/settings/pair-devices";
 import { ReadAloudSetting } from "@/components/settings/read-aloud-setting";
 import { StandingInstructions } from "@/components/settings/standing-instructions";
@@ -160,6 +161,7 @@ function RouteComponent() {
         <ReadAloudSetting />
       </PageSection>
       <MaskingSetting />
+      <PlanCapSetting />
     </>
   );
   const devicesAndInfo = (

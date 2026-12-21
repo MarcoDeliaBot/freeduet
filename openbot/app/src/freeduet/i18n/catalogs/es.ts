@@ -566,6 +566,20 @@ export const es: Catalog<typeof EN> = {
   "settings.maskingDescription":
     "Las claves, contraseñas, direcciones de correo y números de tarjeta se sustituyen por marcadores antes de que una petición llegue a un motor en la nube, y se restituyen en la respuesta. Incluye Claude Code con tu propio plan: FreeDuet los oculta en el texto y en los resultados de herramientas que entrega a Claude Code, y los restituye antes de mostrar o ejecutar nada. No cubiertos: las imágenes, la lista de herramientas y los secretos en una forma que FreeDuet no reconoce. Los motores gratuitos sin clave, o que funcionan en este ordenador o en tu red doméstica, se dejan como están.",
   "settings.maskingSaveError": "No se pudo guardar este ajuste.",
+  "settings.planCapSection": "Plan de Claude",
+  "settings.planCapTitle":
+    "Dejar de usar Claude Code con esta parte de la semana del plan",
+  "settings.planCapDescription":
+    "Cuando el uso del plan en la semana llega a esta parte, FreeDuet deja de usar Claude Code con tu plan hasta que acabe la semana, y los miembros pasan al siguiente motor de su cadena. El plan informa de una sola parte para todo el acceso, con tu propio trabajo incluido: FreeDuet no ve el resto, y el plan no informa de su límite en tokens. Esto no añade ningún motor de pago a ninguna cadena: un motor de pago solo funciona si lo activaste tú, con tus propios límites. Desactivado por defecto. Cubre solo los turnos de los miembros, no las pequeñas llamadas auxiliares.",
+  "settings.planCapOff": "Desactivado",
+  "settings.planCapUse":
+    "Uso del plan esta semana: {percent}. La semana termina {time}.",
+  "settings.planCapHeld": "En pausa para FreeDuet hasta {time}.",
+  "settings.planCapNoReading":
+    "Aún no hay lectura esta semana: aparece tras el próximo turno con Claude Code.",
+  "settings.planCapSaveError": "No se pudo guardar este ajuste.",
+  "settings.planCapNotInForce":
+    "El límite no está activo ahora: FreeDuet no pudo iniciar su enrutador de motores.",
   // D337: step titles of Dax's tools, and the note that Italian is read by Google.
   "tool.title.market_snapshot": "Vista rápida del mercado",
   "tool.title.paper_order": "Orden simulada",
