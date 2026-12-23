@@ -339,6 +339,21 @@ describe("check_page (D419)", () => {
     expect(report.length).toBeLessThan(REPORT_MAX + 2_000);
     expect(report).toContain("The report was cut here");
     expect(report).not.toContain("zzzz");
+    // A full computer report never hides the phone's.
+    expect(report).toContain("[phone 390x844]");
+  });
+
+  test("the computer's own error text reaches the member as one clean, bounded line", async () => {
+    render = async () =>
+      Response.json(
+        { error: `${"Z".repeat(50_000)}\u200b\u202eend` },
+        { status: 400 },
+      );
+    const report = await checkPage();
+    expect(report).toStartWith("Refused.");
+    expect(report.length).toBeLessThan(1_000);
+    expect(report).not.toContain("\u200b");
+    expect(report).not.toContain("\u202e");
   });
 
   test("another kind of file is refused before the computer is asked", async () => {

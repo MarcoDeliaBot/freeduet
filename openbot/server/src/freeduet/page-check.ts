@@ -60,6 +60,7 @@ const BACKSTOP_MS = 500;
 const LIST_MAX = 20;
 const ITEM_MAX = 300;
 export const REPORT_MAX = 16_000;
+const SIZE_MAX = REPORT_MAX / 2;
 
 /** The files the renderer takes, by name. */
 export const isHtmlPath = (path: string) => /\.html?$/i.test(path);
@@ -188,14 +189,19 @@ export function checkReportText(result: PageRenderResult): string {
   const missing = result.sizes.some((r) => r.checked && r.missingViewport)
     ? '\nNo viewport tag: a real phone shows this page zoomed out. Add <meta name="viewport" content="width=device-width, initial-scale=1">.'
     : "";
-  let found = (["computer", "phone"] as const)
+  // Each width has its own half of the limit, so a long computer report never hides the phone's.
+  const found = (["computer", "phone"] as const)
     .flatMap((size) => {
       const report = result.sizes.find((each) => each.size === size);
-      return report ? [sizeText(size, report)] : [];
+      if (!report) return [];
+      const text = sizeText(size, report);
+      return [
+        text.length > SIZE_MAX
+          ? `${text.slice(0, SIZE_MAX)}\nThe report was cut here: there is more.`
+          : text,
+      ];
     })
     .join("\n\n");
-  if (found.length > REPORT_MAX)
-    found = `${found.slice(0, REPORT_MAX)}\nThe report was cut here: there is more.`;
   return `${headline}${missing}\n${markUntrusted(found, "checked page")}\n${NOT_COVERED}`;
 }
 
@@ -209,7 +215,8 @@ function refusalFor(error: unknown): string {
     error instanceof ActionRefusedError ||
     error instanceof ComputerUnavailableError
   )
-    return `${REFUSAL_MARKER} ${error.message} The page was not checked.`;
+    // The message can carry the computer's own words: one clean, bounded line.
+    return `${REFUSAL_MARKER} ${markLine(error.message, ITEM_MAX)} The page was not checked.`;
   // A rule that asks first, or a fault of ours: no detail for a model to repeat.
   return `${REFUSAL_MARKER} The page could not be checked just now. Say that it was not checked.`;
 }
