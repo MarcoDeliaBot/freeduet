@@ -43,6 +43,9 @@
  * requirement or a rule that hands the action to the person is stricter than a card, so it still comes
  * first (`approvals/policy.ts`).
  *
+ * A known publishing or DNS command on a member's computer is also held to a card (D412,
+ * `publish-commands.ts`). That rule lives in `decideAction`, not here, because Full access lifts it.
+ *
  * WHAT THE ANSWER LOOKS LIKE. `source: "always_ask"`, the same outcome a new email already has: the
  * store refuses "Always allow" for it, a saved rule never answers it, and both cards hide the button.
  */

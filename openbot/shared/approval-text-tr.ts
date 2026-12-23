@@ -136,6 +136,8 @@ export const APPROVAL_TEXT_TR: CompleteApprovalTextTable = {
     "Posta kutundaki bu değişikliği kendi mesajında istemedin, bu yüzden önce sana soruyor.",
   "reason.unattended":
     "Bu, senin gönderdiğin bir mesajdan değil, kendi kendine çalışan bir rutinden veya tetikleyiciden geldi, bu yüzden her zaman önce sana soruyor.",
+  "reason.publishCommand":
+    "Bu komut bir siteyi veya uygulamayı yayınlıyor ya da DNS'i değiştiriyor, bu yüzden önce sana soruyor. İzin vermeden önce komutu oku.",
   "reason.tooLongToReview":
     "Bu komut veya betik, otomatik denetçinin tamamını okuyamayacağı kadar uzun, bu yüzden karar sende.",
   "reason.automation":

@@ -138,6 +138,8 @@ export const APPROVAL_TEXT_FR: CompleteApprovalTextTable = {
     "Tu n'as pas demandé ce changement dans ta boîte mail dans ton propre message, donc on te demande d'abord.",
   "reason.unattended":
     "Cela vient d'une routine ou d'un déclencheur qui tourne tout seul, pas d'un message de toi, donc on te demande toujours d'abord.",
+  "reason.publishCommand":
+    "Cette commande publie un site ou une application, ou modifie le DNS, elle te le demande donc d'abord. Lis la commande avant de l'autoriser.",
   "reason.tooLongToReview":
     "Cette commande ou ce script est trop long pour que le relecteur automatique le lise en entier, donc c'est toi qui décides.",
   "reason.automation":
