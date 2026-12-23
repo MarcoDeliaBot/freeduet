@@ -4,7 +4,12 @@ import { useState } from "react";
 import { DuetCard, Tile } from "@/components/duet/kit";
 import { client } from "@/lib/client";
 import { useAppLanguage } from "./i18n/provider";
-import { FilePreview, PreviewButton, previewTypeOf } from "./file-preview";
+import {
+  FilePreview,
+  OpenPreviewLink,
+  PreviewButton,
+  previewTypeOf,
+} from "./file-preview";
 import { save } from "./member-file-card";
 import "./light/tokens.css";
 
@@ -132,7 +137,10 @@ export function FileRow({
             })}
           </p>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {offerable ? (
+            <OpenPreviewLink botId={botId} path={file.path} />
+          ) : null}
           {previewable ? (
             <PreviewButton
               onClick={() => setPreviewing((open) => !open)}

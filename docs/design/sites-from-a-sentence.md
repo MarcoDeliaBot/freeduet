@@ -1,6 +1,6 @@
 # Sites and apps from one sentence: design (D411)
 
-Status: plan only. No product code. Written on 23 December 2026 for Ada (the web developer, `webdev`) and Kai (the game and app developer, `gamedev`). The maintainer decided that this plan comes first. The build follows in slices after he reads it. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 346, "Sites and apps from one sentence: the plan (D411)".
+Status: plan approved on 23 December 2026; S2 and S3 built (section 5). Written on 23 December 2026 for Ada (the web developer, `webdev`) and Kai (the game and app developer, `gamedev`). The maintainer decided that this plan comes first. The build follows in slices after he reads it. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 346, "Sites and apps from one sentence: the plan (D411)".
 
 Read on `origin/main` at `f955b5499`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -30,7 +30,7 @@ Rules for all four:
 |---|---|
 | Each member has a computer: a container with Node, Bun, Python, Playwright and Chromium, Firefox and WebKit | `agent-computer/Dockerfile` |
 | A member hands a file over with `offer_file`. The chat shows a card with a Download button. No bytes move until the person presses it | `server/src/freeduet/member-files.ts` |
-| The card and the Files panel also have **Preview** (D244). An HTML page runs in a closed frame: scripts only, no same origin, no network | `app/src/freeduet/file-preview.tsx:32-52, 88, 141` |
+| The card and the Files panel also have **Preview** (D244). An HTML page runs in a closed frame: scripts only, no same origin, no fetching from the network (the frame can still navigate, section 3.1) | `app/src/freeduet/file-preview.tsx:32-52, 88, 141` |
 | The preview takes one file of at most 10 MB. A page that uses other files says "download the zip" | `app/src/freeduet/file-preview.tsx:32, 108` |
 | The bytes come from the download route, with the same person check, policy decision and audit row | `server/src/computer/routes.ts:80-117, 789-793`; [SECURITY.md](../../SECURITY.md), "Previews of a member's files" |
 | A member's computer cannot open its own loopback with the browser tools (D73) | `agent-computer/src/egress.ts:541-554`; [home-network.md](home-network.md) |
@@ -93,11 +93,11 @@ This plan adds no publishing. Open decision O6 asked about the gap: the always-a
 
 | Question | Answer |
 |---|---|
-| Who can open it | A signed-in person who may use that member's computer, from the computer itself or from a paired browser. The same check as Download. A shared member's files are open to the people who share that member, as today |
+| Who can open it | A signed-in person who may use that member's computer, from the computer itself or from a paired browser. It shows any `.html` file in that member's workspace (not only `out/`), the same files Download allows, with the same check. A shared member's files are open to the people who share that member, as today |
 | Who cannot | Anyone who only has the link. A signed-in browser that is not paired |
 | For how long | As long as the file exists and the member's computer runs. The link holds no secret, so nothing expires. To take access away, revoke the pairing |
-| What the page can reach | No network, no cookie, no storage, nothing of the app (the D244 rules, unchanged) |
-| Is it a publication | No. Nothing leaves the installation |
+| What the page can reach | No fetching from the network, no cookie, no storage, nothing of the app (the D244 rules, unchanged). It **can** open a web address inside its own box, so what the file holds and what you type into it can leave: never type a password or personal data into a preview |
+| Is it a publication | No. FreeDuet sends the file nowhere (the page itself can, see the row above) |
 
 **The phone.** The link works on a phone only when phone access is already set up ([phone-and-remote.md](phone-and-remote.md): sign-in, HTTPS on the person's own private network, pairing). Without that, the preview page says so in one sentence and points to that guide. This plan opens no new port and never changes where the server listens. Open decision O1 offers a second way.
 
@@ -184,6 +184,13 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 ## 5. Built so far
 
 - **S1 (D413, [M1_PLAN.md](../M1_PLAN.md) section 348).** Skill `first-version` for Ada and Kai, the short path in both prompts, eval cases `ada-8` and `kai-10`. Package tests pass; not yet run live. Found while building it, by a run in Chromium with the D244 sandbox and policy: in the preview frame a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. The skill tells the member to scroll by script, to use a button in place of a submit and to use no storage.
+- **S2 (D414, [M1_PLAN.md](../M1_PLAN.md) section 349) and S3 (D415, section 350):** built and tested, not run on a real installation or phone. In S2 and S3:
+  - The preview page at `/preview/<member>?path=...`, on the D244 code: computer and phone width, Reload, QR code, the sentences for an unpaired browser and for no phone access, "Open preview" on the file card and in the Files panel.
+  - Mark a problem: the script in point mode, the checked message, the words and the element data (an attached file) sent to the member's conversation.
+  - A fix to the D244 preview: a `#` link moves inside the page instead of loading the app in the frame. Still not possible in the closed box: form submission (no `submit` event) and storage (`localStorage` throws).
+  - A server change this plan did not expect: the automatic reviewer leaves the attached element data out of the person's request.
+
+Differences from section 3.2 and gaps: the member gets no picture yet (S4; the app has the seam). Point mode starts the page again, so a state reached by clicks cannot be pointed at; the alternative is to put the script in every preview, asleep until asked. No starter has `data-part` names yet (S5).
 
 ## 6. Out of scope
 

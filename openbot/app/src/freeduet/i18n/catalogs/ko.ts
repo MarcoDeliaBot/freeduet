@@ -3629,7 +3629,7 @@ export const ko: Catalog<typeof EN> = {
     "앞부분만 보입니다. 전체를 읽으려면 파일을 다운로드하세요.",
   "files.previewFrame": "{name} 미리보기",
   "files.previewNote":
-    "닫힌 상자 안에 표시됩니다. 이 앱과 데이터는 볼 수 없습니다.",
+    "이 앱에 접근할 수 없는 닫힌 상자 안에 표시됩니다. 하지만 페이지는 상자 안에서 웹 주소를 열 수 있으며, 페이지에 담긴 내용이나 거기에 입력한 내용이 밖으로 나갈 수 있습니다. 미리보기에는 비밀번호나 개인 정보를 절대 입력하지 마세요.",
   "files.zip": "모두 다운로드 (zip)",
   "files.zipping": "zip 파일을 준비하는 중…",
   "files.zipError": "zip 파일을 만들 수 없습니다.",
@@ -4814,4 +4814,46 @@ export const ko: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "미리보기 열기",
+  "preview.back": "채팅으로 돌아가기",
+  "preview.title": "{name} 미리보기",
+  "preview.reload": "새로고침",
+  "preview.width": "페이지 너비",
+  "preview.phone": "휴대폰 (390 px)",
+  "preview.notPage":
+    "이 주소에서는 웹 페이지(.html)만 볼 수 있습니다. 다른 파일은 채팅에서 여세요.",
+  "preview.notPaired":
+    "이 브라우저는 FreeDuet가 실행되는 컴퓨터와 페어링되어 있지 않아 이 페이지를 보여 줄 수 없습니다. 먼저 페어링하세요. 방법은 안내서에 있습니다.",
+  "preview.phoneNotSet":
+    "휴대폰 접속이 설정되어 있지 않아 휴대폰에서 열 수 있는 주소가 없습니다. 설정 방법은 안내서에 있습니다.",
+  "preview.phoneScan":
+    "이미 페어링한 휴대폰으로 이 코드를 스캔하면 이 미리보기가 열립니다.",
+  "preview.qrLabel": "이 미리보기 주소의 QR 코드",
+  "preview.guide": "휴대폰 안내서 읽기",
+  "preview.mark": "문제 표시하기",
+  "preview.markStop": "표시 끝내기",
+  "preview.markHelp":
+    "잘못된 부분을 클릭하세요. 이 모드에서는 클릭하면 선택만 되고, 페이지는 처음부터 다시 시작됩니다.",
+  "preview.chosen": "메시지와 함께 보내는 내용",
+  "preview.item.element": "요소",
+  "preview.item.part": "페이지의 이름",
+  "preview.item.text": "텍스트",
+  "preview.item.noText": "보이는 텍스트 없음",
+  "preview.item.path": "페이지 안의 위치",
+  "preview.item.box": "크기와 위치",
+  "preview.boxValue":
+    "{frameWidth} × {frameHeight} 화면의 {x}, {y} 위치, 크기 {width} × {height}",
+  "preview.attachedAs":
+    "이 정보는 첨부 파일로 전송되며, 내가 쓴 것이 아니라 페이지에서 온 것으로 표시됩니다.",
+  "preview.noPicture":
+    "아직 이미지는 함께 보내지 않습니다. 채팅에서 직접 찍은 스크린샷을 첨부할 수 있습니다.",
+  "preview.words": "무엇이 잘못되었나요?",
+  "preview.send": "{name}에게 보내기",
+  "preview.sending": "보내는 중…",
+  "preview.sendError":
+    "보내지 못했습니다. 작성한 내용은 그대로 있으니 다시 시도하세요.",
+  "preview.notSent":
+    "미리보기에서 보낸 메시지가 전송되지 않았습니다. 멤버가 아직 작업 중입니다. 작성한 내용은 앱을 새로고침할 때까지 미리보기 페이지에 남아 있습니다. 해당 부분을 다시 표시하면 볼 수 있습니다.",
+  // D414-preview-page-end
 };

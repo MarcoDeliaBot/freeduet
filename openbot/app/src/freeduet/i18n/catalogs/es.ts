@@ -3801,7 +3801,7 @@ export const es: Catalog<typeof EN> = {
     "Solo se muestra el principio. Descarga el archivo para leerlo completo.",
   "files.previewFrame": "Vista previa de {name}",
   "files.previewNote":
-    "Se muestra en una caja cerrada: no puede ver esta app ni tus datos.",
+    "Se muestra en una caja cerrada que no puede llegar a esta app. Aun así, la página puede abrir una dirección web dentro de la caja, y lo que contiene o lo que escribas allí puede salir. Nunca escribas una contraseña ni datos personales en una vista previa.",
   "files.zip": "Descargar todo (zip)",
   "files.zipping": "Preparando el zip…",
   "files.zipError": "No se pudo preparar el zip.",
@@ -5019,4 +5019,46 @@ export const es: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Abrir vista previa",
+  "preview.back": "Volver al chat",
+  "preview.title": "Vista previa de {name}",
+  "preview.reload": "Recargar",
+  "preview.width": "Ancho de la página",
+  "preview.phone": "Móvil (390 px)",
+  "preview.notPage":
+    "Esta dirección solo muestra páginas web (.html). Los demás archivos se abren desde el chat.",
+  "preview.notPaired":
+    "Este navegador no está emparejado con la computadora donde funciona FreeDuet, así que no puede mostrar esta página. Primero emparéjalo: la guía explica cómo.",
+  "preview.phoneNotSet":
+    "El acceso desde el móvil no está configurado, así que no hay una dirección que un móvil pueda abrir. La guía explica cómo configurarlo.",
+  "preview.phoneScan":
+    "Escanea este código con un móvil ya emparejado para abrir esta vista previa.",
+  "preview.qrLabel": "Código QR con la dirección de esta vista previa",
+  "preview.guide": "Leer la guía para el móvil",
+  "preview.mark": "Señalar un problema",
+  "preview.markStop": "Dejar de señalar",
+  "preview.markHelp":
+    "Haz clic en la parte que está mal. En este modo un clic solo selecciona, y la página empieza de nuevo.",
+  "preview.chosen": "Lo que se envía con tu mensaje",
+  "preview.item.element": "Elemento",
+  "preview.item.part": "Nombre en la página",
+  "preview.item.text": "Texto",
+  "preview.item.noText": "Sin texto visible",
+  "preview.item.path": "Dónde está",
+  "preview.item.box": "Tamaño y posición",
+  "preview.boxValue":
+    "{width} × {height} en {x}, {y}, en una ventana de {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Estos datos se envían como archivo adjunto, marcado como procedente de la página y no de ti.",
+  "preview.noPicture":
+    "Todavía no se envía ninguna imagen. Puedes adjuntar tu propia captura en el chat.",
+  "preview.words": "¿Qué está mal?",
+  "preview.send": "Enviar a {name}",
+  "preview.sending": "Enviando…",
+  "preview.sendError":
+    "No se pudo enviar. Lo que escribiste sigue aquí: inténtalo de nuevo.",
+  "preview.notSent":
+    "Tu mensaje desde la vista previa no se ha enviado: el miembro sigue ocupado. Tus palabras se guardan en la página de vista previa hasta que recargues la app; marca la parte de nuevo para verlas.",
+  // D414-preview-page-end
 };

@@ -3776,7 +3776,7 @@ export const de: Catalog<typeof EN> = {
     "Es wird nur der Anfang gezeigt. Lade die Datei herunter, um sie ganz zu lesen.",
   "files.previewFrame": "Vorschau von {name}",
   "files.previewNote":
-    "Wird in einem geschlossenen Kasten gezeigt: Er kann diese App und deine Daten nicht sehen.",
+    "Wird in einem geschlossenen Kasten gezeigt, der diese App nicht erreichen kann. Die Seite kann darin aber eine Webadresse öffnen, und was sie enthält oder was du dort eingibst, kann nach außen gelangen. Gib in einer Vorschau nie ein Passwort oder persönliche Daten ein.",
   "files.zip": "Alle herunterladen (ZIP)",
   "files.zipping": "ZIP wird vorbereitet…",
   "files.zipError": "Das ZIP konnte nicht erstellt werden.",
@@ -5032,4 +5032,46 @@ export const de: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Vorschau öffnen",
+  "preview.back": "Zurück zum Chat",
+  "preview.title": "Vorschau von {name}",
+  "preview.reload": "Neu laden",
+  "preview.width": "Seitenbreite",
+  "preview.phone": "Handy (390 px)",
+  "preview.notPage":
+    "Diese Adresse zeigt nur Webseiten (.html). Andere Dateien öffnest du im Chat.",
+  "preview.notPaired":
+    "Dieser Browser ist nicht mit dem Computer gekoppelt, auf dem FreeDuet läuft, und kann diese Seite deshalb nicht zeigen. Kopple ihn zuerst: Die Anleitung erklärt, wie.",
+  "preview.phoneNotSet":
+    "Der Zugriff vom Handy ist nicht eingerichtet, deshalb gibt es keine Adresse, die ein Handy öffnen kann. Die Anleitung erklärt die Einrichtung.",
+  "preview.phoneScan":
+    "Scanne diesen Code mit einem bereits gekoppelten Handy, um diese Vorschau zu öffnen.",
+  "preview.qrLabel": "QR-Code mit der Adresse dieser Vorschau",
+  "preview.guide": "Anleitung fürs Handy lesen",
+  "preview.mark": "Problem markieren",
+  "preview.markStop": "Markieren beenden",
+  "preview.markHelp":
+    "Klicke auf die fehlerhafte Stelle. In diesem Modus wählt ein Klick nur aus, und die Seite beginnt von vorn.",
+  "preview.chosen": "Was mit deiner Nachricht mitgeht",
+  "preview.item.element": "Element",
+  "preview.item.part": "Name auf der Seite",
+  "preview.item.text": "Text",
+  "preview.item.noText": "Kein sichtbarer Text",
+  "preview.item.path": "Stelle auf der Seite",
+  "preview.item.box": "Größe und Position",
+  "preview.boxValue":
+    "{width} × {height} bei {x}, {y}, in einem Fenster von {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Diese Angaben gehen als angehängte Datei mit, gekennzeichnet als von der Seite und nicht von dir.",
+  "preview.noPicture":
+    "Noch geht kein Bild mit. Du kannst im Chat einen eigenen Screenshot anhängen.",
+  "preview.words": "Was stimmt nicht?",
+  "preview.send": "An {name} senden",
+  "preview.sending": "Wird gesendet…",
+  "preview.sendError":
+    "Senden fehlgeschlagen. Dein Text ist noch da: Versuch es noch einmal.",
+  "preview.notSent":
+    "Deine Nachricht aus der Vorschau wurde nicht gesendet: Das Mitglied ist noch beschäftigt. Deine Worte bleiben auf der Vorschauseite, bis du die App neu lädst; markiere die Stelle erneut, um sie zu sehen.",
+  // D414-preview-page-end
 };

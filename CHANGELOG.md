@@ -6,8 +6,14 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `#` link in a previewed page no longer loads the app inside the preview (D414).** It moves to the section. Forms still do not submit and storage is still not there in the closed box.
+- **What a preview does not stop is now said correctly (D414).** A previewed page can open a web address inside its own box, so what it holds or what you type there can leave. The preview says so: never type a password or personal data into it.
+
 ### Added
 
+- **A preview page with its own address, and "Mark a problem" (D414, D415).** An HTML file a member made opens on a page inside FreeDuet, behind sign-in and pairing, at computer or phone width, with a QR code for a paired phone. In point mode a click selects a part of the page; what you write goes to the member that made the file, with the element's data as an attached file and no picture yet. The preview's closed box is the same as before. Not run live.
 - **A first version from one sentence (D413).** A new skill, `first-version`, and a short path for Ada and Kai: a new site or small app asked in one sentence gives one self-contained HTML file in the same turn, offered in the chat, with the assumptions listed and one short list of questions after it. It is not published, its forms send nothing, and it takes no payment. Prompt and skill text only; not run live.
 - **Sofia reads aloud with a local voice (D410).** An optional service, off unless `.env` has `FREEDUET_TTS=local`: OmniVoice on the processor, one fixed voice model for Sofia, on 127.0.0.1 only. Nothing is downloaded until the person reads the licence notice in Settings (the weights are CC-BY-NC, the audio tokenizer has its own licence) and confirms; then about 3.3 GB come from a pinned revision and every file is checked against its size and SHA-256. Audio stays in memory; the Listen control and this voice never play at the same time. Reviewed independently; the image's user was renamed after the first build on a real computer failed (D410 follow-up).
 - **Members learn from their own mistakes (D407).** When the person corrects a member, the member can write the mistake down (three at most per task, the text redacted). Once a day, in Iris's first conversation of the day and with no extra run, Iris reads the notes of the whole team, groups them, and FreeDuet counts on how many different days each kind came back; at three days Iris proposes a lesson, which the person approves as before. Off or proposals only (the default), from a file for now. Reviewed independently; not run live.
