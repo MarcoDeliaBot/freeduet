@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop window</title>
+<script>
+/* ================= CONTENT: change this block, leave the rest ================= */
+const CONTENT = {
+  lang: "en",
+  title: "Your shop name",
+  colors: { page: "#ffffff", soft: "#f5f5f7", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", onAccent: "#ffffff" },
+  nav: { offer: "What we do", hours: "Hours", contact: "Contact" },
+  hero: {
+    heading: "A short line that says what you sell",
+    text: "One or two sentences about your shop. Say who it is for and why people come back.",
+    button: "Get in touch",
+    picture: "sun" // sun, leaf, cup, bag, or a "data:image/..." picture
+  },
+  offer: {
+    heading: "What we do",
+    items: [
+      { name: "First service or product", text: "A short description of it.", picture: "cup" },
+      { name: "Second service or product", text: "A short description of it.", picture: "leaf" },
+      { name: "Third service or product", text: "A short description of it.", picture: "bag" }
+    ]
+  },
+  hours: {
+    heading: "Opening hours",
+    rows: [
+      ["Monday to Friday", "00:00 to 00:00 (placeholder)"],
+      ["Saturday", "00:00 to 00:00 (placeholder)"],
+      ["Sunday", "Closed"]
+    ]
+  },
+  contact: {
+    heading: "Contact",
+    address: "Your street and number, your town (placeholder)",
+    phoneLabel: "Call",
+    phone: "+00 000 000 000",
+    emailLabel: "Write",
+    email: "hello@example.com"
+  },
+  links: {
+    heading: "Find us also",
+    // Give a link a "url" to make it clickable. An empty url shows the name only.
+    items: [ { name: "Your social page", url: "" }, { name: "Your map listing", url: "" } ]
+  },
+  footer: "Your shop name. Texts on this page are placeholders.",
+  previewNote: "Links to other places do not open in this preview."
+};
+</script>
+<style>
+  :root { color-scheme: light; --page: #fff; --soft: #f5f5f7; --text: #1d1d1f; --muted: #6e6e73; --accent: #06c; --on-accent: #fff; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow-wrap: anywhere; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid #e5e5ea; }
+  header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-top: 8px; padding-bottom: 8px; }
+  .brand { font-weight: 600; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 10px; color: var(--text); text-decoration: none; }
+  section { padding: 56px 0; }
+  .soft { background: var(--soft); }
+  h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 24px; letter-spacing: -0.01em; }
+  h3 { margin: 12px 0 4px; font-size: 1.15rem; }
+  p { margin: 0 0 16px; }
+  .muted { color: var(--muted); }
+  .hero { display: grid; gap: 32px; align-items: center; grid-template-columns: 1fr; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; }
+  .picture { display: block; width: 100%; max-width: 360px; margin: 0 auto; border-radius: 24px; }
+  .cards { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--page); border-radius: 18px; padding: 20px; box-shadow: 0 2px 16px rgba(0,0,0,.06); }
+  .card .picture { max-width: 120px; margin: 0; }
+  table { border-collapse: collapse; width: 100%; max-width: 560px; }
+  td { padding: 12px 0; border-bottom: 1px solid #e5e5ea; vertical-align: top; }
+  td + td { text-align: right; padding-left: 16px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+  .links li > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #d2d2d7; border-radius: 22px; color: var(--text); text-decoration: none; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.9rem; }
+  #note { position: fixed; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; max-width: 420px; padding: 12px 16px; border-radius: 12px; background: var(--text); color: var(--page); text-align: center; }
+  #note[hidden] { display: none; }
+  @media (min-width: 760px) { .hero { grid-template-columns: 1.3fr 1fr; } section { padding: 80px 0; } }
+</style>
+</head>
+<body>
+<header data-part="header"><div class="wrap"><span class="brand" data-text="title"></span>
+  <nav><a href="#offer" data-text="nav.offer"></a><a href="#hours" data-text="nav.hours"></a><a href="#contact" data-text="nav.contact"></a></nav></div></header>
+<main>
+  <section data-part="hero" id="hero"><div class="wrap hero">
+    <div><h1 data-text="hero.heading"></h1><p class="muted" data-text="hero.text"></p><a class="button" href="#contact" data-text="hero.button"></a></div>
+    <div id="hero-picture"></div></div></section>
+  <section class="soft" data-part="offer" id="offer"><div class="wrap"><h2 data-text="offer.heading"></h2><div class="cards" id="offer-cards"></div></div></section>
+  <section data-part="hours" id="hours"><div class="wrap"><h2 data-text="hours.heading"></h2><table><tbody id="hours-rows"></tbody></table></div></section>
+  <section class="soft" data-part="contacts" id="contact"><div class="wrap"><h2 data-text="contact.heading"></h2><p data-text="contact.address"></p><div class="actions" id="contact-actions"></div></div></section>
+  <section data-part="links" id="links"><div class="wrap"><h2 data-text="links.heading"></h2><ul class="links" id="link-list"></ul></div></section>
+</main>
+<footer data-part="footer"><div class="wrap" data-text="footer"></div></footer>
+<p id="note" role="status" hidden></p>
+<script>
+(function () {
+  "use strict";
+  var SHAPES = {
+    sun: '<circle cx="60" cy="60" r="26" fill="#ff9f0a"/><g stroke="#ff9f0a" stroke-width="6" stroke-linecap="round"><path d="M60 14v12M60 94v12M14 60h12M94 60h12M27 27l9 9M84 84l9 9M93 27l-9 9M36 84l-9 9"/></g>',
+    leaf: '<path d="M24 96C24 48 52 24 100 22c2 48-24 76-72 78z" fill="#34c759"/><path d="M28 94L76 46" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>',
+    cup: '<path d="M28 46h52v30a22 22 0 0 1-22 22h-8a22 22 0 0 1-22-22z" fill="#0a84ff"/><path d="M80 54h8a12 12 0 0 1 0 24h-8" stroke="#0a84ff" stroke-width="7" fill="none"/><path d="M44 22c-6 8 6 10 0 18M62 22c-6 8 6 10 0 18" stroke="#8e8e93" stroke-width="5" stroke-linecap="round" fill="none"/>',
+    bag: '<path d="M30 42h60l6 58H24z" fill="#bf5af2"/><path d="M46 52V34a14 14 0 0 1 28 0v18" stroke="#1d1d1f" stroke-width="6" stroke-linecap="round" fill="none"/>'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  function make(tag, text, className) {
+    var element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function picture(name) {
+    var holder = make("div", undefined, "picture");
+    if (/^data:image\//.test(name)) {
+      var image = make("img", undefined, "picture");
+      image.alt = "";
+      image.src = name;
+      return image;
+    }
+    var shape = Object.prototype.hasOwnProperty.call(SHAPES, name) ? SHAPES[name] : SHAPES.sun;
+    holder.innerHTML = '<svg viewBox="0 0 120 120" width="100%" aria-hidden="true"><rect width="120" height="120" rx="24" fill="#f0f0f5"/>' + shape + "</svg>";
+    return holder;
+  }
+
+  document.documentElement.lang = CONTENT.lang;
+  document.title = CONTENT.title;
+  var colors = CONTENT.colors;
+  [["page", "--page"], ["soft", "--soft"], ["text", "--text"], ["muted", "--muted"], ["accent", "--accent"], ["onAccent", "--on-accent"]].forEach(function (pair) {
+    if (colors[pair[0]]) document.documentElement.style.setProperty(pair[1], colors[pair[0]]);
+  });
+  document.querySelectorAll("[data-text]").forEach(function (element) {
+    element.textContent = element.getAttribute("data-text").split(".").reduce(function (value, key) { return value[key]; }, CONTENT);
+  });
+  $("hero-picture").append(picture(CONTENT.hero.picture));
+  CONTENT.offer.items.forEach(function (item) {
+    var card = make("article", undefined, "card");
+    card.append(picture(item.picture), make("h3", item.name), make("p", item.text, "muted"));
+    $("offer-cards").append(card);
+  });
+  CONTENT.hours.rows.forEach(function (row) {
+    var line = make("tr");
+    line.append(make("td", row[0]), make("td", row[1]));
+    $("hours-rows").append(line);
+  });
+  var contact = CONTENT.contact;
+  if (contact.phone) {
+    var call = make("a", contact.phoneLabel + " " + contact.phone, "button");
+    call.href = "tel:" + contact.phone.replace(/[^+0-9]/g, "");
+    $("contact-actions").append(call);
+  }
+  if (contact.email) {
+    var write = make("a", contact.emailLabel + " " + contact.email, "button");
+    write.href = "mailto:" + contact.email.replace(/[?&#\s]/g, "");
+    $("contact-actions").append(write);
+  }
+  CONTENT.links.items.forEach(function (link) {
+    var entry = make("li");
+    var inner = make(link.url ? "a" : "span", link.name);
+    if (link.url) { inner.href = link.url; inner.rel = "noopener noreferrer"; inner.target = "_blank"; }
+    entry.append(inner);
+    $("link-list").append(entry);
+  });
+  $("links").hidden = CONTENT.links.items.length === 0;
+
+  /* "#" links scroll, also in a preview. Other links cannot open inside a preview: say so. */
+  var timer;
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (!link) return;
+    var href = link.getAttribute("href");
+    if (href.charAt(0) === "#") {
+      event.preventDefault();
+      var target = document.getElementById(href.slice(1));
+      if (target) target.scrollIntoView();
+    } else if (location.protocol === "about:") {
+      event.preventDefault();
+      $("note").textContent = CONTENT.previewNote;
+      $("note").hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(function () { $("note").hidden = true; }, 3000);
+    }
+  });
+})();
+</script>
+</body>
+</html>

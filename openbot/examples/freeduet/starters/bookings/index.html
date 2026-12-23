@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookings</title>
+<script>
+/* ================= CONTENT: change this block, leave the rest ================= */
+const CONTENT = {
+  lang: "en",
+  title: "Your business name",
+  colors: { page: "#ffffff", soft: "#f5f5f7", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", onAccent: "#ffffff" },
+  heading: "Ask for an appointment",
+  intro: "Choose a service, a day and a time, then send us the request. Names and times here are placeholders.",
+  services: [
+    { name: "First service", detail: "30 minutes, price to be set" },
+    { name: "Second service", detail: "45 minutes, price to be set" },
+    { name: "Third service", detail: "60 minutes, price to be set" }
+  ],
+  // The days you take requests for, each with its own times.
+  days: [
+    { day: "Tuesday", times: ["09:00", "10:00", "11:00", "15:00"] },
+    { day: "Wednesday", times: ["09:00", "10:00", "16:00", "17:00"] },
+    { day: "Friday", times: ["10:00", "11:00", "14:00"] }
+  ],
+  // Where the request goes. Leave a value empty ("") to hide that button.
+  send: { email: "bookings@example.com", whatsapp: "000000000000" },  // whatsapp: country code and number, digits only
+  labels: {
+    service: "Service", day: "Day", time: "Time", name: "Your name", contact: "Phone or email",
+    note: "Anything we should know", write: "Prepare the request", request: "Your request",
+    subject: "Appointment request", greeting: "Hello, I would like an appointment.",
+    byEmail: "Send by email", byMessage: "Send by message",
+    missing: "Still to fill in:"
+  },
+  notice: "Nothing is booked or sent by this page. It only writes a message: send it yourself and wait for our answer.",
+  previewNote: "Email and message links do not open in this preview. Copy the text instead.",
+  footer: "Your business name. Texts and times on this page are placeholders."
+};
+</script>
+<style>
+  :root { color-scheme: light; --page: #fff; --soft: #f5f5f7; --text: #1d1d1f; --muted: #6e6e73; --accent: #06c; --on-accent: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow-wrap: anywhere; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid #e5e5ea; }
+  header .wrap { padding-top: 16px; padding-bottom: 16px; font-weight: 600; }
+  section { padding: 28px 0; }
+  .soft { background: var(--soft); }
+  h1 { font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.4rem; margin: 0 0 14px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
+  legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+  .choices { display: flex; flex-wrap: wrap; gap: 10px; }
+  .choice { position: relative; }
+  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .choice span { display: flex; flex-direction: column; justify-content: center; min-height: 48px; min-width: 76px; padding: 8px 16px; border: 1px solid #d2d2d7; border-radius: 14px; background: var(--page); text-align: center; }
+  .choice small { color: var(--muted); }
+  .choice input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .choice input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+  label.field { display: block; margin: 0 0 14px; }
+  input.text, textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; border: 1px solid #c7c7cc; border-radius: 12px; background: var(--page); color: var(--text); font: inherit; }
+  button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .notice { color: var(--muted); font-size: 0.95rem; }
+  [hidden] { display: none !important; }
+  footer { padding: 24px 0 48px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<header data-part="header"><div class="wrap" data-text="title"></div></header>
+<main>
+  <section data-part="intro"><div class="wrap"><h1 data-text="heading"></h1><p class="muted" data-text="intro"></p></div></section>
+  <section class="soft" data-part="services"><div class="wrap"><fieldset><legend data-text="labels.service"></legend><div class="choices" id="services"></div></fieldset></div></section>
+  <section data-part="times"><div class="wrap">
+    <fieldset><legend data-text="labels.day"></legend><div class="choices" id="days"></div></fieldset>
+    <fieldset><legend data-text="labels.time"></legend><div class="choices" id="times"></div></fieldset>
+  </div></section>
+  <section class="soft" data-part="request"><div class="wrap">
+    <label class="field"><span data-text="labels.name"></span><input class="text" id="name" autocomplete="name"></label>
+    <label class="field"><span data-text="labels.contact"></span><input class="text" id="contact"></label>
+    <label class="field"><span data-text="labels.note"></span><textarea id="note" rows="3"></textarea></label>
+    <p class="notice" data-text="notice"></p>
+    <button type="button" id="write" data-text="labels.write"></button>
+    <p id="status" role="status"></p>
+    <div id="result" hidden>
+      <label class="field"><span data-text="labels.request"></span><textarea id="text" rows="8" readonly></textarea></label>
+      <div class="actions"><a class="button" id="by-email" data-text="labels.byEmail"></a><a class="button" id="by-message" target="_blank" rel="noopener noreferrer" data-text="labels.byMessage"></a></div>
+    </div>
+  </div></section>
+</main>
+<footer data-part="footer"><div class="wrap" data-text="footer"></div></footer>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var labels = CONTENT.labels;
+  document.documentElement.lang = CONTENT.lang;
+  document.title = CONTENT.title;
+  [["page", "--page"], ["soft", "--soft"], ["text", "--text"], ["muted", "--muted"], ["accent", "--accent"], ["onAccent", "--on-accent"]].forEach(function (pair) {
+    if (CONTENT.colors[pair[0]]) document.documentElement.style.setProperty(pair[1], CONTENT.colors[pair[0]]);
+  });
+  document.querySelectorAll("[data-text]").forEach(function (element) {
+    element.textContent = element.getAttribute("data-text").split(".").reduce(function (value, key) { return value[key]; }, CONTENT);
+  });
+
+  function choice(holder, group, value, text, detail) {
+    var label = document.createElement("label"), input = document.createElement("input"), span = document.createElement("span");
+    label.className = "choice";
+    input.type = "radio";
+    input.name = group;
+    input.value = value;
+    span.textContent = text;
+    if (detail) {
+      var small = document.createElement("small");
+      small.textContent = detail;
+      span.append(small);
+    }
+    label.append(input, span);
+    $(holder).append(label);
+  }
+  function picked(group) {
+    var input = document.querySelector('input[name="' + group + '"]:checked');
+    return input ? input.value : "";
+  }
+  CONTENT.services.forEach(function (service) { choice("services", "service", service.name, service.name, service.detail); });
+  CONTENT.days.forEach(function (entry) { choice("days", "day", entry.day, entry.day); });
+  function showTimes() {
+    var day = picked("day") || (CONTENT.days[0] && CONTENT.days[0].day);
+    var entry = CONTENT.days.filter(function (item) { return item.day === day; })[0];
+    $("times").replaceChildren();
+    (entry ? entry.times : []).forEach(function (time) { choice("times", "time", time, time); });
+  }
+  var first = document.querySelector('input[name="day"]');
+  if (first) first.checked = true;
+  showTimes();
+
+  function missing() {
+    var list = [];
+    if (!picked("service")) list.push(labels.service);
+    if (!picked("day")) list.push(labels.day);
+    if (!picked("time")) list.push(labels.time);
+    if (!$("name").value.trim()) list.push(labels.name);
+    if (!$("contact").value.trim()) list.push(labels.contact);
+    return list;
+  }
+  function write() {
+    var lack = missing();
+    if (lack.length) {
+      $("status").textContent = labels.missing + " " + lack.join(", ");
+      $("result").hidden = true;
+      return;
+    }
+    var lines = [
+      labels.greeting,
+      labels.service + ": " + picked("service"),
+      labels.day + ": " + picked("day"),
+      labels.time + ": " + picked("time"),
+      labels.name + ": " + $("name").value.trim(),
+      labels.contact + ": " + $("contact").value.trim()
+    ];
+    if ($("note").value.trim()) lines.push(labels.note + ": " + $("note").value.trim());
+    var text = lines.join("\n");
+    var email = CONTENT.send.email.replace(/[?&#\s]/g, "");
+    var phone = CONTENT.send.whatsapp.replace(/\D/g, "");
+    $("text").value = text;
+    $("by-email").hidden = !email;
+    $("by-email").href = "mailto:" + email + "?subject=" + encodeURIComponent(labels.subject) + "&body=" + encodeURIComponent(text);
+    $("by-message").hidden = !phone;
+    $("by-message").href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
+    $("status").textContent = CONTENT.notice;
+    $("result").hidden = false;
+  }
+  $("write").addEventListener("click", write);
+  /* A change after the text was written hides it, so that an old request is never sent by mistake. */
+  function changed(event) {
+    if (event.target.name === "day") showTimes();
+    if (event.target.id === "text") return;
+    $("result").hidden = true;
+    $("status").textContent = "";
+  }
+  document.addEventListener("input", changed);
+  document.addEventListener("change", changed);
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (link && location.protocol === "about:") {
+      event.preventDefault();
+      $("status").textContent = CONTENT.previewNote;
+    }
+  });
+})();
+</script>
+</body>
+</html>
