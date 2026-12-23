@@ -35,6 +35,14 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   request for an administrator to switch on a work app, grant it to a Bot, or connect a Shared app's
   team account is kept, with who answered it and when. It starts empty and nothing is backfilled.
 
+### Added: ready editing tools for Cam
+
+The member computer image now holds `ffmpeg-skill` (MIT), a set of editing scripts over FFmpeg, read only at
+`/opt/ffmpeg-skill`. Cam uses them for cuts, joins, silence removal, reframing, captions from your text or SRT,
+music under a voice, loudness and export, and you can pick `/video-tools`. Each command meets the same
+approval gate as before. The scripts refuse to write over their own input, and Cam is told never to overwrite your original. There is no speech-to-text engine in the computer. A computer
+built before this change does not have the folder, and Cam works as before; rebuild or update it.
+
 ### Added: a page is checked before and when you get it
 
 Ada and Kai can check a page they made (`check_page`): it is loaded at computer and phone width, with no

@@ -37,12 +37,15 @@ test("the tools are fetched at the pinned commit, and the build checks the commi
     `ARG FFMPEG_SKILL_LICENSE_SHA256=${LICENSE_SHA256}\n`,
   );
   expect(block).toContain(
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell variable in the Dockerfile, not a template
     'fetch -q --depth 1 https://github.com/kajisho5/ffmpeg-skill "${FFMPEG_SKILL_SHA}"',
   );
   expect(block).toContain(
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell variable in the Dockerfile, not a template
     'test "$(git -C /tmp/ffmpeg-skill-src rev-parse HEAD)" = "${FFMPEG_SKILL_SHA}"',
   );
   expect(block).toContain(
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a shell variable in the Dockerfile, not a template
     'echo "${FFMPEG_SKILL_LICENSE_SHA256}  LICENSE" | sha256sum -c -',
   );
 });
