@@ -378,7 +378,9 @@ describe.skipIf(!installed)("the computer startup fixture", () => {
       expect(started.child.exitCode).toBeNull();
       for (const attempt of attempts.slice(0, -1))
         expect(existsSync(attempt.directory)).toBeFalse();
-      const impostor = await fetch(`http://127.0.0.1:${attempts[0]!.port}/health`);
+      const impostor = await fetch(
+        `http://127.0.0.1:${attempts[0]!.port}/health`,
+      );
       expect(impostor.ok).toBeTrue();
       expect(impostor.headers.get(CHILD_HEADER)).toBeNull();
       await impostor.body?.cancel();

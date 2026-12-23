@@ -17,9 +17,14 @@ Bun.serve = new Proxy(Bun.serve, {
         {
           ...options,
           async fetch(request: Request, ...rest: unknown[]) {
-            const answer = await Reflect.apply(originalFetch, this, [request, ...rest]);
+            const answer = await Reflect.apply(originalFetch, this, [
+              request,
+              ...rest,
+            ]);
+            // A request with no usable Host has no absolute URL: the suite sends those on purpose,
+            // so the URL is compared as text and never parsed here.
             if (
-              new URL(request.url).pathname !== "/health" ||
+              !request.url.endsWith("/health") ||
               !(answer instanceof Response)
             )
               return answer;
