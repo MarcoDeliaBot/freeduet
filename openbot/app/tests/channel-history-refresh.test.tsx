@@ -1371,3 +1371,24 @@ test("D415: a fix message from the preview page is sent once, typed words apart 
   await again.findByText("Stored opening");
   expect(runRequests).toHaveLength(0);
 });
+
+test("D415: a fix message that finds the member busy five times says it was not sent and keeps the words", async () => {
+  const { stashOutgoing } = await import("@/freeduet/preview/outgoing");
+  let sent = 0;
+  stashOutgoing(channel.id, {
+    text: "The title is wrong",
+    attachments: [],
+    sent: () => {
+      sent += 1;
+    },
+  });
+  const view = mounting();
+  runEvents = () => [{ type: "RUN_ERROR", message: "Thread lock denied" }];
+  await view.findByText(
+    /Your message from the preview was not sent/,
+    {},
+    { timeout: 20_000 },
+  );
+  expect(runRequests).toHaveLength(5);
+  expect(sent).toBe(0);
+}, 30_000);

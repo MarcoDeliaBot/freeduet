@@ -9,6 +9,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 ### Fixed
 
 - **A `#` link in a previewed page no longer loads the app inside the preview (D414).** It moves to the section. Forms still do not submit and storage is still not there in the closed box.
+- **What a preview does not stop is now said correctly (D414).** A previewed page can open a web address inside its own box, so what it holds or what you type there can leave. The preview says so: never type a password or personal data into it.
 
 ### Added
 

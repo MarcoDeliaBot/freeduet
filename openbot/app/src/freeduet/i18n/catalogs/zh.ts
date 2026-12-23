@@ -3363,7 +3363,8 @@ export const zh: Catalog<typeof EN> = {
   "files.previewOtherFiles": "此页面用到了其他文件：请下载 zip 压缩包。",
   "files.previewTextCut": "只显示开头部分。请下载该文件，以阅读全部内容。",
   "files.previewFrame": "{name} 的预览",
-  "files.previewNote": "显示在一个封闭的框中，无法看到这个应用或你的数据。",
+  "files.previewNote":
+    "显示在一个无法访问本应用的封闭框中。但页面仍可以在框内打开网址，页面里的内容和你在其中输入的内容可能会传出去。切勿在预览中输入密码或个人信息。",
   "files.zip": "全部下载（zip）",
   "files.zipping": "正在准备 zip 压缩包…",
   "files.zipError": "无法生成 zip 压缩包。",
@@ -4511,5 +4512,7 @@ export const zh: Catalog<typeof EN> = {
   "preview.send": "发送给 {name}",
   "preview.sending": "正在发送…",
   "preview.sendError": "发送失败。你写的内容还在，请重试。",
+  "preview.notSent":
+    "来自预览的消息未发送：该成员仍在忙。你写的内容会保留在预览页面上，直到你重新加载应用；再次标记该部分即可看到。",
   // D414-preview-page-end
 };

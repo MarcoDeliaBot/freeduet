@@ -1161,4 +1161,4 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/src/routes/_authed/preview.$botId.tsx` (new), `openbot/app/src/routeTree.gen.ts` (regenerated) | The route of the preview page; the page is FreeDuet's own (`app/src/freeduet/preview/`) | A preview with its own address | M1 (D414) | No |
 | `openbot/app/src/freeduet/i18n/catalogs/*.ts` (twelve) | D414, D415: the `preview.*` keys | The page's words | M1 (D414) | No |
 | `openbot/server/src/approvals/policy.ts` | D415: one import, and `requestOf` leaves out the text part that carries the page-mark header | Words copied from a member's page must not count as the person asking | M1 (D415) | No |
-
+| `.github/workflows/ci.yml` | One step in the `computer (real browser)` job: `bun test app/tests/file-preview-browser.test.ts app/tests/page-mark-browser.test.ts`, after generating the app config | The two browser tests of the preview frame were skipped in every CI job, since none that ran them has a Chromium | M1 (D414) |

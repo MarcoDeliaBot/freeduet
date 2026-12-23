@@ -3629,7 +3629,7 @@ export const ko: Catalog<typeof EN> = {
     "앞부분만 보입니다. 전체를 읽으려면 파일을 다운로드하세요.",
   "files.previewFrame": "{name} 미리보기",
   "files.previewNote":
-    "닫힌 상자 안에 표시됩니다. 이 앱과 데이터는 볼 수 없습니다.",
+    "이 앱에 접근할 수 없는 닫힌 상자 안에 표시됩니다. 하지만 페이지는 상자 안에서 웹 주소를 열 수 있으며, 페이지에 담긴 내용이나 거기에 입력한 내용이 밖으로 나갈 수 있습니다. 미리보기에는 비밀번호나 개인 정보를 절대 입력하지 마세요.",
   "files.zip": "모두 다운로드 (zip)",
   "files.zipping": "zip 파일을 준비하는 중…",
   "files.zipError": "zip 파일을 만들 수 없습니다.",
@@ -4853,5 +4853,7 @@ export const ko: Catalog<typeof EN> = {
   "preview.sending": "보내는 중…",
   "preview.sendError":
     "보내지 못했습니다. 작성한 내용은 그대로 있으니 다시 시도하세요.",
+  "preview.notSent":
+    "미리보기에서 보낸 메시지가 전송되지 않았습니다. 멤버가 아직 작업 중입니다. 작성한 내용은 앱을 새로고침할 때까지 미리보기 페이지에 남아 있습니다. 해당 부분을 다시 표시하면 볼 수 있습니다.",
   // D414-preview-page-end
 };

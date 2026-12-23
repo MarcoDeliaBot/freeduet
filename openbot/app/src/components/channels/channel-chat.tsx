@@ -1880,8 +1880,10 @@ export function ChannelChat({
           if (!alive.current) return;
         }
       }
+      // Still busy after the last try: nothing was sent, and the person is told (D415).
+      setRunError(t("preview.notSent"));
     })();
-  }, [channel.id]);
+  }, [channel.id, setRunError, t]);
 
   const presenceInbox = useQuery({
     ...approvalInboxOptions(),

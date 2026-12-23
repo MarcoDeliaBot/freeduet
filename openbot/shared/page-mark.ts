@@ -42,11 +42,13 @@ export type PageMark = {
   frame: { width: number; height: number };
 };
 
-/** One line, no control or format characters, at most `max` characters. */
+/** One line, no control, format or other invisible characters, at most `max` characters. */
 export function markLine(value: string, max: number): string {
   const clean = value
     .slice(0, max * 4)
     .replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ")
+    // What draws nothing and is neither: variation selectors, the Hangul fillers and the like.
+    .replace(/\p{Default_Ignorable_Code_Point}+/gu, "")
     .replace(/\s+/gu, " ")
     .trim();
   return Array.from(clean).slice(0, max).join("");

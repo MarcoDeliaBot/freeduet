@@ -20,10 +20,15 @@ import { useAppLanguage } from "./i18n/provider";
  * (the page gets an opaque origin, so it has no cookies, no storage and no reach into this app's
  * DOM), no `allow-top-navigation`, no popups, no forms, no modals. The page is handed over as
  * `srcdoc`, with a Content-Security-Policy `<meta>` put first and the same policy in the frame's
- * `csp` attribute where the browser supports it: nothing may be fetched from anywhere (no `connect`,
- * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). Nothing of the app or of the person's data reaches the page, and nothing is handed to it to send; the page may still open a web address inside its own box (the policy has no `navigate-to`). What this does NOT
- * stop is in docs/SECURITY.md: the page can still burn CPU, make noise, fill its own box, and try to
- * fool the person (a fake form drawn inside it).
+ * `csp` attribute where the browser supports it: the page fetches nothing (no `connect`,
+ * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). The app hands the
+ * page nothing of its own or of the person's.
+ *
+ * DATA CAN STILL LEAVE. The page may navigate its own frame to a web address (`location`, a link
+ * clicked by script, a refresh added by script): the policy has no directive against that. What the
+ * file holds, and what the person types into it, can go with the address. What else this does not
+ * stop is in SECURITY.md: the page can burn CPU, make noise, fill its own box, and try to fool the
+ * person (a fake form drawn inside it).
  *
  * TEXT IS TEXT: `.md`, `.json`, `.csv` are put in a `<pre>` as a React text child, never parsed as
  * HTML or Markdown. An SVG is shown through `<img>`, where a browser runs no script.
@@ -36,7 +41,7 @@ export const PREVIEW_TEXT_CHARS = 200_000;
 /** Exactly the permission a previewed page gets: scripts, and nothing else. */
 export const PREVIEW_SANDBOX = "allow-scripts";
 
-/** The policy of a previewed page: nothing leaves, nothing is loaded from the network. */
+/** The policy of a previewed page: nothing is loaded from the network. It does not stop navigation. */
 export const PREVIEW_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' blob: data:",

@@ -3873,7 +3873,7 @@ export const pl: Catalog<typeof EN> = {
     "Pokazano tylko początek. Pobierz plik, aby przeczytać całość.",
   "files.previewFrame": "Podgląd: {name}",
   "files.previewNote":
-    "Pokazywane w zamkniętym polu: nie widzi tej aplikacji ani Twoich danych.",
+    "Pokazywane w zamkniętym polu, które nie ma dostępu do tej aplikacji. Strona może jednak otworzyć w nim adres internetowy, a to, co zawiera lub co tam wpiszesz, może wyjść na zewnątrz. Nigdy nie wpisuj w podglądzie hasła ani danych osobowych.",
   "files.zip": "Pobierz wszystko (zip)",
   "files.zipping": "Przygotowywanie pliku zip…",
   "files.zipError": "Nie udało się przygotować pliku zip.",
@@ -5141,5 +5141,7 @@ export const pl: Catalog<typeof EN> = {
   "preview.sending": "Wysyłanie…",
   "preview.sendError":
     "Nie udało się wysłać. Twój tekst nadal tu jest: spróbuj ponownie.",
+  "preview.notSent":
+    "Wiadomość z podglądu nie została wysłana: członek zespołu jest nadal zajęty. Twoje słowa zostaną na stronie podglądu do ponownego załadowania aplikacji; zaznacz element jeszcze raz, aby je zobaczyć.",
   // D414-preview-page-end
 };

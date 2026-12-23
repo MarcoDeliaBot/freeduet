@@ -3805,7 +3805,7 @@ export const pt: Catalog<typeof EN> = {
     "Só o começo é mostrado. Baixe o arquivo para ler tudo.",
   "files.previewFrame": "Prévia de {name}",
   "files.previewNote":
-    "Mostrado em uma caixa fechada: ela não consegue ver este app nem os seus dados.",
+    "Mostrado em uma caixa fechada que não consegue acessar este app. Mesmo assim, a página pode abrir um endereço da web dentro da caixa, e o que ela contém ou o que você digitar ali pode sair. Nunca digite uma senha nem dados pessoais em uma prévia.",
   "files.zip": "Baixar tudo (zip)",
   "files.zipping": "Preparando o zip…",
   "files.zipError": "Não foi possível criar o zip.",
@@ -5063,5 +5063,7 @@ export const pt: Catalog<typeof EN> = {
   "preview.sending": "Enviando…",
   "preview.sendError":
     "Não foi possível enviar. O que você escreveu continua aqui: tente de novo.",
+  "preview.notSent":
+    "Sua mensagem da prévia não foi enviada: o membro ainda está ocupado. Suas palavras ficam na página de prévia até você recarregar o app; marque a parte de novo para vê-las.",
   // D414-preview-page-end
 };

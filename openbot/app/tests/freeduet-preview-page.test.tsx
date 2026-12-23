@@ -12,6 +12,7 @@ import {
   PAGE_MARK_HEADER,
   PAGE_MARK_LIMITS,
   PAGE_MARK_MESSAGE,
+  markLine,
   readPageMark,
 } from "@openbot/shared/page-mark";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -145,6 +146,14 @@ describe("the preview page (D414)", () => {
     expect(asked.filter((call) => call.includes("/api/computers"))).toEqual([
       "GET /api/computers/webdev/files/download?path=out%2Fshop.html",
     ]);
+  });
+
+  test("says that what is typed into a preview can leave", async () => {
+    const view = page();
+    await frameOf(view);
+    expect(
+      view.getByText(/Never type a password or personal data into a preview/),
+    ).toBeTruthy();
   });
 
   test("computer width is 1280 and phone width is 390", async () => {
@@ -332,6 +341,15 @@ describe("Mark a problem (D415)", () => {
       "text",
     ]);
   });
+
+  // Built from code points: a literal invisible character has no place in a source file.
+  test.each([0xfe00, 0xfe0f, 0xe0100, 0x3164, 0x115f, 0x034f, 0x180b])(
+    "an invisible character (code point %d) does not pass",
+    (code) => {
+      const hidden = String.fromCodePoint(code);
+      expect(markLine(`pay${hidden}${hidden}now${hidden}`, 120)).toBe("paynow");
+    },
+  );
 
   test("Send: the typed text is only what the person typed, the element goes as an attached file", async () => {
     const opened: string[] = [];

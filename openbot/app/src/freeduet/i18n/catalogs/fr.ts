@@ -3827,7 +3827,7 @@ export const fr: Catalog<typeof EN> = {
     "Seul le début est affiché. Télécharge le fichier pour tout lire.",
   "files.previewFrame": "Aperçu de {name}",
   "files.previewNote":
-    "Affiché dans une boîte fermée : il ne peut voir ni cette app ni tes données.",
+    "Affiché dans une boîte fermée qui ne peut pas atteindre cette app. La page peut toutefois ouvrir une adresse web dans la boîte, et ce qu'elle contient ou ce que tu y écris peut en sortir. N'écris jamais de mot de passe ni de données personnelles dans un aperçu.",
   "files.zip": "Tout télécharger (zip)",
   "files.zipping": "Préparation du zip…",
   "files.zipError": "Impossible de créer le zip.",
@@ -5094,5 +5094,7 @@ export const fr: Catalog<typeof EN> = {
   "preview.sending": "Envoi…",
   "preview.sendError":
     "L'envoi n'a pas abouti. Ton texte est toujours là : réessaie.",
+  "preview.notSent":
+    "Ton message depuis l'aperçu n'a pas été envoyé : le membre est encore occupé. Tes mots restent sur la page d'aperçu jusqu'au rechargement de l'app ; marque à nouveau l'élément pour les revoir.",
   // D414-preview-page-end
 };

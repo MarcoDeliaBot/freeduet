@@ -30,7 +30,7 @@ Rules for all four:
 |---|---|
 | Each member has a computer: a container with Node, Bun, Python, Playwright and Chromium, Firefox and WebKit | `agent-computer/Dockerfile` |
 | A member hands a file over with `offer_file`. The chat shows a card with a Download button. No bytes move until the person presses it | `server/src/freeduet/member-files.ts` |
-| The card and the Files panel also have **Preview** (D244). An HTML page runs in a closed frame: scripts only, no same origin, no network | `app/src/freeduet/file-preview.tsx:32-52, 88, 141` |
+| The card and the Files panel also have **Preview** (D244). An HTML page runs in a closed frame: scripts only, no same origin, no fetching from the network (the frame can still navigate, section 3.1) | `app/src/freeduet/file-preview.tsx:32-52, 88, 141` |
 | The preview takes one file of at most 10 MB. A page that uses other files says "download the zip" | `app/src/freeduet/file-preview.tsx:32, 108` |
 | The bytes come from the download route, with the same person check, policy decision and audit row | `server/src/computer/routes.ts:80-117, 789-793`; [SECURITY.md](../../SECURITY.md), "Previews of a member's files" |
 | A member's computer cannot open its own loopback with the browser tools (D73) | `agent-computer/src/egress.ts:541-554`; [home-network.md](home-network.md) |
@@ -93,11 +93,11 @@ This plan adds no publishing. Open decision O6 asked about the gap: the always-a
 
 | Question | Answer |
 |---|---|
-| Who can open it | A signed-in person who may use that member's computer, from the computer itself or from a paired browser. The same check as Download. A shared member's files are open to the people who share that member, as today |
+| Who can open it | A signed-in person who may use that member's computer, from the computer itself or from a paired browser. It shows any `.html` file in that member's workspace (not only `out/`), the same files Download allows, with the same check. A shared member's files are open to the people who share that member, as today |
 | Who cannot | Anyone who only has the link. A signed-in browser that is not paired |
 | For how long | As long as the file exists and the member's computer runs. The link holds no secret, so nothing expires. To take access away, revoke the pairing |
-| What the page can reach | No network, no cookie, no storage, nothing of the app (the D244 rules, unchanged) |
-| Is it a publication | No. Nothing leaves the installation |
+| What the page can reach | No fetching from the network, no cookie, no storage, nothing of the app (the D244 rules, unchanged). It **can** open a web address inside its own box, so what the file holds and what you type into it can leave: never type a password or personal data into a preview |
+| Is it a publication | No. FreeDuet sends the file nowhere (the page itself can, see the row above) |
 
 **The phone.** The link works on a phone only when phone access is already set up ([phone-and-remote.md](phone-and-remote.md): sign-in, HTTPS on the person's own private network, pairing). Without that, the preview page says so in one sentence and points to that guide. This plan opens no new port and never changes where the server listens. Open decision O1 offers a second way.
 

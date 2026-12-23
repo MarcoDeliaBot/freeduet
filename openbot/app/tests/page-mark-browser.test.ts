@@ -14,6 +14,7 @@ import { markerScript } from "../src/freeduet/preview/point-mode";
  * word; a click the page makes by itself selects nothing.
  *
  * Skipped when the machine has no Chromium for Playwright; `PREVIEW_TEST_CHROMIUM` names a binary.
+ * CI runs it in the `computer (real browser)` job, where a missing browser is a failure.
  */
 
 const NONCE = "nonce-of-this-load";
@@ -37,7 +38,15 @@ const attribute = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 
 let server: ReturnType<typeof Bun.serve>;
-let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+const executablePath = process.env.PREVIEW_TEST_CHROMIUM;
+const browser = await chromium
+  .launch(executablePath ? { executablePath } : {})
+  .catch((error) => {
+    // The CI job that installs a browser must run these, never skip them.
+    if (process.env.OPENBOT_COMPUTER_BROWSER === "1") throw error;
+    return null;
+  });
+const browserTest = test.skipIf(!browser);
 
 beforeAll(async () => {
   server = Bun.serve({
@@ -52,10 +61,6 @@ beforeAll(async () => {
         { headers: { "content-type": "text/html" } },
       ),
   });
-  const executablePath = process.env.PREVIEW_TEST_CHROMIUM;
-  browser = await chromium
-    .launch(executablePath ? { executablePath } : {})
-    .catch(() => null);
 });
 
 afterAll(async () => {
@@ -73,49 +78,53 @@ type Got = {
   fromFrame: boolean;
 };
 
-test("a click selects the element and the page does not act", async () => {
-  if (!browser) {
-    console.warn("no Chromium for Playwright: browser check skipped");
-    return;
-  }
-  const page = await browser.newPage();
-  await page.goto(`http://127.0.0.1:${server.port}/`);
-  await page.waitForTimeout(300);
-  const messages = () =>
-    page.evaluate(() => (window as unknown as { got: Got[] }).got);
-  // The page clicked its own button: nothing was selected.
-  expect(await messages()).toEqual([]);
+browserTest(
+  "a click selects the element and the page does not act",
+  async () => {
+    if (!browser) return;
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${server.port}/`);
+    await page.waitForTimeout(300);
+    const messages = () =>
+      page.evaluate(() => (window as unknown as { got: Got[] }).got);
+    // The page clicked its own button: nothing was selected.
+    expect(await messages()).toEqual([]);
 
-  await page.mouse.click(50, 25);
-  await page.mouse.click(10, 70);
-  await page.waitForFunction(
-    () => (window as unknown as { got: Got[] }).got.length === 2,
-  );
-  await page.evaluate(() =>
-    (
-      document.getElementById("f") as HTMLIFrameElement
-    ).contentWindow?.postMessage("report", "*"),
-  );
-  await page.waitForFunction(
-    () => (window as unknown as { got: Got[] }).got.length === 3,
-  );
-  const [button, link, report] = await messages();
-  expect(button?.fromFrame).toBe(true);
-  expect(button?.origin).toBe("null");
-  const mark = readPageMark(button?.data, NONCE);
-  expect(mark?.tag).toBe("button");
-  expect(mark?.part).toBe("hero");
-  expect(mark?.cssPath).toBe("button#buy");
-  expect(mark?.text.startsWith("Buy now now")).toBe(true);
-  expect(mark?.text.length).toBe(120);
-  expect(mark?.box).toEqual({ x: 0, y: 0, width: 200, height: 50 });
-  expect(mark?.frame).toEqual({ width: 600, height: 400 });
-  expect(readPageMark(link?.data, NONCE)?.tag).toBe("a");
-  // The one click the page saw is the one it made itself, and even that stopped at the app's script.
-  expect(report?.data.seen).toEqual({ clicks: 0, downs: 0 });
-  // The link was not followed, and the script and its word are not there to be read.
-  expect(page.frames()[1]?.url()).toBe("about:srcdoc");
-  expect(report?.data.scripts).not.toContain(NONCE);
-  expect(report?.data.scripts).not.toContain(PAGE_MARK_MESSAGE);
-  await page.close();
-}, 30_000);
+    await page.mouse.click(50, 25);
+    await page.mouse.click(10, 70);
+    await page.waitForFunction(
+      () => (window as unknown as { got: Got[] }).got.length === 2,
+    );
+    await page.evaluate(() =>
+      (
+        document.getElementById("f") as HTMLIFrameElement
+      ).contentWindow?.postMessage("report", "*"),
+    );
+    await page.waitForFunction(
+      () => (window as unknown as { got: Got[] }).got.length === 3,
+    );
+    const [button, link, report] = await messages();
+    expect(button?.fromFrame).toBe(true);
+    expect(button?.origin).toBe("null");
+    const mark = readPageMark(button?.data, NONCE);
+    expect(mark?.tag).toBe("button");
+    expect(mark?.part).toBe("hero");
+    expect(mark?.cssPath).toBe("button#buy");
+    expect(mark?.text.startsWith("Buy now now")).toBe(true);
+    expect(mark?.text.length).toBe(120);
+    expect(mark?.box).toEqual({ x: 0, y: 0, width: 200, height: 50 });
+    expect(mark?.frame).toEqual({ width: 600, height: 400 });
+    expect(readPageMark(link?.data, NONCE)?.tag).toBe("a");
+    // The one click the page saw is the one it made itself, and even that stopped at the app's script.
+    expect(report?.data.seen).toEqual({ clicks: 0, downs: 0 });
+    // The link was not followed, and the script and its word are not there to be read.
+    // `frame.url()` is empty for a srcdoc frame in some Chrome builds: ask the document itself.
+    expect(await page.frames()[1]?.evaluate(() => location.href)).toBe(
+      "about:srcdoc",
+    );
+    expect(report?.data.scripts).not.toContain(NONCE);
+    expect(report?.data.scripts).not.toContain(PAGE_MARK_MESSAGE);
+    await page.close();
+  },
+  30_000,
+);
