@@ -40,6 +40,7 @@ import {
   createComputerTransport,
   HumanHasControlError,
   StaleSnapshotError,
+  WorkspaceNotFoundError,
   WorkspaceRefusedError,
   WorkspaceRequestError,
 } from "./client";
@@ -59,6 +60,10 @@ export {
   WorkspaceTooLargeError,
 } from "./client";
 
+import type {
+  PageRenderResult,
+  RenderRequest,
+} from "@openbot/shared/page-render";
 import type { PageFrameStore } from "./page-frames";
 import {
   type ActionPolicy,
@@ -258,6 +263,16 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: ListFilesInput,
   ): Promise<ListFilesResult>;
+  /**
+   * One workspace page rendered and checked in the computer (D416). What comes back shows the file's
+   * contents, so it is decided and audited as a download of it.
+   */
+  renderPage(
+    botId: string,
+    actor: ActionActor,
+    input: RenderRequest,
+    signal?: AbortSignal,
+  ): Promise<PageRenderResult>;
   listFinishedFiles(
     botId: string,
     actor: ActionActor,
@@ -711,6 +726,8 @@ export function createComputerGateway(
       key?: string;
       /** The command a shell call is about to run, so a rule can be written against it. */
       command?: string;
+      /** D416: set only by `renderPage`, so the trail says the file was rendered and not handed over. */
+      view?: "render";
       /** The person's Stop, on its way to the browser. See the acting methods below. */
       signal?: AbortSignal;
       /**
@@ -790,6 +807,7 @@ export function createComputerGateway(
       ref,
       ...(subject.key ? { key: subject.key } : {}),
       ...(subject.command ? { command: subject.command } : {}),
+      ...(subject.view ? { view: subject.view } : {}),
       filePath,
       pageUrl,
       decision,
@@ -1540,6 +1558,40 @@ export function createComputerGateway(
       );
     },
 
+    renderPage(
+      botId: string,
+      actor: ActionActor,
+      input: RenderRequest,
+      signal?: AbortSignal,
+    ) {
+      return govern(
+        "computer_download_file",
+        botId,
+        actor,
+        {
+          filePath: input.path,
+          view: "render",
+          ...(signal ? { signal } : {}),
+        },
+        async () => {
+          try {
+            return await post<PageRenderResult>(botId, "/render", input, signal);
+          } catch (error) {
+            // A computer from before this route answers its bare "Not found.".
+            if (
+              error instanceof WorkspaceNotFoundError &&
+              error.message === "Not found."
+            ) {
+              throw new ComputerUnavailableError(
+                "This computer is older than page rendering. Rebuild or update it, then try again.",
+              );
+            }
+            throw error;
+          }
+        },
+      );
+    },
+
     /**
      * The member's folder of finished work, for the person's Files panel (D194).
      *
@@ -1824,6 +1876,8 @@ type ActionRow = {
   decision: PolicyDecision;
   /** The command a shell call ran, so the trail says what was run and not merely that something was. */
   command?: string;
+  /** D416: the file was rendered into a report and pictures. */
+  view?: "render";
   /** Set only when a permitted action was attempted and did not succeed. */
   failure?: string;
   /** Set when that non-success was a person pressing Stop, so the row is typed a stop, not a failure. */
@@ -1887,6 +1941,7 @@ function auditRow(entry: ActionRow): AuditEventInput {
        * is the file body of this pair, and stays out.
        */
       ...(entry.command ? { command: entry.command } : {}),
+      ...(entry.view ? { view: entry.view } : {}),
       /*
        * The element, where the action named one.
        *

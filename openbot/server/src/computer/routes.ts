@@ -1,4 +1,5 @@
 import { downloadHeaders } from "@openbot/shared/file-download";
+import type { RenderRequest } from "@openbot/shared/page-render";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import type { BotAccessCheck } from "../agents/profile-policy";
@@ -814,6 +815,22 @@ export function createComputerRoutes(
     }
   });
 
+  /**
+   * The person's preview of a page, checked (D416): a report and a picture at computer and phone width.
+   *
+   * The pictures show the file, so the gateway decides and records it as a download of that file, and
+   * the `/:botId/*` middleware above asks the same question about the person. The rendering happens in
+   * the computer, in a browser of its own with no network; nothing of this origin is given to the page.
+   */
+  routes.post("/:botId/files/render", (context) => {
+    context.header("Cache-Control", "private, no-store");
+    return act(context, (botId, actor, body, signal) => {
+      const request = renderRequestOf(body);
+      if ("error" in request) return request;
+      return gateway.renderPage(botId, actor, request, signal);
+    });
+  });
+
   /*
    * A command on the Bot's computer.
    *
@@ -1099,6 +1116,39 @@ function actionFailure(context: ComputerContext, error: unknown) {
     return context.json({ error: error.message, rule: error.rule }, 403);
   }
   return context.json(errorBody(error), statusFor(error));
+}
+
+/** The shape of a render request (D416). The computer judges the path and the file. */
+function renderRequestOf(
+  body: Record<string, unknown> | null,
+): RenderRequest | BadRequest {
+  const { path, outline, sizes } = body ?? {};
+  if (typeof path !== "string" || !path.trim()) {
+    return { error: "A file path is required." };
+  }
+  if (
+    outline !== undefined &&
+    (typeof outline !== "string" || !outline.trim() || outline.length > 1_000)
+  ) {
+    return {
+      error:
+        "The element to outline must be a CSS selector of at most 1000 characters.",
+    };
+  }
+  if (
+    sizes !== undefined &&
+    (!Array.isArray(sizes) ||
+      sizes.length === 0 ||
+      sizes.length > 2 ||
+      !sizes.every((size) => size === "computer" || size === "phone"))
+  ) {
+    return { error: 'The sizes are "computer", "phone" or both.' };
+  }
+  return {
+    path: path.trim(),
+    ...(typeof outline === "string" ? { outline: outline.trim() } : {}),
+    ...(sizes ? { sizes: sizes as RenderRequest["sizes"] } : {}),
+  };
 }
 
 function isBadRequest(value: unknown): value is BadRequest {
