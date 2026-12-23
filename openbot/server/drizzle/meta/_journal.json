@@ -610,6 +610,13 @@
       "when": 1797665815979,
       "tag": "0086_channel_last_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798056833048,
+      "tag": "0087_handoff_file_page_check",
+      "breakpoints": true
     }
   ]
 }

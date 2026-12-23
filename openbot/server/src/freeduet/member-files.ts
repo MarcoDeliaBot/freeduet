@@ -8,6 +8,12 @@
  * `shared/member-file.ts`). The same shape as `offer_task` and `make_page`: a server tool whose result
  * is a card.
  *
+ * AN HTML PAGE IS CHECKED ON THE WAY (D420, `page-check.ts`). For `.html` and `.htm` the SERVER runs the
+ * renderer on the offered file, at computer and phone width, and puts counts in the result; the card
+ * draws them. It is awaited, so the line is part of the stored result and needs no table, route or
+ * polling, and it is bounded (`CHECK_TIMEOUT_MS`): a check that fails, is refused or takes too long
+ * gives the card marked "not checked", never a refusal. No picture is in the result.
+ *
  * NOTHING LEAVES THE COMPUTER HERE. The tool moves no bytes. It asks the computer gateway for the file
  * (`downloadFile`), reads the size off the answer and cancels the stream. The bytes travel when the
  * person presses Download, on their own session, through `GET /api/computers/:botId/files/download`,
@@ -38,6 +44,7 @@
  */
 import {
   OFFER_FILE_TOOL,
+  type OfferedCheck,
   OFFERED_PATH_MAX,
   offeredFileResult,
   savedFileName,
@@ -62,17 +69,30 @@ import {
   computerToolsOffered,
 } from "../computer/offered";
 import { REFUSAL_MARKER } from "../plugins/tools";
+import { isHtmlPath, renderPageNow, summariseCheck } from "./page-check";
 
 export { OFFER_FILE_TOOL };
 
 /** How long the look at the file may take. It is a look, not a download: the stream is cancelled. */
 const LOOK_TIMEOUT_MS = 30_000;
 
+/**
+ * The most the hand-over waits for the check of a page. Both widths took about 2 s for a small page with
+ * a real Chromium on 23 December 2026; a slower one is offered as "not checked".
+ */
+export const CHECK_TIMEOUT_MS = 12_000;
+
+/** The renderer's own limit; a larger page is not sent to it. */
+const CHECK_MAX_BYTES = 10 * 1024 * 1024;
+
 // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this refuses.
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u;
 
 const NOTE =
   "The card with a Download button is on screen. The person presses it to save the file on their own device, and the file stays in your computer. Say in one line what the file is. You have not sent, emailed or uploaded anything, so do not say you did.";
+
+const FOUND_NOTE =
+  " The server's own check of this page found errors at computer or phone width: fix them and offer it again, or tell the person.";
 
 const REFUSED_ARGUMENTS = `${REFUSAL_MARKER} ${OFFER_FILE_TOOL} takes the path of one file in your workspace, relative to it (for example out/final.mp4). It must not hold control characters. Nothing was offered.`;
 
@@ -96,7 +116,12 @@ function refusalFor(error: unknown, path: string): string {
 
 export type Dependencies = {
   /** Absent when the deployment has no computer. */
-  computerGateway: Pick<ComputerGateway, "downloadFile"> | undefined;
+  computerGateway:
+    | (Pick<ComputerGateway, "downloadFile"> &
+        Partial<Pick<ComputerGateway, "renderPage">>)
+    | undefined;
+  /** How long a page's check may take; `CHECK_TIMEOUT_MS` unless a test shortens it. */
+  checkTimeoutMs?: number;
   agentProfileStore: Pick<AgentProfileStore, "get">;
   actorFor: (ownerUserId: string) => Promise<AgentActor>;
   /** The person's capability switches; a computer they switched off is not offered. */
@@ -181,14 +206,36 @@ export function memberFileTools(deps: Dependencies) {
           }
           // Only the size was wanted: give the connection back without reading the file.
           await file.body.cancel().catch(() => undefined);
+          let check: OfferedCheck | undefined;
+          if (isHtmlPath(path)) {
+            check = { status: "not_checked" };
+            if (gateway.renderPage && file.bytes <= CHECK_MAX_BYTES) {
+              try {
+                check = summariseCheck(
+                  await renderPageNow(
+                    { renderPage: gateway.renderPage.bind(gateway) },
+                    agentId,
+                    { id: actor.id, userId: actor.id, initiator },
+                    path,
+                    deps.checkTimeoutMs ?? CHECK_TIMEOUT_MS,
+                  ),
+                );
+              } catch {
+                // O5: a check never blocks a hand-over.
+              }
+            }
+          }
           return offeredFileResult(
             {
               botId: agentId,
               path,
               name: savedFileName(file.name),
               bytes: file.bytes,
+              ...(check ? { check } : {}),
             },
-            NOTE,
+            check?.status === "checked" && check.errors > 0
+              ? NOTE + FOUND_NOTE
+              : NOTE,
           );
         },
       },
