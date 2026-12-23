@@ -6943,7 +6943,7 @@ Slice S4 of `docs/design/sites-from-a-sentence.md` (D411), approved by the maint
 
 - Each size gets a new browser on a new, empty profile folder, removed afterwards. Nothing of the member's browser is in it.
 - The document carries the preview's policy (D244) as a header, plus `sandbox allow-scripts`. It is served to the browser from memory at an address that cannot exist (`https://render.invalid/`), never as a `file:` address.
-- Every routed request is answered in the computer process: that one document, and nothing else.
+- Every routed request is answered in the computer process: that one document, and nothing else. A WebSocket is not routed: Playwright's WebSocket route puts a function on the page's `window` whose calls reach the process without being counted. The preview's `connect-src 'none'` refuses it, and the refusal is reported.
 - The browser's proxy is a port of the renderer's own that closes every connection. This layer is needed: with it removed and the other two in place, the test's listener still got 12 connections.
 - WebRTC, which passes a proxy over UDP, is stopped twice: the profile preference of the member's browser (`keepWebRtcInsideProxy`) and a script that removes the objects. Either one alone held in the test; with both removed, datagrams left.
 - The checks run in an isolated world, so a page that replaces `querySelector` does not write its own report. Errors and blocked requests are read from the DevTools protocol.

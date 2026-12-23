@@ -598,6 +598,29 @@ describe.skipIf(!asked)("a page cannot hold the computer", () => {
   );
 
   test(
+    "the page has no function that reaches this process around the bounds",
+    async () => {
+      // What `routeWebSocket` puts on `window`: calls to it were never counted.
+      const path = await page(`<script>
+console.error("names:" + Object.getOwnPropertyNames(window).filter((name) => /^__(pw|playwright)/i.test(name) && typeof window[name] === "function").join(","));
+var s = "x".repeat(2 * 1024 * 1024);
+for (var i = 0; i < 150; i++) __pwWebSocketBinding({ type: "onMessageFromPage", id: "z", data: { data: s, isBase64: false } });
+</script>`);
+      const { result, bytes } = await grew(() =>
+        renderer().render({ path, sizes: ["computer"] }),
+      );
+      const report = of(result, "computer");
+      console.info(`grew ${Math.round(bytes / 1024 / 1024)} MiB`);
+      expect(report.consoleErrors).toEqual(["names:"]);
+      expect(report.pageErrors.join()).toContain(
+        "__pwWebSocketBinding is not defined",
+      );
+      expect(bytes).toBeLessThan(200 * 1024 * 1024);
+    },
+    TEST_MS,
+  );
+
+  test(
     "a picture over the limit is taken again smaller, and said to be missing if it still is",
     async () => {
       const path = await page(

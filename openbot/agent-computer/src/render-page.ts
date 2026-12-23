@@ -630,11 +630,11 @@ export function createPageRenderer(options: {
       await context.route("**/*", (route) =>
         answer(route).catch(() => undefined),
       );
-      // Handled here and never connected on: nothing is dialled.
-      await context.routeWebSocket(/.*/, (socket) => {
-        if (counted(socket.url().length)) asked("network", socket.url());
-        void socket.close().catch(() => undefined);
-      });
+      /*
+       * No `routeWebSocket`, and no other Playwright binding: one puts a function on the page's `window`
+       * whose calls reach this process without being counted. The policy's `connect-src 'none'` refuses a
+       * WebSocket, the refusal is read as an issue below, and the dead-end proxy is under it.
+       */
       // WebRTC and WebTransport are not requests; the profile and the proxy stop them, this removes them too.
       await context.addInitScript(() => {
         for (const name of [
@@ -819,9 +819,20 @@ export function createPageRenderer(options: {
           kill();
         });
       }
-      await rm(profile, { recursive: true, force: true }).catch(
-        () => undefined,
-      );
+      // Retried: a browser on its way out can still be writing in the folder.
+      await rm(profile, {
+        recursive: true,
+        force: true,
+        maxRetries: 3,
+      }).catch((error: unknown) => {
+        console.error(
+          JSON.stringify({
+            type: "computer-render-profile-left",
+            profile,
+            error: String(error),
+          }),
+        );
+      });
     }
     // Given up in the last moment, after the picture: the report is not one of a whole check.
     if (gaveUp) {
