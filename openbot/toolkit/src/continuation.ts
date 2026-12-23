@@ -28,3 +28,11 @@ export const withApprovalContext = <T>(
 ): Promise<T> => actionContext.run(context, run);
 
 export const currentApprovalContext = () => actionContext.getStore();
+
+/**
+ * Run something of the server's own inside a tool call without that call's continuation (D420): a rule
+ * that asks then finds no conversation to ask in and refuses, so no card is raised under the call's
+ * name and no answer given to the call is taken as an answer to this.
+ */
+export const withoutApprovalContext = <T>(run: () => Promise<T>): Promise<T> =>
+  actionContext.exit(run);

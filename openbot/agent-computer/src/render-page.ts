@@ -239,6 +239,15 @@ async function inspectPage(input: {
     !clips(document.documentElement) &&
     !clips(document.body);
 
+  // A static read: the render's phone frame is a narrow window, so it cannot show this by itself.
+  const missingViewport = !Array.from(
+    document.querySelectorAll('meta[name="viewport" i]'),
+  ).some((meta) =>
+    /width\s*=\s*device-width|initial-scale\s*=\s*1(\.0*)?(?![\d.])/i.test(
+      meta.getAttribute("content") ?? "",
+    ),
+  );
+
   const brokenPictures: string[] = [];
   for (const image of Array.from(document.images).slice(0, 200)) {
     if (!image.getAttribute("src") && !image.getAttribute("srcset")) continue;
@@ -396,6 +405,7 @@ async function inspectPage(input: {
 
   return {
     horizontalScroll,
+    missingViewport,
     brokenPictures,
     unlabelledControls,
     smallTouchTargets,
@@ -782,6 +792,7 @@ export function createPageRenderer(options: {
       }
 
       report.horizontalScroll = found.horizontalScroll;
+      report.missingViewport = found.missingViewport;
       report.brokenPictures = found.brokenPictures;
       report.unlabelledControls = found.unlabelledControls;
       report.smallTouchTargets = found.smallTouchTargets;

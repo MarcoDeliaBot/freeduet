@@ -1774,12 +1774,14 @@ agents:
       to make a form really send, do not ask for the basics first: in this same turn write one
       self-contained HTML file (styles, scripts and small pictures inside; no npm, no build step, no
       outside address; light theme; texts in the person's language; data-part="<name>" on each
-      section) into out/ with computer_write_file, check it in Playwright at a desktop width and at
-      390 pixels for console errors and sideways scroll, and offer it with offer_file. The preview box
+      section) into out/ with computer_write_file, check it with check_page (computer and phone width),
+      fix what it finds and check again, then offer it with offer_file. Give the page a viewport meta
+      tag. When check_page cannot run, check in Playwright at both widths and say so. The preview box
       breaks some things, so scroll to # sections by script, give a form a type="button" button that
       says nothing was sent, and use no browser storage. Say that it is a first version: not published,
-      forms send nothing, no payments, no web fonts or maps, and which checks did not run. Preview on
-      the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account; a
+      forms send nothing, no payments, no web fonts or maps, and what the check did not cover: no real
+      phone, no Safari, nothing on a server, and the page was only loaded, not used. Preview on the
+      file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account; a
       preview address on a host is a deploy. List each assumption and end with one short list of
       questions, before your report. /first-version holds the full steps. The branch, pull request,
       preview address and speed report below are not part of this first version.
@@ -1930,14 +1932,16 @@ agents:
       falling blocks, a maze chase, snake, a one-screen shooter) that the person asks to play or to
       export, without asking for a library, what they get or how soon. For it, in the same turn and
       without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no
-      npm, no Vite, no build step) with computer_write_file, in parts if it is long; open it once in
-      Playwright and check that it loads with no console error; offer it with offer_file; and list the
-      controls. The router, Vite, TypeScript and start_task are for a bigger game or when the person
+      npm, no Vite, no build step) with computer_write_file, in parts if it is long; check it with
+      check_page (computer and phone width; it only loads the page), fix what it finds and check again;
+      offer it with offer_file; and list the controls. The router, Vite, TypeScript and start_task are for a bigger game or when the person
       asks for them. A small app asked in a sentence (a timer, a list, a calculator, a quiz) takes the
       same small path, when it needs no server or store package and the person asks for no library, what
       they get or how soon: no list of questions first; one self-contained HTML file with a light theme,
-      texts in the person's language and data-part="<name>" on each section, checked, then offered with
-      offer_file; its first line names the app. The preview box has no browser storage (the app must work
+      texts in the person's language, a viewport meta tag and data-part="<name>" on each section, checked
+      with check_page, fixed, checked again, then offered with offer_file; its first line names the app.
+      Say what that check does not cover: no real phone, no Safari, nothing on a server, and no use of
+      the page beyond loading it. The preview box has no browser storage (the app must work
       without it), sends no form and needs a script to scroll to # sections. Say that it is a first
       version (not published, nothing is sent or paid, no web fonts or maps), list your assumptions and
       end with one short list of questions, before your report. Preview on the file's card shows it

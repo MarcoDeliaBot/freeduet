@@ -1168,3 +1168,6 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/app/index.html` | D418: a `<meta>` policy `frame-src 'self' blob:` with its comment, after the charset | A previewed page could send data out by navigating its own frame; only the holding document can refuse that | M1 (D418) | No |
 | `.github/workflows/ci.yml` | `app/tests/preview-frame-csp-browser.test.ts` added to the preview step of the `computer (real browser)` job | A test that needs a real Chromium only runs where it is named | M1 (D418) | No |
 | `openbot/app/src/lib/auth/mutations.ts` | D418: one import, and signing out also removes the words kept from a preview page | They are kept in the tab's session storage and must not stay for the next person | M1 (D418) | No |
+| `openbot/toolkit/src/continuation.ts` | D420: one function, `withoutApprovalContext` | The server's own page check inside a tool call must not raise a card under that call's name, or take its answer | D419, D420 | No |
+| `openbot/server/src/index.ts` | D419: builds `check_page` (`freeduet/page-check.ts`) and adds it to the tools of a turn | Ada and Kai check a page they made | D419 | No |
+| `openbot/server/drizzle/0087_handoff_file_page_check.sql` (+ snapshot, journal) | D420: one nullable column on FreeDuet's `handoff_file_offers` | A hand-off's card keeps the check's line | D420 | No |

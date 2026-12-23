@@ -7,6 +7,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { users } from "./core";
+import { jsonb } from "./json";
 
 /**
  * A file a colleague offered while working on a hand-off (docs/M1_PLAN.md D177).
@@ -36,6 +37,8 @@ export const handoffFileOffers = pgTable(
     bytes: bigint("bytes", { mode: "number" }).notNull(),
     copyPath: text("copy_path"),
     copyNote: text("copy_note"),
+    /** D420: the server's check of an offered `.html` page, as `OfferedCheck` (shared/member-file.ts). */
+    pageCheck: jsonb("page_check"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

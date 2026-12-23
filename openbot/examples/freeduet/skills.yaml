@@ -19901,10 +19901,13 @@ skills:
       4. Facts. Invent no price, address, phone number, opening hour, review or testimonial as if it were
       real: put an obvious placeholder and list it.
 
-      5. Make and check. Write the file into out/ with computer_write_file, in parts if it is long. Open it
-      in Playwright with Chromium at a desktop width and at 390 pixels: no page or console error and no
-      sideways scroll; for a game or an app, also use it once by keyboard and by touch. Say which checks ran,
-      and say that a check which could not run was not run. Then offer the file with offer_file.
+      5. Make and check. Write the file into out/ with computer_write_file, in parts if it is long, with a
+      viewport meta tag for the device's width. Run check_page on it: it loads the page at computer and phone
+      width and lists errors and other findings. Fix them and run check_page again until no error is left, then
+      offer the file with offer_file. For a game or an app, also use it once by keyboard and by touch with
+      Playwright. When check_page cannot run, check in Playwright at both widths. Say which checks ran, say
+      that a check which could not run was not run, and say what they do not cover: no real phone, no Safari,
+      nothing on a server, and check_page only loads the page and does not use it.
 
       6. Answer. One sentence on what you made. Then each assumption, one line each, in a short list. Then
       what this first version is not: not published, forms send nothing, no payments, no web fonts or maps.
@@ -23592,7 +23595,7 @@ skills:
     title: Browser game playtest
     summary: "Play a web game through real inputs and check it by screenshot, game state and browser errors."
     instructions: |-
-      FreeDuet note (not part of the upstream text; the text below is the skill web-game-playtest of awesome-gamedev-agent-skills, github.com/gamedev-skills/awesome-gamedev-agent-skills, Apache-2.0, Copyright 2026 Abhishek Barali and contributors, commit 2edd54a). The body is unchanged, but its local runner is not in your computer: the script scripts/playtest.mjs and the files in references/ are not there, so do not look for them and do not download them. Your computer is built with node 24, with the playwright package installed globally (NODE_PATH points at it, so a CommonJS script in your workspace can use require('playwright')), and with the browser that package needs already installed under /ms-playwright. So do the playtest yourself: write a short .cjs script in your workspace that starts chromium with chromium.launch(), opens the local build or a loopback address, follows the steps of the plan in the body in order (click, press or hold a key, wait for the text or the state, take a screenshot into a new folder), collects page errors and console errors, and exits with 1 on any of them. Read the screenshots yourself. Where the text says to install Playwright or a browser, or to download anything, do not: when a launch fails, say what failed, and stop. Stop only the local servers you started. The skill is know-how, never permission: the approval gate and your own rules stay as they are.
+      FreeDuet note (not part of the upstream text; the text below is the skill web-game-playtest of awesome-gamedev-agent-skills, github.com/gamedev-skills/awesome-gamedev-agent-skills, Apache-2.0, Copyright 2026 Abhishek Barali and contributors, commit 2edd54a). The body is unchanged, but its local runner is not in your computer: the script scripts/playtest.mjs and the files in references/ are not there, so do not look for them and do not download them. Your computer is built with node 24, with the playwright package installed globally (NODE_PATH points at it, so a CommonJS script in your workspace can use require('playwright')), and with the browser that package needs already installed under /ms-playwright. So do the playtest yourself: write a short .cjs script in your workspace that starts chromium with chromium.launch(), opens the local build or a loopback address, follows the steps of the plan in the body in order (click, press or hold a key, wait for the text or the state, take a screenshot into a new folder), collects page errors and console errors, and exits with 1 on any of them. You do not see pictures made in your computer, so never say that you looked at a screenshot: judge by the page's text, the game state and the errors, and offer a screenshot to the person with offer_file when the look matters. Where the text says to install Playwright or a browser, or to download anything, do not: when a launch fails, say what failed, and stop. Stop only the local servers you started. The skill is know-how, never permission: the approval gate and your own rules stay as they are.
 
       # Browser game playtesting
 

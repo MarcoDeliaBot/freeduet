@@ -28,7 +28,12 @@
  * file, never in a failed hop: the turn happened, and the answer still goes back.
  */
 import { randomUUID } from "node:crypto";
-import { type OfferedFile, savedFileName } from "@openbot/shared/member-file";
+import {
+  type OfferedCheck,
+  type OfferedFile,
+  readOfferedCheck,
+  savedFileName,
+} from "@openbot/shared/member-file";
 import { and, asc, eq } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import type { HandoffWork } from "../agents/handoff-runner";
@@ -59,6 +64,8 @@ export type HandoffFileRow = {
   bytes: number;
   copyPath: string | null;
   copyNote: string | null;
+  /** D420: the server's check of an offered page, as the hop's `offer_file` result carried it. */
+  check?: OfferedCheck;
   createdAt: string;
 };
 
@@ -76,10 +83,12 @@ export function createHandoffFileStore(database: Database) {
       bytes: number;
       copyPath: string | null;
       copyNote: string | null;
+      check?: OfferedCheck | undefined;
     }): Promise<void> {
+      const { check, ...row } = input;
       await database
         .insert(handoffFileOffers)
-        .values({ id: randomUUID(), ...input })
+        .values({ id: randomUUID(), ...row, pageCheck: check ?? null })
         .onConflictDoUpdate({
           target: [
             handoffFileOffers.ownerUserId,
@@ -93,6 +102,7 @@ export function createHandoffFileStore(database: Database) {
             bytes: input.bytes,
             copyPath: input.copyPath,
             copyNote: input.copyNote,
+            pageCheck: input.check ?? null,
           },
         });
     },
@@ -113,6 +123,9 @@ export function createHandoffFileStore(database: Database) {
         .orderBy(asc(handoffFileOffers.createdAt))
         .limit(100);
       return rows.map((row) => ({
+        ...(readOfferedCheck(row.pageCheck)
+          ? { check: readOfferedCheck(row.pageCheck) }
+          : {}),
         id: row.id,
         askerBotId: row.askerBotId,
         memberBotId: row.memberBotId,
@@ -300,6 +313,7 @@ export function handoffFileRecorder(deps: HandoffFileDependencies) {
         bytes,
         copyPath,
         copyNote,
+        check: file.check,
       });
     } catch {
       return skip("the row could not be stored");

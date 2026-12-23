@@ -492,6 +492,36 @@ Element.prototype.checkVisibility = () => false;
   );
 });
 
+describe.skipIf(!asked)("the viewport tag (D419)", () => {
+  test(
+    "a page with no tag for the device's width is reported, one with it is not",
+    async () => {
+      const missing = async (head: string) => {
+        // Not `page()`, which writes a viewport tag of its own.
+        await writeFile(
+          join(workspaceDir, "out/viewport.html"),
+          `<!doctype html><html lang="en"><head><title>t</title>${head}</head><body><h1>Hello</h1></body></html>`,
+        );
+        const result = await renderer().render({ path: "out/viewport.html" });
+        return result.sizes.map((report) => report.missingViewport);
+      };
+      expect(await missing("")).toEqual([true, true]);
+      expect(
+        await missing('<meta name="viewport" content="width=1200">'),
+      ).toEqual([true, true]);
+      expect(
+        await missing(
+          '<meta name="Viewport" content="width=device-width, initial-scale=1">',
+        ),
+      ).toEqual([false, false]);
+      expect(
+        await missing('<meta name="viewport" content="initial-scale=1.0">'),
+      ).toEqual([false, false]);
+    },
+    TEST_MS,
+  );
+});
+
 describe.skipIf(!asked)("a page cannot hold the computer", () => {
   const quick = { sizeMs: 5_000, loadMs: 2_000, totalMs: 12_000 };
 

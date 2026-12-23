@@ -79,6 +79,7 @@ import { daxTools } from "./freeduet/dax-tools";
 import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
+import { pageCheckTools } from "./freeduet/page-check";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
@@ -1695,6 +1696,14 @@ const memberFiles = memberFileTools({
   capabilitiesOf,
 });
 
+// FreeDuet (D419): Ada and Kai check a page they made, as text (freeduet/page-check.ts).
+const pageCheck = pageCheckTools({
+  computerGateway,
+  agentProfileStore,
+  actorFor,
+  capabilitiesOf,
+});
+
 // FreeDuet (D309): Dax's three paper-money tools, offered to Dax only (freeduet/dax-tools.ts). No real order tool exists.
 const daxPaperTools = daxTools({
   database,
@@ -1761,6 +1770,7 @@ const loadToolsForActor =
   async (botId: string) => [
     ...openDuetTools(actorId, botId, initiator),
     ...(await memberFiles({ ownerUserId: actorId, agentId: botId, initiator })),
+    ...(await pageCheck({ ownerUserId: actorId, agentId: botId, initiator })),
     ...(await daxPaperTools({
       ownerUserId: actorId,
       agentId: botId,
