@@ -6913,3 +6913,26 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 **Tests.** `openbot/server/tests/publish-commands.test.ts` (the matcher's table, timing on hostile input, and `decideAction`) and `publish-commands.integration.test.ts` (the real service, store and Full access on Postgres). With `policy.ts` as on `main`, 11 of the gate's first cases fail. For the review's fixes, 55 cases failed with the first version of the matcher and pass now. The whole sharded server suite ran on the first version (11821 pass, 27 skip, 3 fail: the learning tests that need the installs of `agent-bot`, `agent-langgraph` and `agent-mastra`, and pass with them); it was not run again after the review's fixes, which touch the matcher, its tests and documents.
 
 **Not verified.** No member has run it; no real deploy tool was run, and the subcommands come from the brief and from knowledge of the tools, not from reading each tool's current help. No team eval case covers it. The ten translations other than English and Italian have not been checked by a reader of those languages.
+
+## 351. The renderer: one workspace page, checked in a box with no network (D416)
+
+Slice S4 of `docs/design/sites-from-a-sentence.md` (D411), approved by the maintainer on 23 December 2026 with the plan's recommendations.
+
+**D416.** A member's computer can render one workspace `.html` file and report on it. `POST /render` of the computer takes `path`, and optionally `sizes` (`computer` 1280 x 800, `phone` 390 x 844, both by default) and `outline` (a CSS selector). For each size it answers page errors, console errors, the requests the page tried to make, sideways scroll, broken pictures, controls with no name, touch targets under 44 pixels (phone only), where the named element is, and a JPEG picture of the frame. The person reaches it through `POST /api/computers/:botId/files/render`. The shape is in `openbot/shared/page-render.ts`. A failing check blocks nothing (O5), and members get no pictures (O4). The member tool `check_page` (S7) and the check on `offer_file` (S8) are not built.
+
+**Decided as a download.** The pictures show the file. So the server route asks the same person check, the same policy decision (`computer_download_file`, intent `download_file`) and the same approval gate as Download, and writes the same audit row, with `view: "render"` added. A rule that refuses the download refuses the render. A remote session is refused by the list that already covers `/api/computers/*`.
+
+**The box.** The page is made by a model and may be hostile.
+
+- Each size gets a new browser on a new, empty profile folder, removed afterwards. Nothing of the member's browser is in it.
+- The document carries the preview's policy (D244) as a header, plus `sandbox allow-scripts`. It is served to the browser from memory at an address that cannot exist (`https://render.invalid/`), never as a `file:` address.
+- Every routed request is answered in the computer process: that one document, and nothing else.
+- The browser's proxy is a port of the renderer's own that closes every connection. This layer is needed: with it removed and the other two in place, the test's listener still got 12 connections.
+- WebRTC, which passes a proxy over UDP, is stopped twice: the profile preference of the member's browser (`keepWebRtcInsideProxy`) and a script that removes the objects. Either one alone held in the test; with both removed, datagrams left.
+- The checks run in an isolated world, so a page that replaces `querySelector` does not write its own report. Errors and blocked requests are read from the DevTools protocol.
+- The file is refused outside the workspace, through a link that leaves it, or when its real name is not `.html`. It is at most 10 MiB.
+- Bounds: 35 s for a call, 15 s for a size, 8 s to load, 1,000 messages and requests, 20 entries a list, one render at a time with three waiting. At the deadline the browser is closed.
+
+**Limits.** The report is of the page as it loads, not of a state reached by clicks. A page that sends itself to another address while it loads is reported as not checked. The phone frame is a 390 pixel window with touch, like the preview's frame, not a phone: a missing `viewport` tag is not reported, and Safari is not used. Names of controls are read by a short rule, not by the browser's accessibility tree; shadow DOM is not looked into; a broken CSS background picture is not seen. The box is as strong as Chromium in the computer: its own sandbox is off unless `COMPUTER_SANDBOX=on`, as for the member's browser. A page can still use a lot of memory until the deadline. If a team rule asks before a download, the approved render's answer, pictures included, is kept with the approval, as any approved action's answer is.
+
+**Tests.** `openbot/agent-computer/tests/render-page.test.ts` (requests and refused files), `render-page-browser.test.ts` (real Chromium, its own CI step) and `openbot/server/tests/computer-render-route.test.ts`. Not run: an image build, a live installation, the Windows launcher's computer.
