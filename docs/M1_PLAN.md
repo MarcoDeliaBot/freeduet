@@ -6965,7 +6965,7 @@ Slice S3 of the same plan (O7: the message goes to the member that made the file
 
 **The picture** is slice S4's job. `TakePicture` (`app/src/freeduet/preview/fix-message.ts`) is the seam; nothing supplies it yet, and the page says that no picture goes.
 
-**Limits.** Turning point mode on starts the page again, so a state reached by several clicks (a game's third level) cannot be pointed at. With Full access on for the member, its turn is the person's own live turn, as the plan says, and the member reads the element's text as it reads any file. A send that fails keeps the words on the preview page until a reload.
+**Limits.** Turning point mode on starts the page again, so a state reached by several clicks (a game's third level) cannot be pointed at. With Full access on for the member, its turn is the person's own live turn, as the plan says, and the member reads the element's text as it reads any file. A send that fails keeps the words on the preview page until a reload; when the member is still busy after five tries, the conversation says that the message was not sent.
 
 **Tests.** `app/tests/freeduet-preview-page.test.tsx`, `app/tests/page-mark-browser.test.ts` (real Chromium), one case in `channel-history-refresh.test.tsx`, `server/tests/page-mark-gate.integration.test.ts` (the real plugin store, approvals and private-share check on Postgres).
 
