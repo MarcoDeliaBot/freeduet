@@ -162,8 +162,10 @@ const CONTENT = {
   }
   CONTENT.links.items.forEach(function (link) {
     var entry = make("li");
-    var inner = make(link.url ? "a" : "span", link.name);
-    if (link.url) { inner.href = link.url; inner.rel = "noopener noreferrer"; inner.target = "_blank"; }
+    // Only a full web address becomes a link; anything else is shown as plain text.
+    var web = typeof link.url === "string" && /^https?:\/\//i.test(link.url);
+    var inner = make(web ? "a" : "span", link.name);
+    if (web) { inner.href = link.url; inner.rel = "noopener noreferrer"; inner.target = "_blank"; }
     entry.append(inner);
     $("link-list").append(entry);
   });

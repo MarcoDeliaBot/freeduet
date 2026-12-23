@@ -4,7 +4,17 @@
  * it reads the files, it builds nothing. What they do in a browser is in starters-browser.test.ts.
  */
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const openbot = join(import.meta.dir, "..", "..");
@@ -78,4 +88,44 @@ test("the image copies the starters to /opt/starters, checks them and makes them
   expect(readFileSync(join(openbot, ".dockerignore"), "utf8")).not.toMatch(
     /starters|examples|\.html/,
   );
+});
+
+test("the README's copy command makes out/, gives an editable copy and never copies into a copy", () => {
+  const command = readFileSync(join(starters, "README.md"), "utf8")
+    .split("\n")
+    .find((line) => line.startsWith("mkdir -p out && "));
+  expect(command).toBeDefined();
+  const work = mkdtempSync(join(tmpdir(), "starters-copy-"));
+  try {
+    // The originals as the image has them: files 0444, folders 0555.
+    const opt = join(work, "opt");
+    cpSync(starters, opt, { recursive: true });
+    for (const name of NAMES) {
+      chmodSync(join(opt, name, "index.html"), 0o444);
+      chmodSync(join(opt, name, "README.md"), 0o444);
+      chmodSync(join(opt, name), 0o555);
+    }
+    const workspace = join(work, "workspace");
+    mkdirSync(workspace);
+    const run = () =>
+      Bun.spawnSync(
+        ["sh", "-c", String(command).replaceAll("/opt/starters", opt)],
+        { cwd: workspace },
+      );
+    expect(run().exitCode).toBe(0);
+    const copy = join(workspace, "out", "my-page");
+    expect(statSync(join(copy, "index.html")).mode & 0o200).toBe(0o200);
+    expect(statSync(copy).mode & 0o200).toBe(0o200);
+    // A second run stops: the new copy never lands inside the first one.
+    expect(run().exitCode).not.toBe(0);
+    expect(readdirSync(copy).sort()).toEqual(["README.md", "index.html"]);
+  } finally {
+    for (const name of NAMES) chmodSync(join(work, "opt", name), 0o755);
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("the shop window links only a full web address", () => {
+  // A CONTENT link that is not http or https (javascript:, a bare host) is shown as text, never as a link.
+  expect(page("shop-window")).toContain("/^https?:\\/\\//i.test(link.url)");
 });
