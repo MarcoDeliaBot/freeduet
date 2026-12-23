@@ -93,13 +93,13 @@ describe("the check line of a page's card", () => {
   test.each([
     [
       { status: "checked", errors: 0, points: 0 },
-      "Checked at computer and phone width: no errors",
-      "Controllata a larghezza computer e telefono: nessun errore",
+      "Checked at computer and phone width (only loaded, not used): no errors",
+      "Controllata a larghezza computer e telefono (solo aperta, non usata): nessun errore",
     ],
     [
       { status: "checked", errors: 2, points: 1 },
-      "Checked at computer and phone width: 2 errors, 1 point to improve",
-      "Controllata a larghezza computer e telefono: 2 errori, 1 punto da migliorare",
+      "Checked at computer and phone width (only loaded, not used): 2 errors, 1 point to improve",
+      "Controllata a larghezza computer e telefono (solo aperta, non usata): 2 errori, 1 punto da migliorare",
     ],
     [{ status: "not_checked" }, "Not checked", "Non controllata"],
   ] as const)("says %j in the card's language", async (check, en, it) => {

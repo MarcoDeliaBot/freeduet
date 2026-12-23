@@ -18,8 +18,10 @@
  * text a member reads is wrapped as untrusted, and the card gets numbers only.
  */
 import type { OfferedCheck } from "@openbot/shared/member-file";
+import { markLine } from "@openbot/shared/page-mark";
 import type {
   PageRenderResult,
+  RenderSize,
   RenderSizeReport,
 } from "@openbot/shared/page-render";
 import { withoutApprovalContext } from "@openbot/toolkit/continuation";
@@ -48,12 +50,24 @@ const CHECK_PAGE_MEMBERS = new Set(["webdev", "gamedev"]);
 /** The tool's own wait. The computer gives up after 35 s and the server's call after 45 s. */
 const TOOL_TIMEOUT_MS = 45_000;
 
+/** How much later than the transport's own limit the caller gives up by itself. */
+const BACKSTOP_MS = 500;
+
+/*
+ * The renderer bounds its report, but the report comes from the computer: the server bounds what a
+ * member reads again, so a computer that was tampered with cannot fill its context.
+ */
+const LIST_MAX = 20;
+const ITEM_MAX = 300;
+export const REPORT_MAX = 16_000;
+
 /** The files the renderer takes, by name. */
 export const isHtmlPath = (path: string) => /\.html?$/i.test(path);
 
 /**
- * One render, bounded here too: a gateway that does not stop on the signal must not hold the caller.
- * Throws what the gateway throws, or a timeout.
+ * One render, bounded. The limit goes to the transport, which records a computer that did not answer as a
+ * failed action: aborting a signal of our own would be written on the trail as a person pressing Stop. The
+ * timer here is only for a gateway that does not come back. Throws what the gateway throws, or a timeout.
  */
 export async function renderPageNow(
   gateway: Pick<ComputerGateway, "renderPage">,
@@ -62,18 +76,17 @@ export async function renderPageNow(
   path: string,
   timeoutMs: number,
 ): Promise<PageRenderResult> {
-  const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      abort.abort();
-      reject(new ComputerUnavailableError("The check took too long."));
-    }, timeoutMs);
+    timer = setTimeout(
+      () => reject(new ComputerUnavailableError("The check took too long.")),
+      timeoutMs + BACKSTOP_MS,
+    );
   });
   try {
     return await Promise.race([
       withoutApprovalContext(() =>
-        gateway.renderPage(botId, actor, { path }, abort.signal),
+        gateway.renderPage(botId, actor, { path }, undefined, timeoutMs),
       ),
       late,
     ]);
@@ -122,18 +135,27 @@ export function summariseCheck(result: PageRenderResult): OfferedCheck {
 const NOT_COVERED =
   "Not covered: a real phone, Safari or Firefox, anything on a server, and any use of the page: it was only loaded.";
 
-function sizeText(report: RenderSizeReport): string {
-  const head = `[${report.size} ${report.width}x${report.height}]`;
+function sizeText(size: RenderSize, report: RenderSizeReport): string {
+  // The frame's numbers are the server's own: nothing in the heading comes from the computer.
+  const head = `[${size} ${size === "phone" ? "390x844" : "1280x800"}]`;
+  // One line each, with no control, format or other invisible character (`page-mark.ts`).
+  const clean = (value: unknown) => markLine(String(value), ITEM_MAX);
   if (!report.checked) {
-    return `${head} NOT CHECKED: ${report.problem ?? "no reason given"}`;
+    return `${head} NOT CHECKED: ${clean(report.problem ?? "no reason given")}`;
   }
   const lines = [head];
-  const list = (title: string, items: string[]) =>
+  let cut = report.truncated;
+  const list = (title: string, items: string[]) => {
+    if (items.length > LIST_MAX) cut = true;
     lines.push(
       items.length === 0
         ? `${title}: none`
-        : `${title}:\n${items.map((item) => `- ${item.replace(/\s+/g, " ")}`).join("\n")}`,
+        : `${title}:\n${items
+            .slice(0, LIST_MAX)
+            .map((item) => `- ${clean(item)}`)
+            .join("\n")}`,
     );
+  };
   list("page errors", report.pageErrors);
   list("console errors", report.consoleErrors);
   list(
@@ -143,7 +165,7 @@ function sizeText(report: RenderSizeReport): string {
   lines.push(`horizontal scroll: ${report.horizontalScroll ? "YES" : "no"}`);
   list("broken pictures", report.brokenPictures);
   list("controls with no name", report.unlabelledControls);
-  if (report.size === "phone") {
+  if (size === "phone") {
     list(
       "touch targets under 44 pixels",
       report.smallTouchTargets.map(
@@ -151,8 +173,8 @@ function sizeText(report: RenderSizeReport): string {
       ),
     );
   }
-  if (report.truncated) lines.push("Some lists were cut: there may be more.");
-  if (report.problem) lines.push(report.problem);
+  if (cut) lines.push("Some lists were cut: there may be more.");
+  if (report.problem) lines.push(clean(report.problem));
   return lines.join("\n");
 }
 
@@ -166,7 +188,15 @@ export function checkReportText(result: PageRenderResult): string {
   const missing = result.sizes.some((r) => r.checked && r.missingViewport)
     ? '\nNo viewport tag: a real phone shows this page zoomed out. Add <meta name="viewport" content="width=device-width, initial-scale=1">.'
     : "";
-  return `${headline}${missing}\n${markUntrusted(result.sizes.map(sizeText).join("\n\n"), "checked page")}\n${NOT_COVERED}`;
+  let found = (["computer", "phone"] as const)
+    .flatMap((size) => {
+      const report = result.sizes.find((each) => each.size === size);
+      return report ? [sizeText(size, report)] : [];
+    })
+    .join("\n\n");
+  if (found.length > REPORT_MAX)
+    found = `${found.slice(0, REPORT_MAX)}\nThe report was cut here: there is more.`;
+  return `${headline}${missing}\n${markUntrusted(found, "checked page")}\n${NOT_COVERED}`;
 }
 
 function refusalFor(error: unknown): string {

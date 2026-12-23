@@ -39,8 +39,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 Ada and Kai can check a page they made (`check_page`): it is loaded at computer and phone width, with no
 network, and they get the errors as text. When any member hands you an `.html` file, the server runs
-the same check and the file card shows the result, for example "Checked at computer and phone width:
-no errors", or "Not checked". It never holds a file back. "Show pictures" on the card shows the page at
+the same check and the file card shows the result, for example "Checked at computer and phone width
+(only loaded, not used): no errors", or "Not checked". It never holds a file back. "Show pictures" on the card shows the page at
 both widths. The hand-over of a page can take a few seconds longer, at most about 12, and writes a
 second audit row. Migration `0087_handoff_file_page_check` adds one column. A computer built before
 page rendering gives "Not checked"; rebuild or update it.

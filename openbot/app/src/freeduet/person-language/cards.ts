@@ -120,7 +120,8 @@ const EN = {
   "file.couldNot": "Couldn't download the file. Try again.",
   "file.running": "Getting the file ready",
   // The server's check of an offered page (docs/M1_PLAN.md D420).
-  "file.check.done": "Checked at computer and phone width",
+  "file.check.done":
+    "Checked at computer and phone width (only loaded, not used)",
   "file.check.clean": "no errors",
   "file.check.errors": { one: "{count} error", other: "{count} errors" },
   "file.check.points": {
@@ -239,7 +240,8 @@ const IT: SameShape<typeof EN> = {
   "file.started": "Download avviato",
   "file.couldNot": "Non ho potuto scaricare il file. Riprova.",
   "file.running": "Preparo il file",
-  "file.check.done": "Controllata a larghezza computer e telefono",
+  "file.check.done":
+    "Controllata a larghezza computer e telefono (solo aperta, non usata)",
   "file.check.clean": "nessun errore",
   "file.check.errors": { one: "{count} errore", other: "{count} errori" },
   "file.check.points": {

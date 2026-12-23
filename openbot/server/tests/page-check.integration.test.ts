@@ -23,7 +23,7 @@ import { createDatabase } from "../src/db/client";
 import { approvalRequests, handoffFileOffers, users } from "../src/db/schema";
 import { createHandoffFileStore } from "../src/freeduet/handoff-files";
 import { memberFileTools } from "../src/freeduet/member-files";
-import { pageCheckTools } from "../src/freeduet/page-check";
+import { pageCheckTools, REPORT_MAX } from "../src/freeduet/page-check";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 /**
@@ -99,8 +99,17 @@ const fetchImpl = (async (url: string | URL, init?: RequestInit) => {
   const path = new URL(String(url)).pathname;
   asked.push(path);
   if (path === "/render") {
-    init?.signal?.throwIfAborted();
-    return render();
+    const signal = init?.signal;
+    signal?.throwIfAborted();
+    // As a real `fetch`: an aborted signal rejects with its reason, whether or not the computer answers.
+    return Promise.race([
+      render(),
+      new Promise<never>((_, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+      }),
+    ]);
   }
   return new Response("abc", {
     headers: { "content-length": "3", "content-type": "text/plain" },
@@ -270,6 +279,68 @@ describe("check_page (D419)", () => {
     expect(report).toContain("did not finish loading");
   });
 
+  test("no invisible or control character of the page reaches the member", async () => {
+    // Zero width, right-to-left override, a tag character, ESC and the two Unicode line ends.
+    const hidden = String.fromCodePoint(
+      0x200b,
+      0x202e,
+      0xe0041,
+      0x1b,
+      0x2028,
+      0x2029,
+      0x7f,
+    );
+    const dirty = `before${hidden}after`;
+    render = async () =>
+      Response.json({
+        ...clean,
+        sizes: [
+          size("computer", {
+            pageErrors: [dirty],
+            consoleErrors: [dirty],
+            requests: [{ kind: "network", url: dirty }],
+            brokenPictures: [dirty],
+            unlabelledControls: [dirty],
+            problem: dirty,
+          }),
+          size("phone", {
+            smallTouchTargets: [{ element: dirty, width: 1, height: 1 }],
+          }),
+        ],
+      });
+    const report = await checkPage();
+    for (const character of hidden) expect(report).not.toContain(character);
+    expect(report.match(/before after/g)).toHaveLength(7);
+  });
+
+  test("a report far over the renderer's limits is cut by the server", async () => {
+    const many = Array.from(
+      { length: 5_000 },
+      (_, i) => `${i} ${"x".repeat(5_000)}`,
+    );
+    const huge = {
+      pageErrors: many,
+      consoleErrors: many,
+      brokenPictures: many,
+      unlabelledControls: many,
+      problem: "y".repeat(100_000),
+    };
+    render = async () =>
+      Response.json({
+        ...clean,
+        sizes: [
+          size("computer", huge),
+          size("phone", huge),
+          // A size the server does not know is not read.
+          { ...size("phone", huge), size: "z".repeat(100_000) },
+        ],
+      });
+    const report = await checkPage();
+    expect(report.length).toBeLessThan(REPORT_MAX + 2_000);
+    expect(report).toContain("The report was cut here");
+    expect(report).not.toContain("zzzz");
+  });
+
   test("another kind of file is refused before the computer is asked", async () => {
     expect(await checkPage("out/a.txt")).toStartWith("Refused.");
     expect(asked).toEqual([]);
@@ -350,6 +421,11 @@ describe("the server's check of an offered page (D420)", () => {
     expect(file).toMatchObject({ name: "a.html", bytes: 3 });
     expect(file?.check).toEqual({ status: "not_checked" });
     expect(Date.now() - started).toBeLessThan(3_000);
+    // A computer that fails or never answers is a failed action, never a person pressing Stop.
+    expect(rows.at(-1)?.eventType).toBe("computer.action_failed");
+    expect(rows.map((row) => row.eventType)).not.toContain(
+      "computer.action_stopped",
+    );
   });
 
   test("a rule that asks before a download gives no card for the check", async () => {
