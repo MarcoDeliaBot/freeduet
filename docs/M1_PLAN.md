@@ -6906,6 +6906,6 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 
 **A switch is owed.** This is a block FreeDuet made. Under "The person decides" it needs its own setting, off by default, person-only, with a warning and an audit line. Today the only way to lift it is Full access. To be listed with the other switches in `docs/ROADMAP.md`.
 
-**Tests.** `openbot/server/tests/publish-commands.test.ts` (the matcher's table and `decideAction`) and `publish-commands.integration.test.ts` (the real service, store and Full access on Postgres). With `policy.ts` as on `main`, 11 of the gate's cases fail; with the change all pass.
+**Tests.** `openbot/server/tests/publish-commands.test.ts` (the matcher's table and `decideAction`) and `publish-commands.integration.test.ts` (the real service, store and Full access on Postgres). With `policy.ts` as on `main`, 11 of the gate's cases fail; with the change all pass. The whole sharded server suite: 11821 pass, 27 skip, 3 fail; the 3 are the learning tests that need the installs of `agent-bot`, `agent-langgraph` and `agent-mastra`, and pass with them.
 
 **Not verified.** No member has run it; no real deploy tool was run, and the subcommands come from the brief and from knowledge of the tools, not from reading each tool's current help. No team eval case covers it. The ten translations other than English and Italian have not been checked by a reader of those languages.
