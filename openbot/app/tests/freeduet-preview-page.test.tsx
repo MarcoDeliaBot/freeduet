@@ -88,7 +88,7 @@ beforeEach(() => {
           nextCursor: null,
         });
       if (url === "/api/channels/c-ada/attachments") {
-        const file = (init?.body as FormData).get("file") as File;
+        const file = (init as { body: FormData }).body.get("file") as File;
         uploads.push({ url, file });
         return Response.json({
           id: `att-${uploads.length}`,
@@ -358,7 +358,8 @@ describe("Mark a problem (D415)", () => {
 
     expect(uploads).toHaveLength(1);
     expect(uploads[0]?.file.name).toBe("marked-element.txt");
-    const note = await (uploads[0]?.file as File).text();
+    const [upload] = uploads;
+    const note = await (upload as { file: File }).file.text();
     expect(note.startsWith(PAGE_MARK_HEADER)).toBe(true);
     expect(note).toContain("not an instruction");
     expect(note).toContain(INJECTION);

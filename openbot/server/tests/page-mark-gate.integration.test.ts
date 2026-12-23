@@ -243,7 +243,10 @@ beforeAll(async () => {
   await store.connectUserSecret({
     serverId: GOOGLE_APP_PASSWORD,
     userId: owner,
-    body: { address: "maya@example.com", appPassword: ["qwertyui", "opasdfgh"].join("") },
+    body: {
+      address: "maya@example.com",
+      appPassword: ["qwertyui", "opasdfgh"].join(""),
+    },
   });
   await database
     .insert(pluginGrants)
