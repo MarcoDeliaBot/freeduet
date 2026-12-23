@@ -21,11 +21,11 @@ import {
 } from "../../agent-computer/src/workspace";
 import { computerAccessCheck } from "../src/agents/computer-access";
 import { createAgentProfileStore } from "../src/agents/profile-store";
-import { createRequireUser, createRoleRepository } from "../src/auth/guards";
-import type { AuthService } from "../src/auth/guards";
 import { createApprovalService } from "../src/approvals/service";
 import { createApprovalStore } from "../src/approvals/store";
 import type { AuditEventInput, AuditStore } from "../src/audit";
+import type { AuthService } from "../src/auth/guards";
+import { createRequireUser, createRoleRepository } from "../src/auth/guards";
 import { createComputerGateway } from "../src/computer/gateway";
 import type { ActionPolicy } from "../src/computer/policy";
 import type { PolicyStore } from "../src/computer/policy-store";

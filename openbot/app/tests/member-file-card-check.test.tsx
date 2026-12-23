@@ -1,4 +1,11 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   type OfferedCheck,
@@ -109,9 +116,7 @@ describe("the check line of a page's card", () => {
   test("Show pictures asks the render route as the person and draws both", async () => {
     serve();
     const view = card({ status: "checked", errors: 0, points: 0 });
-    fireEvent.click(
-      await view.findByRole("button", { name: "Show pictures" }),
-    );
+    fireEvent.click(await view.findByRole("button", { name: "Show pictures" }));
     const computer = await view.findByRole("img", {
       name: "The page at computer width, as it is now",
     });
@@ -133,9 +138,7 @@ describe("the check line of a page's card", () => {
   test("a refused render says so and draws nothing", async () => {
     serve({ renderFails: true });
     const view = card({ status: "not_checked" });
-    fireEvent.click(
-      await view.findByRole("button", { name: "Show pictures" }),
-    );
+    fireEvent.click(await view.findByRole("button", { name: "Show pictures" }));
     expect((await view.findByRole("alert")).textContent).toContain(
       "Couldn't take the pictures",
     );
@@ -170,9 +173,9 @@ describe("the check line of a page's card", () => {
       readOfferedFile(
         offeredFileResult({ ...file, check: check as OfferedCheck }, "n"),
       )?.check;
-    expect(read({ status: "checked", errors: 1, points: 0, extra: "x" })).toEqual(
-      { status: "checked", errors: 1, points: 0 },
-    );
+    expect(
+      read({ status: "checked", errors: 1, points: 0, extra: "x" }),
+    ).toEqual({ status: "checked", errors: 1, points: 0 });
     expect(read({ status: "checked", errors: "none" })).toBeUndefined();
     expect(read({ status: "checked", errors: -1, points: 0 })).toBeUndefined();
     expect(read("no errors")).toBeUndefined();

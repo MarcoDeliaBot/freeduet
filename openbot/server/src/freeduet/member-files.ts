@@ -135,7 +135,7 @@ export type Dependencies = {
  * tool is not offered.
  */
 export async function personWhoMayUse(
-  deps: Dependencies,
+  deps: Omit<Dependencies, "computerGateway">,
   ownerUserId: string,
   agentId: string,
 ): Promise<AgentActor | null> {
