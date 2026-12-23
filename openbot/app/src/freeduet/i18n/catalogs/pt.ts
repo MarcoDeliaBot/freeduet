@@ -3805,7 +3805,7 @@ export const pt: Catalog<typeof EN> = {
     "Só o começo é mostrado. Baixe o arquivo para ler tudo.",
   "files.previewFrame": "Prévia de {name}",
   "files.previewNote":
-    "Mostrado em uma caixa fechada que não consegue acessar este app nem abrir outro endereço da web. Mesmo assim, uma página pode enviar dados para fora por outros meios: nunca digite uma senha nem dados pessoais em uma prévia.",
+    "Mostrado em uma caixa fechada que não consegue ler este app. Mesmo assim, uma página pode enviar dados para fora: nunca digite uma senha nem dados pessoais em uma prévia.",
   "files.zip": "Baixar tudo (zip)",
   "files.zipping": "Preparando o zip…",
   "files.zipError": "Não foi possível criar o zip.",

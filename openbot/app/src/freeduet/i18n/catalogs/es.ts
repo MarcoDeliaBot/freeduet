@@ -3801,7 +3801,7 @@ export const es: Catalog<typeof EN> = {
     "Solo se muestra el principio. Descarga el archivo para leerlo completo.",
   "files.previewFrame": "Vista previa de {name}",
   "files.previewNote":
-    "Se muestra en una caja cerrada que no puede llegar a esta app ni abrir otra dirección web. Aun así, una página puede enviar datos fuera por otros medios: nunca escribas una contraseña ni datos personales en una vista previa.",
+    "Se muestra en una caja cerrada que no puede leer esta app. Aun así, una página puede enviar datos fuera: nunca escribas una contraseña ni datos personales en una vista previa.",
   "files.zip": "Descargar todo (zip)",
   "files.zipping": "Preparando el zip…",
   "files.zipError": "No se pudo preparar el zip.",

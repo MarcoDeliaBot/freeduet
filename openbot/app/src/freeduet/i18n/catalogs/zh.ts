@@ -3364,7 +3364,7 @@ export const zh: Catalog<typeof EN> = {
   "files.previewTextCut": "只显示开头部分。请下载该文件，以阅读全部内容。",
   "files.previewFrame": "{name} 的预览",
   "files.previewNote":
-    "显示在一个无法访问本应用、也无法打开其他网址的封闭框中。但页面仍可能通过其他方式向外发送数据，因此切勿在预览中输入密码或个人信息。",
+    "显示在一个无法读取本应用的封闭框中。但页面仍可能向外发送数据，因此切勿在预览中输入密码或个人信息。",
   "files.zip": "全部下载（zip）",
   "files.zipping": "正在准备 zip 压缩包…",
   "files.zipError": "无法生成 zip 压缩包。",

@@ -3759,7 +3759,7 @@ export const it: Catalog<typeof EN> = {
     "Si vede solo l'inizio. Scarica il file per leggerlo tutto.",
   "files.previewFrame": "Anteprima di {name}",
   "files.previewNote":
-    "Mostrata in una scatola chiusa che non può raggiungere questa app né aprire un altro indirizzo web. Una pagina può comunque mandare dati fuori in altri modi: non scrivere mai una password o dati personali in un'anteprima.",
+    "Mostrata in una scatola chiusa che non può leggere questa app. Una pagina può comunque mandare dati fuori: non scrivere mai una password o dati personali in un'anteprima.",
   "files.zip": "Scarica tutto (zip)",
   "files.zipping": "Preparo lo zip…",
   "files.zipError": "Non riesco a preparare lo zip.",

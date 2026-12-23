@@ -3873,7 +3873,7 @@ export const pl: Catalog<typeof EN> = {
     "Pokazano tylko początek. Pobierz plik, aby przeczytać całość.",
   "files.previewFrame": "Podgląd: {name}",
   "files.previewNote":
-    "Pokazywane w zamkniętym polu, które nie ma dostępu do tej aplikacji ani nie może otworzyć innego adresu internetowego. Strona nadal może wysłać dane na zewnątrz innymi sposobami, więc nigdy nie wpisuj w podglądzie hasła ani danych osobowych.",
+    "Pokazywane w zamkniętym polu, które nie może odczytać tej aplikacji. Strona nadal może wysłać dane na zewnątrz, więc nigdy nie wpisuj w podglądzie hasła ani danych osobowych.",
   "files.zip": "Pobierz wszystko (zip)",
   "files.zipping": "Przygotowywanie pliku zip…",
   "files.zipError": "Nie udało się przygotować pliku zip.",

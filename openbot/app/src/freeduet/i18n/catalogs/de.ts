@@ -3776,7 +3776,7 @@ export const de: Catalog<typeof EN> = {
     "Es wird nur der Anfang gezeigt. Lade die Datei herunter, um sie ganz zu lesen.",
   "files.previewFrame": "Vorschau von {name}",
   "files.previewNote":
-    "Wird in einem geschlossenen Kasten gezeigt, der diese App nicht erreichen und keine andere Webadresse öffnen kann. Eine Seite kann dennoch auf anderen Wegen Daten nach außen senden. Gib in einer Vorschau nie ein Passwort oder persönliche Daten ein.",
+    "Wird in einem geschlossenen Kasten gezeigt, der diese App nicht lesen kann. Eine Seite kann dennoch Daten nach außen senden. Gib in einer Vorschau nie ein Passwort oder persönliche Daten ein.",
   "files.zip": "Alle herunterladen (ZIP)",
   "files.zipping": "ZIP wird vorbereitet…",
   "files.zipError": "Das ZIP konnte nicht erstellt werden.",

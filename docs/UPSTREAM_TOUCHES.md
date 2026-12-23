@@ -1167,3 +1167,4 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `.github/workflows/ci.yml` | D416: a step of the `computer (real browser)` job that runs `tests/render-page-browser.test.ts` by itself | The renderer's browser tests run in CI | D416 | No |
 | `openbot/app/index.html` | D418: a `<meta>` policy `frame-src 'self' blob:` with its comment, after the charset | A previewed page could send data out by navigating its own frame; only the holding document can refuse that | M1 (D418) | No |
 | `.github/workflows/ci.yml` | `app/tests/preview-frame-csp-browser.test.ts` added to the preview step of the `computer (real browser)` job | A test that needs a real Chromium only runs where it is named | M1 (D418) | No |
+| `openbot/app/src/lib/auth/mutations.ts` | D418: one import, and signing out also removes the words kept from a preview page | They are kept in the tab's session storage and must not stay for the next person | M1 (D418) | No |

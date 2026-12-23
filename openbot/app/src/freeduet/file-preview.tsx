@@ -26,10 +26,11 @@ import { useAppLanguage } from "./i18n/provider";
  *
  * WHERE THE FRAME MAY GO is not this policy's: a document cannot limit its own navigation. The app's
  * own document does (`frame-src 'self' blob:` in `app/index.html`, D418), and the `srcdoc` inherits it,
- * so `location`, a link or a refresh to another web address is refused before anything is sent.
+ * so a request to another web address is not sent: no path, query or form body goes that way.
  *
- * DATA CAN STILL LEAVE by WebRTC, which no policy read by a browser today covers: a page written for
- * it can send what the file holds and what the person types into it. What else this does not stop is
+ * DATA CAN STILL LEAVE, and a page written for it can send what the file holds and what the person
+ * types into it: in a host name (the browser still connects for a refused navigation, and follows a
+ * `preconnect` or `dns-prefetch` hint added by script), and by WebRTC. What else this does not stop is
  * in SECURITY.md: the page can burn CPU, make noise, fill its own box, and try to fool the person (a
  * fake form drawn inside it).
  *
@@ -44,7 +45,7 @@ export const PREVIEW_TEXT_CHARS = 200_000;
 /** Exactly the permission a previewed page gets: scripts, and nothing else. */
 export const PREVIEW_SANDBOX = "allow-scripts";
 
-/** The policy of a previewed page: nothing is loaded from the network. Navigation is the app's policy's (D418). */
+/** The policy of a previewed page: nothing is loaded from the network. A request by navigation is refused by the app's policy (D418). */
 export const PREVIEW_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' blob: data:",
@@ -93,7 +94,7 @@ export function previewTypeOf(
  * the frame instead of moving to the section, and so would a link to another file. This small script
  * takes the click on a relative link: a `#` link moves inside the document, any other relative link
  * leads nowhere. A link the page handles itself (`preventDefault`) is left to the page, and a full web
- * address is left to the app's frame policy, which refuses it. It needs no permission beyond
+ * address is left to the app's frame policy, which refuses the request. It needs no permission beyond
  * `allow-scripts`.
  */
 const LINKS_SCRIPT = `<script>window.addEventListener("click", function (event) {

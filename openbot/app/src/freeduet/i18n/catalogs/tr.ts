@@ -3635,7 +3635,7 @@ export const tr: Catalog<typeof EN> = {
     "Yalnızca başı gösteriliyor. Tamamını okumak için dosyayı indir.",
   "files.previewFrame": "{name} önizlemesi",
   "files.previewNote":
-    "Bu uygulamaya erişemeyen ve başka bir web adresi açamayan kapalı bir kutuda gösterilir. Yine de bir sayfa başka yollarla dışarıya veri gönderebilir; önizlemeye asla parola veya kişisel veri yazma.",
+    "Bu uygulamayı okuyamayan kapalı bir kutuda gösterilir. Yine de bir sayfa dışarıya veri gönderebilir; önizlemeye asla parola veya kişisel veri yazma.",
   "files.zip": "Tümünü indir (zip)",
   "files.zipping": "Zip hazırlanıyor…",
   "files.zipError": "Zip hazırlanamadı.",

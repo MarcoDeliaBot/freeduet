@@ -3608,7 +3608,7 @@ export const EN = {
     "Only the start is shown. Download the file to read all of it.",
   "files.previewFrame": "Preview of {name}",
   "files.previewNote":
-    "Shown in a closed box that cannot reach this app or open another web address. A page can still send data out by other means, so never type a password or personal data into a preview.",
+    "Shown in a closed box that cannot read this app. A page can still send data out, so never type a password or personal data into a preview.",
   "files.zip": "Download all (zip)",
   "files.zipping": "Preparing the zip…",
   "files.zipError": "Couldn't make the zip.",

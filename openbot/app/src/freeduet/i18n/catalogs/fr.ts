@@ -3827,7 +3827,7 @@ export const fr: Catalog<typeof EN> = {
     "Seul le début est affiché. Télécharge le fichier pour tout lire.",
   "files.previewFrame": "Aperçu de {name}",
   "files.previewNote":
-    "Affiché dans une boîte fermée qui ne peut ni atteindre cette app ni ouvrir une autre adresse web. Une page peut tout de même envoyer des données à l'extérieur par d'autres moyens : n'écris jamais de mot de passe ni de données personnelles dans un aperçu.",
+    "Affiché dans une boîte fermée qui ne peut pas lire cette app. Une page peut tout de même envoyer des données à l'extérieur : n'écris jamais de mot de passe ni de données personnelles dans un aperçu.",
   "files.zip": "Tout télécharger (zip)",
   "files.zipping": "Préparation du zip…",
   "files.zipError": "Impossible de créer le zip.",

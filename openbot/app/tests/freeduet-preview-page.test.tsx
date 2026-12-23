@@ -28,9 +28,11 @@ import { toMessageContent } from "@/components/channels/channel-chat";
 import { PREVIEW_CSP, PREVIEW_SANDBOX } from "@/freeduet/file-preview";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import { MemberFileCard } from "@/freeduet/member-file-card";
+import { keepWords, readWords } from "@/freeduet/preview/kept-words";
 import { type Outgoing, takeOutgoing } from "@/freeduet/preview/outgoing";
 import { markerScript } from "@/freeduet/preview/point-mode";
 import { PreviewPage, phoneAddress } from "@/freeduet/preview/preview-page";
+import { signOutMutationOptions } from "@/lib/auth/mutations";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -153,7 +155,7 @@ describe("the preview page (D414)", () => {
     await frameOf(view);
     expect(
       view.getByText(
-        /cannot reach this app or open another web address.*never type a password or personal data into a preview/,
+        /cannot read this app\. A page can still send data out, so never type a password or personal data into a preview/,
       ),
     ).toBeTruthy();
   });
@@ -417,5 +419,16 @@ describe("Mark a problem (D415)", () => {
         "freeduet-preview-words:u|webdev|out/kept.html",
       ),
     ).toBe("Make it bluer");
+  });
+
+  test("signing out forgets the kept words, and nothing else of the tab", async () => {
+    keepWords("u|webdev|out/a.html", "one");
+    window.sessionStorage.setItem("freeduet-preview-words:v|webdev|x", "two");
+    window.sessionStorage.setItem("something-else", "stays");
+    const options = signOutMutationOptions(client());
+    await (options.onSuccess as () => unknown)();
+    expect(readWords("u|webdev|out/a.html")).toBe("");
+    expect(Object.keys(window.sessionStorage)).toEqual(["something-else"]);
+    window.sessionStorage.clear();
   });
 });

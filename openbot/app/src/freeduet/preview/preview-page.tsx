@@ -27,6 +27,7 @@ import {
 } from "../file-preview";
 import { useAppLanguage } from "../i18n/provider";
 import { fixAttachments, type TakePicture } from "./fix-message";
+import { forgetWords, keepWords, readWords } from "./kept-words";
 import { stashOutgoing } from "./outgoing";
 import { acceptFrameMessage, markerScript } from "./point-mode";
 import "../light/tokens.css";
@@ -54,39 +55,6 @@ export const PREVIEW_WIDTHS = {
 type Width = keyof typeof PREVIEW_WIDTHS;
 
 const WORDS_MAX = 4000;
-
-/*
- * What the person wrote and has not yet been sent, so a failed send loses nothing. In the tab's session
- * storage too (D418), because "Open preview" in the chat is a plain link that loads the app again; the
- * key names the signed-in person, so another one in the same tab is not shown it. Storage that is off or
- * full leaves the copy in memory.
- */
-const keptWords = new Map<string, string>();
-const WORDS_STORAGE = "freeduet-preview-words:";
-
-function readWords(key: string): string {
-  const held = keptWords.get(key);
-  if (held !== undefined) return held;
-  try {
-    return window.sessionStorage.getItem(WORDS_STORAGE + key) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function keepWords(key: string, text: string): void {
-  keptWords.set(key, text);
-  try {
-    window.sessionStorage.setItem(WORDS_STORAGE + key, text);
-  } catch {}
-}
-
-function forgetWords(key: string): void {
-  keptWords.delete(key);
-  try {
-    window.sessionStorage.removeItem(WORDS_STORAGE + key);
-  } catch {}
-}
 
 /**
  * The address a phone could open for this preview, or null when there is none: the address the
