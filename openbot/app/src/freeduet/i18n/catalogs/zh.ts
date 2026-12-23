@@ -560,6 +560,7 @@ export const zh: Catalog<typeof EN> = {
     "Sofia 的回复会用在这台电脑上生成的固定声音朗读。请先打开上方的朗读功能来收听。",
   "settings.localVoiceConfirmCheck": "我已阅读许可声明，并确认下载（{size}）。",
   "settings.localVoiceConfirmButton": "确认并下载",
+  "settings.localVoiceCheckFirst": "请先勾选方框：然后按钮才会启用。",
   "settings.localVoiceDownloading": "正在下载声音：{percent}%",
   "settings.localVoicePreparing": "正在准备声音，可能需要一两分钟。",
   "settings.localVoiceReady": "已就绪。Sofia 会用她的本地声音朗读回复。",

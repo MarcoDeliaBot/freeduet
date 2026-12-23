@@ -578,6 +578,8 @@ export const EN = {
   "settings.localVoiceConfirmCheck":
     "I have read the licence notice and I confirm the download ({size}).",
   "settings.localVoiceConfirmButton": "Confirm and download",
+  "settings.localVoiceCheckFirst":
+    "Tick the box first: then the button turns on.",
   "settings.localVoiceDownloading": "Downloading the voice: {percent}%",
   "settings.localVoicePreparing":
     "Preparing the voice. This can take a minute or two.",

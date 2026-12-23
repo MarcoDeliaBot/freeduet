@@ -631,6 +631,8 @@ export const de: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Ich habe den Lizenzhinweis gelesen und bestätige den Download ({size}).",
   "settings.localVoiceConfirmButton": "Bestätigen und herunterladen",
+  "settings.localVoiceCheckFirst":
+    "Setze zuerst den Haken im Kästchen: dann wird der Knopf aktiv.",
   "settings.localVoiceDownloading": "Stimme wird heruntergeladen: {percent} %",
   "settings.localVoicePreparing":
     "Die Stimme wird vorbereitet. Das kann ein bis zwei Minuten dauern.",

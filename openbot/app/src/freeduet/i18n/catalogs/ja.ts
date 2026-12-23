@@ -629,6 +629,8 @@ export const ja: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "ライセンスの通知を読み、ダウンロード（{size}）を確認します。",
   "settings.localVoiceConfirmButton": "確認してダウンロード",
+  "settings.localVoiceCheckFirst":
+    "先にチェックボックスをオンにしてください。そうするとボタンが有効になります。",
   "settings.localVoiceDownloading": "音声をダウンロード中：{percent}%",
   "settings.localVoicePreparing":
     "音声を準備しています。1～2分かかることがあります。",

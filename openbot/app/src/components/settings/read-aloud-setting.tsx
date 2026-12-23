@@ -127,34 +127,45 @@ export function LocalVoiceSetting() {
                 </a>
               </ItemDescription>
             ))}
-            <label className="flex items-start gap-2 type-label">
-              <input
-                checked={checked}
-                onChange={(event) => setChecked(event.target.checked)}
-                type="checkbox"
-              />
-              <span>
-                {t("settings.localVoiceConfirmCheck", { size: tts.sizeLabel })}
-              </span>
-            </label>
+            <div className="mt-3 flex flex-col gap-3 rounded-lg border border-border bg-muted/50 p-4">
+              <label className="flex cursor-pointer items-start gap-3 type-label font-medium">
+                <input
+                  checked={checked}
+                  className="mt-0.5 size-5 shrink-0 cursor-pointer"
+                  onChange={(event) => setChecked(event.target.checked)}
+                  type="checkbox"
+                />
+                <span>
+                  {t("settings.localVoiceConfirmCheck", {
+                    size: tts.sizeLabel,
+                  })}
+                </span>
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  disabled={!checked || sending}
+                  onClick={async () => {
+                    setSending(true);
+                    await confirmTtsLicence(tts.licenceVersion);
+                    setSending(false);
+                  }}
+                  type="button"
+                >
+                  {t("settings.localVoiceConfirmButton")}
+                </Button>
+                {checked ? null : (
+                  <p
+                    className="type-label text-muted-foreground"
+                    data-testid="local-voice-check-first"
+                  >
+                    {t("settings.localVoiceCheckFirst")}
+                  </p>
+                )}
+              </div>
+            </div>
           </>
         ) : null}
       </ItemContent>
-      {tts.state === "licence" ? (
-        <ItemActions>
-          <Button
-            disabled={!checked || sending}
-            onClick={async () => {
-              setSending(true);
-              await confirmTtsLicence(tts.licenceVersion);
-              setSending(false);
-            }}
-            type="button"
-          >
-            {t("settings.localVoiceConfirmButton")}
-          </Button>
-        </ItemActions>
-      ) : null}
     </Item>
   );
 }

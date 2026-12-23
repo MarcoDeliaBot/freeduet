@@ -607,6 +607,8 @@ export const ko: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "라이선스 안내를 읽었고 다운로드({size})를 확인합니다.",
   "settings.localVoiceConfirmButton": "확인하고 다운로드",
+  "settings.localVoiceCheckFirst":
+    "먼저 체크박스를 선택하세요. 그러면 버튼이 켜집니다.",
   "settings.localVoiceDownloading": "음성 다운로드 중: {percent}%",
   "settings.localVoicePreparing":
     "음성을 준비하는 중입니다. 1~2분 걸릴 수 있습니다.",

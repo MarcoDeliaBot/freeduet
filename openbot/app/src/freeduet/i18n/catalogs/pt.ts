@@ -638,6 +638,8 @@ export const pt: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Li o aviso de licença e confirmo o download ({size}).",
   "settings.localVoiceConfirmButton": "Confirmar e baixar",
+  "settings.localVoiceCheckFirst":
+    "Marque primeiro a caixa: depois o botão será ativado.",
   "settings.localVoiceDownloading": "Baixando a voz: {percent}%",
   "settings.localVoicePreparing":
     "Preparando a voz. Pode levar um ou dois minutos.",

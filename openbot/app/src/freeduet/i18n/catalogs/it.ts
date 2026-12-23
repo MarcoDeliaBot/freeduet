@@ -606,6 +606,8 @@ export const it: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Ho letto l'avviso sulla licenza e confermo il download ({size}).",
   "settings.localVoiceConfirmButton": "Conferma e scarica",
+  "settings.localVoiceCheckFirst":
+    "Prima spunta la casella: poi il pulsante si attiva.",
   "settings.localVoiceDownloading": "Download della voce: {percent}%",
   "settings.localVoicePreparing":
     "Preparazione della voce. Può richiedere uno o due minuti.",
