@@ -27,6 +27,7 @@ import {
 } from "../file-preview";
 import { useAppLanguage } from "../i18n/provider";
 import { fixAttachments, type TakePicture } from "./fix-message";
+import { forgetWords, keepWords, readWords } from "./kept-words";
 import { stashOutgoing } from "./outgoing";
 import { acceptFrameMessage, markerScript } from "./point-mode";
 import "../light/tokens.css";
@@ -54,9 +55,6 @@ export const PREVIEW_WIDTHS = {
 type Width = keyof typeof PREVIEW_WIDTHS;
 
 const WORDS_MAX = 4000;
-
-/** What the person wrote and has not yet been sent, so a failed send loses nothing. */
-const keptWords = new Map<string, string>();
 
 /**
  * The address a phone could open for this preview, or null when there is none: the address the
@@ -407,8 +405,9 @@ function FixForm({
   openChat: (channelId: string) => Promise<void> | void;
 }) {
   const { t, number } = useAppLanguage();
-  const key = `${botId}|${path}`;
-  const [text, setText] = useState(() => keptWords.get(key) ?? "");
+  const person = useCurrentUser().data?.id ?? "";
+  const key = `${person}|${botId}|${path}`;
+  const [text, setText] = useState(() => readWords(key));
   const queryClient = useQueryClient();
   const agents = useQuery(agentListQueryOptions());
   const member =
@@ -461,7 +460,7 @@ function FixForm({
         // Exactly what was typed. Nothing of the page is ever added here.
         text: text.trim(),
         attachments,
-        sent: () => keptWords.delete(key),
+        sent: () => forgetWords(key),
       });
       await openChat(channelId);
     },
@@ -516,7 +515,7 @@ function FixForm({
             maxLength={WORDS_MAX}
             onChange={(event) => {
               setText(event.target.value);
-              keptWords.set(key, event.target.value);
+              keepWords(key, event.target.value);
             }}
             value={text}
           />

@@ -3776,7 +3776,7 @@ export const de: Catalog<typeof EN> = {
     "Es wird nur der Anfang gezeigt. Lade die Datei herunter, um sie ganz zu lesen.",
   "files.previewFrame": "Vorschau von {name}",
   "files.previewNote":
-    "Wird in einem geschlossenen Kasten gezeigt, der diese App nicht erreichen kann. Die Seite kann darin aber eine Webadresse öffnen, und was sie enthält oder was du dort eingibst, kann nach außen gelangen. Gib in einer Vorschau nie ein Passwort oder persönliche Daten ein.",
+    "Wird in einem geschlossenen Kasten gezeigt, der diese App nicht lesen kann. Eine Seite kann dennoch Daten nach außen senden. Gib in einer Vorschau nie ein Passwort oder persönliche Daten ein.",
   "files.zip": "Alle herunterladen (ZIP)",
   "files.zipping": "ZIP wird vorbereitet…",
   "files.zipError": "Das ZIP konnte nicht erstellt werden.",
@@ -5072,6 +5072,6 @@ export const de: Catalog<typeof EN> = {
   "preview.sendError":
     "Senden fehlgeschlagen. Dein Text ist noch da: Versuch es noch einmal.",
   "preview.notSent":
-    "Deine Nachricht aus der Vorschau wurde nicht gesendet: Das Mitglied ist noch beschäftigt. Deine Worte bleiben auf der Vorschauseite, bis du die App neu lädst; markiere die Stelle erneut, um sie zu sehen.",
+    "Deine Nachricht aus der Vorschau wurde nicht gesendet: Das Mitglied ist noch beschäftigt. Deine Worte bleiben auf der Vorschauseite; markiere die Stelle erneut, um sie zu sehen.",
   // D414-preview-page-end
 };
