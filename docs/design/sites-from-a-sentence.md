@@ -187,6 +187,7 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 
 - The preview page at `/preview/<member>?path=...`, on the D244 code: computer and phone width, Reload, QR code, the sentences for an unpaired browser and for no phone access, "Open preview" on the file card and in the Files panel.
 - Mark a problem: the script in point mode, the checked message, the words and the element data (an attached file) sent to the member's conversation.
+- A fix to the D244 preview: a `#` link moves inside the page instead of loading the app in the frame. Still not possible in the closed box: form submission (no `submit` event) and storage (`localStorage` throws).
 - A server change this plan did not expect: the automatic reviewer leaves the attached element data out of the person's request.
 
 Differences from section 3.2 and gaps: the member gets no picture yet (S4; the app has the seam). Point mode starts the page again, so a state reached by clicks cannot be pointed at; the alternative is to put the script in every preview, asleep until asked. No starter has `data-part` names yet (S5).

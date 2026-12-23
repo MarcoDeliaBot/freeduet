@@ -6,6 +6,10 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A `#` link in a previewed page no longer loads the app inside the preview (D414).** It moves to the section. Forms still do not submit and storage is still not there in the closed box.
+
 ### Added
 
 - **A preview page with its own address, and "Mark a problem" (D414, D415).** An HTML file a member made opens on a page inside FreeDuet, behind sign-in and pairing, at computer or phone width, with a QR code for a paired phone. In point mode a click selects a part of the page; what you write goes to the member that made the file, with the element's data as an attached file and no picture yet. The preview's closed box is the same as before. Not run live.

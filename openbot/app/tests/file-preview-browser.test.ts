@@ -102,3 +102,62 @@ test("a previewed page has no cookie, no parent DOM, no storage, no navigation, 
   expect(hits).not.toContain("GET /popup");
   await page.close();
 }, 30_000);
+
+const SECTIONS = `<!doctype html><style>section{height:900px}</style>
+<a id="go" href="#two">Two</a> <a id="top" href="#">Top</a> <a id="other" href="other.html">Other</a>
+<section>one</section><section id="two">two</section>
+<script>
+addEventListener("hashchange", () => parent.postMessage({ hash: location.hash, y: scrollY }, "*"));
+</script>`;
+
+test("a # link moves inside the previewed page and never loads the app in the frame", async () => {
+  if (!browser) {
+    console.warn("no Chromium for Playwright: browser check skipped");
+    return;
+  }
+  const asked: string[] = [];
+  const app = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(request) {
+      asked.push(new URL(request.url).pathname);
+      return new Response(
+        `<!doctype html><title>app</title><body><iframe id="f" style="width:400px;height:300px" sandbox="${PREVIEW_SANDBOX}" csp="${PREVIEW_CSP.replaceAll('"', "&quot;")}" srcdoc="${previewDocument(SECTIONS).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"></iframe><script>
+          window.got = []; addEventListener("message", (event) => window.got.push(event.data));
+        </script></body>`,
+        { headers: { "content-type": "text/html" } },
+      );
+    },
+  });
+  const page = await browser.newPage();
+  try {
+    await page.goto(`http://127.0.0.1:${app.port}/some/app/address`);
+    const frame = page.frameLocator("#f");
+    await frame.locator("#go").click();
+    await page.waitForTimeout(400);
+    const got = await page.evaluate(
+      () => (window as unknown as { got: { hash: string; y: number }[] }).got,
+    );
+    expect(page.frames()[1]?.url()).toBe("about:srcdoc#two");
+
+    expect(got.map((message) => message.hash)).toEqual(["#two"]);
+    expect(got[0]?.y ?? 0).toBeGreaterThan(500);
+    // A link to another file has nowhere to go: the frame stays, and the app is not asked.
+    await page.frames()[1]?.evaluate(() => scrollTo(0, 0));
+    await frame.locator("#other").click();
+    await page.waitForTimeout(400);
+    expect(page.frames()[1]?.url()).toBe("about:srcdoc#two");
+
+    await page.frames()[1]?.evaluate(() => scrollTo(0, 900));
+    await frame.locator("body").evaluate(() => {
+      document.getElementById("top")?.click();
+    });
+    expect(await page.frames()[1]?.evaluate(() => scrollY)).toBe(0);
+    expect(asked.filter((path) => path !== "/favicon.ico")).toEqual([
+      "/some/app/address",
+    ]);
+  } finally {
+    await page.close();
+    app.stop(true);
+  }
+}, 30_000);

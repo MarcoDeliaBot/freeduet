@@ -6924,6 +6924,10 @@ Slice S2 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (
 
 **On the page:** computer width (a 1280 x 800 frame) and phone width (390 x 844), scaled down to fit; Reload; a QR code of the same address when a phone can open it (the configured app address, else the one in use, never a localhost one), else a sentence that phone access is not set up, with the guide; for a signed-in browser that is not paired, a sentence, and no file is asked for. The file card and the Files panel get "Open preview" for `.html` and `.htm` files.
 
+**Links inside a previewed page.** A `srcdoc` frame takes the app's address as its base, so in the D244 preview a click on `href="#section"` loaded the app inside the frame (found on 23 December 2026 by a Chromium probe). A small script now in every previewed document (`file-preview.tsx`, both the preview under a card and the new page) moves to the section for a `#` link and ignores any other relative link. A link the page handles itself is left to the page; a full web address behaves as before. A `<base href="about:srcdoc">` was tried first: Chromium blocks that navigation. The sandbox did not change. Tested in Chromium (`file-preview-browser.test.ts`).
+
+**What a previewed page still cannot do**, with the sandbox kept at `allow-scripts`: a form is not submitted and its `submit` event never fires (no `allow-forms`), and `localStorage`, `sessionStorage` and cookies throw or are empty (no `allow-same-origin`). A page that needs them has to handle a button's click itself and keep its data in memory. A link whose own handler calls `stopPropagation` without `preventDefault` still gets the browser's default.
+
 **Limits.** A person who is not signed in is sent to sign in and does not come back to the address by itself. The link holds no secret and nothing expires; to take access away, revoke the pairing. Only one-file pages show whole (D244).
 
 **Not verified.** Not run on a real installation or a real phone; the QR code was not scanned.

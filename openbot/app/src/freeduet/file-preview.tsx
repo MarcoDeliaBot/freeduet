@@ -80,6 +80,29 @@ export function previewTypeOf(
   return TYPES[name.slice(dot + 1).toLowerCase()] ?? null;
 }
 
+/*
+ * A `srcdoc` document takes the APP's address as its base, so `href="#two"` would load the app inside
+ * the frame instead of moving to the section, and so would a link to another file. This small script
+ * takes the click on a relative link: a `#` link moves inside the document, any other relative link
+ * leads nowhere. A link the page handles itself (`preventDefault`) is left to the page, and a full web
+ * address is as before. It needs no permission beyond `allow-scripts`.
+ */
+const LINKS_SCRIPT = `<script>window.addEventListener("click", function (event) {
+var target = event.composedPath()[0];
+var link = target && target.closest ? target.closest("a[href], area[href]") : null;
+if (!link || event.defaultPrevented) return;
+var href = link.getAttribute("href").trim();
+if (/^([a-z][a-z0-9+.-]*:|\\/\\/)/i.test(href)) return;
+event.preventDefault();
+if (href.charAt(0) !== "#") return;
+var name = href.slice(1);
+try { name = decodeURIComponent(name); } catch (error) {}
+location.hash = href.slice(1);
+var section = document.getElementById(name) || document.getElementsByName(name)[0];
+if (section) section.scrollIntoView();
+else if (!name) window.scrollTo(0, 0);
+});</script>`;
+
 /**
  * The page as the frame gets it: a fresh doctype and the policy `<meta>` first, then the page. The
  * page's own doctype is dropped (a second one would only be ignored), so the policy always comes
@@ -97,7 +120,7 @@ export function previewDocument(html: string, appScript?: string): string {
     );
   // The app's own script (point mode, D415) goes after the policy and before anything of the page.
   const first = appScript ? `<script>${appScript}</script>` : "";
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${first}${body}`;
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${LINKS_SCRIPT}${first}${body}`;
 }
 
 /** The bytes of a previewed file, from the download route: one fetch path for every preview. */
