@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- FreeDuet (D418): where a frame of this app may go. A previewed page (and every frame the app makes) cannot take
+         itself to another web address, so it cannot send data out in one. It must stay in the app's own document
+         and first: a frame's `srcdoc` inherits it. A new frame from another origin needs that origin here
+         (docs/M1_PLAN.md, section 353). Tested in app/tests/preview-frame-csp-browser.test.ts. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' blob:" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FreeDuet</title>
     <!-- What scripts/start.sh looks for to tell this app from anything else on the port; the title is the product's name and changes with it. -->
