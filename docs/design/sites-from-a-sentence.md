@@ -71,8 +71,8 @@ Rules for all four:
 ### 2.6 Approvals for publish, deploy, push and DNS
 
 - The prompts say that a deploy, a push, a pull request and a DNS change go through a tool, so that the gate can ask (`agents.yaml:1822-1828`).
-- Since D412 a fixed rule names the known deploy, publish and DNS commands (`server/src/freeduet/publish-commands.ts`): such a command from a member's computer opens a card every time, with the reviewer on or off, in a routine too, and "Always allow" is not offered. Every other command goes the ordinary way: rules, then the automatic reviewer (on by default, [auto-review-default.md](auto-review-default.md)), then allow (`decideAction`, `server/src/approvals/policy.ts`).
-- The rule reads the command's text. It catches the common case and misses others (a package script, an alias, a script file, `ssh`, a raw request to an address not on its list): a floor, never a promise.
+- Since D412 a fixed rule names the known deploy, publish and DNS commands (`server/src/freeduet/publish-commands.ts`): with Full access off, such a command from a member's computer opens a card (or a stricter hand-off), with the reviewer on or off, in a routine too, and "Always allow" is not offered. Every other command goes the ordinary way: rules, then the automatic reviewer (on by default, [auto-review-default.md](auto-review-default.md)), then allow (`decideAction`, `server/src/approvals/policy.ts`).
+- The rule reads the command's text. It catches the common case and misses others (a package script under another name, an alias, a script file, `ssh`, a raw request to an address not on its list): a floor, never a promise.
 - Full access lifts the card for publishing ([FULL_ACCESS.md](../FULL_ACCESS.md)). A routine's write always asks (D35), except a command in the member's own computer, which asks only when D412 or another layer says so (`alwaysAskReason`, `server/src/freeduet/always-ask.ts`).
 - A member's computer holds no publishing account by default. A publication needs a sign-in or a token that the person gives.
 
