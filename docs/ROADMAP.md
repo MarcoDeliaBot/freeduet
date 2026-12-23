@@ -485,6 +485,7 @@ These came up in talks on 22 to 25 November 2026. None is decided; each waits fo
 - The other connectors in the catalogue ([CONNECTORS.md](CONNECTORS.md)) are built one by one, each with the milestone shown there.
 - **Installer on a second Windows PC (25 November 2026), part of row 1.** `install.ps1 -Check` passed there. Two defects were found and fixed the same day (commit c287cb3e): the script named a Windows 11 build (26320) as "Windows 10", and it printed total memory as free memory. The full run waits for the person, who types the sudo password. Status: check passed; both defects fixed (c287cb3e); the full run waits for the person.
 - **Engine order of Ada, Kai and Lumi (note, 25 November 2026).** The three new members (row 121) have no engine order of their own and use the default chain, with the subscription login first. The person sets their order on the Engines page (rows 2 and 8).
+- **`offer_file` under a rule that asks before a download (found 23 December 2026).** The member's `offer_file` is refused and a request waits under Needs input. Allowing it once does not produce the file card: the saved request names `offer_file`, which the approval step cannot run again, so the re-run fails and a new call opens another request. This is older behaviour of `offer_file`, not of the page check (D420). Status: found by a review; not fixed.
 
 ## What we don't adopt
 
