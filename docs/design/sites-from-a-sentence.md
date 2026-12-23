@@ -1,6 +1,6 @@
 # Sites and apps from one sentence: design (D411)
 
-Status: plan only. No product code. Written on 23 December 2026 for Ada (the web developer, `webdev`) and Kai (the game and app developer, `gamedev`). The maintainer decided that this plan comes first. The build follows in slices after he reads it. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 346, "Sites and apps from one sentence: the plan (D411)".
+Status: plan approved on 23 December 2026; S2 and S3 built (section 5). Written on 23 December 2026 for Ada (the web developer, `webdev`) and Kai (the game and app developer, `gamedev`). The maintainer decided that this plan comes first. The build follows in slices after he reads it. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 346, "Sites and apps from one sentence: the plan (D411)".
 
 Read on `origin/main` at `f955b5499`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -183,7 +183,13 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 
 ## 5. Built so far
 
-Nothing. This is the plan.
+**S2 (D414, [M1_PLAN.md](../M1_PLAN.md) section 349) and S3 (D415, section 350):** built and tested, not run on a real installation or phone.
+
+- The preview page at `/preview/<member>?path=...`, on the D244 code: computer and phone width, Reload, QR code, the sentences for an unpaired browser and for no phone access, "Open preview" on the file card and in the Files panel.
+- Mark a problem: the script in point mode, the checked message, the words and the element data (an attached file) sent to the member's conversation.
+- A server change this plan did not expect: the automatic reviewer leaves the attached element data out of the person's request.
+
+Differences from section 3.2 and gaps: the member gets no picture yet (S4; the app has the seam). Point mode starts the page again, so a state reached by clicks cannot be pointed at; the alternative is to put the script in every preview, asleep until asked. No starter has `data-part` names yet (S5).
 
 ## 6. Out of scope
 

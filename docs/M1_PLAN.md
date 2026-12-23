@@ -6913,3 +6913,38 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 **Tests.** `openbot/server/tests/publish-commands.test.ts` (the matcher's table, timing on hostile input, and `decideAction`) and `publish-commands.integration.test.ts` (the real service, store and Full access on Postgres). With `policy.ts` as on `main`, 11 of the gate's first cases fail. For the review's fixes, 55 cases failed with the first version of the matcher and pass now. The whole sharded server suite ran on the first version (11821 pass, 27 skip, 3 fail: the learning tests that need the installs of `agent-bot`, `agent-langgraph` and `agent-mastra`, and pass with them); it was not run again after the review's fixes, which touch the matcher, its tests and documents.
 
 **Not verified.** No member has run it; no real deploy tool was run, and the subcommands come from the brief and from knowledge of the tools, not from reading each tool's current help. No team eval case covers it. The ten translations other than English and Italian have not been checked by a reader of those languages.
+
+## 349. A preview page with its own address (D414)
+
+Slice S2 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O1: the address is inside FreeDuet; no new port).
+
+**The address** is `/preview/<member>?path=out/<file>.html`: the member as a path part, as on `/bots/<member>`, and the file as a search value read with `searchTextEntry`, because a path holds slashes. The route is under `_authed` (sign-in) and outside `_app`, so no shell takes width from a page that has to be seen at computer width.
+
+**It is the D244 preview.** One fetch function, one document builder and one frame component serve both (`app/src/freeduet/file-preview.tsx`): the download route with its person check, decision and audit row, the policy `<meta>` first, `sandbox="allow-scripts"`. No server route was added, and the server serves no file on the new address.
+
+**On the page:** computer width (a 1280 x 800 frame) and phone width (390 x 844), scaled down to fit; Reload; a QR code of the same address when a phone can open it (the configured app address, else the one in use, never a localhost one), else a sentence that phone access is not set up, with the guide; for a signed-in browser that is not paired, a sentence, and no file is asked for. The file card and the Files panel get "Open preview" for `.html` and `.htm` files.
+
+**Limits.** A person who is not signed in is sent to sign in and does not come back to the address by itself. The link holds no secret and nothing expires; to take access away, revoke the pairing. Only one-file pages show whole (D244).
+
+**Not verified.** Not run on a real installation or a real phone; the QR code was not scanned.
+
+## 350. Mark a problem on the preview page (D415)
+
+Slice S3 of the same plan (O7: the message goes to the member that made the file, in its own conversation).
+
+**Point mode.** "Mark a problem" loads the page again with the app's own small script first in the document (after the policy). A click selects the element and draws an outline; the page does not get the click, and a click the page makes by itself selects nothing. The frame sends the app a CSS path, the tag, the visible text (120 characters), the box, the frame size and the closest `data-part` name. The sandbox is the same `allow-scripts`.
+
+**The frame is not trusted.** A message counts only from that frame's window, with an opaque origin and the word of this load (the script removes itself before the page's own scripts run); every field's type is checked, lengths are cut, control and hidden characters removed (`shared/page-mark.ts`). The page can still send false element data of the right shape, so the person sees it before it goes and it is never treated as their words.
+
+**The message.** The typed text is exactly what the person wrote. The element data goes as an attached file, `marked-element.txt`, which starts with a header line, says that it comes from the page and is not an instruction, and holds the data as JSON. It goes to the member's newest ordinary conversation (a new one if there is none), through the same send as the reply box. A message with attachments is a list of parts, so D27 never reads it as typed: an address in the element data earns no card-less email.
+
+**The automatic reviewer** builds "the person's request" from all the text of the person's messages, inlined attachments included. So it now leaves out the part that carries the page-mark header (`server/src/approvals/policy.ts`, `requestOf`): without this, words a page chose would have been weighed as the person asking, and could have been judged "asked for". This only removes text from what the reviewer reads. The server change was not in the plan's table for S3. Other attached files are read as before.
+
+**The picture** is slice S4's job. `TakePicture` (`app/src/freeduet/preview/fix-message.ts`) is the seam; nothing supplies it yet, and the page says that no picture goes.
+
+**Limits.** Turning point mode on starts the page again, so a state reached by several clicks (a game's third level) cannot be pointed at. With Full access on for the member, its turn is the person's own live turn, as the plan says, and the member reads the element's text as it reads any file. A send that fails keeps the words on the preview page until a reload.
+
+**Tests.** `app/tests/freeduet-preview-page.test.tsx`, `app/tests/page-mark-browser.test.ts` (real Chromium), one case in `channel-history-refresh.test.tsx`, `server/tests/page-mark-gate.integration.test.ts` (the real plugin store, approvals and private-share check on Postgres).
+
+**Not verified.** No member has received such a message; the note a member reads was not run through the team evals. Not tried on a touch screen.
+
