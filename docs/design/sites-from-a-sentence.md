@@ -183,7 +183,7 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 
 ## 5. Built so far
 
-Nothing. This is the plan.
+- **S1 (D413, [M1_PLAN.md](../M1_PLAN.md) section 348).** Skill `first-version` for Ada and Kai, the short path in both prompts, eval cases `ada-8` and `kai-10`. Package tests pass; not yet run live. Found while building it, by a run in Chromium with the D244 sandbox and policy: in the preview frame a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. The skill tells the member to scroll by script, to use a button in place of a submit and to use no storage.
 
 ## 6. Out of scope
 
