@@ -109,10 +109,14 @@ export function LocalVoiceSetting() {
     <Item>
       <ItemContent>
         <ItemTitle>{t("settings.localVoiceTitle")}</ItemTitle>
-        <ItemDescription>{line}</ItemDescription>
+        <ItemDescription className="line-clamp-none">{line}</ItemDescription>
         {tts.state === "licence" ? (
           <>
-            <ItemDescription data-testid="local-voice-licence">
+            {/* The whole notice is read before the box is ticked: no two-line clamp here. */}
+            <ItemDescription
+              className="line-clamp-none"
+              data-testid="local-voice-licence"
+            >
               {notice}
             </ItemDescription>
             {(tts.licence?.links ?? []).map((link) => (
