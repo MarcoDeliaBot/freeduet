@@ -307,6 +307,9 @@ const POWERS: [string, string, unknown?][] = [
   ["DELETE", "/api/passwords/p1"],
   ["POST", "/api/sign-in-requests"],
   ["POST", "/api/computers/bot-1/exec"],
+  // D416: the rendered pictures of a file are its contents, refused like its download.
+  ["POST", "/api/computers/bot-1/files/render"],
+  ["GET", "/api/computers/bot-1/files/download"],
   ["GET", "/api/computers/bot-1/screenshot"],
   ["PUT", "/api/computers/policy"],
   ["POST", "/api/host-access/grants"],

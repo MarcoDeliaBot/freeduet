@@ -166,6 +166,12 @@ jobs:
           OPENBOT_COMPUTER_BROWSER: '1'
           OPENBOT_DEMONSTRATION_LIVE: '1'
           COMPUTER_BROWSER_MODE: headless
+      # The renderer (D416) starts a browser for every frame it checks, so it runs by itself and does
+      # not crowd the eight files above.
+      - run: bun test tests/render-page-browser.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
       # Headed is the default for hosted computers, so it is tested as one: the computer starting its
       # own Xvfb, and the signing again with cross-site frames in processes of their own.
       # The app's preview frame in a real browser (D244, D415): the same Chromium, the root's
