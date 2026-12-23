@@ -146,6 +146,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends inkscape \
 COPY examples/freeduet/lumi-inkscape/requirements.txt /opt/lumi-inkscape/
 RUN chmod 0444 /opt/lumi-inkscape/*.txt && chmod 0555 /opt/lumi-inkscape
 
+# D421, D422: the starters (a shop window, a game, a shop, bookings), copied from the one source in the repository
+# (examples/freeduet/starters/) to a fixed read-only path. A member copies one into its workspace and edits the copy;
+# the copy is made with `--no-preserve=mode`, or it is read only too (the starters' README). The build fails if one of
+# the four is missing.
+COPY examples/freeduet/starters /opt/starters
+RUN for s in shop-window game shop bookings; do test -s "/opt/starters/$s/index.html" && test -s "/opt/starters/$s/README.md" || exit 1; done \
+  && find /opt/starters -type f -exec chmod 0444 {} + \
+  && find /opt/starters -type d -exec chmod 0555 {} +
+
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
 # and exits 0, so the file has to be here for the flag to mean anything.
