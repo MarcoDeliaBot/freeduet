@@ -2057,7 +2057,7 @@ describe("Office files: Penny's spreadsheets and Wren's Word documents", () => {
       "python-docx==1.2.0",
       "openpyxl==3.1.5",
       "python-pptx==1.0.2",
-      "pypdf==7.1.0",
+      "pypdf==7.2.0",
       "reportlab==5.1.0",
       "pdfplumber==0.11.10",
       "defusedxml==0.7.1",
