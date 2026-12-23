@@ -23,7 +23,12 @@ import { mkdtemp, open, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type BrowserContext, type CDPSession, chromium } from "playwright";
+import {
+  type BrowserContext,
+  type CDPSession,
+  chromium,
+  type Route,
+} from "playwright";
 import type {
   PageRenderResult,
   RenderedRequest,
@@ -560,7 +565,7 @@ export function createPageRenderer(options: {
       page.on("crash", () => stop(new RenderStopped("The page crashed.")));
 
       let served = false;
-      await context.route("**/*", async (route) => {
+      const answer = async (route: Route) => {
         const request = route.request();
         const address = request.url();
         if (
@@ -588,11 +593,15 @@ export function createPageRenderer(options: {
         }
         asked("network", address);
         await route.abort("blockedbyclient");
-      });
+      };
+      // A handler still running when the browser is closed must not be an unhandled rejection.
+      await context.route("**/*", (route) =>
+        answer(route).catch(() => undefined),
+      );
       // Handled here and never connected on: nothing is dialled.
       await context.routeWebSocket(/.*/, (socket) => {
         asked("network", socket.url());
-        void socket.close();
+        void socket.close().catch(() => undefined);
       });
       // WebRTC and WebTransport are not requests; the profile and the proxy stop them, this removes them too.
       await context.addInitScript(() => {
