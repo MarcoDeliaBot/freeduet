@@ -3,7 +3,10 @@
  * or changes DNS, is held to a card. The matcher first, then the gate's decision (`decideAction`).
  */
 import { describe, expect, test } from "bun:test";
-import { decideAction } from "../src/approvals/policy";
+import {
+  decideAction,
+  TOO_LONG_TO_REVIEW_REASON,
+} from "../src/approvals/policy";
 import type {
   ApprovalCandidate,
   ApprovalRule,
@@ -11,6 +14,7 @@ import type {
 } from "../src/approvals/types";
 import {
   PUBLISH_COMMAND_REASON,
+  publishCommandReason,
   publishesOrChangesDns,
 } from "../src/freeduet/publish-commands";
 
@@ -116,13 +120,76 @@ const PUBLISHES: string[] = [
   "npx -c 'vercel --prod'",
   "vercel \\\n  --prod",
   "cat notes.txt | xargs -I{} vercel alias set {} example.com",
+  // review of PR #988: stdin into a bucket, zone addresses, arithmetic, lost heredoc marks, depth
+  "cat index.html | aws s3 cp - s3://my-site/index.html",
+  "curl -X DELETE https://api.cloudflare.com/client/v4/zones/abc",
+  "curl -X POST https://api.cloudflare.com/client/v4/zones -d '{}'",
+  "curl -X PATCH https://api.cloudflare.com/client/v4/zones/$ZONE",
+  "curl -X DELETE https://api.vercel.com?x=1",
+  "(( x = 1<<3 ))\nvercel --prod",
+  "cat <<NOPE\nvercel --prod",
+  "let y=1<<3\nvercel --prod",
+  "echo $($($($($($($(vercel --prod)))))))",
+  // piped into a shell
+  "echo 'vercel --prod' | sh",
+  "echo vercel --prod | sudo bash -s",
+  "printf 'cd site\\nvercel --prod\\n' | bash",
+  "cat <<EOF | bash\nnetlify deploy\nEOF",
+  'echo "$TOOL wrangler" | sh',
+  "printf '%s --prod' vercel | zsh",
+  "echo 'netlify deploy' | pwsh -Command -",
+  "echo 'vercel --prod' | tee run.sh | sh",
+  // package managers and their scripts
+  "yarn run vercel --prod",
+  "pnpm run wrangler deploy",
+  "bun run wrangler deploy",
+  "npm exec wrangler deploy",
+  "npm exec -- vercel --prod",
+  "npm run deploy",
+  "npm run deploy:prod",
+  "pnpm run deploy-site",
+  "pnpm deploy",
+  "yarn deploy",
+  "bun run deploy",
+  "npm run publish-site",
+  "yarn run publish",
+  "npm --workspace web run deploy",
+  "yarn workspace web deploy",
+  // wrappers
+  "sudo --user deploy vercel --prod",
+  "sudo -Eu deploy vercel --prod",
+  "su -c 'vercel --prod' deploy",
+  "su - deploy -lc 'netlify deploy'",
+  "runuser -u deploy -- wrangler deploy",
+  "busybox sh -c 'vercel --prod'",
+  "find . -name x -exec vercel --prod \\;",
+  "find dist -maxdepth 0 -exec netlify deploy --dir {} +",
+  "env -S 'vercel --prod'",
+  "env --split-string='wrangler deploy'",
+  // backslashes
+  "v\\ercel --prod",
+  "wrangler de\\ploy",
+  // tools
+  "wrangler versions upload",
+  "gsutil -m rsync -r dist gs://my-site",
+  "gsutil cp index.html gs://my-site/",
+  "gcloud storage cp index.html gs://my-site/",
+  "gcloud storage rsync dist gs://my-site --recursive",
+  "cat x | gsutil cp - gs://my-site/x",
+  "az storage blob upload -c '$web' -f index.html",
+  "az storage blob upload-batch -d '$web' -s dist",
+  "netlify api createSiteDeploy --data '{}'",
+  "netlify api createDnsRecord --data '{}'",
+  "heroku builds:create --source-tar app.tgz",
+  "echo vercel --prod |\nsh",
+  "env FOO=1 curl -sS -X DELETE https://api.vercel.com/v9/projects/x",
+  "runuser -u deploy -- curl -c jar -X DELETE https://api.vercel.com/v9/projects/x",
 ];
 
 const QUIET: unknown[] = [
   "ls -la",
   "npm install",
   "npm run build",
-  "npm run deploy",
   "npm publish",
   "git push origin main",
   "git commit -m 'wrangler deploy'",
@@ -173,6 +240,26 @@ const QUIET: unknown[] = [
   "http GET api.netlify.com/api/v1/sites",
   "wget https://api.vercel.com/x",
   "Invoke-RestMethod -Uri https://api.vercel.com/x",
+  "npm run build:prod",
+  "yarn publish",
+  "pnpm publish",
+  "bun publish",
+  "yarn add gh-pages",
+  "echo 'vercel --prod' > notes.txt",
+  "echo hello | sh",
+  "echo 'vercel ls' | sh",
+  "cat deploy.log | grep vercel",
+  "aws s3 cp s3://my-site/a -",
+  "gsutil cp gs://my-site/a.txt .",
+  "gsutil ls gs://my-site",
+  "gcloud storage ls gs://my-site",
+  "az storage blob list -c '$web'",
+  "netlify api listSites",
+  "find . -name 'vercel.json'",
+  "su -c 'ls' deploy",
+  "echo $((1<<3))",
+  "curl https://api.cloudflare.com/client/v4/zones",
+  "curl -X POST https://api.cloudflare.com/client/v4/zones/z/purge_cache -d '{}'",
   "python deploy.py",
   "",
   undefined,
@@ -198,6 +285,40 @@ describe("the matcher", () => {
       "cat <<EOF",
     ])
       expect(typeof publishesOrChangesDns(text)).toBe("boolean");
+  });
+  test("hostile long input is answered fast, and held when it is past the cap", () => {
+    const hostile = [
+      `bash -${"c".repeat(100_000)}! x`,
+      `x${"@".repeat(100_000)}/`,
+      `${"((a) ".repeat(20_000)}`,
+      `aws s3 cp ${"s3 ".repeat(33_000)}`,
+      `${"a=1 ".repeat(25_000)}ls`,
+      `${"<<a ".repeat(25_000)}\n${"x\n".repeat(1000)}`,
+    ];
+    for (const text of hostile) {
+      for (const sized of [text, text.slice(0, 19_990)]) {
+        const start = performance.now();
+        const held = publishesOrChangesDns(sized);
+        expect(performance.now() - start).toBeLessThan(1000);
+        if (sized.length > 20_000) expect(held).toBe(true);
+      }
+    }
+  }, 30_000);
+  test("pipes inside heredocs inside pipes end fast too", () => {
+    let text = "ls";
+    for (let level = 0; level < 6; level++)
+      text = `cat <<E${level} | sh|sh|sh|sh|sh|sh|sh\n${text}\n${"#".repeat(900)}\nE${level}`;
+    const start = performance.now();
+    publishesOrChangesDns(text);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+  test("a command too long to read is held, and the card says it is too long", () => {
+    expect(
+      publishCommandReason({
+        toolRef: "computer_run_command",
+        args: { command: `echo ${"a".repeat(20_001)}` },
+      }),
+    ).toBe(TOO_LONG_TO_REVIEW_REASON);
   });
 });
 
