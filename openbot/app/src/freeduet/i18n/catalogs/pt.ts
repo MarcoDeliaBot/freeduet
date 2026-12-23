@@ -5024,4 +5024,45 @@ export const pt: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Abrir prévia",
+  "preview.back": "Voltar ao chat",
+  "preview.title": "Prévia de {name}",
+  "preview.reload": "Recarregar",
+  "preview.width": "Largura da página",
+  "preview.computer": "Computador",
+  "preview.phone": "Celular (390 px)",
+  "preview.notPage":
+    "Este endereço mostra apenas páginas web (.html). Os outros arquivos são abertos pelo chat.",
+  "preview.notPaired":
+    "Este navegador não está pareado com o computador onde o FreeDuet roda, por isso não pode mostrar esta página. Primeiro faça o pareamento: o guia explica como.",
+  "preview.phoneNotSet":
+    "O acesso pelo celular não está configurado, por isso não há um endereço que um celular possa abrir. O guia explica como configurar.",
+  "preview.phoneScan":
+    "Leia este código com um celular já pareado para abrir esta prévia.",
+  "preview.qrLabel": "Código QR com o endereço desta prévia",
+  "preview.guide": "Ler o guia do celular",
+  "preview.mark": "Marcar um problema",
+  "preview.markStop": "Parar de marcar",
+  "preview.markHelp":
+    "Clique na parte que está errada. Neste modo um clique apenas seleciona, e a página recomeça do início.",
+  "preview.chosen": "O que vai com a sua mensagem",
+  "preview.item.element": "Elemento",
+  "preview.item.part": "Nome na página",
+  "preview.item.text": "Texto",
+  "preview.item.noText": "Sem texto visível",
+  "preview.item.path": "Onde fica",
+  "preview.item.box": "Tamanho e posição",
+  "preview.boxValue":
+    "{width} × {height} em {x}, {y}, em uma janela de {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Esses dados vão como arquivo anexo, marcado como vindo da página e não de você.",
+  "preview.noPicture":
+    "Ainda não vai nenhuma imagem. Você pode anexar a sua própria captura no chat.",
+  "preview.words": "O que está errado?",
+  "preview.send": "Enviar para {name}",
+  "preview.sending": "Enviando…",
+  "preview.sendError":
+    "Não foi possível enviar. O que você escreveu continua aqui: tente de novo.",
+  // D414-preview-page-end
 };

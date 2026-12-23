@@ -1,5 +1,5 @@
 import { offeredFileUrl } from "@openbot/shared/member-file";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { client } from "@/lib/client";
 import { useAppLanguage } from "./i18n/provider";
 
@@ -85,7 +85,7 @@ export function previewTypeOf(
  * page's own doctype is dropped (a second one would only be ignored), so the policy always comes
  * before any of the page's scripts, and the page stays in standards mode.
  */
-export function previewDocument(html: string): string {
+export function previewDocument(html: string, appScript?: string): string {
   const body = html
     .replace(/^\uFEFF?\s*<!doctype[^>]*>/i, "")
     // A refresh and the hints that make the browser look a name up or connect early: the policy does not
@@ -95,7 +95,37 @@ export function previewDocument(html: string): string {
       /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:dns-prefetch|preconnect|prefetch|prerender)\b[^>]*>/gi,
       "",
     );
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${body}`;
+  // The app's own script (point mode, D415) goes after the policy and before anything of the page.
+  const first = appScript ? `<script>${appScript}</script>` : "";
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${first}${body}`;
+}
+
+/** The bytes of a previewed file, from the download route: one fetch path for every preview. */
+export async function fetchPreviewBlob(
+  botId: string,
+  path: string,
+  fallback: string,
+): Promise<Blob> {
+  const response = await client(offeredFileUrl({ botId, path }), { fallback });
+  return response.blob();
+}
+
+/** The closed box: scripts yes, same-origin never. `csp` is the same policy, for browsers that read it. */
+export function PreviewFrame(
+  props: Pick<
+    ComponentProps<"iframe">,
+    "className" | "ref" | "srcDoc" | "style" | "title"
+  >,
+) {
+  return (
+    <iframe
+      {...props}
+      {...{ csp: PREVIEW_CSP }}
+      referrerPolicy="no-referrer"
+      sandbox={PREVIEW_SANDBOX}
+      title={props.title}
+    />
+  );
 }
 
 const SELF_CONTAINED = /^(?:data:|blob:|#|about:|javascript:|mailto:)/i;
@@ -171,10 +201,11 @@ export function FilePreview({
         });
       if (bytes > PREVIEW_MAX_BYTES) return setShown({ state: "tooBig" });
       try {
-        const response = await client(offeredFileUrl({ botId, path }), {
-          fallback: words.current("files.previewError"),
-        });
-        const blob = await response.blob();
+        const blob = await fetchPreviewBlob(
+          botId,
+          path,
+          words.current("files.previewError"),
+        );
         if (cancelled) return;
         // The size said in the list can be old: the bytes that came are the ones that count.
         if (blob.size > PREVIEW_MAX_BYTES) return setShown({ state: "tooBig" });
@@ -256,12 +287,8 @@ export function FilePreview({
               {t("files.previewOtherFiles")}
             </p>
           ) : null}
-          {/* The closed box: scripts yes, same-origin never. `csp` is the same policy, for browsers that read it. */}
-          <iframe
+          <PreviewFrame
             className="h-[min(70vh,640px)] w-full rounded-xl bg-white"
-            {...{ csp: PREVIEW_CSP }}
-            referrerPolicy="no-referrer"
-            sandbox={PREVIEW_SANDBOX}
             srcDoc={shown.srcDoc}
             title={t("files.previewFrame", { name })}
           />
@@ -318,5 +345,30 @@ export function PreviewButton({
     >
       {t("files.preview")}
     </button>
+  );
+}
+
+/** The address of the preview page of one file (D414), inside this app. */
+export function previewPagePath(botId: string, path: string): string {
+  return `/preview/${encodeURIComponent(botId)}?path=${encodeURIComponent(path)}`;
+}
+
+/** "Open preview": the page on its own address, for a `.html` file. A plain link, so it works anywhere. */
+export function OpenPreviewLink({
+  botId,
+  path,
+}: {
+  botId: string;
+  path: string;
+}) {
+  const { t } = useAppLanguage();
+  if (previewTypeOf(path)?.kind !== "page") return null;
+  return (
+    <a
+      className="type-label inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 font-semibold text-duet-ink outline-none shadow-[inset_0_0_0_1px_var(--duet-hair)] transition-colors hover:bg-duet-card focus-visible:ring-3 focus-visible:ring-duet-violet/40"
+      href={previewPagePath(botId, path)}
+    >
+      {t("preview.open")}
+    </a>
   );
 }

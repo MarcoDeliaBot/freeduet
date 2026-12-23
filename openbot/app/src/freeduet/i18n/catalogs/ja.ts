@@ -4944,4 +4944,45 @@ export const ja: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "プレビューを開く",
+  "preview.back": "チャットに戻る",
+  "preview.title": "{name}のプレビュー",
+  "preview.reload": "再読み込み",
+  "preview.width": "ページの幅",
+  "preview.computer": "パソコン",
+  "preview.phone": "スマートフォン（390 px）",
+  "preview.notPage":
+    "このアドレスで表示できるのはウェブページ（.html）だけです。ほかのファイルはチャットから開いてください。",
+  "preview.notPaired":
+    "このブラウザーはFreeDuetが動いているパソコンとペアリングされていないため、このページを表示できません。先にペアリングしてください。方法はガイドにあります。",
+  "preview.phoneNotSet":
+    "スマートフォンからのアクセスが設定されていないため、スマートフォンで開けるアドレスがありません。設定方法はガイドにあります。",
+  "preview.phoneScan":
+    "ペアリング済みのスマートフォンでこのコードを読み取ると、このプレビューが開きます。",
+  "preview.qrLabel": "このプレビューのアドレスのQRコード",
+  "preview.guide": "スマートフォンのガイドを読む",
+  "preview.mark": "問題の場所を指定",
+  "preview.markStop": "指定をやめる",
+  "preview.markHelp":
+    "おかしい箇所をクリックしてください。このモードではクリックは選択だけになり、ページは最初から表示し直されます。",
+  "preview.chosen": "メッセージと一緒に送る内容",
+  "preview.item.element": "要素",
+  "preview.item.part": "ページ上の名前",
+  "preview.item.text": "テキスト",
+  "preview.item.noText": "表示テキストなし",
+  "preview.item.path": "ページ内の場所",
+  "preview.item.box": "大きさと位置",
+  "preview.boxValue":
+    "{frameWidth} × {frameHeight} の画面内、位置 {x}, {y}、大きさ {width} × {height}",
+  "preview.attachedAs":
+    "これらの情報は添付ファイルとして送られ、あなたではなくページからの情報だと明記されます。",
+  "preview.noPicture":
+    "画像はまだ送られません。チャットで自分のスクリーンショットを添付できます。",
+  "preview.words": "どこがおかしいですか？",
+  "preview.send": "{name}に送る",
+  "preview.sending": "送信中…",
+  "preview.sendError":
+    "送信できませんでした。入力した内容は残っています。もう一度お試しください。",
+  // D414-preview-page-end
 };

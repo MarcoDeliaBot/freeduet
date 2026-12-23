@@ -4750,6 +4750,47 @@ export const EN = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Open preview",
+  "preview.back": "Back to the chat",
+  "preview.title": "Preview of {name}",
+  "preview.reload": "Reload",
+  "preview.width": "Page width",
+  "preview.computer": "Computer",
+  "preview.phone": "Phone (390 px)",
+  "preview.notPage":
+    "This address shows web pages only (.html). Open other files from the chat.",
+  "preview.notPaired":
+    "This browser is not paired with the computer FreeDuet runs on, so it cannot show this page. Pair it first: the guide says how.",
+  "preview.phoneNotSet":
+    "Phone access is not set up, so there is no address a phone can open. The guide says how to set it up.",
+  "preview.phoneScan":
+    "On a phone that is already paired, scan this code to open this preview.",
+  "preview.qrLabel": "QR code of this preview's address",
+  "preview.guide": "Read the phone guide",
+  "preview.mark": "Mark a problem",
+  "preview.markStop": "Stop marking",
+  "preview.markHelp":
+    "Click the part that is wrong. In this mode a click only selects, and the page starts again from the beginning.",
+  "preview.chosen": "What goes with your message",
+  "preview.item.element": "Element",
+  "preview.item.part": "Name on the page",
+  "preview.item.text": "Text",
+  "preview.item.noText": "No visible text",
+  "preview.item.path": "Where in the page",
+  "preview.item.box": "Size and position",
+  "preview.boxValue":
+    "{width} × {height} at {x}, {y}, in a window of {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "These details go as an attached file, marked as coming from the page and not from you.",
+  "preview.noPicture":
+    "No picture goes with it yet. You can attach your own screenshot in the chat.",
+  "preview.words": "What is wrong?",
+  "preview.send": "Send to {name}",
+  "preview.sending": "Sending…",
+  "preview.sendError":
+    "Couldn't send it. Your words are still here: try again.",
+  // D414-preview-page-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

@@ -4823,4 +4823,45 @@ export const tr: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Önizlemeyi aç",
+  "preview.back": "Sohbete dön",
+  "preview.title": "Önizleme: {name}",
+  "preview.reload": "Yeniden yükle",
+  "preview.width": "Sayfa genişliği",
+  "preview.computer": "Bilgisayar",
+  "preview.phone": "Telefon (390 px)",
+  "preview.notPage":
+    "Bu adres yalnızca web sayfalarını (.html) gösterir. Diğer dosyaları sohbetten aç.",
+  "preview.notPaired":
+    "Bu tarayıcı, FreeDuet'in çalıştığı bilgisayarla eşleştirilmemiş, bu yüzden bu sayfayı gösteremez. Önce eşleştir: nasıl yapılacağı kılavuzda yazıyor.",
+  "preview.phoneNotSet":
+    "Telefondan erişim ayarlanmamış, bu yüzden telefonun açabileceği bir adres yok. Nasıl ayarlanacağı kılavuzda yazıyor.",
+  "preview.phoneScan":
+    "Bu önizlemeyi açmak için kodu daha önce eşleştirilmiş bir telefonla okut.",
+  "preview.qrLabel": "Bu önizlemenin adresini içeren QR kodu",
+  "preview.guide": "Telefon kılavuzunu oku",
+  "preview.mark": "Sorun işaretle",
+  "preview.markStop": "İşaretlemeyi bitir",
+  "preview.markHelp":
+    "Yanlış olan yere tıkla. Bu modda tıklama yalnızca seçer ve sayfa baştan başlar.",
+  "preview.chosen": "Mesajınla birlikte gidecekler",
+  "preview.item.element": "Öğe",
+  "preview.item.part": "Sayfadaki adı",
+  "preview.item.text": "Metin",
+  "preview.item.noText": "Görünür metin yok",
+  "preview.item.path": "Sayfadaki yeri",
+  "preview.item.box": "Boyut ve konum",
+  "preview.boxValue":
+    "{frameWidth} × {frameHeight} boyutundaki pencerede {x}, {y} noktasında {width} × {height}",
+  "preview.attachedAs":
+    "Bu bilgiler ek dosya olarak gider; senden değil, sayfadan geldiği belirtilir.",
+  "preview.noPicture":
+    "Henüz resim gönderilmiyor. Kendi ekran görüntünü sohbette ekleyebilirsin.",
+  "preview.words": "Yanlış olan ne?",
+  "preview.send": "{name} adlı üyeye gönder",
+  "preview.sending": "Gönderiliyor…",
+  "preview.sendError":
+    "Gönderilemedi. Yazdıkların burada duruyor: tekrar dene.",
+  // D414-preview-page-end
 };

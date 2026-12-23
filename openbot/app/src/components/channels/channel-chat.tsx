@@ -37,6 +37,7 @@ import { HandoffResumeNotice } from "@/components/computer/handoff-resume-notice
 import { Topic } from "@/components/duet/kit";
 import { EarlierMessages } from "./earlier-messages";
 import { englishT, type T, useT } from "@/freeduet/i18n/provider";
+import { takeOutgoing } from "@/freeduet/preview/outgoing";
 import { agentListQueryOptions } from "@/lib/agents/queries";
 import { type ApprovalInboxData, approvalInboxOptions } from "@/lib/approvals";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -1856,6 +1857,30 @@ export function ChannelChat({
     })();
 
     // Keep `seed` in state; transcriptMessages gives it up once the agent holds a user turn.
+  }, [channel.id]);
+
+  /**
+   * A fix message written on a member's preview page (D415), sent once as the person's own turn: the
+   * same `say` as the reply box, with the element data as an attached file.
+   */
+  useEffect(() => {
+    const pending = takeOutgoing(channel.id);
+    if (!pending) return;
+    void (async () => {
+      // A busy thread is waited out, a few times at most: each wait is a whole turn.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await sayRef.current(pending.text, [], pending.attachments);
+          pending.sent();
+          return;
+        } catch (error) {
+          // The preview page keeps the words, and the transcript says what went wrong.
+          if (!isThreadBusyError(error)) return;
+          await Promise.all([followDone.current, afterMs(FOLLOW_RETRY_MS)]);
+          if (!alive.current) return;
+        }
+      }
+    })();
   }, [channel.id]);
 
   const presenceInbox = useQuery({

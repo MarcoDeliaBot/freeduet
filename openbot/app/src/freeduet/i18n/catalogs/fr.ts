@@ -5055,4 +5055,45 @@ export const fr: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Ouvrir l'aperçu",
+  "preview.back": "Retour au chat",
+  "preview.title": "Aperçu de {name}",
+  "preview.reload": "Recharger",
+  "preview.width": "Largeur de la page",
+  "preview.computer": "Ordinateur",
+  "preview.phone": "Téléphone (390 px)",
+  "preview.notPage":
+    "Cette adresse n'affiche que des pages web (.html). Les autres fichiers s'ouvrent depuis le chat.",
+  "preview.notPaired":
+    "Ce navigateur n'est pas associé à l'ordinateur sur lequel tourne FreeDuet, il ne peut donc pas afficher cette page. Associe-le d'abord : le guide explique comment.",
+  "preview.phoneNotSet":
+    "L'accès depuis le téléphone n'est pas configuré, il n'y a donc aucune adresse qu'un téléphone puisse ouvrir. Le guide explique comment le configurer.",
+  "preview.phoneScan":
+    "Scanne ce code avec un téléphone déjà associé pour ouvrir cet aperçu.",
+  "preview.qrLabel": "Code QR avec l'adresse de cet aperçu",
+  "preview.guide": "Lire le guide pour le téléphone",
+  "preview.mark": "Signaler un problème",
+  "preview.markStop": "Arrêter de signaler",
+  "preview.markHelp":
+    "Clique sur ce qui ne va pas. Dans ce mode, un clic sert seulement à sélectionner, et la page repart du début.",
+  "preview.chosen": "Ce qui part avec ton message",
+  "preview.item.element": "Élément",
+  "preview.item.part": "Nom dans la page",
+  "preview.item.text": "Texte",
+  "preview.item.noText": "Aucun texte visible",
+  "preview.item.path": "Emplacement",
+  "preview.item.box": "Taille et position",
+  "preview.boxValue":
+    "{width} × {height} à {x}, {y}, dans une fenêtre de {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Ces informations partent en pièce jointe, marquée comme venant de la page et non de toi.",
+  "preview.noPicture":
+    "Aucune image ne part pour l'instant. Tu peux joindre ta propre capture dans le chat.",
+  "preview.words": "Qu'est-ce qui ne va pas ?",
+  "preview.send": "Envoyer à {name}",
+  "preview.sending": "Envoi…",
+  "preview.sendError":
+    "L'envoi n'a pas abouti. Ton texte est toujours là : réessaie.",
+  // D414-preview-page-end
 };

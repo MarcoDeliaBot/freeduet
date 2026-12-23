@@ -47,6 +47,7 @@ import { Route as AuthedAdminLearningRouteImport } from './routes/_authed/admin/
 import { Route as AuthedAdminPeopleRouteImport } from './routes/_authed/admin/people'
 import { Route as AuthedAdminPlaygroundRouteImport } from './routes/_authed/admin/playground'
 import { Route as AuthedAdminSkillsRouteImport } from './routes/_authed/admin/skills'
+import { Route as AuthedPreviewBotIdRouteImport } from './routes/_authed/preview.$botId'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
 import { Route as AuthedSettingsApprovalsRouteImport } from './routes/_authed/settings/approvals'
 import { Route as AuthedSettingsConnectRouteImport } from './routes/_authed/settings/connect'
@@ -284,6 +285,11 @@ const AuthedAdminSkillsRoute = AuthedAdminSkillsRouteImport.update({
   id: '/skills',
   path: '/skills',
   getParentRoute: () => AuthedAdminRouteRoute,
+} as any)
+const AuthedPreviewBotIdRoute = AuthedPreviewBotIdRouteImport.update({
+  id: '/preview/$botId',
+  path: '/preview/$botId',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
   id: '/',
@@ -585,6 +591,7 @@ export interface FileRoutesByFullPath {
   '/admin/people': typeof AuthedAdminPeopleRoute
   '/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/admin/skills': typeof AuthedAdminSkillsRoute
+  '/preview/$botId': typeof AuthedPreviewBotIdRoute
   '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/connect': typeof AuthedSettingsConnectRoute
   '/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -667,6 +674,7 @@ export interface FileRoutesByTo {
   '/admin/people': typeof AuthedAdminPeopleRoute
   '/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/admin/skills': typeof AuthedAdminSkillsRoute
+  '/preview/$botId': typeof AuthedPreviewBotIdRoute
   '/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/settings/connect': typeof AuthedSettingsConnectRoute
   '/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -754,6 +762,7 @@ export interface FileRoutesById {
   '/_authed/admin/people': typeof AuthedAdminPeopleRoute
   '/_authed/admin/playground': typeof AuthedAdminPlaygroundRoute
   '/_authed/admin/skills': typeof AuthedAdminSkillsRoute
+  '/_authed/preview/$botId': typeof AuthedPreviewBotIdRoute
   '/_authed/settings/approvals': typeof AuthedSettingsApprovalsRoute
   '/_authed/settings/connect': typeof AuthedSettingsConnectRoute
   '/_authed/settings/memory': typeof AuthedSettingsMemoryRoute
@@ -842,6 +851,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/playground'
     | '/admin/skills'
+    | '/preview/$botId'
     | '/settings/approvals'
     | '/settings/connect'
     | '/settings/memory'
@@ -924,6 +934,7 @@ export interface FileRouteTypes {
     | '/admin/people'
     | '/admin/playground'
     | '/admin/skills'
+    | '/preview/$botId'
     | '/settings/approvals'
     | '/settings/connect'
     | '/settings/memory'
@@ -1010,6 +1021,7 @@ export interface FileRouteTypes {
     | '/_authed/admin/people'
     | '/_authed/admin/playground'
     | '/_authed/admin/skills'
+    | '/_authed/preview/$botId'
     | '/_authed/settings/approvals'
     | '/_authed/settings/connect'
     | '/_authed/settings/memory'
@@ -1333,6 +1345,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/skills'
       preLoaderRoute: typeof AuthedAdminSkillsRouteImport
       parentRoute: typeof AuthedAdminRouteRoute
+    }
+    '/_authed/preview/$botId': {
+      id: '/_authed/preview/$botId'
+      path: '/preview/$botId'
+      fullPath: '/preview/$botId'
+      preLoaderRoute: typeof AuthedPreviewBotIdRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/settings/': {
       id: '/_authed/settings/'
@@ -1892,6 +1911,7 @@ interface AuthedRouteChildren {
   AuthedSettingsRouteRoute: typeof AuthedSettingsRouteRouteWithChildren
   AuthedAppRoute: typeof AuthedAppRouteWithChildren
   AuthedOnboardingRoute: typeof AuthedOnboardingRoute
+  AuthedPreviewBotIdRoute: typeof AuthedPreviewBotIdRoute
   AuthedSignInRequestIdRoute: typeof AuthedSignInRequestIdRoute
 }
 
@@ -1900,6 +1920,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsRouteRoute: AuthedSettingsRouteRouteWithChildren,
   AuthedAppRoute: AuthedAppRouteWithChildren,
   AuthedOnboardingRoute: AuthedOnboardingRoute,
+  AuthedPreviewBotIdRoute: AuthedPreviewBotIdRoute,
   AuthedSignInRequestIdRoute: AuthedSignInRequestIdRoute,
 }
 
