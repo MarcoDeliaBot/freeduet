@@ -4978,7 +4978,6 @@ export const it: Catalog<typeof EN> = {
   "preview.title": "Anteprima di {name}",
   "preview.reload": "Ricarica",
   "preview.width": "Larghezza della pagina",
-  "preview.computer": "Computer",
   "preview.phone": "Telefono (390 px)",
   "preview.notPage":
     "Questo indirizzo mostra solo pagine web (.html). Gli altri file si aprono dalla chat.",

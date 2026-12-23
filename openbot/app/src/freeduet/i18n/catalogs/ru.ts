@@ -5082,7 +5082,6 @@ export const ru: Catalog<typeof EN> = {
   "preview.title": "Предпросмотр: {name}",
   "preview.reload": "Обновить",
   "preview.width": "Ширина страницы",
-  "preview.computer": "Компьютер",
   "preview.phone": "Телефон (390 px)",
   "preview.notPage":
     "По этому адресу открываются только веб-страницы (.html). Другие файлы открывай из чата.",

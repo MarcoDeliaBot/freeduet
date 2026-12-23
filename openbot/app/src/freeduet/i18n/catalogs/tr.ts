@@ -4829,7 +4829,6 @@ export const tr: Catalog<typeof EN> = {
   "preview.title": "Önizleme: {name}",
   "preview.reload": "Yeniden yükle",
   "preview.width": "Sayfa genişliği",
-  "preview.computer": "Bilgisayar",
   "preview.phone": "Telefon (390 px)",
   "preview.notPage":
     "Bu adres yalnızca web sayfalarını (.html) gösterir. Diğer dosyaları sohbetten aç.",

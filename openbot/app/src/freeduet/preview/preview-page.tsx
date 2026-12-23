@@ -287,7 +287,7 @@ function Preview({
               }}
               type="button"
             >
-              {t(choice === "computer" ? "preview.computer" : "preview.phone")}
+              {t(choice === "computer" ? "settings.computer" : "preview.phone")}
             </button>
           ))}
         </fieldset>

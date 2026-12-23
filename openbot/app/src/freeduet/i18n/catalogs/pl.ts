@@ -5108,7 +5108,6 @@ export const pl: Catalog<typeof EN> = {
   "preview.title": "Podgląd: {name}",
   "preview.reload": "Wczytaj ponownie",
   "preview.width": "Szerokość strony",
-  "preview.computer": "Komputer",
   "preview.phone": "Telefon (390 px)",
   "preview.notPage":
     "Ten adres pokazuje tylko strony internetowe (.html). Inne pliki otworzysz z czatu.",

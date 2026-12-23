@@ -4483,7 +4483,6 @@ export const zh: Catalog<typeof EN> = {
   "preview.title": "{name} 的预览",
   "preview.reload": "重新加载",
   "preview.width": "页面宽度",
-  "preview.computer": "电脑",
   "preview.phone": "手机（390 px）",
   "preview.notPage": "此地址只显示网页（.html）。其他文件请从聊天中打开。",
   "preview.notPaired":

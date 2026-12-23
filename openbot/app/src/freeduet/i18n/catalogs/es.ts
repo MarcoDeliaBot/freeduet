@@ -5025,7 +5025,6 @@ export const es: Catalog<typeof EN> = {
   "preview.title": "Vista previa de {name}",
   "preview.reload": "Recargar",
   "preview.width": "Ancho de la página",
-  "preview.computer": "Computadora",
   "preview.phone": "Móvil (390 px)",
   "preview.notPage":
     "Esta dirección solo muestra páginas web (.html). Los demás archivos se abren desde el chat.",

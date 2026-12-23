@@ -4950,7 +4950,6 @@ export const ja: Catalog<typeof EN> = {
   "preview.title": "{name}のプレビュー",
   "preview.reload": "再読み込み",
   "preview.width": "ページの幅",
-  "preview.computer": "パソコン",
   "preview.phone": "スマートフォン（390 px）",
   "preview.notPage":
     "このアドレスで表示できるのはウェブページ（.html）だけです。ほかのファイルはチャットから開いてください。",

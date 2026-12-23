@@ -4820,7 +4820,6 @@ export const ko: Catalog<typeof EN> = {
   "preview.title": "{name} 미리보기",
   "preview.reload": "새로고침",
   "preview.width": "페이지 너비",
-  "preview.computer": "컴퓨터",
   "preview.phone": "휴대폰 (390 px)",
   "preview.notPage":
     "이 주소에서는 웹 페이지(.html)만 볼 수 있습니다. 다른 파일은 채팅에서 여세요.",

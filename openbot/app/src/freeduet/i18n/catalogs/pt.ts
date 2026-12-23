@@ -5030,7 +5030,6 @@ export const pt: Catalog<typeof EN> = {
   "preview.title": "Prévia de {name}",
   "preview.reload": "Recarregar",
   "preview.width": "Largura da página",
-  "preview.computer": "Computador",
   "preview.phone": "Celular (390 px)",
   "preview.notPage":
     "Este endereço mostra apenas páginas web (.html). Os outros arquivos são abertos pelo chat.",

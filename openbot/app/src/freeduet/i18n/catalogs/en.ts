@@ -4756,7 +4756,6 @@ export const EN = {
   "preview.title": "Preview of {name}",
   "preview.reload": "Reload",
   "preview.width": "Page width",
-  "preview.computer": "Computer",
   "preview.phone": "Phone (390 px)",
   "preview.notPage":
     "This address shows web pages only (.html). Open other files from the chat.",
