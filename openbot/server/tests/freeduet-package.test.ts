@@ -2850,7 +2850,7 @@ describe("D161: Jules, Cam and Kai say what their cases expect", () => {
 describe("D352: Kai delivers a small game in one turn", () => {
   const sentences = [
     "A small game is one screen of a classic kind (Pong, a brick-breaker, falling blocks, a maze chase, snake, a one-screen shooter) that the person asks to play or to export, without asking for a library, what they get or how soon.",
-    "For it, in the same turn and without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, in parts if it is long; open it once in Playwright and check that it loads with no console error; offer it with offer_file; and list the controls.",
+    "For it, in the same turn and without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, in parts if it is long; check it with check_page (computer and phone width; it only loads the page), fix what it finds and check again; offer it with offer_file; and list the controls.",
     "The router, Vite, TypeScript and start_task are for a bigger game or when the person asks for them.",
     "The first reply below is for the library route only; on the small path the first line names the game and says that the file comes in this reply.",
     'Never end a turn with what you are about to do ("Now I open..."): do it in this turn, or end with the report, saying what is left and why.',
@@ -3719,6 +3719,31 @@ describe("D413: a first version from one sentence", () => {
       "Preview on the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account; a preview address on a host is a deploy.",
       "end with one short list of questions, before your report.",
       "For bigger work, or when the person asks for a branch, a pull request or React, start from the basics:",
+    ]);
+  });
+
+  test("D419: Ada and Kai check with check_page, fix, check again, and say what it does not cover", async () => {
+    said(await flatPrompt("webdev"), [
+      "check it with check_page (computer and phone width), fix what it finds and check again, then offer it with offer_file.",
+      "no real phone, no Safari, nothing on a server, and the page was only loaded, not used.",
+    ]);
+    said(await flatPrompt("gamedev"), [
+      "checked with check_page, fixed, checked again, then offered with offer_file",
+      "no real phone, no Safari, nothing on a server, and no use of the page beyond loading it.",
+    ]);
+    const tenantPackage = await loadWith(MODES.remote);
+    const text = (slug: string) =>
+      String(
+        tenantPackage.skills.find((s) => s.slug === slug)?.instructions ?? "",
+      ).replace(/\s+/g, " ");
+    said(text("first-version"), [
+      "Fix them and run check_page again until no error is left, then offer the file with offer_file.",
+      "no real phone, no Safari, nothing on a server, and check_page only loads the page and does not use it.",
+    ]);
+    // A member does not see its computer's pictures (D416, O4).
+    expect(text("web-game-playtest")).not.toContain("Read the screenshots");
+    said(text("web-game-playtest"), [
+      "never say that you looked at a screenshot",
     ]);
   });
 
