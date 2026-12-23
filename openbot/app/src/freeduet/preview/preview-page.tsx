@@ -1,5 +1,10 @@
 import type { PageMark } from "@openbot/shared/page-mark";
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QrCode } from "@/components/settings/pair-devices";
 import { DuetCard } from "@/components/duet/kit";
@@ -11,7 +16,6 @@ import { channelKeys, channelListQueryOptions } from "@/lib/channels/queries";
 import { newId } from "@/lib/new-id";
 import { isLocalAddress, pairingsQueryOptions } from "@/lib/pairings";
 import { qrFits } from "@/lib/qr";
-import { queryClient } from "@/query-client";
 import {
   fetchPreviewBlob,
   PREVIEW_MAX_BYTES,
@@ -110,7 +114,8 @@ export function PreviewPage({
 }) {
   const { t } = useAppLanguage();
   // A signed-in browser that is not paired is refused every computer route (remote-limits.ts).
-  const remote = useCurrentUser().data?.remote === true;
+  const user = useCurrentUser();
+  const remote = user.data?.remote === true;
   const name = path.split("/").pop() ?? path;
   const isPage = previewTypeOf(name)?.kind === "page";
 
@@ -125,7 +130,7 @@ export function PreviewPage({
             {t("preview.title", { name })}
           </h1>
         </header>
-        {remote ? (
+        {user.isPending ? null : remote ? (
           <DuetCard className="px-4 py-4">
             <p className="type-sub" role="alert">
               {t("preview.notPaired")}
@@ -404,6 +409,7 @@ function FixForm({
   const { t, number } = useAppLanguage();
   const key = `${botId}|${path}`;
   const [text, setText] = useState(() => keptWords.get(key) ?? "");
+  const queryClient = useQueryClient();
   const agents = useQuery(agentListQueryOptions());
   const member =
     agents.data?.find((agent) => agent.id === botId)?.name ?? botId;
