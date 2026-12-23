@@ -3635,7 +3635,7 @@ export const tr: Catalog<typeof EN> = {
     "Yalnızca başı gösteriliyor. Tamamını okumak için dosyayı indir.",
   "files.previewFrame": "{name} önizlemesi",
   "files.previewNote":
-    "Bu uygulamaya erişemeyen kapalı bir kutuda gösterilir. Yine de sayfa kutunun içinde bir web adresi açabilir; içindekiler veya oraya yazdıkların dışarı çıkabilir. Önizlemeye asla parola veya kişisel veri yazma.",
+    "Bu uygulamaya erişemeyen ve başka bir web adresi açamayan kapalı bir kutuda gösterilir. Yine de bir sayfa başka yollarla dışarıya veri gönderebilir; önizlemeye asla parola veya kişisel veri yazma.",
   "files.zip": "Tümünü indir (zip)",
   "files.zipping": "Zip hazırlanıyor…",
   "files.zipError": "Zip hazırlanamadı.",
@@ -4863,6 +4863,6 @@ export const tr: Catalog<typeof EN> = {
   "preview.sendError":
     "Gönderilemedi. Yazdıkların burada duruyor: tekrar dene.",
   "preview.notSent":
-    "Önizlemeden gönderdiğin mesaj iletilmedi: üye hâlâ meşgul. Yazdıkların, uygulamayı yeniden yükleyene kadar önizleme sayfasında kalır; görmek için bölümü yeniden işaretle.",
+    "Önizlemeden gönderdiğin mesaj iletilmedi: üye hâlâ meşgul. Yazdıkların, önizleme sayfasında kalır; görmek için bölümü yeniden işaretle.",
   // D414-preview-page-end
 };

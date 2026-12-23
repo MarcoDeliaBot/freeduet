@@ -3608,7 +3608,7 @@ export const EN = {
     "Only the start is shown. Download the file to read all of it.",
   "files.previewFrame": "Preview of {name}",
   "files.previewNote":
-    "Shown in a closed box that cannot reach this app. The page can still open a web address inside the box, and what it holds or what you type there can leave. Never type a password or personal data into a preview.",
+    "Shown in a closed box that cannot reach this app or open another web address. A page can still send data out by other means, so never type a password or personal data into a preview.",
   "files.zip": "Download all (zip)",
   "files.zipping": "Preparing the zip…",
   "files.zipError": "Couldn't make the zip.",
@@ -4790,7 +4790,7 @@ export const EN = {
   "preview.sendError":
     "Couldn't send it. Your words are still here: try again.",
   "preview.notSent":
-    "Your message from the preview was not sent: the member is still busy. Your words are kept on the preview page until you reload the app; mark the part again to see them.",
+    "Your message from the preview was not sent: the member is still busy. Your words are kept on the preview page; mark the part again to see them.",
   // D414-preview-page-end
 } satisfies Entries;
 

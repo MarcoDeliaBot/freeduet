@@ -19882,7 +19882,8 @@ skills:
       1. Shape. Take the simplest one that does what the sentence says: one self-contained HTML file with its
       styles, scripts and small pictures inside (inline SVG or data: pictures that you drew yourself). No npm,
       no build step, no second file, and no web font, map, analytics or other address outside the file: the
-      preview blocks the network. Under 10 MB. Light theme unless the person asks for dark. Texts in the
+      preview loads nothing from the network and opens no other web address. Under 10 MB. Light theme unless
+      the person asks for dark. Texts in the
       person's language. It works at 390 pixels wide and on a computer, with nothing that scrolls sideways.
       A page with several sections stays one file with # links, and each section carries data-part="<name>",
       with a short name such as hero, prices or contacts, so that a later fix can name the place.

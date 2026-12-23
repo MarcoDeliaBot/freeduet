@@ -8,8 +8,9 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **A previewed page can no longer send data out by opening a web address (D418).** The app's page now says where a frame may go, so a link, `location.href` or a refresh in a preview is refused; a link to a web page inside a preview, or an outside page framed by a generated interface, no longer loads. A page written for it can still send data with WebRTC, so the warning about passwords stays. Words written on the preview page now survive a reload of the tab. Tested in Chromium only; not run live.
 - **A `#` link in a previewed page no longer loads the app inside the preview (D414).** It moves to the section. Forms still do not submit and storage is still not there in the closed box.
-- **What a preview does not stop is now said correctly (D414).** A previewed page can open a web address inside its own box, so what it holds or what you type there can leave. The preview says so: never type a password or personal data into it.
+- **What a preview does not stop is now said correctly (D414).** A previewed page could open a web address inside its own box, so what it held or what you typed there could leave (closed by D418, above). The preview says never to type a password or personal data into it.
 
 ### Added
 

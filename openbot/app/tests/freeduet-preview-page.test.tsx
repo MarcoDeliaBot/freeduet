@@ -148,11 +148,13 @@ describe("the preview page (D414)", () => {
     ]);
   });
 
-  test("says that what is typed into a preview can leave", async () => {
+  test("says what the closed box stops, and still warns about passwords", async () => {
     const view = page();
     await frameOf(view);
     expect(
-      view.getByText(/Never type a password or personal data into a preview/),
+      view.getByText(
+        /cannot reach this app or open another web address.*never type a password or personal data into a preview/,
+      ),
     ).toBeTruthy();
   });
 
@@ -383,5 +385,37 @@ describe("Mark a problem (D415)", () => {
     expect(note).toContain(INJECTION);
     expect(note).toContain('"part": "title"');
     expect(note).toContain('"file": "out/shop.html"');
+  });
+
+  // D418: "Open preview" in the chat loads the app again, and what was typed must still be there.
+  test("what was typed is kept in the tab for this person, and comes back", async () => {
+    window.sessionStorage.setItem(
+      "freeduet-preview-words:u|webdev|out/kept.html",
+      "Make it blue",
+    );
+    window.sessionStorage.setItem(
+      "freeduet-preview-words:someone-else|webdev|out/kept.html",
+      "Not yours",
+    );
+    const view = page("out/kept.html");
+    await frameOf(view);
+    fireEvent.click(view.getByRole("button", { name: "Mark a problem" }));
+    const frame = await waitFor(() => {
+      const found = view.container.querySelector("iframe") as HTMLIFrameElement;
+      expect(nonceOf(found)).not.toBe("");
+      return found;
+    });
+    post(message(nonceOf(frame)), frame.contentWindow);
+    const words = (await view.findByRole("textbox", {
+      name: "What is wrong?",
+    })) as HTMLTextAreaElement;
+    expect(words.value).toBe("Make it blue");
+    const user = userEvent.setup({ document: view.container.ownerDocument });
+    await user.type(words, "r");
+    expect(
+      window.sessionStorage.getItem(
+        "freeduet-preview-words:u|webdev|out/kept.html",
+      ),
+    ).toBe("Make it bluer");
   });
 });

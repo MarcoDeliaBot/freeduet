@@ -3759,7 +3759,7 @@ export const it: Catalog<typeof EN> = {
     "Si vede solo l'inizio. Scarica il file per leggerlo tutto.",
   "files.previewFrame": "Anteprima di {name}",
   "files.previewNote":
-    "Mostrata in una scatola chiusa che non può raggiungere questa app. La pagina può però aprire un indirizzo web dentro la scatola, e quello che contiene o che ci scrivi può uscire. Non scrivere mai una password o dati personali in un'anteprima.",
+    "Mostrata in una scatola chiusa che non può raggiungere questa app né aprire un altro indirizzo web. Una pagina può comunque mandare dati fuori in altri modi: non scrivere mai una password o dati personali in un'anteprima.",
   "files.zip": "Scarica tutto (zip)",
   "files.zipping": "Preparo lo zip…",
   "files.zipError": "Non riesco a preparare lo zip.",
@@ -5012,6 +5012,6 @@ export const it: Catalog<typeof EN> = {
   "preview.sendError":
     "Invio non riuscito. Quello che hai scritto è ancora qui: riprova.",
   "preview.notSent":
-    "Il messaggio dall'anteprima non è stato inviato: il membro è ancora occupato. Le tue parole restano nella pagina di anteprima finché non ricarichi l'app; segna di nuovo la parte per rivederle.",
+    "Il messaggio dall'anteprima non è stato inviato: il membro è ancora occupato. Le tue parole restano nella pagina di anteprima; segna di nuovo la parte per rivederle.",
   // D414-preview-page-end
 };

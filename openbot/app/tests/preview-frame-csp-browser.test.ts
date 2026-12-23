@@ -27,8 +27,7 @@ import { markerScript } from "../src/freeduet/preview/point-mode";
  */
 
 const INDEX = readFileSync(join(import.meta.dir, "../index.html"), "utf8");
-const POLICY =
-  /[ \t]*<meta\s+http-equiv="Content-Security-Policy"[^>]*\/>\n?/i;
+const POLICY = /[ \t]*<meta\s+http-equiv="Content-Security-Policy"[^>]*\/>\n?/i;
 
 /** The generative UI's frame library, the copy the chat library uses. */
 const WEBSANDBOX = createRequire(
@@ -154,7 +153,7 @@ function waysOut(): Record<string, string> {
   const to = (name: string) => JSON.stringify(`${away}/${name}?d=SECRET`);
   const anchor = (name: string, target = "") =>
     `const a = document.createElement("a"); a.href = ${to(name)}; a.target = "${target}"; document.body.appendChild(a); a.click();`;
-  const hop = `<script>location.href = ${to("hop")}<\/script>`;
+  const hop = `<script>location.href = ${to("hop")}</script>`;
   return {
     href: `location.href = ${to("href")};`,
     replace: `location.replace(${to("replace")});`,
