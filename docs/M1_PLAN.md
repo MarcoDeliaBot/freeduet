@@ -7085,7 +7085,7 @@ Slice S5 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (
 
 **All written for FreeDuet.** A short look at public repositories found no small one-file template under MIT or CC0 that fits: the candidates had several files with their own pictures and sounds, another licence, or none. Nothing is adapted, so `NOTICE.md` has no new row.
 
-**In the computer image** the folder is copied to `/opt/starters`, files 0444 and directories 0555; the build fails if a starter is missing. A plain `cp` keeps those modes and gives a copy that cannot be edited, so the READMEs give `mkdir -p out && test ! -e out/<name> && cp -r --no-preserve=mode /opt/starters/<name> out/<name>`: it makes `out/` when missing and stops when the target exists, since a second `cp -r` would put the new copy inside the old one. A computer with no shell cannot copy a starter; the member then writes the file, as before.
+**In the computer image** the folder is copied to `/opt/starters`, files 0444 and directories 0555; the build fails if a starter is missing. A plain `cp` keeps those modes and gives a copy that cannot be edited, so the READMEs give `mkdir -p out && test ! -e out/<copy> && cp -r --no-preserve=mode /opt/starters/<starter> out/<copy>`: it makes `out/` when missing and stops when the target exists, since a second `cp -r` would put the new copy inside the old one. A computer with no shell cannot copy a starter; the member then writes the file, as before.
 
 **Biome** leaves the folder out (`openbot/biome.json`): its static accessibility rules see the elements that the content fills at run time as empty.
 

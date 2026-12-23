@@ -19890,9 +19890,10 @@ skills:
 
       2. Starters. If /opt/starters exists and one of them fits (shop-window, game, shop or bookings; its
       README.md says what to change), copy it with
-      mkdir -p out && test ! -e out/<name> && cp -r --no-preserve=mode /opt/starters/<name> out/<name>
-      then edit the CONTENT block at the top of the copy's index.html; never edit the original. If out/<name>
-      already exists, pick another name. Otherwise write the file yourself.
+      mkdir -p out && test ! -e out/<copy> && cp -r --no-preserve=mode /opt/starters/<starter> out/<copy>
+      then edit the CONTENT block at the top of out/<copy>/index.html; never edit the original. If
+      out/<copy> already exists, choose another name for the copy. Offer the index.html only, not the
+      README.md. If no starter fits, or /opt/starters is not there, write the file yourself.
 
       3. The preview box. The Preview button runs the page in a closed box, and three things behave
       differently there. A # link would load FreeDuet inside the box: add a script that catches clicks on
