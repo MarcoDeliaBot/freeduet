@@ -7033,19 +7033,45 @@ The sign-in pages are separate documents that refuse to be framed (D397) and are
 
 | What the page does | What leaves | How it was seen |
 |---|---|---|
-| Goes to a host name that holds the data (`location.href`, a link) | The browser opens a connection for the refused address, and with `https` sends the host name in the TLS hello | Full Chromium binary; held by a test case |
+| Goes to a host name that holds the data (`location.href`, a link) | The browser opens a connection for the refused address; it looks the name up and, with `https`, sends it in the TLS hello | Full Chromium binary; held by a test case |
 | Adds `<link rel="preconnect">` by script | A connection with the host name | Chromium started directly, by hand |
 | Adds `<link rel="dns-prefetch">` by script | A look-up of the name | The browser's net log: two entries with the hint, none without |
 | Makes an `RTCPeerConnection` | STUN and TURN packets over UDP and TCP, to the address it names | By hand |
 
 `<meta http-equiv="x-dns-prefetch-control" content="off">`, first in the previewed document or in the app's page, and the same as a header, closed none of the first three. `webrtc 'block'` is answered "Unrecognized Content-Security-Policy directive". A script in the preview that removes link hints or `RTCPeerConnection` was not built: it could not stop the navigation, and a `srcdoc` frame made by the page gets a fresh `RTCPeerConnection` (tried). So the app still says never to type a password or personal data into a preview. Closing the rest needs the page to run where there is no network, as the renderer of D416 does (section 351); that is not planned here.
 
-**Tests** (`app/tests/preview-frame-csp-browser.test.ts`, in the `computer (real browser)` job). The real `index.html` with the preview frame, under a card, on the page and in point mode, and a second server that records every connection and its bytes. No request reaches it by `location.href`, `location.replace`, a meta refresh added by script, a link clicked by script or by the person, `window.open`, a redirect from the app's own address, a `blob:` or `data:` document that then goes on, a form, a new window, the top window, a nested frame or a link's `ping`. The control without the line receives the requests for the first ten of these (in point mode not the scripted clicks, which its script takes); a form, a new window, the top window, a nested frame and a ping are refused by the sandbox or the preview's own policy either way. One case holds the leak: the host name arrives. The tests use the full Chromium binary, because Playwright's default headless shell opens no connection for a refused navigation; the first version of this test ran there and claimed too much (found by the independent review and the follow-up). The hints and WebRTC cannot be observed in this harness.
+**Tests** (`app/tests/preview-frame-csp-browser.test.ts`, in the `computer (real browser)` job). The real `index.html` with the preview frame, under a card, on the page and in point mode, and a second server that records every connection and its bytes. No request reaches it by `location.href`, `location.replace`, a meta refresh added by script, a link clicked by script or by the person, `window.open`, a redirect from the app's own address, a `blob:` or `data:` document that then goes on, a form, a new window, the top window, a nested frame or a link's `ping`. The control without the line receives the requests for `location.href`, `location.replace`, the meta refresh, the link clicked by script (not in point mode, whose script takes the click), `window.open` into its own frame, the redirect from the app's address and the `blob:` and `data:` documents; the person's click has no control; a form, a new window, the top window, a nested frame and a ping are refused by the sandbox or the preview's own policy either way. One case holds the leak: the host name arrives. The tests use the full Chromium binary, because Playwright's default headless shell opens no connection for a refused navigation; the first version of this test ran there and claimed too much (found by the independent review and the follow-up). The hints and WebRTC cannot be observed in this harness.
 
 **The preview page's kept words.** "Open preview" in the chat is a plain link, so it loads the app again. What the person wrote and did not send is now kept in the tab's `sessionStorage` too, under the person, member and file, and signing out in that tab removes it. A session that only expires does not.
 
 **Not verified.** Firefox and WebKit (the iPhone's browser): their builds could not be downloaded in this sandbox. Whether another Chromium version or a browser with its network predictions switched off behaves the same. Not run on a real installation or a real phone. The MCP Apps frame was read in the library's code, not run. The generated interface was tried with the frame library only, not with a member's real output. The changed line of the `first-version` skill is not yet run live (eval cases `ada-8` and `kai-10`).
 
+
+## 354. A member checks its page before it offers it: `check_page` (D419)
+
+Slice S7 of `docs/design/sites-from-a-sentence.md` (D411).
+
+**D419.** Ada (`webdev`) and Kai (`gamedev`) have one more tool, `check_page`, when the person may use that member's computer and has not switched it off. It takes one `.html` file of the workspace, runs the renderer of D416 at 1280 x 800 and 390 x 844 and answers with TEXT: page errors, console errors, the requests the page tried, sideways scroll, broken pictures, controls with no name, small touch targets and a missing `viewport` tag, for each width. No picture reaches the member (O4). The page's own strings are wrapped as untrusted data, with invisible and control characters removed and the whole bounded again by the server, and a width that was not checked is never reported as free of errors.
+
+**Decided as a download, with no card.** The call goes through `gateway.renderPage`, so the policy and the audit row are those of a download. It runs outside the tool call's approval continuation (`withoutApprovalContext`, `toolkit/src/continuation.ts`): a rule that asks before a download refuses the check, as it refuses the person's render (section 351), and raises no card. Without this the card would be raised under the name of `check_page`; a test shows that it appears when the line is removed.
+
+**The viewport tag.** The phone frame of the renderer is a narrow window, so a page with no `<meta name="viewport">` for the device's width looks right there and zoomed out on a phone. The renderer now reads the tag (`missingViewport`). A computer built before this has no such field and reports nothing for it.
+
+**Words.** Ada's and Kai's prompts and the skill `first-version` say: check with `check_page`, fix, check again, then offer, and say what the check does not cover (no real phone, no Safari, nothing on a server, the page is loaded and not used). The FreeDuet note of `web-game-playtest` said "Read the screenshots yourself"; a member does not see its computer's pictures, so the note now says not to claim it. Not yet run live: run `ada-1`, `ada-2`, `ada-8`, `kai-1`, `kai-2` and `kai-10`.
+
+## 355. The server checks an offered page and the card shows it (D420)
+
+Slice S8 of the same plan.
+
+**D420.** When a member offers an `.html` or `.htm` file with `offer_file`, the server runs the same check and puts counts in the tool's result: `checked` with the number of errors (script errors, console errors, broken pictures) and of other findings, or `not_checked`. The file card draws the line, for example "Checked at computer and phone width (only loaded, not used): 2 errors". The model writes none of it, and a check never blocks the hand-over (O5): a computer that fails, has no renderer or does not answer in time, gives the card marked "not checked". With a rule that asks before a download, `offer_file` is refused and a request waits under Needs input; allowing it once does not yet produce the file card (an older behaviour of `offer_file`, not of this check, recorded in `docs/ROADMAP.md`). A computer that does not answer in time is a failed action on the trail, never a stop.
+
+**Waited for, with a bound.** `offer_file` awaits the check for about 12 s at most (`CHECK_TIMEOUT_MS`). Both widths took about 2 s for a small page with a real Chromium in a sandbox. So the line is part of the stored result: no table of pictures, no new route, no polling, and it is still there after a restart. The cost is that the hand-over of a slow page waits up to the bound. A hand-off's card gets the same line from one nullable column, `handoff_file_offers.page_check` (migration 0087).
+
+**Pictures only for the person, and not stored.** No picture is in the tool's result, so none reaches a model. "Show pictures" on the card asks `POST /api/computers/:botId/files/render` with the person's own session, decided and audited as a download. The pictures are of the file as it is then, which may be newer than the line. A remote session sees neither the line nor the button.
+
+**Each offer of a page runs it.** A page a model made now runs once per width on every offer, in routines and hand-offs too, in the box of section 351 (no network, a browser of its own). Each offer of a page writes a second audit row (`view: "render"`). The rows of an offer and of a `check_page` call name the person and the run's initiator. The line says how many findings there are, not that the page works: it was loaded, not used.
+
+**Tests.** `openbot/server/tests/page-check.integration.test.ts`, `openbot/app/tests/member-file-card-check.test.tsx`, one case in `openbot/agent-computer/tests/render-page-browser.test.ts`. Not run: an installation, a real phone, live prompts.
 
 ## 356. Starters: a shop window and a game (D421)
 
@@ -7065,7 +7091,7 @@ Slice S5 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (
 
 **Tests.** `agent-computer/tests/starters.test.ts` (one file under 10 MB, no outside address, no form or storage, `data-part`, the Dockerfile lines) and `starters-browser.test.ts` (real Chromium, its own CI step: the renderer of D416 finds nothing at either size, then the page is used inside a `sandbox="allow-scripts"` frame).
 
-**Not verified.** No image was built here (no Docker): the `full-ci` jobs do it. No member has copied a starter. The sound was not heard. Not tried on a real phone, in Safari or in Firefox. The `first-version` skill already says to use `/opt/starters` if it exists; the sentence that names the four and the copy command is not in it yet.
+**Not verified.** No image was built here (no Docker): the `full-ci` jobs do it. No member has copied a starter. The sound was not heard. Not tried on a real phone, in Safari or in Firefox. The `first-version` skill (`examples/freeduet/skills.yaml`) now names the four and gives the copy command; no member has run it.
 
 ## 357. Starters: a shop and bookings (D422)
 

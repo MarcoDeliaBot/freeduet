@@ -54,6 +54,11 @@ export type RenderSizeReport = {
   consoleErrors: string[];
   requests: RenderedRequest[];
   horizontalScroll: boolean;
+  /**
+   * No `<meta name="viewport">` that sets the device's width (D419): a real phone shows such a page
+   * zoomed out, and the phone frame here does not. Absent from a computer older than this field.
+   */
+  missingViewport?: boolean;
   brokenPictures: string[];
   unlabelledControls: string[];
   /** Phone only (under 44 x 44 pixels); empty at computer width. */

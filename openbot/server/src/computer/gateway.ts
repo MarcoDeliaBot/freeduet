@@ -272,6 +272,8 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: RenderRequest,
     signal?: AbortSignal,
+    /** D420: a shorter limit than the transport's. Past it the trail says failed, not stopped by a person. */
+    timeoutMs?: number,
   ): Promise<PageRenderResult>;
   listFinishedFiles(
     botId: string,
@@ -1563,6 +1565,7 @@ export function createComputerGateway(
       actor: ActionActor,
       input: RenderRequest,
       signal?: AbortSignal,
+      timeoutMs?: number,
     ) {
       return govern(
         "computer_download_file",
@@ -1580,6 +1583,7 @@ export function createComputerGateway(
               "/render",
               input,
               signal,
+              timeoutMs,
             );
           } catch (error) {
             // A computer from before this route answers its bare "Not found.".

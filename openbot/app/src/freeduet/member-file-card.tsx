@@ -1,15 +1,18 @@
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import {
   OFFER_FILE_TOOL,
+  type OfferedCheck,
   type OfferedFile,
   offeredFileUrl,
   readOfferedFile,
   savedFileName,
 } from "@openbot/shared/member-file";
+import type { PageRenderResult, RenderSize } from "@openbot/shared/page-render";
 import { useState } from "react";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import { DuetCard, Tile } from "@/components/duet/kit";
+import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { client } from "@/lib/client";
 import {
   FilePreview,
@@ -37,6 +40,12 @@ import { useCardLanguage, useCardText } from "./person-language/use-card-text";
  * the types `file-preview.tsx` can show: the same bytes from the same route, drawn in a sandboxed
  * frame with no way to this origin (a page), an `<img>`, a media player or plain text. Download is
  * unchanged.
+ *
+ * AN HTML PAGE CARRIES THE SERVER'S CHECK (D420): a line with what the check found at computer and
+ * phone width, or "not checked". The line is drawn from the tool's result, which the server wrote. The
+ * two pictures are not in it: "Show pictures" renders the file as it is now, through
+ * `POST /api/computers/:botId/files/render`, as the signed-in person, decided and audited as a download.
+ * A session the computer routes refuse (remote) sees neither, as before.
  */
 
 const parameters = z.object({ path: z.string().optional() });
@@ -74,6 +83,130 @@ export function save(bytes: Blob, name: string) {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+/** The file as it is now, rendered at both widths, asked with the person's own session. */
+function PagePictures({ botId, path }: { botId: string; path: string }) {
+  const t = useCardText();
+  const [state, setState] = useState<"closed" | "busy" | "open">("closed");
+  const [pictures, setPictures] = useState<
+    { size: RenderSize; source: string }[]
+  >([]);
+  const [failed, setFailed] = useState(false);
+
+  async function toggle() {
+    if (state === "open") {
+      setState("closed");
+      setPictures([]);
+      return;
+    }
+    setState("busy");
+    setFailed(false);
+    try {
+      const response = await client(
+        `/api/computers/${encodeURIComponent(botId)}/files/render`,
+        { method: "POST", body: { path } },
+      );
+      const result = (await response.json()) as PageRenderResult;
+      const taken = result.sizes.flatMap((report) =>
+        report.screenshot?.mimeType === "image/jpeg"
+          ? [
+              {
+                size: report.size,
+                source: `data:image/jpeg;base64,${report.screenshot.base64}`,
+              },
+            ]
+          : [],
+      );
+      if (taken.length === 0) throw new Error("no picture");
+      setPictures(taken);
+      setState("open");
+    } catch {
+      setFailed(true);
+      setState("closed");
+    }
+  }
+
+  return (
+    <>
+      <button
+        aria-expanded={state === "open"}
+        className="type-label inline-flex min-h-11 items-center font-semibold text-duet-ink underline underline-offset-2 disabled:opacity-50"
+        disabled={state === "busy"}
+        onClick={toggle}
+        type="button"
+      >
+        {state === "busy"
+          ? t("file.check.taking")
+          : state === "open"
+            ? t("file.check.hide")
+            : t("file.check.show")}
+      </button>
+      {failed ? (
+        <p className="type-label w-full text-duet-red" role="alert">
+          {t("file.check.noPictures")}
+        </p>
+      ) : null}
+      {state === "open" ? (
+        <div className="flex w-full flex-wrap items-start gap-3">
+          {pictures.map(({ size, source }) => (
+            <img
+              alt={
+                size === "phone"
+                  ? t("file.check.phonePicture")
+                  : t("file.check.computerPicture")
+              }
+              className={`h-auto rounded-lg shadow-[inset_0_0_0_1px_var(--duet-hair)] ${size === "phone" ? "w-32" : "w-full max-w-md"}`}
+              key={size}
+              src={source}
+            />
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** What the server's check found, and the way to the pictures. */
+function CheckLine({
+  check,
+  botId,
+  path,
+}: {
+  check: OfferedCheck;
+  botId: string;
+  path: string;
+}) {
+  const t = useCardText();
+  const user = useCurrentUser();
+  // The computer routes refuse a remote session, and its card stays as it was.
+  if (!user.data || user.data.remote === true) return null;
+  const found =
+    check.status !== "checked"
+      ? t("file.check.not")
+      : [
+          check.errors === 0
+            ? t("file.check.clean")
+            : t("file.check.errors", { count: check.errors }),
+          check.points > 0
+            ? t("file.check.points", { count: check.points })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(", ");
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3">
+      <p
+        className={`type-label ${check.status === "checked" && check.errors > 0 ? "font-semibold text-duet-red" : "text-duet-ink-3"}`}
+        data-page-check={check.status}
+      >
+        {check.status === "checked"
+          ? `${t("file.check.done")}: ${found}`
+          : found}
+      </p>
+      <PagePictures botId={botId} path={path} />
+    </div>
+  );
 }
 
 /** The card for one offered file. */
@@ -137,6 +270,9 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
           </button>
         </div>
       </div>
+      {file.check ? (
+        <CheckLine botId={file.botId} check={file.check} path={file.path} />
+      ) : null}
       {error ? (
         <p className="type-label mt-2 text-duet-red" role="alert">
           {error}
