@@ -44,8 +44,8 @@
  */
 import {
   OFFER_FILE_TOOL,
-  type OfferedCheck,
   OFFERED_PATH_MAX,
+  type OfferedCheck,
   offeredFileResult,
   savedFileName,
 } from "@openbot/shared/member-file";

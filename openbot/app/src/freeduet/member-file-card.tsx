@@ -7,10 +7,7 @@ import {
   readOfferedFile,
   savedFileName,
 } from "@openbot/shared/member-file";
-import type {
-  PageRenderResult,
-  RenderSize,
-} from "@openbot/shared/page-render";
+import type { PageRenderResult, RenderSize } from "@openbot/shared/page-render";
 import { useState } from "react";
 import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
@@ -203,7 +200,9 @@ function CheckLine({
         className={`type-label ${check.status === "checked" && check.errors > 0 ? "font-semibold text-duet-red" : "text-duet-ink-3"}`}
         data-page-check={check.status}
       >
-        {check.status === "checked" ? `${t("file.check.done")}: ${found}` : found}
+        {check.status === "checked"
+          ? `${t("file.check.done")}: ${found}`
+          : found}
       </p>
       <PagePictures botId={botId} path={path} />
     </div>

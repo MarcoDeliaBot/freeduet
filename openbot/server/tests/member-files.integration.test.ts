@@ -394,7 +394,13 @@ describe("a member offers a finished file", () => {
     await offer("out/page.html");
 
     const rows = downloadRows().slice(before);
-    expect(rows.length).toBe(1);
+    // D420: an HTML page is also rendered by the server, judged as a download too. This computer has
+    // no renderer, so that attempt has its failure row and the card says "not checked".
+    expect(rows.map((row) => row.payload.view)).toEqual([
+      undefined,
+      "render",
+      "render",
+    ]);
     expect(rows[0]).toMatchObject({
       eventType: "computer.action_allowed",
       targetType: "computer",
@@ -407,7 +413,7 @@ describe("a member offers a finished file", () => {
         file: "out/page.html",
       },
     });
-    expect(JSON.stringify(rows[0])).not.toContain("fetch(");
+    expect(JSON.stringify(rows)).not.toContain("fetch(");
   });
 
   test("a link that stays inside the workspace is another name for a file that is there", async () => {

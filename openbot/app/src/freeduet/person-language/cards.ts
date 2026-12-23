@@ -250,7 +250,8 @@ const IT: SameShape<typeof EN> = {
   "file.check.show": "Mostra le immagini",
   "file.check.hide": "Nascondi le immagini",
   "file.check.taking": "Scatto le immagini…",
-  "file.check.noPictures": "Non è stato possibile scattare le immagini. Riprova.",
+  "file.check.noPictures":
+    "Non è stato possibile scattare le immagini. Riprova.",
   "file.check.computerPicture": "La pagina a larghezza computer, com'è adesso",
   "file.check.phonePicture": "La pagina a larghezza telefono, com'è adesso",
   "setting.running": "Cambio un'impostazione",
