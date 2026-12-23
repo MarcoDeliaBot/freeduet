@@ -1,11 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-  mkdir,
-  mkdtemp,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -29,10 +23,7 @@ beforeAll(async () => {
   await writeFile(join(root, "outside.html"), "<p>outside</p>");
   await writeFile(join(workspaceDir, ".env"), "SECRET=1");
   await writeFile(join(workspaceDir, "out", "notes.txt"), "text");
-  await writeFile(
-    join(workspaceDir, "out", "big.html"),
-    "x".repeat(2_000),
-  );
+  await writeFile(join(workspaceDir, "out", "big.html"), "x".repeat(2_000));
   await symlink(
     join(root, "outside.html"),
     join(workspaceDir, "out", "escape.html"),

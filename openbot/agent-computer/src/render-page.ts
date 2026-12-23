@@ -305,7 +305,10 @@ async function inspectPage(input: {
     )
       continue;
     // A checkbox is pressed through its label too.
-    const boxes = [box, ...labels.map((label) => label.getBoundingClientRect())];
+    const boxes = [
+      box,
+      ...labels.map((label) => label.getBoundingClientRect()),
+    ];
     const width = Math.max(...boxes.map((item) => item.width));
     const height = Math.max(...boxes.map((item) => item.height));
     if (width < 43.5 || height < 43.5) {
@@ -458,7 +461,10 @@ export function createPageRenderer(options: {
     const end = Math.min(deadline, Date.now() + limits.sizeMs);
     const left = () => end - Date.now();
     if (left() <= 0) {
-      return { ...report, problem: "There was no time left to check this size." };
+      return {
+        ...report,
+        problem: "There was no time left to check this size.",
+      };
     }
 
     let events = 0;
@@ -543,7 +549,10 @@ export function createPageRenderer(options: {
         handleSIGHUP: false,
         timeout: Math.max(1_000, left()),
       });
-      const context = await step(launching, "The browser did not start in time.");
+      const context = await step(
+        launching,
+        "The browser did not start in time.",
+      );
       const page = context.pages()[0] ?? (await context.newPage());
       context.on("page", (other) => {
         if (other !== page) void other.close().catch(() => undefined);
@@ -554,7 +563,11 @@ export function createPageRenderer(options: {
       await context.route("**/*", async (route) => {
         const request = route.request();
         const address = request.url();
-        if (!served && address === DOCUMENT_URL && request.isNavigationRequest()) {
+        if (
+          !served &&
+          address === DOCUMENT_URL &&
+          request.isNavigationRequest()
+        ) {
           served = true;
           await route.fulfill({
             status: 200,
@@ -609,9 +622,7 @@ export function createPageRenderer(options: {
         note(
           report.pageErrors,
           exceptionDetails.exception?.description?.split("\n")[0] ??
-            String(
-              exceptionDetails.exception?.value ?? exceptionDetails.text,
-            ),
+            String(exceptionDetails.exception?.value ?? exceptionDetails.text),
         );
       });
       cdp.on("Audits.issueAdded", ({ issue }) => {
@@ -669,11 +680,12 @@ export function createPageRenderer(options: {
       );
       if (page.url().split("#")[0] !== DOCUMENT_URL) {
         asked("navigation", page.url());
-        throw new RenderStopped("The page left for another address as it loaded.");
+        throw new RenderStopped(
+          "The page left for another address as it loaded.",
+        );
       }
 
-      const stuck =
-        "The page stopped answering. A script may never end.";
+      const stuck = "The page stopped answering. A script may never end.";
       const { frameTree } = await step(cdp.send("Page.getFrameTree"), stuck);
       const world = await step(
         cdp.send("Page.createIsolatedWorld", {
@@ -731,7 +743,10 @@ export function createPageRenderer(options: {
       if (error instanceof RenderStopped) report.problem = error.message;
       else {
         console.error(
-          JSON.stringify({ type: "computer-render-failed", error: String(error) }),
+          JSON.stringify({
+            type: "computer-render-failed",
+            error: String(error),
+          }),
         );
         report.problem = "The page could not be rendered.";
       }
@@ -768,13 +783,7 @@ export function createPageRenderer(options: {
     for (const size of request.sizes ?? (["computer", "phone"] as const)) {
       caller?.throwIfAborted();
       sizes.push(
-        await renderSize(
-          size,
-          body,
-          request.outline ?? null,
-          deadline,
-          caller,
-        ),
+        await renderSize(size, body, request.outline ?? null, deadline, caller),
       );
     }
     return { path: request.path, bytes: body.length, sizes };

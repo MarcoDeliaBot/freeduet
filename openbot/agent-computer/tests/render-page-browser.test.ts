@@ -221,13 +221,15 @@ describe.skipIf(!asked)("the route", () => {
   );
 });
 
-describe.skipIf(!asked)("no network and nothing of the member's browser", () => {
-  test(
-    "a page that asks the network in every way it can gets nothing, and the report says what it tried",
-    async () => {
-      const at = `127.0.0.1:${tcpPort}`;
-      const path = await page(
-        `<img src="http://${at}/img.png" alt="x"><img src="neighbour.png" alt="y">
+describe.skipIf(!asked)(
+  "no network and nothing of the member's browser",
+  () => {
+    test(
+      "a page that asks the network in every way it can gets nothing, and the report says what it tried",
+      async () => {
+        const at = `127.0.0.1:${tcpPort}`;
+        const path = await page(
+          `<img src="http://${at}/img.png" alt="x"><img src="neighbour.png" alt="y">
 <img src="file:///etc/hostname" alt="z">
 <iframe src="http://${at}/frame"></iframe><iframe src="file:///etc/hostname"></iframe>
 <form id="f" action="http://${at}/form" method="post"><input name="a" aria-label="a"></form>
@@ -247,75 +249,79 @@ try {
 } catch {}
 addEventListener("load", () => setTimeout(() => { location.href = "http://${at}/away"; }, 50));
 </script>`,
-        `<link rel="preconnect" href="http://${at}"><link rel="dns-prefetch" href="http://${at}"><link rel="prefetch" href="http://${at}/prefetch"><link rel="stylesheet" href="http://${at}/style.css"><link rel="icon" href="http://${at}/icon.png">`,
-      );
-      const result = await renderer().render({ path });
-      // Give a late packet time to arrive before counting.
-      await Bun.sleep(1_000);
-      expect(connections).toBe(0);
-      expect(datagrams).toBe(0);
-      for (const report of result.sizes) {
-        expect(report.problem).toBeUndefined();
-        expect(report.checked).toBe(true);
-        const tried = report.requests.map((item) => `${item.kind} ${item.url}`);
-        expect(tried).toContain(`network http://${at}/fetch`);
-        expect(tried).toContain(`network ws://${at}/ws`);
-        expect(tried).toContain("file neighbour.png");
-        expect(tried).toContain("local file:///etc/hostname");
-        expect(tried).toContain(`navigation http://${at}/away`);
-      }
-    },
-    TEST_MS,
-  );
+          `<link rel="preconnect" href="http://${at}"><link rel="dns-prefetch" href="http://${at}"><link rel="prefetch" href="http://${at}/prefetch"><link rel="stylesheet" href="http://${at}/style.css"><link rel="icon" href="http://${at}/icon.png">`,
+        );
+        const result = await renderer().render({ path });
+        // Give a late packet time to arrive before counting.
+        await Bun.sleep(1_000);
+        expect(connections).toBe(0);
+        expect(datagrams).toBe(0);
+        for (const report of result.sizes) {
+          expect(report.problem).toBeUndefined();
+          expect(report.checked).toBe(true);
+          const tried = report.requests.map(
+            (item) => `${item.kind} ${item.url}`,
+          );
+          expect(tried).toContain(`network http://${at}/fetch`);
+          expect(tried).toContain(`network ws://${at}/ws`);
+          expect(tried).toContain("file neighbour.png");
+          expect(tried).toContain("local file:///etc/hostname");
+          expect(tried).toContain(`navigation http://${at}/away`);
+        }
+      },
+      TEST_MS,
+    );
 
-  test(
-    "a page that sends itself away while it is loading is said to have done so, at once",
-    async () => {
-      const path = await page(
-        `<script>location.href = "http://127.0.0.1:${tcpPort}/at-once";</script><p>never read</p>`,
-      );
-      const started = Date.now();
-      const result = await renderer().render({ path, sizes: ["computer"] });
-      expect(Date.now() - started).toBeLessThan(7_000);
-      const report = of(result, "computer");
-      expect(report.checked).toBe(false);
-      expect(report.problem).toContain("sent itself to another address");
-      expect(report.requests).toEqual([
-        { kind: "navigation", url: `http://127.0.0.1:${tcpPort}/at-once` },
-      ]);
-      expect(connections).toBe(0);
-    },
-    TEST_MS,
-  );
+    test(
+      "a page that sends itself away while it is loading is said to have done so, at once",
+      async () => {
+        const path = await page(
+          `<script>location.href = "http://127.0.0.1:${tcpPort}/at-once";</script><p>never read</p>`,
+        );
+        const started = Date.now();
+        const result = await renderer().render({ path, sizes: ["computer"] });
+        expect(Date.now() - started).toBeLessThan(7_000);
+        const report = of(result, "computer");
+        expect(report.checked).toBe(false);
+        expect(report.problem).toContain("sent itself to another address");
+        expect(report.requests).toEqual([
+          { kind: "navigation", url: `http://127.0.0.1:${tcpPort}/at-once` },
+        ]);
+        expect(connections).toBe(0);
+      },
+      TEST_MS,
+    );
 
-  test(
-    "each frame has a new, empty profile: the cookie in the member's browser is not there",
-    async () => {
-      const profiles = process.env.PROFILES_DIR as string;
-      const member = await chromium.launchPersistentContext(
-        join(profiles, "renderbot-member"),
-        { headless: true, channel: "chromium", args: ["--no-sandbox"] },
-      );
-      await member.addCookies([
-        {
-          name: "session",
-          value: "member",
-          domain: "render.invalid",
-          path: "/",
-          expires: Math.floor(Date.now() / 1000) + 3600,
-          secure: true,
-        },
-      ]);
-      await member.close();
+    test(
+      "each frame has a new, empty profile: the cookie in the member's browser is not there",
+      async () => {
+        const profiles = process.env.PROFILES_DIR as string;
+        const member = await chromium.launchPersistentContext(
+          join(profiles, "renderbot-member"),
+          { headless: true, channel: "chromium", args: ["--no-sandbox"] },
+        );
+        await member.addCookies([
+          {
+            name: "session",
+            value: "member",
+            domain: "render.invalid",
+            path: "/",
+            expires: Math.floor(Date.now() / 1000) + 3600,
+            secure: true,
+          },
+        ]);
+        await member.close();
 
-      const real = chromium.launchPersistentContext.bind(chromium);
-      const launches: {
-        dir: string;
-        proxy: string | undefined;
-        cookies: number;
-      }[] = [];
-      const spy = spyOn(chromium, "launchPersistentContext").mockImplementation(
-        async (dir, options) => {
+        const real = chromium.launchPersistentContext.bind(chromium);
+        const launches: {
+          dir: string;
+          proxy: string | undefined;
+          cookies: number;
+        }[] = [];
+        const spy = spyOn(
+          chromium,
+          "launchPersistentContext",
+        ).mockImplementation(async (dir, options) => {
           const context = await real(dir, options);
           launches.push({
             dir,
@@ -323,36 +329,36 @@ addEventListener("load", () => setTimeout(() => { location.href = "http://${at}/
             cookies: (await context.cookies()).length,
           });
           return context;
-        },
-      );
-      try {
-        const path = await page(`<script>
+        });
+        try {
+          const path = await page(`<script>
 for (const read of ["document.cookie", "localStorage.length", "sessionStorage.length"]) {
   try { console.error(read + " read " + eval(read)); } catch {}
   try { console.error(read + " read " + ({ "document.cookie": () => document.cookie, "localStorage.length": () => localStorage.length, "sessionStorage.length": () => sessionStorage.length })[read]()); }
   catch (error) { console.log(error.name); }
 }
 </script>`);
-        const result = await renderer().render({ path });
-        for (const report of result.sizes) {
-          expect(report.consoleErrors).toEqual([]);
+          const result = await renderer().render({ path });
+          for (const report of result.sizes) {
+            expect(report.consoleErrors).toEqual([]);
+          }
+        } finally {
+          spy.mockRestore();
         }
-      } finally {
-        spy.mockRestore();
-      }
-      expect(launches).toHaveLength(2);
-      for (const launch of launches) {
-        expect(launch.cookies).toBe(0);
-        expect(launch.dir.startsWith(tmpdir())).toBe(true);
-        expect(launch.dir.startsWith(profiles)).toBe(false);
-        expect(launch.proxy).toStartWith("http://127.0.0.1:");
-        await expect(readdir(launch.dir)).rejects.toThrow();
-      }
-      expect(launches[0]?.dir).not.toBe(launches[1]?.dir);
-    },
-    TEST_MS,
-  );
-});
+        expect(launches).toHaveLength(2);
+        for (const launch of launches) {
+          expect(launch.cookies).toBe(0);
+          expect(launch.dir.startsWith(tmpdir())).toBe(true);
+          expect(launch.dir.startsWith(profiles)).toBe(false);
+          expect(launch.proxy).toStartWith("http://127.0.0.1:");
+          await expect(readdir(launch.dir)).rejects.toThrow();
+        }
+        expect(launches[0]?.dir).not.toBe(launches[1]?.dir);
+      },
+      TEST_MS,
+    );
+  },
+);
 
 describe.skipIf(!asked)("what the report says", () => {
   test(
@@ -368,10 +374,12 @@ describe.skipIf(!asked)("what the report says", () => {
       clean(of(result, "computer"));
       clean(of(result, "phone"));
       expect(of(result, "computer").width).toBe(1280);
-      expect(jpegSize(of(result, "computer").screenshot?.base64 ?? "")).toEqual({
-        width: 1280,
-        height: 800,
-      });
+      expect(jpegSize(of(result, "computer").screenshot?.base64 ?? "")).toEqual(
+        {
+          width: 1280,
+          height: 800,
+        },
+      );
       expect(jpegSize(of(result, "phone").screenshot?.base64 ?? "")).toEqual({
         width: 390,
         height: 844,
@@ -499,10 +507,7 @@ describe.skipIf(!asked)("a page cannot hold the computer", () => {
         expect(report.screenshot).toBeUndefined();
       }
       clean(
-        of(
-          await render.render({ path: await page("<p>ok</p>") }),
-          "computer",
-        ),
+        of(await render.render({ path: await page("<p>ok</p>") }), "computer"),
       );
     },
     TEST_MS,

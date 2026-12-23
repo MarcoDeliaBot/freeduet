@@ -1575,7 +1575,12 @@ export function createComputerGateway(
         },
         async () => {
           try {
-            return await post<PageRenderResult>(botId, "/render", input, signal);
+            return await post<PageRenderResult>(
+              botId,
+              "/render",
+              input,
+              signal,
+            );
           } catch (error) {
             // A computer from before this route answers its bare "Not found.".
             if (
