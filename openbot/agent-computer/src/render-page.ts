@@ -81,7 +81,13 @@ export type RenderLimits = {
   settleMs: number;
   /** Messages and requests of one frame; past it the frame is given up. */
   events: number;
+  /** The characters those messages and addresses may carry together; past it too. */
+  eventChars: number;
   waiting: number;
+  /** The most bytes of one picture. */
+  pictureBytes: number;
+  /** How long a browser has to close before its process is killed. */
+  closeMs: number;
 };
 
 export const RENDER_LIMITS: RenderLimits = {
@@ -91,13 +97,17 @@ export const RENDER_LIMITS: RenderLimits = {
   loadMs: 8_000,
   settleMs: 700,
   events: 1_000,
+  eventChars: 2_000_000,
   waiting: 3,
+  pictureBytes: 3 * 1024 * 1024,
+  closeMs: 5_000,
 };
 
 const LIST_LIMIT = 20;
 const TEXT_LIMIT = 300;
 const OUTLINE_LIMIT = 1_000;
-const PICTURE_BYTES = 3 * 1024 * 1024;
+/** The second is used when the first gives a picture over the limit. */
+const PICTURE_QUALITIES = [80, 40];
 
 export class RenderBusyError extends Error {
   constructor() {
@@ -473,6 +483,18 @@ export function createPageRenderer(options: {
     }
 
     let events = 0;
+    let characters = 0;
+    let gaveUp: string | undefined;
+    /** The browser this call started, for a kill. */
+    let pid: number | undefined;
+    const kill = () => {
+      if (!pid) return;
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // Already gone.
+      }
+    };
     let stop: (error: RenderStopped) => void = () => undefined;
     const stopped = new Promise<never>((_, reject) => {
       stop = reject;
@@ -480,19 +502,25 @@ export function createPageRenderer(options: {
     stopped.catch(() => undefined);
     const step = <T>(work: Promise<T>, why: string) =>
       within(Promise.race([work, stopped]), left(), why);
-    const counted = () => {
+    /*
+     * Every message and request is counted here first, whatever it is, with the length it carries.
+     * Past a bound the browser is killed, not closed: closing waits for what the page already queued,
+     * and every queued message is memory of this process.
+     */
+    const counted = (length: number) => {
+      if (gaveUp) return false;
       events += 1;
-      if (events === limits.events + 1) {
-        stop(
-          new RenderStopped(
-            `The page produced more than ${limits.events} messages and requests.`,
-          ),
-        );
-      }
-      return events <= limits.events;
+      characters += length;
+      if (events > limits.events) {
+        gaveUp = `The page produced more than ${limits.events} messages and requests.`;
+      } else if (characters > limits.eventChars) {
+        gaveUp = `The page produced more than ${limits.eventChars} characters of messages and addresses.`;
+      } else return true;
+      stop(new RenderStopped(gaveUp));
+      kill();
+      return false;
     };
     const note = (list: string[], text: string) => {
-      if (!counted()) return;
       if (list.length >= LIST_LIMIT) {
         report.truncated = true;
         return;
@@ -500,7 +528,6 @@ export function createPageRenderer(options: {
       list.push(text.slice(0, TEXT_LIMIT));
     };
     const asked = (kind: RenderedRequest["kind"], address: string) => {
-      if (!counted()) return;
       let found: RenderedRequest = { kind, url: address };
       const own = /^https?:\/\/render\.invalid\/(.*)$/s.exec(address);
       if (own) {
@@ -558,6 +585,10 @@ export function createPageRenderer(options: {
         launching,
         "The browser did not start in time.",
       );
+      const own = await context.browser()?.newBrowserCDPSession();
+      pid = (await own?.send("SystemInfo.getProcessInfo"))?.processInfo.find(
+        (item) => item.type === "browser",
+      )?.id;
       const page = context.pages()[0] ?? (await context.newPage());
       context.on("page", (other) => {
         if (other !== page) void other.close().catch(() => undefined);
@@ -585,6 +616,7 @@ export function createPageRenderer(options: {
           });
           return;
         }
+        if (!counted(address.length)) return;
         if (request.isNavigationRequest()) {
           asked("navigation", address);
           // 204 leaves the document where it is, instead of an error page in its place.
@@ -600,7 +632,7 @@ export function createPageRenderer(options: {
       );
       // Handled here and never connected on: nothing is dialled.
       await context.routeWebSocket(/.*/, (socket) => {
-        asked("network", socket.url());
+        if (counted(socket.url().length)) asked("network", socket.url());
         void socket.close().catch(() => undefined);
       });
       // WebRTC and WebTransport are not requests; the profile and the proxy stop them, this removes them too.
@@ -619,33 +651,41 @@ export function createPageRenderer(options: {
 
       const cdp: CDPSession = await context.newCDPSession(page);
       cdp.on("Runtime.consoleAPICalled", (event) => {
-        if (event.type !== "error" && event.type !== "assert") return;
-        note(
-          report.consoleErrors,
-          event.args
-            .map((arg) => String(arg.value ?? arg.description ?? arg.type))
-            .join(" "),
+        const parts = event.args.map((arg) =>
+          String(arg.value ?? arg.description ?? arg.type),
         );
+        // Every level, before the level is looked at: a flood of console.log costs the same.
+        if (!counted(parts.reduce((sum, part) => sum + part.length, 0))) return;
+        if (event.type !== "error" && event.type !== "assert") return;
+        note(report.consoleErrors, parts.join(" "));
       });
       cdp.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
-        note(
-          report.pageErrors,
-          exceptionDetails.exception?.description?.split("\n")[0] ??
-            String(exceptionDetails.exception?.value ?? exceptionDetails.text),
+        const text = String(
+          exceptionDetails.exception?.description ??
+            exceptionDetails.exception?.value ??
+            exceptionDetails.text,
         );
+        if (!counted(text.length)) return;
+        note(report.pageErrors, text.slice(0, TEXT_LIMIT).split("\n")[0] ?? "");
       });
       cdp.on("Audits.issueAdded", ({ issue }) => {
         const blocked =
           issue.details.contentSecurityPolicyIssueDetails?.blockedURL;
+        if (!counted(blocked?.length ?? 0)) return;
         if (blocked && !/^(data|blob):/i.test(blocked)) {
           asked("network", blocked);
         }
       });
       cdp.on("Log.entryAdded", ({ entry }) => {
+        if (!counted(entry.text.length + (entry.url?.length ?? 0))) return;
         const local = /^Not allowed to load local resource: (.*)$/s.exec(
           entry.text,
         );
         if (local) asked("local", local[1] ?? "");
+      });
+      // A page that rewrites its own address: not a request, and each one carries the address.
+      cdp.on("Page.navigatedWithinDocument", ({ url }) => {
+        counted(url.length);
       });
       await cdp.send("Runtime.enable");
       await cdp.send("Log.enable");
@@ -724,15 +764,22 @@ export function createPageRenderer(options: {
       const found = evaluated.result.value as Awaited<
         ReturnType<typeof inspectPage>
       >;
-      const picture = await step(
-        page.screenshot({
-          type: "jpeg",
-          quality: 80,
-          caret: "initial",
-          timeout: Math.max(1, left()),
-        }),
-        "No picture could be taken in time.",
-      );
+      let picture: Buffer | undefined;
+      for (const quality of PICTURE_QUALITIES) {
+        const taken = await step(
+          page.screenshot({
+            type: "jpeg",
+            quality,
+            caret: "initial",
+            timeout: Math.max(1, left()),
+          }),
+          "No picture could be taken in time.",
+        );
+        if (taken.length <= limits.pictureBytes) {
+          picture = taken;
+          break;
+        }
+      }
 
       report.horizontalScroll = found.horizontalScroll;
       report.brokenPictures = found.brokenPictures;
@@ -740,16 +787,17 @@ export function createPageRenderer(options: {
       report.smallTouchTargets = found.smallTouchTargets;
       report.truncated ||= found.truncated;
       if (found.outline) report.outline = found.outline;
-      if (picture.length <= PICTURE_BYTES) {
+      if (picture) {
         report.screenshot = {
           mimeType: "image/jpeg",
           base64: picture.toString("base64"),
         };
-      }
+      } else report.problem = "The picture was too large to send.";
       report.checked = true;
     } catch (error) {
       if (caller?.aborted) throw error;
-      if (error instanceof RenderStopped) report.problem = error.message;
+      if (gaveUp) report.problem = gaveUp;
+      else if (error instanceof RenderStopped) report.problem = error.message;
       else {
         console.error(
           JSON.stringify({
@@ -766,13 +814,19 @@ export function createPageRenderer(options: {
         ?.then((context) => context.close())
         .catch(() => undefined);
       if (closed) {
-        await within(closed, 5_000, "close").catch(() => {
+        await within(closed, limits.closeMs, "close").catch(() => {
           console.error(JSON.stringify({ type: "computer-render-not-closed" }));
+          kill();
         });
       }
       await rm(profile, { recursive: true, force: true }).catch(
         () => undefined,
       );
+    }
+    // Given up in the last moment, after the picture: the report is not one of a whole check.
+    if (gaveUp) {
+      delete report.screenshot;
+      return { ...report, checked: false, problem: gaveUp };
     }
     return report;
   }
@@ -803,6 +857,7 @@ export function createPageRenderer(options: {
       request: RenderRequest,
       caller?: AbortSignal,
     ): Promise<PageRenderResult> {
+      caller?.throwIfAborted();
       if (pending > limits.waiting) throw new RenderBusyError();
       pending += 1;
       const deadline = Date.now() + limits.totalMs;
@@ -811,13 +866,25 @@ export function createPageRenderer(options: {
       tail = new Promise<void>((done) => {
         release = done;
       });
+      // A caller that goes away while waiting gives its place back.
+      let leave: () => void = () => undefined;
+      const gone = new Promise<never>((_, reject) => {
+        leave = () => reject(caller?.reason);
+      });
+      caller?.addEventListener("abort", leave, { once: true });
       try {
-        await within(before, limits.totalMs, "busy").catch(() => {
+        await within(
+          Promise.race([before, gone]),
+          limits.totalMs,
+          "busy",
+        ).catch(() => {
+          caller?.throwIfAborted();
           throw new RenderBusyError();
         });
         return await renderNow(request, deadline, caller);
       } finally {
         // A call that gave up waiting must not let the next one start beside the one still running.
+        caller?.removeEventListener("abort", leave);
         void before.then(release);
         pending -= 1;
       }

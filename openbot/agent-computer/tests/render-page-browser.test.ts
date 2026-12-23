@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { createSocket, type Socket } from "node:dgram";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -530,6 +537,159 @@ describe.skipIf(!asked)("a page cannot hold the computer", () => {
       expect(report.problem).toContain("more than 50");
       expect(report.consoleErrors).toHaveLength(20);
       expect(report.truncated).toBe(true);
+    },
+    TEST_MS,
+  );
+
+  /** Runs `work`, and says how far above its start this process's memory went. */
+  async function grew<T>(work: () => Promise<T>) {
+    Bun.gc(true);
+    const start = process.memoryUsage().rss;
+    let peak = start;
+    const watch = setInterval(() => {
+      peak = Math.max(peak, process.memoryUsage().rss);
+    }, 20);
+    try {
+      return { result: await work(), bytes: peak - start };
+    } finally {
+      clearInterval(watch);
+    }
+  }
+
+  test.each([
+    [
+      "of big console.log lines",
+      "var s = 'x'.repeat(50 * 1024 * 1024); setInterval(function () { for (var i = 0; i < 4; i++) console.log(s); }, 0);",
+      "characters",
+    ],
+    [
+      "of small console.debug lines",
+      "setInterval(function () { for (var i = 0; i < 500; i++) console.debug(i); }, 0);",
+      "messages",
+    ],
+    [
+      "of big errors",
+      "var s = 'x'.repeat(10 * 1024 * 1024); setInterval(function () { throw new Error(s); }, 0);",
+      "characters",
+    ],
+    [
+      "of long addresses",
+      "var s = 'x'.repeat(1024 * 1024); var n = 0; setInterval(function () { location.hash = s + n++; }, 0);",
+      "characters",
+    ],
+  ])(
+    "a flood %s is given up at once, and this process does not fill",
+    async (_what, script, bound) => {
+      const path = await page(`<script>${script}</script>`);
+      const { result, bytes } = await grew(() =>
+        renderer({ sizeMs: 12_000, loadMs: 8_000 }).render({
+          path,
+          sizes: ["computer"],
+        }),
+      );
+      const report = of(result, "computer");
+      expect(report.checked).toBe(false);
+      expect(report.problem).toContain("The page produced more than");
+      expect(report.problem).toContain(bound);
+      console.info(`grew ${Math.round(bytes / 1024 / 1024)} MiB`);
+      expect(bytes).toBeLessThan(450 * 1024 * 1024);
+    },
+    TEST_MS,
+  );
+
+  test(
+    "a picture over the limit is taken again smaller, and said to be missing if it still is",
+    async () => {
+      const path = await page(
+        `<canvas id="c" width="1280" height="800"></canvas><script>
+const d = c.getContext("2d");
+for (let y = 0; y < 800; y += 4) for (let x = 0; x < 1280; x += 4) { d.fillStyle = "hsl(" + ((x * 7 + y * 13) % 360) + ",90%,50%)"; d.fillRect(x, y, 4, 4); }
+</script>`,
+      );
+      const shot = async (pictureBytes?: number) =>
+        of(
+          await renderer(pictureBytes ? { pictureBytes } : {}).render({
+            path,
+            sizes: ["computer"],
+          }),
+          "computer",
+        );
+      const size = (report: RenderSizeReport) =>
+        Buffer.from(report.screenshot?.base64 ?? "", "base64").length;
+      const full = size(await shot());
+      const smaller = await shot(full - 1);
+      expect(smaller.problem).toBeUndefined();
+      expect(size(smaller)).toBeGreaterThan(0);
+      expect(size(smaller)).toBeLessThan(full);
+      const none = await shot(100);
+      expect(none.screenshot).toBeUndefined();
+      expect(none.problem).toBe("The picture was too large to send.");
+    },
+    TEST_MS,
+  );
+
+  test(
+    "a caller that goes away while waiting gives its place back",
+    async () => {
+      const render = renderer({ waiting: 1 });
+      const path = await page("<p>ok</p>");
+      let firstDone = false;
+      const first = render.render({ path, sizes: ["computer"] }).finally(() => {
+        firstDone = true;
+      });
+      const gone = new AbortController();
+      const second = render.render({ path }, gone.signal);
+      second.catch(() => undefined);
+      gone.abort(new Error("went away"));
+      await expect(second).rejects.toThrow("went away");
+      // It left at once, not at its turn, and its place is free while the first still runs.
+      expect(firstDone).toBe(false);
+      const third = render.render({ path, sizes: ["computer"] });
+      clean(of(await first, "computer"));
+      clean(of(await third, "computer"));
+    },
+    TEST_MS,
+  );
+
+  test(
+    "a browser that does not close is killed",
+    async () => {
+      const real = chromium.launchPersistentContext.bind(chromium);
+      let pid = 0;
+      const spy = spyOn(chromium, "launchPersistentContext").mockImplementation(
+        async (dir, options) => {
+          const context = await real(dir, options);
+          const session = await context.browser()?.newBrowserCDPSession();
+          const info = await session?.send("SystemInfo.getProcessInfo");
+          pid =
+            info?.processInfo.find((item) => item.type === "browser")?.id ?? 0;
+          context.close = () => new Promise<void>(() => undefined);
+          return context;
+        },
+      );
+      /** Gone, or dead and not yet collected. */
+      const dead = async () => {
+        const stat = await readFile(`/proc/${pid}/stat`, "utf8").catch(
+          () => "",
+        );
+        return stat === "" || stat.slice(stat.lastIndexOf(")") + 2)[0] === "Z";
+      };
+      try {
+        const result = await renderer({ closeMs: 500 }).render({
+          path: await page("<p>ok</p>"),
+          sizes: ["computer"],
+        });
+        clean(of(result, "computer"));
+        expect(pid).toBeGreaterThan(1);
+        for (let tries = 0; tries < 50 && !(await dead()); tries += 1) {
+          await Bun.sleep(100);
+        }
+        expect(await dead()).toBe(true);
+      } finally {
+        spy.mockRestore();
+        // A failing run must not leave the browser behind.
+        if (pid > 1 && !(await dead())) process.kill(pid, "SIGKILL");
+      }
     },
     TEST_MS,
   );
