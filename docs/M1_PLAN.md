@@ -7002,3 +7002,30 @@ Slice S4 of `docs/design/sites-from-a-sentence.md` (D411), approved by the maint
 **D417.** The plan is `docs/design/lessons-to-skills.md`. Building waits for D407 to run live. It has what exists today, both designs, the cost, the safety rules, seven slices in build order and seven open decisions with recommendations. In short: a server index of the cleaned notes; three notes chosen by a keyword score (no embeddings: the pgvector extension was dropped by migration 0010); a lesson keeps its quoted evidence and a count, and changes only through a new approval; at five notes of one kind Iris drafts a skill inside her first conversation of the day, a second model checks it (at most one extra call a day, never on a paid engine), and only the person's press on a card activates it. A learned skill declares no tools and belongs to one person.
 
 **Limits.** No product code. Nothing was run. The check proves that the steps match the notes, not that the notes are true. How the server offers a tool to Iris's own chat turn is not verified.
+
+
+## 354. A member checks its page before it offers it: `check_page` (D419)
+
+Slice S7 of `docs/design/sites-from-a-sentence.md` (D411).
+
+**D419.** Ada (`webdev`) and Kai (`gamedev`) have one more tool, `check_page`, when the person may use that member's computer and has not switched it off. It takes one `.html` file of the workspace, runs the renderer of D416 at 1280 x 800 and 390 x 844 and answers with TEXT: page errors, console errors, the requests the page tried, sideways scroll, broken pictures, controls with no name, small touch targets and a missing `viewport` tag, for each width. No picture reaches the member (O4). The page's own strings are wrapped as untrusted data, and a width that was not checked is never reported as free of errors.
+
+**Decided as a download, with no card.** The call goes through `gateway.renderPage`, so the policy and the audit row are those of a download. It runs outside the tool call's approval continuation (`withoutApprovalContext`, `toolkit/src/continuation.ts`): a rule that asks before a download refuses the check, as it refuses the person's render (section 351), and raises no card. Without this the card would be raised under the name of `check_page`; a test shows that it appears when the line is removed.
+
+**The viewport tag.** The phone frame of the renderer is a narrow window, so a page with no `<meta name="viewport">` for the device's width looks right there and zoomed out on a phone. The renderer now reads the tag (`missingViewport`). A computer built before this has no such field and reports nothing for it.
+
+**Words.** Ada's and Kai's prompts and the skill `first-version` say: check with `check_page`, fix, check again, then offer, and say what the check does not cover (no real phone, no Safari, nothing on a server, the page is loaded and not used). The FreeDuet note of `web-game-playtest` said "Read the screenshots yourself"; a member does not see its computer's pictures, so the note now says not to claim it. Not yet run live: run `ada-1`, `ada-2`, `ada-8`, `kai-1`, `kai-2` and `kai-10`.
+
+## 355. The server checks an offered page and the card shows it (D420)
+
+Slice S8 of the same plan.
+
+**D420.** When a member offers an `.html` or `.htm` file with `offer_file`, the server runs the same check and puts counts in the tool's result: `checked` with the number of errors (script errors, console errors, broken pictures) and of other findings, or `not_checked`. The file card draws the line, for example "Checked at computer and phone width: 2 errors". The model writes none of it, and a check never blocks the hand-over (O5): a computer that fails, has no renderer or does not answer in time, or a rule that asks first, gives the card marked "not checked".
+
+**Waited for, with a bound.** `offer_file` awaits the check for at most 12 s (`CHECK_TIMEOUT_MS`). Both widths took about 2 s for a small page with a real Chromium in a sandbox. So the line is part of the stored result: no table of pictures, no new route, no polling, and it is still there after a restart. The cost is that the hand-over of a slow page waits up to the bound. A hand-off's card gets the same line from one nullable column, `handoff_file_offers.page_check` (migration 0087).
+
+**Pictures only for the person, and not stored.** No picture is in the tool's result, so none reaches a model. "Show pictures" on the card asks `POST /api/computers/:botId/files/render` with the person's own session, decided and audited as a download. The pictures are of the file as it is then, which may be newer than the line. A remote session sees neither the line nor the button.
+
+**Each offer of a page runs it.** A page a model made now runs once per width on every offer, in routines and hand-offs too, in the box of section 351 (no network, a browser of its own). Each offer of a page writes a second audit row (`view: "render"`). The line says how many findings there are, not that the page works: it was loaded, not used.
+
+**Tests.** `openbot/server/tests/page-check.integration.test.ts`, `openbot/app/tests/member-file-card-check.test.tsx`, one case in `openbot/agent-computer/tests/render-page-browser.test.ts`. Not run: an installation, a real phone, live prompts.

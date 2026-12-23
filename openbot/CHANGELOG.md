@@ -35,6 +35,16 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
   request for an administrator to switch on a work app, grant it to a Bot, or connect a Shared app's
   team account is kept, with who answered it and when. It starts empty and nothing is backfilled.
 
+### Added: a page is checked before and when you get it
+
+Ada and Kai can check a page they made (`check_page`): it is loaded at computer and phone width, with no
+network, and they get the errors as text. When any member hands you an `.html` file, the server runs
+the same check and the file card shows the result, for example "Checked at computer and phone width:
+no errors", or "Not checked". It never holds a file back. "Show pictures" on the card shows the page at
+both widths. The hand-over of a page can take a few seconds longer, at most about 12, and writes a
+second audit row. Migration `0087_handoff_file_page_check` adds one column. A computer built before
+page rendering gives "Not checked"; rebuild or update it.
+
 ### Added: ideas a member drops, and a weekly look-back
 
 Each member's note can now carry the ideas it considered and dropped, with the reason (a fourth short field, `dropped`). In the first task you start after 7 days, a member that dropped something that week is asked to write a short look-back at those ideas; it is shown, read only, under the notes on the member's Files page, and you can delete it. It adds no routine, no extra run and no cost beyond a few hundred tokens once a week; not run live.
