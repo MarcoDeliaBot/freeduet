@@ -38,6 +38,11 @@ import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
 import {
+  createPageRenderer,
+  parseRenderRequest,
+  RenderBusyError,
+} from "./render-page";
+import {
   parseExecTimeout,
   parseInputMessage,
   parseNavigateUrl,
@@ -316,6 +321,12 @@ await assertWritable(
 const workspace = createWorkspace(
   process.env.WORKSPACE_DIR?.trim() || "/workspace",
 );
+
+/** One workspace page at a time, in a browser of its own with no network (render-page.ts, D416). */
+const pageRenderer = createPageRenderer({
+  workspace,
+  channel: RUNTIME.channel,
+});
 
 /**
  * Who has the wheel, as a state machine in its own module.
@@ -1674,6 +1685,22 @@ serve<StreamData>({
           return json(
             { error: describe(error, "The file could not be downloaded.") },
             fileStatus(error),
+          );
+        }
+      }
+
+      // Render one workspace page and report on it (D416). It reads a file; the member's browser is not used.
+      if (url.pathname === "/render" && request.method === "POST") {
+        const parsed = parseRenderRequest(
+          await request.json().catch(() => null),
+        );
+        if ("error" in parsed) return json({ error: parsed.error }, 400);
+        try {
+          return json(await pageRenderer.render(parsed, request.signal));
+        } catch (error) {
+          return json(
+            { error: describe(error, "The page could not be rendered.") },
+            error instanceof RenderBusyError ? 503 : fileStatus(error),
           );
         }
       }
