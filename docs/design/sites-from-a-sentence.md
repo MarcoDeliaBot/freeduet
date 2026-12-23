@@ -183,12 +183,12 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 
 ## 5. Built so far
 
-**S2 (D414, [M1_PLAN.md](../M1_PLAN.md) section 349) and S3 (D415, section 350):** built and tested, not run on a real installation or phone.
-
-- The preview page at `/preview/<member>?path=...`, on the D244 code: computer and phone width, Reload, QR code, the sentences for an unpaired browser and for no phone access, "Open preview" on the file card and in the Files panel.
-- Mark a problem: the script in point mode, the checked message, the words and the element data (an attached file) sent to the member's conversation.
-- A fix to the D244 preview: a `#` link moves inside the page instead of loading the app in the frame. Still not possible in the closed box: form submission (no `submit` event) and storage (`localStorage` throws).
-- A server change this plan did not expect: the automatic reviewer leaves the attached element data out of the person's request.
+- **S1 (D413, [M1_PLAN.md](../M1_PLAN.md) section 348).** Skill `first-version` for Ada and Kai, the short path in both prompts, eval cases `ada-8` and `kai-10`. Package tests pass; not yet run live. Found while building it, by a run in Chromium with the D244 sandbox and policy: in the preview frame a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. The skill tells the member to scroll by script, to use a button in place of a submit and to use no storage.
+- **S2 (D414, [M1_PLAN.md](../M1_PLAN.md) section 349) and S3 (D415, section 350):** built and tested, not run on a real installation or phone. In S2 and S3:
+  - The preview page at `/preview/<member>?path=...`, on the D244 code: computer and phone width, Reload, QR code, the sentences for an unpaired browser and for no phone access, "Open preview" on the file card and in the Files panel.
+  - Mark a problem: the script in point mode, the checked message, the words and the element data (an attached file) sent to the member's conversation.
+  - A fix to the D244 preview: a `#` link moves inside the page instead of loading the app in the frame. Still not possible in the closed box: form submission (no `submit` event) and storage (`localStorage` throws).
+  - A server change this plan did not expect: the automatic reviewer leaves the attached element data out of the person's request.
 
 Differences from section 3.2 and gaps: the member gets no picture yet (S4; the app has the seam). Point mode starts the page again, so a state reached by clicks cannot be pointed at; the alternative is to put the script in every preview, asleep until asked. No starter has `data-part` names yet (S5).
 

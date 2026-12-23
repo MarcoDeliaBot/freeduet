@@ -6914,6 +6914,23 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 
 **Not verified.** No member has run it; no real deploy tool was run, and the subcommands come from the brief and from knowledge of the tools, not from reading each tool's current help. No team eval case covers it. The ten translations other than English and Italian have not been checked by a reader of those languages.
 
+## 348. A first version from one sentence (D413)
+
+**Decided** by the maintainer on 23 December 2026: the plan of section 346 is approved with all its recommendations. This is its slice S1.
+
+**D413.** A new site or small app asked in one sentence gives a first version in the same turn, not a list of questions.
+
+- A new skill, `first-version`, held by Ada and Kai: one self-contained HTML file (nothing from outside it, light theme, the person's language, `data-part` on each section), no invented facts, a check in Playwright at computer and phone width, `offer_file`, the assumptions, what the version is not, and one short list of questions. It copies a starter only if `/opt/starters` exists; none exists yet (slices S5 and S6).
+- Ada's prompt has a short path for it. A request with a mockup, a repository, a branch, a framework, a host, a request to go online or a form that must send stays bigger work, with a branch and a pull request. Every deploy, push, DNS, publish and approval sentence is unchanged, and a package test pins them.
+- Kai's short path also covers a small app, not only the classic games.
+- The Preview button of the offered file is not a deploy and needs no hosting account. A preview address on a host is still a deploy and waits for the person.
+
+**Why the prompts carry the path too.** A skill with no tools reaches a run only when the person picks it with `/` (`docs/dev/adding-a-member.md`). So each prompt holds the short path itself, and the skill holds the full steps.
+
+**The preview box.** Read in the code (`app/src/freeduet/file-preview.tsx`) and then run in Chromium with the same sandbox and policy: a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. A click handler that calls `preventDefault` and `scrollIntoView` kept the frame on the page. The skill and the prompts tell the member to work around all three.
+
+**Limits.** Prompt and skill text, not yet run live: run `ada-8` and `kai-10` (new), and `ada-1`, `ada-2`, `ada-5`, `kai-1`, `kai-2`, `kai-5` and `kai-9` for regressions. Nothing in code checks that the member did the check or followed the path (`check_page` is slice S7). The workarounds for the preview box depend on the member following them.
+
 ## 349. A preview page with its own address (D414)
 
 Slice S2 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O1: the address is inside FreeDuet; no new port).

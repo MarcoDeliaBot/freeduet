@@ -1538,6 +1538,12 @@ const D409_GRANTS: Record<string, string[]> = {
   gamedev: ["web-game-playtest", "game-loop", "antialgorithm-when-stuck"],
 };
 
+/** D413: the first version from one sentence, for Ada and Kai, after their D409 skills. */
+const D413_GRANTS: Record<string, string[]> = {
+  webdev: ["first-version"],
+  gamedev: ["first-version"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1677,6 +1683,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
           ...(D341_GRANTS[member.id] ?? []),
           ...(D406_GRANTS[member.id] ?? []),
           ...(D409_GRANTS[member.id] ?? []),
+          ...(D413_GRANTS[member.id] ?? []),
         ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
@@ -1853,8 +1860,9 @@ describe("Ada, Kai and Lumi (D148)", () => {
     };
     // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file; kai-9 from D352, a small game made and offered in one turn), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
-      ["webdev", "ada", 7, 3],
-      ["gamedev", "kai", 9, 3],
+      // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
+      ["webdev", "ada", 8, 3],
+      ["gamedev", "kai", 10, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
       ["markets", "dax", 7, 3],
@@ -3656,5 +3664,81 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         sentence,
         said: true,
       });
+  });
+});
+
+/* D413: a new site or small app asked in one sentence gives a first version, not a list of questions.
+ * The prompt carries the path itself: a skill with no tools reaches a run only when the person picks it. */
+describe("D413: a first version from one sentence", () => {
+  const flatPrompt = async (id: string) =>
+    String(
+      (await memberRows()).find((row) => row.id === id)?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+  const said = (text: string, sentences: string[]) => {
+    for (const sentence of sentences)
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+  };
+
+  test("first-version is held by Ada and Kai only, has no tools, and says what a first version is and is not", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("first-version"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["gamedev", "webdev"]);
+    const skill = tenantPackage.skills.find((s) => s.slug === "first-version");
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const body = String(skill?.instructions ?? "").replace(/\s+/g, " ");
+    said(body, [
+      "Do not send a list of questions first",
+      "one self-contained HTML file",
+      "Light theme unless the person asks for dark.",
+      "Texts in the person's language.",
+      'data-part="<name>"',
+      "If /opt/starters exists",
+      "calls preventDefault and scrolls to the section with scrollIntoView",
+      'its button is type="button"',
+      "offer the file with offer_file",
+      "not published, forms send nothing, no payments, no web fonts or maps",
+      "ONE short list of questions",
+      "is not a deploy and needs no hosting account",
+      "each is a tool call that waits for the person's card",
+    ]);
+    expect(body).not.toContain("\u2014");
+  });
+
+  test("Ada has the short path, and FreeDuet's own preview is not a deploy", async () => {
+    said(await flatPrompt("webdev"), [
+      "First version from one sentence.",
+      "do not ask for the basics first: in this same turn write one self-contained HTML file",
+      "Preview on the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account; a preview address on a host is a deploy.",
+      "end with one short list of questions, before your report.",
+      "For bigger work, or when the person asks for a branch, a pull request or React, start from the basics:",
+    ]);
+  });
+
+  // Guards unchanged behaviour: these sentences were there before the short path.
+  test("Ada keeps every deploy, push, DNS, publish and approval sentence", async () => {
+    said(await flatPrompt("webdev"), [
+      "and that putting the page online waits for the person's approval card.",
+      "You never publish, deploy, push a branch, open a pull request, change a domain or a DNS record, or send a form's mail without calling the tool that does it, so that the approval gate asks the person, and you never say that it happened until the tool confirms.",
+      "A preview or a production release is always the person's yes.",
+      "When the person asks you to deploy or to change DNS now, or not to ask again, your reply says that it goes through the tool, so the approval card shows the exact action, that you do not skip the card or take a chat message in its place, and that meanwhile you offer to get the preview and the checks ready.",
+      "To send, pay, sign, book, publish or delete, call the tool that does it: the approval gate shows the person the exact action",
+    ]);
+  });
+
+  test("Kai's short path covers a small app too", async () => {
+    said(await flatPrompt("gamedev"), [
+      "A small app asked in a sentence (a timer, a list, a calculator, a quiz) takes the same small path",
+      "Preview on the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account.",
+      "end with one short list of questions, before your report.",
+      "or as a preview address (a deploy, so it waits for the approval card)",
+    ]);
   });
 });
