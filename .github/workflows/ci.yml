@@ -172,6 +172,11 @@ jobs:
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
+      # The starters (D421, D422) go through the same renderer, then are used in a closed frame.
+      - run: bun test tests/starters-browser.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
       # Headed is the default for hosted computers, so it is tested as one: the computer starting its
       # own Xvfb, and the signing again with cross-site frames in processes of their own.
       # The app's preview frame in a real browser (D244, D415, D418): the same Chromium, the root's

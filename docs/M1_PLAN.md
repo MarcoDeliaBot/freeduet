@@ -7046,3 +7046,36 @@ The sign-in pages are separate documents that refuse to be framed (D397) and are
 
 **Not verified.** Firefox and WebKit (the iPhone's browser): their builds could not be downloaded in this sandbox. Whether another Chromium version or a browser with its network predictions switched off behaves the same. Not run on a real installation or a real phone. The MCP Apps frame was read in the library's code, not run. The generated interface was tried with the frame library only, not with a member's real output. The changed line of the `first-version` skill is not yet run live (eval cases `ada-8` and `kai-10`).
 
+
+## 356. Starters: a shop window and a game (D421)
+
+Slice S5 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O2: open-licence templates where one fits, our own where none does; O3: plain HTML, CSS and JavaScript, no build).
+
+**D421.** A starter is a folder in `openbot/examples/freeduet/starters/` with one self-contained `index.html` and a `README.md`. Texts and colours are one `CONTENT` object at the top of the page; the layout and the code are below it. Sections carry `data-part` names, the theme is light, and nothing is loaded from outside the file.
+
+- `shop-window`: first screen, cards with pictures (our own SVG shapes), hours, contacts, links.
+- `game`: one screen, "catch the stars": a loop, keyboard, touch and buttons, score, best score in memory, restart, and two tones made with WebAudio, with a mute button.
+- Both work in the preview's closed box: `#` links scroll, nothing is stored, nothing is submitted, and a link that cannot open there says so.
+
+**All written for FreeDuet.** A short look at public repositories found no small one-file template under MIT or CC0 that fits: the candidates had several files with their own pictures and sounds, another licence, or none. Nothing is adapted, so `NOTICE.md` has no new row.
+
+**In the computer image** the folder is copied to `/opt/starters`, files 0444 and directories 0555; the build fails if a starter is missing. A plain `cp` keeps those modes and gives a copy that cannot be edited, so the READMEs give `cp -r --no-preserve=mode`. A computer with no shell cannot copy a starter; the member then writes the file, as before.
+
+**Biome** leaves the folder out (`openbot/biome.json`): its static accessibility rules see the elements that the content fills at run time as empty.
+
+**Tests.** `agent-computer/tests/starters.test.ts` (one file under 10 MB, no outside address, no form or storage, `data-part`, the Dockerfile lines) and `starters-browser.test.ts` (real Chromium, its own CI step: the renderer of D416 finds nothing at either size, then the page is used inside a `sandbox="allow-scripts"` frame).
+
+**Not verified.** No image was built here (no Docker): the `full-ci` jobs do it. No member has copied a starter. The sound was not heard. Not tried on a real phone, in Safari or in Firefox. The `first-version` skill already says to use `/opt/starters` if it exists; the sentence that names the four and the copy command is not in it yet.
+
+## 357. Starters: a shop and bookings (D422)
+
+Slice S6 of the same plan, built with S5.
+
+**D422.** Two more starters, with the same rules as D421.
+
+- `shop`: products from the content block, a basket, and an order text. Sums are made in cents.
+- `bookings`: services, days and their times from the content block, and a request text. A change after the text is written hides it.
+- **Neither one does a real account action.** The page takes no money, holds no stock and no calendar, sends nothing and says so. Its two links (`mailto:`, and a `wa.me` address built from the number in the content) open the visitor's own program with the text written; the visitor sends it. An empty address or number hides its button. No `<form>`, no submit button, no storage.
+- The `wa.me` address is the one outside address in any starter. It is followed only by the visitor's press, and it carries what the visitor typed. In the FreeDuet preview the page stops that press and says to copy the text.
+
+**Limits.** The order or request is as true as the page: a visitor can change the text before sending it, so the person checks prices and times. A time stays on the list after somebody asked for it.
