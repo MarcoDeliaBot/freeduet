@@ -11,7 +11,12 @@ import { z } from "zod";
 import { ToolLine } from "@/components/channels/tool-line";
 import { DuetCard, Tile } from "@/components/duet/kit";
 import { client } from "@/lib/client";
-import { FilePreview, PreviewButton, previewTypeOf } from "./file-preview";
+import {
+  FilePreview,
+  OpenPreviewLink,
+  PreviewButton,
+  previewTypeOf,
+} from "./file-preview";
 import type { CardLanguage } from "./person-language/cards";
 import { useCardLanguage, useCardText } from "./person-language/use-card-text";
 
@@ -114,7 +119,8 @@ export function MemberFileCard({ file }: { file: OfferedFile }) {
             {fileSizeText(file.bytes, language)}
           </p>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <OpenPreviewLink botId={file.botId} path={file.path} />
           {previewable ? (
             <PreviewButton
               onClick={() => setPreviewing((open) => !open)}

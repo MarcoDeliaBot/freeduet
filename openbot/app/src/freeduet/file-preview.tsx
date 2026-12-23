@@ -1,5 +1,5 @@
 import { offeredFileUrl } from "@openbot/shared/member-file";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { client } from "@/lib/client";
 import { useAppLanguage } from "./i18n/provider";
 
@@ -20,10 +20,15 @@ import { useAppLanguage } from "./i18n/provider";
  * (the page gets an opaque origin, so it has no cookies, no storage and no reach into this app's
  * DOM), no `allow-top-navigation`, no popups, no forms, no modals. The page is handed over as
  * `srcdoc`, with a Content-Security-Policy `<meta>` put first and the same policy in the frame's
- * `csp` attribute where the browser supports it: nothing may be fetched from anywhere (no `connect`,
- * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). Nothing of the app or of the person's data reaches the page, and nothing is handed to it to send; the page may still open a web address inside its own box (the policy has no `navigate-to`). What this does NOT
- * stop is in docs/SECURITY.md: the page can still burn CPU, make noise, fill its own box, and try to
- * fool the person (a fake form drawn inside it).
+ * `csp` attribute where the browser supports it: the page fetches nothing (no `connect`,
+ * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). The app hands the
+ * page nothing of its own or of the person's.
+ *
+ * DATA CAN STILL LEAVE. The page may navigate its own frame to a web address (`location`, a link
+ * clicked by script, a refresh added by script): the policy has no directive against that. What the
+ * file holds, and what the person types into it, can go with the address. What else this does not
+ * stop is in SECURITY.md: the page can burn CPU, make noise, fill its own box, and try to fool the
+ * person (a fake form drawn inside it).
  *
  * TEXT IS TEXT: `.md`, `.json`, `.csv` are put in a `<pre>` as a React text child, never parsed as
  * HTML or Markdown. An SVG is shown through `<img>`, where a browser runs no script.
@@ -36,7 +41,7 @@ export const PREVIEW_TEXT_CHARS = 200_000;
 /** Exactly the permission a previewed page gets: scripts, and nothing else. */
 export const PREVIEW_SANDBOX = "allow-scripts";
 
-/** The policy of a previewed page: nothing leaves, nothing is loaded from the network. */
+/** The policy of a previewed page: nothing is loaded from the network. It does not stop navigation. */
 export const PREVIEW_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' blob: data:",
@@ -80,12 +85,35 @@ export function previewTypeOf(
   return TYPES[name.slice(dot + 1).toLowerCase()] ?? null;
 }
 
+/*
+ * A `srcdoc` document takes the APP's address as its base, so `href="#two"` would load the app inside
+ * the frame instead of moving to the section, and so would a link to another file. This small script
+ * takes the click on a relative link: a `#` link moves inside the document, any other relative link
+ * leads nowhere. A link the page handles itself (`preventDefault`) is left to the page, and a full web
+ * address is as before. It needs no permission beyond `allow-scripts`.
+ */
+const LINKS_SCRIPT = `<script>window.addEventListener("click", function (event) {
+var target = event.composedPath()[0];
+var link = target && target.closest ? target.closest("a[href], area[href]") : null;
+if (!link || event.defaultPrevented) return;
+var href = link.getAttribute("href").trim();
+if (/^([a-z][a-z0-9+.-]*:|\\/\\/)/i.test(href)) return;
+event.preventDefault();
+if (href.charAt(0) !== "#") return;
+var name = href.slice(1);
+try { name = decodeURIComponent(name); } catch (error) {}
+location.hash = href.slice(1);
+var section = document.getElementById(name) || document.getElementsByName(name)[0];
+if (section) section.scrollIntoView();
+else if (!name) window.scrollTo(0, 0);
+});</script>`;
+
 /**
  * The page as the frame gets it: a fresh doctype and the policy `<meta>` first, then the page. The
  * page's own doctype is dropped (a second one would only be ignored), so the policy always comes
  * before any of the page's scripts, and the page stays in standards mode.
  */
-export function previewDocument(html: string): string {
+export function previewDocument(html: string, appScript?: string): string {
   const body = html
     .replace(/^\uFEFF?\s*<!doctype[^>]*>/i, "")
     // A refresh and the hints that make the browser look a name up or connect early: the policy does not
@@ -95,7 +123,37 @@ export function previewDocument(html: string): string {
       /<link\b[^>]*\brel\s*=\s*["']?[^"'>]*\b(?:dns-prefetch|preconnect|prefetch|prerender)\b[^>]*>/gi,
       "",
     );
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${body}`;
+  // The app's own script (point mode, D415) goes after the policy and before anything of the page.
+  const first = appScript ? `<script>${appScript}</script>` : "";
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${LINKS_SCRIPT}${first}${body}`;
+}
+
+/** The bytes of a previewed file, from the download route: one fetch path for every preview. */
+export async function fetchPreviewBlob(
+  botId: string,
+  path: string,
+  fallback: string,
+): Promise<Blob> {
+  const response = await client(offeredFileUrl({ botId, path }), { fallback });
+  return response.blob();
+}
+
+/** The closed box: scripts yes, same-origin never. `csp` is the same policy, for browsers that read it. */
+export function PreviewFrame(
+  props: Pick<
+    ComponentProps<"iframe">,
+    "className" | "ref" | "srcDoc" | "style" | "title"
+  >,
+) {
+  return (
+    <iframe
+      {...props}
+      {...{ csp: PREVIEW_CSP }}
+      referrerPolicy="no-referrer"
+      sandbox={PREVIEW_SANDBOX}
+      title={props.title}
+    />
+  );
 }
 
 const SELF_CONTAINED = /^(?:data:|blob:|#|about:|javascript:|mailto:)/i;
@@ -171,10 +229,11 @@ export function FilePreview({
         });
       if (bytes > PREVIEW_MAX_BYTES) return setShown({ state: "tooBig" });
       try {
-        const response = await client(offeredFileUrl({ botId, path }), {
-          fallback: words.current("files.previewError"),
-        });
-        const blob = await response.blob();
+        const blob = await fetchPreviewBlob(
+          botId,
+          path,
+          words.current("files.previewError"),
+        );
         if (cancelled) return;
         // The size said in the list can be old: the bytes that came are the ones that count.
         if (blob.size > PREVIEW_MAX_BYTES) return setShown({ state: "tooBig" });
@@ -256,12 +315,8 @@ export function FilePreview({
               {t("files.previewOtherFiles")}
             </p>
           ) : null}
-          {/* The closed box: scripts yes, same-origin never. `csp` is the same policy, for browsers that read it. */}
-          <iframe
+          <PreviewFrame
             className="h-[min(70vh,640px)] w-full rounded-xl bg-white"
-            {...{ csp: PREVIEW_CSP }}
-            referrerPolicy="no-referrer"
-            sandbox={PREVIEW_SANDBOX}
             srcDoc={shown.srcDoc}
             title={t("files.previewFrame", { name })}
           />
@@ -318,5 +373,30 @@ export function PreviewButton({
     >
       {t("files.preview")}
     </button>
+  );
+}
+
+/** The address of the preview page of one file (D414), inside this app. */
+export function previewPagePath(botId: string, path: string): string {
+  return `/preview/${encodeURIComponent(botId)}?path=${encodeURIComponent(path)}`;
+}
+
+/** "Open preview": the page on its own address, for a `.html` file. A plain link, so it works anywhere. */
+export function OpenPreviewLink({
+  botId,
+  path,
+}: {
+  botId: string;
+  path: string;
+}) {
+  const { t } = useAppLanguage();
+  if (previewTypeOf(path)?.kind !== "page") return null;
+  return (
+    <a
+      className="type-label inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 font-semibold text-duet-ink outline-none shadow-[inset_0_0_0_1px_var(--duet-hair)] transition-colors hover:bg-duet-card focus-visible:ring-3 focus-visible:ring-duet-violet/40"
+      href={previewPagePath(botId, path)}
+    >
+      {t("preview.open")}
+    </a>
   );
 }

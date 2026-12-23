@@ -3363,7 +3363,8 @@ export const zh: Catalog<typeof EN> = {
   "files.previewOtherFiles": "此页面用到了其他文件：请下载 zip 压缩包。",
   "files.previewTextCut": "只显示开头部分。请下载该文件，以阅读全部内容。",
   "files.previewFrame": "{name} 的预览",
-  "files.previewNote": "显示在一个封闭的框中，无法看到这个应用或你的数据。",
+  "files.previewNote":
+    "显示在一个无法访问本应用的封闭框中。但页面仍可以在框内打开网址，页面里的内容和你在其中输入的内容可能会传出去。切勿在预览中输入密码或个人信息。",
   "files.zip": "全部下载（zip）",
   "files.zipping": "正在准备 zip 压缩包…",
   "files.zipError": "无法生成 zip 压缩包。",
@@ -4477,4 +4478,41 @@ export const zh: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "打开预览",
+  "preview.back": "返回聊天",
+  "preview.title": "{name} 的预览",
+  "preview.reload": "重新加载",
+  "preview.width": "页面宽度",
+  "preview.phone": "手机（390 px）",
+  "preview.notPage": "此地址只显示网页（.html）。其他文件请从聊天中打开。",
+  "preview.notPaired":
+    "此浏览器尚未与运行 FreeDuet 的电脑配对，因此无法显示此页面。请先配对，方法见指南。",
+  "preview.phoneNotSet":
+    "尚未设置手机访问，因此没有手机可以打开的地址。设置方法见指南。",
+  "preview.phoneScan": "用已配对的手机扫描此二维码，即可打开此预览。",
+  "preview.qrLabel": "此预览地址的二维码",
+  "preview.guide": "阅读手机指南",
+  "preview.mark": "标记问题",
+  "preview.markStop": "结束标记",
+  "preview.markHelp":
+    "点击有问题的地方。在此模式下，点击只用于选择，页面会从头开始。",
+  "preview.chosen": "随消息一起发送的内容",
+  "preview.item.element": "元素",
+  "preview.item.part": "页面中的名称",
+  "preview.item.text": "文字",
+  "preview.item.noText": "没有可见文字",
+  "preview.item.path": "在页面中的位置",
+  "preview.item.box": "大小和位置",
+  "preview.boxValue":
+    "{width} × {height}，位于 {x}, {y}，窗口大小 {frameWidth} × {frameHeight}",
+  "preview.attachedAs": "这些信息以附件形式发送，并注明来自页面而非来自你。",
+  "preview.noPicture": "目前不会附带图片。你可以在聊天中添加自己的截图。",
+  "preview.words": "哪里有问题？",
+  "preview.send": "发送给 {name}",
+  "preview.sending": "正在发送…",
+  "preview.sendError": "发送失败。你写的内容还在，请重试。",
+  "preview.notSent":
+    "来自预览的消息未发送：该成员仍在忙。你写的内容会保留在预览页面上，直到你重新加载应用；再次标记该部分即可看到。",
+  // D414-preview-page-end
 };

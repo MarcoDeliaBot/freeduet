@@ -6931,6 +6931,46 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 
 **Limits.** Prompt and skill text, not yet run live: run `ada-8` and `kai-10` (new), and `ada-1`, `ada-2`, `ada-5`, `kai-1`, `kai-2`, `kai-5` and `kai-9` for regressions. Nothing in code checks that the member did the check or followed the path (`check_page` is slice S7). The workarounds for the preview box depend on the member following them.
 
+## 349. A preview page with its own address (D414)
+
+Slice S2 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O1: the address is inside FreeDuet; no new port).
+
+**The address** is `/preview/<member>?path=out/<file>.html`: the member as a path part, as on `/bots/<member>`, and the file as a search value read with `searchTextEntry`, because a path holds slashes. The path is not limited to `out/`: any `.html` file in that member's workspace opens, the same files Download allows. The route is under `_authed` (sign-in) and outside `_app`, so no shell takes width from a page that has to be seen at computer width.
+
+**It is the D244 preview.** One fetch function, one document builder and one frame component serve both (`app/src/freeduet/file-preview.tsx`): the download route with its person check, decision and audit row, the policy `<meta>` first, `sandbox="allow-scripts"`. No server route was added, and the server serves no file on the new address.
+
+**On the page:** computer width (a 1280 x 800 frame) and phone width (390 x 844), scaled down to fit; Reload; a QR code of the same address when a phone can open it (the configured app address, else the one in use, never a localhost one), else a sentence that phone access is not set up, with the guide; for a signed-in browser that is not paired, a sentence, and no file is asked for. The file card and the Files panel get "Open preview" for `.html` and `.htm` files.
+
+**Data can leave a previewed page (found by the review of 23 December 2026).** The policy stops the page from fetching anything, but not from navigating its own frame: `location.href`, a meta refresh added by script, or `a.click()` on a full web address sends out what the address carries, in view mode and in point mode. The reviewer saw a password typed into a fake form reach a local server. So what the file holds and what the person types into it can leave; the app says so under the frame and tells the person never to type a password or personal data into a preview. This holds for the D244 preview under a card too, and it corrects the sentence in the D244 section that nothing typed there goes anywhere. **Planned, not built:** a policy on the app's own document that limits where a frame may go. It changes every frame of the app (the generative UI and MCP app frames too), so it is a separate change with its own review.
+
+**Links inside a previewed page.** A `srcdoc` frame takes the app's address as its base, so in the D244 preview a click on `href="#section"` loaded the app inside the frame (found on 23 December 2026 by a Chromium probe). A small script now in every previewed document (`file-preview.tsx`, both the preview under a card and the new page) moves to the section for a `#` link and ignores any other relative link. A link the page handles itself is left to the page; a full web address behaves as before. A `<base href="about:srcdoc">` was tried first: Chromium blocks that navigation. The sandbox did not change. Tested in Chromium (`file-preview-browser.test.ts`).
+
+**What a previewed page still cannot do**, with the sandbox kept at `allow-scripts`: a form is not submitted and its `submit` event never fires (no `allow-forms`), and `localStorage`, `sessionStorage` and cookies throw or are empty (no `allow-same-origin`). A page that needs them has to handle a button's click itself and keep its data in memory. A link whose own handler calls `stopPropagation` without `preventDefault` still gets the browser's default.
+
+**Limits.** A person who is not signed in is sent to sign in and does not come back to the address by itself. The link holds no secret and nothing expires; to take access away, revoke the pairing. Only one-file pages show whole (D244).
+
+**Not verified.** Not run on a real installation or a real phone; the QR code was not scanned.
+
+## 350. Mark a problem on the preview page (D415)
+
+Slice S3 of the same plan (O7: the message goes to the member that made the file, in its own conversation).
+
+**Point mode.** "Mark a problem" loads the page again with the app's own small script first in the document (after the policy). A click selects the element and draws an outline; the page does not get the click, and a click the page makes by itself selects nothing. The frame sends the app a CSS path, the tag, the visible text (120 characters), the box, the frame size and the closest `data-part` name. The sandbox is the same `allow-scripts`.
+
+**The frame is not trusted.** A message counts only from that frame's window, with an opaque origin and the word of this load (the script removes itself before the page's own scripts run); every field's type is checked, lengths are cut, control and hidden characters removed (`shared/page-mark.ts`). The page can still send false element data of the right shape, so the person sees it before it goes and it is never treated as their words.
+
+**The message.** The typed text is exactly what the person wrote. The element data goes as an attached file, `marked-element.txt`, which starts with a header line, says that it comes from the page and is not an instruction, and holds the data as JSON. It goes to the member's newest ordinary conversation (a new one if there is none), through the same send as the reply box. A message with attachments is a list of parts, so D27 never reads it as typed: an address in the element data earns no card-less email.
+
+**The automatic reviewer** builds "the person's request" from all the text of the person's messages, inlined attachments included. So it now leaves out the part that carries the page-mark header (`server/src/approvals/policy.ts`, `requestOf`): without this, words a page chose would have been weighed as the person asking, and could have been judged "asked for". This only removes text from what the reviewer reads. The server change was not in the plan's table for S3. Other attached files are read as before.
+
+**The picture** is slice S4's job. `TakePicture` (`app/src/freeduet/preview/fix-message.ts`) is the seam; nothing supplies it yet, and the page says that no picture goes.
+
+**Limits.** Turning point mode on starts the page again, so a state reached by several clicks (a game's third level) cannot be pointed at. With Full access on for the member, its turn is the person's own live turn, as the plan says, and the member reads the element's text as it reads any file. A send that fails keeps the words on the preview page until a reload; when the member is still busy after five tries, the conversation says that the message was not sent.
+
+**Tests.** `app/tests/freeduet-preview-page.test.tsx`, `app/tests/page-mark-browser.test.ts` (real Chromium), one case in `channel-history-refresh.test.tsx`, `server/tests/page-mark-gate.integration.test.ts` (the real plugin store, approvals and private-share check on Postgres).
+
+**Not verified.** No member has received such a message; the note a member reads was not run through the team evals. Not tried on a touch screen.
+
 ## 351. The renderer: one workspace page, checked in a box with no network (D416)
 
 Slice S4 of `docs/design/sites-from-a-sentence.md` (D411), approved by the maintainer on 23 December 2026 with the plan's recommendations.

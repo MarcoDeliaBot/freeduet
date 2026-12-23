@@ -1,5 +1,6 @@
 import type { Message } from "@ag-ui/client";
 import { approvalText } from "@openbot/shared/approval-text";
+import { isPageMarkPart } from "@openbot/shared/page-mark";
 import { z } from "zod";
 import { publishCommandReason } from "../freeduet/publish-commands";
 import {
@@ -550,6 +551,10 @@ const HANDOFF_MESSAGE_ID = "handoff-";
 /**
  * The person's own words for this run: the user messages the Bot is acting on, leaving out the ones
  * a colleague wrote. A run made only of a hand-off has no request text, and the reviewer is told so.
+ *
+ * FreeDuet, D415: the note of a marked element (the preview page's "Mark a problem") is attached to the
+ * person's message and, once inlined, is a text part of it. It carries words copied from a page a model
+ * made, so it is left out here: the reviewer must not weigh them as the person asking.
  */
 export function requestOf(messages: readonly Message[] | undefined): string {
   return (messages ?? [])
@@ -564,7 +569,11 @@ export function requestOf(messages: readonly Message[] | undefined): string {
     .map((message) =>
       typeof message.content === "string"
         ? message.content
-        : flatten(message.content),
+        : flatten(
+            Array.isArray(message.content)
+              ? message.content.filter((part) => !isPageMarkPart(part))
+              : message.content,
+          ),
     )
     .join("\n\n")
     .slice(-6000);
