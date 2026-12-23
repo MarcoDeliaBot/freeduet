@@ -279,7 +279,7 @@ FreeDuet can read Sofia's replies aloud with OmniVoice on the person's own compu
 
 | Component | License | Shipped by FreeDuet? |
 |---|---|---|
-| [OmniVoice](https://github.com/k2-fsa/OmniVoice) (`omnivoice` 0.2.1, the code) | Apache-2.0 | Installed as a dependency into the `voice` image (with torch and torchaudio 2.8.0, CPU builds, under their own licenses) |
+| [OmniVoice](https://github.com/k2-fsa/OmniVoice) (`omnivoice` 0.2.1, the code) | Apache-2.0 | Installed as a dependency into the `voice` image (with torch 2.13.0 and torchaudio 2.11.1, CPU builds, under their own licenses) |
 | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), the model weights (`model.safetensors`) | CC-BY-NC: non-commercial use only, because of the data they were trained on (the model card's words) | No. The person downloads it at a pinned revision; every file is checked against a pinned SHA-256 |
 | `audio_tokenizer/` in that repository, a copy of [bosonai/higgs-audio-v2-tokenizer](https://huggingface.co/bosonai/higgs-audio-v2-tokenizer) | Boson Higgs Audio 2 Community License Agreement (its own terms; its LICENSE file is downloaded and kept beside the weights). The file's header says it is based on the Meta Llama 3 Community License. Its terms are not summarised here: read the file | No. Same download, same checks |
 

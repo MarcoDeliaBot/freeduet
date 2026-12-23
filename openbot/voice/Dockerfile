@@ -2,7 +2,7 @@
 # Build context is openbot/, like the other images:
 #   docker build -f voice/Dockerfile openbot
 #
-# OmniVoice (code Apache-2.0) on the CPU, with torch and torchaudio 2.8.0 CPU wheels. No model is baked
+# OmniVoice (code Apache-2.0) on the CPU, with torch 2.13.0 and torchaudio 2.11.1 CPU wheels. No model is baked
 # in: the weights are CC-BY-NC and the audio tokenizer has its own licence, so FreeDuet never ships them.
 # service.py downloads them into the /data volume only after the person confirmed the licence in the app,
 # at a pinned Hugging Face revision, and refuses a file whose SHA-256 is not the one in models.json.
