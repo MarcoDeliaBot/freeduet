@@ -174,11 +174,12 @@ jobs:
           OPENBOT_COMPUTER_BROWSER: '1'
       # Headed is the default for hosted computers, so it is tested as one: the computer starting its
       # own Xvfb, and the signing again with cross-site frames in processes of their own.
-      # The app's preview frame in a real browser (D244, D415): the same Chromium, the root's
+      # The app's preview frame in a real browser (D244, D415, D418): the same Chromium, the root's
       # playwright-core of the same version. With OPENBOT_COMPUTER_BROWSER a missing browser fails.
       - run: >-
           bun run generate:app-config &&
           bun test app/tests/file-preview-browser.test.ts app/tests/page-mark-browser.test.ts
+          app/tests/preview-frame-csp-browser.test.ts
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
       - run: bun test tests/headed-browser.test.ts

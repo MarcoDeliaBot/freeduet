@@ -24,11 +24,15 @@ import { useAppLanguage } from "./i18n/provider";
  * no `form-action`, no frames, images/media/fonts only from `data:` and `blob:`). The app hands the
  * page nothing of its own or of the person's.
  *
- * DATA CAN STILL LEAVE. The page may navigate its own frame to a web address (`location`, a link
- * clicked by script, a refresh added by script): the policy has no directive against that. What the
- * file holds, and what the person types into it, can go with the address. What else this does not
- * stop is in SECURITY.md: the page can burn CPU, make noise, fill its own box, and try to fool the
- * person (a fake form drawn inside it).
+ * WHERE THE FRAME MAY GO is not this policy's: a document cannot limit its own navigation. The app's
+ * own document does (`frame-src 'self' blob:` in `app/index.html`, D418), and the `srcdoc` inherits it,
+ * so a request to another web address is not sent: no path, query or form body goes that way.
+ *
+ * DATA CAN STILL LEAVE, and a page written for it can send what the file holds and what the person
+ * types into it: in a host name (the browser still connects for a refused navigation, and follows a
+ * `preconnect` or `dns-prefetch` hint added by script), and by WebRTC. What else this does not stop is
+ * in SECURITY.md: the page can burn CPU, make noise, fill its own box, and try to fool the person (a
+ * fake form drawn inside it).
  *
  * TEXT IS TEXT: `.md`, `.json`, `.csv` are put in a `<pre>` as a React text child, never parsed as
  * HTML or Markdown. An SVG is shown through `<img>`, where a browser runs no script.
@@ -41,7 +45,7 @@ export const PREVIEW_TEXT_CHARS = 200_000;
 /** Exactly the permission a previewed page gets: scripts, and nothing else. */
 export const PREVIEW_SANDBOX = "allow-scripts";
 
-/** The policy of a previewed page: nothing is loaded from the network. It does not stop navigation. */
+/** The policy of a previewed page: nothing is loaded from the network. A request by navigation is refused by the app's policy (D418). */
 export const PREVIEW_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' blob: data:",
@@ -90,7 +94,8 @@ export function previewTypeOf(
  * the frame instead of moving to the section, and so would a link to another file. This small script
  * takes the click on a relative link: a `#` link moves inside the document, any other relative link
  * leads nowhere. A link the page handles itself (`preventDefault`) is left to the page, and a full web
- * address is as before. It needs no permission beyond `allow-scripts`.
+ * address is left to the app's frame policy, which refuses the request. It needs no permission beyond
+ * `allow-scripts`.
  */
 const LINKS_SCRIPT = `<script>window.addEventListener("click", function (event) {
 var target = event.composedPath()[0];

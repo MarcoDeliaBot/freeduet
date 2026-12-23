@@ -28,9 +28,11 @@ import { toMessageContent } from "@/components/channels/channel-chat";
 import { PREVIEW_CSP, PREVIEW_SANDBOX } from "@/freeduet/file-preview";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import { MemberFileCard } from "@/freeduet/member-file-card";
+import { keepWords, readWords } from "@/freeduet/preview/kept-words";
 import { type Outgoing, takeOutgoing } from "@/freeduet/preview/outgoing";
 import { markerScript } from "@/freeduet/preview/point-mode";
 import { PreviewPage, phoneAddress } from "@/freeduet/preview/preview-page";
+import { signOutMutationOptions } from "@/lib/auth/mutations";
 import { settleReactWork } from "./settle-react-work";
 
 /**
@@ -148,11 +150,13 @@ describe("the preview page (D414)", () => {
     ]);
   });
 
-  test("says that what is typed into a preview can leave", async () => {
+  test("says what the closed box stops, and still warns about passwords", async () => {
     const view = page();
     await frameOf(view);
     expect(
-      view.getByText(/Never type a password or personal data into a preview/),
+      view.getByText(
+        /cannot read this app\. A page can still send data out, so never type a password or personal data into a preview/,
+      ),
     ).toBeTruthy();
   });
 
@@ -383,5 +387,48 @@ describe("Mark a problem (D415)", () => {
     expect(note).toContain(INJECTION);
     expect(note).toContain('"part": "title"');
     expect(note).toContain('"file": "out/shop.html"');
+  });
+
+  // D418: "Open preview" in the chat loads the app again, and what was typed must still be there.
+  test("what was typed is kept in the tab for this person, and comes back", async () => {
+    window.sessionStorage.setItem(
+      "freeduet-preview-words:u|webdev|out/kept.html",
+      "Make it blue",
+    );
+    window.sessionStorage.setItem(
+      "freeduet-preview-words:someone-else|webdev|out/kept.html",
+      "Not yours",
+    );
+    const view = page("out/kept.html");
+    await frameOf(view);
+    fireEvent.click(view.getByRole("button", { name: "Mark a problem" }));
+    const frame = await waitFor(() => {
+      const found = view.container.querySelector("iframe") as HTMLIFrameElement;
+      expect(nonceOf(found)).not.toBe("");
+      return found;
+    });
+    post(message(nonceOf(frame)), frame.contentWindow);
+    const words = (await view.findByRole("textbox", {
+      name: "What is wrong?",
+    })) as HTMLTextAreaElement;
+    expect(words.value).toBe("Make it blue");
+    const user = userEvent.setup({ document: view.container.ownerDocument });
+    await user.type(words, "r");
+    expect(
+      window.sessionStorage.getItem(
+        "freeduet-preview-words:u|webdev|out/kept.html",
+      ),
+    ).toBe("Make it bluer");
+  });
+
+  test("signing out forgets the kept words, and nothing else of the tab", async () => {
+    keepWords("u|webdev|out/a.html", "one");
+    window.sessionStorage.setItem("freeduet-preview-words:v|webdev|x", "two");
+    window.sessionStorage.setItem("something-else", "stays");
+    const options = signOutMutationOptions(client());
+    await (options.onSuccess as () => unknown)();
+    expect(readWords("u|webdev|out/a.html")).toBe("");
+    expect(Object.keys(window.sessionStorage)).toEqual(["something-else"]);
+    window.sessionStorage.clear();
   });
 });
