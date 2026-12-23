@@ -646,6 +646,8 @@ export const ru: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Я прочитал(а) уведомление о лицензии и подтверждаю загрузку ({size}).",
   "settings.localVoiceConfirmButton": "Подтвердить и скачать",
+  "settings.localVoiceCheckFirst":
+    "Сначала отметьте галочку: тогда кнопка включится.",
   "settings.localVoiceDownloading": "Загрузка голоса: {percent}%",
   "settings.localVoicePreparing":
     "Подготовка голоса. Это может занять минуту или две.",

@@ -598,6 +598,8 @@ export const tr: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Lisans bildirimini okudum ve indirmeyi ({size}) onaylıyorum.",
   "settings.localVoiceConfirmButton": "Onayla ve indir",
+  "settings.localVoiceCheckFirst":
+    "Önce kutuyu işaretleyin: sonra düğme etkinleşir.",
   "settings.localVoiceDownloading": "Ses indiriliyor: %{percent}",
   "settings.localVoicePreparing": "Ses hazırlanıyor. Bir iki dakika sürebilir.",
   "settings.localVoiceReady": "Hazır. Sofia yanıtlarını yerel sesiyle okuyor.",
