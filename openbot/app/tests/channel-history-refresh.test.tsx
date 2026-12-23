@@ -1334,3 +1334,40 @@ test("a send puts a stored message the screen lacks before the typed message, wh
   expect(ids.indexOf(relayed.id)).toBeLessThan(ids.indexOf(typed?.id ?? ""));
   expect(sent.at(-1)?.id).toBe(typed?.id);
 });
+
+test("D415: a fix message from the preview page is sent once, typed words apart from the attached file", async () => {
+  const { stashOutgoing } = await import("@/freeduet/preview/outgoing");
+  let sent = 0;
+  stashOutgoing(channel.id, {
+    text: "The title is wrong",
+    attachments: [
+      {
+        id: "note",
+        type: "document",
+        status: "ready",
+        source: {
+          type: "url",
+          value: "/api/attachments/att-1",
+          mimeType: "text/plain",
+        },
+        metadata: { attachmentId: "att-1", filename: "marked-element.txt" },
+      },
+    ],
+    sent: () => {
+      sent += 1;
+    },
+  });
+  mounting();
+  await waitFor(() => expect(sent).toBe(1));
+  expect(runRequests).toHaveLength(1);
+  const last = runRequests[0]?.input.messages.at(-1);
+  expect(last?.role).toBe("user");
+  expect(last?.content).toMatchObject([
+    { type: "text", text: "The title is wrong" },
+    { type: "document" },
+  ]);
+  cleanup();
+  const again = mounting();
+  await again.findByText("Stored opening");
+  expect(runRequests).toHaveLength(0);
+});
