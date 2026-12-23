@@ -155,6 +155,30 @@ RUN for s in shop-window game shop bookings; do test -s "/opt/starters/$s/index.
   && find /opt/starters -type f -exec chmod 0444 {} + \
   && find /opt/starters -type d -exec chmod 0555 {} +
 
+# D423: ready editing tools for Cam (docs/M1_PLAN.md section 358): kajisho5/ffmpeg-skill (MIT), Python standard
+# library only, over the `ffmpeg` and `python3` installed above (it asks for FFmpeg 6.1 and Python 3.10 or later;
+# ubuntu:24.04 has 6.1 and 3.12). Fetched at one pinned commit, unmodified, into /opt/ffmpeg-skill. Only the parts
+# that run are kept, plus package.json, which holds the version the tools report. The build fails if the fetched commit
+# is not the pinned one or if LICENSE differs from the text reviewed on 23 December 2026. Only Cam's prompt and skill
+# name this folder. Moving the pin needs the same review again.
+ARG FFMPEG_SKILL_SHA=6e452fe4f3f1d15787a02c061e4a7736bf1fa2b6
+ARG FFMPEG_SKILL_LICENSE_SHA256=7522b29e4d6e90f2a8fab15f07d224b1064c70692a872be9996ac1a88cf474e9
+RUN git init -q /tmp/ffmpeg-skill-src \
+  && git -C /tmp/ffmpeg-skill-src fetch -q --depth 1 https://github.com/kajisho5/ffmpeg-skill "${FFMPEG_SKILL_SHA}" \
+  && git -C /tmp/ffmpeg-skill-src checkout -q FETCH_HEAD \
+  && test "$(git -C /tmp/ffmpeg-skill-src rev-parse HEAD)" = "${FFMPEG_SKILL_SHA}" \
+  && cd /tmp/ffmpeg-skill-src \
+  && echo "${FFMPEG_SKILL_LICENSE_SHA256}  LICENSE" | sha256sum -c - \
+  && mkdir -p /opt/ffmpeg-skill/references /opt/ffmpeg-skill/docs \
+  && cp -r scripts templates mcp SKILL.md README.md LICENSE package.json /opt/ffmpeg-skill/ \
+  && cp references/scripts.md references/architecture.md references/devices.md references/ci-platform-pitfalls.md \
+     references/gotchas.md references/flags.md references/workflow.md references/report.md references/requests.md \
+     references/timestamps.md /opt/ffmpeg-skill/references/ \
+  && cp docs/contract.md /opt/ffmpeg-skill/docs/ \
+  && chmod -R a-w /opt/ffmpeg-skill \
+  && PYTHONDONTWRITEBYTECODE=1 python3 /opt/ffmpeg-skill/scripts/probe.py --help > /dev/null \
+  && cd / && rm -rf /tmp/ffmpeg-skill-src /root/.cache
+
 WORKDIR /app
 # The lockfile as well as the manifest: `--frozen-lockfile` with no lockfile present resolves afresh
 # and exits 0, so the file has to be here for the flag to mean anything.

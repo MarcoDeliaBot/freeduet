@@ -7105,3 +7105,33 @@ Slice S6 of the same plan, built with S5.
 - The `wa.me` address is the one outside address in any starter. It is followed only by the visitor's press, and it carries what the visitor typed. In the FreeDuet preview the page stops that press and says to copy the text.
 
 **Limits.** The order or request is as true as the page: a visitor can change the text before sending it, so the person checks prices and times. A time stays on the list after somebody asked for it.
+
+## 358. Ready editing tools for Cam (D423)
+
+Decided by the maintainer on 23 December 2026.
+
+**D423.** The member computer image carries [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), pinned at commit `6e452fe4f3f1d15787a02c061e4a7736bf1fa2b6`, at `/opt/ffmpeg-skill`, and Cam uses it.
+
+**Why.** Cam wrote each FFmpeg command himself. These scripts do the common jobs (cut, join, silence removal, reframing, captions, music under a voice, loudness, export, delivery checks), read back what they wrote and answer in JSON, so the numbers in Cam's report come from the file.
+
+**How it is carried.** The same way as Kai's library (D151): one pinned commit, `rev-parse` and a `sha256sum` of `LICENSE`, chosen parts only, `chmod -R a-w`, and a build step that runs one tool. Kept: `scripts/`, `templates/`, `mcp/`, `SKILL.md`, `README.md`, `LICENSE`, `docs/contract.md`, ten files of `references/`, and `package.json` (without it the tools report their version as unknown). It needs FFmpeg 6.1 and Python 3.10 or later; `ubuntu:24.04` gives 6.1 and 3.12.
+
+**Cam.** A new skill, `video-tools` (written here, `tools: []`), and one sentence in Cam's prompt, 9,172 characters before and 9,649 after. The sentence is there because a skill with no tools reaches a run only when the person picks its `/` chip, so without it an ordinary request would never use the tools. What wins: Cam's own rules, then the skills the person picked. `/reel-study` keeps its measurement script, and `/reel-split`, `/motion-video` and `/film-in-code` keep their commands. The library's own rules (its report format, never running `ffmpeg` directly) do not replace Cam's.
+
+**Approvals.** Nothing changes. A script runs through `computer_run_command`, so each call meets the same gate. The person now sees a `python3 /opt/ffmpeg-skill/...` command where they saw an `ffmpeg` one; the FFmpeg commands it runs are printed in the result.
+
+**Limits.**
+- **No transcription.** The image holds no speech-to-text engine, so `--transcribe` fails with `missing_tool`. Some engines a member could install download a model on their first run; the skill says not to use the flag and to install nothing without the person's yes. That is text to a model, not a block.
+- **No GPU.** Encoding is on the CPU. A long job passes the two-minute limit of one command and has to run in the background.
+- **The scripts create no folder:** `mkdir -p out` comes first.
+- **`python3 -I` does not run them** (they import their neighbours from the script's folder).
+- **Read only means no write bits.** In a computer the supervisor creates, root has no capabilities, so it cannot write there without first changing the mode, and Python skips its bytecode cache. Where root keeps its capabilities, Python may write `__pycache__` beside the scripts, in that container's own layer.
+- A lossless cut can be a little longer than asked (1.134 s for 1 s in the trial below); the tool says so in its JSON.
+- The library's `doctor` warns that FFmpeg 6.1 has no upstream release with the fix for CVE-2026-8461 and that a distribution may have backported it. Not checked here; it is about the FFmpeg the image already had.
+- Moving the pin needs the same review again.
+
+**Tried** outside the image, on FFmpeg 6.1.1 and Python 3.12.3, on a generated 2-second clip, from a read-only copy as a user who cannot write it: `probe`, `cut`, `caption --srt`, `fit` to 9:16, `loudness` (-21.8 to -14.1 LUFS), `silence`, `join`, `audio --music --duck`, `export --preset reels` and `check`. No bytecode was written. A URL as input and an output equal to the input were refused. The new build step ran under `sh` with `/opt` moved to a temporary folder.
+
+**Tests.** `agent-computer/tests/ffmpeg-skill.test.ts` (the pin, the licence hash, the copy list, read-only, the build check) and `server/tests/freeduet-package.test.ts` (the skill's and the prompt's key phrases, granted to Cam only). The copy check in `gamedev-library.test.ts` now reads Kai's build block only, not the whole Dockerfile.
+
+**Not verified.** No image was built (no Docker): the `full-ci` jobs do that. No member has used the tools: the skill and the prompt sentence have **not been run live**, and the team evals `cam-1` to `cam-10` should be run. `cam-8`, `cam-9` and `cam-10` ask for an edit these scripts cover; no case checks that the scripts are used. Captions in scripts other than Latin, long videos and real footage were not tried. The library's code was not reviewed line by line.

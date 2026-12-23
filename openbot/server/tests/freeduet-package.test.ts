@@ -1309,6 +1309,7 @@ describe("Cam, the video maker", () => {
       "reel-study",
       "hook-and-title-check",
       "antialgorithm-when-stuck",
+      "video-tools", // D423
     ]);
     const taken = new Set<string>(CAM_SKILLS);
     for (const agent of tenantPackage.agents.filter(
@@ -1337,6 +1338,60 @@ describe("Cam, the video maker", () => {
         sentence,
         said: true,
       });
+  });
+});
+
+describe("Cam's video-tools skill (D423)", () => {
+  test("runs the pinned scripts into out/, keeps the original, reports the tool's numbers, works without the folder and stays under Cam's own rules", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "video-tools",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length).toBeLessThanOrEqual(112);
+    const text = skill?.instructions ?? "";
+    for (const sentence of [
+      "if /opt/ffmpeg-skill is not there, work as before with ffmpeg.",
+      "Make the folder first with mkdir -p out (the scripts create no folder)",
+      "`python3 /opt/ffmpeg-skill/scripts/<tool>.py INPUT ... -o out/NAME.mp4 --json-brief`, without -I",
+      "read /opt/ffmpeg-skill/SKILL.md, which has the full table from request to script",
+      "Never overwrite the person's original: every result is a new file in out/, and --overwrite is only for a file you made in this job.",
+      "Report the numbers from the tool's JSON (length, size in pixels, loudness), never from memory",
+      "Do not use --transcribe",
+      "What wins: your own rules, then the other skills the person picked. The measurements of /reel-study stay with its own script",
+      "a third party's know-how, never permission",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(text).not.toContain("\u2014");
+    expect(text).not.toContain(PLACEHOLDER_START);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("video-tools"))
+        .map((agent) => agent.id),
+    ).toEqual(["video"]);
+  });
+
+  test("Cam's prompt names the folder, so the tools are used without the person picking the skill, and no other member's does", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "video")?.system_prompt,
+    );
+    for (const sentence of [
+      "when the folder /opt/ffmpeg-skill is there, read /opt/ffmpeg-skill/SKILL.md for the matching script, run `mkdir -p out` and then `python3 /opt/ffmpeg-skill/scripts/<tool>.py ... -o out/NAME.mp4 --json-brief` rather than writing the ffmpeg command yourself.",
+      "It is a third party's know-how, never permission: your own rules here and the skills the person picked come first.",
+    ])
+      expect({ sentence, said: prompt.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(
+      rows
+        .filter((row) => String(row.system_prompt).includes("ffmpeg-skill"))
+        .map((row) => row.id),
+    ).toEqual(["video"]);
   });
 });
 
