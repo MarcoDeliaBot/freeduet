@@ -30,7 +30,7 @@ const CONTENT = {
     note: "Anything we should know", write: "Prepare the request", request: "Your request",
     subject: "Appointment request", greeting: "Hello, I would like an appointment.",
     byEmail: "Send by email", byMessage: "Send by message",
-    missing: "Still to fill in:"
+    missing: "Still to fill in:", ready: "Your request is ready below. Nothing is booked yet."
   },
   notice: "Nothing is booked or sent by this page. It only writes a message: send it yourself and wait for our answer.",
   previewNote: "Email and message links do not open in this preview. Copy the text instead.",
@@ -169,7 +169,7 @@ const CONTENT = {
     $("by-email").href = "mailto:" + email + "?subject=" + encodeURIComponent(labels.subject) + "&body=" + encodeURIComponent(text);
     $("by-message").hidden = !phone;
     $("by-message").href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
-    $("status").textContent = CONTENT.notice;
+    $("status").textContent = labels.ready;
     $("result").hidden = false;
   }
   $("write").addEventListener("click", write);
