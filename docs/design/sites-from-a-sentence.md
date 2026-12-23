@@ -183,12 +183,10 @@ After S2 and after S4, one live run on a real installation and a real phone. It 
 
 ## 5. Built so far
 
-**S4, the renderer (D416, [M1_PLAN.md](../M1_PLAN.md) section 351).** A member's computer renders one workspace `.html` file at computer and phone width in a browser of its own with no network, reports what it finds, takes a picture of each and can outline one element. The person's route is `POST /api/computers/:botId/files/render`, decided and audited as a download. Not built: anything in the app, the picture attached to a fix message (S3 calls the route), `check_page` (S7), the card (S8). Tested with a real Chromium in a sandbox; not run on an installation.
-
-Where the code differs from this plan:
-
-- The renderer knows two frames, 1280 x 800 and 390 x 844, not "the same frame size" as the app's (3.2). A preview of another size gives a picture of one of these two.
-- 3.1 says the preview reaches no network. The renderer does not; the app's preview (D244) still lets a page send its own frame to a web address, as the comment in `file-preview.tsx` says. That is not changed here.
+- **S1 (D413, [M1_PLAN.md](../M1_PLAN.md) section 348).** Skill `first-version` for Ada and Kai, the short path in both prompts, eval cases `ada-8` and `kai-10`. Package tests pass; not yet run live. Found while building it, by a run in Chromium with the D244 sandbox and policy: in the preview frame a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. The skill tells the member to scroll by script, to use a button in place of a submit and to use no storage.
+- **S4, the renderer (D416, [M1_PLAN.md](../M1_PLAN.md) section 351).** A member's computer renders one workspace `.html` file at computer and phone width in a browser of its own with no network, reports what it finds, takes a picture of each and can outline one element. The person's route is `POST /api/computers/:botId/files/render`, decided and audited as a download. Not built: anything in the app, the picture attached to a fix message (S3 calls the route), `check_page` (S7), the card (S8). Tested with a real Chromium in a sandbox; not run on an installation. Where the code differs from this plan:
+  - The renderer knows two frames, 1280 x 800 and 390 x 844, not "the same frame size" as the app's (3.2). A preview of another size gives a picture of one of these two.
+  - 3.1 says the preview reaches no network. The renderer does not; the app's preview (D244) still lets a page send its own frame to a web address, as the comment in `file-preview.tsx` says. That is not changed here.
 
 ## 6. Out of scope
 

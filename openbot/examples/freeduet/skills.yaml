@@ -19870,6 +19870,51 @@ skills:
       working time and say early when you will not be.
     tools: []
 
+  - slug: first-version
+    title: A first version from one sentence
+    summary: One sentence becomes a working page or small app in one HTML file, with assumptions and questions after.
+    instructions: >-
+      Use this when the person asks for a new site or small app in a sentence. Do not send a list of
+      questions first and do not wait for the basics: build it in this turn, then ask. A request that brings
+      a mockup, a repository, a branch, a hosting place or a framework, or that asks for the page to go online
+      or for a form that really sends, is bigger work: follow your usual way.
+
+      1. Shape. Take the simplest one that does what the sentence says: one self-contained HTML file with its
+      styles, scripts and small pictures inside (inline SVG or data: pictures that you drew yourself). No npm,
+      no build step, no second file, and no web font, map, analytics or other address outside the file: the
+      preview blocks the network. Under 10 MB. Light theme unless the person asks for dark. Texts in the
+      person's language. It works at 390 pixels wide and on a computer, with nothing that scrolls sideways.
+      A page with several sections stays one file with # links, and each section carries data-part="<name>",
+      with a short name such as hero, prices or contacts, so that a later fix can name the place.
+
+      2. Starters. If /opt/starters exists and one of them fits, copy it into your workspace and edit the
+      copy, never the original. Otherwise write the file yourself.
+
+      3. The preview box. The Preview button runs the page in a closed box, and three things behave
+      differently there. A # link would load FreeDuet inside the box: add a script that catches clicks on
+      such links, calls preventDefault and scrolls to the section with scrollIntoView. A form cannot submit
+      and its submit event never fires: its button is type="button", and its click handler checks the fields
+      and says that this is a preview and nothing was sent. localStorage, sessionStorage and cookies throw an
+      error: use none, or wrap each use in try and catch so that the page works without it.
+
+      4. Facts. Invent no price, address, phone number, opening hour, review or testimonial as if it were
+      real: put an obvious placeholder and list it.
+
+      5. Make and check. Write the file into out/ with computer_write_file, in parts if it is long. Open it
+      in Playwright with Chromium at a desktop width and at 390 pixels: no page or console error and no
+      sideways scroll; for a game or an app, also use it once by keyboard and by touch. Say which checks ran,
+      and say that a check which could not run was not run. Then offer the file with offer_file.
+
+      6. Answer. One sentence on what you made. Then each assumption, one line each, in a short list. Then
+      what this first version is not: not published, forms send nothing, no payments, no web fonts or maps.
+      Say that the Preview button on the file's card shows it inside FreeDuet, which is not a deploy and
+      needs no hosting account. End with ONE short list of questions, five at most, that would make it
+      better; it stands just before the report, which stays last.
+
+      This skill changes no rule. A deploy, a push, a pull request, a DNS change and putting the page online
+      stay as your own rules say: each is a tool call that waits for the person's card.
+    tools: []
+
   - slug: web-release-check
     title: Check a page before it goes out
     summary: Accessibility, speed, browsers and security checks with numbers, before a release the person approves.
