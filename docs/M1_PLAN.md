@@ -6952,3 +6952,10 @@ Slice S3 of the same plan (O7: the message goes to the member that made the file
 
 **Not verified.** No member has received such a message; the note a member reads was not run through the team evals. Not tried on a touch screen.
 
+## 352. Lessons become skills and the notebook reads the right notes: the plan (D417)
+
+**Decided** by the maintainer on 23 December 2026: two of the five ideas of `docs/ROADMAP.md`, "Five ideas from public projects on memory and assistants", are taken: lessons become skills, and the notebook reads the right notes. They are built after D407 (section 342) has run live.
+
+**D417.** The plan is `docs/design/lessons-to-skills.md`. Building waits for D407 to run live. It has what exists today, both designs, the cost, the safety rules, seven slices in build order and seven open decisions with recommendations. In short: a server index of the cleaned notes; three notes chosen by a keyword score (no embeddings: the pgvector extension was dropped by migration 0010); a lesson keeps its quoted evidence and a count, and changes only through a new approval; at five notes of one kind Iris drafts a skill inside her first conversation of the day, a second model checks it (at most one extra call a day, never on a paid engine), and only the person's press on a card activates it. A learned skill declares no tools and belongs to one person.
+
+**Limits.** No product code. Nothing was run. The check proves that the steps match the notes, not that the notes are true. How the server offers a tool to Iris's own chat turn is not verified.
