@@ -134,6 +134,8 @@ export const APPROVAL_TEXT_JA: CompleteApprovalTextTable = {
     "メールボックスへのこの変更は、あなた自身のメッセージでは求められていないため、先に確認します。",
   "reason.unattended":
     "これはあなたのメッセージではなく、自動で動くルーティンまたはトリガーからのため、必ず先に確認します。",
+  "reason.publishCommand":
+    "このコマンドはサイトやアプリを公開するか、DNS を変更するため、先に確認します。許可する前にコマンドを読んでください。",
   "reason.tooLongToReview":
     "このコマンドまたはスクリプトは長すぎて、自動レビュアーが全文を読めないため、あなたが判断します。",
   "reason.automation":

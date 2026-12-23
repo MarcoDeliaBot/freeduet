@@ -1,6 +1,7 @@
 import type { Message } from "@ag-ui/client";
 import { approvalText } from "@openbot/shared/approval-text";
 import { z } from "zod";
+import { publishCommandReason } from "../freeduet/publish-commands";
 import {
   isReadOnlyWorkspaceCommand,
   READ_ONLY_COMMAND_REASON,
@@ -890,6 +891,13 @@ export async function decideAction(input: {
     ? (input.mailboxChange ?? { request: null })
     : input.mailboxChange;
   /*
+   * D412 (docs/M1_PLAN.md section 347, `freeduet/publish-commands.ts`): a command of the member's own computer
+   * that publishes a site or app, or changes DNS, is held to a card like a D35 action, with one difference:
+   * Full access lifts it (docs/FULL_ACCESS.md, publishing). So it is kept apart from `alwaysAsk`, which keeps
+   * Full access from being looked at, and joins it only after Full access has had its say.
+   */
+  const held = alwaysAsk ?? publishCommandReason(candidate);
+  /*
    * D243 (docs/M1_PLAN.md section 189): a command of the member's own computer that the parser in
    * `read-only-command.ts` proves read-only runs without a card and without the reviewer, so a limit on the
    * reviewer's engine does not turn every `ls` into a card. Only when nothing stricter holds: no D35 reason
@@ -898,7 +906,7 @@ export async function decideAction(input: {
    * parser does not prove goes on to the layers below, unchanged.
    */
   if (
-    !alwaysAsk &&
+    !held &&
     !standingRule &&
     !input.botPaused &&
     !commandHasSafetyWords(candidate) &&
@@ -1080,7 +1088,7 @@ export async function decideAction(input: {
         review,
         ...(rule ? { ruleId: rule.ruleId } : {}),
       };
-    if (review.verdict === "needs_approval" && !alwaysAsk)
+    if (review.verdict === "needs_approval" && !held)
       return {
         behaviour: "ask",
         // A standing rule's card is asked every time: "Always allow" is neither offered nor honoured.
@@ -1092,11 +1100,11 @@ export async function decideAction(input: {
   }
   // D35: after every hand-off above, before every way of being allowed or asked in a way that could
   // be remembered. "Always allow" is neither offered nor honoured for this source (`approvals/store.ts`).
-  if (alwaysAsk)
+  if (held)
     return {
       behaviour: "ask",
       source: "always_ask",
-      reason: alwaysAsk,
+      reason: held,
       ...(review ? { review } : {}),
     };
   if (mailboxChange) {

@@ -172,6 +172,8 @@ const EN = {
     "You did not ask for this change to your mailbox in your own message, so it asks you first.",
   "reason.unattended":
     "This came from a routine or a trigger running on its own, not from a message you sent, so it always asks you first.",
+  "reason.publishCommand":
+    "This command publishes a site or app, or changes DNS, so it asks you first. Read the command before you allow it.",
   "reason.tooLongToReview":
     "This command or script is too long for the automatic reviewer to read in full, so you decide.",
   "reason.automation":

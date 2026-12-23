@@ -71,11 +71,12 @@ Rules for all four:
 ### 2.6 Approvals for publish, deploy, push and DNS
 
 - The prompts say that a deploy, a push, a pull request and a DNS change go through a tool, so that the gate can ask (`agents.yaml:1822-1828`).
-- In the code there is **no rule that names a deploy command**. A command from a member's computer goes the ordinary way: rules, then the automatic reviewer, then allow (`server/src/approvals/policy.ts:960-1150`). The reviewer is on by default ([auto-review-default.md](auto-review-default.md)). With the reviewer off, "Ask before making changes" off and no rule, the command is allowed.
-- Full access lifts the card for publishing ([FULL_ACCESS.md](../FULL_ACCESS.md)). A routine's write always asks (D35), except a command in the member's own computer (`server/src/freeduet/always-ask.ts:170-177`).
+- Since D412 a fixed rule names the known deploy, publish and DNS commands (`server/src/freeduet/publish-commands.ts`): with Full access off, such a command from a member's computer opens a card (or a stricter hand-off), with the reviewer on or off, in a routine too, and "Always allow" is not offered. Every other command goes the ordinary way: rules, then the automatic reviewer (on by default, [auto-review-default.md](auto-review-default.md)), then allow (`decideAction`, `server/src/approvals/policy.ts`).
+- The rule reads the command's text. It catches the common case and misses others (a package script under another name, an alias, a script file, `ssh`, a raw request to an address not on its list): a floor, never a promise.
+- Full access lifts the card for publishing ([FULL_ACCESS.md](../FULL_ACCESS.md)). A routine's write always asks (D35), except a command in the member's own computer, which asks only when D412 or another layer says so (`alwaysAskReason`, `server/src/freeduet/always-ask.ts`).
 - A member's computer holds no publishing account by default. A publication needs a sign-in or a token that the person gives.
 
-This plan adds no publishing and changes no approval rule. Open decision O6 covers the gap above.
+This plan adds no publishing. Open decision O6 asked about the gap: the always-ask rule for known commands was taken first (D412); a typed publish tool that always shows a card is still to come.
 
 ## 3. Design
 
