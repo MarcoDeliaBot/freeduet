@@ -45,6 +45,9 @@ import {
  */
 export const REFUSAL_MARKER = "Refused.";
 
+/** How the answer for a tool that broke begins. The D426 evidence record reads it (`handoff-evidence.ts`). */
+export const TOOL_NOT_CALLED = "That tool could not be called";
+
 /**
  * What a model is told a vendor answered: its result as written, or its error named as one.
  *
@@ -397,12 +400,12 @@ export async function grantedTools(options: {
          * them. The operator who can act on it is served on the admin surface instead, where the
          * refresh route now answers with the sentence in full.
          */
-        if (isDeploymentFault(error)) return "That tool could not be called.";
+        if (isDeploymentFault(error)) return `${TOOL_NOT_CALLED}.`;
         // A vendor that failed is not a refusal, and the difference matters to the person reading
         // the answer: one means "not allowed", the other means "it broke".
         return error instanceof Error
-          ? `That tool could not be called: ${error.message}`
-          : "That tool could not be called.";
+          ? `${TOOL_NOT_CALLED}: ${error.message}`
+          : `${TOOL_NOT_CALLED}.`;
       }
     },
   }));

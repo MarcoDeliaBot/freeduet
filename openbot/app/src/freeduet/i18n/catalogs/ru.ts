@@ -1890,6 +1890,7 @@ export const ru: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} из {granted} инструментов",
   "admin.audit.blocked": "Заблокировано",
   "admin.audit.didNot": "Не произошло",
+  "admin.audit.uncertain": "Результат неизвестен",
   "admin.audit.allowed": "Разрешено",
   "admin.audit.reportedByBot": ", сообщил сам помощник",
   "admin.audit.dryRun": "пробный запуск: записано, не применено",

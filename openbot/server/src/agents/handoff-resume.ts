@@ -20,7 +20,8 @@ import type { WorkQueue } from "../work/queue";
 import type { RunAssertion } from "./callback-token";
 import { HANDOFF_KIND } from "./handoff";
 import type { Continuation } from "./handoff-continue";
-import { type HandoffWork, offerRelay } from "./handoff-runner";
+import type { HopEvidence } from "./handoff-evidence";
+import { type HandoffWork, hopRecord, offerRelay } from "./handoff-runner";
 
 export function createHopRelay(deps: {
   queue: Pick<WorkQueue, "offer">;
@@ -61,6 +62,8 @@ export function createHopRelay(deps: {
     answer: string;
     /** D178: `offer_file` results of the resumed run (the sweep read them from the run's own events). */
     files?: readonly OfferedFile[];
+    /** D426: what the resumed run showed happened (the sweep reads it from the same events). */
+    evidence?: HopEvidence;
   }): Promise<boolean> => {
     const forwarded = input.snapshot.forwardedProps;
     const run =
@@ -124,6 +127,13 @@ export function createHopRelay(deps: {
       );
       if (note) answer = `${note}\n\n${answer}`;
     }
+    // D426: the record covers the part after the card only, and says so.
+    const record = hopRecord(
+      work,
+      input.answer,
+      input.evidence,
+      "what the member did before the person's card, and the approved action itself unless its outcome is uncertain, so it cannot show evidence or certainty for those.",
+    );
     // One relay per decision: the sweep that carried this decision out may run its tail twice.
     await offerRelay(
       queue,
@@ -132,6 +142,7 @@ export function createHopRelay(deps: {
       `${run.handoff.key}:card:${input.approvalId}`,
       answer,
       answerShown,
+      record,
     );
     return true;
   };

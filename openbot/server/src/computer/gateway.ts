@@ -35,6 +35,7 @@ import {
 } from "../audit";
 import { withUntrustedNotice } from "../untrusted-content";
 import {
+  ComputerOutcomeUncertainError,
   ComputerStoppedError,
   ComputerUnavailableError,
   createComputerTransport,
@@ -47,6 +48,7 @@ import {
 import { checkComputerAddress } from "./target";
 
 export {
+  ComputerOutcomeUncertainError,
   ComputerUnavailableError,
   ElementNotFoundError,
   HandoffRequestError,
@@ -975,6 +977,10 @@ export function createComputerGateway(
         // this keeps the row's type a stop, so a count of failed actions does not read every Stop as
         // an outage.
         ...(error instanceof ComputerStoppedError ? { stopped: true } : {}),
+        // D424: sent, and the answer was lost. Neither carried out nor failed, and typed as such.
+        ...(error instanceof ComputerOutcomeUncertainError
+          ? { uncertain: true }
+          : {}),
       });
       throw error;
     }
@@ -1891,6 +1897,8 @@ type ActionRow = {
   failure?: string;
   /** Set when that non-success was a person pressing Stop, so the row is typed a stop, not a failure. */
   stopped?: boolean;
+  /** D424: the action was sent and its answer was lost, so it may or may not have happened. */
+  uncertain?: boolean;
   /**
    * Set when the policy allowed the action and it was refused anyway: by the person, who denied it
    * when asked, or by the approval gate (an equivalent action denied earlier, or one already
@@ -1915,11 +1923,13 @@ function auditRow(entry: ActionRow): AuditEventInput {
     // failure to be counted as an outage nor an action that was carried out.
     eventType: entry.stopped
       ? "computer.action_stopped"
-      : entry.failure
-        ? "computer.action_failed"
-        : entry.refusal || !entry.decision.allowed
-          ? "computer.action_refused"
-          : "computer.action_allowed",
+      : entry.uncertain
+        ? "computer.action_uncertain"
+        : entry.failure
+          ? "computer.action_failed"
+          : entry.refusal || !entry.decision.allowed
+            ? "computer.action_refused"
+            : "computer.action_allowed",
     targetType: "computer",
     targetId: entry.botId,
     initiator: entry.actor.initiator,

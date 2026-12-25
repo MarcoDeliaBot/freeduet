@@ -9,8 +9,12 @@ import {
   MAX_OFFERS_PER_HOP,
   OFFER_FILE_NAMES,
 } from "../agents/handoff-delivery";
-import type { AgentActor } from "../agents/profile-types";
+import {
+  createEvidenceRecorder,
+  type HopEvidence,
+} from "../agents/handoff-evidence";
 import { isBotPaused } from "../agents/lifecycle";
+import type { AgentActor } from "../agents/profile-types";
 import { PERSON_INITIATOR } from "../audit";
 import type { GroupConversations } from "../channels/group";
 import type { ChannelStore } from "../channels/routes";
@@ -79,6 +83,8 @@ export function createApprovalResumeTick(deps: {
     answer: string;
     /** D178: files the member offered in the resumed run, by the exact tool names of D177. */
     files?: readonly OfferedFile[];
+    /** D426: what the resumed run showed happened, for the record of a hand-off's answer. */
+    evidence?: HopEvidence;
   }) => Promise<boolean>;
   /** D176: true when the saved call was a forward hop's (`agents/handoff-resume.ts`). */
   forwardHop?: (snapshot: ApprovalContinuation) => Promise<boolean>;
@@ -225,6 +231,7 @@ export function createApprovalResumeTick(deps: {
                   answer,
                   // A refused or failed decision records no file (D178).
                   ...(result.error ? {} : { files: offered }),
+                  evidence: evidence.collected(),
                 })
                 .catch((failure: unknown) =>
                   console.error(
@@ -241,7 +248,11 @@ export function createApprovalResumeTick(deps: {
             };
             // D178: `offer_file` results of the resumed run, read from its own events by call name.
             const offered: OfferedFile[] = [];
+            // D426: the same results, and the approved action itself, whose answer may have been lost.
+            const evidence = createEvidenceRecorder();
+            if (result.error) evidence.uncertainAction(result.error);
             const onToolResult = (done: { name: string; content: string }) => {
+              evidence.result(done.name, done.content);
               if (!OFFER_FILE_NAMES.has(done.name)) return;
               const file = readOfferedFile(done.content);
               if (

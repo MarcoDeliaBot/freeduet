@@ -8,6 +8,12 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A lost answer is uncertain, and "done" needs evidence (D424, D425, D426).** When a member's computer
+loses the answer to an action that changes something, the member is told it may already have happened and
+looks before trying again; the audit trail says `computer.action_uncertain`. A click, typed entry, choice
+or keypress on a ref is refused without the snapshot it was read from. For a hand-off with a "done when" line, the server records what the
+member's run really did and Iris does not say "done" without evidence. Not yet run live.
+
 **Before upgrading.** Six things change for an existing deployment:
 - A hosted computer's browser is now headed by default. It uses a little more memory than headless
   did; set `COMPUTER_BROWSER_MODE=headless` (Helm: `computers.browserMode: headless`) to keep the old

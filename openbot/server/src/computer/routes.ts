@@ -429,6 +429,11 @@ export function createComputerRoutes(
         return { error: "A key name is required, such as Enter or Tab." };
       }
       const ref = asRef(body);
+      // D425: a keypress with no ref goes to the page. One that names a ref is refused without its
+      // snapshotId, never pressed on whatever holds the focus instead.
+      const named =
+        body.ref !== undefined && body.ref !== null && body.ref !== "";
+      if (named && !ref) return badRef;
       return gateway.key(
         botId,
         actor,

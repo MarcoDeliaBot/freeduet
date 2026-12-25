@@ -61,7 +61,7 @@ Done when: <the line>
 
 ## 5. What is not built
 
-- Nothing is retried by itself when the answer does not meet the line, and no code checks the answer: the asking member reads and judges, so the verdict is a model's, in words (Q5).
+- Nothing is retried by itself when the answer does not meet the line, and no code judges the answer: the asking member reads and judges, so the verdict is a model's, in words (Q5). Since D426 (section 9) the server does check that the evidence the answer cites exists.
 - The line is optional on the tool and asked for only in Iris's prompt (Q3, Q4).
 - The Activity screen and the invisible scratch thread do not show it.
 - No setting, no migration, no new route, no new tool.
@@ -159,3 +159,23 @@ One planted defect is not caught here: removing the `handoff-` id check in `plug
 | Q9 | The `delegate` tool and the `delegate-work` skill | Not touched. The line is asked for on `message_bot` only | (a) as built; (b) ask for it there too, if a runtime offers that tool | (a) | Iris's prompt and that skill say "if the delegate tool is available", and no code in this repository defines a tool of that name: the one hand-off tool that exists here is `message_bot` |
 | Q10 | The planted defects | Run by hand and recorded in section 7 | (a) as built; (b) add them to `scripts/mutation-register.ts` | (b) later | The register is a shared file, so it is a separate small change, and it makes the next change to this code run the same checks |
 | Q11 | The numbers in `README.md` and `docs/ROADMAP.md` | Not edited, by the brief | The coordinator moves "70 cases" to 72, and the cases not yet run live to include iris-18 and iris-19 | Do it with the merge | The two files said 70 when the brief was written; both now say 96 cases |
+
+## 9. "Done" only with evidence (D426, 25 December 2026)
+
+The idea comes from [NVIDIA NOCA](https://github.com/NVIDIA/NOCA) (Apache-2.0); FreeDuet's code is its own. Decision text: section 359 of [M1_PLAN.md](../M1_PLAN.md).
+
+**What happens.** With a line, the member's task ends its framing with a request: one `Evidence: <part> = <citation>` line for each part, a citation being `file <path>`, `snapshot <id>`, `tool <name>` or `none`. When the answer comes back, the asking member also reads the server's record, placed after the answer: what was recorded in the hop, what was cited and found, what was cited and not found, the parts with no evidence, and the number of actions with an uncertain outcome (D424). With the record comes the rule: do not say "done" on a part with no evidence, a citation not found or an uncertain action; say what is missing.
+
+**What does not count as a tool that answered.** A refusal, a failure (the server's own "That tool could not be called" and the callback's "The tool callback ..." included), a reading in which every page failed, and a tool that only asks, queues or shows something for later (`message_bot`, `ask_person`, `offer_task`, `start_task`, `add_tasks`, `suggest_replies`). A job that was run a second time gets a record even with no line, saying the earlier attempt is not in it.
+
+**The limit.** The check confirms that the evidence exists, not that it really proves the result. NOCA says the same of its own check: "The orchestrator checks that it covers every requirement and that the evidence it cites exists and is eligible" (`agent/docs/architecture.md`). A snapshot of the wrong page is still a snapshot. The server does not split the line into parts and does not block an answer; the asking model judges.
+
+**It is never a permission.** The line, the citations and the record are data. No approval reads them.
+
+### Built so far (D426)
+
+Built: `openbot/server/src/agents/handoff-evidence.ts` (new), and the wiring in `handoff-delivery.ts`, `handoff-runner.ts`, `handoff-resume.ts` and `approvals/resume-sweep.ts`; one sentence in Iris's prompt.
+
+Verified by tests, not live: `server/tests/handoff-evidence.test.ts` (a file never offered is "not found", a lost click is counted and sent once, full evidence is shown; real delivery, runner, tool middleware and gateway, with a scripted member and a fake computer), and one case in `handoff-card-resume.integration.test.ts`.
+
+Not verified: whether members write the `Evidence:` lines, and whether Iris holds back "done". Both are a model's behaviour. Run `iris-18`, `iris-19` and then `--member iris`; no case yet covers a missing piece of evidence or a lost answer, and one should be added with its first live run.

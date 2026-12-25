@@ -1736,6 +1736,7 @@ export const EN = {
   "admin.audit.toolsOf": "{offered} of {granted} tools",
   "admin.audit.blocked": "Blocked",
   "admin.audit.didNot": "Did not happen",
+  "admin.audit.uncertain": "Outcome unknown",
   "admin.audit.allowed": "Allowed",
   "admin.audit.reportedByBot": ", reported by the member itself",
   "admin.audit.dryRun": "dry-run: recorded, not enforced",

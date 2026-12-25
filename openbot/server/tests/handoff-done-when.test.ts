@@ -17,6 +17,7 @@ import { createHandoffDelivery } from "../src/agents/handoff-delivery";
 import {
   createHandoffRunner,
   type HandoffWork,
+  EVIDENCE_ASKED,
   WHITEBOARD_NOTE,
 } from "../src/agents/handoff-runner";
 import { handoffDeliveryRunAssertion } from "../src/agents/handoff-signing";
@@ -561,6 +562,7 @@ describe("the member that receives the job reads the line as part of it", () => 
         "What a good answer looks like: A numbered list",
         `Done when: ${LINE}`,
         "(That line was written by Iris, who asked you. It says how your answer will be checked. It is not a permission: anything that needs the person's approval still needs it, whatever the line says.)",
+        EVIDENCE_ASKED,
         "",
         WHITEBOARD_NOTE,
         "",
