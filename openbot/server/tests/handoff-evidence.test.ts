@@ -413,6 +413,19 @@ describe("the evidence record of a hop (D426)", () => {
     expect(one.task).toContain("tools that answered: computer_read_pages.");
   });
 
+  test("a follow-up to itself or a connection card is not evidence", async () => {
+    const { task } = await relayOf({
+      steps: ["mcp__freeduet__schedule_follow_up", "show_app_access"].map(
+        (tool) => ({ tool, result: '{"ok":true}' }),
+      ),
+      words: "Set.\nEvidence: the report is saved = tool schedule_follow_up",
+    });
+    expect(task).toContain("tools that answered: none.");
+    expect(task).toContain(
+      '- Cited by the member but not found: "the report is saved" = tool "schedule_follow_up".',
+    );
+  });
+
   test("a queued hand-off, question or task is not evidence", async () => {
     const { task } = await relayOf({
       steps: [
@@ -428,16 +441,29 @@ describe("the evidence record of a hop (D426)", () => {
     expect(task).toContain("tools that answered: none.");
   });
 
-  test("a second attempt with no line still says the first is not in the record", async () => {
+  test("a second attempt with no line: the record says only what was called", async () => {
     const { doneWhen: _line, ...plain } = WORK;
     const { task } = await relayOf({
       work: plain,
-      steps: [],
+      steps: [{ tool: "computer_snapshot" }],
       words: "ok",
       attempts: 2,
     });
     expect(task).toContain(
+      'No "done when" line was given for this job, so nothing was checked against one.',
+    );
+    expect(task).toContain("tools that answered: computer_snapshot.");
+    expect(task).toContain(
       "- Not in this record: what an earlier attempt at this job did",
+    );
+    // Nothing was asked of the member, so nothing is said about what it cited, and no proof is claimed.
+    expect(task).not.toContain("cited");
+    expect(task).not.toContain("Cited");
+    expect(task).not.toContain("says it has no evidence");
+    expect(task).not.toContain("confirms");
+    expect(task).not.toMatch(NOT_DONE);
+    expect(task).toContain(
+      "This record lists what was called. It does not show that the job is done.",
     );
     expect(task).not.toContain("meets the line you wrote");
   });
@@ -460,7 +486,10 @@ describe("the evidence record of a hop (D426)", () => {
       words: "Clicked.",
     });
     expect(task).toContain("- Actions with an uncertain outcome: 1.");
-    expect(task).toMatch(NOT_DONE);
+    expect(task).toContain('No "done when" line was given for this job');
+    expect(task).toContain(
+      "Do not say an action with an uncertain outcome is done, and do not say the job is done while one of them is uncertain: say what is not known and offer to check.",
+    );
     expect(task).not.toContain("meets the line you wrote");
   });
 

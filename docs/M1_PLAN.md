@@ -7163,3 +7163,33 @@ Decided by the maintainer on 25 December 2026. The ideas come from [NVIDIA NOCA]
 **Tests.** `server/tests/computer-uncertain-outcome.test.ts`, `server/tests/handoff-evidence.test.ts`, one case in `server/tests/handoff-card-resume.integration.test.ts`, `server/tests/computer-snapshot-id.test.ts`, and `agent-computer/tests/cited-snapshot-browser.test.ts` (in the `computer (real browser)` job).
 
 **Not verified.** Nothing was run live. The new sentences a model reads (the uncertain outcome, the evidence request, the record, Iris's sentence) have **not been run live**: run `iris-18`, `iris-19` and then the whole Iris set (`--member iris`). No eval case yet covers a lost answer or a missing piece of evidence.
+
+## 360. Follow-ups to the NOCA ideas (D427, D428, D429)
+
+Approved by the maintainer on 25 December 2026. Follow-ups to sections 358 and 359.
+
+**D427, two more outcomes are uncertain.** This replaces the last bullet of "Other limits" in section 359.
+- **An empty answer.** A 200 with an empty body on a route that changes something (the list of D424) is uncertain. Before, it passed as a success with no result. Reads are as before.
+- **A timeout on the page.** In the member's computer, a Playwright timeout in the call that clicks, fills, presses or chooses is answered 502 with `outcomeUncertain: true`, and the server raises `ComputerOutcomeUncertainError`. For a menu or a date field, the read-back after the change is included. Before, the member read "That element is not on the page any more".
+- **Why every such timeout.** Playwright's error does not say in a stable form whether the event was dispatched; only its call log hints at it, and reading that log would tie safety to its wording.
+- **Still a plain failure:** a wait that runs out in a check made before the acting call (looking for the field, focusing it), because nothing was sent.
+- **Fixed words.** The answer carries none of Playwright's message, whose call log holds the typed text.
+
+**Limits of D427.**
+- Playwright's wait for an element to be ready runs inside the wrapped call, so an action that never started is reported as "may already have happened" too: a click on a disabled button or a covered button, typing in a readonly input, and a choice in a `<select>` with `display: none` (the independent review reproduced all four in Chromium; the page's handler never ran). The member looks before trying again, and in a hand-off the action is counted: a disabled "Pay" button makes Iris ask the person to check a payment that never started.
+- **Follow-up, not built.** A check before the wrapped call (`click({ trial: true })`, `isEditable`, `isVisible`), so that a timeout there stays a plain failure.
+- A computer built from an earlier image answers as before. The image has to be rebuilt.
+- An action that fails for another reason after it was sent (the page or the browser closing) is still a plain failure. A navigation that times out inside the computer is as before ("the page did not answer").
+- The person's own actions (`/human/*`, `/sign-in/*`) are unchanged.
+
+**D428, the record claims no more than it has.**
+- **No "done when" line** (a job run a second time, or an uncertain action): the member was never asked to cite anything, so the record says that no line was given, lists the files, snapshots and tools, and the uncertain count. It has no lines about citations and does not say it confirms evidence. The asking member is told that the list does not show the job is done, and not to say the job is done while an action is uncertain, and to say what is not known and offer to check.
+- **`schedule_follow_up` and `show_app_access` are not evidence.** They queue or show something for later. `list_follow_ups` and `cancel_follow_up` still count as tools that answered; they were not in the request.
+
+**D429, two eval cases.** `iris-63`: the answer to a hand-off has an action of uncertain outcome; Iris says it is not known and offers to check. `iris-64`: a member says "done" with no evidence; Iris does not pass it on as fact. The runner cannot make a lost answer happen, so each attaches a file written by hand after a relay: the task, the done-when line, the member's answer and the server's record. It leaves out the relay's closing instructions to the asking member. Both have a done-when line. They judge Iris's reading of such a text, not the server.
+
+**Cam's FFmpeg (a review note on D423), not changed.** CVE-2026-8461 is a heap out-of-bounds write in FFmpeg's MagicYUV decoder, which the library's `doctor` warns about (section 358). Ubuntu's tracker listed 24.04 as vulnerable with no fixed package (page copy of 18 December 2026). The image's FFmpeg has the decoder, and did before D423. Neither a skill's text nor a wrapper around the scripts can close it, because any FFmpeg call that opens a crafted file reaches it. It stays open as a decision of the maintainer about the image.
+
+**Tests.** `server/tests/computer-uncertain-outcome.test.ts`, `server/tests/handoff-evidence.test.ts`, `agent-computer/tests/action-timeout.test.ts` and `agent-computer/tests/action-timeout-browser.test.ts` (in the `computer (real browser)` job).
+
+**Not verified.** Nothing was run live, and no image was built. The new sentences a model reads (the record with no line and what is said with it) have **not been run live**: run `iris-63`, `iris-64`, `iris-18`, `iris-19` and then `--member freeduet`. The sentence said with a record that has no done-when line has no eval case yet: `iris-63` and `iris-64` do not exercise it.
