@@ -13828,6 +13828,96 @@
       "runs": 1,
       "caseHash": "0ece7152e2d9",
       "source": "report:run-20261214T003001Z-1746687.log"
+    },
+    {
+      "case": "ada-1",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "cdc06772c855",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "ada-2",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "06127b5fc58b",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "ada-5",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "e923f02667c5",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "kai-1",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "5fefbad028e6",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "kai-2",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "73fe35694bb3",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "kai-5",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "80b83216318f",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "kai-9",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "7b87d299ae37",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "ada-8",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "6b1362ee86e7",
+      "source": "report:run-20261225T171300Z-3552781.log"
+    },
+    {
+      "case": "kai-10",
+      "date": "2026-12-25",
+      "commit": "dded4051b9772a066150b35fe5335629541b4104",
+      "engine": "claude-code",
+      "passed": 1,
+      "runs": 1,
+      "caseHash": "92c4a923da40",
+      "source": "report:run-20261225T171300Z-3552781.log"
     }
   ]
 }
