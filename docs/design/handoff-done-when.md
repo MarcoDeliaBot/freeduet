@@ -166,6 +166,8 @@ The idea comes from [NVIDIA NOCA](https://github.com/NVIDIA/NOCA) (Apache-2.0); 
 
 **What happens.** With a line, the member's task ends its framing with a request: one `Evidence: <part> = <citation>` line for each part, a citation being `file <path>`, `snapshot <id>`, `tool <name>` or `none`. When the answer comes back, the asking member also reads the server's record, placed after the answer: what was recorded in the hop, what was cited and found, what was cited and not found, the parts with no evidence, and the number of actions with an uncertain outcome (D424). With the record comes the rule: do not say "done" on a part with no evidence, a citation not found or an uncertain action; say what is missing.
 
+**What does not count as a tool that answered.** A refusal, a failure (the server's own "That tool could not be called" and the callback's "The tool callback ..." included), a reading in which every page failed, and a tool that only asks, queues or shows something for later (`message_bot`, `ask_person`, `offer_task`, `start_task`, `add_tasks`, `suggest_replies`). A job that was run a second time gets a record even with no line, saying the earlier attempt is not in it.
+
 **The limit.** The check confirms that the evidence exists, not that it really proves the result. NOCA says the same of its own check: "The orchestrator checks that it covers every requirement and that the evidence it cites exists and is eligible" (`agent/docs/architecture.md`). A snapshot of the wrong page is still a snapshot. The server does not split the line into parts and does not block an answer; the asking model judges.
 
 **It is never a permission.** The line, the citations and the record are data. No approval reads them.
