@@ -21,7 +21,14 @@ import { createSharedComputerProvider } from "../src/computer/provider";
  * and a closed socket.
  */
 
-type Drop = "hang" | "close" | "half" | "empty500" | "answer";
+type Drop =
+  | "hang"
+  | "close"
+  | "half"
+  | "empty500"
+  | "empty200"
+  | "gaveup"
+  | "answer";
 
 let server: Server;
 let base = "";
@@ -53,6 +60,18 @@ beforeAll(async () => {
       }
       if (drop === "close") return void request.socket.destroy();
       if (drop === "empty500") return void response.writeHead(500).end();
+      if (drop === "empty200") return void response.writeHead(200).end();
+      if (drop === "gaveup") {
+        // What the computer answers when Playwright's wait ran out after the action started.
+        response.writeHead(502, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            error: "The action did not finish in time.",
+            outcomeUncertain: true,
+          }),
+        );
+        return;
+      }
       if (drop === "half") {
         // The status says done, and the body never arrives whole.
         response.writeHead(200, {
@@ -182,6 +201,42 @@ describe("an action whose answer is lost is uncertain (D424)", () => {
     );
     expect(error.message).toMatch(UNCERTAIN);
     expect(received.filter((each) => each === "/click")).toHaveLength(1);
+  });
+
+  for (const [name, args, route] of [
+    ["computer_click", { ref: "e9", snapshotId: 7 }, "/click"],
+    ...CHANGING,
+  ] as [string, unknown, string][]) {
+    test(`a 200 with an empty body on ${name} is uncertain, not a success`, async () => {
+      const { rows, run } = await setUp();
+      drop = "empty200";
+      const error = await failureOf(run(name, args));
+      expect(error.message).toMatch(/couldn't be read/);
+      expect(error.message).toMatch(UNCERTAIN);
+      expect(received.filter((each) => each === route)).toHaveLength(1);
+      expect(rows.at(-1)?.eventType).toBe("computer.action_uncertain");
+    });
+  }
+
+  for (const [name, args] of [
+    ["computer_click", { ref: "e9", snapshotId: 7 }],
+    ["computer_type", { ref: "e9", snapshotId: 7, text: "x" }],
+  ] as const) {
+    test(`the computer says ${name} may have gone through: uncertain, not "not on the page"`, async () => {
+      const { rows, run } = await setUp();
+      drop = "gaveup";
+      const error = await failureOf(run(name, args));
+      expect(error.name).toBe("ComputerOutcomeUncertainError");
+      expect(error.message).toMatch(/did not finish in time/);
+      expect(error.message).toMatch(UNCERTAIN);
+      expect(rows.at(-1)?.eventType).toBe("computer.action_uncertain");
+    });
+  }
+
+  test("guard: a 200 with an empty body on a read is as before", async () => {
+    const transport = createComputerTransport({ log: () => {} });
+    drop = "empty200";
+    expect(await transport.call(base, "bot-1", "/read")).toBeNull();
   });
 
   test("guard: a lost read keeps today's sentence", async () => {

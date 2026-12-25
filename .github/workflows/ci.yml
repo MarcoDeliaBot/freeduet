@@ -161,7 +161,7 @@ jobs:
           tests/playwright-ready.test.ts
           tests/secret-field-write.test.ts tests/select-field.test.ts tests/read-page-browser.test.ts
           tests/engine-check-browser.test.ts tests/engine-canary-browser.test.ts
-          tests/cited-snapshot-browser.test.ts
+          tests/cited-snapshot-browser.test.ts tests/action-timeout-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'

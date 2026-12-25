@@ -59,6 +59,8 @@ const NOT_EVIDENCE = new Set([
   "start_task",
   "add_tasks",
   "suggest_replies",
+  "schedule_follow_up",
+  "show_app_access",
 ]);
 
 const MOST_KEPT = 100;
@@ -245,10 +247,23 @@ export function evidenceRecord(input: {
   memberName: string;
   answer: string;
   evidence: HopEvidence;
+  /** Whether the hop carried a "done when" line, and so the member was asked to cite evidence. */
+  lined: boolean;
   /** What the record cannot see: an earlier attempt, or the part before a card. */
   unseen?: string;
 }): string {
   const { evidence } = input;
+  const recorded = `in this hop: files offered: ${list(evidence.files.map(quoted))}; snapshots: ${list(evidence.snapshots.map(String))}; tools that answered: ${list(evidence.tools)}.`;
+  const uncertain = `- Actions with an uncertain outcome: ${evidence.uncertain}.`;
+  const unseen = input.unseen ? [`- Not in this record: ${input.unseen}`] : [];
+  // D428: nothing was asked of the member, so there is no citation to report and nothing was checked.
+  if (!input.lined)
+    return [
+      `Server's record for this job, written by the server from the run's own events and not by ${input.memberName}. No "done when" line was given for this job, so nothing was checked against one.`,
+      `- Called ${recorded}`,
+      uncertain,
+      ...unseen,
+    ].join("\n");
   const citations = citationsIn(input.answer);
   const cite = (each: Citation) =>
     `${quoted(each.part)} = ${each.kind} ${quoted(each.value)}`;
@@ -258,12 +273,12 @@ export function evidenceRecord(input: {
   const without = citations.filter((each) => each.kind === "none");
   return [
     `Server's evidence record for this job, written by the server from the run's own events and not by ${input.memberName}. It confirms that cited evidence exists, not that it proves the result.`,
-    `- Evidence recorded in this hop: files offered: ${list(evidence.files.map(quoted))}; snapshots: ${list(evidence.snapshots.map(String))}; tools that answered: ${list(evidence.tools)}.`,
+    `- Evidence recorded ${recorded}`,
     `- Cited by the member and found: ${list(found.map(cite))}.`,
     `- Cited by the member but not found: ${list(missing.map(cite))}.`,
     `- Parts the member says it has no evidence for: ${list(without.map((each) => quoted(each.part)))}.`,
     ...(citations.length === 0 ? ["- The member cited nothing."] : []),
-    `- Actions with an uncertain outcome: ${evidence.uncertain}.`,
-    ...(input.unseen ? [`- Not in this record: ${input.unseen}`] : []),
+    uncertain,
+    ...unseen,
   ].join("\n");
 }

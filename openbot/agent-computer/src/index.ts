@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { serve } from "bun";
 import type { Page } from "playwright";
 import { downloadHeaders } from "../../shared/file-download";
+import { OutcomeUnknownError, outcomeUnknownOnTimeout } from "./action-outcome";
 import { parseAriaSnapshot, type SnapshotElement } from "./aria-snapshot";
 import {
   actsOnTheComputer,
@@ -2006,6 +2007,10 @@ serve<StreamData>({
             // failing, and a 502 here would be counted as one.
             return json({ error: "Stopped.", stopped: true }, 499);
           }
+          // D427: the acting call ran out of time, so the event may have reached the page.
+          if (error instanceof OutcomeUnknownError) {
+            return json({ error: error.message, outcomeUncertain: true }, 502);
+          }
           // A stale ref is the caller's mistake and is fixable by taking a new snapshot, so it is a 409
           // rather than a 502: the computer is fine and retrying the same call unchanged will not help.
           if (error instanceof StaleSnapshotError) {
@@ -2187,7 +2192,7 @@ async function performAction(
   if (action === "/click") {
     if (!ref) throw new Error("A click needs the ref of an element to click.");
     const element = await resolveRef(session, target, ref, citedSnapshot(body));
-    await element.click(acting);
+    await outcomeUnknownOnTimeout(() => element.click(acting));
     return { action: "click", ref, url: target.url() };
   }
 

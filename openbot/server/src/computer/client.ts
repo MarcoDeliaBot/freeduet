@@ -398,8 +398,8 @@ export function createComputerTransport(
      * result was lost, and as a failure it would invite the member to do it again.
      */
     if (
-      // An empty body parses as nothing without an error, so a 500 with one is unread too.
-      (unread !== undefined || (response.status >= 500 && !body)) &&
+      // An empty body parses as nothing without an error, so it is unread too, on a 200 as on a 500.
+      (unread !== undefined || !body) &&
       CHANGING_ROUTES.has(routeOf(path)) &&
       (response.ok || response.status >= 500)
     ) {
@@ -592,6 +592,9 @@ function throwMappedError(
 ): never {
   const detail =
     typeof body?.error === "string" ? body.error : `HTTP ${status}`;
+  // D427: the computer says its acting call ran out of time, so the action may have gone through.
+  if (body?.outcomeUncertain === true && CHANGING_ROUTES.has(routeOf(path)))
+    throw new ComputerOutcomeUncertainError(detail);
   if (
     body?.controlRequestError === true &&
     (status === 400 || status === 404 || status === 409)
