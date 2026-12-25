@@ -691,6 +691,7 @@ export function hopRecord(
     memberName: work.toName ?? work.toBotId,
     answer,
     evidence,
+    lined: doneWhenOf(work) !== undefined,
     ...(unseen ? { unseen } : {}),
   });
 }
@@ -808,11 +809,15 @@ function lineWritten(work: HandoffWork): string {
 }
 
 function verdictAsked(work: HandoffWork, record?: string): string {
-  const verdict = doneWhenOf(work)
-    ? " Say whether the answer meets the line you wrote: it does, it does not (and what is missing), or you cannot tell."
-    : "";
+  if (!doneWhenOf(work)) return record ? ` ${RECORD_WITHOUT_LINE}` : "";
+  const verdict =
+    " Say whether the answer meets the line you wrote: it does, it does not (and what is missing), or you cannot tell.";
   return record ? `${verdict} ${NOT_DONE_WITHOUT_EVIDENCE}` : verdict;
 }
+
+/** D428: said with the record of a hop that carried no line. Read by a model, so not yet run live. */
+export const RECORD_WITHOUT_LINE =
+  "This record lists what was called. It does not show that the job is done. Do not say an action with an uncertain outcome is done, and do not say the job is done while one of them is uncertain: say what is not known and offer to check.";
 
 /** D426: said with every evidence record. Read by a model, so not yet run live. */
 export const NOT_DONE_WITHOUT_EVIDENCE =

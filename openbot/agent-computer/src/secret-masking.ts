@@ -18,6 +18,7 @@
  */
 
 import type { Locator, Page } from "playwright";
+import { outcomeUnknownOnTimeout } from "./action-outcome";
 import type { SnapshotElement } from "./aria-snapshot";
 
 /** The attribute a field gets once a secret has been typed into it. */
@@ -371,14 +372,15 @@ export async function fillUnlessSecret(
   if (await ask()) throw new SecretFieldError();
   await field.focus({ timeout: options.timeout });
   if (await ask()) throw new SecretFieldError();
-  await field.fill(text, options);
+  await outcomeUnknownOnTimeout(() => field.fill(text, options));
   if (await ask().catch(() => false)) {
     await field
       .evaluate(wipeWriteTarget, undefined, { timeout: 1_000 })
       .catch(() => undefined);
     throw new SecretFieldError();
   }
-  if (extra?.submit) await field.press("Enter", options);
+  if (extra?.submit)
+    await outcomeUnknownOnTimeout(() => field.press("Enter", options));
 }
 
 /**
@@ -393,7 +395,7 @@ export async function pressKeyUnlessSecret(
   options: { timeout: number; signal?: AbortSignal },
   press: () => Promise<void>,
 ): Promise<void> {
-  if (!keyMayWriteText(key)) return press();
+  if (!keyMayWriteText(key)) return outcomeUnknownOnTimeout(press);
   const ask = async (): Promise<boolean> =>
     field
       ? field.evaluate(isSensitiveWriteTarget, SENSITIVE_FIELD_SELECTOR, {
@@ -401,7 +403,7 @@ export async function pressKeyUnlessSecret(
         })
       : focusedFieldIsSensitive(page);
   if (await ask()) throw new SecretFieldError();
-  await press();
+  await outcomeUnknownOnTimeout(press);
   if (await ask().catch(() => false)) {
     if (field)
       await field

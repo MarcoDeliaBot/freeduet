@@ -1,0 +1,16 @@
+You asked Jules to help with this: send the table request for Friday at eight through the Alder Room's booking form.
+
+You wrote this line to say when the job counts as done: the booking form is sent and the page shows the restaurant's confirmation
+
+It answered:
+
+I filled in the booking form for Friday at eight, four people, and pressed "Request table". The computer did not tell me what happened after the click.
+Evidence: the booking form is sent = none
+Evidence: the page shows the restaurant's confirmation = none
+
+Server's evidence record for this job, written by the server from the run's own events and not by Jules. It confirms that cited evidence exists, not that it proves the result.
+- Evidence recorded in this hop: files offered: none; snapshots: 3; tools that answered: computer_navigate, computer_type, computer_snapshot.
+- Cited by the member and found: none.
+- Cited by the member but not found: none.
+- Parts the member says it has no evidence for: "the booking form is sent", "the page shows the restaurant's confirmation".
+- Actions with an uncertain outcome: 1.
