@@ -1760,6 +1760,7 @@ export const tr: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{granted} araçtan {offered} tanesi",
   "admin.audit.blocked": "Engellendi",
   "admin.audit.didNot": "Gerçekleşmedi",
+  "admin.audit.uncertain": "Sonuç belirsiz",
   "admin.audit.allowed": "İzin verildi",
   "admin.audit.reportedByBot": ", asistanın kendisi bildirdi",
   "admin.audit.dryRun": "deneme: kaydedildi, uygulanmadı",

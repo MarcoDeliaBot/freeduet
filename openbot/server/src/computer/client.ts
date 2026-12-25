@@ -26,6 +26,41 @@ export class ComputerStoppedError extends ComputerUnavailableError {
   }
 }
 
+/**
+ * D424. A request that changes something was sent, and its answer was lost: a timeout, a closed
+ * connection, or a body that could not be read. The action may or may not have happened, so this is
+ * neither a success nor a failure, and nothing may send it again by itself.
+ *
+ * A subclass of `ComputerUnavailableError`, like the stop above, so every caller that catches an
+ * unavailable computer still does. The type is what keeps the audit row `computer.action_uncertain`.
+ */
+export class ComputerOutcomeUncertainError extends ComputerUnavailableError {
+  constructor(what: string) {
+    super(`${what} ${UNCERTAIN_OUTCOME_ADVICE}`);
+    this.name = "ComputerOutcomeUncertainError";
+  }
+}
+
+/** What a member does with an action of uncertain outcome. Read by a model. */
+export const UNCERTAIN_OUTCOME_ADVICE =
+  "The action may already have happened. Before you try again, take a new snapshot (or look at the result) and check. Never repeat it blind. If you still cannot tell, ask the person.";
+
+/**
+ * The computer's routes that change something: a page, an outside site or a file. A lost answer on one
+ * of these leaves the outcome unknown; on any other it lost only a reading. `/scroll` moves the view
+ * and nothing else, and the `/human/*` and `/sign-in/*` routes carry the person's own actions.
+ */
+const CHANGING_ROUTES = new Set([
+  "/navigate",
+  "/click",
+  "/type",
+  "/select",
+  "/key",
+  "/exec",
+  "/files/write",
+  "/files/delete-whiteboard",
+]);
+
 /** The requested element is not on the current page. */
 export class ElementNotFoundError extends Error {
   constructor(reason: string) {
@@ -320,12 +355,18 @@ export function createComputerTransport(
           ? { errorName: error.name }
           : {}),
       });
+      // Sent, and no answer: for an action that changes something the outcome is unknown (D424). A
+      // refused connection stays definite, because nothing was sent.
+      if (
+        (reason === "timeout" || reason === "connection-closed") &&
+        CHANGING_ROUTES.has(routeOf(path))
+      ) {
+        throw new ComputerOutcomeUncertainError(lostAnswer(reason));
+      }
       throw new ComputerUnavailableError(
-        reason === "timeout"
-          ? "The Bot's computer didn't respond in time."
-          : reason === "connection-closed"
-            ? "The Bot's computer closed the connection before it answered."
-            : "The Bot's computer isn't running.",
+        reason === "timeout" || reason === "connection-closed"
+          ? lostAnswer(reason)
+          : "The Bot's computer isn't running.",
       );
     }
     return response;
@@ -347,10 +388,30 @@ export function createComputerTransport(
       caller,
       timeoutMsOverride,
     );
-    const body = (await response.json().catch(() => null)) as Record<
-      string,
-      unknown
-    > | null;
+    let unread: unknown;
+    const body = (await response.json().catch((error: unknown) => {
+      unread = error ?? true;
+      return null;
+    })) as Record<string, unknown> | null;
+    /*
+     * The status arrived and the body did not (D424). Reported as a success it would hide that the
+     * result was lost, and as a failure it would invite the member to do it again.
+     */
+    if (
+      unread !== undefined &&
+      CHANGING_ROUTES.has(routeOf(path)) &&
+      (response.ok || response.status >= 500)
+    ) {
+      if (caller?.aborted) {
+        throw new ComputerStoppedError("The action was stopped.");
+      }
+      const reason = failureReason(unread);
+      throw new ComputerOutcomeUncertainError(
+        reason === "timeout" || reason === "connection-closed"
+          ? lostAnswer(reason)
+          : "The Bot's computer sent back an answer that couldn't be read.",
+      );
+    }
     if (!response.ok) {
       throwMappedError(response.status, body, path);
     }
@@ -481,6 +542,12 @@ const PAGE_READ_ROUTES = new Set([
   "/read",
   "/screenshot",
 ]);
+
+function lostAnswer(reason: "timeout" | "connection-closed"): string {
+  return reason === "timeout"
+    ? "The Bot's computer didn't respond in time."
+    : "The Bot's computer closed the connection before it answered.";
+}
 
 /** The route a request went to, without its query string, so a log line cannot carry a file name. */
 function routeOf(path: string): string {

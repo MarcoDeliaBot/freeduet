@@ -1803,6 +1803,7 @@ export const it: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} strumenti su {granted}",
   "admin.audit.blocked": "Bloccata",
   "admin.audit.didNot": "Non avvenuta",
+  "admin.audit.uncertain": "Esito incerto",
   "admin.audit.allowed": "Permessa",
   "admin.audit.reportedByBot": ", segnalato dal membro stesso",
   "admin.audit.dryRun": "prova: registrata, non applicata",

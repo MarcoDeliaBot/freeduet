@@ -1809,6 +1809,7 @@ export const ja: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{granted} 個のツールのうち {offered} 個",
   "admin.audit.blocked": "ブロック済み",
   "admin.audit.didNot": "実行されず",
+  "admin.audit.uncertain": "結果不明",
   "admin.audit.allowed": "許可",
   "admin.audit.reportedByBot": "、アシスタント自身が報告",
   "admin.audit.dryRun": "ドライラン: 記録のみで、適用なし",

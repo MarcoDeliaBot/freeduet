@@ -1769,6 +1769,7 @@ export const ko: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "도구 {granted}개 중 {offered}개",
   "admin.audit.blocked": "차단됨",
   "admin.audit.didNot": "일어나지 않음",
+  "admin.audit.uncertain": "결과 불확실",
   "admin.audit.allowed": "허용됨",
   "admin.audit.reportedByBot": ", 비서 스스로 보고함",
   "admin.audit.dryRun": "시험 실행: 기록만 하고 적용하지 않음",

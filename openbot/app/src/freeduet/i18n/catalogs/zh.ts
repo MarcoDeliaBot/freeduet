@@ -1636,6 +1636,7 @@ export const zh: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{granted} 个工具中的 {offered} 个",
   "admin.audit.blocked": "已拦截",
   "admin.audit.didNot": "未发生",
+  "admin.audit.uncertain": "结果未知",
   "admin.audit.allowed": "已允许",
   "admin.audit.reportedByBot": "，由助理自己报告",
   "admin.audit.dryRun": "试运行：已记录，未执行",

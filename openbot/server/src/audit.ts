@@ -316,6 +316,9 @@ export const auditEventTypes = [
   // `action_failed` because a stop is not an outage: a count of failures that folds in every Stop
   // reports a broken computer where somebody simply changed their mind.
   "computer.action_stopped",
+  // Permitted, sent, and the answer was lost (D424): it may or may not have happened. Its own type, so
+  // a count of failures does not say it did not, and a reader does not take it as done.
+  "computer.action_uncertain",
   // A person taking the wheel and giving it back. Recorded as a period rather than as keystrokes: the
   // useful fact for an investigator is that a human drove this browser between these two times, and
   // logging every click a person made would bury it while telling nobody anything.

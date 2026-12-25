@@ -1828,6 +1828,7 @@ export const de: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} von {granted} Werkzeugen",
   "admin.audit.blocked": "Blockiert",
   "admin.audit.didNot": "Nicht geschehen",
+  "admin.audit.uncertain": "Ergebnis unklar",
   "admin.audit.allowed": "Erlaubt",
   "admin.audit.reportedByBot": ", vom Assistenten selbst gemeldet",
   "admin.audit.dryRun": "Probelauf: aufgezeichnet, nicht durchgesetzt",
