@@ -251,13 +251,15 @@ async function relayOf(input: {
 
 const offer = (path: string): Step => ({
   tool: "mcp__freeduet__offer_file",
-  result: offeredFileResult({
-    botId: "otto",
-    path,
-    name: path.split("/").pop() ?? path,
-    bytes: 10,
-    note: "ok",
-  } as never),
+  result: offeredFileResult(
+    {
+      botId: "otto",
+      path,
+      name: path.split("/").pop() ?? path,
+      bytes: 10,
+    },
+    "ok",
+  ),
 });
 
 const NOT_DONE = /Do not say the job is done if a part of it has no evidence/;

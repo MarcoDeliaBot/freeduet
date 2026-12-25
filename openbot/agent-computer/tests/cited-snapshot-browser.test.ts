@@ -80,7 +80,9 @@ type Element = { ref: string; role: string; name: string };
 
 /** Opens a page and snapshots it: the refs of its button, field and menu. */
 async function seen(path: string) {
-  expect((await api("/navigate", { url: `${origin}${path}` })).status).toBe(200);
+  expect((await api("/navigate", { url: `${origin}${path}` })).status).toBe(
+    200,
+  );
   const snapshot = await api("/snapshot");
   expect(snapshot.status).toBe(200);
   const elements = snapshot.body.elements as Element[];

@@ -2186,12 +2186,7 @@ async function performAction(
 
   if (action === "/click") {
     if (!ref) throw new Error("A click needs the ref of an element to click.");
-    const element = await resolveRef(
-      session,
-      target,
-      ref,
-      citedSnapshot(body),
-    );
+    const element = await resolveRef(session, target, ref, citedSnapshot(body));
     await element.click(acting);
     return { action: "click", ref, url: target.url() };
   }
