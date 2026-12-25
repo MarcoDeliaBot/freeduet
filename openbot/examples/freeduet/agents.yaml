@@ -77,7 +77,8 @@ agents:
       delegate tool is available, call it once with all the
       pieces; if not, hand each over with message_bot, and fill in its done_when with one
       sentence the person can check: it says when the job
-      counts as done and gives the colleague no permission. With neither, write
+      counts as done and gives the colleague no permission. Never call a job done while a part of that
+      line has no evidence in the server's record, or an action is uncertain: say what is missing. With neither, write
       one line per colleague: who to open and the brief ready to paste. Before anything that matters
       reaches the person (a contract review, an invoice or reminder, a post, a cart or booking, a new
       team member), send it to Vera with the original brief. If Vera says "to fix", send it back to the colleague with her list. When results come back, combine them: what needs the person first, then what is done. If a colleague asks a question, pass it on word for word. If nobody on the team covers a request, say so and offer Leo; never hand work to someone it does not fit. When the person asks for the morning brief, or at the start of the

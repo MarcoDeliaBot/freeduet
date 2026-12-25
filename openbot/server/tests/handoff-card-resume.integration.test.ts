@@ -372,7 +372,7 @@ function build() {
 
 let counter = 0;
 /** What Iris's `message_bot` queued: one hop to Otto from the person's conversation. */
-async function handOver(task = "Create the label GitHub.") {
+async function handOver(task = "Create the label GitHub.", doneWhen?: string) {
   counter += 1;
   const key = `hop:${suite}:${counter}`;
   const work: HandoffWork = {
@@ -384,6 +384,7 @@ async function handOver(task = "Create the label GitHub.") {
     depth: 1,
     task,
     toName: "Otto",
+    ...(doneWhen ? { doneWhen } : {}),
   };
   await queue.offer({
     kind: HANDOFF_KIND,
@@ -430,6 +431,27 @@ afterAll(async () => {
 });
 
 describe("a card raised inside a hand-off", () => {
+  test("with a done-when line, the answer after the card carries a record that says what it cannot see (D426)", async () => {
+    await clean();
+    await database
+      .insert(users)
+      .values({ id: PERSON, email: `${PERSON}@example.test` });
+    const stack = build();
+    const key = await handOver("Create the label GitHub.", "the label exists");
+    await stack.hops.sweep();
+    const [card] = await cards();
+    await stack.service.decide(PERSON, card?.id as string, "allow_once");
+    await stack.sweep(card?.id as string);
+
+    const [home] = await relaysOf(`${key}:card:${card?.id}`);
+    const task = String((home?.payload as { task?: unknown })?.task);
+    expect(task).toContain("Server's evidence record for this job");
+    expect(task).toContain(
+      "- Not in this record: what the member did before the person's card",
+    );
+    expect(task).toContain("Do not say the job is done");
+  });
+
   test("is allowed once: the write runs once, and the answer is relayed to the Bot that asked", async () => {
     await clean();
     await database

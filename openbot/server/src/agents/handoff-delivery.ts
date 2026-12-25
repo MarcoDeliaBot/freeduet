@@ -46,6 +46,7 @@ import {
 } from "../freeduet/whiteboard-checkpoint";
 import type { BoardPruner } from "../freeduet/whiteboard-prune";
 import { handoffNoteKey, workNotes } from "../freeduet/work-status";
+import { createEvidenceRecorder } from "./handoff-evidence";
 import type { HandoffDelivery, HandoffWork } from "./handoff-runner";
 import { textOf } from "./message-text";
 
@@ -352,6 +353,8 @@ export function createHandoffDelivery(options: {
       // each text; the member can name a path but cannot write the result.
       const calls = new Map<string, string>();
       const offered: OfferedFile[] = [];
+      // D426: what this hop's run shows happened, for the record the asking Bot is given.
+      const evidence = work.answerIn ? undefined : createEvidenceRecorder();
       const runAgent =
         typeof agent.runAgent === "function"
           ? agent.runAgent.bind(agent)
@@ -377,6 +380,7 @@ export function createHandoffDelivery(options: {
                 life.at = Date.now();
                 const type = String(emitted?.event?.type ?? "");
                 seen.last = type;
+                if (emitted?.event) evidence?.event(emitted.event);
                 // D168: a sign of life, and the last tool step by its NAME only, for the work-status card.
                 if (!work.answerIn)
                   workNotes.event(
@@ -802,6 +806,7 @@ export function createHandoffDelivery(options: {
        * What came back, for the runner to relay. Null when the turn produced no words at all —
        * a run that only called tools — which the runner treats as nothing worth carrying back.
        */
+      const collected = evidence ? { evidence: evidence.collected() } : {};
       if (waiting > 0 && !work.answerIn) {
         const name = work.toName ?? work.toBotId;
         return {
@@ -810,11 +815,13 @@ export function createHandoffDelivery(options: {
             `${name} has not finished: it stopped on ${waiting === 1 ? "a card" : `${waiting} cards`} that only the person can decide. The card is in this conversation, under your hand-off line, and also in Tasks (Needs input). Nothing it was waiting on has been done. If the person allows it, ${name} carries on from there and its result comes back to you; if they refuse, you are told that too. Tell the person the card is waiting for their yes right here under your hand-off, and do not hand the same job over again while it is open.`,
           ].join("\n\n"),
           answerShown,
+          ...collected,
         };
       }
       return {
         answer: said.length > 0 ? said.join("\n\n") : null,
         answerShown,
+        ...collected,
       };
     },
   };
