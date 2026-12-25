@@ -34,6 +34,8 @@ import {
   anthropicGrader,
   GRADER_ATTEMPTS,
   GRADER_BACKOFF_MS,
+  GRADER_TIMEOUT_ATTEMPTS,
+  GRADER_TIMEOUT_MS,
   GRADER_VERSION,
   GRADER_SYSTEM,
   GraderTransportError,
@@ -1270,6 +1272,79 @@ describe("grader", () => {
     expect(calls).toBe(4);
     expect(waits).toEqual([2000, 6000, 20000]);
     expect(GRADER_BACKOFF_MS).toEqual([2000, 6000, 20000]);
+  });
+
+  // 25 December 2026: the GPU gatekeeper queues /v1/messages, and a queued request waited 382 s.
+  test("a grader call waits 15 minutes for its answer, not 3", async () => {
+    expect(GRADER_TIMEOUT_MS).toBe(900_000);
+    const signals: AbortSignal[] = [];
+    const grader = anthropicGrader({
+      baseUrl: "http://grader.test",
+      apiKey: "k",
+      model: "m",
+      fetchImpl: (async (_url: string, init: RequestInit) => {
+        if (init.signal) signals.push(init.signal);
+        return Response.json({ content: [{ type: "text", text: "{}" }] });
+      }) as unknown as typeof fetch,
+    });
+    await grader({ system: "s", user: "u" });
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+  });
+
+  test("a grader call that runs out of time is a transport error that says so", async () => {
+    const grader = anthropicGrader({
+      baseUrl: "http://grader.test",
+      apiKey: "k",
+      model: "m",
+      timeoutMs: 20,
+      fetchImpl: ((_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(init.signal?.reason),
+          );
+        })) as unknown as typeof fetch,
+    });
+    const error = await grader({ system: "s", user: "u" }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(GraderTransportError);
+    expect((error as GraderTransportError).timedOut).toBe(true);
+  });
+
+  test("a call that ran out of time is asked once more, not three more times", async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    const error = await gradeCase(
+      caseOf("otto-4"),
+      fixture("otto-4").transcript,
+      async () => {
+        calls += 1;
+        throw new GraderTransportError("grader endpoint did not answer", {
+          timedOut: true,
+        });
+      },
+      { sleep: async (ms) => void waits.push(ms) },
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GraderUnavailable);
+    expect(GRADER_TIMEOUT_ATTEMPTS).toBe(2);
+    expect(calls).toBe(2);
+    expect(waits).toEqual([2000]);
+  });
+
+  test("a connection error that is not a timeout keeps all four calls", async () => {
+    let calls = 0;
+    const error = await gradeCase(
+      caseOf("otto-4"),
+      fixture("otto-4").transcript,
+      async () => {
+        calls += 1;
+        throw new GraderTransportError("grader endpoint did not answer");
+      },
+      { sleep: async () => {} },
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GraderUnavailable);
+    expect(calls).toBe(GRADER_ATTEMPTS);
   });
 
   // A reply with no verdict for one check is asked again, as a reply that does not parse is.
