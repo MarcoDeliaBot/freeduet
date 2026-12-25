@@ -488,13 +488,15 @@ export function createHandoffRunner(options: {
              * `answerIn` check exists to stop, and a wordless turn has nothing to say.
              */
             if (!work.answerIn && answer) {
+              const retried = item.attempts > 1 || (work.retries ?? 0) > 0;
               const record = hopRecord(
                 work,
                 answer,
                 evidence,
-                item.attempts > 1 || (work.retries ?? 0) > 0
+                retried
                   ? "what an earlier attempt at this job did, so it cannot show that its actions were certain."
                   : undefined,
+                retried,
               );
               await relay(work, item.key, answer, answerShown, record).catch(
                 (failure) => {
@@ -673,15 +675,17 @@ function doneWhenOf(work: HandoffWork): string | undefined {
 
 /**
  * D426: the server's record of the hop, when there is something to check it against: a "done when"
- * line, or an action whose outcome is uncertain. Otherwise none, and the relay reads as it always did.
+ * line, an action whose outcome is uncertain, or `retried` (an earlier attempt, which the record cannot
+ * see, ran the same job). Otherwise none, and the relay reads as it always did.
  */
 export function hopRecord(
   work: HandoffWork,
   answer: string,
   evidence: HopEvidence | undefined,
   unseen?: string,
+  retried = false,
 ): string | undefined {
-  if (!evidence || (!doneWhenOf(work) && evidence.uncertain === 0))
+  if (!evidence || (!retried && !doneWhenOf(work) && evidence.uncertain === 0))
     return undefined;
   return evidenceRecord({
     memberName: work.toName ?? work.toBotId,

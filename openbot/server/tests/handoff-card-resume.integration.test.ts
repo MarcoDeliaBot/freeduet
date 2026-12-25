@@ -447,7 +447,7 @@ describe("a card raised inside a hand-off", () => {
     const task = String((home?.payload as { task?: unknown })?.task);
     expect(task).toContain("Server's evidence record for this job");
     expect(task).toContain(
-      "- Not in this record: what the member did before the person's card",
+      "- Not in this record: what the member did before the person's card, and the approved action itself unless its outcome is uncertain",
     );
     expect(task).toContain("Do not say the job is done");
   });

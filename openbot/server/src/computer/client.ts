@@ -398,7 +398,8 @@ export function createComputerTransport(
      * result was lost, and as a failure it would invite the member to do it again.
      */
     if (
-      unread !== undefined &&
+      // An empty body parses as nothing without an error, so a 500 with one is unread too.
+      (unread !== undefined || (response.status >= 500 && !body)) &&
       CHANGING_ROUTES.has(routeOf(path)) &&
       (response.ok || response.status >= 500)
     ) {

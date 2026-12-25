@@ -10,6 +10,7 @@ import {
 import { offeredFileResult } from "@openbot/shared/member-file";
 import { Observable } from "rxjs";
 import { createHandoffDelivery } from "../src/agents/handoff-delivery";
+import { CALLBACK_FAILURES } from "../src/agents/handoff-evidence";
 import {
   createHandoffRunner,
   type HandoffWork,
@@ -345,6 +346,100 @@ describe("the evidence record of a hop (D426)", () => {
     expect(task).toContain("tools that answered: none.");
     expect(task).toContain("- The member cited nothing.");
     expect(task).toMatch(NOT_DONE);
+  });
+
+  for (const [what, content] of [
+    ["a tool that threw", "That tool could not be called: socket hang up"],
+    ["a tool that threw with no words", "That tool could not be called."],
+    [
+      "a callback that failed",
+      "The tool callback could not be completed: OpenBot's answer was not JSON.",
+    ],
+    [
+      "a callback with no result",
+      "The tool callback returned no readable result.",
+    ],
+  ] as const) {
+    test(`the server's text for ${what} is not evidence`, async () => {
+      const { task } = await relayOf({
+        steps: [{ tool: "gmail__send", result: content }],
+        words: "Sent.\nEvidence: the report is saved = tool gmail__send",
+      });
+      expect(task).toContain("tools that answered: none.");
+      expect(task).toContain(
+        '- Cited by the member but not found: "the report is saved" = tool "gmail__send".',
+      );
+    });
+  }
+
+  test("guard: the callback's words are still the ones callback.py sends", async () => {
+    const source = await Bun.file(
+      new URL(
+        "../../agent-freeduet/freeduet/bridge/callback.py",
+        import.meta.url,
+      ),
+    ).text();
+    for (const prefix of CALLBACK_FAILURES) expect(source).toContain(prefix);
+  });
+
+  test("a reading in which every page failed is not evidence", async () => {
+    const pages = [
+      { url: "https://a.example", error: "Not read." },
+      { url: "https://b.example", error: "Not read." },
+    ];
+    const none = await relayOf({
+      steps: [
+        {
+          tool: "computer_read_pages",
+          result: JSON.stringify({ ok: true, pages }),
+        },
+      ],
+      words: "Read.",
+    });
+    expect(none.task).toContain("tools that answered: none.");
+
+    const one = await relayOf({
+      steps: [
+        {
+          tool: "computer_read_pages",
+          result: JSON.stringify({
+            ok: true,
+            pages: [...pages, { url: "https://c.example", text: "words" }],
+          }),
+        },
+      ],
+      words: "Read.",
+    });
+    expect(one.task).toContain("tools that answered: computer_read_pages.");
+  });
+
+  test("a queued hand-off, question or task is not evidence", async () => {
+    const { task } = await relayOf({
+      steps: [
+        "mcp__freeduet__message_bot",
+        "ask_person",
+        "offer_task",
+        "start_task",
+        "add_tasks",
+        "suggest_replies",
+      ].map((tool) => ({ tool, result: '{"ok":true}' })),
+      words: "Asked.",
+    });
+    expect(task).toContain("tools that answered: none.");
+  });
+
+  test("a second attempt with no line still says the first is not in the record", async () => {
+    const { doneWhen: _line, ...plain } = WORK;
+    const { task } = await relayOf({
+      work: plain,
+      steps: [],
+      words: "ok",
+      attempts: 2,
+    });
+    expect(task).toContain(
+      "- Not in this record: what an earlier attempt at this job did",
+    );
+    expect(task).not.toContain("meets the line you wrote");
   });
 
   test("a second attempt says the first is not in the record", async () => {

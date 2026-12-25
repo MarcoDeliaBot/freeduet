@@ -132,7 +132,7 @@ export function createHopRelay(deps: {
       work,
       input.answer,
       input.evidence,
-      "what the member did before the person's card, so it cannot show evidence or certainty for that part.",
+      "what the member did before the person's card, and the approved action itself unless its outcome is uncertain, so it cannot show evidence or certainty for those.",
     );
     // One relay per decision: the sweep that carried this decision out may run its tail twice.
     await offerRelay(

@@ -14,7 +14,7 @@
  */
 import { readOfferedFile } from "@openbot/shared/member-file";
 import { UNCERTAIN_OUTCOME_ADVICE } from "../computer/client";
-import { REFUSAL_MARKER } from "../plugins/tools";
+import { REFUSAL_MARKER, TOOL_NOT_CALLED } from "../plugins/tools";
 
 /** What one hop's run showed happened. */
 export type HopEvidence = {
@@ -31,7 +31,19 @@ export type HopEvidence = {
 /** The one prefix FreeDuet registers its server tools by (D177). */
 const OWN_PREFIX = "mcp__freeduet__";
 
-/** Tools that keep the member's own notes or ask the person: an answer from one shows nothing done. */
+/**
+ * How a call that never got through reads when the member's engine reaches the server over the callback
+ * route. The words are `agent-freeduet/freeduet/bridge/callback.py`'s; a test reads that file for them.
+ */
+export const CALLBACK_FAILURES = [
+  "The tool callback could not be completed:",
+  "The tool callback returned no readable result.",
+] as const;
+
+/**
+ * Tools that keep the member's own notes, ask the person, or only queue or show something for later:
+ * an answer from one shows nothing done.
+ */
 const NOT_EVIDENCE = new Set([
   "offer_file", // cited as a file
   "update_whiteboard",
@@ -41,6 +53,12 @@ const NOT_EVIDENCE = new Set([
   "computer_request_help",
   "computer_request_secret",
   "computer_request_sign_in",
+  "message_bot",
+  "ask_person",
+  "offer_task",
+  "start_task",
+  "add_tasks",
+  "suggest_replies",
 ]);
 
 const MOST_KEPT = 100;
@@ -63,6 +81,8 @@ function failed(
 ): boolean {
   if (content.startsWith(REFUSAL_MARKER)) return true;
   if (content.startsWith("The vendor reported an error:")) return true;
+  if (content.startsWith(TOOL_NOT_CALLED)) return true;
+  if (CALLBACK_FAILURES.some((words) => content.startsWith(words))) return true;
   if (!body) return false;
   return (
     body.ok === false ||
@@ -94,6 +114,15 @@ export function createEvidenceRecorder() {
       return;
     }
     if (failed(content, body)) return;
+    // `computer_read_pages` answers `ok` even when it read none of its pages.
+    if (
+      name === "computer_read_pages" &&
+      Array.isArray(body?.pages) &&
+      body.pages.every(
+        (page: { error?: unknown }) => typeof page?.error === "string",
+      )
+    )
+      return;
     if (name === "offer_file") {
       const file = readOfferedFile(content);
       if (file && files.size < MOST_KEPT) files.add(file.path);

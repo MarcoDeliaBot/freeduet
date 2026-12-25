@@ -21,7 +21,7 @@ import { createSharedComputerProvider } from "../src/computer/provider";
  * and a closed socket.
  */
 
-type Drop = "hang" | "close" | "half" | "answer";
+type Drop = "hang" | "close" | "half" | "empty500" | "answer";
 
 let server: Server;
 let base = "";
@@ -52,6 +52,7 @@ beforeAll(async () => {
         return;
       }
       if (drop === "close") return void request.socket.destroy();
+      if (drop === "empty500") return void response.writeHead(500).end();
       if (drop === "half") {
         // The status says done, and the body never arrives whole.
         response.writeHead(200, {
@@ -172,6 +173,16 @@ describe("an action whose answer is lost is uncertain (D424)", () => {
       expect(rows.at(-1)?.eventType).toBe("computer.action_uncertain");
     });
   }
+
+  test("guard: a 500 with an empty body on a click is uncertain", async () => {
+    const { run } = await setUp();
+    drop = "empty500";
+    const error = await failureOf(
+      run("computer_click", { ref: "e9", snapshotId: 7 }),
+    );
+    expect(error.message).toMatch(UNCERTAIN);
+    expect(received.filter((each) => each === "/click")).toHaveLength(1);
+  });
 
   test("guard: a lost read keeps today's sentence", async () => {
     const { run } = await setUp();
