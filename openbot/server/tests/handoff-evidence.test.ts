@@ -488,7 +488,7 @@ describe("the evidence record of a hop (D426)", () => {
     expect(task).toContain("- Actions with an uncertain outcome: 1.");
     expect(task).toContain('No "done when" line was given for this job');
     expect(task).toContain(
-      "Do not say an action with an uncertain outcome is done: say it is not known and offer to check.",
+      "Do not say an action with an uncertain outcome is done, and do not say the job is done while one of them is uncertain: say what is not known and offer to check.",
     );
     expect(task).not.toContain("meets the line you wrote");
   });
