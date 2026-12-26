@@ -212,7 +212,7 @@ beforeAll(async () => {
     app: ARCADE_APP,
     holder: "person",
     userId: owner,
-    vendorUserId: owner,
+    vendorUserId: `vendor_dm_${suite}`,
     verified: true,
   });
   const tool = (
