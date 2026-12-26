@@ -613,6 +613,7 @@ export default function App() {
                   <a href={SPONSOR_URL} target="_blank" rel="noreferrer">
                     <Heart size={13} aria-hidden="true" /> {t("footer.c2")}
                   </a>
+                  <a href="/thanks/">{t("footer.c3")}</a>
                 </div>
               </div>
             </div>
