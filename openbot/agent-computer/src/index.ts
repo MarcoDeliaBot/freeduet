@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { serve } from "bun";
 import type { Page } from "playwright";
 import { downloadHeaders } from "../../shared/file-download";
+import { OutcomeUnknownError, outcomeUnknownOnTimeout } from "./action-outcome";
 import { parseAriaSnapshot, type SnapshotElement } from "./aria-snapshot";
 import {
   actsOnTheComputer,
@@ -37,6 +38,11 @@ import { collectPageLinks, composePageText, pageBaseUrl } from "./page-links";
 import { closeProcessToChildren } from "./process-hardening";
 import { createProfiles, numberFromEnv, VIEWPORT } from "./profiles";
 import { challengeNotice, parseReadPageLimit } from "./read-page";
+import {
+  createPageRenderer,
+  parseRenderRequest,
+  RenderBusyError,
+} from "./render-page";
 import {
   parseExecTimeout,
   parseInputMessage,
@@ -316,6 +322,12 @@ await assertWritable(
 const workspace = createWorkspace(
   process.env.WORKSPACE_DIR?.trim() || "/workspace",
 );
+
+/** One workspace page at a time, in a browser of its own with no network (render-page.ts, D416). */
+const pageRenderer = createPageRenderer({
+  workspace,
+  channel: RUNTIME.channel,
+});
 
 /**
  * Who has the wheel, as a state machine in its own module.
@@ -664,6 +676,22 @@ async function resolveRef(
     );
   }
   return locator;
+}
+
+/**
+ * The snapshot an action's ref came from, which the action must name (D425).
+ *
+ * Without it the ref is resolved on whatever the page shows now, and Playwright keeps a ref for an
+ * element whose role and name did not change, so an action can land on a page the Bot never saw. The
+ * one ref resolved without it is the pending secret's field (`/human/secret`), which the person fills.
+ */
+function citedSnapshot(body: ActionBody): number {
+  if (typeof body.snapshotId !== "number") {
+    throw new StaleSnapshotError(
+      "An action on a ref needs the snapshotId it came from. Take a new snapshot and use its refs, passing its snapshotId.",
+    );
+  }
+  return body.snapshotId;
 }
 
 class StaleSnapshotError extends Error {
@@ -1678,6 +1706,22 @@ serve<StreamData>({
         }
       }
 
+      // Render one workspace page and report on it (D416). It reads a file; the member's browser is not used.
+      if (url.pathname === "/render" && request.method === "POST") {
+        const parsed = parseRenderRequest(
+          await request.json().catch(() => null),
+        );
+        if ("error" in parsed) return json({ error: parsed.error }, 400);
+        try {
+          return json(await pageRenderer.render(parsed, request.signal));
+        } catch (error) {
+          return json(
+            { error: describe(error, "The page could not be rendered.") },
+            error instanceof RenderBusyError ? 503 : fileStatus(error),
+          );
+        }
+      }
+
       // Delete one finished task's whiteboard (D272). Served to the server only; no tool of a Bot calls it.
       if (
         url.pathname === "/files/delete-whiteboard" &&
@@ -1963,6 +2007,10 @@ serve<StreamData>({
             // failing, and a 502 here would be counted as one.
             return json({ error: "Stopped.", stopped: true }, 499);
           }
+          // D427: the acting call ran out of time, so the event may have reached the page.
+          if (error instanceof OutcomeUnknownError) {
+            return json({ error: error.message, outcomeUncertain: true }, 502);
+          }
           // A stale ref is the caller's mistake and is fixable by taking a new snapshot, so it is a 409
           // rather than a 502: the computer is fine and retrying the same call unchanged will not help.
           if (error instanceof StaleSnapshotError) {
@@ -2122,7 +2170,8 @@ async function performHumanInput(
  *
  * Every action that addresses an element goes through {@link locateRef}, so the staleness check
  * cannot be forgotten at a call site. `/key` and `/scroll` may omit a ref and act on the page itself,
- * which is how a Bot presses Enter to submit or scrolls to bring more of a long form into view.
+ * which is how a Bot presses Enter to submit or scrolls to bring more of a long form into view. A ref
+ * comes with the snapshot it was read from (D425, {@link citedSnapshot}).
  *
  * Stop has to reach the browser. `signal` is the caller's request going away, the person pressed
  * Stop, and the abort travels from the surface, through the server, to here. Without passing it on,
@@ -2138,13 +2187,12 @@ async function performAction(
 ): Promise<Record<string, unknown>> {
   // Passed to every Playwright call below. It does not disable the timeout, which still applies.
   const acting = { timeout: ACTION_TIMEOUT_MS, ...(signal ? { signal } : {}) };
-  const expected =
-    typeof body.snapshotId === "number" ? body.snapshotId : undefined;
   const ref = typeof body.ref === "string" && body.ref ? body.ref : undefined;
 
   if (action === "/click") {
     if (!ref) throw new Error("A click needs the ref of an element to click.");
-    await (await resolveRef(session, target, ref, expected)).click(acting);
+    const element = await resolveRef(session, target, ref, citedSnapshot(body));
+    await outcomeUnknownOnTimeout(() => element.click(acting));
     return { action: "click", ref, url: target.url() };
   }
 
@@ -2153,7 +2201,7 @@ async function performAction(
     if (typeof body.text !== "string") {
       throw new Error("Typing needs the text to enter.");
     }
-    const field = await resolveRef(session, target, ref, expected);
+    const field = await resolveRef(session, target, ref, citedSnapshot(body));
     // `fill` rather than keystrokes: it clears the field first, which is what "put this value in
     // this box" means. Typing into a field a previous attempt half-filled otherwise appends, and the
     // form ends up with "AlicAlice" in it.
@@ -2187,7 +2235,7 @@ async function performAction(
         "Choosing needs a value: an option label or value, a list of them for a multiple menu, or an ISO date or time.",
       );
     }
-    const field = await resolveRef(session, target, ref, expected);
+    const field = await resolveRef(session, target, ref, citedSnapshot(body));
     // Refused for a sensitive field with the typed entry's own sentence (D76), then checked against what
     // the page offers. What the field now shows is returned: unlike typed text it is not free text.
     const outcome = await chooseOnField(field, choice, acting);
@@ -2201,7 +2249,7 @@ async function performAction(
     // A key that can write a character is refused when it would land in a sensitive field (D76),
     // the named one or, with no ref, the one holding the focus in any frame.
     const keyField = ref
-      ? await resolveRef(session, target, ref, expected)
+      ? await resolveRef(session, target, ref, citedSnapshot(body))
       : undefined;
     const pressed = body.key;
     await pressKeyUnlessSecret(target, keyField, pressed, acting, () =>

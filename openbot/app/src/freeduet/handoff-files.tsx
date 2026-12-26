@@ -1,4 +1,5 @@
 import { useCopilotChatConfiguration } from "@copilotkit/react-core/v2";
+import type { OfferedCheck } from "@openbot/shared/member-file";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { englishT, useT } from "@/freeduet/i18n/provider";
 import { MemberFileCard } from "@/freeduet/member-file-card";
@@ -26,6 +27,7 @@ export type HandoffFileRow = {
   bytes: number;
   copyPath: string | null;
   copyNote: string | null;
+  check?: OfferedCheck;
   createdAt: string;
 };
 
@@ -72,6 +74,7 @@ export function HandoffFiles({ bot }: { bot: string | undefined }) {
             path: file.path,
             name: file.name,
             bytes: file.bytes,
+            ...(file.check ? { check: file.check } : {}),
           }}
           key={file.id}
         />

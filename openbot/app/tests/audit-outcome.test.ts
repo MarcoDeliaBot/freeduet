@@ -145,4 +145,8 @@ describe("the saved views ask the same question the rows do", () => {
       expect(refused.has(eventType)).toBe(false);
     }
   });
+
+  test("names an action whose answer was lost as uncertain, never as allowed (D424)", () => {
+    expect(outcomeOf("computer.action_uncertain")).toBe("uncertain");
+  });
 });

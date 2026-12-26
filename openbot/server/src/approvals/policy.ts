@@ -1,6 +1,8 @@
 import type { Message } from "@ag-ui/client";
 import { approvalText } from "@openbot/shared/approval-text";
+import { isPageMarkPart } from "@openbot/shared/page-mark";
 import { z } from "zod";
+import { publishCommandReason } from "../freeduet/publish-commands";
 import {
   isReadOnlyWorkspaceCommand,
   READ_ONLY_COMMAND_REASON,
@@ -549,6 +551,10 @@ const HANDOFF_MESSAGE_ID = "handoff-";
 /**
  * The person's own words for this run: the user messages the Bot is acting on, leaving out the ones
  * a colleague wrote. A run made only of a hand-off has no request text, and the reviewer is told so.
+ *
+ * FreeDuet, D415: the note of a marked element (the preview page's "Mark a problem") is attached to the
+ * person's message and, once inlined, is a text part of it. It carries words copied from a page a model
+ * made, so it is left out here: the reviewer must not weigh them as the person asking.
  */
 export function requestOf(messages: readonly Message[] | undefined): string {
   return (messages ?? [])
@@ -563,7 +569,11 @@ export function requestOf(messages: readonly Message[] | undefined): string {
     .map((message) =>
       typeof message.content === "string"
         ? message.content
-        : flatten(message.content),
+        : flatten(
+            Array.isArray(message.content)
+              ? message.content.filter((part) => !isPageMarkPart(part))
+              : message.content,
+          ),
     )
     .join("\n\n")
     .slice(-6000);
@@ -890,6 +900,13 @@ export async function decideAction(input: {
     ? (input.mailboxChange ?? { request: null })
     : input.mailboxChange;
   /*
+   * D412 (docs/M1_PLAN.md section 347, `freeduet/publish-commands.ts`): a command of the member's own computer
+   * that publishes a site or app, or changes DNS, is held to a card like a D35 action, with one difference:
+   * Full access lifts it (docs/FULL_ACCESS.md, publishing). So it is kept apart from `alwaysAsk`, which keeps
+   * Full access from being looked at, and joins it only after Full access has had its say.
+   */
+  const held = alwaysAsk ?? publishCommandReason(candidate);
+  /*
    * D243 (docs/M1_PLAN.md section 189): a command of the member's own computer that the parser in
    * `read-only-command.ts` proves read-only runs without a card and without the reviewer, so a limit on the
    * reviewer's engine does not turn every `ls` into a card. Only when nothing stricter holds: no D35 reason
@@ -898,7 +915,7 @@ export async function decideAction(input: {
    * parser does not prove goes on to the layers below, unchanged.
    */
   if (
-    !alwaysAsk &&
+    !held &&
     !standingRule &&
     !input.botPaused &&
     !commandHasSafetyWords(candidate) &&
@@ -1080,7 +1097,7 @@ export async function decideAction(input: {
         review,
         ...(rule ? { ruleId: rule.ruleId } : {}),
       };
-    if (review.verdict === "needs_approval" && !alwaysAsk)
+    if (review.verdict === "needs_approval" && !held)
       return {
         behaviour: "ask",
         // A standing rule's card is asked every time: "Always allow" is neither offered nor honoured.
@@ -1092,11 +1109,11 @@ export async function decideAction(input: {
   }
   // D35: after every hand-off above, before every way of being allowed or asked in a way that could
   // be remembered. "Always allow" is neither offered nor honoured for this source (`approvals/store.ts`).
-  if (alwaysAsk)
+  if (held)
     return {
       behaviour: "ask",
       source: "always_ask",
-      reason: alwaysAsk,
+      reason: held,
       ...(review ? { review } : {}),
     };
   if (mailboxChange) {

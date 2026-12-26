@@ -26,16 +26,17 @@
  */
 
 import type { Frame, Locator, Page } from "playwright";
+import { outcomeUnknownOnTimeout } from "./action-outcome";
+import {
+  isSensitiveWriteTarget,
+  SENSITIVE_FIELD_SELECTOR,
+  SecretFieldError,
+} from "./secret-masking";
 import {
   isNavigationRace,
   SETTLE_LOAD_WAIT_MS,
   SETTLE_QUIET_MS,
 } from "./settle";
-import {
-  isSensitiveWriteTarget,
-  SecretFieldError,
-  SENSITIVE_FIELD_SELECTOR,
-} from "./secret-masking";
 
 /** How many options a snapshot lists for one menu. The rest are counted, not described. */
 export const OPTIONS_LIMIT = 50;
@@ -434,40 +435,42 @@ export async function chooseOnField(
     const problem =
       value === "" ? undefined : checkDateValue(before.type, value);
     if (problem) throw new ChoiceError(`${problem} Nothing was changed.`);
-    const changed = await changeAndRead(
-      field.page(),
-      () => field.fill(value, options),
-      async () => {
-        const after = await field.evaluate(describeChoiceField, {
-          selector: SENSITIVE_FIELD_SELECTOR,
-          limit: 0,
-          textLimit: OPTION_TEXT_LIMIT,
-        });
-        if (after.kind !== "date")
-          throw new ChoiceError(
-            "The field changed into something else while it was filled.",
+    const changed = await outcomeUnknownOnTimeout(() =>
+      changeAndRead(
+        field.page(),
+        () => field.fill(value, options),
+        async () => {
+          const after = await field.evaluate(describeChoiceField, {
+            selector: SENSITIVE_FIELD_SELECTOR,
+            limit: 0,
+            textLimit: OPTION_TEXT_LIMIT,
+          });
+          if (after.kind !== "date")
+            throw new ChoiceError(
+              "The field changed into something else while it was filled.",
+            );
+          // Playwright pads a seconds-less time the way the page does, so the read-back is the truth. A
+          // value the page did not keep (the browser drops what it cannot parse) is said, not hidden.
+          if (value !== "" && after.value === "")
+            throw new ChoiceError(
+              `The page did not keep ${JSON.stringify(value)}. The field is empty.`,
+            );
+          const state = await field.evaluate(
+            (element) => {
+              const input = element as HTMLInputElement;
+              const v = input.validity;
+              return {
+                rejected: v.rangeUnderflow || v.rangeOverflow || v.stepMismatch,
+                required: input.required,
+              };
+            },
+            undefined,
+            { timeout: options.timeout },
           );
-        // Playwright pads a seconds-less time the way the page does, so the read-back is the truth. A
-        // value the page did not keep (the browser drops what it cannot parse) is said, not hidden.
-        if (value !== "" && after.value === "")
-          throw new ChoiceError(
-            `The page did not keep ${JSON.stringify(value)}. The field is empty.`,
-          );
-        const state = await field.evaluate(
-          (element) => {
-            const input = element as HTMLInputElement;
-            const v = input.validity;
-            return {
-              rejected: v.rangeUnderflow || v.rangeOverflow || v.stepMismatch,
-              required: input.required,
-            };
-          },
-          undefined,
-          { timeout: options.timeout },
-        );
-        return { value: after.value, ...state };
-      },
-      () => ({ value, rejected: false, required: false }),
+          return { value: after.value, ...state };
+        },
+        () => ({ value, rejected: false, required: false }),
+      ),
     );
     const read = changed.value;
     return {
@@ -500,27 +503,32 @@ export async function chooseOnField(
     timeout: options.timeout,
   });
   const indexes = [...new Set(wanted.map((entry) => matchOption(all, entry)))];
-  const changed = await changeAndRead(
-    field.page(),
-    async () => {
-      await field.selectOption(
-        indexes.map((index) => ({ index })),
-        options,
-      );
-    },
-    async () => {
-      const after = await field.evaluate(readAllOptions, undefined, {
-        timeout: options.timeout,
-      });
-      return after
-        .filter((option) => option.selected)
-        .map((option) => ({ label: option.label, value: option.value ?? "" }));
-    },
-    () =>
-      indexes.map((index) => ({
-        label: all[index]?.label ?? "",
-        value: all[index]?.value ?? "",
-      })),
+  const changed = await outcomeUnknownOnTimeout(() =>
+    changeAndRead(
+      field.page(),
+      async () => {
+        await field.selectOption(
+          indexes.map((index) => ({ index })),
+          options,
+        );
+      },
+      async () => {
+        const after = await field.evaluate(readAllOptions, undefined, {
+          timeout: options.timeout,
+        });
+        return after
+          .filter((option) => option.selected)
+          .map((option) => ({
+            label: option.label,
+            value: option.value ?? "",
+          }));
+      },
+      () =>
+        indexes.map((index) => ({
+          label: all[index]?.label ?? "",
+          value: all[index]?.value ?? "",
+        })),
+    ),
   );
   return {
     kind: "select",

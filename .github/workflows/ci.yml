@@ -161,13 +161,33 @@ jobs:
           tests/playwright-ready.test.ts
           tests/secret-field-write.test.ts tests/select-field.test.ts tests/read-page-browser.test.ts
           tests/engine-check-browser.test.ts tests/engine-canary-browser.test.ts
+          tests/cited-snapshot-browser.test.ts tests/action-timeout-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
           OPENBOT_DEMONSTRATION_LIVE: '1'
           COMPUTER_BROWSER_MODE: headless
+      # The renderer (D416) starts a browser for every frame it checks, so it runs by itself and does
+      # not crowd the eight files above.
+      - run: bun test tests/render-page-browser.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
+      # The starters (D421, D422) go through the same renderer, then are used in a closed frame.
+      - run: bun test tests/starters-browser.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
       # Headed is the default for hosted computers, so it is tested as one: the computer starting its
       # own Xvfb, and the signing again with cross-site frames in processes of their own.
+      # The app's preview frame in a real browser (D244, D415, D418): the same Chromium, the root's
+      # playwright-core of the same version. With OPENBOT_COMPUTER_BROWSER a missing browser fails.
+      - run: >-
+          bun run generate:app-config &&
+          bun test app/tests/file-preview-browser.test.ts app/tests/page-mark-browser.test.ts
+          app/tests/preview-frame-csp-browser.test.ts
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
       - run: bun test tests/headed-browser.test.ts
         working-directory: openbot/agent-computer
         env:

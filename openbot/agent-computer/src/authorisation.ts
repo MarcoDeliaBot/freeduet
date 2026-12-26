@@ -63,7 +63,8 @@ export function isOpenPath(pathname: string): boolean {
  *
  * Reading is not acting. `/files/read` and `/files/list` stay open so a Bot that has been stopped can
  * still read its own notes and explain what it was doing, which is the answer the person handing the
- * wheel back usually wants.
+ * wheel back usually wants. `/render` (D416) is a read too: it opens a workspace page in a browser
+ * of its own and never touches the Bot's page.
  */
 const ACTING_PATHS = new Set([
   "/navigate",

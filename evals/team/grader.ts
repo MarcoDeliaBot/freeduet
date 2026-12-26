@@ -251,14 +251,17 @@ export function parseGrades(c: Case, raw: string): GradedCheck[] {
 export class GraderTransportError extends Error {
   readonly status?: number;
   readonly retryable: boolean;
+  /** True when the call was given up because no answer came within the grader's time limit. */
+  readonly timedOut: boolean;
   constructor(
     message: string,
-    options: { status?: number; retryable?: boolean } = {},
+    options: { status?: number; retryable?: boolean; timedOut?: boolean } = {},
   ) {
     super(message);
     this.name = "GraderTransportError";
     this.status = options.status;
     this.retryable = options.retryable ?? true;
+    this.timedOut = options.timedOut ?? false;
   }
 }
 
@@ -285,6 +288,26 @@ export class GraderUnavailable extends Error {
  */
 export const GRADER_ATTEMPTS = 4;
 export const GRADER_BACKOFF_MS: readonly number[] = [2_000, 6_000, 20_000];
+
+/**
+ * How long one grader call may wait for its answer: 15 minutes.
+ *
+ * A local grader shares one GPU with other work, and since 25 December 2026 the maintainer's GPU
+ * gatekeeper queues every request, `/v1/messages` included. A request there waited 382 seconds in the
+ * queue and then answered in 17. The old 180-second limit gave up while the request was still queued,
+ * and each new attempt joined the end of the queue again, so cases were left ungraded (2 on 24
+ * December, 4 on 25 December). A remote grader answers in seconds and never reaches this limit.
+ */
+export const GRADER_TIMEOUT_MS = 900_000;
+
+/**
+ * Calls that ran out of time, at most, before the case is left ungraded.
+ *
+ * A call that ran out of time is asked once more, not three more times: with a 15-minute limit, four
+ * such calls could hold one case for an hour, and a grader that did not answer in 15 minutes twice is
+ * not going to answer the third time either. Other failures keep {@link GRADER_ATTEMPTS}.
+ */
+export const GRADER_TIMEOUT_ATTEMPTS = 2;
 
 export type GradeOptions = {
   /** Calls to the grader at most, the first included. Default {@link GRADER_ATTEMPTS}. */
@@ -320,6 +343,7 @@ export async function gradeCaseDetailed(
   let lastError = "";
   let verdictAsked = false;
   let calls = 0;
+  let timeouts = 0;
   for (let attempt = 1; attempt <= max; attempt++) {
     calls = attempt;
     let graded: GradedCheck[];
@@ -327,9 +351,11 @@ export async function gradeCaseDetailed(
       graded = parseGrades(c, await grader(prompt));
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
-      const worthAsking = !(
-        error instanceof GraderTransportError && !error.retryable
-      );
+      if (error instanceof GraderTransportError && error.timedOut)
+        timeouts += 1;
+      const worthAsking =
+        !(error instanceof GraderTransportError && !error.retryable) &&
+        timeouts < GRADER_TIMEOUT_ATTEMPTS;
       if (!worthAsking || attempt === max) break;
       await sleep(backoff[Math.min(attempt - 1, backoff.length - 1)] ?? 0);
       continue;
@@ -405,12 +431,17 @@ export function anthropicGrader(options: {
           system,
           messages: [{ role: "user", content: user }],
         }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 180_000),
+        signal: AbortSignal.timeout(options.timeoutMs ?? GRADER_TIMEOUT_MS),
       });
     } catch (error) {
       // No answer in time, no connection: a transport failure, asked again by gradeCase.
       throw new GraderTransportError(
         `grader endpoint did not answer: ${error instanceof Error ? error.message : String(error)}`,
+        {
+          timedOut:
+            error instanceof Error &&
+            (error.name === "TimeoutError" || error.name === "AbortError"),
+        },
       );
     }
     if (!response.ok)

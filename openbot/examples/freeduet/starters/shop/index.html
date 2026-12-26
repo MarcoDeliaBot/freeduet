@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop</title>
+<script>
+/* ================= CONTENT: change this block, leave the rest ================= */
+const CONTENT = {
+  lang: "en",
+  title: "Your shop name",
+  colors: { page: "#ffffff", soft: "#f5f5f7", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", onAccent: "#ffffff" },
+  heading: "Our products",
+  intro: "One or two sentences about what you make or sell. Prices and names here are placeholders.",
+  currency: "EUR",
+  products: [
+    { name: "First product", text: "A short description.", price: 10.00, picture: "cup" },  // picture: cup, leaf, bag, sun, or a "data:image/..." picture
+    { name: "Second product", text: "A short description.", price: 12.50, picture: "leaf" },
+    { name: "Third product", text: "A short description.", price: 8.00, picture: "bag" }
+  ],
+  // Where the order goes. Leave a value empty ("") to hide that button.
+  send: { email: "orders@example.com", whatsapp: "000000000000" },  // whatsapp: country code and number, digits only
+  labels: {
+    add: "Add", remove: "Remove one", more: "Add one", basket: "Your basket", empty: "Your basket is empty.",
+    total: "Total", name: "Your name", note: "Note (pick-up time, address, questions)",
+    write: "Write the order", order: "Your order", subject: "New order",
+    byEmail: "Send by email", byMessage: "Send by message", greeting: "Hello, I would like to order:",
+    needItems: "Add at least one product first."
+  },
+  notice: "This page takes no payment and holds no stock. It only writes a message: nothing is sent until you send it yourself.",
+  previewNote: "Email and message links do not open in this preview. Copy the text instead.",
+  footer: "Your shop name. Texts and prices on this page are placeholders."
+};
+</script>
+<style>
+  :root { color-scheme: light; --page: #fff; --soft: #f5f5f7; --text: #1d1d1f; --muted: #6e6e73; --accent: #06c; --on-accent: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow-wrap: anywhere; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid #e5e5ea; }
+  header .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding-top: 8px; padding-bottom: 8px; }
+  .brand { font-weight: 600; }
+  header a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--accent); text-decoration: none; }
+  section { padding: 40px 0; }
+  .soft { background: var(--soft); }
+  #products { padding-top: 0; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.7rem; margin: 0 0 16px; }
+  h3 { margin: 12px 0 4px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .cards { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card { display: flex; flex-direction: column; background: var(--page); border-radius: 18px; padding: 20px; box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+  .picture { width: 100%; max-width: 140px; border-radius: 20px; }
+  .price { font-weight: 600; margin-top: auto; }
+  button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 48px; padding: 0 22px; border: 0; border-radius: 24px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  button.plain { background: var(--page); color: var(--text); border: 1px solid #d2d2d7; padding: 0 14px; }
+  ul { list-style: none; margin: 0 0 12px; padding: 0; max-width: 640px; }
+  li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #d2d2d7; }
+  .qty { display: inline-flex; align-items: center; gap: 10px; }
+  .total { font-size: 1.2rem; font-weight: 600; }
+  label { display: block; margin: 0 0 14px; max-width: 640px; }
+  input, textarea { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 10px 12px; border: 1px solid #c7c7cc; border-radius: 12px; background: var(--page); color: var(--text); font: inherit; }
+  .notice { max-width: 640px; color: var(--muted); font-size: 0.95rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  [hidden] { display: none !important; }
+  footer { padding: 24px 0 48px; color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<header data-part="header"><div class="wrap"><span class="brand" data-text="title"></span><a href="#basket" id="basket-link"></a></div></header>
+<main>
+  <section data-part="intro"><div class="wrap"><h1 data-text="heading"></h1><p class="muted" data-text="intro"></p></div></section>
+  <section data-part="products" id="products"><div class="wrap"><div class="cards" id="cards"></div></div></section>
+  <section class="soft" data-part="basket" id="basket"><div class="wrap">
+    <h2 data-text="labels.basket"></h2>
+    <p class="muted" id="empty" data-text="labels.empty"></p>
+    <ul id="lines"></ul>
+    <p class="total"><span data-text="labels.total"></span>: <span id="total"></span></p>
+  </div></section>
+  <section data-part="order" id="order"><div class="wrap">
+    <label><span data-text="labels.name"></span><input id="name" autocomplete="name"></label>
+    <label><span data-text="labels.note"></span><textarea id="note" rows="3"></textarea></label>
+    <p class="notice" data-text="notice"></p>
+    <button type="button" id="write" data-text="labels.write"></button>
+    <p id="status" role="status"></p>
+    <div id="result" hidden>
+      <label><span data-text="labels.order"></span><textarea id="text" rows="9" readonly></textarea></label>
+      <div class="actions"><a class="button" id="by-email" data-text="labels.byEmail"></a><a class="button" id="by-message" target="_blank" rel="noopener noreferrer" data-text="labels.byMessage"></a></div>
+    </div>
+  </div></section>
+</main>
+<footer data-part="footer"><div class="wrap" data-text="footer"></div></footer>
+<script>
+(function () {
+  "use strict";
+  var SHAPES = {
+    sun: '<circle cx="60" cy="60" r="28" fill="#ff9f0a"/>',
+    leaf: '<path d="M24 96C24 48 52 24 100 22c2 48-24 76-72 78z" fill="#34c759"/><path d="M28 94L76 46" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>',
+    cup: '<path d="M28 46h52v30a22 22 0 0 1-22 22h-8a22 22 0 0 1-22-22z" fill="#0a84ff"/><path d="M80 54h8a12 12 0 0 1 0 24h-8" stroke="#0a84ff" stroke-width="7" fill="none"/>',
+    bag: '<path d="M30 42h60l6 58H24z" fill="#bf5af2"/><path d="M46 52V34a14 14 0 0 1 28 0v18" stroke="#1d1d1f" stroke-width="6" stroke-linecap="round" fill="none"/>'
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var labels = CONTENT.labels;
+  function make(tag, text, className) {
+    var element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function picture(name) {
+    if (/^data:image\//.test(name)) {
+      var image = make("img", undefined, "picture");
+      image.alt = "";
+      image.src = name;
+      return image;
+    }
+    var holder = make("div", undefined, "picture");
+    var shape = Object.prototype.hasOwnProperty.call(SHAPES, name) ? SHAPES[name] : SHAPES.sun;
+    holder.innerHTML = '<svg viewBox="0 0 120 120" width="100%" aria-hidden="true"><rect width="120" height="120" rx="24" fill="#f0f0f5"/>' + shape + "</svg>";
+    return holder;
+  }
+  /* Sums are made in cents, so that 0.10 + 0.20 is 0.30. */
+  function cents(price) { return Math.round(price * 100); }
+  function money(value) { return (value / 100).toFixed(2) + " " + CONTENT.currency; }
+  function button(text, className, label, action) {
+    var element = make("button", text, className);
+    element.type = "button";
+    if (label) element.setAttribute("aria-label", label);
+    element.addEventListener("click", action);
+    return element;
+  }
+
+  document.documentElement.lang = CONTENT.lang;
+  document.title = CONTENT.title;
+  [["page", "--page"], ["soft", "--soft"], ["text", "--text"], ["muted", "--muted"], ["accent", "--accent"], ["onAccent", "--on-accent"]].forEach(function (pair) {
+    if (CONTENT.colors[pair[0]]) document.documentElement.style.setProperty(pair[1], CONTENT.colors[pair[0]]);
+  });
+  document.querySelectorAll("[data-text]").forEach(function (element) {
+    element.textContent = element.getAttribute("data-text").split(".").reduce(function (value, key) { return value[key]; }, CONTENT);
+  });
+
+  var basket = CONTENT.products.map(function () { return 0; });
+  function change(index, by) {
+    basket[index] = Math.max(0, Math.min(99, basket[index] + by));
+    render();
+  }
+  CONTENT.products.forEach(function (product, index) {
+    var card = make("article", undefined, "card");
+    card.append(picture(product.picture), make("h3", product.name), make("p", product.text, "muted"), make("p", money(cents(product.price)), "price"));
+    card.append(button(labels.add, "", labels.add + " " + product.name, function () { change(index, 1); }));
+    $("cards").append(card);
+  });
+
+  function chosen() {
+    return CONTENT.products.map(function (product, index) { return { product: product, count: basket[index], index: index }; })
+      .filter(function (line) { return line.count > 0; });
+  }
+  function total() {
+    return chosen().reduce(function (sum, line) { return sum + cents(line.product.price) * line.count; }, 0);
+  }
+  function orderText() {
+    var lines = [labels.greeting];
+    chosen().forEach(function (line) {
+      lines.push(line.count + " x " + line.product.name + " = " + money(cents(line.product.price) * line.count));
+    });
+    lines.push(labels.total + ": " + money(total()));
+    if ($("name").value.trim()) lines.push(labels.name + ": " + $("name").value.trim());
+    if ($("note").value.trim()) lines.push(labels.note + ": " + $("note").value.trim());
+    return lines.join("\n");
+  }
+  function refreshLinks() {
+    var text = orderText();
+    $("text").value = text;
+    var email = CONTENT.send.email.replace(/[?&#\s]/g, "");
+    var phone = CONTENT.send.whatsapp.replace(/\D/g, "");
+    $("by-email").hidden = !email;
+    $("by-email").href = "mailto:" + email + "?subject=" + encodeURIComponent(labels.subject) + "&body=" + encodeURIComponent(text);
+    $("by-message").hidden = !phone;
+    $("by-message").href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(text);
+  }
+  function render() {
+    var lines = chosen();
+    $("lines").replaceChildren();
+    lines.forEach(function (line) {
+      var item = make("li"), controls = make("span", undefined, "qty");
+      controls.append(
+        button("-", "plain", labels.remove + ": " + line.product.name, function () { change(line.index, -1); }),
+        make("span", String(line.count)),
+        button("+", "plain", labels.more + ": " + line.product.name, function () { change(line.index, 1); }));
+      item.append(make("span", line.product.name), controls, make("span", money(cents(line.product.price) * line.count)));
+      $("lines").append(item);
+    });
+    var count = basket.reduce(function (sum, value) { return sum + value; }, 0);
+    $("empty").hidden = count > 0;
+    $("total").textContent = money(total());
+    $("basket-link").textContent = labels.basket + " (" + count + ")";
+    $("status").textContent = "";
+    if (!count) $("result").hidden = true;
+    else if (!$("result").hidden) refreshLinks();
+  }
+
+  $("write").addEventListener("click", function () {
+    if (!chosen().length) { $("status").textContent = labels.needItems; return; }
+    $("status").textContent = "";
+    $("result").hidden = false;
+    refreshLinks();
+  });
+  ["name", "note"].forEach(function (id) {
+    $(id).addEventListener("input", function () { if (!$("result").hidden) refreshLinks(); });
+  });
+  /* "#" links scroll, also in a preview. Email and message links cannot open inside a preview: say so. */
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (!link) return;
+    var href = link.getAttribute("href");
+    if (href.charAt(0) === "#") {
+      event.preventDefault();
+      var target = document.getElementById(href.slice(1));
+      if (target) target.scrollIntoView();
+    } else if (location.protocol === "about:") {
+      event.preventDefault();
+      $("status").textContent = CONTENT.previewNote;
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

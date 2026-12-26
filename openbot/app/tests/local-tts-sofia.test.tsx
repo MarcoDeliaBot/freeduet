@@ -15,7 +15,10 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { ReadAloudControl } from "@/components/channels/chat-transcript";
-import { ReadAloudSetting } from "@/components/settings/read-aloud-setting";
+import {
+  LocalVoiceSetting,
+  ReadAloudSetting,
+} from "@/components/settings/read-aloud-setting";
 import {
   resetTtsStatus,
   serverVoiceFor,
@@ -266,6 +269,32 @@ test("Settings: the licence notice, the size and the confirmation; nothing is se
   const post = calls.find((c) => c.url.endsWith("/licence"));
   expect(post?.body).toEqual({ version: "2026-12-21" });
   expect(post?.headers["x-freeduet-tts"]).toBe("1");
+});
+
+test("Settings: the licence box comes with a hint until it is ticked, then the hint goes and the button turns on", async () => {
+  ttsAnswer = {
+    on: true,
+    state: "licence",
+    sizeLabel: "3.3 GB",
+    licenceVersion: "2026-12-21",
+    licence: {
+      en: "Weights are CC-BY-NC.",
+      it: "I pesi sono CC-BY-NC.",
+      links: [],
+    },
+  };
+  const view = render(<LocalVoiceSetting />);
+  await waitFor(() => view.getByTestId("local-voice-check-first"));
+  expect(view.getByTestId("local-voice-check-first").textContent).toBe(
+    "Tick the box first: then the button turns on.",
+  );
+  const button = view.getByRole("button", {
+    name: "Confirm and download",
+  }) as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  fireEvent.click(view.getByRole("checkbox"));
+  expect(view.queryByTestId("local-voice-check-first")).toBeNull();
+  expect(button.disabled).toBe(false);
 });
 
 test("Settings: nothing about the local voice when the server says it is off", async () => {

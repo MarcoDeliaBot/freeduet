@@ -11,6 +11,10 @@ function appWith(calls: unknown[]) {
       calls.push(ref);
       return { action: "click", url: "https://openbot.test/" };
     },
+    key: async (_botId: string, _actor: unknown, input: unknown) => {
+      calls.push(input);
+      return { action: "key", url: "https://openbot.test/" };
+    },
   } as unknown as ComputerGateway;
   const requireUser: MiddlewareHandler<{ Variables: AppVariables }> = async (
     context,
@@ -81,5 +85,47 @@ describe("POST /:botId/click snapshotId", () => {
         "A ref and the snapshotId it came from are both required. Take a snapshot first.",
     });
     expect(calls).toEqual([]);
+  });
+});
+
+/**
+ * D425. A keypress may name no element, and then goes to the page. One that names a ref names its
+ * snapshot too: the route used to drop such a ref and press the key on whatever had the focus.
+ */
+describe("POST /:botId/key with a ref", () => {
+  const postKey = (
+    app: ReturnType<typeof createComputerRoutes>,
+    body: string,
+  ) =>
+    app.request("http://openbot.test/bot-1/key", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+
+  test.each([
+    ["no snapshotId", '{"key":"Enter","ref":"e5"}'],
+    ["a string snapshotId", '{"key":"Enter","ref":"e5","snapshotId":"12"}'],
+    ["a float snapshotId", '{"key":"Enter","ref":"e5","snapshotId":1.5}'],
+    ["a ref that is not text", '{"key":"Enter","ref":5,"snapshotId":12}'],
+  ])("refuses %s with 400 and presses nothing", async (_name, body) => {
+    const calls: unknown[] = [];
+    const response = await postKey(appWith(calls), body);
+    expect(response.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  test.each([
+    ['{"key":"Enter"}', { key: "Enter" }],
+    ['{"key":"Enter","ref":""}', { key: "Enter" }],
+    [
+      '{"key":"Enter","ref":"e5","snapshotId":12}',
+      { key: "Enter", ref: "e5", snapshotId: 12 },
+    ],
+  ])("guard: %s reaches the gateway", async (body, input) => {
+    const calls: unknown[] = [];
+    const response = await postKey(appWith(calls), body);
+    expect(response.status).toBe(200);
+    expect(calls).toEqual([input]);
   });
 });

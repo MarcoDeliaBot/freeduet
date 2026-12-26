@@ -592,7 +592,7 @@ def main(argv):
             continue
         R.check(p.read_text(encoding="utf-8") == text, rel, "is not equal to a fresh build: run python3 site/tools/build.py")
     for d in sorted(site_dir.iterdir()):
-        if d.is_dir() and (d / "index.html").is_file() and d.name not in S.codes and d.name not in ("src", "tools", "video", "app", "assets"):
+        if d.is_dir() and (d / "index.html").is_file() and d.name not in S.codes and d.name not in ("src", "tools", "video", "app", "assets", "thanks"):
             R.check(False, d.name + "/index.html", "is a page for a language that is not in site/src/site.json")
     pages = {}
     for c in S.codes:

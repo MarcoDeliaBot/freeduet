@@ -8,6 +8,12 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A lost answer is uncertain, and "done" needs evidence (D424, D425, D426).** When a member's computer
+loses the answer to an action that changes something, the member is told it may already have happened and
+looks before trying again; the audit trail says `computer.action_uncertain`. A click, typed entry, choice
+or keypress on a ref is refused without the snapshot it was read from. For a hand-off with a "done when" line, the server records what the
+member's run really did and Iris does not say "done" without evidence. Not yet run live.
+
 **Before upgrading.** Six things change for an existing deployment:
 - A hosted computer's browser is now headed by default. It uses a little more memory than headless
   did; set `COMPUTER_BROWSER_MODE=headless` (Helm: `computers.browserMode: headless`) to keep the old
@@ -34,6 +40,24 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 - Migration `0060_app_access_requests` adds one table, `app_access_requests`, where a person's
   request for an administrator to switch on a work app, grant it to a Bot, or connect a Shared app's
   team account is kept, with who answered it and when. It starts empty and nothing is backfilled.
+
+### Added: ready editing tools for Cam
+
+The member computer image now holds `ffmpeg-skill` (MIT), a set of editing scripts over FFmpeg, read only at
+`/opt/ffmpeg-skill`. Cam uses them for cuts, joins, silence removal, reframing, captions from your text or SRT,
+music under a voice, loudness and export, and you can pick `/video-tools`. Each command meets the same
+approval gate as before. The scripts refuse to write over their own input, and Cam is told never to overwrite your original. There is no speech-to-text engine in the computer. A computer
+built before this change does not have the folder, and Cam works as before; rebuild or update it.
+
+### Added: a page is checked before and when you get it
+
+Ada and Kai can check a page they made (`check_page`): it is loaded at computer and phone width, with no
+network, and they get the errors as text. When any member hands you an `.html` file, the server runs
+the same check and the file card shows the result, for example "Checked at computer and phone width
+(only loaded, not used): no errors", or "Not checked". It never holds a file back. "Show pictures" on the card shows the page at
+both widths. The hand-over of a page can take a few seconds longer, at most about 12, and writes a
+second audit row. Migration `0087_handoff_file_page_check` adds one column. A computer built before
+page rendering gives "Not checked"; rebuild or update it.
 
 ### Added: ideas a member drops, and a weekly look-back
 

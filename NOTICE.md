@@ -84,7 +84,7 @@ Installed from PyPI when the `agent-computer` image is built and used as they ar
 | [python-docx](https://github.com/python-openxml/python-docx) | 1.2.0 | MIT | Makes, reads and changes Word (.docx) files (Wren) |
 | [openpyxl](https://foss.heptapod.net/openpyxl/openpyxl) | 3.1.5 | MIT | Makes, reads and changes Excel (.xlsx) files; writes formulas but never calculates them (Penny) |
 | [python-pptx](https://github.com/scanny/python-pptx) | 1.0.2 | MIT | Makes, reads and changes PowerPoint (.pptx) files (no member holds a skill for it yet) |
-| [pypdf](https://github.com/py-pdf/pypdf) | 7.1.0 | BSD-3-Clause | Reads, merges, splits PDF files; used by `office-inspect` for a PDF's page count |
+| [pypdf](https://github.com/py-pdf/pypdf) | 7.2.0 | BSD-3-Clause | Reads, merges, splits PDF files; used by `office-inspect` for a PDF's page count |
 | [reportlab](https://www.reportlab.com/opensource/) | 5.1.0 | BSD (three-clause; text in its `license.txt`, © ReportLab Inc.) | Makes PDF files |
 | [pdfplumber](https://github.com/jsvine/pdfplumber) | 0.11.10 | MIT | Reads the text and tables of a PDF. Installed without its `pypdfium2` requirement, so it cannot draw a page as a picture |
 | [defusedxml](https://github.com/tiran/defusedxml) | 0.7.1 | PSF-2.0 (the package says "PSFL") | Installed so that openpyxl guards its XML parsing against entity attacks, which it does only when this is present |
@@ -243,6 +243,7 @@ The licences above were read on 3 December 2026 from the projects' own pages and
 | [ArtCraft apps](https://github.com/storytold) (PhotoCraft, PdfCraft and others) | Apache-2.0; PhotoCraft MIT or Apache-2.0 | Planned, not shipped: no image carries them today. When they are added they will be installed unmodified in member computer images and driven through their own CLI or MCP server, with their license and NOTICE files. |
 | Lemo-Opuscar (outside library, named by the `film-in-code` skill) | Code MIT; its `*.md` guides CC BY-NC, as `CLAUDE.md` states | Optional, installed by the person; the member installs nothing until the person agrees. Its guides are never copied or paraphrased into this repository (`CLAUDE.md`). |
 | [HyperFrames](https://hyperframes.heygen.com/introduction) (outside tool, named by the `motion-video` skill) | Apache-2.0, as the source skill states; GSAP's own free licence for the animation | Optional, installed by the person; Cam installs nothing until the person agrees. Not copied into the repository. Licence taken from the unclejobs-ai skill's engine table, not re-read at the HyperFrames repository (D398). |
+| [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (editing tools for Cam, D423) | MIT, Copyright (c) 2026 kajisho5 (its LICENSE is in `/opt/ffmpeg-skill` in the computer) | Installed in the member computer image, unmodified and read-only, from commit 6e452fe: `scripts/`, `templates/`, `mcp/` (not wired to any member), `SKILL.md`, `README.md`, `LICENSE`, `package.json`, `docs/contract.md` and ten files of `references/`. Not carried: benchmarks, demos, fuzz, tests, evals, site, brand and the changelog. None of its text is copied into this repository; the skill `video-tools` is ours. |
 
 ## Planned reuse (not yet in the code)
 
@@ -279,7 +280,7 @@ FreeDuet can read Sofia's replies aloud with OmniVoice on the person's own compu
 
 | Component | License | Shipped by FreeDuet? |
 |---|---|---|
-| [OmniVoice](https://github.com/k2-fsa/OmniVoice) (`omnivoice` 0.2.1, the code) | Apache-2.0 | Installed as a dependency into the `voice` image (with torch and torchaudio 2.8.0, CPU builds, under their own licenses) |
+| [OmniVoice](https://github.com/k2-fsa/OmniVoice) (`omnivoice` 0.2.1, the code) | Apache-2.0 | Installed as a dependency into the `voice` image (with torch 2.13.0 and torchaudio 2.11.1, CPU builds, under their own licenses) |
 | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice), the model weights (`model.safetensors`) | CC-BY-NC: non-commercial use only, because of the data they were trained on (the model card's words) | No. The person downloads it at a pinned revision; every file is checked against a pinned SHA-256 |
 | `audio_tokenizer/` in that repository, a copy of [bosonai/higgs-audio-v2-tokenizer](https://huggingface.co/bosonai/higgs-audio-v2-tokenizer) | Boson Higgs Audio 2 Community License Agreement (its own terms; its LICENSE file is downloaded and kept beside the weights). The file's header says it is based on the Meta Llama 3 Community License. Its terms are not summarised here: read the file | No. Same download, same checks |
 

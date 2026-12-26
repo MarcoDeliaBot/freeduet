@@ -1,0 +1,1 @@
+ALTER TABLE "handoff_file_offers" ADD COLUMN "page_check" jsonb;

@@ -13,7 +13,8 @@
       "!**/target",
       "!server/drizzle",
       "!server/tests/fixtures/arcade-catalogue.json",
-      "!agent-freeduet/tests/goldens"
+      "!agent-freeduet/tests/goldens",
+      "!examples/freeduet/starters"
     ]
   },
   "formatter": {

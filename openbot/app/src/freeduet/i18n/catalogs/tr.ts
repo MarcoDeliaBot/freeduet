@@ -598,6 +598,8 @@ export const tr: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Lisans bildirimini okudum ve indirmeyi ({size}) onaylıyorum.",
   "settings.localVoiceConfirmButton": "Onayla ve indir",
+  "settings.localVoiceCheckFirst":
+    "Önce kutuyu işaretleyin: sonra düğme etkinleşir.",
   "settings.localVoiceDownloading": "Ses indiriliyor: %{percent}",
   "settings.localVoicePreparing": "Ses hazırlanıyor. Bir iki dakika sürebilir.",
   "settings.localVoiceReady": "Hazır. Sofia yanıtlarını yerel sesiyle okuyor.",
@@ -1758,6 +1760,7 @@ export const tr: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{granted} araçtan {offered} tanesi",
   "admin.audit.blocked": "Engellendi",
   "admin.audit.didNot": "Gerçekleşmedi",
+  "admin.audit.uncertain": "Sonuç belirsiz",
   "admin.audit.allowed": "İzin verildi",
   "admin.audit.reportedByBot": ", asistanın kendisi bildirdi",
   "admin.audit.dryRun": "deneme: kaydedildi, uygulanmadı",
@@ -3633,7 +3636,7 @@ export const tr: Catalog<typeof EN> = {
     "Yalnızca başı gösteriliyor. Tamamını okumak için dosyayı indir.",
   "files.previewFrame": "{name} önizlemesi",
   "files.previewNote":
-    "Kapalı bir kutuda gösterilir: bu uygulamayı ya da verilerini göremez.",
+    "Bu uygulamayı okuyamayan kapalı bir kutuda gösterilir. Yine de bir sayfa dışarıya veri gönderebilir; önizlemeye asla parola veya kişisel veri yazma.",
   "files.zip": "Tümünü indir (zip)",
   "files.zipping": "Zip hazırlanıyor…",
   "files.zipError": "Zip hazırlanamadı.",
@@ -4821,4 +4824,46 @@ export const tr: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Önizlemeyi aç",
+  "preview.back": "Sohbete dön",
+  "preview.title": "Önizleme: {name}",
+  "preview.reload": "Yeniden yükle",
+  "preview.width": "Sayfa genişliği",
+  "preview.phone": "Telefon (390 px)",
+  "preview.notPage":
+    "Bu adres yalnızca web sayfalarını (.html) gösterir. Diğer dosyaları sohbetten aç.",
+  "preview.notPaired":
+    "Bu tarayıcı, FreeDuet'in çalıştığı bilgisayarla eşleştirilmemiş, bu yüzden bu sayfayı gösteremez. Önce eşleştir: nasıl yapılacağı kılavuzda yazıyor.",
+  "preview.phoneNotSet":
+    "Telefondan erişim ayarlanmamış, bu yüzden telefonun açabileceği bir adres yok. Nasıl ayarlanacağı kılavuzda yazıyor.",
+  "preview.phoneScan":
+    "Bu önizlemeyi açmak için kodu daha önce eşleştirilmiş bir telefonla okut.",
+  "preview.qrLabel": "Bu önizlemenin adresini içeren QR kodu",
+  "preview.guide": "Telefon kılavuzunu oku",
+  "preview.mark": "Sorun işaretle",
+  "preview.markStop": "İşaretlemeyi bitir",
+  "preview.markHelp":
+    "Yanlış olan yere tıkla. Bu modda tıklama yalnızca seçer ve sayfa baştan başlar.",
+  "preview.chosen": "Mesajınla birlikte gidecekler",
+  "preview.item.element": "Öğe",
+  "preview.item.part": "Sayfadaki adı",
+  "preview.item.text": "Metin",
+  "preview.item.noText": "Görünür metin yok",
+  "preview.item.path": "Sayfadaki yeri",
+  "preview.item.box": "Boyut ve konum",
+  "preview.boxValue":
+    "{frameWidth} × {frameHeight} boyutundaki pencerede {x}, {y} noktasında {width} × {height}",
+  "preview.attachedAs":
+    "Bu bilgiler ek dosya olarak gider; senden değil, sayfadan geldiği belirtilir.",
+  "preview.noPicture":
+    "Henüz resim gönderilmiyor. Kendi ekran görüntünü sohbette ekleyebilirsin.",
+  "preview.words": "Yanlış olan ne?",
+  "preview.send": "{name} adlı üyeye gönder",
+  "preview.sending": "Gönderiliyor…",
+  "preview.sendError":
+    "Gönderilemedi. Yazdıkların burada duruyor: tekrar dene.",
+  "preview.notSent":
+    "Önizlemeden gönderdiğin mesaj iletilmedi: üye hâlâ meşgul. Yazdıkların, önizleme sayfasında kalır; görmek için bölümü yeniden işaretle.",
+  // D414-preview-page-end
 };

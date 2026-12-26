@@ -48,7 +48,11 @@ test("LICENSE and NOTICE are checked by hash and ship with the library", () => {
 
 test("the library is installed unmodified: read-only, no .git, no repo scripts", () => {
   expect(dockerfile).toContain("chmod -R a-w /opt/gamedev-skills");
-  expect(dockerfile).not.toMatch(/cp -r [^\n]*(scripts|tests|\.git)\b/);
+  // This library's own build block only: other libraries in the image keep their scripts (D423).
+  const start = dockerfile.indexOf("ARG GAMEDEV_SKILLS_SHA=");
+  const block = dockerfile.slice(start, dockerfile.indexOf("\n\n", start));
+  expect(block).toContain("/opt/gamedev-skills/");
+  expect(block).not.toMatch(/cp -r [^\n]*(scripts|tests|\.git)\b/);
 });
 
 test("only Kai's prompt names the library path", () => {

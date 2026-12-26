@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch the stars</title>
+<script>
+/* ================= CONTENT: change this block, leave the rest ================= */
+const CONTENT = {
+  lang: "en",
+  title: "Catch the stars",
+  colors: { page: "#f5f5f7", board: "#ffffff", text: "#1d1d1f", muted: "#6e6e73", accent: "#0066cc", onAccent: "#ffffff", good: "#ff9f0a", bad: "#8e8e93" },
+  help: "Move left and right to catch the stars. Avoid the rocks. Keys: arrows or A and D, space to start or pause. On a phone: drag on the board or hold the buttons.",
+  labels: {
+    score: "Score", best: "Best", lives: "Lives",
+    start: "Start", pause: "Pause", resume: "Resume", restart: "Restart",
+    soundOn: "Sound: on", soundOff: "Sound: off",
+    left: "Left", right: "Right",
+    ready: "Press Start to play", paused: "Paused", over: "Game over", board: "Game board"
+  },
+  rules: {
+    lives: 3,        // misses of a star or hits of a rock before the game ends
+    speed: 1,        // 1 is normal; 2 is twice as fast
+    rockShare: 0.25  // how often a rock falls in place of a star, 0 to 1
+  }
+};
+</script>
+<style>
+  :root { color-scheme: light; --page: #f5f5f7; --board: #fff; --text: #1d1d1f; --muted: #6e6e73; --accent: #06c; --on-accent: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow-wrap: anywhere; }
+  main { width: min(100%, 560px); margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 100vh; min-height: 100dvh; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .stats { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+  .stats b { margin-left: 4px; }
+  .board { position: relative; flex: 1 1 260px; min-height: 260px; border-radius: 18px; overflow: hidden; background: var(--board); box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .message { position: absolute; left: 0; right: 0; top: 40%; margin: 0; padding: 0 16px; text-align: center; font-size: 1.3rem; font-weight: 600; pointer-events: none; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { flex: 1 1 100px; min-height: 48px; min-width: 48px; border: 0; border-radius: 14px; background: var(--board); color: var(--text); font: inherit; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.1); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  button.primary { background: var(--accent); color: var(--on-accent); }
+  .help { margin: 0; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header data-part="header"><h1 data-text="title"></h1>
+    <div class="stats"><span><span data-text="labels.score"></span><b id="score">0</b></span><span><span data-text="labels.best"></span><b id="best">0</b></span><span><span data-text="labels.lives"></span><b id="lives">0</b></span></div></header>
+  <section class="board" data-part="game"><canvas id="board" role="img"></canvas><p class="message" id="message" role="status"></p></section>
+  <section data-part="controls">
+    <div class="row"><button type="button" id="left" data-text="labels.left"></button><button type="button" id="right" data-text="labels.right"></button></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="primary" id="start"></button><button type="button" id="restart" data-text="labels.restart"></button><button type="button" id="mute" aria-pressed="false"></button></div>
+  </section>
+  <p class="help" data-part="help" data-text="help"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var labels = CONTENT.labels, rules = CONTENT.rules, colors = CONTENT.colors;
+  document.documentElement.lang = CONTENT.lang;
+  document.title = CONTENT.title;
+  [["page", "--page"], ["board", "--board"], ["text", "--text"], ["muted", "--muted"], ["accent", "--accent"], ["onAccent", "--on-accent"]].forEach(function (pair) {
+    if (colors[pair[0]]) document.documentElement.style.setProperty(pair[1], colors[pair[0]]);
+  });
+  document.querySelectorAll("[data-text]").forEach(function (element) {
+    element.textContent = element.getAttribute("data-text").split(".").reduce(function (value, key) { return value[key]; }, CONTENT);
+  });
+
+  var canvas = $("board"), context = canvas.getContext("2d");
+  canvas.setAttribute("aria-label", labels.board);
+  var width = 0, height = 0;
+  function resize() {
+    var box = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+    width = box.width; height = box.height;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    draw();
+  }
+
+  /* Sound: two short tones made on the spot. No files. The audio starts at the first press. */
+  var audio = null, muted = false;
+  function unlock() {
+    if (audio) { if (audio.state === "suspended") audio.resume(); return; }
+    var Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) audio = new Audio();
+  }
+  function tone(frequency, seconds) {
+    if (muted || !audio) return;
+    var oscillator = audio.createOscillator(), gain = audio.createGain();
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.12, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + seconds);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + seconds);
+  }
+
+  /* The game. Positions across are 0 to 1 and positions down are 0 to 1, so any board size works. */
+  var state = "ready", player = 0.5, items = [], score = 0, best = 0, lives = rules.lives, wait = 0, held = { left: false, right: false }, last = 0;
+  function show() {
+    $("score").textContent = score;
+    $("best").textContent = best;
+    $("lives").textContent = lives;
+    $("start").textContent = state === "playing" ? labels.pause : state === "paused" ? labels.resume : labels.start;
+    $("message").textContent = state === "ready" ? labels.ready : state === "paused" ? labels.paused : state === "over" ? labels.over : "";
+    $("mute").textContent = muted ? labels.soundOff : labels.soundOn;
+    $("mute").setAttribute("aria-pressed", String(muted));
+  }
+  function reset() {
+    player = 0.5; items = []; score = 0; lives = rules.lives; wait = 0;
+    state = "ready";
+    show(); draw();
+  }
+  function startOrPause() {
+    unlock();
+    if (state === "over") reset();
+    state = state === "playing" ? "paused" : "playing";
+    show();
+  }
+  function step(seconds) {
+    if (held.left) player -= 0.9 * seconds;
+    if (held.right) player += 0.9 * seconds;
+    player = Math.max(0.07, Math.min(0.93, player));
+    var fall = (0.32 + Math.min(score, 60) * 0.006) * rules.speed;
+    wait -= seconds * rules.speed;
+    if (wait <= 0) {
+      wait = 0.9;
+      items.push({ x: 0.06 + Math.random() * 0.88, y: -0.05, rock: Math.random() < rules.rockShare });
+    }
+    items = items.filter(function (item) {
+      var before = item.y;
+      item.y += fall * seconds;
+      var caught = before < 0.95 && item.y >= 0.88 && Math.abs(item.x - player) < 0.1;
+      if (caught && !item.rock) { score += 1; best = Math.max(best, score); tone(880, 0.12); show(); return false; }
+      if (caught || (item.y > 1.02 && !item.rock)) { lives -= 1; tone(160, 0.25); show(); return false; }
+      return item.y <= 1.05;
+    });
+    if (lives <= 0) { lives = 0; state = "over"; show(); }
+  }
+  function star(x, y, radius) {
+    context.beginPath();
+    for (var i = 0; i < 10; i += 1) {
+      var r = i % 2 ? radius * 0.45 : radius, angle = -Math.PI / 2 + i * Math.PI / 5;
+      context.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+    }
+    context.fill();
+  }
+  function draw() {
+    if (!width) return;
+    context.clearRect(0, 0, width, height);
+    items.forEach(function (item) {
+      var x = item.x * width, y = item.y * height;
+      if (item.rock) {
+        context.fillStyle = colors.bad;
+        context.beginPath(); context.arc(x, y, 13, 0, Math.PI * 2); context.fill();
+      } else {
+        context.fillStyle = colors.good;
+        star(x, y, 16);
+      }
+    });
+    context.fillStyle = colors.accent;
+    var w = width * 0.18, left = player * width - w / 2, top = height * 0.9;
+    context.beginPath();
+    context.moveTo(left, top);
+    context.lineTo(left + w, top);
+    context.lineTo(left + w * 0.8, top + 22);
+    context.lineTo(left + w * 0.2, top + 22);
+    context.fill();
+  }
+  function frame(now) {
+    var seconds = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    if (state === "playing") { step(seconds); draw(); }
+    requestAnimationFrame(frame);
+  }
+
+  $("start").addEventListener("click", startOrPause);
+  $("restart").addEventListener("click", function () { unlock(); reset(); state = "playing"; show(); });
+  $("mute").addEventListener("click", function () { muted = !muted; unlock(); show(); });
+  ["left", "right"].forEach(function (side) {
+    var button = $(side);
+    button.addEventListener("pointerdown", function (event) { unlock(); held[side] = true; button.setPointerCapture(event.pointerId); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) { button.addEventListener(name, function () { held[side] = false; }); });
+    button.addEventListener("click", function () { if (state === "playing") { player += side === "left" ? -0.06 : 0.06; draw(); } });
+  });
+  function drag(event) {
+    if (event.type === "pointerdown") unlock();
+    else if (!event.buttons && event.pointerType === "mouse") return;
+    var box = canvas.getBoundingClientRect();
+    player = Math.max(0.07, Math.min(0.93, (event.clientX - box.left) / box.width));
+    draw();
+  }
+  canvas.addEventListener("pointerdown", drag);
+  canvas.addEventListener("pointermove", drag);
+  var KEYS = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
+  document.addEventListener("keydown", function (event) {
+    if (KEYS[event.key]) { held[KEYS[event.key]] = true; event.preventDefault(); }
+    else if (event.key === " " && event.target.tagName !== "BUTTON") { event.preventDefault(); if (!event.repeat) startOrPause(); }
+  });
+  document.addEventListener("keyup", function (event) { if (KEYS[event.key]) held[KEYS[event.key]] = false; });
+  function release() { held.left = held.right = false; if (state === "playing") { state = "paused"; show(); } }
+  window.addEventListener("blur", release);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) release(); });
+  new ResizeObserver(resize).observe(canvas);
+  show(); resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

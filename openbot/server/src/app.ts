@@ -169,7 +169,7 @@ import {
   PluginRefusedError,
   type PluginStore,
 } from "./plugins/store";
-import { REFUSAL_MARKER, vendorAnswer } from "./plugins/tools";
+import { REFUSAL_MARKER, TOOL_NOT_CALLED, vendorAnswer } from "./plugins/tools";
 import type { ProactiveEngine } from "./proactive/engine";
 import { createProactiveRoutes } from "./proactive/routes";
 import type { ProactiveStore } from "./proactive/store";
@@ -2309,8 +2309,8 @@ export function createApp(
         return context.json({
           text:
             error instanceof Error && !isDeploymentFault(error)
-              ? `That tool could not be called: ${withoutStatement(error)}`
-              : "That tool could not be called.",
+              ? `${TOOL_NOT_CALLED}: ${withoutStatement(error)}`
+              : `${TOOL_NOT_CALLED}.`,
           isError: true,
         });
       }

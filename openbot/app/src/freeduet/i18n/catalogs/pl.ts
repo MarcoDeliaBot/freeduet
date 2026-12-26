@@ -651,6 +651,8 @@ export const pl: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Przeczytałem(-am) informację o licencji i potwierdzam pobranie ({size}).",
   "settings.localVoiceConfirmButton": "Potwierdź i pobierz",
+  "settings.localVoiceCheckFirst":
+    "Najpierw zaznacz pole: wtedy przycisk się włączy.",
   "settings.localVoiceDownloading": "Pobieranie głosu: {percent}%",
   "settings.localVoicePreparing":
     "Przygotowanie głosu. Może to potrwać minutę lub dwie.",
@@ -1897,6 +1899,7 @@ export const pl: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} z {granted} narzędzi",
   "admin.audit.blocked": "Zablokowane",
   "admin.audit.didNot": "Nie doszło do skutku",
+  "admin.audit.uncertain": "Wynik niepewny",
   "admin.audit.allowed": "Dozwolone",
   "admin.audit.reportedByBot": ", zgłoszone przez samego asystenta",
   "admin.audit.dryRun": "próba: zapisane, niewymuszone",
@@ -3871,7 +3874,7 @@ export const pl: Catalog<typeof EN> = {
     "Pokazano tylko początek. Pobierz plik, aby przeczytać całość.",
   "files.previewFrame": "Podgląd: {name}",
   "files.previewNote":
-    "Pokazywane w zamkniętym polu: nie widzi tej aplikacji ani Twoich danych.",
+    "Pokazywane w zamkniętym polu, które nie może odczytać tej aplikacji. Strona nadal może wysłać dane na zewnątrz, więc nigdy nie wpisuj w podglądzie hasła ani danych osobowych.",
   "files.zip": "Pobierz wszystko (zip)",
   "files.zipping": "Przygotowywanie pliku zip…",
   "files.zipError": "Nie udało się przygotować pliku zip.",
@@ -5100,4 +5103,46 @@ export const pl: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Otwórz podgląd",
+  "preview.back": "Wróć do czatu",
+  "preview.title": "Podgląd: {name}",
+  "preview.reload": "Wczytaj ponownie",
+  "preview.width": "Szerokość strony",
+  "preview.phone": "Telefon (390 px)",
+  "preview.notPage":
+    "Ten adres pokazuje tylko strony internetowe (.html). Inne pliki otworzysz z czatu.",
+  "preview.notPaired":
+    "Ta przeglądarka nie jest sparowana z komputerem, na którym działa FreeDuet, więc nie może pokazać tej strony. Najpierw ją sparuj: przewodnik wyjaśnia, jak to zrobić.",
+  "preview.phoneNotSet":
+    "Dostęp z telefonu nie jest skonfigurowany, więc nie ma adresu, który telefon mógłby otworzyć. Przewodnik wyjaśnia, jak go skonfigurować.",
+  "preview.phoneScan":
+    "Zeskanuj ten kod sparowanym już telefonem, aby otworzyć ten podgląd.",
+  "preview.qrLabel": "Kod QR z adresem tego podglądu",
+  "preview.guide": "Przeczytaj przewodnik po telefonie",
+  "preview.mark": "Zaznacz problem",
+  "preview.markStop": "Zakończ zaznaczanie",
+  "preview.markHelp":
+    "Kliknij miejsce, które jest źle. W tym trybie kliknięcie tylko zaznacza, a strona zaczyna się od początku.",
+  "preview.chosen": "Co zostanie dołączone do wiadomości",
+  "preview.item.element": "Element",
+  "preview.item.part": "Nazwa na stronie",
+  "preview.item.text": "Tekst",
+  "preview.item.noText": "Brak widocznego tekstu",
+  "preview.item.path": "Miejsce na stronie",
+  "preview.item.box": "Rozmiar i położenie",
+  "preview.boxValue":
+    "{width} × {height} w punkcie {x}, {y}, w oknie {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Te dane zostaną wysłane jako załączony plik, oznaczony jako pochodzący ze strony, a nie od Ciebie.",
+  "preview.noPicture":
+    "Na razie nie jest dołączany żaden obraz. Możesz dodać własny zrzut ekranu w czacie.",
+  "preview.words": "Co jest nie tak?",
+  "preview.send": "Wyślij do: {name}",
+  "preview.sending": "Wysyłanie…",
+  "preview.sendError":
+    "Nie udało się wysłać. Twój tekst nadal tu jest: spróbuj ponownie.",
+  "preview.notSent":
+    "Wiadomość z podglądu nie została wysłana: członek zespołu jest nadal zajęty. Twoje słowa zostaną na stronie podglądu; zaznacz element jeszcze raz, aby je zobaczyć.",
+  // D414-preview-page-end
 };

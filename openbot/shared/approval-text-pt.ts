@@ -135,6 +135,8 @@ export const APPROVAL_TEXT_PT: CompleteApprovalTextTable = {
     "Não pediste esta alteração à tua caixa de correio na tua própria mensagem, por isso pergunta-te primeiro.",
   "reason.unattended":
     "Isto vem de uma rotina ou de um gatilho que corre sozinho, não de uma mensagem tua, por isso pergunta-te sempre primeiro.",
+  "reason.publishCommand":
+    "Este comando publica um site ou uma aplicação, ou altera o DNS, por isso pergunta-te primeiro. Lê o comando antes de o permitir.",
   "reason.tooLongToReview":
     "Este comando ou script é demasiado longo para o revisor automático o ler por inteiro, por isso decides tu.",
   "reason.automation":

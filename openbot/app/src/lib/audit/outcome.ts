@@ -86,15 +86,27 @@ export const DID_NOT_HAPPEN_EVENT_TYPES = [
   "component.function_failed",
 ] as const;
 
-export type AuditOutcome = "refused" | "did-not-happen" | "allowed";
+/**
+ * Uncertain (D424): a computer action that was sent and whose answer was lost. Neither of the two
+ * above, and above all not "allowed", which reads as done.
+ */
+export const UNCERTAIN_EVENT_TYPES = ["computer.action_uncertain"] as const;
+
+export type AuditOutcome =
+  | "refused"
+  | "did-not-happen"
+  | "uncertain"
+  | "allowed";
 
 const REFUSED = new Set<string>(REFUSED_EVENT_TYPES);
 const DID_NOT_HAPPEN = new Set<string>(DID_NOT_HAPPEN_EVENT_TYPES);
+const UNCERTAIN = new Set<string>(UNCERTAIN_EVENT_TYPES);
 
 /** What kind of thing this row is, for the label and the colour it is drawn in. */
 export function outcomeOf(eventType: string): AuditOutcome {
   if (REFUSED.has(eventType)) return "refused";
   if (DID_NOT_HAPPEN.has(eventType)) return "did-not-happen";
+  if (UNCERTAIN.has(eventType)) return "uncertain";
   return "allowed";
 }
 

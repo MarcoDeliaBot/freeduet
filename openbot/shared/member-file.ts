@@ -22,7 +22,19 @@ export type OfferedFile = {
   name: string;
   /** The size in bytes at the moment the server checked the file. */
   bytes: number;
+  /** D420: what the server's own check of an `.html` page found. Absent for any other file. */
+  check?: OfferedCheck;
 };
+
+/**
+ * The server's check of an offered page at computer and phone width (D420). Counts only: no text of
+ * the page, and no picture (the person asks for those with their own session). `errors` are script
+ * errors, console errors and broken pictures; `points` are the other findings. `not_checked` is a
+ * check that failed, timed out or found no renderer: the file is offered all the same.
+ */
+export type OfferedCheck =
+  | { status: "checked"; errors: number; points: number }
+  | { status: "not_checked" };
 
 /** The longest path the tool takes, in characters. A path is a label for a file, not a payload. */
 export const OFFERED_PATH_MAX = 1024;
@@ -66,6 +78,19 @@ export function offeredFileResult(file: OfferedFile, note: string): string {
   return JSON.stringify({ ...file, note });
 }
 
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+/** The check out of a stored value, or undefined for anything that is not exactly one. */
+export function readOfferedCheck(value: unknown): OfferedCheck | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { status, errors, points } = value as Record<string, unknown>;
+  if (status === "not_checked") return { status };
+  if (status === "checked" && isCount(errors) && isCount(points))
+    return { status, errors, points };
+  return undefined;
+}
+
 /** The card's file out of the tool's result text, or null for a refusal or anything else. */
 export function readOfferedFile(result: unknown): OfferedFile | null {
   if (typeof result !== "string") return null;
@@ -94,7 +119,14 @@ export function readOfferedFile(result: unknown): OfferedFile | null {
   )
     return null;
   // Whatever the result said, what is drawn and saved is a name that is safe to save.
-  return { botId, path, name: savedFileName(name), bytes };
+  const check = readOfferedCheck((value as Record<string, unknown>).check);
+  return {
+    botId,
+    path,
+    name: savedFileName(name),
+    bytes,
+    ...(check ? { check } : {}),
+  };
 }
 
 /**

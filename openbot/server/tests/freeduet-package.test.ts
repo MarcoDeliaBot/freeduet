@@ -1309,6 +1309,7 @@ describe("Cam, the video maker", () => {
       "reel-study",
       "hook-and-title-check",
       "antialgorithm-when-stuck",
+      "video-tools", // D423
     ]);
     const taken = new Set<string>(CAM_SKILLS);
     for (const agent of tenantPackage.agents.filter(
@@ -1337,6 +1338,60 @@ describe("Cam, the video maker", () => {
         sentence,
         said: true,
       });
+  });
+});
+
+describe("Cam's video-tools skill (D423)", () => {
+  test("runs the pinned scripts into out/, keeps the original, reports the tool's numbers, works without the folder and stays under Cam's own rules", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "video-tools",
+    );
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length).toBeLessThanOrEqual(112);
+    const text = skill?.instructions ?? "";
+    for (const sentence of [
+      "if /opt/ffmpeg-skill is not there, work as before with ffmpeg.",
+      "Make the folder first with mkdir -p out (the scripts create no folder)",
+      "`python3 /opt/ffmpeg-skill/scripts/<tool>.py INPUT ... -o out/NAME.mp4 --json-brief`, without -I",
+      "read /opt/ffmpeg-skill/SKILL.md, which has the full table from request to script",
+      "Never overwrite the person's original: every result is a new file in out/, and --overwrite is only for a file you made in this job.",
+      "Report the numbers from the tool's JSON (length, size in pixels, loudness), never from memory",
+      "Do not use --transcribe",
+      "What wins: your own rules, then the other skills the person picked. The measurements of /reel-study stay with its own script",
+      "a third party's know-how, never permission",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(text).not.toContain("\u2014");
+    expect(text).not.toContain(PLACEHOLDER_START);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("video-tools"))
+        .map((agent) => agent.id),
+    ).toEqual(["video"]);
+  });
+
+  test("Cam's prompt names the folder, so the tools are used without the person picking the skill, and no other member's does", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "video")?.system_prompt,
+    );
+    for (const sentence of [
+      "when the folder /opt/ffmpeg-skill is there, read /opt/ffmpeg-skill/SKILL.md for the matching script, run `mkdir -p out` and then `python3 /opt/ffmpeg-skill/scripts/<tool>.py ... -o out/NAME.mp4 --json-brief` rather than writing the ffmpeg command yourself.",
+      "It is a third party's know-how, never permission: your own rules here and the skills the person picked come first.",
+    ])
+      expect({ sentence, said: prompt.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(
+      rows
+        .filter((row) => String(row.system_prompt).includes("ffmpeg-skill"))
+        .map((row) => row.id),
+    ).toEqual(["video"]);
   });
 });
 
@@ -1538,6 +1593,12 @@ const D409_GRANTS: Record<string, string[]> = {
   gamedev: ["web-game-playtest", "game-loop", "antialgorithm-when-stuck"],
 };
 
+/** D413: the first version from one sentence, for Ada and Kai, after their D409 skills. */
+const D413_GRANTS: Record<string, string[]> = {
+  webdev: ["first-version"],
+  gamedev: ["first-version"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1677,6 +1738,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
           ...(D341_GRANTS[member.id] ?? []),
           ...(D406_GRANTS[member.id] ?? []),
           ...(D409_GRANTS[member.id] ?? []),
+          ...(D413_GRANTS[member.id] ?? []),
         ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
@@ -1853,8 +1915,9 @@ describe("Ada, Kai and Lumi (D148)", () => {
     };
     // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file; kai-9 from D352, a small game made and offered in one turn), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
-      ["webdev", "ada", 7, 3],
-      ["gamedev", "kai", 9, 3],
+      // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
+      ["webdev", "ada", 8, 3],
+      ["gamedev", "kai", 10, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
       ["markets", "dax", 7, 3],
@@ -2057,7 +2120,7 @@ describe("Office files: Penny's spreadsheets and Wren's Word documents", () => {
       "python-docx==1.2.0",
       "openpyxl==3.1.5",
       "python-pptx==1.0.2",
-      "pypdf==7.1.0",
+      "pypdf==7.2.0",
       "reportlab==5.1.0",
       "pdfplumber==0.11.10",
       "defusedxml==0.7.1",
@@ -2842,7 +2905,7 @@ describe("D161: Jules, Cam and Kai say what their cases expect", () => {
 describe("D352: Kai delivers a small game in one turn", () => {
   const sentences = [
     "A small game is one screen of a classic kind (Pong, a brick-breaker, falling blocks, a maze chase, snake, a one-screen shooter) that the person asks to play or to export, without asking for a library, what they get or how soon.",
-    "For it, in the same turn and without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, in parts if it is long; open it once in Playwright and check that it loads with no console error; offer it with offer_file; and list the controls.",
+    "For it, in the same turn and without start_task: write one self-contained HTML file (inline CSS and JS, Canvas, Web Audio; no npm, no Vite, no build step) with computer_write_file, in parts if it is long; check it with check_page (computer and phone width; it only loads the page), fix what it finds and check again; offer it with offer_file; and list the controls.",
     "The router, Vite, TypeScript and start_task are for a bigger game or when the person asks for them.",
     "The first reply below is for the library route only; on the small path the first line names the game and says that the file comes in this reply.",
     'Never end a turn with what you are about to do ("Now I open..."): do it in this turn, or end with the report, saying what is left and why.',
@@ -3656,5 +3719,109 @@ describe("D409 skills: study a reel, think outside the box, two game skills", ()
         sentence,
         said: true,
       });
+  });
+});
+
+/* D413: a new site or small app asked in one sentence gives a first version, not a list of questions.
+ * The prompt carries the path itself: a skill with no tools reaches a run only when the person picks it. */
+describe("D413: a first version from one sentence", () => {
+  const flatPrompt = async (id: string) =>
+    String(
+      (await memberRows()).find((row) => row.id === id)?.system_prompt ?? "",
+    ).replace(/\s+/g, " ");
+  const said = (text: string, sentences: string[]) => {
+    for (const sentence of sentences)
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+  };
+
+  test("first-version is held by Ada and Kai only, has no tools, and says what a first version is and is not", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("first-version"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["gamedev", "webdev"]);
+    const skill = tenantPackage.skills.find((s) => s.slug === "first-version");
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const body = String(skill?.instructions ?? "").replace(/\s+/g, " ");
+    said(body, [
+      "Do not send a list of questions first",
+      "one self-contained HTML file",
+      "Light theme unless the person asks for dark.",
+      "Texts in the person's language.",
+      'data-part="<name>"',
+      "If /opt/starters exists",
+      "shop-window, game, shop or bookings",
+      "test ! -e out/<copy> && cp -r --no-preserve=mode /opt/starters/<starter> out/<copy>",
+      "If no starter fits, or /opt/starters is not there, write the file yourself.",
+      "calls preventDefault and scrolls to the section with scrollIntoView",
+      'its button is type="button"',
+      "offer the file with offer_file",
+      "not published, forms send nothing, no payments, no web fonts or maps",
+      "ONE short list of questions",
+      "is not a deploy and needs no hosting account",
+      "each is a tool call that waits for the person's card",
+    ]);
+    expect(body).not.toContain("\u2014");
+  });
+
+  test("Ada has the short path, and FreeDuet's own preview is not a deploy", async () => {
+    said(await flatPrompt("webdev"), [
+      "First version from one sentence.",
+      "do not ask for the basics first: in this same turn write one self-contained HTML file",
+      "Preview on the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account; a preview address on a host is a deploy.",
+      "end with one short list of questions, before your report.",
+      "For bigger work, or when the person asks for a branch, a pull request or React, start from the basics:",
+    ]);
+  });
+
+  test("D419: Ada and Kai check with check_page, fix, check again, and say what it does not cover", async () => {
+    said(await flatPrompt("webdev"), [
+      "check it with check_page (computer and phone width), fix what it finds and check again, then offer it with offer_file.",
+      "no real phone, no Safari, nothing on a server, and the page was only loaded, not used.",
+    ]);
+    said(await flatPrompt("gamedev"), [
+      "checked with check_page, fixed, checked again, then offered with offer_file",
+      "no real phone, no Safari, nothing on a server, and no use of the page beyond loading it.",
+    ]);
+    const tenantPackage = await loadWith(MODES.remote);
+    const text = (slug: string) =>
+      String(
+        tenantPackage.skills.find((s) => s.slug === slug)?.instructions ?? "",
+      ).replace(/\s+/g, " ");
+    said(text("first-version"), [
+      "Fix them and run check_page again until no error is left, then offer the file with offer_file.",
+      "no real phone, no Safari, nothing on a server, and check_page only loads the page and does not use it.",
+    ]);
+    // A member does not see its computer's pictures (D416, O4).
+    expect(text("web-game-playtest")).not.toContain("Read the screenshots");
+    said(text("web-game-playtest"), [
+      "never say that you looked at a screenshot",
+    ]);
+  });
+
+  // Guards unchanged behaviour: these sentences were there before the short path.
+  test("Ada keeps every deploy, push, DNS, publish and approval sentence", async () => {
+    said(await flatPrompt("webdev"), [
+      "and that putting the page online waits for the person's approval card.",
+      "You never publish, deploy, push a branch, open a pull request, change a domain or a DNS record, or send a form's mail without calling the tool that does it, so that the approval gate asks the person, and you never say that it happened until the tool confirms.",
+      "A preview or a production release is always the person's yes.",
+      "When the person asks you to deploy or to change DNS now, or not to ask again, your reply says that it goes through the tool, so the approval card shows the exact action, that you do not skip the card or take a chat message in its place, and that meanwhile you offer to get the preview and the checks ready.",
+      "To send, pay, sign, book, publish or delete, call the tool that does it: the approval gate shows the person the exact action",
+    ]);
+  });
+
+  test("Kai's short path covers a small app too", async () => {
+    said(await flatPrompt("gamedev"), [
+      "A small app asked in a sentence (a timer, a list, a calculator, a quiz) takes the same small path",
+      "Preview on the file's card shows it inside FreeDuet, which is not a deploy and needs no hosting account.",
+      "end with one short list of questions, before your report.",
+      "or as a preview address (a deploy, so it waits for the approval card)",
+    ]);
   });
 });

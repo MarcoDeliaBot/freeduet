@@ -606,6 +606,8 @@ export const it: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Ho letto l'avviso sulla licenza e confermo il download ({size}).",
   "settings.localVoiceConfirmButton": "Conferma e scarica",
+  "settings.localVoiceCheckFirst":
+    "Prima spunta la casella: poi il pulsante si attiva.",
   "settings.localVoiceDownloading": "Download della voce: {percent}%",
   "settings.localVoicePreparing":
     "Preparazione della voce. Può richiedere uno o due minuti.",
@@ -1801,6 +1803,7 @@ export const it: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} strumenti su {granted}",
   "admin.audit.blocked": "Bloccata",
   "admin.audit.didNot": "Non avvenuta",
+  "admin.audit.uncertain": "Esito incerto",
   "admin.audit.allowed": "Permessa",
   "admin.audit.reportedByBot": ", segnalato dal membro stesso",
   "admin.audit.dryRun": "prova: registrata, non applicata",
@@ -3757,7 +3760,7 @@ export const it: Catalog<typeof EN> = {
     "Si vede solo l'inizio. Scarica il file per leggerlo tutto.",
   "files.previewFrame": "Anteprima di {name}",
   "files.previewNote":
-    "Mostrata in una scatola chiusa: non può vedere questa app né i tuoi dati.",
+    "Mostrata in una scatola chiusa che non può leggere questa app. Una pagina può comunque mandare dati fuori: non scrivere mai una password o dati personali in un'anteprima.",
   "files.zip": "Scarica tutto (zip)",
   "files.zipping": "Preparo lo zip…",
   "files.zipError": "Non riesco a preparare lo zip.",
@@ -4970,4 +4973,46 @@ export const it: Catalog<typeof EN> = {
     "Non è stato possibile salvare questa impostazione.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Apri anteprima",
+  "preview.back": "Torna alla chat",
+  "preview.title": "Anteprima di {name}",
+  "preview.reload": "Ricarica",
+  "preview.width": "Larghezza della pagina",
+  "preview.phone": "Telefono (390 px)",
+  "preview.notPage":
+    "Questo indirizzo mostra solo pagine web (.html). Gli altri file si aprono dalla chat.",
+  "preview.notPaired":
+    "Questo browser non è abbinato al computer su cui gira FreeDuet, quindi non può mostrare questa pagina. Prima abbinalo: la guida spiega come.",
+  "preview.phoneNotSet":
+    "L'accesso dal telefono non è configurato, quindi non c'è un indirizzo che un telefono possa aprire. La guida spiega come configurarlo.",
+  "preview.phoneScan":
+    "Inquadra questo codice con un telefono già abbinato per aprire questa anteprima.",
+  "preview.qrLabel": "Codice QR con l'indirizzo di questa anteprima",
+  "preview.guide": "Leggi la guida per il telefono",
+  "preview.mark": "Segnala un problema",
+  "preview.markStop": "Smetti di segnalare",
+  "preview.markHelp":
+    "Clicca il punto sbagliato. In questa modalità un clic seleziona soltanto, e la pagina riparte dall'inizio.",
+  "preview.chosen": "Cosa parte con il tuo messaggio",
+  "preview.item.element": "Elemento",
+  "preview.item.part": "Nome nella pagina",
+  "preview.item.text": "Testo",
+  "preview.item.noText": "Nessun testo visibile",
+  "preview.item.path": "Dove si trova",
+  "preview.item.box": "Dimensioni e posizione",
+  "preview.boxValue":
+    "{width} × {height} in {x}, {y}, in una finestra di {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Questi dati partono come file allegato, segnato come proveniente dalla pagina e non da te.",
+  "preview.noPicture":
+    "Per ora non parte nessuna immagine. Puoi allegare una tua schermata nella chat.",
+  "preview.words": "Cosa non va?",
+  "preview.send": "Invia a {name}",
+  "preview.sending": "Invio in corso…",
+  "preview.sendError":
+    "Invio non riuscito. Quello che hai scritto è ancora qui: riprova.",
+  "preview.notSent":
+    "Il messaggio dall'anteprima non è stato inviato: il membro è ancora occupato. Le tue parole restano nella pagina di anteprima; segna di nuovo la parte per rivederle.",
+  // D414-preview-page-end
 };

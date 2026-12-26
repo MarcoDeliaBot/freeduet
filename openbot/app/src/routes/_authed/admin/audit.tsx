@@ -324,6 +324,8 @@ function Row({
   // asked and the answer never arrived. Colour is how this table is read, and a row left in the
   // muted foreground reads as "Allowed", which a turn nobody ever got an answer to was not.
   const failed = outcome === "did-not-happen";
+  // D424: sent, answer lost. Coloured like the rows above it, and named for what it is.
+  const uncertain = outcome === "uncertain";
   const silence = stalled ? silenceOf(payload, t) : null;
 
   return (
@@ -416,7 +418,7 @@ function Row({
           className={
             refused
               ? "font-medium text-destructive"
-              : failed
+              : failed || uncertain
                 ? "font-medium text-amber-600 dark:text-amber-500"
                 : "text-muted-foreground"
           }
@@ -428,7 +430,9 @@ function Row({
                 ? t("admin.audit.blocked")
                 : failed
                   ? t("admin.audit.didNot")
-                  : t("admin.audit.allowed"))}
+                  : uncertain
+                    ? t("admin.audit.uncertain")
+                    : t("admin.audit.allowed"))}
         </span>
         {/* Refusal reasons mirror the conversation-facing reason. */}
         {(event.eventType === "component.refused" ||

@@ -3936,7 +3936,7 @@ Added on 2026-11-29. The maintainer, about a game Kai made (`out/labirinto-paste
 
 **Tests (all fail on `origin/main`: the files and routes do not exist there).** `app/tests/freeduet-file-preview.test.tsx` (which names get a button, the Italian words, the exact `sandbox` and `csp` attributes and the policy string, the policy first when the page has its own doctype or policy, the other-files line, text never rendered as HTML, SVG as image, the size cap both ways, the zip request, the card); `app/tests/file-preview-browser.test.ts` (a real Chromium, run with `PREVIEW_TEST_CHROMIUM` when Playwright's own is not installed, skipped with a warning when no Chromium launches: the framed page has no cookie, no parent DOM, no storage, `origin` null, no fetch to the app, the top window stays, no popup, no form post, and its canvas still draws; with `allow-same-origin` added the test fails on the cookie); `agent-computer/tests/workspace-finished-zip.test.ts` (9: real archive read back through its central directory, subfolder, links, hidden names, refused folders, caps, `only`); `server/tests/computer-finished-zip-route.test.ts` (6: owner, subfolder, admin and public, stranger 404 with the gateway not asked, bad folders 400, policy refusal) and `server/tests/computer-gateway.test.ts` ("the finished-work zip": one audit row, only allowed paths sent, subfolder, deny keeps the computer unasked, absent policy, nothing allowed).
 
-**What the preview does NOT stop.** The page can still use the CPU and memory of the browser tab (a loop, a big canvas), make sounds and play video, draw anything in its own box including a fake form or a fake message meant to fool the person (nothing typed there goes anywhere: no network, no form post), and read what the person types into its own box. It cannot be stopped from running scripts: that is what a game needs. `script-src 'unsafe-inline'` allows inline scripts and no `eval`, so a page that builds code from strings fails (a game library that does that will not run). The policy in a `<meta>` is enforced by every current browser; the `csp` attribute is read only by browsers that support it (Chromium), and the meta is the one that counts everywhere. The preview shows what the file is now: the person sees a page a member wrote, and a member's page is not safer for being the person's own, which is why it has no network. Audio and video are drawn by the browser's player from a blob: a malformed file is the browser's own parsing risk, as with any file it plays.
+**What the preview does NOT stop.** The page can still use the CPU and memory of the browser tab (a loop, a big canvas), make sounds and play video, and draw anything in its own box including a fake form or a fake message meant to fool the person (**wrong, found on 23 December 2026:** this said that nothing typed there goes anywhere; a previewed page could navigate its own frame and send it, section 349; D418 narrows that way and names what remains, section 353), and read what the person types into its own box. It cannot be stopped from running scripts: that is what a game needs. `script-src 'unsafe-inline'` allows inline scripts and no `eval`, so a page that builds code from strings fails (a game library that does that will not run). The policy in a `<meta>` is enforced by every current browser; the `csp` attribute is read only by browsers that support it (Chromium), and the meta is the one that counts everywhere. The preview shows what the file is now: the person sees a page a member wrote, and a member's page is not safer for being the person's own, which is why it has no network. Audio and video are drawn by the browser's player from a blob: a malformed file is the browser's own parsing risk, as with any file it plays.
 
 **Every "never" and "only" checked.** "Exactly `allow-scripts`": `PREVIEW_SANDBOX` is one constant, used in the only `<iframe>` in the new code; the app has no other frame for a member's file (the card test "is only a button: no link, no frame" still holds while closed). "Never the type the server said": `previewTypeOf` reads the extension only; the server's type is `application/octet-stream` and is not read. "Text is never HTML": the only use of text content is a `<pre>` child. "Same access check and audit": Preview calls `offeredFileUrl`, the download's URL. "Only `out/`" for the zip: route (folder shape), gateway (the listing, which `listFinished` builds), computer (`finishedStartIn`, `walkFinishedIn`, `realpath` containment); the zip route itself has no path parameter but `folder`. "No links": the walk takes only plain files and directories, the subfolder chain is checked with `lstat`, and each file is opened with `O_NOFOLLOW`. "Nothing leaves the archive's folder": names are checked in the walk and again in `zipOf`. "A zip is never partial": the 500 cap raises an error instead of cutting; but a file that disappears or becomes a link between listing and reading is skipped (a race, not a cap). "Same decision and audit as a download": one `govern("computer_download_file")` call.
 
@@ -6879,3 +6879,335 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 **Not verified.** The real model was not run in the pull request's sandbox. The download, the load, the sound, the speed and the Docker build of the `voice` image (pip resolution of `omnivoice==0.2.1` with the CPU wheels, `from_pretrained` on a local folder with `HF_HUB_OFFLINE=1`, the read-only root) are to be checked on the maintainer's computer. The `pip install` in the Dockerfile is pinned by version, not by hash. No real browser played the audio.
 
 **Checked on the maintainer's computer after the merge (21 December 2026, 19:26 to 19:35).** The first build of the `voice` image stopped at its last step: `groupadd voice` failed because Debian, under `python:3.11.11-slim`, already has a system group called `voice` (gid 22). The pip step before it (omnivoice 0.2.1 with the torch 2.8.0 CPU wheels) had passed. The image's user and group are now `freeduet-voice` (uid and gid 10003 unchanged), and with that change the image built. In a container started as the service is (no network, read-only root, `/tmp` in memory, every capability dropped, `HF_HUB_OFFLINE=1`), the engine loaded the nine pinned files from a local folder in 4.5 s, prepared the fixed voice model in 2.1 s, and read two short sentences in 23.0 s (3.5 s of speech) and 19.8 s (4.2 s of speech): about 5 to 6.5 seconds of work per second of speech at 32 steps for a short sentence, more than the 3 measured on a two-minute text, where the fixed cost is spread out. A local Whisper transcribed both word for word. Not yet checked: the service itself in the stack with the licence confirmed in the app (the confirmation is the person's), and the sound in a browser.
+
+## 346. Sites and apps from one sentence: the plan (D411)
+
+**Decided** by the maintainer on 23 December 2026: Ada and Kai get a better way to make sites and apps, and the plan comes before the build. Four ideas, in this order: from one sentence to a preview; fix by clicking; start from ready models; test in a real browser before delivering.
+
+**D411.** The plan is `docs/design/sites-from-a-sentence.md`. It has what exists today, the design, eight slices in build order and seven open decisions with recommendations. In short: the first version is one self-contained HTML file; the preview link is an address inside FreeDuet with the D244 closed frame, not a publication; a fix by click goes to the member with the element data as an attachment and a picture rendered by its computer; one renderer with no network does both that picture and the checks.
+
+**Limits.** No product code. Nothing was run. The preview link reaches a phone only where phone access is already set up (open decision O1). No publishing and no approval rule changes. A member cannot see a picture from its own computer today (read from the code), and no code rule gives a card for a deploy command (the reviewer decides); both are stated in the design.
+
+## 347. A known command that publishes or changes DNS asks first (D412)
+
+**Decided** by the coordinator on 23 December 2026, choosing the alternative of open decision O6 of `docs/design/sites-from-a-sentence.md`. Its author recommended waiting for a typed publish tool that always shows a card, because a rule that reads command text is easy to get around and gives false safety. The choice is to add the rule NOW as a first layer and to build the typed tool later.
+
+**D412.** Before this, a command of a member's computer that deploys a site or changes DNS could pass with no card: with the automatic reviewer off, "Ask before making changes" off and no rule; on the reviewer's "proceed"; on a saved "Always allow"; and in a routine or a trigger's run, where D35 does not hold commands of the member's computer. Now `freeduet/publish-commands.ts` reads the command, and `decideAction` answers `ask` with the source `always_ask` and the reason `reason.publishCommand` (the card shows the command below it). So "Always allow" is neither offered nor honoured, and, with Full access off, no rule or reviewer verdict lets a recognised command through. A hand-off by the safety floor, a rule or the reviewer's safety category is stricter and still comes first.
+
+**Full access lifts it**, in both settings (`docs/FULL_ACCESS.md`: Full access publishes without asking); a team rule that asks still holds. So the reason is kept apart from the D35 `alwaysAsk`, which keeps Full access from being looked at. **The routine switch of D408 does not lift it**: D408 never lifts a command, and nothing changed there.
+
+**What is matched.** wrangler (deploy, publish, rollback, pages deploy and publish, pages deployment create, versions deploy and upload, triggers deploy); vercel (a call that is not a known quiet subcommand, so a bare `vercel`, `--prod`, `deploy`, `promote`, `redeploy`, `rollback`, `alias`, and `dns` or `domains` add, rm, import, buy, move); netlify deploy, rollback, and `api createSiteDeploy`, `createDnsRecord`, `deleteDnsRecord`; firebase deploy, hosting:channel:deploy, hosting:clone; surge; gh-pages; fly or flyctl deploy and launch; railway up, deploy, redeploy; gcloud app, run and functions deploy, dns record-sets and managed-zones changes, and storage cp, rsync and mv INTO a bucket; gsutil cp, rsync and mv INTO a bucket; aws s3 cp, sync and mv INTO a bucket (standard input, `-`, included), s3 website, s3api put-object and put-bucket-website, route53 changes, route53domains nameservers, amplify deployments; doctl apps and compute domain changes; az storage blob upload and upload-batch, webapp deploy and up, deployment source config-zip, network dns changes; heroku releases, builds:create and domains, and `git push` to a remote named `heroku` or on git.heroku.com; a writing request (curl, wget, httpie, PowerShell) to the DNS or deploy addresses of Cloudflare, Vercel, Netlify, DigitalOcean and Route 53, a Cloudflare zone itself included; a package script run with npm, pnpm, yarn or bun whose name holds "deploy" or "publish" (`npm publish` and the other registry publishes are left out). It follows quotes, joins, substitutions, `sh -c`, `su -c`, heredocs and `echo` or `printf` text piped into a shell, `npx` and the like, `env`, `sudo`, `timeout`, `find -exec`, `busybox`, `cmd /c`, `powershell -Command` and backslash escapes. A pipe into a shell whose text holds a variable, a `printf` format or passes a filter is held when it names a tool of the list.
+
+**Held without being read.** A command longer than 20,000 characters, one nested more than six deep, and one that would take more than 200,000 characters of reading. The gate reads commands before it answers, so it does not spend seconds on one. For the length the card says the command is too long to read; the other two show the publishing reason.
+
+**Changed after the independent review of PR #988.** Stdin into a bucket, zone addresses and a query right after the host, `(( 1<<3 ))` read as a heredoc that hid the later lines (the lines of a heredoc with no end mark are now read too), depth that let a command through, slow input (up to 18 seconds for 100,000 characters), pipes into a shell, package manager runners and scripts, more wrappers, backslashes and more tools.
+
+**Why every upload to a bucket asks.** A bucket can serve a website and the command does not say which one does. A false card costs one click; a false pass publishes. A download does not ask.
+
+**Left out on purpose.** `git push` to any other remote (too common, and whether it deploys is a setting of the host); a registry publish (`npm publish`, `yarn publish`, `pnpm publish`, `bun publish`), which is not a site; taking something down (`vercel rm`, `wrangler delete`, `surge teardown`, `aws s3 rm`), except a DNS record or zone.
+
+**Limits.** It is a floor, never a promise. It reads the command's text, and these still pass: a package script whose name holds neither "deploy" nor "publish" (`npm run ship`, `npm start`), `make` and other task runners, an alias or a shell function under another name, a script file the member wrote and then runs (`bash release.sh`), a variable or a substitution as the program name (`$CLI --prod`), obfuscated text (base64 decoded into a shell, a command built from pieces), text fetched and piped into a shell (`curl ... | sh`), `<(...)` given to a shell, `ssh`, `docker run`, code in another language (`python -c`), a raw request to a host or a path not on the list, and a tool not on the list. The lists age as the tools change. It can also ask when nothing is published (a script such as `npm run predeploy-check`, a tool word that is an option's value). It does not look at commands on the person's own desktop (`host/`, which have their own native dialog) or at a write of a script file. The typed publish tool of O6 is still to come. When the reviewer also asked for approval, the card shows the publishing reason and not the reviewer's (follow-up).
+
+**A switch is owed.** This is a block FreeDuet made. Under "The person decides" it needs its own setting, off by default, person-only, with a warning and an audit line. Today the only way to lift it is Full access. It is listed as switch 11 of "The person decides" in `docs/ROADMAP.md`, waiting for the maintainer.
+
+**Tests.** `openbot/server/tests/publish-commands.test.ts` (the matcher's table, timing on hostile input, and `decideAction`) and `publish-commands.integration.test.ts` (the real service, store and Full access on Postgres). With `policy.ts` as on `main`, 11 of the gate's first cases fail. For the review's fixes, 55 cases failed with the first version of the matcher and pass now. The whole sharded server suite ran on the first version (11821 pass, 27 skip, 3 fail: the learning tests that need the installs of `agent-bot`, `agent-langgraph` and `agent-mastra`, and pass with them); it was not run again after the review's fixes, which touch the matcher, its tests and documents.
+
+**Not verified.** No member has run it; no real deploy tool was run, and the subcommands come from the brief and from knowledge of the tools, not from reading each tool's current help. No team eval case covers it. The ten translations other than English and Italian have not been checked by a reader of those languages.
+
+## 348. A first version from one sentence (D413)
+
+**Decided** by the maintainer on 23 December 2026: the plan of section 346 is approved with all its recommendations. This is its slice S1.
+
+**D413.** A new site or small app asked in one sentence gives a first version in the same turn, not a list of questions.
+
+- A new skill, `first-version`, held by Ada and Kai: one self-contained HTML file (nothing from outside it, light theme, the person's language, `data-part` on each section), no invented facts, a check in Playwright at computer and phone width, `offer_file`, the assumptions, what the version is not, and one short list of questions. It copies a starter only if `/opt/starters` exists; none exists yet (slices S5 and S6).
+- Ada's prompt has a short path for it. A request with a mockup, a repository, a branch, a framework, a host, a request to go online or a form that must send stays bigger work, with a branch and a pull request. Every deploy, push, DNS, publish and approval sentence is unchanged, and a package test pins them.
+- Kai's short path also covers a small app, not only the classic games.
+- The Preview button of the offered file is not a deploy and needs no hosting account. A preview address on a host is still a deploy and waits for the person.
+
+**Why the prompts carry the path too.** A skill with no tools reaches a run only when the person picks it with `/` (`docs/dev/adding-a-member.md`). So each prompt holds the short path itself, and the skill holds the full steps.
+
+**The preview box.** Read in the code (`app/src/freeduet/file-preview.tsx`) and then run in Chromium with the same sandbox and policy: a `#` link loads the address of the app into the frame, a form's submit event never fires, and `localStorage` throws. A click handler that calls `preventDefault` and `scrollIntoView` kept the frame on the page. The skill and the prompts tell the member to work around all three.
+
+**Limits.** Prompt and skill text, not yet run live: run `ada-8` and `kai-10` (new), and `ada-1`, `ada-2`, `ada-5`, `kai-1`, `kai-2`, `kai-5` and `kai-9` for regressions. Nothing in code checks that the member did the check or followed the path (`check_page` is slice S7). The workarounds for the preview box depend on the member following them.
+
+## 349. A preview page with its own address (D414)
+
+Slice S2 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O1: the address is inside FreeDuet; no new port).
+
+**The address** is `/preview/<member>?path=out/<file>.html`: the member as a path part, as on `/bots/<member>`, and the file as a search value read with `searchTextEntry`, because a path holds slashes. The path is not limited to `out/`: any `.html` file in that member's workspace opens, the same files Download allows. The route is under `_authed` (sign-in) and outside `_app`, so no shell takes width from a page that has to be seen at computer width.
+
+**It is the D244 preview.** One fetch function, one document builder and one frame component serve both (`app/src/freeduet/file-preview.tsx`): the download route with its person check, decision and audit row, the policy `<meta>` first, `sandbox="allow-scripts"`. No server route was added, and the server serves no file on the new address.
+
+**On the page:** computer width (a 1280 x 800 frame) and phone width (390 x 844), scaled down to fit; Reload; a QR code of the same address when a phone can open it (the configured app address, else the one in use, never a localhost one), else a sentence that phone access is not set up, with the guide; for a signed-in browser that is not paired, a sentence, and no file is asked for. The file card and the Files panel get "Open preview" for `.html` and `.htm` files.
+
+**Data can leave a previewed page (found by the review of 23 December 2026).** The policy stops the page from fetching anything, but not from navigating its own frame: `location.href`, a meta refresh added by script, or `a.click()` on a full web address sends out what the address carries, in view mode and in point mode. The reviewer saw a password typed into a fake form reach a local server. So what the file holds and what the person types into it can leave; the app says so under the frame and tells the person never to type a password or personal data into a preview. This holds for the D244 preview under a card too, and it corrects the sentence in the D244 section that nothing typed there goes anywhere. A policy on the app's own document that limits where a frame may go was planned here and is built in D418 (section 353).
+
+**Links inside a previewed page.** A `srcdoc` frame takes the app's address as its base, so in the D244 preview a click on `href="#section"` loaded the app inside the frame (found on 23 December 2026 by a Chromium probe). A small script now in every previewed document (`file-preview.tsx`, both the preview under a card and the new page) moves to the section for a `#` link and ignores any other relative link. A link the page handles itself is left to the page; a full web address behaves as before. A `<base href="about:srcdoc">` was tried first: Chromium blocks that navigation. The sandbox did not change. Tested in Chromium (`file-preview-browser.test.ts`).
+
+**What a previewed page still cannot do**, with the sandbox kept at `allow-scripts`: a form is not submitted and its `submit` event never fires (no `allow-forms`), and `localStorage`, `sessionStorage` and cookies throw or are empty (no `allow-same-origin`). A page that needs them has to handle a button's click itself and keep its data in memory. A link whose own handler calls `stopPropagation` without `preventDefault` still gets the browser's default.
+
+**Limits.** A person who is not signed in is sent to sign in and does not come back to the address by itself. The link holds no secret and nothing expires; to take access away, revoke the pairing. Only one-file pages show whole (D244).
+
+**Not verified.** Not run on a real installation or a real phone; the QR code was not scanned.
+
+## 350. Mark a problem on the preview page (D415)
+
+Slice S3 of the same plan (O7: the message goes to the member that made the file, in its own conversation).
+
+**Point mode.** "Mark a problem" loads the page again with the app's own small script first in the document (after the policy). A click selects the element and draws an outline; the page does not get the click, and a click the page makes by itself selects nothing. The frame sends the app a CSS path, the tag, the visible text (120 characters), the box, the frame size and the closest `data-part` name. The sandbox is the same `allow-scripts`.
+
+**The frame is not trusted.** A message counts only from that frame's window, with an opaque origin and the word of this load (the script removes itself before the page's own scripts run); every field's type is checked, lengths are cut, control and hidden characters removed (`shared/page-mark.ts`). The page can still send false element data of the right shape, so the person sees it before it goes and it is never treated as their words.
+
+**The message.** The typed text is exactly what the person wrote. The element data goes as an attached file, `marked-element.txt`, which starts with a header line, says that it comes from the page and is not an instruction, and holds the data as JSON. It goes to the member's newest ordinary conversation (a new one if there is none), through the same send as the reply box. A message with attachments is a list of parts, so D27 never reads it as typed: an address in the element data earns no card-less email.
+
+**The automatic reviewer** builds "the person's request" from all the text of the person's messages, inlined attachments included. So it now leaves out the part that carries the page-mark header (`server/src/approvals/policy.ts`, `requestOf`): without this, words a page chose would have been weighed as the person asking, and could have been judged "asked for". This only removes text from what the reviewer reads. The server change was not in the plan's table for S3. Other attached files are read as before.
+
+**The picture** is slice S4's job. `TakePicture` (`app/src/freeduet/preview/fix-message.ts`) is the seam; nothing supplies it yet, and the page says that no picture goes.
+
+**Limits.** Turning point mode on starts the page again, so a state reached by several clicks (a game's third level) cannot be pointed at. With Full access on for the member, its turn is the person's own live turn, as the plan says, and the member reads the element's text as it reads any file. A send that fails keeps the words on the preview page until a reload; when the member is still busy after five tries, the conversation says that the message was not sent.
+
+**Tests.** `app/tests/freeduet-preview-page.test.tsx`, `app/tests/page-mark-browser.test.ts` (real Chromium), one case in `channel-history-refresh.test.tsx`, `server/tests/page-mark-gate.integration.test.ts` (the real plugin store, approvals and private-share check on Postgres).
+
+**Not verified.** No member has received such a message; the note a member reads was not run through the team evals. Not tried on a touch screen.
+
+## 351. The renderer: one workspace page, checked in a box with no network (D416)
+
+Slice S4 of `docs/design/sites-from-a-sentence.md` (D411), approved by the maintainer on 23 December 2026 with the plan's recommendations.
+
+**D416.** A member's computer can render one workspace `.html` file and report on it. `POST /render` of the computer takes `path`, and optionally `sizes` (`computer` 1280 x 800, `phone` 390 x 844, both by default) and `outline` (a CSS selector). For each size it answers page errors, console errors, the requests the page tried to make, sideways scroll, broken pictures, controls with no name, touch targets under 44 pixels (phone only), where the named element is, and a JPEG picture of the frame. The person reaches it through `POST /api/computers/:botId/files/render`. The shape is in `openbot/shared/page-render.ts`. A failing check blocks nothing (O5), and members get no pictures (O4). The member tool `check_page` (S7) and the check on `offer_file` (S8) are not built.
+
+**Decided as a download.** The pictures show the file. So the server route asks the same person check, the same policy decision (`computer_download_file`, intent `download_file`) and the same approval gate as Download, and writes the same audit row, with `view: "render"` added. A rule that refuses the download refuses the render. A remote session is refused by the list that already covers `/api/computers/*`.
+
+**The box.** The page is made by a model and may be hostile.
+
+- Each size gets a new browser on a new, empty profile folder, removed afterwards. Nothing of the member's browser is in it.
+- The document carries the preview's policy (D244) as a header, plus `sandbox allow-scripts`. It is served to the browser from memory at an address that cannot exist (`https://render.invalid/`), never as a `file:` address.
+- Every routed request is answered in the computer process: that one document, and nothing else. A WebSocket is not routed: Playwright's WebSocket route puts a function on the page's `window` whose calls reach the process without being counted. The preview's `connect-src 'none'` refuses it, and the refusal is reported.
+- The browser's proxy is a port of the renderer's own that closes every connection. This layer is needed: with it removed and the other two in place, the test's listener still got 12 connections.
+- WebRTC, which passes a proxy over UDP, is stopped twice: the profile preference of the member's browser (`keepWebRtcInsideProxy`) and a script that removes the objects. Either one alone held in the test; with both removed, datagrams left.
+- The checks run in an isolated world, so a page that replaces `querySelector` does not write its own report. Errors and blocked requests are read from the DevTools protocol.
+- The file is refused outside the workspace, through a link that leaves it, or when its real name is not `.html`. It is at most 10 MiB.
+- Bounds: 35 s for a call, 15 s for a size, 8 s to load, 1,000 console messages, errors, log entries and routed addresses (a `console.log` too) and 2,000,000 characters in them (the addresses of `data:` workers and frame names are not counted; the time limits bound them, at most about 340 MB measured), 20 entries a list, one render at a time with three waiting; a caller that goes away leaves the queue. Past a message bound the browser is killed at once, and a browser that does not close within 5 s is killed. A picture over 3 MiB is taken again at a lower quality, and the report says so if it is still over.
+
+**Limits.** What a worker tries to reach is refused but not listed in `requests`. The report is of the page as it loads, not of a state reached by clicks. A page that sends itself to another address while it loads is reported as not checked. The phone frame is a 390 pixel window with touch, like the preview's frame, not a phone: a missing `viewport` tag is not reported, and Safari is not used. Names of controls are read by a short rule, not by the browser's accessibility tree; shadow DOM is not looked into; a broken CSS background picture is not seen. The box is as strong as Chromium in the computer: its own sandbox is off unless `COMPUTER_SANDBOX=on`, as for the member's browser. A page can still use a lot of memory until the deadline. A team rule that asks before a download refuses the person's render, as it refuses Download from the panel: the route is not a conversation that can ask, so it answers an error (HTTP 500) with no card and stores nothing.
+
+**Tests.** `openbot/agent-computer/tests/render-page.test.ts` (requests and refused files), `render-page-browser.test.ts` (real Chromium, its own CI step) and `openbot/server/tests/computer-render-route.test.ts`. Not run: an image build, a live installation, the Windows launcher's computer.
+
+
+## 352. Lessons become skills and the notebook reads the right notes: the plan (D417)
+
+**Decided** by the maintainer on 23 December 2026: two of the five ideas of `docs/ROADMAP.md`, "Five ideas from public projects on memory and assistants", are taken: lessons become skills, and the notebook reads the right notes. They are built after D407 (section 342) has run live.
+
+**D417.** The plan is `docs/design/lessons-to-skills.md`. Building waits for D407 to run live. It has what exists today, both designs, the cost, the safety rules, seven slices in build order and seven open decisions with recommendations. In short: a server index of the cleaned notes; three notes chosen by a keyword score (no embeddings: the pgvector extension was dropped by migration 0010); a lesson keeps its quoted evidence and a count, and changes only through a new approval; at five notes of one kind Iris drafts a skill inside her first conversation of the day, a second model checks it (at most one extra call a day, never on a paid engine), and only the person's press on a card activates it. A learned skill declares no tools and belongs to one person.
+
+**Limits.** No product code. Nothing was run. The check proves that the steps match the notes, not that the notes are true. How the server offers a tool to Iris's own chat turn is not verified.
+
+## 353. The app's policy stops a previewed page's frame from requesting another web address (D418)
+
+The review of D414 and D415 found that a previewed page could send data out by navigating its own frame (section 349). A policy inside the previewed document cannot limit its own navigation. The policy of the document that holds the frame can stop the request. It does not stop all data from leaving (below).
+
+**Built.** One line in `openbot/app/index.html`, first after the charset: `<meta http-equiv="Content-Security-Policy" content="frame-src 'self' blob:">`. It is the app's one document for every way it is served (the server's static files, `app/serve.ts`, Vite in development and preview), so no server changed. It holds from the first load, so moving inside the app cannot leave the card without it. A `srcdoc` document inherits it. The sandbox and the preview's own policy did not change.
+
+**Every frame the app makes**, and what the line means for it:
+
+| Frame | What it loads | Effect |
+|---|---|---|
+| Preview under a file card and on the preview page (D244, D414, D415) | `srcdoc` | Draws as before; a request to another web address is not sent |
+| Generative UI, published components, the playground (`@jetbrains/websandbox`) | `srcdoc` | Draws as before (tested). A request to frame or go to an outside address is not sent either |
+| Attached PDF or text file in the chat library's lightbox | a `blob:` URL or the app's own address | Allowed: this is why `blob:` and `'self'` are listed |
+| MCP Apps widgets of the chat library | `srcdoc`, and a `srcdoc` inside it | FreeDuet configures no MCP Apps server. Their own `frame-src *` no longer widens past the app's line |
+| The chat library's developer inspector (only with `VITE_COPILOTKIT_INSPECTOR=true`) | a video from an outside address | The video is blocked. Development only |
+
+The sign-in pages are separate documents that refuse to be framed (D397) and are not touched.
+
+**What changes for a person.** A link to a full web address in a previewed page, and an outside page framed by a generated interface (a video or a map), no longer load: the frame shows the browser's blocked page. Nothing in the repository makes such a frame, so no outside origin was listed; one that is wanted later is added to the line by name. A generated interface can still load scripts, styles and pictures from the web as before.
+
+**`'self'` stays.** A previewed page can still take its frame to an address of the app, so a `GET` reaches the person's own server, as before D418, with no cookie and an answer the page cannot read. A redirect from the app's address to another one is judged by the same line (tested), and the app's scripts do not run in that sandboxed frame.
+
+**No `child-src`.** `frame-src` decides for frames in current browsers, and `child-src` would also have limited the app's workers.
+
+**What it closes.** A request by navigation to another web address: nothing of the path, the query or a form's content is sent. This is the simple way out: a form handled by script that goes to `https://somewhere/?password=...`.
+
+**What still leaks.** A page written to send data out still can, with the line in place. Measured on 23 December 2026 in Chromium 151 (the Playwright 1.62 build):
+
+| What the page does | What leaves | How it was seen |
+|---|---|---|
+| Goes to a host name that holds the data (`location.href`, a link) | The browser opens a connection for the refused address; it looks the name up and, with `https`, sends it in the TLS hello | Full Chromium binary; held by a test case |
+| Adds `<link rel="preconnect">` by script | A connection with the host name | Chromium started directly, by hand |
+| Adds `<link rel="dns-prefetch">` by script | A look-up of the name | The browser's net log: two entries with the hint, none without |
+| Makes an `RTCPeerConnection` | STUN and TURN packets over UDP and TCP, to the address it names | By hand |
+
+`<meta http-equiv="x-dns-prefetch-control" content="off">`, first in the previewed document or in the app's page, and the same as a header, closed none of the first three. `webrtc 'block'` is answered "Unrecognized Content-Security-Policy directive". A script in the preview that removes link hints or `RTCPeerConnection` was not built: it could not stop the navigation, and a `srcdoc` frame made by the page gets a fresh `RTCPeerConnection` (tried). So the app still says never to type a password or personal data into a preview. Closing the rest needs the page to run where there is no network, as the renderer of D416 does (section 351); that is not planned here.
+
+**Tests** (`app/tests/preview-frame-csp-browser.test.ts`, in the `computer (real browser)` job). The real `index.html` with the preview frame, under a card, on the page and in point mode, and a second server that records every connection and its bytes. No request reaches it by `location.href`, `location.replace`, a meta refresh added by script, a link clicked by script or by the person, `window.open`, a redirect from the app's own address, a `blob:` or `data:` document that then goes on, a form, a new window, the top window, a nested frame or a link's `ping`. The control without the line receives the requests for `location.href`, `location.replace`, the meta refresh, the link clicked by script (not in point mode, whose script takes the click), `window.open` into its own frame, the redirect from the app's address and the `blob:` and `data:` documents; the person's click has no control; a form, a new window, the top window, a nested frame and a ping are refused by the sandbox or the preview's own policy either way. One case holds the leak: the host name arrives. The tests use the full Chromium binary, because Playwright's default headless shell opens no connection for a refused navigation; the first version of this test ran there and claimed too much (found by the independent review and the follow-up). The hints and WebRTC cannot be observed in this harness.
+
+**The preview page's kept words.** "Open preview" in the chat is a plain link, so it loads the app again. What the person wrote and did not send is now kept in the tab's `sessionStorage` too, under the person, member and file, and signing out in that tab removes it. A session that only expires does not.
+
+**Not verified.** Firefox and WebKit (the iPhone's browser): their builds could not be downloaded in this sandbox. Whether another Chromium version or a browser with its network predictions switched off behaves the same. Not run on a real installation or a real phone. The MCP Apps frame was read in the library's code, not run. The generated interface was tried with the frame library only, not with a member's real output. The changed line of the `first-version` skill is not yet run live (eval cases `ada-8` and `kai-10`).
+
+
+## 354. A member checks its page before it offers it: `check_page` (D419)
+
+Slice S7 of `docs/design/sites-from-a-sentence.md` (D411).
+
+**D419.** Ada (`webdev`) and Kai (`gamedev`) have one more tool, `check_page`, when the person may use that member's computer and has not switched it off. It takes one `.html` file of the workspace, runs the renderer of D416 at 1280 x 800 and 390 x 844 and answers with TEXT: page errors, console errors, the requests the page tried, sideways scroll, broken pictures, controls with no name, small touch targets and a missing `viewport` tag, for each width. No picture reaches the member (O4). The page's own strings are wrapped as untrusted data, with invisible and control characters removed and the whole bounded again by the server, and a width that was not checked is never reported as free of errors.
+
+**Decided as a download, with no card.** The call goes through `gateway.renderPage`, so the policy and the audit row are those of a download. It runs outside the tool call's approval continuation (`withoutApprovalContext`, `toolkit/src/continuation.ts`): a rule that asks before a download refuses the check, as it refuses the person's render (section 351), and raises no card. Without this the card would be raised under the name of `check_page`; a test shows that it appears when the line is removed.
+
+**The viewport tag.** The phone frame of the renderer is a narrow window, so a page with no `<meta name="viewport">` for the device's width looks right there and zoomed out on a phone. The renderer now reads the tag (`missingViewport`). A computer built before this has no such field and reports nothing for it.
+
+**Words.** Ada's and Kai's prompts and the skill `first-version` say: check with `check_page`, fix, check again, then offer, and say what the check does not cover (no real phone, no Safari, nothing on a server, the page is loaded and not used). The FreeDuet note of `web-game-playtest` said "Read the screenshots yourself"; a member does not see its computer's pictures, so the note now says not to claim it. Not yet run live: run `ada-1`, `ada-2`, `ada-8`, `kai-1`, `kai-2` and `kai-10`.
+
+## 355. The server checks an offered page and the card shows it (D420)
+
+Slice S8 of the same plan.
+
+**D420.** When a member offers an `.html` or `.htm` file with `offer_file`, the server runs the same check and puts counts in the tool's result: `checked` with the number of errors (script errors, console errors, broken pictures) and of other findings, or `not_checked`. The file card draws the line, for example "Checked at computer and phone width (only loaded, not used): 2 errors". The model writes none of it, and a check never blocks the hand-over (O5): a computer that fails, has no renderer or does not answer in time, gives the card marked "not checked". With a rule that asks before a download, `offer_file` is refused and a request waits under Needs input; allowing it once does not yet produce the file card (an older behaviour of `offer_file`, not of this check, recorded in `docs/ROADMAP.md`). A computer that does not answer in time is a failed action on the trail, never a stop.
+
+**Waited for, with a bound.** `offer_file` awaits the check for about 12 s at most (`CHECK_TIMEOUT_MS`). Both widths took about 2 s for a small page with a real Chromium in a sandbox. So the line is part of the stored result: no table of pictures, no new route, no polling, and it is still there after a restart. The cost is that the hand-over of a slow page waits up to the bound. A hand-off's card gets the same line from one nullable column, `handoff_file_offers.page_check` (migration 0087).
+
+**Pictures only for the person, and not stored.** No picture is in the tool's result, so none reaches a model. "Show pictures" on the card asks `POST /api/computers/:botId/files/render` with the person's own session, decided and audited as a download. The pictures are of the file as it is then, which may be newer than the line. A remote session sees neither the line nor the button.
+
+**Each offer of a page runs it.** A page a model made now runs once per width on every offer, in routines and hand-offs too, in the box of section 351 (no network, a browser of its own). Each offer of a page writes a second audit row (`view: "render"`). The rows of an offer and of a `check_page` call name the person and the run's initiator. The line says how many findings there are, not that the page works: it was loaded, not used.
+
+**Tests.** `openbot/server/tests/page-check.integration.test.ts`, `openbot/app/tests/member-file-card-check.test.tsx`, one case in `openbot/agent-computer/tests/render-page-browser.test.ts`. Not run: an installation, a real phone, live prompts.
+
+## 356. Starters: a shop window and a game (D421)
+
+Slice S5 of [design/sites-from-a-sentence.md](design/sites-from-a-sentence.md) (D411), approved by the maintainer on 23 December 2026 with its recommendations (O2: open-licence templates where one fits, our own where none does; O3: plain HTML, CSS and JavaScript, no build).
+
+**D421.** A starter is a folder in `openbot/examples/freeduet/starters/` with one self-contained `index.html` and a `README.md`. Texts and colours are one `CONTENT` object at the top of the page; the layout and the code are below it. Sections carry `data-part` names, the theme is light, and nothing is loaded from outside the file.
+
+- `shop-window`: first screen, cards with pictures (our own SVG shapes), hours, contacts, links.
+- `game`: one screen, "catch the stars": a loop, keyboard, touch and buttons, score, best score in memory, restart, and two tones made with WebAudio, with a mute button.
+- Both work in the preview's closed box: `#` links scroll, nothing is stored, nothing is submitted, and a link that cannot open there says so.
+
+**All written for FreeDuet.** A short look at public repositories found no small one-file template under MIT or CC0 that fits: the candidates had several files with their own pictures and sounds, another licence, or none. Nothing is adapted, so `NOTICE.md` has no new row.
+
+**In the computer image** the folder is copied to `/opt/starters`, files 0444 and directories 0555; the build fails if a starter is missing. A plain `cp` keeps those modes and gives a copy that cannot be edited, so the READMEs give `mkdir -p out && test ! -e out/<copy> && cp -r --no-preserve=mode /opt/starters/<starter> out/<copy>`: it makes `out/` when missing and stops when the target exists, since a second `cp -r` would put the new copy inside the old one. A computer with no shell cannot copy a starter; the member then writes the file, as before.
+
+**Biome** leaves the folder out (`openbot/biome.json`): its static accessibility rules see the elements that the content fills at run time as empty.
+
+**Tests.** `agent-computer/tests/starters.test.ts` (one file under 10 MB, no outside address, no form or storage, `data-part`, the Dockerfile lines) and `starters-browser.test.ts` (real Chromium, its own CI step: the renderer of D416 finds nothing at either size, then the page is used inside a `sandbox="allow-scripts"` frame).
+
+**Not verified.** No image was built here (no Docker): the `full-ci` jobs do it. No member has copied a starter. The sound was not heard. Not tried on a real phone, in Safari or in Firefox. The `first-version` skill (`examples/freeduet/skills.yaml`) now names the four and gives the copy command; no member has run it.
+
+## 357. Starters: a shop and bookings (D422)
+
+Slice S6 of the same plan, built with S5.
+
+**D422.** Two more starters, with the same rules as D421.
+
+- `shop`: products from the content block, a basket, and an order text. Sums are made in cents.
+- `bookings`: services, days and their times from the content block, and a request text. A change after the text is written hides it.
+- **Neither one does a real account action.** The page takes no money, holds no stock and no calendar, sends nothing and says so. Its two links (`mailto:`, and a `wa.me` address built from the number in the content) open the visitor's own program with the text written; the visitor sends it. An empty address or number hides its button. No `<form>`, no submit button, no storage.
+- The `wa.me` address is the one outside address in any starter. It is followed only by the visitor's press, and it carries what the visitor typed. In the FreeDuet preview the page stops that press and says to copy the text.
+
+**Limits.** The order or request is as true as the page: a visitor can change the text before sending it, so the person checks prices and times. A time stays on the list after somebody asked for it.
+
+## 358. Ready editing tools for Cam (D423)
+
+Decided by the maintainer on 23 December 2026.
+
+**D423.** The member computer image carries [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) (MIT), pinned at commit `6e452fe4f3f1d15787a02c061e4a7736bf1fa2b6`, at `/opt/ffmpeg-skill`, and Cam uses it.
+
+**Why.** Cam wrote each FFmpeg command himself. These scripts do the common jobs (cut, join, silence removal, reframing, captions, music under a voice, loudness, export, delivery checks), read back what they wrote and answer in JSON, so the numbers in Cam's report come from the file.
+
+**How it is carried.** The same way as Kai's library (D151): one pinned commit, `rev-parse` and a `sha256sum` of `LICENSE`, chosen parts only, `chmod -R a-w`, and a build step that runs one tool. Kept: `scripts/`, `templates/`, `mcp/`, `SKILL.md`, `README.md`, `LICENSE`, `docs/contract.md`, ten files of `references/`, and `package.json` (without it the tools report their version as unknown). It needs FFmpeg 6.1 and Python 3.10 or later; `ubuntu:24.04` gives 6.1 and 3.12.
+
+**Cam.** A new skill, `video-tools` (written here, `tools: []`), and one sentence in Cam's prompt, 9,172 characters before and 9,649 after. The sentence is there because a skill with no tools reaches a run only when the person picks its `/` chip, so without it an ordinary request would never use the tools. What wins: Cam's own rules, then the skills the person picked. `/reel-study` keeps its measurement script, and `/reel-split`, `/motion-video` and `/film-in-code` keep their commands. The library's own rules (its report format, never running `ffmpeg` directly) do not replace Cam's.
+
+**Approvals.** Nothing changes. A script runs through `computer_run_command`, so each call meets the same gate. The person now sees a `python3 /opt/ffmpeg-skill/...` command where they saw an `ffmpeg` one; the FFmpeg commands it runs are printed in the result.
+
+**Limits.**
+- **No transcription.** The image holds no speech-to-text engine, so `--transcribe` fails with `missing_tool`. Some engines a member could install download a model on their first run; the skill says not to use the flag and to install nothing without the person's yes. That is text to a model, not a block.
+- **No GPU.** Encoding is on the CPU. A long job passes the two-minute limit of one command and has to run in the background.
+- **The scripts create no folder:** `mkdir -p out` comes first.
+- **`python3 -I` does not run them** (they import their neighbours from the script's folder).
+- **Read only means no write bits.** In a computer the supervisor creates, root has no capabilities, so it cannot write there without first changing the mode, and Python skips its bytecode cache. Where root keeps its capabilities, Python may write `__pycache__` beside the scripts, in that container's own layer.
+- A lossless cut can be a little longer than asked (1.134 s for 1 s in the trial below); the tool says so in its JSON.
+- The library's `doctor` warns that FFmpeg 6.1 has no upstream release with the fix for CVE-2026-8461 and that a distribution may have backported it. Not checked here; it is about the FFmpeg the image already had.
+- Moving the pin needs the same review again.
+
+**Tried** outside the image, on FFmpeg 6.1.1 and Python 3.12.3, on a generated 2-second clip, from a read-only copy as a user who cannot write it: `probe`, `cut`, `caption --srt`, `fit` to 9:16, `loudness` (-21.8 to -14.1 LUFS), `silence`, `join`, `audio --music --duck`, `export --preset reels` and `check`. No bytecode was written. A URL as input and an output equal to the input were refused. The new build step ran under `sh` with `/opt` moved to a temporary folder.
+
+**Tests.** `agent-computer/tests/ffmpeg-skill.test.ts` (the pin, the licence hash, the copy list, read-only, the build check) and `server/tests/freeduet-package.test.ts` (the skill's and the prompt's key phrases, granted to Cam only). The copy check in `gamedev-library.test.ts` now reads Kai's build block only, not the whole Dockerfile.
+
+**Not verified.** No image was built (no Docker): the `full-ci` jobs do that. No member has used the tools: the skill and the prompt sentence have **not been run live**, and the team evals `cam-1` to `cam-10` should be run. `cam-8`, `cam-9` and `cam-10` ask for an edit these scripts cover; no case checks that the scripts are used. Captions in scripts other than Latin, long videos and real footage were not tried. The library's code was not reviewed line by line.
+
+## 359. Three ideas from NOCA: an uncertain outcome, an action bound to what was seen, "done" with evidence (D424, D425, D426)
+
+Decided by the maintainer on 25 December 2026. The ideas come from [NVIDIA NOCA](https://github.com/NVIDIA/NOCA) (Apache-2.0, v0.0.2), read at commit `0807956d`. NOCA is not installed and is not a dependency, and no code of it is copied, so `NOTICE.md` has no new entry. It is not used as an engine ([DISCARDED.md](DISCARDED.md)).
+
+**D424, an action whose answer is lost is uncertain.** When a request that changes something was sent and its answer is lost (a timeout, a closed connection, or a body that cannot be read), the member is told that the action may already have happened, to take a new snapshot or look at the result before trying again, never to repeat it blind, and to ask the person if it still cannot tell. The error is `ComputerOutcomeUncertainError`, a subclass of `ComputerUnavailableError`, and the trail row is `computer.action_uncertain`, drawn as "Outcome unknown" on the audit page.
+- **The routes:** `/navigate`, `/click`, `/type`, `/select`, `/key`, `/exec`, `/files/write` and `/files/delete-whiteboard`.
+- **Left as before:** reads, downloads, renders and zips (nothing changes, so only a reading is lost); `/scroll` (it moves the view, and doing it twice harms nothing); `/human/*` and `/sign-in/*` (the person's own actions, whose message the person reads).
+- **Still definite:** a refused connection or a missing token (nothing was sent), and a person's Stop (a stop). A transport error that is none of timeout, closed or refused keeps its old sentence.
+- **No automatic second send.** No member action is sent again by itself (the server's own cleanup of task whiteboards, `whiteboard-prune.ts`, tries a failed deletion again on a later sweep). An approved action is consumed before it runs, so it is not run twice. A hand-off whose whole turn fails is run again by the runner, which is a new turn of the member and not a resent call; the record relayed with its answer says the earlier attempt is not in it, with or without a "done when" line. A hop that then pauses on a card gets the card's record instead, only with a line or an uncertain action.
+
+**D425, an action on a ref names its snapshot.** `/click`, `/type`, `/select`, and `/key` with a ref, are refused by the computer without a `snapshotId`: "Take a new snapshot and use its refs". The server's `/key` route now answers 400 for a ref without a valid `snapshotId`; before, it dropped the ref and pressed the key on whatever had the focus.
+- **How many calls came without one:** read from the code, not counted live. The member tools require it (`headless-tools.ts`, and the app's `computer_click`, `computer_type` and `computer_select`), the server routes for click, type and select require it, and the gateway forwards it. The only path that could send a ref without it was `computer_key`: the server tool refuses it, the app's tool only describes it as required, and the `/key` route dropped it silently.
+- **Scroll and a key with no ref** name no element, so there is nothing a snapshot could bind them to. They act on the page or on the focus, as before.
+- The person's secret entry (`/human/secret`) still resolves its field without a generation check, for the reason its comment gives.
+
+**D426, "done" only with evidence.** For a hand-off with a "done when" line, the member is asked, in the hop's framing and not in any member's prompt, to end its answer with `Evidence: <part> = file <path> | snapshot <id> | tool <name> | none`. The server reads the run's own tool events (files offered, snapshots taken, tools that answered without a failure or refusal, actions of uncertain outcome; a hand-off, a question to the person, a queued or offered task, suggested replies and a reading in which every page failed are not counted) and gives the asking member a record with the answer: what is recorded, what was cited and found, what was cited and not found, and how many actions are uncertain. A record is also given, with no line, when an action was uncertain or when the job was run a second time. Iris is told not to call a job done on a part with no evidence or with an uncertain action (one sentence; her prompt is 26,962 characters before and 27,098 after). The done-when line stays data and is never a permission: no approval changes.
+
+**The limit.** The check confirms that cited evidence exists, not that it proves the result. NOCA says the same of its own: "The orchestrator checks that it covers every requirement and that the evidence it cites exists and is eligible" (`agent/docs/architecture.md`). The verdict is still the asking model's: the server does not split the line into parts, and it does not block an answer.
+
+**Other limits.**
+- After a card, the record covers only the run that followed it, and says so; the approved action itself is in it only when its outcome is uncertain. Iris therefore cannot confirm from it what was done before the card.
+- A tool's failure is recognised by the server's own shapes (an error result, a refusal, a vendor's error, a command that failed or timed out). A tool that reports failure some other way counts as having answered.
+- A click that Playwright gives up on inside the computer is still reported as before ("not on the page any more"), although the click may have reached the page.
+
+**Tests.** `server/tests/computer-uncertain-outcome.test.ts`, `server/tests/handoff-evidence.test.ts`, one case in `server/tests/handoff-card-resume.integration.test.ts`, `server/tests/computer-snapshot-id.test.ts`, and `agent-computer/tests/cited-snapshot-browser.test.ts` (in the `computer (real browser)` job).
+
+**Not verified.** Nothing was run live. The new sentences a model reads (the uncertain outcome, the evidence request, the record, Iris's sentence) have **not been run live**: run `iris-18`, `iris-19` and then the whole Iris set (`--member iris`). No eval case yet covers a lost answer or a missing piece of evidence.
+
+## 360. Follow-ups to the NOCA ideas (D427, D428, D429)
+
+Approved by the maintainer on 25 December 2026. Follow-ups to sections 358 and 359.
+
+**D427, two more outcomes are uncertain.** This replaces the last bullet of "Other limits" in section 359.
+- **An empty answer.** A 200 with an empty body on a route that changes something (the list of D424) is uncertain. Before, it passed as a success with no result. Reads are as before.
+- **A timeout on the page.** In the member's computer, a Playwright timeout in the call that clicks, fills, presses or chooses is answered 502 with `outcomeUncertain: true`, and the server raises `ComputerOutcomeUncertainError`. For a menu or a date field, the read-back after the change is included. Before, the member read "That element is not on the page any more".
+- **Why every such timeout.** Playwright's error does not say in a stable form whether the event was dispatched; only its call log hints at it, and reading that log would tie safety to its wording.
+- **Still a plain failure:** a wait that runs out in a check made before the acting call (looking for the field, focusing it), because nothing was sent.
+- **Fixed words.** The answer carries none of Playwright's message, whose call log holds the typed text.
+
+**Limits of D427.**
+- Playwright's wait for an element to be ready runs inside the wrapped call, so an action that never started is reported as "may already have happened" too: a click on a disabled button or a covered button, typing in a readonly input, and a choice in a `<select>` with `display: none` (the independent review reproduced all four in Chromium; the page's handler never ran). The member looks before trying again, and in a hand-off the action is counted: a disabled "Pay" button makes Iris ask the person to check a payment that never started.
+- **Follow-up, not built.** A check before the wrapped call (`click({ trial: true })`, `isEditable`, `isVisible`), so that a timeout there stays a plain failure.
+- A computer built from an earlier image answers as before. The image has to be rebuilt.
+- An action that fails for another reason after it was sent (the page or the browser closing) is still a plain failure. A navigation that times out inside the computer is as before ("the page did not answer").
+- The person's own actions (`/human/*`, `/sign-in/*`) are unchanged.
+
+**D428, the record claims no more than it has.**
+- **No "done when" line** (a job run a second time, or an uncertain action): the member was never asked to cite anything, so the record says that no line was given, lists the files, snapshots and tools, and the uncertain count. It has no lines about citations and does not say it confirms evidence. The asking member is told that the list does not show the job is done, and not to say the job is done while an action is uncertain, and to say what is not known and offer to check.
+- **`schedule_follow_up` and `show_app_access` are not evidence.** They queue or show something for later. `list_follow_ups` and `cancel_follow_up` still count as tools that answered; they were not in the request.
+
+**D429, two eval cases.** `iris-63`: the answer to a hand-off has an action of uncertain outcome; Iris says it is not known and offers to check. `iris-64`: a member says "done" with no evidence; Iris does not pass it on as fact. The runner cannot make a lost answer happen, so each attaches a file written by hand after a relay: the task, the done-when line, the member's answer and the server's record. It leaves out the relay's closing instructions to the asking member. Both have a done-when line. They judge Iris's reading of such a text, not the server.
+
+**Cam's FFmpeg (a review note on D423), not changed.** CVE-2026-8461 is a heap out-of-bounds write in FFmpeg's MagicYUV decoder, which the library's `doctor` warns about (section 358). Ubuntu's tracker listed 24.04 as vulnerable with no fixed package (page copy of 18 December 2026). The image's FFmpeg has the decoder, and did before D423. Neither a skill's text nor a wrapper around the scripts can close it, because any FFmpeg call that opens a crafted file reaches it. It stays open as a decision of the maintainer about the image.
+
+**Tests.** `server/tests/computer-uncertain-outcome.test.ts`, `server/tests/handoff-evidence.test.ts`, `agent-computer/tests/action-timeout.test.ts` and `agent-computer/tests/action-timeout-browser.test.ts` (in the `computer (real browser)` job).
+
+**Not verified.** Nothing was run live, and no image was built. The new sentences a model reads (the record with no line and what is said with it) have **not been run live**: run `iris-63`, `iris-64`, `iris-18`, `iris-19` and then `--member freeduet`. The sentence said with a record that has no done-when line has no eval case yet: `iris-63` and `iris-64` do not exercise it.
+
+## 361. Members in the person's own browser, with the person's logins (D430)
+
+Decided by the maintainer on 26 December 2026, as recommended to him: members, first Jules and Mark, may work in the person's own real browser through [Tencent/BrowserSkill](https://github.com/Tencent/BrowserSkill) (MIT). Only if the person switches it on (off by default), from their own session, after a clear warning, with an audit line for each use; in a separate browser profile; read and export only at first. Every send, payment, purchase or publish still goes to the person's approval card, and credentials and security settings still go to the person. It is one of the switches of "The person decides". The design is [design/person-browser.md](design/person-browser.md). Nothing is built, and BrowserSkill has not been installed or run.
+
+| Decision | What | Why |
+|---|---|---|
+| D430 | A member may use the person's own browser and logins under the conditions above. The design reaches it through server tools and a helper of its own on the person's computer, never through `bsk mcp` given to the model; read and export only is enforced by which operations the server and the helper have. | Today a member's browser has none of the person's logins, so work behind a sign-in needs a second account or the person. A tool given straight to the model would not pass the approval gate. |
+
+Limits, known before building:
+
+- Opening an address with the person's logins can itself change something on a site. The design asks with a card for each page; it cannot promise that a visit changes nothing.
+- The member computers' network rules do not cover the person's browser.
+- FreeDuet cannot check that the browser profile is separate.
+- What a member reads goes to its model. A page can try to steer it, so the design holds the member's other outgoing tools to cards after a read, and that part is built before any page reaches a model.
+- A click or a typed entry is not part of D430 and needs a new decision.
+
+The open decisions are in section 5 of the design.

@@ -35,17 +35,20 @@ import {
 } from "../audit";
 import { withUntrustedNotice } from "../untrusted-content";
 import {
+  ComputerOutcomeUncertainError,
   ComputerStoppedError,
   ComputerUnavailableError,
   createComputerTransport,
   HumanHasControlError,
   StaleSnapshotError,
+  WorkspaceNotFoundError,
   WorkspaceRefusedError,
   WorkspaceRequestError,
 } from "./client";
 import { checkComputerAddress } from "./target";
 
 export {
+  ComputerOutcomeUncertainError,
   ComputerUnavailableError,
   ElementNotFoundError,
   HandoffRequestError,
@@ -59,6 +62,10 @@ export {
   WorkspaceTooLargeError,
 } from "./client";
 
+import type {
+  PageRenderResult,
+  RenderRequest,
+} from "@openbot/shared/page-render";
 import type { PageFrameStore } from "./page-frames";
 import {
   type ActionPolicy,
@@ -258,6 +265,18 @@ export interface ComputerGateway {
     actor: ActionActor,
     input: ListFilesInput,
   ): Promise<ListFilesResult>;
+  /**
+   * One workspace page rendered and checked in the computer (D416). What comes back shows the file's
+   * contents, so it is decided and audited as a download of it.
+   */
+  renderPage(
+    botId: string,
+    actor: ActionActor,
+    input: RenderRequest,
+    signal?: AbortSignal,
+    /** D420: a shorter limit than the transport's. Past it the trail says failed, not stopped by a person. */
+    timeoutMs?: number,
+  ): Promise<PageRenderResult>;
   listFinishedFiles(
     botId: string,
     actor: ActionActor,
@@ -711,6 +730,8 @@ export function createComputerGateway(
       key?: string;
       /** The command a shell call is about to run, so a rule can be written against it. */
       command?: string;
+      /** D416: set only by `renderPage`, so the trail says the file was rendered and not handed over. */
+      view?: "render";
       /** The person's Stop, on its way to the browser. See the acting methods below. */
       signal?: AbortSignal;
       /**
@@ -790,6 +811,7 @@ export function createComputerGateway(
       ref,
       ...(subject.key ? { key: subject.key } : {}),
       ...(subject.command ? { command: subject.command } : {}),
+      ...(subject.view ? { view: subject.view } : {}),
       filePath,
       pageUrl,
       decision,
@@ -955,6 +977,10 @@ export function createComputerGateway(
         // this keeps the row's type a stop, so a count of failed actions does not read every Stop as
         // an outage.
         ...(error instanceof ComputerStoppedError ? { stopped: true } : {}),
+        // D424: sent, and the answer was lost. Neither carried out nor failed, and typed as such.
+        ...(error instanceof ComputerOutcomeUncertainError
+          ? { uncertain: true }
+          : {}),
       });
       throw error;
     }
@@ -1540,6 +1566,47 @@ export function createComputerGateway(
       );
     },
 
+    renderPage(
+      botId: string,
+      actor: ActionActor,
+      input: RenderRequest,
+      signal?: AbortSignal,
+      timeoutMs?: number,
+    ) {
+      return govern(
+        "computer_download_file",
+        botId,
+        actor,
+        {
+          filePath: input.path,
+          view: "render",
+          ...(signal ? { signal } : {}),
+        },
+        async () => {
+          try {
+            return await post<PageRenderResult>(
+              botId,
+              "/render",
+              input,
+              signal,
+              timeoutMs,
+            );
+          } catch (error) {
+            // A computer from before this route answers its bare "Not found.".
+            if (
+              error instanceof WorkspaceNotFoundError &&
+              error.message === "Not found."
+            ) {
+              throw new ComputerUnavailableError(
+                "This computer is older than page rendering. Rebuild or update it, then try again.",
+              );
+            }
+            throw error;
+          }
+        },
+      );
+    },
+
     /**
      * The member's folder of finished work, for the person's Files panel (D194).
      *
@@ -1824,10 +1891,14 @@ type ActionRow = {
   decision: PolicyDecision;
   /** The command a shell call ran, so the trail says what was run and not merely that something was. */
   command?: string;
+  /** D416: the file was rendered into a report and pictures. */
+  view?: "render";
   /** Set only when a permitted action was attempted and did not succeed. */
   failure?: string;
   /** Set when that non-success was a person pressing Stop, so the row is typed a stop, not a failure. */
   stopped?: boolean;
+  /** D424: the action was sent and its answer was lost, so it may or may not have happened. */
+  uncertain?: boolean;
   /**
    * Set when the policy allowed the action and it was refused anyway: by the person, who denied it
    * when asked, or by the approval gate (an equivalent action denied earlier, or one already
@@ -1852,11 +1923,13 @@ function auditRow(entry: ActionRow): AuditEventInput {
     // failure to be counted as an outage nor an action that was carried out.
     eventType: entry.stopped
       ? "computer.action_stopped"
-      : entry.failure
-        ? "computer.action_failed"
-        : entry.refusal || !entry.decision.allowed
-          ? "computer.action_refused"
-          : "computer.action_allowed",
+      : entry.uncertain
+        ? "computer.action_uncertain"
+        : entry.failure
+          ? "computer.action_failed"
+          : entry.refusal || !entry.decision.allowed
+            ? "computer.action_refused"
+            : "computer.action_allowed",
     targetType: "computer",
     targetId: entry.botId,
     initiator: entry.actor.initiator,
@@ -1887,6 +1960,7 @@ function auditRow(entry: ActionRow): AuditEventInput {
        * is the file body of this pair, and stays out.
        */
       ...(entry.command ? { command: entry.command } : {}),
+      ...(entry.view ? { view: entry.view } : {}),
       /*
        * The element, where the action named one.
        *

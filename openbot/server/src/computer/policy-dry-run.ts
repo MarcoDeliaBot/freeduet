@@ -179,7 +179,8 @@ export function dryRunAgainstHistory(
     // action twice; a stop is skipped for the same reason a failure is.
     if (
       event.eventType === "computer.action_failed" ||
-      event.eventType === "computer.action_stopped"
+      event.eventType === "computer.action_stopped" ||
+      event.eventType === "computer.action_uncertain"
     )
       continue;
     const context = contextFromAuditPayload(event.payload);

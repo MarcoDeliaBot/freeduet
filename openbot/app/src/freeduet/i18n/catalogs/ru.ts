@@ -646,6 +646,8 @@ export const ru: Catalog<typeof EN> = {
   "settings.localVoiceConfirmCheck":
     "Я прочитал(а) уведомление о лицензии и подтверждаю загрузку ({size}).",
   "settings.localVoiceConfirmButton": "Подтвердить и скачать",
+  "settings.localVoiceCheckFirst":
+    "Сначала отметьте галочку: тогда кнопка включится.",
   "settings.localVoiceDownloading": "Загрузка голоса: {percent}%",
   "settings.localVoicePreparing":
     "Подготовка голоса. Это может занять минуту или две.",
@@ -1888,6 +1890,7 @@ export const ru: Catalog<typeof EN> = {
   "admin.audit.toolsOf": "{offered} из {granted} инструментов",
   "admin.audit.blocked": "Заблокировано",
   "admin.audit.didNot": "Не произошло",
+  "admin.audit.uncertain": "Результат неизвестен",
   "admin.audit.allowed": "Разрешено",
   "admin.audit.reportedByBot": ", сообщил сам помощник",
   "admin.audit.dryRun": "пробный запуск: записано, не применено",
@@ -3854,7 +3857,7 @@ export const ru: Catalog<typeof EN> = {
     "Показано только начало. Скачай файл, чтобы прочитать всё.",
   "files.previewFrame": "Предпросмотр: {name}",
   "files.previewNote":
-    "Показано в закрытом окне, которое не видит это приложение и твои данные.",
+    "Показано в закрытом окне, которое не может читать это приложение. Но страница всё же может отправить данные наружу, поэтому никогда не вводи в предпросмотре пароль или личные данные.",
   "files.zip": "Скачать всё (zip)",
   "files.zipping": "Готовим zip…",
   "files.zipError": "Не удалось собрать zip.",
@@ -5074,4 +5077,46 @@ export const ru: Catalog<typeof EN> = {
   "routineAutonomy.err.save": "Could not save this setting.",
   // D408-routine-autonomy-end
   // D286-engines-end
+  // D414-preview-page
+  "preview.open": "Открыть предпросмотр",
+  "preview.back": "Вернуться в чат",
+  "preview.title": "Предпросмотр: {name}",
+  "preview.reload": "Обновить",
+  "preview.width": "Ширина страницы",
+  "preview.phone": "Телефон (390 px)",
+  "preview.notPage":
+    "По этому адресу открываются только веб-страницы (.html). Другие файлы открывай из чата.",
+  "preview.notPaired":
+    "Этот браузер не связан с компьютером, на котором работает FreeDuet, поэтому не может показать эту страницу. Сначала свяжи его: в инструкции сказано как.",
+  "preview.phoneNotSet":
+    "Доступ с телефона не настроен, поэтому нет адреса, который мог бы открыть телефон. В инструкции сказано, как это настроить.",
+  "preview.phoneScan":
+    "Отсканируй этот код уже связанным телефоном, чтобы открыть этот предпросмотр.",
+  "preview.qrLabel": "QR-код с адресом этого предпросмотра",
+  "preview.guide": "Открыть инструкцию для телефона",
+  "preview.mark": "Отметить проблему",
+  "preview.markStop": "Закончить отметку",
+  "preview.markHelp":
+    "Нажми на то место, где ошибка. В этом режиме нажатие только выделяет, а страница начинается сначала.",
+  "preview.chosen": "Что отправится с сообщением",
+  "preview.item.element": "Элемент",
+  "preview.item.part": "Имя на странице",
+  "preview.item.text": "Текст",
+  "preview.item.noText": "Нет видимого текста",
+  "preview.item.path": "Где на странице",
+  "preview.item.box": "Размер и положение",
+  "preview.boxValue":
+    "{width} × {height} в точке {x}, {y}, в окне {frameWidth} × {frameHeight}",
+  "preview.attachedAs":
+    "Эти данные отправляются вложенным файлом с пометкой, что они взяты со страницы, а не написаны тобой.",
+  "preview.noPicture":
+    "Картинка пока не отправляется. Свой снимок экрана можно приложить в чате.",
+  "preview.words": "Что не так?",
+  "preview.send": "Отправить: {name}",
+  "preview.sending": "Отправка…",
+  "preview.sendError":
+    "Не удалось отправить. Твой текст на месте: попробуй ещё раз.",
+  "preview.notSent":
+    "Сообщение из предпросмотра не отправлено: участник всё ещё занят. Твой текст сохранится на странице предпросмотра; отметь элемент снова, чтобы увидеть его.",
+  // D414-preview-page-end
 };

@@ -143,11 +143,16 @@ function written(request: Wire): string {
 
 let counter = 0;
 
-let fixture: {
+type Computer = {
   port: number;
   directory: string;
   child: ReturnType<typeof Bun.spawn>;
+  nonce: string;
+  stderrText: Promise<string>;
+  stop: () => Promise<void>;
 };
+
+let fixture: Computer;
 
 /** A request under one Host (`null` sends none), from loopback unless an address says otherwise. */
 function ask(
@@ -197,61 +202,269 @@ function exec(
   });
 }
 
-async function freePort(): Promise<number> {
-  const probe = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    fetch: () => new Response(),
-  });
-  const port = probe.port as number;
-  await probe.stop(true);
-  return port;
+async function freePort(excluded: ReadonlySet<number>): Promise<number> {
+  const probes: ReturnType<typeof Bun.serve>[] = [];
+  try {
+    for (;;) {
+      const probe = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch: () => new Response(),
+      });
+      probes.push(probe);
+      const port = probe.port as number;
+      if (!excluded.has(port)) return port;
+      // Holding an excluded port prevents port 0 from selecting it again in this loop.
+    }
+  } finally {
+    await Promise.all(probes.map((probe) => probe.stop(true)));
+  }
 }
+
+const START_ATTEMPTS = 3;
+const CHILD_HEADER = "x-host-guard-test-child";
 
 async function start(
   extraEnvironment: Record<string, string>,
-  stderr: "inherit" | "pipe" = "inherit",
-) {
-  const directory = await mkdtemp(join(tmpdir(), "host-guard-http-"));
-  const port = await freePort();
-  const child = Bun.spawn([process.execPath, "src/index.ts"], {
-    cwd: root,
-    env: {
-      ...process.env,
-      COMPUTER_BROWSER_BACKEND: "managed",
-      COMPUTER_BROWSER_MODE: "headless",
-      COMPUTER_TOKEN: KNOWN_TOKEN,
-      PORT: String(port),
-      PROFILES_DIR: join(directory, "profiles"),
-      WORKSPACE_DIR: join(directory, "workspace"),
-      ...extraEnvironment,
-    },
-    stdout: "ignore",
-    stderr,
-  });
-  return { port, directory, child };
+  options: {
+    expectExit?: boolean;
+    /** Test seam: runs after the probe closes, before the child can bind. */
+    beforeSpawn?: (port: number, directory: string) => void;
+  } = {},
+): Promise<Computer> {
+  const end = Date.now() + 15_000;
+  const ports = new Set<number>();
+  for (let attempt = 1; attempt <= START_ATTEMPTS; attempt += 1) {
+    const directory = await mkdtemp(join(tmpdir(), "host-guard-http-"));
+    const bindFailure = join(directory, "bind-failure");
+    let started: Computer | undefined;
+    let keep = false;
+    try {
+      const port = await freePort(ports);
+      ports.add(port);
+      const nonce = crypto.randomUUID();
+      options.beforeSpawn?.(port, directory);
+      const child = Bun.spawn(
+        [
+          process.execPath,
+          "--preload",
+          join(import.meta.dir, "host-guard-http-preload.ts"),
+          "src/index.ts",
+        ],
+        {
+          cwd: root,
+          env: {
+            ...process.env,
+            COMPUTER_BROWSER_BACKEND: "managed",
+            COMPUTER_BROWSER_MODE: "headless",
+            COMPUTER_TOKEN: KNOWN_TOKEN,
+            PROFILES_DIR: join(directory, "profiles"),
+            WORKSPACE_DIR: join(directory, "workspace"),
+            ...extraEnvironment,
+            PORT: String(port),
+            HOST_GUARD_TEST_NONCE: nonce,
+            HOST_GUARD_TEST_BIND_FAILURE: bindFailure,
+          },
+          stdout: "ignore",
+          stderr: "pipe",
+        },
+      );
+      // Drain immediately, including while booting, so a full pipe cannot stall an exit.
+      const reader = child.stderr.getReader();
+      const stderrText = (async () => {
+        const decoder = new TextDecoder();
+        let text = "";
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) return text + decoder.decode();
+            text += decoder.decode(value, { stream: true });
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      })();
+      started = {
+        port,
+        directory,
+        child,
+        nonce,
+        stderrText,
+        async stop() {
+          try {
+            if (child.exitCode === null) child.kill("SIGKILL");
+            await child.exited;
+            await stderrText;
+          } finally {
+            await rm(directory, { recursive: true, force: true });
+          }
+        },
+      };
+      // Refusal tests must observe the original exit and stderr, without a readiness wait.
+      if (options.expectExit) {
+        keep = true;
+        return started;
+      }
+      for (;;) {
+        if (child.exitCode !== null) {
+          const code = await child.exited;
+          const said = await stderrText;
+          const collision = code === 1 && existsSync(bindFailure);
+          if (collision && attempt < START_ATTEMPTS) break;
+          throw new Error(
+            `The computer exited with ${code}.${collision ? ` Port in use after ${START_ATTEMPTS} attempts.` : ""}\n${said}`,
+          );
+        }
+        let healthy = false;
+        try {
+          const response = await fetch(`http://127.0.0.1:${port}/health`, {
+            signal: AbortSignal.timeout(1000),
+          });
+          healthy = response.ok && response.headers.get(CHILD_HEADER) === nonce;
+          await response.body?.cancel();
+        } catch {}
+        if (child.exitCode !== null) continue;
+        if (healthy) {
+          keep = true;
+          return started;
+        }
+        if (Date.now() > end) throw new Error("The computer never answered.");
+        await Bun.sleep(25);
+      }
+    } finally {
+      if (!keep) {
+        if (started) await started.stop();
+        else await rm(directory, { recursive: true, force: true });
+      }
+    }
+  }
+  throw new Error("The computer exhausted its startup attempts.");
 }
 
 beforeAll(async () => {
   if (!installed) return;
   fixture = await start({ COMPUTER_ALLOWED_HOSTS: "nas.local,[fd00::5]" });
-  const end = Date.now() + 15_000;
-  for (;;) {
-    if (fixture.child.exitCode !== null)
-      throw new Error(`The computer exited with ${fixture.child.exitCode}.`);
-    try {
-      if ((await fetch(`http://127.0.0.1:${fixture.port}/health`)).ok) break;
-    } catch {}
-    if (Date.now() > end) throw new Error("The computer never answered.");
-    await Bun.sleep(25);
-  }
 }, 30_000);
 
 afterAll(async () => {
-  if (!installed) return;
-  fixture.child.kill();
-  await fixture.child.exited;
-  await rm(fixture.directory, { recursive: true, force: true });
+  if (fixture) await fixture.stop();
+});
+
+describe.skipIf(!installed)("the computer startup fixture", () => {
+  test("retries a stolen port and ignores the foreign server's healthy answer", async () => {
+    let foreign: ReturnType<typeof Bun.serve> | undefined;
+    let started: Computer | undefined;
+    const attempts: { port: number; directory: string }[] = [];
+    try {
+      started = await start(
+        {},
+        {
+          beforeSpawn(port, directory) {
+            attempts.push({ port, directory });
+            if (attempts.length === 1) {
+              // Occupy the gap deterministically, and impersonate a successful /health.
+              foreign = Bun.serve({
+                hostname: "0.0.0.0",
+                port,
+                fetch: () => Response.json({ status: "ok" }),
+              });
+            }
+          },
+        },
+      );
+      expect(attempts.length).toBeGreaterThanOrEqual(2);
+      expect(attempts.length).toBeLessThanOrEqual(START_ATTEMPTS);
+      expect(started.port).not.toBe(attempts[0]!.port);
+      expect(started.child.exitCode).toBeNull();
+      for (const attempt of attempts.slice(0, -1))
+        expect(existsSync(attempt.directory)).toBeFalse();
+      const impostor = await fetch(
+        `http://127.0.0.1:${attempts[0]!.port}/health`,
+      );
+      expect(impostor.ok).toBeTrue();
+      expect(impostor.headers.get(CHILD_HEADER)).toBeNull();
+      await impostor.body?.cancel();
+      const health = await fetch(`http://127.0.0.1:${started.port}/health`);
+      expect(health.ok).toBeTrue();
+      expect(health.headers.get(CHILD_HEADER)).toBe(started.nonce);
+      expect(await health.json()).toMatchObject({ status: "ok" });
+    } finally {
+      try {
+        if (started) await started.stop();
+      } finally {
+        await foreign?.stop(true);
+      }
+    }
+    for (const attempt of attempts)
+      expect(existsSync(attempt.directory)).toBeFalse();
+  }, 30_000);
+
+  test("stops after the fixed retry limit and removes every attempt's folder", async () => {
+    const foreign: ReturnType<typeof Bun.serve>[] = [];
+    const directories: string[] = [];
+    let unexpected: Computer | undefined;
+    let failure: unknown;
+    try {
+      unexpected = await start(
+        {},
+        {
+          beforeSpawn(port, directory) {
+            directories.push(directory);
+            foreign.push(
+              Bun.serve({
+                hostname: "0.0.0.0",
+                port,
+                fetch: () => Response.json({ status: "ok" }),
+              }),
+            );
+          },
+        },
+      );
+    } catch (error) {
+      failure = error;
+    } finally {
+      try {
+        if (unexpected) await unexpected.stop();
+      } finally {
+        await Promise.all(foreign.map((server) => server.stop(true)));
+      }
+    }
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toContain(
+      `Port in use after ${START_ATTEMPTS} attempts.`,
+    );
+    expect(directories).toHaveLength(START_ATTEMPTS);
+    for (const directory of directories)
+      expect(existsSync(directory)).toBeFalse();
+  }, 30_000);
+
+  test("reports a real early crash even when stderr mentions EADDRINUSE", async () => {
+    const directories: string[] = [];
+    const badHost = "http://nas.local:4100/EADDRINUSE";
+    let unexpected: Computer | undefined;
+    let failure: unknown;
+    try {
+      unexpected = await start(
+        { COMPUTER_ALLOWED_HOSTS: `nas.local,${badHost}` },
+        {
+          beforeSpawn: (_port, directory) => {
+            directories.push(directory);
+          },
+        },
+      );
+    } catch (error) {
+      failure = error;
+    } finally {
+      if (unexpected) await unexpected.stop();
+    }
+    expect(failure).toBeInstanceOf(Error);
+    const message = (failure as Error).message;
+    expect(message).toContain("The computer exited with 1.");
+    expect(message).toContain("COMPUTER_ALLOWED_HOSTS");
+    expect(message).toContain(badHost);
+    expect(directories).toHaveLength(1);
+    expect(existsSync(directories[0]!)).toBeFalse();
+  }, 30_000);
 });
 
 describe.skipIf(!installed)("the route list read from the source", () => {
@@ -500,7 +713,7 @@ describe.skipIf(!installed)(
     test("stops the boot and names the entry, and does not start a computer that ignores it", async () => {
       const started = await start(
         { COMPUTER_ALLOWED_HOSTS: "nas.local,http://nas.local:4100" },
-        "pipe",
+        { expectExit: true },
       );
       try {
         const exited = await Promise.race([
@@ -508,15 +721,11 @@ describe.skipIf(!installed)(
           Bun.sleep(8000).then(() => "still running" as const),
         ]);
         expect(exited).toBe(1);
-        const said = await new Response(
-          started.child.stderr as ReadableStream,
-        ).text();
+        const said = await started.stderrText;
         expect(said).toContain("COMPUTER_ALLOWED_HOSTS");
         expect(said).toContain("http://nas.local:4100");
       } finally {
-        started.child.kill();
-        await started.child.exited;
-        await rm(started.directory, { recursive: true, force: true });
+        await started.stop();
       }
     }, 20_000);
   },
