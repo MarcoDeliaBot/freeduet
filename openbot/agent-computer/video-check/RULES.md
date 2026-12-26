@@ -18,7 +18,7 @@ For a video drawn as a page (HTML, CSS, a paused GSAP timeline, a HyperFrames co
 
     node /opt/video-check/video-check.cjs text film.html
 
-It moves the page through its whole length at 1920x1080 and at 1080x1920 and fails, with the element, the times and the pixels, when text leaves the frame or covers other text. A composition of one fixed size is checked alone: `--size 16:9` or `--size 9:16`. Do not render the MP4 while it says FAIL or NOT CHECKED. The page's time must be movable: a paused timeline in `window.__timelines`, CSS or web animations, or a function `window.videoCheckSeek(seconds)` that draws that moment. Mark a text that slides in from outside with `data-offscreen-ok`; it must still be whole inside the frame at some moment.
+It moves the page through its whole length at 1920x1080 and at 1080x1920 and fails, with the element, the times and the pixels, when text leaves the frame or covers other text. A composition of one fixed size is checked alone: `--size 16:9` or `--size 9:16`. Do not render the MP4 while it says FAIL or NOT CHECKED. The page's time must be movable: a paused timeline in `window.__timelines`, CSS or web animations, or a function `window.videoCheckSeek(seconds)` that draws that moment. Movement made by `setTimeout` or `requestAnimationFrame` is not followed: draw it through that function. Mark a text that slides in from outside with `data-offscreen-ok`; it must still be whole inside the frame at some moment.
 
 For frames drawn with Pillow or other code, write the box of each text while you draw (`draw.textbbox` gives it) to a file, one layout for each format, and check it:
 

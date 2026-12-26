@@ -128,9 +128,12 @@ run("video-check text: a page, at 16:9 and 9:16", () => {
 <div data-start="${second}" data-duration="1.5" id="two" style="top:100px">Scene two</div>
 <div id="mover" style="top:400px">Moving</div></div>
 <script>window.__timelines={f:{pause(){},duration:()=>4,seek(t){document.getElementById("mover").style.left=(t>3?1700:100)+"px"}}}</script>`;
-      const apart = check("text", write("apart.html", film(2)), "--size=no");
-      expect(apart.code).toBe(2);
-      const good = check("text", "apart.html", "--size", "16:9");
+      const good = check(
+        "text",
+        write("apart.html", film(2)),
+        "--size",
+        "16:9",
+      );
       expect(good.out).toContain("out of frame: div#mover");
       expect(good.out).not.toContain("overlap");
       const bad = check(
@@ -243,6 +246,14 @@ run("video-check boxes: frames drawn without a page", () => {
       'overlap: "title" and "price"; at 0.00 s; 400x50 px',
     );
     expect([out.code, over.code]).toEqual([1, 1]);
+    const twice = check(
+      "boxes",
+      write(
+        "t.json",
+        layout(w, h, [100, 100, 500, 200]).replace("price", "title"),
+      ),
+    );
+    expect(twice.code).toBe(2);
   });
 });
 

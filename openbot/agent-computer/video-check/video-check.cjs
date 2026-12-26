@@ -368,8 +368,13 @@ async function checkPage(file, options) {
         canvases = Math.max(canvases, at.canvases);
         samples.push({ t, texts: at.texts });
       }
+      // Again: a script may break, or ask for a file, only at a later moment.
       if (errors.length)
         throw new Unchecked(`the page has a script error: ${errors[0]}`);
+      if (refused.length)
+        throw new Unchecked(
+          `the page asks the network for ${refused[0].slice(0, 120)}; this check reaches no network`,
+        );
       const count = new Set(samples.flatMap((s) => s.texts.map((x) => x.key)))
         .size;
       if (!count)
@@ -415,6 +420,9 @@ function checkBoxes(file) {
   const samples = frames.map((frame) => {
     if (!Number.isFinite(frame?.t) || !Array.isArray(frame.texts))
       throw new Unchecked("each frame needs t (seconds) and texts");
+    // Two texts of one name would be read as one, and never compared with each other.
+    if (new Set(frame.texts.map((x) => x?.name)).size !== frame.texts.length)
+      throw new Unchecked("each text of a frame needs a name of its own");
     return {
       t: frame.t,
       texts: frame.texts.map((text) => {
