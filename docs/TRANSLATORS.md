@@ -17,4 +17,4 @@ Small fixes are welcome. If you are not sure about a word, say so in the issue a
 
 ## How credit works
 
-If you agree, your name or GitHub handle is listed in the "Translators" section of the [README](../README.md). Listing in the site's footer is planned, and will follow in a later change. You can ask to stay unnamed, and we will not list you.
+If you agree, your name or GitHub handle is listed in the "Translators" section of the [README](../README.md). It is also listed on the site's [thank-you page](https://freeduet.com/thanks/), linked from the footer of every language. You can ask to stay unnamed, and we will not list you.
