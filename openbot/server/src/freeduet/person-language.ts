@@ -178,6 +178,11 @@ const TEXT = {
     en: "{name} has shown no sign of life for {minutes} min. You can open the mirror (Watch) to see what {name} is doing, ask Iris to check on {name}, or wait a little longer.",
     it: "{name} non dà segni di vita da {minutes} min. Puoi aprire lo specchio (Guarda) per vedere cosa sta facendo {name}, chiedere a Iris di controllare {name}, oppure aspettare ancora un po'.",
   },
+  /** D435: a lesson took effect without the person's approval (`mistake-lessons.ts`). Never the lesson's text. */
+  "lesson.appliedAlone": {
+    en: "FreeDuet applied a lesson for {name} on its own ({code}), because the same kind of mistake came back on {days} different days. Nobody read it first. Read it or switch it off in Settings, under Learning from mistakes.",
+    it: "FreeDuet ha applicato da sé una lezione per {name} ({code}), perché lo stesso tipo di errore è tornato in {days} giorni diversi. Nessuno l'ha letta prima. Puoi leggerla o spegnerla in Impostazioni, alla voce Imparare dagli errori.",
+  },
 } as const;
 
 export type PersonTextKey = keyof typeof TEXT;

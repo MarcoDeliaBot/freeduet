@@ -96,26 +96,23 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
-import { createUpdatesRoutes } from "./freeduet/updates-routes";
-import { readTtsSetting } from "./freeduet/tts";
-import { createLocalTtsRoutes } from "./freeduet/tts-routes";
-import { readVoiceSetting } from "./freeduet/voice";
-import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
-import { isHosted } from "./freeduet/deployment";
-import type { EngineChoices } from "./freeduet/engine-choices";
 import { createClaudeSignInRoutes } from "./freeduet/claude-sign-in-routes";
 import { createConnectionsRoutes } from "./freeduet/connections-routes";
+import { isHosted } from "./freeduet/deployment";
+import type { EngineChoices } from "./freeduet/engine-choices";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
-import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
-import { createTeamFileRoutes } from "./freeduet/team-file-routes";
-import {
-  createHandoffFileRoutes,
-  type HandoffFileStore,
-} from "./freeduet/handoff-files";
 import {
   createHandoffAnswerRoutes,
   type HandoffAnswerStore,
 } from "./freeduet/handoff-answers";
+import {
+  createHandoffFileRoutes,
+  type HandoffFileStore,
+} from "./freeduet/handoff-files";
+import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
+import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
+import { createNotebook } from "./freeduet/notebook";
+import { createNotebookRoutes } from "./freeduet/notebook-routes";
 import {
   createSavedMessageRoutes,
   type SavedMessageStore,
@@ -124,12 +121,16 @@ import {
   createTakeBackControlRoutes,
   type TakeBackControlServices,
 } from "./freeduet/take-back-control-routes";
-import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
 import type { TeamSources } from "./freeduet/team-dashboard";
-import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
+import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
+import { createTeamFileRoutes } from "./freeduet/team-file-routes";
+import { readTtsSetting } from "./freeduet/tts";
+import { createLocalTtsRoutes } from "./freeduet/tts-routes";
+import { createUpdatesRoutes } from "./freeduet/updates-routes";
+import { readVoiceSetting } from "./freeduet/voice";
+import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
-import { createNotebook } from "./freeduet/notebook";
-import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";
@@ -842,6 +843,18 @@ export function createApp(
       // D109: provider and key changes are recorded, and refused where there is nowhere to record them.
       auditStore ? auditSink(auditStore) : undefined,
     ),
+  );
+  // D435: how members learn from mistakes (off, proposals only, apply alone) and the lessons applied alone.
+  app.route(
+    "/api/freeduet/learning",
+    createLearningSettingRoutes({
+      requireUser,
+      reach: { managedAgent: config.managedAgent },
+      pairing: pairingGate,
+      audit: auditStore ? auditSink(auditStore) : undefined,
+      // Single-user mode with no installation secret cannot tell the person from a member's computer (D62).
+      singleUserWithoutSecret: config.singleUser && !person.install,
+    }),
   );
   // D383: the Claude plan sign-in flow (start, finish, cancel), before the status route so "claude" is not read as a provider path.
   app.route(
