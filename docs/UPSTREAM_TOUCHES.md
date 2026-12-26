@@ -1187,3 +1187,4 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/computer/client.ts` | D427: an empty 200 on a route that changes something, and the computer's `outcomeUncertain`, are a `ComputerOutcomeUncertainError` | An empty answer passed as success | D427 | No |
 | `.github/workflows/ci.yml` | The `computer (real browser)` job also runs `tests/action-timeout-browser.test.ts` | The timeout after a delivered event is tried in a real browser | D427 | No |
 | `openbot/server/src/agents/handoff-runner.ts` | D428: the sentence said with the record of a hop with no "done when" line | No proof is claimed where nothing was checked | D428 | No |
+| `openbot/agent-crewai/requirements.txt` | Pins `crewai==1.15.54` | crewai 1.15.55 (26 December 2026) made every flow of the CrewAI provider-boundary regression fail with a `TypeError` in `_emit_flow_failed`; 1.15.54 passes | CI | Yes, if upstream sees the same failure |
