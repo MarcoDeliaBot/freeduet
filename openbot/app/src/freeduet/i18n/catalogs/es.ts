@@ -5062,4 +5062,34 @@ export const es: Catalog<typeof EN> = {
   "preview.notSent":
     "Tu mensaje desde la vista previa no se ha enviado: el miembro sigue ocupado. Tus palabras se guardan en la página de vista previa; marca la parte de nuevo para verlas.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Learning from mistakes",
+  "learningSwitch.off": "Off",
+  "learningSwitch.propose": "Proposals only",
+  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.offHelp":
+    "Members note nothing and no lesson is proposed. Lessons already in effect stay.",
+  "learningSwitch.proposeHelp":
+    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+  "learningSwitch.applyHelp":
+    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+  "learningSwitch.atTheComputer":
+    "You can change this only at the computer FreeDuet runs on.",
+  "learningSwitch.cannotApply":
+    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
+  "learningSwitch.dialogTitle": "Apply lessons alone",
+  "learningSwitch.warningAria": "Warning",
+  "learningSwitch.warning":
+    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them. Nobody checks a lesson before it takes effect. A lesson changes no permission and no approval, but it can steer how a member uses what it may already do, including actions you let run without asking.",
+  "learningSwitch.understood":
+    "I understand that lessons will take effect before anyone reads them.",
+  "learningSwitch.confirm": "Turn on",
+  "learningSwitch.appliedTitle": "Applied on their own",
+  "learningSwitch.seen":
+    "Mistake seen on {days} different days. Applied on {date}.",
+  "learningSwitch.switchOff": "Switch off",
+  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+  "learningSwitch.loadError": "Could not read this setting.",
+  "learningSwitch.saveError": "Could not save this change.",
+  // D435-learning-switch-end
 };

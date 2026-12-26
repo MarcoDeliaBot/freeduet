@@ -180,13 +180,13 @@ export function createLearningSettingRoutes(options: {
         { error: "This installation keeps no audit trail." },
         503,
       );
-    let sent: { mode?: unknown; confirm?: unknown } | null = null;
+    let sent: Partial<Record<"mode" | "confirm", unknown>> = {};
     try {
-      sent = (await context.req.json()) as typeof sent;
+      sent = Object(await context.req.json());
     } catch {
       // Not JSON: there is no mode in it.
     }
-    const mode = modeOf(sent?.mode);
+    const mode = modeOf(sent.mode);
     if (!mode)
       return context.json({ error: "Choose off, propose or apply." }, 400);
     if (mode === "apply") {
@@ -198,7 +198,7 @@ export function createLearningSettingRoutes(options: {
           },
           403,
         );
-      if (sent?.confirm !== true)
+      if (sent.confirm !== true)
         return context.json(
           {
             error:

@@ -9,9 +9,10 @@ import {
   PageSection,
   PageShell,
 } from "@/components/layout/page-shell";
+import { LearningSetting } from "@/components/settings/learning-setting";
 import { MaskingSetting } from "@/components/settings/masking-setting";
-import { PlanCapSetting } from "@/components/settings/plan-cap-setting";
 import { PairDevicesSection } from "@/components/settings/pair-devices";
+import { PlanCapSetting } from "@/components/settings/plan-cap-setting";
 import { ReadAloudSetting } from "@/components/settings/read-aloud-setting";
 import { StandingInstructions } from "@/components/settings/standing-instructions";
 import { useTheme } from "@/components/theme-provider";
@@ -162,6 +163,7 @@ function RouteComponent() {
       </PageSection>
       <MaskingSetting />
       <PlanCapSetting />
+      <LearningSetting />
     </>
   );
   const devicesAndInfo = (

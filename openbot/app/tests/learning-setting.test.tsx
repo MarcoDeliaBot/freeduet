@@ -1,0 +1,108 @@
+import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { LearningSetting } from "@/components/settings/learning-setting";
+import { AppLanguageValue } from "@/freeduet/i18n/provider";
+import { settleReactWork } from "./settle-react-work";
+
+/** D435: "Learning from mistakes" in Settings. Apply alone needs the warning and the confirmation; a lesson is switched off in one click. */
+
+const realFetch = globalThis.fetch;
+beforeAll(() => GlobalRegistrator.register({ url: "http://localhost:3010" }));
+afterEach(() => {
+  cleanup();
+  globalThis.fetch = realFetch;
+});
+afterAll(async () => {
+  await settleReactWork();
+  GlobalRegistrator.unregister();
+});
+
+type Sent = { url: string; method: string; body?: unknown };
+
+function serve(state: Record<string, unknown>) {
+  const sent: Sent[] = [];
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    if (method !== "GET")
+      sent.push({ url: String(url), method, body: init?.body });
+    if (String(url).includes("/api/agents")) return Response.json([]);
+    return Response.json({
+      mode: "propose",
+      capPerDay: 2,
+      appliedToday: 0,
+      applied: [],
+      canChange: true,
+      canApply: true,
+      ...state,
+    });
+  }) as unknown as typeof fetch;
+  return sent;
+}
+
+function draw(language: "en" | "it" = "en") {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AppLanguageValue language={language}>
+        <LearningSetting />
+      </AppLanguageValue>
+    </QueryClientProvider>,
+  );
+}
+
+test("the default is proposals only, and apply alone sends nothing before the warning is accepted", async () => {
+  const sent = serve({});
+  const view = draw();
+  const user = userEvent.setup({ document });
+  const propose = await view.findByRole("radio", { name: "Proposals only" });
+  expect(propose.getAttribute("aria-checked")).toBe("true");
+  await user.click(view.getByRole("radio", { name: "Apply alone" }));
+  await view.findByText(/Nobody checks a lesson before it takes effect/);
+  const confirm = view.getByRole("button", { name: "Turn on" });
+  expect((confirm as HTMLButtonElement).disabled).toBe(true);
+  expect(sent).toEqual([]);
+  await user.click(view.getByRole("checkbox"));
+  await user.click(confirm);
+  await waitFor(() => expect(sent.length).toBe(1));
+  expect(sent[0]?.body).toBe(JSON.stringify({ mode: "apply", confirm: true }));
+});
+
+test("a lesson applied alone is switched off with one click", async () => {
+  const sent = serve({
+    mode: "apply",
+    applied: [
+      {
+        code: "L-AB23",
+        member: "bookkeeper",
+        lesson: "Check the VAT rate.",
+        days: 3,
+        appliedAt: "2026-12-27T10:00:00.000Z",
+      },
+    ],
+  });
+  const view = draw();
+  await view.findByText("Check the VAT rate.");
+  await userEvent
+    .setup({ document })
+    .click(view.getByRole("button", { name: "Switch off lesson L-AB23" }));
+  await waitFor(() => expect(sent.length).toBe(1));
+  expect(sent[0]).toMatchObject({
+    url: "/api/freeduet/learning/lessons/L-AB23",
+    method: "DELETE",
+  });
+});
+
+test("away from the computer there is no control, in Italian; no answer draws nothing", async () => {
+  serve({ canChange: false });
+  const view = draw("it");
+  await view.findByText(/Puoi cambiarlo solo dal computer/);
+  expect(view.queryByRole("radio")).toBeNull();
+  cleanup();
+  globalThis.fetch = (async () =>
+    Response.json({ error: "no" }, { status: 403 })) as unknown as typeof fetch;
+  const empty = draw();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(empty.queryByRole("heading")).toBeNull();
+});

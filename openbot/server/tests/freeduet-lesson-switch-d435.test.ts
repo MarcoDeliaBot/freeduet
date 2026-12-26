@@ -53,7 +53,7 @@ function agent(
     const method = init?.method ?? "GET";
     calls.push({ method, path: url.pathname, body: String(init?.body ?? "") });
     expect(
-      (init?.headers as Record<string, string>)["x-openbot-agent-token"],
+      new Headers(init?.headers).get("x-openbot-agent-token"),
     ).toBe(TOKEN);
     if (url.pathname === "/learning" && method === "PUT") {
       mode = JSON.parse(String(init?.body)).mode;

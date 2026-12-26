@@ -5015,4 +5015,34 @@ export const it: Catalog<typeof EN> = {
   "preview.notSent":
     "Il messaggio dall'anteprima non è stato inviato: il membro è ancora occupato. Le tue parole restano nella pagina di anteprima; segna di nuovo la parte per rivederle.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Imparare dagli errori",
+  "learningSwitch.off": "Spento",
+  "learningSwitch.propose": "Solo proposte",
+  "learningSwitch.apply": "Applica da solo",
+  "learningSwitch.offHelp":
+    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni già in vigore restano.",
+  "learningSwitch.proposeHelp":
+    "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu.",
+  "learningSwitch.applyHelp":
+    "La lezione per un errore visto in 3 giorni diversi ha effetto senza la tua approvazione, al massimo {cap} al giorno. Puoi spegnerle una per una qui sotto.",
+  "learningSwitch.atTheComputer":
+    "Puoi cambiarlo solo dal computer su cui gira FreeDuet.",
+  "learningSwitch.cannotApply":
+    "Applica da solo non è disponibile qui: questa installazione non riesce a distinguerti dal computer di un membro.",
+  "learningSwitch.dialogTitle": "Applicare le lezioni da solo",
+  "learningSwitch.warningAria": "Avviso",
+  "learningSwitch.warning":
+    "È un modello a scrivere le note sugli errori, a raggrupparle e a scrivere la lezione. Una pagina, una mail o un file letto da un membro può averle influenzate. Nessuno controlla la lezione prima che abbia effetto. Una lezione non cambia permessi né approvazioni, ma può orientare come un membro usa ciò che già può fare, comprese le azioni che lasci eseguire senza chiedere.",
+  "learningSwitch.understood":
+    "Ho capito che le lezioni avranno effetto prima che qualcuno le legga.",
+  "learningSwitch.confirm": "Accendi",
+  "learningSwitch.appliedTitle": "Applicate da sole",
+  "learningSwitch.seen":
+    "Errore visto in {days} giorni diversi. Applicata il {date}.",
+  "learningSwitch.switchOff": "Spegni",
+  "learningSwitch.switchOffAria": "Spegni la lezione {code}",
+  "learningSwitch.loadError": "Impossibile leggere questa impostazione.",
+  "learningSwitch.saveError": "Impossibile salvare la modifica.",
+  // D435-learning-switch-end
 };
