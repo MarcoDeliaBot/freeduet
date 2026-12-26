@@ -22,6 +22,7 @@ import {
   DAILY_REVIEW_CRON,
   DAILY_REVIEW_INSTRUCTION,
 } from "../src/freeduet/person-team";
+import { TEAM_FILE_LIMITS } from "../src/freeduet/team-file";
 import { loadTenantPackage } from "../src/tenant-package";
 
 const packageDirectory = fileURLToPath(
@@ -3824,5 +3825,77 @@ describe("D413: a first version from one sentence", () => {
       "end with one short list of questions, before your report.",
       "or as a preview address (a deploy, so it waits for the approval card)",
     ]);
+  });
+});
+
+describe("Cam's checks for a video that code draws (D433)", () => {
+  test("Cam reads the rules and runs the text check before an MP4; he and Mark ask for a first frame that moves", async () => {
+    const rows = await memberRows();
+    const prompts = new Map(
+      rows.map((row) => [String(row.id), String(row.system_prompt)]),
+    );
+    expect(prompts.get("video")).toContain(
+      "Before you make a video that code draws, when /opt/video-check is there, read /opt/video-check/RULES.md and follow it, and make no MP4 while its text check says FAIL or NOT CHECKED. The first frame of every video already moves: no still opening card.",
+    );
+    expect(prompts.get("marketer")).toContain(
+      "a brief for an ad or an email (video: the first frame moves, no still card),",
+    );
+    // An imported member's instructions stop at 10,000 (team-file.ts): an exported Cam or Mark still fits.
+    for (const id of ["video", "marketer"])
+      expect(prompts.get(id)?.length).toBeLessThanOrEqual(
+        TEAM_FILE_LIMITS.instructionsCharacters,
+      );
+  });
+
+  test("motion-video and cut-and-assemble use the check and allow no still opening card", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const text = (slug: string) =>
+      (
+        tenantPackage.skills.find((skill) => skill.slug === slug)
+          ?.instructions ?? ""
+      ).replace(/\s+/g, " ");
+    for (const sentence of [
+      "run node /opt/video-check/video-check.cjs text <composition.html> --size 16:9 (or 9:16) before the MP4 render: it must say PASS",
+      "Accept an integrated loudness within 1 LU of minus 14",
+      "video-check.cjs level <in> <out>",
+      "its motion check (the first frame already moves: no still opening card)",
+    ])
+      expect({
+        sentence,
+        said: text("motion-video").includes(sentence),
+      }).toEqual({ sentence, said: true });
+    expect(text("cut-and-assemble")).toContain(
+      "The first frame already moves: no still opening card.",
+    );
+  });
+
+  test("the computer image carries the tool and its rules, and the build runs it once", async () => {
+    const read = (path: string) =>
+      readFile(
+        new URL(`../../agent-computer/${path}`, import.meta.url),
+        "utf8",
+      );
+    const dockerfile = await read("Dockerfile");
+    expect(dockerfile).toContain(
+      "COPY agent-computer/video-check /opt/video-check\n",
+    );
+    expect(dockerfile).toContain(
+      "node /opt/video-check/video-check.cjs text /tmp/video-check.html --static",
+    );
+    const rules = await read("video-check/RULES.md");
+    for (const sentence of [
+      "in the first 3.5 seconds",
+      "changes every 3.5 to 5 seconds",
+      "At most one large phrase per shot.",
+      "Two-second test",
+      "no still opening card",
+      "-14 LUFS integrated within 1 LU, true peak at most -1 dBFS",
+      "sidechaincompress",
+    ])
+      expect({ sentence, said: rules.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(rules).not.toContain("\u2014");
   });
 });

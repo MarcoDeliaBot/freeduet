@@ -7263,3 +7263,23 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Tests.** `server/tests/destructive-mark-plugin-store.integration.test.ts`, through the real plugin store and gate: 15 cases. Without the change 7 fail (Always allow, Full access, Full access without payments, allow once, the D408 routine, no conversation, the payment under plain Full access) and 8 pass, which guard what is unchanged (an unmarked write and a read, the D408 routine on an unmarked write, a payment handed to the person, Arcade under the three settings).
 
 **Built so far / not verified.** Built and tested as above; not run live against any app. The card's sentence is English only, as section 153 says. Needs an independent security review.
+
+## 364. Cam checks a video that code draws: text, first frame, sound (D433)
+
+**Decision (D433).** The maintainer said yes on 23 December 2026 to three ideas for Cam (`docs/ROADMAP.md`, "Three ideas for Cam from a public video skill"); a fourth rule was added with them: the first frame already moves, with no still opening card, for Cam and for Mark when he writes a video brief. Our own text and code: nothing is copied from the public skill that gave the idea, so `NOTICE.md` has no new line. No new package, service or network access.
+
+**Where it lives.** One script and one page of rules, ours, in `openbot/agent-computer/video-check/`, copied read only into the computer image at `/opt/video-check`. It uses the image's Node, `playwright`, Chromium and ffmpeg. Cam's prompt names the rules file, so they apply without a `/` skill (a skill with no tools reaches a run only when the person picks it).
+
+### Built so far
+
+- **Text** (`video-check.cjs text PAGE.html`): the page is opened at 1920x1080 and 1080x1920, moved through time every 0.25 s (a paused timeline in `window.__timelines`, CSS and web animations, `data-start` clips, or `window.videoCheckSeek`), and every visible line of text is boxed. It fails with the element, the times and the pixels when a line passes the edge or two blocks of text share area. A slide-in marked `data-offscreen-ok` passes if it is whole inside the frame at some moment. It says NOT CHECKED (exit 2), never PASS, when the page's time cannot be moved, no text is found, a script fails, the page asks for a network file, or a composition has another size. `boxes LAYOUT.json` applies the same rules to the boxes that drawing code (Pillow) writes down.
+- **Directing rules** (`RULES.md`): a hook in the first 3.5 s, a change of picture every 3.5 to 5 s, at most one large phrase per shot, the two-second test with the text hidden.
+- **Sound:** three effects made with ffmpeg, the music lowered under the voice with `sidechaincompress`, `level` (two passes of `loudnorm` into a new file; the encoder can raise the peak again, so the encoded file is measured, and after an overshoot the second pass is made again from the input with a lower peak target, at most 6 tries; a file that still fails is not written) and `sound` (ffmpeg `ebur128`: -14 LUFS within 1 LU, true peak at most -1 dBFS). `/motion-video` said 1.5 LU and now says 1 LU.
+- **First frame:** `motion VIDEO` compares the frames of the first 0.25 s after bringing each to the same brightness and contrast, so a still card, a card that only fades in and a flat colour fail.
+- `/motion-video` and `/cut-and-assemble` use these rules; Mark's prompt asks for a moving first frame in a video brief. An imported member's instructions stop at 10,000 characters and Mark was 5 below it, so one context sentence of his prompt ("Your skills come from outside collections.") was removed to make room. Cam is now 9,966 characters (was 9,715), Mark 9,998 (was 9,995).
+
+**Verified.** `agent-computer/tests/video-check-browser.test.ts` runs real Chromium renders and real ffmpeg files; CI runs it in the `computer (real browser)` job, which now installs ffmpeg.
+
+**Not verified.** No live run of Cam or Mark; cases cam-11 and mark-19 have not run. The computer image was not built where this was written (no Docker daemon): the `full-ci` label builds it, and its build step runs the text check once.
+
+**Limits.** Not seen by the text check: text on a canvas, inside pictures or footage, in `drawtext` filters or CSS `content`; text cut by its own box; text covered by a shape or a picture; anything shorter than the sample step. A rotated line is judged by its upright box. The motion check says only that something changes, not that it is a good opening. Nothing forces a member to run the checks: they are know-how, not a gate.
