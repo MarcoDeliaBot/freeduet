@@ -37,7 +37,7 @@
     "cron-parser": "^5",
     "drizzle-orm": "^0.45.2",
     "eventsource": "3.0.7",
-    "hono": "4.13.16",
+    "hono": "4.13.26",
     "http-message-sig": "0.3.0",
     "imapflow": "2.11.0",
     "node-ical": "0.27.6",
