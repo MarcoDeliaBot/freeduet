@@ -26,10 +26,7 @@
  */
 
 import type { Frame, Locator, Page } from "playwright";
-import {
-  outcomeUnknownOnTimeout,
-  readyBeforeActing,
-} from "./action-outcome";
+import { outcomeUnknownOnTimeout, readyBeforeActing } from "./action-outcome";
 import {
   isSensitiveWriteTarget,
   SENSITIVE_FIELD_SELECTOR,

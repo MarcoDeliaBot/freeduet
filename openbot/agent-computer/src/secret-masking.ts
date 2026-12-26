@@ -18,10 +18,7 @@
  */
 
 import type { Locator, Page } from "playwright";
-import {
-  outcomeUnknownOnTimeout,
-  readyBeforeActing,
-} from "./action-outcome";
+import { outcomeUnknownOnTimeout, readyBeforeActing } from "./action-outcome";
 import type { SnapshotElement } from "./aria-snapshot";
 
 /** The attribute a field gets once a secret has been typed into it. */
