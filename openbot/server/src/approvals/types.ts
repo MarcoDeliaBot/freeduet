@@ -135,6 +135,13 @@ export type ApprovalCandidate = {
    */
   changesSetting?: true;
   /**
+   * D432: the app marks this tool destructive (MCP `destructiveHint`, `mcpTools.destructive`). A fact
+   * about the tool as the server stored it when the app listed it, never about this call and never from
+   * the model or the arguments. It asks every time, as a deletion does (`deletingAskReason`). Set by
+   * `plugins/plugin-store/calls.ts`. Not part of the digest.
+   */
+  destructive?: true;
+  /**
    * The call changes a mailbox (create a label, label, archive, mark: the four writes of
    * docs/design/mail-organise.md), read off the transport the row resolved to and the tool's name together.
    * `request` is the person's own typed words of this live turn as the server traced them

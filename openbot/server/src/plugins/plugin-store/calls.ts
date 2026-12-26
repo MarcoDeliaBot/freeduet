@@ -858,6 +858,15 @@ export function callMethods(context: StoreContext) {
               }
             : {}),
           ...(answeredByCard ? { answeredByCard: true as const } : {}),
+          /*
+           * D432: the app's own mark, off the stored tool and never off the call. Not read on an Arcade
+           * row: its listing stores `destructive` for an action Arcade said nothing about
+           * (`plugins/arcade.ts`, `classify`), so there the column does not say the app marked it, and
+           * every unannotated write would ask (docs/M1_PLAN.md section 363).
+           */
+          ...(advertised[0]?.destructive && access.transport !== "arcade"
+            ? { destructive: true as const }
+            : {}),
           // Which messages the call names, as this server reads them, run only if the person is to be asked.
           ...(describeVendor && isOrganiseMessageTool(toolName)
             ? {

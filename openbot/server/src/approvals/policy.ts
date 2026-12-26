@@ -360,14 +360,6 @@ export const ARCHIVE_REASON = "Archiving something always asks you first.";
 export const DESTRUCTIVE_REASON =
   "The app marks this as deleting or overwriting something, so it always asks you first.";
 
-/**
- * D206: an ApprovalCandidate the plugin store may mark as destructive. The mark is a fact about the
- * tool as its app listed it (MCP `destructiveHint`, `mcpTools.destructive`), not about this call.
- * Nothing in the plugin store sets it yet (see docs/M1_PLAN.md section 153): until it does, only the
- * archive rule below is live.
- */
-export type DestructiveMarkable = ApprovalCandidate & { destructive?: true };
-
 /** The name of a tool as words: the last part of its ref, camelCase and separators split. */
 function toolNameWords(toolRef: string): string {
   const name = toolRef.slice(toolRef.lastIndexOf("/") + 1);
@@ -382,7 +374,7 @@ function toolNameWords(toolRef: string): string {
  * workspace, or a hand-off. Archive counts only as the name's first verb. This only ever adds an ask.
  */
 export function deletingAskReason(
-  candidate: DestructiveMarkable,
+  candidate: ApprovalCandidate,
   options: { mailboxChange?: boolean } = {},
 ): string | undefined {
   if (candidate.effect === "read" || candidate.effect === "delegate")
