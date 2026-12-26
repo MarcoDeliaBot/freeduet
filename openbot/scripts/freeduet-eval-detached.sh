@@ -24,6 +24,11 @@
 #   FAILED step=<reset|health|runner-crash>                    the script stopped before or outside that result
 # A RUNNING line whose pid is dead is a stale lock: the next start clears it to FAILED and runs.
 # The runner writes its report only at the end, so read the PASS, FAIL, SKIP and UNGRADED lines of the log.
+# (6) Once step 2 has started, the script stops the eval stack when it exits, whatever the result, with
+# `freeduet-eval-stack.sh down`, and logs "eval stack stopped" or "eval stack stop failed: exit N". The
+# containers hold memory all day otherwise; the next run starts the stack again with reset. Set
+# FREEDUET_EVAL_KEEP_STACK=1 to keep the stack up after a run, for a maintainer who wants to inspect it.
+# A refusal, --dry-run and --status never reach step 2, so they never stop the stack.
 #
 # Refused, before anything runs: openbot/.env.eval missing, a COMPOSE_PROJECT_NAME other than
 # freeduet-eval, a port or URL in it on 3010 (the person's own FreeDuet), no SERVER_PORT, and a run
@@ -208,6 +213,7 @@ ID="$(date -u +%Y%m%dT%H%M%SZ)-$(printf '%07d' "$$")"
 LOG="$REPORTS/run-$ID.log"
 STATUS="$REPORTS/run-$ID.status"
 FINISHED=0
+STACK_UP=0
 CHILD=""
 STEP=reset
 
@@ -217,11 +223,30 @@ set_step() {
   printf 'RUNNING pid=%s step=%s log=run-%s.log\n' "$$" "$STEP" "$ID" > "$STATUS"
 }
 
+# Stops the eval stack after step 2 has started, unless FREEDUET_EVAL_KEEP_STACK=1. A failed stop is
+# logged and ignored: it does not change the run's exit.
+stop_stack() {
+  if [ "${FREEDUET_EVAL_KEEP_STACK:-0}" = 1 ]; then
+    echo "eval stack kept up (FREEDUET_EVAL_KEEP_STACK=1)"
+    return 0
+  fi
+  local stop=0
+  bash "$ROOT/scripts/freeduet-eval-stack.sh" down || stop=$?
+  if [ "$stop" = 0 ]; then
+    echo "eval stack stopped"
+  else
+    echo "eval stack stop failed: exit $stop"
+  fi
+}
+
 # Every exit that is not the runner's own result leaves a FAILED line, so no status file says RUNNING for good.
 on_exit() {
   local code=$?
   if [ "$FINISHED" = 0 ]; then
     printf 'FAILED step=%s exit=%s log=run-%s.log\n' "$(failed_step "$STEP")" "$code" "$ID" > "$STATUS"
+  fi
+  if [ "$STACK_UP" = 1 ]; then
+    stop_stack
   fi
 }
 trap on_exit EXIT
@@ -240,6 +265,7 @@ if [ -n "$EXITED" ]; then
 fi
 
 echo "step 2: reset the eval stack"
+STACK_UP=1
 bash "$ROOT/scripts/freeduet-eval-stack.sh" reset || { echo "reset did not return 0: stopping"; exit 1; }
 
 set_step health

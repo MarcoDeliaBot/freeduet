@@ -244,7 +244,7 @@ Be the first: open an 'I am using it' issue.
 
 ## Translators
 
-Read by a native speaker so far: Santiago Agudelo ([@SantiagoAgudelo369](https://github.com/SantiagoAgudelo369)), Spanish (Colombia), read the Spanish site on 29 November 2026 (issue #667). The other languages have not been read by a native speaker yet. To be listed here, open a [translation review](https://github.com/MarcoDeliaBot/freeduet/issues/new?template=translation-review.yml) issue and say yes to the credit question; see [docs/TRANSLATORS.md](docs/TRANSLATORS.md).
+Read by a native speaker so far: Santiago Agudelo ([@SantiagoAgudelo369](https://github.com/SantiagoAgudelo369)), Spanish (Colombia), read the Spanish site on 29 November 2026 (issue #667). With thanks to [@5himq](https://github.com/5himq), a native Japanese speaker based in Japan, who answered our two open questions about the Japanese site on 26 December 2026 (issue #675): keep `右腕` as Iris's badge, and keep "Full access" in English with its explanation. This was not a read of the whole Japanese site, which is still wanted. The other languages have not been read by a native speaker yet. To be listed here, open a [translation review](https://github.com/MarcoDeliaBot/freeduet/issues/new?template=translation-review.yml) issue and say yes to the credit question; see [docs/TRANSLATORS.md](docs/TRANSLATORS.md).
 
 ## Contributing
 
