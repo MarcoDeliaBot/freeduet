@@ -7235,6 +7235,8 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Also here.** Cam's prompt now says not to use `--transcribe` and to use `ffmpeg` when no script does the job (9,649 characters before, 9,715 after): the `video-tools` skill said both, but it reaches a run only when the person picks it. Section 358 now says that "read only" is the files' mode and no barrier.
 
+**Also here: the answers of a long approval card stay on screen.** D362 put them before the content, and they still scrolled away above the person in a chat held at its end. They are now sticky at the top of the scroller, under the floating header where there is one; a waiting card uses `overflow-clip` for that. The page order, the buttons and what they do are unchanged. Checked in headless Chromium at 1440x900 and 390x844 with the card, the scroller and the pinned strip on a test page, not in the running app; `app/tests/approval-card-long-field.test.tsx` pins the classes.
+
 **Tests.** `agent-computer/tests/action-timeout.test.ts` and `action-timeout-browser.test.ts` (in the `computer (real browser)` job): the four cases of section 360, one click that reaches the page once, and the earlier cases of an action that started and timed out. `server/tests/freeduet-package.test.ts` pins Cam's sentence.
 
 **Not verified.** No image was built and nothing was run live. The new sentence a member reads and Cam's clause have **not been run live**: no eval case has an element that never gets ready; run `cam-1` to `cam-10`.

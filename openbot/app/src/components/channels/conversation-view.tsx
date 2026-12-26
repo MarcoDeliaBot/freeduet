@@ -619,7 +619,7 @@ export function ConversationView({
               ? {
                   contentClassName: wide
                     ? "max-w-[920px] gap-[14px] px-6 pt-6 pb-[calc(var(--duet-dock,0px)+24px)]"
-                    : "max-w-none gap-[14px] px-4 pt-[100px] pb-[calc(var(--duet-dock,0px)+24px)]",
+                    : "max-w-none gap-[14px] px-4 pt-[100px] pb-[calc(var(--duet-dock,0px)+24px)] [--duet-sticky-top:112px]",
                 }
               : wide
                 ? { contentClassName: "max-w-[920px] px-6" }
