@@ -61,7 +61,7 @@ function tree(env?: string): string {
   writeFileSync(
     join(root, "openbot", "scripts", "freeduet-eval-stack.sh"),
     'echo "$1" >> "$FAKE_STACK_CALLS"\n' +
-      'if [ "$1" = down ]; then exit "${FAKE_DOWN_EXIT:-0}"; fi\n' +
+      'if [ "$1" = down ]; then exit "$FAKE_DOWN_EXIT"; fi\n' +
       'exit "$FAKE_RESET_EXIT"\n',
   );
   const bin = join(root, "fake-bin");
@@ -453,7 +453,9 @@ describe("a real start, with fake docker, curl and bun", () => {
     });
     expect(result.code).toBe(0);
     expect(stackCalls(root)).toEqual(["reset"]);
-    expect(logOf(root)).toContain("eval stack kept up (FREEDUET_EVAL_KEEP_STACK=1)");
+    expect(logOf(root)).toContain(
+      "eval stack kept up (FREEDUET_EVAL_KEEP_STACK=1)",
+    );
   });
 
   test("--status reports the FINISHED line of the newest run", () => {
