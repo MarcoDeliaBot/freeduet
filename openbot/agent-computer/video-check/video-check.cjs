@@ -13,8 +13,15 @@
  * Exit 0: PASS. Exit 1: FAIL. Exit 2: nothing could be checked, which is never a pass.
  */
 const { spawnSync } = require("node:child_process");
-const { existsSync, readFileSync } = require("node:fs");
-const { resolve } = require("node:path");
+const {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} = require("node:fs");
+const { basename, dirname, join, resolve } = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const SIZES = { "16:9": [1920, 1080], "9:16": [1080, 1920] };
@@ -26,6 +33,12 @@ const MAX_PROBLEMS = 40;
 const LUFS = -14;
 const LUFS_TOLERANCE = 1;
 const PEAK = -1;
+/** `level`: the peak the first encode aims at, the spare taken off after an overshoot, and the tries. */
+const PEAK_AIM = -1.5;
+const PEAK_SPARE = 0.5;
+const LEVEL_TRIES = 6;
+/** The lowest peak target `loudnorm` takes. */
+const PEAK_FLOOR = -9;
 /** The first frames that are compared, and how much of the picture must change in them. */
 const MOTION_SECONDS = 0.25;
 const MOTION_SHARE = 0.002;
@@ -555,26 +568,37 @@ function loudness(file) {
   return { integrated, peak: peak === "-inf" ? -Infinity : Number(peak) };
 }
 
-function checkSound(file) {
-  const { integrated, peak } = loudness(file);
+function soundProblems({ integrated, peak }) {
   const problems = [];
   if (Math.abs(integrated - LUFS) > LUFS_TOLERANCE)
     problems.push(
       `integrated loudness ${integrated} LUFS is not ${LUFS} plus or minus ${LUFS_TOLERANCE}`,
     );
   if (peak > PEAK) problems.push(`true peak ${peak} dBFS is over ${PEAK}`);
+  return problems;
+}
+
+function reportSound(measured) {
   return report(
     "sound",
-    problems,
-    `${integrated} LUFS integrated, true peak ${peak} dBFS`,
+    soundProblems(measured),
+    `${measured.integrated} LUFS integrated, true peak ${measured.peak} dBFS`,
   );
 }
 
-/** Two passes of loudnorm: measure, then correct with the measured values. Never overwrites. */
+const checkSound = (file) => reportSound(loudness(file));
+
+/**
+ * Two passes of loudnorm: measure, then correct with the measured values. The encoder can raise the peak
+ * again, so the encoded file is measured, and after an overshoot the second pass is made again from the
+ * input with a lower peak target. A target so low that the loudness falls out of range is raised again,
+ * halfway to the last one that overshot. Only a file that passes gets the output name; nothing is
+ * overwritten.
+ */
 function level(input, output) {
   if (existsSync(output))
     throw new Unchecked(`${output} is there already: name a new file`);
-  const target = `loudnorm=I=${LUFS}:TP=-1.5:LRA=11`;
+  const target = (peak) => `loudnorm=I=${LUFS}:TP=${peak}:LRA=11`;
   const first = ffmpeg([
     "-nostats",
     "-i",
@@ -582,33 +606,72 @@ function level(input, output) {
     "-map",
     "0:a:0",
     "-af",
-    `${target}:print_format=json`,
+    `${target(PEAK_AIM)}:print_format=json`,
     "-f",
     "null",
     "-",
   ]).stderr;
-  const measured = JSON.parse(
+  const found = JSON.parse(
     first.slice(first.lastIndexOf("{"), first.lastIndexOf("}") + 1),
   );
-  const second = `${target}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true`;
+  const values = `measured_I=${found.input_i}:measured_TP=${found.input_tp}:measured_LRA=${found.input_lra}:measured_thresh=${found.input_thresh}:offset=${found.target_offset}:linear=true`;
   const video = /\.(mp4|mov|mkv|webm)$/i.test(output);
-  ffmpeg([
-    "-v",
-    "error",
-    "-n",
-    "-i",
-    input,
-    ...(video ? ["-map", "0:v?", "-c:v", "copy"] : ["-vn"]),
-    "-map",
-    "0:a:0",
-    "-af",
-    second,
-    "-ar",
-    "48000",
-    ...(/\.(mp4|mov|m4a)$/i.test(output) ? ["-b:a", "192k"] : []),
-    output,
-  ]);
-  return checkSound(output);
+  // Beside the output, with its name, so that ffmpeg picks the same format; removed whatever happens.
+  const work = mkdtempSync(join(dirname(output), ".level-"));
+  try {
+    const made = join(work, basename(output));
+    let aim = PEAK_AIM;
+    let tooHigh;
+    let tooLow;
+    for (let attempt = 1; ; attempt += 1) {
+      ffmpeg([
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        input,
+        ...(video ? ["-map", "0:v?", "-c:v", "copy"] : ["-vn"]),
+        "-map",
+        "0:a:0",
+        "-af",
+        `${target(aim)}:${values}`,
+        "-ar",
+        "48000",
+        ...(/\.(mp4|mov|m4a)$/i.test(output) ? ["-b:a", "192k"] : []),
+        made,
+      ]);
+      const measured = loudness(made);
+      if (!soundProblems(measured).length) {
+        copyFileSync(made, output, constants.COPYFILE_EXCL);
+        return reportSound(measured);
+      }
+      const over = measured.peak > PEAK;
+      // Without an overshoot before it, a file that misses the loudness is not helped by another target.
+      let next = aim;
+      if (over) {
+        tooHigh = aim;
+        next =
+          tooLow === undefined
+            ? aim - (measured.peak - PEAK) - PEAK_SPARE
+            : (tooHigh + tooLow) / 2;
+      } else if (tooHigh !== undefined) {
+        tooLow = aim;
+        next = (tooHigh + tooLow) / 2;
+      }
+      next = Math.max(PEAK_FLOOR, Number(next.toFixed(2)));
+      if (next === aim || attempt === LEVEL_TRIES) {
+        const passed = reportSound(measured);
+        console.log(`  ${output} was not written (${attempt} attempt(s))`);
+        return passed;
+      }
+      console.log(
+        `  note: attempt ${attempt} gave ${measured.integrated} LUFS, peak ${measured.peak} dBFS; again with a peak target of ${next}`,
+      );
+      aim = next;
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }
 
 /* ---------------------------------------------------------------- the command line */

@@ -33,7 +33,7 @@ What it does not see: text on a canvas, text inside pictures or footage, `drawte
     node /opt/video-check/video-check.cjs motion out/final.mp4
     node /opt/video-check/video-check.cjs sound out/final.mp4
 
-`motion` compares the frames of the first 0.25 s: a still card, a card that only fades in and a flat colour fail. `sound` measures with ffmpeg's `ebur128` filter: -14 LUFS integrated within 1 LU, true peak at most -1 dBFS. To bring a finished file to that level (two passes of `loudnorm`, a new file, then measured):
+`motion` compares the frames of the first 0.25 s: a still card, a card that only fades in and a flat colour fail. `sound` measures with ffmpeg's `ebur128` filter: -14 LUFS integrated within 1 LU, true peak at most -1 dBFS. To bring a finished file to that level (two passes of `loudnorm` into a new file; the encoded file is measured, and after a peak over -1 dBFS it is made again from the input with a lower target; a file that still fails is not written):
 
     node /opt/video-check/video-check.cjs level out/mix.mp4 out/final.mp4
 

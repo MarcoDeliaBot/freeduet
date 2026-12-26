@@ -6,8 +6,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -288,24 +290,58 @@ run("video-check motion, sound and level, with real ffmpeg files", () => {
     TIMEOUT,
   );
 
-  test(
-    "a loud file fails the sound check, and level brings it to -14 LUFS within 1 LU without touching it",
-    () => {
-      sh(
-        'ffmpeg -v error -y -f lavfi -i testsrc2=s=320x180:r=30 -f lavfi -i "anoisesrc=color=pink:sample_rate=48000:amplitude=0.9" -filter_complex "[1:a]volume=2[a]" -map 0:v -map "[a]" -t 8 -pix_fmt yuv420p -c:a aac loud.mp4',
-      );
-      const before = readFileSync(join(dir, "loud.mp4"));
-      const loud = check("sound", "loud.mp4");
+  /** Seeded, so a run repeats. With seed 20 the first encode peaks over -1 dBFS (-0.8 with ffmpeg 6.1). */
+  const loudFile = (name: string, seed: number) =>
+    sh(
+      `ffmpeg -v error -y -f lavfi -i testsrc2=s=320x180:r=30 -f lavfi -i "anoisesrc=color=pink:sample_rate=48000:amplitude=0.9:seed=${seed}" -filter_complex "[1:a]volume=2[a]" -map 0:v -map "[a]" -t 8 -pix_fmt yuv420p -c:a aac ${name}`,
+    );
+
+  test.each([1, 20])(
+    "seed %i: a loud file fails the sound check, and level brings it to -14 LUFS within 1 LU without touching it",
+    (seed) => {
+      const input = `loud${seed}.mp4`;
+      const output = `levelled${seed}.mp4`;
+      loudFile(input, seed);
+      const before = readFileSync(join(dir, input));
+      const loud = check("sound", input);
       expect(loud.code).toBe(1);
       expect(loud.out).toContain("is not -14 plus or minus 1");
 
-      const done = check("level", "loud.mp4", "levelled.mp4");
+      const done = check("level", input, output);
       expect(done.out).toContain("PASS sound");
       expect(done.code).toBe(0);
-      const measured = Number(/PASS sound: (-[\d.]+) LUFS/.exec(done.out)?.[1]);
-      expect(Math.abs(measured + 14)).toBeLessThanOrEqual(1);
-      expect(readFileSync(join(dir, "loud.mp4")).equals(before)).toBe(true);
-      expect(check("level", "loud.mp4", "levelled.mp4").code).toBe(2);
+      // The file under the output name is the one that was measured.
+      const again = check("sound", output).out;
+      const found = /PASS sound: (-[\d.]+) LUFS.*peak (-[\d.]+) dBFS/.exec(
+        again,
+      );
+      expect(Math.abs(Number(found?.[1]) + 14)).toBeLessThanOrEqual(1);
+      expect(Number(found?.[2])).toBeLessThanOrEqual(-1);
+      if (seed === 20) expect(done.out).toContain("note: attempt 1 gave");
+      expect(readFileSync(join(dir, input)).equals(before)).toBe(true);
+      expect(readdirSync(dir).filter((n) => n.startsWith(".level-"))).toEqual(
+        [],
+      );
+      expect(check("level", input, output).code).toBe(2);
+    },
+    TIMEOUT,
+  );
+
+  test(
+    "a file that cannot reach the level fails, and no output file is left",
+    () => {
+      // Short sharp clicks: the peak limit stops them far below -14 LUFS.
+      sh(
+        'ffmpeg -v error -y -f lavfi -i "aevalsrc=if(lt(mod(t\\,1)\\,0.002)\\,0.9\\,0.001*sin(2*PI*300*t)):s=48000:d=8" clicks.wav',
+      );
+      const done = check("level", "clicks.wav", "clicks-out.wav");
+      expect(done.code).toBe(1);
+      expect(done.out).toContain("FAIL sound");
+      expect(done.out).toContain("was not written");
+      expect(existsSync(join(dir, "clicks-out.wav"))).toBe(false);
+      expect(readdirSync(dir).filter((n) => n.startsWith(".level-"))).toEqual(
+        [],
+      );
     },
     TIMEOUT,
   );
