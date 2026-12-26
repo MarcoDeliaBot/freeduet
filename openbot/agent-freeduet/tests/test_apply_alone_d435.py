@@ -5,7 +5,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from freeduet import apply_alone, iris_tools, lessons, mistakes, origin, transcript
+from freeduet import apply_alone, iris_tools, lessons, mistakes, origin, team_log, transcript
 from freeduet.agui import RunInput
 from freeduet.app import app
 from freeduet.members import Member
@@ -19,6 +19,7 @@ MEMBER = "bookkeeper"
 @pytest.fixture(autouse=True)
 def data(tmp_path, monkeypatch):
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(team_log, "now_iso", lambda: NOW)  # the tools' clock: the server's, never a model's
     return tmp_path
 
 
@@ -110,7 +111,7 @@ def test_a_model_cannot_ask_for_it():
     assert "To approve" in reply and run_server() == []
 
 
-def test_one_lesson_per_pattern_and_the_cap_of_two_a_day():
+def test_one_lesson_per_pattern_and_the_cap_of_two_a_day(monkeypatch):
     switch_on()
     for name in ("a", "b", "c"):
         seen(name)
@@ -125,6 +126,7 @@ def test_one_lesson_per_pattern_and_the_cap_of_two_a_day():
     seen("d")
     propose("d", lesson="Lesson d.")
     assert run_server() == []  # switching one off frees no place today
+    monkeypatch.setattr(team_log, "now_iso", lambda: LATER)
     seen("e")
     propose("e", lesson="Lesson e.")
     assert len(run_server(LATER)) == 1  # a new day
