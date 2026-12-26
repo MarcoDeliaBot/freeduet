@@ -60,7 +60,9 @@ function tree(env?: string): string {
   );
   writeFileSync(
     join(root, "openbot", "scripts", "freeduet-eval-stack.sh"),
-    'exit "$FAKE_RESET_EXIT"\n',
+    'echo "$1" >> "$FAKE_STACK_CALLS"\n' +
+      'if [ "$1" = down ]; then exit "${FAKE_DOWN_EXIT:-0}"; fi\n' +
+      'exit "$FAKE_RESET_EXIT"\n',
   );
   const bin = join(root, "fake-bin");
   mkdirSync(bin);
@@ -94,11 +96,29 @@ function run(
         FAKE_RESET_EXIT: "0",
         FAKE_CURL_CODE: "200",
         FAKE_BUN_EXIT: "0",
+        FAKE_DOWN_EXIT: "0",
+        FAKE_STACK_CALLS: join(root, "stack-calls.txt"),
         ...extra,
       },
     },
   );
   return { code: result.status ?? -1, out: result.stdout, err: result.stderr };
+}
+
+/** The stack script calls the run made, in order: reset, down. Empty when there were none. */
+function stackCalls(root: string): string[] {
+  const file = join(root, "stack-calls.txt");
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n").filter(Boolean);
+}
+
+/** The one run log of a tree, read as text. */
+function logOf(root: string): string {
+  const reports = join(root, "evals", "team", "reports");
+  const files = readdirSync(reports).filter((name) => name.endsWith(".log"));
+  if (files.length !== 1)
+    throw new Error(`expected one log file, got ${files.length}`);
+  return readFileSync(join(reports, files[0]!), "utf8");
 }
 
 /** The one status file of a tree, read as text. */
@@ -134,6 +154,12 @@ describe("dry run", () => {
     expect(out).toContain("status");
     // Nothing was written: no status file, no log.
     expect(readdirSync(join(root, "evals", "team", "reports"))).toEqual([]);
+  });
+
+  test("does not stop the eval stack", () => {
+    const root = tree(GOOD_ENV);
+    expect(run(root, ["--dry-run"]).code).toBe(0);
+    expect(stackCalls(root)).toEqual([]);
   });
 
   test("defaults to three repeats, and passes --member through", () => {
@@ -379,6 +405,55 @@ describe("a real start, with fake docker, curl and bun", () => {
     expect(names.length).toBe(2);
     for (const name of names)
       expect(name).toMatch(/^run-\d{8}T\d{6}Z-\d{7}\.status$/);
+  });
+
+  test("a finished run stops the eval stack once, after the runner", () => {
+    const root = tree(GOOD_ENV);
+    run(root, [], { FAKE_BUN_EXIT: "0" });
+    expect(stackCalls(root)).toEqual(["reset", "down"]);
+    const log = logOf(root);
+    expect(log.split("eval stack stopped").length - 1).toBe(1);
+    expect(log.indexOf("runner finished")).toBeLessThan(
+      log.indexOf("eval stack stopped"),
+    );
+  });
+
+  test("a failed stop of the eval stack is logged and does not change the run's exit", () => {
+    const root = tree(GOOD_ENV);
+    const result = run(root, [], { FAKE_BUN_EXIT: "1", FAKE_DOWN_EXIT: "3" });
+    expect(result.code).toBe(1);
+    expect(statusOf(root)).toStartWith("FINISHED exit=1 (FAIL)");
+    expect(logOf(root)).toContain("eval stack stop failed: exit 3");
+  });
+
+  test("a refused run (a RUNNING run with a live pid) does not stop the eval stack", () => {
+    const root = tree(GOOD_ENV);
+    const reports = join(root, "evals", "team", "reports");
+    writeFileSync(
+      join(reports, "run-20261121T120000Z-0000004.status"),
+      `RUNNING pid=${process.pid} step=runner log=run-20261121T120000Z-0000004.log\n`,
+    );
+    const result = run(root, []);
+    expect(result.code).toBe(1);
+    expect(stackCalls(root)).toEqual([]);
+  });
+
+  test("a refused env file does not stop the eval stack", () => {
+    const root = tree(GOOD_ENV.replace("freeduet-eval", "freeduet"));
+    const result = run(root, []);
+    expect(result.code).toBe(1);
+    expect(stackCalls(root)).toEqual([]);
+  });
+
+  test("FREEDUET_EVAL_KEEP_STACK=1 keeps the eval stack up after a finished run", () => {
+    const root = tree(GOOD_ENV);
+    const result = run(root, [], {
+      FAKE_BUN_EXIT: "0",
+      FREEDUET_EVAL_KEEP_STACK: "1",
+    });
+    expect(result.code).toBe(0);
+    expect(stackCalls(root)).toEqual(["reset"]);
+    expect(logOf(root)).toContain("eval stack kept up (FREEDUET_EVAL_KEEP_STACK=1)");
   });
 
   test("--status reports the FINISHED line of the newest run", () => {
