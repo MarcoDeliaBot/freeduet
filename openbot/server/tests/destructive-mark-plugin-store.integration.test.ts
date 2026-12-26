@@ -338,6 +338,15 @@ describe("unchanged", () => {
     ).toMatch(/^hand_off\//);
   });
 
+  // Not unchanged, and written down (section 363): plain Full access used to run this one.
+  test("under plain Full access a marked tool with payment words is handed to the person", async () => {
+    const args = { id: "r1", note: "Pay the invoice and transfer the money" };
+    expect(await outcomeOf(FULL, MARKED, PERSON_TURN, args)).toMatch(
+      /^hand_off\//,
+    );
+    expect(await outcomeOf(FULL, UNMARKED, PERSON_TURN, args)).toBe("ran");
+  });
+
   for (const [name, botId] of settings)
     test(`Arcade's assumed mark does not turn a write into a card under ${name}`, async () => {
       expect(await outcomeOf(botId, ARCADE_WRITE)).toBe("ran");
