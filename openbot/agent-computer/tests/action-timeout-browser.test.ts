@@ -10,6 +10,9 @@ import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
  * outcome is unknown, against the real process and a real Chromium. Each control below records the
  * event and then keeps the page busy for longer than the action's own limit.
  *
+ * D431. An action on an element that never gets ready (a disabled or covered button, a readonly
+ * input, a `<select>` with `display: none`) is a plain failure, and the page hears no press.
+ *
  *   cd agent-computer && bunx playwright install chromium
  *   OPENBOT_COMPUTER_BROWSER=1 COMPUTER_BROWSER_MODE=headless bun test tests/action-timeout-browser.test.ts
  */
@@ -32,6 +35,12 @@ const before: Partial<Record<(typeof SET)[number], string | undefined>> = {};
 const happened: string[] = [];
 
 const PAGE = `<!doctype html><html><head><title>Slow</title><script>
+// Added before any script of Playwright's, so it hears what a trial click would let through (D431).
+for (const type of ['pointerdown', 'mousedown', 'click', 'keydown', 'input', 'change'])
+  window.addEventListener(type, (event) => {
+    const id = event.target.id;
+    if (id) navigator.sendBeacon('/happened?w=' + type + ':' + id);
+  }, true);
 function slow(what) {
   navigator.sendBeacon('/happened?w=' + what);
   const until = Date.now() + 2500;
@@ -42,6 +51,13 @@ function slow(what) {
 <label>Name <input oninput="slow('type')"></label>
 <label>Colour <select onchange="slow('select')"><option>Red</option><option>Blue</option></select></label>
 <label>Note <input onkeydown="slow('key')"></label>
+<button id="off" disabled>Pay</button>
+<div style="position:relative;width:200px"><button id="under" style="width:200px">Buy</button>
+<div style="position:absolute;inset:0;background:white"></div></div>
+<label>Code <input id="ro" readonly></label>
+<select id="gone" aria-label="Size"><option>S</option><option>M</option></select>
+<button onclick="document.getElementById('gone').style.display = 'none'">Hide</button>
+<button id="once">Once</button>
 </body></html>`;
 
 let base = "";
@@ -167,3 +183,65 @@ describe.skipIf(!asked)(
     }
   },
 );
+
+describe.skipIf(!asked)("an action that never started (D431)", () => {
+  for (const [what, route, name, extra] of [
+    ["click on a disabled button", "/click", "Pay", {}],
+    ["click on a covered button", "/click", "Buy", {}],
+    ["type in a readonly input", "/type", "Code", { text: "typed" }],
+  ] as const) {
+    test(`a ${what} is a plain failure and sends nothing`, async () => {
+      const at = await seen();
+      happened.length = 0;
+      const answer = await api(route, {
+        ref: at.ref(name),
+        snapshotId: at.snapshotId,
+        ...extra,
+      });
+      expect(answer.status).toBe(400);
+      expect(answer.body.outcomeUncertain).toBeUndefined();
+      expect(String(answer.body.error)).toContain("Nothing was sent");
+      await Bun.sleep(300);
+      expect(happened).toEqual([]);
+    }, 30_000);
+  }
+
+  test("a choice in a menu hidden with display: none is a plain failure and sends nothing", async () => {
+    const at = await seen();
+    expect(
+      (
+        await api("/click", {
+          ref: at.ref("Hide"),
+          snapshotId: at.snapshotId,
+        })
+      ).status,
+    ).toBe(200);
+    happened.length = 0;
+    const answer = await api("/select", {
+      ref: at.ref("Size"),
+      snapshotId: at.snapshotId,
+      value: "M",
+    });
+    expect(answer.status).toBe(400);
+    expect(answer.body.outcomeUncertain).toBeUndefined();
+    expect(String(answer.body.error)).toContain("Nothing was sent");
+    await Bun.sleep(300);
+    expect(happened).toEqual([]);
+  }, 30_000);
+
+  test("the trial before a click presses nothing: the page hears one click", async () => {
+    const at = await seen();
+    happened.length = 0;
+    const answer = await api("/click", {
+      ref: at.ref("Once"),
+      snapshotId: at.snapshotId,
+    });
+    expect(answer.status).toBe(200);
+    await Bun.sleep(300);
+    expect([...happened].sort()).toEqual([
+      "click:once",
+      "mousedown:once",
+      "pointerdown:once",
+    ]);
+  }, 30_000);
+});

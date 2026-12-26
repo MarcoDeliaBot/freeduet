@@ -18,7 +18,10 @@
  */
 
 import type { Locator, Page } from "playwright";
-import { outcomeUnknownOnTimeout } from "./action-outcome";
+import {
+  outcomeUnknownOnTimeout,
+  readyBeforeActing,
+} from "./action-outcome";
 import type { SnapshotElement } from "./aria-snapshot";
 
 /** The attribute a field gets once a secret has been typed into it. */
@@ -354,8 +357,9 @@ async function wipeFocusedField(page: FieldPage): Promise<void> {
 /**
  * Fill a field for a model, unless the page marks it sensitive.
  *
- * Asked three times against the same element: before the fill, after focusing it (a page that turns
- * a text field into a password field when it takes focus), and after the fill (a flip that came
+ * Asked three times against the same element: before the fill, after focusing it and waiting until it
+ * can be filled (a page that turns a text field into a password field when it takes focus, or while
+ * it gets ready), and after the fill (a flip that came
  * during it, which wipes what landed and refuses). The text is never returned and the wipe is
  * the computer's, so what the model sees is the refusal.
  */
@@ -371,6 +375,8 @@ export async function fillUnlessSecret(
     });
   if (await ask()) throw new SecretFieldError();
   await field.focus({ timeout: options.timeout });
+  // D431: the states `fill` itself waits for, so the wait runs out before anything is typed.
+  await readyBeforeActing(field, ["visible", "enabled", "editable"], options);
   if (await ask()) throw new SecretFieldError();
   await outcomeUnknownOnTimeout(() => field.fill(text, options));
   if (await ask().catch(() => false)) {
