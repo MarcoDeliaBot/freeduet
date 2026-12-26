@@ -7193,3 +7193,21 @@ Approved by the maintainer on 25 December 2026. Follow-ups to sections 358 and 3
 **Tests.** `server/tests/computer-uncertain-outcome.test.ts`, `server/tests/handoff-evidence.test.ts`, `agent-computer/tests/action-timeout.test.ts` and `agent-computer/tests/action-timeout-browser.test.ts` (in the `computer (real browser)` job).
 
 **Not verified.** Nothing was run live, and no image was built. The new sentences a model reads (the record with no line and what is said with it) have **not been run live**: run `iris-63`, `iris-64`, `iris-18`, `iris-19` and then `--member freeduet`. The sentence said with a record that has no done-when line has no eval case yet: `iris-63` and `iris-64` do not exercise it.
+
+## 361. Members in the person's own browser, with the person's logins (D430)
+
+Decided by the maintainer on 26 December 2026, as recommended to him: members, first Jules and Mark, may work in the person's own real browser through [Tencent/BrowserSkill](https://github.com/Tencent/BrowserSkill) (MIT). Only if the person switches it on (off by default), from their own session, after a clear warning, with an audit line for each use; in a separate browser profile; read and export only at first. Every send, payment, purchase or publish still goes to the person's approval card, and credentials and security settings still go to the person. It is one of the switches of "The person decides". The design is [design/person-browser.md](design/person-browser.md). Nothing is built, and BrowserSkill has not been installed or run.
+
+| Decision | What | Why |
+|---|---|---|
+| D430 | A member may use the person's own browser and logins under the conditions above. The design reaches it through server tools and a helper of its own on the person's computer, never through `bsk mcp` given to the model; read and export only is enforced by which operations the server and the helper have. | Today a member's browser has none of the person's logins, so work behind a sign-in needs a second account or the person. A tool given straight to the model would not pass the approval gate. |
+
+Limits, known before building:
+
+- Opening an address with the person's logins can itself change something on a site. The design asks with a card for each page; it cannot promise that a visit changes nothing.
+- The member computers' network rules do not cover the person's browser.
+- FreeDuet cannot check that the browser profile is separate.
+- What a member reads goes to its model. A page can try to steer it, so the design holds the member's other outgoing tools to cards after a read, and that part is built before any page reaches a model.
+- A click or a typed entry is not part of D430 and needs a new decision.
+
+The open decisions are in section 5 of the design.
