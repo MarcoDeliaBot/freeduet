@@ -14,7 +14,12 @@ export function ScreenScroll({
 }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-[100px] pb-[calc(var(--duet-tab-space,0px)+32px)] max-lg:[--duet-sticky-top:112px]">
+      {/*
+       * `--duet-sticky-top` is for an approval card's answers. A sticky `top` counts from inside
+       * this scroller's 100px padding: under the floating header that needs only 12px more, and on a
+       * wide screen, where the bar above is in the page's flow, it takes 88px of the padding back.
+       */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-[100px] pb-[calc(var(--duet-tab-space,0px)+32px)] [--duet-sticky-top:-88px] max-lg:[--duet-sticky-top:12px]">
         {children}
       </div>
       {overlay}

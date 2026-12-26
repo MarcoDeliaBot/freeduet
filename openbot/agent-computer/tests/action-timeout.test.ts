@@ -75,7 +75,7 @@ describe("a Playwright timeout on an action (D427)", () => {
     );
     expect(error).toBeInstanceOf(NotReadyError);
     expect(error).not.toBeInstanceOf(OutcomeUnknownError);
-    expect(error.message).toContain("Nothing was sent");
+    expect(error.message).toContain("was not sent");
   });
 
   test("a trial hover that runs out is a plain failure (D431)", async () => {

@@ -200,7 +200,7 @@ describe.skipIf(!asked)("an action that never started (D431)", () => {
       });
       expect(answer.status).toBe(400);
       expect(answer.body.outcomeUncertain).toBeUndefined();
-      expect(String(answer.body.error)).toContain("Nothing was sent");
+      expect(String(answer.body.error)).toContain("was not sent");
       await Bun.sleep(300);
       expect(happened).toEqual([]);
     }, 30_000);
@@ -224,7 +224,7 @@ describe.skipIf(!asked)("an action that never started (D431)", () => {
     });
     expect(answer.status).toBe(400);
     expect(answer.body.outcomeUncertain).toBeUndefined();
-    expect(String(answer.body.error)).toContain("Nothing was sent");
+    expect(String(answer.body.error)).toContain("was not sent");
     await Bun.sleep(300);
     expect(happened).toEqual([]);
   }, 30_000);

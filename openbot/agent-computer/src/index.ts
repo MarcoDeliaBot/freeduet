@@ -2027,7 +2027,7 @@ serve<StreamData>({
             return json({ error: error.message, secretField: true }, 403);
           }
           // D431: the element never got ready, so the acting call was not made. The same status as
-          // a refused choice: nothing was changed, and the sentence says so.
+          // a refused choice, and the sentence says what was not sent.
           if (error instanceof NotReadyError) {
             return json({ error: error.message }, 400);
           }

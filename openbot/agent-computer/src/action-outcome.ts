@@ -30,13 +30,14 @@ export async function outcomeUnknownOnTimeout<T>(
 }
 
 /**
- * D431. The element never became ready for the action, so the acting call was not made and nothing
- * was sent. The words are fixed, like the ones above.
+ * D431. The element never became ready for the action, so the acting call was not made. The words are
+ * fixed, like the ones above, and claim only that: the trial hover and the focus of a typed entry
+ * have already reached the page, which may have acted on them.
  */
 export class NotReadyError extends Error {
   constructor() {
     super(
-      "The element was not ready in time: it may be disabled, read-only, hidden or covered by something else. Nothing was sent. Take a new snapshot and look at the page before you try again.",
+      "The element was not ready in time: it may be disabled, read-only, hidden or covered by something else. The click, the text or the choice was not sent. Take a new snapshot and look at the page before you try again.",
     );
     this.name = "NotReadyError";
   }
