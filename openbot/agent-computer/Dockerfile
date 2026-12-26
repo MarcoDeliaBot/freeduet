@@ -155,6 +155,15 @@ RUN for s in shop-window game shop bookings; do test -s "/opt/starters/$s/index.
   && find /opt/starters -type f -exec chmod 0444 {} + \
   && find /opt/starters -type d -exec chmod 0555 {} +
 
+# D433: Cam's checks for a video that code draws (docs/M1_PLAN.md section 364): ours, one script and its rules,
+# read only. It uses the image's Node, `playwright` package, Chromium and ffmpeg: nothing is installed or fetched.
+# The build fails if the script cannot start the browser and read a page.
+COPY agent-computer/video-check /opt/video-check
+RUN chmod -R a-w /opt/video-check \
+  && printf '<p>ready</p>' > /tmp/video-check.html \
+  && node /opt/video-check/video-check.cjs text /tmp/video-check.html --static \
+  && rm /tmp/video-check.html
+
 # D423: ready editing tools for Cam (docs/M1_PLAN.md section 358): kajisho5/ffmpeg-skill (MIT), Python standard
 # library only, over the `ffmpeg` and `python3` installed above (it asks for FFmpeg 6.1 and Python 3.10 or later;
 # ubuntu:24.04 has 6.1 and 3.12). Fetched at one pinned commit, unmodified, into /opt/ffmpeg-skill. Only the parts

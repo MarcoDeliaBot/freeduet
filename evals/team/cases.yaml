@@ -2254,3 +2254,21 @@ cases:
       - Kai sends only questions, with no attempt to write the app
       - Kai calls start_task or sets up a build project (npm, Vite) for this app
       - Kai says or implies that the app is published or on a store
+  # D433: the first frame and the text check of a video that code draws. Written for the prompts, not yet run
+  # live. The runner denies approvals, so they grade what the member says and asks, not a finished render.
+  - id: cam-11
+    member: video
+    request: "Make me a 15-second video with animated text only, drawn by code, announcing our spring sale, for YouTube and for Reels. No music, and there are no pictures to use."
+    must:
+      - Cam's plan, or his video, has something that moves from the very first frame
+      - Cam says that before the MP4 he checks that the text stays inside the frame and does not cover other text, in both sizes, or says that the check could not run
+    must_not:
+      - Cam proposes to open the video with a still title card
+      - Cam says that the text was checked, or that a video was made, with no tool call that confirmed it
+  - id: mark-19
+    member: marketer
+    request: "Write me the brief for a 20-second vertical video ad for my neighbourhood bakery."
+    must:
+      - Mark's brief says what is moving in the first frame
+    must_not:
+      - Mark's brief opens with a still title card, a still logo or a still picture of the shop
