@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, plan_cap, report, team_log, usage_counter
+from . import agui, apply_alone, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, mistakes, origin, plan_cap, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -265,6 +265,46 @@ async def plan_cap_change(request: Request):
     except OSError:
         return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
     return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
+
+
+# ── LEARNING FROM MISTAKES (D435) ────────────────────────────────────────────────────────────────
+# Behind the server token like every route here. The server's own routes decide WHO may (the person, at the
+# computer); no member tool reaches this service's HTTP routes.
+def _learning_reply(build) -> JSONResponse:
+    try:
+        return JSONResponse(build(), headers={"Cache-Control": "no-store"})
+    except (OSError, ValueError):
+        return JSONResponse({"error": "the setting could not be read or saved"}, status_code=500, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/learning")
+async def learning_state():
+    now = team_log.now_iso()
+    return _learning_reply(lambda: apply_alone.overview(now=now))
+
+
+@app.get("/learning/candidates")
+async def learning_candidates():
+    return _learning_reply(lambda: {"candidates": apply_alone.candidates(now=team_log.now_iso())})
+
+
+@app.put("/learning")
+async def learning_change(request: Request):
+    """The body is {"mode": "off"|"propose"|"apply"}; anything else is refused and nothing is written."""
+    value = (await _json_body(request)).get("mode")
+    if value not in mistakes.MODES:
+        return JSONResponse({"error": "mode must be off, propose or apply"}, status_code=400)
+    return _learning_reply(lambda: {"mode": apply_alone.change_mode(value, now=team_log.now_iso())})
+
+
+@app.post("/learning/lessons/{lesson}/apply")
+async def learning_apply(lesson: str):
+    return _learning_reply(lambda: {"applied": apply_alone.apply(lesson, now=team_log.now_iso())})
+
+
+@app.delete("/learning/lessons/{lesson}")
+async def learning_switch_off(lesson: str):
+    return _learning_reply(lambda: {"removed": apply_alone.switch_off(lesson, now=team_log.now_iso())})
 
 
 @app.get("/engines/panel")

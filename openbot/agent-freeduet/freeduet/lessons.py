@@ -57,6 +57,7 @@ MAX_ACTIVE_IN_PROMPT = 20
 MAX_REMOVED_KEPT = 100
 TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
+MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
 
 _CODE = r"L-[A-Z0-9]{4}"
 _APPROVE = re.compile(
@@ -68,6 +69,10 @@ _CODE_RE = re.compile(_CODE, re.IGNORECASE)
 
 class LessonError(ValueError):
     """A request about lessons that cannot be done. The message is safe to show."""
+
+
+class AloneLesson(str):
+    """A lesson FreeDuet applied without the person's approval (D435): transcript.py shows it under its own heading."""
 
 
 def approval_sentence(code: str) -> str:
@@ -142,7 +147,7 @@ def _public(member: str, row: dict) -> dict:
     return {"member": member, **{key: row.get(key) for key in keys}}
 
 
-def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now: str, root=None) -> dict:
+def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, now: str, root=None) -> dict:
     """Store a pending lesson. Returns its public record, with `existing` true when the same text
     was already pending or active for that member (no second copy is made)."""
     member = _member(member)
@@ -162,6 +167,9 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now:
                 f"{MAX_PENDING} lessons for {member} already wait for the person; ask about those first."
             )
         taken = {row.get("code") for rows_ in everything.values() for row in rows_}
+        # D435: a pattern belongs to its first lesson; a later one is stored without it, so it is never applied alone.
+        if pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_):
+            pattern = None
         row = {
             "code": _new_code(taken),
             "status": "pending",
@@ -171,9 +179,17 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now:
             "proposed_in": {"thread": thread, "run": run},
             "approved_at": None,
             "approved_in": None,
+            **({"pattern": pattern} if pattern else {}),
         }
         _save(_file(folder, member), member, [*rows, row])
     return {**_public(member, row), "existing": False}
+
+
+def patterns(root=None) -> set[str]:
+    """The mistake patterns that already have a lesson, whatever became of it (D435)."""
+    return {
+        row["pattern"] for rows in _all(_folder(root)).values() for row in rows if isinstance(row.get("pattern"), str)
+    }
 
 
 def list_lessons(member=None, root=None) -> list[dict]:
@@ -240,6 +256,7 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
             for row in rows:
                 code = row.get("code")
                 if row.get("status") == "pending" and code in approved:
+                    row.pop("apply_alone", None)
                     row.update(
                         status="active",
                         approved_at=now,
@@ -254,20 +271,25 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
     return activated
 
 
-def _active_rows(member: str, folder: Path) -> list[str]:
+def _active_rows(member: str, folder: Path, alone: bool = False) -> list[str]:
     try:
         rows = _load(_file(folder, member))
     except LessonError:
         log.warning("lessons for %s not read", member, exc_info=True)
         return []
-    active = [row for row in rows if row.get("status") == "active" and isinstance(row.get("lesson"), str)]
+    active = [
+        row for row in rows
+        if row.get("status") == "active" and isinstance(row.get("lesson"), str) and bool(row.get("applied_alone_at")) == alone
+    ]
     active.sort(key=lambda row: str(row.get("approved_at") or ""))
-    return [f"{row['lesson']} ({row.get('code')})" for row in active[-MAX_ACTIVE_IN_PROMPT:]]
+    kind, most = (AloneLesson, MAX_ALONE_ACTIVE) if alone else (str, MAX_ACTIVE_IN_PROMPT)
+    return [kind(f"{row['lesson']} ({row.get('code')})") for row in active[-most:]]
 
 
 def active_for(member: str, root=None) -> list[str]:
     """The lessons for the member's prompt: the team's active lessons (at most 20), then the member's
-    own (at most 20), each newest last."""
+    own (at most 20), each newest last; then the ones applied without approval (AloneLesson, at most 10)."""
     folder = _folder(root)
     own = [] if member == TEAM else _active_rows(member, folder)
-    return [*_active_rows(TEAM, folder), *own]
+    alone = [] if member == TEAM else _active_rows(member, folder, alone=True)
+    return [*_active_rows(TEAM, folder), *own, *alone]

@@ -7,7 +7,8 @@ events and never reach OpenBot. They read and write FreeDuet's own data under FR
 never the person's apps. A tool OpenBot offers under one of these names wins, and the local one is
 left out for that run.
 
-No tool here activates a lesson: only the person's own message does (lessons.py, the approval rule).
+No tool here activates a lesson: the person's own message does (lessons.py, the approval rule), or, only
+with the person's "apply alone" setting, the server's rule (apply_alone.py, D435).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from __future__ import annotations
 import json
 import logging
 
-from . import lessons, mistakes, team_log
+from . import apply_alone, lessons, mistakes, origin, team_log
 from .agui import RunInput
 from .bridge.ipc import ToolReply
 from .members import MemberError, load_prompts
@@ -54,8 +55,9 @@ DEFINITIONS = {
         "description": (
             "Propose a lesson: one standing correction for one colleague, or for the whole team (member \"team\", when it applies to others too), such as \"Check the VAT "
             "number before drafting an invoice\", with the evidence that it is needed (the team log "
-            "entry or the report). It is stored as pending; only the person can make it active, by "
-            "replying with its code. The result gives a sentence to show the person word for word."
+            "entry or the report). It is stored as pending; the person makes it active by replying with "
+            "its code, unless the person switched on that FreeDuet applies lessons from repeated mistakes by "
+            "its own rule. The result says which, and what to tell the person."
         ),
         "inputSchema": {
             "type": "object",
@@ -63,6 +65,7 @@ DEFINITIONS = {
                 "member": _MEMBER,
                 "lesson": {"type": "string", "maxLength": lessons.MAX_LESSON, "description": "The rule, in one sentence, addressed to that colleague."},
                 "evidence": {"type": "string", "maxLength": lessons.MAX_EVIDENCE, "description": "What happened that shows the lesson is needed."},
+                "pattern": {"type": "string", "maxLength": mistakes.MAX_PATTERN, "description": "When the lesson comes from the daily review: the pattern's words, as review_mistakes named it."},
             },
             "required": ["member", "lesson", "evidence"],
             "additionalProperties": False,
@@ -73,7 +76,7 @@ DEFINITIONS = {
             "Note one mistake of yours, so the team can learn from it. Use it only when the person corrected "
             "you in this turn, or when your own check found that you delivered something wrong. Never for "
             "a doubt, a taste or a change of plan. At most 3 per run. This changes nothing by itself: it "
-            "is a note that Iris reviews; only a lesson the person approves ever changes how you work. "
+            "is a note that Iris reviews; only a lesson the person approves, or one FreeDuet applies under the person's own setting, ever changes how you work. "
             "Never put a secret, a password or a private person's data in it. When learning is off, the "
             "result says so and nothing is stored."
         ),
@@ -93,8 +96,8 @@ DEFINITIONS = {
             "Review the mistakes listed in the daily review note: give each a short pattern (a few words, "
             "your own grouping; use the same words for the same cause) and mark it reviewed. The result "
             "says on how many different days each pattern was seen, counted by the server, and names every "
-            "pattern seen on 3 or more days. For those, propose a lesson with propose_lesson; it stays "
-            "pending until the person approves it. This tool activates nothing."
+            "pattern seen on 3 or more days that has no lesson and was not named before. For those, propose a "
+            "lesson with propose_lesson, giving the pattern. This tool activates nothing."
         ),
         "inputSchema": {
             "type": "object",
@@ -186,6 +189,7 @@ class IrisTools:
             thread=self.run.thread_id,
             run=self.run.run_id,
             known=_known_members(),
+            pattern=mistakes.pattern_key(arguments["pattern"]) if arguments.get("pattern") else None,
             now=team_log.now_iso(),
         )
         code, member = record["code"], record["member"]
@@ -193,6 +197,14 @@ class IrisTools:
             return ToolReply(f"That lesson is already active for {member} as {code}. Nothing to approve.")
         already = "was already pending" if record["existing"] else "is pending"
         who = "the whole team" if member == lessons.TEAM else member
+        # D435: the server's rule decides, not this call; a hand-off's run never flags a lesson.
+        hop = origin.is_handoff_run(self.run.messages, self.run.assertion)
+        if not hop and apply_alone.mark(code, now=team_log.now_iso()):
+            return ToolReply(
+                f'Lesson {code} for {who} is stored, not yet active: "{record["lesson"]}". The person switched on '
+                "that FreeDuet applies such a lesson on its own, and it will do so shortly. Tell the person in one "
+                "sentence which lesson it is, and that they can switch it off in Settings. Do not ask them to approve it."
+            )
         return ToolReply(
             f'Lesson {code} for {who} {already}, not active: "{record["lesson"]}". Only the person '
             "can make it active. Show them this sentence, word for word, in your reply:\n"
@@ -207,10 +219,10 @@ class IrisTools:
         )
         if not found["stored"]:
             return ToolReply("Learning from mistakes is off. Nothing was stored. Carry on with your work.")
-        return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. Nothing changes until the person approves a lesson.")
+        return ToolReply(f"Noted as {found['id']}. You may note {found['left']} more in this run. A note changes nothing by itself.")
 
     def _review_mistakes(self, arguments: dict) -> ToolReply:
-        found = mistakes.review(arguments.get("reviews"), now=team_log.now_iso())
+        found = mistakes.review(arguments.get("reviews"), now=team_log.now_iso(), run=self.run.run_id)
         if found.get("reason") == "off":
             return ToolReply("Learning from mistakes is off. Nothing was changed.")
         reached = found["reached"]
@@ -218,8 +230,7 @@ class IrisTools:
         if reached:
             text += (
                 "\nThese patterns were seen on 3 or more different days: " + ", ".join(reached) + ". For each, "
-                "propose one lesson with propose_lesson (the member it is for, the rule, the evidence). It stays "
-                "pending: only the person can approve it."
+                "propose one lesson with propose_lesson (the member it is for, the rule, the evidence, the pattern)."
             )
         return ToolReply(text)
 
