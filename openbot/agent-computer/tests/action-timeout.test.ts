@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { Locator } from "playwright";
-import { OutcomeUnknownError } from "../src/action-outcome";
+import {
+  NotReadyError,
+  OutcomeUnknownError,
+  readyBeforeActing,
+} from "../src/action-outcome";
 import { fillUnlessSecret, pressKeyUnlessSecret } from "../src/secret-masking";
 
 /**
@@ -14,12 +18,19 @@ function timeout(): Error {
   return error;
 }
 
-function field(failing: "evaluate" | "focus" | "fill" | "press"): Locator {
+type Step = "evaluate" | "focus" | "ready" | "hover" | "fill" | "press";
+
+function field(failing: Step): Locator {
   const step = (name: typeof failing) => async () => {
     if (name === failing) throw timeout();
     return false;
   };
   return {
+    elementHandle: async () => ({
+      waitForElementState: step("ready"),
+      hover: step("hover"),
+      dispose: async () => {},
+    }),
     evaluate: step("evaluate"),
     focus: step("focus"),
     fill: step("fill"),
@@ -57,6 +68,22 @@ describe("a Playwright timeout on an action (D427)", () => {
       expect(error.name).toBe("TimeoutError");
     });
   }
+
+  test("typing into a field that never gets ready is a plain failure (D431)", async () => {
+    const error = await failureOf(
+      fillUnlessSecret(field("ready"), "hello", acting),
+    );
+    expect(error).toBeInstanceOf(NotReadyError);
+    expect(error).not.toBeInstanceOf(OutcomeUnknownError);
+    expect(error.message).toContain("was not sent");
+  });
+
+  test("a trial hover that runs out is a plain failure (D431)", async () => {
+    const error = await failureOf(
+      readyBeforeActing(field("hover"), ["enabled"], acting, { pointer: true }),
+    );
+    expect(error).toBeInstanceOf(NotReadyError);
+  });
 
   test("a key press that times out is of unknown outcome", async () => {
     const error = await failureOf(

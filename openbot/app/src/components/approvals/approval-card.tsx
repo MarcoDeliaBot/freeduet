@@ -167,8 +167,15 @@ export function ApprovalCard({
 
   const actions =
     waiting && onDecide ? (
+      // Sticky, so a long card never takes its answers off the screen. A scroller under a floating
+      // header sets `--duet-sticky-top` to clear it; the value counts from inside the scroller's own
+      // padding. In the page they stay where they were, before the content, so the focus and reading
+      // order are the same.
       <div
-        className={cn("px-4 pt-1 pb-3", wide && "pr-5 pl-2 pt-3")}
+        className={cn(
+          "sticky top-[var(--duet-sticky-top,0px)] z-10 bg-duet-card px-4 pt-1 pb-3",
+          wide && "self-start pr-5 pl-2 pt-3",
+        )}
         data-approval-actions=""
       >
         <div
@@ -222,7 +229,14 @@ export function ApprovalCard({
   return (
     <DuetCard
       aria-label={waiting ? t("approvals.card.waitingAria") : undefined}
-      className={cn(wide && wideEdge(outcome?.tone ?? null), className)}
+      className={cn(
+        // `overflow-clip` rounds the corners like `overflow-hidden` without being a scroller, which
+        // would hold the sticky answers inside the card. A focused control under them scrolls clear.
+        actions &&
+          "overflow-clip [&_:is([aria-controls],section)]:scroll-mt-64",
+        wide && wideEdge(outcome?.tone ?? null),
+        className,
+      )}
       raised
       role={waiting ? "region" : undefined}
     >

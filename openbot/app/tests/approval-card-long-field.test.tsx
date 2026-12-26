@@ -63,3 +63,18 @@ test("a short value is plain text with no region and no toggle", () => {
   expect(view.queryByRole("button", { name: /Show all/ })).toBeNull();
   expect(view.getByText("echo hi")).toBeTruthy();
 });
+
+test("the answers stick to the top of the scroller, and the card does not hold them in", () => {
+  const view = render(
+    <ApprovalCard onDecide={() => {}} request={request(SCRIPT)} />,
+  );
+  const allow = view.getByRole("button", { name: "Allow once" });
+  const actions = allow.closest("[data-approval-actions]");
+  expect(actions?.classList.contains("sticky")).toBe(true);
+  const card = view.getByRole("region", {
+    name: "Waiting for your approval",
+  });
+  // `overflow-hidden` would make the card the scroller the answers stick to.
+  expect(card.classList.contains("overflow-clip")).toBe(true);
+  expect(card.classList.contains("overflow-hidden")).toBe(false);
+});
