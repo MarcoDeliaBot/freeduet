@@ -7125,7 +7125,7 @@ Decided by the maintainer on 23 December 2026.
 - **No GPU.** Encoding is on the CPU. A long job passes the two-minute limit of one command and has to run in the background.
 - **The scripts create no folder:** `mkdir -p out` comes first.
 - **`python3 -I` does not run them** (they import their neighbours from the script's folder).
-- **Read only means no write bits.** In a computer the supervisor creates, root has no capabilities, so it cannot write there without first changing the mode, and Python skips its bytecode cache. Where root keeps its capabilities, Python may write `__pycache__` beside the scripts, in that container's own layer.
+- **Read only means no write bits.** It is the files' mode, not a barrier: a member is root in its own computer and can modify them. In a computer the supervisor creates, root has no capabilities but owns the files, so it first changes the mode, and Python, which does not, skips its bytecode cache. Where root keeps its capabilities, it can write without changing anything, and Python may write `__pycache__` beside the scripts, in that container's own layer.
 - A lossless cut can be a little longer than asked (1.134 s for 1 s in the trial below); the tool says so in its JSON.
 - The library's `doctor` warns that FFmpeg 6.1 has no upstream release with the fix for CVE-2026-8461 and that a distribution may have backported it. Not checked here; it is about the FFmpeg the image already had.
 - Moving the pin needs the same review again.
@@ -7211,3 +7211,33 @@ Limits, known before building:
 - A click or a typed entry is not part of D430 and needs a new decision.
 
 The open decisions are in section 5 of the design.
+
+## 362. An action that never started is a plain failure (D431)
+
+A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet of "Limits of D427", and the bullet before it, for the four cases named there.
+
+**D431.** In the member's computer, Playwright's wait for an element to be ready is now made before the acting call. When it runs out, the answer is 400 with a fixed sentence ("not ready ... The click, the text or the choice was not sent"), and not `outcomeUncertain`. A timeout inside the acting call is uncertain, as before.
+
+- **Click:** wait for "enabled", then a trial hover, which waits until the element is visible, holds still and is the one under the pointer.
+- **Type:** wait for "visible", "enabled" and "editable", before the last check for a secret field.
+- **Choose:** the same three for a date field; "visible" and "enabled" for a menu.
+- **Key:** no change. A key press waits for no element state.
+
+**Why not `click({ trial: true })`.** Playwright 1.62.1 carries out a trial click with a real press and blocks the events from where its own window listener stands. A page listener added earlier on the window still heard `pointerdown`, `pointerup` and `click` (seen in Chromium). Such a page could act on the trial, and "not sent" would be false. A trial hover presses nothing.
+
+**Limits.**
+- The trial hover moves the pointer, so the page sees the pointer arrive, as it does at the start of a real click.
+- The hover (mouseover and pointer events) and the focus of a typed entry reach the page before the answer. A page that acts on them and then disables, covers or makes read-only the element has run that handler, and the answer is still a plain failure where D427 said uncertain. So the sentence claims only that the click, the text or the choice was not sent, not that nothing happened.
+- A page can change between the wait and the acting call (a layer that opens on hover, a button disabled a moment later). Then the acting call times out and the answer is uncertain, although nothing may have been sent.
+- The wait has the action's time limit and the acting call has its own after it. If an element gets ready late and the call then stalls, the server's 45 s can run out first; the server reports that as uncertain.
+- The sentence does not say which of the four states was missing, and carries none of Playwright's message.
+- An element removed during the wait is answered with Playwright's own error, as a plain failure.
+- A computer built from an earlier image answers as before. The image has to be rebuilt.
+
+**Also here.** Cam's prompt now says not to use `--transcribe` and to use `ffmpeg` when no script does the job (9,649 characters before, 9,715 after): the `video-tools` skill said both, but it reaches a run only when the person picks it. Section 358 now says that "read only" is the files' mode and no barrier.
+
+**Also here: the answers of a long approval card stay on screen.** D362 put them before the content, and they still scrolled away above the person in a chat held at its end. They are now sticky at the top of the scroller, under the floating header where there is one (a sticky `top` counts from inside the scroller's padding, so the Tasks tab, which pads 100px, sets 12px below 1024 px and -88px from there up); a waiting card uses `overflow-clip` for that. The page order, the buttons and what they do are unchanged. Checked in headless Chromium at 1440x900 and 390x844 with the card, the chat scroller, the pinned strip and the Tasks tab's `ScreenScroll` on a test page, not in the running app; `app/tests/approval-card-long-field.test.tsx` pins the classes.
+
+**Tests.** `agent-computer/tests/action-timeout.test.ts` and `action-timeout-browser.test.ts` (in the `computer (real browser)` job): the four cases of section 360, one click that reaches the page once, and the earlier cases of an action that started and timed out. `server/tests/freeduet-package.test.ts` pins Cam's sentence.
+
+**Not verified.** No image was built and nothing was run live. The new sentence a member reads and Cam's clause have **not been run live**: no eval case has an element that never gets ready; run `cam-1` to `cam-10`.

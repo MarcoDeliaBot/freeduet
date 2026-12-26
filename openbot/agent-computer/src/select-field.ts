@@ -26,7 +26,7 @@
  */
 
 import type { Frame, Locator, Page } from "playwright";
-import { outcomeUnknownOnTimeout } from "./action-outcome";
+import { outcomeUnknownOnTimeout, readyBeforeActing } from "./action-outcome";
 import {
   isSensitiveWriteTarget,
   SENSITIVE_FIELD_SELECTOR,
@@ -435,6 +435,8 @@ export async function chooseOnField(
     const problem =
       value === "" ? undefined : checkDateValue(before.type, value);
     if (problem) throw new ChoiceError(`${problem} Nothing was changed.`);
+    // D431: what `fill` waits for, asked before the acting call.
+    await readyBeforeActing(field, ["visible", "enabled", "editable"], options);
     const changed = await outcomeUnknownOnTimeout(() =>
       changeAndRead(
         field.page(),
@@ -503,6 +505,8 @@ export async function chooseOnField(
     timeout: options.timeout,
   });
   const indexes = [...new Set(wanted.map((entry) => matchOption(all, entry)))];
+  // D431: what `selectOption` waits for, asked before the acting call.
+  await readyBeforeActing(field, ["visible", "enabled"], options);
   const changed = await outcomeUnknownOnTimeout(() =>
     changeAndRead(
       field.page(),

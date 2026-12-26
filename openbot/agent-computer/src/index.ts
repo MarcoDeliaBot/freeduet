@@ -4,7 +4,12 @@ import { join } from "node:path";
 import { serve } from "bun";
 import type { Page } from "playwright";
 import { downloadHeaders } from "../../shared/file-download";
-import { OutcomeUnknownError, outcomeUnknownOnTimeout } from "./action-outcome";
+import {
+  NotReadyError,
+  OutcomeUnknownError,
+  outcomeUnknownOnTimeout,
+  readyBeforeActing,
+} from "./action-outcome";
 import { parseAriaSnapshot, type SnapshotElement } from "./aria-snapshot";
 import {
   actsOnTheComputer,
@@ -2021,6 +2026,11 @@ serve<StreamData>({
           if (error instanceof SecretFieldError) {
             return json({ error: error.message, secretField: true }, 403);
           }
+          // D431: the element never got ready, so the acting call was not made. The same status as
+          // a refused choice, and the sentence says what was not sent.
+          if (error instanceof NotReadyError) {
+            return json({ error: error.message }, 400);
+          }
           // A choice the page does not offer (no such option, a disabled one, a malformed date): the
           // caller's request is what is wrong, so a 400 with the sentence, and nothing was changed.
           if (error instanceof ChoiceError) {
@@ -2192,6 +2202,8 @@ async function performAction(
   if (action === "/click") {
     if (!ref) throw new Error("A click needs the ref of an element to click.");
     const element = await resolveRef(session, target, ref, citedSnapshot(body));
+    // D431: waited for here, so an element that never gets ready is "not sent", not "unknown".
+    await readyBeforeActing(element, ["enabled"], acting, { pointer: true });
     await outcomeUnknownOnTimeout(() => element.click(acting));
     return { action: "click", ref, url: target.url() };
   }
