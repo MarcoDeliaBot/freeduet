@@ -9,3 +9,8 @@ uvicorn[standard]
 # ag-ui-crewai back to 0.3.1 and crewai to 1.6.1. 1.105.1 does not reference the symbol at all and
 # leaves every other version exactly where it was. Lift this when ag-ui-crewai supports mcp 2.
 litellm<1.106.0
+#
+# crewai 1.15.55 (released on 26 December 2026) breaks the CrewAI provider-boundary regression in CI:
+# every flow fails in `_emit_flow_failed` with `TypeError: 'PydanticUndefinedType' object does not
+# support the context manager protocol`. 1.15.54 passes on Python 3.12, the version CI uses. Lift this when a later crewai passes the suite.
+crewai==1.15.54
