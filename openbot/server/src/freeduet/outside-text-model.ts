@@ -21,8 +21,9 @@ import { EventType } from "@ag-ui/client";
 import type { BuiltInAgentConfiguration } from "@copilotkit/runtime/v2";
 import { map, type Observable } from "rxjs";
 import { endingTurns } from "../openduet/reply-turn";
-import { routerModelBase, routerOn } from "./model-base";
+import { routerOn } from "./model-base";
 import { cleanOutsideText } from "./outside-text";
+import { atRouterAddress } from "./outside-text-served";
 
 type Environment = Record<string, string | undefined>;
 type Fields = Record<string, unknown>;
@@ -168,13 +169,12 @@ function cleaningModel(model: Model): Model {
   } as Model;
 }
 
-/** Whether the server's Anthropic-format calls are answered by agent-freeduet (model-base.ts). */
+/** Whether the server's Anthropic-format calls are answered by agent-freeduet, at any of the addresses it is known by. */
 function reachesRouter(provider: string, environment: Environment): boolean {
-  if (provider !== "anthropic" || !routerOn(environment)) return false;
-  const bare = (url: string) => url.replace(/\/+$/, "").replace(/\/v1$/, "");
   return (
-    bare(environment.ANTHROPIC_BASE_URL?.trim() ?? "") ===
-    bare(routerModelBase(environment))
+    provider === "anthropic" &&
+    routerOn(environment) &&
+    atRouterAddress(environment.ANTHROPIC_BASE_URL?.trim() ?? "", environment)
   );
 }
 

@@ -74,15 +74,13 @@ beforeAll(async () => {
     return HIDDEN;
   });
   const url = await mock.start();
-  await database
-    .insert(mcpServers)
-    .values({
-      id: serverId,
-      title: "Mail",
-      vendor: "mail",
-      url,
-      provenance: "custom",
-    });
+  await database.insert(mcpServers).values({
+    id: serverId,
+    title: "Mail",
+    vendor: "mail",
+    url,
+    provenance: "custom",
+  });
   await database.insert(mcpTools).values({
     serverId,
     name: "read_mail",

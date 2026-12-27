@@ -107,6 +107,8 @@ const isStackEngine = (value: unknown): value is StackEngine =>
 export async function askTheStack(options: {
   agentUrl: string;
   token: string;
+  /** D442: FREEDUET_LEARNING_KEY, which agent-freeduet asks for besides the token. */
+  serverKey?: string | undefined;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }): Promise<StackAnswer> {
@@ -126,6 +128,9 @@ export async function askTheStack(options: {
       headers: {
         accept: "application/json",
         [AGENT_TOKEN_HEADER]: options.token,
+        ...(options.serverKey
+          ? { "x-freeduet-learning-key": options.serverKey }
+          : {}),
       },
       // A redirect is not followed: the token goes to the address the settings name, and nowhere else.
       redirect: "manual",
@@ -301,7 +306,7 @@ export type EngineCheck = {
  * report keeps. It throws the refusal when the stack does not run the chosen engine, or cannot run it now; for
  * the default, only when the stack does not list it at all. The address and the token are the eval stack's own
  * settings (MANAGED_AGENT_AG_UI_URL and MANAGED_AGENT_TOKEN, written by openbot/scripts/freeduet-eval-stack.sh);
- * the token goes to that agent only.
+ * the token and FREEDUET_LEARNING_KEY go to that agent only.
  */
 export async function checkEngine(
   choice: EngineChoice,
@@ -316,7 +321,12 @@ export async function checkEngine(
       }
     : !token
       ? { problem: "the settings hold no agent token (MANAGED_AGENT_TOKEN)" }
-      : await askTheStack({ agentUrl, token, fetchImpl });
+      : await askTheStack({
+          agentUrl,
+          token,
+          serverKey: env.FREEDUET_LEARNING_KEY?.trim(),
+          fetchImpl,
+        });
   const verdict = engineVerdict(choice.name, answer);
   const source = choice.from === "env" ? "FREEDUET_EVAL_ENGINE" : "--engine";
   const refusal =

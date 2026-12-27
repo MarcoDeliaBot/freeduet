@@ -27,6 +27,7 @@ import { testEnvironment } from "./support/environment";
 import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const TOKEN = "stub-agent-token-connect";
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const CHECK_PATH = "/api/freeduet/engines/claude/check";
 const CANARY = "ONE-TIME-CODE-CANARY-7f3a";
 
@@ -54,7 +55,10 @@ function stubAgent(): Stub {
         url: request.url,
         body: await request.text(),
       });
-      if (request.headers.get("x-openbot-agent-token") !== TOKEN)
+      if (
+        request.headers.get("x-openbot-agent-token") !== TOKEN ||
+        request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+      )
         return Response.json({ error: "unauthorised" }, { status: 401 });
       return Response.json({
         installed: true,
@@ -79,7 +83,11 @@ function reachTo(
 ): EnginesReach {
   return {
     environment,
-    managedAgent: { endpoint: new URL(url), token: TOKEN },
+    managedAgent: {
+      endpoint: new URL(url),
+      token: TOKEN,
+      serverKey: SERVER_KEY,
+    },
   };
 }
 

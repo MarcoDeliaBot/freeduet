@@ -52,6 +52,7 @@
  * into English sentences and the times into the person's time zone; the server knows neither.
  */
 import { Hono, type MiddlewareHandler } from "hono";
+import { managedHeaders } from "../agents/managed-endpoint";
 import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
 import type { PairingGate } from "../auth/install-secret";
@@ -547,7 +548,7 @@ async function callPanel(
       {
         method,
         headers: {
-          [AGENT_TOKEN_HEADER]: agent.token,
+          ...managedHeaders(agent),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -802,7 +803,7 @@ export async function readAgent(reach: EnginesReach): Promise<AgentReading> {
     const response = await (reach.fetch ?? fetch)(
       new URL(AGENT_ENGINES_PATH, agent.endpoint),
       {
-        headers: { [AGENT_TOKEN_HEADER]: agent.token },
+        headers: managedHeaders(agent),
         // The token goes to this address and nowhere else: a redirect is not followed.
         redirect: "error",
         signal: AbortSignal.timeout(READ_TIMEOUT_MS),
@@ -903,7 +904,7 @@ export async function checkClaude(reach: EnginesReach): Promise<ClaudeCheck> {
       new URL(AGENT_CLAUDE_CHECK_PATH, agent.endpoint),
       {
         method: "POST",
-        headers: { [AGENT_TOKEN_HEADER]: agent.token },
+        headers: managedHeaders(agent),
         // The token goes to this address and nowhere else: a redirect is not followed.
         redirect: "error",
         signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
@@ -1173,7 +1174,7 @@ export async function readUsage(reach: EnginesReach): Promise<TokenUsage> {
     const response = await (reach.fetch ?? fetch)(
       new URL(AGENT_USAGE_PATH, agent.endpoint),
       {
-        headers: { [AGENT_TOKEN_HEADER]: agent.token },
+        headers: managedHeaders(agent),
         // The token goes to this address and nowhere else: a redirect is not followed.
         redirect: "error",
         signal: AbortSignal.timeout(READ_TIMEOUT_MS),

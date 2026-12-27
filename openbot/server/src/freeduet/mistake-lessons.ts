@@ -32,6 +32,7 @@ import type { BaseEvent } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
 import { sql } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
+import { managedHeaders } from "../agents/managed-endpoint";
 import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
 import type { PairingGate } from "../auth/install-secret";
@@ -52,7 +53,7 @@ const TIMEOUT_MS = 5_000;
 
 export type LearningReach = {
   managedAgent: ManagedAgentConfig | undefined;
-  /** `FREEDUET_LEARNING_KEY`; read from the environment when absent. */
+  /** Injected by tests only; absent, `managedAgent.serverKey` (FREEDUET_LEARNING_KEY) is used. */
   key?: string;
   /** Injected by tests only. */
   fetch?: typeof fetch;
@@ -86,7 +87,8 @@ async function agent(
 ): Promise<Record<string, unknown> | null> {
   const managed = reach.managedAgent;
   if (!managed?.endpoint || !managed.token) return null;
-  const key = reach.key ?? process.env.FREEDUET_LEARNING_KEY?.trim();
+  // D442: config.ts sets `serverKey` only when the managed endpoint is agent-freeduet.
+  const key = reach.key ?? managed.serverKey;
   if (!key) {
     if (!warnedNoKey.has(managed.endpoint.href)) {
       warnedNoKey.add(managed.endpoint.href);
@@ -102,8 +104,7 @@ async function agent(
       {
         method,
         headers: {
-          "x-openbot-agent-token": managed.token,
-          "x-freeduet-learning-key": key,
+          ...managedHeaders({ token: managed.token, serverKey: key }),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

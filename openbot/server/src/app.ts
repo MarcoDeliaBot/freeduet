@@ -1788,6 +1788,9 @@ export function createApp(
         config.managedAgent
           ? {
               token: config.managedAgent.token,
+              // FreeDuet (D442).
+              serverKey: config.managedAgent.serverKey,
+              keyEndpoint: config.managedAgent.endpoint,
               endpoints: [
                 config.managedAgent.endpoint,
                 config.managedAgent.alsoRun,

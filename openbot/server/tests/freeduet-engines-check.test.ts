@@ -19,6 +19,7 @@ import {
 import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const TOKEN = "stub-agent-token-check";
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const CHECK_PATH = "/api/freeduet/engines/claude/check";
 const CHECK_ON_AGENT = "/engines/claude/check";
 const ACCOUNT_EMAIL = "person@example.invalid";
@@ -60,7 +61,10 @@ function stubAgent(reply: (request: Request) => Response): Stub {
 
 /** The agent's own answer, checked the way agent-freeduet checks it: the token, the method and the path. */
 function checked(request: Request): Response {
-  if (request.headers.get("x-openbot-agent-token") !== TOKEN) {
+  if (
+    request.headers.get("x-openbot-agent-token") !== TOKEN ||
+    request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+  ) {
     return Response.json({ error: "unauthorised" }, { status: 401 });
   }
   if (request.method !== "POST" || !request.url.endsWith(CHECK_ON_AGENT)) {
@@ -75,7 +79,11 @@ function reachTo(
 ): EnginesReach {
   return {
     environment,
-    managedAgent: { endpoint: new URL(url), token: TOKEN },
+    managedAgent: {
+      endpoint: new URL(url),
+      token: TOKEN,
+      serverKey: SERVER_KEY,
+    },
   };
 }
 

@@ -658,6 +658,8 @@ describe("another harness", () => {
     expect(servedByFreeDuet("http://host.example:9000", managed)).toBe(true);
     expect(servedByFreeDuet("http://agent-freeduet:4230/", {})).toBe(true);
     expect(servedByFreeDuet("http://localhost:4230/", {})).toBe(true);
+    expect(servedByFreeDuet("http://127.0.0.2:4230/", {})).toBe(true);
+    expect(servedByFreeDuet("http://192.168.1.5:4230/", {})).toBe(false);
     expect(servedByFreeDuet("http://localhost:4201/ag-ui", managed)).toBe(
       false,
     );
@@ -678,7 +680,14 @@ describe("the morning brief's sorting of mail", () => {
     await cleanedCompleter(complete, "anthropic", {
       ANTHROPIC_BASE_URL: "http://localhost:4230/v1",
     })("Subject: pay\u200b now");
-    expect(prompts).toEqual(["Subject: pay now", "Subject: pay\u200b now"]);
+    await cleanedCompleter(complete, "anthropic", {
+      ANTHROPIC_BASE_URL: "http://127.0.0.1:4230",
+    })("Subject: pay\u200b now");
+    expect(prompts).toEqual([
+      "Subject: pay now",
+      "Subject: pay\u200b now",
+      "Subject: pay\u200b now",
+    ]);
   });
 
   test("is what the server wires to it", () => {

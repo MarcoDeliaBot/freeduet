@@ -7,7 +7,7 @@
 #
 # It sends only GET requests: to the local server (its Engines page and token counter, with the same
 # installation-secret cookie the browser holds after pairing) and to agent-freeduet on its loopback port
-# (with the agent token). It reads .env for the ports and for those two values. A value goes from .env
+# (with the agent token and FREEDUET_LEARNING_KEY). It reads .env for the ports and for those three values. A value goes from .env
 # straight into a mode-600 curl config file: it is never assigned to a shell variable, printed, or put on
 # a command line. Only counts and the names of engines and states are printed.
 #
@@ -61,12 +61,16 @@ chmod 600 "$CFG" "$BODY"
 trap 'rm -f "$CFG" "$BODY"' EXIT
 
 # One header line in the curl config file, its value copied from .env by the pipe, never through a variable.
-header_from_env() { # $1 header name, $2 .env setting, $3 text before the value (may be empty)
+add_header_from_env() { # $1 header name, $2 .env setting, $3 text before the value (may be empty)
   {
     printf 'header = "%s: %s' "$1" "$3"
     env_value "$2" | tr -d '\n'
     printf '"\n'
-  } > "$CFG"
+  } >> "$CFG"
+}
+header_from_env() { # the same, as the only header
+  : > "$CFG"
+  add_header_from_env "$@"
 }
 
 # GET only. Prints the HTTP status; the body is left in $BODY.
@@ -128,8 +132,11 @@ fi
 # 4. agent-freeduet's engine state and members, with the agent token from .env.
 if no_secret_configured MANAGED_AGENT_TOKEN; then
   fail "agent token is in openbot/.env" "no MANAGED_AGENT_TOKEN: run bash openbot/scripts/start.sh, which writes one"
+elif no_secret_configured FREEDUET_LEARNING_KEY; then
+  fail "the server's key is in openbot/.env" "no FREEDUET_LEARNING_KEY: run bash openbot/scripts/start.sh, which writes one"
 else
   header_from_env x-openbot-agent-token MANAGED_AGENT_TOKEN ""
+  add_header_from_env x-freeduet-learning-key FREEDUET_LEARNING_KEY "" # D442
   code="$(get "$AGENT/engines" "$CFG")"
   if [ "$code" = 200 ]; then
     line="$(summary agent)"
@@ -146,7 +153,7 @@ else
       fi
     fi
   else
-    fail "agent-freeduet answers GET /engines with 200" "it answered ${code}; the agent token in openbot/.env matches the agent's"
+    fail "agent-freeduet answers GET /engines with 200" "it answered ${code}; the agent token and FREEDUET_LEARNING_KEY in openbot/.env match the agent's"
   fi
 
   # 5. The token counter, from agent-freeduet.

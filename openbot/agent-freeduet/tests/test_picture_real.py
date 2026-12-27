@@ -17,7 +17,7 @@ from freeduet import agui, claude_cli, segment, transcript
 from freeduet.members import resolve_member
 from freeduet.transcript import MAX_PICTURE_BYTES, MAX_PICTURE_BYTES_PER_TURN, MAX_PICTURES_PER_TURN, Picture
 from gateway_support import rig
-from helpers import SETTLE_NEVER, post_run, run_body, standing, types
+from helpers import SERVER_AUTH, SETTLE_NEVER, post_run, run_body, standing, types
 from test_compatible_engine import play
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 12  # invented: a signature and 3 KiB of filler
@@ -271,7 +271,7 @@ def failing(client, fake_cli, messages, stderr, times=3):
 
 def engine_row(client):
     from helpers import MANAGED_TOKEN
-    (only,) = client.get("/engines", headers={"x-openbot-agent-token": MANAGED_TOKEN}).json()["engines"]
+    (only,) = client.get("/engines", headers=SERVER_AUTH).json()["engines"]
     return only
 
 

@@ -14,7 +14,7 @@ import pytest
 from freeduet import claude_cli
 from freeduet.claude_status import MISSING, NOT_SIGNED_IN, SIGNED_IN, UNKNOWN, status_of
 from freeduet.engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 
 MISSING_SENTENCE = (
     "Claude is not installed on this computer yet. Rebuild the service with `bash scripts/start.sh`, "
@@ -27,7 +27,7 @@ NOT_SIGNED_IN_SENTENCE = (
 )
 REBUILD_COMMAND = "bash scripts/start.sh"
 SIGN_IN_COMMAND = "docker compose exec -it agent-freeduet claude"
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Hello"}]
 PLAN_SIGNED_OUT = {"auth": {"fixture": "auth_status_signed_out.json", "exit": 1}}
 PLAN_SIGNED_IN = {"auth": {"fixture": "auth_status_signed_in.json", "exit": 0}}

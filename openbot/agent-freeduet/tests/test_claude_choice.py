@@ -12,9 +12,9 @@ import yaml
 from freeduet import claude_choice, claude_cli, engine_panel as panel
 from freeduet.engines import EXAMPLE_ENGINES_FILE, EnginesFileError, load_engines, parse_engines
 from freeduet.failure_classifier import REJECTED, classify_failure
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 CHOICE_URL = "/engines/panel/members/chef/claude"
 
 

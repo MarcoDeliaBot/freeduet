@@ -17,6 +17,7 @@
  * audit row or error text. Every answer is `Cache-Control: no-store`, and every failure is a word of a closed list.
  */
 import { Hono, type MiddlewareHandler } from "hono";
+import { managedHeaders } from "../agents/managed-endpoint";
 import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
 import { mayChangeEngines } from "./at-the-computer";
@@ -28,11 +29,7 @@ import {
 } from "./claude-sign-in";
 import { statusOf } from "./connections-routes";
 import { isHosted } from "./deployment";
-import {
-  AGENT_TOKEN_HEADER,
-  CHECK_TIMEOUT_MS,
-  type EnginesReach,
-} from "./engines-routes";
+import { CHECK_TIMEOUT_MS, type EnginesReach } from "./engines-routes";
 import { routerOn } from "./model-base";
 
 type PairingGate = Parameters<typeof mayChangeEngines>[2];
@@ -69,7 +66,7 @@ async function agentCall(
       {
         method,
         headers: {
-          [AGENT_TOKEN_HEADER]: agent.token,
+          ...managedHeaders(agent),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

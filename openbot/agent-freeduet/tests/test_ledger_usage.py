@@ -25,12 +25,12 @@ from freeduet.ledger import UNKNOWN, Ledger, Limits
 from freeduet.stream_json import StreamParser
 from fake_engines import NOW
 from gateway_support import chain
-from helpers import MANAGED_TOKEN, SETTLE_NEVER, post_run, run_body, standing
+from helpers import SERVER_AUTH, SETTLE_NEVER, post_run, run_body, standing
 from ledger_support import Clock, open_the_gate
 
 FIXTURES = Path(__file__).parent / "fixtures"
 STREAMS = ["gateway_usage.jsonl", "gateway_usage_unknown_model.jsonl"]
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 SETUP = {"enabled": True, "currency": "EUR", "daily_cap": 1, "monthly_cap": 10, "enforce": "ledger"}
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Say hello."}]
 

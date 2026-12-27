@@ -3,17 +3,26 @@
  * Apart from outside-text-model.ts because app.ts reads it and never imports the model runtime.
  */
 import { isManagedEndpoint } from "../agents/managed-endpoint";
-import { DEFAULT_ROUTER_PORT, routerOn } from "./model-base";
+import { isRouterHost, routerOn, routerPort } from "./model-base";
 import { cleanOutsideText } from "./outside-text";
 
 type Environment = Record<string, string | undefined>;
 
-const LOCAL_HOSTS = new Set([
-  "localhost",
-  "127.0.0.1",
-  "[::1]",
-  "agent-freeduet",
-]);
+/** Whether this address is the router's port on a host the router is known by (model-base.ts, as D442 reads it). */
+export function atRouterAddress(
+  address: string,
+  environment: Environment = process.env,
+): boolean {
+  try {
+    const url = new URL(address);
+    return (
+      isRouterHost(url.hostname) &&
+      Number(url.port || 80) === routerPort(environment)
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Whether this endpoint is agent-freeduet, which cleans for itself. Erring towards yes: cleaning before its masking would
@@ -24,15 +33,10 @@ export function servedByFreeDuet(
   environment: Environment = process.env,
 ): boolean {
   if (!routerOn(environment)) return false;
-  if (isManagedEndpoint(endpoint, [environment.MANAGED_AGENT_AG_UI_URL]))
-    return true;
-  const port = environment.FREEDUET_PORT?.trim() || `${DEFAULT_ROUTER_PORT}`;
-  try {
-    const url = new URL(endpoint);
-    return url.port === port && LOCAL_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
+  return (
+    isManagedEndpoint(endpoint, [environment.MANAGED_AGENT_AG_UI_URL]) ||
+    atRouterAddress(endpoint, environment)
+  );
 }
 
 /**
