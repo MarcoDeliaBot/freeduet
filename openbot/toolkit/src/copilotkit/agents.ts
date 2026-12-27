@@ -40,6 +40,15 @@ export const PLAN_RUN_COMPLETED = Symbol("plan-run-completed");
 type AgentHeaders = Record<string, string>;
 type HeaderBearingAgent = AbstractAgent & { headers?: AgentHeaders };
 
+/**
+ * FreeDuet (D443): what the host does to a run on its way to a remote Bot's endpoint, after every middleware. `send` is the
+ * endpoint; what the hook hands it is what leaves.
+ */
+export type RemoteOutgoing = (
+  input: RunAgentInput,
+  send: (input: RunAgentInput) => Observable<BaseEvent>,
+) => Observable<BaseEvent>;
+
 /** What the host does around a built-in Bot's run. */
 export type BuiltInAgentHooks = {
   /**
@@ -68,6 +77,7 @@ export class CloningRemoteAgent extends AbstractAgent {
   constructor(
     remote: AbstractAgent,
     private readonly attachOpenBotMiddleware: (target: AbstractAgent) => void,
+    private readonly outgoing?: RemoteOutgoing,
   ) {
     super({
       agentId: remote.agentId,
@@ -94,7 +104,8 @@ export class CloningRemoteAgent extends AbstractAgent {
     if (this.headers) {
       this.remote.headers = { ...this.headers };
     }
-    return this.remote.run(input);
+    if (!this.outgoing) return this.remote.run(input);
+    return this.outgoing(input, (sent) => this.remote.run(sent));
   }
 
   async getCapabilities() {
@@ -111,6 +122,7 @@ export class CloningRemoteAgent extends AbstractAgent {
     const clone = new CloningRemoteAgent(
       clonedRemote,
       this.attachOpenBotMiddleware,
+      this.outgoing,
     );
     if (this.headers) {
       clone.headers = { ...this.headers };
