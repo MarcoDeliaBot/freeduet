@@ -7323,3 +7323,14 @@ It does much more than ours (ten kinds, an interactive viewer, exports, stories)
 - `openbot/examples/freeduet/diagrams/` (script, notes, five examples), the Dockerfile copy with a build check, the skill `diagram`, the three paragraphs, eval cases `ada-10`, `vera-6`, `sofia-7`.
 - **Verified:** `agent-computer/tests/diagrams.test.ts` (27 tests, real Chromium: the five examples written and checked by the command and measured at both widths; pages the check must fail) and the package pins. Screenshots of the examples were looked at.
 - **Not verified:** no image was built (no Docker): the `full-ci` jobs do that. No member has used it: the prompts and the skill have **not been run live**, so run `ada-10`, `vera-6`, `sofia-7`, then `ada-8`, `vera-1` to `vera-5` and `sofia-1` to `sofia-6`. No real phone, Safari or Firefox, and no look inside the app's preview. Long names in a sequence of five or six actors were not tried by eye.
+
+## 372. Notes for the older part of a long conversation: the design (D441)
+
+Roadmap row 277, the step after the history cap (D325). **Nothing is built.** The design is [design/conversation-notes.md](design/conversation-notes.md) and it waits for the maintainer's yes.
+
+| Decision | What | Why |
+|---|---|---|
+| D441 | Design before code. Recommended first step: an index of the left-out messages made by code, and a read-only search of this conversation's own older messages; no model-written note and no new table. Notes written by a model, one for each block, are a later step, built only if the measures in the design show a need. | It cannot invent a fact and stores nothing. It is narrower than "condensed notes", so the maintainer decides. |
+
+Measured for the design with `transcript.render` on synthetic conversations: of 781 messages of about 1,700 characters, a turn re-reads 87 with no context limit and 42 on a 32k local model. Not run live; no eval case is added.
+
