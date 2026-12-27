@@ -7289,3 +7289,37 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Limits.** A member run as a built-in Bot (`FREEDUET_ROUTER=off`) does not get `WORK_RULES`, only the sentences in the prompts. Nothing enforces any of the six: they are words a model reads, not a gate. No approval changes.
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
+
+## 370. A clear diagram as one file, for Ada, Vera and Sofia (D439)
+
+Decided by the maintainer on 12 December 2026 (the diagram part of roadmap row 273).
+
+**D439.** The member computer image carries our own diagram maker at `/opt/diagrams`: one script (`diagram.cjs`), its notes and one example of each of five kinds (architecture, flow, data flow, sequence, timeline). A member writes the facts to a small JSON file; `make` writes one HTML page and checks it at 1440 and 390 pixels wide. Ada, Vera and Sofia hold the skill `diagram` and have one short paragraph in their prompts.
+
+**Why not the outside project.** The row named [Archify](https://github.com/tt-a1i/archify). Its licence allows use (Apache-2.0 at v3.4.0, commit `50e924bcff4a9c89feb831b3ba94539e9cd84f72`, read on 27 December 2026; the row had said Apache-2.0, and its earlier releases were MIT). It was not carried, for these reasons:
+
+- **Size.** The skill folder is about 29 MB with several hundred files of code. The render path for five kinds alone imports 133 files and about 67,000 lines. A review of every script before it is run, which this project asks of outside code, was not done.
+- **Network by default.** By its README and skill file, delivering a diagram may fetch a release manifest from the project's site. An environment variable turns it off.
+- **Instructions to the model.** Its skill file asks the model to offer extra pages, to edit the agent's global rules file when the person asks for another mode, to attach diagrams to pull requests, and to run a code analysis with a local server. These do not belong in a member's rules.
+
+It does much more than ours (ten kinds, an interactive viewer, exports, stories). If the maintainer wants that, it needs its own review.
+
+**How ours works.** The page is static HTML and CSS: no script, a content policy that blocks every request, light background, text of 12 px or more, one column on a phone. An architecture writes each connection under the layer it starts from, so no line crosses a box. A sequence draws arrows between lifelines on a computer and lists "from, to" on a phone. An unknown key in the facts is refused. The check opens the page with scripts off and every other address stopped, and fails on sideways scrolling, text outside the page or cut off, text under 12 px, a request, or an empty page.
+
+**Lengths (characters of the loaded prompt).** Ada 12,625 before, 12,902 after. Vera 7,660 before, 7,915 after (her test limit is 9,000). Sofia 8,890 before, 9,145 after. The new skill adds one entry to `skills.yaml`; no other skill changed.
+
+**Approvals.** Nothing changes. The command runs through `computer_run_command` and meets the same gate as any command; `offer_file` is as before.
+
+**Limits.**
+- Five kinds, simple shapes: no free placing of boxes, no lines that cross or go back, no zoom, no export to a picture, no dark theme.
+- A flow has one level of branches, and the steps after them follow for every branch.
+- A sequence has at most six actors. A message from an actor to itself has no arrow.
+- The check judges layout and requests, not whether the facts are right or the diagram is clear, and it does not see text that covers other text.
+- A computer without `/opt/diagrams` (the all-in-one image, or an image built before this) gives no tool: the member writes the page itself and says it was not checked.
+- "Offer only when PASS" is text a model reads, not a gate.
+
+### Built so far
+
+- `openbot/examples/freeduet/diagrams/` (script, notes, five examples), the Dockerfile copy with a build check, the skill `diagram`, the three paragraphs, eval cases `ada-10`, `vera-6`, `sofia-7`.
+- **Verified:** `agent-computer/tests/diagrams.test.ts` (27 tests, real Chromium: the five examples written and checked by the command and measured at both widths; pages the check must fail) and the package pins. Screenshots of the examples were looked at.
+- **Not verified:** no image was built (no Docker): the `full-ci` jobs do that. No member has used it: the prompts and the skill have **not been run live**, so run `ada-10`, `vera-6`, `sofia-7`, then `ada-8`, `vera-1` to `vera-5` and `sofia-1` to `sofia-6`. No real phone, Safari or Firefox, and no look inside the app's preview. Long names in a sequence of five or six actors were not tried by eye.

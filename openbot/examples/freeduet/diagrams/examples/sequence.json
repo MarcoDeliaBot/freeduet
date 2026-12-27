@@ -1,0 +1,20 @@
+{
+  "type": "sequence",
+  "title": "A page that is already kept, and one that is not",
+  "summary": "An example with invented parts.",
+  "actors": ["Browser", "Server", "Cache", "Database"],
+  "messages": [
+    { "from": "Browser", "to": "Server", "text": "Ask for the product page" },
+    { "from": "Server", "to": "Cache", "text": "Is the page kept?" },
+    { "from": "Cache", "to": "Server", "text": "No", "reply": true },
+    { "from": "Server", "to": "Database", "text": "Read the product" },
+    {
+      "from": "Database",
+      "to": "Server",
+      "text": "Name, price and pictures",
+      "reply": true
+    },
+    { "from": "Server", "to": "Server", "text": "Build the page" },
+    { "from": "Server", "to": "Browser", "text": "The page", "reply": true }
+  ]
+}
