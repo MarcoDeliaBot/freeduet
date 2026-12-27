@@ -681,7 +681,16 @@ describe("D435: the mark of a run somebody watches", () => {
       } as never,
       profiles: {
         list: async () => [
-          { id: "bookkeeper", name: "Penny", roleDescription: "" },
+          {
+            id: "bookkeeper",
+            name: "Penny",
+            title: "",
+            roleDescription: "",
+            visibility: "public",
+            hidden: false,
+            deletedAt: null,
+            ownerUserId: null,
+          },
         ],
       } as never,
       mayAddress: async () => true,
@@ -689,11 +698,12 @@ describe("D435: the mark of a run somebody watches", () => {
       auditStore: { insert: async () => {} },
       caps: { maxDepth: 2, maxPerRun: 3 },
     });
-    await desk.send({
+    const outcome = await desk.send({
       from: from as never,
       target: "bookkeeper",
       envelope: { task: "Check it" },
     });
+    expect(outcome).toMatchObject({ ok: true });
     return payload;
   };
 
