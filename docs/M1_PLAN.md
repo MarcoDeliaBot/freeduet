@@ -6836,6 +6836,8 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 |---|---|---|---|
 | Names every pattern at 3 days again at each review | A. every pattern at 3 days or more (built); B. only once, until its lesson is decided | B for a later change | A may ask for the same lesson each day; `propose_lesson` already returns the existing one, so it costs only words |
 
+"Apply alone", the setting in the app and option B above are built in D435 (section 366).
+
 ## 343. A routine can act without asking, when the person sets it (D408)
 
 **Decision (the maintainer, 21 December 2026, 15:10, switch 1 of his list).** His rule: the person decides; the machine advises and does not forbid. Every block FreeDuet created gets a setting that lifts it, off by default, with a clear warning and an audit line when it is used. D35 case 1 (a write by a run nobody watches always asks) can now be lifted for ONE routine, or one trigger's run, by the person, for the tools they pick.
@@ -7261,3 +7263,12 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Not verified.** No live run of Cam or Mark; cases cam-11 and mark-19 have not run. The computer image was not built where this was written (no Docker daemon): the `full-ci` label builds it, and its build step runs the text check once.
 
 **Limits.** Not seen by the text check: text on a canvas, inside pictures or footage, in `drawtext` filters or CSS `content`; text cut by its own box; text covered by a shape or a picture; anything shorter than the sample step. A rotated line is judged by its upright box. The motion check says only that something changes, not that it is a good opening. Nothing forces a member to run the checks: they are know-how, not a gate.
+
+## 366. Learning from mistakes: the setting, and lessons applied alone (D435)
+
+**Decided** by the maintainer on 21 December 2026 (switch 9 of "The person decides", the second part of D407). Sections 363 and 365 belong to other work.
+
+**D435.** Settings has "Learning from mistakes": Off, Proposals only (the default, as before) or Apply alone, which needs a warning and a confirmation from the person at the computer. In Apply alone, a lesson for one member takes effect without approval only when the service counts its pattern on 3 or more different days, at most 2 a day (UTC). The server writes the audit line before the activation, writes one line in the conversation, and lists the lesson in Settings with "Switch off". A pattern at 3 days is now named once. Design, the full rule and "Built so far": `docs/design/learning-from-mistakes.md`.
+
+**Limits.** The lesson changes no permission, but it can steer how a member uses the ones it has (Full access, a routine that acts without asking). The grouping into patterns is the model's. A team lesson is never applied alone. **Not run live with a model.** Needs an independent security review.
+
