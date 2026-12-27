@@ -174,7 +174,7 @@ beforeAll(async () => {
     app: APP,
     holder: "person",
     userId: owner,
-    vendorUserId: owner,
+    vendorUserId: `vendor_pe_${suite}`,
     verified: true,
   });
   await database.insert(mcpTools).values(
