@@ -202,8 +202,14 @@ describe("that it travels, through the real resolver and the real tool middlewar
     const seen: {
       toolsInitiator: unknown[];
       signedInitiator: unknown[];
+      signedWatched: unknown[];
       context: ReturnType<typeof currentApprovalContext>;
-    } = { toolsInitiator: [], signedInitiator: [], context: undefined };
+    } = {
+      toolsInitiator: [],
+      signedInitiator: [],
+      signedWatched: [],
+      context: undefined,
+    };
     const resolver = createActorAgentResolver({
       loadAgents: async () => [
         {
@@ -238,8 +244,9 @@ describe("that it travels, through the real resolver and the real tool middlewar
           },
         ];
       },
-      signRunForActor: (_actorId, initiator) => () => {
+      signRunForActor: (_actorId, initiator, _depth, watched) => () => {
         seen.signedInitiator.push(initiator);
+        seen.signedWatched.push(watched);
         return `signed:${initiator?.kind ?? "none"}`;
       },
     });
@@ -281,6 +288,8 @@ describe("that it travels, through the real resolver and the real tool middlewar
       seen.context ? seen.context.initiator : "no context",
     ).toBeUndefined();
     expect(sent[0]?.forwardedProps.openbotRun).toBe("signed:none");
+    // D435: the live request reaches the signer as a watched one.
+    expect(seen.signedWatched).toEqual([true]);
   });
 
   test("a browser that sends its own run, initiator or marks changes none of it", async () => {
