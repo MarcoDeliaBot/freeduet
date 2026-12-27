@@ -33,13 +33,22 @@ export const UNTRUSTED_TAG = "untrusted_data";
  * ones are taken out later, before the model reads (agent-freeduet/freeduet/outside_text.py), which would
  * leave a plain closing tag where this looked only for the typed one.
  */
-const GAP = "[\\s\\p{Default_Ignorable_Code_Point}\\p{Cf}]*";
-const CLOSING = new RegExp(
-  `[<\\uFF1C]${GAP}[/\\uFF0F]${GAP}${[...UNTRUSTED_TAG].join(GAP)}`,
+const GAP = "[\\s\\u2800\\p{Default_Ignorable_Code_Point}\\p{Cf}]*";
+const OPEN = "[<\\uFF1C\\uFE64]";
+const SLASH = "[/\\uFF0F\\u2215]";
+const NAME = [...UNTRUSTED_TAG].join(GAP);
+const CLOSING = new RegExp(`${OPEN}${GAP}${SLASH}${GAP}${NAME}`, "giu");
+const NEUTRALISED = new RegExp(
+  `(${OPEN}${GAP})\\\\(?=${SLASH}${GAP}${NAME})`,
   "giu",
 );
 /** Neutralised where the slash is, so nothing else of the content changes. */
-const neutralised = (tag: string) => tag.replace(/[/\uFF0F]/, "\\$&");
+const neutralised = (tag: string) => tag.replace(/[/\uFF0F\u2215]/, "\\$&");
+
+/** The content of an envelope as it came, for code that reads it: the backslash taken out again. */
+export function restoreClosingTags(content: string): string {
+  return content.replace(NEUTRALISED, "$1");
+}
 
 /**
  * A string of outside content, wrapped.

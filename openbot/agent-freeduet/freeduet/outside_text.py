@@ -74,17 +74,31 @@ def _selects(before: str, selector: str) -> bool:
     )
 
 
+def _next_kept(line: str, index: int, right_to_left: bool) -> str:
+    """The first character from ``index`` on that stays in the text: what a joiner or a word break really stands before. The
+    markers of an override and of tag characters start with ``[``."""
+    while index < len(line):
+        char = line[index]
+        if char in _OVERRIDES or 0xE0000 <= ord(char) <= 0xE007F:
+            return "["
+        if not _SUSPECT.match(char) or (right_to_left and char in _DIRECTION):
+            return char
+        index += 1
+    return ""
+
+
 def _line(line: str) -> str:
     if not _SUSPECT.search(line):
         return line
-    right_to_left = any(unicodedata.bidirectional(char) in ("R", "AL") for char in line)
+    # A direction mark is what is being judged, so it never makes its own line a right-to-left one.
+    right_to_left = any(char not in _MARKS and unicodedata.bidirectional(char) in ("R", "AL") for char in line)
     out: list[str] = []
     index, length, dropped_tags = 0, len(line), 0
     while index < length:
         char = line[index]
         code = ord(char)
         before = out[-1][-1] if out else ""
-        after = line[index + 1] if index + 1 < length else ""
+        after = _next_kept(line, index + 1, right_to_left) if char in "\u200b\u200c\u200d\u115f\u1160" else ""
         if 0xE0000 <= code <= 0xE007F:
             end = index
             while end < length and 0xE0000 <= ord(line[end]) <= 0xE007F:
@@ -123,12 +137,28 @@ def _line(line: str) -> str:
     return "".join(out)
 
 
+def _settled(line: str) -> str:
+    """``_line`` until nothing changes. A pass only takes out or replaces suspect characters, so this ends."""
+    while (again := _line(line)) != line:
+        line = again
+    return line
+
+
 def clean(text: str) -> str:
     """``text`` as the model may read it. The same text back when there is nothing hidden in it; cleaning twice changes
     nothing."""
     if not isinstance(text, str) or text.isascii() or not _SUSPECT.search(text):
         return text
-    return "\n".join(_line(line) for line in text.split("\n"))
+    return "\n".join(_settled(line) for line in text.split("\n"))
+
+
+def prepare(text: str, masker=None) -> str:
+    """``text`` as it goes to a model. With a ``masker`` (masking.Masker) it is masked as it came, cleaned, and masked again: a
+    secret that a hidden character had stuck to a word is found by the first pass, and one that a hidden character had split
+    by the second. A placeholder of the first pass is not touched by the second."""
+    if masker is None:
+        return clean(text)
+    return masker.mask_text(clean(masker.mask_text(text)))
 
 
 def clean_descriptions(value):

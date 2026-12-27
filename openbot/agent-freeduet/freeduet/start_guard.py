@@ -58,15 +58,26 @@ _REQUIRED = (
 _MEMBER_ONLY = ("--mcp-config", "--allowedTools")
 _OPTION_NAME = re.compile(r"--?[A-Za-z][A-Za-z-]{0,40}")
 
-#: A variable that carries a secret, or that would make the CLI load code of somebody's choosing.
-_CREDENTIAL = re.compile(
-    r"(ANTHROPIC_.*|CLAUDE_CODE_OAUTH.*|MANAGED_AGENT_.*|AGENT_TOOL_.*|FREEDUET_.*|DATABASE_URL|NODE_OPTIONS|BUN_OPTIONS|LD_PRELOAD"
-    r"|.*_(TOKEN|KEY|SECRET|PASSWORD|CREDENTIALS?))"
-)
-#: What a gateway's turn may carry besides: the hop's address, the entry's own key, the blank API key and the model names.
+#: Every variable a child of this service may have, by name. Any other name is refused, whatever it holds. Written out here and
+#: not taken from the builders: a test compares the two, so a new variable is added in both places or the test fails.
+_ALLOWED = frozenset({
+    "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "CLAUDE_CONFIG_DIR",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+    "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+    "DISABLE_AUTOUPDATER", "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+})
+#: Besides, on Windows only (there names are compared without regard to case).
+_ALLOWED_WINDOWS = frozenset({
+    "SystemRoot", "windir", "SystemDrive", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "USERNAME", "APPDATA", "LOCALAPPDATA",
+    "ProgramData", "TEMP", "TMP", "PATHEXT", "COMSPEC", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+})
+#: What a gateway's turn may carry besides: the hop's address, the entry's own key, the blank API key, the model names and
+#: the settings of the CLI for a gateway.
 _GATEWAY_NAMES = frozenset({
     "ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_SMALL_FAST_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS", "CLAUDE_CODE_MAX_RETRIES",
+    "CLAUDE_CODE_MCP_ALLOWLIST_ENV", "API_TIMEOUT_MS", "CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS", "CLAUDE_STREAM_IDLE_TIMEOUT_MS",
 })
 _ALWAYS = {"DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 _GATEWAY_ALWAYS = {"CLAUDE_CODE_MCP_ALLOWLIST_ENV": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
@@ -136,16 +147,17 @@ def _wrong(command: list[str], cwd: Path, env: Mapping[str, str]) -> str | None:
 
 
 def _environment(env: Mapping[str, str], cwd: Path, *, gateway: bool, probe: bool) -> str | None:
+    windows = sys.platform == "win32"
+    allowed = _ALLOWED | (_ALLOWED_WINDOWS if windows else frozenset()) | (_GATEWAY_NAMES if gateway else frozenset())
+    if windows:
+        allowed = frozenset(name.upper() for name in allowed)
     for name, value in env.items():
-        upper = name.upper()
-        if not _CREDENTIAL.fullmatch(upper):
-            continue
-        if gateway and upper in _GATEWAY_NAMES:
+        if (name.upper() if windows else name) in allowed:
             continue
         # D386: the one credential a child may get is the stored plan sign-in, on Anthropic's own address, and never a probe.
-        if upper == "CLAUDE_CODE_OAUTH_TOKEN" and not gateway and not probe and value == connection_store.token_for_run("claude"):
+        if name == "CLAUDE_CODE_OAUTH_TOKEN" and not gateway and not probe and value == connection_store.token_for_run("claude"):
             continue
-        return f"the variable {upper}"
+        return f"the variable {name}"
     for name, expected in (_ALWAYS | (_GATEWAY_ALWAYS if gateway else {})).items():
         if env.get(name) != expected:
             return f"the variable {name}"
@@ -159,7 +171,6 @@ def _environment(env: Mapping[str, str], cwd: Path, *, gateway: bool, probe: boo
         return "the variable ANTHROPIC_AUTH_TOKEN"
     if env.get("ANTHROPIC_API_KEY") != "":
         return "the variable ANTHROPIC_API_KEY"
-    windows = sys.platform == "win32"
     for name in (*_PRIVATE_HOMES, *(_PRIVATE_HOMES_WINDOWS if windows else ())):
         if not _inside(env.get(name), cwd.parent):
             return f"the variable {name}"

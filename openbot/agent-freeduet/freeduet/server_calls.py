@@ -24,6 +24,7 @@ The runtime mounts :data:`router` and wires Claude Code in with :func:`configure
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import enum
 import hmac
 import inspect
@@ -45,7 +46,7 @@ from . import spend_guard
 from . import masking
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
-from .outside_text import clean
+from .outside_text import clean, prepare
 from .engines import Engine, EnginesConfig, EnginesFileError
 
 log = logging.getLogger("freeduet.server_calls")
@@ -134,7 +135,7 @@ def _norm(text: str) -> str:
 
 def classify(system: str, messages: tuple[tuple[str, str], ...]) -> Purpose:
     """Which server caller sent this request. Anything ambiguous or unrecognised is UNKNOWN."""
-    texts = [_norm(system), *(_norm(text) for _, text in messages)]
+    texts = [_norm(clean(system)), *(_norm(clean(text)) for _, text in messages)]
     review_markers = [_norm(marker) for marker in AUTO_REVIEW_ANYWHERE]
     if any(marker in text for text in texts for marker in review_markers):
         return Purpose.AUTO_REVIEW
@@ -201,7 +202,7 @@ def parse_request(body: Any) -> TextRequest:
     if not isinstance(model, str) or not model.strip():
         raise BadRequest("`model` is required.")
     system_raw = body.get("system")
-    system = "" if system_raw is None else clean(_text_of(system_raw, "`system`"))  # D440: mail and pages ride in these calls
+    system = "" if system_raw is None else _text_of(system_raw, "`system`")
     raw_messages = body.get("messages")
     if not isinstance(raw_messages, list) or not raw_messages:
         raise BadRequest("`messages` must be a non-empty list.")
@@ -210,7 +211,7 @@ def parse_request(body: Any) -> TextRequest:
         where = f"`messages[{index}]`"
         if not isinstance(message, Mapping) or message.get("role") not in ("user", "assistant"):
             raise BadRequest(f"{where} needs a role of user or assistant.")
-        messages.append((message["role"], clean(_text_of(message.get("content"), f"{where}.content"))))
+        messages.append((message["role"], _text_of(message.get("content"), f"{where}.content")))
     max_tokens = body.get("max_tokens")
     if max_tokens is not None and (
         isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1
@@ -408,6 +409,23 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
+    """D440. Mail and pages ride in these calls, so the engine gets the text without hidden characters; for an engine that is
+    masked (D400) it is masked before the cleaning and again after it, and the answer is put back."""
+    masker = masking.Masker() if masking.should_mask(engine) else None
+    try:
+        ready = dataclasses.replace(
+            request,
+            system=prepare(request.system, masker),
+            messages=tuple((role, prepare(text, masker)) for role, text in request.messages),
+        )
+        answer_text = await _run_prepared(runtime, engine, ready, light)
+        return masker.restore_text(answer_text) if masker is not None else answer_text
+    finally:
+        if masker is not None:
+            masker.clear()
+
+
+async def _run_prepared(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool) -> str:
     if engine.billing == "metered":
         return await _run_paid(runtime, engine, request)
     if _is_claude_code(engine):

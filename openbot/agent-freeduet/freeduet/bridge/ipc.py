@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
 
-from ..outside_text import clean, clean_descriptions
+from ..outside_text import clean, clean_descriptions, prepare
 
 PORT_ENV = "FREEDUET_BRIDGE_PORT"
 SECRET_ENV = "FREEDUET_BRIDGE_SECRET"
@@ -95,11 +95,12 @@ class BridgeHost:
                 await task
 
     def _for_the_cli(self, text: str) -> str | None:
-        """The reply text as the CLI may read it: masked. None when it could not be masked (nothing real is sent)."""
+        """The reply text as the CLI may read it: without hidden characters (D440) and, with a masker, masked before and after
+        that. None when it could not be masked (nothing real is sent)."""
         if self._masker is None:
-            return text
+            return clean(text)
         try:
-            return self._masker.mask_text(text)
+            return prepare(text, self._masker)
         except Exception:  # noqa: BLE001 - fail closed: the value never reaches the CLI
             if self._on_mask_failure is not None:
                 self._on_mask_failure()
@@ -129,8 +130,7 @@ class BridgeHost:
                 )
                 await self._on_call(call)
                 reply: ToolReply = await call.reply
-                # D440: cleaned before it is masked, so a hidden character cannot keep a secret from the patterns.
-                answer = {"text": self._for_the_cli(clean(reply.text)), "isError": reply.is_error}
+                answer = {"text": self._for_the_cli(reply.text), "isError": reply.is_error}
                 if answer["text"] is None:
                     from .. import masking  # only the parent holds it; the bridge's own process never imports it
 

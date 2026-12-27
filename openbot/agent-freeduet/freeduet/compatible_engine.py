@@ -474,6 +474,9 @@ class CompatibleEngine(EngineAdapter):
         self._spend: tuple | None = None  # D287: (ledger, limits), set by the router for a paid engine
         self._stopped: str | None = None
 
+    def masked(self) -> bool:
+        return masking.should_mask(self._engine)  # D400: its hop masks; D440: the segment masks first, before the cleaning
+
     def hold_to(self, ledger, limits) -> None:
         """D287. The router attaches the ledger and the limits this paid engine is held to; the hop asks it before every request."""
         self._spend = (ledger, limits)

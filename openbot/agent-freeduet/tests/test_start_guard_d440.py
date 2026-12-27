@@ -4,14 +4,23 @@ service really builds, spoils one thing and asks `claude_cli.start` (the one way
 import asyncio
 import json
 import logging
+import os
 import sys
 
 import pytest
 
-from freeduet import claude_cli, connection_store, start_guard
+from freeduet import agui, claude_cli, connection_store, segment, start_guard
+from freeduet import compatible_engine as ce
+from freeduet.members import resolve_member
+from gateway_support import config_with, rig
 from helpers import post_run, run_body
 
 SECRET = "value-that-must-not-be-logged"
+
+
+@pytest.fixture(autouse=True)
+def the_gateway_key(monkeypatch):
+    monkeypatch.setenv("FREEDUET_TEST_GATEWAY_KEY", "gateway-key-invented")
 
 
 @pytest.fixture
@@ -42,17 +51,15 @@ def text_command(directory):
     return claude_cli.build_text_command("claude", "Write a title.", "haiku", directory, "low")
 
 
-def gateway_env(directory):
-    for name in ("gateway-home", "gateway-config"):
-        (directory / name).mkdir(exist_ok=True)
-    return {
-        **{name: value for name, value in claude_cli.child_env().items() if name not in {"HOME", "CLAUDE_CONFIG_DIR"}},
-        "HOME": str(directory / "gateway-home"), "CLAUDE_CONFIG_DIR": str(directory / "gateway-config"),
-        "USERPROFILE": str(directory / "gateway-home"), "APPDATA": str(directory / "gateway-home"),
-        "LOCALAPPDATA": str(directory / "gateway-home"),
-        "ANTHROPIC_BASE_URL": "http://127.0.0.1:4321", "ANTHROPIC_AUTH_TOKEN": "gateway-key-invented", "ANTHROPIC_API_KEY": "",
-        "ANTHROPIC_MODEL": "m", "CLAUDE_CODE_MCP_ALLOWLIST_ENV": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-    }
+def gateway_env(directory, source=None, windows=None):
+    """The environment a gateway's turn really starts with: the engine's own builder, the private folders, the loopback hop."""
+    config = config_with()
+    engine = ce.CompatibleEngine(config.engines["gw"], config)
+    env = engine._environment(os.environ if source is None else source, "gateway-key-invented")
+    env = ce._with_private_homes(env, directory, windows)
+    env["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:4321"
+    ce._bypass_proxy(env, "127.0.0.1", windows)
+    return env
 
 
 def attempt(command, directory, env=None):
@@ -154,7 +161,9 @@ def test_an_mcp_config_with_anything_but_the_bridge_is_not_started(launches, seg
 
 @pytest.mark.parametrize("name", [
     "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN", "MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN",
-    "FREEDUET_LOCAL_KEY", "DATABASE_URL", "OPENAI_API_KEY", "NODE_OPTIONS",
+    "FREEDUET_LOCAL_KEY", "DATABASE_URL", "OPENAI_API_KEY", "NODE_OPTIONS", "PGPASSWORD", "AWS_ACCESS_KEY_ID", "AWS_REGION",
+    "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "BASH_ENV", "NODE_PATH", "LD_LIBRARY_PATH", "NODE_TLS_REJECT_UNAUTHORIZED",
+    "A_NAME_NOBODY_KNOWS",
 ])
 def test_a_credential_variable_stops_every_kind_of_start(launches, segment_dir, caplog, name):
     caplog.set_level(logging.ERROR)
@@ -231,6 +240,56 @@ def test_a_server_text_call_is_refused_in_plain_words(launches, monkeypatch):
         asyncio.run(claude_cli.run_text("system", "prompt"))
     assert str(raised.value) == start_guard.REFUSED_MESSAGE
     assert launches == []
+
+
+@pytest.mark.parametrize("windows", [False, True])
+def test_the_check_knows_every_variable_the_builders_let_through(windows):
+    """Two lists, written apart. A variable added to a builder and not to the check would stop the start in a person's chat:
+    this names it first."""
+    passed = set(claude_cli._POSIX_ENV) | set(claude_cli._WINDOWS_ENV if windows else ()) | set(claude_cli.FIXED_ENV)
+    gateway = passed | set(ce.GATEWAY_ENV) | set(ce.PATIENCE_VARIABLES) | set(ce.MODEL_VARIABLES) | {
+        "ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "HOME", "CLAUDE_CONFIG_DIR",
+    } | set(ce._WINDOWS_PROFILE_FOLDERS if windows else ())
+    fold = str.upper if windows else str
+    own = start_guard._ALLOWED | (start_guard._ALLOWED_WINDOWS if windows else set())
+    for built, allowed in ((passed, own), (gateway, own | start_guard._GATEWAY_NAMES)):
+        missing = sorted({fold(name) for name in built} - {fold(name) for name in allowed})
+        assert missing == [], f"start_guard does not know: {', '.join(missing)}"
+
+
+def windows_service_env(monkeypatch) -> dict[str, str]:
+    """This process as a Windows service would see it: the platform, the builders' Windows names, and a value for each."""
+    names = claude_cli._POSIX_ENV + claude_cli._WINDOWS_ENV
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(claude_cli, "PASSED_ENV", names)
+    monkeypatch.setattr(ce, "PASSED_ENV", tuple(name for name in names if name not in {"HOME", "CLAUDE_CONFIG_DIR"}))
+    return {name: "value" for name in names}
+
+
+def test_the_real_environments_pass_on_a_simulated_windows(monkeypatch, segment_dir):
+    command = member_command(segment_dir)
+    source = windows_service_env(monkeypatch)
+    start_guard.check(command, segment_dir / "work", claude_cli.child_env(source))
+    env = gateway_env(segment_dir, source, windows=True)
+    assert "HOMEDRIVE" not in env and "USERPROFILE" in env
+    start_guard.check(command, segment_dir / "work", env)
+    with pytest.raises(start_guard.StartRefused):
+        start_guard.check(command, segment_dir / "work", {**env, "HOMEDRIVE": "C:"})
+
+
+def test_a_gateway_turn_that_is_refused_ends_in_the_plain_message(fake_cli, tmp_path, monkeypatch):
+    gw = rig(tmp_path, monkeypatch)
+    real = claude_cli.build_command
+    monkeypatch.setattr(claude_cli, "build_command", lambda *a, **k: [*real(*a, **k), "--dangerously-skip-permissions"])
+
+    async def go():
+        run = agui.parse_run_input(run_body([{"id": "u1", "role": "user", "content": "Hello"}]))
+        member = resolve_member(run.bot_id, run.messages)
+        return [event async for event in segment.run_segment(run, member, engine=gw.engine)]
+
+    events = asyncio.run(go())
+    assert [e["message"] for e in events if e["type"] == "RUN_ERROR"] == [start_guard.REFUSED_MESSAGE]
+    assert gw.starts() == []
 
 
 def test_only_one_place_creates_the_cli_process():

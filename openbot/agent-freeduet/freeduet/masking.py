@@ -188,6 +188,7 @@ class Masker:
     # -- masking ----------------------------------------------------------------------------------
 
     def _placeholder(self, kind: str, value: str) -> str:
+        value = self.restore_text(value)  # D440: a value that holds an earlier placeholder is stored whole, so one restore is enough
         known = self._by_value.get(value)
         if known is not None:
             return known
