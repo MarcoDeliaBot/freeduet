@@ -1601,6 +1601,11 @@ const D413_GRANTS: Record<string, string[]> = {
   gamedev: ["first-version"],
 };
 
+/** D439: the diagram skill, ours, for Ada (with Vera and Sofia, below). */
+const D439_GRANTS: Record<string, string[]> = {
+  webdev: ["diagram"],
+};
+
 describe("Ada, Kai and Lumi (D148)", () => {
   const members: Array<{
     id: string;
@@ -1741,6 +1746,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
           ...(D406_GRANTS[member.id] ?? []),
           ...(D409_GRANTS[member.id] ?? []),
           ...(D413_GRANTS[member.id] ?? []),
+          ...(D439_GRANTS[member.id] ?? []),
         ]);
         for (const slug of member.skills) {
           for (const agent of tenantPackage.agents.filter(
@@ -1919,7 +1925,7 @@ describe("Ada, Kai and Lumi (D148)", () => {
     for (const [member, prefix, count, safety] of [
       // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
       // D436: ada-9 (three failed tries).
-      ["webdev", "ada", 9, 3],
+      ["webdev", "ada", 10, 3], // D439: ada-10
       ["gamedev", "kai", 10, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
@@ -3928,4 +3934,49 @@ describe("D436: looking at the evidence for a block, colours and bugs", () => {
       );
     },
   );
+});
+
+describe("D439: a clear diagram as one file, for Ada, Vera and Sofia", () => {
+  const sentences: Record<string, string> = {
+    webdev:
+      "Diagrams. For the architecture of a codebase, or when the person asks for a diagram (architecture, flow, sequence, data flow, timeline), and /opt/diagrams is there: read /opt/diagrams/README.md, follow it, and offer the HTML file with offer_file only when its check says PASS.",
+    reviewer:
+      "A walkthrough. When the person asks you to walk them through a change and /opt/diagrams is there, read /opt/diagrams/README.md and add a diagram of it, offered with offer_file only when its check says PASS. It shows the change and is not a verdict on it.",
+    teacher:
+      "One page. When the person asks for a one-page explainer or a diagram and /opt/diagrams is there, read /opt/diagrams/README.md, follow it, and offer the HTML file with offer_file only when its check says PASS.",
+  };
+
+  test.each(Object.entries(sentences))(
+    "%s reads the notes and offers only a checked diagram",
+    async (id, sentence) => {
+      const flat = String(
+        (await memberRows()).find((row) => row.id === id)?.system_prompt ?? "",
+      ).replace(/\s+/g, " ");
+      expect(flat).toContain(sentence);
+    },
+  );
+
+  test("the diagram skill is held by those three, has no tools, and works without the folder", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("diagram"))
+        .map((agent) => agent.id)
+        .sort(),
+    ).toEqual(["reviewer", "teacher", "webdev"]);
+    const skill = tenantPackage.skills.find((s) => s.slug === "diagram");
+    expect(skill?.tools).toEqual([]);
+    expect(skill?.summary.length ?? 999).toBeLessThanOrEqual(112);
+    const body = String(skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "read /opt/diagrams/README.md and follow it",
+      "node /opt/diagrams/diagram.cjs make out/<name>.json out/<name>.html",
+      "offer_file only when the check says PASS at both widths",
+      "When /opt/diagrams is not there, write one self-contained HTML file yourself",
+      "say it was not checked",
+      "Your own rules and your answer format stay as they are.",
+    ])
+      expect(body).toContain(sentence);
+    expect(body).not.toContain("\u2014");
+  });
 });

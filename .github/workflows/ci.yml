@@ -184,6 +184,11 @@ jobs:
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
+      # The diagrams (D439): written by their command, checked, and measured at computer and phone width.
+      - run: bun test tests/diagrams.test.ts
+        working-directory: openbot/agent-computer
+        env:
+          OPENBOT_COMPUTER_BROWSER: '1'
       # Headed is the default for hosted computers, so it is tested as one: the computer starting its
       # own Xvfb, and the signing again with cross-site frames in processes of their own.
       # The app's preview frame in a real browser (D244, D415, D418): the same Chromium, the root's
