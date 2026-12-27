@@ -33,11 +33,12 @@ describe("D442: which endpoint is given the server's key", () => {
   });
 
   test("not another Bot, and not with the router off", () => {
+    const keys = (changes: Record<string, string>) =>
+      Object.keys(managed(changes) ?? {}).sort();
     expect(
-      managed({ MANAGED_AGENT_AG_UI_URL: "http://localhost:4201/ag-ui" })
-        ?.serverKey,
-    ).toBeUndefined();
-    expect(managed({ FREEDUET_ROUTER: "off" })?.serverKey).toBeUndefined();
+      keys({ MANAGED_AGENT_AG_UI_URL: "http://localhost:4201/ag-ui" }),
+    ).toEqual(["endpoint", "token"]);
+    expect(keys({ FREEDUET_ROUTER: "off" })).toEqual(["endpoint", "token"]);
   });
 
   test("with none configured the log names the variable, and no value", () => {
@@ -47,8 +48,8 @@ describe("D442: which endpoint is given the server's key", () => {
     });
     try {
       expect(
-        managed({ FREEDUET_LEARNING_KEY: "  " })?.serverKey,
-      ).toBeUndefined();
+        Object.keys(managed({ FREEDUET_LEARNING_KEY: "  " }) ?? {}).sort(),
+      ).toEqual(["endpoint", "token"]);
       expect(said.join("\n")).toContain("FREEDUET_LEARNING_KEY");
       expect(said.join("\n")).not.toContain("managed-agent-token");
     } finally {
