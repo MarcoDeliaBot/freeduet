@@ -7385,7 +7385,7 @@ There is no checkpoint route: checkpoints are written by the service itself duri
 
 **A server already running.** `start.sh` leaves a running server alone unless its stamp changed or a secret was made. The stamp's version is now `v2`, so a server from before this change restarts once at the next start, also on an installation that already had the key. The Windows launcher has no such gap: it refuses to start while any of its processes runs, so each start launches the server from the current code.
 
-**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT`, or on a host other than the ones above (a LAN address, `host.docker.internal`, a proxy), is not given the key, so it is refused; the server logs that. No shipped installation uses such an address: `start.sh`, `.env.example`, the eval stack and the Windows launcher use this computer, and Compose publishes agent-freeduet on loopback only. `scripts/install.sh` still compares `FREEDUET_ROUTER` with case.
+**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT`, or on a host other than the ones above (a LAN address, `host.docker.internal`, a proxy), is not given the key, so it is refused; the server logs that. No shipped installation uses such an address: `start.sh`, `.env.example`, the eval stack and the Windows launcher use this computer, and Compose publishes agent-freeduet on loopback only.
 
 ### Built so far
 
@@ -7416,3 +7416,15 @@ Built: the check in agent-freeduet, the server's header on each of its calls, th
 - A built-in Bot without tools is now handed a model object where it was handed a name, so the runtime's telemetry reports its provider host as `unknown`, as it already did for a Bot with tools.
 
 **Not verified.** Nothing was run live: no real provider, harness, mailbox or browser chat. No prompt or tool text changed. No eval case holds hidden characters.
+
+## 375. What the reviews of D435, D440 and D442 left open (D444)
+
+Small points that did not hold those merges. Nothing changes in approvals, masking, credentials or which key opens what.
+
+**D444.** (1) With `FREEDUET_ROUTER=off` there is no agent-freeduet: `GET /api/freeduet/learning` answers `{ "reason": "off" }` and Settings draws no "Learning from mistakes" section. The Engines page already says in one sentence that the engines are switched off, and is unchanged. (2) When the server's key is set but not sent to the managed address, the server's log says that, and no longer that the key is not set. (3) The warning about a refused host names `::1` too. (4) A turn that holds the token and sends no key header gets the same failed run as with no key configured, with one sentence that is true in both cases. With a key configured, a wrong key gets 401; with none configured, a turn with the token gets the failed run whatever key it sends. Any other route, and a request without a good token, get 401. The body of a refused turn is read up to 64 MiB; above that, or when it is not a turn (JSON nested too deep included), the answer is 401. For a host the server refuses to send its key to, running `start.sh` again does not help: the server's log names the cause, and the sentence says to check the logs. The server's connection test reports a run that fails with `FREEDUET_NO_SERVER_KEY` as a failed test, with that sentence; for that it reads up to one second past a lone `RUN_STARTED`. Other run errors are judged as before. (5) `scripts/install.sh` reads `FREEDUET_ROUTER` as `start.sh` does. (6) The eval grader's request does not follow redirects.
+
+### Built so far
+
+Built: the six points and what the review of the pull request added (the connection test, the limits on a refused body), each with a test that failed before it. **Not run:** a live stack, a model, the eval grader against a real endpoint.
+
+The limit on a refused body counts bytes, not the memory of the parsed text: a caller that holds the token can still make the service use much more for a moment.

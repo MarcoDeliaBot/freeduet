@@ -4,7 +4,8 @@
  * this module is the server's side: the person's routes at `/api/freeduet/learning`, and the pass that
  * records and then activates each lesson the rule allows.
  *
- *   GET    /                the setting, the cap, and the lessons applied alone (administrators)
+ *   GET    /                the setting, the cap, and the lessons applied alone (administrators); only
+ *                           { reason: "off" } when FREEDUET_ROUTER=off, so there is no agent-freeduet (D444)
  *   PUT    /                { mode, confirm? }: an administrator at the computer; "apply" needs confirm
  *   DELETE /lessons/:code   the one action that switches off a lesson applied alone (administrators)
  *
@@ -39,6 +40,7 @@ import type { PairingGate } from "../auth/install-secret";
 import type { ManagedAgentConfig } from "../config";
 import type { Database } from "../db/client";
 import { atTheComputer } from "./at-the-computer";
+import { routerOn } from "./model-base";
 import { englishName, personLanguageFrom, personText } from "./person-language";
 import { readLanguageChoice } from "./person-language-choice";
 import { storedEvents } from "./threads/events";
@@ -57,6 +59,8 @@ export type LearningReach = {
   key?: string;
   /** Injected by tests only. */
   fetch?: typeof fetch;
+  /** Injected by tests only; absent, the process environment. */
+  environment?: Record<string, string | undefined>;
 };
 
 export type AppliedLesson = {
@@ -90,10 +94,14 @@ async function agent(
   // D442: config.ts sets `serverKey` only when the managed endpoint is agent-freeduet.
   const key = reach.key ?? managed.serverKey;
   if (!key) {
-    if (!warnedNoKey.has(managed.endpoint.href)) {
+    const environment = reach.environment ?? process.env;
+    // D444: with the router off there is no agent-freeduet, and no key to speak of.
+    if (routerOn(environment) && !warnedNoKey.has(managed.endpoint.href)) {
       warnedNoKey.add(managed.endpoint.href);
       console.warn(
-        "[lessons] FREEDUET_LEARNING_KEY is not set, so the learning setting is unavailable. Start FreeDuet with scripts/start.sh (Windows: its launcher), which makes it.",
+        environment.FREEDUET_LEARNING_KEY?.trim()
+          ? `[lessons] FREEDUET_LEARNING_KEY is set, but it is not sent to ${managed.endpoint.host}, so the learning setting is unavailable. It goes only to agent-freeduet on FREEDUET_PORT, on this computer or under its Compose name.`
+          : "[lessons] FREEDUET_LEARNING_KEY is not set, so the learning setting is unavailable. Start FreeDuet with scripts/start.sh (Windows: its launcher), which makes it.",
       );
     }
     return null;
@@ -210,6 +218,9 @@ export function createLearningSettingRoutes(options: {
   routes.get("/", async (context) => {
     const denied = requireAdmin(context);
     if (denied) return denied;
+    // D444: no agent-freeduet on this installation, so the app draws no section (starting again would not help).
+    if (!routerOn(reach.environment ?? process.env))
+      return context.json({ reason: "off" }, 200, noStore);
     const state = await agent(reach, "GET", "/learning");
     const mode = modeOf(state?.mode);
     if (!state || !mode) return context.json(unreachable, 502, noStore);
