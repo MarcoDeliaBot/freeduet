@@ -443,10 +443,12 @@ const POST_AUDIENCE_KEY =
   /(?:visibility|privacy|privacystatus|privacylevel|privacysetting|audience)$/;
 /**
  * `scope` and `permission` also say other things ("delete for everyone", the `public` schema of a database,
- * a token's scope), so fewer values count under them.
+ * a token's scope), so fewer values count under them. A tool whose name speaks of sharing (`SHARING_NAME`)
+ * means who can see by its `scope`, so `public` and `everyone` count there too.
  */
 const SCOPE_AUDIENCES = new Set([
   "anyone",
+  "anybody",
   "anyonewithlink",
   "anyonewiththelink",
   "anonymous",
@@ -455,9 +457,9 @@ const SCOPE_AUDIENCES = new Set([
 ]);
 /** `publicAccess` of a storage container. */
 const PUBLIC_ACCESS_LEVELS = new Set(["blob", "container"]);
-/** A filter says which things to look for, and `previous_`/`old_` what was there: neither is the change. */
+/** A filter says which things to look for, and `previous`/`old`/`before` what was there: neither is the change. */
 const NOT_THE_CHANGE =
-  /^(?:filters?|where|criteria|search)$|^(?:previous|old|filter)(?:[_-]|(?=[A-Z]))/;
+  /^(?:filters?|where|criteria|search|previous|old|before)$|^(?:previous|old|filter)(?:[_-]|(?=[A-Z]))/;
 const OPEN_AUDIENCES = new Set([
   "public",
   "publicread",
@@ -467,6 +469,7 @@ const OPEN_AUDIENCES = new Set([
   "publiconweb",
   "publicontheweb",
   "anyone",
+  "anybody",
   "anyonewithlink",
   "anyonewiththelink",
   "anyonecanview",
@@ -480,29 +483,57 @@ const OPEN_AUDIENCES = new Set([
 ]);
 /** Argument names that say who is given access (a cloud or drive permission). */
 const GRANTEE_KEY = /^(?:entity|grantee|member|members|principal)$/;
-const EVERY_USER = new Set(["allusers", "allauthenticatedusers", "anyone"]);
+const EVERY_USER = new Set([
+  "allusers",
+  "allauthenticatedusers",
+  "anyone",
+  "anybody",
+]);
 
 const bare = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** The argument that opens something, as the card names it, or undefined. */
 type Opening = { key: string; value: string };
 
-/** What a value names, lower case without separators. Some wrap it: `{ value: "EVERYONE" }`, `{ type: "public" }`. */
-function words(entry: unknown, wrapped: boolean): string[] {
-  const object = wrapped
-    ? (entry as { value?: unknown; type?: unknown } | null)
-    : null;
-  const named = object?.value ?? object?.type ?? entry;
-  return (Array.isArray(named) ? named : [named])
+/**
+ * What a value names, lower case without separators. Some wrap it: `{ value: "EVERYONE" }`, `{ type: "public" }`,
+ * and a privacy setting `{ view: "anybody" }`.
+ */
+function words(entry: unknown, wrappers: readonly string[] = []): string[] {
+  const object =
+    entry && typeof entry === "object" && !Array.isArray(entry)
+      ? (entry as Record<string, unknown>)
+      : undefined;
+  const wrapped = wrappers
+    .map((wrapper) => object?.[wrapper])
+    .filter((item) => item !== undefined && item !== null);
+  return (wrapped.length > 0 ? wrapped : [entry])
+    .flat()
     .filter((item): item is string => typeof item === "string")
     .map(bare);
 }
+const WRAPPERS = ["value", "type"];
+const PRIVACY_WRAPPERS = ["value", "type", "view"];
+const wrappersOf = (key: string) =>
+  key.includes("privacy") ? PRIVACY_WRAPPERS : WRAPPERS;
 
-/** Does one argument name the open state? `calendarAcl`: the tool writes a calendar's access list. */
+/** What the tool's name says about the call. */
+type ToolSays = {
+  /** It writes a calendar's access list. */
+  calendarAcl: boolean;
+  /** It speaks of sharing, a link, visibility or privacy. */
+  sharing: boolean;
+  /** It publishes something new. */
+  publishing: boolean;
+};
+const SHARING_NAME =
+  /\b(?:share|shares|sharing|link|links|visibility|privacy)\b/;
+
+/** Does one argument name the open state? */
 function opening(
   rawKey: string,
   entry: unknown,
-  calendarAcl: boolean,
+  { calendarAcl, sharing }: ToolSays,
 ): string | undefined {
   const key = bare(rawKey);
   const flag = typeof entry === "string" ? bare(entry) : String(entry);
@@ -510,12 +541,14 @@ function opening(
   if (PRIVATE_FLAGS.has(key) && NO.has(flag)) return "false";
   const audiences =
     key === "scope"
-      ? SCOPE_AUDIENCES
+      ? sharing
+        ? new Set([...SCOPE_AUDIENCES, "public", "everyone"])
+        : SCOPE_AUDIENCES
       : /^permissions?$/.test(key)
         ? new Set([...SCOPE_AUDIENCES, "public"])
         : OPEN_AUDIENCES;
   if (key === "scope" || AUDIENCE_KEY.test(key)) {
-    const audience = words(entry, true).find(
+    const audience = words(entry, wrappersOf(key)).find(
       (text) =>
         audiences.has(text) ||
         (key === "publicaccess" && PUBLIC_ACCESS_LEVELS.has(text)),
@@ -523,14 +556,17 @@ function opening(
     if (audience) return audience;
   }
   if (GRANTEE_KEY.test(key)) {
-    const grantee = words(entry, true).find((text) => EVERY_USER.has(text));
+    const grantee = words(entry, WRAPPERS).find((text) => EVERY_USER.has(text));
     if (grantee) return grantee;
   }
   // A drive permission is `{type: "anyone"}`.
-  if (key === "type" && words(entry, false).includes("anyone")) return "anyone";
+  if (key === "type") {
+    const anyone = words(entry).find((t) => t === "anyone" || t === "anybody");
+    if (anyone) return anyone;
+  }
   // A calendar's public access rule is the scope of type "default".
   if (calendarAcl) {
-    if (key === "scopetype" && words(entry, false).includes("default"))
+    if (key === "scopetype" && words(entry).includes("default"))
       return "default";
     const scope = entry as { type?: unknown } | null;
     if (key === "scope" && scope?.type === "default") return "default";
@@ -539,14 +575,13 @@ function opening(
 }
 
 /**
- * The first argument, at any depth and in the order of the names, that names the open state. `publishing`:
- * the tool publishes something new, so the audience of the post is left alone; a link, an access list, a
- * person given access or a public flag is not.
+ * The first argument, at any depth and in the order of the names, that names the open state. On a tool that
+ * publishes something new the audience of the post is left alone; a link, an access list, a person given
+ * access or a public flag is not.
  */
 function argumentsOpen(
   value: unknown,
-  calendarAcl: boolean,
-  publishing: boolean,
+  says: ToolSays,
   depth = 0,
 ): Opening | undefined {
   if (depth > 8 || value === null || typeof value !== "object")
@@ -556,10 +591,10 @@ function argumentsOpen(
     a < b ? -1 : 1,
   )) {
     if (NOT_THE_CHANGE.test(key)) continue;
-    if (publishing && POST_AUDIENCE_KEY.test(bare(key))) continue;
-    const found = opening(key, entry, calendarAcl);
+    if (says.publishing && POST_AUDIENCE_KEY.test(bare(key))) continue;
+    const found = opening(key, entry, says);
     if (found) return { key, value: found };
-    const inside = argumentsOpen(entry, calendarAcl, publishing, depth + 1);
+    const inside = argumentsOpen(entry, says, depth + 1);
     if (inside) return inside;
   }
   return undefined;
@@ -569,12 +604,14 @@ function argumentsOpen(
 function argumentsClose(value: unknown, depth = 0): boolean {
   if (depth > 8 || value === null || typeof value !== "object") return false;
   return Object.entries(value).some(([rawKey, entry]) => {
+    if (NOT_THE_CHANGE.test(rawKey)) return false;
     const key = bare(rawKey);
     const flag = typeof entry === "string" ? bare(entry) : String(entry);
     return (
       (OPEN_FLAGS.has(key) && NO.has(flag)) ||
       (PRIVATE_FLAGS.has(key) && YES.has(flag)) ||
-      (AUDIENCE_KEY.test(key) && words(entry, true).includes("private")) ||
+      (AUDIENCE_KEY.test(key) &&
+        words(entry, wrappersOf(key)).includes("private")) ||
       argumentsClose(entry, depth + 1)
     );
   });
@@ -603,9 +640,29 @@ const PUBLISH_VERB =
   /\b(?:create|creation|post|publish|upload|schedule|reply|submit)\b/;
 const CONTENT_NOUN =
   /\b(?:post|posts|tweet|toot|video|videos|reel|reels|story|stories|photo|photos|article)\b/;
-/** The id of an item that is already there (top level of the call). */
-const EXISTING_ITEM =
-  /^(?:id|videoid|postid|photoid|mediaid|reelid|storyid|articleid|tweetid|statusid|fileid)$/;
+/** Something that holds content is not a post: a library, an album, a room, a playlist. */
+const CONTAINER_NOUN =
+  /\b(?:albums?|librar(?:y|ies)|rooms?|folders?|collections?|lists?|templates?|showcases?|playlists?|channels?)\b/;
+/*
+ * A call that names an item already there. `media_ids` is left out: they are the attachments of a new post.
+ */
+const ITEM = "video|post|photo|reel|story|article|tweet|status|file|draft";
+const ITEM_ID = new RegExp(`^(?:(?:${ITEM})(?:id|ids|urn|urns)|mediaid)$`);
+const ITEM_OBJECT = new RegExp(`^(?:${ITEM})s?$`);
+
+function namesExistingItem(value: unknown, depth = 0): boolean {
+  if (depth > 8 || value === null || typeof value !== "object") return false;
+  return Object.entries(value).some(([rawKey, entry]) => {
+    const key = bare(rawKey);
+    // A bare `id` says it only at the top: deeper it may be an author or a place.
+    if (depth === 0 && (key === "id" || key === "ids")) return true;
+    if (ITEM_ID.test(key)) return true;
+    const inside = entry as { id?: unknown; urn?: unknown } | null;
+    if (ITEM_OBJECT.test(key) && (inside?.id ?? inside?.urn) !== undefined)
+      return true;
+    return namesExistingItem(entry, depth + 1);
+  });
+}
 const NOT_PUBLISHING =
   /\b(?:update|edit|set|patch|modify|change|make|permission|permissions|sharing|setting|settings|acl|access|link|privacy|visibility|repo|repository)\b/;
 
@@ -613,6 +670,9 @@ const NOT_PUBLISHING =
 const THING_KEYS = [
   "repo",
   "repository",
+  "repo_name",
+  "repoName",
+  "resource",
   "full_name",
   "name",
   "file_id",
@@ -645,8 +705,13 @@ export function publicAskReason(
     PUBLISH_VERB.test(name) &&
     CONTENT_NOUN.test(name) &&
     !NOT_PUBLISHING.test(name) &&
-    !Object.keys(args).some((key) => EXISTING_ITEM.test(bare(key)));
-  const found = argumentsOpen(args, /\bacl\b/.test(name), publishing);
+    !CONTAINER_NOUN.test(name) &&
+    !namesExistingItem(args);
+  const found = argumentsOpen(args, {
+    calendarAcl: /\bacl\b/.test(name),
+    sharing: SHARING_NAME.test(name),
+    publishing,
+  });
   if (!byName && !found) return undefined;
   // Named on the card only when the call names one thing: of two, the card could name the wrong one.
   const things = new Set(

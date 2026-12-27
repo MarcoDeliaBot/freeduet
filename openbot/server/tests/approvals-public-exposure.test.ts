@@ -112,6 +112,14 @@ describe("the review's shapes", () => {
     expect(reason).not.toContain("visible to anyone");
   });
 
+  for (const second of ["repo_name", "repoName", "resource"])
+    test(`${second} counts as a second name`, () => {
+      const two = { id: "x1", [second]: "other", private: false };
+      expect(publicAskReason(call(REPO, two))).toStartWith(
+        "This makes something",
+      );
+    });
+
   test("the thing is named only when the call names one", () => {
     const two = { repo: "site", name: "other", private: false };
     expect(publicAskReason(call(REPO, two))).toStartWith(
