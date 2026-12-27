@@ -7334,3 +7334,34 @@ Roadmap row 277, the step after the history cap (D325). **Nothing is built.** Th
 
 Measured for the design with `transcript.render` on synthetic conversations: of 781 messages of about 1,700 characters, a turn re-reads 87 with no context limit and 42 on a 32k local model. Not run live; no eval case is added.
 
+## 373. One key for every route of agent-freeduet that only the server uses (D442)
+
+Found by the independent review of PR #1018 (section 366). Sections 363, 366, 368, 369 and 371 belong to other work.
+
+**The problem.** `agent-bot`, `agent-harness` and `agent-langgraph` hold `MANAGED_AGENT_TOKEN` on agent-freeduet's network, and the token was all that `POST /`, `/engines*`, `/connections*` and the other routes asked for. Separately, `start.sh` repeats `FREEDUET_LOCAL_KEY` as `ANTHROPIC_API_KEY`, which compose hands to `agent-harness` and `agent-langgraph`, so they could also call `/v1/messages`.
+
+| Route of agent-freeduet | What it does | Who calls it | Asked before | Asked now |
+|---|---|---|---|---|
+| `GET /health` | says the service is up | Compose, start.sh, launchers | nothing | nothing |
+| `POST /` | runs a member's turn on the person's plan | server (chat, hand-offs, routines, remote sessions, the connection test), Windows e2e | token | token and key |
+| `GET /engines`, `GET /engines/usage` | engine state, members, token counts | server, pre-check script, evals | token | token and key |
+| `GET/PUT /engines/masking`, `GET/PUT /engines/plan-cap` | hiding of personal data, weekly cap | server | token | token and key |
+| `/engines/panel*` (cards, order, keys, paid cards, models, test, speech) | changes engines, saves provider keys, switches paid engines | server, Windows launcher (llamacpp card) | token | token and key |
+| `POST /engines/claude/check` | asks Claude Code whether it is signed in | server | token | token and key |
+| `GET/PUT/DELETE /connections/{provider}` | writes or removes the plan sign-in | server | token | token and key |
+| `/learning*` | the learning setting and lessons | server | token and key (D435) | token and key |
+| `POST /v1/messages` | short text calls on the person's engines | server, eval grader | `FREEDUET_LOCAL_KEY` | the key |
+
+There is no checkpoint route: checkpoints are written by the service itself during a turn.
+
+**D442.** The key of D435 is now asked for on every route but `/health`. It keeps its name, `FREEDUET_LEARNING_KEY`, and its header: installations that already have it need nothing, and `start.sh`, compose and the Windows launcher already made it and gave it to the right places. The server holds it as `managedAgent.serverKey`, set only when the router is on and the managed address is on `FREEDUET_PORT`, and never sends it to the picked harness. Its own model calls present it in place of the `ANTHROPIC_API_KEY` of `.env`, in the server process only.
+
+**Not chosen: another token for the three containers.** The server would have to pick a token for each endpoint, compose would change what three upstream services are given, and an installation started by hand with its old settings would have bots that refuse the server. The Helm chart and the desktop app use the same variable for their own bots. One more header on one address touches none of that.
+
+**With no key.** agent-freeduet lets nobody in. A turn sent with the token gets a failed run whose text names `FREEDUET_LEARNING_KEY` and `scripts/start.sh`; the service and the server each log the variable's name. No value is printed.
+
+**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT` (a proxy in front of it) is not given the key, so it is refused. A server left running across a `git pull` and `start.sh` on an installation that already had the key keeps its old code until it is restarted (`stop.sh`, then `start.sh`); `update.sh` does that itself.
+
+### Built so far
+
+Built: the check in agent-freeduet, the server's header on each of its calls, the pre-check script, the Windows launcher's llamacpp card calls, the eval stack's check and grader. Tested on a sandbox: the agent's own tests (every route read from the app refuses the token alone), server tests whose stand-in refuses without the key, compose and `start.sh` tests. **Not run:** a live Compose stack, the Windows tests (no PowerShell in the sandbox), any model. Needs an independent security review.
