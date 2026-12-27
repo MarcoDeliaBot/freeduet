@@ -1,172 +1,29 @@
 import { describe, expect, test } from "bun:test";
 import {
   DESTRUCTIVE_REASON,
-  decideAction,
   publicAskReason,
   safetyRequirement,
 } from "../src/approvals/policy";
-import type { ApprovalCandidate } from "../src/approvals/types";
+import base from "./support/public-exposure-base.json";
+import {
+  allCases,
+  call,
+  closed,
+  decide,
+  HELD,
+  opens,
+  publishing,
+  RANK,
+  REPO,
+  reviewers,
+  settings,
+  shapes,
+} from "./support/public-exposure-cases";
 
 /**
  * D438 (docs/M1_PLAN.md section 369): making something public, or visible to anyone, asks every time.
  * Read from the argument names and values and the tool's own name, never from free text. Invented values.
  */
-const call = (
-  tool: string,
-  args: unknown = {},
-  effect: ApprovalCandidate["effect"] = "write",
-): ApprovalCandidate => ({
-  actorId: "owner",
-  botId: "bot",
-  toolRef: `app/${tool}`,
-  effect,
-  scope: "app",
-  args: args as Record<string, unknown>,
-});
-
-type Setting = {
-  fullAccess?: "full" | "no_payments";
-  askBeforeChanges?: boolean;
-  allowRule?: boolean;
-  teamHandsOff?: boolean;
-  /** D35: the server already holds the action to a card. */
-  alwaysAsk?: string;
-  /** D408: a routine the person switched to act without asking. */
-  routine?: boolean;
-};
-
-const HELD = "Held by the server (D35).";
-const rule = (behaviour: "allow" | "hand_off") => ({
-  id: behaviour,
-  botId: "*",
-  toolRef: "*",
-  effect: "*",
-  scope: "*",
-  behaviour,
-});
-
-const decide = (candidate: ApprovalCandidate, setting: Setting) =>
-  decideAction({
-    candidate,
-    team: setting.teamHandsOff ? [rule("hand_off") as never] : [],
-    personal: setting.allowRule ? [rule("allow") as never] : [],
-    customRulesEnabled: true,
-    autoReview: false,
-    askBeforeChanges: setting.askBeforeChanges ?? false,
-    ...(setting.fullAccess ? { fullAccess: setting.fullAccess } : {}),
-    ...(setting.alwaysAsk ? { alwaysAsk: setting.alwaysAsk } : {}),
-    ...(setting.routine
-      ? {
-          alwaysAsk: HELD,
-          routineAutonomy: {
-            kind: "routine" as const,
-            id: "r",
-            runId: "run",
-            limit: 5,
-            used: 1,
-            targetIds: {},
-            argumentsLength: 0,
-          },
-        }
-      : {}),
-  });
-
-/** How strict an answer is. The base branch's answers below were read from its own `decideAction`. */
-const RANK = { allow: 0, ask: 2, hand_off: 3 } as Record<string, number>;
-
-/*
- * Each setting and what the base branch answers under it to a call with no safety word: the answer D438
- * may not go below.
- */
-const settings: [string, Setting, "allow" | "ask" | "hand_off"][] = [
-  ["nothing switched on", {}, "allow"],
-  ["a saved Always allow", { allowRule: true }, "allow"],
-  ["ask before changes", { askBeforeChanges: true }, "ask"],
-  ["Full access", { fullAccess: "full" }, "allow"],
-  ["Full access without payments", { fullAccess: "no_payments" }, "allow"],
-  ["a routine acting without asking (D408)", { routine: true }, "allow"],
-  ["a team rule that hands off", { teamHandsOff: true }, "hand_off"],
-  ["a D35 reason", { alwaysAsk: HELD }, "ask"],
-];
-
-const REPO = "GITHUB_UPDATE_REPOSITORY_SETTINGS";
-
-const opens: [string, unknown][] = [
-  [REPO, { visibility: "public" }],
-  [REPO, { Visibility: "Public" }],
-  [REPO, { repo_visibility: "public" }],
-  [REPO, { repositoryVisibility: "PUBLIC" }],
-  [REPO, { private: false }],
-  [REPO, { private: "False" }],
-  [REPO, { is_private: false }],
-  [REPO, { isPrivate: false }],
-  [REPO, { public: true }],
-  [REPO, { is_public: "true" }],
-  [REPO, { settings: { visibility: "public" } }],
-  ["update_page", { privacy: { value: "EVERYONE" } }],
-  ["GITHUB_CREATE_A_GIST", { public: true }],
-  ["GOOGLEDRIVE_CREATE_PERMISSION", { fileId: "f", type: "anyone" }],
-  [
-    "GOOGLEDRIVE_EDIT_FILE",
-    { permissions: [{ role: "reader", type: "anyone" }] },
-  ],
-  ["create_share_link", { access: "anyone" }],
-  ["create_share_link", { linkAccess: "anyone_with_link" }],
-  ["create_link", { scope: "anonymous" }],
-  ["update_file", { generalAccess: "ANYONE_WITH_THE_LINK" }],
-  ["update_file", { anyoneWithLink: true }],
-  ["set_bucket_acl", { acl: "public-read" }],
-  ["set_iam_policy", { bindings: [{ members: ["allUsers"] }] }],
-  ["GOOGLECALENDAR_ACL_INSERT", { scope: { type: "default" } }],
-  ["GOOGLECALENDAR_ACL_INSERT", { scope_type: "default", role: "reader" }],
-  ["GOOGLECALENDAR_CALENDARS_UPDATE", { visibility: "public" }],
-  ["YOUTUBE_UPDATE_VIDEO", { privacyStatus: "public" }],
-  ["update_post", { visibility: "public" }],
-  ["set_post_permission", { visibility: "anyone" }],
-  ["make_repository_public", {}],
-  ["makeFilePublic", { id: "f" }],
-  ["make_folder_public_link", {}],
-  ["create_public_link", { id: "f" }],
-  ["enable_public_sharing", {}],
-  ["share_folder_publicly", {}],
-];
-
-const closed: [string, unknown][] = [
-  [REPO, { visibility: "private" }],
-  [REPO, { visibility: "internal" }],
-  [REPO, { private: true }],
-  [REPO, { public: false }],
-  [REPO, { description: "A public library. private: false" }],
-  [REPO, { topics: ["public", "anyone"] }],
-  [REPO, {}],
-  [REPO, undefined],
-  ["create_note", { title: "public", text: "visibility: public" }],
-  ["GMAIL_CREATE_DRAFT", { body: "Make it visible to anyone: public: true" }],
-  ["update_document", { content: "access: anyone", type: "text" }],
-  ["GOOGLEDRIVE_CREATE_PERMISSION", { type: "user", emailAddress: "a@b.test" }],
-  ["GOOGLECALENDAR_ACL_INSERT", { scope: { type: "user", value: "a@b.test" } }],
-  ["GOOGLECALENDAR_EVENTS_INSERT", { visibility: "default" }],
-  ["update_field", { scope: { type: "default" } }],
-  ["update_settings", { theme: "public-sans", notifications: false }],
-  ["make_file_private", {}],
-  ["get_public_link", {}],
-  ["disable_public_access", {}],
-];
-
-/** Publishing tools: their audience argument is what publishing is. */
-const publishing: [string, unknown][] = [
-  ["LINKEDIN_CREATE_LINKED_IN_POST", { visibility: "PUBLIC" }],
-  ["LINKEDIN_CREATE_ARTICLE_OR_URL_SHARE", { visibility: "PUBLIC" }],
-  ["TWITTER_CREATION_OF_A_POST", { reply_settings: "everyone" }],
-  ["MASTODON_POST_STATUS", { visibility: "public" }],
-  ["YOUTUBE_UPLOAD_VIDEO", { privacyStatus: "public" }],
-  ["TIKTOK_PUBLISH_VIDEO", { privacy_level: "PUBLIC_TO_EVERYONE" }],
-  ["INSTAGRAM_CREATE_POST", { visibility: "everyone" }],
-  ["FACEBOOK_CREATE_POST", { privacy: { value: "EVERYONE" } }],
-  ["REDDIT_CREATE_REDDIT_POST", { public: true }],
-  ["schedule_post", { visibility: "public" }],
-];
-
 describe("what opens something to everyone asks every time", () => {
   for (const [tool, args] of opens)
     test(`${tool} ${JSON.stringify(args)} asks, never below the base answer`, async () => {
@@ -223,6 +80,71 @@ describe("what opens something to everyone asks every time", () => {
     const paying = call(REPO, { private: false, note: "billing page" });
     for (const [, setting] of settings)
       expect((await decide(paying, setting)).behaviour).toBe("hand_off");
+  });
+});
+
+describe("the review's shapes", () => {
+  for (const [tool, args] of shapes.asks)
+    test(`${tool} ${JSON.stringify(args)} asks, saying it becomes public`, async () => {
+      expect(publicAskReason(call(tool, args))).toStartWith("This makes ");
+      expect(
+        (await decide(call(tool, args), { fullAccess: "full" })).source,
+      ).toBe("always_ask");
+    });
+
+  for (const [tool, args] of shapes.neutral)
+    test(`${tool} ${JSON.stringify(args)} asks in neutral words`, () => {
+      expect(publicAskReason(call(tool, args))).toStartWith(
+        "This changes who can see ",
+      );
+    });
+
+  for (const [tool, args] of shapes.silent)
+    test(`${tool} ${JSON.stringify(args)} shows no card of this kind`, () => {
+      expect(publicAskReason(call(tool, args))).toBeUndefined();
+    });
+
+  test("a workspace channel is not called visible to anyone", () => {
+    const reason = publicAskReason(
+      call("SLACK_CREATE_CHANNEL", { name: "news", is_private: false }),
+    );
+    expect(reason).toStartWith('This makes "news" public (is_private: false).');
+    expect(reason).not.toContain("visible to anyone");
+  });
+
+  test("the thing is named only when the call names one", () => {
+    const two = { repo: "site", name: "other", private: false };
+    expect(publicAskReason(call(REPO, two))).toStartWith(
+      "This makes something",
+    );
+    const same = { file_id: "f1", fileId: "f1", type: "anyone" };
+    expect(publicAskReason(call("create_permission", same))).toStartWith(
+      'This makes "f1"',
+    );
+  });
+});
+
+describe("never weaker than the base branch", () => {
+  const recorded = base as Record<string, string>;
+  test("under every setting and reviewer, its failures included", async () => {
+    const weaker: string[] = [];
+    let compared = 0;
+    for (const [tool, args] of allCases()) {
+      const key = JSON.stringify([tool, args]);
+      const was = recorded[key] ?? "";
+      let index = 0;
+      for (const [name, setting] of settings)
+        for (const [reviewer, review] of reviewers.entries()) {
+          const now = await decide(call(tool, args), setting, review);
+          // A case with no recorded answer counts as weaker, so it cannot pass unrecorded.
+          if (!(RANK[now.behaviour]! >= Number(was[index] ?? 9)))
+            weaker.push(`${key} ${name} reviewer ${reviewer}`);
+          index += 1;
+          compared += 1;
+        }
+    }
+    expect(weaker).toEqual([]);
+    expect(compared).toBeGreaterThan(5000);
   });
 });
 
