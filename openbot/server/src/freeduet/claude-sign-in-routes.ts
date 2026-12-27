@@ -29,10 +29,7 @@ import {
 } from "./claude-sign-in";
 import { statusOf } from "./connections-routes";
 import { isHosted } from "./deployment";
-import {
-  CHECK_TIMEOUT_MS,
-  type EnginesReach,
-} from "./engines-routes";
+import { CHECK_TIMEOUT_MS, type EnginesReach } from "./engines-routes";
 import { routerOn } from "./model-base";
 
 type PairingGate = Parameters<typeof mayChangeEngines>[2];

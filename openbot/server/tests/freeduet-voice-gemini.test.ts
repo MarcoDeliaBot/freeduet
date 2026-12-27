@@ -23,7 +23,11 @@ function build(
   const agentCalls: Agent[] = [];
   const localCalls: { url: string; body: Record<string, unknown> }[] = [];
   const reach: CloudReach = {
-    agent: () => ({ endpoint: new URL("http://agent:4230/"), token: "tok" }),
+    agent: () => ({
+      endpoint: new URL("http://agent:4230/"),
+      token: "tok",
+      serverKey: "server-key",
+    }),
     fetch: async (url, init) => {
       const call = {
         url: String(url),
@@ -136,6 +140,10 @@ describe("cloud path", () => {
       "http://agent:4230/engines/panel/google/speak",
     );
     expect(t.agentCalls[0].headers.get("x-openbot-agent-token")).toBe("tok");
+    // D442.
+    expect(t.agentCalls[0].headers.get("x-freeduet-learning-key")).toBe(
+      "server-key",
+    );
     expect(t.agentCalls[0].body).toEqual({ text: "Ciao", voice: "Kore" });
     expect(t.localCalls).toHaveLength(0);
   });

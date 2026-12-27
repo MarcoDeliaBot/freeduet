@@ -56,8 +56,6 @@ export function managedHeaders(agent: {
 }): Record<string, string> {
   return {
     "x-openbot-agent-token": agent.token,
-    ...(agent.serverKey
-      ? { "x-freeduet-learning-key": agent.serverKey }
-      : {}),
+    ...(agent.serverKey ? { "x-freeduet-learning-key": agent.serverKey } : {}),
   };
 }

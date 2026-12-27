@@ -30,7 +30,9 @@ export function routerOn(
   return environment.FREEDUET_ROUTER?.trim().toLowerCase() !== "off";
 }
 
-export function routerPort(environment: Record<string, string | undefined>): number {
+export function routerPort(
+  environment: Record<string, string | undefined>,
+): number {
   const value = environment.FREEDUET_PORT?.trim();
   const port = value && /^\d+$/.test(value) ? Number(value) : NaN;
   return Number.isInteger(port) && port > 0 && port < 65536

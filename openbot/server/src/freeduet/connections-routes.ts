@@ -24,10 +24,7 @@ import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
 import { mayChangeEngines } from "./at-the-computer";
 import { isHosted } from "./deployment";
-import {
-  CHECK_TIMEOUT_MS,
-  type EnginesReach,
-} from "./engines-routes";
+import { CHECK_TIMEOUT_MS, type EnginesReach } from "./engines-routes";
 import { routerOn } from "./model-base";
 
 /** The installation's pairing gate, as `mayChangeEngines` takes it. Taken from there, so this file names no secret. */
