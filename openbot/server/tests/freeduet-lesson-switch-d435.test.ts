@@ -10,12 +10,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
-import type { AuditEventInput } from "../src/audit";
-import {
-  type AuthService,
-  createRequireUser,
-  type RoleRepository,
-} from "../src/auth/guards";
 import {
   mintRunAssertion,
   readRunAssertion,
@@ -24,6 +18,12 @@ import {
 import { wireCoordination } from "../src/agents/coordination-wiring";
 import { createHandoffDesk } from "../src/agents/handoff";
 import { handoffDeliveryRunAssertion } from "../src/agents/handoff-signing";
+import type { AuditEventInput } from "../src/audit";
+import {
+  type AuthService,
+  createRequireUser,
+  type RoleRepository,
+} from "../src/auth/guards";
 import { remoteMayReach } from "../src/auth/remote-limits";
 import { createDatabase } from "../src/db/client";
 import {
@@ -822,11 +822,13 @@ describe("D435: the mark of a run somebody watches", () => {
     const bare = withoutWatched(signed, key);
     const before = readRunAssertion(signed, key, 2000);
     const after = readRunAssertion(bare, key, 2000);
-    expect(after?.watched).toBeUndefined();
-    expect({ ...before, watched: undefined }).toEqual({
-      ...after,
-      watched: undefined,
-    } as never);
+    if (!before || !after) throw new Error("both assertions must be readable");
+    const { watched: had, ...kept } = before;
+    const { watched: left, ...rest } = after;
+    expect(had).toBe(1798370000000);
+    expect(left).toBeUndefined();
+    expect(rest).toEqual(kept);
+    expect(rest.handoff).toEqual({ key: "k", owner: "o" });
     // The expiry is the one it had: nothing is extended.
     expect(readRunAssertion(bare, key, 1000 + 11 * 60_000)).toBeNull();
     expect(withoutWatched("forged.value", key)).toBe("forged.value");
