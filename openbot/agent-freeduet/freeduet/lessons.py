@@ -39,6 +39,7 @@ import json
 import logging
 import re
 import secrets
+import unicodedata
 from pathlib import Path
 
 from . import checkpoints, origin
@@ -57,6 +58,7 @@ MAX_ACTIVE_IN_PROMPT = 20
 MAX_REMOVED_KEPT = 100
 TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
+MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
 
 _CODE = r"L-[A-Z0-9]{4}"
 _APPROVE = re.compile(
@@ -68,6 +70,20 @@ _CODE_RE = re.compile(_CODE, re.IGNORECASE)
 
 class LessonError(ValueError):
     """A request about lessons that cannot be done. The message is safe to show."""
+
+
+class AloneLesson(str):
+    """A lesson FreeDuet applied without the person's approval (D435): transcript.py shows it under its own heading."""
+
+
+# Characters a screen shows as nothing, or that reorder what it shows, while a model still reads them.
+_HIDDEN_CATEGORIES = ("Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp")
+_HIDDEN = frozenset([0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
+                     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
+
+
+def has_hidden(text: str) -> bool:
+    return any(unicodedata.category(char) in _HIDDEN_CATEGORIES or ord(char) in _HIDDEN for char in text)
 
 
 def approval_sentence(code: str) -> str:
@@ -139,16 +155,19 @@ def _new_code(taken: set[str]) -> str:
 
 def _public(member: str, row: dict) -> dict:
     keys = ("code", "status", "lesson", "evidence", "proposed_at", "approved_at")
-    return {"member": member, **{key: row.get(key) for key in keys}}
+    alone = {"applied_without_approval": True} if row.get("applied_alone_at") else {}
+    return {"member": member, **{key: row.get(key) for key in keys}, **alone}
 
 
-def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now: str, root=None) -> dict:
+def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, now: str, root=None) -> dict:
     """Store a pending lesson. Returns its public record, with `existing` true when the same text
     was already pending or active for that member (no second copy is made)."""
     member = _member(member)
     if known is not None and member != TEAM and member not in known:
         raise LessonError(f"There is no team member with the id {member}.")
     lesson = _text(lesson, "lesson", MAX_LESSON)
+    if has_hidden(lesson):  # the person must see exactly what the member will read
+        raise LessonError("lesson must not contain hidden or control characters; write it in plain text")
     evidence = _text(evidence, "evidence", MAX_EVIDENCE)
     folder = _folder(root)
     with locked(folder / LOCK_NAME):
@@ -162,6 +181,9 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now:
                 f"{MAX_PENDING} lessons for {member} already wait for the person; ask about those first."
             )
         taken = {row.get("code") for rows_ in everything.values() for row in rows_}
+        # D435: a pattern belongs to its first lesson; a later one is stored without it, so it is never applied alone.
+        if pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_):
+            pattern = None
         row = {
             "code": _new_code(taken),
             "status": "pending",
@@ -171,12 +193,28 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, now:
             "proposed_in": {"thread": thread, "run": run},
             "approved_at": None,
             "approved_in": None,
+            **({"pattern": pattern} if pattern else {}),
         }
         _save(_file(folder, member), member, [*rows, row])
     return {**_public(member, row), "existing": False}
 
 
-def list_lessons(member=None, root=None) -> list[dict]:
+def patterns(root=None) -> set[str]:
+    """The mistake patterns that already have a lesson, whatever became of it (D435). A file that cannot be read
+    is skipped, so a review never loses the naming because of one."""
+    folder = _folder(root)
+    found = set()
+    for member in _members(folder):
+        try:
+            rows = _load(_file(folder, member))
+        except (LessonError, OSError):
+            log.warning("lessons for %s not read", member, exc_info=True)
+            continue
+        found.update(row["pattern"] for row in rows if isinstance(row.get("pattern"), str))
+    return found
+
+
+def list_lessons(member=None, root=None, *, paused: bool = False) -> list[dict]:
     """Pending and active lessons, oldest first; one member's when `member` is given."""
     folder = _folder(root)
     members = [_member(member)] if member is not None else _members(folder)
@@ -184,7 +222,10 @@ def list_lessons(member=None, root=None) -> list[dict]:
     for name in members:
         for row in _load(_file(folder, name)):
             if row.get("status") in ("pending", "active"):
-                found.append(_public(name, row))
+                record = _public(name, row)
+                if paused and record.get("applied_without_approval"):
+                    record["paused"] = True  # D435: not used while the mode is not "apply"
+                found.append(record)
     return found
 
 
@@ -199,6 +240,7 @@ def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
             for row in rows:
                 if row.get("code") == code and row.get("status") in ("pending", "active"):
                     previous = row["status"]
+                    row.pop("apply_alone", None)
                     row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
                     _save(_file(folder, member), member, rows)
                     log.info("lesson %s for %s removed (was %s)", code, member, previous)
@@ -240,6 +282,7 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
             for row in rows:
                 code = row.get("code")
                 if row.get("status") == "pending" and code in approved:
+                    row.pop("apply_alone", None)
                     row.update(
                         status="active",
                         approved_at=now,
@@ -254,20 +297,25 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
     return activated
 
 
-def _active_rows(member: str, folder: Path) -> list[str]:
+def _active_rows(member: str, folder: Path, alone: bool = False) -> list[str]:
     try:
         rows = _load(_file(folder, member))
     except LessonError:
         log.warning("lessons for %s not read", member, exc_info=True)
         return []
-    active = [row for row in rows if row.get("status") == "active" and isinstance(row.get("lesson"), str)]
+    active = [
+        row for row in rows
+        if row.get("status") == "active" and isinstance(row.get("lesson"), str) and bool(row.get("applied_alone_at")) == alone
+    ]
     active.sort(key=lambda row: str(row.get("approved_at") or ""))
-    return [f"{row['lesson']} ({row.get('code')})" for row in active[-MAX_ACTIVE_IN_PROMPT:]]
+    kind, most = (AloneLesson, MAX_ALONE_ACTIVE) if alone else (str, MAX_ACTIVE_IN_PROMPT)
+    return [kind(f"{row['lesson']} ({row.get('code')})") for row in active[-most:]]
 
 
 def active_for(member: str, root=None) -> list[str]:
     """The lessons for the member's prompt: the team's active lessons (at most 20), then the member's
-    own (at most 20), each newest last."""
+    own (at most 20), each newest last; then the ones applied without approval (AloneLesson, at most 10)."""
     folder = _folder(root)
     own = [] if member == TEAM else _active_rows(member, folder)
-    return [*_active_rows(TEAM, folder), *own]
+    alone = [] if member == TEAM else _active_rows(member, folder, alone=True)
+    return [*_active_rows(TEAM, folder), *own, *alone]

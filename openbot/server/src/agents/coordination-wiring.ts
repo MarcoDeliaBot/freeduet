@@ -249,8 +249,10 @@ export function wireCoordination(deps: {
         (assertion.botId !== botId || assertion.actorId !== actorId)
       )
         throw new Error("The run assertion does not match this Bot and owner.");
+      // D435: a run resumed after a decision is no longer watched, so no hop made from it is.
+      const resumed = (input.resume?.length ?? 0) > 0;
       const run: RunAssertion = assertion?.handoff
-        ? assertion
+        ? { ...assertion, ...(resumed ? { watched: undefined } : {}) }
         : {
             botId,
             actorId,
@@ -258,6 +260,9 @@ export function wireCoordination(deps: {
             threadId: input.threadId,
             depth: assertion?.depth ?? baseDepth,
             initiator: assertion?.initiator ?? initiator,
+            ...(assertion?.watched && !resumed
+              ? { watched: assertion.watched }
+              : {}),
           };
       const tools = await coordination.toolsForRun(run);
       return tools.map((tool) => ({

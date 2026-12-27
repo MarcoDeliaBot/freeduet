@@ -21,7 +21,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from . import agui, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, origin, plan_cap, report, team_log, usage_counter
+from . import agui, apply_alone, checkpoints, claude_cli, claude_status, connection_store, engine_choices, engine_panel, engine_router, engine_state, masking, mistakes, origin, plan_cap, report, team_log, usage_counter
 from .claude_engine import ClaudeEngine
 from .engine_adapter import EngineAdapter
 from .engines import claude_choice_for
@@ -29,6 +29,7 @@ from .members import MemberError, load_prompts, resolve_member
 from .segment import SegmentNotes, run_segment
 
 TOKEN_HEADER = "x-openbot-agent-token"
+LEARNING_KEY_HEADER = "x-freeduet-learning-key"
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
@@ -71,6 +72,12 @@ def _token_ok(offered: str) -> bool:
     return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
+def _learning_key_ok(request: Request) -> bool:
+    expected = (os.environ.get("FREEDUET_LEARNING_KEY") or "").strip()
+    offered = (request.headers.get(LEARNING_KEY_HEADER) or "").strip()
+    return bool(expected) and hmac.compare_digest(offered.encode("utf-8"), expected.encode("utf-8"))
+
+
 @app.middleware("http")
 async def refuse_without_the_server_token(request: Request, call_next):
     path = request.url.path
@@ -78,6 +85,10 @@ async def refuse_without_the_server_token(request: Request, call_next):
     if path not in OPEN_PATHS and not path.startswith(SERVER_CALLS_PREFIX):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
+    # D435: the learning setting is the person's. MANAGED_AGENT_TOKEN is also held by other agent containers on
+    # this network, so these routes ask for a key that only the server and this service are given.
+    if (path == "/learning" or path.startswith("/learning/")) and not _learning_key_ok(request):
+        return JSONResponse({"error": "unauthorised"}, status_code=401)
     return await call_next(request)
 
 
@@ -265,6 +276,61 @@ async def plan_cap_change(request: Request):
     except OSError:
         return JSONResponse({"error": "the setting could not be saved"}, status_code=500, headers={"Cache-Control": "no-store"})
     return JSONResponse(plan_cap.view("claude-code", in_force=getattr(app.state, "engine_router", None) is not None), headers={"Cache-Control": "no-store"})
+
+
+# ── LEARNING FROM MISTAKES (D435) ────────────────────────────────────────────────────────────────
+# Behind the server token like every route here. The server's own routes decide WHO may (the person, at the
+# computer); no member tool reaches this service's HTTP routes.
+def _learning_reply(build) -> JSONResponse:
+    try:
+        return JSONResponse(build(), headers={"Cache-Control": "no-store"})
+    except (OSError, ValueError):
+        return JSONResponse({"error": "the setting could not be read or saved"}, status_code=500, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/learning")
+async def learning_state():
+    now = team_log.now_iso()
+    return _learning_reply(lambda: apply_alone.overview(now=now))
+
+
+@app.get("/learning/candidates")
+async def learning_candidates():
+    return _learning_reply(lambda: apply_alone.candidates(now=team_log.now_iso()))
+
+
+@app.get("/learning/lessons/{lesson}")
+async def learning_lesson(lesson: str):
+    return _learning_reply(lambda: {"lesson": apply_alone.state(lesson)})
+
+
+@app.post("/learning/lessons/{lesson}/reported")
+async def learning_reported(lesson: str):
+    return _learning_reply(lambda: {"reported": apply_alone.mark_reported(lesson, now=team_log.now_iso())})
+
+
+@app.post("/learning/lessons/{lesson}/told")
+async def learning_told(lesson: str):
+    return _learning_reply(lambda: {"told": apply_alone.mark_told(lesson, now=team_log.now_iso())})
+
+
+@app.put("/learning")
+async def learning_change(request: Request):
+    """The body is {"mode": "off"|"propose"|"apply"}; anything else is refused and nothing is written."""
+    value = (await _json_body(request)).get("mode")
+    if value not in mistakes.MODES:
+        return JSONResponse({"error": "mode must be off, propose or apply"}, status_code=400)
+    return _learning_reply(lambda: {"mode": apply_alone.change_mode(value, now=team_log.now_iso())})
+
+
+@app.post("/learning/lessons/{lesson}/apply")
+async def learning_apply(lesson: str):
+    return _learning_reply(lambda: {"applied": apply_alone.apply(lesson, now=team_log.now_iso())})
+
+
+@app.delete("/learning/lessons/{lesson}")
+async def learning_switch_off(lesson: str):
+    return _learning_reply(lambda: {"removed": apply_alone.switch_off(lesson, now=team_log.now_iso())})
 
 
 @app.get("/engines/panel")

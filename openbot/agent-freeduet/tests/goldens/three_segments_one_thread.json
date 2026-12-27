@@ -400,7 +400,7 @@
     "names": [
      "note_mistake"
     ],
-    "sha256": "abda8f70ddfab2f674e72944d01b741568b27e6e09e17e683969448578f98360"
+    "sha256": "8f6277720595bd04086c085b6e8d478a023bfe0f8f54eea49eb2d48c3a794f36"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -465,7 +465,7 @@
      "make_page",
      "note_mistake"
     ],
-    "sha256": "9579aee86617912b86bd12f8fbd722b672bd4c638de25f97ac57121fcd21f019"
+    "sha256": "db0b75a473508ead558d4fab4e05b0d233e5245a3edfc9336525beb39066cf02"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -537,7 +537,7 @@
     "names": [
      "note_mistake"
     ],
-    "sha256": "abda8f70ddfab2f674e72944d01b741568b27e6e09e17e683969448578f98360"
+    "sha256": "8f6277720595bd04086c085b6e8d478a023bfe0f8f54eea49eb2d48c3a794f36"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",

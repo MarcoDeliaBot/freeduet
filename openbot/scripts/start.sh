@@ -288,6 +288,16 @@ if [ "$FREEDUET_ROUTER" != "off" ]; then
     freeduet_env_line ANTHROPIC_API_KEY "$FREEDUET_LOCAL_KEY"
   fi
   export FREEDUET_LOCAL_KEY
+  # D435: the second credential of the learning setting's routes on agent-freeduet (server/src/freeduet/mistake-lessons.ts).
+  # compose gives it to agent-freeduet only; the server reads it from the settings file. The other agent containers never have it.
+  FREEDUET_LEARNING_KEY="$(setting FREEDUET_LEARNING_KEY "")"
+  if [ -z "$FREEDUET_LEARNING_KEY" ]; then
+    SECRETS_ROTATED=true
+    FREEDUET_LEARNING_KEY="$(openssl rand -hex 32)"
+    freeduet_env_line FREEDUET_LEARNING_KEY "$FREEDUET_LEARNING_KEY"
+    printf '\033[2m%s\033[0m\n' "Generated FREEDUET_LEARNING_KEY and wrote it to $ENV_NAME."
+  fi
+  export FREEDUET_LEARNING_KEY
   # D382: the key that seals a plan sign-in on agent-freeduet's volume (agent-freeduet/freeduet/connection_store.py). Generated
   # once, here, so it cannot be missing when a sign-in is first stored. compose gives it to agent-freeduet and to nothing else;
   # the supervisor and the members' computers never hold it (the server process reads the whole settings file, but no server code names the key). Losing it only means signing in again. Not part of SECRETS_ROTATED:

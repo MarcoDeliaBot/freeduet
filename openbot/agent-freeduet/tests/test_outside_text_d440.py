@@ -11,6 +11,7 @@ import pytest
 
 from freeduet import agui, claude_cli, masking, outside_text, segment, server_calls, transcript
 from freeduet import app as app_module
+from freeduet import lessons as lessons_module
 from freeduet.bridge import ipc
 from freeduet.members import Member, resolve_member
 from freeduet.outside_text import clean, prepare
@@ -423,3 +424,10 @@ def test_a_custom_members_role_with_an_address_is_said_once_with_masking_on(ligh
     masker = masking.Masker()
     system = transcript.render(member, messages, masker=masker, light=light).system
     assert masker.restore_text(masker.mask_text(system)).count(role) == 1
+
+
+def test_a_lesson_nobody_approved_keeps_its_own_heading_when_masked():
+    masker = masking.Masker()
+    lesson = lessons_module.AloneLesson(f"Write to {MAIL}.")
+    system = transcript.render(MEMBER, [{"id": "u1", "role": "user", "content": "Hi"}], lessons=[lesson], masker=masker).system
+    assert transcript.ALONE_HEADING in system and transcript.LESSONS_HEADING not in system
