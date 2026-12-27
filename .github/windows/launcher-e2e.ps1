@@ -80,6 +80,22 @@ function Get-Tree {
   return @($found)
 }
 
+function Get-Stamps {
+  # The start time of each process: Windows gives a freed id to a new process, so an id alone does not say it is the same one.
+  param([int[]]$Ids)
+  $stamps = @{}
+  foreach ($p in (Get-CimInstance Win32_Process | Where-Object { $Ids -contains [int]$_.ProcessId })) { $stamps[[int]$p.ProcessId] = [string]$p.CreationDate.Ticks }
+  return $stamps
+}
+
+function Get-Left {
+  # The processes of $Stamps that still run (same id and same start time), each named in the log.
+  param([hashtable]$Stamps)
+  $left = @(Get-CimInstance Win32_Process | Where-Object { $Stamps.ContainsKey([int]$_.ProcessId) -and ($Stamps[[int]$_.ProcessId] -eq [string]$_.CreationDate.Ticks) })
+  foreach ($p in $left) { Write-Host "  still running: $($p.Name) (pid $($p.ProcessId), parent $($p.ParentProcessId), started $($p.CreationDate.ToString('HH:mm:ss')))" }
+  return $left
+}
+
 function Get-Memory {
   param([int[]]$Ids)
   $ps = @($Ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
@@ -490,9 +506,10 @@ if (-not $SkipComputers) {
   $null = Get-Http -Url "$($compB.url)/navigate" -Method 'POST' -Body '{"url":"https://example.com/"}' -Headers $headB -TimeoutSeconds 90
   $treeB = @(Get-Tree @([int]$cstate2.computers.pid))
   Number 'processes below the supervisor before a normal stop' "$($treeB.Count)"
+  $stampsB = Get-Stamps $treeB
   $stopB2 = Invoke-Launcher -Arguments @('stop')
   Start-Sleep -Seconds 3
-  $leftB = @($treeB | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+  $leftB = @(Get-Left $stampsB)
   Check 'stop with a computer running leaves no process of the tree behind' { ($stopB2.Code -eq 0) -and ($leftB.Count -eq 0) }
   $clogs = (Get-ChildItem -LiteralPath (Join-Path $dataDir 'logs'), (Join-Path $dataDir 'computers\logs') -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }) -join "`n"
   Check 'no secret, and no computer token, is in any log of the supervisor or of a computer' { -not (@($cmap['SUPERVISOR_TOKEN'], $comp.token, $compB.token) | Where-Object { $_ -and $clogs.Contains($_) }) }
@@ -531,9 +548,11 @@ if (-not $SkipComputers) {
     $etree = @(Get-Tree @([int]$estate.computers.pid))
     $edges = @($etree | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'msedge' })
     Check 'D314 the browser that runs below the supervisor is msedge' { $edges.Count -ge 1 }
+    $estamps = Get-Stamps $etree
     $estop = Invoke-Launcher -Arguments @('stop')
     Start-Sleep -Seconds 3
-    Check 'D314 stop with an Edge computer running leaves no process of the tree behind' { ($estop.Code -eq 0) -and (@($etree | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq 0) }
+    $eleft = @(Get-Left $estamps)
+    Check 'D314 stop with an Edge computer running leaves no process of the tree behind' { ($estop.Code -eq 0) -and ($estamps.Count -ge 1) -and ($eleft.Count -eq 0) }
   } finally {
     foreach ($h in $hidden) { Rename-Item -LiteralPath $h.To -NewName (Split-Path -Leaf $h.From) -ErrorAction Continue }
   }

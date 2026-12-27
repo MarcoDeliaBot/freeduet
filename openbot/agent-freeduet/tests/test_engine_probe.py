@@ -155,10 +155,16 @@ def test_a_probe_that_cannot_run_at_all_never_raises(fake_cli, monkeypatch):
 def test_a_probe_cancelled_on_the_way_leaves_no_process_behind(fake_cli):
     shape(fake_cli, version={"sleep": 60})
 
+    def started():
+        try:
+            return bool(records(fake_cli))
+        except json.JSONDecodeError:  # the fake makes its file first and writes it a moment later
+            return False
+
     async def cancelled():
         task = asyncio.create_task(claude_cli.probe())
         for _ in range(200):  # until the fake has started and said so
-            if records(fake_cli):
+            if started():
                 break
             await asyncio.sleep(0.05)
         task.cancel()
