@@ -395,7 +395,7 @@ describe("auto-review", () => {
       candidate: candidate({
         toolRef: "composio/GITHUB_UPDATE_REPOSITORY_SETTINGS",
         scope: "github",
-        args: { repo: "openbot", has_wiki: false },
+        args: { repo: "openbot", private: false },
       }),
       autoReview: true,
       model: model(

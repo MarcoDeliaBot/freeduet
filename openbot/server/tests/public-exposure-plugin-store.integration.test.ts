@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { approvalText } from "@openbot/shared/approval-text";
 import {
   type ApprovalContinuation,
   withApprovalContext,
@@ -9,7 +8,7 @@ import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { eq, inArray } from "drizzle-orm";
 import { createApprovalService } from "../src/approvals/service";
 import { createApprovalStore } from "../src/approvals/store";
-import { createAuditStore } from "../src/audit";
+import { type AuditInitiator, createAuditStore } from "../src/audit";
 import type { ActionPolicy } from "../src/computer/policy";
 import { createCredentialStore } from "../src/credentials";
 import { createDatabase } from "../src/db/client";
@@ -23,6 +22,7 @@ import {
   users,
 } from "../src/db/schema";
 import { createFullAccess } from "../src/freeduet/full-access";
+import { createRoutineAutonomy } from "../src/freeduet/routine-autonomy";
 import { createPluginStore } from "../src/plugins/store";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
@@ -33,8 +33,8 @@ import { TEST_POOL, testDatabaseUrl } from "./support/database";
  */
 
 /**
- * D438 (docs/M1_PLAN.md section 369): a change that makes something public, or visible to anyone, is handed
- * to the person, through the REAL plugin store and approval gate, on a brokered (Composio) app whose tools
+ * D438 (docs/M1_PLAN.md section 369): a change that makes something public, or visible to anyone, asks
+ * the person every time, through the REAL plugin store and approval gate, on a brokered (Composio) app whose tools
  * carry no destructive mark. "The vendor" is `reached`: what every call that gets past the gates goes through.
  */
 
@@ -56,6 +56,9 @@ const POST = "LINKEDIN_CREATE_LINKED_IN_POST";
 const READ = "GITHUB_GET_A_REPOSITORY";
 const writes = [REPO, DRIVE, CALENDAR, CALENDAR_UPDATE, DOC, POST];
 
+const ROUTINE_ID = `routine_pe_${suite}`;
+const ROUTINE_RUN: AuditInitiator = { kind: "routine", id: ROUTINE_ID };
+
 const approvals = createApprovalStore(database);
 const audit = createAuditStore(database);
 const fullAccess = createFullAccess({
@@ -63,8 +66,20 @@ const fullAccess = createFullAccess({
   known: async () => true,
   audit,
 });
+const autonomy = createRoutineAutonomy({
+  database,
+  audit,
+  owns: async () => true,
+  toolsOf: async () =>
+    writes.map((name) => ({
+      ref: `${APP}/${name}`,
+      name,
+      description: "x",
+    })),
+});
 const service = createApprovalService(approvals, undefined, undefined, {
   fullAccess,
+  routineAutonomy: autonomy,
   review: async () =>
     JSON.stringify({
       verdict: "proceed",
@@ -97,29 +112,56 @@ const store = createPluginStore({
 const pending = async () =>
   (await approvals.list(owner)).filter((row) => row.status === "pending");
 
-/** "ran" when the vendor was reached with no card, else behaviour/source and the card's reason. */
-async function outcomeOf(
+type Ids = { runId: string; threadId: string; toolCallId: string };
+const ids = (): Ids => ({
+  runId: randomUUID(),
+  threadId: `thread-${randomUUID()}`,
+  toolCallId: randomUUID(),
+});
+
+function call(
   botId: string,
   tool: string,
   args: Record<string, unknown>,
+  turn: Ids = ids(),
+  initiator?: AuditInitiator,
 ) {
-  reached.length = 0;
-  for (const row of await pending())
-    await approvals.decide(owner, row.id, "deny");
   const context: ApprovalContinuation = {
-    runId: randomUUID(),
-    threadId: `thread-${randomUUID()}`,
-    toolCallId: randomUUID(),
+    ...turn,
     toolName: "tool",
     args: {},
     messages: [],
     state: {},
     context: [],
     forwardedProps: {},
+    ...(initiator ? { initiator } : {}),
   };
-  const held = await withApprovalContext(context, () =>
-    store.callTool({ ref: `${APP}/${tool}`, args, botId, actorId: owner }),
-  ).then(
+  return withApprovalContext(context, () =>
+    store.callTool({
+      ref: `${APP}/${tool}`,
+      args,
+      botId,
+      actorId: owner,
+      ...(initiator ? { initiator } : {}),
+    }),
+  );
+}
+
+async function reset() {
+  reached.length = 0;
+  for (const row of await pending())
+    await approvals.decide(owner, row.id, "deny");
+}
+
+/** "ran" when the vendor was reached with no card, else behaviour/source of the one card. */
+async function outcomeOf(
+  botId: string,
+  tool: string,
+  args: Record<string, unknown>,
+  initiator?: AuditInitiator,
+) {
+  await reset();
+  const held = await call(botId, tool, args, ids(), initiator).then(
     () => false,
     (error: unknown) => {
       if (error instanceof HeadlessToolSuspension) return true;
@@ -135,10 +177,10 @@ async function outcomeOf(
   const cards = await pending();
   expect(cards).toHaveLength(1);
   const card = cards[0]?.action.policy;
-  return `${card?.behaviour}/${card?.source}: ${card?.reason}`;
+  return `${card?.behaviour}/${card?.source}`;
 }
 
-const HANDED = `hand_off/safety: ${approvalText("reason.securitySettings", "en")}`;
+const ASKED = "ask/always_ask";
 
 beforeAll(async () => {
   await database.insert(users).values({
@@ -203,6 +245,10 @@ beforeAll(async () => {
   await fullAccess.set(owner, FULL, true);
   await fullAccess.set(owner, NO_PAYMENTS, true, "no_payments");
   await service.setPreferences(owner, { enabled: true, autoReview: true });
+  await autonomy.set(owner, "routine", ROUTINE_ID, {
+    enabled: true,
+    tools: writes.map((name) => `${APP}/${name}`),
+  });
 });
 
 afterAll(async () => {
@@ -235,15 +281,48 @@ const opened: [string, string, Record<string, unknown>][] = [
   ["a calendar made public", CALENDAR_UPDATE, { visibility: "PUBLIC" }],
 ];
 
-describe("D438: a change that makes something public goes to the person", () => {
+describe("D438: a change that makes something public asks every time", () => {
   for (const [setting, botId] of settings)
     for (const [name, tool, args] of opened)
       test(`${name}, under ${setting}`, async () => {
         shareAsked.length = 0;
-        expect(await outcomeOf(botId, tool, args)).toBe(HANDED);
+        expect(await outcomeOf(botId, tool, args)).toBe(ASKED);
+        expect((await pending())[0]?.action.policy?.reason).toContain(
+          "public or visible to anyone",
+        );
         // Nothing later in the store stands in: these names are not sends.
         expect(shareAsked).toEqual([]);
       });
+
+  test("a routine let act without asking still asks", async () => {
+    expect(await outcomeOf(PLAIN, REPO, { private: false }, ROUTINE_RUN)).toBe(
+      ASKED,
+    );
+  });
+
+  test("allowed once it runs once, Always allow is refused, and the next call asks", async () => {
+    await reset();
+    const turn = ids();
+    const args = { repo: "r", private: false };
+    await expect(call(FULL, REPO, args, turn)).rejects.toBeInstanceOf(
+      HeadlessToolSuspension,
+    );
+    const [card] = await pending();
+    await expect(
+      approvals.decide(owner, card?.id as string, "allow_always"),
+    ).rejects.toThrow("Allow it once or refuse it");
+    await approvals.decide(owner, card?.id as string, "allow_once");
+    const done = await call(FULL, REPO, args, turn);
+    expect(done.isError).toBe(false);
+    expect(reached).toEqual([REPO]);
+    expect(await outcomeOf(FULL, REPO, args)).toBe(ASKED);
+  });
+
+  test("the make public words are still a hand-off", async () => {
+    expect(
+      await outcomeOf(FULL, REPO, { private: false, note: "make public" }),
+    ).toBe("hand_off/safety");
+  });
 });
 
 describe("unchanged", () => {

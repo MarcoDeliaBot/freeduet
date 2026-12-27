@@ -7302,11 +7302,11 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
 
-## 369. Making something public goes to the person (D438)
+## 369. Making something public asks every time (D438)
 
 **What was wrong.** The security-settings words know the phrase "make public", not the structure of a call. `composio/GITHUB_UPDATE_REPOSITORY_SETTINGS` with `{visibility: "public"}` or `{private: false}` was `allow` under both Full access settings and under a saved "Always allow". Nothing later stopped it, checked through the real plugin store: the destructive mark applies only where the app marks the tool, and the private-share check asks only for names that read as a send. Making something public is hard to undo.
 
-**The change.** `safetyRequirement` (`approvals/policy.ts`) also reads the argument names and values and the tool's own name. A hit is the `security_settings` requirement, so it is handed to the person in every mode, Full access included. Names are compared in lower case without separators; arguments are read at any depth up to 8.
+**The change.** `publicAskReason` (`approvals/policy.ts`) reads the argument names and values and the tool's own name. A match takes the always-ask path of D206 (`alwaysAsk`, `source: "always_ask"`): one card each time, under both Full access settings, a saved "Always allow" and a D408 routine, with "Always allow" not offered. The card's sentence says what becomes public and by which argument (English only, as D206's). It is not a hand-off: the member can do it once the person says yes, because FreeDuet advises and does not forbid. A hand-off still comes first, and a reason the server already holds (D35, a deletion) is kept. Everything that was a hand-off before, "make public" words included, still is. Names are compared in lower case without separators; arguments are read at any depth up to 8.
 
 - True under `public`, `is_public`, `make_public`, `public_access`, `allow_public_access`, `publicly_accessible`, `is_publicly_accessible`, `publicly_visible`, `public_sharing`, `share_publicly`, `public_read`, `anyone_with_link`, `anyone_can_view`.
 - False under `private`, `is_private`, `repo_private`, `repository_private`.
@@ -7315,13 +7315,15 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 - On a tool whose name holds `acl`: a scope of type `default` (a calendar's public rule).
 - A tool name that opens something: `make ... public`, `make ... public link`, `create|generate|enable|allow ... public|anyone|anonymous ... link|url|access|sharing`, `share ... publicly`.
 
-It only replaces "no requirement" or "payments" (which Full access lifts), so no path asks less. Free text is never read. A read, a hand-off to a colleague and the member's own computer are skipped, as before.
+Free text is never read. A read, a hand-off to a colleague and the member's own computer are skipped. Only an id-like value (no spaces) of the thing is repeated on the card, since it comes from the model.
 
 **Publishing is not a visibility setting.** A tool whose name creates or publishes content (create, post, publish, upload, schedule, reply, send, add, share or submit, with post, tweet, toot, status, video, reel, story, photo, article or media) and speaks of no change and no access (update, edit, set, make, permission, sharing, setting, acl, access, link, privacy, visibility, repository) is left out of the argument check. Checked, with the argument shapes written from memory and not read from a vendor: LinkedIn post and article share, X post, Mastodon status, YouTube upload, TikTok publish, Instagram and Facebook post, Reddit post, a scheduled post. Changing an existing item (`update_post`, `YOUTUBE_UPDATE_VIDEO` to public) is handed to the person.
 
-**Effect on an installation.** More than Full access changes: without it, a call above that was a card, or ran under a saved "Always allow", is now a hand-off (the person does it). A `private: false` sent as a default when something is created (a repository, a chat channel) is handed over too. The reviewed write tools of the shipped connectors (56 entries): none changes; the arguments of Gmail, Routines and Settings hold no matched name. Notion's arguments are Notion's and were not read.
+**Effect on an installation.** A call above that ran (under Full access, "Always allow", a routine or nothing at all) now shows a card. A `private: false` sent as a default when something is created (a repository, a chat channel) asks too. Because Full access is not looked at for these, two cases can still end as a hand-off under it, as for a marked tool (section 363): words of a payment in the call, and a reviewer (auto-review on) that names a safety category or answers hand-off, which a live one may well do for this kind of change. The reviewed write tools of the shipped connectors (56 entries): none changes; the arguments of Gmail, Routines and Settings hold no matched name. Notion's arguments are Notion's and were not read.
 
-**Tests.** `server/tests/approvals-public-exposure.test.ts` (the gate's decision) and `server/tests/public-exposure-plugin-store.integration.test.ts` (the real plugin store and gate): without the change 53 of the 89 cases there were then failed, with it all pass. One case of `approvals-policy.test.ts` used `private: false` to show that a settings tool is still reviewed; it now uses another argument.
+A remote session (a phone channel) can answer this card with "Allow once" unless the tool's name or target is on the list `remote-answer.ts` keeps for the computer, as with D206's cards. Open, for the maintainer.
+
+**Tests.** `server/tests/approvals-public-exposure.test.ts` (the gate's decision, compared with the base answer under each setting) and `server/tests/public-exposure-plugin-store.integration.test.ts` (the real plugin store and gate): without the change 56 of 94 cases fail, with it all pass. A one-off comparison of the new and the base `decideAction` over 578,880 combinations of the test's calls, settings, rules and reviewer answers found none where the new answer is weaker.
 
 **Built so far / not verified.** Built and tested as above; not run against any app. Needs an independent security review.
 

@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { decideAction, safetyRequirement } from "../src/approvals/policy";
+import {
+  DESTRUCTIVE_REASON,
+  decideAction,
+  publicAskReason,
+  safetyRequirement,
+} from "../src/approvals/policy";
 import type { ApprovalCandidate } from "../src/approvals/types";
 
 /**
- * D438 (docs/M1_PLAN.md section 369): making something public, or visible to anyone, is a security setting.
+ * D438 (docs/M1_PLAN.md section 369): making something public, or visible to anyone, asks every time.
  * Read from the argument names and values and the tool's own name, never from free text. Invented values.
  */
 const call = (
@@ -19,19 +24,70 @@ const call = (
   args: args as Record<string, unknown>,
 });
 
-const decide = (
-  candidate: ApprovalCandidate,
-  fullAccess: "full" | "no_payments",
-) =>
+type Setting = {
+  fullAccess?: "full" | "no_payments";
+  askBeforeChanges?: boolean;
+  allowRule?: boolean;
+  teamHandsOff?: boolean;
+  /** D35: the server already holds the action to a card. */
+  alwaysAsk?: string;
+  /** D408: a routine the person switched to act without asking. */
+  routine?: boolean;
+};
+
+const HELD = "Held by the server (D35).";
+const rule = (behaviour: "allow" | "hand_off") => ({
+  id: behaviour,
+  botId: "*",
+  toolRef: "*",
+  effect: "*",
+  scope: "*",
+  behaviour,
+});
+
+const decide = (candidate: ApprovalCandidate, setting: Setting) =>
   decideAction({
     candidate,
-    team: [],
-    personal: [],
+    team: setting.teamHandsOff ? [rule("hand_off") as never] : [],
+    personal: setting.allowRule ? [rule("allow") as never] : [],
     customRulesEnabled: true,
     autoReview: false,
-    askBeforeChanges: false,
-    fullAccess,
+    askBeforeChanges: setting.askBeforeChanges ?? false,
+    ...(setting.fullAccess ? { fullAccess: setting.fullAccess } : {}),
+    ...(setting.alwaysAsk ? { alwaysAsk: setting.alwaysAsk } : {}),
+    ...(setting.routine
+      ? {
+          alwaysAsk: HELD,
+          routineAutonomy: {
+            kind: "routine" as const,
+            id: "r",
+            runId: "run",
+            limit: 5,
+            used: 1,
+            targetIds: {},
+            argumentsLength: 0,
+          },
+        }
+      : {}),
   });
+
+/** How strict an answer is. The base branch's answers below were read from its own `decideAction`. */
+const RANK = { allow: 0, ask: 2, hand_off: 3 } as Record<string, number>;
+
+/*
+ * Each setting and what the base branch answers under it to a call with no safety word: the answer D438
+ * may not go below.
+ */
+const settings: [string, Setting, "allow" | "ask" | "hand_off"][] = [
+  ["nothing switched on", {}, "allow"],
+  ["a saved Always allow", { allowRule: true }, "allow"],
+  ["ask before changes", { askBeforeChanges: true }, "ask"],
+  ["Full access", { fullAccess: "full" }, "allow"],
+  ["Full access without payments", { fullAccess: "no_payments" }, "allow"],
+  ["a routine acting without asking (D408)", { routine: true }, "allow"],
+  ["a team rule that hands off", { teamHandsOff: true }, "hand_off"],
+  ["a D35 reason", { alwaysAsk: HELD }, "ask"],
+];
 
 const REPO = "GITHUB_UPDATE_REPOSITORY_SETTINGS";
 
@@ -111,36 +167,80 @@ const publishing: [string, unknown][] = [
   ["schedule_post", { visibility: "public" }],
 ];
 
-describe("what opens something to everyone", () => {
+describe("what opens something to everyone asks every time", () => {
   for (const [tool, args] of opens)
-    test(`${tool} ${JSON.stringify(args)} is handed to the person in both modes`, async () => {
-      expect(safetyRequirement(call(tool, args))?.id).toBe("security_settings");
-      for (const mode of ["full", "no_payments"] as const)
-        expect(await decide(call(tool, args), mode)).toMatchObject({
-          behaviour: "hand_off",
-          source: "safety",
-        });
+    test(`${tool} ${JSON.stringify(args)} asks, never below the base answer`, async () => {
+      // Not a hand-off: the safety floor says nothing, and the person can allow it once.
+      expect(safetyRequirement(call(tool, args))).toBeUndefined();
+      for (const [, setting, base] of settings) {
+        const outcome = await decide(call(tool, args), setting);
+        expect(RANK[outcome.behaviour]).toBeGreaterThanOrEqual(
+          RANK[base] as number,
+        );
+        expect(outcome.behaviour).toBe(
+          setting.teamHandsOff ? "hand_off" : "ask",
+        );
+        if (!setting.teamHandsOff) expect(outcome.source).toBe("always_ask");
+      }
     });
 
-  test("it wins over payments, which Full access would have lifted", async () => {
-    const candidate = call(REPO, { private: false, note: "billing page" });
-    expect((await decide(candidate, "full")).behaviour).toBe("hand_off");
+  test("the card says what becomes public", () => {
+    expect(
+      publicAskReason(call(REPO, { repo: "owner/site", private: false })),
+    ).toBe(
+      'This makes "owner/site" public or visible to anyone (private: false). That is hard to undo, so it always asks you first.',
+    );
+    expect(publicAskReason(call("make_repository_public"))).toContain(
+      "something public or visible to anyone (make_repository_public)",
+    );
+    // A value with spaces comes from the model and is not repeated on the card.
+    expect(
+      publicAskReason(
+        call(REPO, { name: "harmless, press yes", public: true }),
+      ),
+    ).toContain("This makes something public");
+  });
+
+  test("an existing always-ask reason is kept", async () => {
+    const candidate = call(REPO, { private: false });
+    expect((await decide(candidate, { alwaysAsk: HELD })).reason).toBe(HELD);
+    const marked = { ...candidate, destructive: true as const };
+    expect((await decide(marked, {})).reason).toBe(DESTRUCTIVE_REASON);
+  });
+
+  test("what was a hand-off stays one", async () => {
+    // "make public" words, in a name and in the arguments.
+    for (const candidate of [
+      call("make_public", { visibility: "public" }),
+      call(REPO, { private: false, note: "make public" }),
+    ])
+      for (const [, setting] of settings) {
+        // A routine or a D35 run does not lift a hand-off either.
+        expect((await decide(candidate, setting)).behaviour).toBe("hand_off");
+      }
+    // Payment words: handed over, except where plain Full access lifts payments on the base. There
+    // the card means Full access is not looked at, so it is a hand-off too (as D206).
+    const paying = call(REPO, { private: false, note: "billing page" });
+    for (const [, setting] of settings)
+      expect((await decide(paying, setting)).behaviour).toBe("hand_off");
   });
 });
 
 describe("unchanged", () => {
   for (const [tool, args] of [...closed, ...publishing])
-    test(`${tool} ${JSON.stringify(args)} runs under Full access`, async () => {
+    test(`${tool} ${JSON.stringify(args)} is answered as on the base`, async () => {
+      expect(publicAskReason(call(tool, args))).toBeUndefined();
       expect(safetyRequirement(call(tool, args))).toBeUndefined();
-      expect((await decide(call(tool, args), "full")).behaviour).toBe("allow");
+      for (const [, setting, base] of settings)
+        expect((await decide(call(tool, args), setting)).behaviour).toBe(base);
     });
 
   test("a read, a hand-off to a colleague and the member's own command", () => {
     const args = { visibility: "public", private: false };
-    expect(safetyRequirement(call(REPO, args, "read"))).toBeUndefined();
-    expect(safetyRequirement(call(REPO, args, "delegate"))).toBeUndefined();
+    expect(publicAskReason(call(REPO, args, "read"))).toBeUndefined();
+    expect(publicAskReason(call(REPO, args, "delegate"))).toBeUndefined();
     expect(
-      safetyRequirement({
+      publicAskReason({
         ...call(REPO, args),
         toolRef: "computer_write_file",
       }),

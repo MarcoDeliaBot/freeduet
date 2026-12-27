@@ -394,7 +394,8 @@ export function deletingAskReason(
 
 /*
  * FreeDuet, D438 (docs/M1_PLAN.md section 369): a change that makes something public, or visible to anyone,
- * is a security setting. The words above only know the phrase "make public", so it is read here from the
+ * is hard to undo, so it asks every time, as a deletion does (D206). The person can allow it once; it is not
+ * a hand-off. The words of the safety floor only know the phrase "make public", so it is read here from the
  * STRUCTURE of the call: the argument names and their values, and the tool's own name. Never from free text,
  * so a post, a mail or a document that mentions the words is not matched, and neither is a change towards
  * private (the value has to be the open one).
@@ -451,39 +452,59 @@ const EVERY_USER = new Set(["allusers", "allauthenticatedusers", "anyone"]);
 
 const bare = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** Does any argument, at any depth, name the open state? `calendarAcl`: the tool writes a calendar's access list. */
+/** The argument that opens something, as the card names it, or undefined. */
+type Opening = { key: string; value: string };
+
+/** Does one argument name the open state? `calendarAcl`: the tool writes a calendar's access list. */
+function opening(
+  rawKey: string,
+  entry: unknown,
+  calendarAcl: boolean,
+): string | undefined {
+  const key = bare(rawKey);
+  const flag = typeof entry === "string" ? bare(entry) : String(entry);
+  if (OPEN_FLAGS.has(key) && flag === "true") return "true";
+  if (PRIVATE_FLAGS.has(key) && flag === "false") return "false";
+  // Some spell it wrapped: `privacy: { value: "EVERYONE" }`.
+  const named = (entry as { value?: unknown } | null)?.value ?? entry;
+  const texts = (Array.isArray(named) ? named : [named])
+    .filter((item): item is string => typeof item === "string")
+    .map(bare);
+  const among = (values: ReadonlySet<string>) =>
+    texts.find((text) => values.has(text));
+  const audience = AUDIENCE_KEY.test(key) ? among(OPEN_AUDIENCES) : undefined;
+  if (audience) return audience;
+  const grantee = GRANTEE_KEY.test(key) ? among(EVERY_USER) : undefined;
+  if (grantee) return grantee;
+  // A drive permission is `{type: "anyone"}`.
+  if (key === "type" && texts.includes("anyone")) return "anyone";
+  // A calendar's public access rule is the scope of type "default".
+  if (calendarAcl) {
+    if (key === "scopetype" && texts.includes("default")) return "default";
+    const scope = entry as { type?: unknown } | null;
+    if (key === "scope" && scope?.type === "default") return "default";
+  }
+  return undefined;
+}
+
+/** The first argument, at any depth and in the order of the names, that names the open state. */
 function argumentsOpen(
   value: unknown,
   calendarAcl: boolean,
   depth = 0,
-): boolean {
-  if (depth > 8 || value === null || typeof value !== "object") return false;
-  if (Array.isArray(value))
-    return value.some((entry) => argumentsOpen(entry, calendarAcl, depth + 1));
-  return Object.entries(value).some(([rawKey, entry]) => {
-    const key = bare(rawKey);
-    const flag = typeof entry === "string" ? bare(entry) : String(entry);
-    if (OPEN_FLAGS.has(key) && flag === "true") return true;
-    if (PRIVATE_FLAGS.has(key) && flag === "false") return true;
-    // Some spell it wrapped: `privacy: { value: "EVERYONE" }`.
-    const named = (entry as { value?: unknown } | null)?.value ?? entry;
-    const texts = (Array.isArray(named) ? named : [named])
-      .filter((item): item is string => typeof item === "string")
-      .map(bare);
-    if (AUDIENCE_KEY.test(key) && texts.some((t) => OPEN_AUDIENCES.has(t)))
-      return true;
-    if (GRANTEE_KEY.test(key) && texts.some((t) => EVERY_USER.has(t)))
-      return true;
-    // A drive permission is `{type: "anyone"}`.
-    if (key === "type" && texts.includes("anyone")) return true;
-    // A calendar's public access rule is the scope of type "default".
-    if (calendarAcl) {
-      if (key === "scopetype" && texts.includes("default")) return true;
-      const scope = entry as { type?: unknown } | null;
-      if (key === "scope" && scope?.type === "default") return true;
-    }
-    return argumentsOpen(entry, calendarAcl, depth + 1);
-  });
+): Opening | undefined {
+  if (depth > 8 || value === null || typeof value !== "object")
+    return undefined;
+  // Sorted, so the stored copy of a call (keys in another order) gives the same sentence.
+  for (const [key, entry] of Object.entries(value).sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  )) {
+    const found = opening(key, entry, calendarAcl);
+    if (found) return { key, value: found };
+    const inside = argumentsOpen(entry, calendarAcl, depth + 1);
+    if (inside) return inside;
+  }
+  return undefined;
 }
 
 /** A tool whose own name opens something: `make_repository_public`, `create_anyone_link`. */
@@ -506,16 +527,55 @@ const CONTENT_NOUN =
 const NOT_PUBLISHING =
   /\b(?:update|edit|set|patch|modify|change|make|permission|permissions|sharing|setting|settings|acl|access|link|privacy|visibility|repo|repository)\b/;
 
-function makesPublic(candidate: ApprovalCandidate): boolean {
+/** The arguments that say WHICH thing is opened. Only an id-like value is put on the card. */
+const THING_KEYS = [
+  "repo",
+  "repository",
+  "full_name",
+  "name",
+  "file_id",
+  "fileId",
+  "calendar_id",
+  "calendarId",
+  "page_id",
+  "bucket",
+  "path",
+  "id",
+];
+/** No spaces: the value comes from the model, so it cannot carry a sentence onto the card. */
+const PLAIN_VALUE = /^[\w.@:/-]{1,64}$/;
+
+/**
+ * D438: why this action asks as making something public, or undefined. The sentence is what the person reads
+ * on the card: what is opened and by which setting. Never for a read, the Bot's own workspace or a hand-off.
+ * This only ever adds an ask.
+ */
+export function publicAskReason(
+  candidate: ApprovalCandidate,
+): string | undefined {
+  if (candidate.effect === "read" || candidate.effect === "delegate")
+    return undefined;
+  if (NOT_ACCOUNT_ACTIONS.test(candidate.toolRef)) return undefined;
   const name = toolNameWords(candidate.toolRef);
-  if (OPENING_NAMES.some((pattern) => pattern.test(name))) return true;
-  if (
+  const byName = OPENING_NAMES.some((pattern) => pattern.test(name));
+  const publishing =
     PUBLISH_VERB.test(name) &&
     CONTENT_NOUN.test(name) &&
-    !NOT_PUBLISHING.test(name)
-  )
-    return false;
-  return argumentsOpen(candidate.args, /\bacl\b/.test(name));
+    !NOT_PUBLISHING.test(name);
+  const found = publishing
+    ? undefined
+    : argumentsOpen(candidate.args, /\bacl\b/.test(name));
+  if (!byName && !found) return undefined;
+  const args = (candidate.args ?? {}) as Record<string, unknown>;
+  const thing = THING_KEYS.map((key) => args[key]).find(
+    (value): value is string =>
+      typeof value === "string" && PLAIN_VALUE.test(value),
+  );
+  const how =
+    found && PLAIN_VALUE.test(found.key)
+      ? `${found.key}: ${found.value}`
+      : candidate.toolRef.slice(candidate.toolRef.lastIndexOf("/") + 1);
+  return `This makes ${thing ? `"${thing}"` : "something"} public or visible to anyone (${how}). That is hard to undo, so it always asks you first.`;
 }
 
 export function safetyRequirement(
@@ -536,12 +596,7 @@ export function safetyRequirement(
   const hit = SAFETY_REQUIREMENTS.find((entry) =>
     safetyEntryMatches(entry, words, candidate.toolRef),
   );
-  // D438: replaces nothing or "payments" only, which Full access lifts, so it can only ask more.
-  const found =
-    (!hit || hit.id === "payments") && makesPublic(candidate)
-      ? SAFETY_REQUIREMENTS.find((entry) => entry.id === "security_settings")
-      : hit;
-  return found ? { id: found.id, reason: found.reason } : undefined;
+  return hit ? { id: hit.id, reason: hit.reason } : undefined;
 }
 
 /**
@@ -1008,14 +1063,16 @@ export async function decideAction(input: {
   // D35: never for a read, whatever the caller passes.
   // D60: a programs tool is held whatever its effect says, so a future read of the person's computer asks too.
   // D206: an archive, or a tool its app marks destructive, asks every time, as a deletion would. A reason
-  // the server already holds (D35) comes first; this one only adds a card.
+  // the server already holds (D35) comes first; this one only adds a card. D438: so does making something
+  // public.
   const alwaysAsk =
     candidate.effect === "read" && !PROGRAMS_TOOLS.test(candidate.toolRef)
       ? undefined
       : (input.alwaysAsk ??
         deletingAskReason(candidate, {
           mailboxChange: input.mailboxChange !== undefined,
-        }));
+        }) ??
+        publicAskReason(candidate));
   // D46: a call that starts a standing rule is never lifted by Full access or by a saved "Always allow".
   const standingRule =
     candidate.effect === "write" && startsStandingRule(candidate);
@@ -1062,6 +1119,8 @@ export async function decideAction(input: {
     input.alwaysAsk &&
     // A deletion or an archive asks every time (D206), and the D35 reason above would hide that one.
     !deletingAskReason(candidate, { mailboxChange: false }) &&
+    // D438: so does making something public.
+    !publicAskReason(candidate) &&
     !standingRule &&
     !input.mailboxChange &&
     !isCommandOrScriptWrite(candidate)
