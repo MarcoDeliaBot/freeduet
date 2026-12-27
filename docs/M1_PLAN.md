@@ -7261,3 +7261,21 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Not verified.** No live run of Cam or Mark; cases cam-11 and mark-19 have not run. The computer image was not built where this was written (no Docker daemon): the `full-ci` label builds it, and its build step runs the text check once.
 
 **Limits.** Not seen by the text check: text on a canvas, inside pictures or footage, in `drawtext` filters or CSS `content`; text cut by its own box; text covered by a shape or a picture; anything shorter than the sample step. A rotated line is judged by its upright box. The motion check says only that something changes, not that it is a good opening. Nothing forces a member to run the checks: they are know-how, not a gate.
+
+## 367. Six small working rules: check before "done", evidence for "blocked", three tries, colours, bugs, screens (D436)
+
+**Decision (D436).** Six short rules. (1) Every member, before it says done or working, looks at the real result and names what it saw, or says what it did not check. (2) Iris looks at the evidence for a colleague's "blocked" or "waiting" before she passes it on. (3) After three failed tries at the same step a member stops and gives a short account. (4) Ada and Kai read a site's colours from its real styles or pixels and check the result. (5) Ada and Kai turn a bug they found into an automatic check, when the project has a place for tests. (6) On a screen, a member checks that its last action had its effect before the next one.
+
+**What already existed.** D341 gave Ada and Kai the skill `verification-before-completion`, which reaches a run only when the person picks it with `/`. D159 has Iris check built work, and asks the colleague for evidence of a "done" without it. D426 (section 359) covers "done" in a hand-off with a "done when" line. D424 (section 359) says to look again after an action whose answer is lost. The shared rules already say that nothing happened until the tool confirms, and the report has "Evidence" and "what you tried". None of these said rules 1, 2, 3 or 6 to every member without a `/` skill; these rules add to them and replace none.
+
+### Built so far
+
+- **Rules 1, 3 and 6** are one text, `WORK_RULES` in `openbot/agent-freeduet/freeduet/transcript.py`, 444 characters, part of every member's system text on every turn, the short turn of a local model included. It is not copied into the prompts: one copy reaches the team, imported members and the person's own, and takes nothing from the 10,000 characters of an imported member's instructions. It stands before the person's approved lessons. With rule 3 it says that what was refused is not retried, and that an action that may have happened is checked before another try. Iris's own limit of two tries at a colleague's piece is unchanged and stricter.
+- **Rule 2** is one sentence in Iris's prompt (27,098 characters before, 27,398 after). A card or a question that waits for the person is passed on at once, so the rule delays no approval.
+- **Rules 4 and 5** are two sentences in the prompts of Ada (12,414 before, 12,625 after) and Kai (14,238 before, 14,449 after). No other prompt changed.
+- **Eval cases:** `penny-8` (rule 1), `iris-65` (rule 2), `ada-9` (rule 3), `jules-10` (rule 6). Each attaches a file written by hand, so it judges how the member reads it, not a real command, failure or screen.
+- **Tests:** `agent-freeduet/tests/test_work_rules.py`, and pins in `server/tests/freeduet-package.test.ts`. The goldens of `agent-freeduet/tests/goldens` were recorded again, only for the new text: with `WORK_RULES` left out, the earlier goldens still pass.
+
+**Limits.** A member run as a built-in Bot (`FREEDUET_ROUTER=off`) does not get `WORK_RULES`, only the sentences in the prompts. Nothing enforces any of the six: they are words a model reads, not a gate. No approval changes.
+
+**Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.

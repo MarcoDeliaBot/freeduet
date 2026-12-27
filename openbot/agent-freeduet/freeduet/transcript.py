@@ -11,6 +11,7 @@ A standing role or holdings row that names ANOTHER Bot (`standing-role:<other>`,
 `granted-tools:<other>`) is never this member's instructions: it is left out of the system text and
 quoted, as information only, at the top of the conversation.
 
+WORK_RULES (D436), the rules every member gets, follows OpenBot's rows.
 The member's active lessons (lessons.py, D16: standing corrections the person approved) follow
 OpenBot's rows under a short heading, newest last, at most 20; then this run's own runtime notes
 (tool_notes.py: why a tool the member's prompt relies on was not offered), then RUNTIME_NOTE.
