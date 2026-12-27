@@ -1,0 +1,14 @@
+{
+  "type": "timeline",
+  "title": "How a language was learned in six weeks",
+  "summary": "An example with invented dates.",
+  "events": [
+    { "when": "Week 1", "name": "Greetings", "detail": "Twenty words" },
+    { "when": "Week 3", "name": "Ordering a meal" },
+    {
+      "when": "Week 6",
+      "name": "A short talk",
+      "detail": "Five minutes without notes"
+    }
+  ]
+}

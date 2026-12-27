@@ -1,0 +1,39 @@
+{
+  "type": "architecture",
+  "title": "A small shop on the web",
+  "summary": "An example with invented parts. The browser talks to one server, which keeps the orders.",
+  "layers": [
+    {
+      "name": "In the browser",
+      "items": [
+        {
+          "id": "shop",
+          "name": "Shop page",
+          "detail": "Products, basket and order form"
+        },
+        { "id": "admin", "name": "Owner page", "detail": "The list of orders" }
+      ]
+    },
+    {
+      "name": "On the server",
+      "items": [
+        {
+          "id": "api",
+          "name": "Order service",
+          "detail": "Checks each order before it keeps it"
+        }
+      ]
+    },
+    {
+      "name": "Kept data",
+      "items": [
+        { "id": "db", "name": "Database", "detail": "Products and orders" }
+      ]
+    }
+  ],
+  "links": [
+    { "from": "shop", "to": "api", "label": "sends an order" },
+    { "from": "admin", "to": "api", "label": "asks for the orders" },
+    { "from": "api", "to": "db", "label": "reads and writes" }
+  ]
+}

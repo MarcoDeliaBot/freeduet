@@ -164,6 +164,15 @@ RUN chmod -R a-w /opt/video-check \
   && node /opt/video-check/video-check.cjs text /tmp/video-check.html --static \
   && rm /tmp/video-check.html
 
+# D439: diagrams as one HTML file (docs/M1_PLAN.md section 370): ours, one script, its notes and one example of each
+# kind, read only. It uses the image's Node, `playwright` package and Chromium: nothing is installed or fetched.
+# The build fails if an example cannot be written and pass its check at both widths.
+COPY examples/freeduet/diagrams /opt/diagrams
+RUN chmod -R a-w /opt/diagrams \
+  && mkdir /tmp/diagrams \
+  && for f in /opt/diagrams/examples/*.json; do node /opt/diagrams/diagram.cjs make "$f" "/tmp/diagrams/$(basename "$f" .json).html" || exit 1; done \
+  && rm -rf /tmp/diagrams
+
 # D423: ready editing tools for Cam (docs/M1_PLAN.md section 358): kajisho5/ffmpeg-skill (MIT), Python standard
 # library only, over the `ffmpeg` and `python3` installed above (it asks for FFmpeg 6.1 and Python 3.10 or later;
 # ubuntu:24.04 has 6.1 and 3.12). Fetched at one pinned commit, unmodified, into /opt/ffmpeg-skill. Only the parts

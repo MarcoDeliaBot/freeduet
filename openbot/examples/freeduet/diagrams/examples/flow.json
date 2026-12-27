@@ -1,0 +1,26 @@
+{
+  "type": "flow",
+  "title": "What happens to an order",
+  "summary": "An example with invented steps. A change adds a second look at large orders.",
+  "steps": [
+    { "name": "Order received", "then": "the basket and the address" },
+    {
+      "name": "Stock check",
+      "detail": "Each product is counted",
+      "branches": [
+        { "when": "In stock", "name": "Keep the items aside" },
+        {
+          "when": "Missing",
+          "name": "Tell the customer",
+          "detail": "The order waits"
+        }
+      ]
+    },
+    {
+      "name": "Second look at large orders",
+      "change": "added",
+      "detail": "A person reads it before it goes on"
+    },
+    { "name": "Parcel sent" }
+  ]
+}
