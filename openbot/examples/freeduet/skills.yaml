@@ -23730,3 +23730,17 @@ skills:
       [Locators](https://playwright.dev/docs/locators) ·
       [Browser contexts](https://playwright.dev/docs/browser-contexts)
     tools: []
+  # D439: ours, written for FreeDuet. The tool and its notes are in the computer image at /opt/diagrams.
+  - slug: diagram
+    title: A clear diagram
+    summary: An architecture, flow, sequence, data flow or timeline as one file that opens on its own.
+    instructions: |
+      Written for FreeDuet. Make one diagram, or a few, that answer the person's question, each as one HTML file.
+      When /opt/diagrams is there, read /opt/diagrams/README.md and follow it: write the facts to a small JSON
+      file, run `node /opt/diagrams/diagram.cjs make out/<name>.json out/<name>.html`, and offer the HTML with
+      offer_file only when the check says PASS at both widths.
+      When /opt/diagrams is not there, write one self-contained HTML file yourself (no script, no outside address,
+      light background, text of at least 14 px, one column on a phone), offer it, and say it was not checked.
+      Use only what you read or were told, mark what you guessed, and say in one line what the diagram leaves out.
+      Your own rules and your answer format stay as they are.
+    tools: []
