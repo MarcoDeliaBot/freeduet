@@ -4,10 +4,12 @@ through as they were. The characters are written as escapes, so this file holds 
 import asyncio
 import json
 import random
+from types import SimpleNamespace
 
 import pytest
 
-from freeduet import agui, masking, segment, server_calls, transcript
+from freeduet import agui, claude_cli, masking, segment, server_calls, transcript
+from freeduet import app as app_module
 from freeduet.bridge import ipc
 from freeduet.members import Member, resolve_member
 from freeduet.outside_text import clean, prepare
@@ -243,16 +245,36 @@ def server_call(monkeypatch, content: str) -> tuple[list[str], str]:
     """What the server's own call hands Claude Code, and what comes back when it answers with what it was given."""
     handed: list[str] = []
 
-    async def claude(system, prompt, model=None):
+    async def claude(system, prompt, model, timeout, effort):
         handed.extend([system, prompt])
         return prompt
 
-    runtime = server_calls.AuxRuntime(run_claude_text=claude, engines=config_with())
+    monkeypatch.setattr(claude_cli, "_run_text", claude)
+    runtime = server_calls.AuxRuntime(run_claude_text=app_module.claude_text_runner(server_calls), engines=config_with())
     request = server_calls.parse_request({
         "model": "m", "system": "Sum\u200bmarise", "messages": [{"role": "user", "content": content}],
     })
     answer = asyncio.run(server_calls._run_engine(runtime, runtime.engines_config().engines["claude-code"], request))
     return handed, answer
+
+
+def test_a_server_call_to_a_free_helper_is_masked_and_cleaned_too(monkeypatch):
+    handed: list[str] = []
+
+    class Helper:
+        async def complete(self, *, system, messages, **_):
+            handed.extend([system, messages[0][1]])
+            return messages[0][1]
+
+    monkeypatch.setattr(masking, "should_mask", lambda engine: True)
+    runtime = server_calls.AuxRuntime(assistant=Helper(), engines=config_with())
+    engine = SimpleNamespace(id="helper", kind="openai-compatible", billing="free", credential_secret_ref=None, base_url="", model="m", command=None)
+    request = server_calls.parse_request({"model": "m", "system": "Sum\u200bmarise", "messages": [{"role": "user", "content": ALL}]})
+    answer = asyncio.run(server_calls._run_engine(runtime, engine, request))
+    assert handed[0] == "Summarise"
+    for secret in SECRETS:
+        assert secret not in handed[1]
+    assert answer == clean(ALL)
 
 
 def test_a_server_text_call_is_masked_and_cleaned_and_its_answer_restored(monkeypatch):

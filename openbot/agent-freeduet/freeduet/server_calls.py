@@ -410,7 +410,10 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
     """D440. Mail and pages ride in these calls, so the engine gets the text without hidden characters; for an engine that is
-    masked (D400) it is masked before the cleaning and again after it, and the answer is put back."""
+    masked (D400) it is masked before the cleaning and again after it, and the answer is put back. Claude Code's runner
+    (`claude_cli.run_text`) does both itself."""
+    if engine.billing != "metered" and _is_claude_code(engine):
+        return await _run_prepared(runtime, engine, request, light)
     masker = masking.Masker() if masking.should_mask(engine) else None
     try:
         ready = dataclasses.replace(

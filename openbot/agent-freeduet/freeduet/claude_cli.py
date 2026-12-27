@@ -31,6 +31,7 @@ from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
 from .engine_errors import classify, describe, is_sign_in_failure
 from .failure_classifier import AUTH, LIMIT_KINDS, Failure, classify_failure
+from .outside_text import clean, prepare
 from .stream_json import StreamParser, TextDelta
 
 log = logging.getLogger("freeduet.claude_cli")
@@ -371,15 +372,16 @@ class TextCallFailed(Exception):
 
 
 async def run_text(system: str, prompt: str, model: str | None = None, timeout: float = TEXT_TIMEOUT_SECONDS, effort: str | None = None) -> str:
-    """One text-only answer from the person's Claude Code login, for the server's own calls. D402: with masking on, the system
+    """One text-only answer from the person's Claude Code login, for the server's own calls. D440: without hidden characters
+    (outside_text.py). D402: with masking on, the system
     text and the prompt are masked before the CLI reads them and the placeholders in its answer are put back (cli_masking.py);
     a text that cannot be masked is not sent. The map is dropped when the call ends."""
     if not masking.is_on():
-        return await _run_text(system, prompt, model, timeout, effort)
+        return await _run_text(clean(system), clean(prompt), model, timeout, effort)
     masker = masking.Masker()
     try:
         try:
-            system, prompt = (masker.mask_text(system), masker.mask_text(prompt))
+            system, prompt = (prepare(system, masker), prepare(prompt, masker))  # D440: masked before the cleaning and after
         except Exception:  # noqa: BLE001 - fail closed: nothing real is sent
             log.warning("masking: a text call to Claude Code was held back (nothing was sent)")
             raise TextCallFailed(masking.HELD_BACK) from None
