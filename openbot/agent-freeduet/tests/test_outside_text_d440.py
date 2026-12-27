@@ -419,7 +419,7 @@ def test_an_opening_tag_written_with_invisible_characters_is_still_escaped(openi
 def test_a_custom_members_role_with_an_address_is_said_once_with_masking_on(light):
     role = f"You answer for {MAIL}."
     member = Member(id="mine", system_prompt=role)
-    messages = [standing(role, "mine"), {"id": "u1", "role": "user", "content": "Hi"}]
+    messages = [standing("mine", role), {"id": "u1", "role": "user", "content": "Hi"}]
     masker = masking.Masker()
     system = transcript.render(member, messages, masker=masker, light=light).system
     assert masker.restore_text(masker.mask_text(system)).count(role) == 1
