@@ -38,7 +38,11 @@ def test_the_shared_token_alone_opens_no_route(client, fake_cli, method, path):
     for headers in (TOKEN_ONLY, {**TOKEN_ONLY, "x-freeduet-learning-key": "wrong"}, {**TOKEN_ONLY, "x-freeduet-learning-key": ""},
                     {"x-freeduet-learning-key": SERVER_KEY}, {**TOKEN_ONLY, "x-api-key": SERVER_KEY}):
         response = client.request(method, path, headers=headers, json=_run())
-        assert response.status_code == 401, (path, headers)
+        keyless_turn = (method, path) == ("POST", "/") and "x-openbot-agent-token" in headers and not headers.get("x-freeduet-learning-key")
+        if keyless_turn:  # D444: said in the chat, and nothing runs.
+            assert [event["type"] for event in parse_sse(response.text)[0]] == ["RUN_STARTED", "RUN_ERROR"], headers
+        else:
+            assert response.status_code == 401, (path, headers)
     assert not (fake_cli.dir / "count").exists()
 
 
@@ -65,6 +69,26 @@ def test_a_turn_without_a_configured_key_tells_the_person_what_to_do(client, fak
     assert not (fake_cli.dir / "count").exists()
     # Without the token there is no such answer.
     assert client.post("/", json=_run()).status_code == 401
+
+
+def test_a_turn_without_the_key_header_reads_the_same_as_with_no_key_configured(client, fake_cli, monkeypatch, caplog):
+    with caplog.at_level(logging.WARNING, logger="freeduet"):
+        sent_without = client.post("/", json=_run(), headers=TOKEN_ONLY)
+    events, _ = parse_sse(sent_without.text)
+    assert [event["type"] for event in events] == ["RUN_STARTED", "RUN_ERROR"]
+    assert events[-1]["code"] == "FREEDUET_NO_SERVER_KEY"
+    assert SERVER_KEY not in sent_without.text + caplog.text
+    # A body that is no turn, and a key that is wrong, stay a bare 401; so does anything without a good token.
+    bare = {"error": "unauthorised"}
+    for response in (client.post("/", json={}, headers=TOKEN_ONLY),
+                     client.post("/", json=_run(), headers={**TOKEN_ONLY, "x-freeduet-learning-key": "wrong"}),
+                     client.post("/", json=_run()),
+                     client.post("/", json=_run(), headers={"x-openbot-agent-token": "wrong"})):
+        assert response.status_code == 401 and response.json() == bare
+    assert not (fake_cli.dir / "count").exists()
+    # The same words whether or not a key is configured here, so the answer says nothing about which.
+    monkeypatch.delenv("FREEDUET_LEARNING_KEY")
+    assert parse_sse(client.post("/", json=_run(), headers=TOKEN_ONLY).text)[0][-1]["message"] == events[-1]["message"]
 
 
 def test_with_both_the_turn_still_runs(client, fake_cli):

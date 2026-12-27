@@ -788,7 +788,7 @@ function managedAgentConfig(
   const atRouter = onRouterPort && isRouterHost(endpoint.hostname);
   if (onRouterPort && !atRouter) {
     console.warn(
-      `FREEDUET_LEARNING_KEY is not sent to ${endpoint.hostname}: it goes to this computer (localhost, 127.0.0.1) or to agent-freeduet only.`,
+      `FREEDUET_LEARNING_KEY is not sent to ${endpoint.hostname}: it goes to this computer (localhost, 127.0.0.1, ::1) or to agent-freeduet only.`,
     );
   }
   const serverKey = atRouter

@@ -1295,6 +1295,37 @@ describe("grader", () => {
     expect(signals[0]?.aborted).toBe(false);
   });
 
+  test("a grader call does not follow a redirect (D444)", async () => {
+    const reached: string[] = [];
+    const elsewhere = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: (request) => {
+        reached.push(request.url);
+        return Response.json({ content: [{ type: "text", text: "{}" }] });
+      },
+    });
+    const endpoint = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch: () => Response.redirect(`http://127.0.0.1:${elsewhere.port}/`, 307),
+    });
+    try {
+      const grader = anthropicGrader({
+        baseUrl: `http://127.0.0.1:${endpoint.port}`,
+        apiKey: "k",
+        model: "m",
+      });
+      await expect(grader({ system: "s", user: "u" })).rejects.toBeInstanceOf(
+        GraderTransportError,
+      );
+      expect(reached).toEqual([]);
+    } finally {
+      endpoint.stop(true);
+      elsewhere.stop(true);
+    }
+  });
+
   test("a grader call that runs out of time is a transport error that says so", async () => {
     const grader = anthropicGrader({
       baseUrl: "http://grader.test",

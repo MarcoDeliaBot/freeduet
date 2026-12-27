@@ -7385,8 +7385,18 @@ There is no checkpoint route: checkpoints are written by the service itself duri
 
 **A server already running.** `start.sh` leaves a running server alone unless its stamp changed or a secret was made. The stamp's version is now `v2`, so a server from before this change restarts once at the next start, also on an installation that already had the key. The Windows launcher has no such gap: it refuses to start while any of its processes runs, so each start launches the server from the current code.
 
-**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT`, or on a host other than the ones above (a LAN address, `host.docker.internal`, a proxy), is not given the key, so it is refused; the server logs that. No shipped installation uses such an address: `start.sh`, `.env.example`, the eval stack and the Windows launcher use this computer, and Compose publishes agent-freeduet on loopback only. `scripts/install.sh` still compares `FREEDUET_ROUTER` with case.
+**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT`, or on a host other than the ones above (a LAN address, `host.docker.internal`, a proxy), is not given the key, so it is refused; the server logs that. No shipped installation uses such an address: `start.sh`, `.env.example`, the eval stack and the Windows launcher use this computer, and Compose publishes agent-freeduet on loopback only.
 
 ### Built so far
 
 Built: the check in agent-freeduet, the server's header on each of its calls, the pre-check script, the Windows launcher's llamacpp card calls, the eval stack's check and grader. Tested on a sandbox: the agent's own tests (every route read from the app refuses the token alone), server tests whose stand-in refuses without the key, compose and `start.sh` tests (an old stamp restarts the server once), the pre-check script's headers against a stand-in, the grader's key choice, a forged Host header. **Not run:** a live Compose stack, the Windows tests (no PowerShell in the sandbox), any model. Needs an independent security review.
+
+## 375. What the reviews of D435, D440 and D442 left open (D444)
+
+Small points that did not hold those merges. Nothing changes in approvals, masking, credentials or which key opens what.
+
+**D444.** (1) With `FREEDUET_ROUTER=off` there is no agent-freeduet: `GET /api/freeduet/learning` answers `{ "reason": "off" }` and Settings draws no "Learning from mistakes" section. The Engines page already says in one sentence that the engines are switched off, and is unchanged. (2) When the server's key is set but not sent to the managed address, the server's log says that, and no longer that the key is not set. (3) The warning about a refused host names `::1` too. (4) A turn that holds the token and sends no key header gets the same failed run as with no key configured, with one sentence that is true in both cases. A wrong key, any other route, and a request without a good token still get 401. (5) `scripts/install.sh` reads `FREEDUET_ROUTER` as `start.sh` does. (6) The eval grader's request does not follow redirects.
+
+### Built so far
+
+Built: the six points, each with a test that failed before it. **Not run:** a live stack, a model, the eval grader against a real endpoint.

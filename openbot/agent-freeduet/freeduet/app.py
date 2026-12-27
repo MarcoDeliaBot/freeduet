@@ -33,9 +33,10 @@ TOKEN_HEADER = "x-openbot-agent-token"
 # D442: the key only the server and this service are given. The names date from D435, which made it for the learning routes.
 SERVER_KEY_HEADER = "x-freeduet-learning-key"
 SERVER_KEY_ENV = "FREEDUET_LEARNING_KEY"
+# D444: one sentence for "no key here" and "none sent", true in both, so a caller learns nothing about which.
 NO_SERVER_KEY = (
-    "FreeDuet is not set up to answer: FREEDUET_LEARNING_KEY is not set. Start FreeDuet with "
-    "bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it."
+    "FreeDuet is not set up to answer: the server and the engine service do not have the same FREEDUET_LEARNING_KEY. "
+    "Start FreeDuet with bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it."
 )
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
@@ -91,9 +92,14 @@ def _server_key_ok(offered: str) -> bool:
 
 
 async def _refuse_without_a_server_key(request: Request):
-    """No key is configured, so nothing runs. A turn from a caller that holds the token is answered with a failed run, so that
-    the person reads what to do in the chat instead of a bare 401."""
-    log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
+    """No key is configured, or the caller sent none, so nothing runs. A turn from a caller that holds the token is answered
+    with a failed run, so that the person reads what to do in the chat instead of a bare 401."""
+    if _server_key():
+        log.warning("refused %s: no %s header came with it", request.method, SERVER_KEY_HEADER)
+        bare = {"error": "unauthorised"}
+    else:
+        log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
+        bare = {"error": "unauthorised", "detail": NO_SERVER_KEY}
     if request.method == "POST" and request.scope["path"] == "/":
         try:
             run = agui.parse_run_input(await request.json())
@@ -106,7 +112,7 @@ async def _refuse_without_a_server_key(request: Request):
                 yield agui.run_error(NO_SERVER_KEY, "FREEDUET_NO_SERVER_KEY")
 
             return StreamingResponse(agui.sse(refusal(), agui.KEEPALIVE_SECONDS), media_type="text/event-stream")
-    return JSONResponse({"error": "unauthorised", "detail": NO_SERVER_KEY}, status_code=401)
+    return JSONResponse(bare, status_code=401)
 
 
 @app.middleware("http")
@@ -118,9 +124,10 @@ async def refuse_without_the_server_token(request: Request, call_next):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
         # D442: MANAGED_AGENT_TOKEN is also held by other agent containers on this network, so it is never enough here.
-        if not _server_key():
+        offered = (request.headers.get(SERVER_KEY_HEADER) or "").strip()
+        if not _server_key() or (not offered and path == "/"):
             return await _refuse_without_a_server_key(request)
-        if not _server_key_ok(request.headers.get(SERVER_KEY_HEADER) or ""):
+        if not _server_key_ok(offered):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
     return await call_next(request)
 
