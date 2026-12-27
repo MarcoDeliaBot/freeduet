@@ -629,6 +629,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("admin", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(200);
@@ -657,6 +660,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("user", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(403);
@@ -670,6 +676,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("admin", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(200);
