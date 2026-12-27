@@ -351,19 +351,34 @@ describe("the share permit still allows one send", () => {
           send(talk, tool, args),
         ]);
       });
-      // The one that did not get the permit is asked for itself: a share card of its own.
-      expect([...both].sort()).toEqual(
-        tool === MARKED ? ["waiting", "waiting"] : ["sent", "waiting"],
+      /*
+       * Which of the two gets the permit, and what the other is told, depend on timing. The other
+       * reads the records before the permit is spent, and is asked with a share card of its own, or
+       * after, and is refused as already used. Either way one call spends it and only that one sends.
+       */
+      const won = tool === MARKED ? "waiting" : "sent";
+      expect(both).toContain(won);
+      const [other] = both.toSpliced(both.indexOf(won), 1);
+      const asked = other === "waiting";
+      if (!asked) expect(other).toStartWith("refused: Not sent again");
+      const spent = (await approvals.list(owner)).filter(
+        (row) =>
+          row.action.threadId === talk.threadId &&
+          row.action.toolRef === PRIVATE_SHARE_TOOL_REF &&
+          row.consumedAt,
       );
+      expect(spent).toHaveLength(1);
       const cards = await pending();
       const shares = cards.filter(
         (row) => row.action.toolRef === PRIVATE_SHARE_TOOL_REF,
       );
-      expect(shares).toHaveLength(1);
-      expect(cards).toHaveLength(tool === MARKED ? 2 : 1);
-      await approvals.decide(owner, shares[0]?.id as string, "deny");
+      expect(shares).toHaveLength(asked ? 1 : 0);
+      expect(cards).toHaveLength(shares.length + (tool === MARKED ? 1 : 0));
+      for (const share of shares)
+        await approvals.decide(owner, share.id, "deny");
       if (tool === MARKED) await answer("allow_once");
       expect(reached).toHaveLength(1);
+      expect(await pending()).toHaveLength(0);
     });
   }
 
