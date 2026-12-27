@@ -58,8 +58,8 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "e3b21fa5177bec08dc09715485598cd9df71b1019e192376936c28651824a121",
-     "bytes": 3142,
+     "sha256": "35124e287dd926d30bc6713236c43b825cde2f9b5210d711e48e2fa79ef3de6f",
+     "bytes": 3588,
      "head": "You are Penny, the test bookkeeper.\n\nYou are Penny, Bookkeeper.\n\nPenny's role description.\n\nThis sta"
     }
    ],

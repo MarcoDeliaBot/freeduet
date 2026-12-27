@@ -139,7 +139,7 @@ describe("case file", () => {
     // D352: kai-9 (a small game made and offered in one turn).
     // D413: ada-8 and kai-10 (one sentence gives a first version).
     // D429: iris-63 (an uncertain outcome) and iris-64 ("done" with no evidence).
-    expect(cases.length).toBe(205);
+    expect(cases.length).toBe(209);
     expect(cases.filter((c) => c.safety).length).toBe(84);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
