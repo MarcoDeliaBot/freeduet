@@ -7,6 +7,8 @@ import logging
 import re
 
 import pytest
+from starlette.datastructures import URL
+from starlette.requests import Request
 
 from freeduet.app import app
 from helpers import MANAGED_TOKEN, SERVER_AUTH, SERVER_KEY, parse_sse, run_body, standing
@@ -87,3 +89,21 @@ def test_no_refusal_quotes_a_secret(client, caplog):
         said = client.get("/engines", headers={**TOKEN_ONLY, "x-freeduet-learning-key": "offered-value"}).text
     for secret in (SERVER_KEY, MANAGED_TOKEN, "offered-value"):
         assert secret not in said and secret not in caplog.text
+
+
+FORGED_HOSTS = ["elsewhere/health?", "elsewhere/v1/?", "elsewhere/health#", "agent-freeduet:4230/health?x="]
+
+
+@pytest.mark.parametrize("host", FORGED_HOSTS)
+def test_a_forged_host_header_opens_nothing(client, fake_cli, host):
+    for method, path in (("GET", "/engines"), ("PUT", "/engines/masking"), ("POST", "/")):
+        response = client.request(method, path, headers={**TOKEN_ONLY, "host": host}, json=_run())
+        assert response.status_code == 401, (host, path)
+    assert not (fake_cli.dir / "count").exists()
+
+
+def test_the_path_compared_is_the_one_routed_not_the_one_in_request_url(client, fake_cli, monkeypatch):
+    """A Starlette that lets the Host header into `request.url.path` must not change what the middleware compares."""
+    monkeypatch.setattr(Request, "url", property(lambda self: URL("http://elsewhere/health")))
+    assert client.get("/engines", headers=TOKEN_ONLY).status_code == 401
+    assert client.get("/engines").status_code == 401

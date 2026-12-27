@@ -2,7 +2,10 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../src/config";
-import { pinModelBaseToRouter } from "../src/freeduet/model-base";
+import {
+  pinModelBaseToRouter,
+  useServerKeyAtRouter,
+} from "../src/freeduet/model-base";
 
 /**
  * D442. agent-freeduet asks for a key that only the server and it are given, because other agent containers hold
@@ -32,6 +35,29 @@ describe("D442: which endpoint is given the server's key", () => {
     ).toBe(KEY);
   });
 
+  test("this computer or agent-freeduet's Compose name, and no other host on the port", () => {
+    for (const host of ["127.0.0.1", "[::1]", "agent-freeduet"])
+      expect(
+        managed({ MANAGED_AGENT_AG_UI_URL: `http://${host}:4230/` })?.serverKey,
+      ).toBe(KEY);
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const host of [
+        "192.168.1.10",
+        "host.docker.internal",
+        "example.test",
+      ])
+        expect(
+          Object.keys(
+            managed({ MANAGED_AGENT_AG_UI_URL: `http://${host}:4230/` }) ?? {},
+          ).sort(),
+        ).toEqual(["endpoint", "token"]);
+      expect(warn).toHaveBeenCalledTimes(3);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   test("not another Bot, and not with the router off", () => {
     const keys = (changes: Record<string, string>) =>
       Object.keys(managed(changes) ?? {}).sort();
@@ -59,30 +85,84 @@ describe("D442: which endpoint is given the server's key", () => {
 });
 
 describe("D442: the server's own model calls", () => {
-  test("present the server's key, over the ANTHROPIC_API_KEY that containers also get", () => {
-    const process: Record<string, string | undefined> = {
+  const run = (changes: Record<string, string | undefined>) => {
+    const settings: Record<string, string | undefined> = {
       ANTHROPIC_API_KEY: "the-local-key",
       ANTHROPIC_BASE_URL: "http://localhost:4230/v1",
       FREEDUET_LEARNING_KEY: KEY,
+      ...changes,
     };
-    const said: string[] = [];
-    pinModelBaseToRouter(process, (line) => said.push(line));
-    expect(process.ANTHROPIC_API_KEY).toBe(KEY);
-    expect(said.join("\n")).not.toContain(KEY);
+    const swapped = useServerKeyAtRouter(settings);
+    return { swapped, key: settings.ANTHROPIC_API_KEY };
+  };
+
+  test("present the server's key at the router's own address", () => {
+    for (const base of [
+      "http://localhost:4230/v1",
+      "http://localhost:4230",
+      "http://127.0.0.1:4230/v1/",
+      "http://[::1]:4230",
+      "http://agent-freeduet:4230/v1",
+    ])
+      expect(run({ ANTHROPIC_BASE_URL: base })).toEqual({
+        swapped: true,
+        key: KEY,
+      });
+    expect(
+      run({
+        FREEDUET_PORT: "4231",
+        ANTHROPIC_BASE_URL: "http://localhost:4231",
+      }),
+    ).toEqual({ swapped: true, key: KEY });
+  });
+
+  test("never present it to any other base", () => {
+    for (const base of [
+      "https://api.anthropic.com",
+      "http://192.168.1.10:4230/v1",
+      "http://host.docker.internal:4230/v1",
+      "http://localhost.example.test:4230",
+      "https://localhost:4230",
+      "http://localhost:4201/v1",
+      "http://localhost:4230/proxy",
+      "http://user@localhost:4230",
+      "not a url",
+      "",
+      undefined,
+    ])
+      expect(run({ ANTHROPIC_BASE_URL: base })).toEqual({
+        swapped: false,
+        key: "the-local-key",
+      });
   });
 
   test("are left alone with the router off, or with no key to present", () => {
-    for (const extra of [
-      { FREEDUET_ROUTER: "off", FREEDUET_LEARNING_KEY: KEY },
+    for (const changes of [
+      { FREEDUET_ROUTER: "off" },
+      { FREEDUET_ROUTER: " OFF " },
       { FREEDUET_LEARNING_KEY: "" },
-    ]) {
-      const process: Record<string, string | undefined> = {
-        ANTHROPIC_API_KEY: "theirs",
-        ...extra,
-      };
-      pinModelBaseToRouter(process, () => {});
-      expect(process.ANTHROPIC_API_KEY).toBe("theirs");
-    }
+    ])
+      expect(run(changes)).toEqual({ swapped: false, key: "the-local-key" });
+  });
+
+  test("after the pin, FreeDuet's package ends on the router with the key", () => {
+    const settings: Record<string, string | undefined> = {
+      ANTHROPIC_BASE_URL: "https://api.anthropic.com",
+      FREEDUET_LEARNING_KEY: KEY,
+    };
+    const said: string[] = [];
+    pinModelBaseToRouter(settings, (line) => said.push(line));
+    useServerKeyAtRouter(settings);
+    expect(settings.ANTHROPIC_API_KEY).toBe(KEY);
+    expect(said.join("\n")).not.toContain(KEY);
+  });
+
+  test("the server does the swap whatever the package: the call is outside the package's condition", () => {
+    const index = readFileSync(
+      join(import.meta.dir, "..", "src", "index.ts"),
+      "utf8",
+    );
+    expect(index).toMatch(/^useServerKeyAtRouter\(process\.env\);$/m);
   });
 });
 

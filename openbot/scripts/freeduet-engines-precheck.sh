@@ -132,6 +132,8 @@ fi
 # 4. agent-freeduet's engine state and members, with the agent token from .env.
 if no_secret_configured MANAGED_AGENT_TOKEN; then
   fail "agent token is in openbot/.env" "no MANAGED_AGENT_TOKEN: run bash openbot/scripts/start.sh, which writes one"
+elif no_secret_configured FREEDUET_LEARNING_KEY; then
+  fail "the server's key is in openbot/.env" "no FREEDUET_LEARNING_KEY: run bash openbot/scripts/start.sh, which writes one"
 else
   header_from_env x-openbot-agent-token MANAGED_AGENT_TOKEN ""
   add_header_from_env x-freeduet-learning-key FREEDUET_LEARNING_KEY "" # D442

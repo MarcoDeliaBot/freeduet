@@ -22,7 +22,7 @@ import type { ActionPolicy } from "./computer/policy";
 import { parseActionPolicy } from "./computer/policy-store";
 import { copilotkitTelemetryDisabled } from "./freeduet/copilotkit-telemetry";
 import { localRuntimeFrom } from "./freeduet/intelligence-switch";
-import { routerOn, routerPort } from "./freeduet/model-base";
+import { isRouterHost, routerOn, routerPort } from "./freeduet/model-base";
 import {
   type PersonLanguage,
   personLanguageFrom,
@@ -779,11 +779,18 @@ function managedAgentConfig(
    * registered, addressable, routed to, and answered every call with 401. Only visible by asking it
    * something in the window.
    */
-  // FreeDuet (D442): agent-freeduet asks for the server's key besides the token. It is for that endpoint alone.
-  const atRouter =
+  // FreeDuet (D442): agent-freeduet asks for the server's key besides the token. It is for that endpoint alone: the
+  // router's port, on this computer or under agent-freeduet's Compose name.
+  const onRouterPort =
     endpoint !== undefined &&
     routerOn(environment) &&
     Number(endpoint.port || 80) === routerPort(environment);
+  const atRouter = onRouterPort && isRouterHost(endpoint.hostname);
+  if (onRouterPort && !atRouter) {
+    console.warn(
+      `FREEDUET_LEARNING_KEY is not sent to ${endpoint.hostname}: it goes to this computer (localhost, 127.0.0.1) or to agent-freeduet only.`,
+    );
+  }
   const serverKey = atRouter
     ? optional(environment, "FREEDUET_LEARNING_KEY")?.trim()
     : undefined;

@@ -24,7 +24,7 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
    default, `freeduet/apply_alone.py`, D435), the ones applied by the server's rule, under their own heading, and only
    in a run somebody watches. Every route but `/health` asks for the server's key, `FREEDUET_LEARNING_KEY`: in the `x-freeduet-learning-key` header besides the agent token, and as `x-api-key` on `/v1/messages` (D442).
 4. `POST /v1/messages` answers the server's own text-only calls, with `x-api-key ==
-   FREEDUET_LOCAL_KEY`: auto-review on Claude Code only; titles, routing, tool selection, triage and
+   FREEDUET_LEARNING_KEY` (D442; `FREEDUET_LOCAL_KEY` is refused): auto-review on Claude Code only; titles, routing, tool selection, triage and
    voice summaries on free assistants first, then Claude Code. Nothing metered runs in M1.
 
 ## Files

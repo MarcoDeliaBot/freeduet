@@ -216,7 +216,9 @@ own_secret WORKER_SHARED_SECRET 32 hex
 # inherit a URL that points at a process the image does not contain.
 # FreeDuet: with the subscription router on (the default), the members live at agent-freeduet
 # (docs/M1_PLAN.md D1), so a .env from before M1 without this line must not send them to LangGraph.
-if [ "$(setting FREEDUET_ROUTER on)" != "off" ]; then
+# FreeDuet (D442): read as the server reads it, without regard to case or spaces around it.
+freeduet_router() { setting FREEDUET_ROUTER on | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'; }
+if [ "$(freeduet_router)" != "off" ]; then
   MANAGED_AGENT_AG_UI_DEFAULT="http://localhost:${FREEDUET_PORT}/"
 else
   MANAGED_AGENT_AG_UI_DEFAULT="http://localhost:${LANGGRAPH_PORT}/ag-ui"
@@ -270,7 +272,7 @@ fi
 export AGENT_TOOL_TOKEN
 
 # FreeDuet: the subscription router, agent-freeduet, unless FREEDUET_ROUTER=off (docs/M1_PLAN.md).
-FREEDUET_ROUTER="$(setting FREEDUET_ROUTER on)"
+FREEDUET_ROUTER="$(freeduet_router)"
 if [ "$FREEDUET_ROUTER" != "off" ]; then
   # Generated once like the two above. The server's ANTHROPIC_API_KEY when that is empty; on /v1 the server presents
   # FREEDUET_LEARNING_KEY below instead (D442).
@@ -540,7 +542,9 @@ $(openbot_matching_pids "$SERVER_DEV_ENTRY" "$ROOT/server")"
     started="$(ps -p "$pid" -o lstart= 2>/dev/null)" || return 1
   fi
   [ -n "$started" ] || return 1
-  printf 'v1\n%s\n%s\n%s\n' "$COMPUTER_TOKEN_FINGERPRINT" "$pid" "$started"
+  # FreeDuet (D442): v2. A server left running from before agent-freeduet asked for the server's key does not send it. Its
+  # stamp says v1, so the next start restarts it once, also when no setting changed.
+  printf 'v2\n%s\n%s\n%s\n' "$COMPUTER_TOKEN_FINGERPRINT" "$pid" "$started"
 }
 
 stop_server_processes_for_restart() {

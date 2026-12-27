@@ -1689,11 +1689,25 @@ function isOwnRouter(url: string, env: NodeJS.ProcessEnv): boolean {
     const at = new URL(url);
     return (
       ["localhost", "127.0.0.1", "[::1]"].includes(at.hostname) &&
-      at.port === (env.FREEDUET_PORT?.trim() || "4231")
+      at.port === (env.FREEDUET_PORT?.trim() || "4230")
     );
   } catch {
     return false;
   }
+}
+
+/**
+ * The `x-api-key` for the grader. D442: this stack's own agent-freeduet takes FREEDUET_LEARNING_KEY and nothing
+ * else, and that key is never sent to another address. FREEDUET_LOCAL_KEY is accepted nowhere, so it is not sent.
+ */
+export function graderKeyFor(url: string, env: NodeJS.ProcessEnv): string {
+  return (
+    env.FREEDUET_EVAL_GRADER_KEY?.trim() ||
+    (isOwnRouter(url, env)
+      ? env.FREEDUET_LEARNING_KEY?.trim()
+      : env.ANTHROPIC_API_KEY?.trim()) ||
+    ""
+  );
 }
 
 function makeGrader(
@@ -1708,15 +1722,7 @@ function makeGrader(
     env.FREEDUET_EVAL_GRADER_URL?.trim() ||
     env.ANTHROPIC_BASE_URL?.trim() ||
     "http://localhost:4231";
-  // D442: a grader at this stack's own agent-freeduet takes the server's key. It is never sent to another address.
-  const graderKey =
-    env.FREEDUET_EVAL_GRADER_KEY?.trim() ||
-    (isOwnRouter(graderUrl, env)
-      ? env.FREEDUET_LEARNING_KEY?.trim()
-      : undefined) ||
-    env.ANTHROPIC_API_KEY?.trim() ||
-    env.FREEDUET_LOCAL_KEY?.trim() ||
-    "";
+  const graderKey = graderKeyFor(graderUrl, env);
   const graderModel =
     values["grader-model"]?.trim() ||
     env.FREEDUET_EVAL_GRADER_MODEL?.trim() ||
@@ -1724,7 +1730,7 @@ function makeGrader(
     "claude-sonnet-5-5";
   if (!graderKey)
     throw new Error(
-      "No grader key: set FREEDUET_EVAL_GRADER_KEY, ANTHROPIC_API_KEY or FREEDUET_LOCAL_KEY (bun --env-file=openbot/.env ...).",
+      "No grader key: set FREEDUET_EVAL_GRADER_KEY. Without it, the stack's own agent-freeduet takes FREEDUET_LEARNING_KEY (bun --env-file=openbot/.env ...) and another address takes ANTHROPIC_API_KEY.",
     );
   return {
     grader: anthropicGrader({

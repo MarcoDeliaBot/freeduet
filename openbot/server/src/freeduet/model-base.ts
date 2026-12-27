@@ -40,6 +40,43 @@ export function routerPort(
     : DEFAULT_ROUTER_PORT;
 }
 
+/** This computer, or agent-freeduet's own name on the Compose network. The server's key goes to no other host. */
+export function isRouterHost(hostname: string): boolean {
+  return (
+    ["localhost", "[::1]", "agent-freeduet"].includes(hostname) ||
+    /^127(\.\d{1,3}){3}$/.test(hostname)
+  );
+}
+
+/**
+ * D442: agent-freeduet's /v1 takes the server's key alone. When the router is on and ANTHROPIC_BASE_URL is the router's
+ * own address, the key is put over ANTHROPIC_API_KEY, in this process only: the value in `.env` is one compose also hands
+ * to other agent containers. Whatever the package. With any other base the variable is left as it is. Call after
+ * `pinModelBaseToRouter`.
+ */
+export function useServerKeyAtRouter(
+  environment: Record<string, string | undefined>,
+): boolean {
+  const key = environment.FREEDUET_LEARNING_KEY?.trim();
+  if (!routerOn(environment) || !key) return false;
+  let base: URL;
+  try {
+    base = new URL(environment.ANTHROPIC_BASE_URL?.trim() ?? "");
+  } catch {
+    return false;
+  }
+  const own =
+    base.protocol === "http:" &&
+    !base.username &&
+    !base.password &&
+    isRouterHost(base.hostname) &&
+    Number(base.port || 80) === routerPort(environment) &&
+    ["/", "/v1", "/v1/"].includes(base.pathname);
+  if (!own) return false;
+  environment.ANTHROPIC_API_KEY = key;
+  return true;
+}
+
 /** The router's address for the server's Anthropic-format calls, with the `/v1` that normalizeModelBaseUrls adds. */
 export function routerModelBase(
   environment: Record<string, string | undefined>,
@@ -70,10 +107,6 @@ export function pinModelBaseToRouter(
   log: (line: string) => void = (line) => console.warn(line),
 ): RouterPin {
   if (!routerOn(environment)) return { kind: "off" };
-  // D442: agent-freeduet's /v1 takes the server's key alone. It is put in this process only, over the ANTHROPIC_API_KEY of
-  // `.env`, which compose also hands to other agent containers.
-  const serverKey = environment.FREEDUET_LEARNING_KEY?.trim();
-  if (serverKey) environment.ANTHROPIC_API_KEY = serverKey;
   const base = routerModelBase(environment);
   const current = environment.ANTHROPIC_BASE_URL?.trim() ?? "";
   const origin = base.slice(0, -"/v1".length);

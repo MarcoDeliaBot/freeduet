@@ -94,7 +94,7 @@ async def _refuse_without_a_server_key(request: Request):
     """No key is configured, so nothing runs. A turn from a caller that holds the token is answered with a failed run, so that
     the person reads what to do in the chat instead of a bare 401."""
     log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
-    if request.method == "POST" and request.url.path == "/":
+    if request.method == "POST" and request.scope["path"] == "/":
         try:
             run = agui.parse_run_input(await request.json())
         except ValueError:
@@ -111,7 +111,8 @@ async def _refuse_without_a_server_key(request: Request):
 
 @app.middleware("http")
 async def refuse_without_the_server_token(request: Request, call_next):
-    path = request.url.path
+    # The path the router matches on. `request.url` is built with the Host header, which the caller chooses.
+    path = request.scope["path"]
     # /v1/* belongs to server_calls.py, which checks the server key itself (as `x-api-key`).
     if path not in OPEN_PATHS and not path.startswith(SERVER_CALLS_PREFIX):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):

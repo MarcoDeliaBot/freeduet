@@ -14,7 +14,10 @@ import { applyIrisRoutines } from "./freeduet/iris-routines";
 import { createTeamDashboardSources } from "./freeduet/team-dashboard-sources";
 import { applyFreeDuetPackage, isFreeDuetPackage } from "./freeduet/hub-grants";
 import { selfHostBannerOptions } from "./freeduet/no-promotions";
-import { pinModelBaseToRouter } from "./freeduet/model-base";
+import {
+  pinModelBaseToRouter,
+  useServerKeyAtRouter,
+} from "./freeduet/model-base";
 import { withFreeDuetTeam } from "./freeduet/person-team";
 import {
   personLanguageReaderFor,
@@ -780,6 +783,8 @@ const runtimeModel = runtimeModelForEnvironment(tenantPackage.model);
 // FreeDuet: with the router on, the server's Anthropic calls go to agent-freeduet, whatever is exported (freeduet/model-base.ts).
 if (isFreeDuetPackage(tenantPackage) && runtimeModel.provider === "anthropic")
   pinModelBaseToRouter(process.env);
+// FreeDuet (D442): whatever the package, calls whose base is the router present the server's key.
+useServerKeyAtRouter(process.env);
 
 /**
  * Pass one of tool selection: which skills a message needs, on the deployment's own model.
