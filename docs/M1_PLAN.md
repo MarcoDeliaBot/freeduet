@@ -7279,3 +7279,26 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 **Limits.** A member run as a built-in Bot (`FREEDUET_ROUTER=off`) does not get `WORK_RULES`, only the sentences in the prompts. Nothing enforces any of the six: they are words a model reads, not a gate. No approval changes.
 
 **Not verified.** Nothing was run live, and the new texts have **not been run live**: run `penny-8`, `iris-65`, `ada-9`, `jules-10`, then `iris-31`, `iris-32`, `iris-64` and `--member freeduet`, and `--member webdev` and `--member gamedev`. No eval case covers rules 4 and 5.
+
+## 371. A check before the CLI starts, and hidden characters in what a model reads (D440)
+
+**Decision (D440).** (1) Right before Claude Code is started, the service checks that the final argument list and environment hold every lock it relies on; if one is missing or wrong, nothing is started. (2) Text from pages, mails, files and tools reaches a model without characters that hide words, and cannot close its own envelope; languages and emoji are not damaged.
+
+**What already existed.** The command was built locked down (D7) and the environment from an allowlist; tests pinned what the builder returns, and nothing checked the command actually being started. Outside text was already marked as data by the server (`server/src/untrusted-content.ts`), and the transcript escaped its own tags. Neither looked for hidden characters.
+
+### Built so far
+
+- **The check** is `openbot/agent-freeduet/freeduet/start_guard.py`, called by `claude_cli.start`, the only place in the service that creates the CLI's process: a member's turn on Claude Code or on a gateway, the server's text calls (the report guard's too) and the probes (`--version`, `auth status`). It imports none of the builder's constants. It reads the command strictly: an unknown argument, a repeated one or `--option=value` is refused, so no later argument can cancel a lock.
+- **Command.** Every turn and text call: `-p`, `--output-format stream-json`, `--no-session-persistence`, `--tools ""`, `--strict-mcp-config`, `--disable-slash-commands`, `--permission-mode dontAsk`. A member's turn also `--allowedTools mcp__freeduet` and `--mcp-config` with a file that names only FreeDuet's bridge, run by this Python from this package.
+- **Environment.** No variable that carries a secret. The stored plan sign-in (D386) only when it is the stored one, on Anthropic's own address, never in a probe. `DISABLE_AUTOUPDATER=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`. A gateway's turn: the loopback hop as address, the entry's key (never a plan token), a blank `ANTHROPIC_API_KEY`, private home and config folders inside the segment's folder, the MCP environment allowlist on and other traffic off.
+- **Working folder.** Nothing hidden and nothing named `CLAUDE*` in it, so no project settings, MCP file or notes.
+- A refused start gives the person one plain message; the log names the option or variable, never its value.
+- **Hidden characters** (`outside_text.py`): applied to the transcript (messages, tool results, attached files' names, memory and other rows, context, lessons), to the bridge's answers and tool descriptions (before masking), and to the server's own text calls. Stored files, downloads and what the person sees are not changed. Which characters go and which stay is written at the top of the module.
+- **Fences.** The transcript also escapes `< /tag` and `</ tag`, after cleaning. The server's `untrusted_data` envelope now neutralises a closing tag written with spaces, invisible characters or full-width brackets.
+- **Tests:** `agent-freeduet/tests/test_start_guard_d440.py`, `tests/test_outside_text_d440.py`, two cases in `server/tests/untrusted-content.test.ts`. No golden changed.
+
+**Limits.** No `--setting-sources` or `--disallowedTools` is passed, as before: the person's own user settings in the CLI's config folder are still read by the CLI, and FreeDuet never opens them. The scripts that run `claude auth status` in the container and the upstream `agent-claude-sdk` harness do not pass through the check. The check reads the start, not what the CLI then does with it. Built-in Bots (`FREEDUET_ROUTER=off`) and other harnesses read text that is not cleaned. In a line with right-to-left letters, direction marks, embeddings and isolates stay. A member that reads a file holding such characters and writes it back writes it without them. The fence in `openduet/triage.ts` is not changed.
+
+**Not verified.** Nothing was run live with the real CLI. No prompt or tool text changed. No eval case holds hidden characters; a live run with a mail or a page that holds them is still to do.
+
+**A list of what an outside agent may call** is not built here.
