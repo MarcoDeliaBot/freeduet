@@ -673,6 +673,8 @@ class CompatibleEngine(EngineAdapter):
                 process = await claude_cli.start(command, ctx.work, env)
             except OSError:
                 return Outcome(agui.run_error(f"{self.label} cannot start: the Claude Code CLI is not installed in this service."))
+            except claude_cli.start_guard.StartRefused as refused:
+                return Outcome(agui.run_error(str(refused)))
             sink.started()
             if pictures:
                 # Counts and types only: never a byte of a picture, and never a name the person gave it.
