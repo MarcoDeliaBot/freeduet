@@ -23,10 +23,10 @@ from freeduet.engine_router import Router
 from freeduet.engine_state import EngineState
 from freeduet.ledger import DAILY, MONTHLY, Ledger
 from fake_engines import NOW, build
-from helpers import MANAGED_TOKEN, post_run, run_body, standing, types
+from helpers import SERVER_AUTH, post_run, run_body, standing, types
 from ledger_support import LIMIT, Paid, paid_team, reports
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 PIN = {"freeduet": {"pin": "paid"}}
 ASK_TEXT = "Write the plan as a page."
 DAILY_STOP = "paid reached the daily limit you set (1.00 EUR)"

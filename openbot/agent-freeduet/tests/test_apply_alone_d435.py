@@ -235,6 +235,7 @@ def test_the_routes_need_the_server_token(data, monkeypatch):
     assert not (data / "learning.json").exists()
     token = {"x-openbot-agent-token": "t" * 8}
     key = "k" * 8
+    monkeypatch.delenv("FREEDUET_LEARNING_KEY")
     # F11: the token alone, which other agent containers hold, reaches none of them; nor does any key while none is set.
     assert client.put("/learning", json={"mode": "apply"}, headers={**token, "x-freeduet-learning-key": key}).status_code == 401
     monkeypatch.setenv("FREEDUET_LEARNING_KEY", key)

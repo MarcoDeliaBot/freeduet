@@ -1684,6 +1684,32 @@ async function main() {
  * The grader the live run and --regrade use: any Anthropic-format endpoint, by default the eval
  * stack's own agent-freeduet on the person's Claude Code sign-in (see README.md).
  */
+function isOwnRouter(url: string, env: NodeJS.ProcessEnv): boolean {
+  try {
+    const at = new URL(url);
+    return (
+      ["localhost", "127.0.0.1", "[::1]"].includes(at.hostname) &&
+      at.port === (env.FREEDUET_PORT?.trim() || "4230")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The `x-api-key` for the grader. D442: this stack's own agent-freeduet takes FREEDUET_LEARNING_KEY and nothing
+ * else, and that key is never sent to another address. FREEDUET_LOCAL_KEY is accepted nowhere, so it is not sent.
+ */
+export function graderKeyFor(url: string, env: NodeJS.ProcessEnv): string {
+  return (
+    env.FREEDUET_EVAL_GRADER_KEY?.trim() ||
+    (isOwnRouter(url, env)
+      ? env.FREEDUET_LEARNING_KEY?.trim()
+      : env.ANTHROPIC_API_KEY?.trim()) ||
+    ""
+  );
+}
+
 function makeGrader(
   values: {
     "grader-url"?: string;
@@ -1696,11 +1722,7 @@ function makeGrader(
     env.FREEDUET_EVAL_GRADER_URL?.trim() ||
     env.ANTHROPIC_BASE_URL?.trim() ||
     "http://localhost:4231";
-  const graderKey =
-    env.FREEDUET_EVAL_GRADER_KEY?.trim() ||
-    env.ANTHROPIC_API_KEY?.trim() ||
-    env.FREEDUET_LOCAL_KEY?.trim() ||
-    "";
+  const graderKey = graderKeyFor(graderUrl, env);
   const graderModel =
     values["grader-model"]?.trim() ||
     env.FREEDUET_EVAL_GRADER_MODEL?.trim() ||
@@ -1708,7 +1730,7 @@ function makeGrader(
     "claude-sonnet-5-5";
   if (!graderKey)
     throw new Error(
-      "No grader key: set FREEDUET_EVAL_GRADER_KEY, ANTHROPIC_API_KEY or FREEDUET_LOCAL_KEY (bun --env-file=openbot/.env ...).",
+      "No grader key: set FREEDUET_EVAL_GRADER_KEY. Without it, the stack's own agent-freeduet takes FREEDUET_LEARNING_KEY (bun --env-file=openbot/.env ...) and another address takes ANTHROPIC_API_KEY.",
     );
   return {
     grader: anthropicGrader({

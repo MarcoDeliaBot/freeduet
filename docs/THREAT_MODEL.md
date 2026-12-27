@@ -41,6 +41,7 @@ Line numbers move; the function names beside them do not.
 3. Server to a member's computer. A token of its own per computer, a container with all capabilities dropped, ports published on loopback only [code: openbot/supervisor/src/computer-token.ts:32; openbot/supervisor/src/docker.ts:487-496; openbot/docker-compose.yml:97,256,432].
 4. A member's computer to the network. Everything goes through a filter that checks the address the connection really goes to [code: openbot/agent-computer/src/egress.ts:514].
 5. FreeDuet to the provider. The Claude Code command talks to Anthropic with its own sign-in; FreeDuet starts it and reads its output [code: docs/PROVIDERS.md rule 1].
+6. Server to agent-freeduet. agent-freeduet shares a Docker network with other agent containers. Every route but `/health` asks for a key that, among the containers in `docker-compose.yml`, only agent-freeduet is given (T13) [code: openbot/agent-freeduet/freeduet/app.py, `refuse_without_the_server_token`].
 
 ## 4. Threats, controls, tests, residual risk
 
@@ -148,6 +149,14 @@ Residual risk, not controlled or not decided.
 - A suggestion's text reaches notification channels without a review step [not verified for each channel].
 - Each run's content goes to Anthropic as part of the prompt (T11).
 - No test or live run measures how often a model follows an instruction hidden in a mail during a research run [not verified]; the team evals do not hold a case for it.
+
+### T13. Code that takes over another agent container drives agent-freeduet
+
+What the containers hold. `agent-bot`, `agent-harness` and `agent-langgraph` are given `MANAGED_AGENT_TOKEN`, the token agent-freeduet also takes. `agent-harness` and `agent-langgraph` are given `ANTHROPIC_API_KEY`, which `scripts/start.sh` fills with `FREEDUET_LOCAL_KEY` when the line is empty [code: openbot/docker-compose.yml; openbot/scripts/start.sh].
+
+Control (D442). Neither value opens a route of agent-freeduet by itself. Every route but `/health` asks for `FREEDUET_LEARNING_KEY` (the server's key; the name is from D435), besides the token, and `/v1/messages` takes that key alone as `x-api-key`. A missing or empty key refuses everybody. Compose gives it to agent-freeduet only; the server reads it on the host and sends it only to the router's port on this computer or under the Compose name `agent-freeduet` [code: openbot/agent-freeduet/freeduet/app.py; openbot/agent-freeduet/freeduet/server_calls.py, `expected_key`; openbot/server/src/config.ts, `managedAgentConfig`] [test: openbot/agent-freeduet/tests/test_server_key_d442.py; openbot/server/tests/freeduet-server-key-d442.test.ts; openbot/tests/compose-learning-key.test.ts].
+
+Residual risk. The containers can still reach `/health`. They keep their other secrets, among them `AGENT_TOOL_TOKEN` for the server's tool route, which this change does not touch. Code that reads `.env` on the host, or that controls Docker (the supervisor holds the Docker socket), can read the key. Not tried against a running Compose stack [not verified].
 
 ## 5. What this model leaves out
 

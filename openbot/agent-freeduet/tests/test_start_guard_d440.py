@@ -206,6 +206,19 @@ def test_a_gateway_turn_without_one_of_its_locks_is_not_started(launches, segmen
     assert launches == []
 
 
+@pytest.mark.parametrize("kind", ["member", "gateway", "probe"])
+def test_the_servers_key_never_reaches_the_cli(launches, segment_dir, kind):
+    """D442: the key that opens agent-freeduet's routes. The builders do not pass it on, and the check refuses it."""
+    key = "invented-server-key"
+    assert "FREEDUET_LEARNING_KEY" not in claude_cli.child_env({"PATH": "/usr/bin", "FREEDUET_LEARNING_KEY": key})
+    env = gateway_env(segment_dir) if kind == "gateway" else claude_cli.child_env()
+    assert "FREEDUET_LEARNING_KEY" not in env
+    env["FREEDUET_LEARNING_KEY"] = key
+    command = ["claude", "--version"] if kind == "probe" else member_command(segment_dir)
+    assert attempt(command, segment_dir, env) == "the variable FREEDUET_LEARNING_KEY"
+    assert launches == []
+
+
 def test_a_gateway_never_runs_a_text_call(launches, segment_dir):
     assert attempt(text_command(segment_dir), segment_dir, gateway_env(segment_dir)) != "started"
 

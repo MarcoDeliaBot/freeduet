@@ -36,7 +36,7 @@ from helpers import post_run, run_body, standing
 
 ACCOUNT = ("person@example.invalid", "Example Organisation")
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Hello"}]
-SECRETS_OF_THIS_SERVICE = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY")
+SECRETS_OF_THIS_SERVICE = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY", "FREEDUET_LEARNING_KEY")
 
 
 def probe(timeout=claude_cli.PROBE_TIMEOUT_SECONDS):

@@ -18,9 +18,9 @@ from freeduet import usage_counter
 from freeduet.engine_adapter import Health, Usage
 from freeduet.stream_json import StreamParser
 from freeduet.usage_counter import TokenCounter
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 NOON = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 

@@ -216,7 +216,9 @@ own_secret WORKER_SHARED_SECRET 32 hex
 # inherit a URL that points at a process the image does not contain.
 # FreeDuet: with the subscription router on (the default), the members live at agent-freeduet
 # (docs/M1_PLAN.md D1), so a .env from before M1 without this line must not send them to LangGraph.
-if [ "$(setting FREEDUET_ROUTER on)" != "off" ]; then
+# FreeDuet (D442): read as the server reads it, without regard to case or spaces around it.
+freeduet_router() { setting FREEDUET_ROUTER on | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'; }
+if [ "$(freeduet_router)" != "off" ]; then
   MANAGED_AGENT_AG_UI_DEFAULT="http://localhost:${FREEDUET_PORT}/"
 else
   MANAGED_AGENT_AG_UI_DEFAULT="http://localhost:${LANGGRAPH_PORT}/ag-ui"
@@ -270,9 +272,10 @@ fi
 export AGENT_TOOL_TOKEN
 
 # FreeDuet: the subscription router, agent-freeduet, unless FREEDUET_ROUTER=off (docs/M1_PLAN.md).
-FREEDUET_ROUTER="$(setting FREEDUET_ROUTER on)"
+FREEDUET_ROUTER="$(freeduet_router)"
 if [ "$FREEDUET_ROUTER" != "off" ]; then
-  # The key the server presents on agent-freeduet's /v1/messages, generated once like the two above.
+  # Generated once like the two above. The server's ANTHROPIC_API_KEY when that is empty; on /v1 the server presents
+  # FREEDUET_LEARNING_KEY below instead (D442).
   FREEDUET_LOCAL_KEY="$(setting FREEDUET_LOCAL_KEY "")"
   if [ -z "$FREEDUET_LOCAL_KEY" ]; then
     SECRETS_ROTATED=true
@@ -288,7 +291,7 @@ if [ "$FREEDUET_ROUTER" != "off" ]; then
     freeduet_env_line ANTHROPIC_API_KEY "$FREEDUET_LOCAL_KEY"
   fi
   export FREEDUET_LOCAL_KEY
-  # D435: the second credential of the learning setting's routes on agent-freeduet (server/src/freeduet/mistake-lessons.ts).
+  # D435, D442: the server's key on agent-freeduet, asked for on every route but /health (freeduet/app.py).
   # compose gives it to agent-freeduet only; the server reads it from the settings file. The other agent containers never have it.
   FREEDUET_LEARNING_KEY="$(setting FREEDUET_LEARNING_KEY "")"
   if [ -z "$FREEDUET_LEARNING_KEY" ]; then
@@ -539,7 +542,9 @@ $(openbot_matching_pids "$SERVER_DEV_ENTRY" "$ROOT/server")"
     started="$(ps -p "$pid" -o lstart= 2>/dev/null)" || return 1
   fi
   [ -n "$started" ] || return 1
-  printf 'v1\n%s\n%s\n%s\n' "$COMPUTER_TOKEN_FINGERPRINT" "$pid" "$started"
+  # FreeDuet (D442): v2. A server left running from before agent-freeduet asked for the server's key does not send it. Its
+  # stamp says v1, so the next start restarts it once, also when no setting changed.
+  printf 'v2\n%s\n%s\n%s\n' "$COMPUTER_TOKEN_FINGERPRINT" "$pid" "$started"
 }
 
 stop_server_processes_for_restart() {
