@@ -1308,7 +1308,8 @@ describe("grader", () => {
     const endpoint = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
-      fetch: () => Response.redirect(`http://127.0.0.1:${elsewhere.port}/`, 307),
+      fetch: () =>
+        Response.redirect(`http://127.0.0.1:${elsewhere.port}/`, 307),
     });
     try {
       const grader = anthropicGrader({
