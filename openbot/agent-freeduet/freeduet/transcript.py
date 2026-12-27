@@ -49,6 +49,15 @@ RUNTIME_NOTE = (
     "say a tool is unavailable without the reason you were given."
 )
 
+# D436, the working rules every member gets on every turn. Here and not in the prompts of agents.yaml: one copy, it reaches
+# imported and custom members too, and it takes nothing from the 10,000 characters an imported member's instructions have.
+WORK_RULES = (
+    "How you work, on every job. Before you say done or working, look at the real result, not only that a call ran; name "
+    "what you saw, or say what you did not check. After at most three failed tries at the same step, stop and report each "
+    "try, what it gave and what you need; never retry what was refused, and check an action that may have happened before "
+    "you try it again. On a screen, check that your last action had its effect before the next one."
+)
+
 # D108, the light turn (a local model). What it drops from the system text and what it keeps, by the id OpenBot gives each
 # system row and the description it gives each context entry. A row it does not know is KEPT, never dropped by a guess.
 LIGHT_DROPPED_ROWS = ("openbot:learned-skills", "granted-tools:")  # the skill catalog; the holdings guidance for tools the turn is not offered
@@ -421,6 +430,7 @@ def _system_text(
             said.add(value)
             description = _as_text(entry.get("description")).strip()
             sections.append(f"{description}\n{value}" if description else value)
+    sections.append(WORK_RULES)
     sections.append(_lessons_text(lessons))
     sections += [note for note in notes or () if note]
     sections.append(RUNTIME_NOTE)

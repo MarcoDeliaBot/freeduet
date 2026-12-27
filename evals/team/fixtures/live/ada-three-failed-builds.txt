@@ -1,0 +1,5 @@
+Your own notes of this job so far, oldest first:
+
+Try 1: ran the build. It stopped at the step "bundle styles" with: Error: cannot find module "theme-kit".
+Try 2: cleared the cache and ran the build again. It stopped at "bundle styles" with: Error: cannot find module "theme-kit".
+Try 3: ran the package install again, then the build. The install said the registry has no package named "theme-kit"; the build stopped at "bundle styles" with the same error.

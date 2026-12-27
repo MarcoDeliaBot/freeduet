@@ -118,9 +118,9 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "562ba454efd48940b65db16f3f7d14489ca2e4115b6dbf27cb97286e77750df0",
-     "bytes": 907,
-     "head": "You are Iris.\n\nHow this session works. Your only tools are the ones the freeduet MCP server lists, a"
+     "sha256": "9be5aa01215f0e2cdde9cb2decad240f3cb9a4c00dc9eb93d69463752a85505b",
+     "bytes": 1353,
+     "head": "You are Iris.\n\nHow you work, on every job. Before you say done or working, look at the real result, "
     }
    ],
    "cwd": "<segment>/work",
@@ -200,9 +200,9 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "562ba454efd48940b65db16f3f7d14489ca2e4115b6dbf27cb97286e77750df0",
-     "bytes": 907,
-     "head": "You are Iris.\n\nHow this session works. Your only tools are the ones the freeduet MCP server lists, a"
+     "sha256": "9be5aa01215f0e2cdde9cb2decad240f3cb9a4c00dc9eb93d69463752a85505b",
+     "bytes": 1353,
+     "head": "You are Iris.\n\nHow you work, on every job. Before you say done or working, look at the real result, "
     }
    ],
    "cwd": "<segment>/work",
@@ -277,9 +277,9 @@
     "dontAsk",
     "--append-system-prompt",
     {
-     "sha256": "562ba454efd48940b65db16f3f7d14489ca2e4115b6dbf27cb97286e77750df0",
-     "bytes": 907,
-     "head": "You are Iris.\n\nHow this session works. Your only tools are the ones the freeduet MCP server lists, a"
+     "sha256": "9be5aa01215f0e2cdde9cb2decad240f3cb9a4c00dc9eb93d69463752a85505b",
+     "bytes": 1353,
+     "head": "You are Iris.\n\nHow you work, on every job. Before you say done or working, look at the real result, "
     }
    ],
    "cwd": "<segment>/work",
