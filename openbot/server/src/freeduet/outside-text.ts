@@ -77,10 +77,18 @@ const RIGHT_TO_LEFT_TABLE =
   "1ee00-1ee03 1ee05-1ee1f 1ee21-1ee22 1ee24 1ee27 1ee29-1ee32 1ee34-1ee37 1ee39 1ee3b 1ee42 1ee47 1ee49 1ee4b " +
   "1ee4d-1ee4f 1ee51-1ee52 1ee54 1ee57 1ee59 1ee5b 1ee5d 1ee5f 1ee61-1ee62 1ee64 1ee67-1ee6a 1ee6c-1ee72 1ee74-1ee77 " +
   "1ee79-1ee7c 1ee7e 1ee80-1ee89 1ee8b-1ee9b 1eea1-1eea3 1eea5-1eea9 1eeab-1eebb";
-const RIGHT_TO_LEFT: Ranges = RIGHT_TO_LEFT_TABLE.split(" ").map((range) => {
-  const [low = "", high = low] = range.split("-");
-  return [Number.parseInt(low, 16), Number.parseInt(high, 16)];
-});
+// One character class, so a long line is not looked up range by range.
+const RIGHT_TO_LEFT = new RegExp(
+  `[${RIGHT_TO_LEFT_TABLE.split(" ")
+    .map((range) =>
+      range
+        .split("-")
+        .map((point) => `\\u{${point}}`)
+        .join("-"),
+    )
+    .join("")}]`,
+  "u",
+);
 
 /** Everything `cleanOutsideText` looks at; a text with none of these comes back as it is. */
 const SUSPECT_CLASS =
@@ -166,7 +174,7 @@ function cleanedLine(text: string): string {
   const line = Array.from(text);
   // A direction mark is what is being judged, so it never makes its own line a right-to-left one.
   const rightToLeft = line.some(
-    (char) => !MARKS.has(char) && within(char, RIGHT_TO_LEFT),
+    (char) => !MARKS.has(char) && RIGHT_TO_LEFT.test(char),
   );
   const out: string[] = [];
   /** The last code point written. */
