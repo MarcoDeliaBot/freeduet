@@ -199,7 +199,9 @@ class IrisTools:
         who = "the whole team" if member == lessons.TEAM else member
         # D435: the server's rule decides, not this call; a hand-off's run never flags a lesson.
         hop = origin.is_handoff_run(self.run.messages, self.run.assertion)
-        if not hop and apply_alone.mark(code, now=team_log.now_iso()):
+        # Only a lesson this call created can be flagged: one the person saw and left pending is never applied later.
+        mine = not hop and not record["existing"] and apply_alone.mark(code, run=self.run.run_id, now=team_log.now_iso())
+        if not hop and (mine or (record["existing"] and apply_alone.flagged(code))):
             return ToolReply(
                 f'Lesson {code} for {who} is stored, not yet active: "{record["lesson"]}". The person switched on '
                 "that FreeDuet applies such a lesson on its own, and it will do so shortly. Tell the person in one "

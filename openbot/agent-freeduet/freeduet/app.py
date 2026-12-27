@@ -29,6 +29,7 @@ from .members import MemberError, load_prompts, resolve_member
 from .segment import SegmentNotes, run_segment
 
 TOKEN_HEADER = "x-openbot-agent-token"
+LEARNING_KEY_HEADER = "x-freeduet-learning-key"
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
@@ -71,6 +72,12 @@ def _token_ok(offered: str) -> bool:
     return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
+def _learning_key_ok(request: Request) -> bool:
+    expected = (os.environ.get("FREEDUET_LEARNING_KEY") or "").strip()
+    offered = (request.headers.get(LEARNING_KEY_HEADER) or "").strip()
+    return bool(expected) and hmac.compare_digest(offered.encode("utf-8"), expected.encode("utf-8"))
+
+
 @app.middleware("http")
 async def refuse_without_the_server_token(request: Request, call_next):
     path = request.url.path
@@ -78,6 +85,10 @@ async def refuse_without_the_server_token(request: Request, call_next):
     if path not in OPEN_PATHS and not path.startswith(SERVER_CALLS_PREFIX):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
+    # D435: the learning setting is the person's. MANAGED_AGENT_TOKEN is also held by other agent containers on
+    # this network, so these routes ask for a key that only the server and this service are given.
+    if (path == "/learning" or path.startswith("/learning/")) and not _learning_key_ok(request):
+        return JSONResponse({"error": "unauthorised"}, status_code=401)
     return await call_next(request)
 
 
@@ -285,7 +296,17 @@ async def learning_state():
 
 @app.get("/learning/candidates")
 async def learning_candidates():
-    return _learning_reply(lambda: {"candidates": apply_alone.candidates(now=team_log.now_iso())})
+    return _learning_reply(lambda: apply_alone.candidates(now=team_log.now_iso()))
+
+
+@app.get("/learning/lessons/{lesson}")
+async def learning_lesson(lesson: str):
+    return _learning_reply(lambda: {"lesson": apply_alone.state(lesson)})
+
+
+@app.post("/learning/lessons/{lesson}/reported")
+async def learning_reported(lesson: str):
+    return _learning_reply(lambda: {"reported": apply_alone.mark_reported(lesson, now=team_log.now_iso())})
 
 
 @app.put("/learning")

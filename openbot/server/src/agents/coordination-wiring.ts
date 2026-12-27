@@ -258,6 +258,7 @@ export function wireCoordination(deps: {
             threadId: input.threadId,
             depth: assertion?.depth ?? baseDepth,
             initiator: assertion?.initiator ?? initiator,
+            ...(assertion?.watched ? { watched: true as const } : {}),
           };
       const tools = await coordination.toolsForRun(run);
       return tools.map((tool) => ({

@@ -1919,6 +1919,8 @@ const signRunForActor =
     initiator: AuditInitiator = PERSON_INITIATOR,
     // How deep in a Bot-to-Bot chain a headless turn already is; see createGroupConversations.
     depth?: number,
+    // D435: the person's own live chat request (createRequestAgents). No headless turn passes it.
+    watched?: true,
   ) =>
   (
     botId: string,
@@ -1945,6 +1947,7 @@ const signRunForActor =
         threadId,
         initiator,
         ...(depth ? { depth } : {}),
+        ...(watched ? { watched } : {}),
       },
       config.keyEncryptionKey,
     );

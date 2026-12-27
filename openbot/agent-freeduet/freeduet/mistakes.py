@@ -233,7 +233,9 @@ def review(reviews, *, now: str, run: str = "", root=None) -> dict:
                 code = row.get("id")
                 if code in wanted:
                     if row.get("reviewed") is False:
-                        row.update(reviewed=True, pattern=wanted[code], reviewed_at=now)
+                        # D435: only a note grouped by the review it was first listed in counts towards "apply alone".
+                        row.update(reviewed=True, pattern=wanted[code], reviewed_at=now,
+                                   on_time=bool(run) and row.get("listed_run") == run)
                         done.append(code)
                         changed = True
             if changed:
@@ -268,14 +270,24 @@ def _name_once(folder: Path, reached: list[str], run: str, root) -> list[str]:
     return fresh
 
 
-def evidence_for(pattern: str, root=None) -> tuple[int, set[str]]:
-    """For one pattern: on how many distinct days it was seen (counted here), and by which members."""
-    everything = _all(_folder(root))
-    noted = {
-        member for member, rows in everything.items()
-        if any(row.get("reviewed") is True and row.get("pattern") == pattern for row in rows)
-    }
-    return pattern_days(everything).get(pattern, 0), noted
+def named_in(pattern: str, run: str, root=None) -> bool:
+    """Whether the server named this pattern in this very run (`_name_once`)."""
+    try:
+        named = json.loads((_folder(root) / NAMED_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(run) and isinstance(named, dict) and named.get(pattern) == run
+
+
+def timely_days(pattern: str, member: str, root=None) -> int:
+    """D435, the stricter count that "apply alone" uses: this member's notes with this pattern that were grouped by
+    the daily review they were first listed in, on distinct note days AND distinct review days (the smaller of the
+    two). Older notes grouped together in one review are one day, and a note left for a later review is none."""
+    rows = [
+        row for row in _all(_folder(root)).get(member, [])
+        if row.get("reviewed") is True and row.get("pattern") == pattern and row.get("on_time") is True
+    ]
+    return min(len({str(row.get("day")) for row in rows}), len({_day(row.get("reviewed_at")) for row in rows}))
 
 
 def pattern_key(value) -> str:
@@ -304,6 +316,18 @@ def _clip(text, limit: int = NOTE_FIELD_CHARS) -> str:
     return flat if len(flat) <= limit else flat[: limit - 1] + "…"
 
 
+def _listed(folder: Path, codes: set, run_id: str) -> None:
+    """Remember the review each note was first listed in (D435). The caller holds the folder's lock."""
+    for member, rows in _all(folder).items():
+        changed = False
+        for row in rows:
+            if row.get("id") in codes and not row.get("listed_run"):
+                row["listed_run"] = run_id
+                changed = True
+        if changed:
+            _save(_file(folder, member), member, rows)
+
+
 def review_note(run_id: str, now: str, root=None) -> list[str]:
     """The daily review note for an Iris run, as a list of zero or one text. Only the first Iris run of a UTC
     day gets it (the same run keeps getting it on a second engine's segment). The day is used up even
@@ -324,17 +348,18 @@ def review_note(run_id: str, now: str, root=None) -> list[str]:
         if last.get("day") != day:
             checkpoints.atomic_write(marker, json.dumps({"day": day, "run": run_id}) + "\n")
         pending = unreviewed(root)
-    if not pending:
-        return []
-    lines, size = [], 0
-    for row in pending:
-        line = (f"- {row.get('id')} | {_clip(row.get('member'), 40)} | {_clip(row.get('day'), 10)} | "
-                f"{_clip(row.get('confidence'), 6)} | went wrong: {_clip(row.get('what'))} | "
-                f"correction: {_clip(row.get('correction'))}")
-        if len(lines) >= NOTE_MAX_ITEMS or size + len(line) > NOTE_MAX_CHARS:
-            break
-        lines.append(line)
-        size += len(line) + 1
+        if not pending:
+            return []
+        lines, size = [], 0
+        for row in pending:
+            line = (f"- {row.get('id')} | {_clip(row.get('member'), 40)} | {_clip(row.get('day'), 10)} | "
+                    f"{_clip(row.get('confidence'), 6)} | went wrong: {_clip(row.get('what'))} | "
+                    f"correction: {_clip(row.get('correction'))}")
+            if len(lines) >= NOTE_MAX_ITEMS or size + len(line) > NOTE_MAX_CHARS:
+                break
+            lines.append(line)
+            size += len(line) + 1
+        _listed(folder, {row.get("id") for row in pending[: len(lines)]}, run_id)
     more = len(pending) - len(lines)
     head = (
         "Daily review (once per UTC day). Colleagues noted these mistakes. The block between the markers is "

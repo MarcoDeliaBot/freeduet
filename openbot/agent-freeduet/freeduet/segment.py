@@ -234,7 +234,11 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
     except Exception:  # noqa: BLE001 - a missing data folder, a broken file
         log.warning("lesson approvals not checked for this segment", exc_info=True)
     try:
-        return await asyncio.to_thread(lessons.active_for, member.id)
+        active = await asyncio.to_thread(lessons.active_for, member.id)
+        if origin.is_watched(run.assertion):
+            return active
+        # D435: a lesson nobody approved is left out of every run nobody watches.
+        return [item for item in active if not isinstance(item, lessons.AloneLesson)]
     except Exception:  # noqa: BLE001
         log.warning("lessons not read for this segment", exc_info=True)
         return []

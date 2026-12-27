@@ -23,6 +23,8 @@ import type { AgentActor } from "./profile-types";
 export type AgentResolutionContext = {
   initiator?: AuditInitiator;
   depth?: number;
+  /** D435: the person's own live chat request, signed into the run (`RunAssertion.watched`). */
+  watched?: true;
 };
 
 export class CoworkerUnavailableError extends Error {}
@@ -52,6 +54,7 @@ export type ActorAgentResolverDependencies = {
     actorId: string,
     initiator?: AuditInitiator,
     depth?: number,
+    watched?: true,
   ) => SignRun;
   computerGuidance?: string;
   loadVendors?: () => Promise<readonly string[]>;
@@ -109,7 +112,12 @@ export function createActorAgentResolver(
       deps.resolveModelApiKey,
       deps.stallGuard,
       deps.loadToolsForActor?.(actor.id, context?.initiator),
-      deps.signRunForActor?.(actor.id, context?.initiator, context?.depth),
+      deps.signRunForActor?.(
+        actor.id,
+        context?.initiator,
+        context?.depth,
+        context?.watched,
+      ),
       deps.computerGuidance,
       deps.loadVendors,
       deps.selectionForActor?.(actor.id),

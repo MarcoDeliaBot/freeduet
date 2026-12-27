@@ -8,15 +8,23 @@
  *   PUT    /                { mode, confirm? }: an administrator at the computer; "apply" needs confirm
  *   DELETE /lessons/:code   the one action that switches off a lesson applied alone (administrators)
  *
+ * WHO MAY ASK THE AGENT. agent-freeduet's learning routes need `FREEDUET_LEARNING_KEY` besides the managed
+ * agent's token: other agent containers hold that token, and only this server and agent-freeduet hold the key.
+ *
  * WHO. These take the person's session and are refused to a remote session (auth/remote-limits.ts). No tool of
  * a member, no routine and no hand-off reaches them, and agent-freeduet's own routes need the server's token.
  * "apply" is also refused where FreeDuet cannot tell the person from a member's computer (single-user mode
  * with no installation secret, D62).
  *
- * THE PASS. agent-freeduet only FLAGS a lesson. This server writes the audit line first and asks for the
- * activation after, so no lesson is in effect without its line. It then writes one fixed line into the
- * conversation where the lesson was proposed. Neither line holds the lesson's text.
+ * THE TRAIL. Every change writes what is asked first and what happened after. An answer that is lost is never
+ * taken for a no: the real state is read again, and when it cannot be read nothing more is claimed.
+ *
+ * THE PASS. agent-freeduet only FLAGS a lesson. This server writes the request line and asks for the activation
+ * after, so no lesson is in effect without a line. What took effect stays listed by the agent until this server
+ * has written its line and told the person, in the conversation where the lesson was proposed, so a lost answer
+ * or a restart loses neither. No line holds the lesson's text, only its SHA-256.
  */
+import { createHash } from "node:crypto";
 import type { BaseEvent } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
 import { sql } from "drizzle-orm";
@@ -36,11 +44,13 @@ export const LEARNING_MODES = ["off", "propose", "apply"] as const;
 export type LearningMode = (typeof LEARNING_MODES)[number];
 
 const CODE = /^L-[A-Z0-9]{4}$/;
-const MEMBER = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+const MEMBER = /^[a-z0-9][a-z0-9_-]{0,127}$/i; // the agent's own member ids
 const TIMEOUT_MS = 5_000;
 
 export type LearningReach = {
   managedAgent: ManagedAgentConfig | undefined;
+  /** `FREEDUET_LEARNING_KEY`; read from the environment when absent. */
+  key?: string;
   /** Injected by tests only. */
   fetch?: typeof fetch;
 };
@@ -53,7 +63,7 @@ export type AppliedLesson = {
   appliedAt: string | null;
 };
 
-type Flagged = AppliedLesson & { thread: string | null };
+type Flagged = AppliedLesson & { thread: string | null; status: string };
 
 /** One call to agent-freeduet; null when it cannot be had, for whatever reason. */
 async function agent(
@@ -64,6 +74,8 @@ async function agent(
 ): Promise<Record<string, unknown> | null> {
   const managed = reach.managedAgent;
   if (!managed?.endpoint || !managed.token) return null;
+  const key = reach.key ?? process.env.FREEDUET_LEARNING_KEY?.trim();
+  if (!key) return null;
   try {
     const response = await (reach.fetch ?? fetch)(
       new URL(path, managed.endpoint),
@@ -71,6 +83,7 @@ async function agent(
         method,
         headers: {
           "x-openbot-agent-token": managed.token,
+          "x-freeduet-learning-key": key,
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -104,10 +117,31 @@ function lessonOf(row: unknown): Flagged | null {
   return {
     code: raw.code,
     member: raw.member,
-    lesson: raw.lesson.slice(0, 300),
+    // Whole: the person sees exactly what the member reads (the agent limits the length).
+    lesson: raw.lesson,
     days: raw.days,
     appliedAt: typeof raw.applied_at === "string" ? raw.applied_at : null,
     thread: typeof raw.thread === "string" ? raw.thread : null,
+    status: typeof raw.status === "string" ? raw.status : "",
+  };
+}
+
+const textHash = (text: string) =>
+  createHash("sha256").update(text, "utf8").digest("hex");
+
+/**
+ * What the agent says one lesson is now. `alone`: it was applied without approval. `null`: there is no such
+ * lesson. `undefined`: it cannot be read, so nothing may be claimed about it.
+ */
+async function stateOf(reach: LearningReach, code: string) {
+  const answer = await agent(reach, "GET", `/learning/lessons/${code}`);
+  if (!answer || !("lesson" in answer)) return undefined;
+  const raw = answer.lesson as Record<string, unknown> | null;
+  if (!raw) return null;
+  return {
+    status: String(raw.status),
+    alone: raw.alone === true,
+    hash: typeof raw.lesson === "string" ? textHash(raw.lesson) : undefined,
   };
 }
 
@@ -145,7 +179,7 @@ export function createLearningSettingRoutes(options: {
         capPerDay: Number(state.capPerDay),
         appliedToday: Number(state.appliedToday),
         applied: lessonsOf(state.applied).map(
-          ({ thread: _, ...lesson }) => lesson,
+          ({ thread: _, status: __, ...lesson }) => lesson,
         ),
         canChange: await atTheComputer(
           context.env,
@@ -207,16 +241,28 @@ export function createLearningSettingRoutes(options: {
           400,
         );
     }
+    const line = (change: string, more: Record<string, string> = {}) =>
+      audit.record({
+        eventType: "configuration.changed",
+        targetType: "lesson_learning",
+        targetId: "mode",
+        actorUserId: context.var.actor.id,
+        payload: { change, newValue: mode, ...more },
+      });
+    await line("learning_mode_change_requested");
     const answer = await agent(reach, "PUT", "/learning", { mode });
-    if (modeOf(answer?.mode) !== mode)
+    let current = modeOf(answer?.mode);
+    // A lost answer is not a no: ask what the setting is now.
+    if (current !== mode)
+      current = modeOf((await agent(reach, "GET", "/learning"))?.mode);
+    if (current !== mode) {
+      if (current)
+        await line("learning_mode_change_unconfirmed", {
+          currentValue: current,
+        });
       return context.json(unreachable, 502, noStore);
-    await audit.record({
-      eventType: "configuration.changed",
-      targetType: "lesson_learning",
-      targetId: "mode",
-      actorUserId: context.var.actor.id,
-      payload: { change: "learning_mode_changed", newValue: mode },
-    });
+    }
+    await line("learning_mode_changed");
     return context.json({ mode }, 200, noStore);
   });
 
@@ -231,17 +277,30 @@ export function createLearningSettingRoutes(options: {
     const code = context.req.param("code");
     if (!CODE.test(code))
       return context.json({ error: "There is no such lesson." }, 404);
+    const missing = () =>
+      context.json({ error: "There is no such lesson." }, 404);
+    const before = await stateOf(reach, code);
+    if (before === undefined) return context.json(unreachable, 502, noStore);
+    if (!before?.alone || before.status !== "active") return missing();
+    const line = (change: string) =>
+      audit.record({
+        eventType: "configuration.changed",
+        targetType: "lesson_learning",
+        targetId: code,
+        actorUserId: context.var.actor.id,
+        payload: {
+          change,
+          ...(before.hash ? { lessonSha256: before.hash } : {}),
+        },
+      });
+    await line("lesson_switch_off_requested");
     const answer = await agent(reach, "DELETE", `/learning/lessons/${code}`);
-    if (!answer) return context.json(unreachable, 502, noStore);
-    if (!answer.removed)
-      return context.json({ error: "There is no such lesson." }, 404);
-    await audit.record({
-      eventType: "configuration.changed",
-      targetType: "lesson_learning",
-      targetId: code,
-      actorUserId: context.var.actor.id,
-      payload: { change: "lesson_switched_off" },
-    });
+    const after = answer?.removed ? null : await stateOf(reach, code);
+    if (!answer?.removed && after?.status !== "removed") {
+      if (after) await line("lesson_not_switched_off");
+      return context.json(unreachable, 502, noStore);
+    }
+    await line("lesson_switched_off");
     return context.json({ code }, 200, noStore);
   });
 
@@ -310,42 +369,67 @@ export function createLessonNotice(database: Database) {
 }
 
 /**
- * One pass: record, then activate, then tell. A lesson whose audit line cannot be written is not activated;
- * a line that cannot be followed by an activation says so in a second one. Returns the codes now in effect.
+ * One pass: ask for what the rule allows, each after its request line, then record and tell what really took
+ * effect. A lesson whose request line cannot be written is not activated. Returns the codes now in effect that
+ * were recorded in this pass. Two API processes may write the same true line twice, never a false one.
  */
 export async function applyFlaggedLessons(deps: {
   reach: LearningReach;
   audit: AuditSink;
   notify: ReturnType<typeof createLessonNotice>;
 }): Promise<string[]> {
-  const answer = await agent(deps.reach, "GET", "/learning/candidates");
-  const done: string[] = [];
-  for (const lesson of lessonsOf(answer?.candidates)) {
-    const line = (change: string) =>
-      deps.audit.record({
-        eventType: "configuration.changed",
-        targetType: "lesson_learning",
-        targetId: lesson.code,
-        initiator: { kind: "deployment" },
-        payload: { change, member: lesson.member, days: lesson.days },
-      });
-    await line("lesson_applied_without_approval");
+  const line = (change: string, lesson: Flagged) =>
+    deps.audit.record({
+      eventType: "configuration.changed",
+      targetType: "lesson_learning",
+      targetId: lesson.code,
+      initiator: { kind: "deployment" },
+      payload: {
+        change,
+        member: lesson.member,
+        days: lesson.days,
+        lessonSha256: textHash(lesson.lesson),
+      },
+    });
+  const flagged = await agent(deps.reach, "GET", "/learning/candidates");
+  for (const lesson of lessonsOf(flagged?.candidates)) {
+    await line("lesson_apply_requested", lesson);
     const result = await agent(
       deps.reach,
       "POST",
       `/learning/lessons/${lesson.code}/apply`,
     );
-    if (!result?.applied) {
-      await line("lesson_not_applied");
-      continue;
+    if (result?.applied) continue;
+    const now = await stateOf(deps.reach, lesson.code);
+    if (now === undefined || now?.alone) continue;
+    // With no answer the request may still be on its way, so it is only said to be unconfirmed.
+    await line(
+      result ? "lesson_not_applied" : "lesson_apply_unconfirmed",
+      lesson,
+    );
+  }
+
+  const done: string[] = [];
+  const listed = await agent(deps.reach, "GET", "/learning/candidates");
+  for (const lesson of lessonsOf(listed?.unreported)) {
+    await line("lesson_applied_without_approval", lesson);
+    if (lesson.status === "active") {
+      try {
+        await deps.notify(lesson);
+      } catch (error) {
+        console.warn(
+          "[lesson-notice] the line could not be written:",
+          error instanceof Error ? error.message : error,
+        );
+        continue; // still listed, so it is tried again
+      }
+      done.push(lesson.code);
     }
-    done.push(lesson.code);
-    await deps.notify(lesson).catch((error) => {
-      console.warn(
-        "[lesson-notice] the line could not be written:",
-        error instanceof Error ? error.message : error,
-      );
-    });
+    await agent(
+      deps.reach,
+      "POST",
+      `/learning/lessons/${lesson.code}/reported`,
+    );
   }
   return done;
 }

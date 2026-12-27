@@ -39,6 +39,7 @@ import json
 import logging
 import re
 import secrets
+import unicodedata
 from pathlib import Path
 
 from . import checkpoints, origin
@@ -73,6 +74,16 @@ class LessonError(ValueError):
 
 class AloneLesson(str):
     """A lesson FreeDuet applied without the person's approval (D435): transcript.py shows it under its own heading."""
+
+
+# Characters a screen shows as nothing, or that reorder what it shows, while a model still reads them.
+_HIDDEN_CATEGORIES = ("Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp")
+_HIDDEN = frozenset([0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
+                     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
+
+
+def has_hidden(text: str) -> bool:
+    return any(unicodedata.category(char) in _HIDDEN_CATEGORIES or ord(char) in _HIDDEN for char in text)
 
 
 def approval_sentence(code: str) -> str:
@@ -144,7 +155,8 @@ def _new_code(taken: set[str]) -> str:
 
 def _public(member: str, row: dict) -> dict:
     keys = ("code", "status", "lesson", "evidence", "proposed_at", "approved_at")
-    return {"member": member, **{key: row.get(key) for key in keys}}
+    alone = {"applied_without_approval": True} if row.get("applied_alone_at") else {}
+    return {"member": member, **{key: row.get(key) for key in keys}, **alone}
 
 
 def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, now: str, root=None) -> dict:
@@ -154,6 +166,8 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
     if known is not None and member != TEAM and member not in known:
         raise LessonError(f"There is no team member with the id {member}.")
     lesson = _text(lesson, "lesson", MAX_LESSON)
+    if has_hidden(lesson):  # the person must see exactly what the member will read
+        raise LessonError("lesson must not contain hidden or control characters; write it in plain text")
     evidence = _text(evidence, "evidence", MAX_EVIDENCE)
     folder = _folder(root)
     with locked(folder / LOCK_NAME):
@@ -186,10 +200,18 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
 
 
 def patterns(root=None) -> set[str]:
-    """The mistake patterns that already have a lesson, whatever became of it (D435)."""
-    return {
-        row["pattern"] for rows in _all(_folder(root)).values() for row in rows if isinstance(row.get("pattern"), str)
-    }
+    """The mistake patterns that already have a lesson, whatever became of it (D435). A file that cannot be read
+    is skipped, so a review never loses the naming because of one."""
+    folder = _folder(root)
+    found = set()
+    for member in _members(folder):
+        try:
+            rows = _load(_file(folder, member))
+        except (LessonError, OSError):
+            log.warning("lessons for %s not read", member, exc_info=True)
+            continue
+        found.update(row["pattern"] for row in rows if isinstance(row.get("pattern"), str))
+    return found
 
 
 def list_lessons(member=None, root=None) -> list[dict]:
@@ -215,6 +237,7 @@ def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
             for row in rows:
                 if row.get("code") == code and row.get("status") in ("pending", "active"):
                     previous = row["status"]
+                    row.pop("apply_alone", None)
                     row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
                     _save(_file(folder, member), member, rows)
                     log.info("lesson %s for %s removed (was %s)", code, member, previous)

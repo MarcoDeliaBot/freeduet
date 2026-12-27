@@ -124,6 +124,13 @@ export type RunAssertion = {
    * counted against the same request; it grants nothing and no approval reads it.
    */
   continues?: { request: HandedRequest };
+  /**
+   * D435: a person is watching this run: it is their own live chat request, or a hand-off made from one.
+   * Set only by that request path (`copilot.ts`, createRequestAgents) and copied to the hops it makes, so a
+   * routine, a trigger, a check-in or any other headless turn never carries it. It grants nothing: agent-freeduet
+   * only leaves lessons applied without approval out of a run that lacks it.
+   */
+  watched?: true;
 };
 
 type SignedRun = RunAssertion & { exp: number };
@@ -212,6 +219,7 @@ export function readRunAssertion(
       // minted before this existed carries none, and a person is what those runs were.
       initiator: readInitiator(payload.initiator),
       ...(payload.handoff ? { handoff: payload.handoff } : {}),
+      ...(payload.watched === true ? { watched: true as const } : {}),
       ...(readContinues(payload.continues)
         ? { continues: readContinues(payload.continues) }
         : {}),

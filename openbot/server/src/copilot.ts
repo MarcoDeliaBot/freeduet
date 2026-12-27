@@ -1781,9 +1781,11 @@ export function createRequestAgents(
     const remote = remoteSession
       ? await remoteSession(request, actor.id).catch(() => true)
       : false;
-    return remote
-      ? resolver.resolveAgentsForActor(actor, { initiator: REMOTE_INITIATOR })
-      : resolver.resolveAgentsForActor(actor);
+    // D435: only this path, the person's own live chat request, marks a run as watched.
+    return resolver.resolveAgentsForActor(actor, {
+      ...(remote ? { initiator: REMOTE_INITIATOR } : {}),
+      watched: true,
+    });
   };
 }
 

@@ -101,10 +101,12 @@ describe("where the mark is set", () => {
     const request = new Request("http://openbot.test/api/copilotkit");
     await factory({ request });
     expect(asked).toEqual([request]);
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 
-  test("a request that is not remote is built exactly as it was: one argument, no context", async () => {
+  test("a request that is not remote names no initiator: only the watched mark (D435)", async () => {
     for (const remoteSession of [async () => false, undefined]) {
       const { resolver, calls } = recordingResolver();
       const factory = createRequestAgents(
@@ -116,8 +118,7 @@ describe("where the mark is set", () => {
         request: new Request("http://openbot.test/api/copilotkit"),
       });
       expect(calls).toHaveLength(1);
-      expect(calls[0]).toEqual([ACTOR]);
-      expect(calls[0]).toHaveLength(1);
+      expect(calls[0]).toStrictEqual([ACTOR, { watched: true }]);
     }
   });
 
@@ -131,7 +132,9 @@ describe("where the mark is set", () => {
       },
     );
     await factory({ request: new Request("http://openbot.test/x") });
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 
   test("the mark is the server's: nothing in the request's own body or headers is read for it", async () => {
@@ -158,7 +161,9 @@ describe("where the mark is set", () => {
         }),
       }),
     });
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 });
 

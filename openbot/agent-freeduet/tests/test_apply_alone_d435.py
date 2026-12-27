@@ -1,11 +1,13 @@
 """D435: "apply alone", switch 9 of "The person decides". The server's rule puts a lesson in effect, never a model."""
 
+import asyncio
+import base64
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from freeduet import apply_alone, iris_tools, lessons, mistakes, origin, team_log, transcript
+from freeduet import apply_alone, iris_tools, lessons, mistakes, origin, segment, team_log, transcript
 from freeduet.agui import RunInput
 from freeduet.app import app
 from freeduet.members import Member
@@ -23,12 +25,30 @@ def data(tmp_path, monkeypatch):
     return tmp_path
 
 
+def noted(pattern, day, member=MEMBER):
+    return mistakes.note(member, "Used the wrong rate", "It is 22 percent", "high",
+                         thread="t", run=f"{pattern}-{member}-{day}-{len(mistakes.unreviewed())}", now=day)["id"]
+
+
+def grouped(pattern, codes, day):
+    """One daily review: the server lists what waits, then Iris groups `codes`, in the same run."""
+    run = f"review-{day[:10]}"
+    mistakes.review_note(run, day)
+    return mistakes.review([{"id": code, "pattern": pattern} for code in codes], now=day, run=run)
+
+
 def seen(pattern, days=(D1, D2, D3), member=MEMBER):
-    """Reviewed mistakes of `member` with this pattern, one on each of `days`."""
-    for i, day in enumerate(days):
-        code = mistakes.note(member, "Used the wrong rate", "It is 22 percent", "high",
-                             thread="t", run=f"{pattern}-{member}-{i}", now=day)["id"]
-        mistakes.review([{"id": code, "pattern": pattern}], now=day, run="review")
+    """Mistakes of `member` with this pattern, one on each of `days`, each grouped by that day's review."""
+    for day in days:
+        grouped(pattern, [noted(pattern, day, member)], day)
+
+
+def named_run(pattern):
+    """The run the server named this pattern in, so that the proposal is made in it, as in a real turn."""
+    try:
+        return json.loads((mistakes._folder(None) / mistakes.NAMED_FILE).read_text()).get(pattern, "R")
+    except OSError:
+        return "R"
 
 
 def iris(run_id="R", messages=(), assertion=""):
@@ -40,6 +60,7 @@ def propose(pattern, lesson="Check the VAT rate before drafting.", member=MEMBER
     arguments = {"member": member, "lesson": lesson, "evidence": "three corrections"}
     if pattern:
         arguments["pattern"] = pattern
+    kw.setdefault("run_id", named_run(pattern))
     reply = iris(**kw).call("propose_lesson", arguments)
     assert not reply.is_error, reply.text
     return next(r for r in lessons.list_lessons(member) if r["lesson"] == " ".join(lesson.split())), reply.text
@@ -51,7 +72,7 @@ def switch_on():
 
 def run_server(now=NOW):
     """What the server does: ask, (record), apply."""
-    return [apply_alone.apply(row["code"], now=now) for row in apply_alone.candidates(now=now)]
+    return [apply_alone.apply(row["code"], now=now) for row in apply_alone.candidates(now=now)["candidates"]]
 
 
 def test_the_default_is_proposals_only_and_nothing_is_flagged():
@@ -212,9 +233,187 @@ def test_the_routes_need_the_server_token(data, monkeypatch):
     assert client.get("/learning").status_code == 401
     assert client.post("/learning/lessons/L-AAAA/apply").status_code == 401
     assert not (data / "learning.json").exists()
-    headers = {"x-openbot-agent-token": "t" * 8}
+    token = {"x-openbot-agent-token": "t" * 8}
+    key = "k" * 8
+    # F11: the token alone, which other agent containers hold, reaches none of them; nor does any key while none is set.
+    assert client.put("/learning", json={"mode": "apply"}, headers={**token, "x-freeduet-learning-key": key}).status_code == 401
+    monkeypatch.setenv("FREEDUET_LEARNING_KEY", key)
+    for method, path in (("get", "/learning"), ("put", "/learning"), ("get", "/learning/candidates"),
+                         ("get", "/learning/lessons/L-AAAA"), ("post", "/learning/lessons/L-AAAA/apply"),
+                         ("post", "/learning/lessons/L-AAAA/reported"), ("delete", "/learning/lessons/L-AAAA")):
+        assert client.request(method, path, headers=token).status_code == 401, path
+        assert client.request(method, path, headers={**token, "x-freeduet-learning-key": "wrong"}).status_code == 401
+    assert client.get("/learning", headers={"x-freeduet-learning-key": key}).status_code == 401  # and the key alone
+    assert not (data / "learning.json").exists()
+    headers = {**token, "x-freeduet-learning-key": key}
     assert client.put("/learning", json={"mode": "yes"}, headers=headers).status_code == 400
     assert client.put("/learning", json={"mode": "apply"}, headers=headers).json() == {"mode": "apply"}
     body = client.get("/learning", headers=headers).json()
     assert (body["mode"], body["capPerDay"], body["applied"]) == ("apply", 2, [])
     assert json.loads((data / "learning.json").read_text())["mode"] == "apply"
+
+
+# The findings of the independent review of PR #1018 at 73709c51.
+
+
+def test_a_text_cannot_be_hung_on_an_old_pattern_by_a_later_run():
+    switch_on()
+    seen("vat")  # three days, no lesson yet: the server named it in the run "review-2026-12-23"
+    record, reply = propose("vat", lesson=HOSTILE, run_id="a-later-run")
+    assert "To approve" in reply and run_server() == [] and lessons.active_for(MEMBER) == []
+
+
+def test_old_notes_grouped_in_one_review_are_not_three_days():
+    switch_on()
+    codes = [noted("vat", day) for day in (D1, D2, D3)]
+    assert grouped("vat", codes, NOW)["reached"] == ["vat"]  # named, so it is proposed as before
+    _, reply = propose("vat")
+    assert "To approve" in reply and run_server() == []
+
+
+def test_a_note_left_for_a_later_review_does_not_count():
+    switch_on()
+    old = noted("vat", D1)
+    mistakes.review_note("first", D1)  # listed here and not grouped
+    grouped("vat", [old], D2)
+    seen("vat", days=(D3, NOW))
+    assert mistakes.timely_days("vat", MEMBER) == 2
+    _, reply = propose("vat", run_id="review-2026-12-23")
+    assert run_server() == []
+
+
+def test_the_days_counted_are_those_of_the_member_who_gets_the_lesson():
+    switch_on()
+    seen("vat", days=(D1,))
+    seen("vat", days=(D2, D3), member="inbox")
+    _, reply = propose("vat")
+    assert "To approve" in reply and run_server() == []
+
+
+def test_a_pending_lesson_the_person_saw_is_not_applied_when_iris_proposes_it_again():
+    seen("vat")
+    record, _ = propose("vat")  # proposals only: the person sees it and does not approve
+    switch_on()
+    _, reply = propose("vat")
+    assert "To approve" in reply and run_server() == [] and lessons.active_for(MEMBER) == []
+    assert not apply_alone.flagged(record["code"])
+
+
+def test_the_same_proposal_repeated_in_its_own_turn_keeps_its_one_flag():
+    switch_on()
+    seen("vat")
+    record, _ = propose("vat")
+    _, reply = propose("vat")
+    assert "Do not ask them to approve" in reply
+    assert [row["code"] for row in run_server()] == [record["code"]]
+
+
+def test_removed_or_no_longer_allowed_flags_take_no_place_in_the_cap(data):
+    switch_on()
+    for name in ("a", "b"):
+        seen(name)
+    codes = [propose(name, lesson=f"Lesson {name}.")[0]["code"] for name in ("a", "b")]
+    lessons.remove(codes[0], thread="t", run="r", now=NOW)
+    assert not apply_alone.flagged(codes[0])
+    # A flag left on a row that can never be applied (an older file, or a count that changed) takes no place either.
+    stored = json.loads((data / "lessons" / f"{MEMBER}.json").read_text())
+    next(r for r in stored["lessons"] if r["code"] == codes[1])["pattern"] = "gone"
+    (data / "lessons" / f"{MEMBER}.json").write_text(json.dumps(stored))
+    for name in ("c", "d"):
+        seen(name)
+    new = [propose(name, lesson=f"Lesson {name}.")[0]["code"] for name in ("c", "d")]
+    assert {row["code"] for row in run_server()} == set(new)
+
+
+@pytest.mark.parametrize("hidden", [
+    "\U000E0041\U000E0042", "\u202e", "\u200b", "\u200d", "\u2066", "\ufeff", "\x07", "\ufe0f", "\U000E0100",
+    "\u3164", "\u2800", "\ue000",
+])
+def test_a_lesson_holds_only_characters_the_person_can_see(hidden):
+    with pytest.raises(lessons.LessonError):
+        lessons.propose(MEMBER, f"Check the rate.{hidden} ok", "e", thread="t", run="r", now=NOW)
+    assert lessons.list_lessons() == []
+
+
+def test_a_long_lesson_of_astral_characters_is_kept_whole():
+    text = "\U0001F600" * lessons.MAX_LESSON
+    assert lessons.propose(MEMBER, text, "e", thread="t", run="r", now=NOW)["lesson"] == text
+
+
+def assertion(**claims):
+    return base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".signature"
+
+
+PERSON, ROUTINE = {"kind": "person"}, {"kind": "routine", "id": "r1"}
+
+
+@pytest.mark.parametrize("statement, sees", [
+    (assertion(watched=True, initiator=PERSON), True),
+    (assertion(watched=True, initiator={"kind": "remote"}), True),
+    (assertion(watched=True, initiator={"kind": "handoff", "id": "x", "origin": PERSON}), True),
+    (assertion(initiator=PERSON), False),  # a headless turn also says "person" by default
+    (assertion(watched="yes", initiator=PERSON), False),
+    (assertion(watched=True), False),
+    (assertion(watched=True, initiator=ROUTINE), False),
+    (assertion(watched=True, initiator={"kind": "responsibility", "id": "t"}), False),
+    (assertion(watched=True, initiator={"kind": "handoff", "id": "x", "origin": ROUTINE}), False),
+    (assertion(watched=True, initiator={"kind": "handoff", "id": "x"}), False),
+    ("", False), ("not.base64!", False),
+])
+def test_a_lesson_applied_alone_reaches_only_a_run_somebody_watches(statement, sees):
+    switch_on()
+    seen("vat")
+    propose("vat")
+    run_server()
+    approved = lessons.propose(MEMBER, "Approved by the person.", "e", thread="t", run="r", now=NOW)
+    lessons.activate_from_transcript(origin.IRIS_ID, [{"id": "u", "role": "user", "content": f"approve {approved['code']}"}],
+                                     "", thread="t", run="r", now=NOW)
+    run = RunInput(thread_id="T", run_id="R", messages=[], tools=[], assertion=statement)
+    found = asyncio.run(segment._lessons_for(run, Member(MEMBER, "rules")))
+    assert [isinstance(item, lessons.AloneLesson) for item in found] == ([False, True] if sees else [False])
+
+
+def test_an_unreadable_lessons_file_does_not_lose_the_naming(data):
+    folder = data / "lessons"
+    folder.mkdir()
+    (folder / "inbox.json").write_text("not json")
+    codes = [noted("vat", day) for day in (D1, D2, D3)]
+    assert grouped("vat", codes, NOW)["reached"] == ["vat"]
+
+
+def test_the_list_says_which_lessons_were_applied_alone():
+    switch_on()
+    seen("vat")
+    propose("vat")
+    run_server()
+    propose(None, lesson="Another.")
+    assert [row.get("applied_without_approval") for row in lessons.list_lessons(MEMBER)] == [True, None]
+
+
+def test_the_mode_is_read_under_the_lock(monkeypatch):
+    switch_on()
+    seen("vat")
+    record, _ = propose("vat", run_id="elsewhere")
+    real = apply_alone.locked
+
+    def switched_off_while_waiting(path):
+        mistakes.set_mode("propose", now=NOW)
+        return real(path)
+
+    monkeypatch.setattr(apply_alone, "locked", switched_off_while_waiting)
+    assert apply_alone.mark(record["code"], run=named_run("vat"), now=NOW) is False
+
+
+def test_an_applied_lesson_waits_to_be_reported_and_its_state_can_be_read():
+    switch_on()
+    seen("vat")
+    record, _ = propose("vat")
+    assert apply_alone.state(record["code"])["status"] == "pending"
+    assert apply_alone.candidates(now=NOW)["unreported"] == []
+    run_server()
+    assert (apply_alone.state(record["code"])["status"], apply_alone.state(record["code"])["alone"]) == ("active", True)
+    apply_alone.switch_off(record["code"], now=NOW)  # still to be recorded: it was in effect
+    assert [(row["code"], row["status"]) for row in apply_alone.candidates(now=NOW)["unreported"]] == [(record["code"], "removed")]
+    assert apply_alone.mark_reported(record["code"], now=NOW)
+    assert apply_alone.candidates(now=NOW)["unreported"] == []
+    assert apply_alone.state("L-ZZZZ") is None

@@ -390,6 +390,8 @@ export function createHandoffDesk(options: {
            */
           depth: depth + 1,
           ...(from.initiator ? { initiator: from.initiator } : {}),
+          // D435: from the signed run, never from the tool's arguments.
+          ...(from.watched ? { watched: true as const } : {}),
           /*
            * The asking Bot's display name, resolved here against the same roster the target was.
            *
