@@ -442,6 +442,9 @@ services:
       # D382: seals a plan sign-in kept on this service's volume (connection_store.py). scripts/start.sh writes it. This service only:
       # no other service is given it, and it is derived from nothing the server holds.
       FREEDUET_CONNECTIONS_KEY: ${FREEDUET_CONNECTIONS_KEY:-}
+      # D435: what the server adds to MANAGED_AGENT_TOKEN on the learning setting's routes. scripts/start.sh writes it. This service
+      # and the server (on the host) only: the other agent containers hold the token and must not be able to change the setting.
+      FREEDUET_LEARNING_KEY: ${FREEDUET_LEARNING_KEY:-}
       # The tenant package, mounted below. agent-freeduet reads each member's prompt from it by id.
       FREEDUET_AGENTS_FILE: /app/tenant/agents.yaml
       FREEDUET_ENGINES_FILE: ${FREEDUET_ENGINES_FILE:-/app/engines.yaml}

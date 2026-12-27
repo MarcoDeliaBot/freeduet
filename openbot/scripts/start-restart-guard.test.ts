@@ -190,6 +190,8 @@ async function runStartWithStaleServerProbe(
     // FreeDuet: start.sh generates this key once and points the server's own model calls at it.
     "FREEDUET_LOCAL_KEY=freeduet-local-key",
     "ANTHROPIC_API_KEY=freeduet-local-key",
+    // FreeDuet (D435): made once by start.sh, and a start that has to make it restarts the server.
+    "FREEDUET_LEARNING_KEY=freeduet-learning-key",
     // FreeDuet (#42): start.sh writes it when missing, and restarts the server to pick it up.
     "FREEDUET_INTELLIGENCE=off",
     // FreeDuet (D28): made once by start.sh, and a start that has to make it restarts the server.
