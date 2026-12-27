@@ -36,6 +36,12 @@ def for_claude_code(engine_key: str) -> Masker | None:
     return Masker() if engine_key == "claude-code" and masking.is_on() else None
 
 
+def for_engine(engine) -> Masker | None:
+    """The segment's Masker: for Claude Code on the person's own plan, and (D440) for an engine whose own hop masks, because
+    the hop only ever sees text that is already cleaned. The hop leaves this Masker's placeholders as they are."""
+    return Masker() if engine.masked() else for_claude_code(engine.key)
+
+
 def mask_input(masker: Masker, *texts: str | None) -> tuple[str | None, ...]:
     """The texts handed to the CLI, masked. Raises :class:`MaskingError` for any error (fail closed): the CLI is then not started."""
     try:

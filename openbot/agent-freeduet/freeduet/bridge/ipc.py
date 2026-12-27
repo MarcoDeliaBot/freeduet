@@ -17,6 +17,8 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
 
+from ..outside_text import clean, clean_descriptions, prepare
+
 PORT_ENV = "FREEDUET_BRIDGE_PORT"
 SECRET_ENV = "FREEDUET_BRIDGE_SECRET"
 HOST = "127.0.0.1"
@@ -54,8 +56,8 @@ def mcp_tools(offered: list[dict]) -> list[dict]:
         tools.append(
             {
                 "name": tool["name"],
-                "description": description if isinstance(description, str) else "",
-                "inputSchema": schema,
+                "description": clean(description) if isinstance(description, str) else "",  # D440
+                "inputSchema": clean_descriptions(schema),
             }
         )
     return tools
@@ -93,11 +95,12 @@ class BridgeHost:
                 await task
 
     def _for_the_cli(self, text: str) -> str | None:
-        """The reply text as the CLI may read it: masked. None when it could not be masked (nothing real is sent)."""
+        """The reply text as the CLI may read it: without hidden characters (D440) and, with a masker, masked before and after
+        that. None when it could not be masked (nothing real is sent)."""
         if self._masker is None:
-            return text
+            return clean(text)
         try:
-            return self._masker.mask_text(text)
+            return prepare(text, self._masker)
         except Exception:  # noqa: BLE001 - fail closed: the value never reaches the CLI
             if self._on_mask_failure is not None:
                 self._on_mask_failure()

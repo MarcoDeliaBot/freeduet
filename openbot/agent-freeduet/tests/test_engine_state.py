@@ -70,6 +70,9 @@ class Stub(EngineAdapter):
 
     key, label, kind, capabilities = KEY, "Claude Code", "cli", frozenset({"tools"})
 
+    def masked(self):
+        return False
+
     def __init__(self, act=None, probed=None):
         self.act, self.probed = act, probed
         self.turns = 0
