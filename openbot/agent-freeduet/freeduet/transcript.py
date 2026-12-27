@@ -11,6 +11,7 @@ A standing role or holdings row that names ANOTHER Bot (`standing-role:<other>`,
 `granted-tools:<other>`) is never this member's instructions: it is left out of the system text and
 quoted, as information only, at the top of the conversation.
 
+WORK_RULES (D436), the rules every member gets, follows OpenBot's rows.
 The member's active lessons (lessons.py, D16: standing corrections the person approved) follow
 OpenBot's rows under a short heading, newest last, at most 20; then this run's own runtime notes
 (tool_notes.py: why a tool the member's prompt relies on was not offered), then RUNTIME_NOTE.
@@ -48,6 +49,15 @@ RUNTIME_NOTE = (
     "result is in the conversation. Never repeat a call that already has a result. When a call is "
     "refused or fails, its result says why: give the person that reason in plain words, and never "
     "say a tool is unavailable without the reason you were given."
+)
+
+# D436, the working rules every member gets on every turn. Here and not in the prompts of agents.yaml: one copy, it reaches
+# imported and custom members too, and it takes nothing from the 10,000 characters an imported member's instructions have.
+WORK_RULES = (
+    "How you work, on every job. Before you say done or working, look at the real result, not only that a call ran; name "
+    "what you saw, or say what you did not check. After at most three failed tries at the same step, stop and report each "
+    "try, what it gave and what you need; never retry what was refused, and check an action that may have happened before "
+    "you try it again. On a screen, check that your last action had its effect before the next one."
 )
 
 # D108, the light turn (a local model). What it drops from the system text and what it keeps, by the id OpenBot gives each
@@ -432,6 +442,7 @@ def _system_text(
             said.add(value)
             description = _as_text(entry.get("description")).strip()
             sections.append(f"{description}\n{value}" if description else value)
+    sections.append(WORK_RULES)
     sections.append(_lessons_text(lessons))
     sections += [note for note in notes or () if note]
     sections.append(RUNTIME_NOTE)
