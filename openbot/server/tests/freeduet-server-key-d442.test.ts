@@ -52,7 +52,11 @@ describe("D442: which endpoint is given the server's key", () => {
             managed({ MANAGED_AGENT_AG_UI_URL: `http://${host}:4230/` }) ?? {},
           ).sort(),
         ).toEqual(["endpoint", "token"]);
-      expect(warn).toHaveBeenCalledTimes(3);
+      const refused = warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((line) => line.includes("FREEDUET_LEARNING_KEY is not sent"));
+      expect(refused).toHaveLength(3);
+      expect(refused.join("\n")).not.toContain(KEY);
     } finally {
       warn.mockRestore();
     }
