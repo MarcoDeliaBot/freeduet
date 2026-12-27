@@ -24,9 +24,9 @@ from freeduet.assistants import AssistantClient
 from freeduet.compatible_engine import adapters_from_config
 from freeduet.engines import EnginesFileError, exclusion_code, exclusion_reason, parse_engines
 from fake_engines import build
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 
 BASE = {
     "engines": {

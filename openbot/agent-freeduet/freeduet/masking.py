@@ -126,6 +126,7 @@ _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[
 _CARD = re.compile(r"(?<![\w.-])\d(?:[ -]?\d){12,18}(?![\w-]|\.\d)")
 
 _PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+_[0-9a-f]+\]\]")
+_PLACEHOLDERS = re.compile(f"({_PLACEHOLDER.pattern})")
 #: A password "value" that is code or a reference, not a secret: a call, a bare type name, a variable or environment reference.
 #: A password "value" that is code, not a secret: the WHOLE value must be one of these forms. A real
 #: password that only starts with "$", "@", "%" or a word and "(" is still masked (review of PR #962).
@@ -143,6 +144,21 @@ _TYPE_NAMES = frozenset({"string", "str", "int", "integer", "bool", "boolean", "
 _FILE_EXTENSIONS = frozenset({"png", "jpg", "jpeg", "gif", "svg", "webp", "css", "js", "ts", "tsx", "jsx", "json", "map", "ico", "avif"})
 _OPEN = "[[FD_"
 _MAX_PLACEHOLDER = 40
+
+
+def split_placeholders(text: str) -> list[str]:
+    """``text`` cut at its placeholders (D440): the odd items are placeholders, to be left exactly as they are."""
+    return _PLACEHOLDERS.split(text)
+
+
+def cut(text: str, limit: int) -> str:
+    """The first ``limit`` characters of ``text``, or fewer: never half a placeholder, which nothing could put back."""
+    if len(text) <= limit:
+        return text
+    for match in _PLACEHOLDER.finditer(text):
+        if match.start() < limit < match.end():
+            return text[: match.start()]
+    return text[:limit]
 
 
 def luhn(digits: str) -> bool:
@@ -188,6 +204,7 @@ class Masker:
     # -- masking ----------------------------------------------------------------------------------
 
     def _placeholder(self, kind: str, value: str) -> str:
+        value = self.restore_text(value)  # D440: a value that holds an earlier placeholder is stored whole, so one restore is enough
         known = self._by_value.get(value)
         if known is not None:
             return known

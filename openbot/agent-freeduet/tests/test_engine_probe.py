@@ -36,7 +36,7 @@ from helpers import post_run, run_body, standing
 
 ACCOUNT = ("person@example.invalid", "Example Organisation")
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Hello"}]
-SECRETS_OF_THIS_SERVICE = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY")
+SECRETS_OF_THIS_SERVICE = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY", "FREEDUET_LEARNING_KEY")
 
 
 def probe(timeout=claude_cli.PROBE_TIMEOUT_SECONDS):
@@ -155,10 +155,16 @@ def test_a_probe_that_cannot_run_at_all_never_raises(fake_cli, monkeypatch):
 def test_a_probe_cancelled_on_the_way_leaves_no_process_behind(fake_cli):
     shape(fake_cli, version={"sleep": 60})
 
+    def started():
+        try:
+            return bool(records(fake_cli))
+        except json.JSONDecodeError:  # the fake makes its file first and writes it a moment later
+            return False
+
     async def cancelled():
         task = asyncio.create_task(claude_cli.probe())
         for _ in range(200):  # until the fake has started and said so
-            if records(fake_cli):
+            if started():
                 break
             await asyncio.sleep(0.05)
         task.cancel()

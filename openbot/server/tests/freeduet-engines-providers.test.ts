@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import {
-  createRequireUser,
   type AuthService,
+  createRequireUser,
   type RoleRepository,
 } from "../src/auth/guards";
 import type { EngineChoices } from "../src/freeduet/engine-choices";
@@ -18,6 +18,7 @@ import {
 import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const TOKEN = "providers-agent-token";
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const KEY = "gsk_CANARYkey0123456789abcdef";
 const ADDRESS =
   "https://api.cloudflare.com/client/v4/accounts/ACCOUNTCANARY/ai/v1";
@@ -54,7 +55,10 @@ function agent(panel: (request: Request, path: string) => Response) {
     async fetch(request) {
       const path = new URL(request.url).pathname;
       seen.push({ method: request.method, path, body: await request.text() });
-      if (request.headers.get("x-openbot-agent-token") !== TOKEN)
+      if (
+        request.headers.get("x-openbot-agent-token") !== TOKEN ||
+        request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+      )
         return Response.json({ error: "unauthorised" }, { status: 401 });
       if (path === "/engines")
         return Response.json({
@@ -73,6 +77,7 @@ function agent(panel: (request: Request, path: string) => Response) {
     managedAgent: {
       endpoint: new URL(`http://127.0.0.1:${server.port}/`),
       token: TOKEN,
+      serverKey: SERVER_KEY,
     },
   };
   return {

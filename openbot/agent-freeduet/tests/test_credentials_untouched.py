@@ -166,7 +166,7 @@ async def drive():
     plain = FastAPI()
     plain.include_router(aux.router)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=plain), base_url="http://agent-freeduet") as client:
-        response = await client.post("/v1/messages", json=review, headers={"x-api-key": os.environ["FREEDUET_LOCAL_KEY"]})
+        response = await client.post("/v1/messages", json=review, headers={"x-api-key": os.environ["FREEDUET_LEARNING_KEY"]})
         statuses.append(response.status_code)
         bodies.append(response.text)
 
@@ -200,7 +200,7 @@ esac
                 state = engine_state.from_environment(ClaudeEngine())
                 await state.probe(ClaudeEngine())
                 state.finish("claude-code", state.begin("claude-code"), Health(failure=Failure(USAGE_LIMIT)))
-                response = await client.get("/engines", headers={"x-openbot-agent-token": os.environ["MANAGED_AGENT_TOKEN"]})
+                response = await client.get("/engines", headers={"x-openbot-agent-token": os.environ["MANAGED_AGENT_TOKEN"], "x-freeduet-learning-key": os.environ["FREEDUET_LEARNING_KEY"]})
                 statuses.append(response.status_code)
                 bodies.append(response.text)
 
@@ -272,6 +272,7 @@ def _decoys(tmp_path: Path) -> tuple[Path, dict]:
         "TMPDIR": str(tmp_path),
         **{name: str(path) for name, path in configured.items()},
         "FREEDUET_LOCAL_KEY": "env-key",
+        "FREEDUET_LEARNING_KEY": "env-server-key",
         "FREEDUET_ENGINES_FILE": str(tmp_path / "no-engines-file.yaml"),
         "FREEDUET_DATA_DIR": str(tmp_path / "data"),
         "FREEDUET_AGENTS_FILE": str(REPO_ROOT / "openbot" / "examples" / "freeduet" / "agents.yaml"),

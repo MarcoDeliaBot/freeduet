@@ -17,10 +17,10 @@ from fastapi.testclient import TestClient
 
 from freeduet import claude_cli, connection_store
 from freeduet.app import app
-from helpers import MANAGED_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_AUTH
 
 PROVIDER = "claude"
-HEADERS = {"x-openbot-agent-token": MANAGED_TOKEN}
+HEADERS = SERVER_AUTH
 POSIX = sys.platform != "win32"
 PACKAGE = Path(connection_store.__file__).parent
 

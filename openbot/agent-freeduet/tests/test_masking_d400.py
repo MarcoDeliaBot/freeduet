@@ -14,6 +14,7 @@ import httpx
 import pytest
 
 import freeduet.compatible_engine as ce
+from helpers import SERVER_AUTH
 from freeduet import masking
 from freeduet.assistants import AssistantClient, AssistantError
 from freeduet.engines import Engine
@@ -423,7 +424,7 @@ def test_the_switch_route_reads_and_writes_and_refuses_anything_but_a_boolean(cl
 
     monkeypatch.setenv("FREEDUET_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("FREEDUET_MASKING", raising=False)
-    headers = {"x-openbot-agent-token": MANAGED_TOKEN}
+    headers = SERVER_AUTH
     assert client.get("/engines/masking", headers=headers).json() == {"enabled": True}
     assert client.get("/engines/masking").status_code == 401
     assert client.put("/engines/masking", json={"enabled": False}, headers=headers).json() == {"enabled": False}

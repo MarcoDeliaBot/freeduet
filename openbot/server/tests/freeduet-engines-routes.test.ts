@@ -7,8 +7,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import { createApp } from "../src/app";
 import {
-  createRequireUser,
   type AuthService,
+  createRequireUser,
   type RoleRepository,
 } from "../src/auth/guards";
 import { loadConfig } from "../src/config";
@@ -23,6 +23,7 @@ import {
 import { testEnvironment } from "./support/environment";
 
 const TOKEN = "stub-agent-token-7f3a";
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const ENGINE_ROWS = [
   {
     id: "claude",
@@ -64,7 +65,10 @@ function listing(
   request: Request,
   rows: readonly unknown[] = ENGINE_ROWS,
 ): Response {
-  if (request.headers.get("x-openbot-agent-token") !== TOKEN) {
+  if (
+    request.headers.get("x-openbot-agent-token") !== TOKEN ||
+    request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+  ) {
     return Response.json({ error: "unauthorised" }, { status: 401 });
   }
   return Response.json({ engines: rows, problems: ["file missing"] });
@@ -81,7 +85,11 @@ afterEach(() => {
 function agentReach(url: string, fetcher?: typeof fetch): EnginesReach {
   return {
     environment: {},
-    managedAgent: { endpoint: new URL(url), token: TOKEN },
+    managedAgent: {
+      endpoint: new URL(url),
+      token: TOKEN,
+      serverKey: SERVER_KEY,
+    },
     fetch: fetcher,
   };
 }
@@ -357,7 +365,11 @@ describe("readEngines: what the person is told, and never an error", () => {
     let asked = 0;
     const reading = await readEngines({
       environment: { FREEDUET_ROUTER: "off" },
-      managedAgent: { endpoint: new URL("http://127.0.0.1:9/"), token: TOKEN },
+      managedAgent: {
+        endpoint: new URL("http://127.0.0.1:9/"),
+        token: TOKEN,
+        serverKey: SERVER_KEY,
+      },
       fetch: (async () => {
         asked += 1;
         return Response.json({ engines: [] });
@@ -419,6 +431,7 @@ describe("readEngines: what the person is told, and never an error", () => {
       managedAgent: {
         endpoint: new URL("http://127.0.0.1:4230/ag-ui"),
         token: TOKEN,
+        serverKey: SERVER_KEY,
       },
       fetch: (async (url: URL, init: RequestInit) => {
         calls.push({ url: String(url), init });
@@ -616,6 +629,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("admin", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(200);
@@ -644,6 +660,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("user", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(403);
@@ -657,6 +676,9 @@ describe("createApp mounts the route behind the same guard", () => {
     const app = appWith("admin", {
       MANAGED_AGENT_AG_UI_URL: agent.url,
       MANAGED_AGENT_TOKEN: TOKEN,
+      // D442: the key is given to the endpoint on the router's port.
+      FREEDUET_PORT: new URL(agent.url).port,
+      FREEDUET_LEARNING_KEY: SERVER_KEY,
     });
     const response = await app.request("/api/freeduet/engines");
     expect(response.status).toBe(200);

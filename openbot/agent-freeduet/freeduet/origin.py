@@ -114,6 +114,21 @@ def is_handoff_run(messages: list[dict], assertion: str) -> bool:
     )
 
 
+def is_watched(assertion: str) -> bool:
+    """D435: whether a person is watching this run. True only for OpenBot's `watched` mark (the time of the
+    person's request), which it puts on their own live chat request and on the hand-offs made from it soon
+    enough, on a run whose work started with a person.
+    A missing or unreadable mark, or anything else, is unwatched."""
+    claims = run_claims(assertion)
+    since = claims.get("watched")
+    if not isinstance(since, int) or isinstance(since, bool) or since <= 0:
+        return False
+    initiator = claims.get("initiator")
+    if isinstance(initiator, dict) and initiator.get("kind") == "handoff":
+        initiator = initiator.get("origin")
+    return isinstance(initiator, dict) and initiator.get("kind") in ("person", "remote")
+
+
 def from_iris(messages: list[dict], assertion: str) -> bool | None:
     """True when Iris handed this work over, False when she did not, None when it cannot be known.
 

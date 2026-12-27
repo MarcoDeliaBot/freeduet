@@ -124,6 +124,14 @@ export type RunAssertion = {
    * counted against the same request; it grants nothing and no approval reads it.
    */
   continues?: { request: HandedRequest };
+  /**
+   * D435: a person is watching this run. The value is when their request was signed, in this server's clock
+   * (milliseconds, the clock of `exp`). Set only for their own live chat request (`copilot.ts`,
+   * createRequestAgents) and copied to the forward hops it makes (for `WATCHED_HOP_MAX_AGE_MS`), so a routine, a
+   * trigger, a check-in or any other headless turn never carries it, and a resumed run loses it. It grants
+   * nothing: agent-freeduet only leaves lessons applied without approval out of a run that lacks it.
+   */
+  watched?: number;
 };
 
 type SignedRun = RunAssertion & { exp: number };
@@ -148,6 +156,30 @@ export function mintRunAssertion(
   };
   const value = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return sign(value, encryptionKey, RUN_LABEL);
+}
+
+/** D435: how long after the person's request a queued hop is still taken for watched. */
+export const WATCHED_HOP_MAX_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * D435: the same statement without the `watched` mark, for a run resumed after a decision: same claims, same
+ * expiry. Anything this deployment did not sign is returned as it came, to be refused where it is read.
+ */
+export function withoutWatched(signed: string, encryptionKey: string): string {
+  const value = verify(signed, encryptionKey, RUN_LABEL);
+  if (!value) return signed;
+  try {
+    const { watched: _, ...payload } = JSON.parse(
+      Buffer.from(value, "base64url").toString("utf8"),
+    ) as SignedRun;
+    return sign(
+      Buffer.from(JSON.stringify(payload)).toString("base64url"),
+      encryptionKey,
+      RUN_LABEL,
+    );
+  } catch {
+    return signed;
+  }
 }
 
 /**
@@ -212,6 +244,10 @@ export function readRunAssertion(
       // minted before this existed carries none, and a person is what those runs were.
       initiator: readInitiator(payload.initiator),
       ...(payload.handoff ? { handoff: payload.handoff } : {}),
+      ...(Number.isSafeInteger(payload.watched) &&
+      (payload.watched as number) > 0
+        ? { watched: payload.watched }
+        : {}),
       ...(readContinues(payload.continues)
         ? { continues: readContinues(payload.continues) }
         : {}),

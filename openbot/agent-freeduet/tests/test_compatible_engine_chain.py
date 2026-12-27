@@ -26,7 +26,7 @@ from freeduet.engine_state import EngineState
 from freeduet.engines import COMPATIBLE_KIND
 from fake_engines import NOW
 from gateway_support import BASE_URL, ENTRY, KEY, KEY_ENV, MODEL, chain, config_with, data_with
-from helpers import MANAGED_TOKEN, post_run, run_body, standing, tool, types
+from helpers import SERVER_AUTH, post_run, run_body, standing, tool, types
 
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 LIMIT = {"replay": "usage_limit.jsonl"}
@@ -40,7 +40,7 @@ PAID_SENTENCE = (
     "gw is a paid gateway. FreeDuet does not run paid gateways yet, because it cannot yet enforce the limits you set. "
     "Free gateways and your own logins work."
 )
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 
 
 def said(events) -> str:

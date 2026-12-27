@@ -20,7 +20,7 @@ import pytest
 
 from freeduet import claude_cli, segment
 from golden_support import Launches, LogTap, Normalizer, blob, cli_view, compare, launch_view, pin_environment
-from helpers import MANAGED_TOKEN, SETTLE_NEVER, post_run, run_body, standing, tool
+from helpers import SERVER_AUTH, SETTLE_NEVER, post_run, run_body, standing, tool
 from test_handoffs import PENNY_ROW, REFUSAL, TO_PENNY
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -91,7 +91,7 @@ class Rig:
         os.utime(path, (stat.st_atime, stat.st_mtime + 5))
 
     def post(self, body):
-        response = self.client.post("/", json=body, headers={"x-openbot-agent-token": MANAGED_TOKEN})
+        response = self.client.post("/", json=body, headers=SERVER_AUTH)
         assert response.status_code == 200, response.text
         self.texts.append(response.text)
         return [json.loads(frame[6:]) for frame in response.text.split("\n\n") if frame.startswith("data: ")]

@@ -234,7 +234,12 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
     except Exception:  # noqa: BLE001 - a missing data folder, a broken file
         log.warning("lesson approvals not checked for this segment", exc_info=True)
     try:
-        return await asyncio.to_thread(lessons.active_for, member.id)
+        active = await asyncio.to_thread(lessons.active_for, member.id)
+        # D435: a lesson nobody approved is used only while the person's mode is "apply" (read now, so leaving
+        # it stops the use at the next turn; an unreadable mode is not "apply"), and only in a watched run.
+        if origin.is_watched(run.assertion) and await asyncio.to_thread(mistakes.mode) == "apply":
+            return active
+        return [item for item in active if not isinstance(item, lessons.AloneLesson)]
     except Exception:  # noqa: BLE001
         log.warning("lessons not read for this segment", exc_info=True)
         return []
@@ -317,11 +322,20 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # What the bridge serves: the transcript writes earlier calls to these under the name the CLI
     # registers them by, mcp__freeduet__<name> (transcript.py).
     served = offered | (local.names if local else frozenset())
+    # D402: Claude Code on the person's own plan talks to Anthropic itself, so it is masked on this side of the CLI (cli_masking.py): what
+    # it is handed is masked with this one Masker, and what comes back from it (stream, tool-call arguments) is restored before any
+    # event is built. D440: the same for an engine whose hop masks. None otherwise, and when the switch is off. The map is cleared
+    # in the `finally` below.
+    masker = cli_masking.for_engine(engine)
     try:
         rendered = transcript.render(
             member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
-            history_tokens=history_tokens,
+            history_tokens=history_tokens, masker=masker,
         )
+    except masking.MaskingError as error:
+        log.warning("masking: a turn was held back (%s); nothing was sent (thread %s, run %s)", error, run.thread_id, run.run_id)
+        yield agui.run_error(masking.HELD_BACK)
+        return
     except transcript.ContextTooSmall:
         # D121: the router reads this code and moves on to an engine with a larger context; alone it ends the turn with this text.
         yield agui.run_error(engine_notices.conversation_too_long(engine_notices.language_of(run), engine.label), CONTEXT_TOO_SMALL)
@@ -370,10 +384,13 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
             return None
         notes.report_guard = report_guard.FAILED
         try:
+            hider = masking.Masker() if masking.is_on() else None  # D440: this call goes to Claude Code, whatever the turn's engine
             followup = report_guard.followup_prompt(
-                member, run.messages, run.context, story, active_lessons, run_notes, served, present
+                member, run.messages, run.context, story, active_lessons, run_notes, served, present, masker=hider
             )
             block = await report_guard.request_report(followup.system, followup.prompt, present=present)
+            if block and hider is not None:
+                block = hider.restore_text(block)
         except Exception:  # noqa: BLE001 - the reply stands as it is; the guard never fails a turn
             log.warning("report guard failed", exc_info=True)
             return None
@@ -387,10 +404,6 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     except Exception:  # noqa: BLE001 - the rule never fails a turn
         log.warning("iron rule failed", exc_info=True)
         holding = False
-    # D402: Claude Code on the person's own plan talks to Anthropic itself, so it is masked on this side of the CLI (cli_masking.py): what
-    # it is handed is masked with this one Masker, and what comes back from it (stream, tool-call arguments) is restored before any
-    # event is built. None for every other engine, and when the switch is off. The map is cleared in the `finally` below.
-    masker = cli_masking.for_claude_code(engine.key)
     host = ipc.BridgeHost(
         ipc.mcp_tools(run.tools) + (local.definitions() if local else []), on_call, masker,
         (lambda: inbox.put_nowait(("mask_failed", None))) if masker is not None else None,
@@ -491,6 +504,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                     again = transcript.render(
                         member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
                         closing=closing, served=served, light=light, context_tokens=context_tokens, history_tokens=history_tokens,
+                        masker=masker,
                     )
                     previous = engine_task
                     if previous is not None:  # it has given its result: let it end, never hold the turn for it

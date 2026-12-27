@@ -432,16 +432,19 @@ services:
       - "127.0.0.1:${FREEDUET_PORT:-4230}:4230"
       - "[::1]:${FREEDUET_PORT:-4230}:4230"
     environment:
-      # The server proves itself with this on `POST /`; the service refuses without it.
+      # Asked for on every route but /health and /v1; not enough alone (FREEDUET_LEARNING_KEY below, D442).
       MANAGED_AGENT_TOKEN: ${MANAGED_AGENT_TOKEN:-}
       # Deployment-owned tools (message_bot, ask_person) go back through the server, like agent-langgraph.
       OPENBOT_TOOL_URL: ${OPENBOT_TOOL_URL:-http://host.docker.internal:3001/api/agent-tools/call}
       AGENT_TOOL_TOKEN: ${AGENT_TOOL_TOKEN:-}
-      # The key the server's own model calls present on `/v1/messages`. scripts/start.sh writes it.
+      # scripts/start.sh writes it, and repeats it as ANTHROPIC_API_KEY when that is empty. Not accepted by any route here (D442).
       FREEDUET_LOCAL_KEY: ${FREEDUET_LOCAL_KEY:-}
       # D382: seals a plan sign-in kept on this service's volume (connection_store.py). scripts/start.sh writes it. This service only:
       # no other service is given it, and it is derived from nothing the server holds.
       FREEDUET_CONNECTIONS_KEY: ${FREEDUET_CONNECTIONS_KEY:-}
+      # D435, D442: the server's key, asked for on every route but /health (beside MANAGED_AGENT_TOKEN, and alone on /v1/messages).
+      # scripts/start.sh writes it. This service and the server (on the host) only: the other agent containers hold the token.
+      FREEDUET_LEARNING_KEY: ${FREEDUET_LEARNING_KEY:-}
       # The tenant package, mounted below. agent-freeduet reads each member's prompt from it by id.
       FREEDUET_AGENTS_FILE: /app/tenant/agents.yaml
       FREEDUET_ENGINES_FILE: ${FREEDUET_ENGINES_FILE:-/app/engines.yaml}

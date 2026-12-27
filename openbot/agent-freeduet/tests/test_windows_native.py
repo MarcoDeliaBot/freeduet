@@ -244,7 +244,7 @@ def test_stop_ends_the_cli_and_the_bridge_it_launched(tmp_path, parent_exits_fir
     env = {name: value for name, value in os.environ.items()}
 
     async def scenario():
-        process = await claude_cli.start(
+        process = await claude_cli._spawn(  # not the CLI: the process tree alone, past the start check (D440)
             [sys.executable, str(script), str(pid_file), "exit" if parent_exits_first else "stay"], tmp_path, env
         )
         assert await asyncio.get_running_loop().run_in_executor(None, _until, pid_file.exists)

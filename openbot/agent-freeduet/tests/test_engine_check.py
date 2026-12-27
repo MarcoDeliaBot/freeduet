@@ -7,9 +7,9 @@ is two commands with no prompt (fake_claude.py): no run is counted and no model 
 
 import json
 
-from helpers import MANAGED_TOKEN
+from helpers import SERVER_AUTH
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 SIGNED_OUT = {"auth": {"fixture": "auth_status_signed_out.json", "exit": 1}}
 SIGNED_IN = {"auth": {"fixture": "auth_status_signed_in.json", "exit": 0}}
 # The signed-in fixture is synthetic and carries an invented account (test_engine_probe.py says so): the answer never does.
