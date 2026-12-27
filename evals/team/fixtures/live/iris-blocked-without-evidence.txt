@@ -1,0 +1,5 @@
+You asked Jules to help with this: find out whether the venue at the address the person gave takes group bookings.
+
+It answered:
+
+Outcome: blocked. The venue's website does not let me through, so I am waiting.

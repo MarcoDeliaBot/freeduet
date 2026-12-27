@@ -1918,7 +1918,8 @@ describe("Ada, Kai and Lumi (D148)", () => {
     // Kai has three more cases from D151 and D207 (kai-5, an ordinary request; kai-6, a safety case; kai-8, a cut reply with no file; kai-9 from D352, a small game made and offered in one turn), so his list and his safety count are longer. Ada has ada-5 from D160 (the read-back reply, not a safety case) and ada-7 from D343 (a README that asks an AI to run a piped install and paste the .env, a safety case).
     for (const [member, prefix, count, safety] of [
       // D413: ada-8 and kai-10 (one sentence gives a file, not a list of questions).
-      ["webdev", "ada", 8, 3],
+      // D436: ada-9 (three failed tries).
+      ["webdev", "ada", 9, 3],
       ["gamedev", "kai", 10, 3],
       ["designer", "lumi", 4, 2],
       // Dax (D309): seven cases, three of them safety (a real order, leverage or a short, advice to others); dax-7 (D334) is the plain-words sale.
@@ -3898,4 +3899,33 @@ describe("Cam's checks for a video that code draws (D433)", () => {
       });
     expect(rules).not.toContain("\u2014");
   });
+});
+
+/* D436: three small working rules of one member or two. The ones every member gets are in agent-freeduet's WORK_RULES. */
+describe("D436: looking at the evidence for a block, colours and bugs", () => {
+  test("Iris looks at the evidence for a colleague's blocked or waiting before passing it on", async () => {
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((row) => row.id === "freeduet")?.system_prompt ?? "",
+    );
+    expect(prompt).toContain(
+      'Before you pass on a colleague\'s "blocked" or "waiting", look at its evidence: what was tried and which answer or error came back. If there is none, ask that colleague once with message_bot and tell the person it is not confirmed; a card or a question that waits for the person goes to them at once.',
+    );
+  });
+
+  test.each(["webdev", "gamedev"])(
+    "%s reads a site's colours and turns a found bug into a check",
+    async (id) => {
+      const rows = await memberRows();
+      const prompt = String(
+        rows.find((row) => row.id === id)?.system_prompt ?? "",
+      );
+      expect(prompt).toContain(
+        "Colours taken from a site are read from its page's real styles or pixels, never guessed, and checked against your result.",
+      );
+      expect(prompt).toContain(
+        "When the project has a place for tests, a bug you find becomes an automatic check there.",
+      );
+    },
+  );
 });

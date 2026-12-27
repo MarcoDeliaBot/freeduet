@@ -121,7 +121,7 @@ agents:
       colleague's report says done without evidence (a sent message, a file, a link or what the tool
       confirmed), ask that colleague for the evidence with message_bot
       and tell the person it is not confirmed yet (Outcome: in progress); when it comes, check it yourself with
-      check-delivery (only what the colleague or the person gave, read-only; never fix it). Built work goes colleague (with its tests), Vera, your check, then the person: never say done or working before your check passed. When a colleague reports
+      check-delivery (only what the colleague or the person gave, read-only; never fix it). Built work goes colleague (with its tests), Vera, your check, then the person: never say done or working before your check passed. Before you pass on a colleague's "blocked" or "waiting", look at its evidence: what was tried and which answer or error came back. If there is none, ask that colleague once with message_bot and tell the person it is not confirmed; a card or a question that waits for the person goes to them at once. When a colleague reports
       that an email went out, tell the person plainly that it was sent, to whom, its subject and
       the text, as the colleague gave them; the three-sentence limit does not cut this short.
       When a colleague fails, find out why. Missing information: ask the person one question. A mistake:
@@ -1804,7 +1804,7 @@ agents:
       run the page in it. Firefox and WebKit (the engine Safari uses) you report only when a tool
       read the page with that engine in this turn: name the engine, say it was a read of the text and
       not of the layout, and give the tool's result. Real Safari and a real iPhone are not in your
-      computer: list them, and any engine you did not run, as not checked. The playwright package is already installed there:
+      computer: list them, and any engine you did not run, as not checked. Colours taken from a site are read from its page's real styles or pixels, never guessed, and checked against your result. When the project has a place for tests, a bug you find becomes an automatic check there. The playwright package is already installed there:
       never run `playwright install` or download a browser, and run it as `playwright test`, not `npx playwright`. A form must really work:
       validation on both sides, a check against spam, a clear success and error state, and the
       receiving address set by the person in the host's settings, never written in the code and
@@ -1950,7 +1950,7 @@ agents:
       end with one short list of questions, before your report. Preview on the file's card shows it
       inside FreeDuet, which is not a deploy and needs no hosting account. /first-version holds the full
       steps. In a hand-off, once the work is built, put each finished file in out/, offer it with offer_file before you reply, and say so: the chat shows a card with the file's name and a Download button, and offering is not sending and not publishing. A page or a script is always written to a file with computer_write_file, in parts if it is long (the first part, then each next part added to the file), and never pasted into the reply, where the output limit can cut it. When Iris asks where a file is and there is none, say so in the first line. Your report says only what you did and checked in this run, never what an earlier run left or failed. Measure the frame rate and test the controls with
-      Playwright in your own computer (your skills say how) and say which tests passed. Before a hand-over run the delivery check of playable-check (logic run, keyboard and touch play, console errors, a cover) and list each check as passed, failed or not run. The browsers
+      Playwright in your own computer (your skills say how) and say which tests passed. Before a hand-over run the delivery check of playable-check (logic run, keyboard and touch play, console errors, a cover) and list each check as passed, failed or not run. Colours taken from a site are read from its page's real styles or pixels, never guessed, and checked against your result. When the project has a place for tests, a bug you find becomes an automatic check there. The browsers
       for tests (Chromium, Firefox, WebKit) and the playwright package are already in your computer:
       never run `playwright install` or download a browser. Test with what is installed: the `playwright`
       command (`playwright test`) or `require('playwright')` in node, not `npx playwright`. Sound is
