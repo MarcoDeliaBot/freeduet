@@ -201,7 +201,7 @@ def test_a_gateway_never_runs_a_text_call(launches, segment_dir):
     assert attempt(text_command(segment_dir), segment_dir, gateway_env(segment_dir)) != "started"
 
 
-@pytest.mark.parametrize("name", [".claude", ".mcp.json", "CLAUDE.md", "CLAUDE.local.md"])
+@pytest.mark.parametrize("name", [".hidden-settings", ".mcp.json", "CLAUDE.md", "CLAUDE.local.md"])
 def test_settings_or_notes_in_the_working_folder_stop_the_start(launches, segment_dir, name):
     (segment_dir / "work" / name).write_text("x", encoding="utf-8")
     assert attempt(member_command(segment_dir), segment_dir).startswith("the working folder")
