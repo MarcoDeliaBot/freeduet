@@ -94,6 +94,9 @@ class ClaudeEngine(EngineAdapter):
             self.label = label
         self._binary = binary
 
+    def masked(self) -> bool:
+        return False  # Claude Code is masked on this side of its CLI, by its key (cli_masking.for_claude_code)
+
     def child_env(self, source: dict[str, str] | None = None) -> dict[str, str]:
         return claude_cli.child_env(source)
 

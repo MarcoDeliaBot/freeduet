@@ -74,17 +74,18 @@ def _selects(before: str, selector: str) -> bool:
     )
 
 
-def _next_kept(line: str, index: int, right_to_left: bool) -> str:
-    """The first character from ``index`` on that stays in the text: what a joiner or a word break really stands before. The
-    markers of an override and of tag characters start with ``[``."""
+def _next_kept(line: str, index: int, right_to_left: bool) -> tuple[int, str]:
+    """Where, from ``index`` on, the first character that stays in the text is, and that character: what a joiner or a word
+    break really stands before. The markers of an override and of tag characters start with ``[``. The caller keeps the answer
+    while its place is still ahead, so a long run of invisible characters is read once, not once for each of them."""
     while index < len(line):
         char = line[index]
         if char in _OVERRIDES or 0xE0000 <= ord(char) <= 0xE007F:
-            return "["
+            return index, "["
         if not _SUSPECT.match(char) or (right_to_left and char in _DIRECTION):
-            return char
+            return index, char
         index += 1
-    return ""
+    return index, ""
 
 
 def _line(line: str) -> str:
@@ -93,12 +94,17 @@ def _line(line: str) -> str:
     # A direction mark is what is being judged, so it never makes its own line a right-to-left one.
     right_to_left = any(char not in _MARKS and unicodedata.bidirectional(char) in ("R", "AL") for char in line)
     out: list[str] = []
-    index, length, dropped_tags = 0, len(line), 0
+    index, length = 0, len(line)
+    kept_at, kept = -1, ""
     while index < length:
         char = line[index]
         code = ord(char)
         before = out[-1][-1] if out else ""
-        after = _next_kept(line, index + 1, right_to_left) if char in "\u200b\u200c\u200d\u115f\u1160" else ""
+        after = ""
+        if char in "\u200b\u200c\u200d\u115f\u1160":
+            if kept_at <= index:
+                kept_at, kept = _next_kept(line, index + 1, right_to_left)
+            after = kept
         if 0xE0000 <= code <= 0xE007F:
             end = index
             while end < length and 0xE0000 <= ord(line[end]) <= 0xE007F:
@@ -106,7 +112,6 @@ def _line(line: str) -> str:
             if before == "\U0001f3f4" and line[index:end] in _FLAGS:
                 out.append(line[index:end])
             else:
-                dropped_tags += end - index
                 out.append(f"[hidden characters removed: {end - index}]")
             index = end
             continue
@@ -137,11 +142,18 @@ def _line(line: str) -> str:
     return "".join(out)
 
 
+#: How often a line is read before what is still suspect in it is simply taken out. Two passes settle any line seen in the tests.
+_PASSES = 4
+
+
 def _settled(line: str) -> str:
-    """``_line`` until nothing changes. A pass only takes out or replaces suspect characters, so this ends."""
-    while (again := _line(line)) != line:
+    """``_line`` until nothing changes, at most ``_PASSES`` times, so the time stays in proportion to the length."""
+    for _ in range(_PASSES):
+        again = _line(line)
+        if again == line:
+            return line
         line = again
-    return line
+    return _SUSPECT.sub("", line)
 
 
 def clean(text: str) -> str:

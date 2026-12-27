@@ -167,10 +167,11 @@ class EngineAdapter(ABC):
     kind: str  # cli, app-server, acp, api
     capabilities: frozenset[str]
 
+    @abstractmethod
     def masked(self) -> bool:
         """D440. Whether this engine's requests are masked somewhere after the transcript is written, other than on Claude Code's
-        own side (cli_masking.for_claude_code): the segment then masks the text before it is cleaned."""
-        return False
+        own side (cli_masking.for_claude_code): the segment then masks the text before it is cleaned. No default: an engine, or a
+        wrapper around one, that does not answer cannot be built, so none can answer no by forgetting."""
 
     @abstractmethod
     def child_env(self, source: dict[str, str] | None = None) -> dict[str, str]:

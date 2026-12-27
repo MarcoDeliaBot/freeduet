@@ -27,12 +27,13 @@ never suggests a call the CLI could not make. RUNTIME_NOTE says the same in word
 
 import base64
 import binascii
+import dataclasses
 import json
 import re
 from dataclasses import dataclass, field
 
 from .openai_bridge import unpack_id
-from .masking import MaskingError
+from .masking import MaskingError, cut, split_placeholders
 from .outside_text import clean
 from .members import Member, bot_row_owner, is_other_bots_row
 from .stream_json import MCP_PREFIX
@@ -173,8 +174,12 @@ _GAP = (
     "\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]*"
 )
 _TAG_NAMES = ("conversation", "user", "assistant", "tool_call", "tool_result", "quoted_context")
+# White space counts around the slash of a closing tag only: `i < user.count` is a comparison, not a tag.
+_UNSEEN = _GAP.replace("\\s", "")
 _TAGS = re.compile(
-    f"[<\uff1c\ufe64]{_GAP}(?:[/\uff0f\u2215]{_GAP})?(?:{'|'.join(_GAP.join(name) for name in _TAG_NAMES)})\\b", re.IGNORECASE
+    f"[<\uff1c\ufe64](?:{_GAP}[/\uff0f\u2215]{_GAP}(?:{'|'.join(_GAP.join(name) for name in _TAG_NAMES)})"
+    f"|{_UNSEEN}(?:{'|'.join(_UNSEEN.join(name) for name in _TAG_NAMES)}))\\b",
+    re.IGNORECASE,
 )
 
 
@@ -238,8 +243,9 @@ def _label(value) -> str:
     a page or a mail called it), so it never carries a line break, a bracket or more than MAX_LABEL
     characters into the note the model reads."""
     text = " ".join(clean(str(value)).split()) if isinstance(value, str) else ""
-    text = text.replace("[", "(").replace("]", ")")
-    return text[:MAX_LABEL]
+    pieces = split_placeholders(text)  # D440: a placeholder keeps its brackets and is never cut, or it could not be put back
+    pieces[::2] = [piece.replace("[", "(").replace("]", ")") for piece in pieces[::2]]
+    return cut("".join(pieces), MAX_LABEL)
 
 
 def _picture_note(name: str, mime: str) -> str:
@@ -381,7 +387,7 @@ def _lessons_text(lessons) -> str:
 
 
 def _capped(text: str, cap: int) -> str:
-    return text if len(text) <= cap else text[:cap].rstrip() + LIGHT_CUT
+    return text if len(text) <= cap else cut(text, cap).rstrip() + LIGHT_CUT
 
 
 def _own_rows(member: Member, messages: list[dict], light: bool = False) -> list[str]:
@@ -551,6 +557,8 @@ def render(
     if masker is not None:
         try:
             messages, context = _hidden(masker, messages, context or [])
+            # A custom member's prompt is its standing role's row: both are masked the same way, so it is still said once.
+            member = dataclasses.replace(member, system_prompt=masker.mask_text(member.system_prompt))
             lessons = [masker.mask_text(str(item)) for item in lessons or ()]
             notes = [masker.mask_text(note) if note else note for note in notes or ()]
         except Exception as error:  # noqa: BLE001 - fail closed

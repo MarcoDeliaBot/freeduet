@@ -319,7 +319,7 @@ async def stop(process: asyncio.subprocess.Process | None) -> None:
 
 def _clip(text: str, limit: int = 300) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[:limit] + "…"
+    return text if len(text) <= limit else masking.cut(text, limit) + "…"
 
 
 def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None = None, pictures=()) -> dict | None:

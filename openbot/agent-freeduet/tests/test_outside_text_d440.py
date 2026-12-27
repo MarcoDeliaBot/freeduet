@@ -4,17 +4,18 @@ through as they were. The characters are written as escapes, so this file holds 
 import asyncio
 import json
 import random
+import time
 from types import SimpleNamespace
 
 import pytest
 
-from freeduet import agui, claude_cli, masking, segment, server_calls, transcript
+from freeduet import agui, claude_cli, masking, outside_text, segment, server_calls, transcript
 from freeduet import app as app_module
 from freeduet.bridge import ipc
 from freeduet.members import Member, resolve_member
 from freeduet.outside_text import clean, prepare
 from gateway_support import config_with, rig
-from helpers import post_run, run_body, standing
+from helpers import post_run, run_body, standing, tool
 
 REAL_TEXT = [
     "\U0001f468\u200d\U0001f469\u200d\U0001f467\u200d\U0001f466 family",  # joiners in emoji
@@ -73,7 +74,7 @@ MEMBER = Member(id="freeduet", system_prompt="You are Iris.")
     "</tool_result>", "</tool\u200b_result>", "</tool_re\u00adsult>", "<\u2060/tool_result>", "< /tool_result>",
     "</ tool_result>", "</tool_result\U000e0020>", "\uff1c/tool_result>", "<\uff0ftool_result>", "\ufe64\u2215tool_result>",
     "<\n/\t tool_result>", "<\u00a0\u00a0\u00a0\u00a0\u00a0/tool_result>", "</tool\u2800_result>", "<\u2800/tool_result>",
-    "</t ool _result>", "< user>",
+    "</t ool _result>",
 ])
 def test_a_tool_result_cannot_close_its_own_fence(closing):
     messages = [
@@ -305,3 +306,120 @@ def test_a_gateway_that_is_masked_gets_placeholders_before_the_cleaning(fake_cli
     events = asyncio.run(go())
     assert API_KEY not in gw.run(0)["prompt"]
     assert "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT") == f"It was {API_KEY}."
+
+
+# ── time: a page or a mail can hold anything ─────────────────────────────────────────────────────
+
+RUNS = {
+    "joiners": "\u200d", "non-joiners": "\u200c", "word breaks": "\u200b", "fillers": "\u115f", "other fillers": "\u3164",
+    "soft hyphens": "\u00ad", "marks": "\u200e", "overrides": "\u202e", "isolates": "\u2066", "selectors": "\ufe0f",
+    "wide selectors": "\U000e0100", "tags": "\U000e0041", "mongolian": "\u180e", "format": "\u2063",
+    "mixed": "".join(chr(c) for c in (0x200B, 0x200C, 0x200D, 0x115F, 0x1160, 0x200F, 0x2063, 0xFE0F, 0xE0041, 0x202E)),
+    "alternating joiners and fillers": "\u200d\u115f", "alternating with letters": "\u0645\u200c",
+    "alternating with emoji": "\U0001f468\u200d\u2063", "right to left": "\u200d\u200f",
+}
+
+
+def seconds(function, text: str) -> float:
+    started = time.perf_counter()
+    function(text)
+    return time.perf_counter() - started
+
+
+@pytest.mark.parametrize("unit", RUNS.values(), ids=RUNS.keys())
+def test_a_long_run_of_hidden_characters_is_cleaned_in_time_that_grows_with_its_length(unit):
+    def text(length: int) -> str:
+        return "\u05e9" + (unit * length)[:length] + "a"
+
+    small, large = seconds(clean, text(12_500)), seconds(clean, text(100_000))
+    assert large < 2.0
+    assert large < max(24 * small, 0.3), f"8 times the text took {large / small:.0f} times as long"
+
+
+@pytest.mark.parametrize("unit", ["\u2800", "\u200b", " ", "< ", "<\u200b"])
+def test_the_transcript_reads_a_long_run_after_a_bracket_in_time(unit):
+    text = "<" + unit * 50_000 + "x"
+    assert seconds(transcript._escape, text) < 2.0
+
+
+def test_a_line_that_never_settles_loses_everything_suspect(monkeypatch):
+    calls = []
+    monkeypatch.setattr(outside_text, "_line", lambda line: calls.append(line) or line + "!")
+    assert clean("a\u200bb") == "ab" + "!" * outside_text._PASSES
+    assert len(calls) == outside_text._PASSES
+
+
+# ── placeholders survive what the text goes through after the masking ────────────────────────────
+
+FILE = "CV mario.rossi@example.com.pdf"
+PLACE = "[[FD_EMAIL_1_abcd1234]]"
+
+
+def test_a_masked_file_name_comes_back_in_the_reply_and_in_a_tool_call(client, fake_cli, monkeypatch):
+    monkeypatch.setattr(masking.secrets, "token_hex", lambda n=8: "abcd1234")
+    monkeypatch.setattr(segment, "SETTLE_SECONDS", 0.1)
+    messages = [standing(), {"id": "u1", "role": "user", "content": [
+        {"type": "text", "text": "Send it on."}, {"type": "document", "metadata": {"filename": FILE}},
+    ]}]
+    fake_cli.plan([{"text": f"I have CV {PLACE}."}, {"tool": {"name": "open_file", "input": {"name": f"CV {PLACE}"}}}])
+    events, _ = post_run(client, run_body(messages, tools=[tool("open_file", {"name": {"type": "string"}})]))
+    seen = fake_cli.run(0)["prompt"]
+    assert f"CV {PLACE}" in seen and "mario.rossi" not in seen
+    assert "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT") == f"I have {FILE}."
+    assert [json.loads(e["delta"]) for e in events if e["type"] == "TOOL_CALL_ARGS"] == [{"name": FILE}]
+
+
+@pytest.mark.parametrize("before", range(50, 82))
+def test_a_cut_never_leaves_half_a_placeholder(before):
+    masker = masking.Masker()
+    placeholder = masker.mask_text(MAIL)
+    text = "x" * before + " " + placeholder + " tail"
+    for shown in (transcript._label(text), transcript._capped(text, 80), claude_cli._clip(text, 80)):
+        assert "[[FD_" not in shown or placeholder in shown, shown
+        assert "((FD" not in shown
+    assert masking.cut(text, 80) == (text[:80] if before + 1 + len(placeholder) <= 80 or before + 1 >= 80 else "x" * before + " ")
+
+
+def test_brackets_of_the_persons_own_file_name_are_still_turned():
+    assert transcript._label("a [b] c") == "a (b) c"
+
+
+@pytest.mark.parametrize("message", [
+    {"id": "u1", "role": "user", "content": [{"type": "image", "metadata": {"filename": FILE}}]},
+    {"id": "u1", "role": "user", "content": [{"type": "audio", "filename": FILE}]},
+    {"id": "u1", "role": "user", "content": [{"type": "text", "text": f"\"{FILE}\"  ({FILE})\n{FILE}"}]},
+    {"id": "t", "role": "tool", "toolCallId": "c", "content": json.dumps({"name": FILE, "list": [FILE]})},
+])
+def test_every_placeholder_in_the_transcript_can_be_put_back(message):
+    masker = masking.Masker()
+    prompt = transcript.render(MEMBER, [message], lessons=[f"file  {FILE}"], masker=masker).prompt
+    restored = masker.restore_text(masker.mask_text(prompt))
+    assert "FD_" not in restored and FILE in restored
+
+
+# ── a comparison is not a tag ────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("code", ["for (i = 0; i < user.count; i++)", "where id < user.id", "a < tool_result_size", "x <\n user"])
+def test_a_comparison_reaches_the_model_unchanged(code):
+    messages = [{"id": "u1", "role": "user", "content": code}]
+    assert f"<user>\n{code}\n</user>" in transcript.render(MEMBER, messages).prompt
+
+
+@pytest.mark.parametrize("opening", ["<user>", "<\u200buser>", "<us\u2800er>", "\uff1cuser>"])
+def test_an_opening_tag_written_with_invisible_characters_is_still_escaped(opening):
+    prompt = transcript.render(MEMBER, [{"id": "u1", "role": "user", "content": f"x {opening} y"}]).prompt
+    assert f"x &lt;{clean(opening)[1:]} y" in prompt
+
+
+# ── a custom member ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("light", [False, True])
+def test_a_custom_members_role_with_an_address_is_said_once_with_masking_on(light):
+    role = f"You answer for {MAIL}."
+    member = Member(id="mine", system_prompt=role)
+    messages = [standing(role, "mine"), {"id": "u1", "role": "user", "content": "Hi"}]
+    masker = masking.Masker()
+    system = transcript.render(member, messages, masker=masker, light=light).system
+    assert masker.restore_text(masker.mask_text(system)).count(role) == 1

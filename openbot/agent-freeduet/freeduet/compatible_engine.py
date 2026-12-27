@@ -417,7 +417,7 @@ def failure_event(
             )
         return agui.run_error(scrub.text(message))
     if failure.kind in LIMIT_KINDS:
-        said = " ".join((reported or stderr).split())[:300]
+        said = masking.cut(" ".join((reported or stderr).split()), 300)
         limit = EngineLimit(kind=failure.kind, resets_at=failure.retry_at, said=said)
         return agui.run_error(scrub.text(describe(label, limit)), claude_cli.ENGINE_LIMITED)
     if reported:

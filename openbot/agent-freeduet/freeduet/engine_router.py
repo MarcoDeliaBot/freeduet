@@ -164,6 +164,9 @@ class _Attempt(EngineAdapter):
     def child_env(self, source=None):
         return self._engine.child_env(source)
 
+    def masked(self) -> bool:
+        return self._engine.masked()
+
     async def probe(self) -> ProbeResult:
         return await self._engine.probe()
 

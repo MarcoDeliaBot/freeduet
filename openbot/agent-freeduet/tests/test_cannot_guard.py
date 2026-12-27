@@ -285,6 +285,9 @@ class Scripted(EngineAdapter):
 
     key, label, kind, capabilities = "scripted", "Scripted", "cli", frozenset()
 
+    def masked(self):
+        return False
+
     def __init__(self, second):
         self.second, self.turns, self.cancelled = second, 0, False
 
