@@ -54,10 +54,7 @@ async function readOpening(body: ReadableStream<Uint8Array>): Promise<string> {
     while (bytes < MAX_BYTES) {
       // A read that fails after the start changes nothing: that event already answered the question.
       const next = afterStart
-        ? await Promise.race([
-            reader.read().catch(() => undefined),
-            afterStart,
-          ])
+        ? await Promise.race([reader.read().catch(() => undefined), afterStart])
         : await reader.read();
       if (!next || next.done) break;
       const { value } = next;

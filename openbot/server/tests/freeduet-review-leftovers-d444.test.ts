@@ -102,7 +102,7 @@ describe("D444: the connection test and a run that says the server's key is miss
   /** Each piece arrives on its own, as agent-freeduet's two events can. */
   const probe = (...pieces: string[]) =>
     testAgentConnection("https://agents.example.com/ag-ui", {
-      fetchImpl: async () =>
+      fetchImpl: (async () =>
         new Response(
           new ReadableStream<Uint8Array>({
             async start(controller) {
@@ -114,7 +114,7 @@ describe("D444: the connection test and a run that says the server's key is miss
             },
           }),
           { headers: { "content-type": "text/event-stream" } },
-        ),
+        )) as unknown as typeof fetch,
     });
 
   test.each([
