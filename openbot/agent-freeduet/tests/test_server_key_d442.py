@@ -121,7 +121,8 @@ FORGED_HOSTS = ["elsewhere/health?", "elsewhere/v1/?", "elsewhere/health#", "age
 @pytest.mark.parametrize("host", FORGED_HOSTS)
 def test_a_forged_host_header_opens_nothing(client, fake_cli, host):
     for method, path in (("GET", "/engines"), ("PUT", "/engines/masking"), ("POST", "/")):
-        response = client.request(method, path, headers={**TOKEN_ONLY, "host": host}, json=_run())
+        # A wrong key, not none: a turn with none is answered in the chat (D444), which is not what this case is about.
+        response = client.request(method, path, headers={**TOKEN_ONLY, "x-freeduet-learning-key": "wrong", "host": host}, json=_run())
         assert response.status_code == 401, (host, path)
     assert not (fake_cli.dir / "count").exists()
 
