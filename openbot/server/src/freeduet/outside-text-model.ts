@@ -1,10 +1,12 @@
 /**
  * D443. Where the server hands text to a model that does not go through agent-freeduet, the model gets a copy without the
- * characters that hide words (outside-text.ts). Three places, and nothing else:
+ * characters that hide words (outside-text.ts). Four places, and nothing else:
  *
  * - a built-in Bot's model call (`cleanedConfiguration`): the prompt as the AI SDK is about to send it, at every step of the
  *   tool loop, so the role, the memory, the messages, the attached text and the tool results are all covered at once;
  * - a run sent to another harness (`cleanedRun`): the copy of the run input that goes to its endpoint;
+ * - a tool called back by a harness over `POST /api/agent-tools/call` (`cleanedAnswer`, outside-text-served.ts): the text of
+ *   the answer;
  * - the morning brief's sorting of mail (`cleanedCompleter`), which calls the provider itself.
  *
  * What is never changed: stored rows and files, what the person sees, tool arguments, ids, names, the data of pictures and
@@ -18,9 +20,8 @@ import type { BaseEvent, Message, RunAgentInput } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
 import type { BuiltInAgentConfiguration } from "@copilotkit/runtime/v2";
 import { map, type Observable } from "rxjs";
-import { isManagedEndpoint } from "../agents/managed-endpoint";
 import { endingTurns } from "../openduet/reply-turn";
-import { DEFAULT_ROUTER_PORT, routerModelBase, routerOn } from "./model-base";
+import { routerModelBase, routerOn } from "./model-base";
 import { cleanOutsideText } from "./outside-text";
 
 type Environment = Record<string, string | undefined>;
@@ -202,33 +203,6 @@ export function cleanedConfiguration(
 
 // ── a run sent to a harness ──────────────────────────────────────────────────────────────────────
 
-const LOCAL_HOSTS = new Set([
-  "localhost",
-  "127.0.0.1",
-  "[::1]",
-  "agent-freeduet",
-]);
-
-/**
- * Whether this endpoint is agent-freeduet, which cleans for itself. Erring towards yes: cleaning before its masking would
- * be worse than not cleaning here.
- */
-export function servedByFreeDuet(
-  endpoint: string,
-  environment: Environment = process.env,
-): boolean {
-  if (!routerOn(environment)) return false;
-  if (isManagedEndpoint(endpoint, [environment.MANAGED_AGENT_AG_UI_URL]))
-    return true;
-  const port = environment.FREEDUET_PORT?.trim() || `${DEFAULT_ROUTER_PORT}`;
-  try {
-    const url = new URL(endpoint);
-    return url.port === port && LOCAL_HOSTS.has(url.hostname);
-  } catch {
-    return false;
-  }
-}
-
 /** The roles whose text a harness reads. Reasoning and activity rows are the harness's own and go back as they came. */
 const READ_ROLES = new Set([
   "system",
@@ -293,6 +267,71 @@ export function cleanedInput(input: RunAgentInput): RunAgentInput {
     : next;
 }
 
+/** A value written with its keys in order, so two copies that differ only in that are the same text. */
+function written(value: unknown): string {
+  return JSON.stringify(value, (_key, item) =>
+    isObject(item)
+      ? Object.fromEntries(
+          Object.keys(item)
+            .sort()
+            .map((key) => [key, item[key]]),
+        )
+      : item,
+  );
+}
+
+const contentKey = (message: Message) =>
+  written([message.role, message.content]);
+
+type Changed = { copy: Message; original: Message };
+
+/**
+ * Puts the originals back into a list of messages a harness sends. A message under an id that was sent is matched by that id
+ * alone. One under an id that was not sent is matched by its text only when that text stands for one original, and the list
+ * does not hold that original's own id (then the other is the harness's own new message).
+ */
+function restorer(
+  sent: Message[],
+  originals: Message[],
+): (messages: Message[]) => Message[] {
+  const sentIds = new Set(sent.map((message) => message.id));
+  const byId = new Map<string, Changed>();
+  // Null: two different originals share this copy, so the text alone does not say which was meant.
+  const byContent = new Map<string, Changed | null>();
+  sent.forEach((copy, index) => {
+    const original = originals[index] as Message;
+    const key = contentKey(copy);
+    if (copy !== original) byId.set(copy.id, { copy, original });
+    const known = byContent.get(key);
+    if (known === undefined) byContent.set(key, { copy, original });
+    else if (known && contentKey(known.original) !== contentKey(original))
+      byContent.set(key, null);
+  });
+  return (messages) => {
+    const present = new Set(messages.map((message) => message.id));
+    const used = new Set<string>();
+    return messages.map((message) => {
+      let found = byId.get(message.id);
+      if (!sentIds.has(message.id)) {
+        const same = byContent.get(contentKey(message));
+        if (same && !present.has(same.copy.id) && !used.has(same.copy.id)) {
+          found = same;
+          used.add(same.copy.id);
+        }
+      }
+      // Only what still is the copy: a message the harness rewrote is its own.
+      if (!found || contentKey(found.copy) !== contentKey(message))
+        return message;
+      const { original } = found;
+      return {
+        ...message,
+        content: original.content,
+        ...("error" in original ? { error: original.error } : {}),
+      } as Message;
+    });
+  };
+}
+
 /**
  * Runs `send` with the cleaned copy, and keeps the copy from coming back as the conversation: a harness that answers with a
  * snapshot of the messages it was given (or repeats the input when it starts) gets the originals put back, so what is stored
@@ -304,26 +343,7 @@ export function cleanedRun(
 ): Observable<BaseEvent> {
   const sent = cleanedInput(input);
   if (sent === input) return send(input);
-  const byId = new Map<string, [Message, Message]>();
-  const byContent = new Map<string, [Message, Message]>();
-  const contentKey = (message: Message) =>
-    JSON.stringify([message.role, message.content]);
-  sent.messages.forEach((copy, index) => {
-    const original = input.messages[index] as Message;
-    if (copy === original) return;
-    byId.set(copy.id, [copy, original]);
-    byContent.set(contentKey(copy), [copy, original]);
-  });
-  const restore = (message: Message): Message => {
-    const pair = byId.get(message.id) ?? byContent.get(contentKey(message));
-    // Only what still is the copy: a message the harness rewrote is its own.
-    if (!pair || contentKey(pair[0]) !== contentKey(message)) return message;
-    return {
-      ...message,
-      content: pair[1].content,
-      ...("error" in pair[1] ? { error: pair[1].error } : {}),
-    } as Message;
-  };
+  const restore = restorer(sent.messages, input.messages);
   return send(sent).pipe(
     map((event) => {
       const fields = event as BaseEvent & {
@@ -331,14 +351,11 @@ export function cleanedRun(
         input?: { messages?: Message[] };
       };
       if (event.type === EventType.MESSAGES_SNAPSHOT && fields.messages)
-        return { ...fields, messages: fields.messages.map(restore) };
+        return { ...fields, messages: restore(fields.messages) };
       if (event.type === EventType.RUN_STARTED && fields.input?.messages)
         return {
           ...fields,
-          input: {
-            ...fields.input,
-            messages: fields.input.messages.map(restore),
-          },
+          input: { ...fields.input, messages: restore(fields.input.messages) },
         };
       return event;
     }),

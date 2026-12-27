@@ -24,8 +24,8 @@ import {
   cleanedCompleter,
   cleanedInput,
   cleanedRun,
-  servedByFreeDuet,
 } from "../src/freeduet/outside-text-model";
+import { servedByFreeDuet } from "../src/freeduet/outside-text-served";
 
 // ── the rules, on the cases the Python tests read too ────────────────────────────────────────────
 
@@ -269,7 +269,7 @@ test("a harness that repeats the input it was given does not bring the copy back
           // The same message under another id, and one the harness rewrote.
           messages: [
             { id: "other", role: "user", content: "ab" },
-            { id: "u", role: "user", content: "rewritten" },
+            { id: "w", role: "user", content: "rewritten" },
           ],
         } as unknown as BaseEvent,
       ]),
@@ -284,6 +284,92 @@ test("a harness that repeats the input it was given does not bring the copy back
     "a\u200bb",
     "rewritten",
   ]);
+});
+
+const userMessage = (id: string, content: unknown) => ({
+  id,
+  role: "user",
+  content,
+});
+
+/** What the conversation holds after a harness answers `sent` with the messages `answer` makes of them. */
+async function restored(
+  messages: unknown[],
+  answer: (sent: RunAgentInput["messages"]) => unknown[],
+) {
+  const [event] = await firstValueFrom(
+    cleanedRun(
+      {
+        threadId: "t",
+        runId: "r",
+        messages,
+        tools: [],
+        context: [],
+        state: {},
+        forwardedProps: {},
+      } as unknown as RunAgentInput,
+      (sent) =>
+        from([
+          {
+            type: EventType.MESSAGES_SNAPSHOT,
+            messages: answer(sent.messages),
+          } as unknown as BaseEvent,
+        ]),
+    ).pipe(toArray()),
+  );
+  return (
+    event as unknown as { messages: { content: unknown }[] }
+  ).messages.map((message) => message.content);
+}
+
+describe("putting the originals back", () => {
+  const dirty = userMessage("d", "yes\u200b");
+  const clean = userMessage("c", "yes");
+
+  test.each([
+    ["dirty first", [dirty, clean]],
+    ["clean first", [clean, dirty]],
+  ])("a message that was already clean stays clean (%s)", async (_n, list) => {
+    expect(await restored(list, (sent) => sent)).toEqual(
+      list.map((message) => message.content),
+    );
+  });
+
+  test("two originals with one copy are not guessed at under new ids", async () => {
+    for (const other of ["yes\u2063", "yes"]) {
+      expect(
+        await restored([dirty, userMessage("e", other)], (sent) =>
+          sent.map((message) => ({ ...message, id: `new-${message.id}` })),
+        ),
+      ).toEqual(["yes", "yes"]);
+    }
+    // Under their own ids each gets its own back.
+    expect(
+      await restored([dirty, userMessage("e", "yes\u2063")], (sent) => sent),
+    ).toEqual(["yes\u200b", "yes\u2063"]);
+  });
+
+  test("a harness's own new message with that text is left as it wrote it", async () => {
+    expect(
+      await restored([dirty], (sent) => [userMessage("own", "yes"), ...sent]),
+    ).toEqual(["yes", "yes\u200b"]);
+    // Renamed, then one of its own: the first is the echo.
+    expect(
+      await restored([dirty], () => [
+        userMessage("renamed", "yes"),
+        userMessage("own", "yes"),
+      ]),
+    ).toEqual(["yes\u200b", "yes"]);
+  });
+
+  test("keys in another order are still the same text", async () => {
+    expect(
+      await restored(
+        [userMessage("u", [{ type: "text", text: "a\u200bb" }])],
+        () => [userMessage("u", [{ text: "ab", type: "text" }])],
+      ),
+    ).toEqual([[{ type: "text", text: "a\u200bb" }]]);
+  });
 });
 
 // ── through buildAgents ──────────────────────────────────────────────────────────────────────────
@@ -503,6 +589,8 @@ describe("another harness", () => {
 
     expect(received).toHaveLength(2);
     const [first, second] = received as [RunAgentInput, RunAgentInput];
+    // A granted tool is run by the server over the run itself, so it is not named for the harness to call back.
+    expect(first.forwardedProps.openbotDeploymentTools).toEqual([]);
     const read = JSON.stringify([first.messages, first.context, first.tools]);
     expect(read).not.toMatch(HIDDEN);
     for (const text of [

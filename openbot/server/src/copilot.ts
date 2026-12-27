@@ -60,8 +60,8 @@ import {
 import {
   cleanedConfiguration,
   cleanedRun,
-  servedByFreeDuet,
 } from "./freeduet/outside-text-model";
+import { servedByFreeDuet } from "./freeduet/outside-text-served";
 import { withPersonLanguage } from "./freeduet/person-language";
 import {
   type LoadPersonLanguage,

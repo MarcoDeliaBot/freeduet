@@ -95,6 +95,7 @@ import { mountDesktopConnectionFailure } from "./desktop-connection-failure";
 import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
+import { cleanedAnswer } from "./freeduet/outside-text-served";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
 import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
 import { createUpdatesRoutes } from "./freeduet/updates-routes";
@@ -2248,6 +2249,16 @@ export function createApp(
         return context.json({ error: parsedCall.error }, 400);
       }
 
+      /*
+       * FreeDuet (D443): what goes back is read by the caller's model, so it goes without hidden characters unless
+       * agent-freeduet serves this Bot. Read from the Bot the signed run names, never from the request, and before the
+       * tool runs, so a read that fails leaves nothing done.
+       */
+      const endpoint =
+        (await agentProfileStore?.endpointOfAgent?.(verdict.botId)) ?? null;
+      const answer = (body: { text: string; isError: boolean }) =>
+        context.json(cleanedAnswer(body, endpoint));
+
       try {
         const deploymentResult = await deploymentToolCaller?.({
           name: parsedCall.value.ref,
@@ -2257,10 +2268,10 @@ export function createApp(
           initiator: verdict.initiator,
           run: verdict.run,
         });
-        if (deploymentResult) return context.json(deploymentResult);
+        if (deploymentResult) return answer(deploymentResult);
 
         if (!pluginStore) {
-          return context.json({
+          return answer({
             text: `${REFUSAL_MARKER} That tool is not registered in this deployment.`,
             isError: true,
           });
@@ -2276,7 +2287,7 @@ export function createApp(
         });
         // Worded by the helper the in-process door uses, so a framework Bot's model reads a vendor's
         // error as the vendor's and not as a result. Neither Bot words it on its way through.
-        return context.json({
+        return answer({
           text: vendorAnswer(result),
           isError: result.isError,
         });
@@ -2314,12 +2325,12 @@ export function createApp(
          * outage, or a fault of this deployment's own, as a policy refusing.
          */
         if (error instanceof PluginRefusedError) {
-          return context.json({
+          return answer({
             text: `${REFUSAL_MARKER} ${withoutStatement(error)}`,
             isError: true,
           });
         }
-        return context.json({
+        return answer({
           text:
             error instanceof Error && !isDeploymentFault(error)
               ? `${TOOL_NOT_CALLED}: ${withoutStatement(error)}`
