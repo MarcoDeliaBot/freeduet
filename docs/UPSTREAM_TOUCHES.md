@@ -1196,4 +1196,6 @@ FreeDuet's own scripts beside them, not upstream files: `openbot/scripts/freedue
 | `openbot/server/src/app.ts` | D435: mounts `/api/freeduet/learning` (`freeduet/mistake-lessons.ts`) | The person's setting for learning from mistakes | D435 | No |
 | `openbot/server/src/index.ts` | D435: a 30-second loop that records and activates lessons flagged under "apply alone" | No lesson in effect without its audit line | D435 | No |
 | `openbot/app/src/routes/_authed/settings/index.tsx` | D435: draws `LearningSetting` | The switch lives in Settings | D435 | No |
+| `openbot/server/src/agents/callback-token.ts`, `agent-resolver.ts`, `coordination-wiring.ts`, `handoff.ts`, `handoff-signing.ts`, `handoff-runner.ts`, `openbot/server/src/copilot.ts`, `openbot/server/src/index.ts` | D435: a signed `watched` mark on the person's live chat run, copied to the forward hand-offs made from it | A lesson nobody approved is left out of every run nobody watches | D435 | No |
+| `openbot/docker-compose.yml`, `openbot/scripts/start.sh` | D435: `FREEDUET_LEARNING_KEY`, made by `start.sh` and given to agent-freeduet (compose) and the server | Other agent containers hold the managed agent's token; they must not reach the person's setting | D435 | No |
 

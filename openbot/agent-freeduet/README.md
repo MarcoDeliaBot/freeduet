@@ -21,7 +21,8 @@ and [docs/ARCHITECTURE.md §3](../../docs/ARCHITECTURE.md).
 3. After every segment the member's work report becomes a checkpoint and one line in the team log.
    Iris also gets four tools of this service (team log and lessons); lessons the person approved are
    added to that member's prompt on every run, and so are, only with "apply alone" switched on (off by
-   default, `freeduet/apply_alone.py`, D435), the ones applied by the server's rule, under their own heading.
+   default, `freeduet/apply_alone.py`, D435), the ones applied by the server's rule, under their own heading, and only
+   in a run somebody watches. The `/learning` routes need `FREEDUET_LEARNING_KEY` besides the agent token.
 4. `POST /v1/messages` answers the server's own text-only calls, with `x-api-key ==
    FREEDUET_LOCAL_KEY`: auto-review on Claude Code only; titles, routing, tool selection, triage and
    voice summaries on free assistants first, then Claude Code. Nothing metered runs in M1.
