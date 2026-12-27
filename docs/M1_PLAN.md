@@ -7426,3 +7426,5 @@ Small points that did not hold those merges. Nothing changes in approvals, maski
 ### Built so far
 
 Built: the six points and what the review of the pull request added (the connection test, the limits on a refused body), each with a test that failed before it. **Not run:** a live stack, a model, the eval grader against a real endpoint.
+
+The limit on a refused body counts bytes, not the memory of the parsed text: a caller that holds the token can still make the service use much more for a moment.
