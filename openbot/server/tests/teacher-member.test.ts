@@ -5,7 +5,7 @@ import { parse } from "yaml";
 
 /**
  * D320: Sofia, the teacher, as the package writes her. The text part only: her prompt says what she never does, her
- * four skills are in the file and credited, the team lists name her, the app may read her replies aloud with a local voice (D321), and she has no drawing yet.
+ * own four skills are in the file and credited, the team lists name her, the app may read her replies aloud with a local voice (D321), and she has no drawing yet.
  */
 
 const root = join(import.meta.dir, "../..");
@@ -31,12 +31,13 @@ const SOFIA_SKILLS = [
   "language-tutor",
   "spaced-review",
   "blind-spots",
+  "diagram", // D439, ours and shared with Ada and Vera
 ];
 
 describe("Sofia's prompt", () => {
   const sofia = flat("teacher");
 
-  test("she exists, holds the four skills and keeps her files under learn/", () => {
+  test("she exists, holds the five skills and keeps her files under learn/", () => {
     expect(agents.find((agent) => agent.id === "teacher")?.skills).toEqual(
       SOFIA_SKILLS,
     );
