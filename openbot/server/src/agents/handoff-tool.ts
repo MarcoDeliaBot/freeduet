@@ -243,6 +243,8 @@ export function handoffTool(options: {
         from,
         target: parsed.data.bot,
         ...(request ? { request } : {}),
+        // D437: the send is tied to the reader the share check was about.
+        ...(privateShare ? { reader: audience?.id ?? null } : {}),
         envelope: {
           task: parsed.data.task,
           ...(parsed.data.constraints

@@ -101,6 +101,12 @@ export type HandoffDesk = {
      * arguments; the desk only stores what it is given beside the hop. See `handoff-request.ts`.
      */
     request?: HandedRequest;
+    /**
+     * D437: who else the caller's private-share check found would read this work: another person's id, or
+     * null for nobody. The name is resolved here, after that check and after the approval gate, so a send
+     * to anybody else is refused. Absent is a caller with no such check.
+     */
+    reader?: string | null;
   }) => Promise<HandoffOutcome>;
 };
 
@@ -167,7 +173,7 @@ export function createHandoffDesk(options: {
   }
 
   return {
-    async send({ from, target, envelope, request }) {
+    async send({ from, target, envelope, request, reader }) {
       const task = envelope.task?.trim() ?? "";
       if (!task) {
         return refuse(
@@ -308,6 +314,22 @@ export function createHandoffDesk(options: {
           target,
           "self",
           "A Bot cannot hand work to itself. Do it, or ask the person.",
+        );
+      }
+
+      // D437: the Bot this name means now is read by somebody other than the person who was checked.
+      if (
+        reader !== undefined &&
+        reader !==
+          (found.ownerUserId && found.ownerUserId !== from.actorId
+            ? found.ownerUserId
+            : null)
+      ) {
+        return refuse(
+          from,
+          target,
+          "reader_changed",
+          `Who would read this changed while it was being checked, so nothing was sent. Hand it to ${found.name} again.`,
         );
       }
 

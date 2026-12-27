@@ -172,7 +172,9 @@ describe.skipIf(!asked)("one page of a batch", () => {
     expect(String(result.body.text)).toContain("First page text");
     expect(String(result.body.text)).toContain(`${origin}/two`);
     expect(result.body.truncated).toBe(false);
-  });
+    // The first read also starts the browser, which took over the default 5 s on a slow CI runner. The
+    // read then ran on, and every later test met a busy browser (409).
+  }, 30_000);
 
   test("pages read one after another each give their own text, and the tab ends on the last", async () => {
     const first = await readPage("/one");

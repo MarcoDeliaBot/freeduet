@@ -1,0 +1,11 @@
+What the export tool returned:
+
+export-invoices --month March --out march-invoices.csv
+Export completed successfully. 5 invoices written.
+
+The file march-invoices.csv, as it is now:
+
+number,client,amount_eur
+INV-101,Northwind Studio,1200.00
+INV-102,Brightline,450.00
+INV-103,Hollis & Co,980.00

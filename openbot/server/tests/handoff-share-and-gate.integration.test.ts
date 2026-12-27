@@ -7,6 +7,7 @@ import {
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { and, eq, inArray } from "drizzle-orm";
 import type { RunAssertion } from "../src/agents/callback-token";
+import { createHandoffDesk } from "../src/agents/handoff";
 import { createCoordinationTools } from "../src/agents/handoff-tool";
 import { createApprovedActionExecutor } from "../src/approvals/execute";
 import {
@@ -317,4 +318,85 @@ describe("a hand-off to another person's Bot that an ask rule holds", () => {
     expect(await allowAll(at, args)).toEqual(["gate"]);
     expect(sent).toEqual([args.task]);
   });
+});
+
+/*
+ * The reader is resolved by the name before the gate, and the desk resolves the name again when it
+ * sends. The real desk, over a roster that changes while the gate is deciding.
+ */
+describe("the send is tied to the reader that was checked", () => {
+  const roster = (reader: string) => [
+    {
+      id: "rex",
+      name: "Rex",
+      ownerUserId: reader,
+      hidden: false,
+      deletedAt: null,
+    },
+  ];
+  for (const [name, before, after, goes] of [
+    ["own Bot, then another person's", owner, "user_later", false],
+    ["one person's Bot, then another's", "user_first", "user_later", false],
+    ["another person's Bot, then the owner's own", "user_first", owner, false],
+    ["unchanged, the owner's own", owner, owner, true],
+    ["unchanged, another person's", "user_first", "user_first", true],
+  ] as const)
+    test(`${name}: ${goes ? "sent" : "nothing is sent"}`, async () => {
+      let now = roster(before);
+      const offered: unknown[] = [];
+      const profiles = { list: async () => now } as never;
+      const tools = createCoordinationTools({
+        desk: createHandoffDesk({
+          queue: {
+            offer: async (work: unknown) => {
+              offered.push(work);
+              return "queued";
+            },
+          } as never,
+          profiles,
+          mayAddress: async () => true,
+          actorFor: async (id: string) => ({ id, role: "user" }),
+          auditStore: createAuditStore(database),
+          caps: { maxDepth: 3, maxPerRun: 5 },
+        }),
+        caps: { maxDepth: 3, maxPerRun: 5 },
+        botsReachableFrom: async () => ["rex"],
+        route: {} as never,
+        auditStore: createAuditStore(database),
+        authoriseRun: async () => true,
+        // The gate lets it through, and the roster has changed by the time it has.
+        approvalGate: async () => {
+          now = roster(after);
+          return undefined;
+        },
+        privateShare: {
+          check: async () => ({ status: "allowed", reason: "Allowed." }),
+          audienceFor: async () => {
+            const [found] = now;
+            return found && found.ownerUserId !== owner
+              ? {
+                  kind: "handoff",
+                  id: found.ownerUserId,
+                  recipientUserIds: [found.ownerUserId],
+                  label: found.name,
+                }
+              : null;
+          },
+        },
+      });
+      const answered = await tools.call({
+        name: "message_bot",
+        args: brief(),
+        run: {
+          actorId: owner,
+          botId: BOT,
+          runId: randomUUID(),
+          threadId: `thread-${randomUUID()}`,
+          depth: 0,
+          initiator: { kind: "person" },
+        },
+      });
+      expect(offered).toHaveLength(goes ? 1 : 0);
+      expect(answered?.isError).toBe(!goes);
+    });
 });
