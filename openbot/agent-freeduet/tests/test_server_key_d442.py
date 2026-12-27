@@ -3,6 +3,7 @@
 The routes are read from the app, so a route added later is covered without editing this file.
 """
 
+import json
 import logging
 import re
 
@@ -10,6 +11,7 @@ import pytest
 from starlette.datastructures import URL
 from starlette.requests import Request
 
+import freeduet.app as app_module
 from freeduet.app import app
 from helpers import MANAGED_TOKEN, SERVER_AUTH, SERVER_KEY, parse_sse, run_body, standing
 
@@ -89,6 +91,25 @@ def test_a_turn_without_the_key_header_reads_the_same_as_with_no_key_configured(
     # The same words whether or not a key is configured here, so the answer says nothing about which.
     monkeypatch.delenv("FREEDUET_LEARNING_KEY")
     assert parse_sse(client.post("/", json=_run(), headers=TOKEN_ONLY).text)[0][-1]["message"] == events[-1]["message"]
+
+
+@pytest.mark.parametrize("configured", [True, False], ids=["key configured", "no key"])
+def test_a_refused_body_is_read_safely(client, fake_cli, monkeypatch, configured):
+    if not configured:
+        monkeypatch.delenv("FREEDUET_LEARNING_KEY")
+    headers = {**TOKEN_ONLY, "content-type": "application/json"}
+    assert client.post("/", content=b"[" * 200_000, headers=headers).status_code == 401
+    # A long turn, above what the server inlines of attachments in one run (32 MiB, as base64), is still told what to do.
+    long = _run()
+    long["messages"] = [{"id": "m1", "role": "user", "content": "a" * (45 * 1024 * 1024)}]
+    assert parse_sse(client.post("/", json=long, headers=TOKEN_ONLY).text)[0][-1]["code"] == "FREEDUET_NO_SERVER_KEY"
+    # Above the limit, by what the request declares or by what arrives, it is a bare 401.
+    monkeypatch.setattr(app_module, "REFUSED_BODY_MAX", 1024, raising=False)
+    body = json.dumps({**_run(), "messages": [{"id": "m1", "role": "user", "content": "a" * 2048}]}).encode()
+    assert client.post("/", content=body, headers=headers).status_code == 401
+    assert client.post("/", content=iter([body[:512], body[512:]]), headers=headers).status_code == 401
+    assert client.post("/", json=_run(), headers={**TOKEN_ONLY, "content-length": "999999"}).status_code == 401
+    assert not (fake_cli.dir / "count").exists()
 
 
 def test_with_both_the_turn_still_runs(client, fake_cli):

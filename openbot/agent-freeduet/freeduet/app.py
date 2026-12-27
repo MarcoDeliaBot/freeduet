@@ -36,8 +36,12 @@ SERVER_KEY_ENV = "FREEDUET_LEARNING_KEY"
 # D444: one sentence for "no key here" and "none sent", true in both, so a caller learns nothing about which.
 NO_SERVER_KEY = (
     "FreeDuet is not set up to answer: the server and the engine service do not have the same FREEDUET_LEARNING_KEY. "
-    "Start FreeDuet with bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it."
+    "Start FreeDuet with bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it. "
+    "If that does not help, check the logs of the server and of the engine service."
 )
+# D444: the most that is read of a turn which is only going to be refused. A real turn can carry 32 MiB of files (the server's
+# MAX_INLINED_BYTES_PER_RUN, channels/attachment-parts.ts), about 43 MiB as base64, besides the conversation's text.
+REFUSED_BODY_MAX = 64 * 1024 * 1024
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
@@ -91,6 +95,22 @@ def _server_key_ok(offered: str) -> bool:
     return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
+async def _turn_to_refuse(request: Request):
+    """The turn a refused `POST /` holds, or None: too large to read, or not a turn."""
+    declared = request.headers.get("content-length")
+    if declared is not None and not (declared.isascii() and declared.isdigit() and len(declared) <= 12 and int(declared) <= REFUSED_BODY_MAX):
+        return None
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > REFUSED_BODY_MAX:
+            return None
+    try:
+        return agui.parse_run_input(json.loads(body))
+    except (ValueError, RecursionError):  # RecursionError: JSON nested deeper than the parser goes
+        return None
+
+
 async def _refuse_without_a_server_key(request: Request):
     """No key is configured, or the caller sent none, so nothing runs. A turn from a caller that holds the token is answered
     with a failed run, so that the person reads what to do in the chat instead of a bare 401."""
@@ -101,10 +121,7 @@ async def _refuse_without_a_server_key(request: Request):
         log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
         bare = {"error": "unauthorised", "detail": NO_SERVER_KEY}
     if request.method == "POST" and request.scope["path"] == "/":
-        try:
-            run = agui.parse_run_input(await request.json())
-        except ValueError:
-            run = None
+        run = await _turn_to_refuse(request)
         if run is not None:
 
             async def refusal():

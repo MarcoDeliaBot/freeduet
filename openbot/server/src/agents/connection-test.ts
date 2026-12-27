@@ -21,6 +21,13 @@ const TEST_TIMEOUT_MS = 15_000;
 const MAX_BYTES = 8_000;
 
 /**
+ * FreeDuet (D444): agent-freeduet answers a turn that lacks the server's key with a run that starts and fails at once,
+ * under this code. So a stream that has only said it started is read a little longer.
+ */
+const NO_SERVER_KEY_CODE = "FREEDUET_NO_SERVER_KEY";
+const AFTER_START_MS = 1_000;
+
+/**
  * The opening of the answer, and then stop reading.
  *
  * The cap above was applied to a string this process had already taken in full, because
@@ -40,10 +47,20 @@ async function readOpening(body: ReadableStream<Uint8Array>): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
   let bytes = 0;
+  // FreeDuet (D444): set once the stream has only said that the run started.
+  let afterStart: Promise<undefined> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     while (bytes < MAX_BYTES) {
-      const { done, value } = await reader.read();
-      if (done) break;
+      // A read that fails after the start changes nothing: that event already answered the question.
+      const next = afterStart
+        ? await Promise.race([
+            reader.read().catch(() => undefined),
+            afterStart,
+          ])
+        : await reader.read();
+      if (!next || next.done) break;
+      const { value } = next;
       bytes += value.byteLength;
       text += decoder.decode(value, { stream: true });
       /*
@@ -59,9 +76,16 @@ async function readOpening(body: ReadableStream<Uint8Array>): Promise<string> {
        * Events rather than bytes, because bytes prove nothing: a stream of SSE comments or
        * heartbeats would satisfy a "something arrived" test while being no evidence of an agent.
        */
-      if (eventTypesFrom(text).length > 0) break;
+      const types = eventTypesFrom(text);
+      // FreeDuet (D444): the start alone does not say yet whether the run failed for want of the server's key.
+      if (types.some((type) => type !== "RUN_STARTED")) break;
+      if (types.length > 0)
+        afterStart ??= new Promise((resolve) => {
+          timer = setTimeout(resolve, AFTER_START_MS, undefined);
+        });
     }
   } finally {
+    clearTimeout(timer);
     // The agent is very likely still writing. Nothing is going to read the rest, and leaving it open
     // holds a socket into somebody's agent for as long as that run cares to go on.
     void reader.cancel().catch(() => undefined);
@@ -126,6 +150,30 @@ function eventTypesFrom(text: string): string[] {
     }
   }
   return [...new Set(types)];
+}
+
+/** FreeDuet (D444): the sentence of a run that failed because the server's key is missing, if the stream holds one. */
+function missingServerKey(text: string): string | undefined {
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    try {
+      const event = JSON.parse(trimmed.slice("data:".length)) as {
+        type?: unknown;
+        code?: unknown;
+        message?: unknown;
+      } | null;
+      if (
+        event?.type === "RUN_ERROR" &&
+        event.code === NO_SERVER_KEY_CODE &&
+        typeof event.message === "string"
+      )
+        return event.message;
+    } catch {
+      // A fragment of a longer line.
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -220,6 +268,10 @@ export async function testAgentConnection(
       reason: `That address answered, but not with AG-UI events (it sent ${contentType}). Check it is the agent's AG-UI path and not its home page.`,
     };
   }
+
+  // FreeDuet (D444): a run refused for want of the server's key is not a working agent. Other run errors are as before.
+  const refused = missingServerKey(body);
+  if (refused) return { ok: false, status: response.status, reason: refused };
 
   return { ok: true, events, status: response.status };
 }

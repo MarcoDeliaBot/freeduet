@@ -1,5 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { MiddlewareHandler } from "hono";
+import { testAgentConnection } from "../src/agents/connection-test";
 import type { AppVariables } from "../src/auth/guards";
 import { loadConfig } from "../src/config";
 import { createLearningSettingRoutes } from "../src/freeduet/mistake-lessons";
@@ -91,5 +92,54 @@ describe("D444: the warning about a refused host", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("D444: the connection test and a run that says the server's key is missing", () => {
+  const started = 'data: {"type":"RUN_STARTED"}\n\n';
+  const failed = (code: string) =>
+    `data: {"type":"RUN_ERROR","message":"Set up the key.","code":"${code}"}\n\n`;
+  /** Each piece arrives on its own, as agent-freeduet's two events can. */
+  const probe = (...pieces: string[]) =>
+    testAgentConnection("https://agents.example.com/ag-ui", {
+      fetchImpl: async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            async start(controller) {
+              for (const piece of pieces) {
+                controller.enqueue(new TextEncoder().encode(piece));
+                await Bun.sleep(10);
+              }
+              controller.close();
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } },
+        ),
+    });
+
+  test.each([
+    ["in one piece", [started + failed("FREEDUET_NO_SERVER_KEY")]],
+    ["after the start", [started, failed("FREEDUET_NO_SERVER_KEY")]],
+    [
+      "cut in the middle",
+      [
+        started + failed("FREEDUET_NO_SERVER_KEY").slice(0, 30),
+        failed("FREEDUET_NO_SERVER_KEY").slice(30),
+      ],
+    ],
+  ])("fails, with that sentence as the reason (%s)", async (_, pieces) => {
+    expect(await probe(...pieces)).toEqual({
+      ok: false,
+      status: 200,
+      reason: "Set up the key.",
+    });
+  });
+
+  test("any other run error is judged as before", async () => {
+    for (const pieces of [
+      [started + failed("SOMETHING_ELSE")],
+      [started, failed("SOMETHING_ELSE")],
+    ])
+      expect((await probe(...pieces)).ok).toBe(true);
   });
 });

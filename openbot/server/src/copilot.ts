@@ -53,20 +53,25 @@ import { coordinationRunsInBand } from "./freeduet/coordination";
 import { withEngineChoices } from "./freeduet/engine-choices";
 import { RUNTIME_KEEP_ALIVE_SECONDS } from "./freeduet/keep-alive";
 import type { ThreadClient } from "./freeduet/local-intelligence";
-import { withPersonLanguage } from "./freeduet/person-language";
-import { withPersonTimeZone } from "./freeduet/person-time-zone";
-import {
-  type LoadPersonLanguage,
-  PersonLanguageMiddleware,
-} from "./freeduet/person-language-choice";
-import {
-  type LoadPersonTone,
-  PersonToneMiddleware,
-} from "./freeduet/person-tone";
 import {
   type LoadOpenHandoffs,
   OpenHandoffsMiddleware,
 } from "./freeduet/open-handoffs";
+import {
+  cleanedConfiguration,
+  cleanedRun,
+} from "./freeduet/outside-text-model";
+import { servedByFreeDuet } from "./freeduet/outside-text-served";
+import { withPersonLanguage } from "./freeduet/person-language";
+import {
+  type LoadPersonLanguage,
+  PersonLanguageMiddleware,
+} from "./freeduet/person-language-choice";
+import { withPersonTimeZone } from "./freeduet/person-time-zone";
+import {
+  type LoadPersonTone,
+  PersonToneMiddleware,
+} from "./freeduet/person-tone";
 import { observeIntelligenceAuthentication } from "./intelligence-client";
 import { RemoteLearnedSkillsMiddleware } from "./learning/remote";
 import {
@@ -1046,24 +1051,28 @@ async function buildAgent(
     learnedSkills?: LearnedSkillInvocation,
   ) =>
     new BuiltInAgentWithSaneHistory(
-      builtInAgentConfiguration(
-        agent,
+      // FreeDuet (D443): the model reads the prompt without hidden characters.
+      cleanedConfiguration(
+        builtInAgentConfiguration(
+          agent,
+          model,
+          apiKey,
+          tools,
+          computerGuidance,
+          connectedVendors,
+          standingInstructions,
+          model.plan && input
+            ? new PlanModel(
+                model.plan,
+                agent.id,
+                input,
+                new Set(input.tools.map((tool) => tool.name)),
+                signal,
+              )
+            : undefined,
+          learnedSkills,
+        ),
         model,
-        apiKey,
-        tools,
-        computerGuidance,
-        connectedVendors,
-        standingInstructions,
-        model.plan && input
-          ? new PlanModel(
-              model.plan,
-              agent.id,
-              input,
-              new Set(input.tools.map((tool) => tool.name)),
-              signal,
-            )
-          : undefined,
-        learnedSkills,
       ),
       {
         // The run's own events also tell the reply-chips guard what was written before each call.
@@ -1544,7 +1553,9 @@ function remoteAgentWithStandingRole(
    * straight away. `defer` puts the work on the subscription, which is where the run actually
    * begins, so nothing happens until somebody is listening and a retried run chooses again.
    */
-  return new CloningRemoteAgent(remote, (target) => {
+  // FreeDuet (D443): another harness gets the run without hidden characters; agent-freeduet cleans its own (D440).
+  const outgoing = servedByFreeDuet(agent.endpoint) ? undefined : cleanedRun;
+  const attach = (target: AbstractAgent) => {
     target.use((input, next) => {
       const stream = defer(() =>
         from(
@@ -1574,7 +1585,8 @@ function remoteAgentWithStandingRole(
       target.use(
         new RemoteLearnedSkillsMiddleware(agent.id, acquireLearnedSkills),
       );
-  });
+  };
+  return new CloningRemoteAgent(remote, attach, outgoing);
 }
 
 const RESERVED_MASTRA_CONTEXT_DESCRIPTIONS = new Set([
