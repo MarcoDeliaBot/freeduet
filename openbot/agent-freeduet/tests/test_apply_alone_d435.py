@@ -102,12 +102,13 @@ def test_the_three_day_rule_is_the_services_count():
 
 def test_a_model_cannot_ask_for_it():
     switch_on()
-    seen("vat")
-    # A team lesson, a colleague who never made that mistake, a hand-off run: none is flagged.
-    propose("vat", member="team", lesson="For all.")
-    propose("vat", member="inbox", lesson="For another.")
+    # Each case has a pattern of its own, seen on three days: what stops it is the one thing named.
+    for pattern in ("for-team", "for-another", "from-a-hop"):
+        seen(pattern)
+    propose("for-team", member="team", lesson="For all.")
+    propose("for-another", member="inbox", lesson="For a colleague who never made it.")
     hop = [{"id": "handoff-1", "role": "user", "content": "x"}]
-    _, reply = propose("vat", messages=hop, lesson="From a hop.")
+    _, reply = propose("from-a-hop", messages=hop, lesson="From a hop.")
     assert "To approve" in reply and run_server() == []
 
 
