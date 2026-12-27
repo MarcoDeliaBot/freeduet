@@ -104,6 +104,12 @@ export type AgentProfileStore = {
    * presenting a credential, and the credential is the whole of its claim.
    */
   agentForCallbackToken(hash: string): Promise<{ id: string } | null>;
+  /**
+   * FreeDuet (D443): the address a Bot runs on, as stored. Not scoped to an actor, for the callback route, which asks it
+   * about the Bot its signed run already names and tells the caller nothing of it. Optional so a store without it, a
+   * stand-in say, is read as an unknown address: its answers are cleaned.
+   */
+  endpointOfAgent?(id: string): Promise<string | null>;
 };
 
 export class AgentNotFoundError extends Error {
@@ -840,6 +846,14 @@ export function createAgentProfileStore(
 
     agentForCallbackToken(hash) {
       return findByTokenHash(database, hash);
+    },
+
+    async endpointOfAgent(id) {
+      const [row] = await database
+        .select({ configuration: agents.configuration })
+        .from(agents)
+        .where(eq(agents.id, id));
+      return endpointOf(row?.configuration);
     },
   };
 }

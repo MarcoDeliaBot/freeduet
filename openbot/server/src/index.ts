@@ -18,6 +18,7 @@ import {
   pinModelBaseToRouter,
   useServerKeyAtRouter,
 } from "./freeduet/model-base";
+import { cleanedCompleter } from "./freeduet/outside-text-model";
 import { withFreeDuetTeam } from "./freeduet/person-team";
 import {
   personLanguageReaderFor,
@@ -1678,7 +1679,8 @@ const openDuetTools = createOpenDuetTools({
   pages: openDuetPages,
   startTask: openDuetStartTask,
   callTool: (input) => pluginStore.callTool(input),
-  complete: chooseSkills,
+  // FreeDuet (D443): the brief sorts mail with this call, without hidden characters.
+  complete: cleanedCompleter(chooseSkills, runtimeModel.provider),
   model: runtimeModel.defaultModel,
   directChannel: openDuetDirectChannel,
   personLanguage: config.personLanguage,

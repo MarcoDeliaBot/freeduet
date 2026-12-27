@@ -46,7 +46,7 @@ type State = {
  * "Learning from mistakes" in Settings (D435, switch 9 of "The person decides"): off, proposals only (the default) or apply alone,
  * and the lessons applied alone, each with one button that switches it off. "Apply alone" opens a warning and a confirmation; the
  * server refuses it without them, from anywhere but the computer, and from a remote session. Drawn only when the server answers
- * (an administrator).
+ * with a mode (an administrator, on an installation with FreeDuet's engine service: with FREEDUET_ROUTER=off it sends none).
  */
 export function LearningSetting() {
   const t = useT();

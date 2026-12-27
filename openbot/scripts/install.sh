@@ -668,7 +668,8 @@ port_list() {
   if [ "$(setting_of OPENBOT_ONE_COMPUTER_EACH true)" = true ]; then
     printf '%s\n' "SUPERVISOR_PORT 4500 the supervisor"
   fi
-  if [ "$(setting_of FREEDUET_ROUTER on)" != off ]; then
+  # D444: read as start.sh reads it, without regard to case or spaces around it.
+  if [ "$(setting_of FREEDUET_ROUTER on | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" != off ]; then
     printf '%s\n' "FREEDUET_PORT 4230 the subscription router"
   fi
   if [ "$(setting_of FREEDUET_DICTATION "")" = local ]; then

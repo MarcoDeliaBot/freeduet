@@ -2420,6 +2420,22 @@ describe("disk, memory and ports are checked before anything is changed", () => 
   );
 
   test(
+    "FREEDUET_ROUTER is read as start.sh reads it: any case, spaces around it (D444)",
+    async () => {
+      const machine = await build({
+        envFile: 'FREEDUET_ROUTER=" Off "\n',
+        busy: { 4230: "nginx" },
+      });
+
+      const result = await machine.run();
+
+      expect(outcome(result)).toMatchObject({ exitCode: 0 });
+      expect(result.stdout).not.toContain("port 4230");
+    },
+    slow,
+  );
+
+  test(
     "the app's and the server's ports are left to start.sh, which tells its own from a stranger",
     async () => {
       const machine = await build({ busy: { 3010: "node", 3001: "bun" } });

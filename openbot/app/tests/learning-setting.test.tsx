@@ -182,3 +182,16 @@ test.each([
     expect(view.queryByRole("radio")).toBeNull();
   },
 );
+
+test("with no engine service on this installation the section is not drawn (D444)", async () => {
+  let asked = 0;
+  globalThis.fetch = (async () => {
+    asked++;
+    return Response.json({ reason: "off" });
+  }) as unknown as typeof fetch;
+  const view = draw("it");
+  await waitFor(() => expect(asked).toBeGreaterThan(0));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(view.queryByRole("heading")).toBeNull();
+  expect(view.queryByRole("status")).toBeNull();
+});
