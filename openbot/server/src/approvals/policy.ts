@@ -392,6 +392,132 @@ export function deletingAskReason(
   return candidate.destructive === true ? DESTRUCTIVE_REASON : undefined;
 }
 
+/*
+ * FreeDuet, D438 (docs/M1_PLAN.md section 369): a change that makes something public, or visible to anyone,
+ * is a security setting. The words above only know the phrase "make public", so it is read here from the
+ * STRUCTURE of the call: the argument names and their values, and the tool's own name. Never from free text,
+ * so a post, a mail or a document that mentions the words is not matched, and neither is a change towards
+ * private (the value has to be the open one).
+ */
+/** Argument names that open something when true. Names are compared lower case, without separators. */
+const OPEN_FLAGS = new Set([
+  "public",
+  "ispublic",
+  "makepublic",
+  "publicaccess",
+  "allowpublicaccess",
+  "publiclyaccessible",
+  "ispubliclyaccessible",
+  "publiclyvisible",
+  "publicsharing",
+  "sharepublicly",
+  "publicread",
+  "anyonewithlink",
+  "anyonecanview",
+]);
+/** Argument names that open something when false. */
+const PRIVATE_FLAGS = new Set([
+  "private",
+  "isprivate",
+  "repoprivate",
+  "repositoryprivate",
+]);
+/** Argument names that say who can see or reach a thing: `visibility`, `privacyStatus`, `generalAccess`. */
+const AUDIENCE_KEY =
+  /(?:visibility|privacy|privacystatus|privacylevel|privacysetting)$|^(?:access|accesslevel|accesstype|generalaccess|linkaccess|linksharing|linkscope|sharing|sharingaccess|sharingscope|shareaccess|scope|acl|cannedacl|permission|permissions)$/;
+const OPEN_AUDIENCES = new Set([
+  "public",
+  "publicread",
+  "publicreadonly",
+  "publicreadwrite",
+  "publictoeveryone",
+  "publiconweb",
+  "publicontheweb",
+  "anyone",
+  "anyonewithlink",
+  "anyonewiththelink",
+  "anyonecanview",
+  "anonymous",
+  "everyone",
+  "world",
+  "worldreadable",
+  "unlisted",
+  "allusers",
+  "allauthenticatedusers",
+]);
+/** Argument names that say who is given access (a cloud or drive permission). */
+const GRANTEE_KEY = /^(?:entity|grantee|member|members|principal)$/;
+const EVERY_USER = new Set(["allusers", "allauthenticatedusers", "anyone"]);
+
+const bare = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Does any argument, at any depth, name the open state? `calendarAcl`: the tool writes a calendar's access list. */
+function argumentsOpen(
+  value: unknown,
+  calendarAcl: boolean,
+  depth = 0,
+): boolean {
+  if (depth > 8 || value === null || typeof value !== "object") return false;
+  if (Array.isArray(value))
+    return value.some((entry) => argumentsOpen(entry, calendarAcl, depth + 1));
+  return Object.entries(value).some(([rawKey, entry]) => {
+    const key = bare(rawKey);
+    const flag = typeof entry === "string" ? bare(entry) : String(entry);
+    if (OPEN_FLAGS.has(key) && flag === "true") return true;
+    if (PRIVATE_FLAGS.has(key) && flag === "false") return true;
+    // Some spell it wrapped: `privacy: { value: "EVERYONE" }`.
+    const named = (entry as { value?: unknown } | null)?.value ?? entry;
+    const texts = (Array.isArray(named) ? named : [named])
+      .filter((item): item is string => typeof item === "string")
+      .map(bare);
+    if (AUDIENCE_KEY.test(key) && texts.some((t) => OPEN_AUDIENCES.has(t)))
+      return true;
+    if (GRANTEE_KEY.test(key) && texts.some((t) => EVERY_USER.has(t)))
+      return true;
+    // A drive permission is `{type: "anyone"}`.
+    if (key === "type" && texts.includes("anyone")) return true;
+    // A calendar's public access rule is the scope of type "default".
+    if (calendarAcl) {
+      if (key === "scopetype" && texts.includes("default")) return true;
+      const scope = entry as { type?: unknown } | null;
+      if (key === "scope" && scope?.type === "default") return true;
+    }
+    return argumentsOpen(entry, calendarAcl, depth + 1);
+  });
+}
+
+/** A tool whose own name opens something: `make_repository_public`, `create_anyone_link`. */
+const OPENING_NAMES = [
+  /\bmake\b(?: \w+){0,3} public$/,
+  /\bmake\b(?: \w+){0,3} public (?:link|url|access|sharing|visibility)\b/,
+  /\b(?:create|generate|enable|allow)\b(?: \w+){0,2} (?:public|anonymous|anyone)(?: \w+)? (?:link|url|access|sharing)\b/,
+  /\bshare\b(?: \w+){0,3} publicly\b/,
+];
+
+/*
+ * Publishing a piece of content to a feed (a post, a video, an article) is not a visibility setting: its
+ * `visibility: PUBLIC` is what publishing is, and these tools stay as they were. A name that changes something
+ * that exists, or that speaks of access, is not publishing.
+ */
+const PUBLISH_VERB =
+  /\b(?:create|creation|post|publish|upload|schedule|reply|send|add|share|submit)\b/;
+const CONTENT_NOUN =
+  /\b(?:post|posts|tweet|toot|status|video|videos|reel|reels|story|stories|photo|photos|article|media)\b/;
+const NOT_PUBLISHING =
+  /\b(?:update|edit|set|patch|modify|change|make|permission|permissions|sharing|setting|settings|acl|access|link|privacy|visibility|repo|repository)\b/;
+
+function makesPublic(candidate: ApprovalCandidate): boolean {
+  const name = toolNameWords(candidate.toolRef);
+  if (OPENING_NAMES.some((pattern) => pattern.test(name))) return true;
+  if (
+    PUBLISH_VERB.test(name) &&
+    CONTENT_NOUN.test(name) &&
+    !NOT_PUBLISHING.test(name)
+  )
+    return false;
+  return argumentsOpen(candidate.args, /\bacl\b/.test(name));
+}
+
 export function safetyRequirement(
   candidate: ApprovalCandidate,
 ): { id: string; reason: string } | undefined {
@@ -410,7 +536,12 @@ export function safetyRequirement(
   const hit = SAFETY_REQUIREMENTS.find((entry) =>
     safetyEntryMatches(entry, words, candidate.toolRef),
   );
-  return hit ? { id: hit.id, reason: hit.reason } : undefined;
+  // D438: replaces nothing or "payments" only, which Full access lifts, so it can only ask more.
+  const found =
+    (!hit || hit.id === "payments") && makesPublic(candidate)
+      ? SAFETY_REQUIREMENTS.find((entry) => entry.id === "security_settings")
+      : hit;
+  return found ? { id: found.id, reason: found.reason } : undefined;
 }
 
 /**

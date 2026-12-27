@@ -395,7 +395,8 @@ describe("auto-review", () => {
       candidate: candidate({
         toolRef: "composio/GITHUB_UPDATE_REPOSITORY_SETTINGS",
         scope: "github",
-        args: { repo: "openbot", private: false },
+        // D438: opening it (`private: false`) is now handed to the person before any review.
+        args: { repo: "openbot", has_wiki: false },
       }),
       autoReview: true,
       model: model(
