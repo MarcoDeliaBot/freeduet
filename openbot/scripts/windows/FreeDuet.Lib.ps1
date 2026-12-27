@@ -206,6 +206,7 @@ $script:SecretSpec = [ordered]@{
     FREEDUET_INSTALL_SECRET = @(32, 'hex')    # tells the person's browser from anything else on loopback (D28)
     SUPERVISOR_TOKEN        = @(32, 'hex')    # the server to the computers' supervisor; each computer's token is made from it (D310)
     FREEDUET_CONNECTIONS_KEY = @(32, 'hex')   # seals a plan sign-in on agent-freeduet's data folder; goes to agent-freeduet only (D382)
+    FREEDUET_LEARNING_KEY   = @(32, 'hex')    # the server to agent-freeduet's learning routes, beside the agent token (D435)
 }
 
 function Get-SecretNames { return @($script:SecretSpec.Keys) }
@@ -387,6 +388,7 @@ function Get-ServerEnv {
         ANTHROPIC_BASE_URL            = "http://127.0.0.1:$agent"
         ANTHROPIC_API_KEY             = $Map['FREEDUET_LOCAL_KEY']
         FREEDUET_INSTALL_SECRET       = $Map['FREEDUET_INSTALL_SECRET']
+        FREEDUET_LEARNING_KEY         = $Map['FREEDUET_LEARNING_KEY']   # D435: the server and agent-freeduet only
         WORKER_SHARED_SECRET          = $Map['WORKER_SHARED_SECRET']
         TEMP                          = $Settings.TempDir
         TMP                           = $Settings.TempDir
@@ -427,6 +429,7 @@ function Get-AgentEnv {
         AGENT_TOOL_TOKEN          = $Map['AGENT_TOOL_TOKEN']
         FREEDUET_LOCAL_KEY        = $Map['FREEDUET_LOCAL_KEY']
         FREEDUET_CONNECTIONS_KEY  = $Map['FREEDUET_CONNECTIONS_KEY']   # D382: this service only
+        FREEDUET_LEARNING_KEY     = $Map['FREEDUET_LEARNING_KEY']       # D435
         FREEDUET_AGENTS_FILE      = (Join-Path $Settings.OpenbotRoot 'examples\freeduet\agents.yaml')
         FREEDUET_ENGINES_FILE     = (Join-Path $Settings.DataDir 'engines.yaml')
         FREEDUET_DATA_DIR         = (Join-Path $Settings.DataDir 'agent-data')
