@@ -77,6 +77,7 @@ import {
   conversationsSummary,
   exitCodeFor,
   type Fixture,
+  graderKeyFor,
   guardDeployment,
   incompleteOf,
   installCookie,
@@ -5898,5 +5899,52 @@ describe("the second pass, on meaning", () => {
     });
     expect(off.results[0]?.pass).toBe(false);
     expect(off.mismatches).toEqual(["iris-3: expected pass, got fail"]);
+  });
+});
+
+describe("D442: which key the grader is sent", () => {
+  const env = {
+    FREEDUET_LEARNING_KEY: "server-key",
+    ANTHROPIC_API_KEY: "their-key",
+    FREEDUET_LOCAL_KEY: "local-key",
+  };
+
+  test("this stack's agent-freeduet takes the server's key, on 4230 when no port is set", () => {
+    for (const url of [
+      "http://localhost:4230",
+      "http://127.0.0.1:4230/v1",
+      "http://[::1]:4230",
+    ])
+      expect(graderKeyFor(url, env)).toBe("server-key");
+    expect(
+      graderKeyFor("http://localhost:4231", { ...env, FREEDUET_PORT: "4231" }),
+    ).toBe("server-key");
+  });
+
+  test("another address never gets the server's key", () => {
+    for (const url of [
+      "https://api.anthropic.com",
+      "http://192.168.1.10:4230",
+      "http://localhost:8080",
+      "not a url",
+    ])
+      expect(graderKeyFor(url, env)).toBe("their-key");
+  });
+
+  test("no usable key is none at all, and the local key is not sent", () => {
+    const local = { ANTHROPIC_API_KEY: "a", FREEDUET_LOCAL_KEY: "local-key" };
+    expect(graderKeyFor("http://localhost:4230", local)).toBe("");
+    expect(
+      graderKeyFor("https://example.test", { FREEDUET_LOCAL_KEY: "local-key" }),
+    ).toBe("");
+  });
+
+  test("a key set for the grader wins", () => {
+    expect(
+      graderKeyFor("http://localhost:4230", {
+        ...env,
+        FREEDUET_EVAL_GRADER_KEY: "chosen",
+      }),
+    ).toBe("chosen");
   });
 });

@@ -27,7 +27,28 @@ export function untrustedNotice(what: string): string {
 /** The delimiter tag. Exported so the transcript and tests can recognise it. */
 export const UNTRUSTED_TAG = "untrusted_data";
 
-const CLOSING = new RegExp(`</${UNTRUSTED_TAG}`, "gi");
+/**
+ * D440. A closing tag as a model reads it, not only as it is typed: spaces or invisible characters between
+ * its letters, and the full-width forms of `<` and `/`, close the envelope to its eye too. The invisible
+ * ones are taken out later, before the model reads (agent-freeduet/freeduet/outside_text.py), which would
+ * leave a plain closing tag where this looked only for the typed one.
+ */
+const GAP = "[\\s\\u2800\\p{Default_Ignorable_Code_Point}\\p{Cf}]*";
+const OPEN = "[<\\uFF1C\\uFE64]";
+const SLASH = "[/\\uFF0F\\u2215]";
+const NAME = [...UNTRUSTED_TAG].join(GAP);
+const CLOSING = new RegExp(`${OPEN}${GAP}${SLASH}${GAP}${NAME}`, "giu");
+const NEUTRALISED = new RegExp(
+  `(${OPEN}${GAP})\\\\(?=${SLASH}${GAP}${NAME})`,
+  "giu",
+);
+/** Neutralised where the slash is, so nothing else of the content changes. */
+const neutralised = (tag: string) => tag.replace(/[/\uFF0F\u2215]/, "\\$&");
+
+/** The content of an envelope as it came, for code that reads it: the backslash taken out again. */
+export function restoreClosingTags(content: string): string {
+  return content.replace(NEUTRALISED, "$1");
+}
 
 /**
  * A string of outside content, wrapped.
@@ -40,7 +61,7 @@ export function markUntrusted(content: string, source: string): string {
   const safeSource = source.replace(/["<>\n\r]/g, " ").slice(0, 120);
   // Only an envelope this caller would have written: its own source, not one the content chose.
   if (isMarkedUntrusted(content, safeSource)) return content;
-  return `${untrustedNotice(`${safeSource} content`)}\n<${UNTRUSTED_TAG} source="${safeSource}">\n${content.replace(CLOSING, `<\\/${UNTRUSTED_TAG}`)}\n</${UNTRUSTED_TAG}>`;
+  return `${untrustedNotice(`${safeSource} content`)}\n<${UNTRUSTED_TAG} source="${safeSource}">\n${content.replace(CLOSING, neutralised)}\n</${UNTRUSTED_TAG}>`;
 }
 
 /**

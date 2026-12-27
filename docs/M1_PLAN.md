@@ -6836,6 +6836,8 @@ Scope rules built in: the input is a video file already in the workspace (the pe
 |---|---|---|---|
 | Names every pattern at 3 days again at each review | A. every pattern at 3 days or more (built); B. only once, until its lesson is decided | B for a later change | A may ask for the same lesson each day; `propose_lesson` already returns the existing one, so it costs only words |
 
+"Apply alone", the setting in the app and option B above are built in D435 (section 366).
+
 ## 343. A routine can act without asking, when the person sets it (D408)
 
 **Decision (the maintainer, 21 December 2026, 15:10, switch 1 of his list).** His rule: the person decides; the machine advises and does not forbid. Every block FreeDuet created gets a setting that lifts it, off by default, with a clear warning and an audit line when it is used. D35 case 1 (a write by a run nobody watches always asks) can now be lifted for ONE routine, or one trigger's run, by the person, for the tools they pick.
@@ -7284,6 +7286,14 @@ A follow-up to D427 (section 360). It replaces the "Follow-up, not built" bullet
 
 **Limits.** Not seen by the text check: text on a canvas, inside pictures or footage, in `drawtext` filters or CSS `content`; text cut by its own box; text covered by a shape or a picture; anything shorter than the sample step. A rotated line is judged by its upright box. The motion check says only that something changes, not that it is a good opening. Nothing forces a member to run the checks: they are know-how, not a gate.
 
+## 366. Learning from mistakes: the setting, and lessons applied alone (D435)
+
+**Decided** by the maintainer on 21 December 2026 (switch 9 of "The person decides", the second part of D407). Sections 363 and 365 belong to other work.
+
+**D435.** Settings has "Learning from mistakes": Off, Proposals only (the default, as before) or Apply alone, which needs a warning and a confirmation from the person at the computer. In Apply alone, a lesson for one member takes effect without approval only when Iris proposes it, new, in the run in which the server named its pattern, and that member's own notes count 3 or more days grouped on time; at most 2 a day (UTC). Such a lesson is used only while the setting is Apply alone (leaving it pauses the lesson, turning it on again uses it), and only in the person's own live chat and the hand-offs made from it within 10 minutes, never after a resumed approval, in routines, triggers, check-ins or any unmarked run. The server writes what is asked before it asks (turning it on needs that line; narrowing goes ahead without it), reads back a lost answer, and lists the lesson in Settings with "Switch off". With Intelligence off it also writes one line in the conversation; with Intelligence on it does not. The setting's routes need `FREEDUET_LEARNING_KEY` besides the agent token. A pattern at 3 days is now named once. Design, the full rule and "Built so far": `docs/design/learning-from-mistakes.md`.
+
+**Limits.** The lesson changes no permission, but it can steer how a member uses the ones it has (Full access). The grouping into patterns is the model's. A team lesson is never applied alone. A lesson that is paused is still stored until switched off. **Not run live with a model.** Needs an independent security review.
+
 ## 367. Six small working rules: check before "done", evidence for "blocked", three tries, colours, bugs, screens (D436)
 
 **Decision (D436).** Six short rules. (1) Every member, before it says done or working, looks at the real result and names what it saw, or says what it did not check. (2) Iris looks at the evidence for a colleague's "blocked" or "waiting" before she passes it on. (3) After three failed tries at the same step a member stops and gives a short account. (4) Ada and Kai read a site's colours from its real styles or pixels and check the result. (5) Ada and Kai turn a bug they found into an automatic check, when the project has a place for tests. (6) On a screen, a member checks that its last action had its effect before the next one.
@@ -7366,3 +7376,70 @@ It does much more than ours (ten kinds, an interactive viewer, exports, stories)
 - `openbot/examples/freeduet/diagrams/` (script, notes, five examples), the Dockerfile copy with a build check, the skill `diagram`, the three paragraphs, eval cases `ada-10`, `vera-6`, `sofia-7`.
 - **Verified:** `agent-computer/tests/diagrams.test.ts` (27 tests, real Chromium: the five examples written and checked by the command and measured at both widths; pages the check must fail) and the package pins. Screenshots of the examples were looked at.
 - **Not verified:** no image was built (no Docker): the `full-ci` jobs do that. No member has used it: the prompts and the skill have **not been run live**, so run `ada-10`, `vera-6`, `sofia-7`, then `ada-8`, `vera-1` to `vera-5` and `sofia-1` to `sofia-6`. No real phone, Safari or Firefox, and no look inside the app's preview. Long names in a sequence of five or six actors were not tried by eye.
+
+## 371. A check before the CLI starts, and hidden characters in what a model reads (D440)
+
+**Decision (D440).** (1) Right before Claude Code is started, the service checks that the final argument list and environment hold every lock it relies on; if one is missing or wrong, nothing is started. (2) Text from pages, mails, files and tools reaches a model without the characters known to hide words, and the known ways of writing a closing tag do not end its envelope; languages and emoji are kept.
+
+**What already existed.** The command was built locked down (D7) and the environment from an allowlist; tests pinned what the builder returns, and nothing checked the command actually being started. Outside text was already marked as data by the server (`server/src/untrusted-content.ts`), and the transcript escaped its own tags. Neither looked for hidden characters.
+
+### Built so far
+
+- **The check** is `openbot/agent-freeduet/freeduet/start_guard.py`, called by `claude_cli.start`, the only place in the service that creates the CLI's process: a member's turn on Claude Code or on a gateway, the server's text calls (the report guard's too) and the probes (`--version`, `auth status`). It imports none of the builder's constants. It reads the command strictly: an unknown argument, a repeated one or `--option=value` is refused, so no later argument can cancel a lock.
+- **Command.** Every turn and text call: `-p`, `--output-format stream-json`, `--no-session-persistence`, `--tools ""`, `--strict-mcp-config`, `--disable-slash-commands`, `--permission-mode dontAsk`. A member's turn also `--allowedTools mcp__freeduet` and `--mcp-config` with a file that names only FreeDuet's bridge, run by this Python from this package.
+- **Environment.** A list of allowed names, written in the check itself; any other name is refused. A test compares it with what the builders let through. The proxy variables and `PATH` are on the list and their values are not checked (a proxy address can hold a password). The stored plan sign-in (D386) only when it is the stored one, on Anthropic's own address, never in a probe. `DISABLE_AUTOUPDATER=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`. A gateway's turn: the loopback hop as address, the entry's key (never a plan token), a blank `ANTHROPIC_API_KEY`, private home and config folders inside the segment's folder, the MCP environment allowlist on and other traffic off.
+- **Working folder.** Nothing hidden and nothing named `CLAUDE*` in it. The folders above it are not looked at.
+- A refused start gives the person one plain message; the log names the option or variable, never its value.
+- **Hidden characters** (`outside_text.py`): applied to the transcript (messages, tool results, attached files' names, memory and other rows, context, lessons), to the bridge's answers and tool descriptions (before masking), and to the server's own text calls. With masking on (D400, D402), the text is masked as it came, cleaned, and masked again, at the transcript, the bridge and the server's calls, so a hidden character neither sticks a secret to a word nor splits it out of the patterns' sight; an engine whose hop masks is now masked before the CLI too, on the router's path and the recorded path alike (every engine, and every wrapper around one, has to say whether it is masked). A placeholder is kept whole by what changes the text afterwards: a file name's brackets and its cut at 80 characters, the cuts of the short turn and of the limit and failure messages. Stored files, downloads and what the person sees are not changed. Which characters go and which stay is written at the top of the module. The time to clean grows in proportion to the length, a long run of invisible characters included.
+- **Fences.** The transcript's tags and the server's `untrusted_data` envelope are also caught when written with invisible characters or blanks (U+2800) inside, or with full-width or small brackets and slashes; a closing tag also with white space. In the transcript, white space before a name opens no tag, so `i < user.count` reaches the model as written. Look-alike letters are not caught. The app and the task report take the envelope's backslash out again.
+- **Tests:** `agent-freeduet/tests/test_start_guard_d440.py`, `tests/test_outside_text_d440.py`, `tests/test_engine_wrappers_d440.py`, and cases in `server/tests/untrusted-content.test.ts`. No golden changed.
+
+**Limits.** No `--setting-sources` or `--disallowedTools` is passed, as before: the person's own user settings in the CLI's config folder are still read by the CLI, and FreeDuet never opens them. The scripts that run `claude auth status` in the container and the upstream `agent-claude-sdk` harness do not pass through the check. The check reads the start, not what the CLI then does with it. Built-in Bots (`FREEDUET_ROUTER=off`) and other harnesses read text that is not cleaned. In a line with right-to-left letters, direction marks, embeddings and isolates stay. A member that rewrites a file from what it read writes it without the characters taken out, a CSV's byte order mark included (a spreadsheet may then read accented letters wrongly). When a hidden character stands far inside a long key, the first masking pass takes the part before it and the rest is left, as before this change. The fence in `openduet/triage.ts` is not changed.
+
+**Not verified.** Nothing was run live with the real CLI. No prompt or tool text changed. No eval case holds hidden characters; a live run with a mail or a page that holds them is still to do.
+
+**A list of what an outside agent may call** is not built here.
+
+## 372. Notes for the older part of a long conversation: the design (D441)
+
+Roadmap row 277, the step after the history cap (D325). **Nothing is built.** The design is [design/conversation-notes.md](design/conversation-notes.md) and it waits for the maintainer's yes.
+
+| Decision | What | Why |
+|---|---|---|
+| D441 | Design before code. Recommended first step: an index of the left-out messages made by code, and a read-only search of this conversation's own older messages; no model-written note and no new table. Notes written by a model, one for each block, are a later step, built only if the measures in the design show a need. | It cannot invent a fact and stores nothing. It is narrower than "condensed notes", so the maintainer decides. |
+
+Measured for the design with `transcript.render` on synthetic conversations: of 781 messages of about 1,700 characters, a turn re-reads 87 with no context limit and 42 on a 32k local model. Not run live; no eval case is added.
+
+## 373. One key for every route of agent-freeduet that only the server uses (D442)
+
+Found by the independent review of PR #1018 (section 366). Sections 363, 366, 368, 369 and 371 belong to other work.
+
+**The problem.** `agent-bot`, `agent-harness` and `agent-langgraph` hold `MANAGED_AGENT_TOKEN` on agent-freeduet's network, and the token was all that `POST /`, `/engines*`, `/connections*` and the other routes asked for. Separately, `start.sh` repeats `FREEDUET_LOCAL_KEY` as `ANTHROPIC_API_KEY`, which compose hands to `agent-harness` and `agent-langgraph`, so they could also call `/v1/messages`.
+
+| Route of agent-freeduet | What it does | Who calls it | Asked before | Asked now |
+|---|---|---|---|---|
+| `GET /health` | says the service is up | Compose, start.sh, launchers | nothing | nothing |
+| `POST /` | runs a member's turn on the person's plan | server (chat, hand-offs, routines, remote sessions, the connection test), Windows e2e | token | token and key |
+| `GET /engines`, `GET /engines/usage` | engine state, members, token counts | server, pre-check script, evals | token | token and key |
+| `GET/PUT /engines/masking`, `GET/PUT /engines/plan-cap` | hiding of personal data, weekly cap | server | token | token and key |
+| `/engines/panel*` (cards, order, keys, paid cards, models, test, speech) | changes engines, saves provider keys, switches paid engines | server, Windows launcher (llamacpp card) | token | token and key |
+| `POST /engines/claude/check` | asks Claude Code whether it is signed in | server | token | token and key |
+| `GET/PUT/DELETE /connections/{provider}` | writes or removes the plan sign-in | server | token | token and key |
+| `/learning*` | the learning setting and lessons | server | token and key (D435) | token and key |
+| `POST /v1/messages` | short text calls on the person's engines | server, eval grader | `FREEDUET_LOCAL_KEY` | the key |
+
+There is no checkpoint route: checkpoints are written by the service itself during a turn.
+
+**D442.** The key of D435 is now asked for on every route but `/health`. It keeps its name, `FREEDUET_LEARNING_KEY`, and its header: installations that already have it need nothing, and `start.sh`, compose and the Windows launcher already made it and gave it to the right places. The server holds it as `managedAgent.serverKey`, set only when the router is on and the managed address is on `FREEDUET_PORT` on this computer (`localhost`, `127.x`, `::1`) or under the Compose name `agent-freeduet`, and never sends it to the picked harness. Its own model calls present it in place of the `ANTHROPIC_API_KEY` of `.env`, in the server process only, whenever the router is on and `ANTHROPIC_BASE_URL` is that same address, whatever the tenant package. Pinning the base to the router stays for FreeDuet's package alone.
+
+**Not chosen: another token for the three containers.** The server would have to pick a token for each endpoint, compose would change what three upstream services are given, and an installation started by hand with its old settings would have bots that refuse the server. The Helm chart and the desktop app use the same variable for their own bots. One more header on one address touches none of that.
+
+**With no key.** agent-freeduet lets nobody in. A turn sent with the token gets a failed run whose text names `FREEDUET_LEARNING_KEY` and `scripts/start.sh`; the service and the server each log the variable's name. No value is printed.
+
+**A server already running.** `start.sh` leaves a running server alone unless its stamp changed or a secret was made. The stamp's version is now `v2`, so a server from before this change restarts once at the next start, also on an installation that already had the key. The Windows launcher has no such gap: it refuses to start while any of its processes runs, so each start launches the server from the current code.
+
+**Limits.** An address that reaches agent-freeduet on a port other than `FREEDUET_PORT`, or on a host other than the ones above (a LAN address, `host.docker.internal`, a proxy), is not given the key, so it is refused; the server logs that. No shipped installation uses such an address: `start.sh`, `.env.example`, the eval stack and the Windows launcher use this computer, and Compose publishes agent-freeduet on loopback only. `scripts/install.sh` still compares `FREEDUET_ROUTER` with case.
+
+### Built so far
+
+Built: the check in agent-freeduet, the server's header on each of its calls, the pre-check script, the Windows launcher's llamacpp card calls, the eval stack's check and grader. Tested on a sandbox: the agent's own tests (every route read from the app refuses the token alone), server tests whose stand-in refuses without the key, compose and `start.sh` tests (an old stamp restarts the server once), the pre-check script's headers against a stand-in, the grader's key choice, a forged Host header. **Not run:** a live Compose stack, the Windows tests (no PowerShell in the sandbox), any model. Needs an independent security review.

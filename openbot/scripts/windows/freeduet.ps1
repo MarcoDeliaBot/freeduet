@@ -855,7 +855,7 @@ function Start-BrainPart {
         }
         $custom = ''
         if ((Get-BrainSpec -Context $Context).Custom) { $custom = ' WARNING: the model is from your own catalogue, not the pinned one.' }
-        $connected = Connect-BrainCard -AgentPort $Context.AgentPort -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort $Context.BrainPort -Alias $spec.Alias
+        $connected = Connect-BrainCard -AgentPort $Context.AgentPort -Token $Map['MANAGED_AGENT_TOKEN'] -Key $Map['FREEDUET_LEARNING_KEY'] -BrainPort $Context.BrainPort -Alias $spec.Alias
         return "brain: loading the model on port $($Context.BrainPort) with $threads threads (about 20 to 60 s; status says when it answers). $connected$custom"
     } catch {
         return (& $skip $_.Exception.Message)
@@ -868,7 +868,7 @@ function Stop-BrainPart {
     if ($null -ne $State -and $null -ne $State.brain) {
         # The card is switched off whether or not the brain process is still alive (it may have died), while the agent is up.
         if ($null -ne $State.agent -and (Test-OurProcess -Entry $State.agent)) {
-            $line = Disconnect-BrainCard -AgentPort ([int]$State.ports.agent) -Token $Map['MANAGED_AGENT_TOKEN'] -BrainPort ([int]$State.ports.brain)
+            $line = Disconnect-BrainCard -AgentPort ([int]$State.ports.agent) -Token $Map['MANAGED_AGENT_TOKEN'] -Key $Map['FREEDUET_LEARNING_KEY'] -BrainPort ([int]$State.ports.brain)
         }
         if (Test-OurProcess -Entry $State.brain) { Stop-OurTree -Entry $State.brain }
     }

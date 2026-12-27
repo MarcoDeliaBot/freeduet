@@ -17,6 +17,8 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from .masking import cut
+
 USAGE_LIMIT = "usage_limit"
 RATE_LIMIT = "rate_limit"
 CREDITS = "credits"
@@ -127,7 +129,7 @@ def classify(text: str | None, *, resets_at: float | None = None, now: datetime 
         when = None
     if when is None:
         when = reset_time(text, now)
-    said = _EPOCH.sub("", " ".join(text.split()))[:300]
+    said = cut(_EPOCH.sub("", " ".join(text.split())), 300)
     return EngineLimit(kind=kind, resets_at=when, said=said)
 
 

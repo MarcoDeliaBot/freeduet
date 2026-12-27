@@ -2,8 +2,8 @@
  * With FreeDuet's subscription router on, the server's own model calls go to agent-freeduet and to
  * nothing else (docs/SERVER_MODEL_CALLS.md, docs/M1_PLAN.md D10).
  *
- * Those calls are Anthropic-format requests to ANTHROPIC_BASE_URL, with FREEDUET_LOCAL_KEY as their
- * key: titles, routing, triage, auto-review, and the boot-time model check. The address is read from
+ * Those calls are Anthropic-format requests to ANTHROPIC_BASE_URL, with FREEDUET_LEARNING_KEY as their
+ * key (D442): titles, routing, triage, auto-review, and the boot-time model check. The address is read from
  * the process environment, and a value exported there wins over `.env`: Bun's `--env-file` leaves an
  * exported variable in place. A shell that exports
  * ANTHROPIC_BASE_URL=https://api.anthropic.com therefore sent the boot check to Anthropic with the
@@ -30,12 +30,51 @@ export function routerOn(
   return environment.FREEDUET_ROUTER?.trim().toLowerCase() !== "off";
 }
 
-function routerPort(environment: Record<string, string | undefined>): number {
+export function routerPort(
+  environment: Record<string, string | undefined>,
+): number {
   const value = environment.FREEDUET_PORT?.trim();
   const port = value && /^\d+$/.test(value) ? Number(value) : NaN;
   return Number.isInteger(port) && port > 0 && port < 65536
     ? port
     : DEFAULT_ROUTER_PORT;
+}
+
+/** This computer, or agent-freeduet's own name on the Compose network. The server's key goes to no other host. */
+export function isRouterHost(hostname: string): boolean {
+  return (
+    ["localhost", "[::1]", "agent-freeduet"].includes(hostname) ||
+    /^127(\.\d{1,3}){3}$/.test(hostname)
+  );
+}
+
+/**
+ * D442: agent-freeduet's /v1 takes the server's key alone. When the router is on and ANTHROPIC_BASE_URL is the router's
+ * own address, the key is put over ANTHROPIC_API_KEY, in this process only: the value in `.env` is one compose also hands
+ * to other agent containers. Whatever the package. With any other base the variable is left as it is. Call after
+ * `pinModelBaseToRouter`.
+ */
+export function useServerKeyAtRouter(
+  environment: Record<string, string | undefined>,
+): boolean {
+  const key = environment.FREEDUET_LEARNING_KEY?.trim();
+  if (!routerOn(environment) || !key) return false;
+  let base: URL;
+  try {
+    base = new URL(environment.ANTHROPIC_BASE_URL?.trim() ?? "");
+  } catch {
+    return false;
+  }
+  const own =
+    base.protocol === "http:" &&
+    !base.username &&
+    !base.password &&
+    isRouterHost(base.hostname) &&
+    Number(base.port || 80) === routerPort(environment) &&
+    ["/", "/v1", "/v1/"].includes(base.pathname);
+  if (!own) return false;
+  environment.ANTHROPIC_API_KEY = key;
+  return true;
 }
 
 /** The router's address for the server's Anthropic-format calls, with the `/v1` that normalizeModelBaseUrls adds. */

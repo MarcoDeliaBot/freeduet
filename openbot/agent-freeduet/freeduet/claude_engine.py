@@ -8,7 +8,7 @@ import os
 import time
 from contextlib import suppress
 
-from . import agui, claude_cli, engine_timing, plan_cap, usage_counter
+from . import agui, claude_cli, engine_timing, plan_cap, start_guard, usage_counter
 from .claude_status import MISSING_SENTENCE
 from .failure_classifier import AUTH, REJECTED, Failure
 from .engine_adapter import EngineAdapter, Finished, Gate, Health, Outcome, ProbeResult, Sink, TurnContext, Usage
@@ -93,6 +93,9 @@ class ClaudeEngine(EngineAdapter):
         if label is not None:
             self.label = label
         self._binary = binary
+
+    def masked(self) -> bool:
+        return False  # Claude Code is masked on this side of its CLI, by its key (cli_masking.for_claude_code)
 
     def child_env(self, source: dict[str, str] | None = None) -> dict[str, str]:
         return claude_cli.child_env(source)
@@ -199,6 +202,9 @@ class ClaudeEngine(EngineAdapter):
             except OSError:
                 ended["not_started"] = ended["returned"] = True
                 return Outcome(agui.run_error(MISSING_SENTENCE))
+            except start_guard.StartRefused as refused:
+                ended["not_started"] = ended["returned"] = True
+                return Outcome(agui.run_error(str(refused)))
             marks["started"] = parser.clock()
             sink.started()
             if pictures:

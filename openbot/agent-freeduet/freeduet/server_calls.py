@@ -1,7 +1,7 @@
 """The OpenBot server's own model calls, answered on the person's engines (docs/SERVER_MODEL_CALLS.md).
 
 D10 (docs/M1_PLAN.md): the server runs with ``BOT_PROVIDER=anthropic``,
-``ANTHROPIC_BASE_URL=http://localhost:4230`` and ``ANTHROPIC_API_KEY=$FREEDUET_LOCAL_KEY``. This
+``ANTHROPIC_BASE_URL=http://localhost:4230`` and, in its own process, ``ANTHROPIC_API_KEY=$FREEDUET_LEARNING_KEY`` (D442). This
 router answers ``POST /v1/messages`` in Anthropic's Messages format, non-streaming and text only, and
 routes every request by its purpose:
 
@@ -24,6 +24,7 @@ The runtime mounts :data:`router` and wires Claude Code in with :func:`configure
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import enum
 import hmac
 import inspect
@@ -45,6 +46,7 @@ from . import spend_guard
 from . import masking
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
+from .outside_text import clean, prepare
 from .engines import Engine, EnginesConfig, EnginesFileError
 
 log = logging.getLogger("freeduet.server_calls")
@@ -133,7 +135,7 @@ def _norm(text: str) -> str:
 
 def classify(system: str, messages: tuple[tuple[str, str], ...]) -> Purpose:
     """Which server caller sent this request. Anything ambiguous or unrecognised is UNKNOWN."""
-    texts = [_norm(system), *(_norm(text) for _, text in messages)]
+    texts = [_norm(clean(system)), *(_norm(clean(text)) for _, text in messages)]
     review_markers = [_norm(marker) for marker in AUTO_REVIEW_ANYWHERE]
     if any(marker in text for text in texts for marker in review_markers):
         return Purpose.AUTO_REVIEW
@@ -261,7 +263,7 @@ class AuxRuntime:
     assistant: AssistantClient = field(default_factory=AssistantClient)
     #: Resolves an engine's ``credential_secret_ref``. None in M1: keyed engines are skipped.
     resolve_secret: Callable[[str], str | None] | None = None
-    #: None reads ``FREEDUET_LOCAL_KEY`` at request time.
+    #: None reads ``FREEDUET_LEARNING_KEY`` at request time.
     local_key: str | None = None
     #: D238: what the engine breaker says of an engine now: a short sentence when it holds it (a usage limit that has not ended, a sign-in
     #: that is gone), else None. The service wires it to its engine state; without it every engine is tried, as before.
@@ -283,7 +285,8 @@ class AuxRuntime:
     def expected_key(self) -> str:
         if self.local_key is not None:
             return self.local_key
-        return os.environ.get("FREEDUET_LOCAL_KEY", "")
+        # D442: not FREEDUET_LOCAL_KEY, which .env repeats as ANTHROPIC_API_KEY and compose hands to other agent containers.
+        return (os.environ.get("FREEDUET_LEARNING_KEY") or "").strip()
 
 
 _runtime: AuxRuntime | None = None
@@ -407,6 +410,26 @@ async def _call_claude(run: RunClaudeText, system: str, prompt: str, model: str 
 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
+    """D440. Mail and pages ride in these calls, so the engine gets the text without hidden characters; for an engine that is
+    masked (D400) it is masked before the cleaning and again after it, and the answer is put back. Claude Code's runner
+    (`claude_cli.run_text`) does both itself."""
+    if engine.billing != "metered" and _is_claude_code(engine):
+        return await _run_prepared(runtime, engine, request, light)
+    masker = masking.Masker() if masking.should_mask(engine) else None
+    try:
+        ready = dataclasses.replace(
+            request,
+            system=prepare(request.system, masker),
+            messages=tuple((role, prepare(text, masker)) for role, text in request.messages),
+        )
+        answer_text = await _run_prepared(runtime, engine, ready, light)
+        return masker.restore_text(answer_text) if masker is not None else answer_text
+    finally:
+        if masker is not None:
+            masker.clear()
+
+
+async def _run_prepared(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool) -> str:
     if engine.billing == "metered":
         return await _run_paid(runtime, engine, request)
     if _is_claude_code(engine):
@@ -648,6 +671,9 @@ def message_response(text: str, request: TextRequest) -> dict[str, Any]:
 
 @router.post("/v1/messages")
 async def create_message(request: Request, runtime: AuxRuntime = Depends(get_runtime)):
+    if not runtime.expected_key():
+        log.warning("refused /v1/messages: FREEDUET_LEARNING_KEY is not set")
+        return _error(401, "authentication_error", "FREEDUET_LEARNING_KEY is not set: start FreeDuet with scripts/start.sh (Windows: its launcher).")
     if not authorised(request.headers.get("x-api-key"), runtime.expected_key()):
         return _error(401, "authentication_error", "The x-api-key header is missing or wrong.")
     try:

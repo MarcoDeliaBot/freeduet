@@ -60,7 +60,8 @@ type Run = {
   server?: "own" | "other";
   serverStops?: boolean;
   runningComputerToken?: string;
-  computerStamp?: "current" | "missing" | "previous-process";
+  /** `previous-code`: a stamp the start.sh from before D442 wrote for this same listener. */
+  computerStamp?: "current" | "missing" | "previous-process" | "previous-code";
   repeatStart?: boolean;
   shell?: "bash" | "sh";
   omitFromEnv?: readonly string[];
@@ -155,7 +156,7 @@ async function runStartWithStaleServerProbe(
     const fingerprint = createHash("sha256").update(runtimeToken).digest("hex");
     await writeFile(
       join(directory, ".logs/server-computer.state"),
-      `v1\n${fingerprint}\n91000001\n${computerStamp === "previous-process" ? "previous-start" : "fixture-start"}\n`,
+      `${computerStamp === "previous-code" ? "v1" : "v2"}\n${fingerprint}\n91000001\n${computerStamp === "previous-process" ? "previous-start" : "fixture-start"}\n`,
     );
   }
   await writeFile(
@@ -190,6 +191,8 @@ async function runStartWithStaleServerProbe(
     // FreeDuet: start.sh generates this key once and points the server's own model calls at it.
     "FREEDUET_LOCAL_KEY=freeduet-local-key",
     "ANTHROPIC_API_KEY=freeduet-local-key",
+    // FreeDuet (D435): made once by start.sh, and a start that has to make it restarts the server.
+    "FREEDUET_LEARNING_KEY=freeduet-learning-key",
     // FreeDuet (#42): start.sh writes it when missing, and restarts the server to pick it up.
     "FREEDUET_INTELLIGENCE=off",
     // FreeDuet (D28): made once by start.sh, and a start that has to make it restarts the server.
@@ -715,13 +718,48 @@ describe("start.sh server restart guard", () => {
       expect(result.stdout).not.toContain("manually-edited-token");
       expect(result.stdout).not.toContain("previous-runtime-token");
       expect(result.computerState).toBe(
-        `v1\n${createHash("sha256").update("manually-edited-token").digest("hex")}\n91000006\nfixture-start\n`,
+        `v2\n${createHash("sha256").update("manually-edited-token").digest("hex")}\n91000006\nfixture-start\n`,
       );
       expect(result.repeated).toMatchObject({
         exitCode: 0,
         stderr: "",
         signalLog: "",
       });
+    },
+  );
+
+  /** D442: a server from before agent-freeduet asked for its key does not send it, and no setting changed. */
+  test("an old stamp with every secret already there restarts the server once, and not at the next start", async () => {
+    const result = await runStartWithStaleServerProbe(400, {
+      computerStamp: "previous-code",
+      repeatStart: true,
+    });
+
+    expect({ exitCode: result.exitCode, stderr: result.stderr }).toEqual({
+      exitCode: 0,
+      stderr: "",
+    });
+    expectServerRestart(result.signalLog);
+    expect(result.stdout).not.toContain("Generated ");
+    expect(result.computerState.split("\n")[0]).toBe("v2");
+    expect(result.repeated).toMatchObject({
+      exitCode: 0,
+      stderr: "",
+      signalLog: "",
+    });
+  });
+
+  test.each(["off", "OFF", " Off "])(
+    "FREEDUET_ROUTER=%p is off, as the server reads it: members do not go to agent-freeduet",
+    async (value) => {
+      const result = await runStartWithStaleServerProbe(400, {
+        settings: { FREEDUET_ROUTER: value },
+        omitFromEnv: ["MANAGED_AGENT_AG_UI_URL"],
+      });
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain(
+        "managed coworker endpoint: http://localhost:4201/ag-ui",
+      );
     },
   );
 

@@ -4,6 +4,7 @@
  * is built here from the person's `text` and `lang` and nothing else.
  */
 import { Hono, type MiddlewareHandler } from "hono";
+import { managedHeaders } from "../agents/managed-endpoint";
 import type { AppVariables } from "../auth/guards";
 import type { ManagedAgentConfig } from "../config";
 import {
@@ -24,7 +25,6 @@ export type CloudReach = {
 };
 
 const CLOUD_PATH = "/engines/panel/google/speak";
-const AGENT_TOKEN_HEADER = "x-openbot-agent-token";
 
 /** Reads a body to its end under the size cap, or null when it is over it. */
 async function readCapped(
@@ -85,7 +85,7 @@ async function askCloud(
         method: "POST",
         headers: {
           "content-type": "application/json",
-          [AGENT_TOKEN_HEADER]: agent.token,
+          ...managedHeaders(agent),
         },
         body: JSON.stringify({ text, voice }),
         redirect: "error",

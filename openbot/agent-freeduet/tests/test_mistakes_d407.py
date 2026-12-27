@@ -145,10 +145,10 @@ def test_a_hop_gets_no_review_note_and_does_not_use_the_day(tmp_path):
 
 def test_review_never_activates_a_lesson(tmp_path):
     ids = [note(tmp_path, run=f"r{i}", now=d)["id"] for i, d in enumerate((D1, D2, D3))]
-    for i, d in zip(ids, (D1, D2, D3)):
-        mistakes.review([{"id": i, "pattern": "vat"}], now=d, root=tmp_path)
+    named = [mistakes.review([{"id": i, "pattern": "vat"}], now=d, root=tmp_path)["reached"] for i, d in zip(ids, (D1, D2, D3))]
+    assert named == [[], [], ["vat"]]
     run = RunInput(thread_id="T", run_id="R", messages=[], tools=[])
     reply = iris_tools.for_run(run, "freeduet", set()).call("review_mistakes", {"reviews": [{"id": "M-ZZZZ", "pattern": "vat"}]})
-    assert "vat" in reply.text
+    assert json.loads(reply.text)["reached"] == []  # D435: named once
     assert not (tmp_path / "lessons").exists() or lessons.list_lessons(root=tmp_path) == []
     assert lessons.active_for("bookkeeper", root=tmp_path) == []

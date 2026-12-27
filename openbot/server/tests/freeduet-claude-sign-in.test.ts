@@ -36,6 +36,7 @@ import { LOOPBACK_PEER } from "./support/loopback-peer";
 
 const SECRET = "s".repeat(40);
 const AGENT_TOKEN = `agent-${crypto.randomUUID()}`;
+const SERVER_KEY = crypto.randomUUID(); // D442: agent-freeduet asks for it besides the token
 const TUNNEL = { "cf-connecting-ip": "203.0.113.9" };
 const BASE = "/api/freeduet/connections/claude";
 const uid = () => crypto.randomUUID().replaceAll("-", "");
@@ -151,7 +152,10 @@ function agent() {
     hostname: "127.0.0.1",
     async fetch(request) {
       const token = request.headers.get("x-openbot-agent-token");
-      if (token !== AGENT_TOKEN)
+      if (
+        token !== AGENT_TOKEN ||
+        request.headers.get("x-freeduet-learning-key") !== SERVER_KEY
+      )
         return Response.json({ error: "unauthorised" }, { status: 401 });
       if (request.method === "PUT") {
         const body = (await request.json()) as Record<string, unknown>;
@@ -186,6 +190,7 @@ function agent() {
       managedAgent: {
         endpoint: new URL(`http://127.0.0.1:${server.port}/`),
         token: AGENT_TOKEN,
+        serverKey: SERVER_KEY,
       },
     }),
   };

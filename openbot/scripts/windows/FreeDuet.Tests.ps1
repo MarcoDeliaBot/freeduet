@@ -132,7 +132,7 @@ Describe 'secrets' {
     It 'makes every secret start.sh makes that this version uses, and FREEDUET_INTELLIGENCE=off' {
         $map = [ordered]@{}
         $made = @(Add-MissingSettings -Map $map)
-        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN', 'FREEDUET_CONNECTIONS_KEY') {
+        foreach ($name in 'POSTGRES_PASSWORD', 'KEY_ENCRYPTION_KEY', 'WORKER_SHARED_SECRET', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'SUPERVISOR_TOKEN', 'FREEDUET_CONNECTIONS_KEY', 'FREEDUET_LEARNING_KEY') {
             $made | Should -Contain $name
             $map[$name] | Should -Not -BeNullOrEmpty
         }
@@ -860,6 +860,15 @@ Describe 'the members'' browser-only computers (D310)' {
             $e['AGENT_COMPUTER_DIR'] | Should -Be 'C:\fd\openbot\agent-computer'
             foreach ($name in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'ANTHROPIC_API_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'AGENT_TOOL_TOKEN') {
                 $e.ContainsKey($name) | Should -BeFalse -Because "$name is not the supervisor's"
+            }
+        }
+        It 'gives the learning key to agent-freeduet and the server, and to nothing else (D435)' {
+            $key = $script:Map['FREEDUET_LEARNING_KEY']
+            $key | Should -Not -BeNullOrEmpty
+            (Get-AgentEnv -Settings $script:Settings -Map $script:Map)['FREEDUET_LEARNING_KEY'] | Should -Be $key
+            (Get-ServerEnv -Settings $script:Settings -Map $script:Map)['FREEDUET_LEARNING_KEY'] | Should -Be $key
+            foreach ($e in (Get-WorkerEnv -Settings $script:Settings -Map $script:Map), (Get-ComputersEnv -Settings $script:Settings -Map $script:Map)) {
+                $e.ContainsKey('FREEDUET_LEARNING_KEY') | Should -BeFalse
             }
         }
         It 'gives the connections key to agent-freeduet and to no other service, and never to a computer (D382)' {

@@ -12,7 +12,7 @@ import {
   channels,
 } from "../db/schema";
 import { agentAuthHeaders, authFromConfiguration } from "./auth-header";
-import { isManagedEndpoint } from "./managed-endpoint";
+import { isManagedEndpoint, managedHeaders } from "./managed-endpoint";
 import type { AgentActor } from "./profile-types";
 
 /**
@@ -69,9 +69,14 @@ export function createRuntimeAgentLoader(
           managedAgent.alsoRun,
         ]);
         if (ours) {
+          // FreeDuet (D442): the server's key goes with the token to agent-freeduet and to no other endpoint.
           agent.headers = {
             ...agent.headers,
-            "x-openbot-agent-token": managedAgent.token,
+            ...managedHeaders(
+              isManagedEndpoint(agent.endpoint, [managedAgent.endpoint])
+                ? managedAgent
+                : { token: managedAgent.token },
+            ),
           };
         }
       }
