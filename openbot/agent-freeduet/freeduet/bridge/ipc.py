@@ -17,6 +17,8 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
 
+from ..outside_text import clean, clean_descriptions
+
 PORT_ENV = "FREEDUET_BRIDGE_PORT"
 SECRET_ENV = "FREEDUET_BRIDGE_SECRET"
 HOST = "127.0.0.1"
@@ -54,8 +56,8 @@ def mcp_tools(offered: list[dict]) -> list[dict]:
         tools.append(
             {
                 "name": tool["name"],
-                "description": description if isinstance(description, str) else "",
-                "inputSchema": schema,
+                "description": clean(description) if isinstance(description, str) else "",  # D440
+                "inputSchema": clean_descriptions(schema),
             }
         )
     return tools
@@ -127,7 +129,8 @@ class BridgeHost:
                 )
                 await self._on_call(call)
                 reply: ToolReply = await call.reply
-                answer = {"text": self._for_the_cli(reply.text), "isError": reply.is_error}
+                # D440: cleaned before it is masked, so a hidden character cannot keep a secret from the patterns.
+                answer = {"text": self._for_the_cli(clean(reply.text)), "isError": reply.is_error}
                 if answer["text"] is None:
                     from .. import masking  # only the parent holds it; the bridge's own process never imports it
 

@@ -45,6 +45,7 @@ from . import spend_guard
 from . import masking
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
+from .outside_text import clean
 from .engines import Engine, EnginesConfig, EnginesFileError
 
 log = logging.getLogger("freeduet.server_calls")
@@ -200,7 +201,7 @@ def parse_request(body: Any) -> TextRequest:
     if not isinstance(model, str) or not model.strip():
         raise BadRequest("`model` is required.")
     system_raw = body.get("system")
-    system = "" if system_raw is None else _text_of(system_raw, "`system`")
+    system = "" if system_raw is None else clean(_text_of(system_raw, "`system`"))  # D440: mail and pages ride in these calls
     raw_messages = body.get("messages")
     if not isinstance(raw_messages, list) or not raw_messages:
         raise BadRequest("`messages` must be a non-empty list.")
@@ -209,7 +210,7 @@ def parse_request(body: Any) -> TextRequest:
         where = f"`messages[{index}]`"
         if not isinstance(message, Mapping) or message.get("role") not in ("user", "assistant"):
             raise BadRequest(f"{where} needs a role of user or assistant.")
-        messages.append((message["role"], _text_of(message.get("content"), f"{where}.content")))
+        messages.append((message["role"], clean(_text_of(message.get("content"), f"{where}.content"))))
     max_tokens = body.get("max_tokens")
     if max_tokens is not None and (
         isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1
