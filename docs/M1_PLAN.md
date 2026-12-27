@@ -7336,3 +7336,13 @@ It does much more than ours (ten kinds, an interactive viewer, exports, stories)
 **Not verified.** Nothing was run live with the real CLI. No prompt or tool text changed. No eval case holds hidden characters; a live run with a mail or a page that holds them is still to do.
 
 **A list of what an outside agent may call** is not built here.
+
+## 372. Notes for the older part of a long conversation: the design (D441)
+
+Roadmap row 277, the step after the history cap (D325). **Nothing is built.** The design is [design/conversation-notes.md](design/conversation-notes.md) and it waits for the maintainer's yes.
+
+| Decision | What | Why |
+|---|---|---|
+| D441 | Design before code. Recommended first step: an index of the left-out messages made by code, and a read-only search of this conversation's own older messages; no model-written note and no new table. Notes written by a model, one for each block, are a later step, built only if the measures in the design show a need. | It cannot invent a fact and stores nothing. It is narrower than "condensed notes", so the maintainer decides. |
+
+Measured for the design with `transcript.render` on synthetic conversations: of 781 messages of about 1,700 characters, a turn re-reads 87 with no context limit and 42 on a 32k local model. Not run live; no eval case is added.
