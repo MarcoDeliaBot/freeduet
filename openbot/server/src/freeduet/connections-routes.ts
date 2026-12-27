@@ -19,15 +19,12 @@
  * Every answer is `Cache-Control: no-store`.
  */
 import { Hono, type MiddlewareHandler } from "hono";
+import { managedHeaders } from "../agents/managed-endpoint";
 import type { AuditSink } from "../audit";
 import { type AppVariables, requireAdmin } from "../auth/guards";
 import { mayChangeEngines } from "./at-the-computer";
 import { isHosted } from "./deployment";
-import {
-  AGENT_TOKEN_HEADER,
-  CHECK_TIMEOUT_MS,
-  type EnginesReach,
-} from "./engines-routes";
+import { CHECK_TIMEOUT_MS, type EnginesReach } from "./engines-routes";
 import { routerOn } from "./model-base";
 
 /** The installation's pairing gate, as `mayChangeEngines` takes it. Taken from there, so this file names no secret. */
@@ -77,7 +74,7 @@ async function callAgent(
       new URL(`${AGENT_CONNECTIONS_PATH}/${provider}`, agent.endpoint),
       {
         method,
-        headers: { [AGENT_TOKEN_HEADER]: agent.token },
+        headers: managedHeaders(agent),
         redirect: "error",
         signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
       },

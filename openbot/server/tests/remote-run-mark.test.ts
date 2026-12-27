@@ -101,10 +101,12 @@ describe("where the mark is set", () => {
     const request = new Request("http://openbot.test/api/copilotkit");
     await factory({ request });
     expect(asked).toEqual([request]);
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 
-  test("a request that is not remote is built exactly as it was: one argument, no context", async () => {
+  test("a request that is not remote names no initiator: only the watched mark (D435)", async () => {
     for (const remoteSession of [async () => false, undefined]) {
       const { resolver, calls } = recordingResolver();
       const factory = createRequestAgents(
@@ -116,8 +118,7 @@ describe("where the mark is set", () => {
         request: new Request("http://openbot.test/api/copilotkit"),
       });
       expect(calls).toHaveLength(1);
-      expect(calls[0]).toEqual([ACTOR]);
-      expect(calls[0]).toHaveLength(1);
+      expect(calls[0]).toStrictEqual([ACTOR, { watched: true }]);
     }
   });
 
@@ -131,7 +132,9 @@ describe("where the mark is set", () => {
       },
     );
     await factory({ request: new Request("http://openbot.test/x") });
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 
   test("the mark is the server's: nothing in the request's own body or headers is read for it", async () => {
@@ -158,7 +161,9 @@ describe("where the mark is set", () => {
         }),
       }),
     });
-    expect(calls).toEqual([[ACTOR, { initiator: { kind: "remote" } }]]);
+    expect(calls).toEqual([
+      [ACTOR, { initiator: { kind: "remote" }, watched: true }],
+    ]);
   });
 });
 
@@ -169,6 +174,7 @@ describe("that it travels, through the real resolver and the real tool middlewar
   async function runOneToolCall(options: {
     remote: boolean;
     clientForwardedProps?: Record<string, unknown>;
+    resume?: { interruptId: string; status: "resolved" }[];
   }) {
     const sent: RunAgentInput[] = [];
     spyOn(HttpAgent.prototype, "run").mockImplementation((input) => {
@@ -197,8 +203,16 @@ describe("that it travels, through the real resolver and the real tool middlewar
     const seen: {
       toolsInitiator: unknown[];
       signedInitiator: unknown[];
+      signedWatched: unknown[];
+      signedResumed: unknown[];
       context: ReturnType<typeof currentApprovalContext>;
-    } = { toolsInitiator: [], signedInitiator: [], context: undefined };
+    } = {
+      toolsInitiator: [],
+      signedInitiator: [],
+      signedWatched: [],
+      signedResumed: [],
+      context: undefined,
+    };
     const resolver = createActorAgentResolver({
       loadAgents: async () => [
         {
@@ -233,10 +247,14 @@ describe("that it travels, through the real resolver and the real tool middlewar
           },
         ];
       },
-      signRunForActor: (_actorId, initiator) => () => {
-        seen.signedInitiator.push(initiator);
-        return `signed:${initiator?.kind ?? "none"}`;
-      },
+      signRunForActor:
+        (_actorId, initiator, _depth, watched) =>
+        (...args) => {
+          seen.signedResumed.push(args[4]);
+          seen.signedInitiator.push(initiator);
+          seen.signedWatched.push(watched);
+          return `signed:${initiator?.kind ?? "none"}`;
+        },
     });
     const factory = createRequestAgents(
       async () => ACTOR,
@@ -252,6 +270,7 @@ describe("that it travels, through the real resolver and the real tool middlewar
     agent.messages = [{ id: "u1", role: "user", content: "Send it." }];
     await agent.runAgent({
       runId: "run-1",
+      ...(options.resume ? { resume: options.resume } : {}),
       ...(options.clientForwardedProps
         ? { forwardedProps: options.clientForwardedProps }
         : {}),
@@ -276,6 +295,18 @@ describe("that it travels, through the real resolver and the real tool middlewar
       seen.context ? seen.context.initiator : "no context",
     ).toBeUndefined();
     expect(sent[0]?.forwardedProps.openbotRun).toBe("signed:none");
+    // D435: the live request reaches the signer as a watched one.
+    expect(seen.signedWatched).toEqual([true]);
+  });
+
+  test("D435: the signer is told when a run resumes after a decision", async () => {
+    const fresh = await runOneToolCall({ remote: false });
+    expect(fresh.seen.signedResumed).toEqual([false]);
+    const resumed = await runOneToolCall({
+      remote: false,
+      resume: [{ interruptId: "i1", status: "resolved" }],
+    });
+    expect(resumed.seen.signedResumed).toEqual([true]);
   });
 
   test("a browser that sends its own run, initiator or marks changes none of it", async () => {

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from freeduet import segment
 from freeduet.app import app
-from helpers import MANAGED_TOKEN, TOOL_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_KEY, TOOL_TOKEN
 from wrapper_support import WINDOWS, rewrite, write_wrapper
 
 TESTS = Path(__file__).parent
@@ -54,6 +54,12 @@ agents:
     endpoint: ${MANAGED_AGENT_AG_UI_URL:-}
     system_prompt: You are Basil, the test chef.
 """
+
+
+@pytest.fixture(autouse=True)
+def _the_servers_key(monkeypatch):
+    """D442: every route but /health asks for it."""
+    monkeypatch.setenv("FREEDUET_LEARNING_KEY", SERVER_KEY)
 
 
 @pytest.fixture(autouse=True)

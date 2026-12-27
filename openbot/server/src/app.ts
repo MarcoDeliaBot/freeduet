@@ -96,6 +96,7 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
+import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
 import { createUpdatesRoutes } from "./freeduet/updates-routes";
 import { readTtsSetting } from "./freeduet/tts";
 import { createLocalTtsRoutes } from "./freeduet/tts-routes";
@@ -842,6 +843,18 @@ export function createApp(
       // D109: provider and key changes are recorded, and refused where there is nowhere to record them.
       auditStore ? auditSink(auditStore) : undefined,
     ),
+  );
+  // D435: how members learn from mistakes (off, proposals only, apply alone) and the lessons applied alone.
+  app.route(
+    "/api/freeduet/learning",
+    createLearningSettingRoutes({
+      requireUser,
+      reach: { managedAgent: config.managedAgent },
+      pairing: pairingGate,
+      audit: auditStore ? auditSink(auditStore) : undefined,
+      // Single-user mode with no installation secret cannot tell the person from a member's computer (D62).
+      singleUserWithoutSecret: config.singleUser && !person.install,
+    }),
   );
   // D383: the Claude plan sign-in flow (start, finish, cancel), before the status route so "claude" is not read as a provider path.
   app.route(
@@ -1774,6 +1787,9 @@ export function createApp(
         config.managedAgent
           ? {
               token: config.managedAgent.token,
+              // FreeDuet (D442).
+              serverKey: config.managedAgent.serverKey,
+              keyEndpoint: config.managedAgent.endpoint,
               endpoints: [
                 config.managedAgent.endpoint,
                 config.managedAgent.alsoRun,

@@ -292,9 +292,29 @@ describe("offering the firings that are due", () => {
     const from = await makeDueAt(routine.id, new Date("2001-01-01T09:25:00Z"));
     const now = () => new Date("2001-01-01T09:26:00Z");
 
+    // Neither sweep goes on until both have read the due rows: that is the race this test is about. Left to
+    // chance, a sweep that read late found the next occurrence due as well (the stamps here are ancient, and
+    // Postgres judges "due" by today's clock), and the test failed now and then.
+    const base = sweepOptions({ now });
+    let waiting = 2;
+    let release = () => {};
+    const bothHaveRead = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const routineStore: typeof base.routineStore = Object.create(
+      base.routineStore,
+    );
+    routineStore.dueRoutines = async (limit) => {
+      const due = await base.routineStore.dueRoutines(limit);
+      waiting -= 1;
+      if (waiting === 0) release();
+      await bothHaveRead;
+      return due;
+    };
+
     const outcomes = await Promise.all([
-      offerDueRoutines(sweepOptions({ now })),
-      offerDueRoutines(sweepOptions({ now })),
+      offerDueRoutines({ ...base, routineStore }),
+      offerDueRoutines({ ...base, routineStore }),
     ]);
 
     // Both sweeps saw it as due and both offered it, which is the honest report: each did put the

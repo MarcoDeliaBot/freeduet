@@ -28,10 +28,10 @@ from freeduet.engines import (
     exclusion_reason,
 )
 from fake_engines import SPECS, build
-from helpers import MANAGED_TOKEN
+from helpers import SERVER_AUTH
 from ledger_support import open_the_gate
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 WORDS = {*EXCLUSION_CODES, "not_set_up"}
 CANARY_KEY = "sk-gw-CANARY-0123456789abcdef"
 

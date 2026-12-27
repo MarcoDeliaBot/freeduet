@@ -11,9 +11,9 @@ from freeduet.app import app
 from freeduet.engines import Metered, parse_engines
 from fake_engines import build
 from gateway_support import data_with
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 LIMIT = {"replay": "usage_limit.jsonl"}
 ROW_KEYS = {
     "id", "label", "kind", "state", "available", "limited_until", "last_failure_kind", "consecutive_failures",

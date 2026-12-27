@@ -5,6 +5,9 @@ import json
 MANAGED_TOKEN = "test-managed-token"
 TOOL_TOKEN = "test-agent-tool-token"
 ASSERTION = "test-signed-run-assertion"
+SERVER_KEY = "test-server-key"
+# D442: what the server presents on every route but /health. The token alone is never enough.
+SERVER_AUTH = {"x-openbot-agent-token": MANAGED_TOKEN, "x-freeduet-learning-key": SERVER_KEY}
 
 # A settle window no test waits out. The `fake_cli` fixture sets 0.1 s, a wall-clock race against a
 # subprocess that plays several steps: a stall of the CLI or of the runner longer than that ends the
@@ -57,7 +60,7 @@ def parse_sse(text: str) -> tuple[list[dict], int]:
 
 
 def post_run(client, body, token=MANAGED_TOKEN):
-    headers = {"x-openbot-agent-token": token} if token is not None else {}
+    headers = {**SERVER_AUTH, "x-openbot-agent-token": token} if token is not None else {}
     response = client.post("/", json=body, headers=headers)
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("text/event-stream")

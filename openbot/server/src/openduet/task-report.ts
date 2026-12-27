@@ -5,7 +5,7 @@ import { approvalPreview, shownArgs } from "../approvals/types";
 import type { Database } from "../db/client";
 import { approvalRequests, channels, workItems } from "../db/schema";
 import { PROACTIVE_TASK_KIND, taskExecutionId } from "../proactive/engine";
-import { UNTRUSTED_TAG } from "../untrusted-content";
+import { restoreClosingTags, UNTRUSTED_TAG } from "../untrusted-content";
 import type { TaskRecord } from "./task-store";
 
 /*
@@ -200,12 +200,7 @@ export function readToolJson(content: unknown): unknown {
     const start = text.indexOf(">\n", open);
     const end = text.lastIndexOf(`\n</${UNTRUSTED_TAG}>`);
     if (start >= 0 && end > start)
-      text = text
-        .slice(start + 2, end)
-        .replace(
-          new RegExp(`<\\\\/${UNTRUSTED_TAG}`, "gi"),
-          `</${UNTRUSTED_TAG}`,
-        );
+      text = restoreClosingTags(text.slice(start + 2, end));
   }
   try {
     return JSON.parse((text as string).trim());

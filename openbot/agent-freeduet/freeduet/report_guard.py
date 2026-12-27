@@ -293,12 +293,13 @@ class Story:
 
 def followup_prompt(
     member: Member, messages: list[dict], context: list[dict], story: Story, lessons=(), notes=(), served=(),
-    present: frozenset[str] = frozenset(),
+    present: frozenset[str] = frozenset(), masker=None,
 ):
     """The follow-up's system text and stdin: the conversation so far and INSTRUCTION. `served` are the
     tools the turn's bridge served: the history names them as the segment's own transcript does."""
     return transcript.render(
-        member, [*messages, *story.messages], context, lessons, notes, closing=missing_instruction(present), served=served
+        member, [*messages, *story.messages], context, lessons, notes, closing=missing_instruction(present), served=served,
+        masker=masker,
     )
 
 

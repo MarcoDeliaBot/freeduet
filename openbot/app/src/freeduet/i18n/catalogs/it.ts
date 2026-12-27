@@ -5015,4 +5015,48 @@ export const it: Catalog<typeof EN> = {
   "preview.notSent":
     "Il messaggio dall'anteprima non è stato inviato: il membro è ancora occupato. Le tue parole restano nella pagina di anteprima; segna di nuovo la parte per rivederle.",
   // D414-preview-page-end
+  // D435-learning-switch
+  "learningSwitch.title": "Imparare dagli errori",
+  "learningSwitch.off": "Spento",
+  "learningSwitch.propose": "Solo proposte",
+  "learningSwitch.apply": "Applica da solo",
+  "learningSwitch.offHelp":
+    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni che hai approvato restano in uso; quelle applicate da sole sono in pausa.",
+  "learningSwitch.proposeHelp":
+    "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu.",
+  "learningSwitch.applyHelp":
+    "La lezione per un errore visto in 3 giorni diversi ha effetto senza la tua approvazione, al massimo {cap} al giorno. Puoi spegnerle una per una qui sotto.",
+  "learningSwitch.atTheComputer":
+    "Puoi cambiarlo solo dal computer su cui gira FreeDuet.",
+  "learningSwitch.cannotApply":
+    "Applica da solo non è disponibile qui: questa installazione non riesce a distinguerti dal computer di un membro.",
+  "learningSwitch.dialogTitle": "Applicare le lezioni da solo",
+  "learningSwitch.warningAria": "Avviso",
+  "learningSwitch.warning":
+    "È un modello a scrivere le note sugli errori, a raggrupparle e a scrivere la lezione. Una pagina, una mail o un file letto da un membro può averle influenzate.",
+  "learningSwitch.warningUnread":
+    "Nessuno controlla la lezione prima che abbia effetto.",
+  "learningSwitch.warningAccess":
+    "Una lezione non cambia permessi né approvazioni. Può però orientare che cosa fa un membro con ciò che già può fare, anche con Accesso completo.",
+  "learningSwitch.warningStays":
+    "Smettono di valere appena lasci «Applica da solo», e tornano se lo riattivi.",
+  "learningSwitch.warningWhere":
+    "Valgono solo mentre parli tu con un membro, qui o da remoto, e nel lavoro che passa subito a un altro. Non nelle chat di gruppo, nelle risposte riportate, nel lavoro che un membro continua da solo o dopo un'approvazione, nelle routine, nei trigger, nei check-in né nelle app di messaggistica.",
+  "learningSwitch.warningEveryone":
+    "Con più utenti, valgono nelle conversazioni di tutti.",
+  "learningSwitch.understood":
+    "Ho capito che le lezioni avranno effetto prima che qualcuno le legga.",
+  "learningSwitch.confirm": "Accendi",
+  "learningSwitch.appliedTitle": "Applicate da sole",
+  "learningSwitch.seen":
+    "Errore visto in {days} giorni diversi. Applicata il {date}.",
+  "learningSwitch.switchOff": "Spegni",
+  "learningSwitch.switchOffAria": "Spegni la lezione {code}",
+  "learningSwitch.loadError": "Impossibile leggere questa impostazione.",
+  "learningSwitch.saveError": "Impossibile salvare la modifica.",
+  "learningSwitch.paused":
+    "In pausa: non vale finché qui non è scelto «Applica da solo». Torna a valere se lo riattivi.",
+  "learningSwitch.unreachable":
+    "FreeDuet non riesce a raggiungere il servizio che conserva questa impostazione. Riavvia FreeDuet con il suo script di avvio (scripts/start.sh, o il programma di avvio su Windows), poi ricarica la pagina.",
+  // D435-learning-switch-end
 };

@@ -129,6 +129,9 @@ def test_a_placeholder_this_turn_did_not_make_is_left_as_it_is(client, fake_cli)
 class Stub(EngineAdapter):
     key, label, kind, capabilities = "claude-code", "Claude Code", "cli", frozenset()
 
+    def masked(self):
+        return False
+
     def __init__(self, act, key=None):
         self.act, self.seen = act, []
         if key:

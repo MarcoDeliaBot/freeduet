@@ -80,6 +80,22 @@ function Get-Tree {
   return @($found)
 }
 
+function Get-Stamps {
+  # The start time of each process: Windows gives a freed id to a new process, so an id alone does not say it is the same one.
+  param([int[]]$Ids)
+  $stamps = @{}
+  foreach ($p in (Get-CimInstance Win32_Process | Where-Object { $Ids -contains [int]$_.ProcessId })) { $stamps[[int]$p.ProcessId] = [string]$p.CreationDate.Ticks }
+  return $stamps
+}
+
+function Get-Left {
+  # The processes of $Stamps that still run (same id and same start time), each named in the log.
+  param([hashtable]$Stamps)
+  $left = @(Get-CimInstance Win32_Process | Where-Object { $Stamps.ContainsKey([int]$_.ProcessId) -and ($Stamps[[int]$_.ProcessId] -eq [string]$_.CreationDate.Ticks) })
+  foreach ($p in $left) { Write-Host "  still running: $($p.Name) (pid $($p.ProcessId), parent $($p.ParentProcessId), started $($p.CreationDate.ToString('HH:mm:ss')))" }
+  return $left
+}
+
 function Get-Memory {
   param([int[]]$Ids)
   $ps = @($Ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
@@ -187,7 +203,7 @@ $body = @{
   tools = @(); context = @()
   forwardedProps = @{ openbotBotId = 'freeduet'; openbotDeploymentTools = @(); openbotRun = 'e2e-assertion' }
 } | ConvertTo-Json -Depth 6
-$turn = Get-Http -Url "$agentUrl/" -Method 'POST' -Body $body -Headers @{ 'x-openbot-agent-token' = $map['MANAGED_AGENT_TOKEN'] } -TimeoutSeconds 90
+$turn = Get-Http -Url "$agentUrl/" -Method 'POST' -Body $body -Headers @{ 'x-openbot-agent-token' = $map['MANAGED_AGENT_TOKEN']; 'x-freeduet-learning-key' = $map['FREEDUET_LEARNING_KEY'] } -TimeoutSeconds 90
 Write-Host "turn: HTTP $($turn.Code); $($turn.Body.Length) bytes"
 Write-Host ($turn.Body.Substring(0, [math]::Min(1500, $turn.Body.Length)))
 $said = -join @(foreach ($frame in ($turn.Body -split "`n`n")) { if ($frame.StartsWith('data: ')) { $event = $frame.Substring(6) | ConvertFrom-Json; if ($event.type -eq 'TEXT_MESSAGE_CONTENT') { $event.delta } } })
@@ -204,7 +220,7 @@ Check 'the CLI''s environment holds no secret name of ours and no ANTHROPIC_ nam
   $rec = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json
   $names = @($rec.env | ForEach-Object { $_.ToUpperInvariant() })
   Write-Host "env names: $($names -join ' ')"
-  $bad = @($names | Where-Object { $_ -in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'POSTGRES_PASSWORD' -or $_.StartsWith('ANTHROPIC_') })
+  $bad = @($names | Where-Object { $_ -in 'DATABASE_URL', 'KEY_ENCRYPTION_KEY', 'MANAGED_AGENT_TOKEN', 'AGENT_TOOL_TOKEN', 'FREEDUET_LOCAL_KEY', 'FREEDUET_LEARNING_KEY', 'FREEDUET_INSTALL_SECRET', 'WORKER_SHARED_SECRET', 'POSTGRES_PASSWORD' -or $_.StartsWith('ANTHROPIC_') })
   ($bad.Count -eq 0) -and ($names -contains 'CLAUDE_CONFIG_DIR') -and ($names -contains 'PYTHONUTF8') -and ($names -contains 'SYSTEMROOT')
 }
 
@@ -361,14 +377,14 @@ if (-not $SkipBrain) {
     $envNames = (Get-Content -Raw -LiteralPath (Join-Path $fakeDir 'env.txt')) -split "`r?`n"
     Check 'the brain was given no secret and no database address' { -not ($envNames | Where-Object { $_ -match 'TOKEN|SECRET|KEY|PASSWORD|DATABASE_URL|ANTHROPIC|^POSTGRES' }) }
     $mapNow = Read-EnvFile -Path $envPath
-    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN'] }
+    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN']; 'x-freeduet-learning-key' = $mapNow['FREEDUET_LEARNING_KEY'] }
     $card = @(($panel.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
     Check 'the llamacpp card is on and points at the brain, through the agent''s own route' { $card.enabled -and ($card.baseUrl -eq 'http://127.0.0.1:8190/v1') -and ($card.model -eq 'fake-brain') }
     $stB = Invoke-Launcher -Arguments @('status', '-Config', $brainConfig)
     Check 'status says the brain is on and answering, with port, model hash and memory, and exits 0' { ($stB.Code -eq 0) -and ($stB.Output -match 'brain\s+running\s+on, port 8190, fake-brain \(sha256 [0-9a-f]{12}') -and ($stB.Output -like '*/health 200 (answering)*') -and ($stB.Output -like '*memory*') }
     $offLive = Invoke-Launcher -Arguments @('brain', 'off', '-Config', $brainConfig)
     Start-Sleep -Seconds 2
-    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN'] }
+    $panel = Get-Http -Url "http://127.0.0.1:$($state.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapNow['MANAGED_AGENT_TOKEN']; 'x-freeduet-learning-key' = $mapNow['FREEDUET_LEARNING_KEY'] }
     $card = @(($panel.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
     Check 'brain off while running stops the brain, switches the card off, and keeps the model on disk' { ($offLive.Code -eq 0) -and (Test-PortFree -Port 8190) -and (-not $card.enabled) -and (Test-Path -LiteralPath (Join-Path $brainData 'fake.gguf')) }
     $onLive = Invoke-Launcher -Arguments @('brain', 'on', '-Config', $brainConfig)
@@ -384,7 +400,7 @@ if (-not $SkipBrain) {
       $held = Invoke-Launcher -Arguments @('start', '-Config', $brainConfig) -TimeoutSeconds 420
       $stHeld = Read-State -Path (Join-Path $dataDir 'run\state.json')
       $mapHeld = Read-EnvFile -Path $envPath
-      $panelHeld = Get-Http -Url "http://127.0.0.1:$($stHeld.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapHeld['MANAGED_AGENT_TOKEN'] }
+      $panelHeld = Get-Http -Url "http://127.0.0.1:$($stHeld.ports.agent)/engines/panel" -Headers @{ 'x-openbot-agent-token' = $mapHeld['MANAGED_AGENT_TOKEN']; 'x-freeduet-learning-key' = $mapHeld['FREEDUET_LEARNING_KEY'] }
       $cardHeld = @(($panelHeld.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0]
       Check 'with the brain port held by another program, start says the brain was not started, FreeDuet goes on, and the card is not connected' { ($held.Code -eq 0) -and ($held.Output -like '*brain: not started*') -and ($null -eq $stHeld.brain) -and (-not $cardHeld.enabled) -and $holder.Server.IsBound }
     } finally { $holder.Stop() }
@@ -490,9 +506,10 @@ if (-not $SkipComputers) {
   $null = Get-Http -Url "$($compB.url)/navigate" -Method 'POST' -Body '{"url":"https://example.com/"}' -Headers $headB -TimeoutSeconds 90
   $treeB = @(Get-Tree @([int]$cstate2.computers.pid))
   Number 'processes below the supervisor before a normal stop' "$($treeB.Count)"
+  $stampsB = Get-Stamps $treeB
   $stopB2 = Invoke-Launcher -Arguments @('stop')
   Start-Sleep -Seconds 3
-  $leftB = @($treeB | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+  $leftB = @(Get-Left $stampsB)
   Check 'stop with a computer running leaves no process of the tree behind' { ($stopB2.Code -eq 0) -and ($leftB.Count -eq 0) }
   $clogs = (Get-ChildItem -LiteralPath (Join-Path $dataDir 'logs'), (Join-Path $dataDir 'computers\logs') -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }) -join "`n"
   Check 'no secret, and no computer token, is in any log of the supervisor or of a computer' { -not (@($cmap['SUPERVISOR_TOKEN'], $comp.token, $compB.token) | Where-Object { $_ -and $clogs.Contains($_) }) }
@@ -531,9 +548,11 @@ if (-not $SkipComputers) {
     $etree = @(Get-Tree @([int]$estate.computers.pid))
     $edges = @($etree | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -eq 'msedge' })
     Check 'D314 the browser that runs below the supervisor is msedge' { $edges.Count -ge 1 }
+    $estamps = Get-Stamps $etree
     $estop = Invoke-Launcher -Arguments @('stop')
     Start-Sleep -Seconds 3
-    Check 'D314 stop with an Edge computer running leaves no process of the tree behind' { ($estop.Code -eq 0) -and (@($etree | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq 0) }
+    $eleft = @(Get-Left $estamps)
+    Check 'D314 stop with an Edge computer running leaves no process of the tree behind' { ($estop.Code -eq 0) -and ($estamps.Count -ge 1) -and ($eleft.Count -eq 0) }
   } finally {
     foreach ($h in $hidden) { Rename-Item -LiteralPath $h.To -NewName (Split-Path -Leaf $h.From) -ErrorAction Continue }
   }

@@ -25,12 +25,13 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from . import agui, claude_choice, connection_store, masking, proc_tree
+from . import agui, claude_choice, connection_store, masking, proc_tree, start_guard
 from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
 from .engine_errors import classify, describe, is_sign_in_failure
 from .failure_classifier import AUTH, LIMIT_KINDS, Failure, classify_failure
+from .outside_text import clean, prepare
 from .stream_json import StreamParser, TextDelta
 
 log = logging.getLogger("freeduet.claude_cli")
@@ -278,6 +279,14 @@ def build_text_command(executable: str, system_text: str, model: str | None, dir
 
 
 async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None) -> asyncio.subprocess.Process:
+    """The one way this service starts the CLI. D440: the final command and environment are checked first (start_guard.py);
+    raises `start_guard.StartRefused`, and nothing is started, when a lock is missing or wrong."""
+    env = child_env() if env is None else env
+    start_guard.check(command, cwd, env)
+    return await _spawn(command, cwd, env)
+
+
+async def _spawn(command: list[str], cwd: Path, env: dict[str, str]) -> asyncio.subprocess.Process:
     # A session of its own, so stopping it stops the bridge it launched as well (on Windows: a process
     # group and a Job Object, proc_tree.py).
     process = await asyncio.create_subprocess_exec(
@@ -286,7 +295,7 @@ async def start(command: list[str], cwd: Path, env: dict[str, str] | None = None
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         cwd=cwd,
-        env=child_env() if env is None else env,
+        env=env,
         limit=MAX_LINE,
         **proc_tree.new_group_kwargs(),
     )
@@ -310,7 +319,7 @@ async def stop(process: asyncio.subprocess.Process | None) -> None:
 
 def _clip(text: str, limit: int = 300) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[:limit] + "…"
+    return text if len(text) <= limit else masking.cut(text, limit) + "…"
 
 
 def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None = None, pictures=()) -> dict | None:
@@ -363,15 +372,16 @@ class TextCallFailed(Exception):
 
 
 async def run_text(system: str, prompt: str, model: str | None = None, timeout: float = TEXT_TIMEOUT_SECONDS, effort: str | None = None) -> str:
-    """One text-only answer from the person's Claude Code login, for the server's own calls. D402: with masking on, the system
+    """One text-only answer from the person's Claude Code login, for the server's own calls. D440: without hidden characters
+    (outside_text.py). D402: with masking on, the system
     text and the prompt are masked before the CLI reads them and the placeholders in its answer are put back (cli_masking.py);
     a text that cannot be masked is not sent. The map is dropped when the call ends."""
     if not masking.is_on():
-        return await _run_text(system, prompt, model, timeout, effort)
+        return await _run_text(clean(system), clean(prompt), model, timeout, effort)
     masker = masking.Masker()
     try:
         try:
-            system, prompt = (masker.mask_text(system), masker.mask_text(prompt))
+            system, prompt = (prepare(system, masker), prepare(prompt, masker))  # D440: masked before the cleaning and after
         except Exception:  # noqa: BLE001 - fail closed: nothing real is sent
             log.warning("masking: a text call to Claude Code was held back (nothing was sent)")
             raise TextCallFailed(masking.HELD_BACK) from None
@@ -390,6 +400,8 @@ async def _run_text(system: str, prompt: str, model: str | None, timeout: float,
             process = await start(build_text_command(claude_bin(), system, model, directory, effort), work, env)
         except OSError:
             raise TextCallFailed(MISSING_SENTENCE) from None
+        except start_guard.StartRefused as refused:
+            raise TextCallFailed(str(refused)) from None
         try:
             stdout, stderr = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), timeout)
         except TimeoutError:
