@@ -112,10 +112,10 @@ test.each([
     "en",
     "Apply alone",
     [
-      /stay in force/,
+      /stop being used as soon as you leave/,
       /groups them/,
       /Full access/,
-      /not in routines/,
+      /Not in group chats.*routines/,
       /everyone's conversations/,
     ],
   ],
@@ -123,10 +123,10 @@ test.each([
     "it",
     "Applica da solo",
     [
-      /restano in vigore/,
+      /Smettono di valere appena lasci/,
       /a raggrupparle/,
       /Accesso completo/,
-      /non nelle routine/,
+      /Non nelle chat di gruppo.*routine/,
       /conversazioni di tutti/,
     ],
   ],
@@ -139,5 +139,46 @@ test.each([
     await user.click(await view.findByRole("radio", { name: choice }));
     const dialog = await view.findByRole("dialog");
     for (const sentence of said) expect(dialog.textContent).toMatch(sentence);
+  },
+);
+
+const APPLIED = {
+  code: "L-AB23",
+  member: "bookkeeper",
+  lesson: "Check the VAT rate.",
+  days: 3,
+  appliedAt: "2026-12-27T10:00:00.000Z",
+};
+
+test.each([
+  ["propose", "en", /Paused: not used/],
+  ["off", "it", /In pausa: non vale/],
+  ["apply", "en", null],
+] as const)(
+  "a lesson applied alone is shown as paused outside apply alone, and can still be switched off (%s)",
+  async (mode, language, paused) => {
+    serve({ mode, applied: [APPLIED] });
+    const view = draw(language);
+    await view.findByText("Check the VAT rate.");
+    if (paused) expect(view.getByText(paused)).toBeTruthy();
+    else expect(view.queryByText(/Paused|In pausa/)).toBeNull();
+    expect(view.getByRole("button", { name: /L-AB23/ })).toBeTruthy();
+  },
+);
+
+test.each([
+  ["en", /cannot reach the service.*scripts\/start\.sh/],
+  ["it", /non riesce a raggiungere.*scripts\/start\.sh/],
+] as const)(
+  "an unreachable service is said plainly, with what to do (%s)",
+  async (language, said) => {
+    globalThis.fetch = (async () =>
+      Response.json(
+        { error: "x", code: "unreachable" },
+        { status: 502 },
+      )) as unknown as typeof fetch;
+    const view = draw(language);
+    expect(await view.findByText(said)).toBeTruthy();
+    expect(view.queryByRole("radio")).toBeNull();
   },
 );
