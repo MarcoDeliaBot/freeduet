@@ -96,23 +96,27 @@ import { createTranscriptionProvider } from "./dictation/provider";
 import { createDictationRoutes } from "./dictation/routes";
 import { threadReaderClient } from "./freeduet/backend";
 import { createBuildInfoRoutes } from "./freeduet/build-info-routes";
-import { createClaudeSignInRoutes } from "./freeduet/claude-sign-in-routes";
-import { createConnectionsRoutes } from "./freeduet/connections-routes";
+import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
+import { createUpdatesRoutes } from "./freeduet/updates-routes";
+import { readTtsSetting } from "./freeduet/tts";
+import { createLocalTtsRoutes } from "./freeduet/tts-routes";
+import { readVoiceSetting } from "./freeduet/voice";
+import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
 import { isHosted } from "./freeduet/deployment";
 import type { EngineChoices } from "./freeduet/engine-choices";
+import { createClaudeSignInRoutes } from "./freeduet/claude-sign-in-routes";
+import { createConnectionsRoutes } from "./freeduet/connections-routes";
 import { createEnginesRoutes } from "./freeduet/engines-routes";
-import {
-  createHandoffAnswerRoutes,
-  type HandoffAnswerStore,
-} from "./freeduet/handoff-answers";
+import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
+import { createTeamFileRoutes } from "./freeduet/team-file-routes";
 import {
   createHandoffFileRoutes,
   type HandoffFileStore,
 } from "./freeduet/handoff-files";
-import { createImportPreviewRoutes } from "./freeduet/import/preview-routes";
-import { createLearningSettingRoutes } from "./freeduet/mistake-lessons";
-import { createNotebook } from "./freeduet/notebook";
-import { createNotebookRoutes } from "./freeduet/notebook-routes";
+import {
+  createHandoffAnswerRoutes,
+  type HandoffAnswerStore,
+} from "./freeduet/handoff-answers";
 import {
   createSavedMessageRoutes,
   type SavedMessageStore,
@@ -121,16 +125,12 @@ import {
   createTakeBackControlRoutes,
   type TakeBackControlServices,
 } from "./freeduet/take-back-control-routes";
-import type { TeamSources } from "./freeduet/team-dashboard";
 import { createTeamDashboardRoutes } from "./freeduet/team-dashboard-routes";
-import { createTeamFileRoutes } from "./freeduet/team-file-routes";
-import { readTtsSetting } from "./freeduet/tts";
-import { createLocalTtsRoutes } from "./freeduet/tts-routes";
-import { createUpdatesRoutes } from "./freeduet/updates-routes";
-import { readVoiceSetting } from "./freeduet/voice";
-import { createLocalVoiceRoutes } from "./freeduet/voice-routes";
-import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
+import type { TeamSources } from "./freeduet/team-dashboard";
 import { createWorkStatusRoutes } from "./freeduet/work-status-routes";
+import { createBoardFiles } from "./freeduet/whiteboard-checkpoint";
+import { createNotebook } from "./freeduet/notebook";
+import { createNotebookRoutes } from "./freeduet/notebook-routes";
 import type { HostAccessBroker } from "./host-access/broker";
 import { createHostAccessRoutes } from "./host-access/routes";
 import { identityRoutes } from "./identity/routes";

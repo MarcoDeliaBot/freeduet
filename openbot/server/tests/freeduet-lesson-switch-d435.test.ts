@@ -735,8 +735,8 @@ describe("D435: the mark of a run somebody watches", () => {
     const setters = sourceFiles(src, [".ts"]).filter((file) =>
       /watched: true,\n\s*\}\)/.test(readFileSync(file, "utf8")),
     );
-    expect(
-      setters.map((file) => file.slice(file.indexOf("src/") + 4)),
-    ).toEqual(["copilot.ts"]);
+    expect(setters.map((file) => file.slice(file.indexOf("src/") + 4))).toEqual(
+      ["copilot.ts"],
+    );
   });
 });

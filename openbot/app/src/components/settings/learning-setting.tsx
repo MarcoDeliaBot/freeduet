@@ -193,6 +193,13 @@ export function LearningSetting() {
               className="rounded-lg border border-destructive/40 bg-destructive/5 p-3"
             >
               <p className="text-sm">{t("learningSwitch.warning")}</p>
+              <ul className="mt-2 list-disc pl-5 text-sm">
+                <li>{t("learningSwitch.warningUnread")}</li>
+                <li>{t("learningSwitch.warningAccess")}</li>
+                <li>{t("learningSwitch.warningStays")}</li>
+                <li>{t("learningSwitch.warningWhere")}</li>
+                <li>{t("learningSwitch.warningEveryone")}</li>
+              </ul>
             </section>
             <label className="flex items-start gap-2 text-sm">
               <input

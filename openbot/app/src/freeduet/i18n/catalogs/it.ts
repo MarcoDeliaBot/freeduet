@@ -5033,7 +5033,17 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.dialogTitle": "Applicare le lezioni da solo",
   "learningSwitch.warningAria": "Avviso",
   "learningSwitch.warning":
-    "È un modello a scrivere le note sugli errori, a raggrupparle e a scrivere la lezione. Una pagina, una mail o un file letto da un membro può averle influenzate. Nessuno controlla la lezione prima che abbia effetto. Una lezione non cambia permessi né approvazioni, ma può orientare come un membro usa ciò che già può fare, comprese le azioni che lasci eseguire senza chiedere.",
+    "È un modello a scrivere le note sugli errori, a raggrupparle e a scrivere la lezione. Una pagina, una mail o un file letto da un membro può averle influenzate.",
+  "learningSwitch.warningUnread":
+    "Nessuno controlla la lezione prima che abbia effetto.",
+  "learningSwitch.warningAccess":
+    "Una lezione non cambia permessi né approvazioni. Può però orientare che cosa fa un membro con ciò che già può fare, anche con Accesso completo.",
+  "learningSwitch.warningStays":
+    "Le lezioni restano in vigore anche se torni a «Solo proposte» o «Spento», finché non le spegni una per una.",
+  "learningSwitch.warningWhere":
+    "Valgono nelle chat dell'app e nei lavori passati da lì; non nelle routine, nei trigger, nei check-in né nei canali di messaggistica.",
+  "learningSwitch.warningEveryone":
+    "Con più utenti, valgono nelle conversazioni di tutti.",
   "learningSwitch.understood":
     "Ho capito che le lezioni avranno effetto prima che qualcuno le legga.",
   "learningSwitch.confirm": "Accendi",

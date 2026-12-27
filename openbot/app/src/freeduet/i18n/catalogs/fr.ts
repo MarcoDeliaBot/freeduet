@@ -5116,7 +5116,17 @@ export const fr: Catalog<typeof EN> = {
   "learningSwitch.dialogTitle": "Apply lessons alone",
   "learningSwitch.warningAria": "Warning",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them. Nobody checks a lesson before it takes effect. A lesson changes no permission and no approval, but it can steer how a member uses what it may already do, including actions you let run without asking.",
+    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+  "learningSwitch.warningUnread":
+    "Nobody checks a lesson before it takes effect.",
+  "learningSwitch.warningAccess":
+    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+  "learningSwitch.warningStays":
+    'Lessons stay in force after you go back to "Proposals only" or "Off", until you switch each one off.',
+  "learningSwitch.warningWhere":
+    "They are used in chats in the app and in the work handed on from them, not in routines, triggers, check-ins or messaging channels.",
+  "learningSwitch.warningEveryone":
+    "With more than one user, they apply to everyone's conversations.",
   "learningSwitch.understood":
     "I understand that lessons will take effect before anyone reads them.",
   "learningSwitch.confirm": "Turn on",

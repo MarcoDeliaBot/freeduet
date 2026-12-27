@@ -106,3 +106,38 @@ test("away from the computer there is no control, in Italian; no answer draws no
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(empty.queryByRole("heading")).toBeNull();
 });
+
+test.each([
+  [
+    "en",
+    "Apply alone",
+    [
+      /stay in force/,
+      /groups them/,
+      /Full access/,
+      /not in routines/,
+      /everyone's conversations/,
+    ],
+  ],
+  [
+    "it",
+    "Applica da solo",
+    [
+      /restano in vigore/,
+      /a raggrupparle/,
+      /Accesso completo/,
+      /non nelle routine/,
+      /conversazioni di tutti/,
+    ],
+  ],
+] as const)(
+  "the warning says what the person takes on (%s)",
+  async (language, choice, said) => {
+    serve({});
+    const view = draw(language);
+    const user = userEvent.setup({ document });
+    await user.click(await view.findByRole("radio", { name: choice }));
+    const dialog = await view.findByRole("dialog");
+    for (const sentence of said) expect(dialog.textContent).toMatch(sentence);
+  },
+);

@@ -27,8 +27,6 @@ test("other agent containers hold the agent's token and are never given the lear
 
 test("start.sh makes the key, and no service's env_file is the settings file", () => {
   const start = readFileSync(join(root, "scripts/start.sh"), "utf8");
-  expect(start).toContain(
-    'FREEDUET_LEARNING_KEY="$(openssl rand -hex 32)"',
-  );
+  expect(start).toContain('FREEDUET_LEARNING_KEY="$(openssl rand -hex 32)"');
   expect(compose).not.toMatch(/env_file:\s*\n\s*-\s*(path:\s*)?\.\/?\.env\b/);
 });
