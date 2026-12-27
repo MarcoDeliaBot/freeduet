@@ -1384,6 +1384,8 @@ function remoteAgentWithStandingRole(
           input.runId,
           input.threadId,
           input.forwardedProps?.openbotRun,
+          // D435: a run resumed after a decision is not a watched one.
+          (input.resume?.length ?? 0) > 0,
         )
       : undefined;
     // Governed vendor/host calls use the actual AG-UI client lifecycle, so approvals capture
@@ -1742,6 +1744,8 @@ export type SignRun = (
   threadId: string,
   /** A prior signed delegation, verified by the deployment signer before being preserved. */
   previousAssertion?: unknown,
+  /** D435: this run resumes one that stopped for a decision. */
+  resumed?: boolean,
 ) => string;
 
 /** Who is asking. Agent visibility is decided per person, so a run has to know this first. */

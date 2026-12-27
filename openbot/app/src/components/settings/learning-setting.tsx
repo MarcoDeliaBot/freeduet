@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/item";
 import { useT } from "@/freeduet/i18n/provider";
 import { agentListQueryOptions } from "@/lib/agents/queries";
-import { client } from "@/lib/client";
+import { client, tryClient } from "@/lib/client";
 
 const LEARNING_URL = "/api/freeduet/learning";
 const KEY = ["freeduet", "learning-from-mistakes"] as const;
@@ -56,10 +56,13 @@ export function LearningSetting() {
   const reading = useQuery({
     queryKey: KEY,
     retry: false,
-    queryFn: async (): Promise<State> =>
-      (
-        await client(LEARNING_URL, { fallback: t("learningSwitch.loadError") })
-      ).json(),
+    queryFn: async (): Promise<State | "unreachable"> => {
+      const response = await tryClient(LEARNING_URL);
+      // 502 is said only to an administrator: the service or its key is missing.
+      if (response.status === 502) return "unreachable";
+      if (!response.ok) throw new Error(t("learningSwitch.loadError"));
+      return response.json();
+    },
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const change = useMutation({
@@ -84,9 +87,19 @@ export function LearningSetting() {
   });
   const members = useQuery({
     ...agentListQueryOptions(),
-    enabled: (reading.data?.applied?.length ?? 0) > 0,
+    enabled:
+      reading.data !== "unreachable" &&
+      (reading.data?.applied?.length ?? 0) > 0,
   });
   const state = reading.data;
+  if (state === "unreachable")
+    return (
+      <PageSection title={t("learningSwitch.title")}>
+        <p className="mt-3 text-sm" role="status">
+          {t("learningSwitch.unreachable")}
+        </p>
+      </PageSection>
+    );
   if (!state?.mode) return null;
   const nameOf = (id: string) =>
     members.data?.find((member) => member.id === id)?.name ?? id;
@@ -154,6 +167,11 @@ export function LearningSetting() {
                   <ItemDescription className="line-clamp-none break-words">
                     {lesson.lesson}
                   </ItemDescription>
+                  {state.mode === "apply" ? null : (
+                    <ItemDescription className="line-clamp-none font-medium">
+                      {t("learningSwitch.paused")}
+                    </ItemDescription>
+                  )}
                   <ItemDescription>
                     {t("learningSwitch.seen", {
                       days: lesson.days,

@@ -51,6 +51,7 @@ import {
   type RunAssertion,
   readApprovedRunAssertion,
   readRunAssertion,
+  withoutWatched,
 } from "./agents/callback-token";
 import { canUseComputer } from "./agents/computer-access";
 import { wireCoordination } from "./agents/coordination-wiring";
@@ -1927,6 +1928,7 @@ const signRunForActor =
     runId: string,
     threadId?: string,
     previousAssertion?: unknown,
+    resumed?: boolean,
   ) => {
     const previous = readRunAssertion(
       previousAssertion,
@@ -1937,7 +1939,8 @@ const signRunForActor =
         throw new Error(
           "The delegated run identity does not match this Bot and owner.",
         );
-      return previousAssertion as string;
+      const signed = previousAssertion as string;
+      return resumed ? withoutWatched(signed, config.keyEncryptionKey) : signed;
     }
     return mintRunAssertion(
       {
@@ -1947,7 +1950,7 @@ const signRunForActor =
         threadId,
         initiator,
         ...(depth ? { depth } : {}),
-        ...(watched ? { watched } : {}),
+        ...(watched && !resumed ? { watched: Date.now() } : {}),
       },
       config.keyEncryptionKey,
     );
@@ -2904,7 +2907,9 @@ repeatAfterEach(async () => {
  * D435: a lesson agent-freeduet flagged under the person's "apply alone" setting gets its audit line here, and
  * only then is activated (`freeduet/mistake-lessons.ts`). With the setting off (the default) there is none.
  */
-const lessonNotice = createLessonNotice(database);
+// With Intelligence on there is no conversation of ours to write in, so the lesson is only recorded and listed.
+const lessonNotice =
+  threadBackend.mode === "local" ? createLessonNotice(database) : undefined;
 const lessonSweep = repeatAfterEach(async () => {
   try {
     await applyFlaggedLessons({

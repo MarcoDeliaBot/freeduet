@@ -18,7 +18,8 @@ server asks for the flagged rows (`candidates`), writes its line, calls `apply`,
 (`state`, `candidates()["unreported"]`) before it says anything more. Without a server nothing is applied and the
 lesson stays pending, and the person can still approve it.
 
-WHERE IT APPLIES. Only in a run the server marks as watched (origin.is_watched, segment._lessons_for).
+WHERE IT APPLIES. Only while the mode is "apply", read at each turn, and only in a run the server marks as watched
+(origin.is_watched, segment._lessons_for). Leaving "apply" pauses these lessons; turning it on again uses them.
 
 What a model can still influence: the words of the mistake notes, the grouping into a pattern, the lesson's
 text and the member. It cannot set a day (the server's clock), the count, the cap or the mode. The text joins
@@ -119,13 +120,14 @@ def _view(member: str, row: dict, days: int | None = None) -> dict:
         "code": row.get("code"), "member": member, "lesson": row.get("lesson"), "status": row.get("status"),
         "thread": (row.get("proposed_in") or {}).get("thread"),
         "days": days if days is not None else row.get("applied_alone_days"),
-        "applied_at": row.get("applied_alone_at"),
+        "applied_at": row.get("applied_alone_at"), "recorded": bool(row.get("reported_at")),
     }
 
 
 def candidates(*, now: str, root=None) -> dict:
-    """What the server may apply now ("candidates"), and what took effect and it has not recorded yet
-    ("unreported"), so that a lost answer loses neither the line nor the notice."""
+    """What the server may apply now ("candidates"), and what took effect and it has not finished with
+    ("unreported"): its audit line not written yet (`recorded` false), or the person not told of a lesson still in
+    effect. So a lost answer loses neither, and a notice that fails never repeats the line."""
     folder = lessons._folder(root)
     with locked(folder / lessons.LOCK_NAME):
         everything = lessons._all(folder)
@@ -133,7 +135,8 @@ def candidates(*, now: str, root=None) -> dict:
             "candidates": [_view(member, row, days) for member, row, days in _eligible(everything, now, root)],
             "unreported": [
                 _view(member, row) for member, rows in everything.items() for row in rows
-                if row.get("applied_alone_at") and not row.get("reported_at")
+                if row.get("applied_alone_at")
+                and (not row.get("reported_at") or (row.get("status") == "active" and not row.get("told_at")))
             ],
         }
 
@@ -149,12 +152,22 @@ def state(code: str, *, root=None) -> dict | None:
 
 
 def mark_reported(code: str, *, now: str, root=None) -> bool:
+    """The audit line of this lesson is written."""
+    return _stamp(code, "reported_at", now, root)
+
+
+def mark_told(code: str, *, now: str, root=None) -> bool:
+    """The person was told, or this server keeps no conversation to tell them in."""
+    return _stamp(code, "told_at", now, root)
+
+
+def _stamp(code: str, key: str, now: str, root) -> bool:
     folder = lessons._folder(root)
     with locked(folder / lessons.LOCK_NAME):
         for member, rows in lessons._all(folder).items():
             for row in rows:
                 if row.get("code") == code and row.get("applied_alone_at"):
-                    row["reported_at"] = now
+                    row[key] = now
                     lessons._save(lessons._file(folder, member), member, rows)
                     return True
     return False

@@ -235,9 +235,10 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
         log.warning("lesson approvals not checked for this segment", exc_info=True)
     try:
         active = await asyncio.to_thread(lessons.active_for, member.id)
-        if origin.is_watched(run.assertion):
+        # D435: a lesson nobody approved is used only while the person's mode is "apply" (read now, so leaving
+        # it stops the use at the next turn; an unreadable mode is not "apply"), and only in a watched run.
+        if origin.is_watched(run.assertion) and await asyncio.to_thread(mistakes.mode) == "apply":
             return active
-        # D435: a lesson nobody approved is left out of every run nobody watches.
         return [item for item in active if not isinstance(item, lessons.AloneLesson)]
     except Exception:  # noqa: BLE001
         log.warning("lessons not read for this segment", exc_info=True)

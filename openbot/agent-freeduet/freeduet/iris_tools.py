@@ -237,8 +237,9 @@ class IrisTools:
         return ToolReply(text)
 
     def _list_lessons(self, arguments: dict) -> ToolReply:
-        found = lessons.list_lessons(arguments.get("member") or None)
-        return ToolReply(_json({"lessons": found, "note": "Only lessons with status active are in effect."}))
+        found = lessons.list_lessons(arguments.get("member") or None, paused=mistakes.mode() != "apply")
+        note = "Only lessons with status active and not paused are in effect."
+        return ToolReply(_json({"lessons": found, "note": note}))
 
     def _remove_lesson(self, arguments: dict) -> ToolReply:
         removed = lessons.remove(

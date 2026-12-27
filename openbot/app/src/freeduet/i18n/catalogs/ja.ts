@@ -4993,7 +4993,7 @@ export const ja: Catalog<typeof EN> = {
   "learningSwitch.propose": "Proposals only",
   "learningSwitch.apply": "Apply alone",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons already in effect stay.",
+    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
   "learningSwitch.proposeHelp":
     "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
   "learningSwitch.applyHelp":
@@ -5011,9 +5011,9 @@ export const ja: Catalog<typeof EN> = {
   "learningSwitch.warningAccess":
     "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
   "learningSwitch.warningStays":
-    'Lessons stay in force after you go back to "Proposals only" or "Off", until you switch each one off.',
+    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
   "learningSwitch.warningWhere":
-    "They are used in chats in the app and in the work handed on from them, not in routines, triggers, check-ins or messaging channels.",
+    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
   "learningSwitch.warningEveryone":
     "With more than one user, they apply to everyone's conversations.",
   "learningSwitch.understood":
@@ -5026,5 +5026,9 @@ export const ja: Catalog<typeof EN> = {
   "learningSwitch.switchOffAria": "Switch off lesson {code}",
   "learningSwitch.loadError": "Could not read this setting.",
   "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.paused":
+    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+  "learningSwitch.unreachable":
+    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
   // D435-learning-switch-end
 };

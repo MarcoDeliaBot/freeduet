@@ -19,6 +19,9 @@
  * THE TRAIL. Every change writes what is asked first and what happened after. An answer that is lost is never
  * taken for a no: the real state is read again, and when it cannot be read nothing more is claimed.
  *
+ * NARROWING (to "propose" or "off", or switching one lesson off) goes ahead when its audit line cannot be written,
+ * and the failure is logged. Turning "apply" on needs the line first.
+ *
  * THE PASS. agent-freeduet only FLAGS a lesson. This server writes the request line and asks for the activation
  * after, so no lesson is in effect without a line. What took effect stays listed by the agent until this server
  * has written its line and told the person, in the conversation where the lesson was proposed, so a lost answer
@@ -63,7 +66,16 @@ export type AppliedLesson = {
   appliedAt: string | null;
 };
 
-type Flagged = AppliedLesson & { thread: string | null; status: string };
+type Flagged = AppliedLesson & {
+  thread: string | null;
+  status: string;
+  /** Its "applied without approval" audit line is written. */
+  recorded: boolean;
+};
+
+/** Said once per agent address and per lesson, never every pass. */
+const warnedNoKey = new Set<string>();
+const warnedNotice = new Set<string>();
 
 /** One call to agent-freeduet; null when it cannot be had, for whatever reason. */
 async function agent(
@@ -75,7 +87,15 @@ async function agent(
   const managed = reach.managedAgent;
   if (!managed?.endpoint || !managed.token) return null;
   const key = reach.key ?? process.env.FREEDUET_LEARNING_KEY?.trim();
-  if (!key) return null;
+  if (!key) {
+    if (!warnedNoKey.has(managed.endpoint.href)) {
+      warnedNoKey.add(managed.endpoint.href);
+      console.warn(
+        "[lessons] FREEDUET_LEARNING_KEY is not set, so the learning setting is unavailable. Start FreeDuet with scripts/start.sh (Windows: its launcher), which makes it.",
+      );
+    }
+    return null;
+  }
   try {
     const response = await (reach.fetch ?? fetch)(
       new URL(path, managed.endpoint),
@@ -123,6 +143,7 @@ function lessonOf(row: unknown): Flagged | null {
     appliedAt: typeof raw.applied_at === "string" ? raw.applied_at : null,
     thread: typeof raw.thread === "string" ? raw.thread : null,
     status: typeof raw.status === "string" ? raw.status : "",
+    recorded: raw.recorded === true,
   };
 }
 
@@ -150,6 +171,24 @@ const lessonsOf = (list: unknown) =>
 
 const modeOf = (value: unknown): LearningMode | null =>
   LEARNING_MODES.find((mode) => mode === value) ?? null;
+
+/** One audit line. For a change that only narrows, a failure is logged and the change goes ahead. */
+async function record(
+  audit: AuditSink | undefined,
+  narrows: boolean,
+  event: Parameters<AuditSink["record"]>[0],
+) {
+  try {
+    if (!audit) throw new Error("this installation keeps no audit trail");
+    await audit.record(event);
+  } catch (error) {
+    if (!narrows) throw error;
+    console.warn(
+      `[lessons] the audit line for ${event.targetId} (${String(event.payload.change)}) was not written:`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
 
 export function createLearningSettingRoutes(options: {
   requireUser: MiddlewareHandler<{ Variables: AppVariables }>;
@@ -179,7 +218,7 @@ export function createLearningSettingRoutes(options: {
         capPerDay: Number(state.capPerDay),
         appliedToday: Number(state.appliedToday),
         applied: lessonsOf(state.applied).map(
-          ({ thread: _, status: __, ...lesson }) => lesson,
+          ({ thread: _, status: __, recorded: ___, ...lesson }) => lesson,
         ),
         canChange: await atTheComputer(
           context.env,
@@ -209,11 +248,6 @@ export function createLearningSettingRoutes(options: {
         { error: "Change this at the computer FreeDuet runs on." },
         403,
       );
-    if (!audit)
-      return context.json(
-        { error: "This installation keeps no audit trail." },
-        503,
-      );
     let sent: Partial<Record<"mode" | "confirm", unknown>> = {};
     try {
       sent = Object(await context.req.json());
@@ -223,7 +257,13 @@ export function createLearningSettingRoutes(options: {
     const mode = modeOf(sent.mode);
     if (!mode)
       return context.json({ error: "Choose off, propose or apply." }, 400);
+    // Turning it on needs the trail first; narrowing goes ahead without it.
     if (mode === "apply") {
+      if (!audit)
+        return context.json(
+          { error: "This installation keeps no audit trail." },
+          503,
+        );
       if (options.singleUserWithoutSecret)
         return context.json(
           {
@@ -242,7 +282,7 @@ export function createLearningSettingRoutes(options: {
         );
     }
     const line = (change: string, more: Record<string, string> = {}) =>
-      audit.record({
+      record(audit, mode !== "apply", {
         eventType: "configuration.changed",
         targetType: "lesson_learning",
         targetId: "mode",
@@ -269,11 +309,6 @@ export function createLearningSettingRoutes(options: {
   routes.delete("/lessons/:code", async (context) => {
     const denied = requireAdmin(context);
     if (denied) return denied;
-    if (!audit)
-      return context.json(
-        { error: "This installation keeps no audit trail." },
-        503,
-      );
     const code = context.req.param("code");
     if (!CODE.test(code))
       return context.json({ error: "There is no such lesson." }, 404);
@@ -282,8 +317,9 @@ export function createLearningSettingRoutes(options: {
     const before = await stateOf(reach, code);
     if (before === undefined) return context.json(unreachable, 502, noStore);
     if (!before?.alone || before.status !== "active") return missing();
+    // Switching a lesson off only narrows: a trail that cannot be written does not keep it on.
     const line = (change: string) =>
-      audit.record({
+      record(audit, true, {
         eventType: "configuration.changed",
         targetType: "lesson_learning",
         targetId: code,
@@ -376,7 +412,8 @@ export function createLessonNotice(database: Database) {
 export async function applyFlaggedLessons(deps: {
   reach: LearningReach;
   audit: AuditSink;
-  notify: ReturnType<typeof createLessonNotice>;
+  /** Absent where this server keeps no conversations (Intelligence on): the lesson is only recorded. */
+  notify?: ReturnType<typeof createLessonNotice>;
 }): Promise<string[]> {
   const line = (change: string, lesson: Flagged) =>
     deps.audit.record({
@@ -412,24 +449,30 @@ export async function applyFlaggedLessons(deps: {
   const done: string[] = [];
   const listed = await agent(deps.reach, "GET", "/learning/candidates");
   for (const lesson of lessonsOf(listed?.unreported)) {
-    await line("lesson_applied_without_approval", lesson);
-    if (lesson.status === "active") {
-      try {
-        await deps.notify(lesson);
-      } catch (error) {
+    // The line is written once; a notice that keeps failing is retried without writing it again.
+    if (!lesson.recorded) {
+      await line("lesson_applied_without_approval", lesson);
+      await agent(
+        deps.reach,
+        "POST",
+        `/learning/lessons/${lesson.code}/reported`,
+      );
+      done.push(lesson.code);
+    }
+    if (lesson.status !== "active") continue;
+    try {
+      await deps.notify?.(lesson);
+    } catch (error) {
+      if (!warnedNotice.has(lesson.code)) {
+        warnedNotice.add(lesson.code);
         console.warn(
           "[lesson-notice] the line could not be written:",
           error instanceof Error ? error.message : error,
         );
-        continue; // still listed, so it is tried again
       }
-      done.push(lesson.code);
+      continue;
     }
-    await agent(
-      deps.reach,
-      "POST",
-      `/learning/lessons/${lesson.code}/reported`,
-    );
+    await agent(deps.reach, "POST", `/learning/lessons/${lesson.code}/told`);
   }
   return done;
 }

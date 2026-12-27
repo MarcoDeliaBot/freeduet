@@ -174,6 +174,7 @@ describe("that it travels, through the real resolver and the real tool middlewar
   async function runOneToolCall(options: {
     remote: boolean;
     clientForwardedProps?: Record<string, unknown>;
+    resume?: { interruptId: string; status: "resolved" }[];
   }) {
     const sent: RunAgentInput[] = [];
     spyOn(HttpAgent.prototype, "run").mockImplementation((input) => {
@@ -203,11 +204,13 @@ describe("that it travels, through the real resolver and the real tool middlewar
       toolsInitiator: unknown[];
       signedInitiator: unknown[];
       signedWatched: unknown[];
+      signedResumed: unknown[];
       context: ReturnType<typeof currentApprovalContext>;
     } = {
       toolsInitiator: [],
       signedInitiator: [],
       signedWatched: [],
+      signedResumed: [],
       context: undefined,
     };
     const resolver = createActorAgentResolver({
@@ -244,11 +247,14 @@ describe("that it travels, through the real resolver and the real tool middlewar
           },
         ];
       },
-      signRunForActor: (_actorId, initiator, _depth, watched) => () => {
-        seen.signedInitiator.push(initiator);
-        seen.signedWatched.push(watched);
-        return `signed:${initiator?.kind ?? "none"}`;
-      },
+      signRunForActor:
+        (_actorId, initiator, _depth, watched) =>
+        (...args) => {
+          seen.signedResumed.push(args[4]);
+          seen.signedInitiator.push(initiator);
+          seen.signedWatched.push(watched);
+          return `signed:${initiator?.kind ?? "none"}`;
+        },
     });
     const factory = createRequestAgents(
       async () => ACTOR,
@@ -264,6 +270,7 @@ describe("that it travels, through the real resolver and the real tool middlewar
     agent.messages = [{ id: "u1", role: "user", content: "Send it." }];
     await agent.runAgent({
       runId: "run-1",
+      ...(options.resume ? { resume: options.resume } : {}),
       ...(options.clientForwardedProps
         ? { forwardedProps: options.clientForwardedProps }
         : {}),
@@ -290,6 +297,16 @@ describe("that it travels, through the real resolver and the real tool middlewar
     expect(sent[0]?.forwardedProps.openbotRun).toBe("signed:none");
     // D435: the live request reaches the signer as a watched one.
     expect(seen.signedWatched).toEqual([true]);
+  });
+
+  test("D435: the signer is told when a run resumes after a decision", async () => {
+    const fresh = await runOneToolCall({ remote: false });
+    expect(fresh.seen.signedResumed).toEqual([false]);
+    const resumed = await runOneToolCall({
+      remote: false,
+      resume: [{ interruptId: "i1", status: "resolved" }],
+    });
+    expect(resumed.seen.signedResumed).toEqual([true]);
   });
 
   test("a browser that sends its own run, initiator or marks changes none of it", async () => {

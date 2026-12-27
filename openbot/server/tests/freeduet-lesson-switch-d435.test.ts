@@ -4,7 +4,7 @@
  * switched off with one request, and writes nothing that any approval reads. The rule itself (three days, the cap) is
  * agent-freeduet's (`tests/test_apply_alone_d435.py`).
  */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,9 @@ import {
 import {
   mintRunAssertion,
   readRunAssertion,
+  withoutWatched,
 } from "../src/agents/callback-token";
+import { wireCoordination } from "../src/agents/coordination-wiring";
 import { createHandoffDesk } from "../src/agents/handoff";
 import { handoffDeliveryRunAssertion } from "../src/agents/handoff-signing";
 import { remoteMayReach } from "../src/auth/remote-limits";
@@ -69,6 +71,7 @@ function agent(
     alone: (options.status ?? "pending") !== "pending",
     flagged: options.flagged !== false,
     reported: false,
+    told: false,
   };
   const row = () => ({
     code: "L-AB23",
@@ -78,6 +81,7 @@ function agent(
     thread: "d435-thread",
     applied_at: null,
     status: state.status,
+    recorded: state.reported,
   });
   const lose = [...(options.lose ?? [])];
   const down = [...(options.down ?? [])];
@@ -95,9 +99,11 @@ function agent(
           ? "GET candidates"
           : url.pathname.endsWith("/apply")
             ? "POST apply"
-            : url.pathname.endsWith("/reported")
-              ? "POST reported"
-              : `${method} lesson`;
+            : url.pathname.endsWith("/told")
+              ? "POST told"
+              : url.pathname.endsWith("/reported")
+                ? "POST reported"
+                : `${method} lesson`;
     if (down.includes(name)) return new Response("no", { status: 500 });
     const ignored = options.ignore?.includes(name);
     let answer: Record<string, unknown>;
@@ -114,7 +120,11 @@ function agent(
     } else if (name === "GET candidates") {
       answer = {
         candidates: state.flagged && state.status === "pending" ? [row()] : [],
-        unreported: state.alone && !state.reported ? [row()] : [],
+        unreported:
+          state.alone &&
+          (!state.reported || (state.status === "active" && !state.told))
+            ? [row()]
+            : [],
       };
     } else if (name === "GET lesson") {
       answer = { lesson: { ...row(), alone: state.alone } };
@@ -132,6 +142,9 @@ function agent(
     } else if (name === "POST reported") {
       state.reported = true;
       answer = { reported: true };
+    } else if (name === "POST told") {
+      state.told = true;
+      answer = { told: true };
     } else {
       const may = !ignored && state.status === "active";
       if (may) state.status = "removed";
@@ -331,7 +344,7 @@ describe("D435: who may change how members learn", () => {
     }
   });
 
-  test("the request is on the trail before the mode changes, and a dead trail changes nothing", async () => {
+  test("turning it on needs the line first; a dead trail leaves it off", async () => {
     const fake = agent();
     const writtenFirst: number[] = [];
     const watched = app(fake.reach, {
@@ -343,6 +356,35 @@ describe("D435: who may change how members learn", () => {
     const broken = app(other.reach, { auditDown: true });
     expect((await broken.send("PUT", "", apply)).status).toBe(500);
     expect(other.writes()).toEqual([]);
+  });
+
+  test("narrowing goes ahead when the trail cannot be written, and the failure is logged", async () => {
+    const said: unknown[][] = [];
+    const warn = spyOn(console, "warn").mockImplementation((...line) => {
+      said.push(line);
+    });
+    try {
+      for (const options of [{ auditDown: true }, { noAudit: true }]) {
+        for (const mode of ["propose", "off"]) {
+          const fake = agent({ mode: "apply" });
+          const answer = await app(fake.reach, options).send("PUT", "", {
+            mode,
+          });
+          expect(answer.status).toBe(200);
+          expect(fake.state.mode).toBe(mode);
+        }
+        const fake = agent({ status: "active" });
+        const off = await app(fake.reach, options).send(
+          "DELETE",
+          "/lessons/L-AB23",
+        );
+        expect(off.status).toBe(200);
+        expect(fake.state.status).toBe("removed");
+      }
+      expect(JSON.stringify(said)).toContain("was not written");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   const changes = (events: AuditEventInput[]) =>
@@ -368,7 +410,7 @@ describe("D435: who may change how members learn", () => {
     expect(changes(unknown.events)).toEqual(["learning_mode_change_requested"]);
   });
 
-  test("a lost answer to a switch-off is read back; a dead trail switches nothing off", async () => {
+  test("a lost answer to a switch-off is read back", async () => {
     const fake = agent({ status: "active", lose: ["DELETE lesson"] });
     const done = app(fake.reach);
     expect((await done.send("DELETE", "/lessons/L-AB23")).status).toBe(200);
@@ -384,10 +426,6 @@ describe("D435: who may change how members learn", () => {
       "lesson_switch_off_requested",
       "lesson_not_switched_off",
     ]);
-    const other = agent({ status: "active" });
-    const broken = app(other.reach, { auditDown: true });
-    expect((await broken.send("DELETE", "/lessons/L-AB23")).status).toBe(500);
-    expect(other.writes()).toEqual([]);
   });
 
   test("the person is shown the whole lesson, also with a long member id and astral characters", async () => {
@@ -402,15 +440,28 @@ describe("D435: who may change how members learn", () => {
     ]);
   });
 
-  test("without the learning key the server asks the agent nothing", async () => {
+  test("without the learning key the server asks the agent nothing, and names the variable once", async () => {
     const fake = agent();
+    const said: string[] = [];
+    const warn = spyOn(console, "warn").mockImplementation((line) => {
+      said.push(String(line));
+    });
+    fake.reach.managedAgent = {
+      endpoint: new URL("http://nokey.test/"),
+      token: TOKEN,
+    };
     const saved = process.env.FREEDUET_LEARNING_KEY;
     delete process.env.FREEDUET_LEARNING_KEY;
     try {
       const { send } = app({ ...fake.reach, key: undefined });
       expect((await send("GET")).status).toBe(502);
+      expect((await send("GET")).status).toBe(502);
       expect(fake.calls).toEqual([]);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain("FREEDUET_LEARNING_KEY");
+      expect(said[0]).not.toContain(TOKEN);
     } finally {
+      warn.mockRestore();
       if (saved !== undefined) process.env.FREEDUET_LEARNING_KEY = saved;
     }
   });
@@ -593,21 +644,42 @@ describe("D435: a lesson applied alone", () => {
     ]);
   });
 
-  test("a notice that fails is tried again", async () => {
+  test("a notice that fails is tried again, and its audit line is not written again", async () => {
     const fake = agent();
+    const events: AuditEventInput[] = [];
     let tries = 0;
     const deps = {
       reach: fake.reach,
-      audit: trail([]),
+      audit: trail(events),
       notify: async () => {
         tries += 1;
-        if (tries === 1) throw new Error("no database");
+        if (tries < 3) throw new Error('relation "freeduet_threads" missing');
       },
     };
-    expect(await applyFlaggedLessons(deps)).toEqual([]);
-    expect(fake.state.reported).toBe(false);
-    expect(await applyFlaggedLessons(deps)).toEqual(["L-AB23"]);
-    expect(tries).toBe(2);
+    for (let pass = 0; pass < 4; pass += 1) await applyFlaggedLessons(deps);
+    expect(tries).toBe(3);
+    expect(made(events)).toEqual([
+      "lesson_apply_requested",
+      "lesson_applied_without_approval",
+    ]);
+  });
+
+  test("with no conversations of its own the server records the lesson once and is done", async () => {
+    const fake = agent();
+    const events: AuditEventInput[] = [];
+    const deps = { reach: fake.reach, audit: trail(events) };
+    for (let pass = 0; pass < 3; pass += 1) await applyFlaggedLessons(deps);
+    expect(made(events)).toEqual([
+      "lesson_apply_requested",
+      "lesson_applied_without_approval",
+    ]);
+    expect([fake.state.reported, fake.state.told]).toEqual([true, true]);
+    // index.ts gives a notice only where the conversations are this server's (Intelligence off).
+    expect(
+      readFileSync(join(import.meta.dir, "../src/index.ts"), "utf8"),
+    ).toMatch(
+      /threadBackend\.mode === "local" \? createLessonNotice\(database\) : undefined/,
+    );
   });
 
   test("two API processes at once write no false line", async () => {
@@ -710,24 +782,100 @@ describe("D435: the mark of a run somebody watches", () => {
   test("it is signed, read strictly, and never assumed", () => {
     const read = (value: object) =>
       readRunAssertion(mintRunAssertion(value as never, key), key)?.watched;
-    expect(read({ ...run, watched: true })).toBe(true);
+    expect(read({ ...run, watched: 1798370000000 })).toBe(1798370000000);
     expect(read(run)).toBeUndefined();
-    expect(read({ ...run, watched: "yes" })).toBeUndefined();
+    for (const watched of ["yes", true, 0, 1.5])
+      expect(read({ ...run, watched })).toBeUndefined();
   });
 
   test("a hop of a watched turn carries it, a hop of any other run and every relay do not", async () => {
-    expect((await offered({ ...run, watched: true })).watched).toBe(true);
+    const at = Date.now();
+    expect((await offered({ ...run, watched: at })).watched).toBe(at);
     expect("watched" in (await offered(run))).toBe(false);
-    expect(
-      handoffDeliveryRunAssertion({ ...work, watched: true }, "r2").watched,
-    ).toBe(true);
-    expect(handoffDeliveryRunAssertion(work, "r2").watched).toBeUndefined();
-    expect(
+    const signed = (more: object, now = at) =>
+      handoffDeliveryRunAssertion({ ...work, ...more }, "r2", undefined, now)
+        .watched;
+    expect(signed({ watched: at })).toBe(at);
+    expect(signed({})).toBeUndefined();
+    expect(signed({ watched: at, answerIn: "t1" })).toBeUndefined();
+  });
+
+  test("a queued hop is watched for ten minutes from the person's request, not longer", () => {
+    const at = 1798370000000;
+    const signed = (after: number) =>
       handoffDeliveryRunAssertion(
-        { ...work, watched: true, answerIn: "t1" },
+        { ...work, watched: at },
         "r2",
-      ).watched,
-    ).toBeUndefined();
+        undefined,
+        at + after,
+      ).watched;
+    expect(signed(10 * 60_000)).toBe(at);
+    expect(signed(10 * 60_000 + 1)).toBeUndefined();
+  });
+
+  test("a resumed run loses the mark and keeps everything else", async () => {
+    const signed = mintRunAssertion(
+      { ...run, watched: 1798370000000, handoff: { key: "k", owner: "o" } },
+      key,
+      1000,
+    );
+    const bare = withoutWatched(signed, key);
+    const before = readRunAssertion(signed, key, 2000);
+    const after = readRunAssertion(bare, key, 2000);
+    expect(after?.watched).toBeUndefined();
+    expect({ ...before, watched: undefined }).toEqual({
+      ...after,
+      watched: undefined,
+    } as never);
+    // The expiry is the one it had: nothing is extended.
+    expect(readRunAssertion(bare, key, 1000 + 11 * 60_000)).toBeNull();
+    expect(withoutWatched("forged.value", key)).toBe("forged.value");
+  });
+
+  test("a hop made by a resumed run is not watched", async () => {
+    const seen: (number | undefined)[] = [];
+    const { coordinationForActor } = wireCoordination({
+      handoffDesk: {} as never,
+      config: {
+        handoff: { maxDepth: 2, maxPerRun: 3 },
+        keyEncryptionKey: key,
+      } as never,
+      approvalService: { gate: {}, store: {} } as never,
+      agentProfileStore: { get: async () => ({}) } as never,
+      actorFor: async (id: string) => ({ id, role: "user" as const }),
+      channelSourceForRun: async () => null,
+      database: {} as never,
+      pluginStore: {} as never,
+      bootAuditStore: { insert: async () => {} },
+      peopleStore: { find: async () => ({ revoked: false }) } as never,
+      sourceForCoordinationRun: async (asked) => {
+        seen.push(asked.watched);
+        return null;
+      },
+      channelStore: {} as never,
+      notify: async () => undefined,
+    });
+    for (const handoff of [undefined, { key: "k", owner: "o" }]) {
+      const openbotRun = mintRunAssertion(
+        {
+          ...run,
+          watched: 1798370000000,
+          ...(handoff ? { handoff } : {}),
+        },
+        key,
+      );
+      for (const resume of [
+        undefined,
+        [{ interruptId: "i", status: "resolved" as const }],
+      ])
+        await coordinationForActor("person-1")("freeduet", {
+          threadId: "t1",
+          runId: "r1",
+          forwardedProps: { openbotRun },
+          ...(resume ? { resume } : {}),
+        } as never);
+    }
+    expect(seen).toEqual([1798370000000, undefined, 1798370000000, undefined]);
   });
 
   test("only the person's live chat request sets it", () => {

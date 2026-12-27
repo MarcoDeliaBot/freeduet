@@ -214,7 +214,7 @@ def patterns(root=None) -> set[str]:
     return found
 
 
-def list_lessons(member=None, root=None) -> list[dict]:
+def list_lessons(member=None, root=None, *, paused: bool = False) -> list[dict]:
     """Pending and active lessons, oldest first; one member's when `member` is given."""
     folder = _folder(root)
     members = [_member(member)] if member is not None else _members(folder)
@@ -222,7 +222,10 @@ def list_lessons(member=None, root=None) -> list[dict]:
     for name in members:
         for row in _load(_file(folder, name)):
             if row.get("status") in ("pending", "active"):
-                found.append(_public(name, row))
+                record = _public(name, row)
+                if paused and record.get("applied_without_approval"):
+                    record["paused"] = True  # D435: not used while the mode is not "apply"
+                found.append(record)
     return found
 
 

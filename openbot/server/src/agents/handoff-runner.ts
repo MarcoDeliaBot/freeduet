@@ -41,8 +41,8 @@ export type HandoffWork = {
   depth: number;
   /** What started the original run, preserved across queued delivery and relay hops. */
   initiator?: AuditInitiator;
-  /** D435: the hop was made from a run a person was watching (`RunAssertion.watched`). Never on a relay. */
-  watched?: true;
+  /** D435: the hop was made from a run a person was watching (`RunAssertion.watched`, its time). Never on a relay. */
+  watched?: number;
   task: string;
   constraints?: string;
   expecting?: string;

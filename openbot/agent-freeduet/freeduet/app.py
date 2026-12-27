@@ -309,6 +309,11 @@ async def learning_reported(lesson: str):
     return _learning_reply(lambda: {"reported": apply_alone.mark_reported(lesson, now=team_log.now_iso())})
 
 
+@app.post("/learning/lessons/{lesson}/told")
+async def learning_told(lesson: str):
+    return _learning_reply(lambda: {"told": apply_alone.mark_told(lesson, now=team_log.now_iso())})
+
+
 @app.put("/learning")
 async def learning_change(request: Request):
     """The body is {"mode": "off"|"propose"|"apply"}; anything else is refused and nothing is written."""

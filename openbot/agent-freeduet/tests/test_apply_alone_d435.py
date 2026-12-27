@@ -240,7 +240,8 @@ def test_the_routes_need_the_server_token(data, monkeypatch):
     monkeypatch.setenv("FREEDUET_LEARNING_KEY", key)
     for method, path in (("get", "/learning"), ("put", "/learning"), ("get", "/learning/candidates"),
                          ("get", "/learning/lessons/L-AAAA"), ("post", "/learning/lessons/L-AAAA/apply"),
-                         ("post", "/learning/lessons/L-AAAA/reported"), ("delete", "/learning/lessons/L-AAAA")):
+                         ("post", "/learning/lessons/L-AAAA/reported"),
+                         ("post", "/learning/lessons/L-AAAA/told"), ("delete", "/learning/lessons/L-AAAA")):
         assert client.request(method, path, headers=token).status_code == 401, path
         assert client.request(method, path, headers={**token, "x-freeduet-learning-key": "wrong"}).status_code == 401
     assert client.get("/learning", headers={"x-freeduet-learning-key": key}).status_code == 401  # and the key alone
@@ -348,16 +349,18 @@ PERSON, ROUTINE = {"kind": "person"}, {"kind": "routine", "id": "r1"}
 
 
 @pytest.mark.parametrize("statement, sees", [
-    (assertion(watched=True, initiator=PERSON), True),
-    (assertion(watched=True, initiator={"kind": "remote"}), True),
-    (assertion(watched=True, initiator={"kind": "handoff", "id": "x", "origin": PERSON}), True),
+    (assertion(watched=1798370000000, initiator=PERSON), True),
+    (assertion(watched=1798370000000, initiator={"kind": "remote"}), True),
+    (assertion(watched=1798370000000, initiator={"kind": "handoff", "id": "x", "origin": PERSON}), True),
     (assertion(initiator=PERSON), False),  # a headless turn also says "person" by default
     (assertion(watched="yes", initiator=PERSON), False),
-    (assertion(watched=True), False),
-    (assertion(watched=True, initiator=ROUTINE), False),
-    (assertion(watched=True, initiator={"kind": "responsibility", "id": "t"}), False),
-    (assertion(watched=True, initiator={"kind": "handoff", "id": "x", "origin": ROUTINE}), False),
-    (assertion(watched=True, initiator={"kind": "handoff", "id": "x"}), False),
+    (assertion(watched=True, initiator=PERSON), False),  # the mark is the time of the person's request
+    (assertion(watched=0, initiator=PERSON), False),
+    (assertion(watched=1798370000000), False),
+    (assertion(watched=1798370000000, initiator=ROUTINE), False),
+    (assertion(watched=1798370000000, initiator={"kind": "responsibility", "id": "t"}), False),
+    (assertion(watched=1798370000000, initiator={"kind": "handoff", "id": "x", "origin": ROUTINE}), False),
+    (assertion(watched=1798370000000, initiator={"kind": "handoff", "id": "x"}), False),
     ("", False), ("not.base64!", False),
 ])
 def test_a_lesson_applied_alone_reaches_only_a_run_somebody_watches(statement, sees):
@@ -415,5 +418,39 @@ def test_an_applied_lesson_waits_to_be_reported_and_its_state_can_be_read():
     apply_alone.switch_off(record["code"], now=NOW)  # still to be recorded: it was in effect
     assert [(row["code"], row["status"]) for row in apply_alone.candidates(now=NOW)["unreported"]] == [(record["code"], "removed")]
     assert apply_alone.mark_reported(record["code"], now=NOW)
-    assert apply_alone.candidates(now=NOW)["unreported"] == []
+    assert apply_alone.candidates(now=NOW)["unreported"] == []  # switched off: nothing left to tell
     assert apply_alone.state("L-ZZZZ") is None
+
+
+def test_a_recorded_lesson_stays_listed_until_the_person_is_told_and_says_it_is_recorded():
+    switch_on()
+    seen("vat")
+    record, _ = propose("vat")
+    run_server()
+    assert [row["recorded"] for row in apply_alone.candidates(now=NOW)["unreported"]] == [False]
+    assert apply_alone.mark_reported(record["code"], now=NOW)
+    assert [row["recorded"] for row in apply_alone.candidates(now=NOW)["unreported"]] == [True]
+    assert apply_alone.mark_told(record["code"], now=NOW)
+    assert apply_alone.candidates(now=NOW)["unreported"] == []
+
+
+@pytest.mark.parametrize("after", ["propose", "off", "unreadable"])
+def test_a_lesson_applied_alone_is_used_only_while_the_mode_is_apply(data, after):
+    switch_on()
+    seen("vat")
+    record, _ = propose("vat")
+    run_server()
+    run = RunInput(thread_id="T", run_id="R", messages=[], tools=[],
+                   assertion=assertion(watched=1798370000000, initiator=PERSON))
+    used = lambda: [str(item) for item in asyncio.run(segment._lessons_for(run, Member(MEMBER, "rules")))]
+    assert len(used()) == 1
+    if after == "unreadable":
+        (data / "learning.json").write_text("not json")
+    else:
+        apply_alone.change_mode(after, now=NOW)
+    assert used() == []
+    listed = iris().call("list_lessons", {}).text
+    assert '"paused": true' in listed.replace('"paused":true', '"paused": true')
+    assert [row["code"] for row in apply_alone.applied()] == [record["code"]]  # still there to be switched off
+    switch_on()
+    assert len(used()) == 1  # and used again

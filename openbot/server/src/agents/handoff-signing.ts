@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { mintRunAssertion, type RunAssertion } from "./callback-token";
+import {
+  mintRunAssertion,
+  type RunAssertion,
+  WATCHED_HOP_MAX_AGE_MS,
+} from "./callback-token";
 import type { HandoffWork } from "./handoff-runner";
 
 /**
@@ -13,6 +17,7 @@ export function handoffDeliveryRunAssertion(
   work: HandoffWork,
   runId: string,
   claim?: RunAssertion["handoff"],
+  now: number = Date.now(),
 ): RunAssertion {
   return {
     botId: work.toBotId,
@@ -22,8 +27,13 @@ export function handoffDeliveryRunAssertion(
     depth: work.depth,
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(claim ? { handoff: claim } : {}),
-    // D435: a forward hop of a watched turn stays watched; a relay (`answerIn`) is the server's own turn.
-    ...(work.watched && !work.answerIn ? { watched: true as const } : {}),
+    // D435: a forward hop of a watched turn stays watched while the person's request is recent; a hop delivered
+    // later, and a relay (`answerIn`, the server's own turn), do not.
+    ...(work.watched &&
+    !work.answerIn &&
+    now - work.watched <= WATCHED_HOP_MAX_AGE_MS
+      ? { watched: work.watched }
+      : {}),
     // D234: only a continuation row carries it, and only the server writes that row.
     ...(work.continues
       ? { continues: { request: work.continues.request } }

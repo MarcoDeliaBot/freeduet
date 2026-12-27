@@ -5021,7 +5021,7 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.propose": "Solo proposte",
   "learningSwitch.apply": "Applica da solo",
   "learningSwitch.offHelp":
-    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni già in vigore restano.",
+    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni che hai approvato restano in uso; quelle applicate da sole sono in pausa.",
   "learningSwitch.proposeHelp":
     "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu.",
   "learningSwitch.applyHelp":
@@ -5039,9 +5039,9 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.warningAccess":
     "Una lezione non cambia permessi né approvazioni. Può però orientare che cosa fa un membro con ciò che già può fare, anche con Accesso completo.",
   "learningSwitch.warningStays":
-    "Le lezioni restano in vigore anche se torni a «Solo proposte» o «Spento», finché non le spegni una per una.",
+    "Smettono di valere appena lasci «Applica da solo», e tornano se lo riattivi.",
   "learningSwitch.warningWhere":
-    "Valgono nelle chat dell'app e nei lavori passati da lì; non nelle routine, nei trigger, nei check-in né nei canali di messaggistica.",
+    "Valgono solo mentre parli tu con un membro, qui o da remoto, e nel lavoro che passa subito a un altro. Non nelle chat di gruppo, nelle risposte riportate, nel lavoro che un membro continua da solo o dopo un'approvazione, nelle routine, nei trigger, nei check-in né nelle app di messaggistica.",
   "learningSwitch.warningEveryone":
     "Con più utenti, valgono nelle conversazioni di tutti.",
   "learningSwitch.understood":
@@ -5054,5 +5054,9 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.switchOffAria": "Spegni la lezione {code}",
   "learningSwitch.loadError": "Impossibile leggere questa impostazione.",
   "learningSwitch.saveError": "Impossibile salvare la modifica.",
+  "learningSwitch.paused":
+    "In pausa: non vale finché qui non è scelto «Applica da solo». Torna a valere se lo riattivi.",
+  "learningSwitch.unreachable":
+    "FreeDuet non riesce a raggiungere il servizio che conserva questa impostazione. Riavvia FreeDuet con il suo script di avvio (scripts/start.sh, o il programma di avvio su Windows), poi ricarica la pagina.",
   // D435-learning-switch-end
 };
