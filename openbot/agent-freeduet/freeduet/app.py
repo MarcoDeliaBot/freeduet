@@ -1,10 +1,11 @@
 """agent-freeduet's HTTP surface: `GET /health` and `POST /` (AG-UI over SSE).
 
 One service serves every team member (D1): OpenBot posts each member's runs to the managed
-endpoint with `x-openbot-agent-token`, and the member is found by id (members.py). The server's own
+endpoint with `x-openbot-agent-token`, and the member is found by id (members.py). Each route but `/health`
+asks for the server's key too (D442). The server's own
 short model calls, `POST /v1/messages`, live in `freeduet/server_calls.py` (stream B; the plan's
 `aux.py`, renamed because `aux` is a reserved file name on Windows). When that module is present it
-is given `run_claude_text` and its `router` is mounted here; it checks `x-api-key` itself.
+is given `run_claude_text` and its `router` is mounted here; it checks `x-api-key` itself, against the same server key.
 """
 
 import asyncio
@@ -29,7 +30,13 @@ from .members import MemberError, load_prompts, resolve_member
 from .segment import SegmentNotes, run_segment
 
 TOKEN_HEADER = "x-openbot-agent-token"
-LEARNING_KEY_HEADER = "x-freeduet-learning-key"
+# D442: the key only the server and this service are given. The names date from D435, which made it for the learning routes.
+SERVER_KEY_HEADER = "x-freeduet-learning-key"
+SERVER_KEY_ENV = "FREEDUET_LEARNING_KEY"
+NO_SERVER_KEY = (
+    "FreeDuet is not set up to answer: FREEDUET_LEARNING_KEY is not set. Start FreeDuet with "
+    "bash scripts/start.sh from the openbot folder (on Windows, with its launcher), which makes it."
+)
 SERVER_CALLS_MODULE = "freeduet.server_calls"
 SERVER_CALLS_PREFIX = "/v1/"
 OPEN_PATHS = {"/health"}
@@ -56,6 +63,8 @@ async def lifespan(target: FastAPI):
         log.warning("engine state not started: it is made on first use", exc_info=True)
         target.state.engine_state = None
     target.state.engine_router = _build_router(target)
+    if not _server_key():
+        log.warning("%s is not set: every route but /health refuses. scripts/start.sh and the Windows launcher make it.", SERVER_KEY_ENV)
     try:
         yield
     finally:
@@ -72,23 +81,46 @@ def _token_ok(offered: str) -> bool:
     return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
 
 
-def _learning_key_ok(request: Request) -> bool:
-    expected = (os.environ.get("FREEDUET_LEARNING_KEY") or "").strip()
-    offered = (request.headers.get(LEARNING_KEY_HEADER) or "").strip()
-    return bool(expected) and hmac.compare_digest(offered.encode("utf-8"), expected.encode("utf-8"))
+def _server_key() -> str:
+    return (os.environ.get(SERVER_KEY_ENV) or "").strip()
+
+
+def _server_key_ok(offered: str) -> bool:
+    expected = _server_key()
+    return bool(expected) and hmac.compare_digest(offered.strip().encode("utf-8"), expected.encode("utf-8"))
+
+
+async def _refuse_without_a_server_key(request: Request):
+    """No key is configured, so nothing runs. A turn from a caller that holds the token is answered with a failed run, so that
+    the person reads what to do in the chat instead of a bare 401."""
+    log.warning("refused %s: %s is not set", request.method, SERVER_KEY_ENV)
+    if request.method == "POST" and request.url.path == "/":
+        try:
+            run = agui.parse_run_input(await request.json())
+        except ValueError:
+            run = None
+        if run is not None:
+
+            async def refusal():
+                yield agui.run_started(run)
+                yield agui.run_error(NO_SERVER_KEY, "FREEDUET_NO_SERVER_KEY")
+
+            return StreamingResponse(agui.sse(refusal(), agui.KEEPALIVE_SECONDS), media_type="text/event-stream")
+    return JSONResponse({"error": "unauthorised", "detail": NO_SERVER_KEY}, status_code=401)
 
 
 @app.middleware("http")
 async def refuse_without_the_server_token(request: Request, call_next):
     path = request.url.path
-    # /v1/* belongs to server_calls.py, which checks FREEDUET_LOCAL_KEY itself.
+    # /v1/* belongs to server_calls.py, which checks the server key itself (as `x-api-key`).
     if path not in OPEN_PATHS and not path.startswith(SERVER_CALLS_PREFIX):
         if not _token_ok(request.headers.get(TOKEN_HEADER) or ""):
             return JSONResponse({"error": "unauthorised"}, status_code=401)
-    # D435: the learning setting is the person's. MANAGED_AGENT_TOKEN is also held by other agent containers on
-    # this network, so these routes ask for a key that only the server and this service are given.
-    if (path == "/learning" or path.startswith("/learning/")) and not _learning_key_ok(request):
-        return JSONResponse({"error": "unauthorised"}, status_code=401)
+        # D442: MANAGED_AGENT_TOKEN is also held by other agent containers on this network, so it is never enough here.
+        if not _server_key():
+            return await _refuse_without_a_server_key(request)
+        if not _server_key_ok(request.headers.get(SERVER_KEY_HEADER) or ""):
+            return JSONResponse({"error": "unauthorised"}, status_code=401)
     return await call_next(request)
 
 
@@ -279,7 +311,7 @@ async def plan_cap_change(request: Request):
 
 
 # ── LEARNING FROM MISTAKES (D435) ────────────────────────────────────────────────────────────────
-# Behind the server token like every route here. The server's own routes decide WHO may (the person, at the
+# Behind the token and the server key like every route here (D442). The server's own routes decide WHO may (the person, at the
 # computer); no member tool reaches this service's HTTP routes.
 def _learning_reply(build) -> JSONResponse:
     try:

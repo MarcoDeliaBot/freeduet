@@ -1684,6 +1684,18 @@ async function main() {
  * The grader the live run and --regrade use: any Anthropic-format endpoint, by default the eval
  * stack's own agent-freeduet on the person's Claude Code sign-in (see README.md).
  */
+function isOwnRouter(url: string, env: NodeJS.ProcessEnv): boolean {
+  try {
+    const at = new URL(url);
+    return (
+      ["localhost", "127.0.0.1", "[::1]"].includes(at.hostname) &&
+      at.port === (env.FREEDUET_PORT?.trim() || "4231")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function makeGrader(
   values: {
     "grader-url"?: string;
@@ -1696,8 +1708,12 @@ function makeGrader(
     env.FREEDUET_EVAL_GRADER_URL?.trim() ||
     env.ANTHROPIC_BASE_URL?.trim() ||
     "http://localhost:4231";
+  // D442: a grader at this stack's own agent-freeduet takes the server's key. It is never sent to another address.
   const graderKey =
     env.FREEDUET_EVAL_GRADER_KEY?.trim() ||
+    (isOwnRouter(graderUrl, env)
+      ? env.FREEDUET_LEARNING_KEY?.trim()
+      : undefined) ||
     env.ANTHROPIC_API_KEY?.trim() ||
     env.FREEDUET_LOCAL_KEY?.trim() ||
     "";

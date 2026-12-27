@@ -44,3 +44,20 @@ export function isManagedEndpoint(
       endpoint !== undefined && identity === managedEndpointIdentity(endpoint),
   );
 }
+
+/**
+ * What the server presents to an endpoint this deployment runs. `serverKey` is set (config.ts) only when `endpoint` is
+ * agent-freeduet: it asks for that key besides the token, which other agent containers hold (D442). The caller says
+ * whether the address it is about to call is that `endpoint` and not the picked harness.
+ */
+export function managedHeaders(agent: {
+  token: string;
+  serverKey?: string | undefined;
+}): Record<string, string> {
+  return {
+    "x-openbot-agent-token": agent.token,
+    ...(agent.serverKey
+      ? { "x-freeduet-learning-key": agent.serverKey }
+      : {}),
+  };
+}

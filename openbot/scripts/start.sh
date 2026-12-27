@@ -272,7 +272,8 @@ export AGENT_TOOL_TOKEN
 # FreeDuet: the subscription router, agent-freeduet, unless FREEDUET_ROUTER=off (docs/M1_PLAN.md).
 FREEDUET_ROUTER="$(setting FREEDUET_ROUTER on)"
 if [ "$FREEDUET_ROUTER" != "off" ]; then
-  # The key the server presents on agent-freeduet's /v1/messages, generated once like the two above.
+  # Generated once like the two above. The server's ANTHROPIC_API_KEY when that is empty; on /v1 the server presents
+  # FREEDUET_LEARNING_KEY below instead (D442).
   FREEDUET_LOCAL_KEY="$(setting FREEDUET_LOCAL_KEY "")"
   if [ -z "$FREEDUET_LOCAL_KEY" ]; then
     SECRETS_ROTATED=true
@@ -288,7 +289,7 @@ if [ "$FREEDUET_ROUTER" != "off" ]; then
     freeduet_env_line ANTHROPIC_API_KEY "$FREEDUET_LOCAL_KEY"
   fi
   export FREEDUET_LOCAL_KEY
-  # D435: the second credential of the learning setting's routes on agent-freeduet (server/src/freeduet/mistake-lessons.ts).
+  # D435, D442: the server's key on agent-freeduet, asked for on every route but /health (freeduet/app.py).
   # compose gives it to agent-freeduet only; the server reads it from the settings file. The other agent containers never have it.
   FREEDUET_LEARNING_KEY="$(setting FREEDUET_LEARNING_KEY "")"
   if [ -z "$FREEDUET_LEARNING_KEY" ]; then

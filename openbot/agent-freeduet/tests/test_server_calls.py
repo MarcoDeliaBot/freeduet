@@ -656,10 +656,12 @@ def test_requests_without_the_local_key_are_refused(expected, given):
     app, free, claude = harness(local_key=expected)
     response = post(app, titler_body(), key=given)
     assert response.status_code == 401
-    assert response.json() == {
-        "type": "error",
-        "error": {"type": "authentication_error", "message": "The x-api-key header is missing or wrong."},
-    }
+    answer = response.json()
+    assert answer["type"] == "error" and answer["error"]["type"] == "authentication_error"
+    if expected:
+        assert answer["error"]["message"] == "The x-api-key header is missing or wrong."
+    else:  # D442: nothing is configured, and the answer says which setting
+        assert "FREEDUET_LEARNING_KEY is not set" in answer["error"]["message"]
     assert free.requests == [] and claude.calls == []
 
 
@@ -670,10 +672,10 @@ def test_the_key_is_checked_before_the_body_is_read():
 
 def test_the_key_comes_from_the_environment_by_default(monkeypatch):
     app, _, _ = harness(local_key=None)
-    monkeypatch.setenv("FREEDUET_LOCAL_KEY", "from-env")
+    monkeypatch.setenv("FREEDUET_LEARNING_KEY", "from-env")
     assert post(app, titler_body(), key="from-env").status_code == 200
     assert post(app, titler_body(), key=KEY).status_code == 401
-    monkeypatch.delenv("FREEDUET_LOCAL_KEY")
+    monkeypatch.delenv("FREEDUET_LEARNING_KEY")
     assert post(app, titler_body(), key="").status_code == 401
 
 
@@ -844,7 +846,7 @@ def test_configure_wires_the_default_runtime(monkeypatch):
 
 def test_an_unwired_runtime_refuses_claude_code_plainly(monkeypatch):
     monkeypatch.setattr(aux, "_runtime", None)
-    monkeypatch.setenv("FREEDUET_LOCAL_KEY", KEY)
+    monkeypatch.setenv("FREEDUET_LEARNING_KEY", KEY)
     app = FastAPI()
     app.include_router(aux.router)
     body, _, _ = PURPOSE_CASES["auto-review"]

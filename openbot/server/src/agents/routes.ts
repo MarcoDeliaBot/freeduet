@@ -7,7 +7,7 @@ import { afterExposureChange } from "../plugins/exposure-change";
 import type { SharedUseStore } from "../plugins/shared-use-store";
 import { testAgentConnection } from "./connection-test";
 import { checkAgentEndpoint } from "./endpoint";
-import { isManagedEndpoint } from "./managed-endpoint";
+import { isManagedEndpoint, managedHeaders } from "./managed-endpoint";
 import { canManageAgent } from "./profile-policy";
 import {
   AgentAssignedError,
@@ -321,7 +321,13 @@ export function createAgentRoutes(
    * during setup — because the run path had to learn that same lesson: matching only the first left
    * the picked harness answering 401 to everything.
    */
-  managedRun?: { token: string; endpoints: readonly (string | URL)[] },
+  managedRun?: {
+    token: string;
+    endpoints: readonly (string | URL)[];
+    /** FreeDuet (D442): agent-freeduet's address and the key it asks for; absent when that is not the endpoint. */
+    serverKey?: string | undefined;
+    keyEndpoint?: string | URL | undefined;
+  },
 ) {
   /** The dto with the one fact only this closure knows: whether the coworker runs on our own Bot. */
   const dto = (actor: AgentActor, agent: AgentProfile) => ({
@@ -470,7 +476,16 @@ export function createAgentRoutes(
       typeof body?.endpoint === "string" &&
       isManagedEndpoint(body.endpoint, managedRun.endpoints);
     const headers = {
-      ...(ours ? { "x-openbot-agent-token": managedRun.token } : {}),
+      ...(ours
+        ? managedHeaders({
+            token: managedRun.token,
+            serverKey: isManagedEndpoint(body.endpoint as string, [
+              managedRun.keyEndpoint,
+            ])
+              ? managedRun.serverKey
+              : undefined,
+          })
+        : {}),
       ...parsed.value,
     };
     const result = await testAgentConnection(body?.endpoint, {

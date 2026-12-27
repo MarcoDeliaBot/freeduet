@@ -51,7 +51,7 @@ from helpers import MANAGED_TOKEN, TOOL_TOKEN, run_body, standing, types
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 PAID = {"billing": "metered"}
 FIXTURES = Path(__file__).parent / "fixtures"
-SERVICE_SECRETS = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY")
+SERVICE_SECRETS = ("MANAGED_AGENT_TOKEN", "AGENT_TOOL_TOKEN", "OPENBOT_TOOL_URL", "FREEDUET_LOCAL_KEY", "FREEDUET_LEARNING_KEY")
 #: The names the CLI may be started with: the Claude engine's allowlist, less the two that say where a sign-in lives,
 #: the fixed settings, the four settings for a gateway, and the endpoint, key and model names of the entry.
 ANTHROPIC_NAMES = {

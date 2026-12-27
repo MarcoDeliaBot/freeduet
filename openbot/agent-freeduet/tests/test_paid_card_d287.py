@@ -21,11 +21,11 @@ from freeduet.app import app
 from freeduet.compatible_engine import adapters_from_config
 from freeduet.engine_prices import price_row
 from freeduet.engines import load_engines, ordered_chain, paid_gateway_gap
-from helpers import MANAGED_TOKEN
+from helpers import MANAGED_TOKEN, SERVER_AUTH
 
 KEY = "canary-" + "d287-card-" + "6f20a1c9b8e7"
 KEY2 = "canary-" + "d287-two-" + "0b3e7a51d9c4"
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 TEAM = ["freeduet", "inbox", "concierge", "chef"]
 GOOGLE = "gemini-2.5-flash"
 ZAI = "glm-4.5-air"

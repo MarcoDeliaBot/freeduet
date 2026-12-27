@@ -7,9 +7,9 @@ sign-in or takes a code, and the one route that looks at Claude takes no body. I
 
 import re
 
-from helpers import MANAGED_TOKEN
+from helpers import SERVER_AUTH
 
-AUTH = {"x-openbot-agent-token": MANAGED_TOKEN}
+AUTH = SERVER_AUTH
 CANARY = "ONE-TIME-CODE-CANARY-7f3a"
 FORBIDDEN = re.compile(r"login|code|token|secret|credential|oauth", re.I)
 

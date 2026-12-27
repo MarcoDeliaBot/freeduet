@@ -206,7 +206,7 @@ $script:SecretSpec = [ordered]@{
     FREEDUET_INSTALL_SECRET = @(32, 'hex')    # tells the person's browser from anything else on loopback (D28)
     SUPERVISOR_TOKEN        = @(32, 'hex')    # the server to the computers' supervisor; each computer's token is made from it (D310)
     FREEDUET_CONNECTIONS_KEY = @(32, 'hex')   # seals a plan sign-in on agent-freeduet's data folder; goes to agent-freeduet only (D382)
-    FREEDUET_LEARNING_KEY   = @(32, 'hex')    # the server to agent-freeduet's learning routes, beside the agent token (D435)
+    FREEDUET_LEARNING_KEY   = @(32, 'hex')    # the server to agent-freeduet, beside the agent token (D435, D442)
 }
 
 function Get-SecretNames { return @($script:SecretSpec.Keys) }
@@ -388,7 +388,7 @@ function Get-ServerEnv {
         ANTHROPIC_BASE_URL            = "http://127.0.0.1:$agent"
         ANTHROPIC_API_KEY             = $Map['FREEDUET_LOCAL_KEY']
         FREEDUET_INSTALL_SECRET       = $Map['FREEDUET_INSTALL_SECRET']
-        FREEDUET_LEARNING_KEY         = $Map['FREEDUET_LEARNING_KEY']   # D435: the server and agent-freeduet only
+        FREEDUET_LEARNING_KEY         = $Map['FREEDUET_LEARNING_KEY']   # D435, D442: the server and agent-freeduet only
         WORKER_SHARED_SECRET          = $Map['WORKER_SHARED_SECRET']
         TEMP                          = $Settings.TempDir
         TMP                           = $Settings.TempDir
@@ -1215,17 +1215,17 @@ function Get-BrainEnv {
 
 function Invoke-AgentPanel {
     # The agent's own route for a provider card, the one the app's page uses: PUT /engines/panel/llamacpp. The agent token
-    # comes from the settings map and goes only in a header; it is never printed. Returns @{ Code; Body }.
-    param([int]$AgentPort, [string]$Token, [string]$Method, [string]$Path, $Body = $null)
-    $headers = @{ 'x-openbot-agent-token' = $Token }
+    # and the server's key (D442) come from the settings map and go only in headers; neither is printed. Returns @{ Code; Body }.
+    param([int]$AgentPort, [string]$Token, [string]$Key, [string]$Method, [string]$Path, $Body = $null)
+    $headers = @{ 'x-openbot-agent-token' = $Token; 'x-freeduet-learning-key' = $Key }
     if ($null -ne $Body) { return (Get-Http -Url "http://127.0.0.1:$AgentPort$Path" -Method $Method -Headers $headers -Body ($Body | ConvertTo-Json -Compress) -TimeoutSeconds 20) }
     return (Get-Http -Url "http://127.0.0.1:$AgentPort$Path" -Method $Method -Headers $headers -TimeoutSeconds 20)
 }
 
 function Get-LlamacppCard {
     # The llamacpp card as the agent shows it, or $null when the agent did not answer.
-    param([int]$AgentPort, [string]$Token)
-    $state = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'GET' -Path '/engines/panel'
+    param([int]$AgentPort, [string]$Token, [string]$Key)
+    $state = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Key $Key -Method 'GET' -Path '/engines/panel'
     if ($state.Code -ne 200) { return $null }
     try { return @(($state.Body | ConvertFrom-Json).providers | Where-Object { $_.id -eq 'llamacpp' })[0] } catch { return $null }
 }
@@ -1236,15 +1236,15 @@ function Connect-BrainCard {
     # it (D115), so a card that is already on is never written again: if it points at our address it is simply connected,
     # if it points elsewhere it is the person's own and is left alone. The members' chains and the order route are never
     # touched (the card has no member entry). Returns a sentence.
-    param([int]$AgentPort, [string]$Token, [int]$BrainPort, [string]$Alias)
-    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token
+    param([int]$AgentPort, [string]$Token, [string]$Key, [int]$BrainPort, [string]$Alias)
+    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token -Key $Key
     if ($null -eq $card) { return 'NOT connected: agent-freeduet did not answer' }
     $ours = "http://127.0.0.1:$BrainPort/v1"
     if ($card.enabled) {
         if ([string]$card.baseUrl -eq $ours) { return 'connected: the llamacpp card is already on and points at the brain (its place in the chain was not touched)' }
         return 'NOT connected: the llamacpp card is on and points at another address (yours), so it was left alone'
     }
-    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $true; baseUrl = $ours; model = $Alias }
+    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Key $Key -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $true; baseUrl = $ours; model = $Alias }
     if ($reply.Code -eq 200) { return 'connected: the llamacpp card is on and points at the brain (added at the end of the light assistants'' chain)' }
     $why = ''
     try { $why = [string](($reply.Body | ConvertFrom-Json).error) } catch { }
@@ -1265,12 +1265,12 @@ function Test-BrainListener {
 function Disconnect-BrainCard {
     # Switches the card off only when it still points at OUR brain; a card the person set to another address is theirs.
     # Called whether or not the brain process is still alive.
-    param([int]$AgentPort, [string]$Token, [int]$BrainPort)
-    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token
+    param([int]$AgentPort, [string]$Token, [string]$Key, [int]$BrainPort)
+    $card = Get-LlamacppCard -AgentPort $AgentPort -Token $Token -Key $Key
     if ($null -eq $card) { return 'the card was not touched (agent-freeduet did not answer)' }
     if (-not $card.enabled) { return 'the llamacpp card was already off' }
     if ([string]$card.baseUrl -ne "http://127.0.0.1:$BrainPort/v1") { return 'the llamacpp card points somewhere else (yours), so it was left alone' }
-    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $false }
+    $reply = Invoke-AgentPanel -AgentPort $AgentPort -Token $Token -Key $Key -Method 'PUT' -Path '/engines/panel/llamacpp' -Body @{ enabled = $false }
     if ($reply.Code -eq 200) { return 'the llamacpp card is off' }
     return "the llamacpp card could not be switched off (HTTP $($reply.Code))"
 }

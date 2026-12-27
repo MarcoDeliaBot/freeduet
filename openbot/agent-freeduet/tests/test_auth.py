@@ -1,6 +1,6 @@
 """POST / is refused without the managed token (contract §3: x-openbot-agent-token)."""
 
-from helpers import MANAGED_TOKEN, run_body, standing
+from helpers import MANAGED_TOKEN, SERVER_AUTH, run_body, standing
 
 
 def _post(client, headers):
@@ -35,6 +35,6 @@ def test_other_paths_need_the_token_too(client):
 
 
 def test_a_body_that_is_not_a_run_is_a_400(client):
-    headers = {"x-openbot-agent-token": MANAGED_TOKEN}
+    headers = SERVER_AUTH
     assert client.post("/", content=b"not json", headers=headers).status_code == 400
     assert client.post("/", json={"threadId": "t"}, headers=headers).status_code == 400

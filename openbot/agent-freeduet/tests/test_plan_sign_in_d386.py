@@ -18,10 +18,10 @@ from fastapi.testclient import TestClient
 from freeduet import claude_cli, claude_engine, connection_store
 from freeduet.app import app
 from gateway_support import decoys, rig
-from helpers import MANAGED_TOKEN, post_run, run_body, standing
+from helpers import SERVER_AUTH, post_run, run_body, standing
 from test_compatible_engine_local import ASK, KEY_FREE, play
 
-HEADERS = {"x-openbot-agent-token": MANAGED_TOKEN}
+HEADERS = SERVER_AUTH
 
 
 def plan_token() -> str:

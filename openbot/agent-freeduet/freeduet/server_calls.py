@@ -1,7 +1,7 @@
 """The OpenBot server's own model calls, answered on the person's engines (docs/SERVER_MODEL_CALLS.md).
 
 D10 (docs/M1_PLAN.md): the server runs with ``BOT_PROVIDER=anthropic``,
-``ANTHROPIC_BASE_URL=http://localhost:4230`` and ``ANTHROPIC_API_KEY=$FREEDUET_LOCAL_KEY``. This
+``ANTHROPIC_BASE_URL=http://localhost:4230`` and, in its own process, ``ANTHROPIC_API_KEY=$FREEDUET_LEARNING_KEY`` (D442). This
 router answers ``POST /v1/messages`` in Anthropic's Messages format, non-streaming and text only, and
 routes every request by its purpose:
 
@@ -261,7 +261,7 @@ class AuxRuntime:
     assistant: AssistantClient = field(default_factory=AssistantClient)
     #: Resolves an engine's ``credential_secret_ref``. None in M1: keyed engines are skipped.
     resolve_secret: Callable[[str], str | None] | None = None
-    #: None reads ``FREEDUET_LOCAL_KEY`` at request time.
+    #: None reads ``FREEDUET_LEARNING_KEY`` at request time.
     local_key: str | None = None
     #: D238: what the engine breaker says of an engine now: a short sentence when it holds it (a usage limit that has not ended, a sign-in
     #: that is gone), else None. The service wires it to its engine state; without it every engine is tried, as before.
@@ -283,7 +283,8 @@ class AuxRuntime:
     def expected_key(self) -> str:
         if self.local_key is not None:
             return self.local_key
-        return os.environ.get("FREEDUET_LOCAL_KEY", "")
+        # D442: not FREEDUET_LOCAL_KEY, which .env repeats as ANTHROPIC_API_KEY and compose hands to other agent containers.
+        return (os.environ.get("FREEDUET_LEARNING_KEY") or "").strip()
 
 
 _runtime: AuxRuntime | None = None
@@ -648,6 +649,9 @@ def message_response(text: str, request: TextRequest) -> dict[str, Any]:
 
 @router.post("/v1/messages")
 async def create_message(request: Request, runtime: AuxRuntime = Depends(get_runtime)):
+    if not runtime.expected_key():
+        log.warning("refused /v1/messages: FREEDUET_LEARNING_KEY is not set")
+        return _error(401, "authentication_error", "FREEDUET_LEARNING_KEY is not set: start FreeDuet with scripts/start.sh (Windows: its launcher).")
     if not authorised(request.headers.get("x-api-key"), runtime.expected_key()):
         return _error(401, "authentication_error", "The x-api-key header is missing or wrong.")
     try:

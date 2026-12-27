@@ -2,8 +2,8 @@
  * With FreeDuet's subscription router on, the server's own model calls go to agent-freeduet and to
  * nothing else (docs/SERVER_MODEL_CALLS.md, docs/M1_PLAN.md D10).
  *
- * Those calls are Anthropic-format requests to ANTHROPIC_BASE_URL, with FREEDUET_LOCAL_KEY as their
- * key: titles, routing, triage, auto-review, and the boot-time model check. The address is read from
+ * Those calls are Anthropic-format requests to ANTHROPIC_BASE_URL, with FREEDUET_LEARNING_KEY as their
+ * key (D442): titles, routing, triage, auto-review, and the boot-time model check. The address is read from
  * the process environment, and a value exported there wins over `.env`: Bun's `--env-file` leaves an
  * exported variable in place. A shell that exports
  * ANTHROPIC_BASE_URL=https://api.anthropic.com therefore sent the boot check to Anthropic with the
@@ -30,7 +30,7 @@ export function routerOn(
   return environment.FREEDUET_ROUTER?.trim().toLowerCase() !== "off";
 }
 
-function routerPort(environment: Record<string, string | undefined>): number {
+export function routerPort(environment: Record<string, string | undefined>): number {
   const value = environment.FREEDUET_PORT?.trim();
   const port = value && /^\d+$/.test(value) ? Number(value) : NaN;
   return Number.isInteger(port) && port > 0 && port < 65536
@@ -68,6 +68,10 @@ export function pinModelBaseToRouter(
   log: (line: string) => void = (line) => console.warn(line),
 ): RouterPin {
   if (!routerOn(environment)) return { kind: "off" };
+  // D442: agent-freeduet's /v1 takes the server's key alone. It is put in this process only, over the ANTHROPIC_API_KEY of
+  // `.env`, which compose also hands to other agent containers.
+  const serverKey = environment.FREEDUET_LEARNING_KEY?.trim();
+  if (serverKey) environment.ANTHROPIC_API_KEY = serverKey;
   const base = routerModelBase(environment);
   const current = environment.ANTHROPIC_BASE_URL?.trim() ?? "";
   const origin = base.slice(0, -"/v1".length);
