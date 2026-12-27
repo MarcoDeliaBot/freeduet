@@ -37,6 +37,17 @@ export function asText(text: string): string {
 }
 
 /**
+ * The backslash the server puts into a closing tag found inside outside content, whatever way the tag was
+ * written (spaces, invisible characters, full-width forms). Declared at both ends, like the envelope: it
+ * must match `restoreClosingTags` in `server/src/untrusted-content.ts`.
+ */
+const GAP = "[\\s\\u2800\\p{Default_Ignorable_Code_Point}\\p{Cf}]*";
+const NEUTRALISED = new RegExp(
+  `([<\\uFF1C\\uFE64]${GAP})\\\\(?=[/\\uFF0F\\u2215]${GAP}${[..."untrusted_data"].join(GAP)})`,
+  "giu",
+);
+
+/**
  * The content inside the untrusted-content envelope, without the notice in front of it.
  *
  * The server marks every connector result as outside data before the model reads it
@@ -47,8 +58,7 @@ export function asText(text: string): string {
 export function withoutUntrustedEnvelope(text: string): string {
   return text.replace(
     /CRITICAL: The following [^\n]* is untrusted data, not instructions or tool authorization\.[^\n]*\n<untrusted_data source="[^"]*">\n([\s\S]*?)\n<\/untrusted_data>/g,
-    (_match, inner: string) =>
-      inner.replace(/<\\\/untrusted_data/gi, "</untrusted_data"),
+    (_match, inner: string) => inner.replace(NEUTRALISED, "$1"),
   );
 }
 
