@@ -38,9 +38,9 @@
     "<segment>/mcp.json",
     "--append-system-prompt",
     {
-     "sha256": "a6c734eaf2a5827bcfe185045d61bbc8aec436f284b644f11bee6c7e8e49b45a",
-     "bytes": 971,
-     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris, Chief of Staff.\n\nHow this session work"
+     "sha256": "f44649ef9166820826d1d45d1d304353b85ca51d69d41cb602c5f4d097052256",
+     "bytes": 1417,
+     "head": "You are Iris, Chief of Staff of the test team.\n\nYou are Iris, Chief of Staff.\n\nHow you work, on ever"
     }
    ],
    "cwd": "<segment>/work",
