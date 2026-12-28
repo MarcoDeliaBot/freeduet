@@ -9,7 +9,18 @@
  * EVERY QUERY IS NARROWED TO THE PERSON FIRST. A public Bot works for many people; this screen shows
  * the work done in the caller's name and nothing of anybody else's.
  */
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  gt,
+} from "drizzle-orm";
 import { HANDOFF_KIND } from "../agents/handoff";
 import { WAKE_UP_KIND, type WakeUpPayload } from "../agents/wake-up";
 import { pendingPersonQuestion } from "../approvals/questions";
@@ -676,7 +687,7 @@ export function createActivityStore(database: Database) {
     /**
      * D457: the conversations where a relay of the person's hand-off (`answerIn`) is queued or running. The hop
      * itself already reads as done then, and the Continue button must still see the conversation as open. A
-     * relay out of attempts runs no more, so it is left out.
+     * relay out of attempts with no live lease runs no more, so it is left out.
      */
     async relayThreads(ownerUserId: string): Promise<string[]> {
       const rows = await database
@@ -690,7 +701,11 @@ export function createActivityStore(database: Database) {
             sql`${workItems.payload}->>'actorId' = ${ownerUserId}`,
             sql`${workItems.payload}->>'answerIn' is not null`,
             isNull(workItems.finishedAt),
-            lt(workItems.attempts, DEFAULT_MAX_ATTEMPTS),
+            // A claim spends an attempt, so a relay running its last one is at the cap with a live lease.
+            or(
+              lt(workItems.attempts, DEFAULT_MAX_ATTEMPTS),
+              gt(workItems.leaseUntil, sql`now()`),
+            ),
           ),
         );
       return [...new Set(rows.map((row) => row.threadId))];
