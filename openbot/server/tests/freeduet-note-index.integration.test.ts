@@ -463,11 +463,8 @@ describe("S1: a deleted member leaves no row", () => {
       profileStore.create(alice, {
         name,
         title: "Writer",
-        roleDescription: "",
-        mandate: "Write.",
+        roleDescription: "Write.",
         visibility: "private",
-        endpointUrl: "https://agent.example.test/ag-ui",
-        headers: {},
       });
     const member = (await create("Note member")).id;
     const stays = (await create("Other member")).id;
