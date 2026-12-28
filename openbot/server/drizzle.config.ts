@@ -48,6 +48,7 @@ export default defineConfig({
     "./src/db/schema/dax-paper.ts",
     "./src/db/schema/programs.ts",
     "./src/db/schema/saved-messages.ts",
+    "./src/db/schema/note-index.ts",
   ],
   out: "./drizzle",
   dbCredentials: {

@@ -19,6 +19,7 @@ export * from "./learning";
 export * from "./lifecycle";
 export * from "./mail-rules";
 export * from "./memory";
+export * from "./note-index";
 export * from "./openduet";
 export * from "./passwords";
 export * from "./plugins";

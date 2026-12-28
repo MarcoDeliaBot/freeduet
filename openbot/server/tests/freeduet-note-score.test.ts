@@ -1,0 +1,103 @@
+/**
+ * D446 (docs/design/lessons-to-skills.md 3.2): the keyword score that picks a member's notes. Pure.
+ */
+import { describe, expect, test } from "bun:test";
+import { chooseNotes, noteWords, scoreNotes } from "../src/freeduet/note-score";
+
+const same = (text: string) => text;
+
+describe("words", () => {
+  test("NFKC, lower case, accents removed, three letters or more", () => {
+    expect([...noteWords("Il Caffè ＭＥＮＵ of a PERCHÉ, ok")]).toEqual([
+      "caffe",
+      "menu",
+      "perche",
+    ]);
+    // the same letters typed composed or split
+    expect(noteWords("résumé")).toEqual(noteWords("re\u0301sume\u0301"));
+  });
+
+  test("pairs of characters for Chinese and Japanese, voicing marks kept, punctuation not a character", () => {
+    expect([...noteWords("价格表。")]).toEqual(["价格", "格表"]);
+    expect([...noteWords("がぎ、メール")]).toEqual(["がぎ", "メー", "ール"]);
+    expect(noteWords("が行").has("か行")).toBe(false);
+    expect([...noteWords("Pythonで表")]).toEqual(["python", "で表"]);
+  });
+
+  test("a mark of another script stays in its word; the cleaning's placeholders are not words", () => {
+    expect([...noteWords("किताब")]).toEqual(["किताब"]);
+    expect([
+      ...noteWords("[number] [link] [address] [hidden] [secret] [path] [code]"),
+    ]).toEqual([]);
+  });
+});
+
+describe("score", () => {
+  test("two shared words or more; rare words weigh more than common ones", () => {
+    const notes = [
+      "page menu colours",
+      "page footer links",
+      "page invoice totals",
+    ];
+    const [menu, footer, invoice] = scoreNotes("page invoice totals", notes);
+    expect(menu).toBe(0);
+    expect(footer).toBe(0);
+    expect(invoice).toBeCloseTo(1);
+    const [rare, common] = scoreNotes("page website invoice", [
+      "page invoice",
+      "page website",
+      "page other",
+      "website other",
+    ]);
+    expect(rare as number).toBeGreaterThan(common as number);
+  });
+
+  test("Chinese and Japanese tasks match their notes", () => {
+    const [zh, other] = scoreNotes("更新价格表", ["价格表用表格", "写一首诗"]);
+    expect(zh as number).toBeGreaterThan(0);
+    expect(other).toBe(0);
+    const [ja] = scoreNotes("請求書を作る", ["請求書は短く"]);
+    expect(ja as number).toBeGreaterThan(0);
+  });
+
+  test("an empty task scores nothing", () => {
+    expect(scoreNotes("", ["anything at all"])).toEqual([0]);
+  });
+});
+
+describe("choice", () => {
+  // newest first
+  const notes = [
+    "newest thing",
+    "second thing",
+    "third thing",
+    "invoice totals in euro",
+    "invoice layout",
+    "invoice totals rounded",
+  ];
+
+  test("the newest, then the two best scores, newest first", () => {
+    expect(chooseNotes("invoice totals euro", notes, same, 3)).toEqual([
+      "newest thing",
+      "invoice totals in euro",
+      "invoice totals rounded",
+    ]);
+  });
+
+  test("one match: the free place takes the next newest", () => {
+    expect(chooseNotes("invoice layout", notes, same, 3)).toEqual([
+      "newest thing",
+      "second thing",
+      "invoice layout",
+    ]);
+  });
+
+  test("no match is the last three; few notes are all of them", () => {
+    expect(chooseNotes("garden plants", notes, same, 3)).toEqual(
+      notes.slice(0, 3),
+    );
+    expect(chooseNotes("invoice", notes.slice(0, 2), same, 3)).toEqual(
+      notes.slice(0, 2),
+    );
+  });
+});

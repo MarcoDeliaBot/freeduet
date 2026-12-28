@@ -22,6 +22,14 @@
  * the person) neither writes nor reads a note: nobody is there to correct it, and its task text can come from a mail or a
  * page.
  *
+ * THE INDEX (D446, docs/design/lessons-to-skills.md 3.1). With a database, the server keeps its own copy of the three
+ * cleaned texts of each note (`note_index`), written after the file is, and it is what a member's notes are CHOSEN from
+ * (`note-score.ts`): with three rows or more, choosing makes no file call. With fewer, the files fill the free places, so
+ * notes from before the index are still read. For an indexed note the person is shown the index's texts, which are the ones
+ * the member reads, and sees it even when its file is gone. A delete removes the row first and for real, whether or not the
+ * computer answers. If the index write fails, the note is still kept in its file and listed to the person; its row, if
+ * an older one was there, is removed; the member may not read it while three other rows exist.
+ *
  * A NOTE GRANTS NOTHING. It is read as outside data (`markUntrusted`, D205), is never added to a system prompt, and the
  * code here calls no approval, setting or lesson function. A correction becomes a standing rule only through the lessons'
  * own path (D225: `propose_lesson`, which Iris has; a lesson is active only after the person's reply).
@@ -32,8 +40,11 @@
  */
 
 import type { HeadlessTool } from "@openbot/toolkit/headless-tools";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ComputerGateway } from "../computer/gateway";
+import type { Database } from "../db/client";
+import { agentProfiles, noteIndex } from "../db/schema";
 import { REFUSAL_MARKER } from "../plugins/tools";
 import { markUntrusted } from "../untrusted-content";
 import {
@@ -41,6 +52,7 @@ import {
   type CheckpointGateway,
   checkpointRun,
 } from "./whiteboard-checkpoint";
+import { chooseNotes } from "./note-score";
 import { plainClip } from "./work-mirror";
 
 export const NOTES_FOLDER = ".ai/notes";
@@ -298,7 +310,88 @@ export class NotebookUnreachable extends Error {
 export type NotebookGateway = CheckpointGateway &
   Pick<ComputerGateway, "listFiles" | "writeFile">;
 
-export function createNotebook(gateway: NotebookGateway) {
+/**
+ * D446: the index's rows. Every read and delete names the person AND the member; the delete of a deleted member's rows is
+ * the database's own trigger (migration 0088), not a call here.
+ */
+export function createNoteIndex(database: Database) {
+  const of = (ownerId: string, botId: string) =>
+    and(eq(noteIndex.ownerUserId, ownerId), eq(noteIndex.memberBotId, botId));
+  return {
+    /** Write (or write again) one note's row. `texts` are already cleaned. A deleted member gets no row. */
+    async keep(who: Omit<Who, "key">, id: string, texts: NoteTexts) {
+      const row = {
+        asked: texts.asked,
+        worked: texts.worked,
+        corrected: texts.corrected,
+      };
+      await database.transaction(async (transaction) => {
+        // Locked for share, so a deletion at the same moment is either seen here or runs after and removes the row.
+        const [profile] = await transaction
+          .select({ deletedAt: agentProfiles.deletedAt })
+          .from(agentProfiles)
+          .where(eq(agentProfiles.agentId, who.botId))
+          .for("share");
+        if (profile?.deletedAt) return;
+        await transaction
+          .insert(noteIndex)
+          .values({
+            ownerUserId: who.ownerId,
+            memberBotId: who.botId,
+            noteId: id,
+            notedAt: new Date(stampToIso(id.slice(0, 14))),
+            ...row,
+          })
+          .onConflictDoUpdate({
+            target: [
+              noteIndex.ownerUserId,
+              noteIndex.memberBotId,
+              noteIndex.noteId,
+            ],
+            set: row,
+          });
+      });
+    },
+    /** This person's notes of this member, newest first, cleaned again as a file's texts are. */
+    async recent(
+      ownerId: string,
+      botId: string,
+      limit: number = NOTES_LISTED,
+    ): Promise<Note[]> {
+      const rows = await database
+        .select()
+        .from(noteIndex)
+        .where(of(ownerId, botId))
+        .orderBy(desc(noteIndex.noteId))
+        .limit(limit);
+      return rows.map((row) => ({
+        id: row.noteId,
+        at: stampToIso(row.noteId.slice(0, 14)),
+        ...cleanNote(row),
+      }));
+    },
+    /** True when a row of this person was removed. */
+    async remove(ownerId: string, botId: string, id: string) {
+      const removed = await database
+        .delete(noteIndex)
+        .where(and(of(ownerId, botId), eq(noteIndex.noteId, id)))
+        .returning({ id: noteIndex.noteId });
+      return removed.length > 0;
+    },
+    /** Returns the ids removed. */
+    async removeAll(ownerId: string, botId: string) {
+      const removed = await database
+        .delete(noteIndex)
+        .where(of(ownerId, botId))
+        .returning({ id: noteIndex.noteId });
+      return removed.map((row) => row.id);
+    },
+  };
+}
+
+export type NoteIndex = ReturnType<typeof createNoteIndex>;
+
+export function createNotebook(gateway: NotebookGateway, index?: NoteIndex) {
   /** The notes' file names, newest first. A missing folder is an empty list. */
   async function folder(botId: string, actor: ActorLike) {
     try {
@@ -390,10 +483,83 @@ export function createNotebook(gateway: NotebookGateway) {
     return found;
   }
 
+  const byId = (notes: readonly Note[]) =>
+    new Map(notes.map((note) => [note.id, note]));
+
+  /** The newest three of the files and the rows together, reading a file only for a note that has no row. */
+  async function lastOfBoth(
+    who: Who,
+    actor: ActorLike,
+    rows: readonly Note[],
+  ): Promise<Note[]> {
+    const indexed = byId(rows);
+    const found = byId(rows);
+    let count = 0;
+    for (const name of (await names(who.botId, actor)).slice(0, NOTES_SCAN)) {
+      if (count >= NOTES_READ) break;
+      if (!indexed.has(name.id)) {
+        const note = await readOne(who.botId, actor, who.ownerId, name.id);
+        if (note === "unreachable") throw new NotebookUnreachable();
+        if (!note.ok) continue;
+        found.set(name.id, {
+          id: name.id,
+          at: stampToIso(name.id.slice(0, 14)),
+          ...note.texts,
+        });
+      }
+      count += 1;
+    }
+    return [...found.values()].sort(newestFirst).slice(0, NOTES_READ);
+  }
+
+  /** Overwrite the file of a note that is this person's. False when there is none. `indexed`: its row was theirs. */
+  async function erase(
+    botId: string,
+    actor: ActorLike,
+    ownerId: string,
+    id: string,
+    indexed: boolean,
+  ): Promise<boolean> {
+    const isReview = isReviewId(id);
+    const note = isReview
+      ? await readReview(botId, actor, ownerId, id)
+      : await readOne(botId, actor, ownerId, id);
+    if (note === "unreachable") throw new NotebookUnreachable();
+    // A file that no longer reads as a note but had this person's row is overwritten too; a missing file is left so.
+    if (!note.ok && (!indexed || note.deleted)) return indexed;
+    if (!note.ok && !(await names(botId, actor)).some((each) => each.id === id))
+      return true;
+    try {
+      await gateway.writeFile(botId, actor, {
+        path: notePath(id),
+        contents: isReview
+          ? deletedText(undefined, "member-review-deleted")
+          : deletedText(),
+      });
+    } catch {
+      throw new NotebookUnreachable();
+    }
+    return true;
+  }
+
   return {
     /** The person's own notes of one member, newest first. Throws `NotebookUnreachable` when the computer cannot say. */
-    list(botId: string, actor: ActorLike, ownerId: string) {
-      return mine(botId, actor, ownerId, NOTES_LISTED, NOTES_LISTED * 2);
+    async list(botId: string, actor: ActorLike, ownerId: string) {
+      const files = await mine(
+        botId,
+        actor,
+        ownerId,
+        NOTES_LISTED,
+        NOTES_LISTED * 2,
+      );
+      if (!index) return files;
+      const found = byId(files);
+      for (const row of await index.recent(ownerId, botId))
+        found.set(row.id, {
+          ...row,
+          dropped: found.get(row.id)?.dropped ?? "",
+        });
+      return [...found.values()].sort(newestFirst).slice(0, NOTES_LISTED);
     },
     /** D405: the person's own weekly look-backs of one member, newest first. Throws `NotebookUnreachable`. */
     async listReviews(
@@ -460,18 +626,29 @@ export function createNotebook(gateway: NotebookGateway) {
         return [];
       }
     },
-    /** The last three notes for a task's brief. Never throws: nothing to read is an empty list. */
-    async recent(who: Who, actor: ActorLike): Promise<Note[]> {
-      try {
-        return await mine(
-          who.botId,
-          actor,
-          who.ownerId,
+    /**
+     * The three notes for a task's brief, newest first. With three rows or more in the index they are chosen from it
+     * against `task` (`note-score.ts`), with no file call; otherwise the last three, the files filling what the index
+     * does not have. Never throws: nothing to read is an empty list.
+     */
+    async recent(who: Who, actor: ActorLike, task = ""): Promise<Note[]> {
+      // An index that cannot be read leaves the files, as before it.
+      const rows = index
+        ? await index.recent(who.ownerId, who.botId).catch(() => [])
+        : [];
+      if (rows.length >= NOTES_READ)
+        return chooseNotes(
+          task,
+          rows,
+          (note) => `${note.asked} ${note.worked} ${note.corrected}`,
           NOTES_READ,
-          NOTES_SCAN,
         );
+      try {
+        return rows.length > 0
+          ? await lastOfBoth(who, actor, rows)
+          : await mine(who.botId, actor, who.ownerId, NOTES_READ, NOTES_SCAN);
       } catch {
-        return [];
+        return rows;
       }
     },
     /** Write (or write again) the note of a hop. True when it is on the computer. Never throws. */
@@ -487,10 +664,18 @@ export function createNotebook(gateway: NotebookGateway) {
           (name) => name.run === run,
         );
         const id = existing?.id ?? `${noteStamp(at)}-${run}`;
+        const cleaned = cleanNote(texts);
         await gateway.writeBookkeeping(who.botId, actor, {
           path: notePath(id),
-          contents: noteText(who, cleanNote(texts)),
+          contents: noteText(who, cleaned),
         });
+        try {
+          await index?.keep(who, id, cleaned);
+        } catch {
+          // The file is kept. An older row of this note must not stand for it. The log holds no text of the note.
+          await index?.remove(who.ownerId, who.botId, id).catch(() => false);
+          console.warn(JSON.stringify({ type: "note-index-write-failed" }));
+        }
         return true;
       } catch {
         return false;
@@ -518,31 +703,20 @@ export function createNotebook(gateway: NotebookGateway) {
         return false;
       }
     },
-    /** Delete one note of this person: false when there is no such note of theirs (the route answers 404). */
+    /**
+     * Delete one note of this person: false when there is no such note of theirs (the route answers 404). The index's
+     * row goes first, so it is gone even when the computer does not answer.
+     */
     async remove(
       botId: string,
       actor: ActorLike,
       ownerId: string,
       id: string,
     ): Promise<boolean> {
-      const isReview = isReviewId(id);
-      if (!isNoteId(id) && !isReview) return false;
-      const note = isReview
-        ? await readReview(botId, actor, ownerId, id)
-        : await readOne(botId, actor, ownerId, id);
-      if (note === "unreachable") throw new NotebookUnreachable();
-      if (!note.ok) return false;
-      try {
-        await gateway.writeFile(botId, actor, {
-          path: notePath(id),
-          contents: isReview
-            ? deletedText(undefined, "member-review-deleted")
-            : deletedText(),
-        });
-      } catch {
-        throw new NotebookUnreachable();
-      }
-      return true;
+      if (!isNoteId(id) && !isReviewId(id)) return false;
+      const indexed =
+        isNoteId(id) && index ? await index.remove(ownerId, botId, id) : false;
+      return erase(botId, actor, ownerId, id, indexed);
     },
     /** Delete every note of this person for this member. Returns how many. */
     async removeAll(
@@ -550,14 +724,18 @@ export function createNotebook(gateway: NotebookGateway) {
       actor: ActorLike,
       ownerId: string,
     ): Promise<number> {
-      let count = 0;
+      const indexed = new Set(
+        index ? await index.removeAll(ownerId, botId) : [],
+      );
+      const gone = new Set(indexed);
       for (const name of [
         ...(await names(botId, actor)),
         ...(await reviewNames(botId, actor)),
       ]) {
-        if (await this.remove(botId, actor, ownerId, name.id)) count += 1;
+        if (await erase(botId, actor, ownerId, name.id, indexed.has(name.id)))
+          gone.add(name.id);
       }
-      return count;
+      return gone.size;
     },
   };
 }

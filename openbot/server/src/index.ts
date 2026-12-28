@@ -89,6 +89,7 @@ import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { pageCheckTools } from "./freeduet/page-check";
+import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
 import {
@@ -3267,6 +3268,7 @@ const app = createApp(
     handoffFiles: handoffFileStore,
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
+    noteIndex: createNoteIndex(database),
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
       lifecycle: takeBackLifecycle,

@@ -9,6 +9,7 @@ import type { DeploymentConfig } from "../config";
 import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
+import { createNoteIndex } from "../freeduet/notebook";
 import { whiteboards } from "../freeduet/whiteboard";
 import {
   createBoardPruner,
@@ -96,7 +97,10 @@ export async function startHandoffDelivery(deps: {
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
-      ...(notebookFiles ? { notebookFiles } : {}),
+      // D446: and the server's own copy of those notes, in this database.
+      ...(notebookFiles
+        ? { notebookFiles, noteIndex: createNoteIndex(database) }
+        : {}),
       ...(whiteboardPrune
         ? {
             whiteboardPruner: createBoardPruner({

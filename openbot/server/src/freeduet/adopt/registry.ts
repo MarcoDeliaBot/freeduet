@@ -127,6 +127,8 @@ export const MOVE: readonly MoveEntry[] = [
 
   move("Memories", "memories", "personal_memories", "owner_user_id"),
   move("Memories", "memory sources", "memory_sources", "owner_user_id"),
+  // D446: the server's copy of the members' notebook notes is the person's.
+  move("Memories", "notebook notes", "note_index", "owner_user_id"),
 
   move("Routines and standing work", "routines", "routines", "owner_user_id"),
   move(

@@ -32,6 +32,7 @@ import {
   droppedBrief,
   NOTEBOOK_NOTE,
   type NotebookGateway,
+  type NoteIndex,
   notesBrief,
   noteTool,
   REVIEW_NOTE,
@@ -255,6 +256,8 @@ export function createHandoffDelivery(options: {
    * person started, and the tool `write_note` keeps this task's note. Absent, no hop has a notebook.
    */
   notebookFiles?: NotebookGateway;
+  /** D446: the server's copy of the notes, which the three notes are chosen from. Absent: the files only. */
+  noteIndex?: NoteIndex;
   /**
    * D269: clears finished whiteboard files of this member's computer once a day, in the background, when a hop starts on it
    * (`freeduet/whiteboard-prune.ts`). Absent, nothing is cleared.
@@ -281,7 +284,7 @@ export function createHandoffDelivery(options: {
   } = options;
   const boards = options.whiteboards;
   const notebook = options.notebookFiles
-    ? createNotebook(options.notebookFiles)
+    ? createNotebook(options.notebookFiles, options.noteIndex)
     : undefined;
   const boardFiles = options.whiteboardFiles
     ? createBoardFiles(options.whiteboardFiles)
@@ -549,7 +552,8 @@ export function createHandoffDelivery(options: {
           }
           /*
            * D267, THE NOTEBOOK. Only for a task the person started themselves (a routine, a check-in, a trigger or a memory
-           * run neither reads nor writes a note). The last three notes of this member go into the brief as outside data
+           * run neither reads nor writes a note). Three notes of this member (D446: the newest and the two that best match
+           * the task, else the last three) go into the brief as outside data
            * (D205) after the server's own fixed paragraph, and the tool keeps this task's note. A note grants nothing.
            */
           if (
@@ -557,7 +561,7 @@ export function createHandoffDelivery(options: {
             (work.initiator === undefined || work.initiator.kind === "person")
           ) {
             const actor = hopActor(work);
-            const recent = await notebook.recent(who, actor);
+            const recent = await notebook.recent(who, actor, work.task);
             const brief = notesBrief(recent);
             runMessage = `${runMessage}\n\n${NOTEBOOK_NOTE}${brief ? `\n\n${brief}` : ""}`;
             computer.push(
