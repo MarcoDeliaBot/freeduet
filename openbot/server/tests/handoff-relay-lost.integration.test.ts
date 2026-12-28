@@ -3,7 +3,14 @@
  * queue, the real hand-off runner and the real thread and group tables; only the delivery (the model's turn)
  * is made to fail.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { HANDOFF_KIND } from "../src/agents/handoff";
@@ -179,7 +186,8 @@ function runnerThatFails(
 const named = (name: string) => () =>
   Object.assign(new Error(`${name} ${secret}`), { name });
 
-const LINE = "Kai's answer arrived, but Iris could not work on it. Ask Iris again.";
+const LINE =
+  "Kai's answer arrived, but Iris could not work on it. Ask Iris again.";
 
 describe("D453: a relay that fails for good tells the person", () => {
   for (const [label, error, attempts] of [
@@ -293,9 +301,7 @@ describe("D453: a relay that fails for good tells the person", () => {
 
   test("a relay for a routine is told too", async () => {
     const threadId = await thread();
-    await offer(
-      relay(threadId, { initiator: { kind: "routine", id: "r1" } }),
-    );
+    await offer(relay(threadId, { initiator: { kind: "routine", id: "r1" } }));
     await runnerThatFails(() => new Error("x")).sweep(5);
     expect((await texts(threadId)).map((m) => m.content)).toEqual([LINE]);
   });
@@ -322,7 +328,11 @@ describe("D453: a relay that fails for good tells the person", () => {
     const threadId = await thread();
     const work = relay(threadId);
     const key = `relay:${randomUUID()}`;
-    await Promise.all([notice(work, key), notice(work, key), notice(work, key)]);
+    await Promise.all([
+      notice(work, key),
+      notice(work, key),
+      notice(work, key),
+    ]);
     expect(await texts(threadId)).toHaveLength(1);
   });
 
@@ -331,7 +341,11 @@ describe("D453: a relay that fails for good tells the person", () => {
     const key = await offer(relay(threadId));
     // The process dies after the line: the row is never released and its lease lapses.
     const dies = runnerThatFails(named("HopCapError"), {
-      queue: { ...queue, release: async () => false, finish: async () => false },
+      queue: {
+        ...queue,
+        release: async () => false,
+        finish: async () => false,
+      },
     });
     await dies.sweep(1);
     expect(await texts(threadId)).toHaveLength(1);
@@ -400,12 +414,10 @@ describe("D453: a relay that fails for good tells the person", () => {
         .select()
         .from(groupMessages)
         .where(eq(groupMessages.channelId, channelId));
-      expect(lines.map((line) => line.text)).toEqual(
-        expected ? [LINE] : [],
+      expect(lines.map((line) => line.text)).toEqual(expected ? [LINE] : []);
+      expect(lines.every((line) => line.id.startsWith(RELAY_LOST_PREFIX))).toBe(
+        true,
       );
-      expect(
-        lines.every((line) => line.id.startsWith(RELAY_LOST_PREFIX)),
-      ).toBe(true);
       expect(announced).toHaveLength(expected);
     });
   }

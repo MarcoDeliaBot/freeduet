@@ -116,7 +116,8 @@ async function askAndAnswer(initiator: AuditInitiator | undefined) {
     .where(
       and(eq(workItems.kind, "person.response"), eq(workItems.key, saved.key)),
     );
-  const queued = (response?.payload as { question: unknown }).question;
+  if (!response) throw new Error("the answer was not queued");
+  const queued = (response.payload as { question: unknown }).question;
   let turn: Record<string, unknown> | undefined;
   await resumePersonQuestion({
     ownerUserId: owner,

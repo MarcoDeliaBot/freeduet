@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **You are told when a colleague's answer is lost (D453).** When Iris, or another member that asked, cannot work on a colleague's answer and will not try again, the conversation gets one fixed line that names the colleague and says what to do. When a colleague asks you a question, your answer now tells the asking member whose question it was. Built and tested in CI, not run live.
 - **Stopping FreeDuet on Windows no longer counts an older program as ours.** When a process of ours had already exited while its tree was being ended, an older program whose own dead parent once had the same process number was counted as ours. The recorded start time is now checked there too. It needed a rare coincidence of numbers. Built and tested in CI, not run live.
 - **More unknown outcomes are now said to be unknown (D427).** A click, typing, a choice or a key press that runs out of time on the page, and an empty answer from a member's computer to an action, are reported as "it may already have happened, check before trying again", not as a success or as "the element is not there". The time-limit part needs the computer image rebuilt. Not run live.
 - **The record of a hand-off with no "done when" line says only what was called (D428).** It no longer reports on evidence the member was never asked for. Scheduling a follow-up and showing a connection card no longer count as evidence. Not run live.
