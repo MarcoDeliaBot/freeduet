@@ -237,7 +237,7 @@ Where it differs from 4.3 to 4.7, or adds to them:
 - **Reading** needs the person's session and is refused to a remote session. **Every change** also needs the person at the computer, so a paired browser that comes through a tunnel reads and changes nothing.
 - Where FreeDuet cannot tell the person from a member's computer (single-user mode with no installation secret, D62), nothing is activated and the setting cannot be switched on. Refusing, switching off and deleting still work.
 - Approve also takes a stamp of the verdict on screen (state, reason, labels, scores, engine, time, base), made by the server: a version opened or checked again since the page was drawn is not activated. Rollback needs none: an approved version's verdict does not change.
-- One lock order: the skill's row, then the version's. Reading the list locks nothing while the base is unchanged. The delete of a note (the trigger of migration 0089) takes no lock on the skill's row, so a deadlock between it and an approval is not ruled out; PostgreSQL then ends one of the two with an error.
+- One lock order: the skill's row, then the version's. Reading the list locks nothing while the base is unchanged. A delete of notes can wait on the skill's row, so a deadlock with an approval is possible; PostgreSQL then ends one of the two with an error, nothing is half done, and it can be tried again.
 - A revision that did not pass counts as waiting: no second revision is made until the person says no to it.
 - Approve and rollback take the fingerprint of the text on screen. The base of a verdict is read inside the transaction, with the skill's row locked.
 - The list opens a stale verdict of the waiting version again before it shows a score, so reading the list can write.
