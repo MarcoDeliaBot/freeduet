@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/freeduet/i18n/provider";
 import {
@@ -21,8 +21,10 @@ export type ContinueTurnValue = {
   channelId: string;
   threadId: string;
   memberId: string;
-  /** Sends the message. Resolves false when nothing was sent, so the button comes back with a line. */
-  onContinue: (offer: ContinueOffer) => Promise<boolean>;
+  /** The last press for this offer sent nothing. Held by the conversation: the button is redrawn mid-press. */
+  notSent: boolean;
+  /** Sends the message, once. */
+  onContinue: (offer: ContinueOffer) => void;
   /** How many messages are parked: with any, nothing is offered and a failed turn keeps today's draft. */
   noteQueued: (count: number) => void;
 };
@@ -55,9 +57,7 @@ function Offer({
   const t = useT();
   const client = useQueryClient();
   const warningId = useId();
-  const [pressed, setPressed] = useState(false);
-  const [notSent, setNotSent] = useState(false);
-  const { channelId, threadId, memberId } = value;
+  const { channelId, threadId, memberId, notSent } = value;
   const open = useQuery({
     queryKey: ["freeduet", "continue-open", channelId, offer.after],
     queryFn: () => continueIsOpen(client, offer, { memberId, threadId }),
@@ -67,8 +67,12 @@ function Offer({
     gcTime: 0,
     retry: false,
   });
-  const shown =
-    open.data === true && !pressed && !continueClaimed(channelId, offer.after);
+  const shown = open.data === true && !continueClaimed(channelId, offer.after);
+  const { refetch } = open;
+  // A press that sent nothing is asked again at once: a card may be what stopped it.
+  useEffect(() => {
+    if (notSent) void refetch();
+  }, [notSent, refetch]);
   const acted = offer.calls.length > 0;
 
   // The region is there before its words, so a screen reader is told them once.
@@ -99,17 +103,7 @@ function Offer({
           ) : null}
           <Button
             aria-describedby={acted ? warningId : undefined}
-            onClick={() => {
-              if (pressed) return;
-              setPressed(true);
-              setNotSent(false);
-              void value.onContinue(offer).then((sent) => {
-                if (sent) return;
-                setPressed(false);
-                setNotSent(true);
-                void open.refetch();
-              });
-            }}
+            onClick={() => value.onContinue(offer)}
             size="sm"
             type="button"
             variant="outline"

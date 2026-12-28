@@ -44,6 +44,8 @@ let connects = 0;
 let onRun: (input: RunAgentInput) => Response;
 let onConnect: (call: number) => Response;
 let stored: Message[] | "unreadable" = [];
+/** How late the store answers: a real one takes long enough for the screen to be drawn in between. */
+let storeMs = 0;
 let inbox: ApprovalInboxData | "fails";
 let work: WorkStatus | "fails";
 let access: FullAccessData | "fails";
@@ -220,10 +222,12 @@ beforeAll(() => {
         return new NativeResponse(null, { status: 204 });
       if (url.pathname === "/api/voice/sessions")
         return NativeResponse.json({ sessions: [], nextCursor: null });
-      if (/\/threads\/[^/]+\/messages$/.test(url.pathname))
+      if (/\/threads\/[^/]+\/messages$/.test(url.pathname)) {
+        await new Promise((resolve) => setTimeout(resolve, storeMs));
         return stored === "unreadable"
           ? new NativeResponse(null, { status: 500 })
           : NativeResponse.json({ messages: stored });
+      }
       throw new Error(`Unexpected fixture request: ${url.pathname}`);
     },
     { preconnect: originalFetch.preconnect },
@@ -261,6 +265,7 @@ function fresh(): AgentChannel {
   runRequests = [];
   connects = 0;
   stored = [];
+  storeMs = 0;
   inbox = NO_CARDS;
   work = NOBODY_BUSY;
   access = NO_ACCESS;
@@ -815,11 +820,14 @@ describe("one press, one message", () => {
     await send();
     const found = await view.findByRole("button", { name: "Continue" });
     stored = "unreadable";
+    storeMs = 100;
     await user(view).click(found);
     await view.findByText(SOURCE["chat.continue.notSent"]);
     expect(runRequests).toHaveLength(1);
     stored = [];
-    await user(view).click(view.getByRole("button", { name: "Continue" }));
+    await user(view).click(
+      await view.findByRole("button", { name: "Continue" }),
+    );
     await view.findByText("Done now.");
     expect(runRequests).toHaveLength(2);
   });

@@ -1095,6 +1095,10 @@ export function ChannelChat({
 
   // D457: the Continue button under the failed turn this page started; see `continue-turn.ts`.
   const [offer, setOffer] = useState<ContinueOffer | null>(null);
+  const [press, setPress] = useState<{
+    after: string;
+    notSent: boolean;
+  } | null>(null);
   const queuedCount = useRef(0);
   const noteQueued = useCallback((count: number) => {
     queuedCount.current = count;
@@ -1927,14 +1931,16 @@ export function ChannelChat({
    * D457: the person pressed Continue. An ordinary message of theirs, once, in the app's language: it grants
    * nothing typed words would not (it names no address and no code), and it keeps the microphone's mark.
    */
-  const continueTurn = async (pressed: ContinueOffer): Promise<boolean> => {
-    if (!claimContinue(channel.id, pressed.after)) return true;
+  const continueTurn = async (pressed: ContinueOffer) => {
+    if (!claimContinue(channel.id, pressed.after)) return;
+    // Also redraws the button, which the claim now hides: it is locked from the first press.
+    setPress({ after: pressed.after, notSent: false });
     try {
       const open = await continueIsOpen(queryClient, pressed, {
         memberId: runtimeAgentId,
         threadId: channel.threadId,
       });
-      if (!open) throw new ContinueNotSentError();
+      if (!open || turnsRef.current > 0) throw new ContinueNotSentError();
       await sayRef.current(
         t(
           pressed.calls.length > 0
@@ -1948,11 +1954,10 @@ export function ChannelChat({
     } catch (error) {
       if (error instanceof ContinueNotSentError || isThreadBusyError(error)) {
         releaseContinue(channel.id, pressed.after);
-        return false;
+        setPress({ after: pressed.after, notSent: true });
       }
-      // The turn went and failed: the sentence under it says why.
+      // Anything else: the turn went and failed, and the sentence under it says why.
     }
-    return true;
   };
   const continueRef = useRef(continueTurn);
   continueRef.current = continueTurn;
@@ -2130,15 +2135,15 @@ export function ChannelChat({
       : offer?.after === lastId
         ? offer
         : null;
-  const onContinue = useCallback(
-    (pressed: ContinueOffer) => continueRef.current(pressed),
-    [],
-  );
+  const onContinue = useCallback((pressed: ContinueOffer) => {
+    void continueRef.current(pressed);
+  }, []);
   const continueValue: ContinueTurnValue = {
     offer: offered || null,
     channelId: channel.id,
     threadId: channel.threadId,
     memberId: runtimeAgentId,
+    notSent: press?.notSent === true && press.after === lastId,
     onContinue,
     noteQueued,
   };
