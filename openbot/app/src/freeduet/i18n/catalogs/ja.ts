@@ -4988,47 +4988,48 @@ export const ja: Catalog<typeof EN> = {
     "プレビューからのメッセージは送信されませんでした。メンバーはまだ対応中です。入力した内容は、プレビューページに残ります。同じ箇所をもう一度指定すると表示されます。",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "ミスから学ぶ",
+  "learningSwitch.off": "オフ",
+  "learningSwitch.propose": "提案のみ",
+  "learningSwitch.apply": "自動で適用",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンは引き続き使われ、自動で適用されたものは一時停止します。",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "同じ種類のミスが別々の3日に起きると、Irisがレッスンを提案します。承認して初めて有効になります。",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "別々の3日に起きたミスのレッスンは、承認なしで有効になります（1日最大{cap}件）。下の一覧で1件ずつオフにできます。",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "この設定は、FreeDuetが動いているコンピューターでのみ変更できます。",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "ここでは「自動で適用」を使えません。このインストールでは、あなたとメンバーのコンピューターを区別できません。",
+  "learningSwitch.dialogTitle": "レッスンを自動で適用する",
+  "learningSwitch.warningAria": "警告",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "ミスの記録も、その分類も、レッスンの文章もモデルが作ります。メンバーが読んだページ、メール、ファイルの影響を受けている可能性があります。",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "有効になる前にレッスンを確認する人はいません。",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "レッスンは権限も承認の仕組みも変えません。ただし、すでに許可されている範囲でのメンバーの行動は左右されることがあります。Full access（確認なしで動く設定）でも同じです。",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "「自動で適用」をやめるとすぐに使われなくなり、もう一度オンにするとまた使われます。",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "使われるのは、ここでもリモートでも、あなた自身がメンバーとチャットしている間と、その場で引き継がれた作業だけです。グループチャット、中継された返答、メンバーが単独で、または承認の後に続ける作業、ルーティン、トリガー、チェックイン、メッセージアプリでは使われません。",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "ユーザーが複数いる場合は、全員の会話に適用されます。",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
-  "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+    "誰も読まないうちにレッスンが有効になることを理解しました。",
+  "learningSwitch.confirm": "オンにする",
+  "learningSwitch.appliedTitle": "自動で適用されたレッスン",
+  "learningSwitch.seen": "このミスは別々の{days}日に起きました。適用日：{date}",
+  "learningSwitch.switchOff": "オフにする",
+  "learningSwitch.switchOffAria": "レッスン {code} をオフにする",
+  "learningSwitch.withdrawn":
+    "レッスン {code} をオフにしました。承認待ちだった変更（{change}）も取り下げました。承認するものはもうありません。",
+  "learningSwitch.loadError": "この設定を読み込めませんでした。",
+  "learningSwitch.saveError": "変更を保存できませんでした。",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "一時停止中：ここで「自動で適用」を選んでいない間は使われません。もう一度オンにすると、また使われます。",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuetは、この設定を保存するサービスに接続できません。起動スクリプト（scripts/start.sh、Windowsではランチャー）でFreeDuetを再起動してから、このページを再読み込みしてください。",
   // D435-learning-switch-end
 };
