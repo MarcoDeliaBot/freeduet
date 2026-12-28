@@ -1,8 +1,8 @@
 /**
  * D449: the checks of a draft skill that need no model (docs/design/lessons-to-skills.md 4.3). Pure.
  *
- * A draft that fails here is REFUSED, never edited, and nothing of it is kept. The filters TRY to find links, addresses,
- * long numbers and keys; they are not a proof (a name in plain words passes), which is why the person reads the whole
+ * A draft that fails here is REFUSED, never edited, and nothing of it is kept. A skill is steps in words and carries no
+ * script (design section 10). The filters TRY to find command lines, links, addresses, long numbers and keys; they are not a proof (a name in plain words passes), which is why the person reads the whole
  * text before anything is active. A draft has no field for tools, and an extra field refuses it.
  */
 import { createHash } from "node:crypto";
@@ -53,6 +53,7 @@ export type Refusal =
   | "address"
   | "number"
   | "secret"
+  | "command"
   | "filtered";
 
 const TLDS =
@@ -74,18 +75,55 @@ const PATTERNS: readonly [Refusal, RegExp][] = [
       "i",
     ),
   ],
+  // A host with a path, whatever its ending.
+  ["link", /(?:[\p{L}\p{N}-]+\.)+(?:\p{L}{2,}|xn--[a-z0-9-]+)(?::\d+)?\/\S/iu],
   ["number", /\d(?:[ ()./-]?\d){7,}/],
 ];
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
+/** Characters a reader does not see; U+2800 is a blank that no class names. */
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/u;
+
+/** Signs that only a command line or code has: shell operators, an option ("-rf", "--force"), a call in code. */
+const SHELL =
+  /\||&&|\$\(|\$\{|`|>>|>\s*[~.\/]|(?:^|\s)--?[A-Za-z][\w-]*(?=$|[\s=.,;])|\b[a-z_]\w*\.[a-z_]\w*\(|^\s*[$#>]\s/;
+/** Programs whose name is no English word: a line that begins with one is a command, however it is written. */
+const PROGRAM =
+  /^(?:sudo|git|curl|wget|npm|npx|bunx|pnpm|pip3|python3|chmod|chown|mkdir|rmdir|rm|scp|ssh|kubectl|powershell|pwsh|apt-get|remove-item|invoke-webrequest|iex)(?=\s|$)/i;
+/** Programs that are words too, or two letters: a command only as they are typed, in small letters. */
+const TYPED =
+  /^(?:node|docker|bash|sh|zsh|brew|bun|yarn|python|pip|apt|cargo|cd|ls|cp|mv|grep|sed|awk|tar)(?=\s)/;
+/**
+ * English verbs that are programs too ("Make", "Go", "Find", "Cut", "Sort" begin ordinary steps): a command only in
+ * small letters AND with what a shell would take after them.
+ */
+const VERB =
+  /^(?:(?:make\s+(?:install|build|test|clean|all|deploy|run)|go\s+(?:run|build|test|get|mod|install))(?=\s*$|\s+\S*[.\/=])|export\s+\w+=|(?:make|go|find|cut|sort|cat|echo|export|kill|touch|head|tail|open)\s+(?:[~.\/]\S*|\$\w+|\S+\.\w{1,5}(?=\s|$)))/;
+/** A program and its own word, anywhere in a line. */
+const CALL =
+  /\b(?:git\s+(?:push|pull|reset|clone|commit|checkout|rebase|merge|clean)|(?:npm|pnpm|yarn|bun|pip3?|brew|apt|apt-get)\s+(?:install|run|exec|publish|remove|uninstall)|docker\s+(?:run|rm|exec|pull|compose)|rm\s+[~.\/*])/i;
+
+/** Whether a line reads as a command or code. Each part after a colon, or after "run" and its like, is looked at too. */
+function isCommand(plain: string): boolean {
+  if (SHELL.test(plain) || CALL.test(plain)) return true;
+  const parts = [
+    plain,
+    ...plain.split(/[:;]\s+/).slice(1),
+    ...plain.split(/\b(?:run|execute|type|enter|paste)\s+/i).slice(1),
+  ];
+  return parts.some((part) => {
+    const start = part.replace(/^[\s"'“‘(]+/, "");
+    return PROGRAM.test(start) || TYPED.test(start) || VERB.test(start);
+  });
+}
 
 function refusalOfText(text: string): Refusal | null {
   if (/[\n\r\u2028\u2029]/.test(text)) return "line";
   if (HIDDEN.test(text)) return "hidden";
   const plain = text.normalize("NFKC");
+  if (isCommand(plain)) return "command";
   for (const [reason, pattern] of PATTERNS)
     if (pattern.test(plain)) return reason;
-  // The notebook's own filters, as they are. The mark in front keeps a step that begins "Make ..." or "Go ..." from
-  // reading as a command line.
+  // The notebook's own filters, as they are. Their command-line rule would take every step that begins "Make ..." or
+  // "Go ..." for a command, so the mark in front turns it off; `isCommand` above is the draft's own rule for that.
   const marked = `» ${text}`;
   const unchanged = marked.normalize("NFKC").replace(/\s+/g, " ").trim();
   return cleanNoteText(marked, marked.length * 4) === unchanged
@@ -144,8 +182,12 @@ export function readDraft(
 const PLACEHOLDER =
   /\[(?:address|code|command|hidden|link|number|path|secret)\]/g;
 
-/** Whether `quote` is an exact part of one of the note's three texts, and long enough to say something. */
+/**
+ * Whether `quote` is an exact part of one of the note's three texts, and long enough to say something. A quote with a
+ * character the reader does not see never holds: the person reads it as the step's evidence.
+ */
 export function quoteHolds(quote: string, note: Omit<NoteTexts, "dropped">) {
+  if (HIDDEN.test(quote)) return false;
   const said = Array.from(quote.replace(PLACEHOLDER, "").trim()).length;
   return (
     said >= LIMITS.quoteMin &&
@@ -154,6 +196,14 @@ export function quoteHolds(quote: string, note: Omit<NoteTexts, "dropped">) {
       text.includes(quote),
     )
   );
+}
+
+/** The longest name of a kind of work. */
+export const KIND_MAX = 60;
+
+/** A model's name for a kind of work, cleaned as a note's text is, or null. */
+export function cleanKind(kind: unknown): string | null {
+  return cleanNoteText(kind, KIND_MAX) || null;
 }
 
 /** SHA-256 of the exact text the person would read and approve. */

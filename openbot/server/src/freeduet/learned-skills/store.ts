@@ -7,7 +7,7 @@
  * withdraws the waiting version (migration 0089), after which the verdict is not written.
  */
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import {
   type Evidence,
@@ -26,6 +26,7 @@ import {
   userText,
 } from "./check";
 import {
+  cleanKind,
   type Draft,
   fingerprint,
   instructionsOf,
@@ -104,6 +105,68 @@ async function notesOf(
   return found;
 }
 
+/**
+ * The approved text a revision is compared with: the active one, or the one that was active last, so that a skill
+ * switched off meanwhile does not let a revision through without the comparison.
+ */
+export async function approvedBase(
+  database: Database | Transaction,
+  skillId: string,
+) {
+  const approved = await database
+    .select()
+    .from(learnedSkillVersions)
+    .where(
+      and(
+        eq(learnedSkillVersions.skillId, skillId),
+        inArray(learnedSkillVersions.state, ["active", "superseded"]),
+      ),
+    )
+    .orderBy(
+      sql`${learnedSkillVersions.activatedAt} desc nulls last`,
+      desc(learnedSkillVersions.number),
+    );
+  return approved.find((each) => each.state === "active") ?? approved[0];
+}
+
+/**
+ * A checked version whose verdict was made against another text than the approved one goes back to `not_checked`,
+ * with nothing of the old verdict, so that no score is offered that no longer compares. True when it did. S5 calls it
+ * in the transaction that would activate the version, with the skill's row locked.
+ */
+export async function reopenIfStale(
+  transaction: Transaction,
+  version: {
+    id: string;
+    skillId: string;
+    baseVersionId: string | null;
+  },
+): Promise<boolean> {
+  const base = await approvedBase(transaction, version.skillId);
+  if ((base?.id ?? null) === version.baseVersionId) return false;
+  const reopened = await transaction
+    .update(learnedSkillVersions)
+    .set({
+      state: "not_checked",
+      reason: "base_changed",
+      verdict: null,
+      score: null,
+      previousScore: null,
+      checkEngine: null,
+      checkModel: null,
+      checkedAt: null,
+      baseVersionId: null,
+    })
+    .where(
+      and(
+        eq(learnedSkillVersions.id, version.id),
+        inArray(learnedSkillVersions.state, ["proposed", "did_not_pass"]),
+      ),
+    )
+    .returning({ id: learnedSkillVersions.id });
+  return reopened.length > 0;
+}
+
 function slugOf(title: string): string {
   const words = title
     .normalize("NFKD")
@@ -134,24 +197,6 @@ export function createLearnedSkills(
       );
 
   /**
-   * The approved text a revision is compared with: the active one, or the last one that was, so that a skill switched
-   * off meanwhile does not let a revision through without the comparison.
-   */
-  const baseOf = async (skillId: string) => {
-    const approved = await database
-      .select()
-      .from(learnedSkillVersions)
-      .where(
-        and(
-          eq(learnedSkillVersions.skillId, skillId),
-          inArray(learnedSkillVersions.state, ["active", "superseded"]),
-        ),
-      )
-      .orderBy(desc(learnedSkillVersions.number));
-    return approved.find((each) => each.state === "active") ?? approved[0];
-  };
-
-  /**
    * Ask the second model about a `not_checked` version of this person, and write its verdict. The state afterwards, or
    * null when there is no such version. Used by `propose`, and again on a later day for one that got no answer.
    */
@@ -177,7 +222,7 @@ export function createLearnedSkills(
         ? each.quote
         : "";
     });
-    const base = await baseOf(skill.id);
+    const base = await approvedBase(database, skill.id);
     const revision = base !== undefined;
     const lines = version.instructions.split("\n");
     const draft: Draft = {
@@ -217,11 +262,17 @@ export function createLearnedSkills(
       eq(learnedSkillVersions.state, "not_checked"),
     );
     // The old text may have been switched while the model read it: its score then says nothing.
-    const stale = (await baseOf(skill.id))?.id !== base?.id;
+    const stale = (await approvedBase(database, skill.id))?.id !== base?.id;
     if (!asked || !answer || stale) {
       await database
         .update(learnedSkillVersions)
-        .set({ reason: asked && !answer ? "bad_answer" : "no_answer" })
+        .set({
+          reason: !asked
+            ? "no_answer"
+            : !answer
+              ? "bad_answer"
+              : "base_changed",
+        })
         .where(waiting);
     } else {
       const judged = judge(
@@ -239,6 +290,7 @@ export function createLearnedSkills(
           checkEngine: asked.engine,
           checkModel: asked.model,
           checkedAt: new Date(),
+          baseVersionId: base?.id ?? null,
         })
         .where(waiting);
     }
@@ -248,6 +300,30 @@ export function createLearnedSkills(
 
   return {
     check,
+
+    /** `reopenIfStale` for one version of this person. Its state afterwards, or null when there is no such version. */
+    async reopen(ownerId: string, versionId: string) {
+      return database.transaction(async (transaction) => {
+        const [found] = await transaction
+          .select({ version: learnedSkillVersions })
+          .from(learnedSkillVersions)
+          .innerJoin(
+            learnedSkills,
+            eq(learnedSkills.id, learnedSkillVersions.skillId),
+          )
+          .where(
+            and(
+              eq(learnedSkills.ownerUserId, ownerId),
+              eq(learnedSkillVersions.id, versionId),
+            ),
+          )
+          .for("update");
+        if (!found) return null;
+        return (await reopenIfStale(transaction, found.version))
+          ? "not_checked"
+          : found.version.state;
+      });
+    },
 
     /** Keep a draft that passes the code checks, then check it. Nothing is stored for a refused draft. */
     async propose(ownerId: string, proposal: Proposal): Promise<ProposeResult> {
@@ -304,7 +380,9 @@ export function createLearnedSkills(
           ...(proposal.consulted ?? []).slice(0, CONSULTED_MAX),
         ].filter(mine);
         const notes = await notesOf(transaction, ownerId, refs, true);
-        if (notes.size === 0)
+        // Every step names a note this person has, of a member of the skill: nothing else a model wrote as a
+        // member's id is ever stored.
+        if (!draft.steps.every((step) => mine(step) && notes.has(keyOf(step))))
           return { ok: false, reason: "no_evidence" } as const;
         if (!proposal.skillId)
           await transaction.insert(learnedSkills).values({
@@ -313,11 +391,11 @@ export function createLearnedSkills(
             scope: proposal.scope,
             memberBotId: skill.memberBotId,
             slug: slugOf(draft.title),
-            kind: proposal.kind ?? null,
+            kind: cleanKind(proposal.kind),
           });
         // Only words that are in the person's own note are ever stored as evidence.
         const evidence: Evidence[] = draft.steps.map((step, at) => {
-          const note = mine(step) ? notes.get(keyOf(step)) : undefined;
+          const note = notes.get(keyOf(step));
           return {
             step: at + 1,
             member: step.member,

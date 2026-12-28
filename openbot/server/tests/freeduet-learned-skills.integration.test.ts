@@ -222,27 +222,33 @@ describe("a proposal", () => {
     expect(await state(5, last("contradicted", 5))).toBe("did_not_pass");
   });
 
-  test("a quote of another person's note, or of another member's, does not count", async () => {
+  test("a step must name a note of this person, of a member of the skill, or the draft is refused", async () => {
     const [bot, other] = [member(), member()];
     const cited = await notes(ALICE, bot, 2);
-    for (const foreign of [
+    const theirs = await note(ALICE, other, "a second member's own sentence");
+    const own = await note(ALICE, bot, "the third sentence of this member");
+    for (const bad of [
       await note(BOB, bot, "a sentence only Bob's note holds"),
-      await note(ALICE, other, "a sentence only the other member holds"),
+      theirs,
+      // A member's id a model made up, with a real note's name.
+      { ...own, member: "sk-not-a-member of anybody at all" },
     ]) {
       const check = checker();
-      const result = await check.store.propose(
-        ALICE,
-        forMember(bot, draftOf([...cited, foreign])),
-      );
-      expect(result).toEqual(
-        expect.objectContaining({ ok: true, state: "did_not_pass" }),
-      );
-      // The note itself is not shown to the model either: only the draft's own quote field was.
-      expect(check.asked[0]?.user).not.toContain(foreign.noteId + '","asked');
-      expect(check.asked[0]?.user).not.toContain(foreign.quote);
+      expect(
+        await check.store.propose(
+          ALICE,
+          forMember(bot, draftOf([...cited, bad])),
+        ),
+      ).toEqual({ ok: false, reason: "no_evidence" });
+      expect(check.asked).toEqual([]);
     }
+    expect(
+      await database
+        .select()
+        .from(learnedSkills)
+        .where(eq(learnedSkills.memberBotId, bot)),
+    ).toEqual([]);
     // A team skill takes every member's notes of this person, never another person's.
-    const theirs = await note(ALICE, other, "a second member's own sentence");
     const team = await proposed(ALICE, {
       scope: "team",
       draft: draftOf([...cited, theirs]),
@@ -254,6 +260,21 @@ describe("a proposal", () => {
         draft: draftOf([...cited, theirs]),
       }),
     ).toEqual({ ok: false, reason: "no_evidence" });
+  });
+
+  test("the kind of work is cleaned and cut", async () => {
+    const bot = member();
+    const cited = await notes(ALICE, bot, 3);
+    const made = await proposed(ALICE, {
+      ...forMember(bot, draftOf(cited)),
+      kind: `mail to boss@example.test about ${"tables ".repeat(40)}`,
+    });
+    const [skill] = await database
+      .select()
+      .from(learnedSkills)
+      .where(eq(learnedSkills.id, made.skillId));
+    expect(skill?.kind).not.toContain("@");
+    expect(Array.from(skill?.kind ?? "").length).toBeLessThanOrEqual(60);
   });
 
   test("a draft with an address is refused, not edited: nothing is stored or asked", async () => {
@@ -356,21 +377,101 @@ describe("a revision", () => {
     ).toEqual({ ok: false, reason: "no_skill" });
   });
 
-  test("that got no answer is still compared when the skill is switched off meanwhile", async () => {
-    const bot = member();
+  /** An approved first version, and what is needed to revise it. */
+  async function approved(bot: string) {
     const cited = await notes(ALICE, bot, 3);
     const made = await proposed(ALICE, forMember(bot, draftOf(cited)));
     await setState(made.versionId, "active");
-    const revision = await proposed(
-      ALICE,
-      { ...forMember(bot, draftOf(cited)), skillId: made.skillId },
-      { reply: null },
-    );
+    const revise = (
+      marks: Marks = { new: { clear: 0.9 } },
+      during?: () => Promise<unknown>,
+    ) =>
+      checker(marks, during).store.propose(ALICE, {
+        ...forMember(bot, draftOf(cited)),
+        skillId: made.skillId,
+      });
+    const next = async (marks?: Marks) => {
+      const result = await revise(marks);
+      if (!result.ok) throw new Error(result.reason);
+      return result;
+    };
+    return { made, revise, next };
+  }
+  const swap = async (off: string, on: string) => {
+    await setState(off, "superseded");
+    await setState(on, "active");
+  };
+  const byNumber = async (skillId: string, number: number) =>
+    (await versionsOf(skillId))[number - 1];
+
+  test("that got no answer is still compared when the skill is switched off meanwhile", async () => {
+    const { made, next } = await approved(member());
+    const revision = await next({ reply: null });
     await setState(made.versionId, "superseded");
     expect(await checker().store.check(ALICE, revision.versionId)).toBe(
       "did_not_pass",
     );
-    expect((await versionsOf(made.skillId))[1]?.reason).toBe("no_higher_score");
+    const version = await byNumber(made.skillId, 2);
+    expect([version?.reason, version?.baseVersionId]).toEqual([
+      "no_higher_score",
+      made.versionId,
+    ]);
+  });
+
+  test("is compared with the version approved last, not the highest number", async () => {
+    const { made, next } = await approved(member());
+    const second = await next();
+    await swap(made.versionId, second.versionId);
+    const third = await next();
+    await swap(second.versionId, third.versionId);
+    // Back to the second; a revision gets no answer; then the skill is switched off.
+    await swap(third.versionId, second.versionId);
+    const fourth = await next({ reply: null });
+    await setState(second.versionId, "superseded");
+    expect(await checker().store.check(ALICE, fourth.versionId)).not.toBe(
+      "not_checked",
+    );
+    expect((await byNumber(made.skillId, 4))?.baseVersionId).toBe(
+      second.versionId,
+    );
+  });
+
+  test("goes back to not checked when its base is no longer the approved one", async () => {
+    const { made, next } = await approved(member());
+    const second = await next();
+    await swap(made.versionId, second.versionId);
+    const third = await next();
+    const { store } = checker();
+    expect(await store.reopen(ALICE, third.versionId)).toBe("proposed");
+    await swap(second.versionId, made.versionId);
+    expect(await store.reopen(BOB, third.versionId)).toBeNull();
+    expect(await store.reopen(ALICE, third.versionId)).toBe("not_checked");
+    const reopened = await byNumber(made.skillId, 3);
+    expect([
+      reopened?.reason,
+      reopened?.verdict,
+      reopened?.score,
+      reopened?.baseVersionId,
+    ]).toEqual(["base_changed", null, null, null]);
+    // The approved and the replaced ones are left as they are.
+    expect(await store.reopen(ALICE, made.versionId)).toBe("active");
+    expect(await store.reopen(ALICE, second.versionId)).toBe("superseded");
+  });
+
+  test("gets no verdict when the active version changes while the model reads", async () => {
+    const { made, next, revise } = await approved(member());
+    const second = await next();
+    await swap(made.versionId, second.versionId);
+    const third = await revise({ new: { clear: 1 } }, () =>
+      swap(second.versionId, made.versionId),
+    );
+    expect(third).toEqual(expect.objectContaining({ state: "not_checked" }));
+    const version = await byNumber(made.skillId, 3);
+    expect([version?.reason, version?.verdict, version?.score]).toEqual([
+      "base_changed",
+      null,
+      null,
+    ]);
   });
 });
 
@@ -447,13 +548,13 @@ describe("a deleted note", () => {
     const gone = await only(waiting.skillId);
     expect([kept.state, gone.state]).toEqual(["active", "withdrawn"]);
     for (const version of [kept, gone]) {
-      expect(version.evidenceDeleted).toBe(true);
+      expect(version.evidenceUnavailable).toBe(true);
       expect(version.evidence.map((each) => each.quote)).toEqual([
         cited[0]?.quote ?? "",
         "",
         cited[2]?.quote ?? "",
       ]);
-      expect(version.evidence[1]?.deleted).toBe(true);
+      expect(version.evidence[1]?.unavailable).toBe(true);
     }
   });
 
@@ -466,6 +567,35 @@ describe("a deleted note", () => {
     const kept = await only(approved.skillId);
     expect(kept.evidence.map((each) => each.quote)).toEqual(["", "", ""]);
     expect((await only(waiting.skillId)).state).toBe("withdrawn");
+  });
+
+  test("written again: a quote it no longer holds goes, one it still holds stays", async () => {
+    const bot = member();
+    const { cited, approved, waiting } = await three(bot);
+    const rewrite = (noteId: string, corrected: string) =>
+      index.keep({ ownerId: ALICE, botId: bot }, noteId, {
+        asked: "weekly price table",
+        worked: "one row for each product",
+        corrected,
+        dropped: "",
+      });
+    const [first, second] = [cited[0] as Cited, cited[1] as Cited];
+    await rewrite(first.noteId, `${first.quote}, and say so`);
+    expect((await only(waiting.skillId)).state).toBe("proposed");
+    expect((await only(approved.skillId)).evidenceUnavailable).toBe(false);
+
+    await rewrite(second.noteId, "something else altogether");
+    const kept = await only(approved.skillId);
+    const gone = await only(waiting.skillId);
+    expect([kept.state, gone.state]).toEqual(["active", "withdrawn"]);
+    for (const version of [kept, gone]) {
+      expect(version.evidenceUnavailable).toBe(true);
+      expect(version.evidence.map((each) => each.quote)).toEqual([
+        first.quote,
+        "",
+        cited[2]?.quote ?? "",
+      ]);
+    }
   });
 
   test("while the model reads, withdraws the proposal and no verdict is written", async () => {

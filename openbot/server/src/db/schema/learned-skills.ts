@@ -20,8 +20,8 @@ import { jsonb } from "./json";
  *
  * A skill is ONE person's. There is NO column for tools, in either table: a learned skill declares none. A version has
  * no owner of its own; it is its skill's, so the two cannot disagree. At most one version of a skill is active.
- * Migration 0089 also holds two triggers: a deleted note blanks its quote in every version (4.7), and a deleted member
- * takes its own skills with it.
+ * Migration 0089 also holds three triggers: a note that goes, or is written again without the quoted words, takes its
+ * quote out of every version (4.7); a version that becomes active gets the time; a deleted member takes its own skills.
  */
 export const learnedSkills = pgTable(
   "learned_skills",
@@ -70,7 +70,8 @@ export type NoteRef = { member: string; noteId: string };
 export type Evidence = NoteRef & {
   step: number;
   quote: string;
-  deleted?: boolean;
+  /** The evidence note is no longer available: it went, or no longer holds these words. */
+  unavailable?: boolean;
 };
 export type StepLabel = "grounded" | "hallucinated" | "contradicted";
 export type Verdict = {
@@ -104,7 +105,13 @@ export const learnedSkillVersions = pgTable(
     checkModel: text("check_model"),
     /** Why it is not proposed, as a fixed word (check.ts). */
     reason: text("reason"),
-    evidenceDeleted: boolean("evidence_deleted").notNull().default(false),
+    evidenceUnavailable: boolean("evidence_unavailable")
+      .notNull()
+      .default(false),
+    /** The approved version a revision was compared with; null for a first version. */
+    baseVersionId: text("base_version_id"),
+    /** When this version last became active (a trigger sets it): which text was approved last. */
+    activatedAt: timestamp("activated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
