@@ -83,6 +83,8 @@ SKILL_CHECK_LEAD = "You check the draft of a skill against the notes it was made
 SKILL_CHECK_TIMEOUT_S = 120.0
 #: D449: the longest all engines together may take. The server gives up after 290 s: nothing goes on behind it.
 SKILL_CHECK_TOTAL_S = 270.0
+#: With less than this left, the next engine is not asked: no model answers in it.
+SKILL_CHECK_LEAST_S = 5.0
 #: D449: an Ollama model whose tag says "cloud" is answered by a cloud service through the local server.
 _CLOUD_TAG = re.compile(r"(?:^|[:-])cloud$", re.IGNORECASE)
 
@@ -700,11 +702,11 @@ async def answer(
     deadline = runtime.clock() + SKILL_CHECK_TOTAL_S if purpose is Purpose.SKILL_CHECK else None
 
     def timed() -> TextRequest | None:
-        """The request for the next engine: for a skill check with the time that is left, or None when none is."""
+        """The request for the next engine: for a skill check with the time that is left, or None when too little is."""
         if deadline is None:
             return request
         left = deadline - runtime.clock()
-        return dataclasses.replace(request, timeout_s=min(SKILL_CHECK_TIMEOUT_S, left)) if left > 0 else None
+        return dataclasses.replace(request, timeout_s=min(SKILL_CHECK_TIMEOUT_S, left)) if left >= SKILL_CHECK_LEAST_S else None
 
     failures: list[str] = []
     size = estimate_tokens(request.system + "".join(text for _, text in request.messages))

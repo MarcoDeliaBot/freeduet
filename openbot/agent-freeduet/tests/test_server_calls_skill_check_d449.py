@@ -210,6 +210,8 @@ def test_a_local_server_without_that_call_is_used():
 def test_all_engines_together_have_one_deadline(monkeypatch):
     monkeypatch.setattr(aux, "SKILL_CHECK_TIMEOUT_S", 0.2)
     monkeypatch.setattr(aux, "SKILL_CHECK_TOTAL_S", 0.3)
+    # Windows wakes a waiting call up to 16 ms early, so a few ms can be left for the second local model.
+    monkeypatch.setattr(aux, "SKILL_CHECK_LEAST_S", 0.05)
     calls = Calls()
     calls.claude_waits = calls.local_waits = 5
     second = {**LOCAL, "model": "second"}
