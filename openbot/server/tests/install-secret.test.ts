@@ -1030,7 +1030,7 @@ describe("nothing a stranger can reach hands out the secret", () => {
     expect(checked).toBeGreaterThan(paths.length);
   }, 120_000);
 
-  test("the crawl only sees what these fakes mount, so the secret is also named in thirteen files of the server and no others", async () => {
+  test("the crawl only sees what these fakes mount, so the secret is also named in fourteen files of the server and no others", async () => {
     // A route that serialised the configuration, or the secret, would have to be written in one of
     // these files or name it in a new one. A new one fails here, on purpose: look at what it returns.
     const source = join(import.meta.dir, "..", "src");
@@ -1054,6 +1054,8 @@ describe("nothing a stranger can reach hands out the secret", () => {
       "config.ts",
       "freeduet/at-the-computer.ts",
       "freeduet/engines-routes.ts",
+      // D451: the pairing gate's type only, passed to `atTheComputer`; the routes answer with the person's skills and flags.
+      "freeduet/learned-skills/routes.ts",
       // D435: the pairing gate's type only, passed to `atTheComputer`; the routes answer with the setting and the lessons.
       "freeduet/mistake-lessons.ts",
       "http-server.ts",

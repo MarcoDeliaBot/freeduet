@@ -4839,6 +4839,99 @@ export const EN = {
   "learningSwitch.unreachable":
     "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Learned skills",
+  "learnedSkills.description":
+    "Skills made from your notes. Nothing is used until you approve it.",
+  "learnedSkills.empty":
+    "No learned skills yet. This version of FreeDuet does not propose any.",
+  "learnedSkills.loadError":
+    "FreeDuet could not load your learned skills. Reload the page.",
+  "learnedSkills.setting": "Let me approve a skill that did not pass",
+  "learnedSkills.warningLead": "The check said no, and you can still say yes.",
+  "learnedSkills.warningAria": "Warning",
+  "learnedSkills.warningWrong":
+    "A skill that did not pass may hold steps that your notes do not support, or that they contradict.",
+  "learnedSkills.warningRead":
+    "Read every step and every quote before you approve one.",
+  "learnedSkills.warningAccess":
+    "It gives no new tool and no new permission; what asks you now still asks you.",
+  "learnedSkills.understood": "I understand",
+  "learnedSkills.turnOn": "Turn on",
+  "learnedSkills.atTheComputer":
+    "You can change this only at the computer FreeDuet runs on.",
+  "learnedSkills.cannotActivate":
+    "This installation cannot tell you apart from a member's computer, so nothing can be activated here.",
+  "learnedSkills.needsSetting":
+    "This skill did not pass the check. To approve it, first switch on “Let me approve a skill that did not pass”.",
+  "learnedSkills.forMember": "For {name}",
+  "learnedSkills.forTeam": "For the whole team",
+  "learnedSkills.statusWaiting": "Waiting for your answer",
+  "learnedSkills.statusWaitingRevision":
+    "On, and a new version waits for your answer",
+  "learnedSkills.statusOn": "On",
+  "learnedSkills.statusOff": "Off",
+  "learnedSkills.statusClosed": "Not approved",
+  "learnedSkills.oldText": "Approved text",
+  "learnedSkills.newText": "New text",
+  "learnedSkills.whenToUse": "When to use:",
+  "learnedSkills.ifFails": "If a step fails:",
+  "learnedSkills.noQuote": "No exact quote from a note supports this step.",
+  "learnedSkills.evidenceGone": "The evidence note is no longer available.",
+  "learnedSkills.labelGrounded": "The quote supports the step",
+  "learnedSkills.labelHallucinated": "The quote does not support the step",
+  "learnedSkills.labelContradicted": "The notes say otherwise",
+  "learnedSkills.checkedBy": "Checked by: {engine}",
+  "learnedSkills.share": "Steps supported: {grounded} of {total} ({percent}%)",
+  "learnedSkills.score": "Score: {score}",
+  "learnedSkills.scores": "Score: {score}. Before: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Did not pass: the notes contradict a step.",
+  "learnedSkills.reasonNotGrounded":
+    "Did not pass: fewer than 80% of the steps are supported.",
+  "learnedSkills.reasonNoHigherScore":
+    "Did not pass: the new text does not score higher than the old one.",
+  "learnedSkills.reasonNoAnswer": "Not checked: no model answered.",
+  "learnedSkills.reasonBadAnswer":
+    "Not checked: the model's answer could not be read.",
+  "learnedSkills.reasonBaseChanged":
+    "Not checked: the approved text changed, so it has to be checked again.",
+  "learnedSkills.use":
+    "Once approved, these members use this by themselves on matching tasks. It gives them no new tool and no new permission.",
+  "learnedSkills.notUsedYet":
+    "This version of FreeDuet does not give approved skills to members yet.",
+  "learnedSkills.checking": "Being checked. This can take a few minutes.",
+  "learnedSkills.approve": "Approve",
+  "learnedSkills.approveAnyway": "Approve anyway",
+  "learnedSkills.refuse": "No",
+  "learnedSkills.recheck": "Check again",
+  "learnedSkills.switchOff": "Switch off",
+  "learnedSkills.switchOn": "Switch on",
+  "learnedSkills.rollback": "Go back to this version",
+  "learnedSkills.delete": "Delete",
+  "learnedSkills.deleteTitle": "Delete this skill?",
+  "learnedSkills.deleteBody":
+    "“{title}” is deleted with all its versions and quotes. This cannot be undone.",
+  "learnedSkills.history": "Other versions ({count})",
+  "learnedSkills.version": "Version {number}",
+  "learnedSkills.stateProposed": "Waiting",
+  "learnedSkills.stateActive": "Approved",
+  "learnedSkills.stateSuperseded": "Replaced",
+  "learnedSkills.stateRefused": "Refused by you",
+  "learnedSkills.stateNotChecked": "Not checked",
+  "learnedSkills.stateDidNotPass": "Did not pass",
+  "learnedSkills.stateWithdrawn":
+    "Withdrawn: a note it used was deleted or changed",
+  "learnedSkills.errorGone": "This skill is no longer there.",
+  "learnedSkills.errorChanged": "This skill has changed. Read it again.",
+  "learnedSkills.errorStale":
+    "The approved text changed after this version was checked. Nothing was activated: it has to be checked again.",
+  "learnedSkills.errorVerdict":
+    "The check of this version changed after you read it. Nothing was activated: read it again.",
+  "learnedSkills.errorTrail":
+    "The record of this action could not be written, so nothing was changed. Try again.",
+  "learnedSkills.errorSave": "That did not work. Try again.",
+  // D451-learned-skills-end
 } satisfies Entries;
 
 export type MessageId = keyof typeof EN;

@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 to S4 are built (section 8), and nothing of idea 1 is turned on; the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S5 are built (section 8), and nothing of idea 1 is turned on: nothing proposes a skill and no member uses one. The rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -229,6 +229,27 @@ Where it differs from 4.1 to 4.7, or adds to them:
 For S5: activate only a `proposed` version (or `did_not_pass` with the setting), compare the fingerprint, and mark the earlier active one `superseded` in the same transaction. **A verdict holds only against its base.** In the activation transaction, with the skill's row locked, S5 calls `reopenIfStale`: when `base_version_id` is no longer the approved text (a rollback, another approval), the version goes back to `not_checked` with no verdict and no score, nothing is activated, and it is checked again (`check`). The page can ask the same before it shows a score (`reopen`). For S6: `propose` takes the other notes of the kind as `consulted` (12 at most), and `kind` is cleaned, cut to 60 characters and stored on the skill.
 
 **Verified** by tests over PostgreSQL, with a function in place of the second model, and by `agent-freeduet` tests with stand-in engines. **Not run:** a live stack or a model. To run live with the team evals, after S6: the checker labels an invented step `hallucinated`, a step that a note denies `contradicted`, does not follow an instruction inside a note, and answers with the bare JSON.
+
+**S5 (D451, [M1_PLAN.md](../M1_PLAN.md) section 382).** Built: the person's routes at `/api/freeduet/learned-skills`, "Learned skills" on the Skills page with a card that S6 can show in the Iris conversation (not wired into the chat), rollback, delete, check again, and the setting of 4.3. It turns nothing on: nothing proposes before S6, so a new installation shows an empty list that says so.
+
+Where it differs from 4.3 to 4.7, or adds to them:
+
+- **Reading** needs the person's session and is refused to a remote session. **Every change** also needs the person at the computer, so a paired browser that comes through a tunnel reads and changes nothing.
+- Where FreeDuet cannot tell the person from a member's computer (single-user mode with no installation secret, D62), nothing is activated and the setting cannot be switched on. Refusing, switching off and deleting still work.
+- Approve also takes a stamp of the verdict on screen (state, reason, labels, scores, engine, time, base), made by the server: a version opened or checked again since the page was drawn is not activated. Rollback needs none: an approved version's verdict does not change.
+- One lock order: the skill's row, then the version's. Reading the list locks nothing while the base is unchanged. The delete of a note (the trigger of migration 0089) takes no lock on the skill's row, so a deadlock between it and an approval is not ruled out; PostgreSQL then ends one of the two with an error.
+- A revision that did not pass counts as waiting: no second revision is made until the person says no to it.
+- Approve and rollback take the fingerprint of the text on screen. The base of a verdict is read inside the transaction, with the skill's row locked.
+- The list opens a stale verdict of the waiting version again before it shows a score, so reading the list can write.
+- Rollback needs no setting, also for a version that was approved under it: the person already approved that text. Its audit lines say so.
+- The setting is a key of the person's preferences (`freeduetApproveFailedSkills`), not a table. No migration.
+- Approve, rollback and switching the setting on write a request line first and do nothing without it, then a line when done. A request the server then refuses (wrong fingerprint, stale) leaves its request line alone. Refuse, switch off and delete go ahead when their line cannot be written.
+- "Check again" answers at once and the check runs on in the server process. A restart drops it, and the version stays `not_checked`.
+- **The card's sentence about use is not true yet.** It shows the sentence of 4.4, so that an approval given now covers the use that S7 builds, and beside it "This version of FreeDuet does not give approved skills to members yet." **S7 removes the second sentence** (`learnedSkills.notUsedYet`) and the first line of the empty list changes with S6 (`learnedSkills.empty`).
+- A delete removes the history too, so S6 cannot know that the person had refused that kind.
+- The `/` menu of 4.6 is S7. The member names on the card are the names stored for the members.
+
+**Verified** by tests of the real routes over PostgreSQL and by component tests of the card and the list. **Not run:** a live stack, a phone, a screen reader or a model.
 
 ## 9. Sources of ideas
 

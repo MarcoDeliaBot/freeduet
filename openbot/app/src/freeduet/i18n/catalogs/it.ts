@@ -5061,4 +5061,102 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.unreachable":
     "FreeDuet non riesce a raggiungere il servizio che conserva questa impostazione. Riavvia FreeDuet con il suo script di avvio (scripts/start.sh, o il programma di avvio su Windows), poi ricarica la pagina.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Skill imparate",
+  "learnedSkills.description":
+    "Skill ricavate dalle tue note. Niente viene usato finché non lo approvi.",
+  "learnedSkills.empty":
+    "Ancora nessuna skill imparata. Questa versione di FreeDuet non ne propone.",
+  "learnedSkills.loadError":
+    "FreeDuet non riesce a caricare le skill imparate. Ricarica la pagina.",
+  "learnedSkills.setting":
+    "Fammi approvare una skill che non ha superato il controllo",
+  "learnedSkills.warningLead":
+    "Il controllo ha detto no, e tu puoi dire sì lo stesso.",
+  "learnedSkills.warningAria": "Avviso",
+  "learnedSkills.warningWrong":
+    "Una skill che non ha superato il controllo può contenere passi che le tue note non confermano, o che smentiscono.",
+  "learnedSkills.warningRead":
+    "Leggi ogni passo e ogni citazione prima di approvarne una.",
+  "learnedSkills.warningAccess":
+    "Non dà nessuno strumento né permesso nuovo; ciò che ora ti viene chiesto continuerà a esserti chiesto.",
+  "learnedSkills.understood": "Ho capito",
+  "learnedSkills.turnOn": "Attiva",
+  "learnedSkills.atTheComputer":
+    "Puoi cambiarlo solo dal computer su cui gira FreeDuet.",
+  "learnedSkills.cannotActivate":
+    "Questa installazione non riesce a distinguerti dal computer di un membro, quindi qui non si può attivare niente.",
+  "learnedSkills.needsSetting":
+    "Questa skill non ha superato il controllo. Per approvarla, attiva prima «Fammi approvare una skill che non ha superato il controllo».",
+  "learnedSkills.forMember": "Per {name}",
+  "learnedSkills.forTeam": "Per tutta la squadra",
+  "learnedSkills.statusWaiting": "Aspetta la tua risposta",
+  "learnedSkills.statusWaitingRevision":
+    "Attiva, e una nuova versione aspetta la tua risposta",
+  "learnedSkills.statusOn": "Attiva",
+  "learnedSkills.statusOff": "Spenta",
+  "learnedSkills.statusClosed": "Non approvata",
+  "learnedSkills.oldText": "Testo approvato",
+  "learnedSkills.newText": "Testo nuovo",
+  "learnedSkills.whenToUse": "Quando usarla:",
+  "learnedSkills.ifFails": "Se un passo fallisce:",
+  "learnedSkills.noQuote":
+    "Nessuna citazione esatta di una nota conferma questo passo.",
+  "learnedSkills.evidenceGone":
+    "La nota che faceva da prova non è più disponibile.",
+  "learnedSkills.labelGrounded": "La citazione conferma il passo",
+  "learnedSkills.labelHallucinated": "La citazione non conferma il passo",
+  "learnedSkills.labelContradicted": "Le note dicono il contrario",
+  "learnedSkills.checkedBy": "Controllata da: {engine}",
+  "learnedSkills.share": "Passi confermati: {grounded} su {total} ({percent}%)",
+  "learnedSkills.score": "Punteggio: {score}",
+  "learnedSkills.scores": "Punteggio: {score}. Prima: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Non superata: le note smentiscono un passo.",
+  "learnedSkills.reasonNotGrounded":
+    "Non superata: meno dell'80% dei passi è confermato.",
+  "learnedSkills.reasonNoHigherScore":
+    "Non superata: il testo nuovo non ha un punteggio più alto di quello vecchio.",
+  "learnedSkills.reasonNoAnswer":
+    "Non controllata: nessun modello ha risposto.",
+  "learnedSkills.reasonBadAnswer":
+    "Non controllata: la risposta del modello non si è potuta leggere.",
+  "learnedSkills.reasonBaseChanged":
+    "Non controllata: il testo approvato è cambiato, quindi va controllata di nuovo.",
+  "learnedSkills.use":
+    "Una volta approvata, questi membri la usano da soli nei lavori adatti. Non dà loro nessuno strumento né permesso nuovo.",
+  "learnedSkills.notUsedYet":
+    "Questa versione di FreeDuet non dà ancora ai membri le skill approvate.",
+  "learnedSkills.checking": "Controllo in corso. Può volerci qualche minuto.",
+  "learnedSkills.approve": "Approva",
+  "learnedSkills.approveAnyway": "Approva lo stesso",
+  "learnedSkills.refuse": "No, grazie",
+  "learnedSkills.recheck": "Controlla di nuovo",
+  "learnedSkills.switchOff": "Spegni",
+  "learnedSkills.switchOn": "Accendi",
+  "learnedSkills.rollback": "Torna a questa versione",
+  "learnedSkills.delete": "Elimina",
+  "learnedSkills.deleteTitle": "Eliminare questa skill?",
+  "learnedSkills.deleteBody":
+    "«{title}» viene eliminata con tutte le sue versioni e citazioni. Non si può annullare.",
+  "learnedSkills.history": "Altre versioni ({count})",
+  "learnedSkills.version": "Versione {number}",
+  "learnedSkills.stateProposed": "In attesa",
+  "learnedSkills.stateActive": "Approvata",
+  "learnedSkills.stateSuperseded": "Sostituita",
+  "learnedSkills.stateRefused": "Rifiutata da te",
+  "learnedSkills.stateNotChecked": "Non controllata",
+  "learnedSkills.stateDidNotPass": "Non superata",
+  "learnedSkills.stateWithdrawn":
+    "Ritirata: una nota usata è stata eliminata o modificata",
+  "learnedSkills.errorGone": "Questa skill non c'è più.",
+  "learnedSkills.errorChanged": "Questa skill è cambiata. Rileggila.",
+  "learnedSkills.errorStale":
+    "Il testo approvato è cambiato dopo il controllo di questa versione. Non è stato attivato niente: va controllata di nuovo.",
+  "learnedSkills.errorVerdict":
+    "Il controllo di questa versione è cambiato dopo che l'hai letto. Non è stato attivato niente: rileggila.",
+  "learnedSkills.errorTrail":
+    "Non è stato possibile registrare l'azione, quindi non è cambiato niente. Riprova.",
+  "learnedSkills.errorSave": "Non ha funzionato. Riprova.",
+  // D451-learned-skills-end
 };
