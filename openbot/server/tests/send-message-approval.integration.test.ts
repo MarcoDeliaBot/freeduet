@@ -7,6 +7,7 @@ import {
 } from "@openbot/toolkit/continuation";
 import { HeadlessToolSuspension } from "@openbot/toolkit/headless-tools";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { CATALOGS, SOURCE } from "../../app/src/freeduet/i18n/catalogs";
 import {
   type FakeGoogle,
   startFakeGoogle,
@@ -957,6 +958,28 @@ for (const backend of BACKENDS) {
   });
 
   describe(`${backend.key}: a new email that asks the person`, () => {
+    test("asks after Continue: the address was typed before, and no language's Continue message names it", async () => {
+      // D457: the app's button sends an ordinary message of the person. It must grant nothing.
+      const words = [SOURCE, ...Object.values(CATALOGS)].flatMap((catalog) => [
+        catalog?.["chat.continue.message"] ?? "",
+        catalog?.["chat.continue.messageChecked"] ?? "",
+      ]);
+      expect(new Set(words).size).toBe(24);
+      for (const text of words) {
+        await expectAsks(
+          backend,
+          {
+            messages: [
+              typed("Write to ana@example.com saying good morning"),
+              botSaid("The engine stopped before I sent it."),
+              typed(text),
+            ],
+          },
+          email(),
+        );
+      }
+    });
+
     test("asks when the address came from a tool result, not from the person", async () => {
       const card = await expectAsks(
         backend,
