@@ -140,7 +140,24 @@ def test_a_hop_gets_no_review_note_and_does_not_use_the_day(tmp_path):
     hop = [{"id": "handoff-1", "role": "user", "content": "x"}]
     assert _segment_notes(tmp_path, "freeduet", hop) == []
     assert _segment_notes(tmp_path, "freeduet", [{"role": "user", "content": "x"}], _statement(depth=1)) == []
-    assert len(_segment_notes(tmp_path, "freeduet", [{"id": "u1", "role": "user", "content": "hello"}])) == 1
+    assert len(_segment_notes(tmp_path, "freeduet", [{"id": "u1", "role": "user", "content": "hello"}], LIVE)) == 1
+
+
+LIVE = _statement(initiator={"kind": "person"}, watched=1798370000000)
+
+
+@pytest.mark.parametrize("assertion, id", [
+    (_statement(initiator={"kind": "routine", "id": "r"}), "0c1d"),  # the message is the stored prompt
+    (_statement(initiator={"kind": "trigger", "id": "t"}), "0c1d"),
+    (_statement(initiator={"kind": "person"}), "task-1"),  # a task or a group turn: no mark
+    ("", "u1"),
+], ids=["routine", "trigger", "task or group", "no statement"])
+def test_only_the_person_s_own_live_turn_gets_the_review_note(tmp_path, assertion, id):
+    """D455: an unwatched run of Iris got the note and used up the day."""
+    note(tmp_path)
+    message = [{"id": id, "role": "user", "content": "hello"}]
+    assert _segment_notes(tmp_path, "freeduet", message, assertion) == []
+    assert len(_segment_notes(tmp_path, "freeduet", [{"id": "u1", "role": "user", "content": "hello"}], LIVE)) == 1
 
 
 def test_review_never_activates_a_lesson(tmp_path):

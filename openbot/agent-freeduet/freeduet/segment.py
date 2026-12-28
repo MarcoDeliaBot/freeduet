@@ -257,9 +257,10 @@ async def _approval_notes(run: RunInput, member: Member) -> list[str]:
 
 
 async def _review_notes(run: RunInput) -> list[str]:
-    """D407: the daily review note, for Iris's own turns only (never a hop). A failure is logged and never fails the run."""
+    """D407: the daily review note, for Iris, in the person's own live turn only (D455: the rule of D450, so never a
+    hop, a routine, a trigger, a check-in, a task or a group turn). A failure is logged and never fails the run."""
     try:
-        if origin.is_handoff_run(run.messages, run.assertion):
+        if origin.own_live_message(run.messages, run.assertion) is None:
             return []
         return await asyncio.to_thread(mistakes.review_note, run.run_id, team_log.now_iso())
     except Exception:  # noqa: BLE001
