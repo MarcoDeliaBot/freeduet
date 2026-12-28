@@ -624,6 +624,13 @@
       "when": 1798446402575,
       "tag": "0088_note_index",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798457963495,
+      "tag": "0089_learned_skills",
+      "breakpoints": true
     }
   ]
 }

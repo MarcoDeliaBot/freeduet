@@ -7497,3 +7497,17 @@ Two reviews of the notebook found that the rule of `plainClip` for passwords hid
 ### Built so far
 
 The points above, with tests (`server/tests/freeduet-secret-phrases.test.ts`, and one through `write_note` to the file and `note_index`). **Not run:** a live stack or a model. No prompt or tool text changed. An independent review is needed.
+
+## 380. Learned skills: the tables, the checks and the second model's call, with nothing turned on (D449)
+
+Slice S4 of [design/lessons-to-skills.md](design/lessons-to-skills.md). The maintainer approved the idea on 23 December 2026 and asked on 28 December 2026 for the work to go on. **Nothing is turned on:** no tool for Iris, no route, no card and no use in a run, and no code calls the new store (S5, S6, S7). **Nothing here has run live.**
+
+**D449.** (1) Two tables, `learned_skills` and `learned_skill_versions` (migration 0089). A skill is one person's, for one member or for the team; its slug starts with `learned-`; neither table has a column for tools; the database holds one active version at most; a version keeps the SHA-256 of its exact text. (2) Code checks before anything is stored: 3 to 8 one-line steps, length limits, a "when to use" line; a command line or code, a link, address, long number or key-shaped text refuses the whole draft, and so does a step that names a note the person does not have for a member of the skill. A quote counts only when it is an exact part of that note, with no hidden character; words that fail this are not stored. (3) The second model is asked through `/v1/messages` with the purpose `skill-check`. agent-freeduet runs it on the person's Claude plan first, then on a model on this computer that takes no key and that the local server does not report as remote; never on a paid engine or an entry known to be a cloud service (a local program that passes requests on without saying so cannot be told apart); 120 s for each engine, 270 s in all. The server sends it only to agent-freeduet, with the server's key; it never uses `ANTHROPIC_BASE_URL` for it. (4) The answer must be exactly the JSON asked for, with the call's own random word; anything else leaves the draft not checked. Pass: at least 80 per cent of the steps grounded, each by its own quote, and no contradiction. A revision also needs a strictly higher score than the approved text, both scored in one call; the version keeps which text that was, and goes back to not checked when it is no longer the approved one. A failed check is stored as did not pass (O6). (5) A note that leaves the index, or is written again without the quoted words, takes its quote out of every version ("the evidence note is no longer available") and withdraws a waiting proposal made from it; an approved version stays, marked (O5). A deleted member takes its own skills with it; a deleted person takes all of theirs.
+
+**Open decision O2** (notes on at least two days) is not taken: any five notes, as approved. Counting them is S6.
+
+**Limits.** The filters are not a proof, and they refuse some harmless drafts (for example a step that holds "the key" followed by a word). The check proves that steps match the notes, not that the notes are true or safe. Where the second model is the same family as the writer's, it is not an independent opinion. With the router off, or with no sign-in and no local model, nothing is checked.
+
+### Built so far
+
+See section 8 of the design. An independent review is needed: stored data, and what may leave the computer.
