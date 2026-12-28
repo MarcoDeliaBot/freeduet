@@ -64,6 +64,8 @@ export function createHopRelay(deps: {
     files?: readonly OfferedFile[];
     /** D426: what the resumed run showed happened (the sweep reads it from the same events). */
     evidence?: HopEvidence;
+    /** D453: the resumed run stopped on another card only the person can decide. */
+    stoppedOnCard?: boolean;
   }): Promise<boolean> => {
     const forwarded = input.snapshot.forwardedProps;
     const run =
@@ -143,6 +145,7 @@ export function createHopRelay(deps: {
       answer,
       answerShown,
       record,
+      input.stoppedOnCard,
     );
     return true;
   };

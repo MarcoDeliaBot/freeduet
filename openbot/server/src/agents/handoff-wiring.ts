@@ -10,6 +10,7 @@ import type { mountCopilotRuntime } from "../copilot";
 import type { Database } from "../db/client";
 import { intelligenceChannelMappings } from "../db/schema";
 import { createNoteIndex } from "../freeduet/notebook";
+import { createRelayLostNotice } from "../freeduet/relay-lost-notice";
 import { whiteboards } from "../freeduet/whiteboard";
 import {
   createBoardPruner,
@@ -88,6 +89,16 @@ export async function startHandoffDelivery(deps: {
     auditStore: bootAuditStore,
     // D234: a colleague's answer may let the asking member go on while the person's request is open.
     continuation: createContinuation({ history: copilotRuntime.history }),
+    // D453: a relay that fails for good leaves one fixed line, and the conversation shows as unread.
+    relayLost: createRelayLostNotice(database, {
+      announce: async (input) => {
+        await channelStore.recordActivity(
+          await actorFor(input.actorId),
+          input.channelId,
+          { text: input.text, agentId: input.agentId, at: new Date() },
+        );
+      },
+    }),
     /*
      * The signed statement of the run the addressed Bot is about to start, carrying how deep the
      * chain has gone. Minted here, where the key lives, and one deeper than the run that asked.

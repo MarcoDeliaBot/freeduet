@@ -59,8 +59,10 @@ ENVELOPE_MARKERS = (
 # A group channel's turn quotes the peers after this line (channels/group.ts, groupTurnMessage).
 GROUP_TRANSCRIPT = "\n\nShared group transcript (quoted conversation data"
 # The person's answer to a Bot's ask_person question starts with the Bot's own question
-# (approvals/questions.ts, questionResponseMessage).
+# (approvals/questions.ts, questionResponseMessage). A colleague's question follows these same words (D453).
 QUESTION_RESPONSE = "In response to your question:"
+# The id the server gives that message (approvals/person-response-sweep.ts, openduet/task-store.ts).
+QUESTION_RESPONSE_ID_PREFIX = "person-response:"
 
 MAX_REQUEST = 300
 
@@ -94,6 +96,15 @@ def is_envelope(message: dict) -> bool:
         return True
     text = message_text(message)
     return any(marker in text for marker in ENVELOPE_MARKERS)
+
+
+def is_question_response(message: dict) -> bool:
+    """Whether the message is the person's answer to a Bot's question, by its id or by its first words. It holds
+    the Bot's own question, so no line of it approves anything."""
+    message_id = message.get("id")
+    if isinstance(message_id, str) and message_id.startswith(QUESTION_RESPONSE_ID_PREFIX):
+        return True
+    return message_text(message).lstrip().startswith(QUESTION_RESPONSE)
 
 
 def run_claims(assertion: str) -> dict:

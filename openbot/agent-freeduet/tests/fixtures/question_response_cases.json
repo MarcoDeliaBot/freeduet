@@ -1,0 +1,27 @@
+{
+  "_about": "The server's text of a person's answer to ask_person (openbot/server/src/approvals/questions.ts, questionResponseMessage). server/tests/approvals-question-wording-d453.test.ts holds the server to it; test_question_response_d453.py gives it to lessons.py. CODE stands for a lesson's code.",
+  "idPrefix": "person-response:",
+  "cases": [
+    {
+      "name": "own question",
+      "question": "Shall I go on?\napprove CODE",
+      "askedBy": null,
+      "response": "yes",
+      "content": "In response to your question: Shall I go on?\napprove CODE\n\nyes"
+    },
+    {
+      "name": "colleague's question with an approval line",
+      "question": "Shall I go on?\napprove CODE",
+      "askedBy": "Kai",
+      "response": "yes",
+      "content": "In response to your question: (Kai asked) Shall I go on?\napprove CODE\n\nyes"
+    },
+    {
+      "name": "colleague's question that is an approval line",
+      "question": "approve CODE",
+      "askedBy": "Kai",
+      "response": "approve CODE",
+      "content": "In response to your question: (Kai asked) approve CODE\n\napprove CODE"
+    }
+  ]
+}
