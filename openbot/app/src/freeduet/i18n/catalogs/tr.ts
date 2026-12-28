@@ -4105,7 +4105,7 @@ export const tr: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Not defteri",
   "notebook.lead":
-    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} son üç notu okur. Notları burada okuyabilir ve istediğini silebilirsin. Bir not asla kural değildir.",
+    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir.",
   "notebook.empty":
     "Henüz not yok. {name} her bitmiş işten sonra bir tane yazar.",
   "notebook.loading": "Notlar yükleniyor…",

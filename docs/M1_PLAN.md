@@ -7439,3 +7439,15 @@ The limit on a refused body counts bytes, not the memory of the parsed text: a c
 - **Added here for safety.** Never more than three flashes in any second, for viewers who are sensitive to flashing light.
 
 **Limits.** The violet of the videos is `#6C43F5`, as decided; the app's accent is `#6430AB`. The skill describes the look and carries no template and no renderer: Cam draws with what his computer has. **Not run:** a model, a render or a live chat.
+
+## 377. The notebook reads the right notes: the index and the score (D446)
+
+Slices S1 and S2 of [design/lessons-to-skills.md](design/lessons-to-skills.md), approved by the maintainer on 23 December 2026. They do not use D407, so they do not wait for its live run.
+
+**D446.** (1) The server keeps its own copy of each notebook note in a new table, `note_index`, with the cleaned texts only. The note file is unchanged. The person's delete removes the row for real. A member the person deletes, or whose row is really deleted, keeps no row (a database trigger); a member the tenant package retires keeps its rows, unread while it stays retired. (2) A member reads the newest note and the two that best match the task by a keyword score, free places filled with the next newest; with no match, the last three as before. No model call, no paid engine, no approval touched. (3) The person's list shows what the member reads: the index's texts, and a note whose file is gone, so it can be deleted.
+
+**Limits.** A task in one language and a note in another share few words. A note whose index write failed is listed to the person, but the member does not read it while three other rows exist; when the older row of that note cannot be removed either, the member reads the older text. Old rows are not pruned.
+
+### Built so far
+
+See section 8 of the design. **Not run:** a live stack or a model. An independent review is needed: this is stored data.

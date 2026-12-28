@@ -4213,7 +4213,7 @@ export const it: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Taccuino",
   "notebook.lead":
-    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge le ultime tre. Qui puoi leggerle e cancellarle. Una nota non è mai una regola.",
+    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge la nota più recente e le due più adatte al lavoro. FreeDuet conserva una copia delle note sul tuo server. Qui puoi leggere le note e cancellarle. Cancellando una nota si tolgono sia la nota sia la copia. Una nota non è mai una regola.",
   "notebook.empty":
     "Ancora nessuna nota. {name} ne scrive una dopo ogni lavoro finito.",
   "notebook.loading": "Carico le note…",
