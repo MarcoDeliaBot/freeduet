@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1, S2 and S3 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S4 are built (section 8), and nothing of idea 1 is turned on; the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -135,7 +135,7 @@ Automatic use on a match is open decision O3.
 
 ### 4.7 Deleting a note that a skill quotes
 
-The person's delete stays a delete. The quote is blanked in every version. A **waiting** proposal that used the note is withdrawn. An **approved** skill stays, because the person approved its text, and shows "an evidence note was deleted". This is open decision O5.
+The person's delete stays a delete. The quote is blanked in every version. A **waiting** proposal that used the note is withdrawn. An **approved** skill stays, because the person approved its text, and shows "the evidence note is no longer available": a row can also go after a failed rewrite of a note while its file stays. A note that is written again and no longer holds the quoted words exactly is treated the same way for that quote. This is open decision O5.
 
 ## 5. Cost
 
@@ -206,7 +206,29 @@ Where it differs from 3.3, or adds to it:
 - A mistake reviewed while its lesson is pending joins the evidence at the next one after approval.
 - D407's open point was already answered by D435.
 
-**Verified** by the `agent-freeduet` tests. **Not run:** a live stack or a model. S4 to S7 are not built.
+**Verified** by the `agent-freeduet` tests. **Not run:** a live stack or a model.
+
+**S4 (D449, [M1_PLAN.md](../M1_PLAN.md) section 380).** Built: the two tables (migration 0089), the checks in code, the `skill-check` call, the pass and score rules, and what a delete takes with it. Nothing calls them: no tool, route, card or use in a run. O1 is as built; O4, O5 and O6 are taken as recommended (the setting of O6 comes in S5); O2 is not taken.
+
+Where it differs from 4.1 to 4.7, or adds to them:
+
+- Each step is judged by its own quote, which the person reads as its evidence: `grounded` means that this quote supports the step, not that some note does.
+- A draft with a command line or code is refused (section 10: a skill carries no script), and so is a step that names a note this person does not have for a member of the skill.
+- A version's states are those of 4.5 and one more, `withdrawn`, for a waiting proposal whose note was deleted: it is not the person's "no".
+- A version has no owner column: it is its skill's. No switched-off state is stored; a skill with no active version is off.
+- 4.7 is a database trigger on `note_index`, so no notebook code changed. It runs on a delete, also when the notebook removes a row because it could not write the newer one, and on a rewrite that changes a text.
+- A draft has a separate line for what to do when a step fails, and it is required. A step, a title and the other lines are one line each.
+- A quote has 8 to 140 visible characters and no hidden one. Words that fail the check are not stored.
+- "A local model" is stricter than in the engines file: `is_local_model`, on this computer, with no key, without an Ollama model tagged `cloud`, and the local server is asked (`/api/show`) that the model is not a remote one. An entry with a key does not count, so a model server on another computer of the home network is not used (the engines file accepts it only with https and a key). An `openai-compatible` local address does not count. No tier is asked for.
+- **Limit:** a program on this computer that takes no key and passes requests on to a service elsewhere, without `router: true` and without answering `/api/show` as Ollama does, cannot be told from a local model.
+- All engines of one check share one deadline of 270 s, under the server's 290 s.
+- The score of an old text counts 1.0 for "keeps". A revision is compared with the active version, or with the one that was active last when the skill is off (`activated_at`, set by the database); the version keeps which one (`base_version_id`).
+- The check does not choose a model other than the writer's: the writer is not known before S6. The answer names the engine, and the model when the engines file names one.
+- A check that got no answer can be asked again (`check`); S6 decides when.
+
+For S5: activate only a `proposed` version (or `did_not_pass` with the setting), compare the fingerprint, and mark the earlier active one `superseded` in the same transaction. **A verdict holds only against its base.** In the activation transaction, with the skill's row locked, S5 calls `reopenIfStale`: when `base_version_id` is no longer the approved text (a rollback, another approval), the version goes back to `not_checked` with no verdict and no score, nothing is activated, and it is checked again (`check`). The page can ask the same before it shows a score (`reopen`). For S6: `propose` takes the other notes of the kind as `consulted` (12 at most), and `kind` is cleaned, cut to 60 characters and stored on the skill.
+
+**Verified** by tests over PostgreSQL, with a function in place of the second model, and by `agent-freeduet` tests with stand-in engines. **Not run:** a live stack or a model. To run live with the team evals, after S6: the checker labels an invented step `hallucinated`, a step that a note denies `contradicted`, does not follow an instruction inside a note, and answers with the bare JSON.
 
 ## 9. Sources of ideas
 

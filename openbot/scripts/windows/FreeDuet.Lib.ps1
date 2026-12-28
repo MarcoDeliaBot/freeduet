@@ -654,15 +654,27 @@ function Test-OurProcess {
 function Get-DescendantIds {
     # Every process below $RootId, from one read of the process table: a child is counted only when it started
     # after its parent did, so a parent id that Windows has given to a newer process is not followed.
-    param([int]$RootId)
+    # $RootStarted is the start time recorded for the root. It is what the children are compared with when the root has
+    # already exited: a process that kept the id of its own, long gone, parent is older than our root and is not ours.
+    # Nothing is returned when the root's start time is unknown, or when its id now belongs to another process.
+    # Start times are compared as UTC file times, so the hour that repeats when summer time ends changes nothing.
+    param([int]$RootId, [long]$RootStarted = 0)
     $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate)
     $children = @{}
     $created = @{}
+    $stamps = @{}
     foreach ($row in $all) {
         $parent = [int]$row.ParentProcessId
         if (-not $children.ContainsKey($parent)) { $children[$parent] = New-Object System.Collections.ArrayList }
         [void]$children[$parent].Add($row)
         $created[[int]$row.ProcessId] = $row.CreationDate
+        if ($null -ne $row.CreationDate) { $stamps[[int]$row.ProcessId] = ([datetime]$row.CreationDate).ToFileTimeUtc() }
+    }
+    if (-not $stamps.ContainsKey($RootId)) {
+        if ($RootStarted -le 0) { return @() }
+        $stamps[$RootId] = $RootStarted
+    } elseif ($RootStarted -gt 0 -and [math]::Abs($stamps[$RootId] - $RootStarted) -gt 10000) {
+        return @()
     }
     $found = New-Object System.Collections.Generic.HashSet[int]
     $queue = New-Object System.Collections.Queue
@@ -672,7 +684,7 @@ function Get-DescendantIds {
         if (-not $children.ContainsKey($id)) { continue }
         foreach ($row in $children[$id]) {
             $childId = [int]$row.ProcessId
-            if ($childId -ne $RootId -and $row.CreationDate -ge $created[$id] -and $found.Add($childId)) { $queue.Enqueue($childId) }
+            if ($childId -ne $RootId -and $stamps.ContainsKey($childId) -and $stamps[$childId] -ge $stamps[$id] -and $found.Add($childId)) { $queue.Enqueue($childId) }
         }
     }
     $script:LastCreated = $created
@@ -683,9 +695,9 @@ function Get-DescendantRecords {
     # The processes below $RootId, each with its id and start time, parents before children. The start time is the
     # CreationDate of the same read of the process table that found the process, not a second lookup that could meet
     # a newer process with a reused id.
-    param([int]$RootId)
+    param([int]$RootId, [long]$RootStarted = 0)
     $records = @()
-    foreach ($id in @(Get-DescendantIds -RootId $RootId)) {
+    foreach ($id in @(Get-DescendantIds -RootId $RootId -RootStarted $RootStarted)) {
         try { $records += @{ pid = $id; started = ([datetime]$script:LastCreated[$id]).ToFileTimeUtc() } } catch { }
     }
     return $records
@@ -707,12 +719,13 @@ function Stop-OurTree {
     # Ends a process of ours and everything below it. Each process, the root and every one below it, is checked
     # against its recorded id and start time right before it is ended; nothing else is touched. The ones below are
     # read from the process table before the root goes (children first), and read again in case one started
-    # meanwhile. A Job Object could not be used: a job has a name only while a handle to it is open, and the launcher
-    # is gone long before `stop` runs.
+    # meanwhile. The root can be gone by then, so its recorded start time goes with its id.
+    # A Job Object could not be used: a job has a name only while a handle to it is open, and the launcher is gone long
+    # before `stop` runs.
     param($Entry)
     if (-not (Test-OurProcess -Entry $Entry)) { return }
     for ($pass = 1; $pass -le 3; $pass++) {
-        $below = @(Get-DescendantRecords -RootId ([int]$Entry.pid))
+        $below = @(Get-DescendantRecords -RootId ([int]$Entry.pid) -RootStarted ([long]$Entry.started))
         if ($below.Count -eq 0) { break }
         for ($i = $below.Count - 1; $i -ge 0; $i--) { $null = Stop-Verified -ProcessId $below[$i].pid -Started $below[$i].started }
         Start-Sleep -Milliseconds 200
