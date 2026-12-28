@@ -116,8 +116,15 @@ export function QuestionSheet({
                       </span>
                     </p>
                     <p className="type-row whitespace-pre-wrap font-semibold leading-6 [overflow-wrap:anywhere]">
-                      {question.question}
+                      {question.withheld
+                        ? t("duet.question.withheld")
+                        : question.question}
                     </p>
+                    {question.passedOn ? (
+                      <p className="type-sub text-duet-ink-2">
+                        {t("duet.question.passedOn")}
+                      </p>
+                    ) : null}
                     {question.why ? (
                       <p className="type-sub text-duet-ink-2">{question.why}</p>
                     ) : null}

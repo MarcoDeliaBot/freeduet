@@ -4250,6 +4250,10 @@ export const EN = {
   "duet.question.answered": "This question has been answered.",
   "duet.question.yourAnswer": "Your answer",
   "duet.question.send": "Send answer",
+  "duet.question.passedOn":
+    "Iris did not answer this, so it comes to you. If Iris already asked you the same thing, this is the same question.",
+  "duet.question.withheld":
+    "The question is not shown: it looked like it held a password, a key or a card number.",
   "duet.when.today": "today at {time}",
   "duet.when.yesterday": "yesterday at {time}",
   "duet.when.on": "on {day}",

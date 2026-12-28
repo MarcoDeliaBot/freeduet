@@ -4565,6 +4565,10 @@ export const ru: Catalog<typeof EN> = {
   "duet.question.answered": "На этот вопрос уже ответили.",
   "duet.question.yourAnswer": "Твой ответ",
   "duet.question.send": "Отправить ответ",
+  "duet.question.passedOn":
+    "Iris не ответила, поэтому вопрос передан вам. Если Iris уже спрашивала вас о том же, это тот же вопрос.",
+  "duet.question.withheld":
+    "Вопрос не показан: похоже, в нём есть пароль, ключ или номер карты.",
   "duet.when.today": "сегодня в {time}",
   "duet.when.yesterday": "вчера в {time}",
   "duet.when.on": "{day}",

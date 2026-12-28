@@ -4308,6 +4308,10 @@ export const ko: Catalog<typeof EN> = {
   "duet.question.answered": "이 질문에는 이미 답변했습니다.",
   "duet.question.yourAnswer": "답변",
   "duet.question.send": "답변 보내기",
+  "duet.question.passedOn":
+    "Iris가 답하지 않아 이 질문이 당신에게 왔습니다. Iris가 이미 같은 것을 물었다면 같은 질문입니다.",
+  "duet.question.withheld":
+    "질문은 표시되지 않습니다. 비밀번호, 키 또는 카드 번호가 들어 있는 것처럼 보였습니다.",
   "duet.when.today": "오늘 {time}",
   "duet.when.yesterday": "어제 {time}",
   "duet.when.on": "{day}",

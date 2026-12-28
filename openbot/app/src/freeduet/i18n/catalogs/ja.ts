@@ -4424,6 +4424,10 @@ export const ja: Catalog<typeof EN> = {
   "duet.question.answered": "この質問にはすでに回答されています。",
   "duet.question.yourAnswer": "あなたの回答",
   "duet.question.send": "回答を送信",
+  "duet.question.passedOn":
+    "Iris が回答しなかったため、この質問はあなたに届きました。Iris がすでに同じことを尋ねていた場合、同じ質問です。",
+  "duet.question.withheld":
+    "質問は表示されません。パスワード、キー、またはカード番号が含まれているように見えました。",
   "duet.when.today": "今日 {time}",
   "duet.when.yesterday": "昨日 {time}",
   "duet.when.on": "{day}",

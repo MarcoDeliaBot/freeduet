@@ -4316,6 +4316,10 @@ export const tr: Catalog<typeof EN> = {
   "duet.question.answered": "Bu soru yanıtlandı.",
   "duet.question.yourAnswer": "Yanıtın",
   "duet.question.send": "Yanıtı gönder",
+  "duet.question.passedOn":
+    "Iris bunu yanıtlamadı, bu yüzden soru sana geliyor. Iris aynı şeyi zaten sorduysa bu aynı sorudur.",
+  "duet.question.withheld":
+    "Soru gösterilmiyor: bir parola, anahtar veya kart numarası içeriyor gibi görünüyordu.",
   "duet.when.today": "bugün {time}",
   "duet.when.yesterday": "dün {time}",
   "duet.when.on": "{day}",

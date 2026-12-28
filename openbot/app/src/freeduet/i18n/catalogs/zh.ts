@@ -4000,6 +4000,9 @@ export const zh: Catalog<typeof EN> = {
   "duet.question.answered": "此问题已有回复。",
   "duet.question.yourAnswer": "你的回复",
   "duet.question.send": "发送回复",
+  "duet.question.passedOn":
+    "Iris 没有回答，所以问题交给你。如果 Iris 已经问过你同样的事，这就是同一个问题。",
+  "duet.question.withheld": "问题未显示：它看起来包含密码、密钥或银行卡号。",
   "duet.when.today": "今天 {time}",
   "duet.when.yesterday": "昨天 {time}",
   "duet.when.on": "{day}",

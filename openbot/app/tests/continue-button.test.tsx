@@ -436,6 +436,10 @@ describe("when it shows", () => {
     expect(userMessages(runRequests[1])).toHaveLength(2);
     expect(view.getByText(PLAIN)).toBeTruthy();
     expect(button(view)).toBeNull();
+    // Nothing is shown, so no group named "Continue" is left to read out (D459).
+    expect(
+      view.queryByRole("group", { name: SOURCE["chat.continue.button"] }),
+    ).toBeNull();
     // The pressed button is gone and the focus did not fall to the page.
     expect(
       view.container.ownerDocument.activeElement?.hasAttribute(
@@ -455,6 +459,10 @@ describe("when it shows", () => {
       name: "Check, then continue",
     });
     const offer = view.container.querySelector("[data-continue-anchor]")!;
+    // The group is named while it holds the button.
+    expect(offer.getAttribute("aria-label")).toBe(
+      SOURCE["chat.continue.button"],
+    );
     expect(offer.textContent).toContain(SOURCE["chat.continue.warning"]);
     expect(
       [...offer.querySelectorAll("li")].map((item) => item.textContent),
