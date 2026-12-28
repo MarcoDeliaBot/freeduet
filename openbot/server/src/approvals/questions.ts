@@ -16,6 +16,11 @@ const questionSchema = z.object({
   sourceBotId: z.string().min(1).optional(),
   channelId: z.string().min(1).optional(),
   /**
+   * D453: the name of the colleague that asked from a hand-off, when its answer goes to another Bot
+   * (`sourceBotId`). Written by the server when the question is saved. Words only: it decides nothing.
+   */
+  askedBy: z.string().optional(),
+  /**
    * What started the run that asked. Kept so the answer resumes that run's work as the same kind of
    * turn: a responsibility's question comes back to the responsibility, with its tools.
    */
@@ -42,8 +47,23 @@ export const questionResponseMessage = (
 ) => ({
   id,
   role: "user" as const,
-  content: `In response to your question: ${question.question}\n\n${response}`,
+  content: `In response to ${whose(question.askedBy)} question: ${question.question}\n\n${response}`,
 });
+/**
+ * "your", or the name of the colleague that asked. A name is chosen by whoever owns the Bot and goes into a
+ * user message, so only letters, digits, spaces and a little punctuation of it go: no line break, colon or @.
+ */
+function whose(askedBy: string | undefined): string {
+  const name = Array.from(
+    (askedBy ?? "")
+      .replace(/[^\p{L}\p{M}\p{N} '_.()-]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  )
+    .slice(0, 60)
+    .join("");
+  return name ? `${name}'s` : "your";
+}
 /**
  * A waiting question as the person's inbox lists it, or null for a row that is not one.
  *

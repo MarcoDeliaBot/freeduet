@@ -77,6 +77,11 @@ export type HandoffWork = {
    */
   answerIn?: string;
   /**
+   * D453. On a relay: the colleague's own words were written to the person's display (D336), so the line that
+   * says the relay was lost (`freeduet/relay-lost-notice.ts`) may point to them.
+   */
+  wordsShown?: true;
+  /**
    * D172: how many times the person pressed "Try again" on this hop. Written only by the server's retry
    * route, never by a model; it makes the colleague's message say that this is another try. The person's
    * request (`request`) is never touched by it.
@@ -175,6 +180,11 @@ export function createHandoffRunner(options: {
    * may go on). Absent, every relay is the plain one, as upstream and every test written before D234 have it.
    */
   continuation?: Continuation;
+  /**
+   * D453: tells the person, with a fixed line and no model call, that a hop going backwards (a relay or a
+   * notice) failed for good. See `freeduet/relay-lost-notice.ts`.
+   */
+  relayLost?: (work: HandoffWork, key: string) => Promise<void>;
 }) {
   const {
     queue,
@@ -546,15 +556,16 @@ export function createHandoffRunner(options: {
             // D170: a hop that hit the absolute cap is not run again; the same job would hit it again.
             const capped =
               error instanceof Error && error.name === "HopCapError";
-            if (
-              (refused || capped || item.attempts >= maxAttempts) &&
-              !work.answerIn
-            ) {
-              await tell(work, item.key, reason).catch((failure) => {
-                // A notice that cannot be queued must not take the release with it: leaving the row
+            if (refused || capped || item.attempts >= maxAttempts) {
+              // D453: a hop going backwards is not noticed by another hop, which could fail and recurse.
+              const notice = work.answerIn
+                ? options.relayLost?.(work, item.key)
+                : tell(work, item.key, reason);
+              await notice?.catch((failure) => {
+                // A notice that cannot be written must not take the release with it: leaving the row
                 // claimed would be worse than a hop nobody was told about.
                 console.warn(
-                  "Could not queue the notice for a hop that failed for good.",
+                  "Could not write the notice for a hop that failed for good.",
                   failure,
                 );
               });
@@ -731,6 +742,7 @@ export function relayPayload(
     depth: extra.continues ? 0 : work.depth,
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(extra.continues ? { continues: extra.continues } : {}),
+    ...(extra.shown ? { wordsShown: true as const } : {}),
     answerIn: work.threadId,
     task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\n${extra.record ? `${extra.record}\n\n` : ""}${extra.shown ? shownAsked(work) : `Give the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.`}${verdictAsked(work, extra.record)}${extra.capped ? CAP_REACHED : ""}`,
   };

@@ -178,6 +178,26 @@ const TEXT = {
     en: "{name} has shown no sign of life for {minutes} min. You can open the mirror (Watch) to see what {name} is doing, ask Iris to check on {name}, or wait a little longer.",
     it: "{name} non dà segni di vita da {minutes} min. Puoi aprire lo specchio (Guarda) per vedere cosa sta facendo {name}, chiedere a Iris di controllare {name}, oppure aspettare ancora un po'.",
   },
+  /*
+   * D453: a colleague's answer, or the news that it did not come, could not be worked on and nothing will
+   * try again (`relay-lost-notice.ts`). Names only: `{colleague}` was asked, `{asker}` asked.
+   */
+  "relay.lost": {
+    en: "{colleague}'s answer arrived, but {asker} could not work on it. Ask {asker} again.",
+    it: "La risposta di {colleague} è arrivata, ma {asker} non è riuscito a lavorarci. Chiedi di nuovo a {asker}.",
+  },
+  "relay.lostShown": {
+    en: "{colleague}'s answer arrived, but {asker} could not work on it. You can read {colleague}'s words under the hand-off line, or ask {asker} again.",
+    it: "La risposta di {colleague} è arrivata, ma {asker} non è riuscito a lavorarci. Puoi leggere le parole di {colleague} sotto la riga del passaggio, oppure chiedere di nuovo a {asker}.",
+  },
+  "relay.lostMayHaveActed": {
+    en: "{asker} may already have taken a next step, so check before asking to repeat it.",
+    it: "{asker} potrebbe avere già fatto un passo successivo: controlla prima di far ripetere.",
+  },
+  "relay.noNotice": {
+    en: "{colleague} did not come back with an answer, and {asker} could not tell you more. Ask {asker} again.",
+    it: "{colleague} non ha portato una risposta, e {asker} non è riuscito a dirti di più. Chiedi di nuovo a {asker}.",
+  },
   /** D435: a lesson took effect without the person's approval (`mistake-lessons.ts`). Never the lesson's text. */
   "lesson.appliedAlone": {
     en: "FreeDuet applied a lesson for {name} on its own ({code}), because the same kind of mistake came back on {days} different days. Nobody read it first. Read it or switch it off in Settings, under Learning from mistakes.",
