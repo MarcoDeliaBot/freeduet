@@ -24,10 +24,7 @@ import {
 } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
 import { createContinuation } from "./handoff-continue";
-import {
-  createHandoffDelivery,
-  type NotebookParts,
-} from "./handoff-delivery";
+import { createHandoffDelivery, type NotebookParts } from "./handoff-delivery";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";
 import type { AgentActor } from "./profile-types";
