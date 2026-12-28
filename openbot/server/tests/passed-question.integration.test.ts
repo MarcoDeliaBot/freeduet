@@ -745,7 +745,7 @@ async function answer(response: string, remote = false) {
   await resumePersonQuestion({
     ownerUserId: person,
     question: personQuestionSchema.parse(
-      (queued?.payload as { question: unknown }).question,
+      (queued!.payload as { question: unknown }).question,
     ),
     response,
     messageId: `person-response:${row.key}`,
