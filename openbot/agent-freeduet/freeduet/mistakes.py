@@ -261,7 +261,7 @@ def review(reviews, *, now: str, run: str = "", root=None) -> dict:
         came_back = lessons.record_mistakes(
             tagged, lambda pattern, member: notes_for(pattern, member, root), alone_in_use=mode(root) == "apply", root=root
         )
-    except (lessons.LessonError, OSError):
+    except Exception:  # the notes are already marked reviewed: nothing about a lesson may fail the review now
         log.warning("the lessons' evidence was not updated", exc_info=True)
         came_back = []
     return {

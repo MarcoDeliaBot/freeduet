@@ -13,11 +13,13 @@ only the person's own reply), listing and removal work for them exactly as for a
 EVIDENCE, COUNT AND REVISION (D447). A lesson with a mistake `pattern` also keeps `evidence_notes` (mistake
 id, day and the stored, redacted sentence of the correction; at most 10, the newest), `count` (distinct days)
 and, once active, the days the mistake came back on (`came_back_days`, days after the day it became active).
-This code fills them from the mistake rows that mistakes.py passes in; no model writes a quote. A member's
+This code copies them from the mistake rows that mistakes.py passes in. The words of a sentence are a model's:
+the member wrote them in `note_mistake`. Data, never an instruction. A removed lesson (also one that a
+revision replaced) loses its `evidence_notes`; the count and the days stay. A member's
 lesson takes that member's notes, a team lesson takes everyone's. None of it enters a member's system text,
 and none of it changes a rule. A REVISION is a new pending lesson with `replaces`: the old rule stays until
 the person approves the new code, then it is kept as removed, with `replaced_by`. A revision is never applied
-without approval.
+without approval. A waiting revision is withdrawn when the rule it would replace is removed.
 
 Files: `<FREEDUET_DATA_DIR>/lessons/<member>.json`, written whole (temporary file, then rename) under
 one lock for the folder. Lesson text and evidence are redacted with the checkpoint writer's rules.
@@ -77,6 +79,7 @@ _APPROVE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _CODE_RE = re.compile(_CODE, re.IGNORECASE)
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class LessonError(ValueError):
@@ -167,9 +170,11 @@ def _new_code(taken: set[str]) -> str:
 def _public(member: str, row: dict) -> dict:
     keys = ("code", "status", "lesson", "evidence", "proposed_at", "approved_at")
     alone = {"applied_without_approval": True} if row.get("applied_alone_at") else {}
-    more = {key: row[key] for key in ("evidence_notes", "count", "replaces", "replaced_by") if row.get(key)}
-    if row.get("came_back_days"):
-        more["came_back"] = len(row["came_back_days"])
+    more = {key: row[key] for key in ("count", "replaces", "replaced_by") if row.get(key)}
+    if _notes(row.get("evidence_notes")):
+        more["evidence_notes"] = _notes(row.get("evidence_notes"))
+    if _days(row.get("came_back_days")):
+        more["came_back"] = len(_days(row.get("came_back_days")))
     return {"member": member, **{key: row.get(key) for key in keys}, **alone, **more}
 
 
@@ -179,17 +184,40 @@ def _same_words(one, other) -> bool:
     return plain[0] == plain[1]
 
 
+def _days(value) -> list[str]:
+    """The days in a stored field. A damaged file gives fewer days, never an error."""
+    if not isinstance(value, list):
+        return []
+    return sorted({day for day in value if isinstance(day, str) and _DAY.fullmatch(day)})
+
+
+def _notes(value) -> list[dict]:
+    """The whole evidence notes in a stored field; anything else in a damaged file is skipped."""
+    if not isinstance(value, list):
+        return []
+    return [
+        note for note in value
+        if isinstance(note, dict) and all(isinstance(note.get(key), str) for key in ("id", "day", "sentence"))
+    ]
+
+
 def _add_notes(row: dict, notes: list[dict]) -> None:
     """Add these stored mistake rows to a lesson's evidence. What was kept stays, also when its mistake row has
     since been dropped from the store."""
     notes = sorted(notes, key=lambda note: (str(note.get("day")), str(note.get("time"))))
     found = [{"id": n.get("id"), "day": str(n.get("day")), "sentence": str(n.get("correction"))} for n in notes]
+    found = _notes(found)
+    _keep(row, found, {note["day"] for note in found})
+
+
+def _keep(row: dict, found: list[dict], more_days) -> None:
+    """Join these evidence notes and days to what the row already has."""
     ids = {note["id"] for note in found}
-    kept = [note for note in row.get("evidence_notes") or [] if note.get("id") not in ids]
-    days = set(row.get("seen_days") or []) | {note["day"] for note in found}
+    kept = [note for note in _notes(row.get("evidence_notes")) if note["id"] not in ids]
+    days = set(_days(row.get("seen_days"))) | set(_days(list(more_days)))
     if not days:
         return
-    row["evidence_notes"] = sorted([*kept, *found], key=lambda note: str(note.get("day")))[-MAX_EVIDENCE_NOTES:]
+    row["evidence_notes"] = sorted([*kept, *found], key=lambda note: note["day"])[-MAX_EVIDENCE_NOTES:]
     row["seen_days"] = sorted(days)
     row["count"] = len(days)
 
@@ -233,7 +261,10 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
             if row.get("status") in ("pending", "active") and row.get("lesson") == lesson:
                 if replaces is not None:
                     raise LessonError(f"Lesson {row.get('code')} already says this; it cannot also replace {replaces}.")
-                replaced = next((r.get("lesson") for r in rows if r.get("code") == row.get("replaces")), None)
+                replaced = next(
+                    (r.get("lesson") for r in rows if r.get("code") == row.get("replaces") and r.get("status") == "active"),
+                    None,
+                )
                 return {**_public(member, row), "existing": True, **({"replaces_lesson": replaced} if replaced else {})}
         if sum(row.get("status") == "pending" for row in rows) >= MAX_PENDING:
             raise LessonError(
@@ -258,7 +289,7 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
             **({"replaces": replaces} if replaces else {}),
         }
         if old is not None:
-            row.update({key: old[key] for key in ("evidence_notes", "seen_days", "count") if key in old})
+            _keep(row, _notes(old.get("evidence_notes")), _days(old.get("seen_days")))
         if pattern and notes is not None:
             _add_notes(row, notes(pattern, member))
         _save(_file(folder, member), member, [*rows, row])
@@ -294,7 +325,7 @@ def record_mistakes(tagged: list[dict], notes: Callable[[str, str], list[dict]],
                 back = {str(t.get("day")) for t in hits if since and str(t.get("day")) > since}
                 if not back or (row.get("applied_alone_at") and not alone_in_use):
                     continue
-                row["came_back_days"] = sorted(back | set(row.get("came_back_days") or []))
+                row["came_back_days"] = sorted(back | set(_days(row.get("came_back_days"))))
                 if not any(r.get("status") == "pending" and r.get("replaces") == row.get("code") for r in rows):
                     failed.append({"code": row.get("code"), "member": member, "days": len(row["came_back_days"])})
             if changed:
@@ -332,8 +363,16 @@ def list_lessons(member=None, root=None, *, paused: bool = False) -> list[dict]:
     return found
 
 
+def _retire(row: dict, *, thread: str, run: str, now: str) -> None:
+    """Mark one row removed. Its evidence sentences go (they are a person's corrections); the count and days stay."""
+    row.pop("apply_alone", None)
+    row.pop("evidence_notes", None)
+    row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
+
+
 def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
-    """Mark a pending or active lesson removed. None when no such lesson is pending or active."""
+    """Mark a pending or active lesson removed, and with it a revision that waits to replace it (`withdrawn` in
+    the result). None when no such lesson is pending or active."""
     if not isinstance(code, str) or not _CODE_RE.fullmatch(code.strip()):
         raise LessonError("code must look like L-7K3Q")
     code = code.strip().upper()
@@ -343,11 +382,14 @@ def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
             for row in rows:
                 if row.get("code") == code and row.get("status") in ("pending", "active"):
                     previous = row["status"]
-                    row.pop("apply_alone", None)
-                    row.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run})
+                    _retire(row, thread=thread, run=run, now=now)
+                    waiting = [r for r in rows if r.get("status") == "pending" and r.get("replaces") == code]
+                    for other in waiting:
+                        _retire(other, thread=thread, run=run, now=now)
                     _save(_file(folder, member), member, rows)
                     log.info("lesson %s for %s removed (was %s)", code, member, previous)
-                    return {**_public(member, row), "was": previous}
+                    withdrawn = {"withdrawn": [r.get("code") for r in waiting]} if waiting else {}
+                    return {**_public(member, row), "was": previous, **withdrawn}
     return None
 
 
@@ -396,9 +438,10 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
                     # D447: the person approved a revision, so the rule it replaces goes, and stays on record.
                     for old in rows:
                         if old.get("code") == row.get("replaces") and old.get("status") == "active":
-                            old.pop("apply_alone", None)
-                            old.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run},
-                                       replaced_by=code)
+                            # What the old rule gathered while the revision waited goes on with the new one.
+                            _keep(row, _notes(old.get("evidence_notes")), _days(old.get("seen_days")))
+                            _retire(old, thread=thread, run=run, now=now)
+                            old["replaced_by"] = code
             if changed:
                 _save(_file(folder, member), member, rows)
     for code in activated:

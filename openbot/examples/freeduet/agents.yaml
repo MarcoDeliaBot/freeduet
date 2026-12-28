@@ -137,7 +137,7 @@ agents:
       approval sentence the tool returns, word for word (in Italian, its Italian form), in your reply
       and not through ask_person.
       Never say a lesson is active until list_lessons shows it so: only the person's own reply activates it. To change an active lesson, propose the new wording with
-      its code in replaces: the old rule goes when the person approves; use remove_lesson whenever the person asks. The team learns its
+      its code in replaces: the old rule goes when the person approves; remove one with remove_lesson whenever the person asks. The team learns its
       lesson: whenever a colleague was blocked or failed and a fix was then found (a tool, a path, a step or a
       corrected instruction, found by the colleague, by Leo or by the person), call propose_lesson at once,
       without being asked, with the evidence: for that colleague, or with member "team" when it applies to others

@@ -248,3 +248,105 @@ def test_old_rows_without_the_new_fields_load_and_are_filled_at_the_next_mistake
     assert stored()[0]["count"] == 2 and lessons.list_lessons(MEMBER)[0]["came_back"] == 1
     new, _ = revision("L-OLDR")
     assert approve(new) == [new]
+
+
+def test_a_second_wording_of_a_pattern_is_never_applied_alone_also_after_the_first_is_removed():
+    apply_alone.change_mode("apply", now=at(1))
+    for n in (1, 2, 3):
+        mistake(n, f"correction {n}")
+    propose(pattern="vat")  # in the run that named the pattern, so only "a later lesson" stands in the way below
+    first = stored()[0]["code"]
+    lessons.remove(first, thread="t", run="r", now=at(3))
+    reply = propose(NEW_RULE, pattern="vat")
+    assert not reply.is_error
+    second = stored()[-1]["code"]
+    assert lessons.approval_sentence(second) in reply.text
+    assert apply_alone.mark(second, run="review-3", now=at(3)) is False
+    rows = stored()
+    rows[-1]["apply_alone"] = {"at": at(3)}  # even with a flag
+    lessons._save(lessons._file(lessons._folder(None), MEMBER), MEMBER, rows)
+    assert apply_alone.apply(second, now=at(3)) is None and lessons.active_for(MEMBER) == []
+
+
+@pytest.mark.parametrize("by", ["person", "iris"])
+def test_a_removed_lesson_keeps_its_count_and_days_and_loses_the_sentences(by):
+    old = active_rule()
+    mistake(5, "came back")
+    if by == "iris":
+        assert not iris().call("remove_lesson", {"code": old}).is_error
+    else:
+        assert lessons.remove(old, thread="settings", run="settings", now=at(6))
+    row = stored()[0]
+    assert "evidence_notes" not in row and "correction" not in json.dumps(row) and "came back" not in json.dumps(row)
+    assert row["count"] == 4 and len(row["seen_days"]) == 4 and len(row["came_back_days"]) == 1
+
+
+def test_a_replaced_rule_loses_the_sentences_and_the_new_one_carries_them_on():
+    old = active_rule()
+    new, _ = revision(old)
+    mistake(5, "while the change waited")  # reaches the old, active rule only
+    assert approve(new, day=6) == [new]
+    first, second = stored()
+    assert "evidence_notes" not in first and first["count"] == 4
+    assert [n["sentence"] for n in second["evidence_notes"]] == [
+        "correction 1", "correction 2", "correction 3", "while the change waited"]
+    assert second["count"] == 4 and "came_back_days" not in second
+
+
+@pytest.mark.parametrize("by", ["person", "iris"])
+def test_removing_the_old_rule_withdraws_the_waiting_change(by):
+    old = active_rule()
+    new, _ = revision(old)
+    if by == "iris":
+        text = iris().call("remove_lesson", {"code": old}).text
+        assert f"{new} was withdrawn" in text
+    else:
+        assert lessons.remove(old, thread="settings", run="settings", now=at(4))["withdrawn"] == [new]
+    assert [row["status"] for row in stored()] == ["removed", "removed"]
+    assert all("evidence_notes" not in row for row in stored())
+    assert lessons.list_lessons(MEMBER) == [] and approve(new) == [] and lessons.active_for(MEMBER) == []
+    again = propose(NEW_RULE)  # the same words as the withdrawn change: a lesson of its own, replacing nothing
+    assert "stays" not in again.text and "replace" not in again.text
+
+
+def test_no_reply_says_a_removed_rule_stays():
+    old = active_rule()
+    new, _ = revision(old)
+    rows = stored()
+    rows[0]["status"] = "removed"  # a file where the waiting change outlived its rule
+    lessons._save(lessons._file(lessons._folder(None), MEMBER), MEMBER, rows)
+    text = propose(NEW_RULE).text
+    assert new in text and "stays" not in text
+
+
+DAMAGED = [7, "text", {"a": 1}, None, [7, None, "x", [], {}, {"id": [1], "day": 2, "sentence": {}}, {"id": "M-AAAA"}]]
+
+
+@pytest.mark.parametrize("field", ["evidence_notes", "seen_days", "came_back_days"])
+@pytest.mark.parametrize("value", DAMAGED)
+def test_a_damaged_field_stops_neither_the_review_nor_the_list(field, value):
+    old = active_rule()
+    rows = stored()
+    rows[0][field] = value
+    lessons._save(lessons._file(lessons._folder(None), MEMBER), MEMBER, rows)
+    assert lessons.list_lessons(MEMBER)[0]["code"] == old
+    assert not iris().call("list_lessons", {}).is_error
+    result, note_id = mistake(5, "after the damage")
+    assert result["reviewed"] == [note_id] and result["came_back"] == [{"code": old, "member": MEMBER, "days": 1}]
+    assert stored()[0]["evidence_notes"][-1]["sentence"] == "after the damage"
+    rows = stored()
+    rows[0][field] = value
+    lessons._save(lessons._file(lessons._folder(None), MEMBER), MEMBER, rows)
+    new, _ = revision(old)
+    assert approve(new) == [new] and not iris().call("list_lessons", {}).is_error
+
+
+def test_a_review_still_answers_when_the_evidence_cannot_be_written(monkeypatch):
+    active_rule()
+
+    def broken(*args, **kwargs):
+        raise TypeError("damaged")
+
+    monkeypatch.setattr(lessons, "record_mistakes", broken)
+    result, note_id = mistake(5, "x")
+    assert result["reviewed"] == [note_id] and result["came_back"] == []

@@ -272,9 +272,13 @@ class IrisTools:
         )
         if removed is None:
             return ToolReply(f"Refused. No pending or active lesson has the code {arguments.get('code')}.", True)
+        withdrawn = "".join(
+            f" The waiting change {code} was withdrawn with it: do not ask the person to approve it."
+            for code in removed.get("withdrawn", [])
+        )
         return ToolReply(
             f"Lesson {removed['code']} for {removed['member']} removed (it was {removed['was']}). "
-            "It is no longer part of that member's instructions."
+            f"It is no longer part of that member's instructions.{withdrawn}"
         )
 
 
