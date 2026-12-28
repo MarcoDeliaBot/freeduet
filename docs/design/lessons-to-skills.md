@@ -180,13 +180,14 @@ Eval cases to add and run live: Iris sorts notes of one kind with the same words
 
 **S1 and S2 (D446, [M1_PLAN.md](../M1_PLAN.md) section 377).** The maintainer approved building them on 23 December 2026. The condition "after D407 has run live" is lifted for these two slices, because they do not use D407. It stays for S3 to S7. Open decision O1 is taken as recommended: a server index beside the file.
 
-- **S1.** Table `note_index` (migration 0088): person, member, note id, the three cleaned texts, time, empty `kind`. `write_note` writes the row after the file. A delete of one note, or of all, removes the row first, also when the computer does not answer. A trigger removes the rows of a deleted member. A routine writes none. `dropped` and look-backs are not indexed.
+- **S1.** Table `note_index` (migration 0088): person, member, note id, the three cleaned texts, time, empty `kind`. `write_note` writes the row after the file. A delete of one note, or of all, removes the row first, also when the computer does not answer. A database trigger removes the rows when the person deletes a member (or undoes the chat change that added it), and when the row is really deleted. A member that the tenant package retires (a blank endpoint) keeps its rows, so that they are there when it comes back; while it stays retired nothing reads them, and the person has no page to delete them. A routine writes none. `dropped` and look-backs are not indexed.
 - **S2.** `server/src/freeduet/note-score.ts` is the score of 3.2. With three rows or more the member's notes are chosen from the index with no file call. With fewer, the last files fill the free places. The text that is scored is the task that Iris gave.
 
 Where it differs from 3.1 and 3.2, or adds to them:
 
 - The person's list shows the index's texts for an indexed note, because the member reads those. It also shows a row whose file is gone (a reset computer), so that the person can delete it.
-- A failed index write keeps the file, removes an older row of the same note and logs a line with no text. The person still sees the note. The member does not read it while three other rows exist.
+- A failed index write keeps the file, removes an older row of the same note and logs a line with no text. The person still sees the note. The member does not read it while three other rows exist. When the removal fails too (the database is down), the older row stays and is read.
+- The task is cut to 4,000 characters before it is normalised for the score. Control characters are taken out of a note's texts.
 - Choosing reads no file. The weekly look-back (D405) still reads note files, as before.
 - A reset of a member for one person keeps the notes, as before.
 - Nothing removes old rows. The score looks at the last 50.
