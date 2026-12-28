@@ -34,6 +34,14 @@ Off by default. Settings, "Learning from mistakes": Off, Proposals only, Apply a
 
 **Named once.** A pattern at 3 days is named at one review (and again only within that same run), and never when a lesson already carries it. A lessons file that cannot be read does not lose the naming.
 
+## Evidence, count and revision (D447)
+
+A lesson with a pattern keeps `evidence_notes` (mistake id, day, the stored sentence of the correction; the newest 10), `count` (distinct days) and `came_back_days`. The service fills them from the mistake rows: a member's lesson from that member's notes, a team lesson from everyone's. A review adds each new mistake of an active lesson's pattern. The rule's words stay.
+
+To change the words, Iris calls `propose_lesson` with `replaces: L-xxxx`. The new lesson is pending. The old one stays until the person types "approve" with the new code, then it is kept as removed with `replaced_by`. A revision is never applied alone, and the same words are refused.
+
+A mistake on a day after the lesson became active means that the lesson did not hold. `review_mistakes` counts those days and asks Iris, in one fixed sentence, for a changed rule. It does not ask while a revision waits, and a paused lesson does not count. Idea from the maintainer's own project Wrong Once (MIT); own text and code. Section 378 of `docs/M1_PLAN.md` has the limits.
+
 ## Data
 
 `mistakes/<member>.json`, written whole under one lock for the folder, text redacted as in `lessons.py`; `mistakes/.review.json` holds the last review day and run; each row also keeps the review it was first listed in and whether that review grouped it (D435). At most 200 rows per member (oldest dropped), so day counts look back over what is kept. Text lengths: what 200, correction 400, pattern 40.
@@ -45,6 +53,7 @@ Own text and code; nothing copied. Ideas: lobehub/lobehub (the agent declares a 
 ## Built so far
 
 - Built: `mistakes.py`; the tools `note_mistake` (all members) and `review_mistakes` (Iris); the review note in `segment.py`; off and proposals only (D407).
+- Built (D447), not run live: evidence, count, revision and the "came back" sentence (`lessons.py`, `mistakes.py`, `iris_tools.py`; tests `agent-freeduet/tests/test_lesson_evidence_d447.py`).
 - Built (D435): `apply_alone.py`, the routes `/learning` of agent-freeduet, the optional `pattern` of `propose_lesson`, `freeduet/mistake-lessons.ts` on the server, the section in Settings (English and Italian; the other ten catalogues hold the English text).
 - Tests: `agent-freeduet/tests/test_mistakes_d407.py`, `test_apply_alone_d435.py`, `server/tests/freeduet-lesson-switch-d435.test.ts`, `app/tests/learning-setting.test.tsx`.
 - Verified on 27 December 2026 on a sandbox, again after the review fixes: a flagged lesson (seeded notes, no model) was activated by the running server against the running service with the learning key, with both audit lines, and marked reported; the same service refused the agent token without the key. The confirmation was looked at in Italian at 1440 and 390.
