@@ -1162,6 +1162,7 @@ const CAM_SKILLS = [
   "export-formats",
   "film-in-code",
   "motion-video", // D398, written here, adapted from an MIT skill (NOTICE.md)
+  "freeduet-style", // D445, written here
 ] as const;
 // The start of a placeholder, as the loader reads it.
 const PLACEHOLDER_START = "${";
@@ -3978,5 +3979,41 @@ describe("D439: a clear diagram as one file, for Ada, Vera and Sofia", () => {
     ])
       expect(body).toContain(sentence);
     expect(body).not.toContain("\u2014");
+  });
+});
+
+describe("The house style of FreeDuet's own videos (D445)", () => {
+  test("Cam holds the recipe, names it in his own words, and leaves other brands alone", async () => {
+    const tenantPackage = await loadWith(MODES.remote);
+    const skill = tenantPackage.skills.find(
+      (candidate) => candidate.slug === "freeduet-style",
+    );
+    expect(skill?.tools).toEqual([]);
+    const text = (skill?.instructions ?? "").replace(/\s+/g, " ");
+    for (const sentence of [
+      "One violet for what matters: #6C43F5",
+      "An entrance takes 0.6 to 0.9 seconds, never 0.3",
+      "One sound for each movement",
+      "One to three words at a time",
+      "never more than three in any second",
+      "keeps that brand's colours and look",
+      "A FreeDuet video that is already out is not made again.",
+      "the advice in /antialgorithm-when-stuck against a cream ground does not apply to a FreeDuet video",
+    ])
+      expect({ sentence, said: text.includes(sentence) }).toEqual({
+        sentence,
+        said: true,
+      });
+    expect(
+      tenantPackage.agents
+        .filter((agent) => agent.skills.includes("freeduet-style"))
+        .map((agent) => agent.id),
+    ).toEqual(["video"]);
+
+    const rows = await memberRows();
+    const prompt = String(
+      rows.find((candidate) => candidate.id === "video")?.system_prompt,
+    );
+    expect(prompt).toContain("FreeDuet videos: /freeduet-style.");
   });
 });
