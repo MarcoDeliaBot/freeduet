@@ -323,7 +323,9 @@ describe("D448: hidden and control characters", () => {
       ]) {
         const out = cleanNoteText(input, 140);
         expect(out).not.toContain("ter2");
-        expect(out).not.toContain(x);
+        // a variant selector between two Han characters stays (it picks the shape); the word is still read
+        if (!(point === 0xfe0f && input.startsWith("密")))
+          expect(out).not.toContain(x);
       }
     }
   });
@@ -392,6 +394,13 @@ describe("D448: the time grows with the length", () => {
       (n) => `password: ${" ".repeat(n)}`,
       (n) => "password:".repeat(n / 9),
       (n) => "password ".repeat(n / 9),
+      (n) => "@".repeat(n),
+      (n) => "a@".repeat(n / 2),
+      (n) => `${"-".repeat(n)}a.com`,
+      (n) => "a-".repeat(n / 2),
+      (n) => ".-a".repeat(n / 3),
+      (n) => "pin[".repeat(n / 4),
+      (n) => "密码[hidden]".repeat(n / 10),
       (n) => `password ${"- ".repeat(n / 2)}`,
       (n) => "key-".repeat(n / 4),
       (n) => `password:${"(".repeat(n)}`,
@@ -419,5 +428,234 @@ describe("D448: the time grows with the length", () => {
         slow.push(`run ${number}: ${small.toFixed(1)} ${large.toFixed(1)} ms`);
     }
     expect(slow).toEqual([]);
+  }, 60_000);
+});
+
+/**
+ * The whole rule `plainClip` was on main before D448, kept here only as the yardstick for everything it hid: links,
+ * addresses, keys and paths, not the password pattern alone. Copied as it was, without the clip.
+ */
+function mainHid(text: string): string {
+  return text
+    .replace(/```[\s\S]*?(?:```|$)/g, " [code] ")
+    .replace(/`[^`\n]*`/g, " [code] ")
+    .replace(
+      /\b(?:password|passcode|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)\b(?:\s+(?:is|was|are)\b)?\s*[:=]?\s*(?:bearer\s+)?\S+/gi,
+      "[hidden]",
+    )
+    .replace(/\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/gi, "[link]")
+    .replace(/\bwww\.\S+/gi, "[link]")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[address]")
+    .replace(
+      /\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|it|eu|app|ai|co|me|ru|de|fr|uk|us|info|biz|xyz)\b(?:[/:?#]\S*)?/gi,
+      "[link]",
+    )
+    .split(/(\s+)/)
+    .map((token) => {
+      const bare = token.replace(/^[("'[]+|[)"'\],.;:!?]+$/g, "");
+      if (/^(?:sk-|ghp_|gho_|xox[abp]-|AKIA|eyJ)/.test(bare)) return "[secret]";
+      if (/[\\/]/.test(bare)) {
+        const separators = (bare.match(/[\\/]/g) ?? []).length;
+        if (
+          /^(?:[~./\\]|[A-Za-z]:)/.test(bare) ||
+          separators >= 2 ||
+          /[\\/][^\\/]*\.[A-Za-z0-9]{1,8}$/.test(bare)
+        )
+          return "[path]";
+      }
+      return token;
+    })
+    .join("");
+}
+
+/** Cleaning a second time changes nothing, on the screen and in a note, clipped short or not. */
+function expectStable(input: string) {
+  for (const max of [400, 30]) {
+    const once = plainClip(input, max);
+    expect([input, plainClip(once, max)]).toEqual([input, once]);
+  }
+  for (const max of [140, 30]) {
+    const note = cleanNoteText(input, max);
+    expect([input, cleanNoteText(note, max)]).toEqual([input, note]);
+  }
+}
+
+/** What the independent review of the first version found, each with what is shown now. */
+const REVIEWED: Array<[string, string]> = [
+  // cleaning again took the next Latin word
+  [
+    "passwordはabc123に変更しました。次は iPhone",
+    "passwordは[hidden]に変更しました。次は iPhone",
+  ],
+  ["密码是abc123，请访问 Gmail 查看", "密码是[hidden]，请访问 Gmail 查看"],
+  // brackets grew at every pass
+  ["pin[]", "pin[hidden]"],
+  ["token[0]", "token[hidden]"],
+  ["key[0]", "key[hidden]"],
+  ["pin («è»)", "pin («[hidden]»)"],
+  // a domain after a hyphen, a second address
+  ["see -internal-host.io/secret-path now", "see -[link] now"],
+  ["-mysite.com", "-[link]"],
+  ["a@b.com+john.doe@corp.example", "[address][address]"],
+  // a link word of another language is a value like any other
+  ["token son now", "token [hidden] now"],
+  ["password war today", "password [hidden] [hidden]"],
+  ["password era", "password [hidden]"],
+  ["password sono", "password [hidden]"],
+  ["password est", "password [hidden]"],
+  ["password ist", "password [hidden]"],
+  // a placeholder with more glued to it, a long s, an accented value, a command cut by a control character
+  ["password [code]Zreal9secret", "password [hidden]"],
+  ["password: [hidden]Zreal9secret", "password: [hidden]"],
+  [`${chars(0x17f)}password=hunter2zz`, `${chars(0x17f)}password=[hidden]`],
+  ["passwordはSonne-Müller9", "passwordは[hidden]"],
+  [`su${chars(1)}do cat f`, "[command]"],
+  // "keyword" in Portuguese
+  ["a palavra-chave é marketing", "a palavra-chave é marketing"],
+  // the common states stay
+  ["La password è scaduta", "La password è scaduta"],
+  ["Das Passwort ist abgelaufen", "Das Passwort ist abgelaufen"],
+  ["La contraseña es demasiado corta", "La contraseña es demasiado corta"],
+  ["Hasło jest za krótkie", "Hasło jest za krótkie"],
+  ["Le mot de passe est expiré", "Le mot de passe est expiré"],
+  ["пароль это неверный", "пароль это неверный"],
+];
+
+describe("D448: what the review found", () => {
+  test("each input, and cleaning twice", () => {
+    for (const [input, shown] of REVIEWED) {
+      expect([input, plainClip(input, 400)]).toEqual([input, shown]);
+      expectStable(input);
+    }
+  });
+
+  test("a state is read past only after a foreign word and its is", () => {
+    for (const input of [
+      "La contraseña es Caducada9",
+      "senha: errada",
+      "the password is expired",
+      "password scaduta",
+    ])
+      expect(plainClip(input, 400)).toContain("[hidden]");
+  });
+
+  test("visible characters are not damaged", () => {
+    const selector = chars(0xfe0f);
+    for (const text of [
+      `1${selector}${chars(0x20e3)}`,
+      chars(0x1f3f4, 0xe0067, 0xe0062, 0xe0073, 0xe0063, 0xe0074, 0xe007f),
+      chars(0x845b, 0xe0100, 0x57ce),
+      chars(0x600, 0x6f1, 0x20, 0x6dd),
+      chars(0x628, 0x64e, 0x200c, 0x628),
+      chars(0xc95, 0xccd, 0x200d, 0xcb7),
+    ]) {
+      expect(plainClip(text, 200)).toBe(text);
+      expectStable(text);
+    }
+    // and such a selector between two Han characters does not hide the word from the rule
+    expect(plainClip(`密${selector}码是abcdef9`, 200)).not.toContain("abcdef9");
+  });
+
+  test("every row of the tables, cleaned twice", () => {
+    for (const rows of Object.values(HIDDEN))
+      for (const [input] of rows) expectStable(input);
+    for (const rows of Object.values(KEPT))
+      for (const input of rows) expectStable(input);
+    for (const shape of SHAPES)
+      for (const key of KEYS) expectStable(shape(key, "abcdef9"));
+  });
+});
+
+describe("D448: seeded random texts", () => {
+  /** Invented; the key shape is put together here so no line reads like a key. */
+  const MARKS = [
+    "zqmark.com",
+    "-zqmark.io/path",
+    "zq@zqmark.org",
+    "a@b.com+zq.doe@zqmark.org",
+    ["sk", "zqmarkzqmarkzq"].join("-"),
+    // a sample home folder, put together so this file holds no literal path into one
+    ["", "home", "zqmark", "file.txt"].join("/"),
+    "https://zqmark.net/a",
+    "www.zqmark.it",
+    "zqvalue",
+    "Qx7zqmark",
+    "..zqmark.de",
+  ];
+  const WORDS = [
+    ..."password passwords pw pin token key secret bearer authorization api_key passphrase pass code codice chiave".split(
+      " ",
+    ),
+    "api key",
+    "la password",
+    ..."contraseña Passwort senha palavra-passe palavra-chave hasło şifre пароль код".split(
+      " ",
+    ),
+    "mot de passe",
+    ..."密码 密码是 パスワード パスワードは 暗証番号 비밀번호 비밀번호는 암호".split(
+      " ",
+    ),
+  ];
+  const OTHER = [
+    ..."is was are to è son war era est ist = : ： - — \" ' ( ) [ ] { } < > « » “ ” 「 」 . , 。 ， ! ? …".split(
+      " ",
+    ),
+    ..."[hidden] [code] [link] [hidden]abc ` ``` reset page for the del scaduta wrong too short expired".split(
+      " ",
+    ),
+    ..."は に変更しました 次は 请访问 Gmail iPhone Abc123 12345 [0] [] («è») $ # // @".split(
+      " ",
+    ),
+    "4111 1111 1111 1111",
+    "+39 333 123 4567",
+    "\n",
+  ];
+  const atoms = [...WORDS, ...WORDS, ...MARKS, ...OTHER];
+  function random(seed: number) {
+    let state = seed;
+    return (below: number) => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state % below;
+    };
+  }
+
+  test("20,000 texts, glued or not, cleaned twice", () => {
+    const next = random(448);
+    const glue = [...atoms, chars(0x200b), chars(1), chars(0x845b, 0xe0100)];
+    const failed: string[] = [];
+    for (let round = 0; round < 20_000; round += 1) {
+      const text = Array.from(
+        { length: 1 + next(9) },
+        () => glue[next(glue.length)],
+      ).join(next(3) ? " " : "");
+      const max = next(2) ? 400 : 30;
+      const once = plainClip(text, max);
+      const note = cleanNoteText(text, max);
+      if (plainClip(once, max) !== once || cleanNoteText(note, max) !== note)
+        failed.push(JSON.stringify(text));
+    }
+    expect(failed.slice(0, 5)).toEqual([]);
+  }, 60_000);
+
+  test("20,000 texts of separate words: nothing main hid is shown", () => {
+    const next = random(1033);
+    const failed: string[] = [];
+    let compared = 0;
+    for (let round = 0; round < 20_000; round += 1) {
+      const text = Array.from(
+        { length: 1 + next(9) },
+        () => atoms[next(atoms.length)],
+      ).join(" ");
+      const shown = plainClip(text, 4_000);
+      const before = mainHid(text);
+      for (const mark of ["zqmark", "zqvalue", "zq.doe", "zq@"]) {
+        if (!text.includes(mark) || before.includes(mark)) continue;
+        compared += 1;
+        if (shown.includes(mark)) failed.push(JSON.stringify(text));
+      }
+    }
+    // the yardstick hid something often enough for this to prove anything
+    expect(compared).toBeGreaterThan(5_000);
+    expect(failed.slice(0, 5)).toEqual([]);
   }, 60_000);
 });

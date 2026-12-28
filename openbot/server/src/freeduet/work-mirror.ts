@@ -62,6 +62,31 @@ export function plainToolName(raw: unknown): string {
 const COMMAND_WORDS =
   /^\s*(?:[$#>]\s|(?:sudo|npm|npx|bun|bunx|yarn|pnpm|git|curl|wget|pip3?|python3?|node|docker|rm|cd|ls|cat|chmod|chown|apt(?:-get)?|brew|bash|sh|make|cargo|go|ssh|scp|mv|cp|mkdir|echo|export)\s)/i;
 
+const DOMAIN_PART = /@[\w-]+(?:\.[\w-]+)+/y;
+const LOCAL_PART = /[\w.+-]/;
+
+/**
+ * Addresses hidden as `/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g` hides them, "a@b.com+c@d.example" both, read once: from each "@"
+ * back to where the last address ended.
+ */
+function hideAddresses(text: string): string {
+  let out = "";
+  let written = 0;
+  for (
+    let at = text.indexOf("@");
+    at >= 0;
+    at = text.indexOf("@", Math.max(at + 1, written))
+  ) {
+    let from = at;
+    while (from > written && LOCAL_PART.test(text[from - 1] ?? "")) from -= 1;
+    DOMAIN_PART.lastIndex = at;
+    if (from === at || !DOMAIN_PART.test(text)) continue;
+    out += `${text.slice(written, from)}[address]`;
+    written = DOMAIN_PART.lastIndex;
+  }
+  return out + text.slice(written);
+}
+
 /** The rules that hide what must not be read off a screen. Each one's time grows with the length (D448). */
 function hideAll(text: string): string {
   let out = text
@@ -72,41 +97,38 @@ function hideAll(text: string): string {
     .join("\n");
   // The lookbehinds let a match start only where a run starts: without them a long run of dots is read once per dot.
   // One space between words first: a password rule looks only so far after its word.
-  out = hideSecrets(out.replace(/\s+/g, " "))
+  out = hideSecrets(out.replace(/\s+/g, " "), (run) => hideToken(run) !== run)
     .replace(/\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/gi, "[link]")
-    .replace(/\bwww\.\S+/gi, "[link]")
-    .replace(/(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[address]")
-    .replace(
-      /(?<![\w-])(?<![\w-]\.)\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|it|eu|app|ai|co|me|ru|de|fr|uk|us|info|biz|xyz)\b(?:[/:?#]\S*)?/gi,
-      "[link]",
-    );
-  return out
-    .split(/(\s+)/)
-    .map((token) => {
-      if (/^\s*$/.test(token)) return token;
-      const bare = token.replace(
-        /^[("'[]+|(?<![)"'\],.;:!?])[)"'\],.;:!?]+$/g,
-        "",
-      );
-      if (/^(?:sk-|ghp_|gho_|xox[abp]-|AKIA|eyJ)/.test(bare)) return "[secret]";
-      if (
-        bare.length >= 20 &&
-        /^[A-Za-z0-9_\-+=.]+$/.test(bare) &&
-        /\d/.test(bare) &&
-        /[A-Za-z]/.test(bare)
-      )
-        return "[secret]";
-      if (/[\\/]/.test(bare)) {
-        const separators = (bare.match(/[\\/]/g) ?? []).length;
-        const pathLike =
-          /^(?:[~./\\]|[A-Za-z]:)/.test(bare) ||
-          separators >= 2 ||
-          /[\\/][^\\/]*\.[A-Za-z0-9]{1,8}$/.test(bare);
-        if (pathLike) return "[path]";
-      }
-      return token;
-    })
-    .join("");
+    .replace(/\bwww\.\S+/gi, "[link]");
+  // A domain is tried once for each chain of words and dots, from its first word: "-mysite.com" starts at "m".
+  out = hideAddresses(out).replace(
+    /\b(?=\w)(?<!\w-*(?:\.-*)?)[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|it|eu|app|ai|co|me|ru|de|fr|uk|us|info|biz|xyz)\b(?:[/:?#]\S*)?/gi,
+    "[link]",
+  );
+  return out.split(/(\s+)/).map(hideToken).join("");
+}
+
+/** One run of characters that is a key or a path is hidden whole. */
+function hideToken(token: string): string {
+  if (/^\s*$/.test(token)) return token;
+  const bare = token.replace(/^[("'[]+|(?<![)"'\],.;:!?])[)"'\],.;:!?]+$/g, "");
+  if (/^(?:sk-|ghp_|gho_|xox[abp]-|AKIA|eyJ)/.test(bare)) return "[secret]";
+  if (
+    bare.length >= 20 &&
+    /^[A-Za-z0-9_\-+=.]+$/.test(bare) &&
+    /\d/.test(bare) &&
+    /[A-Za-z]/.test(bare)
+  )
+    return "[secret]";
+  if (/[\\/]/.test(bare)) {
+    const separators = (bare.match(/[\\/]/g) ?? []).length;
+    const pathLike =
+      /^(?:[~./\\]|[A-Za-z]:)/.test(bare) ||
+      separators >= 2 ||
+      /[\\/][^\\/]*\.[A-Za-z0-9]{1,8}$/.test(bare);
+    if (pathLike) return "[path]";
+  }
+  return token;
 }
 
 /** A number run that could be a phone, a card or an account: asked about a piece that a control character cut. */
@@ -120,9 +142,23 @@ export function plainClip(text: unknown, max: number): string {
   if (typeof text !== "string") return "";
   const seen = visibleText(
     text,
-    (joined) => DIGITS.test(joined) || hideAll(joined) !== joined,
+    (joined) =>
+      DIGITS.test(joined) ||
+      COMMAND_WORDS.test(`${joined} `) ||
+      hideAll(joined) !== joined,
   );
-  const out = hideAll(seen).replace(/\s+/g, " ").trim();
-  const chars = Array.from(out);
-  return chars.length <= max ? out : `${chars.slice(0, max - 1).join("")}…`;
+  const clip = (value: string) => {
+    const out = value.replace(/\s+/g, " ").trim();
+    const chars = Array.from(out);
+    return chars.length <= max ? out : `${chars.slice(0, max - 1).join("")}…`;
+  };
+  // A clip can leave a piece that a rule reads differently ("[hidd…"), and a placeholder is longer than some values:
+  // the short result is read again until it stays as it is, so cleaning it later changes nothing.
+  let result = clip(hideAll(seen));
+  for (let pass = 0; pass < 4; pass += 1) {
+    const again = clip(hideAll(result));
+    if (again === result) break;
+    result = again;
+  }
+  return result;
 }

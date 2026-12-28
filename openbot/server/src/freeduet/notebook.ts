@@ -126,7 +126,13 @@ export function cleanNoteText(text: unknown, max: number): string {
   // which the database refuses, is never left.
   const plain =
     typeof text === "string"
-      ? noteInput(noteInput(text).normalize("NFKC"))
+      ? noteInput(
+          // Around "…", which a clip writes: NFKC would make it three dots, and a note read again would be clipped again.
+          noteInput(text)
+            .split("…")
+            .map((piece) => piece.normalize("NFKC"))
+            .join("…"),
+        )
       : text;
   const clipped = plainClip(plain, max * 2).replace(NUMBER_RUN, "[number]");
   return plainClip(clipped, max);

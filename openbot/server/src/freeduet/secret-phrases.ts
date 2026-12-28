@@ -19,11 +19,37 @@ const HIDDEN = "[hidden]";
 /** Characters that show nothing (soft hyphen, zero width, direction marks, tags, fillers). */
 const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 /**
- * A joiner or a variation selector that an emoji or a script needs: kept, so the person's text is not damaged. None of
- * these places is inside a Latin, Cyrillic or CJK word, so none can split a password word.
+ * The ones that stay, so the person's text is not damaged: an emoji's selector, joiner and keycap, the tag letters of a
+ * flag, the selector that picks the shape of a Han character, the Arabic number and verse signs, and the joiners of
+ * Arabic and Indian scripts. None of these places is inside a password word, except a selector between two Han
+ * characters, which the Chinese, Japanese and Korean words allow for.
  */
-const NEEDED =
-  /(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}])\ufe0f|(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}]|\ufe0f)\u200d(?=\p{Extended_Pictographic})|(?<=[\p{sc=Arabic}\p{sc=Devanagari}\p{sc=Bengali}\p{sc=Tamil}\p{sc=Telugu}\p{sc=Malayalam}\p{sc=Sinhala}])[\u200c\u200d]/uy;
+const NEEDED = new RegExp(
+  [
+    "(?<=[\\p{Extended_Pictographic}\\p{Emoji_Modifier}])\\ufe0f",
+    "(?<=[#*0-9])\\ufe0f(?=\\u20e3)",
+    "(?<=[\\p{Extended_Pictographic}\\p{Emoji_Modifier}]|\\ufe0f)\\u200d(?=\\p{Extended_Pictographic})",
+    "(?<=\\u{1f3f4}[\\u{e0020}-\\u{e007e}]{0,12})[\\u{e0020}-\\u{e007f}]",
+    "(?<=\\p{sc=Han})[\\ufe00-\\ufe0f\\u{e0100}-\\u{e01ef}]",
+    "[\\u0600-\\u0605\\u06dd\\u070f\\u08e2]",
+    `(?<=[${[
+      "Arabic",
+      "Devanagari",
+      "Bengali",
+      "Gurmukhi",
+      "Gujarati",
+      "Oriya",
+      "Tamil",
+      "Telugu",
+      "Kannada",
+      "Malayalam",
+      "Sinhala",
+    ]
+      .map((script) => `\\p{scx=${script}}`)
+      .join("")}])[\\u200c\\u200d]`,
+  ].join("|"),
+  "uy",
+);
 
 /** Control characters. Tab and the line breaks stay: they are spaces already. */
 const CONTROL = /(?![\t\n\v\f\r])\p{Cc}/gu;
@@ -37,7 +63,7 @@ const FOREIGN = [
   "\\p{L}{0,20}(?:passw[oö]rt|kennwort)(?:er|es|e|s)?",
   "geheimzahl",
   "senhas?",
-  "palavra[ -](?:passe|chave)",
+  "palavra[ -]passe",
   "has(?:ł(?:o|a|em|u|ami)|le|śle)",
   "[sş]ifre\\p{L}{0,8}",
   "парол\\p{L}{0,4}",
@@ -45,7 +71,7 @@ const FOREIGN = [
 ].join("|");
 /** Also ordinary words: only a value that looks like a secret is hidden after them. */
 const WEAK =
-  "codes?|codice|c[óo]digos?|kod(?:u|em)?|код(?:а|ом)?|chiave|claves?|cl[ée]s?|schl[üu]ssel|chaves?|pass|klucz(?:a|em)?|anahtar\\p{L}{0,6}|ключ(?:а|ом)?|parola\\p{L}{0,6}|segreto|secreto";
+  "codes?|codice|c[óo]digos?|kod(?:u|em)?|код(?:а|ом)?|chiave|claves?|cl[ée]s?|schl[üu]ssel|palavra[ -]chave|chaves?|pass|klucz(?:a|em)?|anahtar\\p{L}{0,6}|ключ(?:а|ом)?|parola\\p{L}{0,6}|segreto|secreto";
 
 // Chinese, Japanese or Korean may touch a Latin word ("PIN码是"), so only letters of these alphabets and digits end it.
 const LETTER = "[\\p{sc=Latin}\\p{sc=Cyrillic}\\p{sc=Greek}\\p{N}]";
@@ -56,11 +82,19 @@ const WORDS = new RegExp(
   "giu",
 );
 /** Chinese, Japanese and Korean: no spaces between words, so no word edges. */
-const CJK_WORDS =
-  /密码|密碼|口令|验证码|驗證碼|密钥|密鑰|パスワード|パスコード|パスフレーズ|暗証番号|認証コード|確認コード|秘密鍵|비밀\s?번호|패스워드|암호|비번|인증\s?번호/gu;
+const CJK_SOURCE = (
+  "密码 密碼 口令 验证码 驗證碼 密钥 密鑰 パスワード パスコード パスフレーズ 暗証番号 認証コード 確認コード 秘密鍵 " +
+  "비밀번호 패스워드 암호 비번 인증번호"
+)
+  .split(" ")
+  .map((word) => [...word].join("[\\ufe00-\\ufe0f\\u{e0100}-\\u{e01ef}]*"))
+  .join("|")
+  // Korean also writes two of them with a space.
+  .replace(/(밀|증)(\[[^\]]*\]\*)/gu, "$1$2\\s?");
+const CJK_WORDS = new RegExp(CJK_SOURCE, "gu");
 /** A word that names a password, anywhere: used to decide how a control character is read. */
 const ANY_WORD = new RegExp(
-  `${START}(?:${STRONG}|${OLD}|${FOREIGN})${END}|${CJK_WORDS.source}`,
+  `${START}(?:${STRONG}|${OLD}|${FOREIGN})${END}|${CJK_SOURCE}`,
   "iu",
 );
 const ONLY_WORD = new RegExp(`^(?:${STRONG}|${OLD}|${FOREIGN})$`, "iu");
@@ -101,7 +135,7 @@ export const FOLLOWERS: ReadonlySet<string> = new Set([
  * "is", sign and "bearer". Only one `\s*` can take a run of spaces, so the time grows with the length.
  */
 const PLAIN_WORDS =
-  /(?<![A-Za-z0-9])(?:password|passcode|passphrase|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)(?![A-Za-z0-9_])/giu;
+  /(?<![A-Za-z0-9])(?:password|passcode|passphrase|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)(?![A-Za-z0-9_])/gi;
 const PLAIN_VALUE =
   /(\s+(?:is|was|are)(?![A-Za-z0-9_]))?\s*([:=]\s*)?(?:bearer\s+)?(?=\S)/iy;
 /** A sentence's own punctuation, and what may stand between the word and its value. */
@@ -118,8 +152,12 @@ const FILLER = new Set(
     "artık şimdi"
   ).split(" "),
 );
+/**
+ * Already hidden by a rule: whatever signs, quotes and opening brackets stand before it, and then a space, punctuation,
+ * Chinese, Japanese or Korean, or the end. "[hidden]abc" is not one. A clip may have cut it short ("[hidd…").
+ */
 const PLACEHOLDER =
-  /^[:=：＝>"'“(<{./_-]*\[(?:hidden|code|command|link|address|path|secret|number)\]/;
+  /^[:=：＝>"'“”„«»‘’「」『』《》<{([./_-]*\[(?:(?:hidden|code|command|link|address|path|secret|number)\](?=[^\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}\p{N}\s]*(?:$|\s|[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]))|[a-z]{0,7}(?:…|\.\.\.)$)/u;
 const TRIM_START = /^[("'“„«‘「『《<{]+/u;
 const TRIM_END = /(?<![)"'”»’」』》>}\],.;:!?…])[)"'”»’」』》>}\],.;:!?…]+$/u;
 const QUOTES: Record<string, string> = {
@@ -133,6 +171,39 @@ const QUOTES: Record<string, string> = {
   "『": "』",
   "《": "》",
 };
+
+/**
+ * The common states of a password, in the languages that write "is". After a password word of the other rules and its
+ * "is", one of these is not the password: without this list "La password è scaduta" lost the word for good.
+ */
+const STATES = new Set(
+  [
+    "expired wrong correct short weak missing required changed valid invalid empty same",
+    "scaduta scaduto sbagliata errata corretta giusta corta debole mancante obbligatoria richiesta cambiata modificata valida invalida vuota stessa",
+    "caducada expirada incorrecta equivocada correcta corta débil obligatoria requerida cambiada válida inválida vacía misma",
+    "expirée expiré incorrect incorrecte fausse correct correcte courte court faible manquant manquante obligatoire requis requise changé modifié valide invalide vide même",
+    "abgelaufen falsch richtig korrekt kurz schwach erforderlich geändert gültig ungültig leer gleich",
+    "expirada incorreta errada correta curta fraca obrigatória necessária alterada mudada válida inválida vazia mesma",
+    "błędne niepoprawne poprawne krótkie słabe wymagane zmienione ważne nieważne puste",
+    "неверный неправильный правильный короткий слабый обязателен изменён изменен действителен недействителен пустой просрочен",
+  ]
+    .join(" ")
+    .split(" "),
+);
+/** "too short", "non valida": read past only when a state follows. */
+const BEFORE_STATE = new Set(
+  "too very not non troppo molto demasiado muy no trop très pas zu sehr nicht muito não za bardzo nie слишком не".split(
+    " ",
+  ),
+);
+
+/** Whether `values` starts with a state, written as a word of a sentence. */
+function isState(values: readonly Token[]): boolean {
+  const word = (token: Token | undefined) =>
+    token?.text.replace(TRIM_END, "") ?? "";
+  const first = word(values[0]);
+  return STATES.has(BEFORE_STATE.has(first) ? word(values[1]) : first);
+}
 
 /** Letters and digits in one word. */
 const MIXED = /(?=\S*\p{L})(?=\S*\d)\S{3}/u;
@@ -176,9 +247,10 @@ function hide(spans: Span[], text: string, at: number, run: RegExp) {
     while (from < text.length && /[("'“„«‘「『《<{]/u.test(text[from] ?? ""))
       from += 1;
     end = runEnd(text, from, run);
-    const tail = TRIM_END.exec(text.slice(Math.max(from, end - 40), end))?.[0]
-      .length;
-    if (tail && end - tail > from) end -= tail;
+    const tail = TRIM_END.exec(text.slice(Math.max(from, end - 40), end))?.[0];
+    // "[x]" keeps its closing bracket inside what is hidden, so no odd bracket is left.
+    const cut = text[from] === "[" ? tail?.replace(/^\]/, "") : tail;
+    if (cut && end - cut.length > from) end -= cut.length;
   }
   if (end > from) spans.push([from, end]);
 }
@@ -198,12 +270,17 @@ function tokens(part: string, offset: number, most: number): Token[] {
 }
 
 const NON_SPACE = /\S+/y;
-/** A particle or "is" and then a value in ASCII: `afterCjkWord` takes that value. */
-const PARTICLE_THEN_ASCII =
-  /^\s?(?:码|碼|番号|번호)?(?:は|を|是|为|為|은|는|이|가|：)\s?["'「『]?[!-~]{3}/u;
+/** A value among Chinese, Japanese or Korean: letters of any other script, digits and signs, "Müller9" whole. */
+const VALUE_CHAR =
+  "[^\\s\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\u3000-\\u303f\\uff00-\\uffef\\u2010-\\u2027]";
+/** A particle or "is" and then such a value: `afterCjkWord` takes it. */
+const PARTICLE_THEN_VALUE = new RegExp(
+  `^\\s?(?:码|碼|番号|번호)?(?:は|を|是|为|為|은|는|이|가|：)\\s?["'「『]?${VALUE_CHAR}{3}`,
+  "u",
+);
 const CJK_NEXT = /^\s?[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u;
-/** In Chinese, Japanese and Korean text the value is the run of ASCII that follows. */
-const ASCII_RUN = /[!-~]+/y;
+const CJK_VALUE = new RegExp(`${VALUE_CHAR}+`, "gu");
+const CJK_VALUE_AT = new RegExp(`${VALUE_CHAR}+`, "uy");
 
 /** The spans to hide after a Latin or Cyrillic password word that ends at `after`. */
 function afterWord(
@@ -249,7 +326,16 @@ function afterWord(
   const value = values[0];
   // "tests pass: 137": after "pass" only letters mixed with digits are a password.
   const pass = word.toLowerCase() === "pass";
-  if (value && !PLACEHOLDER.test(value.text)) {
+  // Cleaned before: this word is done. Looking further would take more of the text at every pass.
+  if (value && PLACEHOLDER.test(value.text)) return;
+  const state = link !== null && !/[:=：＝]/u.test(link[0]) && isState(values);
+  // After "is", signs alone ("pin («è»)") are no value.
+  const signs =
+    value &&
+    link !== null &&
+    !/[:=：＝]/u.test(link[0]) &&
+    !/[\p{L}\p{N}]/u.test(value.text);
+  if (value && !state && !signs) {
     // "the password page is broken": after a thing, "is" alone does not say that a password follows.
     const plainIs = named && link !== null && !/[:=：＝]/u.test(link[0]);
     if (
@@ -320,11 +406,9 @@ function nextWord(
         .replace(TRIM_END, "")
         .toLowerCase();
       if (FOLLOWERS.has(bare)) return;
-      // "password è x": `afterWord` hides x.
-      if (
-        LINK.exec(bare)?.[0] === bare &&
-        /^\s+\S/u.test(text.slice(to, to + 8))
-      )
+      // "password è x": `afterWord` hides x. One accented letter is never a password; every longer word of another
+      // language is hidden here, as before D448.
+      if (/^[èé]$/u.test(bare) && /^\s+\S/u.test(text.slice(to, to + 8)))
         return;
     }
     const closing = QUOTES[value[0] ?? ""];
@@ -340,10 +424,20 @@ function nextWord(
       }
     }
     if (/[.,;]/.test(text[to - 1] ?? "") && to - 1 > from) to -= 1;
-    const bracket = { "(": ")", "[": "]", "{": "}", "<": ">" }[value[0] ?? ""];
+    // Signs only, or "[x]": the whole of it, so no odd bracket is left.
+    if (value.startsWith("[") || !/[\p{L}\p{N}]/u.test(value)) {
+      spans.push([from, to]);
+      return;
+    }
+    const bracket = { "(": ")", "{": "}", "<": ">" }[value[0] ?? ""];
     if (bracket && text[to - 1] === bracket && to - 2 > from) to -= 1;
-    while (from < to - 1 && /[-("'“„«‘「『《<{[]/u.test(text[from] ?? ""))
+    const start = from;
+    while (from < to - 1 && /[-("'“„«‘「『《<{]/u.test(text[from] ?? ""))
       from += 1;
+    // What opened it and closes it again stays, both.
+    if (from > start)
+      while (to - 1 > from && /[)}>"'”“»’」』》]/u.test(text[to - 1] ?? ""))
+        to -= 1;
     spans.push([from, to]);
     return;
   }
@@ -355,21 +449,58 @@ function afterCjkWord(spans: Span[], text: string, after: number): boolean {
   const end = SENTENCE_END.exec(window);
   if (end) window = window.slice(0, end.index);
   let found = 0;
-  for (const match of window.matchAll(/[!-~]+/g)) {
+  for (const match of window.matchAll(CJK_VALUE)) {
     // The quote or the sign between the word and the value is not the value.
-    const sign = /^[:="'(<[{-]+/.exec(match[0])?.[0].length ?? 0;
+    const sign = /^[:="'(<{-]+/.exec(match[0])?.[0].length ?? 0;
     const value = match[0].slice(sign);
-    if (value.length < 3 || PLACEHOLDER.test(match[0])) continue;
+    // Cleaned before: it counts as the value found, or the next word would go at the next pass.
+    if (PLACEHOLDER.test(match[0])) {
+      found += 1;
+      continue;
+    }
+    if (value.length < 3) continue;
     if (found === 0 || looksSecret(value, false))
-      hide(spans, text, after + match.index + sign, ASCII_RUN);
+      hide(spans, text, after + match.index + sign, CJK_VALUE_AT);
     found += 1;
     if (found >= 3) break;
   }
   return found > 0;
 }
 
-/** `text` with the values that follow a password word replaced by `[hidden]`. Doing it twice changes nothing. */
-export function hideSecrets(text: string): string {
+const SPACE_AT = /\s/;
+
+/**
+ * A hidden span grows to the whole run of characters around it when a rule of the caller's would hide that run: with
+ * part of it gone, the rest of a path or a key would no longer look like one.
+ */
+function wholeRuns(
+  spans: Span[],
+  text: string,
+  hidesRun: (run: string) => boolean,
+) {
+  let from = 0;
+  let to = 0;
+  let whole = false;
+  for (const span of spans) {
+    if (span[0] >= to) {
+      from = span[0];
+      while (from > to && !SPACE_AT.test(text[from - 1] ?? "")) from -= 1;
+      // A space inside the span (a quoted phrase) is not the start of the run.
+      to = Math.max(span[1], runEnd(text, span[0], NON_SPACE));
+      whole = hidesRun(text.slice(from, to));
+    }
+    if (whole) {
+      span[0] = Math.min(span[0], from);
+      span[1] = Math.max(span[1], to);
+    }
+  }
+}
+
+/** `text` with the values that follow a password word replaced by `[hidden]`. */
+export function hideSecrets(
+  text: string,
+  hidesRun: (run: string) => boolean = () => false,
+): string {
   const spans: Span[] = [];
   for (const match of text.matchAll(WORDS)) {
     const [word, strong, old, foreign] = match;
@@ -398,7 +529,7 @@ export function hideSecrets(text: string): string {
     const after = match.index + match[0].length;
     // "passwordは x": the Chinese, Japanese or Korean rule hides x, so the particle stays.
     if (
-      PARTICLE_THEN_ASCII.test(text.slice(after, after + 12)) &&
+      PARTICLE_THEN_VALUE.test(text.slice(after, after + 12)) &&
       afterCjkWord(spans, text, after)
     )
       continue;
@@ -407,6 +538,8 @@ export function hideSecrets(text: string): string {
   for (const match of text.matchAll(CJK_WORDS))
     afterCjkWord(spans, text, match.index + match[0].length);
   if (spans.length === 0) return text;
+  spans.sort((a, b) => a[0] - b[0]);
+  wholeRuns(spans, text, hidesRun);
   spans.sort((a, b) => a[0] - b[0]);
   let out = "";
   let written = 0;
@@ -432,17 +565,32 @@ function withoutInvisible(text: string): string {
   });
 }
 
+/** Spaces between pieces. Not U+FEFF, which JavaScript counts as one and which shows nothing. */
+const BETWEEN = /([^\S\ufeff]+)/;
+
 /**
  * `text` as the rules must read it: nothing invisible in it, and a control character as a space, so it does not join two
- * words. One exception: where a space would break what a rule looks for (a password word, a password, a number, an
- * address cut in two by a control character), the pieces are joined instead. `sensitive` says whether a rule would
- * act on the joined piece.
+ * words. In both cases the choice goes the other way where it lets a rule see something: pieces a control character cut
+ * apart are joined ("pass<control>word", a number, an address), and pieces that an invisible character stood between
+ * stay apart when only then a rule acts on them ("token<zero width>Abc123"). `sensitive` says whether one would.
  */
 export function visibleText(
   text: string,
-  sensitive: (joined: string) => boolean,
+  sensitive: (piece: string) => boolean,
 ): string {
-  const seen = withoutInvisible(text);
+  const seen = text
+    .split(BETWEEN)
+    .map((piece) => {
+      const joined = withoutInvisible(piece);
+      if (joined === piece || ONLY_WORD.test(joined) || sensitive(joined))
+        return joined;
+      const spaced = piece.replace(INVISIBLE, (char, at: number) => {
+        NEEDED.lastIndex = at;
+        return NEEDED.test(piece) ? char : " ";
+      });
+      return sensitive(spaced) ? spaced : joined;
+    })
+    .join("");
   CONTROL.lastIndex = 0;
   if (!CONTROL.test(seen)) return seen;
   const aboutPasswords =
@@ -457,7 +605,8 @@ export function visibleText(
       if (ONLY_WORD.test(joined)) return joined;
       // "password<control>hunter2": the word stands alone once spaced, so the rule finds the value.
       if (ANY_WORD.test(spaced)) return spaced;
-      return aboutPasswords || sensitive(joined) ? joined : spaced;
+      if (sensitive(joined)) return joined;
+      return aboutPasswords && !sensitive(spaced) ? joined : spaced;
     })
     .join("");
 }
