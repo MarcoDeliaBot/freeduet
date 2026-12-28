@@ -41,7 +41,7 @@ Rules for both: no new cost by default, no approval gets weaker, nothing is done
 - Iris's prompt says to pass a colleague's question on word for word (`examples/freeduet/agents.yaml`). In a continuation (D234) she can instead answer with `message_bot`. She cannot after the person wrote again, after six continuations, or for a request that was not typed. Nothing checks that she did either.
 - **A relay that fails for good is dropped silently.** `handoff-runner.ts` calls `tell` only when `!work.answerIn`, and the work-status and stalled lists of `activity.ts` leave out rows with `answerIn`. Five attempts (`DEFAULT_MAX_ATTEMPTS`) pass in about four minutes of a busy conversation, and as fast when an engine limit outlasts them. The colleague's words still show under the hand-off line if that row was written (D330), but Iris never reads or passes on the question. Read, not reproduced.
 - The person is also asked by approval cards, share questions (another person would read the content) and the ask-first engine question.
-- A question answered this way resumes a run whose initiator is the person, and `full-access.ts` `effective` counts that as the person's own turn. So Full access, if on, applies in it, although it is not a live turn. Read, not tested; `questions.ts` handles only the remote case.
+- A question answered this way resumes a run whose initiator is the person, and `full-access.ts` `effective` counts that as the person's own turn. So Full access, if on, applies in it, although it is not a live turn. This holds only for a question asked in the person's own turn: one asked in a hand-off or a routine keeps that origin (`question-resume.ts`, `resumePersonQuestion`) and gets no Full access as the person's turn. Read, not tested; `questions.ts` handles only the remote case.
 
 ## 4. Idea 1: the Continue button
 
@@ -150,7 +150,7 @@ Money: every option costs 0. Times are estimates for one executor, without revie
 | C2 | The same, with Full access on | No button | A repeat would pass with no card, payments included | Show it with the warning | 0 |
 | C3 | The words returning to the composer after a failed turn that used tools | Stop returning them when the button shows | Send repeats the whole request with no warning | Keep today's behaviour beside the button | 0. About 30 minutes |
 | Q4 | How long a passed-on question stays open | 7 days, then closed with a line | An old answer can restart stale work | No expiry, like `ask_person` today | 0. About 30 minutes |
-| Q5 | The answer to any `ask_person` and Full access | The resumed turn is not the person's own, for every question | Full access is meant for the live turn only; today it applies there | Change only passed-on questions and keep `ask_person` as it is | 0. It adds cards for people with Full access on |
+| Q5 | The answer to any `ask_person` and Full access | Keep `ask_person` as it is; a passed-on question never counts as the person's own turn | The person asked for the work in that turn and typed the answer, and turned Full access on to see fewer cards. The rule "only in the live turn" then needs this exception in words | The resumed turn is not the person's own, for every question: stricter, more cards for people with Full access on | 0 |
 | Q6 | How a colleague's question is found | The `ask_iris` tool | Deterministic, one question, any language | Read the "Questions" line of the answer: no new tool, but it guesses | 0. Alternative is about 1 hour less |
 
 ## 11. Sources of ideas
