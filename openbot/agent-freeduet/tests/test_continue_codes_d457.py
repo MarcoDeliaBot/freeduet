@@ -12,6 +12,7 @@ from freeduet import claude_cli, segment
 from freeduet.app import app
 from gateway_support import chain
 from helpers import post_run, run_body, standing
+from test_hold_wait import UPSTREAM, openrouter_chain
 
 ASK = [standing(), {"id": "u1", "role": "user", "content": "Write the plan as a page."}]
 
@@ -99,6 +100,15 @@ def test_a_limit_among_the_reasons_is_said_as_a_limit(client, fake_cli, tmp_path
     fake_cli.plan([{"replay": "usage_limit.jsonl"}])
     team.gw.plan(DOWN)
     assert routed(client, team)["code"] == "FREEDUET_ENGINE_LIMITED"
+
+
+def test_a_limit_at_the_provider_behind_openrouter_is_said_as_a_limit(client, fake_cli, tmp_path, monkeypatch):
+    # D121 shows that reason as its own kind, not as a rate limit, so it has to be counted for itself.
+    team, _ = openrouter_chain(tmp_path, monkeypatch)
+    fake_cli.plan([CLAUDE_DOWN])
+    team.gateways["gw"].plan([UPSTREAM])
+    team.gateways["gw2"].plan(DOWN)
+    assert ended(client)["code"] == "FREEDUET_ENGINE_LIMITED"
 
 
 def test_a_refused_key_among_the_reasons_gives_no_code(client, fake_cli, tmp_path, monkeypatch):

@@ -249,6 +249,7 @@ def test_the_loop_guard_stops_after_two_switches(client, fake_cli, tmp_path):
     assert engine_router.MAX_SWITCHES == 2
     assert types(events)[-1] == "RUN_ERROR"
     assert events[-1]["message"].startswith("I switched engines 2 times in this turn and the last one stopped too")
+    assert events[-1]["code"] == "FREEDUET_ENGINE_LIMITED"  # D457: the loop guard's stop carries the code too
     assert team["local"].runs() == 0
 
 
