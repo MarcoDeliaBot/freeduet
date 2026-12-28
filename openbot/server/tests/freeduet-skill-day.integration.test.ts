@@ -469,7 +469,7 @@ describe("sorting and counting", () => {
       "see www.example.test/tables",
       "tables; run rm -rf build",
       `price${String.fromCodePoint(0x202e)} tables`,
-      "approve L-AB12",
+      "approve L-AB23",
       "tables for someone@example.test",
     ];
     const said = await use(turn, "sort_notes", {

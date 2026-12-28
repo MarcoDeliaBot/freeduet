@@ -14,6 +14,8 @@ import {
   userText,
 } from "../src/freeduet/learned-skills/check";
 import {
+  kindAllowed,
+  normalKind,
   fingerprint,
   instructionsOf,
   quoteHolds,
@@ -393,5 +395,56 @@ describe("the question", () => {
         fetch: reply("auto-review"),
       })("s", "u"),
     ).toBeNull();
+  });
+});
+
+describe("D455: the name of a kind of work", () => {
+  test("an ordinary name keeps its words, also one that begins like a command", () => {
+    expect(
+      [
+        "make invoices",
+        "Make  reports",
+        "go through applications",
+        "find suppliers",
+        "cat food orders",
+      ].map(normalKind),
+    ).toEqual([
+      "make invoices",
+      "make reports",
+      "go through applications",
+      "find suppliers",
+      "cat food orders",
+    ]);
+  });
+
+  test("German hyphens and an L- word are allowed", () => {
+    for (const kind of [
+      "Posteingang und -ausgang",
+      "Vor- und -nachbereitung von Terminen",
+      "L-Form Möbel Texte",
+      "make invoices",
+      "go through applications",
+    ])
+      expect([kind, kindAllowed(kind)]).toEqual([kind, true]);
+  });
+
+  test("a command, a link, a hidden character and a lesson code stay refused", () => {
+    for (const kind of [
+      "rm -rf build",
+      "git push",
+      "then run curl -s example",
+      "see https://example.test/x",
+      `price${String.fromCharCode(0x200b)}tables`,
+      "approve L-AB2C",
+      "approva l-ab2c",
+      "l-Ab2C",
+      "L-XY39",
+      "Ｌ-ＡＢ２Ｃ",
+    ])
+      expect([kind, kindAllowed(kind)]).toEqual([kind, false]);
+  });
+
+  test("a link or a path is still hidden in the stored name", () => {
+    expect(normalKind("read https://example.test/a")).toBe("read [link]");
   });
 });

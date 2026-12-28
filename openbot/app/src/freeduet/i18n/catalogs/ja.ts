@@ -4997,7 +4997,7 @@ export const ja: Catalog<typeof EN> = {
   "learningSwitch.propose": "提案のみ",
   "learningSwitch.apply": "自動で適用",
   "learningSwitch.offHelp":
-    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンは引き続き使われ、自動で適用されたものは一時停止します。スキルの提案も確認も行いません。",
+    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンとスキルは引き続き使われ、自動で適用されたものは一時停止します。新しいスキルの提案も確認も行いません。",
   "learningSwitch.proposeHelp":
     "同じ種類のミスが別々の3日に起きると、Irisがレッスンを提案します。承認して初めて有効になります。Irisはメモからスキルも提案します。どれもあなたの承認を待ちます。",
   "learningSwitch.applyHelp":
@@ -5094,9 +5094,8 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "未チェック：承認済みの文章が変わったため、もう一度チェックが必要です。",
   "learnedSkills.use":
-    "承認すると、これらのメンバーは合う作業で自分からこのスキルを使います。新しいツールや権限は与えられません。",
-  "learnedSkills.notUsedYet":
-    "このバージョンの FreeDuet は、承認したスキルをまだメンバーに渡しません。",
+    "承認すると、これらのメンバーは、Irisがあなたに代わって任せる作業のうち合うものでこのスキルを自分から使います。メンバーとのチャットで / から選ぶこともできます。新しいツールや権限は与えられません。",
+  "learnedSkills.commandNote": "学習したスキル：{title}",
   "learnedSkills.checking": "チェック中です。数分かかることがあります。",
   "learnedSkills.approve": "承認",
   "learnedSkills.approveAnyway": "それでも承認",
@@ -5104,11 +5103,13 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.recheck": "再チェック",
   "learnedSkills.switchOff": "オフにする",
   "learnedSkills.switchOn": "オンにする",
+  "learnedSkills.switchOffNote":
+    "オフにすると、新たに使われることはなくなります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
   "learnedSkills.rollback": "この版に戻す",
   "learnedSkills.delete": "削除",
   "learnedSkills.deleteTitle": "このスキルを削除しますか？",
   "learnedSkills.deleteBody":
-    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。",
+    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。メンバーはこのスキルを使わなくなります。使われた会話には、本文が残ることがあります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
   "learnedSkills.history": "ほかの版（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "回答待ち",

@@ -1043,7 +1043,10 @@ export function ChannelChat({
   // Tool calls from this conversation act on this coworker's own computer.
   useActiveBot(runtimeAgentId);
 
-  const skillCommands = useSkillCommands(runtimeAgentId);
+  // D455: a direct chat also offers this person's learned skills; a task's reply cannot take them.
+  const skillCommands = useSkillCommands(runtimeAgentId, {
+    learned: !task?.send,
+  });
   /*
    * The first message's skills are read from this Bot's list, so its send waits for the list to settle
    * (loaded or failed). The same query as `useSkillCommands` above: one read, shared.

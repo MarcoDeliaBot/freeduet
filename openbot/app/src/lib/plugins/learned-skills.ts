@@ -98,6 +98,37 @@ export function learnedSkillsQueryOptions(loadError: string) {
   });
 }
 
+/** D455: one of this person's approved skills, as a `/` menu needs it. */
+export type LearnedSkillCommand = {
+  slug: string;
+  title: string;
+  summary: string;
+  instructions: string;
+};
+
+/**
+ * D455: this person's approved skills for one member. Under the list's key, so that switching one off or deleting it
+ * reads this again. A refusal (a browser away from the computer) or a failure means none.
+ */
+export function learnedSkillCommandsQueryOptions(agentId: string) {
+  return queryOptions({
+    queryKey: [...KEY, "for", agentId],
+    enabled: agentId.length > 0,
+    retry: false,
+    refetchInterval: 15_000,
+    queryFn: async (): Promise<LearnedSkillCommand[]> => {
+      const response = await tryClient(
+        `${LEARNED_SKILLS_URL}/for/${encodeURIComponent(agentId)}`,
+      );
+      if (!response.ok) return [];
+      const body = (await response.json()) as {
+        skills?: LearnedSkillCommand[];
+      };
+      return Array.isArray(body.skills) ? body.skills : [];
+    },
+  });
+}
+
 export type LearnedSkillAction =
   | {
       kind: "approve";

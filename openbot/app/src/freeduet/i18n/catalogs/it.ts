@@ -5025,7 +5025,7 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.propose": "Solo proposte",
   "learningSwitch.apply": "Applica da solo",
   "learningSwitch.offHelp":
-    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni che hai approvato restano in uso; quelle applicate da sole sono in pausa. Nessuna competenza viene proposta o controllata.",
+    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni e le competenze che hai approvato restano in uso; quelle applicate da sole sono in pausa. Nessuna competenza nuova viene proposta o controllata.",
   "learningSwitch.proposeHelp":
     "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu. Iris propone anche competenze dai tuoi appunti; ognuna aspetta la tua approvazione.",
   "learningSwitch.applyHelp":
@@ -5128,9 +5128,8 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Non controllata: il testo approvato è cambiato, quindi va controllata di nuovo.",
   "learnedSkills.use":
-    "Una volta approvata, questi membri la usano da soli nei lavori adatti. Non dà loro nessuno strumento né permesso nuovo.",
-  "learnedSkills.notUsedYet":
-    "Questa versione di FreeDuet non dà ancora ai membri le skill approvate.",
+    "Una volta approvata, questi membri la usano da soli nei lavori adatti che Iris affida loro per te. Puoi anche sceglierla con / in una chat con loro. Non dà loro nessuno strumento né permesso nuovo.",
+  "learnedSkills.commandNote": "Competenza appresa: {title}",
   "learnedSkills.checking": "Controllo in corso. Può volerci qualche minuto.",
   "learnedSkills.approve": "Approva",
   "learnedSkills.approveAnyway": "Approva lo stesso",
@@ -5138,11 +5137,13 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Controlla di nuovo",
   "learnedSkills.switchOff": "Spegni",
   "learnedSkills.switchOn": "Accendi",
+  "learnedSkills.switchOffNote":
+    "Spegnerla ferma ogni nuovo uso. In una conversazione in cui l'hai scelta con /, il membro può ancora leggerla e seguirla.",
   "learnedSkills.rollback": "Torna a questa versione",
   "learnedSkills.delete": "Elimina",
   "learnedSkills.deleteTitle": "Eliminare questa skill?",
   "learnedSkills.deleteBody":
-    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito.",
+    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito. I membri smettono di usarla. Una conversazione in cui è stata usata può ancora contenerne il testo. In una conversazione in cui l'hai scelta con /, il membro può ancora leggerla e seguirla.",
   "learnedSkills.history": "Altre versioni ({count})",
   "learnedSkills.version": "Versione {number}",
   "learnedSkills.stateProposed": "In attesa",

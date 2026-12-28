@@ -4867,7 +4867,7 @@ export const ko: Catalog<typeof EN> = {
   "learningSwitch.propose": "제안만",
   "learningSwitch.apply": "알아서 적용",
   "learningSwitch.offHelp":
-    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다. 어떤 스킬도 제안하거나 검사하지 않습니다.",
+    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈과 스킬은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다. 새 스킬은 제안하거나 검사하지 않습니다.",
   "learningSwitch.proposeHelp":
     "같은 종류의 실수가 서로 다른 3일에 다시 나오면 Iris가 교훈을 제안합니다. 승인해야만 효력이 생깁니다. Iris는 메모에서 스킬도 제안합니다. 각 스킬은 사용자의 승인을 기다립니다.",
   "learningSwitch.applyHelp":
@@ -4964,9 +4964,8 @@ export const ko: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "검사 안 됨: 승인된 글이 바뀌어 다시 검사해야 합니다.",
   "learnedSkills.use":
-    "승인하면 이 멤버들은 맞는 작업에서 스스로 이 스킬을 씁니다. 새 도구나 권한은 주지 않습니다.",
-  "learnedSkills.notUsedYet":
-    "이 버전의 FreeDuet은 아직 승인된 스킬을 멤버에게 전달하지 않습니다.",
+    "승인하면 이 멤버들은 Iris가 사용자를 대신해 맡기는 작업 중 맞는 작업에서 스스로 이 스킬을 씁니다. 멤버와의 채팅에서 / 로 고를 수도 있습니다. 새 도구나 권한은 주지 않습니다.",
+  "learnedSkills.commandNote": "배운 스킬: {title}",
   "learnedSkills.checking": "검사 중입니다. 몇 분 걸릴 수 있습니다.",
   "learnedSkills.approve": "승인",
   "learnedSkills.approveAnyway": "그래도 승인",
@@ -4974,11 +4973,13 @@ export const ko: Catalog<typeof EN> = {
   "learnedSkills.recheck": "다시 검사",
   "learnedSkills.switchOff": "끄기",
   "learnedSkills.switchOn": "켜기",
+  "learnedSkills.switchOffNote":
+    "끄면 새로 사용되지 않습니다. /로 선택한 대화에서는 멤버가 여전히 그 스킬을 읽고 따를 수 있습니다.",
   "learnedSkills.rollback": "이 버전으로 돌아가기",
   "learnedSkills.delete": "삭제",
   "learnedSkills.deleteTitle": "이 스킬을 삭제할까요?",
   "learnedSkills.deleteBody":
-    "“{title}” 스킬이 모든 버전과 그 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. 남는 것: 그렇게 분류된 메모에 붙은 작업 종류의 이름, Iris와의 대화에 Iris가 쓴 초안과 인용문, 그리고 곧바로 다시 제안하지 않기 위한 작업 종류의 지문과 날짜입니다.",
+    "“{title}” 스킬이 모든 버전과 그 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. 남는 것: 그렇게 분류된 메모에 붙은 작업 종류의 이름, Iris와의 대화에 Iris가 쓴 초안과 인용문, 그리고 곧바로 다시 제안하지 않기 위한 작업 종류의 지문과 날짜입니다. 멤버는 더 이상 이 스킬을 쓰지 않습니다. 이 스킬이 쓰인 대화에는 그 내용이 남아 있을 수 있습니다. /로 선택한 대화에서는 멤버가 여전히 그 스킬을 읽고 따를 수 있습니다.",
   "learnedSkills.history": "다른 버전 ({count})",
   "learnedSkills.version": "버전 {number}",
   "learnedSkills.stateProposed": "대기 중",
