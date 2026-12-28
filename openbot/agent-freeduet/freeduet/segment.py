@@ -749,7 +749,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     while True:
         remaining = deadline - loop.time()
         if remaining <= 0:
-            yield agui.run_error(f"{claude_cli.LABEL} took too long on this turn and was stopped.")
+            yield agui.run_error(f"{claude_cli.LABEL} took too long on this turn and was stopped.", claude_cli.TURN_TIMEOUT)
             return
         try:
             kind, payload = await asyncio.wait_for(inbox.get(), remaining)
