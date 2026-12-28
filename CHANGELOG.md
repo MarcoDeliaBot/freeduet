@@ -6,10 +6,6 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
-### Added
-
-- **A colleague's question can reach you (D458).** If Iris does not answer a question a colleague asked while doing her task, it waits for you, and your answer goes back through Iris. It approves nothing. Built and tested, not run live.
-
 ### Fixed
 
 - **A colleague's answer lost by a stopped server is told (D459).** Built and tested, not run live.
@@ -26,6 +22,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Added
 
+- **A colleague's question can reach you (D458).** If Iris does not answer a question a colleague asked while doing her task, it waits for you, and your answer goes back through Iris. It approves nothing. Built and tested, not run live.
 - **A Continue button under a turn that stopped (D457).** When a turn stops on a limit, on its time limit or on an engine that does not answer, one press sends a visible message of yours that asks the member to carry on. After any tool call the button says "Check, then continue", lists what ran and what has no result (also from the turns the button had already carried on), and the message asks the member to check first; with Full access on there is no button then. It grants no approval. Built and tested in CI, not run live.
 - **Lessons become skills, and members read the right notes (D417; D446 to D455).** Built and tested in CI, not run live. A member now reads the notes that match its task, not only the last three, and a lesson keeps the sentences behind it and changes only through a new rule you approve. When five of your notes are about the same kind of work, Iris proposes a skill with steps; a second model checks each step against the notes; only you approve it, on its card or on the Skills page, where you can also switch it off, go back or delete it. An approved skill then reaches a member by itself on a matching task that Iris hands over (at most one), and you can pick it with `/` in a chat with that member, or when you start a new one. A skill adds no tool and no permission.
 - **Learning from mistakes has its setting in the app, with "apply alone" (D435).** In Settings an administrator chooses off, proposals only (the default) or apply alone. With apply alone, a lesson for a mistake seen on 3 different days takes effect without approval, two a day at most, each with a line in the audit trail and a "Switch off" button. These lessons are not used in routines, triggers, check-ins, group chats or messaging apps, and they stop when the setting is left. Not run live.
