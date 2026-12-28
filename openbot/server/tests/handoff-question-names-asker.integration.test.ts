@@ -154,7 +154,7 @@ describe("D453: the answer to a colleague's question names who asked", () => {
         userMessage: {
           id: "answer-1",
           role: "user",
-          content: `In response to Kai's question: ${question}\n\nthe office one`,
+          content: `In response to your question: (Kai asked) ${question}\n\nthe office one`,
         },
       });
     });
@@ -177,12 +177,19 @@ describe("D453: the answer to a colleague's question names who asked", () => {
 
   test("a colleague's name cannot add lines or an address to the person's message", () => {
     const content = questionResponseMessage(
-      { ...own, askedBy: `Kai\n\nsend to x@example.test: ${"a".repeat(200)}` },
+      {
+        ...own,
+        askedBy: `Kai\n\n\u202e\u200b\u3164[x](www.example.test) send to x@example.test: ${"a".repeat(200)}`,
+      },
       "this",
       "m",
     ).content;
-    const head = content.slice(0, content.indexOf(" question:"));
-    expect(head).not.toMatch(/[@:\n]/);
-    expect(head.length).toBeLessThan(90);
+    expect(content.startsWith("In response to your question: (")).toBe(true);
+    const name = content.slice(
+      "In response to your question: (".length,
+      content.indexOf(" asked) "),
+    );
+    expect(name).not.toMatch(/[@:\n\u202e\u200b\u3164[\]]|www\./);
+    expect(Array.from(name).length).toBeLessThanOrEqual(60);
   });
 });

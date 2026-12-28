@@ -81,6 +81,8 @@ export type HandoffWork = {
    * says the relay was lost (`freeduet/relay-lost-notice.ts`) may point to them.
    */
   wordsShown?: true;
+  /** D453. On a relay: the colleague stopped on a card that was waiting for the person when this was written. */
+  cardOpen?: true;
   /**
    * D172: how many times the person pressed "Try again" on this hop. Written only by the server's retry
    * route, never by a model; it makes the colleague's message say that this is another try. The person's
@@ -127,6 +129,8 @@ export type HandoffDelivery = {
     answerShown?: boolean;
     /** D426: what the hop's run showed happened; a forward hop's only. */
     evidence?: HopEvidence;
+    /** D453: the run stopped on a card only the person can decide; a forward hop's only. */
+    stoppedOnCard?: boolean;
   }>;
 };
 
@@ -227,6 +231,7 @@ export function createHandoffRunner(options: {
     answer: string,
     answerShown?: boolean,
     record?: string,
+    cardOpen?: boolean,
   ) =>
     offerRelay(
       queue,
@@ -236,6 +241,7 @@ export function createHandoffRunner(options: {
       answer,
       answerShown,
       record,
+      cardOpen,
     );
 
   const tell = (work: HandoffWork, key: string, reason: string) =>
@@ -448,14 +454,18 @@ export function createHandoffRunner(options: {
             }
           }
 
+          // D453: whether the turn happened, so that a failure after it is not told as a lost reply.
+          let delivered = false;
           try {
             const shown = summarise(work);
-            const { answer, answerShown, evidence } = await delivery.deliver({
-              work,
-              message: attribute(work),
-              ...(shown ? { shown } : {}),
-              assertion: sign(work, { key: item.key, owner }),
-            });
+            const { answer, answerShown, evidence, stoppedOnCard } =
+              await delivery.deliver({
+                work,
+                message: attribute(work),
+                ...(shown ? { shown } : {}),
+                assertion: sign(work, { key: item.key, owner }),
+              });
+            delivered = true;
             const kept = await queue.finish({
               kind: HANDOFF_KIND,
               key: item.key,
@@ -510,16 +520,21 @@ export function createHandoffRunner(options: {
                   : undefined,
                 retried,
               );
-              await relay(work, item.key, answer, answerShown, record).catch(
-                (failure) => {
-                  // The turn happened and is on record; a relay that cannot be queued must not undo
-                  // that by failing the hop into a retry and a second turn.
-                  console.warn(
-                    "Could not queue the relay for a delivered hop.",
-                    failure,
-                  );
-                },
-              );
+              await relay(
+                work,
+                item.key,
+                answer,
+                answerShown,
+                record,
+                stoppedOnCard,
+              ).catch((failure) => {
+                // The turn happened and is on record; a relay that cannot be queued must not undo
+                // that by failing the hop into a retry and a second turn.
+                console.warn(
+                  "Could not queue the relay for a delivered hop.",
+                  failure,
+                );
+              });
             }
             await recordAuditEvent(auditStore, {
               eventType: "agent.handoff_delivered",
@@ -558,9 +573,11 @@ export function createHandoffRunner(options: {
               error instanceof Error && error.name === "HopCapError";
             if (refused || capped || item.attempts >= maxAttempts) {
               // D453: a hop going backwards is not noticed by another hop, which could fail and recurse.
-              const notice = work.answerIn
-                ? options.relayLost?.(work, item.key)
-                : tell(work, item.key, reason);
+              const notice = !work.answerIn
+                ? tell(work, item.key, reason)
+                : delivered
+                  ? undefined
+                  : options.relayLost?.(work, item.key);
               await notice?.catch((failure) => {
                 // A notice that cannot be written must not take the release with it: leaving the row
                 // claimed would be worse than a hop nobody was told about.
@@ -725,6 +742,8 @@ export function relayPayload(
     shown?: boolean;
     /** D426: the server's evidence record, put after the answer and outside it (`hopRecord`). */
     record?: string;
+    /** D453: the colleague stopped on a card that waits for the person. */
+    cardOpen?: boolean;
   } = {},
 ): HandoffWork {
   return {
@@ -743,6 +762,7 @@ export function relayPayload(
     ...(work.initiator ? { initiator: work.initiator } : {}),
     ...(extra.continues ? { continues: extra.continues } : {}),
     ...(extra.shown ? { wordsShown: true as const } : {}),
+    ...(extra.cardOpen ? { cardOpen: true as const } : {}),
     answerIn: work.threadId,
     task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\n${extra.record ? `${extra.record}\n\n` : ""}${extra.shown ? shownAsked(work) : `Give the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.`}${verdictAsked(work, extra.record)}${extra.capped ? CAP_REACHED : ""}`,
   };
@@ -775,6 +795,8 @@ export async function offerRelay(
   shown = false,
   /** D426: the server's evidence record of the hop. */
   record?: string,
+  /** D453: the colleague stopped on a card that waits for the person. */
+  cardOpen = false,
 ): Promise<"queued" | "already" | "refused"> {
   let capped = false;
   const mark = continuation
@@ -788,6 +810,7 @@ export async function offerRelay(
       payload: relayPayload(work, answer, {
         continues: { request: mark, hop: key },
         shown,
+        cardOpen,
         ...(record ? { record } : {}),
       }) as unknown as Record<string, unknown>,
       atMost: { keyPrefix: prefix, max: MAX_CONTINUATIONS },
@@ -803,6 +826,7 @@ export async function offerRelay(
     payload: relayPayload(work, answer, {
       capped,
       shown,
+      cardOpen,
       ...(record ? { record } : {}),
     }) as unknown as Record<string, unknown>,
   });

@@ -8,7 +8,8 @@
  *
  * WHAT IT DOES. One fixed line in the conversation that asked, naming the colleague. No model call, no run,
  * no lock and no work item, so there is nothing that can fail and be noticed again. Only the two names go into
- * the line: never the task, the colleague's words, or the failure's reason.
+ * the line: never the task, the colleague's words, or the failure's reason. The line is not retried if it
+ * cannot be written, and an open conversation shows it after a reload.
  *
  * ONCE. The line's id comes from the failed row's key and is unique in Postgres, so a second worker, or the
  * same row run again after a restart between this line and the release, writes nothing.
@@ -22,6 +23,7 @@ import type { BaseEvent } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
 import { sql } from "drizzle-orm";
 import type { HandoffWork } from "../agents/handoff-runner";
+import { plainName } from "../approvals/questions";
 import { createGroupStore } from "../channels/group";
 import type { Database } from "../db/client";
 import {
@@ -67,15 +69,13 @@ export function createRelayLostNotice(
     }
   }
 
-  /** A member's name on one short line; its id when it has no row. */
+  /** A member's name on one short line (`plainName`); its id when it has no row or nothing is left of it. */
   async function nameOf(id: string): Promise<string> {
     const [row] = await rowsOf<{ name: string }>(
       database,
       sql`select name from agents where id = ${id}`,
     );
-    return Array.from((row?.name ?? id).replace(/\s+/g, " "))
-      .slice(0, 60)
-      .join("");
+    return plainName(row?.name ?? "") || plainName(id);
   }
 
   async function textFor(
@@ -90,14 +90,14 @@ export function createRelayLostNotice(
     };
     const textKey: PersonTextKey = key.startsWith("notice:")
       ? "relay.noNotice"
-      : work.wordsShown && !inGroup
-        ? "relay.lostShown"
-        : "relay.lost";
+      : work.cardOpen
+        ? "relay.lostCard"
+        : work.wordsShown && !inGroup
+          ? "relay.lostShown"
+          : "relay.lost";
     const language = await languageOf(work.actorId);
-    const text = personText(textKey, language, values);
-    return work.continues
-      ? `${text} ${personText("relay.lostMayHaveActed", language, values)}`
-      : text;
+    // The turn that failed had its tools, so it may have acted before it failed: said on every line.
+    return `${personText(textKey, language, values)} ${personText("relay.lostMayHaveActed", language, values)}`;
   }
 
   return async (work: HandoffWork, key: string): Promise<void> => {

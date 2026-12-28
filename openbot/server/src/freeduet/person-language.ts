@@ -190,6 +190,10 @@ const TEXT = {
     en: "{colleague}'s answer arrived, but {asker} could not work on it. You can read {colleague}'s words under the hand-off line, or ask {asker} again.",
     it: "La risposta di {colleague} è arrivata, ma {asker} non è riuscito a lavorarci. Puoi leggere le parole di {colleague} sotto la riga del passaggio, oppure chiedere di nuovo a {asker}.",
   },
+  "relay.lostCard": {
+    en: "{colleague} stopped on a card that only you can decide, and {asker} could not work on the news. If the card is still waiting, it is in Tasks (Needs input): do not ask for the same job again while it is open.",
+    it: "{colleague} si è fermato su una scheda che solo tu puoi decidere, e {asker} non è riuscito a lavorare sulla notizia. Se la scheda è ancora in attesa, la trovi in Attività (Serve il tuo intervento): non chiedere di nuovo lo stesso lavoro finché è aperta.",
+  },
   "relay.lostMayHaveActed": {
     en: "{asker} may already have taken a next step, so check before asking to repeat it.",
     it: "{asker} potrebbe avere già fatto un passo successivo: controlla prima di far ripetere.",

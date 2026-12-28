@@ -47,22 +47,31 @@ export const questionResponseMessage = (
 ) => ({
   id,
   role: "user" as const,
-  content: `In response to ${whose(question.askedBy)} question: ${question.question}\n\n${response}`,
+  // The first words stay exactly these: agent-freeduet knows an answer by them (freeduet/origin.py,
+  // QUESTION_RESPONSE), so the colleague's question after them is never read as the person's words.
+  content: `In response to your question: ${asker(question.askedBy)}${question.question}\n\n${response}`,
 });
 /**
- * "your", or the name of the colleague that asked. A name is chosen by whoever owns the Bot and goes into a
- * user message, so only letters, digits, spaces and a little punctuation of it go: no line break, colon or @.
+ * A member's name as it may stand in a sentence. It is chosen by whoever owns the Bot, so only letters,
+ * digits, spaces and a little punctuation of it go, 60 at most: no line break, hidden or direction
+ * character, markdown link, address or @.
  */
-function whose(askedBy: string | undefined): string {
-  const name = Array.from(
-    (askedBy ?? "")
+export function plainName(name: string): string {
+  return Array.from(
+    name
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
       .replace(/[^\p{L}\p{M}\p{N} '_.()-]/gu, " ")
+      .replace(/www\./gi, "www ")
       .replace(/\s+/g, " ")
       .trim(),
   )
     .slice(0, 60)
     .join("");
-  return name ? `${name}'s` : "your";
+}
+/** "(Kai asked) " before a colleague's question, or nothing before the member's own. */
+function asker(askedBy: string | undefined): string {
+  const name = plainName(askedBy ?? "");
+  return name ? `(${name} asked) ` : "";
 }
 /**
  * A waiting question as the person's inbox lists it, or null for a row that is not one.

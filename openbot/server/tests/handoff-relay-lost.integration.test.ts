@@ -20,6 +20,7 @@ import {
   type HandoffWork,
   relayPayload,
 } from "../src/agents/handoff-runner";
+import { createHopRelay } from "../src/agents/handoff-resume";
 import { createDatabase } from "../src/db/client";
 import {
   agents,
@@ -186,8 +187,9 @@ function runnerThatFails(
 const named = (name: string) => () =>
   Object.assign(new Error(`${name} ${secret}`), { name });
 
-const LINE =
-  "Kai's answer arrived, but Iris could not work on it. Ask Iris again.";
+const CHECK =
+  "Iris may already have taken a next step, so check before asking to repeat it.";
+const LINE = `Kai's answer arrived, but Iris could not work on it. Ask Iris again. ${CHECK}`;
 
 describe("D453: a relay that fails for good tells the person", () => {
   for (const [label, error, attempts] of [
@@ -262,11 +264,11 @@ describe("D453: a relay that fails for good tells the person", () => {
       .set({ preferences: {} } as never)
       .where(eq(users.id, alice));
     expect((await texts(threadId))[0]?.content).toBe(
-      "La risposta di Kai è arrivata, ma Iris non è riuscito a lavorarci. Chiedi di nuovo a Iris.",
+      "La risposta di Kai è arrivata, ma Iris non è riuscito a lavorarci. Chiedi di nuovo a Iris. Iris potrebbe avere già fatto un passo successivo: controlla prima di far ripetere.",
     );
   });
 
-  test("a continuation that fails warns that a next step may have been taken", async () => {
+  test("a continuation that fails is told the same way", async () => {
     const threadId = await thread();
     const request = {
       by: alice,
@@ -276,9 +278,7 @@ describe("D453: a relay that fails for good tells the person", () => {
     } as never;
     await offer(relay(threadId, { continues: { request } }));
     await runnerThatFails(() => new Error("x")).sweep(5);
-    expect((await texts(threadId))[0]?.content).toBe(
-      `${LINE} Iris may already have taken a next step, so check before asking to repeat it.`,
-    );
+    expect((await texts(threadId)).map((m) => m.content)).toEqual([LINE]);
   });
 
   test("a continuation whose request has closed becomes a plain relay, and its failure is told once", async () => {
@@ -319,7 +319,7 @@ describe("D453: a relay that fails for good tells the person", () => {
     );
     await runnerThatFails(() => new Error("x")).sweep(5);
     expect((await texts(threadId)).map((m) => m.content)).toEqual([
-      "Kai did not come back with an answer, and Iris could not tell you more. Ask Iris again.",
+      `Kai did not come back with an answer, and Iris could not tell you more. Ask Iris again. ${CHECK}`,
     ]);
     expect(await rows()).toHaveLength(1);
   });
@@ -362,26 +362,179 @@ describe("D453: a relay that fails for good tells the person", () => {
   test("a line that cannot be written still releases the row", async () => {
     const threadId = await thread();
     const key = await offer(relay(threadId));
+    let asked = 0;
     const runner = createHandoffRunner({
       queue,
       owner: "worker-a",
       sign: () => "signed",
       auditStore: { insert: async () => {} },
       relayLost: async () => {
+        asked += 1;
         throw new Error("the database said no");
       },
       delivery: {
         deliver: async () => {
-          throw new Error("x");
+          throw named("HopCapError")();
         },
       },
     });
-    await runner.sweep();
+    const report = await runner.sweep();
+    expect(asked).toBe(1);
+    expect(report.skipped.map((skipped) => skipped.key)).toContain(key);
     const [row] = await database
       .select()
       .from(workItems)
       .where(eq(workItems.key, key));
     expect(row?.claimedBy).toBeNull();
+    expect(row?.finishedAt).not.toBeNull();
+  });
+
+  for (const broken of ["finish", "audit"] as const) {
+    test(`a reply that was delivered is not called lost when only the ${broken} then fails`, async () => {
+      const threadId = await thread();
+      await offer(relay(threadId));
+      await database
+        .update(workItems)
+        .set({ attempts: 4 })
+        .where(sql`${workItems.payload}->>'actorId' = ${alice}`);
+      let asked = 0;
+      const runner = createHandoffRunner({
+        queue:
+          broken === "finish"
+            ? {
+                ...queue,
+                finish: async () => {
+                  throw new Error("no finish");
+                },
+              }
+            : queue,
+        owner: "worker-a",
+        sign: () => "signed",
+        auditStore: {
+          insert: async (event: unknown) => {
+            if (
+              broken === "audit" &&
+              JSON.stringify(event).includes("handoff_delivered")
+            )
+              throw new Error("no trail");
+          },
+        } as never,
+        relayLost: async () => {
+          asked += 1;
+        },
+        delivery: { deliver: async () => ({ answer: "said" }) },
+      });
+      await runner.sweep().catch(() => undefined);
+      expect(asked).toBe(0);
+    });
+  }
+
+  test("a colleague stopped on a card: the line does not say to ask again", async () => {
+    const threadId = await thread();
+    // The forward hop stops on a card; the relay the runner writes for it then fails for good.
+    await offer(hop(threadId), `run:${randomUUID()}`);
+    const forward = createHandoffRunner({
+      queue,
+      owner: "worker-a",
+      sign: () => "signed",
+      auditStore: { insert: async () => {} },
+      delivery: {
+        deliver: async () => ({
+          answer: "Kai has not finished: it stopped on a card.",
+          stoppedOnCard: true,
+        }),
+      },
+    });
+    await forward.sweep();
+    await runnerThatFails(named("HopCapError")).sweep(1);
+    const [line] = await texts(threadId);
+    expect(line?.content).toBe(
+      `Kai stopped on a card that only you can decide, and Iris could not work on the news. If the card is still waiting, it is in Tasks (Needs input): do not ask for the same job again while it is open. ${CHECK}`,
+    );
+  });
+
+  test("a second card after the person's decision is marked on its relay too", async () => {
+    const threadId = await thread();
+    const key = `hop:${randomUUID()}`;
+    await createHopRelay({
+      queue,
+      database,
+      readRun: () => ({
+        botId: kai,
+        actorId: alice,
+        runId: "r",
+        threadId,
+        depth: 1,
+        handoff: { key, owner: "o" },
+      }),
+      askerOf: async () => iris,
+    })({
+      snapshot: { forwardedProps: { openbotRun: "signed" } } as never,
+      approvalId: "a2",
+      answer: "It stopped again on another card.",
+      stoppedOnCard: true,
+    });
+    const [queued] = await rows();
+    expect(queued?.payload).toMatchObject({ cardOpen: true });
+    const sweep = await Bun.file(
+      new URL("../src/approvals/resume-sweep.ts", import.meta.url),
+    ).text();
+    expect(sweep).toMatch(/Needs input\.`,\s*true,\s*\);/);
+  });
+
+  test("a name is cleaned, and one with nothing left is the id", async () => {
+    const threadId = await thread();
+    await database
+      .update(agents)
+      .set({ name: "K\u202eai [x](www.evil.test)\n@all" })
+      .where(eq(agents.id, kai));
+    await notice(relay(threadId), `relay:${randomUUID()}`);
+    await database
+      .update(agents)
+      .set({ name: "Kai" })
+      .where(eq(agents.id, kai));
+    const [line] = await texts(threadId);
+    expect(line?.content).not.toMatch(/[\u202e[\]@\n]|www\./);
+    expect(
+      line?.content?.startsWith("Kai x (www evil.test) all's answer"),
+    ).toBe(true);
+  });
+
+  test("the same row told twice is announced once", async () => {
+    const threadId = await thread();
+    const channelId = `${prefix}-channel-${randomUUID()}`;
+    await database
+      .insert(channels)
+      .values({ id: channelId, name: "c", description: "c" });
+    await database
+      .insert(intelligenceChannelMappings)
+      .values({ userId: alice, channelId, threadId });
+    const key = `relay:${randomUUID()}`;
+    await notice(relay(threadId), key);
+    await notice(relay(threadId), key);
+    expect(announced).toHaveLength(1);
+  });
+
+  test("a group thread that is another person's gets nothing", async () => {
+    const channelId = `${prefix}-group-${randomUUID()}`;
+    const threadId = `${prefix}-gthread-${randomUUID()}`;
+    await database
+      .insert(channels)
+      .values({ id: channelId, name: "g", description: "g" });
+    // Only alice reads the group, but the thread is recorded as bob's.
+    await database
+      .insert(channelMemberships)
+      .values({ channelId, userId: alice });
+    await database
+      .insert(groupBotThreads)
+      .values({ ownerUserId: bob, channelId, agentId: iris, threadId });
+    await notice(relay(threadId), `relay:${randomUUID()}`);
+    expect(
+      await database
+        .select()
+        .from(groupMessages)
+        .where(eq(groupMessages.channelId, channelId)),
+    ).toEqual([]);
   });
 
   test("never into another person's conversation", async () => {
