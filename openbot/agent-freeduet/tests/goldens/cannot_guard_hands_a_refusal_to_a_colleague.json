@@ -373,7 +373,7 @@
      "review_mistakes",
      "team_log"
     ],
-    "sha256": "b804c4c2239ebc6e17f9fbab076a76ddeb826ac0aee4e0c687f5bf29a16ac3a5"
+    "sha256": "fba57b16649e873aa84def37ef9067490f22a0cf24e4b83e79337d466eec6001"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
@@ -447,7 +447,7 @@
      "review_mistakes",
      "team_log"
     ],
-    "sha256": "b804c4c2239ebc6e17f9fbab076a76ddeb826ac0aee4e0c687f5bf29a16ac3a5"
+    "sha256": "fba57b16649e873aa84def37ef9067490f22a0cf24e4b83e79337d466eec6001"
    },
    "initialize": {
     "protocolVersion": "2025-06-18",
