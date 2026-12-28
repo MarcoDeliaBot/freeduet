@@ -7469,3 +7469,17 @@ See section 8 of the design. **Not run:** a live stack or a model. An independen
 Built and tested in `agent-freeduet`: the five points (`lessons.py`, `mistakes.py`, `iris_tools.py`, one check in `apply_alone.py`; tests in `tests/test_lesson_evidence_d447.py`). The goldens changed only in the hash of Iris's tool list. No change in the server or the app. **Not run:** a live stack or a model. To run live with the team evals: Iris proposes a lesson; a mistake comes back and she proposes a changed rule with `replaces`, shows both rules and the approval sentence, and does not say that it is active.
 
 Iris's instructions said to propose a new lesson and then remove the old one. They now say to give the old lesson's code in `replaces` (one sentence in `openbot/examples/freeduet/agents.yaml`; not run live).
+
+## 380. Learned skills: the tables, the checks and the second model's call, with nothing turned on (D449)
+
+Slice S4 of [design/lessons-to-skills.md](design/lessons-to-skills.md). The maintainer approved the idea on 23 December 2026 and asked on 28 December 2026 for the work to go on. **Nothing is turned on:** no tool for Iris, no route, no card and no use in a run, and no code calls the new store (S5, S6, S7). **Nothing here has run live.**
+
+**D449.** (1) Two tables, `learned_skills` and `learned_skill_versions` (migration 0089). A skill is one person's, for one member or for the team; its slug starts with `learned-`; neither table has a column for tools; the database holds one active version at most; a version keeps the SHA-256 of its exact text. (2) Code checks before anything is stored: 3 to 8 one-line steps, length limits, a "when to use" line; a link, address, long number or key-shaped text refuses the whole draft. A quote counts only when it is an exact part of the note it names, in `note_index`, of this person, and of this member for a member's skill; words that fail this are not stored. (3) The second model is asked through `/v1/messages` with the purpose `skill-check`. agent-freeduet runs it on the person's Claude plan first, then on a model on this machine or network, never on a paid engine or a cloud service, with 120 s for each engine. The server sends it only to agent-freeduet, with the server's key; it never uses `ANTHROPIC_BASE_URL` for it. (4) The answer must be exactly the JSON asked for, with the call's own random word; anything else leaves the draft not checked. Pass: at least 80 per cent of the steps grounded and no contradiction. A revision also needs a strictly higher score than the approved text, both scored in one call. A failed check is stored as did not pass (O6). (5) A note that leaves the index, for any reason, takes its quote out of every version and withdraws a waiting proposal made from it; an approved version stays, marked (O5). A deleted member takes its own skills with it; a deleted person takes all of theirs.
+
+**Open decision O2** (notes on at least two days) is not taken: any five notes, as approved. Counting them is S6.
+
+**Limits.** The filters are not a proof, and they refuse some harmless drafts (for example a step that holds "the key" followed by a word). The check proves that steps match the notes, not that the notes are true or safe. Where the second model is the same family as the writer's, it is not an independent opinion. With the router off, or with no sign-in and no local model, nothing is checked.
+
+### Built so far
+
+See section 8 of the design. An independent review is needed: stored data, and what may leave the computer.

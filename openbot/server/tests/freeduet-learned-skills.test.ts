@@ -162,7 +162,9 @@ describe("the second model's answer", () => {
     for (const text of broken)
       expect([text, readAnswer(text, first)]).toEqual([text, null]);
     // A revision needs both marks and what it keeps.
-    expect(readAnswer(answerOf(three), { ...first, revision: true })).toBeNull();
+    expect(
+      readAnswer(answerOf(three), { ...first, revision: true }),
+    ).toBeNull();
   });
 
   test("80 in 100 grounded passes, 79 does not, and one contradiction never does", () => {
@@ -172,9 +174,9 @@ describe("the second model's answer", () => {
     const five = [true, true, true, true, true];
     const labels = (last: "hallucinated" | "contradicted") =>
       [...Array(4).fill("grounded"), last] as ("grounded" | typeof last)[];
-    expect(judge({ labels: labels("hallucinated"), ...marks }, five).state).toBe(
-      "proposed",
-    );
+    expect(
+      judge({ labels: labels("hallucinated"), ...marks }, five).state,
+    ).toBe("proposed");
     expect(judge({ labels: labels("contradicted"), ...marks }, five)).toEqual(
       expect.objectContaining({
         state: "did_not_pass",
@@ -190,9 +192,7 @@ describe("the second model's answer", () => {
         false,
         false,
       ]),
-    ).toEqual(
-      expect.objectContaining({ reason: "not_grounded", grounded: 3 }),
-    );
+    ).toEqual(expect.objectContaining({ reason: "not_grounded", grounded: 3 }));
   });
 
   test("a revision is offered only with a strictly higher score", () => {

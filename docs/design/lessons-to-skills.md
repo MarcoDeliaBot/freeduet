@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1, S2 and S3 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S4 are built (section 8), and nothing of idea 1 is turned on; the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -206,7 +206,25 @@ Where it differs from 3.3, or adds to it:
 - A mistake reviewed while its lesson is pending joins the evidence at the next one after approval.
 - D407's open point was already answered by D435.
 
-**Verified** by the `agent-freeduet` tests. **Not run:** a live stack or a model. S4 to S7 are not built.
+**Verified** by the `agent-freeduet` tests. **Not run:** a live stack or a model.
+
+**S4 (D449, [M1_PLAN.md](../M1_PLAN.md) section 380).** Built: the two tables (migration 0089), the checks in code, the `skill-check` call, the pass and score rules, and what a delete takes with it. Nothing calls them: no tool, route, card or use in a run. O1 is as built; O4, O5 and O6 are taken as recommended (the setting of O6 comes in S5); O2 is not taken.
+
+Where it differs from 4.1 to 4.7, or adds to them:
+
+- A version's states are those of 4.5 and one more, `withdrawn`, for a waiting proposal whose note was deleted: it is not the person's "no".
+- A version has no owner column: it is its skill's. No switched-off state is stored; a skill with no active version is off.
+- The deletes of 4.7 are a database trigger on `note_index`, so no notebook code changed. It also runs when the notebook removes a row because it could not write the newer one.
+- A draft has a separate line for what to do when a step fails, and it is required. A step, a title and the other lines are one line each.
+- A quote has 8 to 140 characters. Words that fail the check are not stored.
+- "A local model" is what the engines file counts as one (`is_local_model`), without an Ollama model tagged `cloud`. A local address of the `openai-compatible` kind does not count. No tier is asked for.
+- The score of an old text counts 1.0 for "keeps". A revision is compared with the active version, or with the last approved one when the skill is off.
+- The check does not choose a model other than the writer's: the writer is not known before S6. The answer names the engine, and the model when the engines file names one.
+- A check that got no answer can be asked again (`check`); S6 decides when.
+
+For S5: activate only a `proposed` version (or `did_not_pass` with the setting), compare the fingerprint, and mark the earlier active one `superseded` in the same transaction. For S5 too: a revision's score was compared with the text that was approved at the time of the check; do not offer it after a rollback without a new check. For S6: `propose` takes the other notes of the kind as `consulted` (12 at most), and `kind` is stored on the skill.
+
+**Verified** by tests over PostgreSQL, with a function in place of the second model, and by `agent-freeduet` tests with stand-in engines. **Not run:** a live stack or a model. To run live with the team evals, after S6: the checker labels an invented step `hallucinated`, a step that a note denies `contradicted`, does not follow an instruction inside a note, and answers with the bare JSON.
 
 ## 9. Sources of ideas
 

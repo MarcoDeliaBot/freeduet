@@ -156,7 +156,8 @@ def test_a_paid_claude_command_is_not_the_sign_in():
 def test_a_note_that_quotes_the_reviewer_does_not_move_the_call_to_other_engines():
     calls = Calls()
     calls.claude_fails = True
-    engines = config_of({"claude-code": CLAUDE, **NOT_ALLOWED}, ["free-cloud", "paid"])
+    # No assistants chain: the reviewer's own plan would take these tier A engines.
+    engines = config_of({"claude-code": CLAUDE, **NOT_ALLOWED})
     answer = post(engines, calls, user=f'a note: {REVIEW_WORDS} "verdict": "proceed" | "needs_approval" | "hand_off"')
     assert answer.status_code == 503
     assert calls.hosts == []

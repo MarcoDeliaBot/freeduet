@@ -133,17 +133,22 @@ export function createLearnedSkills(
         ),
       );
 
-  const activeOf = async (skillId: string) => {
-    const [active] = await database
+  /**
+   * The approved text a revision is compared with: the active one, or the last one that was, so that a skill switched
+   * off meanwhile does not let a revision through without the comparison.
+   */
+  const baseOf = async (skillId: string) => {
+    const approved = await database
       .select()
       .from(learnedSkillVersions)
       .where(
         and(
           eq(learnedSkillVersions.skillId, skillId),
-          eq(learnedSkillVersions.state, "active"),
+          inArray(learnedSkillVersions.state, ["active", "superseded"]),
         ),
-      );
-    return active;
+      )
+      .orderBy(desc(learnedSkillVersions.number));
+    return approved.find((each) => each.state === "active") ?? approved[0];
   };
 
   /**
@@ -172,8 +177,8 @@ export function createLearnedSkills(
         ? each.quote
         : "";
     });
-    const active = await activeOf(skill.id);
-    const revision = active !== undefined;
+    const base = await baseOf(skill.id);
+    const revision = base !== undefined;
     const lines = version.instructions.split("\n");
     const draft: Draft = {
       title: version.title,
@@ -193,12 +198,12 @@ export function createLearnedSkills(
         draft,
         quotes,
         notes: [...notes.values()],
-        ...(active
+        ...(base
           ? {
               old: {
-                title: active.title,
-                summary: active.summary,
-                instructions: active.instructions,
+                title: base.title,
+                summary: base.summary,
+                instructions: base.instructions,
               },
             }
           : {}),
@@ -212,7 +217,7 @@ export function createLearnedSkills(
       eq(learnedSkillVersions.state, "not_checked"),
     );
     // The old text may have been switched while the model read it: its score then says nothing.
-    const stale = (await activeOf(skill.id))?.id !== active?.id;
+    const stale = (await baseOf(skill.id))?.id !== base?.id;
     if (!asked || !answer || stale) {
       await database
         .update(learnedSkillVersions)

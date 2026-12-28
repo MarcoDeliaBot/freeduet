@@ -38,9 +38,11 @@ const CAROL = `${prefix}-carol`;
 const members: string[] = [];
 
 beforeAll(async () => {
-  await database.insert(users).values(
-    [ALICE, BOB, CAROL].map((id) => ({ id, email: `${id}@example.test` })),
-  );
+  await database
+    .insert(users)
+    .values(
+      [ALICE, BOB, CAROL].map((id) => ({ id, email: `${id}@example.test` })),
+    );
 });
 const profileStore = createAgentProfileStore(
   database,
@@ -77,7 +79,10 @@ const draftOf = (cited: Cited[], title = "Weekly price table") => ({
   title,
   summary: "When the person asks for the weekly price table",
   ifFails: "Say which step failed and ask.",
-  steps: cited.map((each, at) => ({ text: `Do part ${at} with care.`, ...each })),
+  steps: cited.map((each, at) => ({
+    text: `Do part ${at} with care.`,
+    ...each,
+  })),
 });
 
 type Marks = {
@@ -129,11 +134,7 @@ const forMember = (botId: string, draft: unknown): Proposal => ({
   member: botId,
   draft,
 });
-async function proposed(
-  owner: string,
-  proposal: Proposal,
-  marks: Marks = {},
-) {
+async function proposed(owner: string, proposal: Proposal, marks: Marks = {}) {
   const result = await checker(marks).store.propose(owner, proposal);
   if (!result.ok) throw new Error(result.reason);
   return result;
@@ -212,11 +213,9 @@ describe("a proposal", () => {
     ];
     const state = async (n: number, labels: string[]) =>
       (
-        await proposed(
-          ALICE,
-          forMember(bot, draftOf(cited.slice(0, n))),
-          { labels },
-        )
+        await proposed(ALICE, forMember(bot, draftOf(cited.slice(0, n))), {
+          labels,
+        })
       ).state;
     expect(await state(5, last("hallucinated", 5))).toBe("proposed");
     expect(await state(4, last("hallucinated", 4))).toBe("did_not_pass");
@@ -326,9 +325,7 @@ describe("a revision", () => {
     await setState(made.versionId, "active");
 
     const equal = await revise({});
-    expect(equal).toEqual(
-      expect.objectContaining({ state: "did_not_pass" }),
-    );
+    expect(equal).toEqual(expect.objectContaining({ state: "did_not_pass" }));
     const version = (await versionsOf(made.skillId))[1];
     expect([version?.reason, version?.score, version?.previousScore]).toEqual([
       "no_higher_score",
@@ -358,6 +355,23 @@ describe("a revision", () => {
       }),
     ).toEqual({ ok: false, reason: "no_skill" });
   });
+
+  test("that got no answer is still compared when the skill is switched off meanwhile", async () => {
+    const bot = member();
+    const cited = await notes(ALICE, bot, 3);
+    const made = await proposed(ALICE, forMember(bot, draftOf(cited)));
+    await setState(made.versionId, "active");
+    const revision = await proposed(
+      ALICE,
+      { ...forMember(bot, draftOf(cited)), skillId: made.skillId },
+      { reply: null },
+    );
+    await setState(made.versionId, "superseded");
+    expect(await checker().store.check(ALICE, revision.versionId)).toBe(
+      "did_not_pass",
+    );
+    expect((await versionsOf(made.skillId))[1]?.reason).toBe("no_higher_score");
+  });
 });
 
 describe("the database", () => {
@@ -375,9 +389,12 @@ describe("the database", () => {
         state,
       });
     await second("superseded", 2);
-    expect(await second("active", 3).then(() => "stored", () => "refused")).toBe(
-      "refused",
-    );
+    expect(
+      await second("active", 3).then(
+        () => "stored",
+        () => "refused",
+      ),
+    ).toBe("refused");
     for (const bad of [
       sql`update learned_skill_versions set state = 'on' where id = ${version.id}`,
       sql`update learned_skills set slug = 'skill-creator' where id = ${made.skillId}`,
@@ -404,10 +421,7 @@ describe("the database", () => {
 
   test("shows each person only their own", async () => {
     const bot = member();
-    await proposed(
-      ALICE,
-      forMember(bot, draftOf(await notes(ALICE, bot, 3))),
-    );
+    await proposed(ALICE, forMember(bot, draftOf(await notes(ALICE, bot, 3))));
     const { store } = checker();
     expect((await store.list(ALICE)).length).toBeGreaterThan(0);
     expect(await store.list(CAROL)).toEqual([]);
@@ -474,7 +488,7 @@ describe("a deleted note", () => {
 describe("deleted members and people", () => {
   async function profile() {
     const { id } = await profileStore.create(
-      { id: ALICE, isAdmin: false } as AgentActor,
+      { id: ALICE, role: "user" } as AgentActor,
       {
         name: "Skill member",
         title: "Writer",
