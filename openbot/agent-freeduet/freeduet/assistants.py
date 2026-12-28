@@ -159,6 +159,7 @@ class AssistantClient:
         messages: Iterable[tuple[str, str]],
         api_key: str | None = None,
         max_tokens: int | None = None,
+        timeout_s: float | None = None,
     ) -> str:
         """D238: the same one-shot text call for an `anthropic-compatible` entry (a local model or a free router that speaks the
         Messages format). Text in, text out: no tools, no streaming, the key only as a bearer token to the address the file names."""
@@ -173,13 +174,14 @@ class AssistantClient:
         headers = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
         if api_key:
             headers["authorization"] = f"Bearer {api_key}"
+        limit = self.timeout_s if timeout_s is None else timeout_s  # D449: the skill check waits longer
         try:
             async with httpx.AsyncClient(
-                timeout=self.timeout_s, transport=self._transport, trust_env=False, follow_redirects=False
+                timeout=limit, transport=self._transport, trust_env=False, follow_redirects=False
             ) as client:
                 response = await client.post(messages_url(base_url), json=payload, headers=headers)
         except httpx.TimeoutException as error:
-            raise AssistantError(f"no answer within {self.timeout_s:g} s") from error
+            raise AssistantError(f"no answer within {limit:g} s") from error
         except httpx.HTTPError as error:
             raise AssistantError(f"unreachable ({type(error).__name__})") from error
         if response.status_code != 200:
