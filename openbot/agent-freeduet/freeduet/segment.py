@@ -245,6 +245,16 @@ async def _lessons_for(run: RunInput, member: Member) -> list[str]:
         return []
 
 
+async def _approval_notes(run: RunInput, member: Member) -> list[str]:
+    """D450: what Iris is told when the message looks like an approval of a pending lesson and was not taken as
+    one. A failure is logged and never fails the run."""
+    try:
+        return await asyncio.to_thread(lessons.not_activated, member.id, run.messages, run.assertion)
+    except Exception:  # noqa: BLE001
+        log.warning("lesson approval note not made", exc_info=True)
+        return []
+
+
 async def _review_notes(run: RunInput) -> list[str]:
     """D407: the daily review note, for Iris's own turns only (never a hop). A failure is logged and never fails the run."""
     try:
@@ -315,6 +325,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *open_handoffs.notes_for(run, member), *team_list.notes_for(member), *extra_notes]
     if member.id == origin.IRIS_ID and not light:
         run_notes.extend(await _review_notes(run))
+    run_notes.extend(await _approval_notes(run, member))  # D450
     if light:
         run_notes.append(transcript.LIGHT_NOTE)
     offered = {tool["name"] for tool in run.tools}
