@@ -4205,7 +4205,7 @@ export const ja: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "メモ帳",
   "notebook.lead":
-    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前に、{name}は最新のメモと、そのタスクに最も合う2つのメモを読みます。FreeDuetはメモのコピーをあなたのサーバーに保管します。ここでメモを読んだり、削除したりできます。メモを削除すると、メモとコピーの両方が消えます。メモが規則になることはありません。",
+    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前に、{name}は最新のメモと、そのタスクに最も合う2つのメモを読みます。FreeDuetはメモのコピーをあなたのサーバーに保管します。ここでメモを読んだり、削除したりできます。メモを削除すると、メモとコピーの両方が消えます。メモが規則になることはありません。Irisがスキルの下書きでメモの言葉を引用した場合、その言葉はその会話に残ります。",
   "notebook.empty":
     "まだメモはありません。{name}はタスクが終わるたびにメモを書きます。",
   "notebook.loading": "メモを読み込んでいます…",
@@ -5108,7 +5108,7 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.delete": "削除",
   "learnedSkills.deleteTitle": "このスキルを削除しますか？",
   "learnedSkills.deleteBody":
-    "「{title}」はすべての版と引用ごと削除されます。元に戻せません。すぐに再提案しないように、FreeDuetは作業の種類の指紋と日付だけを保持します。",
+    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。",
   "learnedSkills.history": "ほかの版（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "回答待ち",

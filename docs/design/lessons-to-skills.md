@@ -145,7 +145,7 @@ No money in any default. No paid engine can run for this.
 |---|---|---|---|
 | Choosing notes (3.2) | 0 | at the start of a handed-over task | none: still three notes, about 430 with the fixed text, as D267 states |
 | Evidence and count (3.3) | 0 | inside the D407 review | a few lines in the list of lessons |
-| Sorting and drafting (4.2) | 0 extra runs. The tool calls are more model requests **inside** Iris's turn | the first own Iris conversation of the day, only when unsorted notes exist | about 1,500 to 3,000 more input tokens and 600 output in that turn |
+| Sorting and drafting (4.2) | 0 extra runs. The tool calls are more model requests **inside** Iris's turn | the first own Iris conversation of the day, only when unsorted notes exist | up to about 4,000 more input tokens on each segment of that turn (at least three with a draft), 600 output |
 | Second model check (4.3) | **at most 1 new draft a day**, and 1 retry of an unchecked one; 0 with neither | right after the draft | about 4,000 input, 500 output |
 | An approved skill on a task (4.6) | 0 | only on a matching task | up to about 600 |
 
@@ -258,7 +258,7 @@ Where it differs from 4.2 to 4.5, or adds to them:
 - "The person's first own conversation" is the rule of D450, not the one D407 uses, which also lets a routine of Iris through.
 - A metered or light engine drops the note, and that day's note is used up.
 - One retry a day of an unchecked draft comes on top of the one new draft.
-- A kind that was deleted is kept as a hash and a time, and needs three new notes.
+- A deleted kind needs three new notes. Its mark is a hash and a time, but its name stays on the sorted notes, and the conversation keeps the draft.
 - "Apply alone" never activates a skill.
 - A revision with nothing to change is `propose_skill` with `unchanged`.
 - A new version can be drafted for a skill that was never approved, once nothing of it waits.

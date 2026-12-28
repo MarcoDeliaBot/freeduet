@@ -4109,7 +4109,7 @@ export const tr: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Not defteri",
   "notebook.lead":
-    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir.",
+    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir. Iris bir beceri taslağı hazırlarken bir nottan söz alıntıladıysa, o sözler o konuşmada kalır.",
   "notebook.empty":
     "Henüz not yok. {name} her bitmiş işten sonra bir tane yazar.",
   "notebook.loading": "Notlar yükleniyor…",
@@ -4991,7 +4991,7 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Sil",
   "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
   "learnedSkills.deleteBody":
-    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. FreeDuet, hemen yeniden önermemek için yalnızca iş türünün bir parmak izini ve tarihi saklar.",
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. Geriye kalanlar: bu türe ayrılan notlardaki iş türünün adı, Iris'in seninle konuşmasında yazdığı taslak ve alıntıları ile hemen yeniden önermemek için iş türünün bir parmak izi ve tarih.",
   "learnedSkills.history": "Diğer sürümler ({count})",
   "learnedSkills.version": "Sürüm {number}",
   "learnedSkills.stateProposed": "Bekliyor",

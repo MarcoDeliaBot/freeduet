@@ -57,7 +57,7 @@ import {
 } from "../../db/schema";
 import type { LearningMode } from "../mistake-lessons";
 import { cleanNote } from "../notebook";
-import { kindHash, normalKind } from "./checks";
+import { kindAllowed, kindHash, normalKind } from "./checks";
 import {
   approvedBase,
   CONSULTED_MAX,
@@ -409,7 +409,7 @@ export function createSkillDays(deps: {
     let sorted = 0;
     let refused = 0;
     for (const each of read.data.notes) {
-      const kind = normalKind(each.kind);
+      const kind = kindAllowed(each.kind) ? normalKind(each.kind) : null;
       // Only a note this very turn showed: that is this person's note, and no other id is looked up.
       if (!kind || !shown.has(keyOf(each))) {
         refused += 1;
@@ -431,7 +431,7 @@ export function createSkillDays(deps: {
       else refused += 1;
     }
     const said = [
-      `Sorted ${sorted} note(s).${refused ? ` ${refused} refused: not a note shown in this turn with no kind yet, or an empty kind.` : ""}`,
+      `Sorted ${sorted} note(s).${refused ? ` ${refused} refused: not a note shown in this turn with no kind yet, or a kind that is empty or holds a link, an address, a command, a long number or a code.` : ""}`,
     ];
     if (row.candidateDay === today()) return [...said, ONE_A_DAY].join(" ");
     let named = row.named;
@@ -558,8 +558,12 @@ export function createSkillDays(deps: {
     try {
       result = await Promise.race([running, slow]);
     } catch (error) {
-      if (!kept) await release();
-      throw error;
+      // Before the draft was stored: nothing was kept. After it: the draft is there, so it is audited and said.
+      if (!kept) {
+        await release();
+        throw error;
+      }
+      result = "slow";
     } finally {
       clearTimeout(timer);
     }
@@ -581,6 +585,13 @@ export function createSkillDays(deps: {
       .set({ named: null })
       .where(eq(learnedSkillDays.ownerUserId, ownerId));
     await audit(ownerId, ids.skillId, ids.versionId);
+    // Read again: the person may have deleted the skill while the second model read the draft.
+    const [stored] = await database
+      .select({ id: learnedSkillVersions.id })
+      .from(learnedSkillVersions)
+      .where(eq(learnedSkillVersions.id, ids.versionId));
+    if (!stored)
+      return "The skill was deleted while its draft was being checked, so nothing of the draft is kept. Do not say that it waits for an answer.";
     const state = result === "slow" ? "not_checked" : result.state;
     const what = {
       proposed:

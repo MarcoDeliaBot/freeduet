@@ -4276,7 +4276,7 @@ export const de: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notizbuch",
   "notebook.lead":
-    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel.",
+    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel. Wenn Iris beim Entwerfen eines Skills Wörter aus einer Notiz zitiert hat, bleiben diese Wörter in diesem Gespräch.",
   "notebook.empty":
     "Noch keine Notizen. {name} schreibt nach jeder fertigen Aufgabe eine.",
   "notebook.loading": "Notizen werden geladen…",
@@ -5201,7 +5201,7 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.delete": "Löschen",
   "learnedSkills.deleteTitle": "Diesen Skill löschen?",
   "learnedSkills.deleteBody":
-    "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen. FreeDuet behält nur einen Fingerabdruck der Art von Arbeit und das Datum, damit sie nicht gleich wieder vorgeschlagen wird.",
+    "„{title}“ wird mit allen Fassungen und deren Zitaten gelöscht. Das lässt sich nicht rückgängig machen. Es bleiben: der Name der Art von Arbeit an den Notizen, die so einsortiert wurden, der Entwurf, den Iris in eurem Gespräch geschrieben hat, mit seinen Zitaten, und ein Fingerabdruck der Art mit dem Datum, damit sie nicht gleich wieder vorgeschlagen wird.",
   "learnedSkills.history": "Andere Fassungen ({count})",
   "learnedSkills.version": "Fassung {number}",
   "learnedSkills.stateProposed": "Wartet",

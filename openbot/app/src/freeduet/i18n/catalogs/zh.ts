@@ -3803,7 +3803,7 @@ export const zh: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "笔记本",
   "notebook.lead":
-    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。",
+    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。如果 Iris 在起草技能时引用了某条笔记里的话，这些话会保留在那段对话中。",
   "notebook.empty": "还没有笔记。{name} 会在每项任务完成后记下一条。",
   "notebook.loading": "正在加载笔记…",
   "notebook.loadError": "无法加载笔记本。",
@@ -4626,7 +4626,7 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.delete": "删除",
   "learnedSkills.deleteTitle": "删除这个技能？",
   "learnedSkills.deleteBody":
-    "“{title}”会连同所有版本和引文一起删除，无法撤销。FreeDuet 只保留这类工作的指纹和日期，以免马上再次提议。",
+    "“{title}”会连同所有版本及其引文一起删除，无法撤销。保留的内容：归为该类的笔记上的工作类别名称、Iris 在与你的对话中写下的草稿及其引文，以及该工作类别的指纹和日期，以免马上再次提议。",
   "learnedSkills.history": "其他版本（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "等待中",

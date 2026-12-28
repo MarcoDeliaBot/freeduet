@@ -4312,7 +4312,7 @@ export const fr: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Carnet de notes",
   "notebook.lead":
-    "Après chaque tâche terminée, {name} écrit une note courte. Avant la tâche suivante, {name} lit la note la plus récente et les deux qui correspondent le mieux à la tâche. FreeDuet garde une copie des notes sur ton serveur. Tu peux lire les notes ici et les supprimer. Supprimer une note enlève la note et sa copie. Une note n'est jamais une règle.",
+    "Après chaque tâche terminée, {name} écrit une note courte. Avant la tâche suivante, {name} lit la note la plus récente et les deux qui correspondent le mieux à la tâche. FreeDuet garde une copie des notes sur ton serveur. Tu peux lire les notes ici et les supprimer. Supprimer une note enlève la note et sa copie. Une note n'est jamais une règle. Si Iris a cité des mots d'une note en rédigeant une compétence, ces mots restent dans cette conversation.",
   "notebook.empty":
     "Aucune note pour l'instant. {name} en écrit une après chaque tâche terminée.",
   "notebook.loading": "Chargement des notes…",
@@ -5225,7 +5225,7 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Supprimer",
   "learnedSkills.deleteTitle": "Supprimer cette skill ?",
   "learnedSkills.deleteBody":
-    "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif. FreeDuet ne garde qu'une empreinte du type de travail et la date, pour ne pas la reproposer tout de suite.",
+    "« {title} » est supprimée avec toutes ses versions et leurs citations. C'est définitif. Restent : le nom du type de travail sur les notes classées ainsi, le brouillon qu'Iris a écrit dans ta conversation avec elle, avec ses citations, et une empreinte du type de travail avec la date, pour ne pas la reproposer tout de suite.",
   "learnedSkills.history": "Autres versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "En attente",

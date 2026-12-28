@@ -4099,7 +4099,7 @@ export const ko: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "메모장",
   "notebook.lead":
-    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에 {name}은(는) 가장 최근 메모와 그 작업에 가장 잘 맞는 메모 두 개를 읽습니다. FreeDuet은 메모의 사본을 당신의 서버에 보관합니다. 여기서 메모를 읽고 원하는 메모를 삭제할 수 있습니다. 메모를 삭제하면 메모와 사본이 모두 지워집니다. 메모는 결코 규칙이 아닙니다.",
+    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에 {name}은(는) 가장 최근 메모와 그 작업에 가장 잘 맞는 메모 두 개를 읽습니다. FreeDuet은 메모의 사본을 당신의 서버에 보관합니다. 여기서 메모를 읽고 원하는 메모를 삭제할 수 있습니다. 메모를 삭제하면 메모와 사본이 모두 지워집니다. 메모는 결코 규칙이 아닙니다. Iris가 스킬 초안을 쓰면서 메모의 말을 인용했다면, 그 말은 해당 대화에 남습니다.",
   "notebook.empty":
     "아직 메모가 없습니다. {name}이(가) 작업이 끝날 때마다 하나씩 씁니다.",
   "notebook.loading": "메모를 불러오는 중…",
@@ -4978,7 +4978,7 @@ export const ko: Catalog<typeof EN> = {
   "learnedSkills.delete": "삭제",
   "learnedSkills.deleteTitle": "이 스킬을 삭제할까요?",
   "learnedSkills.deleteBody":
-    "“{title}” 스킬이 모든 버전, 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. FreeDuet은 곧바로 다시 제안하지 않도록 작업 종류의 지문과 날짜만 보관합니다.",
+    "“{title}” 스킬이 모든 버전과 그 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. 남는 것: 그렇게 분류된 메모에 붙은 작업 종류의 이름, Iris와의 대화에 Iris가 쓴 초안과 인용문, 그리고 곧바로 다시 제안하지 않기 위한 작업 종류의 지문과 날짜입니다.",
   "learnedSkills.history": "다른 버전 ({count})",
   "learnedSkills.version": "버전 {number}",
   "learnedSkills.stateProposed": "대기 중",
