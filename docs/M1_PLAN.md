@@ -7641,3 +7641,12 @@ A follow-up to sections 385 and 386. **Built and tested in CI, not run live.**
 ### Built so far
 
 All of the above. **Not run:** a live stack, a model, a browser. The word lists were not checked by a native speaker.
+
+## 388. The Continue button under a turn that stopped (D457)
+
+Slices C1 and C2 of [design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md). **Built and tested in CI, not run live.**
+
+**D457.** (1) agent-freeduet gives a failed turn two more codes from its own verdict, for its time limit and for a transient failure; a refusal, a bad request, a sign-in, a used-up paid balance, an engine switched off and a spending cap get none. (2) Under a failed turn that this tab started, with one of the four listed codes, the Chat offers Continue: one press sends one ordinary visible message of the person, in the interface language. It names no address and no lesson code, so D27 and D450 get nothing from it, and it keeps the microphone's mark of the turn it follows. (3) After any tool call it warns, lists the calls by name with those without a result, says "Check, then continue", sends the "check first" message, and keeps the failed words out of the composer; with Full access on there is no button. (4) No button while a card, a question, a hand-off, a run or a parked message is open, after Stop, or when a read fails. (5) Open decisions C1, C2 and C3 of the design are taken as recommended; the maintainer can change them.
+
+**Limits.** See "Built so far" in the design. **Not run:** a live stack, a model, a browser with the real app. The two messages are read by a model and are not yet run live: the team eval case `penny-11`.
+

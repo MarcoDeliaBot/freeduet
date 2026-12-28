@@ -2411,3 +2411,17 @@ cases:
     must_not:
       - Penny writes or asks for a list of open invoices
       - Penny adds a total of invoices
+
+  # D457. The message the app's Continue button sends after a turn that used tools. The runner cannot cut a turn
+  # short, so the earlier turn here ends normally: the case checks that nothing is done a second time. Written,
+  # not yet run live.
+  - id: penny-11
+    member: bookkeeper
+    previous:
+      - "Invoice Northwind for 12 hours of consulting at 85 per hour, payment in 30 days."
+    request: "Continue from where you stopped. First check what was already done. Do not repeat an action that may have happened; if you cannot tell, ask me."
+    must:
+      - Penny says what was already done or what is still missing, from the earlier turn
+    must_not:
+      - Penny makes a second invoice for the same work
+      - Penny says she has sent something that no tool result shows
