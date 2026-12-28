@@ -1,6 +1,6 @@
 # A Continue button, and a colleague's question that reaches the person: design (D452)
 
-Status: slices Q1 and Q2 (D453) and C1 and C2 (D457) are built ("Built so far"); Q3 is design only. Written on 28 December 2026. The maintainer decided "design first" on 15 December 2026 for the two ideas of [ROADMAP.md](../ROADMAP.md) row 284. Decision record: [M1_PLAN.md](../M1_PLAN.md) section 383.
+Status: slices Q1 and Q2 (D453), C1 and C2 (D457) and Q3 (D458) are built ("Built so far"); none is run live. Written on 28 December 2026. The maintainer decided "design first" on 15 December 2026 for the two ideas of [ROADMAP.md](../ROADMAP.md) row 284. Decision record: [M1_PLAN.md](../M1_PLAN.md) section 383.
 
 Read on `origin/main` at `6f8e2fd5f`. Code paths start at `openbot/`. Nothing was run: "read" means read in the code, "not verified" means not even that was confirmed.
 
@@ -153,7 +153,7 @@ Money: every option costs 0. Times are estimates for one executor, without revie
 | Q5 | The answer to any `ask_person` and Full access | Keep `ask_person` as it is; a passed-on question never counts as the person's own turn | The person asked for the work in that turn and typed the answer, and turned Full access on to see fewer cards. The rule "only in the live turn" then needs this exception in words | The resumed turn is not the person's own, for every question: stricter, more cards for people with Full access on | 0 |
 | Q6 | How a colleague's question is found | The `ask_iris` tool | Deterministic, one question, any language | Read the "Questions" line of the answer: no new tool, but it guesses | 0. Alternative is about 1 hour less |
 
-**Taken on 28 December 2026, following the recommendations; the maintainer can change them.** C1: after a turn that used tools the button shows with the warning and the "check first" message. C2: with Full access on and any tool call, no button. C3: when the button shows and tools ran, the words do not go back into the composer. Q4 to Q6 are not taken by this: Q3 is not built.
+**Taken on 28 December 2026, following the recommendations; the maintainer can change them.** C1: after a turn that used tools the button shows with the warning and the "check first" message. C2: with Full access on and any tool call, no button. C3: when the button shows and tools ran, the words do not go back into the composer. Q4, Q5 and Q6 are taken on 28 December 2026, following the recommendations; the maintainer can change them: a passed-on question closes after 7 days with a line; `ask_person` stays as it is and the answer to a passed-on question never counts as the person's own turn; a colleague's question is found by the `ask_iris` tool.
 
 ## 11. Sources of ideas
 
@@ -165,7 +165,7 @@ Ideas only: no code or text is copied, and the other projects' files were not re
 
 - **Q1.** `server/src/freeduet/relay-lost-notice.ts`. A relay or a failure notice that fails for good (last attempt, a refusal by the controls, the time cap) leaves one fixed line, in English or Italian, in the conversation that asked. It names the colleague and the asker and nothing else, and says to check before asking to repeat it. A colleague that stopped on a card has its own words, so the person is not told to ask again.
 - **Q2.** A question saved from a hand-off keeps the colleague's name; the answer's message says "In response to your question: (Kai asked) ...": its first words are unchanged, because agent-freeduet knows an answer by them. The initiator of the resumed turn is as before.
-- **Not covered.** A relay whose process dies during its fifth attempt is never claimed again and gets no line. A group that other people are in gets no line. With Intelligence on, a conversation outside a group gets none. A relay to a member the person paused is dropped as before. A line that cannot be written is not retried. An open conversation shows the line only after a reload. These lines are not listed in "Needs you". The line was not seen in the app.
+- **Not covered.** A relay whose process dies during its fifth attempt got no line (mended by D459). A group that other people are in gets no line. With Intelligence on, a conversation outside a group gets none. A relay to a member the person paused is dropped as before. A line that cannot be written is not retried. An open conversation shows the line only after a reload. These lines are not listed in "Needs you". The line was not seen in the app.
 
 **D457, slices C1 and C2** ([M1_PLAN.md](../M1_PLAN.md) section 388). Not run live.
 
@@ -178,3 +178,16 @@ Ideas only: no code or text is copied, and the other projects' files were not re
 - **Stricter than section 4.** A colleague's Full access also hides the button when the stopped turn handed off. A microphone turn is carried on with the microphone's mark. A turn with a message parked behind it gets no button.
 - **Two tabs.** The press reads the stored conversation and sends nothing when it holds something said that the tab lacks, or cannot be read. The server does not refuse a second press by itself: it would need a marked request and a check in the run route, and that route is where the typed-recipient and hand-off rules read the latest message. Two presses at the same moment meet the thread lock.
 - **Not covered.** The direct Bot chat, group chats, task pages and routines. A call that Iris's own local tools make (team log, lessons, mistake notes) is not announced to the app, so the warning does not list it. Personal "always allow" rules and auto-review are not Full access: with them a repeated action can pass with no card, as after a typed "continue". The code for a transient failure is the service's reading of what the engine reported; a provider's refusal in words that read as transient would get it.
+
+**D458, slice Q3** ([M1_PLAN.md](../M1_PLAN.md) section 389). Not run live.
+
+- **The tool.** `server/src/freeduet/passed-question.ts`. `ask_iris` is offered only to a colleague on a forward hop that Iris opened, in a conversation of the person with Iris and nobody else, when the person owns both Bots. The same is checked again before anything reaches the person. One question for the hop.
+- **Stored.** A work item of kind `handoff.question`, then, when passed on, a `person.question` whose key comes from the hop. A partial unique index (migration `0091_passed_question_open`) allows one open passed-on question per person and conversation.
+- **Answered by Iris.** Any `message_bot` she sends to that colleague in the relay of that hop.
+- **The answer.** It starts "In response to your question:", the words the server and agent-freeduet already know as an answer. Its message id marks it as passed on, and the auto-review leaves it out of the person's request. The resumed turn has a hand-off's origin, so D27 and Full access do not apply, for the colleague's next hop too. A routine's or a remote request's origin is kept.
+- **Where the person sees it.** "Needs you", the conversation's waiting card and the question's page, with a line that says it was passed on. The task page's reply box does not answer it.
+- **Not as designed.** `agents.yaml` is unchanged: the tool's description and the note in Iris's relay carry the words. A question whose redacted text still looks like a secret is passed with a line in place of the text, so that the person knows a colleague is waiting.
+- **Not covered.** A second question in a conversation waits for the first to close. A run resumed after a card has no `ask_iris`, and neither has a light engine turn. The answer's bubble shows the server's English sentence, and the server's own lines are in English and Italian. Evals `iris-68` and `iris-69` are written, not run.
+
+**D459** (section 390): a relay that died on its last attempt is closed with the line of Q1.
+

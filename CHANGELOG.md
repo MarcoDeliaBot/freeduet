@@ -6,8 +6,13 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Added
+
+- **A colleague's question can reach you (D458).** If Iris does not answer a question a colleague asked while doing her task, it waits for you, and your answer goes back through Iris. It approves nothing. Built and tested, not run live.
+
 ### Fixed
 
+- **A colleague's answer lost by a stopped server is told (D459).** Built and tested, not run live.
 - **A member's note "the password is X" now hides the secret itself (D448).** The note cleaner could hide the word "is" and keep the password. It now hides the value, in the app's twelve languages. Notes written before are not changed. Built and tested in CI, not run live.
 - **A lesson is approved only by your own line (D450).** The line with the approval counts only when you write it in the Chat or in a linked messaging app: never from a routine, a hand-off, a pasted text or a button. Built and tested in CI, not run live.
 - **A skill chosen with `/` on the new-conversation screen is now used by the first message.** It was dropped: the message went without the skill's instructions. The chosen skills now travel with the first message as ids and are read from the chat's own list when it is sent. If that list cannot be loaded, the message still goes and the conversation says the skills could not be loaded.

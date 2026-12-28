@@ -7652,3 +7652,20 @@ Slices C1 and C2 of [design/continue-and-ask-the-person.md](design/continue-and-
 
 **Other limits.** See "Built so far" in the design. **Not run:** a live stack, a model, a browser with the real app. The two messages are read by a model and are not yet run live: the team eval case `penny-11`.
 
+**Correction (D459).** The pull request of this section called the press-time "another turn is running" check of the Continue button something `say` refuses too. `say` does refuse, but with a plain error: without the check the claim on the button is not released and nothing says "Nothing was sent". The check is needed, and section 390 gives it a test.
+
+## 389. A colleague's question reaches the person (D458)
+
+Slice Q3 of [design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md). **Built and tested, not run live.**
+
+**D458.** (1) A colleague doing a task Iris handed over has one more tool, `ask_iris` (`question`, at most 600 characters), one question for the hop. Iris's own runs and members in a direct chat do not have it. (2) Iris gets the question in her relay, marked as the colleague's words. It counts as answered when she sends that colleague a `message_bot` for that hand-off. (3) Otherwise it becomes a waiting question for the person who asked: at once when her turn ends without that, when she cannot hand off, when the relay fails for good or is dropped; after 10 minutes when the relay has not run. One per hop and one open per conversation, the second held by a unique index (migration `0091_passed_question_open`). (4) The text is redacted by pattern; one that still looks like a secret is not kept. (5) The answer goes to Iris with words the server writes, as a turn that comes from a hand-off and not as the person's own: no D27, no Full access, no lesson approval, and the auto-review does not read it as the person's request. A routine resumes as the routine and a remote request stays remote. (6) A question open for 7 days is closed with a line. Open decisions Q4, Q5 and Q6 of the design are taken as recommended on 28 December 2026; the maintainer can change them.
+
+**Known limits.** A second question in the same conversation waits until the first one closes. The answer's bubble shows the server's English sentence. A run that resumes after a card does not get `ask_iris`, and a light engine turn drops it. A shared conversation, or another person's Bot, gets nothing. See "Built so far" in the design. **Not run:** a live stack, a model, the app in a real browser; the team eval cases `iris-68` and `iris-69`. An independent review is needed: approvals and stored data.
+
+## 390. A relay that died is closed, and three small mends (D459)
+
+Follow-up to D453 and D457. **Built and tested, not run live.**
+
+**D459.** (1) A relay whose process stopped during its last attempt was never claimed again and told nobody. A periodic pass (every 30 seconds) now finds relays out of attempts, unfinished and with an ended lease, writes the fixed line of D453 and closes them. The line's id comes from the row, so two servers write it once. (2) The work status counts a relay that is running its last attempt. (3) The empty block under a failed turn no longer reads to a screen reader as a group named "Continue". (4) The running-turn check of the Continue button has a test (section 388).
+
+**Limit.** The line says the answer could not be worked on, although the dead turn may have run in part; it already says to check before asking again.
