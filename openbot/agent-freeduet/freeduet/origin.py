@@ -17,6 +17,13 @@ reads it (paths are under `openbot/server/src/`):
   (`agents/handoff-signing.ts`). Only OpenBot holds the key, so this module reads the payload
   without verifying it, and only ever to be more careful, never to trust a run more.
 
+- Whose turn it is (D450, `own_live_message`). The person's own live chat request is the only run the
+  server marks `watched` (`copilot.ts`, createRequestAgents), with initiator `person` or `remote`. A
+  routine, a trigger, a check-in, a task, a group chat's turn and a run resumed after a decision carry no
+  mark (`index.ts`, signRunForActor). A message from a linked messaging app (`index.ts`, the delivery
+  router's runTurn) carries no mark either: it has initiator `person`, and the server gives the message the
+  id `delivery:<runId>` of that same run.
+
 Nothing here is logged: the assertion stays where it is, and message text is only matched.
 """
 
@@ -31,6 +38,11 @@ import re
 IRIS_ID = "freeduet"
 
 HANDOFF_ID_PREFIX = "handoff-"
+# The id prefix of words from the microphone (shared/src/voice-message.ts): a voice call's model writes them,
+# or a dictation was sent unread.
+VOICE_ID_PREFIX = "voice-"
+# The id prefix the server gives a message from a linked messaging app (server/src/index.ts).
+DELIVERY_ID_PREFIX = "delivery:"
 ATTRIBUTION = re.compile(
     r"\A\s*(\S+) has asked you to help with this, on behalf of the person in this conversation\."
 )
@@ -127,6 +139,29 @@ def is_watched(assertion: str) -> bool:
     if isinstance(initiator, dict) and initiator.get("kind") == "handoff":
         initiator = initiator.get("origin")
     return isinstance(initiator, dict) and initiator.get("kind") in ("person", "remote")
+
+
+def own_live_message(messages: list[dict], assertion: str) -> dict | None:
+    """D450: the message the person themself wrote and sent to start this run, or None.
+
+    Only the latest message with role `user` counts: the older ones are history, and can hold a routine's
+    stored words. The run must be no hand-off, and its statement must say that it is the person's watched
+    chat request, or a message from their linked messaging app. Anything missing or unreadable is None."""
+    latest = latest_user_message(messages)
+    if latest is None or is_handoff_run(messages, assertion):
+        return None
+    message_id = latest.get("id")
+    message_id = message_id if isinstance(message_id, str) else ""
+    if message_id.startswith(VOICE_ID_PREFIX):
+        return None
+    if is_watched(assertion):
+        return latest
+    claims = run_claims(assertion)
+    initiator, run = claims.get("initiator"), claims.get("runId")
+    from_app = isinstance(initiator, dict) and initiator.get("kind") == "person"
+    if from_app and isinstance(run, str) and run and message_id == DELIVERY_ID_PREFIX + run:
+        return latest
+    return None
 
 
 def from_iris(messages: list[dict], assertion: str) -> bool | None:

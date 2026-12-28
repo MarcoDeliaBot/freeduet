@@ -24,24 +24,22 @@ without approval. A waiting revision is withdrawn when the rule it would replace
 Files: `<FREEDUET_DATA_DIR>/lessons/<member>.json`, written whole (temporary file, then rename) under
 one lock for the folder. Lesson text and evidence are redacted with the checkpoint writer's rules.
 
-THE APPROVAL RULE (`activate_from_transcript`). A pending lesson becomes active when, in a run:
+THE APPROVAL RULE (`activate_from_transcript`, D16 and D450). A pending lesson becomes active when:
 
 1. the run is for Iris (bot id `freeduet`, origin.IRIS_ID), being rendered by this service;
-2. the run is not a Bot-to-Bot hop: its signed run statement claims no hand-off and no depth, no
-   message id starts with `handoff-`, and no user message carries the wording OpenBot writes into
-   hand-overs, relayed answers and notices (origin.ENVELOPE_MARKERS). Any one of these and nothing
-   in the run approves anything;
-3. a message with role `user` (never assistant, tool, system or developer) that is not such an
-   envelope and is not the person's answer to a Bot's question (it starts "In response to your
-   question:", which begins with the Bot's own words), has a line that starts with "approve" (or the Italian "approvo")
-   followed directly by the code, for example "approve L-7K3Q" (several codes may follow, separated
-   by spaces, commas or "and"). Only the text the person wrote counts: attachments are not read, and
-   a group channel's quoted transcript is cut off first.
+2. the run is the person's own live turn (origin.own_live_message): the server's run statement marks their
+   chat request as watched, or the run is a message from their linked messaging app. A hand-off, a routine,
+   a trigger, a check-in, a task, a group chat's turn, a resumed run, a run with no readable statement and a
+   message from the microphone approve nothing;
+3. only the latest message with role `user` is read, and it is approval lines and nothing else: ignoring
+   empty lines, every line is "approve" (or the Italian "approvo") followed directly by one or more codes
+   (separated by spaces, commas or "and"), with at most a polite word before or after ("yes, approve
+   L-7K3Q", "approvo L-7K3Q grazie"). A pasted mail or document that holds such a line has other lines, so it
+   approves nothing. So has an attached text file, whose contents are part of the message.
 
-The line must start with the word, which is stricter than "contains": a person who quotes Iris's
-"To approve, reply: approve L-7K3Q" back to ask about it approves nothing, and neither does "do not
-approve L-7K3Q". This service cannot tell a person's own message from a Bot's relayed one except by
-the marks OpenBot puts on the latter, so rule 2 refuses on any of them.
+A line that quotes Iris's "To approve, reply: approve L-7K3Q", or says "do not approve L-7K3Q", is not an
+approval line. When the latest message holds an approval line for a pending code and approves nothing, Iris is
+told in one fixed sentence (`not_activated`).
 """
 
 from __future__ import annotations
@@ -71,13 +69,22 @@ MAX_REMOVED_KEPT = 100
 MAX_EVIDENCE_NOTES = 10
 TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
+NOT_ACTIVATED = (
+    "This message did not activate lesson {code}: an approval counts only when the person sends that line by "
+    "itself, typed, in their own chat with you in FreeDuet. Tell them this."
+)
 MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
 
 _CODE = r"L-[A-Z0-9]{4}"
-_APPROVE = re.compile(
-    rf"^[ \t]*[*_\"'`“]*(?:approve|approvo)[ \t]+({_CODE}(?:(?:[ \t]*[,;&][ \t]*|[ \t]+(?:and|e)[ \t]+|[ \t]+){_CODE})*)(?![A-Za-z0-9-])",
-    re.IGNORECASE | re.MULTILINE,
+_CODES = rf"{_CODE}(?:(?:[ \t]*[,;&][ \t]*|[ \t]+(?:and|e)[ \t]+|[ \t]+){_CODE})*"
+_POLITE = r"(?:ok(?:ay)?|yes|sure|sì|si|va bene|certo|please|thank you|thanks|grazie|per favore)"
+_APPROVAL_START = (
+    rf"[*_\"'`“]*(?:{_POLITE}(?:[ \t]*[,.!:][ \t]*|[ \t]+))*"
+    rf"(?:approve|approvo)[ \t]+({_CODES})(?![A-Za-z0-9-])"
 )
+_APPROVAL_END = rf"[*_\"'`”]*(?:(?:[ \t]*[,.!;][ \t]*|[ \t]+){_POLITE})*[ \t]*[.!]*[*_\"'`”]*"
+_APPROVAL_LINE = re.compile(_APPROVAL_START + _APPROVAL_END, re.IGNORECASE)  # the whole line
+_TRIED = re.compile(_APPROVAL_START, re.IGNORECASE)  # the start of a line
 _CODE_RE = re.compile(_CODE, re.IGNORECASE)
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -393,30 +400,48 @@ def remove(code, *, thread: str, run: str, now: str, root=None) -> dict | None:
     return None
 
 
-def approval_codes(messages: list[dict]) -> dict[str, str]:
-    """The codes the person approved in these messages (rule 3 above), each with the id of the
-    message that approved it."""
-    codes: dict[str, str] = {}
-    for message in messages:
-        if message.get("role") != "user" or origin.is_envelope(message):
-            continue
-        text = origin.message_text(message)
-        if text.lstrip().startswith(origin.QUESTION_RESPONSE):
-            continue
-        text = text.split(origin.GROUP_TRANSCRIPT, 1)[0]
-        for match in _APPROVE.finditer(text):
-            for code in _CODE_RE.findall(match.group(1)):
-                codes.setdefault(code.upper(), str(message.get("id") or ""))
-    return codes
+def _lines(text: str) -> list[str]:
+    """The lines that are not empty, without the space around them."""
+    return [line.strip() for line in unicodedata.normalize("NFC", text).splitlines() if line.strip()]
+
+
+def approval_codes(text: str) -> list[str]:
+    """The codes this message approves: all of it is approval lines (rule 3 above), or it approves nothing."""
+    found = [_APPROVAL_LINE.fullmatch(line) for line in _lines(text)]
+    if not found or not all(found):
+        return []
+    codes = [code.upper() for match in found for code in _CODE_RE.findall(match.group(1))]
+    return list(dict.fromkeys(codes))
+
+
+def not_activated(bot_id: str, messages: list[dict], assertion: str, root=None) -> list[str]:
+    """For each pending code that the latest message has an approval line for, though the message approves
+    nothing here, the fixed sentence Iris is told. Call it after `activate_from_transcript`."""
+    latest = origin.latest_user_message(messages)
+    if bot_id != origin.IRIS_ID or latest is None or origin.is_handoff_run(messages, assertion):
+        return []
+    text = origin.message_text(latest)
+    if text.lstrip().startswith(origin.QUESTION_RESPONSE):
+        return []
+    lines = _lines(text.split(origin.GROUP_TRANSCRIPT, 1)[0])
+    tried = dict.fromkeys(
+        code.upper() for line in lines if (match := _TRIED.match(line)) for code in _CODE_RE.findall(match.group(1))
+    )
+    if not tried:
+        return []
+    pending = {row.get("code") for rows in _all(_folder(root)).values() for row in rows if row.get("status") == "pending"}
+    return [NOT_ACTIVATED.format(code=code) for code in tried if code in pending]
 
 
 def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, *, thread: str, run: str,
                              now: str, root=None) -> list[str]:
-    """Activate the pending lessons this run's transcript approves, by the rule above. Returns the
-    codes it activated."""
-    if bot_id != origin.IRIS_ID or origin.is_handoff_run(messages, assertion):
+    """Activate the pending lessons that the person's message in this run approves, by the rule above.
+    Returns the codes it activated."""
+    message = origin.own_live_message(messages, assertion) if bot_id == origin.IRIS_ID else None
+    if message is None:
         return []
-    approved = approval_codes(messages)
+    text = origin.message_text(message)
+    approved = [] if text.lstrip().startswith(origin.QUESTION_RESPONSE) else approval_codes(text)
     if not approved:
         return []
     folder = _folder(root)
@@ -431,7 +456,7 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
                     row.update(
                         status="active",
                         approved_at=now,
-                        approved_in={"thread": thread, "run": run, "message": approved[code]},
+                        approved_in={"thread": thread, "run": run, "message": str(message.get("id") or "")},
                     )
                     activated.append(code)
                     changed = True
