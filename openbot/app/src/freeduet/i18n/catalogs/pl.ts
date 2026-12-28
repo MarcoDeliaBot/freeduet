@@ -4369,7 +4369,7 @@ export const pl: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notatnik",
   "notebook.lead":
-    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą.",
+    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą. Jeśli Iris zacytowała słowa z notatki, przygotowując umiejętność, te słowa zostają w tamtej rozmowie.",
   "notebook.empty":
     "Na razie brak notatek. {name} pisze jedną po każdym zakończonym zadaniu.",
   "notebook.loading": "Wczytywanie notatek…",
@@ -5272,7 +5272,7 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.delete": "Usuń",
   "learnedSkills.deleteTitle": "Usunąć ten skill?",
   "learnedSkills.deleteBody":
-    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i cytatami. Tego nie da się cofnąć. FreeDuet zachowuje tylko skrót rodzaju pracy i datę, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść.",
+    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i ich cytatami. Tego nie da się cofnąć. Zostają: nazwa rodzaju pracy na notatkach tak posortowanych, szkic, który Iris napisała w rozmowie z tobą, z cytatami, oraz skrót rodzaju pracy z datą, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść.",
   "learnedSkills.history": "Inne wersje ({count})",
   "learnedSkills.version": "Wersja {number}",
   "learnedSkills.stateProposed": "Czeka",

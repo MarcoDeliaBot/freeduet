@@ -7598,7 +7598,11 @@ Slice S6 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **This t
 - The server does not know which engine runs a turn. On a metered or light engine the note is dropped by agent-freeduet and that day's note is used up: no paid engine gets it. A free engine that is not metered does get it, as it gets the rest of Iris's turn.
 - One retry a day is apart from the one new draft, so a day can have two `skill-check` calls, not one as section 5 of the design said.
 - The notes' texts are in Iris's system text only, never in a tool result. Her `propose_skill` call, with its steps and quotes, does stay in the conversation, also after a note is deleted.
-- A hash of a short kind can be guessed by someone who reads the database.
+- A delete leaves words behind: the kind's name stays in plain words in `note_index.kind` on every sorted note, and Iris's conversation keeps her `propose_skill` call with title, steps and quotes. The delete dialog and the notebook page say so. In `learned_skill_kinds` the kind is a hash only, and a hash of a short kind can be guessed by someone who reads the database.
+- A member's words sit as data in Iris's system text. No code stops a persuasive note from steering her to other tools; their approvals still hold.
+- A kind's name is a model's words and comes back every day, so it passes the code filters of a draft line and holds no lesson code (`kindAllowed`).
+- The server claims the day before agent-freeduet decides. Two more cases use it up with no note: an older user message in the history that agent-freeduet reads as a hop's (`origin.is_envelope`), and a follow-up run after a browser tool, which has a new run id and gets neither note nor tools. Claiming at the first tool call instead would add the note to every turn until Iris calls one, so it is not done.
+- The note is added again on every segment of that turn: up to about 4,000 input tokens each at the limits (estimate, not measured), and a turn with a draft has at least three segments.
 - A member's skill counts that member's notes only. A skill the person switched off gets no revision.
 - `propose_skill` also takes `unchanged` for a revision with nothing to change; the kind then waits for three new notes.
 - A check that takes more than 45 s goes on after the tool has answered "not checked"; a restart drops it, and it is tried again on a later day.

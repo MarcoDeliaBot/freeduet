@@ -212,7 +212,21 @@ export function normalKind(kind: unknown): string | null {
   return clean ? clean.toLowerCase().replace(/\s+/g, " ").trim() || null : null;
 }
 
-/** The only form in which a kind is kept after its skill is gone (D454): no words. */
+/** A lesson's approval code (lessons.py): never part of a kind's name. */
+const LESSON_CODE = /\bL-[A-Z0-9]{4}\b/i;
+
+/**
+ * D454: whether a model's name for a kind may be kept. It goes back into Iris's text every day, so it passes the code
+ * filters of a draft's line (links, addresses, numbers, keys, commands, hidden characters) and holds no lesson code.
+ */
+export function kindAllowed(kind: string): boolean {
+  const text = kind.trim();
+  return (
+    !LESSON_CODE.test(text.normalize("NFKC")) && refusalOfText(text) === null
+  );
+}
+
+/** The mark a deleted or unchanged kind leaves (D454) holds only this, no words. */
 export function kindHash(kind: string): string {
   return createHash("sha256").update(kind, "utf8").digest("hex");
 }

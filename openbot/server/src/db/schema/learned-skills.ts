@@ -168,8 +168,9 @@ export type NamedKind = {
 };
 
 /**
- * D454: a mark about one kind of work of one person. The kind's name is kept only as its SHA-256: no words of a note
- * or of a skill. `heldSince`: the kind is named again only after three notes written since (a deleted skill, or a
+ * D454: a mark about one kind of work of one person. THIS TABLE holds the kind only as its SHA-256. The name itself
+ * stays in plain words in `note_index.kind` on every sorted note, also after the skill is deleted, and Iris's
+ * conversation keeps her draft. `heldSince`: the kind is named again only after three notes written since (a deleted skill, or a
  * revision that changed nothing). `namedAt`: so that one kind does not stand in the way of the others.
  */
 export const learnedSkillKinds = pgTable(

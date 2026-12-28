@@ -4288,7 +4288,7 @@ export const pt: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Caderno de notas",
   "notebook.lead":
-    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra.",
+    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra. Se a Iris citou palavras de uma nota ao preparar uma habilidade, essas palavras ficam nessa conversa.",
   "notebook.empty":
     "Ainda não há notas. {name} escreve uma depois de cada tarefa concluída.",
   "notebook.loading": "Carregando as notas…",
@@ -5193,7 +5193,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.delete": "Apagar",
   "learnedSkills.deleteTitle": "Apagar esta skill?",
   "learnedSkills.deleteBody":
-    "“{title}” é apagada com todas as versões e citações. Não dá para desfazer. O FreeDuet guarda apenas uma impressão digital do tipo de trabalho e a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto.",
+    "“{title}” é apagada com todas as versões e as citações delas. Não dá para desfazer. Ficam: o nome do tipo de trabalho nas notas classificadas assim, o rascunho que a Iris escreveu na sua conversa com ela, com as citações, e uma impressão digital do tipo de trabalho com a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto.",
   "learnedSkills.history": "Outras versões ({count})",
   "learnedSkills.version": "Versão {number}",
   "learnedSkills.stateProposed": "Em espera",

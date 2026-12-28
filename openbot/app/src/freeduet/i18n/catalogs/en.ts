@@ -4042,7 +4042,7 @@ export const EN = {
   // d267-start
   "notebook.title": "Notebook",
   "notebook.lead":
-    "After each finished task {name} keeps one short note. Before the next task {name} reads the newest note and the two that fit the task best. FreeDuet keeps a copy of the notes on your server. You can read the notes here and delete any of them. Deleting a note removes both the note and its copy. A note is never a rule.",
+    "After each finished task {name} keeps one short note. Before the next task {name} reads the newest note and the two that fit the task best. FreeDuet keeps a copy of the notes on your server. You can read the notes here and delete any of them. Deleting a note removes both the note and its copy. A note is never a rule. If Iris quoted words of a note while drafting a skill, those words stay in that conversation.",
   "notebook.empty": "No notes yet. {name} writes one after each finished task.",
   "notebook.loading": "Loading the notes…",
   "notebook.loadError": "Couldn't load the notebook.",
@@ -4914,7 +4914,7 @@ export const EN = {
   "learnedSkills.delete": "Delete",
   "learnedSkills.deleteTitle": "Delete this skill?",
   "learnedSkills.deleteBody":
-    "“{title}” is deleted with all its versions and quotes. This cannot be undone. FreeDuet keeps only a fingerprint of the kind of work and the date, so that it does not propose it again right away. Members stop using it. A conversation where it was used can still hold its text.",
+    "“{title}” is deleted with all its versions and their quotes. This cannot be undone. What stays: the name of its kind of work on the notes it was sorted from, the draft Iris wrote in your conversation with her, with its quotes, and a fingerprint of the kind with the date, so that it is not proposed again right away. Members stop using it. A conversation where it was used can still hold its text.",
   "learnedSkills.history": "Other versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "Waiting",

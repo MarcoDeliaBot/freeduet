@@ -4217,7 +4217,7 @@ export const it: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Taccuino",
   "notebook.lead":
-    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge la nota più recente e le due più adatte al lavoro. FreeDuet conserva una copia delle note sul tuo server. Qui puoi leggere le note e cancellarle. Cancellando una nota si tolgono sia la nota sia la copia. Una nota non è mai una regola.",
+    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge la nota più recente e le due più adatte al lavoro. FreeDuet conserva una copia delle note sul tuo server. Qui puoi leggere le note e cancellarle. Cancellando una nota si tolgono sia la nota sia la copia. Una nota non è mai una regola. Se Iris ha citato le parole di una nota preparando una skill, quelle parole restano in quella conversazione.",
   "notebook.empty":
     "Ancora nessuna nota. {name} ne scrive una dopo ogni lavoro finito.",
   "notebook.loading": "Carico le note…",
@@ -5141,7 +5141,7 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.delete": "Elimina",
   "learnedSkills.deleteTitle": "Eliminare questa skill?",
   "learnedSkills.deleteBody":
-    "«{title}» viene eliminata con tutte le sue versioni e citazioni. Non si può annullare. FreeDuet conserva solo un'impronta del tipo di lavoro e la data, per non riproporla subito. I membri smettono di usarla. Una conversazione in cui è stata usata può ancora contenerne il testo.",
+    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito. I membri smettono di usarla. Una conversazione in cui è stata usata può ancora contenerne il testo.",
   "learnedSkills.history": "Altre versioni ({count})",
   "learnedSkills.version": "Versione {number}",
   "learnedSkills.stateProposed": "In attesa",
