@@ -1296,7 +1296,10 @@ describe("the other guards", () => {
     );
     work = {
       ...NOBODY_BUSY,
-      relaying: relaying === "this" ? [channel.threadId] : relaying,
+      relaying:
+        relaying === "this"
+          ? [channel.threadId]
+          : (relaying as null | undefined),
     };
     await send();
     await settled(view);

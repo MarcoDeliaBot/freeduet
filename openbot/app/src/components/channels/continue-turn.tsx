@@ -75,7 +75,7 @@ function Offer({
   const t = useT();
   const client = useQueryClient();
   const warningId = useId();
-  const anchor = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLFieldSetElement>(null);
   const { channelId, threadId, memberId } = value;
   const open = useQuery({
     queryKey: ["freeduet", "continue-open", channelId, offer?.after],
@@ -100,14 +100,13 @@ function Offer({
   const acted = (shown?.calls.length ?? 0) > 0;
 
   return (
-    <div
+    <fieldset
       aria-label={t("chat.continue.button")}
       className={
         shown || notSent ? "flex flex-col items-start gap-2" : "sr-only"
       }
       data-continue-anchor
       ref={anchor}
-      role="group"
       tabIndex={-1}
     >
       <div className={acted ? "max-w-full" : "sr-only"} role="status">
@@ -155,7 +154,7 @@ function Offer({
           </p>
         ) : null}
       </div>
-    </div>
+    </fieldset>
   );
 }
 
