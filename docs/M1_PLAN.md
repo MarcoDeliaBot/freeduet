@@ -7609,3 +7609,15 @@ Slice S6 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **This t
 ### Built so far
 
 See section 8 of the design. **Verified** by tests over PostgreSQL, two of them through the server's real agent building with a stand-in for agent-freeduet, by `agent-freeduet` tests with a stand-in engine, and by component tests of the card. **Not run:** a live stack, a model, a browser. The new prompt and tool texts are not yet run live: the team eval cases `iris-66` and `iris-67`. Cases for sorting, drafting and for notes that carry instructions need seeded notes and are not written. An independent review is needed (stored data, and a model's words next to the activation gate).
+
+## 386. Learned skills: a member uses an approved one (D455)
+
+Slice S7, the last one, of [design/lessons-to-skills.md](design/lessons-to-skills.md). **Built and tested in CI, not run live.**
+
+**D455.** (1) On a task that Iris hands over and the person started, the server adds at most one active skill of that person, of that member or of the team, chosen by the notes' keyword score against the title and "when to use", in a marked block after the task. It says that the person approved it, that their words come first and that it adds no tool and no permission. (2) Never a version that is not active, another person's skill, a relay, a routine, a check-in, a trigger, a later hop or a conversation that others are in; on another person's member, never a team skill. (3) The block is not the person's words: a new email, a lesson's approval, the reviewer of an action and the choice of granted tools do not read it as theirs. (4) With `/` in a direct chat, the person's approved skills for that member stand beside the others, marked as learned. (5) With the learning setting off, approved skills stay in use, and the setting's text says so. (6) One audit line for each use, ids only. (7) D407's daily review now reaches Iris only in the person's own live turn (the rule of D450): before, a routine of hers could get it and use up the day.
+
+**Limits.** The words of a skill are read by a model: it can follow them badly, and only the approval gate holds a real action. The block stays in the hop's own thread and in a turn resumed from it. A skill picked with `/` stays in the conversation's history, as every skill does, also after it is switched off or deleted. Choosing with `/` writes no audit line.
+
+### Built so far
+
+See section 8 of the design. **Not run:** a live stack, a model, a browser. The block's text is read by a model and is not yet run live: the team eval cases `penny-9`, `penny-10` and `iris-66`. An independent review is needed (the person's notes reach a member's prompt, next to the approval gate).

@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 to S6 are built (section 8). Since S6 FreeDuet proposes skills; no member uses one yet (S7). Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S7 are built (section 8): FreeDuet proposes skills, and since S7 a member uses an approved one. Built and tested in CI, not run live. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -265,6 +265,22 @@ Where it differs from 4.2 to 4.5, or adds to them:
 - The lock order of the 0089 trigger is unchanged: locking the skill's row from a note's delete would take the two locks in the opposite order to a proposal.
 
 **Verified** by tests over PostgreSQL, `agent-freeduet` tests with a stand-in engine and component tests. **Not run:** a live stack, a model, a browser.
+
+**S7 (D455, [M1_PLAN.md](../M1_PLAN.md) section 386).** Built: the matching skill in a handed-over task, and the person's approved skills in the `/` menu of a direct chat. O3 is taken as recommended.
+
+Where it differs from 4.6, or adds to it:
+
+- On a handed-over task: only one that Iris hands over and the person started (the notebook's rule, D267). So a routine, a check-in, a trigger, a memory run, a browser away from the computer and every hop after the first get none. A hand-off between two colleagues gets none, where the notebook does.
+- Not in a conversation that other people are in, a group or a shared one. The notebook has no such rule.
+- On a member that belongs to another person, only that member's own skill: a team skill is made from other members' notes, and the owner of the member can read its work.
+- The skill is picked after the conversation's lock is taken, just before the member runs. A turn resumed after a card keeps the text it was given, also when the skill was switched off meanwhile.
+- The score of 3.2 is read against the title and "when to use"; under two shared words, none. A task and a skill in two languages share few words.
+- The block is at most 2,600 characters (about 650 tokens of English; more in Chinese or Japanese). It does not count when granted tools are chosen for the turn (D389).
+- "Switch off" of the learning setting (D435) does not stop an approved skill, as it does not stop an approved lesson.
+- Each use writes an audit line with ids only (`learned_skill_used`); with no line, no skill. That line is the only sign the person has today.
+- `/` offers them in a direct chat only, not in a task conversation or on the new-conversation screen, which does not send skills today.
+
+**Verified** by tests over PostgreSQL, through the hand-off delivery and its wiring, the real send gate, and component tests of the menu. **Not run:** a live stack, a model, a browser.
 
 ## 9. Sources of ideas
 
