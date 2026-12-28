@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 and S2 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 and S2 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live; S1 and S2 were started early, on his request of 28 December 2026. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -178,7 +178,7 @@ Eval cases to add and run live: Iris sorts notes of one kind with the same words
 
 ## 8. Built so far
 
-**S1 and S2 (D446, [M1_PLAN.md](../M1_PLAN.md) section 377).** The maintainer approved building them on 23 December 2026. The condition "after D407 has run live" is lifted for these two slices, because they do not use D407. It stays for S3 to S7. Open decision O1 is taken as recommended: a server index beside the file.
+**S1 and S2 (D446, [M1_PLAN.md](../M1_PLAN.md) section 377).** The maintainer approved them on 23 December 2026. The build started early, on his request of 28 December 2026: the condition "after D407 has run live" is lifted for these two slices, because they do not use D407. It stays for S3 to S7. Open decision O1 is taken as recommended: a server index beside the file.
 
 - **S1.** Table `note_index` (migration 0088): person, member, note id, the three cleaned texts, time, empty `kind`. `write_note` writes the row after the file. A delete of one note, or of all, removes the row first, also when the computer does not answer. A database trigger removes the rows when the person deletes a member (or undoes the chat change that added it), and when the row is really deleted. A member that the tenant package retires (a blank endpoint) keeps its rows, so that they are there when it comes back; while it stays retired nothing reads them, and the person has no page to delete them. A routine writes none. `dropped` and look-backs are not indexed.
 - **S2.** `server/src/freeduet/note-score.ts` is the score of 3.2. With three rows or more the member's notes are chosen from the index with no file call. With fewer, the last files fill the free places. The text that is scored is the task that Iris gave.

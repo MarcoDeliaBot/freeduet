@@ -7442,7 +7442,7 @@ The limit on a refused body counts bytes, not the memory of the parsed text: a c
 
 ## 377. The notebook reads the right notes: the index and the score (D446)
 
-Slices S1 and S2 of [design/lessons-to-skills.md](design/lessons-to-skills.md), approved by the maintainer on 23 December 2026. They do not use D407, so they do not wait for its live run.
+Slices S1 and S2 of [design/lessons-to-skills.md](design/lessons-to-skills.md), approved by the maintainer on 23 December 2026 and started early, on his request of 28 December 2026. They do not use D407, so they do not wait for its live run.
 
 **D446.** (1) The server keeps its own copy of each notebook note in a new table, `note_index`, with the cleaned texts only. The note file is unchanged. The person's delete removes the row for real. A member the person deletes, or whose row is really deleted, keeps no row (a database trigger); a member the tenant package retires keeps its rows, unread while it stays retired. (2) A member reads the newest note and the two that best match the task by a keyword score, free places filled with the next newest; with no match, the last three as before. No model call, no paid engine, no approval touched. (3) The person's list shows what the member reads: the index's texts, and a note whose file is gone, so it can be deleted.
 
@@ -7451,3 +7451,21 @@ Slices S1 and S2 of [design/lessons-to-skills.md](design/lessons-to-skills.md), 
 ### Built so far
 
 See section 8 of the design. **Not run:** a live stack or a model. An independent review is needed: this is stored data.
+
+## 379. The note cleaner hides the password itself (D448)
+
+Two reviews of the notebook found that the rule of `plainClip` for passwords hid the wrong word or nothing. "la password è <word>" lost "è" and kept the word; "my password for the site is <word>" kept it; other languages passed; a zero-width character inside "password" let it through; a removed control character joined two words. NFKC and three patterns could take about a second for one field.
+
+**D448.** (1) The VALUE that goes with a password word is replaced by `[hidden]`, and the word stays, in the app's twelve languages (`server/src/freeduet/secret-phrases.ts`). The value is found after "is" or a sign (`:`, `=`), with up to seven words between; after an English password word also with no "is", unless an ordinary word follows ("password reset", "password page"); and anything near that looks like a password (digits, a capital inside, a symbol). After words that are also ordinary ("code", "key" in another language, "codice", "chiave") only a value that looks like a password goes. (2) Characters that show nothing are taken out first; emoji and the joiners of Arabic and Indian scripts stay. A control character is a space, except where the pieces must be joined for a rule to see a password word, a value, a number or an address cut in two. (3) A note reads at most 2,000 characters, before and after NFKC (it was 8,000, before only). The e-mail, domain and punctuation patterns of `plainClip` start only where a run starts, so their time grows with the length.
+
+**Against agent-freeduet.** `masking.py` hides `password: x` forms and `checkpoints.py` also "password for <something> is x" in Italian and English. This rule follows those shapes and goes further (more words and languages, a password with no sign). The two lists differ; agent-freeduet is not changed. `outside_text.py` and its server copy are not reused for hidden characters: they write a visible marker for some and keep others between words, which would split a password word.
+
+**Every user of `plainClip`.** The notebook; the messages and the task text of the mirror (D189); the whiteboard, written and read (D190, D248); the task text of the team dashboard. No approval card uses it. On all of them: the password word now stays visible; more values are hidden; after "key", "token", "secret", "pin" with no "is" or sign, an ordinary word is no longer hidden; a password word followed by an ordinary word is readable; hidden characters are gone.
+
+**Notes already stored** are cleaned again when read, so the person and the member see the new result. The rows of `note_index` and the note files keep what was written. A note that the old rule had already changed ("la [hidden] <word>") keeps the value even when read again, because the password word is gone from it: the person can delete it. Proposed, not built: a one-time pass that removes such rows and files, or shows them to the person.
+
+**Limits.** It is a try, not a proof. Known misses: the value before the word ("<word> is my password"); only the first word of a passphrase with no quotes; "use <word> as the password"; a pair such as "admin/<word>" with no password word; a lowercase word after "key", "token", "secret" or "pin" with no "is" or sign, or after a password word of another language with no "is"; Turkish, Polish and other sentences whose "is" is an ending or a word not listed; letters of another alphabet that look like Latin ones; digits written one by one with spaces after "pin". False alarms: the word after "is" ("the password is wrong" hides "wrong"). A text of over 2,000 characters with no space is read as empty.
+
+### Built so far
+
+The three points above, with tests (`server/tests/freeduet-secret-phrases.test.ts`, and one through `write_note` to the file and `note_index`). **Not run:** a live stack or a model. No prompt or tool text changed. An independent review is needed.
