@@ -5161,7 +5161,7 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Lis chaque étape et chaque citation avant d'en approuver une.",
   "learnedSkills.warningAccess":
-    "Elle ne donne aucun outil ni droit en plus : pour envoyer, payer et supprimer, on te demande toujours.",
+    "Elle ne donne aucun outil ni droit en plus ; ce qu'on te demande aujourd'hui, on te le demandera toujours.",
   "learnedSkills.understood": "J'ai compris",
   "learnedSkills.turnOn": "Activer",
   "learnedSkills.atTheComputer":
@@ -5177,7 +5177,7 @@ export const fr: Catalog<typeof EN> = {
     "Activée, et une nouvelle version attend ta réponse",
   "learnedSkills.statusOn": "Activée",
   "learnedSkills.statusOff": "Désactivée",
-  "learnedSkills.statusClosed": "Pas utilisée",
+  "learnedSkills.statusClosed": "Non approuvée",
   "learnedSkills.oldText": "Texte approuvé",
   "learnedSkills.newText": "Nouveau texte",
   "learnedSkills.whenToUse": "Quand l'utiliser :",
@@ -5213,26 +5213,19 @@ export const fr: Catalog<typeof EN> = {
     "Contrôle en cours. Cela peut prendre quelques minutes.",
   "learnedSkills.approve": "Approuver",
   "learnedSkills.approveAnyway": "Approuver quand même",
-  "learnedSkills.approveAria": "Approuver la skill « {title} »",
   "learnedSkills.refuse": "Non",
-  "learnedSkills.refuseAria": "Refuser la skill « {title} »",
   "learnedSkills.recheck": "Recontrôler",
-  "learnedSkills.recheckAria": "Recontrôler la skill « {title} »",
   "learnedSkills.switchOff": "Désactiver",
-  "learnedSkills.switchOffAria": "Désactiver la skill « {title} »",
   "learnedSkills.switchOn": "Réactiver",
-  "learnedSkills.switchOnAria": "Réactiver la skill « {title} »",
   "learnedSkills.rollback": "Revenir à cette version",
-  "learnedSkills.rollbackAria": "Revenir à la version {number}, « {title} »",
   "learnedSkills.delete": "Supprimer",
-  "learnedSkills.deleteAria": "Supprimer la skill « {title} »",
   "learnedSkills.deleteTitle": "Supprimer cette skill ?",
   "learnedSkills.deleteBody":
     "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif.",
   "learnedSkills.history": "Autres versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "En attente",
-  "learnedSkills.stateActive": "Utilisée",
+  "learnedSkills.stateActive": "Approuvée",
   "learnedSkills.stateSuperseded": "Remplacée",
   "learnedSkills.stateRefused": "Refusée par toi",
   "learnedSkills.stateNotChecked": "Pas contrôlée",
@@ -5243,6 +5236,8 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.errorChanged": "Cette skill a changé. Relis-la.",
   "learnedSkills.errorStale":
     "Le texte approuvé a changé après le contrôle de cette version. Rien n'a été activé : il faut la contrôler de nouveau.",
+  "learnedSkills.errorVerdict":
+    "Le contrôle de cette version a changé après ta lecture. Rien n'a été activé : relis-la.",
   "learnedSkills.errorTrail":
     "L'action n'a pas pu être enregistrée, donc rien n'a changé. Réessaie.",
   "learnedSkills.errorSave": "Ça n'a pas marché. Réessaie.",

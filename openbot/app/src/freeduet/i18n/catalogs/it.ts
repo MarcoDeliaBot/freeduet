@@ -5079,7 +5079,7 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Leggi ogni passo e ogni citazione prima di approvarne una.",
   "learnedSkills.warningAccess":
-    "Non dà nessuno strumento né permesso nuovo: per inviare, pagare ed eliminare ti viene sempre chiesto.",
+    "Non dà nessuno strumento né permesso nuovo; ciò che ora ti viene chiesto continuerà a esserti chiesto.",
   "learnedSkills.understood": "Ho capito",
   "learnedSkills.turnOn": "Attiva",
   "learnedSkills.atTheComputer":
@@ -5095,7 +5095,7 @@ export const it: Catalog<typeof EN> = {
     "Attiva, e una nuova versione aspetta la tua risposta",
   "learnedSkills.statusOn": "Attiva",
   "learnedSkills.statusOff": "Spenta",
-  "learnedSkills.statusClosed": "Non in uso",
+  "learnedSkills.statusClosed": "Non approvata",
   "learnedSkills.oldText": "Testo approvato",
   "learnedSkills.newText": "Testo nuovo",
   "learnedSkills.whenToUse": "Quando usarla:",
@@ -5130,26 +5130,19 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.checking": "Controllo in corso. Può volerci qualche minuto.",
   "learnedSkills.approve": "Approva",
   "learnedSkills.approveAnyway": "Approva lo stesso",
-  "learnedSkills.approveAria": "Approva la skill «{title}»",
   "learnedSkills.refuse": "No, grazie",
-  "learnedSkills.refuseAria": "Rifiuta la skill «{title}»",
   "learnedSkills.recheck": "Controlla di nuovo",
-  "learnedSkills.recheckAria": "Controlla di nuovo la skill «{title}»",
   "learnedSkills.switchOff": "Spegni",
-  "learnedSkills.switchOffAria": "Spegni la skill «{title}»",
   "learnedSkills.switchOn": "Accendi",
-  "learnedSkills.switchOnAria": "Accendi la skill «{title}»",
   "learnedSkills.rollback": "Torna a questa versione",
-  "learnedSkills.rollbackAria": "Torna alla versione {number}, «{title}»",
   "learnedSkills.delete": "Elimina",
-  "learnedSkills.deleteAria": "Elimina la skill «{title}»",
   "learnedSkills.deleteTitle": "Eliminare questa skill?",
   "learnedSkills.deleteBody":
     "«{title}» viene eliminata con tutte le sue versioni e citazioni. Non si può annullare.",
   "learnedSkills.history": "Altre versioni ({count})",
   "learnedSkills.version": "Versione {number}",
   "learnedSkills.stateProposed": "In attesa",
-  "learnedSkills.stateActive": "In uso",
+  "learnedSkills.stateActive": "Approvata",
   "learnedSkills.stateSuperseded": "Sostituita",
   "learnedSkills.stateRefused": "Rifiutata da te",
   "learnedSkills.stateNotChecked": "Non controllata",
@@ -5160,6 +5153,8 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.errorChanged": "Questa skill è cambiata. Rileggila.",
   "learnedSkills.errorStale":
     "Il testo approvato è cambiato dopo il controllo di questa versione. Non è stato attivato niente: va controllata di nuovo.",
+  "learnedSkills.errorVerdict":
+    "Il controllo di questa versione è cambiato dopo che l'hai letto. Non è stato attivato niente: rileggila.",
   "learnedSkills.errorTrail":
     "Non è stato possibile registrare l'azione, quindi non è cambiato niente. Riprova.",
   "learnedSkills.errorSave": "Non ha funzionato. Riprova.",

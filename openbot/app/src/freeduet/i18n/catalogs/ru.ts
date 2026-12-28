@@ -5183,7 +5183,7 @@ export const ru: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Прочитай каждый шаг и каждую цитату, прежде чем одобрять.",
   "learnedSkills.warningAccess":
-    "Он не даёт новых инструментов и разрешений: перед отправкой, оплатой и удалением тебя по-прежнему спросят.",
+    "Он не даёт новых инструментов и разрешений; о чём тебя спрашивают сейчас, о том будут спрашивать и дальше.",
   "learnedSkills.understood": "Понятно",
   "learnedSkills.turnOn": "Включить",
   "learnedSkills.atTheComputer":
@@ -5199,7 +5199,7 @@ export const ru: Catalog<typeof EN> = {
     "Включён, и новая версия ждёт твоего ответа",
   "learnedSkills.statusOn": "Включён",
   "learnedSkills.statusOff": "Выключен",
-  "learnedSkills.statusClosed": "Не используется",
+  "learnedSkills.statusClosed": "Не одобрен",
   "learnedSkills.oldText": "Одобренный текст",
   "learnedSkills.newText": "Новый текст",
   "learnedSkills.whenToUse": "Когда применять:",
@@ -5234,26 +5234,19 @@ export const ru: Catalog<typeof EN> = {
   "learnedSkills.checking": "Идёт проверка. Это может занять несколько минут.",
   "learnedSkills.approve": "Одобрить",
   "learnedSkills.approveAnyway": "Всё равно одобрить",
-  "learnedSkills.approveAria": "Одобрить навык «{title}»",
   "learnedSkills.refuse": "Нет",
-  "learnedSkills.refuseAria": "Отклонить навык «{title}»",
   "learnedSkills.recheck": "Проверить снова",
-  "learnedSkills.recheckAria": "Проверить снова навык «{title}»",
   "learnedSkills.switchOff": "Выключить",
-  "learnedSkills.switchOffAria": "Выключить навык «{title}»",
   "learnedSkills.switchOn": "Включить",
-  "learnedSkills.switchOnAria": "Включить навык «{title}»",
   "learnedSkills.rollback": "Вернуться к этой версии",
-  "learnedSkills.rollbackAria": "Вернуться к версии {number}, «{title}»",
   "learnedSkills.delete": "Удалить",
-  "learnedSkills.deleteAria": "Удалить навык «{title}»",
   "learnedSkills.deleteTitle": "Удалить этот навык?",
   "learnedSkills.deleteBody":
     "«{title}» будет удалён вместе со всеми версиями и цитатами. Отменить это нельзя.",
   "learnedSkills.history": "Другие версии ({count})",
   "learnedSkills.version": "Версия {number}",
   "learnedSkills.stateProposed": "Ждёт",
-  "learnedSkills.stateActive": "Используется",
+  "learnedSkills.stateActive": "Одобрена",
   "learnedSkills.stateSuperseded": "Заменена",
   "learnedSkills.stateRefused": "Отклонена тобой",
   "learnedSkills.stateNotChecked": "Не проверена",
@@ -5264,6 +5257,8 @@ export const ru: Catalog<typeof EN> = {
   "learnedSkills.errorChanged": "Навык изменился. Прочитай его снова.",
   "learnedSkills.errorStale":
     "После проверки этой версии одобренный текст изменился. Ничего не включено: нужна новая проверка.",
+  "learnedSkills.errorVerdict":
+    "Проверка этой версии изменилась после того, как ты её прочитал. Ничего не включено: прочитай снова.",
   "learnedSkills.errorTrail":
     "Действие не удалось записать в журнал, поэтому ничего не изменено. Попробуй ещё раз.",
   "learnedSkills.errorSave": "Не получилось. Попробуй ещё раз.",

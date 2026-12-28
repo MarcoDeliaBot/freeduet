@@ -46,6 +46,7 @@ export type LearnedVersion = {
     label: "grounded" | "hallucinated" | "contradicted" | null;
   }[];
   fingerprint: string;
+  stamp: string;
   reason: string | null;
   check: null | {
     engine: string;
@@ -99,7 +100,15 @@ export function learnedSkillsQueryOptions(loadError: string) {
 
 export type LearnedSkillAction =
   | {
-      kind: "approve" | "rollback";
+      kind: "approve";
+      skillId: string;
+      versionId: string;
+      fingerprint: string;
+      /** The verdict that was on screen. */
+      stamp: string;
+    }
+  | {
+      kind: "rollback";
       skillId: string;
       versionId: string;
       fingerprint: string;
@@ -116,6 +125,7 @@ const ERRORS: Record<string, MessageId> = {
   state: "learnedSkills.errorChanged",
   fingerprint: "learnedSkills.errorChanged",
   stale: "learnedSkills.errorStale",
+  verdict: "learnedSkills.errorVerdict",
   setting_off: "learnedSkills.needsSetting",
   away: "learnedSkills.atTheComputer",
   remote_session_limited: "learnedSkills.atTheComputer",
@@ -140,6 +150,7 @@ function request(action: LearnedSkillAction) {
     body: {
       versionId: action.versionId,
       ...("fingerprint" in action ? { fingerprint: action.fingerprint } : {}),
+      ...("stamp" in action ? { stamp: action.stamp } : {}),
     },
   });
 }

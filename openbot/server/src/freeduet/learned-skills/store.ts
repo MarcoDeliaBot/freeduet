@@ -6,7 +6,7 @@
  * A proposal is kept as `not_checked` first, then checked: the check takes minutes, and a note deleted meanwhile
  * withdraws the waiting version (migration 0089), after which the verdict is not written.
  */
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, max, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import {
@@ -90,6 +90,8 @@ export type ActionRefusal =
   | "state"
   /** The text that was read is not the text of the version. */
   | "fingerprint"
+  /** The verdict that was read is not the version's verdict now: it was opened or checked again. */
+  | "verdict"
   /** The approved text the verdict was made against is no longer the approved one: it goes back to `not_checked`. */
   | "stale"
   /** It did not pass, and the person's setting is off. */
@@ -102,6 +104,32 @@ export type ActionResult =
 const refused = (reason: ActionRefusal) => ({ ok: false, reason }) as const;
 
 const WAITING_STATES = ["proposed", "did_not_pass", "not_checked"] as const;
+
+/**
+ * What the person read about a version's check, as one hash: the page sends it back with "Approve", so that a press never
+ * activates a version under another verdict than the one on screen. The text has its own hash (`fingerprint`).
+ */
+export function verdictStamp(
+  version: typeof learnedSkillVersions.$inferSelect,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        version.id,
+        version.state,
+        version.reason,
+        version.verdict?.labels ?? null,
+        version.verdict?.grounded ?? null,
+        version.score,
+        version.previousScore,
+        version.checkEngine,
+        version.checkModel,
+        version.checkedAt?.toISOString() ?? null,
+        version.baseVersionId,
+      ]),
+    )
+    .digest("hex");
+}
 
 const keyOf = (ref: NoteRef) => JSON.stringify([ref.member, ref.noteId]);
 
@@ -447,24 +475,31 @@ export function createLearnedSkills(
 
     /**
      * Make a waiting version the active one (design 4.4). Everything is read inside one transaction with the skill's
-     * row locked. `override`: the person approves a version that did not pass, which needs their setting.
+     * row locked. `override`: the person approves a version that did not pass, which needs their setting. `stamp` is the
+     * verdict they read (`verdictStamp`).
      */
     approve(
       ownerId: string,
       skillId: string,
-      input: { versionId: string; fingerprint: string; override: boolean },
+      input: {
+        versionId: string;
+        fingerprint: string;
+        stamp: string;
+        override: boolean;
+      },
     ): Promise<ActionResult> {
       return locked(ownerId, skillId, async (transaction) => {
         const version = await held(transaction, skillId, input.versionId);
         if (!version) return refused("no_version");
         if (version.state !== (input.override ? "did_not_pass" : "proposed"))
           return refused("state");
+        if (!readIs(version, input.fingerprint)) return refused("fingerprint");
+        if (verdictStamp(version) !== input.stamp) return refused("verdict");
         if (
           input.override &&
           !(await approveFailed(transaction, ownerId, true))
         )
           return refused("setting_off");
-        if (!readIs(version, input.fingerprint)) return refused("fingerprint");
         if (await reopenIfStale(transaction, version)) return refused("stale");
         await activate(transaction, skillId, version.id);
         return { ok: true, number: version.number };
@@ -532,27 +567,32 @@ export function createLearnedSkills(
       return gone.length > 0;
     },
 
-    /** `reopenIfStale` for one version of this person. Its state afterwards, or null when there is no such version. */
+    /**
+     * `reopenIfStale` for one version of this person. Its state afterwards, or null when there is no such version. The
+     * list asks this, so it is read with no lock first and nothing is locked while the base is unchanged. To write, the
+     * skill's row is locked first and then the version's, the order of every other action.
+     */
     async reopen(ownerId: string, versionId: string) {
+      const [seen] = await owned(ownerId, versionId);
+      if (!seen) return null;
+      const { version, skill } = seen;
+      if (
+        (version.state !== "proposed" && version.state !== "did_not_pass") ||
+        ((await approvedBase(database, skill.id))?.id ?? null) ===
+          version.baseVersionId
+      )
+        return version.state;
       return database.transaction(async (transaction) => {
-        const [found] = await transaction
-          .select({ version: learnedSkillVersions })
-          .from(learnedSkillVersions)
-          .innerJoin(
-            learnedSkills,
-            eq(learnedSkills.id, learnedSkillVersions.skillId),
-          )
-          .where(
-            and(
-              eq(learnedSkills.ownerUserId, ownerId),
-              eq(learnedSkillVersions.id, versionId),
-            ),
-          )
+        const [mine] = await transaction
+          .select({ id: learnedSkills.id })
+          .from(learnedSkills)
+          .where(eq(learnedSkills.id, skill.id))
           .for("update");
-        if (!found) return null;
-        return (await reopenIfStale(transaction, found.version))
+        const now = mine && (await held(transaction, skill.id, versionId));
+        if (!now) return null;
+        return (await reopenIfStale(transaction, now))
           ? "not_checked"
-          : found.version.state;
+          : now.state;
       });
     },
 
@@ -584,12 +624,11 @@ export function createLearnedSkills(
                 eq(learnedSkillVersions.skillId, held.id),
                 inArray(learnedSkillVersions.state, [
                   "active",
-                  "proposed",
-                  "not_checked",
+                  ...WAITING_STATES,
                 ]),
               ),
             );
-          // A revision is of an approved, active text, one at a time.
+          // A revision is of an approved, active text, one at a time: one that did not pass waits for the person too.
           if (!open.some((each) => each.state === "active"))
             return { ok: false, reason: "no_skill" } as const;
           if (open.length > 1) return { ok: false, reason: "waiting" } as const;

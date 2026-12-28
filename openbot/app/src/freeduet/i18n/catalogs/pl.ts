@@ -5209,7 +5209,7 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Przeczytaj każdy krok i każdy cytat, zanim zatwierdzisz.",
   "learnedSkills.warningAccess":
-    "Nie daje nowych narzędzi ani uprawnień: o wysyłanie, płacenie i usuwanie nadal będziesz pytany.",
+    "Nie daje nowych narzędzi ani uprawnień; o co teraz jesteś pytany, o to nadal będziesz pytany.",
   "learnedSkills.understood": "Rozumiem",
   "learnedSkills.turnOn": "Włącz",
   "learnedSkills.atTheComputer":
@@ -5225,7 +5225,7 @@ export const pl: Catalog<typeof EN> = {
     "Włączony, a nowa wersja czeka na twoją odpowiedź",
   "learnedSkills.statusOn": "Włączony",
   "learnedSkills.statusOff": "Wyłączony",
-  "learnedSkills.statusClosed": "Nieużywany",
+  "learnedSkills.statusClosed": "Niezatwierdzony",
   "learnedSkills.oldText": "Zatwierdzony tekst",
   "learnedSkills.newText": "Nowy tekst",
   "learnedSkills.whenToUse": "Kiedy używać:",
@@ -5261,26 +5261,19 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.checking": "Trwa sprawdzanie. Może to potrwać kilka minut.",
   "learnedSkills.approve": "Zatwierdź",
   "learnedSkills.approveAnyway": "Zatwierdź mimo to",
-  "learnedSkills.approveAria": "Zatwierdź skill „{title}”",
   "learnedSkills.refuse": "Nie",
-  "learnedSkills.refuseAria": "Odrzuć skill „{title}”",
   "learnedSkills.recheck": "Sprawdź ponownie",
-  "learnedSkills.recheckAria": "Sprawdź ponownie skill „{title}”",
   "learnedSkills.switchOff": "Wyłącz",
-  "learnedSkills.switchOffAria": "Wyłącz skill „{title}”",
   "learnedSkills.switchOn": "Włącz",
-  "learnedSkills.switchOnAria": "Włącz skill „{title}”",
   "learnedSkills.rollback": "Wróć do tej wersji",
-  "learnedSkills.rollbackAria": "Wróć do wersji {number}, „{title}”",
   "learnedSkills.delete": "Usuń",
-  "learnedSkills.deleteAria": "Usuń skill „{title}”",
   "learnedSkills.deleteTitle": "Usunąć ten skill?",
   "learnedSkills.deleteBody":
     "„{title}” zostanie usunięty razem ze wszystkimi wersjami i cytatami. Tego nie da się cofnąć.",
   "learnedSkills.history": "Inne wersje ({count})",
   "learnedSkills.version": "Wersja {number}",
   "learnedSkills.stateProposed": "Czeka",
-  "learnedSkills.stateActive": "W użyciu",
+  "learnedSkills.stateActive": "Zatwierdzona",
   "learnedSkills.stateSuperseded": "Zastąpiona",
   "learnedSkills.stateRefused": "Odrzucona przez ciebie",
   "learnedSkills.stateNotChecked": "Niesprawdzona",
@@ -5292,6 +5285,8 @@ export const pl: Catalog<typeof EN> = {
     "Ten skill się zmienił. Przeczytaj go jeszcze raz.",
   "learnedSkills.errorStale":
     "Zatwierdzony tekst zmienił się po sprawdzeniu tej wersji. Nic nie zostało aktywowane: trzeba sprawdzić jeszcze raz.",
+  "learnedSkills.errorVerdict":
+    "Kontrola tej wersji zmieniła się po tym, jak ją przeczytałeś. Nic nie zostało aktywowane: przeczytaj jeszcze raz.",
   "learnedSkills.errorTrail":
     "Nie udało się zapisać tej czynności, więc nic się nie zmieniło. Spróbuj ponownie.",
   "learnedSkills.errorSave": "Nie udało się. Spróbuj ponownie.",

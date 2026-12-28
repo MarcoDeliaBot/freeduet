@@ -115,7 +115,15 @@ const completer = (marks: () => Marks): SkillCheckCompleter => {
   };
 };
 let marks: Marks = {};
-const model = completer(() => marks);
+const answering = completer(() => marks);
+let asked = 0;
+/** Held by a test that wants a check still running. */
+let hold: Promise<void> | undefined;
+const model: SkillCheckCompleter = async (system, user) => {
+  asked += 1;
+  await hold;
+  return answering(system, user);
+};
 const store = createLearnedSkills(many, model);
 
 let minute = 0;
@@ -219,7 +227,12 @@ const rows = (skillId: string) =>
     .orderBy(learnedSkillVersions.number);
 const states = async (skillId: string) =>
   (await rows(skillId)).map((each) => each.state);
-type Shown = { id: string; fingerprint: string; [key: string]: unknown };
+type Shown = {
+  id: string;
+  fingerprint: string;
+  stamp: string;
+  [key: string]: unknown;
+};
 type ShownSkill = { id: string; versions: Shown[]; [key: string]: unknown };
 const listed = async (skillId: string, how: How = {}) => {
   const { body } = await call("GET", "", undefined, how);
@@ -232,7 +245,11 @@ async function shown(skillId: string, versionId: string, how: How = {}) {
   const skill = await listed(skillId, how);
   const version = skill.versions.find((each) => each.id === versionId);
   if (!version) throw new Error("not on the page");
-  return { versionId, fingerprint: version.fingerprint };
+  return {
+    versionId,
+    fingerprint: version.fingerprint,
+    stamp: version.stamp,
+  };
 }
 const approve = async (skillId: string, versionId: string, how: How = {}) =>
   call("POST", `/${skillId}/approve`, await shown(skillId, versionId), how);
@@ -244,6 +261,11 @@ const trailOf = async (skillId: string) =>
       .where(eq(auditEvents.targetId, skillId))
       .orderBy(auditEvents.createdAt)
   ).map((event) => event.payload as Record<string, unknown>);
+/** What a rollback sends: the text on screen. */
+const read = async (skillId: string, versionId: string, how: How = {}) => {
+  const { fingerprint } = await shown(skillId, versionId, how);
+  return { versionId, fingerprint };
+};
 const setting = (enabled: boolean, how: How = {}) =>
   call("PUT", "/setting", { enabled, confirm: true }, how);
 
@@ -289,7 +311,11 @@ describe("who may ask", () => {
     const changes: [string, string, unknown][] = [
       ["POST", `/${made.skillId}/refuse`, { versionId: made.versionId }],
       ["POST", `/${made.skillId}/switch-off`, undefined],
-      ["POST", `/${made.skillId}/rollback`, input],
+      [
+        "POST",
+        `/${made.skillId}/rollback`,
+        { versionId: input.versionId, fingerprint: input.fingerprint },
+      ],
       ["POST", `/${made.skillId}/recheck`, { versionId: made.versionId }],
       ["DELETE", `/${made.skillId}`, undefined],
       ["PUT", "/setting", { enabled: true, confirm: true }],
@@ -359,7 +385,10 @@ describe("who may ask", () => {
       );
     for (const response of [
       await send("POST", `/${made.skillId}/approve`, input),
-      await send("POST", `/${made.skillId}/rollback`, input),
+      await send("POST", `/${made.skillId}/rollback`, {
+        versionId: input.versionId,
+        fingerprint: input.fingerprint,
+      }),
       await send("PUT", "/setting", { enabled: true, confirm: true }),
     ])
       expect(await response.json()).toMatchObject({ code: "no_secret" });
@@ -433,7 +462,7 @@ describe("approve", () => {
     const other = await propose(ADMIN, {}, undefined, `${prefix} other`);
     const { fingerprint } = await shown(other.skillId, other.versionId);
     const answer = await call("POST", `/${made.skillId}/approve`, {
-      versionId: made.versionId,
+      ...(await shown(made.skillId, made.versionId)),
       fingerprint,
     });
     expect(answer).toMatchObject({
@@ -507,7 +536,7 @@ describe("approve", () => {
         await call(
           "POST",
           `/${skill.skillId}/rollback`,
-          await shown(skill.skillId, skill.one),
+          await read(skill.skillId, skill.one),
         )
       ).status,
     ).toBe(200);
@@ -570,7 +599,7 @@ describe("approve", () => {
     await call(
       "POST",
       `/${skill.skillId}/rollback`,
-      await shown(skill.skillId, skill.one),
+      await read(skill.skillId, skill.one),
     );
     const view = await listed(skill.skillId);
     expect(
@@ -658,11 +687,12 @@ describe("a skill that did not pass", () => {
 
   test("the store refuses it too when the setting went off between the page and the press", async () => {
     const made = await propose(ADMIN, { labels: ["contradicted"] });
-    const { fingerprint } = await shown(made.skillId, made.versionId);
+    const { fingerprint, stamp } = await shown(made.skillId, made.versionId);
     expect(
       await store.approve(ADMIN, made.skillId, {
         versionId: made.versionId,
         fingerprint,
+        stamp,
         override: true,
       }),
     ).toEqual({ ok: false, reason: "setting_off" });
@@ -670,6 +700,7 @@ describe("a skill that did not pass", () => {
       await store.approve(ADMIN, made.skillId, {
         versionId: made.versionId,
         fingerprint,
+        stamp,
         override: false,
       }),
     ).toEqual({ ok: false, reason: "state" });
@@ -677,7 +708,172 @@ describe("a skill that did not pass", () => {
   });
 });
 
+/** Elsewhere the version is opened again and checked again: the person's page still shows the old verdict. */
+async function checkedAgain(versionId: string, how: Marks) {
+  await database
+    .update(learnedSkillVersions)
+    .set({
+      state: "not_checked",
+      reason: "base_changed",
+      verdict: null,
+      score: null,
+      previousScore: null,
+      checkedAt: null,
+      baseVersionId: null,
+    })
+    .where(eq(learnedSkillVersions.id, versionId));
+  marks = how;
+  return store.check(ADMIN, versionId);
+}
+
+describe("the verdict that was on screen", () => {
+  test("a press on a page that showed a pass activates nothing once the version has failed", async () => {
+    const made = await propose(ADMIN);
+    const input = await shown(made.skillId, made.versionId);
+    expect(
+      await checkedAgain(made.versionId, { labels: ["hallucinated"] }),
+    ).toBe("did_not_pass");
+    expect((await setting(true)).status).toBe(200);
+    const answer = await call("POST", `/${made.skillId}/approve`, input);
+    await setting(false);
+    expect(answer).toMatchObject({ status: 409, body: { code: "verdict" } });
+    expect(await states(made.skillId)).toEqual(["did_not_pass"]);
+    expect(await trailOf(made.skillId)).toEqual([]);
+  });
+
+  test("a new verdict of the same kind is another verdict, for the route and for the store", async () => {
+    const made = await propose(ADMIN);
+    const input = await shown(made.skillId, made.versionId);
+    expect(await checkedAgain(made.versionId, { clear: 0.3 })).toBe("proposed");
+    expect(
+      (await call("POST", `/${made.skillId}/approve`, input)).body.code,
+    ).toBe("verdict");
+    expect(
+      await store.approve(ADMIN, made.skillId, { ...input, override: false }),
+    ).toEqual({ ok: false, reason: "verdict" });
+    expect(await states(made.skillId)).toEqual(["proposed"]);
+    const { stamp: _, ...without } = await shown(made.skillId, made.versionId);
+    expect(
+      (await call("POST", `/${made.skillId}/approve`, without)).body.code,
+    ).toBe("invalid");
+    expect((await approve(made.skillId, made.versionId)).status).toBe(200);
+  });
+});
+
+describe("one lock order: the skill's row first", () => {
+  test("opening a stale verdict again beside other actions never deadlocks", async () => {
+    const skill = await twoVersions();
+    const three = await propose(
+      ADMIN,
+      { clear: 0.95 },
+      skill.skillId,
+      `${prefix} three`,
+    );
+    const failures: string[] = [];
+    for (let round = 0; round < 100; round += 1) {
+      // Stale again: a verdict against version 1 while version 2 is the approved one.
+      await database
+        .update(learnedSkillVersions)
+        .set({ state: "proposed", baseVersionId: skill.one })
+        .where(eq(learnedSkillVersions.id, three.versionId));
+      const done = await Promise.allSettled([
+        store.reopen(ADMIN, three.versionId),
+        store.refuse(ADMIN, skill.skillId, three.versionId),
+      ]);
+      for (const each of done)
+        if (each.status === "rejected")
+          failures.push(String(each.reason?.cause ?? each.reason));
+    }
+    expect(failures).toEqual([]);
+  }, 60_000);
+
+  test("reading the list takes no write lock while the base is unchanged", async () => {
+    const made = await propose(ADMIN);
+    await many.transaction(async (holder) => {
+      await holder.execute(
+        sql`select 1 from learned_skills where id = ${made.skillId} for update`,
+      );
+      await holder.execute(
+        sql`select 1 from learned_skill_versions where id = ${made.versionId} for update`,
+      );
+      const answer = await Promise.race([
+        store.reopen(ADMIN, made.versionId),
+        Bun.sleep(1_500).then(() => "waited for a lock"),
+      ]);
+      expect(answer).toBe("proposed");
+    });
+  });
+});
+
 describe("switch off, roll back, delete, check again", () => {
+  test("a revision that did not pass is waiting: no second one stands beside it", async () => {
+    const skill = await twoVersions();
+    const failed = await propose(
+      ADMIN,
+      { labels: ["hallucinated"] },
+      skill.skillId,
+      `${prefix} failed`,
+    );
+    expect(failed.state).toBe("did_not_pass");
+    await expect(
+      propose(ADMIN, { clear: 0.95 }, skill.skillId, `${prefix} second`),
+    ).rejects.toThrow("waiting");
+    expect(await states(skill.skillId)).toEqual([
+      "superseded",
+      "active",
+      "did_not_pass",
+    ]);
+  });
+
+  test("without the audit line a rollback and switching the setting on change nothing", async () => {
+    const skill = await twoVersions();
+    const input = await read(skill.skillId, skill.one);
+    const dead = {
+      ...audit,
+      insert: async () => {
+        throw new Error("the trail is down");
+      },
+    } as AuditStore;
+    for (const without of [dead, undefined]) {
+      const how = { app: assemble(without) };
+      for (const answer of [
+        await call("POST", `/${skill.skillId}/rollback`, input, how),
+        await setting(true, how),
+      ])
+        expect(answer).toMatchObject({
+          status: 503,
+          body: { code: "no_audit" },
+        });
+    }
+    expect(await states(skill.skillId)).toEqual(["superseded", "active"]);
+    expect(await store.approveFailed(ADMIN)).toBe(false);
+  });
+
+  test("two presses of Check again while the model is slow ask it once", async () => {
+    const made = await propose(ADMIN, { silent: true });
+    marks = {};
+    let release = () => {};
+    hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const before = asked;
+    const press = () =>
+      call("POST", `/${made.skillId}/recheck`, { versionId: made.versionId });
+    const both = await Promise.all([press(), press()]);
+    expect(both.map((each) => each.status)).toEqual([202, 202]);
+    expect((await press()).status).toBe(202);
+    expect((await listed(made.skillId)).checking).toBe(true);
+    release();
+    hold = undefined;
+    for (let at = 0; at < 50; at += 1) {
+      if ((await states(made.skillId))[0] === "proposed") break;
+      await Bun.sleep(50);
+    }
+    expect(await states(made.skillId)).toEqual(["proposed"]);
+    expect(asked - before).toBe(1);
+    expect(await trailOf(made.skillId)).toHaveLength(1);
+  });
+
   test("the store itself activates only a waiting version and goes back only to an approved one", async () => {
     const skill = await twoVersions();
     const three = await propose(
@@ -700,6 +896,7 @@ describe("switch off, roll back, delete, check again", () => {
         await store.approve(ADMIN, skill.skillId, {
           versionId,
           fingerprint: (await shown(skill.skillId, versionId)).fingerprint,
+          stamp: (await shown(skill.skillId, versionId)).stamp,
           override: false,
         }),
       ).toEqual({ ok: false, reason: "state" });
@@ -737,7 +934,7 @@ describe("switch off, roll back, delete, check again", () => {
     );
 
     marks = { silent: true };
-    const input = await shown(skill.skillId, skill.one);
+    const input = await read(skill.skillId, skill.one);
     const wrong = await call("POST", `/${skill.skillId}/rollback`, {
       ...input,
       fingerprint: "0".repeat(64),
@@ -766,7 +963,7 @@ describe("switch off, roll back, delete, check again", () => {
       skill.skillId,
       `${prefix} never`,
     );
-    const never = await shown(skill.skillId, refused.versionId);
+    const never = await read(skill.skillId, refused.versionId);
     await call("POST", `/${skill.skillId}/refuse`, {
       versionId: refused.versionId,
     });

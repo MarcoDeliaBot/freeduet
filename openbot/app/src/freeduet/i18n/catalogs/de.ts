@@ -5138,7 +5138,7 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Lies jeden Schritt und jedes Zitat, bevor du einen freigibst.",
   "learnedSkills.warningAccess":
-    "Er bringt kein neues Werkzeug und keine neue Erlaubnis: Vor dem Senden, Bezahlen und Löschen wirst du weiter gefragt.",
+    "Er bringt kein neues Werkzeug und keine neue Erlaubnis; wo du jetzt gefragt wirst, wirst du weiter gefragt.",
   "learnedSkills.understood": "Verstanden",
   "learnedSkills.turnOn": "Einschalten",
   "learnedSkills.atTheComputer":
@@ -5154,7 +5154,7 @@ export const de: Catalog<typeof EN> = {
     "An, und eine neue Fassung wartet auf deine Antwort",
   "learnedSkills.statusOn": "An",
   "learnedSkills.statusOff": "Aus",
-  "learnedSkills.statusClosed": "Nicht in Gebrauch",
+  "learnedSkills.statusClosed": "Nicht freigegeben",
   "learnedSkills.oldText": "Freigegebener Text",
   "learnedSkills.newText": "Neuer Text",
   "learnedSkills.whenToUse": "Wann benutzen:",
@@ -5189,26 +5189,19 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.checking": "Wird geprüft. Das kann ein paar Minuten dauern.",
   "learnedSkills.approve": "Freigeben",
   "learnedSkills.approveAnyway": "Trotzdem freigeben",
-  "learnedSkills.approveAria": "Skill „{title}“ freigeben",
   "learnedSkills.refuse": "Nein",
-  "learnedSkills.refuseAria": "Skill „{title}“ ablehnen",
   "learnedSkills.recheck": "Neu prüfen",
-  "learnedSkills.recheckAria": "Skill „{title}“ neu prüfen",
   "learnedSkills.switchOff": "Ausschalten",
-  "learnedSkills.switchOffAria": "Skill „{title}“ ausschalten",
   "learnedSkills.switchOn": "Anschalten",
-  "learnedSkills.switchOnAria": "Skill „{title}“ anschalten",
   "learnedSkills.rollback": "Zu dieser Fassung zurück",
-  "learnedSkills.rollbackAria": "Zurück zu Fassung {number}, „{title}“",
   "learnedSkills.delete": "Löschen",
-  "learnedSkills.deleteAria": "Skill „{title}“ löschen",
   "learnedSkills.deleteTitle": "Diesen Skill löschen?",
   "learnedSkills.deleteBody":
     "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen.",
   "learnedSkills.history": "Andere Fassungen ({count})",
   "learnedSkills.version": "Fassung {number}",
   "learnedSkills.stateProposed": "Wartet",
-  "learnedSkills.stateActive": "In Gebrauch",
+  "learnedSkills.stateActive": "Freigegeben",
   "learnedSkills.stateSuperseded": "Ersetzt",
   "learnedSkills.stateRefused": "Von dir abgelehnt",
   "learnedSkills.stateNotChecked": "Nicht geprüft",
@@ -5220,6 +5213,8 @@ export const de: Catalog<typeof EN> = {
     "Dieser Skill hat sich geändert. Lies ihn noch einmal.",
   "learnedSkills.errorStale":
     "Der freigegebene Text hat sich geändert, nachdem diese Fassung geprüft wurde. Nichts wurde aktiviert: Sie muss neu geprüft werden.",
+  "learnedSkills.errorVerdict":
+    "Die Prüfung dieser Fassung hat sich geändert, nachdem du sie gelesen hast. Nichts wurde aktiviert: Lies sie noch einmal.",
   "learnedSkills.errorTrail":
     "Die Aktion konnte nicht protokolliert werden, deshalb wurde nichts geändert. Versuch es noch einmal.",
   "learnedSkills.errorSave": "Das hat nicht geklappt. Versuch es noch einmal.",

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LearnedSkills } from "@/components/skills/learned-skills";
+import { SOURCE } from "@/freeduet/i18n/catalogs";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import type {
   LearnedSkill,
@@ -26,6 +27,7 @@ afterAll(async () => {
 });
 
 const FINGERPRINT = "a".repeat(64);
+const STAMP = "c".repeat(64);
 const HOSTILE =
   '<img src=x onerror="alert(1)"> [press here](javascript:alert(1))';
 const URL_BASE = "/api/freeduet/learned-skills";
@@ -56,6 +58,7 @@ const version = (more: Partial<LearnedVersion> = {}): LearnedVersion => ({
     },
   ],
   fingerprint: FINGERPRINT,
+  stamp: STAMP,
   reason: null,
   check: {
     engine: "claude-code",
@@ -106,11 +109,13 @@ const skill = (more: Partial<LearnedSkill> = {}): LearnedSkill => ({
 });
 
 type Sent = { url: string; method: string; body?: unknown };
+let reads = 0;
 function serve(
   page: Partial<LearnedSkillsPage> = {},
   answer: () => Response = () => Response.json({}),
 ) {
   const sent: Sent[] = [];
+  reads = 0;
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
@@ -121,6 +126,7 @@ function serve(
       });
       return answer();
     }
+    reads += 1;
     return Response.json({
       skills: [skill()],
       approveFailed: false,
@@ -192,18 +198,18 @@ test("Approve sends the version and the fingerprint of the text on screen; No, S
   const user = person();
   await user.click(
     await view.findByRole("button", {
-      name: "Approve the skill “Weekly price table”",
+      name: "Approve: Weekly price table",
     }),
   );
   await waitFor(() => expect(sent.length).toBe(1));
   expect(sent[0]).toEqual({
     url: `${URL_BASE}/s1/approve`,
     method: "POST",
-    body: { versionId: "v2", fingerprint: FINGERPRINT },
+    body: { versionId: "v2", fingerprint: FINGERPRINT, stamp: STAMP },
   });
   await user.click(
     view.getByRole("button", {
-      name: "Refuse the skill “Weekly price table”",
+      name: "No: Weekly price table",
     }),
   );
   await waitFor(() => expect(sent.length).toBe(2));
@@ -214,14 +220,14 @@ test("Approve sends the version and the fingerprint of the text on screen; No, S
   });
   await user.click(
     view.getByRole("button", {
-      name: "Switch off the skill “Weekly price table”",
+      name: "Switch off: Weekly price table",
     }),
   );
   await waitFor(() => expect(sent.length).toBe(3));
   expect(sent[2]).toEqual({ url: `${URL_BASE}/s1/switch-off`, method: "POST" });
   // Delete asks once more; it is reached and pressed with the keyboard.
   const remove = view.getByRole("button", {
-    name: "Delete the skill “Weekly price table”",
+    name: "Delete: Weekly price table",
   });
   remove.focus();
   await user.keyboard("{Enter}");
@@ -259,7 +265,9 @@ test("going back sends the fingerprint of the earlier version; a refusal is said
   const user = person();
   await user.click(await view.findByText("Altre versioni (1)"));
   await user.click(
-    view.getByRole("button", { name: "Torna alla versione 1, «Price table»" }),
+    view.getByRole("button", {
+      name: "Torna a questa versione: Price table (Versione 1)",
+    }),
   );
   await waitFor(() => expect(sent.length).toBe(1));
   expect(sent[0]).toEqual({
@@ -270,6 +278,8 @@ test("going back sends the fingerprint of the earlier version; a refusal is said
   expect((await view.findByRole("alert")).textContent).toContain(
     "Il testo approvato è cambiato",
   );
+  // What was on screen may be old: the list is read again after the refusal.
+  await waitFor(() => expect(reads).toBe(2));
 });
 
 test("a skill that did not pass has no Approve until the setting is on, and the setting warns first", async () => {
@@ -329,7 +339,7 @@ test("a version with no verdict is asked about again", async () => {
   await view.findByText("Not checked: no model answered.");
   await person().click(
     view.getByRole("button", {
-      name: "Check the skill “Weekly price table” again",
+      name: "Check again: Weekly price table",
     }),
   );
   await waitFor(() => expect(sent.length).toBe(1));
@@ -348,4 +358,57 @@ test("where nothing may be changed there are no buttons and the switch is off", 
   );
   expect(view.queryByRole("button")).toBeNull();
   expect(view.getByRole("switch").getAttribute("aria-disabled")).toBe("true");
+});
+
+test.each(["en", "it"] as const)(
+  "every button's accessible name holds the words on it (%s)",
+  async (language) => {
+    const off = version({
+      id: "v1",
+      number: 1,
+      state: "superseded",
+      canApprove: false,
+      canRollback: true,
+      previous: null,
+    });
+    serve({
+      approveFailed: true,
+      skills: [
+        skill({ versions: [version({ didNotPass: true }), off] }),
+        skill({
+          id: "s2",
+          mainId: "v1",
+          activeId: null,
+          waitingId: null,
+          status: "off",
+          versions: [off],
+        }),
+        skill({
+          id: "s3",
+          versions: [
+            version({ state: "not_checked", check: null, canApprove: false }),
+          ],
+        }),
+      ],
+    });
+    const view = draw(language);
+    await view.findAllByRole("article");
+    const buttons = [...view.container.querySelectorAll("button")].filter(
+      (button) => button.textContent,
+    );
+    expect(buttons.length).toBeGreaterThan(8);
+    for (const button of buttons) {
+      const visible = (button.textContent ?? "").toLowerCase();
+      const name = (button.getAttribute("aria-label") ?? visible).toLowerCase();
+      expect(name).toContain(visible);
+    }
+  },
+);
+
+test("no word says a skill is in use, and the warning does not promise who is asked", async () => {
+  expect(SOURCE["learnedSkills.stateActive"]).not.toBe("In use");
+  expect(SOURCE["learnedSkills.statusClosed"]).not.toBe("Not in use");
+  expect(SOURCE["learnedSkills.warningAccess"]).toBe(
+    "It gives no new tool and no new permission; what asks you now still asks you.",
+  );
 });

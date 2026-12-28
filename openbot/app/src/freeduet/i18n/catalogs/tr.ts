@@ -4929,7 +4929,7 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Onaylamadan önce her adımı ve her alıntıyı oku.",
   "learnedSkills.warningAccess":
-    "Yeni araç ya da izin vermez: gönderme, ödeme ve silme için yine sana sorulur.",
+    "Yeni araç ya da izin vermez; şu anda sana sorulan şeyler yine sorulur.",
   "learnedSkills.understood": "Anladım",
   "learnedSkills.turnOn": "Aç",
   "learnedSkills.atTheComputer":
@@ -4945,7 +4945,7 @@ export const tr: Catalog<typeof EN> = {
     "Açık, yeni bir sürüm de yanıtını bekliyor",
   "learnedSkills.statusOn": "Açık",
   "learnedSkills.statusOff": "Kapalı",
-  "learnedSkills.statusClosed": "Kullanımda değil",
+  "learnedSkills.statusClosed": "Onaylanmadı",
   "learnedSkills.oldText": "Onaylı metin",
   "learnedSkills.newText": "Yeni metin",
   "learnedSkills.whenToUse": "Ne zaman kullanılır:",
@@ -4979,26 +4979,19 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.checking": "Kontrol ediliyor. Birkaç dakika sürebilir.",
   "learnedSkills.approve": "Onayla",
   "learnedSkills.approveAnyway": "Yine de onayla",
-  "learnedSkills.approveAria": "“{title}” becerisini onayla",
   "learnedSkills.refuse": "Hayır",
-  "learnedSkills.refuseAria": "“{title}” becerisini reddet",
   "learnedSkills.recheck": "Yeniden kontrol et",
-  "learnedSkills.recheckAria": "“{title}” becerisini yeniden kontrol et",
   "learnedSkills.switchOff": "Kapat",
-  "learnedSkills.switchOffAria": "“{title}” becerisini kapat",
   "learnedSkills.switchOn": "Aç",
-  "learnedSkills.switchOnAria": "“{title}” becerisini aç",
   "learnedSkills.rollback": "Bu sürüme dön",
-  "learnedSkills.rollbackAria": "{number}. sürüme dön: “{title}”",
   "learnedSkills.delete": "Sil",
-  "learnedSkills.deleteAria": "“{title}” becerisini sil",
   "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
   "learnedSkills.deleteBody":
     "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz.",
   "learnedSkills.history": "Diğer sürümler ({count})",
   "learnedSkills.version": "Sürüm {number}",
   "learnedSkills.stateProposed": "Bekliyor",
-  "learnedSkills.stateActive": "Kullanımda",
+  "learnedSkills.stateActive": "Onaylandı",
   "learnedSkills.stateSuperseded": "Yerine yenisi geldi",
   "learnedSkills.stateRefused": "Sen reddettin",
   "learnedSkills.stateNotChecked": "Kontrol edilmedi",
@@ -5009,6 +5002,8 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.errorChanged": "Bu beceri değişti. Yeniden oku.",
   "learnedSkills.errorStale":
     "Bu sürüm kontrol edildikten sonra onaylı metin değişti. Hiçbir şey etkinleştirilmedi: yeniden kontrol edilmeli.",
+  "learnedSkills.errorVerdict":
+    "Sen okuduktan sonra bu sürümün kontrolü değişti. Hiçbir şey etkinleştirilmedi: yeniden oku.",
   "learnedSkills.errorTrail":
     "İşlem kaydedilemedi, bu yüzden hiçbir şey değişmedi. Yeniden dene.",
   "learnedSkills.errorSave": "Olmadı. Yeniden dene.",

@@ -5131,7 +5131,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "Leia cada passo e cada citação antes de aprovar uma.",
   "learnedSkills.warningAccess":
-    "Ela não dá nenhuma ferramenta nem permissão nova: enviar, pagar e apagar continuam pedindo seu sim.",
+    "Ela não dá nenhuma ferramenta nem permissão nova; o que hoje pede seu sim continua pedindo.",
   "learnedSkills.understood": "Entendi",
   "learnedSkills.turnOn": "Ativar",
   "learnedSkills.atTheComputer":
@@ -5147,7 +5147,7 @@ export const pt: Catalog<typeof EN> = {
     "Ligada, e uma versão nova espera sua resposta",
   "learnedSkills.statusOn": "Ligada",
   "learnedSkills.statusOff": "Desligada",
-  "learnedSkills.statusClosed": "Fora de uso",
+  "learnedSkills.statusClosed": "Não aprovada",
   "learnedSkills.oldText": "Texto aprovado",
   "learnedSkills.newText": "Texto novo",
   "learnedSkills.whenToUse": "Quando usar:",
@@ -5182,26 +5182,19 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.checking": "Verificando. Pode levar alguns minutos.",
   "learnedSkills.approve": "Aprovar",
   "learnedSkills.approveAnyway": "Aprovar mesmo assim",
-  "learnedSkills.approveAria": "Aprovar a skill “{title}”",
   "learnedSkills.refuse": "Não",
-  "learnedSkills.refuseAria": "Recusar a skill “{title}”",
   "learnedSkills.recheck": "Verificar de novo",
-  "learnedSkills.recheckAria": "Verificar de novo a skill “{title}”",
   "learnedSkills.switchOff": "Desligar",
-  "learnedSkills.switchOffAria": "Desligar a skill “{title}”",
   "learnedSkills.switchOn": "Ligar",
-  "learnedSkills.switchOnAria": "Ligar a skill “{title}”",
   "learnedSkills.rollback": "Voltar a esta versão",
-  "learnedSkills.rollbackAria": "Voltar à versão {number}, “{title}”",
   "learnedSkills.delete": "Apagar",
-  "learnedSkills.deleteAria": "Apagar a skill “{title}”",
   "learnedSkills.deleteTitle": "Apagar esta skill?",
   "learnedSkills.deleteBody":
     "“{title}” é apagada com todas as versões e citações. Não dá para desfazer.",
   "learnedSkills.history": "Outras versões ({count})",
   "learnedSkills.version": "Versão {number}",
   "learnedSkills.stateProposed": "Em espera",
-  "learnedSkills.stateActive": "Em uso",
+  "learnedSkills.stateActive": "Aprovada",
   "learnedSkills.stateSuperseded": "Substituída",
   "learnedSkills.stateRefused": "Recusada por você",
   "learnedSkills.stateNotChecked": "Não verificada",
@@ -5212,6 +5205,8 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.errorChanged": "Esta skill mudou. Leia de novo.",
   "learnedSkills.errorStale":
     "O texto aprovado mudou depois que esta versão foi verificada. Nada foi ativado: ela precisa ser verificada de novo.",
+  "learnedSkills.errorVerdict":
+    "A verificação desta versão mudou depois que você leu. Nada foi ativado: leia de novo.",
   "learnedSkills.errorTrail":
     "Não deu para registrar a ação, então nada mudou. Tente de novo.",
   "learnedSkills.errorSave": "Não funcionou. Tente de novo.",

@@ -4,7 +4,7 @@
  *
  *   GET    /                 the person's skills, the setting, and whether this request may change anything
  *   PUT    /setting          { enabled, confirm? }: "Let me approve a skill that did not pass"; on needs confirm
- *   POST   /:id/approve      { versionId, fingerprint }
+ *   POST   /:id/approve      { versionId, fingerprint, stamp }: the text and the verdict that were on screen
  *   POST   /:id/refuse       { versionId }
  *   POST   /:id/switch-off
  *   POST   /:id/rollback     { versionId, fingerprint }
@@ -29,13 +29,16 @@ import type { AppVariables } from "../../auth/guards";
 import type { PairingGate } from "../../auth/install-secret";
 import type { Database } from "../../db/client";
 import { atTheComputer } from "../at-the-computer";
-import type { ActionRefusal, LearnedSkills } from "./store";
+import { type ActionRefusal, type LearnedSkills, verdictStamp } from "./store";
 import { skillsFor } from "./view";
 
 const ID = z.string().min(1).max(100);
 const activation = z.strictObject({
   versionId: ID,
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+});
+const approval = activation.extend({
+  stamp: z.string().regex(/^[0-9a-f]{64}$/),
 });
 const one = z.strictObject({ versionId: ID });
 const setting = z.strictObject({
@@ -51,6 +54,10 @@ const REFUSALS: Record<ActionRefusal, readonly [403 | 404 | 409, string]> = {
   fingerprint: [
     409,
     "The text you read is not the text of this version. Read it again.",
+  ],
+  verdict: [
+    409,
+    "The check of this version changed after you read it. Read it again. Nothing was activated.",
   ],
   stale: [
     409,
@@ -191,7 +198,7 @@ export function createLearnedSkillRoutes(options: {
     const skillId = context.req.param("id");
     if (!(await here(context))) return context.json(AWAY, 403);
     if (options.singleUserWithoutSecret) return context.json(NO_SECRET, 403);
-    const input = await bodyOf(context, activation);
+    const input = await bodyOf(context, approval);
     if (!input) return context.json(INVALID, 400);
     const refuse = (reason: ActionRefusal) => {
       const [status, error] = REFUSALS[reason];
@@ -203,6 +210,8 @@ export function createLearnedSkillRoutes(options: {
     // Nothing to ask for: no request line. The store decides again, with the row locked.
     if (before.state !== "proposed" && before.state !== "did_not_pass")
       return refuse("state");
+    // So the override below is only ever for a version the person saw as not passed.
+    if (verdictStamp(before) !== input.stamp) return refuse("verdict");
     const override = before.state === "did_not_pass";
     const more = {
       versionId: before.id,

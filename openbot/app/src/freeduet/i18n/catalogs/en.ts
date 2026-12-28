@@ -4855,7 +4855,7 @@ export const EN = {
   "learnedSkills.warningRead":
     "Read every step and every quote before you approve one.",
   "learnedSkills.warningAccess":
-    "It gives no new tool and no new permission: sending, paying and deleting still ask you.",
+    "It gives no new tool and no new permission; what asks you now still asks you.",
   "learnedSkills.understood": "I understand",
   "learnedSkills.turnOn": "Turn on",
   "learnedSkills.atTheComputer":
@@ -4871,7 +4871,7 @@ export const EN = {
     "On, and a new version waits for your answer",
   "learnedSkills.statusOn": "On",
   "learnedSkills.statusOff": "Off",
-  "learnedSkills.statusClosed": "Not in use",
+  "learnedSkills.statusClosed": "Not approved",
   "learnedSkills.oldText": "Approved text",
   "learnedSkills.newText": "New text",
   "learnedSkills.whenToUse": "When to use:",
@@ -4903,26 +4903,19 @@ export const EN = {
   "learnedSkills.checking": "Being checked. This can take a few minutes.",
   "learnedSkills.approve": "Approve",
   "learnedSkills.approveAnyway": "Approve anyway",
-  "learnedSkills.approveAria": "Approve the skill “{title}”",
   "learnedSkills.refuse": "No",
-  "learnedSkills.refuseAria": "Refuse the skill “{title}”",
   "learnedSkills.recheck": "Check again",
-  "learnedSkills.recheckAria": "Check the skill “{title}” again",
   "learnedSkills.switchOff": "Switch off",
-  "learnedSkills.switchOffAria": "Switch off the skill “{title}”",
   "learnedSkills.switchOn": "Switch on",
-  "learnedSkills.switchOnAria": "Switch on the skill “{title}”",
   "learnedSkills.rollback": "Go back to this version",
-  "learnedSkills.rollbackAria": "Go back to version {number}, “{title}”",
   "learnedSkills.delete": "Delete",
-  "learnedSkills.deleteAria": "Delete the skill “{title}”",
   "learnedSkills.deleteTitle": "Delete this skill?",
   "learnedSkills.deleteBody":
     "“{title}” is deleted with all its versions and quotes. This cannot be undone.",
   "learnedSkills.history": "Other versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "Waiting",
-  "learnedSkills.stateActive": "In use",
+  "learnedSkills.stateActive": "Approved",
   "learnedSkills.stateSuperseded": "Replaced",
   "learnedSkills.stateRefused": "Refused by you",
   "learnedSkills.stateNotChecked": "Not checked",
@@ -4933,6 +4926,8 @@ export const EN = {
   "learnedSkills.errorChanged": "This skill has changed. Read it again.",
   "learnedSkills.errorStale":
     "The approved text changed after this version was checked. Nothing was activated: it has to be checked again.",
+  "learnedSkills.errorVerdict":
+    "The check of this version changed after you read it. Nothing was activated: read it again.",
   "learnedSkills.errorTrail":
     "The record of this action could not be written, so nothing was changed. Try again.",
   "learnedSkills.errorSave": "That did not work. Try again.",

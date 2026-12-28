@@ -6,7 +6,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import { agents, noteIndex, type StepLabel } from "../../db/schema";
-import { approvedBase, type LearnedSkills, partsOf } from "./store";
+import {
+  approvedBase,
+  type LearnedSkills,
+  partsOf,
+  verdictStamp,
+} from "./store";
 
 type Skill = Awaited<ReturnType<LearnedSkills["list"]>>[number];
 type Version = Skill["versions"][number];
@@ -37,6 +42,8 @@ export type VersionView = {
   }[];
   /** The SHA-256 of the title, summary and instructions above: sent back to approve exactly this text. */
   fingerprint: string;
+  /** The verdict shown here (`verdictStamp`): sent back with "Approve". */
+  stamp: string;
   /** Why it did not pass, or why it is not checked. */
   reason: string | null;
   check: null | {
@@ -211,6 +218,7 @@ export async function skillsFor(
               };
             }),
             fingerprint: version.fingerprint,
+            stamp: verdictStamp(version),
             reason: version.reason,
             check:
               version.verdict && total > 0

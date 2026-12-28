@@ -5048,7 +5048,7 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.warningRead":
     "承認する前に、すべての手順と引用を読んでください。",
   "learnedSkills.warningAccess":
-    "新しいツールや権限は増えません。送信、支払い、削除はこれまでどおり確認されます。",
+    "新しいツールや権限は増えません。今あなたに確認される操作は、これからも確認されます。",
   "learnedSkills.understood": "理解しました",
   "learnedSkills.turnOn": "オンにする",
   "learnedSkills.atTheComputer":
@@ -5063,7 +5063,7 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.statusWaitingRevision": "オン（新しい版が回答待ち）",
   "learnedSkills.statusOn": "オン",
   "learnedSkills.statusOff": "オフ",
-  "learnedSkills.statusClosed": "未使用",
+  "learnedSkills.statusClosed": "未承認",
   "learnedSkills.oldText": "承認済みの文章",
   "learnedSkills.newText": "新しい文章",
   "learnedSkills.whenToUse": "使う場面：",
@@ -5096,26 +5096,19 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.checking": "チェック中です。数分かかることがあります。",
   "learnedSkills.approve": "承認",
   "learnedSkills.approveAnyway": "それでも承認",
-  "learnedSkills.approveAria": "スキル「{title}」を承認",
   "learnedSkills.refuse": "いいえ",
-  "learnedSkills.refuseAria": "スキル「{title}」を却下",
   "learnedSkills.recheck": "再チェック",
-  "learnedSkills.recheckAria": "スキル「{title}」を再チェック",
   "learnedSkills.switchOff": "オフにする",
-  "learnedSkills.switchOffAria": "スキル「{title}」をオフにする",
   "learnedSkills.switchOn": "オンにする",
-  "learnedSkills.switchOnAria": "スキル「{title}」をオンにする",
   "learnedSkills.rollback": "この版に戻す",
-  "learnedSkills.rollbackAria": "第 {number} 版「{title}」に戻す",
   "learnedSkills.delete": "削除",
-  "learnedSkills.deleteAria": "スキル「{title}」を削除",
   "learnedSkills.deleteTitle": "このスキルを削除しますか？",
   "learnedSkills.deleteBody":
     "「{title}」はすべての版と引用ごと削除されます。元に戻せません。",
   "learnedSkills.history": "ほかの版（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "回答待ち",
-  "learnedSkills.stateActive": "使用中",
+  "learnedSkills.stateActive": "承認済み",
   "learnedSkills.stateSuperseded": "置き換え済み",
   "learnedSkills.stateRefused": "あなたが却下",
   "learnedSkills.stateNotChecked": "未チェック",
@@ -5127,6 +5120,8 @@ export const ja: Catalog<typeof EN> = {
     "このスキルは変わりました。もう一度読んでください。",
   "learnedSkills.errorStale":
     "この版のチェック後に、承認済みの文章が変わりました。何も有効にしていません。もう一度チェックが必要です。",
+  "learnedSkills.errorVerdict":
+    "読んだ後に、この版のチェック結果が変わりました。何も有効にしていません。もう一度読んでください。",
   "learnedSkills.errorTrail":
     "操作を記録できなかったため、何も変更していません。もう一度お試しください。",
   "learnedSkills.errorSave": "うまくいきませんでした。もう一度お試しください。",

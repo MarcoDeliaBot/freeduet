@@ -41,14 +41,25 @@ export function LearnedSkillCard({
   const earlier = skill.versions.filter((each) => each.id !== main.id);
   const waiting = skill.waitingId === main.id;
   const busy = action.isPending;
-  const activate = (kind: "approve" | "rollback", version: LearnedVersion) =>
+  // The fingerprint that came with the text drawn here, and the stamp of the verdict drawn with it.
+  const shown = (version: LearnedVersion) => ({
+    skillId: skill.id,
+    versionId: version.id,
+    fingerprint: version.fingerprint,
+  });
+  const approve = (version: LearnedVersion) =>
     action.mutate({
-      kind,
-      skillId: skill.id,
-      versionId: version.id,
-      // The fingerprint that came with the text drawn here.
-      fingerprint: version.fingerprint,
+      kind: "approve",
+      ...shown(version),
+      stamp: version.stamp,
     });
+  const rollBack = (version: LearnedVersion) =>
+    action.mutate({ kind: "rollback", ...shown(version) });
+  // A button's accessible name starts with the words on it, then says which skill.
+  const named = (words: string) => `${words}: ${main.title}`;
+  const approveWords = main.didNotPass
+    ? t("learnedSkills.approveAnyway")
+    : t("learnedSkills.approve");
   const status = {
     waiting:
       skill.activeId === null
@@ -140,23 +151,19 @@ export function LearnedSkillCard({
         <div className="mt-3 flex flex-wrap gap-2">
           {main.canApprove ? (
             <Button
-              aria-label={t("learnedSkills.approveAria", { title: main.title })}
+              aria-label={named(approveWords)}
               disabled={busy}
-              onClick={() => activate("approve", main)}
+              onClick={() => approve(main)}
               size="sm"
             >
-              {main.didNotPass
-                ? t("learnedSkills.approveAnyway")
-                : t("learnedSkills.approve")}
+              {approveWords}
             </Button>
           ) : null}
           {main.canRollback ? (
             <Button
-              aria-label={t("learnedSkills.switchOnAria", {
-                title: main.title,
-              })}
+              aria-label={named(t("learnedSkills.switchOn"))}
               disabled={busy}
-              onClick={() => activate("rollback", main)}
+              onClick={() => rollBack(main)}
               size="sm"
             >
               {t("learnedSkills.switchOn")}
@@ -164,7 +171,7 @@ export function LearnedSkillCard({
           ) : null}
           {waiting ? (
             <Button
-              aria-label={t("learnedSkills.refuseAria", { title: main.title })}
+              aria-label={named(t("learnedSkills.refuse"))}
               disabled={busy}
               onClick={() =>
                 action.mutate({
@@ -181,7 +188,7 @@ export function LearnedSkillCard({
           ) : null}
           {waiting && main.state === "not_checked" && !skill.checking ? (
             <Button
-              aria-label={t("learnedSkills.recheckAria", { title: main.title })}
+              aria-label={named(t("learnedSkills.recheck"))}
               disabled={busy}
               onClick={() =>
                 action.mutate({
@@ -198,9 +205,7 @@ export function LearnedSkillCard({
           ) : null}
           {skill.activeId ? (
             <Button
-              aria-label={t("learnedSkills.switchOffAria", {
-                title: main.title,
-              })}
+              aria-label={named(t("learnedSkills.switchOff"))}
               disabled={busy}
               onClick={() =>
                 action.mutate({ kind: "switch-off", skillId: skill.id })
@@ -212,7 +217,7 @@ export function LearnedSkillCard({
             </Button>
           ) : null}
           <Button
-            aria-label={t("learnedSkills.deleteAria", { title: main.title })}
+            aria-label={named(t("learnedSkills.delete"))}
             disabled={busy}
             onClick={() => setDeleting(true)}
             size="sm"
@@ -248,13 +253,10 @@ export function LearnedSkillCard({
                   <Verdict version={version} />
                   {version.canRollback ? (
                     <Button
-                      aria-label={t("learnedSkills.rollbackAria", {
-                        number: number(version.number),
-                        title: version.title,
-                      })}
+                      aria-label={`${t("learnedSkills.rollback")}: ${version.title} (${t("learnedSkills.version", { number: number(version.number) })})`}
                       className="mt-2"
                       disabled={busy}
-                      onClick={() => activate("rollback", version)}
+                      onClick={() => rollBack(version)}
                       size="sm"
                       variant="outline"
                     >
