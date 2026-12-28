@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Cam has a house style for videos about FreeDuet (D445).** A new skill, `/freeduet-style`, and one
+line in his instructions. It applies only to videos about FreeDuet itself: a video for your own brand keeps
+your colours and look. Not yet run live.
+
 **A lost answer is uncertain, and "done" needs evidence (D424, D425, D426).** When a member's computer
 loses the answer to an action that changes something, the member is told it may already have happened and
 looks before trying again; the audit trail says `computer.action_uncertain`. A click, typed entry, choice

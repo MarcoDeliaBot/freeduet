@@ -7428,3 +7428,14 @@ Small points that did not hold those merges. Nothing changes in approvals, maski
 Built: the six points and what the review of the pull request added (the connection test, the limits on a refused body), each with a test that failed before it. **Not run:** a live stack, a model, the eval grader against a real endpoint.
 
 The limit on a refused body counts bytes, not the memory of the parsed text: a caller that holds the token can still make the service use much more for a moment.
+
+## 376. One look for every FreeDuet video (D445)
+
+**D445 (the maintainer, 27 December 2026).** Every new video about FreeDuet uses one house style, the ones Cam makes included. Videos already out are not made again.
+
+- **What Cam gets.** A skill, `freeduet-style` (`openbot/examples/freeduet/skills.yaml`, written here, text only): sizes, colours, motion, the flash, sounds made by code, captions, and four checks before the file is offered. A skill with `tools: []` reaches him only when the person picks it with `/`, so his prompt names it for a video about FreeDuet. The recipe itself does not fit there: his prompt is close to the 10,000 characters an exported member may hold.
+- **Where it stops.** Only videos about FreeDuet itself. FreeDuet is used by other people too, so a video for their brand keeps that brand's look (confirmed by the maintainer on 28 December 2026).
+- **Two rules that would have disagreed.** `antialgorithm-when-stuck` advises against a cream ground: the new skill says that this does not apply to a FreeDuet video. `motion-video` accepts a loudness within 1 LU of minus 14 LUFS and the house style accepts minus 16 to minus 14: the skill aims at minus 14.5, which passes both.
+- **Added here for safety.** Never more than three flashes in any second, for viewers who are sensitive to flashing light.
+
+**Limits.** The violet of the videos is `#6C43F5`, as decided; the app's accent is `#6430AB`. The skill describes the look and carries no template and no renderer: Cam draws with what his computer has. **Not run:** a model, a render or a live chat.
