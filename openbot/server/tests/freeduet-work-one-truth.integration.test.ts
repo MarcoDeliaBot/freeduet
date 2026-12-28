@@ -27,7 +27,7 @@ import {
 } from "../src/db/schema";
 import { createWorkNotes } from "../src/freeduet/work-status";
 import { createWorkStatusRoutes } from "../src/freeduet/work-status-routes";
-import { createWorkQueue } from "../src/work/queue";
+import { createWorkQueue, DEFAULT_MAX_ATTEMPTS } from "../src/work/queue";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
@@ -220,5 +220,34 @@ describe("a member's own turn (Iris answering the person)", () => {
     await channelStore.signalChannelBusy(owner, channel.id, true, "run-2");
     expect(await members(other.id)).toEqual([]);
     expect(await members(owner.id)).toHaveLength(1);
+  });
+});
+
+describe("a colleague's answer the asking member has not said yet (D457)", () => {
+  test("the relay's conversation is listed while it is open, for that person only", async () => {
+    const owner = await person();
+    const other = await person();
+    const offer = (key: string, actorId: string, extra: object) =>
+      queue.offer({
+        kind: HANDOFF_KIND,
+        key: `${prefix}-${key}`,
+        payload: { actorId, threadId: "asked", ...extra },
+      });
+    await offer("forward", owner.id, {});
+    await offer("open", owner.id, { answerIn: "asked" });
+    await offer("done", owner.id, { answerIn: "told" });
+    await offer("spent", owner.id, { answerIn: "lost" });
+    await offer("theirs", other.id, { answerIn: "elsewhere" });
+    const set = (key: string, values: object) =>
+      database
+        .update(workItems)
+        .set(values)
+        .where(eq(workItems.key, `${prefix}-${key}`));
+    await set("done", { finishedAt: new Date() });
+    await set("spent", { attempts: DEFAULT_MAX_ATTEMPTS });
+
+    expect(await activity.relayThreads(owner.id)).toEqual(["asked"]);
+    await set("open", { finishedAt: new Date() });
+    expect(await activity.relayThreads(owner.id)).toEqual([]);
   });
 });
