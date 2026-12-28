@@ -151,10 +151,12 @@ jobs:
         working-directory: openbot/agent-computer
       - run: bunx playwright install --with-deps chromium firefox webkit
         working-directory: openbot/agent-computer
+      # `--timeout`: bun gives a test 5 s, and on a busy runner a real browser's first page can take longer. Then bun
+      # kills the browser, and every later test of the file fails with it (28 December 2026). A test's own limit wins.
       # Headless here: these launch through the profile path without the computer's own X server.
       # The headless run of the Web Bot Auth test is also the one that checks the user agent fix.
       - run: >-
-          bun test --parallel=8 tests/sign-in.test.ts tests/session-cookies.test.ts tests/follows-popup.test.ts
+          bun test --timeout 60000 --parallel=8 tests/sign-in.test.ts tests/session-cookies.test.ts tests/follows-popup.test.ts
           tests/demonstration-live.test.ts tests/webrtc-proxy.test.ts tests/web-bot-auth-browser.test.ts
           tests/handoff-page-restore.test.ts tests/page-links-browser.test.ts
           tests/navigation-settle-browser.test.ts tests/private-network-browser.test.ts
@@ -169,23 +171,23 @@ jobs:
           COMPUTER_BROWSER_MODE: headless
       # Cam's video checks (D433) make and measure real files.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: bun test tests/video-check-browser.test.ts
+      - run: bun test --timeout 60000 tests/video-check-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
       # The renderer (D416) starts a browser for every frame it checks, so it runs by itself and does
       # not crowd the eight files above.
-      - run: bun test tests/render-page-browser.test.ts
+      - run: bun test --timeout 60000 tests/render-page-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
       # The starters (D421, D422) go through the same renderer, then are used in a closed frame.
-      - run: bun test tests/starters-browser.test.ts
+      - run: bun test --timeout 60000 tests/starters-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
       # The diagrams (D439): written by their command, checked, and measured at computer and phone width.
-      - run: bun test tests/diagrams.test.ts
+      - run: bun test --timeout 60000 tests/diagrams.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
@@ -195,15 +197,15 @@ jobs:
       # playwright-core of the same version. With OPENBOT_COMPUTER_BROWSER a missing browser fails.
       - run: >-
           bun run generate:app-config &&
-          bun test app/tests/file-preview-browser.test.ts app/tests/page-mark-browser.test.ts
+          bun test --timeout 60000 app/tests/file-preview-browser.test.ts app/tests/page-mark-browser.test.ts
           app/tests/preview-frame-csp-browser.test.ts
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
-      - run: bun test tests/headed-browser.test.ts
+      - run: bun test --timeout 60000 tests/headed-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_HEADED_BROWSER: '1'
-      - run: xvfb-run --auto-servernum bun test tests/web-bot-auth-browser.test.ts
+      - run: xvfb-run --auto-servernum bun test --timeout 60000 tests/web-bot-auth-browser.test.ts
         working-directory: openbot/agent-computer
         env:
           OPENBOT_COMPUTER_BROWSER: '1'
