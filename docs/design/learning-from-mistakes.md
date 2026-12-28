@@ -36,9 +36,11 @@ Off by default. Settings, "Learning from mistakes": Off, Proposals only, Apply a
 
 ## Evidence, count and revision (D447)
 
-A lesson with a pattern keeps `evidence_notes` (mistake id, day, the stored sentence of the correction; the newest 10), `count` (distinct days) and `came_back_days`. The service fills them from the mistake rows: a member's lesson from that member's notes, a team lesson from everyone's. A review adds each new mistake of an active lesson's pattern. The rule's words stay.
+A lesson with a pattern keeps `evidence_notes` (mistake id, day, the stored sentence of the correction; the newest 10), `count` (distinct days) and `came_back_days`. The service copies them from the mistake rows: a member's lesson from that member's notes, a team lesson from everyone's. The member's model wrote the words of each sentence in `note_mistake`. A review adds each new mistake of an active lesson's pattern. The rule's words stay.
 
 To change the words, Iris calls `propose_lesson` with `replaces: L-xxxx`. The new lesson is pending. The old one stays until the person types "approve" with the new code, then it is kept as removed with `replaced_by`. A revision is never applied alone, and the same words are refused.
+
+A removed or replaced lesson loses its sentences and keeps its count and days; an approved revision carries the sentences on. Removing a rule also withdraws the revision that waits for it. Lessons and mistakes are one list per member for every user of the installation.
 
 A mistake on a day after the lesson became active means that the lesson did not hold. `review_mistakes` counts those days and asks Iris, in one fixed sentence, for a changed rule. It does not ask while a revision waits, and a paused lesson does not count. Idea from the maintainer's own project Wrong Once (MIT); own text and code. Section 378 of `docs/M1_PLAN.md` has the limits.
 
