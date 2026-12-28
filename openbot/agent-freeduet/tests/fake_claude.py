@@ -121,7 +121,10 @@ class Turn:
         self.listed: set[str] = set()  # the names the freeduet server's tools/list gave
 
     def save(self) -> None:
-        self.path.write_text(json.dumps(self.record, indent=1))
+        # In one step: the service may kill this process at any moment, and a half-written record is no record.
+        whole = self.path.with_suffix(".writing")
+        whole.write_text(json.dumps(self.record, indent=1))
+        os.replace(whole, self.path)
 
     def message(self, text: str | None = None, tools: list[dict] | None = None) -> list[dict]:
         message_id = f"msg_{uuid.uuid4().hex[:12]}"

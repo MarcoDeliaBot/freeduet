@@ -8,6 +8,21 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Members read the notes that fit the task, and lessons keep their evidence (D446, D447).** Before a task
+a member reads its newest note and the two that fit the task best, not only the last three. FreeDuet keeps a
+copy of the notes in its database (migration `0088_note_index`); deleting a note removes both. A lesson keeps
+the sentences behind it and the days the mistake came back, and it changes only through a new rule you
+approve. Not yet run live.
+
+**Learning from mistakes has a setting, and lessons can apply alone (D435).** Settings has "Learning from
+mistakes": off, proposals only (the default) or apply alone. Only an administrator can turn on apply alone:
+a lesson for a mistake seen on three different days then takes effect without your approval, two a day at most.
+
+**Hidden characters are taken out of what a model reads, and the service of the members asks for the server's
+key (D440, D442, D443).** Text from pages, mail, files and tools reaches a model without invisible characters.
+Every route of `agent-freeduet` that the server uses now needs `FREEDUET_LEARNING_KEY`, which the start
+scripts write. Not yet run live.
+
 **Cam has a house style for videos about FreeDuet (D445).** A new skill, `/freeduet-style`, and one
 line in his instructions. It applies only to videos about FreeDuet itself: a video for your own brand keeps
 your colours and look. Not yet run live.
