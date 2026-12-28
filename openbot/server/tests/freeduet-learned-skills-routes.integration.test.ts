@@ -207,7 +207,7 @@ async function call(
   );
   return {
     status: response.status,
-    body: (await response.json().catch(() => ({}))) as Record<string, any>,
+    body: (await response.json().catch(() => ({}))) as Record<string, unknown>,
   };
 }
 
