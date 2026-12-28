@@ -128,6 +128,7 @@ test("the stash hands back the words with whether they came from the microphone,
   expect(transcript.takeFirstDraft("stash-voice")).toEqual({
     text: "dictated words",
     voice: true,
+    commandIds: [],
   });
   expect(transcript.takeFirstDraft("stash-voice")).toBeNull();
 });
@@ -137,10 +138,24 @@ test("guard: words stashed with no mark are typed words, and the text alone is s
   expect(transcript.takeFirstDraft("stash-typed")).toEqual({
     text: "typed words",
     voice: false,
+    commandIds: [],
   });
   transcript.stashFirstMessage("stash-typed-text", "typed words", false);
   expect(transcript.takeFirstMessage("stash-typed-text")).toBe("typed words");
   expect(transcript.takeFirstMessage("stash-typed-text")).toBeNull();
+});
+
+test("the stash hands back the chosen skill ids with the words, in order, and forgets them once read", () => {
+  transcript.stashFirstMessage("stash-skills", "with skills", false, [
+    "beta",
+    "alpha",
+  ]);
+  expect(transcript.takeFirstDraft("stash-skills")).toEqual({
+    text: "with skills",
+    voice: false,
+    commandIds: ["beta", "alpha"],
+  });
+  expect(transcript.takeFirstDraft("stash-skills")).toBeNull();
 });
 
 /* ------------------------------------------------------------ the home screen */
