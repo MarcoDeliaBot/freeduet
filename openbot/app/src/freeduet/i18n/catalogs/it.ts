@@ -5129,7 +5129,7 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.approve": "Approva",
   "learnedSkills.approveAnyway": "Approva lo stesso",
   "learnedSkills.approveAria": "Approva la skill «{title}»",
-  "learnedSkills.refuse": "No",
+  "learnedSkills.refuse": "No, grazie",
   "learnedSkills.refuseAria": "Rifiuta la skill «{title}»",
   "learnedSkills.recheck": "Controlla di nuovo",
   "learnedSkills.recheckAria": "Controlla di nuovo la skill «{title}»",

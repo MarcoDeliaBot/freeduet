@@ -149,9 +149,7 @@ test("an empty list says plainly that nothing is proposed", async () => {
   await view.findByText(
     "No learned skills yet. This version of FreeDuet does not propose any.",
   );
-  expect(
-    view.getByRole("switch").getAttribute("aria-checked"),
-  ).toBe("false");
+  expect(view.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   expect(view.queryByRole("article")).toBeNull();
 });
 
