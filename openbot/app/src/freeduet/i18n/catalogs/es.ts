@@ -601,6 +601,10 @@ export const es: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Revisé la memoria",
   "tool.own.engines_overview.running": "Leo la página Motores",
   "tool.own.engines_overview.done": "He leído la página Motores",
+  "tool.own.sort_notes.running": "Ordenando las notas",
+  "tool.own.sort_notes.done": "Notas ordenadas",
+  "tool.own.propose_skill.running": "Redactando una habilidad",
+  "tool.own.propose_skill.done": "Habilidad redactada",
   "tool.own.remember_personal_fact.running": "Guardando en la memoria",
   "tool.own.remember_personal_fact.done": "Guardado en la memoria",
   "tool.personal.searchEmail.running": "Busco en tu correo",
@@ -4280,7 +4284,7 @@ export const es: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Cuaderno de notas",
   "notebook.lead":
-    "Al terminar cada tarea, {name} guarda una nota corta. Antes de la siguiente tarea, {name} lee la nota más reciente y las dos que mejor encajan con la tarea. FreeDuet guarda una copia de las notas en tu servidor. Aquí puedes leer las notas y eliminar cualquiera de ellas. Al eliminar una nota se borran la nota y su copia. Una nota nunca es una regla.",
+    "Al terminar cada tarea, {name} guarda una nota corta. Antes de la siguiente tarea, {name} lee la nota más reciente y las dos que mejor encajan con la tarea. FreeDuet guarda una copia de las notas en tu servidor. Aquí puedes leer las notas y eliminar cualquiera de ellas. Al eliminar una nota se borran la nota y su copia. Una nota nunca es una regla. Si Iris citó palabras de una nota al redactar una habilidad, esas palabras se quedan en esa conversación.",
   "notebook.empty":
     "Todavía no hay notas. {name} escribe una al terminar cada tarea.",
   "notebook.loading": "Cargando las notas…",
@@ -5068,11 +5072,11 @@ export const es: Catalog<typeof EN> = {
   "learningSwitch.propose": "Solo propuestas",
   "learningSwitch.apply": "Aplicar sola",
   "learningSwitch.offHelp":
-    "Los miembros no anotan nada y no se propone ninguna lección. Las lecciones que aprobaste siguen en uso; las aplicadas solas quedan en pausa.",
+    "Los miembros no anotan nada y no se propone ninguna lección. Las lecciones que aprobaste siguen en uso; las aplicadas solas quedan en pausa. No se propone ni se comprueba ninguna habilidad.",
   "learningSwitch.proposeHelp":
-    "Cuando el mismo tipo de error vuelve en 3 días distintos, Iris propone una lección. Solo tiene efecto cuando la apruebas.",
+    "Cuando el mismo tipo de error vuelve en 3 días distintos, Iris propone una lección. Solo tiene efecto cuando la apruebas. Iris también propone habilidades a partir de tus notas; cada una espera tu aprobación.",
   "learningSwitch.applyHelp":
-    "La lección de un error visto en 3 días distintos tiene efecto sin tu aprobación, como máximo {cap} al día. Abajo puedes desactivarlas una por una.",
+    "La lección de un error visto en 3 días distintos tiene efecto sin tu aprobación, como máximo {cap} al día. Abajo puedes desactivarlas una por una. Esto nunca aprueba una habilidad aprendida: cada una te espera.",
   "learningSwitch.atTheComputer":
     "Solo puedes cambiar esto en la computadora donde funciona FreeDuet.",
   "learningSwitch.cannotApply":
@@ -5113,7 +5117,7 @@ export const es: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Skills creadas a partir de tus notas. No se usa nada hasta que lo apruebes.",
   "learnedSkills.empty":
-    "Todavía no hay skills aprendidas. Esta versión de FreeDuet no propone ninguna.",
+    "Todavía no hay habilidades aprendidas. Iris propone una cuando cinco de tus notas tratan del mismo tipo de trabajo.",
   "learnedSkills.loadError":
     "FreeDuet no pudo cargar tus skills aprendidas. Vuelve a cargar la página.",
   "learnedSkills.setting": "Dejarme aprobar una skill que no pasó el control",
@@ -5183,7 +5187,7 @@ export const es: Catalog<typeof EN> = {
   "learnedSkills.delete": "Borrar",
   "learnedSkills.deleteTitle": "¿Borrar esta skill?",
   "learnedSkills.deleteBody":
-    "«{title}» se borra con todas sus versiones y citas. No se puede deshacer.",
+    "«{title}» se borra con todas sus versiones y sus citas. No se puede deshacer. Se conservan: el nombre del tipo de trabajo en las notas clasificadas así, el borrador que Iris escribió en tu conversación con ella, con sus citas, y una huella del tipo de trabajo con la fecha, para no volver a proponerla enseguida.",
   "learnedSkills.history": "Otras versiones ({count})",
   "learnedSkills.version": "Versión {number}",
   "learnedSkills.stateProposed": "En espera",

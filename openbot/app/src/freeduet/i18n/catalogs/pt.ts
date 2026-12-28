@@ -612,6 +612,10 @@ export const pt: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Memória verificada",
   "tool.own.engines_overview.running": "Lendo a página Motores",
   "tool.own.engines_overview.done": "Li a página Motores",
+  "tool.own.sort_notes.running": "A organizar as notas",
+  "tool.own.sort_notes.done": "Notas organizadas",
+  "tool.own.propose_skill.running": "A redigir uma competência",
+  "tool.own.propose_skill.done": "Competência redigida",
   "tool.own.remember_personal_fact.running": "Salvando na memória",
   "tool.own.remember_personal_fact.done": "Salvo na memória",
   "tool.personal.searchEmail.running": "Procurando no seu e-mail",
@@ -4284,7 +4288,7 @@ export const pt: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Caderno de notas",
   "notebook.lead":
-    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra.",
+    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra. Se a Iris citou palavras de uma nota ao preparar uma habilidade, essas palavras ficam nessa conversa.",
   "notebook.empty":
     "Ainda não há notas. {name} escreve uma depois de cada tarefa concluída.",
   "notebook.loading": "Carregando as notas…",
@@ -5073,11 +5077,11 @@ export const pt: Catalog<typeof EN> = {
   "learningSwitch.propose": "Só propostas",
   "learningSwitch.apply": "Aplicar sozinho",
   "learningSwitch.offHelp":
-    "Os membros não anotam nada e nenhuma lição é proposta. As lições que você aprovou continuam em uso; as aplicadas sozinhas ficam em pausa.",
+    "Os membros não anotam nada e nenhuma lição é proposta. As lições que você aprovou continuam em uso; as aplicadas sozinhas ficam em pausa. Nenhuma competência é proposta nem verificada.",
   "learningSwitch.proposeHelp":
-    "Quando o mesmo tipo de erro volta em 3 dias diferentes, Iris propõe uma lição. Ela só passa a valer quando você aprova.",
+    "Quando o mesmo tipo de erro volta em 3 dias diferentes, Iris propõe uma lição. Ela só passa a valer quando você aprova. A Iris também propõe competências a partir das suas notas; cada uma espera a sua aprovação.",
   "learningSwitch.applyHelp":
-    "A lição de um erro visto em 3 dias diferentes passa a valer sem a sua aprovação, no máximo {cap} por dia. Abaixo dá para desligar uma por uma.",
+    "A lição de um erro visto em 3 dias diferentes passa a valer sem a sua aprovação, no máximo {cap} por dia. Abaixo dá para desligar uma por uma. Isto nunca aprova uma competência aprendida: cada uma espera por si.",
   "learningSwitch.atTheComputer":
     "Só dá para mudar isto no computador em que o FreeDuet roda.",
   "learningSwitch.cannotApply":
@@ -5118,7 +5122,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Skills criadas a partir das suas notas. Nada é usado antes de você aprovar.",
   "learnedSkills.empty":
-    "Ainda não há skills aprendidas. Esta versão do FreeDuet não propõe nenhuma.",
+    "Ainda não há competências aprendidas. A Iris propõe uma quando cinco das suas notas tratam do mesmo tipo de trabalho.",
   "learnedSkills.loadError":
     "O FreeDuet não conseguiu carregar suas skills aprendidas. Recarregue a página.",
   "learnedSkills.setting":
@@ -5190,7 +5194,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.delete": "Apagar",
   "learnedSkills.deleteTitle": "Apagar esta skill?",
   "learnedSkills.deleteBody":
-    "“{title}” é apagada com todas as versões e citações. Não dá para desfazer.",
+    "“{title}” é apagada com todas as versões e as citações delas. Não dá para desfazer. Ficam: o nome do tipo de trabalho nas notas classificadas assim, o rascunho que a Iris escreveu na sua conversa com ela, com as citações, e uma impressão digital do tipo de trabalho com a data, para não a propor de novo logo a seguir.",
   "learnedSkills.history": "Outras versões ({count})",
   "learnedSkills.version": "Versão {number}",
   "learnedSkills.stateProposed": "Em espera",

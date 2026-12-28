@@ -680,6 +680,7 @@ class Router:
             stream = run_segment(
                 sub, member, notes, attempt, announce=False, extra_notes=tuple(attempt_notes),
                 light=is_light(engine), context_tokens=context_limit(engine), history_tokens=engine.history_tokens,
+                metered=engine.billing == "metered",  # D454: no paid engine gets the note about skills
                 claude_choice=claude_choice_for(member.id, self.config) if self.adapters[key].key == "claude-code" else None,
             )
             held: dict | None = None

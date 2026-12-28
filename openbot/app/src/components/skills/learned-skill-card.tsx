@@ -17,8 +17,8 @@ import {
 } from "@/lib/plugins/learned-skills";
 
 /**
- * One learned skill (D451, docs/design/lessons-to-skills.md 4.4), for the Skills page and, later, the conversation with
- * Iris. It holds its own actions, so it needs only the skill and what this browser may do.
+ * One learned skill (D451, docs/design/lessons-to-skills.md 4.4), for the Skills page and the conversation with
+ * Iris (D454). It holds its own actions, so it needs only the skill and what this browser may do.
  *
  * Every text of a skill and of a note is drawn as a text node: no HTML, no markdown, no link. The words a model wrote are
  * only ever read.

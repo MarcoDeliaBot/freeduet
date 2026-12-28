@@ -571,6 +571,10 @@ export const tr: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Hafıza kontrol edildi",
   "tool.own.engines_overview.running": "Motorlar sayfasını okuyorum",
   "tool.own.engines_overview.done": "Motorlar sayfasını okudum",
+  "tool.own.sort_notes.running": "Notlar düzenleniyor",
+  "tool.own.sort_notes.done": "Notlar düzenlendi",
+  "tool.own.propose_skill.running": "Beceri taslağı hazırlanıyor",
+  "tool.own.propose_skill.done": "Beceri taslağı hazırlandı",
   "tool.own.remember_personal_fact.running": "Hafızaya kaydediyorum",
   "tool.own.remember_personal_fact.done": "Hafızaya kaydedildi",
   "tool.personal.searchEmail.running": "E-postanda arıyor",
@@ -4105,7 +4109,7 @@ export const tr: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Not defteri",
   "notebook.lead":
-    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir.",
+    "Her bitmiş işten sonra {name} kısa bir not bırakır. Bir sonraki işten önce {name} en yeni notu ve işe en çok uyan iki notu okur. FreeDuet notların bir kopyasını sunucunda saklar. Notları burada okuyabilir ve istediğini silebilirsin. Bir notu silmek hem notu hem de kopyasını kaldırır. Bir not asla kural değildir. Iris bir beceri taslağı hazırlarken bir nottan söz alıntıladıysa, o sözler o konuşmada kalır.",
   "notebook.empty":
     "Henüz not yok. {name} her bitmiş işten sonra bir tane yazar.",
   "notebook.loading": "Notlar yükleniyor…",
@@ -4872,11 +4876,11 @@ export const tr: Catalog<typeof EN> = {
   "learningSwitch.propose": "Yalnızca öneri",
   "learningSwitch.apply": "Kendiliğinden uygula",
   "learningSwitch.offHelp":
-    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır.",
+    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır. Hiçbir beceri önerilmez veya denetlenmez.",
   "learningSwitch.proposeHelp":
-    "Aynı tür hata 3 farklı günde yinelenince Iris bir ders önerir. Ders yalnızca sen onaylayınca geçerli olur.",
+    "Aynı tür hata 3 farklı günde yinelenince Iris bir ders önerir. Ders yalnızca sen onaylayınca geçerli olur. Iris notlarınızdan beceriler de önerir; her biri onayınızı bekler.",
   "learningSwitch.applyHelp":
-    "3 farklı günde görülen bir hatanın dersi, onayın olmadan geçerli olur; günde en fazla {cap}. Aşağıdan her birini kapatabilirsin.",
+    "3 farklı günde görülen bir hatanın dersi, onayın olmadan geçerli olur; günde en fazla {cap}. Aşağıdan her birini kapatabilirsin. Bu, öğrenilmiş bir beceriyi asla onaylamaz: her biri sizi bekler.",
   "learningSwitch.atTheComputer":
     "Bunu yalnızca FreeDuet'in çalıştığı bilgisayardan değiştirebilirsin.",
   "learningSwitch.cannotApply":
@@ -4917,7 +4921,7 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Notlarından çıkan beceriler. Sen onaylamadan hiçbiri kullanılmaz.",
   "learnedSkills.empty":
-    "Henüz öğrenilen beceri yok. FreeDuet'in bu sürümü beceri önermiyor.",
+    "Henüz öğrenilmiş beceri yok. Notlarınızdan beşi aynı tür işle ilgili olduğunda Iris bir tane önerir.",
   "learnedSkills.loadError":
     "FreeDuet öğrenilen becerileri yükleyemedi. Sayfayı yenile.",
   "learnedSkills.setting": "Kontrolden geçmeyen bir beceriyi onaylayabileyim",
@@ -4987,7 +4991,7 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Sil",
   "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
   "learnedSkills.deleteBody":
-    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz.",
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. Geriye kalanlar: bu türe ayrılan notlardaki iş türünün adı, Iris'in seninle konuşmasında yazdığı taslak ve alıntıları ile hemen yeniden önermemek için iş türünün bir parmak izi ve tarih.",
   "learnedSkills.history": "Diğer sürümler ({count})",
   "learnedSkills.version": "Sürüm {number}",
   "learnedSkills.stateProposed": "Bekliyor",

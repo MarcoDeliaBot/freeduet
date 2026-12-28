@@ -579,6 +579,10 @@ export const it: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Ho controllato la memoria",
   "tool.own.engines_overview.running": "Leggo la pagina Motori",
   "tool.own.engines_overview.done": "Ho letto la pagina Motori",
+  "tool.own.sort_notes.running": "Riordino gli appunti",
+  "tool.own.sort_notes.done": "Ho riordinato gli appunti",
+  "tool.own.propose_skill.running": "Preparo una competenza",
+  "tool.own.propose_skill.done": "Ho preparato una competenza",
   "tool.own.remember_personal_fact.running": "Salvo in memoria",
   "tool.own.remember_personal_fact.done": "Ho salvato in memoria",
   "tool.personal.searchEmail.running": "Cerco nella tua posta",
@@ -4213,7 +4217,7 @@ export const it: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Taccuino",
   "notebook.lead":
-    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge la nota più recente e le due più adatte al lavoro. FreeDuet conserva una copia delle note sul tuo server. Qui puoi leggere le note e cancellarle. Cancellando una nota si tolgono sia la nota sia la copia. Una nota non è mai una regola.",
+    "Dopo ogni lavoro finito {name} scrive una nota breve. Prima del lavoro dopo, {name} legge la nota più recente e le due più adatte al lavoro. FreeDuet conserva una copia delle note sul tuo server. Qui puoi leggere le note e cancellarle. Cancellando una nota si tolgono sia la nota sia la copia. Una nota non è mai una regola. Se Iris ha citato le parole di una nota preparando una skill, quelle parole restano in quella conversazione.",
   "notebook.empty":
     "Ancora nessuna nota. {name} ne scrive una dopo ogni lavoro finito.",
   "notebook.loading": "Carico le note…",
@@ -5021,11 +5025,11 @@ export const it: Catalog<typeof EN> = {
   "learningSwitch.propose": "Solo proposte",
   "learningSwitch.apply": "Applica da solo",
   "learningSwitch.offHelp":
-    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni che hai approvato restano in uso; quelle applicate da sole sono in pausa.",
+    "I membri non annotano nulla e non viene proposta nessuna lezione. Le lezioni che hai approvato restano in uso; quelle applicate da sole sono in pausa. Nessuna competenza viene proposta o controllata.",
   "learningSwitch.proposeHelp":
-    "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu.",
+    "Quando lo stesso tipo di errore torna in 3 giorni diversi, Iris propone una lezione. Ha effetto solo quando la approvi tu. Iris propone anche competenze dai tuoi appunti; ognuna aspetta la tua approvazione.",
   "learningSwitch.applyHelp":
-    "La lezione per un errore visto in 3 giorni diversi ha effetto senza la tua approvazione, al massimo {cap} al giorno. Puoi spegnerle una per una qui sotto.",
+    "La lezione per un errore visto in 3 giorni diversi ha effetto senza la tua approvazione, al massimo {cap} al giorno. Puoi spegnerle una per una qui sotto. Questo non approva mai una competenza appresa: ognuna aspetta te.",
   "learningSwitch.atTheComputer":
     "Puoi cambiarlo solo dal computer su cui gira FreeDuet.",
   "learningSwitch.cannotApply":
@@ -5066,7 +5070,7 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Skill ricavate dalle tue note. Niente viene usato finché non lo approvi.",
   "learnedSkills.empty":
-    "Ancora nessuna skill imparata. Questa versione di FreeDuet non ne propone.",
+    "Ancora nessuna competenza appresa. Iris ne propone una quando cinque tuoi appunti riguardano lo stesso tipo di lavoro.",
   "learnedSkills.loadError":
     "FreeDuet non riesce a caricare le skill imparate. Ricarica la pagina.",
   "learnedSkills.setting":
@@ -5138,7 +5142,7 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.delete": "Elimina",
   "learnedSkills.deleteTitle": "Eliminare questa skill?",
   "learnedSkills.deleteBody":
-    "«{title}» viene eliminata con tutte le sue versioni e citazioni. Non si può annullare.",
+    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito.",
   "learnedSkills.history": "Altre versioni ({count})",
   "learnedSkills.version": "Versione {number}",
   "learnedSkills.stateProposed": "In attesa",

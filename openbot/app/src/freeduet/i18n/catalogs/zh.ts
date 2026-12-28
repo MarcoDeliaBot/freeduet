@@ -535,6 +535,10 @@ export const zh: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "已查看记忆",
   "tool.own.engines_overview.running": "正在读取引擎页面",
   "tool.own.engines_overview.done": "已读取引擎页面",
+  "tool.own.sort_notes.running": "正在整理笔记",
+  "tool.own.sort_notes.done": "已整理笔记",
+  "tool.own.propose_skill.running": "正在起草技能",
+  "tool.own.propose_skill.done": "已起草技能",
   "tool.own.remember_personal_fact.running": "正在保存到记忆",
   "tool.own.remember_personal_fact.done": "已保存到记忆",
   "tool.personal.searchEmail.running": "正在搜索邮件",
@@ -3799,7 +3803,7 @@ export const zh: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "笔记本",
   "notebook.lead":
-    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。",
+    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。如果 Iris 在起草技能时引用了某条笔记里的话，这些话会保留在那段对话中。",
   "notebook.empty": "还没有笔记。{name} 会在每项任务完成后记下一条。",
   "notebook.loading": "正在加载笔记…",
   "notebook.loadError": "无法加载笔记本。",
@@ -4522,11 +4526,11 @@ export const zh: Catalog<typeof EN> = {
   "learningSwitch.propose": "仅提议",
   "learningSwitch.apply": "自动应用",
   "learningSwitch.offHelp":
-    "助理不记录任何内容，也不会提议经验。你批准过的经验继续使用；自动应用的经验暂停。",
+    "助理不记录任何内容，也不会提议经验。你批准过的经验继续使用；自动应用的经验暂停。不会提议或检查任何技能。",
   "learningSwitch.proposeHelp":
-    "同一类错误在 3 个不同的日子再次出现时，Iris 会提议一条经验。只有你批准后才生效。",
+    "同一类错误在 3 个不同的日子再次出现时，Iris 会提议一条经验。只有你批准后才生效。Iris 还会根据您的笔记提议技能；每一项都等待您批准。",
   "learningSwitch.applyHelp":
-    "在 3 个不同日子出现过的错误，其经验无需你批准即生效，每天最多 {cap} 条。可以在下方逐条关闭。",
+    "在 3 个不同日子出现过的错误，其经验无需你批准即生效，每天最多 {cap} 条。可以在下方逐条关闭。这绝不会批准学到的技能：每一项都等您决定。",
   "learningSwitch.atTheComputer": "只能在运行 FreeDuet 的电脑上修改此项。",
   "learningSwitch.cannotApply":
     "这里无法使用“自动应用”：此安装无法区分你和助理的电脑。",
@@ -4563,7 +4567,7 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.description":
     "根据你的笔记整理出的技能。没有你的批准，什么都不会使用。",
   "learnedSkills.empty":
-    "还没有学会的技能。这个版本的 FreeDuet 不会提出任何技能。",
+    "还没有学到的技能。当您的五条笔记涉及同一类工作时，Iris 会提议一项。",
   "learnedSkills.loadError": "FreeDuet 无法加载学会的技能。请刷新页面。",
   "learnedSkills.setting": "允许我批准没通过检查的技能",
   "learnedSkills.warningLead": "检查说不行，你仍然可以说行。",
@@ -4622,7 +4626,7 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.delete": "删除",
   "learnedSkills.deleteTitle": "删除这个技能？",
   "learnedSkills.deleteBody":
-    "“{title}”会连同所有版本和引文一起删除，无法撤销。",
+    "“{title}”会连同所有版本及其引文一起删除，无法撤销。保留的内容：归为该类的笔记上的工作类别名称、Iris 在与你的对话中写下的草稿及其引文，以及该工作类别的指纹和日期，以免马上再次提议。",
   "learnedSkills.history": "其他版本（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "等待中",

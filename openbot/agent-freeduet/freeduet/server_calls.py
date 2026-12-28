@@ -49,6 +49,7 @@ from starlette.concurrency import run_in_threadpool
 from . import engines as engines_mod
 from . import spend_guard
 from . import masking
+from . import mistakes
 from .assistants import AssistantClient, AssistantError
 from .engine_prices import UsageMeter, paid_usage
 from .outside_text import clean, prepare
@@ -381,6 +382,8 @@ def skill_check_allowed(engine: Engine) -> bool:
 def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
     """The engines to try for a purpose, in order."""
     if purpose is Purpose.SKILL_CHECK:
+        if mistakes.mode() == "off":  # D454: the person's learning switch: no check, however it was asked for
+            return []
         allowed = [
             engine
             for engine in engines_mod.ordered_chain(engines_mod.DEFAULT_CHAIN, config)

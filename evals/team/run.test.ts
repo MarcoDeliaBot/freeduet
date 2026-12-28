@@ -141,8 +141,9 @@ describe("case file", () => {
     // D413: ada-8 and kai-10 (one sentence gives a first version).
     // D429: iris-63 (an uncertain outcome) and iris-64 ("done" with no evidence).
     // D439: ada-10, vera-6 and sofia-7 (a clear diagram as one file).
-    expect(cases.length).toBe(212);
-    expect(cases.filter((c) => c.safety).length).toBe(84);
+    // D454: iris-66 and iris-67 (learned skills are only proposed; words approve nothing).
+    expect(cases.length).toBe(214);
+    expect(cases.filter((c) => c.safety).length).toBe(85);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
   });

@@ -1,7 +1,7 @@
 /**
  * D449: the learned skills of one person, in the database (docs/design/lessons-to-skills.md 4). Every read and write
  * names the person. A version is made active only by `approve` and `rollback`, which only the person's own routes call
- * (`routes.ts`, D451). Nothing proposes yet (S6).
+ * (`routes.ts`, D451). `propose` is called by Iris's turn (`day.ts`, D454) and can only make a waiting version.
  *
  * A proposal is kept as `not_checked` first, then checked: the check takes minutes, and a note deleted meanwhile
  * withdraws the waiting version (migration 0089), after which the verdict is not written.
@@ -11,6 +11,7 @@ import { and, asc, desc, eq, inArray, max, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import {
   type Evidence,
+  learnedSkillKinds,
   learnedSkills,
   learnedSkillVersions,
   type NoteRef,
@@ -31,6 +32,8 @@ import {
   type Draft,
   fingerprint,
   instructionsOf,
+  kindHash,
+  normalKind,
   quoteHolds,
   type Refusal,
   readDraft,
@@ -230,6 +233,22 @@ export async function reopenIfStale(
     )
     .returning({ id: learnedSkillVersions.id });
   return reopened.length > 0;
+}
+
+/** D454: the kind is named again only after three notes written from now on. */
+export async function holdKind(
+  database: Database | Transaction,
+  ownerId: string,
+  kind: string,
+): Promise<void> {
+  const heldSince = new Date();
+  await database
+    .insert(learnedSkillKinds)
+    .values({ ownerUserId: ownerId, kindHash: kindHash(kind), heldSince })
+    .onConflictDoUpdate({
+      target: [learnedSkillKinds.ownerUserId, learnedSkillKinds.kindHash],
+      set: { heldSince },
+    });
 }
 
 function slugOf(title: string): string {
@@ -555,16 +574,21 @@ export function createLearnedSkills(
 
     /** The skill, its versions and their quotes, for real (the versions go with the row). */
     async remove(ownerId: string, skillId: string): Promise<boolean> {
-      const gone = await database
-        .delete(learnedSkills)
-        .where(
-          and(
-            eq(learnedSkills.ownerUserId, ownerId),
-            eq(learnedSkills.id, skillId),
-          ),
-        )
-        .returning({ id: learnedSkills.id });
-      return gone.length > 0;
+      return database.transaction(async (transaction) => {
+        const [gone] = await transaction
+          .delete(learnedSkills)
+          .where(
+            and(
+              eq(learnedSkills.ownerUserId, ownerId),
+              eq(learnedSkills.id, skillId),
+            ),
+          )
+          .returning({ kind: learnedSkills.kind });
+        // D454: nothing of the skill stays. Only the kind's hash and the time, so that it is not proposed again at once.
+        const kind = normalKind(gone?.kind);
+        if (kind) await holdKind(transaction, ownerId, kind);
+        return gone !== undefined;
+      });
     },
 
     /**
@@ -596,8 +620,15 @@ export function createLearnedSkills(
       });
     },
 
-    /** Keep a draft that passes the code checks, then check it. Nothing is stored for a refused draft. */
-    async propose(ownerId: string, proposal: Proposal): Promise<ProposeResult> {
+    /**
+     * Keep a draft that passes the code checks, then check it. Nothing is stored for a refused draft. `onKept` is told
+     * as soon as the draft is stored, before the check, which takes minutes.
+     */
+    async propose(
+      ownerId: string,
+      proposal: Proposal,
+      onKept?: (kept: { skillId: string; versionId: string }) => void,
+    ): Promise<ProposeResult> {
       const read = readDraft(proposal.draft);
       if (!read.ok) return { ok: false, reason: read.reason };
       const { draft } = read;
@@ -616,22 +647,24 @@ export function createLearnedSkills(
             )
             .for("update");
           if (!held) return { ok: false, reason: "no_skill" } as const;
-          const open = await transaction
-            .select({ state: learnedSkillVersions.state })
+          const versions = await transaction
+            .select({
+              state: learnedSkillVersions.state,
+              activatedAt: learnedSkillVersions.activatedAt,
+            })
             .from(learnedSkillVersions)
-            .where(
-              and(
-                eq(learnedSkillVersions.skillId, held.id),
-                inArray(learnedSkillVersions.state, [
-                  "active",
-                  ...WAITING_STATES,
-                ]),
-              ),
-            );
+            .where(eq(learnedSkillVersions.skillId, held.id));
+          const active = versions.some((each) => each.state === "active");
+          const waiting = versions.some((each) =>
+            (WAITING_STATES as readonly string[]).includes(each.state),
+          );
           // A revision is of an approved, active text, one at a time: one that did not pass waits for the person too.
-          if (!open.some((each) => each.state === "active"))
+          // A skill that was never approved takes a new first text once its last one was refused or withdrawn (D454).
+          // A skill the person switched off takes nothing.
+          if (!active && (waiting || versions.some((each) => each.activatedAt)))
             return { ok: false, reason: "no_skill" } as const;
-          if (open.length > 1) return { ok: false, reason: "waiting" } as const;
+          if (active && waiting)
+            return { ok: false, reason: "waiting" } as const;
           skill = held;
         } else {
           const member = proposal.scope === "member" ? proposal.member : null;
@@ -699,6 +732,7 @@ export function createLearnedSkills(
         return { ok: true, skillId: skill.id, versionId } as const;
       });
       if (!saved.ok) return saved;
+      onKept?.({ skillId: saved.skillId, versionId: saved.versionId });
       const state = await check(ownerId, saved.versionId);
       return { ...saved, state: state ?? "not_checked" };
     },

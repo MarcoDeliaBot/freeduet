@@ -195,6 +195,13 @@ const lessonsOf = (list: unknown) =>
 const modeOf = (value: unknown): LearningMode | null =>
   LEARNING_MODES.find((mode) => mode === value) ?? null;
 
+/** D454: the setting as the server's own code reads it, or null when it cannot be read (router off, no answer). */
+export async function learningMode(
+  reach: LearningReach,
+): Promise<LearningMode | null> {
+  return modeOf((await agent(reach, "GET", "/learning"))?.mode);
+}
+
 /** One audit line. For a change that only narrows, a failure is logged and the change goes ahead. */
 async function record(
   audit: AuditSink | undefined,

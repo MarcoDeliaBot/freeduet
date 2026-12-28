@@ -602,6 +602,10 @@ export const ja: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "メモリを確認しました",
   "tool.own.engines_overview.running": "エンジンのページを読んでいます",
   "tool.own.engines_overview.done": "エンジンのページを読みました",
+  "tool.own.sort_notes.running": "メモを整理中",
+  "tool.own.sort_notes.done": "メモを整理しました",
+  "tool.own.propose_skill.running": "スキルを下書き中",
+  "tool.own.propose_skill.done": "スキルを下書きしました",
   "tool.own.remember_personal_fact.running": "メモリに保存しています",
   "tool.own.remember_personal_fact.done": "メモリに保存しました",
   "tool.personal.searchEmail.running": "メールを検索しています",
@@ -4201,7 +4205,7 @@ export const ja: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "メモ帳",
   "notebook.lead":
-    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前に、{name}は最新のメモと、そのタスクに最も合う2つのメモを読みます。FreeDuetはメモのコピーをあなたのサーバーに保管します。ここでメモを読んだり、削除したりできます。メモを削除すると、メモとコピーの両方が消えます。メモが規則になることはありません。",
+    "タスクが終わるたびに、{name}は短いメモを1つ残します。次のタスクの前に、{name}は最新のメモと、そのタスクに最も合う2つのメモを読みます。FreeDuetはメモのコピーをあなたのサーバーに保管します。ここでメモを読んだり、削除したりできます。メモを削除すると、メモとコピーの両方が消えます。メモが規則になることはありません。Irisがスキルの下書きでメモの言葉を引用した場合、その言葉はその会話に残ります。",
   "notebook.empty":
     "まだメモはありません。{name}はタスクが終わるたびにメモを書きます。",
   "notebook.loading": "メモを読み込んでいます…",
@@ -4993,11 +4997,11 @@ export const ja: Catalog<typeof EN> = {
   "learningSwitch.propose": "提案のみ",
   "learningSwitch.apply": "自動で適用",
   "learningSwitch.offHelp":
-    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンは引き続き使われ、自動で適用されたものは一時停止します。",
+    "メンバーは何も記録せず、レッスンも提案されません。承認済みのレッスンは引き続き使われ、自動で適用されたものは一時停止します。スキルの提案も確認も行いません。",
   "learningSwitch.proposeHelp":
-    "同じ種類のミスが別々の3日に起きると、Irisがレッスンを提案します。承認して初めて有効になります。",
+    "同じ種類のミスが別々の3日に起きると、Irisがレッスンを提案します。承認して初めて有効になります。Irisはメモからスキルも提案します。どれもあなたの承認を待ちます。",
   "learningSwitch.applyHelp":
-    "別々の3日に起きたミスのレッスンは、承認なしで有効になります（1日最大{cap}件）。下の一覧で1件ずつオフにできます。",
+    "別々の3日に起きたミスのレッスンは、承認なしで有効になります（1日最大{cap}件）。下の一覧で1件ずつオフにできます。これで学習したスキルが承認されることはありません。どれもあなたの判断を待ちます。",
   "learningSwitch.atTheComputer":
     "この設定は、FreeDuetが動いているコンピューターでのみ変更できます。",
   "learningSwitch.cannotApply":
@@ -5037,7 +5041,7 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.description":
     "あなたのメモから作られたスキルです。承認するまで何も使われません。",
   "learnedSkills.empty":
-    "身につけたスキルはまだありません。このバージョンの FreeDuet は提案をしません。",
+    "学習したスキルはまだありません。5件のメモが同じ種類の作業に関するものになると、Irisが提案します。",
   "learnedSkills.loadError":
     "FreeDuet がスキルを読み込めませんでした。ページを再読み込みしてください。",
   "learnedSkills.setting": "不合格のスキルも承認できるようにする",
@@ -5104,7 +5108,7 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.delete": "削除",
   "learnedSkills.deleteTitle": "このスキルを削除しますか？",
   "learnedSkills.deleteBody":
-    "「{title}」はすべての版と引用ごと削除されます。元に戻せません。",
+    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。",
   "learnedSkills.history": "ほかの版（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "回答待ち",

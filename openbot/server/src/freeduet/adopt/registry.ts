@@ -131,6 +131,9 @@ export const MOVE: readonly MoveEntry[] = [
   move("Memories", "notebook notes", "note_index", "owner_user_id"),
   // D449: a learned skill is the person's; its versions have no owner column, they are the skill's.
   move("Memories", "learned skills", "learned_skills", "owner_user_id"),
+  // D454: when the person got the note about skills, and the deleted kinds that wait (a hash and a time).
+  move("Memories", "skill note days", "learned_skill_days", "owner_user_id"),
+  move("Memories", "skill kinds", "learned_skill_kinds", "owner_user_id"),
 
   move("Routines and standing work", "routines", "routines", "owner_user_id"),
   move(

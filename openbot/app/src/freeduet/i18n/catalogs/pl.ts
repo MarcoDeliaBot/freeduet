@@ -624,6 +624,10 @@ export const pl: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Sprawdzono pamięć",
   "tool.own.engines_overview.running": "Czytam stronę Silniki",
   "tool.own.engines_overview.done": "Przeczytałem stronę Silniki",
+  "tool.own.sort_notes.running": "Porządkowanie notatek",
+  "tool.own.sort_notes.done": "Uporządkowano notatki",
+  "tool.own.propose_skill.running": "Przygotowywanie umiejętności",
+  "tool.own.propose_skill.done": "Przygotowano umiejętność",
   "tool.own.remember_personal_fact.running": "Zapisuję w pamięci",
   "tool.own.remember_personal_fact.done": "Zapisano w pamięci",
   "tool.personal.searchEmail.running": "Przeszukuję pocztę",
@@ -4365,7 +4369,7 @@ export const pl: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notatnik",
   "notebook.lead":
-    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą.",
+    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą. Jeśli Iris zacytowała słowa z notatki, przygotowując umiejętność, te słowa zostają w tamtej rozmowie.",
   "notebook.empty":
     "Na razie brak notatek. {name} pisze jedną po każdym zakończonym zadaniu.",
   "notebook.loading": "Wczytywanie notatek…",
@@ -5151,11 +5155,11 @@ export const pl: Catalog<typeof EN> = {
   "learningSwitch.propose": "Tylko propozycje",
   "learningSwitch.apply": "Stosuj samo",
   "learningSwitch.offHelp":
-    "Asystenci niczego nie notują i żadna lekcja nie jest proponowana. Zatwierdzone lekcje nadal działają; te zastosowane samoczynnie są wstrzymane.",
+    "Asystenci niczego nie notują i żadna lekcja nie jest proponowana. Zatwierdzone lekcje nadal działają; te zastosowane samoczynnie są wstrzymane. Żadna umiejętność nie jest proponowana ani sprawdzana.",
   "learningSwitch.proposeHelp":
-    "Gdy ten sam rodzaj błędu wraca w 3 różne dni, Iris proponuje lekcję. Działa dopiero po Twoim zatwierdzeniu.",
+    "Gdy ten sam rodzaj błędu wraca w 3 różne dni, Iris proponuje lekcję. Działa dopiero po Twoim zatwierdzeniu. Iris proponuje też umiejętności na podstawie Twoich notatek; każda czeka na Twoją zgodę.",
   "learningSwitch.applyHelp":
-    "Lekcja z błędu widzianego w 3 różne dni działa bez Twojego zatwierdzenia, najwyżej {cap} dziennie. Poniżej możesz wyłączyć każdą osobno.",
+    "Lekcja z błędu widzianego w 3 różne dni działa bez Twojego zatwierdzenia, najwyżej {cap} dziennie. Poniżej możesz wyłączyć każdą osobno. To nigdy nie zatwierdza wyuczonej umiejętności: każda czeka na Ciebie.",
   "learningSwitch.atTheComputer":
     "Możesz to zmienić tylko na komputerze, na którym działa FreeDuet.",
   "learningSwitch.cannotApply":
@@ -5196,7 +5200,7 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Skille powstałe z twoich notatek. Nic nie działa, dopóki tego nie zatwierdzisz.",
   "learnedSkills.empty":
-    "Nie ma jeszcze wyuczonych skilli. Ta wersja FreeDuet żadnych nie proponuje.",
+    "Nie ma jeszcze wyuczonych umiejętności. Iris proponuje ją, gdy pięć Twoich notatek dotyczy tego samego rodzaju pracy.",
   "learnedSkills.loadError":
     "FreeDuet nie mógł wczytać wyuczonych skilli. Odśwież stronę.",
   "learnedSkills.setting":
@@ -5269,7 +5273,7 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.delete": "Usuń",
   "learnedSkills.deleteTitle": "Usunąć ten skill?",
   "learnedSkills.deleteBody":
-    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i cytatami. Tego nie da się cofnąć.",
+    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i ich cytatami. Tego nie da się cofnąć. Zostają: nazwa rodzaju pracy na notatkach tak posortowanych, szkic, który Iris napisała w rozmowie z tobą, z cytatami, oraz skrót rodzaju pracy z datą, aby nie proponować jej od razu ponownie.",
   "learnedSkills.history": "Inne wersje ({count})",
   "learnedSkills.version": "Wersja {number}",
   "learnedSkills.stateProposed": "Czeka",

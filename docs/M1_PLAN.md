@@ -7580,3 +7580,36 @@ Slices Q1 and Q2 of [design/continue-and-ask-the-person.md](design/continue-and-
 ### Built so far
 
 See "Built so far" in the design, with what is not covered. An independent review is needed: stored data and approvals.
+
+## 385. Learned skills: Iris's day note, sort_notes and propose_skill (D454)
+
+Slice S6 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **This turns proposals on:** FreeDuet now proposes skills. A member still uses none (S7). **Nothing here has run live.**
+
+**The hook, checked first (the design said "not verified").** A server tool can be offered to Iris's own chat turn, and no new hook outside the server was needed:
+
+- `server/src/copilot.ts`: `createRequestAgents` is the only path that marks a run `watched`; `buildAgents` builds Iris's agent there, and the step `runWith` signs the run statement `openbotRun`. A middleware added with `use` runs inside that step, so it reads a statement the server has just signed. `SkillDayMiddleware` (`server/src/freeduet/learned-skills/day.ts`) is added after `OpenHandoffsMiddleware`, only for an agent served by agent-freeduet, and only Iris gets anything.
+- It adds `forwardedProps.openbotSkillDay` and the two tools, which run in the server through `HeadlessToolsMiddleware`, as other server tools do. `agent-freeduet/freeduet/skill_day.py` (`apply`, called by `segment.run_segment`) writes the note into Iris's system text, and takes note and tools away when this side knows better.
+- **D407** makes its "first own conversation of the day" in agent-freeduet (`mistakes.review_note` with `.review.json`, called by `segment._review_notes`). Its tools are files on the member's side and never reach the server, and its only origin check is `origin.is_handoff_run`, so a routine of Iris can get that review too. S6 does not copy this: it uses the rule of D450 on both sides (`ownTurn` in `day.ts`, `origin.own_live_message` in `skill_day.py`).
+
+**D454.** (1) Who: Iris, on the person's watched chat request, also from a signed-in browser away, or a message from their linked messaging app. Never a routine, a trigger, a check-in, a task, a hand-off, a group turn, words from the microphone or a resumed run. (2) The day note: the first such turn of a UTC day that has an unsorted note claims the day (`learned_skill_days`, migration 0090), with up to 20 notes without a kind and the kinds that exist, as JSON lines between two markers that say they are data. With no unsorted note nothing is added. (3) `sort_notes` writes a kind only on a note this turn showed, of this person. The server counts: five notes of a kind with no skill, or three new notes for a revision or after a No or a delete; it names one kind a day, with 12 notes at most and, for a revision, the approved text. (4) `propose_skill` works only for the named kind and only with steps from its notes. One draft a day, claimed in one statement; code checks, then the `skill-check` call of D449. It can only leave a `proposed`, `did_not_pass` or `not_checked` version: no code here activates one. The result tells Iris the draft is not active. A draft the code checks refuse is not kept; the third refusal uses up the day. (5) A `not_checked` draft of an earlier day is checked again, one a day. (6) A delete of a skill keeps a SHA-256 of its kind and the time, no text (`learned_skill_kinds`), so the kind is not proposed again before three new notes; the delete dialog says so. (7) The setting of D435 rules all of it: off, or a setting that cannot be read, means no note, no tool and no check. "Apply alone" activates no skill, and the setting's texts say so. (8) The card of D451 shows in the Iris conversation under the `propose_skill` call; the list stays. (9) One paragraph in Iris's prompt; the empty list and the setting's texts in twelve languages.
+
+**Limits and differences from the design.**
+
+- The server does not know which engine runs a turn. On a metered or light engine the note is dropped by agent-freeduet and that day's note is used up: no paid engine gets it. A free engine that is not metered does get it, as it gets the rest of Iris's turn.
+- One retry a day is apart from the one new draft, so a day can have two `skill-check` calls, not one as section 5 of the design said.
+- The notes' texts are in Iris's system text only, never in a tool result. Her `propose_skill` call, with its steps and quotes, does stay in the conversation, also after a note is deleted.
+- A delete leaves words behind: the kind's name stays in plain words in `note_index.kind` on every sorted note, and Iris's conversation keeps her `propose_skill` call with title, steps and quotes. The delete dialog and the notebook page say so. In `learned_skill_kinds` the kind is a hash only, and a hash of a short kind can be guessed by someone who reads the database.
+- A member's words sit as data in Iris's system text. No code stops a persuasive note from steering her to other tools; their approvals still hold.
+- A kind's name is a model's words and comes back every day, so it passes the code filters of a draft line and holds no lesson code (`kindAllowed`).
+- The server claims the day before agent-freeduet decides. Two more cases use it up with no note: an older user message in the history that agent-freeduet reads as a hop's (`origin.is_envelope`), and a follow-up run after a browser tool, which has a new run id and gets neither note nor tools. Claiming at the first tool call instead would add the note to every turn until Iris calls one, so it is not done.
+- The note is added again on every segment of that turn: up to about 4,000 input tokens each at the limits (estimate, not measured), and a turn with a draft has at least three segments.
+- A member's skill counts that member's notes only. A skill the person switched off gets no revision.
+- `propose_skill` also takes `unchanged` for a revision with nothing to change; the kind then waits for three new notes.
+- A check that takes more than 45 s goes on after the tool has answered "not checked"; a restart drops it, and it is tried again on a later day.
+- A kind is named only when Iris sorts, so only on a day with unsorted notes.
+
+**Lock order of the 0089 trigger:** left as noted in section 8 of the design. A lock on the skill's row from the delete of a note would go note, then skill, while a proposal goes skill, then note.
+
+### Built so far
+
+See section 8 of the design. **Verified** by tests over PostgreSQL, two of them through the server's real agent building with a stand-in for agent-freeduet, by `agent-freeduet` tests with a stand-in engine, and by component tests of the card. **Not run:** a live stack, a model, a browser. The new prompt and tool texts are not yet run live: the team eval cases `iris-66` and `iris-67`. Cases for sorting, drafting and for notes that carry instructions need seeded notes and are not written. An independent review is needed (stored data, and a model's words next to the activation gate).

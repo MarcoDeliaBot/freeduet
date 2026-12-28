@@ -9,6 +9,7 @@ import { Streamdown } from "streamdown";
 import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon, type DuetIconName } from "@/components/duet/icons";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
+import { ProposedLearnedSkill } from "@/components/skills/proposed-learned-skill";
 import type { MessageId } from "@/freeduet/i18n/catalogs";
 import {
   englishT,
@@ -615,6 +616,13 @@ export function ToolActivity({
       />
       {group.steps.map((step) => (
         <RoutineCreatedCard
+          key={step.id}
+          name={step.toolCall.function.name}
+          result={step.result}
+        />
+      ))}
+      {group.steps.map((step) => (
+        <ProposedLearnedSkill
           key={step.id}
           name={step.toolCall.function.name}
           result={step.result}

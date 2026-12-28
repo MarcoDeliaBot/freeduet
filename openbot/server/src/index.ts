@@ -5,6 +5,7 @@ import "./freeduet/telemetry-off";
 // FreeDuet: before anything reads the model environment (docs/UPSTREAM_TOUCHES.md).
 import "./freeduet/plan-token";
 import {
+  learningMode,
   applyFlaggedLessons,
   createLessonNotice,
 } from "./freeduet/mistake-lessons";
@@ -90,6 +91,7 @@ import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { pageCheckTools } from "./freeduet/page-check";
 import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
+import { createSkillDays } from "./freeduet/learned-skills/day";
 import { createLearnedSkills } from "./freeduet/learned-skills/store";
 import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
@@ -2134,6 +2136,18 @@ const routineRunner = createRoutineRunner({
  * is talking to.
  */
 const runActivity = createActivityStore(database);
+// D451/D454: the person's learned skills, one store for their routes and for Iris's day note.
+const learnedSkillStore = createLearnedSkills(
+  database,
+  createSkillCheckCompleter({ managedAgent: config.managedAgent }),
+);
+const skillDays = createSkillDays({
+  database,
+  store: learnedSkillStore,
+  encryptionKey: config.keyEncryptionKey,
+  mode: () => learningMode({ managedAgent: config.managedAgent }),
+  audit: auditSink(bootAuditStore),
+});
 const baseAgentResolver = createActorAgentResolver({
   loadAgents: loadAgentsForActor,
   model: runtimeModel,
@@ -2169,6 +2183,8 @@ const baseAgentResolver = createActorAgentResolver({
   // And the language this person chose for the team, over the deployment's (8.10.3).
   loadPersonLanguageForActor: (ownerUserId) =>
     personLanguageReaderFor(database, ownerUserId),
+  // D454: Iris's day note and her two tools for learned skills.
+  loadSkillDayForActor: skillDays.for,
   // D185: the hand-offs this conversation has open, from the hop queue, for Iris's run.
   loadOpenHandoffsForActor: (ownerUserId) =>
     openHandoffsReaderFor(
@@ -3274,10 +3290,7 @@ const app = createApp(
     // D451: the person's learned skills. The completer is asked only when they press "check again".
     learnedSkills: {
       database,
-      store: createLearnedSkills(
-        database,
-        createSkillCheckCompleter({ managedAgent: config.managedAgent }),
-      ),
+      store: learnedSkillStore,
     },
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {

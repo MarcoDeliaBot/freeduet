@@ -206,6 +206,31 @@ export function cleanKind(kind: unknown): string | null {
   return cleanNoteText(kind, KIND_MAX) || null;
 }
 
+/** A kind of work as S6 keeps and compares it: cleaned, one space between words, lower case. Null when empty. */
+export function normalKind(kind: unknown): string | null {
+  const clean = cleanKind(kind);
+  return clean ? clean.toLowerCase().replace(/\s+/g, " ").trim() || null : null;
+}
+
+/** A lesson's approval code (lessons.py): never part of a kind's name. */
+const LESSON_CODE = /\bL-[A-Z0-9]{4}\b/i;
+
+/**
+ * D454: whether a model's name for a kind may be kept. It goes back into Iris's text every day, so it passes the code
+ * filters of a draft's line (links, addresses, numbers, keys, commands, hidden characters) and holds no lesson code.
+ */
+export function kindAllowed(kind: string): boolean {
+  const text = kind.trim();
+  return (
+    !LESSON_CODE.test(text.normalize("NFKC")) && refusalOfText(text) === null
+  );
+}
+
+/** The mark a deleted or unchanged kind leaves (D454) holds only this, no words. */
+export function kindHash(kind: string): string {
+  return createHash("sha256").update(kind, "utf8").digest("hex");
+}
+
 /** SHA-256 of the exact text the person would read and approve. */
 export function fingerprint(text: {
   title: string;

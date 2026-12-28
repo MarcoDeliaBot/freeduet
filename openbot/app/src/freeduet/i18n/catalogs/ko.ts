@@ -581,6 +581,10 @@ export const ko: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "메모리를 확인했습니다",
   "tool.own.engines_overview.running": "엔진 페이지를 읽는 중",
   "tool.own.engines_overview.done": "엔진 페이지를 읽었습니다",
+  "tool.own.sort_notes.running": "메모 정리 중",
+  "tool.own.sort_notes.done": "메모를 정리했습니다",
+  "tool.own.propose_skill.running": "스킬 초안 작성 중",
+  "tool.own.propose_skill.done": "스킬 초안을 작성했습니다",
   "tool.own.remember_personal_fact.running": "메모리에 저장하는 중",
   "tool.own.remember_personal_fact.done": "메모리에 저장했습니다",
   "tool.personal.searchEmail.running": "메일을 검색하는 중",
@@ -4095,7 +4099,7 @@ export const ko: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "메모장",
   "notebook.lead":
-    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에 {name}은(는) 가장 최근 메모와 그 작업에 가장 잘 맞는 메모 두 개를 읽습니다. FreeDuet은 메모의 사본을 당신의 서버에 보관합니다. 여기서 메모를 읽고 원하는 메모를 삭제할 수 있습니다. 메모를 삭제하면 메모와 사본이 모두 지워집니다. 메모는 결코 규칙이 아닙니다.",
+    "작업이 끝날 때마다 {name}이(가) 짧은 메모를 하나 남깁니다. 다음 작업 전에 {name}은(는) 가장 최근 메모와 그 작업에 가장 잘 맞는 메모 두 개를 읽습니다. FreeDuet은 메모의 사본을 당신의 서버에 보관합니다. 여기서 메모를 읽고 원하는 메모를 삭제할 수 있습니다. 메모를 삭제하면 메모와 사본이 모두 지워집니다. 메모는 결코 규칙이 아닙니다. Iris가 스킬 초안을 쓰면서 메모의 말을 인용했다면, 그 말은 해당 대화에 남습니다.",
   "notebook.empty":
     "아직 메모가 없습니다. {name}이(가) 작업이 끝날 때마다 하나씩 씁니다.",
   "notebook.loading": "메모를 불러오는 중…",
@@ -4863,11 +4867,11 @@ export const ko: Catalog<typeof EN> = {
   "learningSwitch.propose": "제안만",
   "learningSwitch.apply": "알아서 적용",
   "learningSwitch.offHelp":
-    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다.",
+    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다. 어떤 스킬도 제안하거나 검사하지 않습니다.",
   "learningSwitch.proposeHelp":
-    "같은 종류의 실수가 서로 다른 3일에 다시 나오면 Iris가 교훈을 제안합니다. 승인해야만 효력이 생깁니다.",
+    "같은 종류의 실수가 서로 다른 3일에 다시 나오면 Iris가 교훈을 제안합니다. 승인해야만 효력이 생깁니다. Iris는 메모에서 스킬도 제안합니다. 각 스킬은 사용자의 승인을 기다립니다.",
   "learningSwitch.applyHelp":
-    "서로 다른 3일에 나온 실수의 교훈은 승인 없이 효력이 생기며, 하루 최대 {cap}개입니다. 아래에서 하나씩 끌 수 있습니다.",
+    "서로 다른 3일에 나온 실수의 교훈은 승인 없이 효력이 생기며, 하루 최대 {cap}개입니다. 아래에서 하나씩 끌 수 있습니다. 이 설정은 학습한 스킬을 절대 승인하지 않습니다. 각 스킬은 사용자를 기다립니다.",
   "learningSwitch.atTheComputer":
     "FreeDuet이 실행되는 컴퓨터에서만 바꿀 수 있습니다.",
   "learningSwitch.cannotApply":
@@ -4907,7 +4911,7 @@ export const ko: Catalog<typeof EN> = {
   "learnedSkills.description":
     "내 노트에서 만든 스킬입니다. 승인하기 전에는 아무것도 쓰이지 않습니다.",
   "learnedSkills.empty":
-    "아직 익힌 스킬이 없습니다. 이 버전의 FreeDuet은 스킬을 제안하지 않습니다.",
+    "아직 학습한 스킬이 없습니다. 메모 다섯 개가 같은 종류의 작업에 관한 것이면 Iris가 하나를 제안합니다.",
   "learnedSkills.loadError":
     "FreeDuet이 익힌 스킬을 불러오지 못했습니다. 페이지를 새로 고치세요.",
   "learnedSkills.setting": "통과하지 못한 스킬도 승인할 수 있게 하기",
@@ -4974,7 +4978,7 @@ export const ko: Catalog<typeof EN> = {
   "learnedSkills.delete": "삭제",
   "learnedSkills.deleteTitle": "이 스킬을 삭제할까요?",
   "learnedSkills.deleteBody":
-    "“{title}” 스킬이 모든 버전, 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다.",
+    "“{title}” 스킬이 모든 버전과 그 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다. 남는 것: 그렇게 분류된 메모에 붙은 작업 종류의 이름, Iris와의 대화에 Iris가 쓴 초안과 인용문, 그리고 곧바로 다시 제안하지 않기 위한 작업 종류의 지문과 날짜입니다.",
   "learnedSkills.history": "다른 버전 ({count})",
   "learnedSkills.version": "버전 {number}",
   "learnedSkills.stateProposed": "대기 중",

@@ -604,6 +604,10 @@ export const de: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Gedächtnis geprüft",
   "tool.own.engines_overview.running": "Ich lese die Seite Engines",
   "tool.own.engines_overview.done": "Ich habe die Seite Engines gelesen",
+  "tool.own.sort_notes.running": "Notizen werden sortiert",
+  "tool.own.sort_notes.done": "Notizen sortiert",
+  "tool.own.propose_skill.running": "Fähigkeit wird entworfen",
+  "tool.own.propose_skill.done": "Fähigkeit entworfen",
   "tool.own.remember_personal_fact.running": "Ich speichere im Gedächtnis",
   "tool.own.remember_personal_fact.done": "Im Gedächtnis gespeichert",
   "tool.personal.searchEmail.running": "Durchsuche deine Mails",
@@ -4272,7 +4276,7 @@ export const de: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notizbuch",
   "notebook.lead":
-    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel.",
+    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel. Wenn Iris beim Entwerfen eines Skills Wörter aus einer Notiz zitiert hat, bleiben diese Wörter in diesem Gespräch.",
   "notebook.empty":
     "Noch keine Notizen. {name} schreibt nach jeder fertigen Aufgabe eine.",
   "notebook.loading": "Notizen werden geladen…",
@@ -5081,11 +5085,11 @@ export const de: Catalog<typeof EN> = {
   "learningSwitch.propose": "Nur Vorschläge",
   "learningSwitch.apply": "Von allein anwenden",
   "learningSwitch.offHelp":
-    "Die Mitglieder notieren nichts, und es wird keine Lektion vorgeschlagen. Genehmigte Lektionen gelten weiter; die von allein angewendeten pausieren.",
+    "Die Mitglieder notieren nichts, und es wird keine Lektion vorgeschlagen. Genehmigte Lektionen gelten weiter; die von allein angewendeten pausieren. Es wird keine Fähigkeit vorgeschlagen oder geprüft.",
   "learningSwitch.proposeHelp":
-    "Wenn dieselbe Art von Fehler an 3 verschiedenen Tagen wiederkommt, schlägt Iris eine Lektion vor. Sie gilt erst, wenn du sie genehmigst.",
+    "Wenn dieselbe Art von Fehler an 3 verschiedenen Tagen wiederkommt, schlägt Iris eine Lektion vor. Sie gilt erst, wenn du sie genehmigst. Iris schlägt auch Fähigkeiten aus deinen Notizen vor; jede wartet auf deine Zustimmung.",
   "learningSwitch.applyHelp":
-    "Die Lektion zu einem Fehler, der an 3 verschiedenen Tagen vorkam, gilt ohne deine Genehmigung, höchstens {cap} pro Tag. Unten kannst du jede einzeln ausschalten.",
+    "Die Lektion zu einem Fehler, der an 3 verschiedenen Tagen vorkam, gilt ohne deine Genehmigung, höchstens {cap} pro Tag. Unten kannst du jede einzeln ausschalten. Dadurch wird nie eine gelernte Fähigkeit genehmigt: Jede wartet auf dich.",
   "learningSwitch.atTheComputer":
     "Ändern kannst du das nur an dem Computer, auf dem FreeDuet läuft.",
   "learningSwitch.cannotApply":
@@ -5125,7 +5129,7 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Skills, die aus deinen Notizen entstanden sind. Nichts wird benutzt, bevor du zustimmst.",
   "learnedSkills.empty":
-    "Noch keine gelernten Skills. Diese Version von FreeDuet schlägt keine vor.",
+    "Noch keine gelernten Fähigkeiten. Iris schlägt eine vor, wenn fünf deiner Notizen dieselbe Art von Arbeit betreffen.",
   "learnedSkills.loadError":
     "FreeDuet konnte deine gelernten Skills nicht laden. Lade die Seite neu.",
   "learnedSkills.setting":
@@ -5197,7 +5201,7 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.delete": "Löschen",
   "learnedSkills.deleteTitle": "Diesen Skill löschen?",
   "learnedSkills.deleteBody":
-    "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen.",
+    "„{title}“ wird mit allen Fassungen und deren Zitaten gelöscht. Das lässt sich nicht rückgängig machen. Es bleiben: der Name der Art von Arbeit an den Notizen, die so einsortiert wurden, der Entwurf, den Iris in eurem Gespräch geschrieben hat, mit seinen Zitaten, und ein Fingerabdruck der Art mit dem Datum, damit sie nicht gleich wieder vorgeschlagen wird.",
   "learnedSkills.history": "Andere Fassungen ({count})",
   "learnedSkills.version": "Fassung {number}",
   "learnedSkills.stateProposed": "Wartet",
