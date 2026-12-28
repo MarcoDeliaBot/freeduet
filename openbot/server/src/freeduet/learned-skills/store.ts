@@ -1,7 +1,7 @@
 /**
  * D449: the learned skills of one person, in the database (docs/design/lessons-to-skills.md 4). Every read and write
- * names the person. Nothing here activates a version: that is the person's own route, a later slice (S5), and nothing
- * calls this store yet (S6).
+ * names the person. A version is made active only by `approve` and `rollback`, which only the person's own routes call
+ * (`routes.ts`, D451). Nothing proposes yet (S6).
  *
  * A proposal is kept as `not_checked` first, then checked: the check takes minutes, and a note deleted meanwhile
  * withdraws the waiting version (migration 0089), after which the verdict is not written.
@@ -15,6 +15,7 @@ import {
   learnedSkillVersions,
   type NoteRef,
   noteIndex,
+  users,
 } from "../../db/schema";
 import { cleanNote, isNoteId } from "../notebook";
 import {
@@ -65,6 +66,42 @@ export type ProposeResult =
     };
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/**
+ * D451, "The person decides": the person's own words that they may approve a skill that did not pass. A key of
+ * `users.preferences`, like Full access: the generic preferences route is strict and cannot write it. Only `true` is on.
+ */
+export const APPROVE_FAILED_PREFERENCE = "freeduetApproveFailedSkills";
+
+/** The line that `instructionsOf` (checks.ts) puts last. */
+const IF_FAILS = "When a step fails: ";
+
+/** The steps and the "if a step fails" line, from the instructions as they are stored. */
+export function partsOf(instructions: string) {
+  const lines = instructions.split("\n");
+  const ifFails = (lines.pop() ?? "").replace(IF_FAILS, "");
+  return { steps: lines.map((line) => line.replace(/^\d+\. /, "")), ifFails };
+}
+
+export type ActionRefusal =
+  | "no_skill"
+  | "no_version"
+  /** The version, or the skill, is not in a state that allows this. */
+  | "state"
+  /** The text that was read is not the text of the version. */
+  | "fingerprint"
+  /** The approved text the verdict was made against is no longer the approved one: it goes back to `not_checked`. */
+  | "stale"
+  /** It did not pass, and the person's setting is off. */
+  | "setting_off";
+
+export type ActionResult =
+  | { ok: true; number: number }
+  | { ok: false; reason: ActionRefusal };
+
+const refused = (reason: ActionRefusal) => ({ ok: false, reason }) as const;
+
+const WAITING_STATES = ["proposed", "did_not_pass", "not_checked"] as const;
 
 const keyOf = (ref: NoteRef) => JSON.stringify([ref.member, ref.noteId]);
 
@@ -224,13 +261,13 @@ export function createLearnedSkills(
     });
     const base = await approvedBase(database, skill.id);
     const revision = base !== undefined;
-    const lines = version.instructions.split("\n");
+    const parts = partsOf(version.instructions);
     const draft: Draft = {
       title: version.title,
       summary: version.summary,
-      ifFails: (lines.pop() ?? "").replace(/^When a step fails: /, ""),
+      ifFails: parts.ifFails,
       steps: evidence.map((each, at) => ({
-        text: (lines[at] ?? "").replace(/^\d+\. /, ""),
+        text: parts.steps[at] ?? "",
         member: each.member,
         noteId: each.noteId,
         quote: quotes[at] ?? "",
@@ -298,8 +335,202 @@ export function createLearnedSkills(
     return (after?.version.state as CheckedState | undefined) ?? null;
   }
 
+  /** One action of the person on one of their skills, with the skill's row locked until it ends. */
+  function locked(
+    ownerId: string,
+    skillId: string,
+    run: (transaction: Transaction) => Promise<ActionResult>,
+  ): Promise<ActionResult> {
+    return database.transaction(async (transaction) => {
+      const [skill] = await transaction
+        .select({ id: learnedSkills.id })
+        .from(learnedSkills)
+        .where(
+          and(
+            eq(learnedSkills.ownerUserId, ownerId),
+            eq(learnedSkills.id, skillId),
+          ),
+        )
+        .for("update");
+      return skill ? run(transaction) : refused("no_skill");
+    });
+  }
+
+  /** The version of this (owned) skill, read and held inside the transaction. */
+  async function held(
+    transaction: Transaction,
+    skillId: string,
+    versionId: string,
+  ) {
+    const [version] = await transaction
+      .select()
+      .from(learnedSkillVersions)
+      .where(
+        and(
+          eq(learnedSkillVersions.skillId, skillId),
+          eq(learnedSkillVersions.id, versionId),
+        ),
+      )
+      .for("update");
+    return version;
+  }
+
+  const supersedeActive = (transaction: Transaction, skillId: string) =>
+    transaction
+      .update(learnedSkillVersions)
+      .set({ state: "superseded" })
+      .where(
+        and(
+          eq(learnedSkillVersions.skillId, skillId),
+          eq(learnedSkillVersions.state, "active"),
+        ),
+      )
+      .returning({ number: learnedSkillVersions.number });
+
+  /** The earlier active version is replaced first: the database allows one active version of a skill. */
+  async function activate(
+    transaction: Transaction,
+    skillId: string,
+    versionId: string,
+  ) {
+    await supersedeActive(transaction, skillId);
+    await transaction
+      .update(learnedSkillVersions)
+      .set({ state: "active" })
+      .where(eq(learnedSkillVersions.id, versionId));
+  }
+
+  /** Whether the text on screen is this version's text, computed from what is stored now. */
+  const readIs = (
+    version: typeof learnedSkillVersions.$inferSelect,
+    sent: string,
+  ) => fingerprint(version) === sent;
+
+  async function approveFailed(
+    reader: Database | Transaction,
+    ownerId: string,
+    lock = false,
+  ): Promise<boolean> {
+    const query = reader
+      .select({
+        on: sql<boolean>`coalesce(${users.preferences} -> ${APPROVE_FAILED_PREFERENCE} = 'true'::jsonb, false)`,
+      })
+      .from(users)
+      .where(eq(users.id, ownerId));
+    // Held, so that switching the setting off waits for an approval that read it, and the other way round.
+    const [row] = await (lock ? query.for("share") : query);
+    return row?.on === true;
+  }
+
   return {
     check,
+
+    approveFailed: (ownerId: string) => approveFailed(database, ownerId),
+
+    /** The person's setting. Written by the person's own route only. */
+    async setApproveFailed(ownerId: string, on: boolean): Promise<void> {
+      const entry = JSON.stringify({ [APPROVE_FAILED_PREFERENCE]: on });
+      await database
+        .update(users)
+        .set({
+          preferences: sql`${users.preferences} || ${entry}::text::jsonb`,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, ownerId));
+    },
+
+    /** One version of one skill of this person, or undefined. */
+    async version(ownerId: string, skillId: string, versionId: string) {
+      const [found] = await owned(ownerId, versionId);
+      return found?.skill.id === skillId ? found.version : undefined;
+    },
+
+    /**
+     * Make a waiting version the active one (design 4.4). Everything is read inside one transaction with the skill's
+     * row locked. `override`: the person approves a version that did not pass, which needs their setting.
+     */
+    approve(
+      ownerId: string,
+      skillId: string,
+      input: { versionId: string; fingerprint: string; override: boolean },
+    ): Promise<ActionResult> {
+      return locked(ownerId, skillId, async (transaction) => {
+        const version = await held(transaction, skillId, input.versionId);
+        if (!version) return refused("no_version");
+        if (version.state !== (input.override ? "did_not_pass" : "proposed"))
+          return refused("state");
+        if (
+          input.override &&
+          !(await approveFailed(transaction, ownerId, true))
+        )
+          return refused("setting_off");
+        if (!readIs(version, input.fingerprint)) return refused("fingerprint");
+        if (await reopenIfStale(transaction, version)) return refused("stale");
+        await activate(transaction, skillId, version.id);
+        return { ok: true, number: version.number };
+      });
+    },
+
+    /** Go back to (or switch on again) a version the person approved before. No model call: the text is the stored one. */
+    rollback(
+      ownerId: string,
+      skillId: string,
+      input: { versionId: string; fingerprint: string },
+    ): Promise<ActionResult> {
+      return locked(ownerId, skillId, async (transaction) => {
+        const version = await held(transaction, skillId, input.versionId);
+        if (!version) return refused("no_version");
+        if (version.state !== "superseded" || !version.activatedAt)
+          return refused("state");
+        if (!readIs(version, input.fingerprint)) return refused("fingerprint");
+        await activate(transaction, skillId, version.id);
+        return { ok: true, number: version.number };
+      });
+    },
+
+    /** The person's "No" to a waiting version. It is kept as refused. */
+    refuse(
+      ownerId: string,
+      skillId: string,
+      versionId: string,
+    ): Promise<ActionResult> {
+      return locked(ownerId, skillId, async (transaction) => {
+        const [done] = await transaction
+          .update(learnedSkillVersions)
+          .set({ state: "refused" })
+          .where(
+            and(
+              eq(learnedSkillVersions.skillId, skillId),
+              eq(learnedSkillVersions.id, versionId),
+              inArray(learnedSkillVersions.state, [...WAITING_STATES]),
+            ),
+          )
+          .returning({ number: learnedSkillVersions.number });
+        return done ? { ok: true, number: done.number } : refused("state");
+      });
+    },
+
+    /** No version stays active. The text is kept, and `rollback` switches it on again. */
+    switchOff(ownerId: string, skillId: string): Promise<ActionResult> {
+      return locked(ownerId, skillId, async (transaction) => {
+        const [done] = await supersedeActive(transaction, skillId);
+        return done ? { ok: true, number: done.number } : refused("state");
+      });
+    },
+
+    /** The skill, its versions and their quotes, for real (the versions go with the row). */
+    async remove(ownerId: string, skillId: string): Promise<boolean> {
+      const gone = await database
+        .delete(learnedSkills)
+        .where(
+          and(
+            eq(learnedSkills.ownerUserId, ownerId),
+            eq(learnedSkills.id, skillId),
+          ),
+        )
+        .returning({ id: learnedSkills.id });
+      return gone.length > 0;
+    },
 
     /** `reopenIfStale` for one version of this person. Its state afterwards, or null when there is no such version. */
     async reopen(ownerId: string, versionId: string) {
