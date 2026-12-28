@@ -619,6 +619,10 @@ export const ru: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Память проверена",
   "tool.own.engines_overview.running": "Читаю страницу «Движки»",
   "tool.own.engines_overview.done": "Прочитал страницу «Движки»",
+  "tool.own.sort_notes.running": "Разбираю заметки",
+  "tool.own.sort_notes.done": "Заметки разобраны",
+  "tool.own.propose_skill.running": "Составляю навык",
+  "tool.own.propose_skill.done": "Навык составлен",
   "tool.own.remember_personal_fact.running": "Сохраняю в память",
   "tool.own.remember_personal_fact.done": "Сохранено в память",
   "tool.personal.searchEmail.running": "Ищу в почте",
@@ -5125,11 +5129,11 @@ export const ru: Catalog<typeof EN> = {
   "learningSwitch.propose": "Только предложения",
   "learningSwitch.apply": "Применять без спроса",
   "learningSwitch.offHelp":
-    "Помощники ничего не записывают, и уроки не предлагаются. Одобренные тобой уроки продолжают действовать; применённые без спроса приостановлены.",
+    "Помощники ничего не записывают, и уроки не предлагаются. Одобренные тобой уроки продолжают действовать; применённые без спроса приостановлены. Навыки не предлагаются и не проверяются.",
   "learningSwitch.proposeHelp":
-    "Когда один и тот же вид ошибки повторяется в 3 разных дня, Iris предлагает урок. Он действует только после твоего одобрения.",
+    "Когда один и тот же вид ошибки повторяется в 3 разных дня, Iris предлагает урок. Он действует только после твоего одобрения. Iris также предлагает навыки по вашим заметкам; каждый ждёт вашего одобрения.",
   "learningSwitch.applyHelp":
-    "Урок по ошибке, замеченной в 3 разных дня, действует без твоего одобрения, не больше {cap} в день. Ниже каждый можно выключить.",
+    "Урок по ошибке, замеченной в 3 разных дня, действует без твоего одобрения, не больше {cap} в день. Ниже каждый можно выключить. Это никогда не одобряет выученный навык: каждый ждёт вас.",
   "learningSwitch.atTheComputer":
     "Изменить это можно только на компьютере, где работает FreeDuet.",
   "learningSwitch.cannotApply":
@@ -5170,7 +5174,7 @@ export const ru: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Навыки, составленные из твоих заметок. Пока ты не одобришь, ничего не используется.",
   "learnedSkills.empty":
-    "Выученных навыков пока нет. Эта версия FreeDuet их не предлагает.",
+    "Выученных навыков пока нет. Iris предлагает навык, когда пять ваших заметок касаются одного вида работы.",
   "learnedSkills.loadError":
     "FreeDuet не смог загрузить выученные навыки. Обнови страницу.",
   "learnedSkills.setting":
@@ -5242,7 +5246,7 @@ export const ru: Catalog<typeof EN> = {
   "learnedSkills.delete": "Удалить",
   "learnedSkills.deleteTitle": "Удалить этот навык?",
   "learnedSkills.deleteBody":
-    "«{title}» будет удалён вместе со всеми версиями и цитатами. Отменить это нельзя.",
+    "«{title}» будет удалён вместе со всеми версиями и цитатами. Отменить это нельзя. FreeDuet хранит только отпечаток вида работы и дату, чтобы не предлагать его снова сразу.",
   "learnedSkills.history": "Другие версии ({count})",
   "learnedSkills.version": "Версия {number}",
   "learnedSkills.stateProposed": "Ждёт",

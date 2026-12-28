@@ -30,6 +30,7 @@ import { PendingApprovals } from "@/components/approvals/inline-approval";
 import { DuetIcon } from "@/components/duet/icons";
 import { Seen, TypingDots } from "@/components/duet/kit";
 import { RoutineCreatedCard } from "@/components/routines/routine-chat-card";
+import { ProposedLearnedSkill } from "@/components/skills/proposed-learned-skill";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   Dialog,
@@ -1983,6 +1984,8 @@ const TranscriptToolCall = memo(function TranscriptToolCall({
             <PendingApprovals toolCallIds={[toolCallId]} />
             {/* A routine written in chat gets its card under the line, once the call has succeeded. */}
             <RoutineCreatedCard name={name} result={result} />
+            {/* D454: a skill Iris drafted gets its card here, the same one as on the Skills page. */}
+            <ProposedLearnedSkill name={name} result={result} />
           </>
         )}
         {/*

@@ -552,6 +552,10 @@ export const EN = {
   "tool.own.recall_personal_memory.done": "Checked memory",
   "tool.own.engines_overview.running": "Reading the Engines page",
   "tool.own.engines_overview.done": "Read the Engines page",
+  "tool.own.sort_notes.running": "Sorting the notes",
+  "tool.own.sort_notes.done": "Sorted the notes",
+  "tool.own.propose_skill.running": "Drafting a skill",
+  "tool.own.propose_skill.done": "Drafted a skill",
   "tool.own.remember_personal_fact.running": "Saving to memory",
   "tool.own.remember_personal_fact.done": "Saved to memory",
   "tool.personal.searchEmail.running": "Searching your email",
@@ -4799,11 +4803,11 @@ export const EN = {
   "learningSwitch.propose": "Proposals only",
   "learningSwitch.apply": "Apply alone",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused. No skill is proposed or checked.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it. Iris also proposes skills from your notes; each one waits for your approval.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below. This never approves a learned skill: each one waits for you.",
   "learningSwitch.atTheComputer":
     "You can change this only at the computer FreeDuet runs on.",
   "learningSwitch.cannotApply":
@@ -4844,7 +4848,7 @@ export const EN = {
   "learnedSkills.description":
     "Skills made from your notes. Nothing is used until you approve it.",
   "learnedSkills.empty":
-    "No learned skills yet. This version of FreeDuet does not propose any.",
+    "No learned skills yet. Iris proposes one when five of your notes are about the same kind of work.",
   "learnedSkills.loadError":
     "FreeDuet could not load your learned skills. Reload the page.",
   "learnedSkills.setting": "Let me approve a skill that did not pass",
@@ -4911,7 +4915,7 @@ export const EN = {
   "learnedSkills.delete": "Delete",
   "learnedSkills.deleteTitle": "Delete this skill?",
   "learnedSkills.deleteBody":
-    "“{title}” is deleted with all its versions and quotes. This cannot be undone.",
+    "“{title}” is deleted with all its versions and quotes. This cannot be undone. FreeDuet keeps only a fingerprint of the kind of work and the date, so that it does not propose it again right away.",
   "learnedSkills.history": "Other versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "Waiting",

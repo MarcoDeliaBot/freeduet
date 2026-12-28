@@ -4,6 +4,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LearnedSkills } from "@/components/skills/learned-skills";
+import {
+  ProposedLearnedSkill,
+  proposedSkillId,
+} from "@/components/skills/proposed-learned-skill";
 import { SOURCE } from "@/freeduet/i18n/catalogs";
 import { AppLanguageValue } from "@/freeduet/i18n/provider";
 import type {
@@ -149,11 +153,11 @@ function draw(language: "en" | "it" = "en") {
 }
 const person = () => userEvent.setup({ document });
 
-test("an empty list says plainly that nothing is proposed", async () => {
+test("an empty list says plainly when one is proposed", async () => {
   serve({ skills: [] });
   const view = draw();
   await view.findByText(
-    "No learned skills yet. This version of FreeDuet does not propose any.",
+    "No learned skills yet. Iris proposes one when five of your notes are about the same kind of work.",
   );
   expect(view.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   expect(view.queryByRole("article")).toBeNull();
@@ -411,4 +415,37 @@ test("no word says a skill is in use, and the warning does not promise who is as
   expect(SOURCE["learnedSkills.warningAccess"]).toBe(
     "It gives no new tool and no new permission; what asks you now still asks you.",
   );
+});
+
+const RESULT = JSON.stringify({
+  proposal: { skillId: "s1", versionId: "v2", state: "proposed" },
+  say: "The draft is kept and is NOT active.",
+});
+
+test("in the conversation, a drafted skill draws the same card, and Approve sends what is on it", async () => {
+  const sent = serve();
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AppLanguageValue language="en">
+        <ProposedLearnedSkill name="propose_skill" result={RESULT} />
+      </AppLanguageValue>
+    </QueryClientProvider>,
+  );
+  await view.findByRole("article");
+  await person().click(view.getByRole("button", { name: /^Approve:/ }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.url).toContain("/s1/approve");
+  expect(sent[0]?.body).toEqual({
+    versionId: "v2",
+    fingerprint: FINGERPRINT,
+    stamp: STAMP,
+  });
+});
+
+test("only a propose_skill result that names a skill draws a card", () => {
+  expect(proposedSkillId("propose_skill", RESULT)).toBe("s1");
+  expect(proposedSkillId("propose_skill", JSON.stringify(RESULT))).toBe("s1");
+  expect(proposedSkillId("sort_notes", RESULT)).toBeNull();
+  expect(proposedSkillId("propose_skill", "Refused. One a day.")).toBeNull();
+  expect(proposedSkillId("propose_skill")).toBeNull();
 });

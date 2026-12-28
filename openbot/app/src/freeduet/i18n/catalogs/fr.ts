@@ -620,6 +620,10 @@ export const fr: Catalog<typeof EN> = {
   "tool.own.recall_personal_memory.done": "Mémoire consultée",
   "tool.own.engines_overview.running": "Je lis la page Moteurs",
   "tool.own.engines_overview.done": "J'ai lu la page Moteurs",
+  "tool.own.sort_notes.running": "Tri des notes",
+  "tool.own.sort_notes.done": "Notes triées",
+  "tool.own.propose_skill.running": "Rédaction d'une compétence",
+  "tool.own.propose_skill.done": "Compétence rédigée",
   "tool.own.remember_personal_fact.running": "J'enregistre en mémoire",
   "tool.own.remember_personal_fact.done": "Enregistré en mémoire",
   "tool.personal.searchEmail.running": "Je cherche dans tes mails",
@@ -5104,11 +5108,11 @@ export const fr: Catalog<typeof EN> = {
   "learningSwitch.propose": "Propositions seules",
   "learningSwitch.apply": "Appliquer seul",
   "learningSwitch.offHelp":
-    "Les membres ne notent rien et aucune leçon n'est proposée. Les leçons que tu as approuvées restent en usage ; celles appliquées seules sont en pause.",
+    "Les membres ne notent rien et aucune leçon n'est proposée. Les leçons que tu as approuvées restent en usage ; celles appliquées seules sont en pause. Aucune compétence n'est proposée ni vérifiée.",
   "learningSwitch.proposeHelp":
-    "Quand le même type d'erreur revient 3 jours différents, Iris propose une leçon. Elle ne prend effet que si tu l'approuves.",
+    "Quand le même type d'erreur revient 3 jours différents, Iris propose une leçon. Elle ne prend effet que si tu l'approuves. Iris propose aussi des compétences à partir de vos notes ; chacune attend votre approbation.",
   "learningSwitch.applyHelp":
-    "La leçon d'une erreur vue 3 jours différents prend effet sans ton approbation, {cap} par jour au maximum. Tu peux les désactiver une par une ci-dessous.",
+    "La leçon d'une erreur vue 3 jours différents prend effet sans ton approbation, {cap} par jour au maximum. Tu peux les désactiver une par une ci-dessous. Cela n'approuve jamais une compétence apprise : chacune vous attend.",
   "learningSwitch.atTheComputer":
     "Tu ne peux changer ceci que sur l'ordinateur où tourne FreeDuet.",
   "learningSwitch.cannotApply":
@@ -5149,7 +5153,7 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.description":
     "Des skills tirées de tes notes. Rien n'est utilisé tant que tu ne l'as pas approuvé.",
   "learnedSkills.empty":
-    "Aucune skill apprise pour l'instant. Cette version de FreeDuet n'en propose pas.",
+    "Aucune compétence apprise pour l'instant. Iris en propose une quand cinq de vos notes portent sur le même type de travail.",
   "learnedSkills.loadError":
     "FreeDuet n'a pas pu charger tes skills apprises. Recharge la page.",
   "learnedSkills.setting": "Me laisser approuver une skill recalée au contrôle",
@@ -5221,7 +5225,7 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Supprimer",
   "learnedSkills.deleteTitle": "Supprimer cette skill ?",
   "learnedSkills.deleteBody":
-    "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif.",
+    "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif. FreeDuet ne garde qu'une empreinte du type de travail et la date, pour ne pas la reproposer tout de suite.",
   "learnedSkills.history": "Autres versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "En attente",

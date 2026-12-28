@@ -171,6 +171,15 @@ const OWN_TOOLS: Record<string, { running: string; done: string }> = {
     running: "Reading the Engines page",
     done: "Read the Engines page",
   },
+  // Iris's two tools for learned skills (server/src/freeduet/learned-skills/day.ts, D454).
+  sort_notes: {
+    running: "Sorting the notes",
+    done: "Sorted the notes",
+  },
+  propose_skill: {
+    running: "Drafting a skill",
+    done: "Drafted a skill",
+  },
   remember_personal_fact: {
     running: "Saving to memory",
     done: "Saved to memory",
