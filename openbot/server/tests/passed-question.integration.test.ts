@@ -109,7 +109,7 @@ const passedFor = (db = database) =>
   createPassedQuestions({
     database: db,
     auditStore: silent,
-    source: async () => ({ channelId: CHANNEL, botId: iris }),
+    source: async (run) => ({ channelId: CHANNEL, botId: run.botId }),
     ownsBot: async (_actor, botId) => !foreignBots.includes(botId),
     announce: async (input) => {
       announced.push({ key: input.key, text: input.text });
@@ -215,6 +215,8 @@ async function offerHop(extra: Partial<HandoffWork> = {}) {
     depth: 1,
     task: "Build the report",
     request: mark,
+    // As a hop of the person's own turn carries it.
+    initiator: { kind: "person" },
     ...extra,
   } as HandoffWork;
   await queue.offer({
@@ -419,7 +421,11 @@ describe("who may ask", () => {
           return new Observable<BaseEvent>((sub) => sub.complete());
         },
       },
-      askIris: passed.toolFor,
+      // Offers whatever it is asked about, so the delivery's own choice is what is seen.
+      askIris: async () => ({
+        definition: { name: ASK_IRIS_TOOL, description: "d", parameters: {} },
+        execute: async () => "",
+      }),
     });
     const send = (over: Partial<HandoffWork>) =>
       delivery.deliver({
@@ -500,6 +506,14 @@ describe("one question, cleaned", () => {
       const redacted = redactQuestion(question);
       expect(redacted.text).not.toContain(secret);
     }
+    expect(redactQuestion(`The password is ${password}, shall I?`)).toEqual({
+      text: "The password is [hidden], shall I?",
+      withheld: false,
+    });
+    expect(redactQuestion(`Pay with ${card}?`)).toEqual({
+      text: "Pay with [hidden]?",
+      withheld: false,
+    });
     expect(redactQuestion("Which month, May or June?")).toEqual({
       text: "Which month, May or June?",
       withheld: false,
@@ -1077,11 +1091,12 @@ describe("D459: a relay whose process died on its last attempt", () => {
     expect(await written(dead)).toBe(1);
     for (const key of [running, released, retried, forward])
       expect(await written(key)).toBe(0);
-    const [row] = await database
-      .select()
-      .from(workItems)
-      .where(eq(workItems.key, dead));
-    expect(row?.finishedAt).not.toBeNull();
+    const finished = async (key: string) =>
+      (await database.select().from(workItems).where(eq(workItems.key, key)))[0]
+        ?.finishedAt !== null;
+    expect(await finished(dead)).toBe(true);
+    for (const key of [running, released, retried, forward])
+      expect(await finished(key)).toBe(false);
     expect(await closeDeadRelays(database, relayLost)).toBe(0);
   });
 
