@@ -5163,4 +5163,107 @@ export const ru: Catalog<typeof EN> = {
   "learningSwitch.unreachable":
     "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Выученные навыки",
+  "learnedSkills.description":
+    "Навыки, составленные из твоих заметок. Пока ты не одобришь, ничего не используется.",
+  "learnedSkills.empty":
+    "Выученных навыков пока нет. Эта версия FreeDuet их не предлагает.",
+  "learnedSkills.loadError":
+    "FreeDuet не смог загрузить выученные навыки. Обнови страницу.",
+  "learnedSkills.setting":
+    "Разрешить мне одобрять навык, не прошедший проверку",
+  "learnedSkills.warningLead":
+    "Проверка сказала нет, а ты всё равно можешь сказать да.",
+  "learnedSkills.warningAria": "Внимание",
+  "learnedSkills.warningWrong":
+    "В таком навыке могут быть шаги, которые твои заметки не подтверждают или опровергают.",
+  "learnedSkills.warningRead":
+    "Прочитай каждый шаг и каждую цитату, прежде чем одобрять.",
+  "learnedSkills.warningAccess":
+    "Он не даёт новых инструментов и разрешений: перед отправкой, оплатой и удалением тебя по-прежнему спросят.",
+  "learnedSkills.understood": "Понятно",
+  "learnedSkills.turnOn": "Включить",
+  "learnedSkills.atTheComputer":
+    "Изменить это можно только на компьютере, где работает FreeDuet.",
+  "learnedSkills.cannotActivate":
+    "Эта установка не может отличить тебя от компьютера участника команды, поэтому здесь ничего нельзя включить.",
+  "learnedSkills.needsSetting":
+    "Этот навык не прошёл проверку. Чтобы его одобрить, сначала включи «Разрешить мне одобрять навык, не прошедший проверку».",
+  "learnedSkills.forMember": "Для: {name}",
+  "learnedSkills.forTeam": "Для всей команды",
+  "learnedSkills.statusWaiting": "Ждёт твоего ответа",
+  "learnedSkills.statusWaitingRevision":
+    "Включён, и новая версия ждёт твоего ответа",
+  "learnedSkills.statusOn": "Включён",
+  "learnedSkills.statusOff": "Выключен",
+  "learnedSkills.statusClosed": "Не используется",
+  "learnedSkills.oldText": "Одобренный текст",
+  "learnedSkills.newText": "Новый текст",
+  "learnedSkills.whenToUse": "Когда применять:",
+  "learnedSkills.ifFails": "Если шаг не получился:",
+  "learnedSkills.noQuote":
+    "Ни одна точная цитата из заметки не подтверждает этот шаг.",
+  "learnedSkills.evidenceGone":
+    "Заметки, служившей доказательством, больше нет.",
+  "learnedSkills.labelGrounded": "Цитата подтверждает шаг",
+  "learnedSkills.labelHallucinated": "Цитата не подтверждает шаг",
+  "learnedSkills.labelContradicted": "Заметки говорят обратное",
+  "learnedSkills.checkedBy": "Проверил: {engine}",
+  "learnedSkills.share":
+    "Подтверждённые шаги: {grounded} из {total} ({percent}%)",
+  "learnedSkills.score": "Оценка: {score}",
+  "learnedSkills.scores": "Оценка: {score}. Раньше: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Не прошёл: заметки опровергают один из шагов.",
+  "learnedSkills.reasonNotGrounded":
+    "Не прошёл: подтверждено меньше 80% шагов.",
+  "learnedSkills.reasonNoHigherScore":
+    "Не прошёл: у нового текста оценка не выше, чем у старого.",
+  "learnedSkills.reasonNoAnswer": "Не проверен: ни одна модель не ответила.",
+  "learnedSkills.reasonBadAnswer":
+    "Не проверен: ответ модели не удалось прочитать.",
+  "learnedSkills.reasonBaseChanged":
+    "Не проверен: одобренный текст изменился, нужно проверить заново.",
+  "learnedSkills.use":
+    "После одобрения эти участники сами применяют его в подходящих задачах. Он не даёт им новых инструментов и разрешений.",
+  "learnedSkills.notUsedYet":
+    "Эта версия FreeDuet ещё не передаёт одобренные навыки участникам.",
+  "learnedSkills.checking": "Идёт проверка. Это может занять несколько минут.",
+  "learnedSkills.approve": "Одобрить",
+  "learnedSkills.approveAnyway": "Всё равно одобрить",
+  "learnedSkills.approveAria": "Одобрить навык «{title}»",
+  "learnedSkills.refuse": "Нет",
+  "learnedSkills.refuseAria": "Отклонить навык «{title}»",
+  "learnedSkills.recheck": "Проверить снова",
+  "learnedSkills.recheckAria": "Проверить снова навык «{title}»",
+  "learnedSkills.switchOff": "Выключить",
+  "learnedSkills.switchOffAria": "Выключить навык «{title}»",
+  "learnedSkills.switchOn": "Включить",
+  "learnedSkills.switchOnAria": "Включить навык «{title}»",
+  "learnedSkills.rollback": "Вернуться к этой версии",
+  "learnedSkills.rollbackAria": "Вернуться к версии {number}, «{title}»",
+  "learnedSkills.delete": "Удалить",
+  "learnedSkills.deleteAria": "Удалить навык «{title}»",
+  "learnedSkills.deleteTitle": "Удалить этот навык?",
+  "learnedSkills.deleteBody":
+    "«{title}» будет удалён вместе со всеми версиями и цитатами. Отменить это нельзя.",
+  "learnedSkills.history": "Другие версии ({count})",
+  "learnedSkills.version": "Версия {number}",
+  "learnedSkills.stateProposed": "Ждёт",
+  "learnedSkills.stateActive": "Используется",
+  "learnedSkills.stateSuperseded": "Заменена",
+  "learnedSkills.stateRefused": "Отклонена тобой",
+  "learnedSkills.stateNotChecked": "Не проверена",
+  "learnedSkills.stateDidNotPass": "Не прошла",
+  "learnedSkills.stateWithdrawn":
+    "Отозвана: использованная заметка удалена или изменена",
+  "learnedSkills.errorGone": "Этого навыка больше нет.",
+  "learnedSkills.errorChanged": "Навык изменился. Прочитай его снова.",
+  "learnedSkills.errorStale":
+    "После проверки этой версии одобренный текст изменился. Ничего не включено: нужна новая проверка.",
+  "learnedSkills.errorTrail":
+    "Действие не удалось записать в журнал, поэтому ничего не изменено. Попробуй ещё раз.",
+  "learnedSkills.errorSave": "Не получилось. Попробуй ещё раз.",
+  // D451-learned-skills-end
 };

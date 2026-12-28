@@ -4910,4 +4910,105 @@ export const tr: Catalog<typeof EN> = {
   "learningSwitch.unreachable":
     "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Öğrenilen beceriler",
+  "learnedSkills.description":
+    "Notlarından çıkan beceriler. Sen onaylamadan hiçbiri kullanılmaz.",
+  "learnedSkills.empty":
+    "Henüz öğrenilen beceri yok. FreeDuet'in bu sürümü beceri önermiyor.",
+  "learnedSkills.loadError":
+    "FreeDuet öğrenilen becerileri yükleyemedi. Sayfayı yenile.",
+  "learnedSkills.setting": "Kontrolden geçmeyen bir beceriyi onaylayabileyim",
+  "learnedSkills.warningLead":
+    "Kontrol hayır dedi, sen yine de evet diyebilirsin.",
+  "learnedSkills.warningAria": "Uyarı",
+  "learnedSkills.warningWrong":
+    "Kontrolden geçmeyen bir beceride notlarının doğrulamadığı ya da tersini söylediği adımlar olabilir.",
+  "learnedSkills.warningRead":
+    "Onaylamadan önce her adımı ve her alıntıyı oku.",
+  "learnedSkills.warningAccess":
+    "Yeni araç ya da izin vermez: gönderme, ödeme ve silme için yine sana sorulur.",
+  "learnedSkills.understood": "Anladım",
+  "learnedSkills.turnOn": "Aç",
+  "learnedSkills.atTheComputer":
+    "Bunu yalnızca FreeDuet'in çalıştığı bilgisayardan değiştirebilirsin.",
+  "learnedSkills.cannotActivate":
+    "Bu kurulum seni bir üyenin bilgisayarından ayıramıyor, bu yüzden burada hiçbir şey etkinleştirilemez.",
+  "learnedSkills.needsSetting":
+    "Bu beceri kontrolden geçmedi. Onaylamak için önce “Kontrolden geçmeyen bir beceriyi onaylayabileyim” ayarını aç.",
+  "learnedSkills.forMember": "{name} için",
+  "learnedSkills.forTeam": "Tüm ekip için",
+  "learnedSkills.statusWaiting": "Yanıtını bekliyor",
+  "learnedSkills.statusWaitingRevision":
+    "Açık, yeni bir sürüm de yanıtını bekliyor",
+  "learnedSkills.statusOn": "Açık",
+  "learnedSkills.statusOff": "Kapalı",
+  "learnedSkills.statusClosed": "Kullanımda değil",
+  "learnedSkills.oldText": "Onaylı metin",
+  "learnedSkills.newText": "Yeni metin",
+  "learnedSkills.whenToUse": "Ne zaman kullanılır:",
+  "learnedSkills.ifFails": "Bir adım başarısız olursa:",
+  "learnedSkills.noQuote":
+    "Hiçbir nottan birebir alıntı bu adımı doğrulamıyor.",
+  "learnedSkills.evidenceGone": "Kanıt olan not artık yok.",
+  "learnedSkills.labelGrounded": "Alıntı adımı doğruluyor",
+  "learnedSkills.labelHallucinated": "Alıntı adımı doğrulamıyor",
+  "learnedSkills.labelContradicted": "Notlar tersini söylüyor",
+  "learnedSkills.checkedBy": "Kontrol eden: {engine}",
+  "learnedSkills.share": "Doğrulanan adımlar: {grounded}/{total} (%{percent})",
+  "learnedSkills.score": "Puan: {score}",
+  "learnedSkills.scores": "Puan: {score}. Önceki: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Geçmedi: notlar bir adımın tersini söylüyor.",
+  "learnedSkills.reasonNotGrounded":
+    "Geçmedi: adımların %80'inden azı doğrulandı.",
+  "learnedSkills.reasonNoHigherScore":
+    "Geçmedi: yeni metnin puanı eskisinden yüksek değil.",
+  "learnedSkills.reasonNoAnswer":
+    "Kontrol edilmedi: hiçbir model yanıt vermedi.",
+  "learnedSkills.reasonBadAnswer":
+    "Kontrol edilmedi: modelin yanıtı okunamadı.",
+  "learnedSkills.reasonBaseChanged":
+    "Kontrol edilmedi: onaylı metin değişti, yeniden kontrol edilmesi gerekiyor.",
+  "learnedSkills.use":
+    "Onaylanınca bu üyeler uygun işlerde onu kendileri kullanır. Onlara yeni araç ya da izin vermez.",
+  "learnedSkills.notUsedYet":
+    "FreeDuet'in bu sürümü onaylanan becerileri henüz üyelere vermiyor.",
+  "learnedSkills.checking": "Kontrol ediliyor. Birkaç dakika sürebilir.",
+  "learnedSkills.approve": "Onayla",
+  "learnedSkills.approveAnyway": "Yine de onayla",
+  "learnedSkills.approveAria": "“{title}” becerisini onayla",
+  "learnedSkills.refuse": "Hayır",
+  "learnedSkills.refuseAria": "“{title}” becerisini reddet",
+  "learnedSkills.recheck": "Yeniden kontrol et",
+  "learnedSkills.recheckAria": "“{title}” becerisini yeniden kontrol et",
+  "learnedSkills.switchOff": "Kapat",
+  "learnedSkills.switchOffAria": "“{title}” becerisini kapat",
+  "learnedSkills.switchOn": "Aç",
+  "learnedSkills.switchOnAria": "“{title}” becerisini aç",
+  "learnedSkills.rollback": "Bu sürüme dön",
+  "learnedSkills.rollbackAria": "{number}. sürüme dön: “{title}”",
+  "learnedSkills.delete": "Sil",
+  "learnedSkills.deleteAria": "“{title}” becerisini sil",
+  "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
+  "learnedSkills.deleteBody":
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz.",
+  "learnedSkills.history": "Diğer sürümler ({count})",
+  "learnedSkills.version": "Sürüm {number}",
+  "learnedSkills.stateProposed": "Bekliyor",
+  "learnedSkills.stateActive": "Kullanımda",
+  "learnedSkills.stateSuperseded": "Yerine yenisi geldi",
+  "learnedSkills.stateRefused": "Sen reddettin",
+  "learnedSkills.stateNotChecked": "Kontrol edilmedi",
+  "learnedSkills.stateDidNotPass": "Geçmedi",
+  "learnedSkills.stateWithdrawn":
+    "Geri çekildi: kullandığı bir not silindi ya da değişti",
+  "learnedSkills.errorGone": "Bu beceri artık yok.",
+  "learnedSkills.errorChanged": "Bu beceri değişti. Yeniden oku.",
+  "learnedSkills.errorStale":
+    "Bu sürüm kontrol edildikten sonra onaylı metin değişti. Hiçbir şey etkinleştirilmedi: yeniden kontrol edilmeli.",
+  "learnedSkills.errorTrail":
+    "İşlem kaydedilemedi, bu yüzden hiçbir şey değişmedi. Yeniden dene.",
+  "learnedSkills.errorSave": "Olmadı. Yeniden dene.",
+  // D451-learned-skills-end
 };

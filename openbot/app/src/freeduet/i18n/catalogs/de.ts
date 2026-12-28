@@ -5119,4 +5119,108 @@ export const de: Catalog<typeof EN> = {
   "learningSwitch.unreachable":
     "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "Gelernte Skills",
+  "learnedSkills.description":
+    "Skills, die aus deinen Notizen entstanden sind. Nichts wird benutzt, bevor du zustimmst.",
+  "learnedSkills.empty":
+    "Noch keine gelernten Skills. Diese Version von FreeDuet schlägt keine vor.",
+  "learnedSkills.loadError":
+    "FreeDuet konnte deine gelernten Skills nicht laden. Lade die Seite neu.",
+  "learnedSkills.setting":
+    "Ich darf auch einen durchgefallenen Skill freigeben",
+  "learnedSkills.warningLead":
+    "Die Prüfung hat Nein gesagt, und du kannst trotzdem Ja sagen.",
+  "learnedSkills.warningAria": "Warnung",
+  "learnedSkills.warningWrong":
+    "Ein durchgefallener Skill kann Schritte enthalten, die deine Notizen nicht belegen oder denen sie widersprechen.",
+  "learnedSkills.warningRead":
+    "Lies jeden Schritt und jedes Zitat, bevor du einen freigibst.",
+  "learnedSkills.warningAccess":
+    "Er bringt kein neues Werkzeug und keine neue Erlaubnis: Vor dem Senden, Bezahlen und Löschen wirst du weiter gefragt.",
+  "learnedSkills.understood": "Verstanden",
+  "learnedSkills.turnOn": "Einschalten",
+  "learnedSkills.atTheComputer":
+    "Ändern kannst du das nur an dem Computer, auf dem FreeDuet läuft.",
+  "learnedSkills.cannotActivate":
+    "Diese Installation kann dich nicht vom Computer eines Mitglieds unterscheiden, deshalb lässt sich hier nichts aktivieren.",
+  "learnedSkills.needsSetting":
+    "Dieser Skill ist bei der Prüfung durchgefallen. Um ihn freizugeben, schalte zuerst „Ich darf auch einen durchgefallenen Skill freigeben“ ein.",
+  "learnedSkills.forMember": "Für {name}",
+  "learnedSkills.forTeam": "Für das ganze Team",
+  "learnedSkills.statusWaiting": "Wartet auf deine Antwort",
+  "learnedSkills.statusWaitingRevision":
+    "An, und eine neue Fassung wartet auf deine Antwort",
+  "learnedSkills.statusOn": "An",
+  "learnedSkills.statusOff": "Aus",
+  "learnedSkills.statusClosed": "Nicht in Gebrauch",
+  "learnedSkills.oldText": "Freigegebener Text",
+  "learnedSkills.newText": "Neuer Text",
+  "learnedSkills.whenToUse": "Wann benutzen:",
+  "learnedSkills.ifFails": "Wenn ein Schritt scheitert:",
+  "learnedSkills.noQuote":
+    "Kein genaues Zitat aus einer Notiz belegt diesen Schritt.",
+  "learnedSkills.evidenceGone":
+    "Die Notiz, die als Beleg diente, ist nicht mehr da.",
+  "learnedSkills.labelGrounded": "Das Zitat belegt den Schritt",
+  "learnedSkills.labelHallucinated": "Das Zitat belegt den Schritt nicht",
+  "learnedSkills.labelContradicted": "Die Notizen sagen etwas anderes",
+  "learnedSkills.checkedBy": "Geprüft von: {engine}",
+  "learnedSkills.share":
+    "Belegte Schritte: {grounded} von {total} ({percent} %)",
+  "learnedSkills.score": "Punktzahl: {score}",
+  "learnedSkills.scores": "Punktzahl: {score}. Vorher: {previous}",
+  "learnedSkills.reasonContradicted":
+    "Durchgefallen: Die Notizen widersprechen einem Schritt.",
+  "learnedSkills.reasonNotGrounded":
+    "Durchgefallen: Weniger als 80 % der Schritte sind belegt.",
+  "learnedSkills.reasonNoHigherScore":
+    "Durchgefallen: Der neue Text hat keine höhere Punktzahl als der alte.",
+  "learnedSkills.reasonNoAnswer": "Nicht geprüft: Kein Modell hat geantwortet.",
+  "learnedSkills.reasonBadAnswer":
+    "Nicht geprüft: Die Antwort des Modells war nicht lesbar.",
+  "learnedSkills.reasonBaseChanged":
+    "Nicht geprüft: Der freigegebene Text hat sich geändert, also muss neu geprüft werden.",
+  "learnedSkills.use":
+    "Nach der Freigabe benutzen diese Mitglieder den Skill von selbst bei passenden Aufgaben. Er gibt ihnen kein neues Werkzeug und keine neue Erlaubnis.",
+  "learnedSkills.notUsedYet":
+    "Diese Version von FreeDuet gibt freigegebene Skills noch nicht an die Mitglieder weiter.",
+  "learnedSkills.checking": "Wird geprüft. Das kann ein paar Minuten dauern.",
+  "learnedSkills.approve": "Freigeben",
+  "learnedSkills.approveAnyway": "Trotzdem freigeben",
+  "learnedSkills.approveAria": "Skill „{title}“ freigeben",
+  "learnedSkills.refuse": "Nein",
+  "learnedSkills.refuseAria": "Skill „{title}“ ablehnen",
+  "learnedSkills.recheck": "Neu prüfen",
+  "learnedSkills.recheckAria": "Skill „{title}“ neu prüfen",
+  "learnedSkills.switchOff": "Ausschalten",
+  "learnedSkills.switchOffAria": "Skill „{title}“ ausschalten",
+  "learnedSkills.switchOn": "Anschalten",
+  "learnedSkills.switchOnAria": "Skill „{title}“ anschalten",
+  "learnedSkills.rollback": "Zu dieser Fassung zurück",
+  "learnedSkills.rollbackAria": "Zurück zu Fassung {number}, „{title}“",
+  "learnedSkills.delete": "Löschen",
+  "learnedSkills.deleteAria": "Skill „{title}“ löschen",
+  "learnedSkills.deleteTitle": "Diesen Skill löschen?",
+  "learnedSkills.deleteBody":
+    "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen.",
+  "learnedSkills.history": "Andere Fassungen ({count})",
+  "learnedSkills.version": "Fassung {number}",
+  "learnedSkills.stateProposed": "Wartet",
+  "learnedSkills.stateActive": "In Gebrauch",
+  "learnedSkills.stateSuperseded": "Ersetzt",
+  "learnedSkills.stateRefused": "Von dir abgelehnt",
+  "learnedSkills.stateNotChecked": "Nicht geprüft",
+  "learnedSkills.stateDidNotPass": "Durchgefallen",
+  "learnedSkills.stateWithdrawn":
+    "Zurückgezogen: Eine benutzte Notiz wurde gelöscht oder geändert",
+  "learnedSkills.errorGone": "Diesen Skill gibt es nicht mehr.",
+  "learnedSkills.errorChanged":
+    "Dieser Skill hat sich geändert. Lies ihn noch einmal.",
+  "learnedSkills.errorStale":
+    "Der freigegebene Text hat sich geändert, nachdem diese Fassung geprüft wurde. Nichts wurde aktiviert: Sie muss neu geprüft werden.",
+  "learnedSkills.errorTrail":
+    "Die Aktion konnte nicht protokolliert werden, deshalb wurde nichts geändert. Versuch es noch einmal.",
+  "learnedSkills.errorSave": "Das hat nicht geklappt. Versuch es noch einmal.",
+  // D451-learned-skills-end
 };
