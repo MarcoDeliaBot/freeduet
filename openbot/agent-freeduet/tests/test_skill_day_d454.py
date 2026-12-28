@@ -7,9 +7,11 @@ import json
 
 import pytest
 
-from freeduet import mistakes, report_guard, segment, server_calls, skill_day
+from conftest import REAL_GATE
+from freeduet import engine_router, engines, mistakes, report_guard, segment, server_calls, skill_day
 from freeduet.agui import parse_run_input
 from helpers import SETTLE_NEVER, post_run, run_body, standing, tool, types
+from test_paid_credits_d287 import Provider, build, go, reply, usage
 
 IRIS = standing("freeduet", "You are Iris, Chief of Staff of the test team.")
 TEAM = """\
@@ -151,3 +153,21 @@ def test_the_segment_writes_the_note_into_iris_s_system_text(client, team, asser
     system = seen[seen.index("--append-system-prompt") + 1]
     assert (skill_day.NOTE_START in system) is told
     assert ("sort_notes" in json.dumps(team.run(0))) is told
+
+
+def test_the_router_says_which_engine_costs_money(client, fake_cli, tmp_path, monkeypatch):
+    seen = []
+    real = engine_router.run_segment
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs["metered"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(engine_router, "run_segment", spy)
+    # The paid gate as the release has it (conftest.py closes it for tests like this one).
+    monkeypatch.setattr(engines, "PAID_GATEWAYS_OPEN", REAL_GATE[0])
+    monkeypatch.setattr(engines, "COST_REPORTING_KINDS", REAL_GATE[1])
+    monkeypatch.setattr(segment, "SETTLE_SECONDS", SETTLE_NEVER)
+    with Provider(reply(usage())) as up:
+        go(client, build(tmp_path, monkeypatch, up, chain_ids=("gw",), pin="gw"))
+    assert seen == [True]
