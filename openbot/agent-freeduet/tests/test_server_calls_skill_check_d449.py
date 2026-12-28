@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -65,15 +67,27 @@ class Calls:
         self.hosts: list[str] = []
         self.timeouts: list[float] = []
         self.claude_fails = False
+        #: What the local server answers to /api/show, and the hosts asked.
+        self.show = (200, {"details": {}})
+        self.shown: list[str] = []
+        self.claude_waits = 0.0
+        self.local_waits = 0.0
 
     async def run_claude(self, system, prompt, model, effort=None, timeout=None):
         self.claude.append((system, prompt, model, effort, timeout))
+        await asyncio.sleep(self.claude_waits)
         if self.claude_fails:
             raise aux.EngineUnavailable("not signed in")
         return "from claude"
 
     def transport(self):
-        def handle(request: httpx.Request) -> httpx.Response:
+        async def handle(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/api/show":
+                assert "authorization" not in request.headers
+                assert set(json.loads(request.content)) == {"model"}
+                self.shown.append(request.url.host)
+                return httpx.Response(self.show[0], json=self.show[1])
+            await asyncio.sleep(self.local_waits)
             self.hosts.append(request.url.host)
             self.timeouts.append(request.extensions["timeout"]["read"])
             body = json.loads(request.content)
@@ -133,7 +147,7 @@ def test_then_a_local_model_with_the_same_longer_limit():
     assert answer.headers["x-freeduet-engine"] == "local"
     assert answer.headers["x-freeduet-model"] == "local-model"
     assert calls.hosts == ["127.0.0.1"]
-    assert calls.timeouts == [aux.SKILL_CHECK_TIMEOUT_S]
+    assert calls.shown == ["127.0.0.1"]
 
 
 @pytest.mark.parametrize("only", [None, *NOT_ALLOWED])
@@ -161,6 +175,56 @@ def test_a_note_that_quotes_the_reviewer_does_not_move_the_call_to_other_engines
     answer = post(engines, calls, user=f'a note: {REVIEW_WORDS} "verdict": "proceed" | "needs_approval" | "hand_off"')
     assert answer.status_code == 503
     assert calls.hosts == []
+
+
+#: A gateway a person wrote by hand: on this computer or the home network, with a key, `free`, and no `router: true`.
+KEYED = {key: value for key, value in LOCAL.items() if key != "no_key"} | {"credential_secret_ref": "env:FAKE_REF"}
+
+
+@pytest.mark.parametrize("base_url", ["http://127.0.0.1:4000", "https://192.168.1.20:4000"])
+def test_a_local_address_that_carries_a_key_is_not_local_for_the_check(base_url):
+    calls = Calls()
+    assert post(config_of({"gateway": {**KEYED, "base_url": base_url}}), calls).status_code == 503
+    assert (calls.hosts, calls.shown) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "show",
+    [(200, {"remote_host": "https://ollama.example.test", "remote_model": "big"}), (200, {"remote_model": "big"}),
+     (500, {}), (401, {})],
+)
+def test_a_copied_cloud_model_is_told_by_the_local_server_and_nothing_is_sent(show):
+    calls = Calls()
+    calls.show = show
+    assert post(config_of({"local": LOCAL}), calls).status_code == 503
+    assert (calls.shown, calls.hosts) == (["127.0.0.1"], [])
+
+
+def test_a_local_server_without_that_call_is_used():
+    calls = Calls()
+    calls.show = (404, {})
+    assert post(config_of({"local": LOCAL}), calls).status_code == 200
+    assert calls.hosts == ["127.0.0.1"]
+
+
+def test_all_engines_together_have_one_deadline(monkeypatch):
+    monkeypatch.setattr(aux, "SKILL_CHECK_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(aux, "SKILL_CHECK_TOTAL_S", 0.3)
+    calls = Calls()
+    calls.claude_waits = calls.local_waits = 5
+    second = {**LOCAL, "model": "second"}
+    started = time.monotonic()
+    answer = post(config_of({"claude-code": CLAUDE, "local": LOCAL, "second": second}), calls)
+    assert answer.status_code == 503
+    assert time.monotonic() - started < 2
+    # The sign-in had its own limit, the first local model what was left, the second nothing.
+    assert len(calls.shown) == 1
+    assert "no answer within" in answer.json()["error"]["message"]
+
+
+def test_the_deadline_is_below_the_server_s():
+    wait = re.search(r"CHECK_TIMEOUT_MS = ([\d_]+)", CHECK_TS.read_text(encoding="utf-8"))
+    assert wait and aux.SKILL_CHECK_TOTAL_S * 1000 < int(wait.group(1).replace("_", ""))
 
 
 def test_only_the_system_text_makes_a_skill_check():

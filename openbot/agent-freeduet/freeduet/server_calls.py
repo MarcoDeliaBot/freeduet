@@ -11,8 +11,10 @@ routes every request by its purpose:
   subscription first (D385: Claude Code, model ``haiku``, effort ``low``, at most 8 s), then the free assistants,
   then the person's local models (D238), then a paid light assistant last (D287);
 - **skill-check** (D449, ``server/src/freeduet/learned-skills/``), the second model that checks a learned skill's draft
-  against its notes, runs only on the person's Claude plan and on a local model (:func:`skill_check_allowed`): never a
-  paid engine, never a cloud service. When none answers, the request fails and the draft stays not checked;
+  against its notes, runs only on the person's Claude plan and on a model served on this computer with no key
+  (:func:`skill_check_allowed`): never a paid engine, never an entry FreeDuet knows to be a cloud service. A program on
+  this computer that passes requests on without saying so cannot be told apart. When none answers, the request fails and
+  the draft stays not checked;
 - anything not recognised is treated as auto-review, the strictest route.
 
 The purpose is read from the fixed text each server caller puts at the very start of its prompt,
@@ -79,6 +81,8 @@ SKILL_CHECK_LEAD = "You check the draft of a skill against the notes it was made
 #: D449: the longest one engine may take to check a draft: it reads several notes and a draft, so the light calls' 8 s is
 #: too short. The server waits longer than this (``learned-skills/check.ts``).
 SKILL_CHECK_TIMEOUT_S = 120.0
+#: D449: the longest all engines together may take. The server gives up after 290 s: nothing goes on behind it.
+SKILL_CHECK_TOTAL_S = 270.0
 #: D449: an Ollama model whose tag says "cloud" is answered by a cloud service through the local server.
 _CLOUD_TAG = re.compile(r"(?:^|[:-])cloud$", re.IGNORECASE)
 
@@ -357,10 +361,19 @@ def get_runtime() -> AuxRuntime:
 
 def skill_check_allowed(engine: Engine) -> bool:
     """D449: the engines that may read a draft skill and its notes: the person's own sign-in (Claude Code, the one login
-    this module can call) and a model on this machine or network. Everything else is out, whatever the chain says."""
+    this module can call) and a model on this computer that takes no key. Everything else is out, whatever the chain
+    says. An entry with a key is out even on this computer or the home network: it can be a gateway to a paid service
+    that nothing in the file marks. (So a model server on another computer of the home network is not used: the engines
+    file accepts it only with https and a key.) :meth:`AssistantClient.served_elsewhere` is asked too, before the text is
+    sent."""
     if engine.billing == "subscription":
         return _is_claude_code(engine)
-    return engines_mod.is_local_model(engine) and not _CLOUD_TAG.search(engine.model or "")
+    return (
+        engines_mod.is_local_model(engine)
+        and engine.no_key
+        and not engine.credential_secret_ref
+        and not _CLOUD_TAG.search(engine.model or "")
+    )
 
 
 def plan(purpose: Purpose, config: EnginesConfig) -> list[Engine]:
@@ -458,6 +471,26 @@ async def _call_claude(
 
 
 async def _run_engine(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool = False) -> str:
+    """One engine. A request with its own time limit (D449) is stopped at it, whatever the engine's own limits are."""
+    if request.timeout_s is None:
+        return await _run_masked(runtime, engine, request, light)
+    try:
+        return await asyncio.wait_for(_run_checking(runtime, engine, request), request.timeout_s)
+    except TimeoutError:
+        raise EngineUnavailable(f"no answer within {request.timeout_s:g} s") from None
+
+
+async def _run_checking(runtime: AuxRuntime, engine: Engine, request: TextRequest) -> str:
+    """D449: a local server is asked first whether the model is its own: an Ollama cloud model can be copied under any
+    name, and then only the server knows."""
+    if engines_mod.is_local_model(engine) and await runtime.assistant.served_elsewhere(
+        base_url=engine.base_url or "", model=engine.model or ""
+    ):
+        raise EngineUnavailable("the local server does not say this model runs on this computer")
+    return await _run_masked(runtime, engine, request, light=False)
+
+
+async def _run_masked(runtime: AuxRuntime, engine: Engine, request: TextRequest, light: bool) -> str:
     """D440. Mail and pages ride in these calls, so the engine gets the text without hidden characters; for an engine that is
     masked (D400) it is masked before the cleaning and again after it, and the answer is put back. Claude Code's runner
     (`claude_cli.run_text`) does both itself."""
@@ -664,8 +697,15 @@ async def answer(
     runtime: AuxRuntime, request: TextRequest, purpose: Purpose, config: EnginesConfig
 ) -> tuple[str, Engine]:
     """Try each planned engine until one answers with text."""
-    if purpose is Purpose.SKILL_CHECK:
-        request = dataclasses.replace(request, timeout_s=SKILL_CHECK_TIMEOUT_S)
+    deadline = runtime.clock() + SKILL_CHECK_TOTAL_S if purpose is Purpose.SKILL_CHECK else None
+
+    def timed() -> TextRequest | None:
+        """The request for the next engine: for a skill check with the time that is left, or None when none is."""
+        if deadline is None:
+            return request
+        left = deadline - runtime.clock()
+        return dataclasses.replace(request, timeout_s=min(SKILL_CHECK_TIMEOUT_S, left)) if left > 0 else None
+
     failures: list[str] = []
     size = estimate_tokens(request.system + "".join(text for _, text in request.messages))
     skipped: list[Engine] = []  # D372: free helpers in their hold; tried at the end if nothing else answered
@@ -682,12 +722,18 @@ async def answer(
         if _helper_held(runtime, engine):
             skipped.append(engine)
             continue
-        text = await _try(runtime, engine, request, purpose, failures)
+        ready = timed()
+        if ready is None:
+            break
+        text = await _try(runtime, engine, ready, purpose, failures)
         if text:
             return text, engine
     for engine in skipped:
         # D372: a hold never makes a call fail with nothing tried: the held helpers are tried once, after the others.
-        text = await _try(runtime, engine, request, purpose, failures)
+        ready = timed()
+        if ready is None:
+            break
+        text = await _try(runtime, engine, ready, purpose, failures)
         if text:
             return text, engine
     raise NoEngineAnswered(failures)
