@@ -148,10 +148,10 @@ LIVE = _statement(initiator={"kind": "person"}, watched=1798370000000)
 
 @pytest.mark.parametrize("assertion, id", [
     (_statement(initiator={"kind": "routine", "id": "r"}), "0c1d"),  # the message is the stored prompt
-    (_statement(initiator={"kind": "trigger", "id": "t"}), "0c1d"),
+    (_statement(initiator={"kind": "responsibility", "id": "t"}), "0c1d"),
     (_statement(initiator={"kind": "person"}), "task-1"),  # a task or a group turn: no mark
     ("", "u1"),
-], ids=["routine", "trigger", "task or group", "no statement"])
+], ids=["routine", "responsibility", "task or group", "no statement"])
 def test_only_the_person_s_own_live_turn_gets_the_review_note(tmp_path, assertion, id):
     """D455: an unwatched run of Iris got the note and used up the day."""
     note(tmp_path)

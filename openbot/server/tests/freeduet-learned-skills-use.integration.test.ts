@@ -341,8 +341,9 @@ describe("what never reaches a member", () => {
       { answerIn: "thread-1" },
       { fromBotId: GUS },
       { initiator: { kind: "routine", id: "r" } },
-      { initiator: { kind: "trigger", id: "t" } },
-      { initiator: { kind: "check_in", id: "c" } as never },
+      // A trigger and a check-in run as a responsibility of the server's.
+      { initiator: { kind: "responsibility", id: "t" } },
+      { initiator: { kind: "memory", id: "m" } },
       { initiator: { kind: "remote" } },
       { initiator: { kind: "deployment" } },
       {
