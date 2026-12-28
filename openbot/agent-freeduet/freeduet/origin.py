@@ -22,7 +22,8 @@ reads it (paths are under `openbot/server/src/`):
   routine, a trigger, a check-in, a task, a group chat's turn and a run resumed after a decision carry no
   mark (`index.ts`, signRunForActor). A message from a linked messaging app (`index.ts`, the delivery
   router's runTurn) carries no mark either: it has initiator `person`, and the server gives the message the
-  id `delivery:<runId>` of that same run.
+  id `delivery:<runId>` of that same run. The same id is on a message sent to
+  `POST /conversations/:id/messages` with the person's session (`delivery/routes.ts`, receiveNative).
 
 Nothing here is logged: the assertion stays where it is, and message text is only matched.
 """

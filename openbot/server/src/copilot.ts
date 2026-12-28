@@ -86,7 +86,7 @@ import {
   type LoadPersonalMemory,
   PersonalMemoryMiddleware,
 } from "./memory/tools";
-import { REPLIES_TOOL } from "./openduet/replies";
+import { offersLessonCode, REPLIES_TOOL } from "./openduet/replies";
 import {
   answerReplies,
   endingTurns,
@@ -521,7 +521,8 @@ export function builtInAgentConfiguration(
                 execution?.toolCallId,
                 tools.find((granted) => granted.name === tool.name)?.initiator,
                 () =>
-                  tool.name === REPLIES_TOOL
+                  // D450: a set with a lesson code never takes another copy's answer.
+                  tool.name === REPLIES_TOOL && !offersLessonCode(args)
                     ? answerReplies(execution, () => tool.execute(args))
                     : tool.execute(args),
               );

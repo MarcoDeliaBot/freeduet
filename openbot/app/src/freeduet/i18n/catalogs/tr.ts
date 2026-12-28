@@ -4867,49 +4867,49 @@ export const tr: Catalog<typeof EN> = {
     "Önizlemeden gönderdiğin mesaj iletilmedi: üye hâlâ meşgul. Yazdıkların, önizleme sayfasında kalır; görmek için bölümü yeniden işaretle.",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "Hatalardan öğrenme",
+  "learningSwitch.off": "Kapalı",
+  "learningSwitch.propose": "Yalnızca öneri",
+  "learningSwitch.apply": "Kendiliğinden uygula",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "Aynı tür hata 3 farklı günde yinelenince Iris bir ders önerir. Ders yalnızca sen onaylayınca geçerli olur.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "3 farklı günde görülen bir hatanın dersi, onayın olmadan geçerli olur; günde en fazla {cap}. Aşağıdan her birini kapatabilirsin.",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "Bunu yalnızca FreeDuet'in çalıştığı bilgisayardan değiştirebilirsin.",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "“Kendiliğinden uygula” burada kullanılamıyor: bu kurulum seni bir üyenin bilgisayarından ayırt edemiyor.",
+  "learningSwitch.dialogTitle": "Dersleri kendiliğinden uygula",
+  "learningSwitch.warningAria": "Uyarı",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "Hata notlarını bir model yazar, gruplar ve dersi kaleme alır. Bir üyenin okuduğu sayfa, e-posta ya da dosya bunları etkilemiş olabilir.",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "Bir ders geçerli olmadan önce onu kimse denetlemez.",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "Ders hiçbir izni ve onayı değiştirmez. Yine de üyenin zaten yapabildiği şeylerle ne yaptığını yönlendirebilir; Full access (sormadan hareket etme) açıkken de.",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "“Kendiliğinden uygula” seçeneğinden çıkar çıkmaz kullanılmaz olurlar; yeniden açarsan tekrar kullanılırlar.",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "Yalnızca sen bir üyeyle burada ya da uzaktan sohbet ederken ve o anda devredilen işte kullanılırlar. Grup sohbetlerinde, aktarılan yanıtlarda, üyenin tek başına ya da bir onaydan sonra sürdürdüğü işlerde, rutinlerde, tetikleyicilerde, check-in'lerde ve mesajlaşma uygulamalarında kullanılmazlar.",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "Birden çok kullanıcı varsa herkesin konuşmalarında geçerlidir.",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
+    "Derslerin, kimse okumadan geçerli olacağını anlıyorum.",
+  "learningSwitch.confirm": "Aç",
+  "learningSwitch.appliedTitle": "Kendiliğinden uygulananlar",
   "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+    "Hata {days} farklı günde görüldü. Uygulanma tarihi: {date}.",
+  "learningSwitch.switchOff": "Kapat",
+  "learningSwitch.switchOffAria": "{code} dersini kapat",
   "learningSwitch.withdrawn":
     "{code} dersi kapatıldı. Onu bekleyen değişiklik ({change}) de geri çekildi: onaylanacak bir şey kalmadı.",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.loadError": "Bu ayar okunamadı.",
+  "learningSwitch.saveError": "Değişiklik kaydedilemedi.",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "Duraklatıldı: burada “Kendiliğinden uygula” seçili değilken kullanılmaz. Yeniden açarsan tekrar kullanılır.",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuet bu ayarı saklayan hizmete ulaşamıyor. FreeDuet'i başlatma betiğiyle (scripts/start.sh, Windows'ta başlatıcı) yeniden başlat, sonra sayfayı yenile.",
   // D435-learning-switch-end
 };

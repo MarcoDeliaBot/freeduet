@@ -5099,49 +5099,49 @@ export const fr: Catalog<typeof EN> = {
     "Ton message depuis l'aperçu n'a pas été envoyé : le membre est encore occupé. Tes mots restent sur la page d'aperçu ; marque à nouveau l'élément pour les revoir.",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "Apprendre de ses erreurs",
+  "learningSwitch.off": "Désactivé",
+  "learningSwitch.propose": "Propositions seules",
+  "learningSwitch.apply": "Appliquer seul",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "Les membres ne notent rien et aucune leçon n'est proposée. Les leçons que tu as approuvées restent en usage ; celles appliquées seules sont en pause.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "Quand le même type d'erreur revient 3 jours différents, Iris propose une leçon. Elle ne prend effet que si tu l'approuves.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "La leçon d'une erreur vue 3 jours différents prend effet sans ton approbation, {cap} par jour au maximum. Tu peux les désactiver une par une ci-dessous.",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "Tu ne peux changer ceci que sur l'ordinateur où tourne FreeDuet.",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "« Appliquer seul » n'est pas disponible ici : cette installation ne peut pas te distinguer de l'ordinateur d'un membre.",
+  "learningSwitch.dialogTitle": "Appliquer les leçons sans toi",
+  "learningSwitch.warningAria": "Avertissement",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "Un modèle écrit les notes sur les erreurs, les regroupe et rédige la leçon. Une page, un mail ou un fichier lu par un membre a pu les influencer.",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "Personne ne vérifie une leçon avant qu'elle prenne effet.",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "Une leçon ne change aucune permission ni aucune approbation. Elle peut quand même orienter ce qu'un membre fait avec ce qu'il a déjà le droit de faire, même avec Full access (agir sans demander).",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "Elles ne servent plus dès que tu quittes « Appliquer seul », et resservent si tu le réactives.",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "Elles ne servent que quand tu discutes toi-même avec un membre, ici ou à distance, et dans le travail transmis à ce moment-là. Pas dans les discussions de groupe, les réponses relayées, le travail qu'un membre poursuit seul ou après une approbation, les routines, les déclencheurs, les check-ins ni les applis de messagerie.",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "Avec plusieurs utilisateurs, elles valent dans les conversations de tout le monde.",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
+    "Je comprends que les leçons prendront effet avant que quelqu'un les lise.",
+  "learningSwitch.confirm": "Activer",
+  "learningSwitch.appliedTitle": "Appliquées sans toi",
   "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+    "Erreur vue {days} jours différents. Appliquée le {date}.",
+  "learningSwitch.switchOff": "Désactiver",
+  "learningSwitch.switchOffAria": "Désactiver la leçon {code}",
   "learningSwitch.withdrawn":
     "La leçon {code} est désactivée. Le changement qui l'attendait ({change}) est retiré lui aussi : il n'y a plus rien à approuver.",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.loadError": "Impossible de lire ce réglage.",
+  "learningSwitch.saveError": "Impossible d'enregistrer ce changement.",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "En pause : elle ne sert pas tant que « Appliquer seul » n'est pas choisi ici. Elle resservira si tu le réactives.",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuet n'arrive pas à joindre le service qui garde ce réglage. Redémarre FreeDuet avec son script de démarrage (scripts/start.sh, ou le lanceur sous Windows), puis recharge la page.",
   // D435-learning-switch-end
 };

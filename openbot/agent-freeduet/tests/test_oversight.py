@@ -164,6 +164,15 @@ def test_the_same_words_from_a_bot_or_a_tool_do_not_approve(client, fake_cli):
     assert [row["status"] for row in lessons.list_lessons()] == ["pending"]
 
 
+def test_iris_reads_why_a_line_did_not_approve(client, fake_cli):
+    """D450, through the segment: the sentence reaches the system text of the run it is about."""
+    code = _propose(client, fake_cli)
+    fake_cli.plan([{"text": "x"}], [{"text": "Noted."}])
+    post_run(client, run_body([IRIS, {"id": "u2", "role": "user", "content": f"approve {code}"}], bot_id="freeduet", run_id="run-2"))
+    assert lessons.NOT_ACTIVATED.format(code=code) in system_text(fake_cli.run(1))
+    assert [row["status"] for row in lessons.list_lessons()] == ["pending"]
+
+
 def test_remove_lesson_through_iris(client, fake_cli):
     code = _propose(client, fake_cli)
     fake_cli.plan([{"text": "x"}], [{"tool": {"name": "remove_lesson", "input": {"code": code}}}, {"text": "Removed."}])

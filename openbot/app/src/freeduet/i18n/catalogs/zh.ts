@@ -4517,49 +4517,45 @@ export const zh: Catalog<typeof EN> = {
     "来自预览的消息未发送：该成员仍在忙。你写的内容会保留在预览页面上；再次标记该部分即可看到。",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "从错误中学习",
+  "learningSwitch.off": "关闭",
+  "learningSwitch.propose": "仅提议",
+  "learningSwitch.apply": "自动应用",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "助理不记录任何内容，也不会提议经验。你批准过的经验继续使用；自动应用的经验暂停。",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "同一类错误在 3 个不同的日子再次出现时，Iris 会提议一条经验。只有你批准后才生效。",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
-  "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "在 3 个不同日子出现过的错误，其经验无需你批准即生效，每天最多 {cap} 条。可以在下方逐条关闭。",
+  "learningSwitch.atTheComputer": "只能在运行 FreeDuet 的电脑上修改此项。",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "这里无法使用“自动应用”：此安装无法区分你和助理的电脑。",
+  "learningSwitch.dialogTitle": "自动应用经验",
+  "learningSwitch.warningAria": "警告",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
-  "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "错误记录由模型撰写和归类，经验也由模型写出。助理读过的网页、邮件或文件可能影响过这些内容。",
+  "learningSwitch.warningUnread": "经验生效前没有人检查。",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "经验不会改变任何权限或批准规则。但它仍可能左右助理如何使用已有的权限，在 Full access（完全访问权限）下也一样。",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "一旦离开“自动应用”，它们就停止使用；重新开启后会再次使用。",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "只有在你本人与助理聊天时（在这里或远程），以及当场交接出去的工作中才会使用。群聊、转述的回复、助理独自或在批准后继续的工作、例行任务、触发器、签到和即时通讯应用中不使用。",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
-  "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
-  "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+    "如果有多个用户，它们会作用于所有人的对话。",
+  "learningSwitch.understood": "我明白经验会在任何人阅读之前就生效。",
+  "learningSwitch.confirm": "开启",
+  "learningSwitch.appliedTitle": "已自动应用",
+  "learningSwitch.seen": "该错误出现在 {days} 个不同的日子。应用日期：{date}。",
+  "learningSwitch.switchOff": "关闭",
+  "learningSwitch.switchOffAria": "关闭经验 {code}",
   "learningSwitch.withdrawn":
     "经验 {code} 已关闭。等待替换它的修改（{change}）也已撤回：没有需要批准的内容了。",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.loadError": "无法读取此设置。",
+  "learningSwitch.saveError": "无法保存此更改。",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "已暂停：此处未选择“自动应用”时不使用。重新开启后会再次使用。",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuet 无法连接到保存此设置的服务。请用启动脚本（scripts/start.sh，Windows 上用启动器）重新启动 FreeDuet，然后刷新页面。",
   // D435-learning-switch-end
 };

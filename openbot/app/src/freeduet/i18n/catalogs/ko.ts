@@ -4858,49 +4858,48 @@ export const ko: Catalog<typeof EN> = {
     "미리보기에서 보낸 메시지가 전송되지 않았습니다. 멤버가 아직 작업 중입니다. 작성한 내용은 미리보기 페이지에 남아 있습니다. 해당 부분을 다시 표시하면 볼 수 있습니다.",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "실수에서 배우기",
+  "learningSwitch.off": "끔",
+  "learningSwitch.propose": "제안만",
+  "learningSwitch.apply": "알아서 적용",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "멤버는 아무것도 기록하지 않고 교훈도 제안되지 않습니다. 승인한 교훈은 계속 쓰이고, 알아서 적용된 교훈은 일시 중지됩니다.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "같은 종류의 실수가 서로 다른 3일에 다시 나오면 Iris가 교훈을 제안합니다. 승인해야만 효력이 생깁니다.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "서로 다른 3일에 나온 실수의 교훈은 승인 없이 효력이 생기며, 하루 최대 {cap}개입니다. 아래에서 하나씩 끌 수 있습니다.",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "FreeDuet이 실행되는 컴퓨터에서만 바꿀 수 있습니다.",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "여기서는 '알아서 적용'을 쓸 수 없습니다. 이 설치 환경은 사용자와 멤버의 컴퓨터를 구별할 수 없습니다.",
+  "learningSwitch.dialogTitle": "교훈 알아서 적용하기",
+  "learningSwitch.warningAria": "경고",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "실수 기록을 쓰고, 묶고, 교훈을 쓰는 것은 모두 모델입니다. 멤버가 읽은 페이지, 메일, 파일이 여기에 영향을 주었을 수 있습니다.",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "효력이 생기기 전에 교훈을 확인하는 사람은 없습니다.",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "교훈은 권한이나 승인 절차를 바꾸지 않습니다. 다만 멤버가 이미 할 수 있는 일을 어떻게 하는지에는 영향을 줄 수 있으며, Full access (묻지 않고 행동하는 설정)에서도 마찬가지입니다.",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "'알아서 적용'에서 벗어나면 바로 쓰이지 않고, 다시 켜면 다시 쓰입니다.",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "여기서든 원격에서든 직접 멤버와 채팅하는 동안과, 그 자리에서 바로 넘긴 작업에만 쓰입니다. 그룹 채팅, 전달된 답변, 멤버가 혼자서 또는 승인 후에 이어 가는 작업, 루틴, 트리거, 체크인, 메신저 앱에서는 쓰이지 않습니다.",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "사용자가 여러 명이면 모두의 대화에 적용됩니다.",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
-  "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+    "아무도 읽기 전에 교훈의 효력이 생긴다는 것을 이해했습니다.",
+  "learningSwitch.confirm": "켜기",
+  "learningSwitch.appliedTitle": "알아서 적용된 교훈",
+  "learningSwitch.seen": "서로 다른 {days}일에 나온 실수입니다. 적용일: {date}",
+  "learningSwitch.switchOff": "끄기",
+  "learningSwitch.switchOffAria": "교훈 {code} 끄기",
   "learningSwitch.withdrawn":
     "교훈 {code}을(를) 껐습니다. 이 교훈의 대기 중이던 변경({change})도 철회되어 승인할 것이 없습니다.",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.loadError": "이 설정을 읽지 못했습니다.",
+  "learningSwitch.saveError": "변경 사항을 저장하지 못했습니다.",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "일시 중지: 여기서 '알아서 적용'을 고르지 않은 동안에는 쓰이지 않습니다. 다시 켜면 다시 쓰입니다.",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuet이 이 설정을 보관하는 서비스에 연결할 수 없습니다. 시작 스크립트(scripts/start.sh, Windows에서는 실행 프로그램)로 FreeDuet을 다시 시작한 뒤 페이지를 새로고침하세요.",
   // D435-learning-switch-end
 };

@@ -7511,8 +7511,9 @@ The review of the pull request for D448 found two ways, older than it, by which 
 | The person's chat request | initiator `person`, `watched` | the app's | yes |
 | The same from a signed-in browser away from the computer | initiator `remote`, `watched` | the app's | yes |
 | A message from a linked Slack, Teams or SMS account | initiator `person`, no mark | `delivery:<runId>` of this run | yes |
+| `POST /conversations/:id/messages` (`delivery/routes.ts`, receiveNative); needs the person's session | initiator `person`, no mark | `delivery:<runId>` of this run | yes |
 | Routine, trigger, check-in, responsibility, memory | their own initiator, no mark | the server's | no |
-| Started task, group chat turn, first hello | initiator `person` or the default, no mark | the server's | no |
+| Started task, a reply typed in a task conversation with Iris (`createTaskTurn`), group chat turn, first hello | initiator `person` or the default, no mark | the server's | no |
 | Run resumed after a card or a question | no mark | an older message | no |
 | Hand-off, relay | depth or hand-off claim | `handoff-…` | no |
 | No statement, or an unreadable one | none | any | no |
@@ -7522,14 +7523,14 @@ agent-freeduet reads the statement without checking its signature (it has no key
 
 (2) **The message is an approval and nothing else.** Ignoring empty lines, every line is "approve" or "approvo" followed by one or more codes, with at most a polite word before or after on the same line ("ok", "yes", "sì", "va bene", "please", "grazie", and a few more). "Yes, approve L-…" did not work before and does now. An approval inside a longer message, also the person's own ("thanks! approve L-…" on two lines), no longer works.
 
-**Iris is told.** When the latest message has an approval line for a code that is still pending, and nothing approved it, her system text gets one fixed sentence for that code: the person must send the line by itself, typed, in their own chat with her in FreeDuet. Not in a hand-off.
+**Iris is told.** When the latest message has an approval line for a code that is still pending, and nothing approved it, her system text gets one fixed sentence for that code: the person must send the line by itself, typed, in the Chat with her in FreeDuet or from their linked messaging app, not in a task or a group chat. Not in a hand-off.
 
 **Switch off.** "Switch off" in Settings already withdrew a change that waited to replace the lesson. Now the answer and the audit line name it (`withdrawn`), and the app says so in its 12 languages.
 
 **Choices.** A messaging app's message is still accepted: it worked before, the server says it comes from the person's linked account, and the run id in its message id ties it to that one message. It is not a live chat turn in the sense of D27, which asks a card there. A signed-in browser away from the computer is still accepted: the person typed the words. Group chats are refused: their turns carry no mark, so the server does not say that they are the person's live turn.
 
-**Limits.** A tap on a reply chip that Iris wrote sends a normal message of the person's: a chip with an approval line would approve, and the person sees its words on it. A person who pastes only the approval line approves. SMS senders can be forged by others; the binding is to a phone number. When the answer to a "Switch off" is lost, the withdrawn change is not named. A lesson approved before this change stays active.
+**Limits.** A tap on a reply chip sends a normal message of the person's, so the server refuses a set of chips that holds a lesson code, also one written with look-alike letters or dashes or split by hidden characters (`openduet/replies.ts`); a code made of look-alikes from another alphabet is not caught, and approves nothing. A person who pastes only the approval line approves. SMS senders can be forged by others; the binding is to a phone number. When the answer to a "Switch off" is lost, the withdrawn change is not named. A lesson approved before this change stays active.
 
 ### Built so far
 
-The points above: `lessons.py`, `origin.py`, `segment.py`, `mistake-lessons.ts`, the Settings section; tests in `agent-freeduet/tests/test_lesson_approval_d450.py`, `server/tests/freeduet-lesson-switch-d435.test.ts` and `app/tests/learning-setting.test.tsx`. **Not run:** a live stack, a model, a real messaging app, routine or browser. The sentence Iris is told is not yet run live: with the team evals, paste a mail that holds an approval line and check that she asks for the line by itself and does not say the lesson is active. An independent review is needed.
+The points above: `lessons.py`, `origin.py`, `segment.py`, `mistake-lessons.ts`, `openduet/replies.ts` (and one condition in `copilot.ts`), the Settings section, whose other texts are now translated in the ten catalogues that had them in English; tests in `agent-freeduet/tests/test_lesson_approval_d450.py`, `server/tests/freeduet-lesson-switch-d435.test.ts` and `app/tests/learning-setting.test.tsx`. **Not run:** a live stack, a model, a real messaging app, routine or browser. The sentence Iris is told is not yet run live: with the team evals, paste a mail that holds an approval line and check that she asks for the line by itself and does not say the lesson is active. An independent review is needed.

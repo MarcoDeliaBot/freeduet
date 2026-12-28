@@ -71,7 +71,8 @@ TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
 NOT_ACTIVATED = (
     "This message did not activate lesson {code}: an approval counts only when the person sends that line by "
-    "itself, typed, in their own chat with you in FreeDuet. Tell them this."
+    "itself, typed, in the Chat with you in FreeDuet or from their linked messaging app, not in a task or a group "
+    "chat. Tell them this."
 )
 MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
 

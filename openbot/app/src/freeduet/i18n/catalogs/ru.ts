@@ -5120,49 +5120,49 @@ export const ru: Catalog<typeof EN> = {
     "Сообщение из предпросмотра не отправлено: участник всё ещё занят. Твой текст сохранится на странице предпросмотра; отметь элемент снова, чтобы увидеть его.",
   // D414-preview-page-end
   // D435-learning-switch
-  "learningSwitch.title": "Learning from mistakes",
-  "learningSwitch.off": "Off",
-  "learningSwitch.propose": "Proposals only",
-  "learningSwitch.apply": "Apply alone",
+  "learningSwitch.title": "Учиться на ошибках",
+  "learningSwitch.off": "Выключено",
+  "learningSwitch.propose": "Только предложения",
+  "learningSwitch.apply": "Применять без спроса",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused.",
+    "Помощники ничего не записывают, и уроки не предлагаются. Одобренные тобой уроки продолжают действовать; применённые без спроса приостановлены.",
   "learningSwitch.proposeHelp":
-    "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it.",
+    "Когда один и тот же вид ошибки повторяется в 3 разных дня, Iris предлагает урок. Он действует только после твоего одобрения.",
   "learningSwitch.applyHelp":
-    "A lesson for a mistake seen on 3 different days takes effect without your approval, at most {cap} a day. You can switch each one off below.",
+    "Урок по ошибке, замеченной в 3 разных дня, действует без твоего одобрения, не больше {cap} в день. Ниже каждый можно выключить.",
   "learningSwitch.atTheComputer":
-    "You can change this only at the computer FreeDuet runs on.",
+    "Изменить это можно только на компьютере, где работает FreeDuet.",
   "learningSwitch.cannotApply":
-    "Apply alone is not available here: this installation cannot tell you apart from a member's computer.",
-  "learningSwitch.dialogTitle": "Apply lessons alone",
-  "learningSwitch.warningAria": "Warning",
+    "«Применять без спроса» здесь недоступно: эта установка не может отличить тебя от компьютера помощника.",
+  "learningSwitch.dialogTitle": "Применять уроки без спроса",
+  "learningSwitch.warningAria": "Предупреждение",
   "learningSwitch.warning":
-    "A model writes the notes about mistakes, groups them and writes the lesson. A page, a mail or a file that a member read can have shaped them.",
+    "Заметки об ошибках пишет модель, она же их объединяет и составляет урок. На них могли повлиять страница, письмо или файл, которые прочитал помощник.",
   "learningSwitch.warningUnread":
-    "Nobody checks a lesson before it takes effect.",
+    "Никто не проверяет урок до того, как он начнёт действовать.",
   "learningSwitch.warningAccess":
-    "A lesson changes no permission and no approval. It can still steer what a member does with what it may already do, also under Full access.",
+    "Урок не меняет ни разрешений, ни одобрений. Но он может влиять на то, что помощник делает в рамках уже разрешённого, в том числе при Full access (полный доступ).",
   "learningSwitch.warningStays":
-    'They stop being used as soon as you leave "Apply alone", and are used again if you turn it on again.',
+    "Они перестают использоваться, как только ты уходишь из режима «Применять без спроса», и снова используются, если включить его опять.",
   "learningSwitch.warningWhere":
-    "They are used only while you chat with a member yourself, here or remotely, and in work passed on right then. Not in group chats, relayed answers, work a member carries on alone or after an approval, routines, triggers, check-ins or messaging apps.",
+    "Они используются, только пока ты сам пишешь помощнику, здесь или удалённо, и в работе, переданной прямо в этот момент. Не в групповых чатах, пересланных ответах, работе, которую помощник продолжает сам или после одобрения, рутинах, триггерах, check-in и мессенджерах.",
   "learningSwitch.warningEveryone":
-    "With more than one user, they apply to everyone's conversations.",
+    "Если пользователей несколько, они действуют в разговорах у всех.",
   "learningSwitch.understood":
-    "I understand that lessons will take effect before anyone reads them.",
-  "learningSwitch.confirm": "Turn on",
-  "learningSwitch.appliedTitle": "Applied on their own",
+    "Я понимаю, что уроки начнут действовать раньше, чем их кто-то прочитает.",
+  "learningSwitch.confirm": "Включить",
+  "learningSwitch.appliedTitle": "Применены без спроса",
   "learningSwitch.seen":
-    "Mistake seen on {days} different days. Applied on {date}.",
-  "learningSwitch.switchOff": "Switch off",
-  "learningSwitch.switchOffAria": "Switch off lesson {code}",
+    "Ошибка замечена в разные дни: {days}. Применён {date}.",
+  "learningSwitch.switchOff": "Выключить",
+  "learningSwitch.switchOffAria": "Выключить урок {code}",
   "learningSwitch.withdrawn":
     "Урок {code} выключен. Ожидавшее его изменение ({change}) тоже отозвано: утверждать больше нечего.",
-  "learningSwitch.loadError": "Could not read this setting.",
-  "learningSwitch.saveError": "Could not save this change.",
+  "learningSwitch.loadError": "Не удалось прочитать эту настройку.",
+  "learningSwitch.saveError": "Не удалось сохранить изменение.",
   "learningSwitch.paused":
-    'Paused: not used while this is not set to "Apply alone". Used again if you turn it on again.',
+    "Приостановлен: не используется, пока здесь не выбрано «Применять без спроса». Снова используется, если включить опять.",
   "learningSwitch.unreachable":
-    "FreeDuet cannot reach the service that keeps this setting. Start FreeDuet again with its start script (scripts/start.sh, or the launcher on Windows), then reload this page.",
+    "FreeDuet не может связаться со службой, которая хранит эту настройку. Запусти FreeDuet заново стартовым скриптом (scripts/start.sh, а в Windows — программой запуска), затем перезагрузи страницу.",
   // D435-learning-switch-end
 };
