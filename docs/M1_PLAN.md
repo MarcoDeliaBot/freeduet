@@ -7569,6 +7569,18 @@ See section 8 of the design. An independent review is needed: this is the activa
 
 **Found while reading, not fixed here.** A relay that fails for good tells nobody; the answer to a hand-off colleague's `ask_person` goes to the asking Bot without the colleague's name; a resumed question turn counts as the person's own for Full access; a failed turn's words return to the composer, so Send repeats the request. All read in the code, none reproduced.
 
+## 384. A relay that fails for good tells the person, and a colleague's question is named (D453)
+
+Slices Q1 and Q2 of [design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md). **Not run live.**
+
+**D453.** (1) A hop that goes backwards (a relay of a colleague's answer, or the notice that a colleague did not answer) and fails for good leaves one fixed line in the conversation that asked: the colleague's name, the asker's name, what to do, and to check before asking to repeat it (the turn may have acted). A colleague stopped on a card has its own line, which does not say to ask again. No model call and no work item, so nothing recurses. Its id comes from the failed row, so it is written once. Only into the person's own conversation; a group gets it only while nobody else is in it. No task, answer or failure reason is copied. (2) The answer to a question a colleague asked from a hand-off says "In response to your question: (Kai asked) ..."; the name is reduced to letters, digits, spaces and a little punctuation, 60 characters at most. The first words do not change, because agent-freeduet knows an answer by them and reads no approval of a lesson in it (D450); it also knows one by its message id now. The resumed turn's initiator, and so its approvals and Full access, are unchanged: open decision Q5 of the design recommends that.
+
+**Not in "Needs you".** A relay has no "Try again" that would be safe: it can be a turn that already acted. The conversation shows as unread.
+
+### Built so far
+
+See "Built so far" in the design, with what is not covered. An independent review is needed: stored data and approvals.
+
 ## 385. Learned skills: Iris's day note, sort_notes and propose_skill (D454)
 
 Slice S6 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **This turns proposals on:** FreeDuet now proposes skills. A member still uses none (S7). **Nothing here has run live.**
@@ -7597,4 +7609,3 @@ Slice S6 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **This t
 ### Built so far
 
 See section 8 of the design. **Verified** by tests over PostgreSQL, two of them through the server's real agent building with a stand-in for agent-freeduet, by `agent-freeduet` tests with a stand-in engine, and by component tests of the card. **Not run:** a live stack, a model, a browser. The new prompt and tool texts are not yet run live: the team eval cases `iris-66` and `iris-67`. Cases for sorting, drafting and for notes that carry instructions need seeded notes and are not written. An independent review is needed (stored data, and a model's words next to the activation gate).
-

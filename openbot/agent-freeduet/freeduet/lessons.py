@@ -421,9 +421,9 @@ def not_activated(bot_id: str, messages: list[dict], assertion: str, root=None) 
     latest = origin.latest_user_message(messages)
     if bot_id != origin.IRIS_ID or latest is None or origin.is_handoff_run(messages, assertion):
         return []
-    text = origin.message_text(latest)
-    if text.lstrip().startswith(origin.QUESTION_RESPONSE):
+    if origin.is_question_response(latest):
         return []
+    text = origin.message_text(latest)
     lines = _lines(text.split(origin.GROUP_TRANSCRIPT, 1)[0])
     tried = dict.fromkeys(
         code.upper() for line in lines if (match := _TRIED.match(line)) for code in _CODE_RE.findall(match.group(1))
@@ -442,7 +442,7 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
     if message is None:
         return []
     text = origin.message_text(message)
-    approved = [] if text.lstrip().startswith(origin.QUESTION_RESPONSE) else approval_codes(text)
+    approved = [] if origin.is_question_response(message) else approval_codes(text)
     if not approved:
         return []
     folder = _folder(root)

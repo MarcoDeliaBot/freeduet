@@ -177,6 +177,13 @@ export function wireCoordination(deps: {
           ]),
         )
         .digest("hex");
+      // A person reads this in Slack or on their phone, where "general-assistant" is an id, not a name.
+      const botName =
+        (
+          await agentProfileStore
+            .get(await actorFor(question.actorId), question.botId)
+            .catch(() => null)
+        )?.name ?? question.botId;
       const queued = await personQuestions.offer({
         kind: "person.question",
         key,
@@ -184,6 +191,8 @@ export function wireCoordination(deps: {
           ...question,
           sourceBotId: source.botId,
           channelId: source.channelId,
+          // D453: asked by a colleague in a hand-off, so the answer, which goes to the asker, names it.
+          ...(source.botId !== question.botId ? { askedBy: botName } : {}),
           mode: "completed_question",
           toolName: "ask_person",
           args: {
@@ -205,13 +214,6 @@ export function wireCoordination(deps: {
         { id: `question:${key}` },
       );
       if (question.threadId) {
-        // A person reads this in Slack or on their phone, where "general-assistant" is an id, not a name.
-        const botName =
-          (
-            await agentProfileStore
-              .get(await actorFor(question.actorId), question.botId)
-              .catch(() => null)
-          )?.name ?? question.botId;
         await deps.notify(
           {
             ownerUserId: question.actorId,

@@ -1,6 +1,6 @@
 # A Continue button, and a colleague's question that reaches the person: design (D452)
 
-Status: design only, nothing is built. Written on 28 December 2026. The maintainer decided "design first" on 15 December 2026 for the two ideas of [ROADMAP.md](../ROADMAP.md) row 284. Decision record: [M1_PLAN.md](../M1_PLAN.md) section 383.
+Status: slices Q1 and Q2 are built (D453, "Built so far"); the rest is design only. Written on 28 December 2026. The maintainer decided "design first" on 15 December 2026 for the two ideas of [ROADMAP.md](../ROADMAP.md) row 284. Decision record: [M1_PLAN.md](../M1_PLAN.md) section 383.
 
 Read on `origin/main` at `6f8e2fd5f`. Code paths start at `openbot/`. Nothing was run: "read" means read in the code, "not verified" means not even that was confirmed.
 
@@ -37,9 +37,9 @@ Rules for both: no new cost by default, no approval gets weaker, nothing is done
 
 - A colleague on a forward hop is one level deep, so it has **no `message_bot`** (`handoff-tool.ts`, depth cap 1). It cannot call Iris. It "asks Iris" only in the words of its answer (for example the "Questions" line of a read-back).
 - It does have **`ask_person`**. The question is saved and listed for the person in the asking conversation, with a notification (`coordination-wiring.ts`, the `route`). No expiry was found.
-- **The answer to that question goes to Iris, not to the colleague.** `question-resume.ts` `resumePersonQuestion` runs the bot of `questionConversationBot`, which is the source Bot, with "In response to your question: ...". The message does not name the colleague. Iris must work out whose question it was and hand the answer on.
+- **The answer to that question goes to Iris, not to the colleague.** `question-resume.ts` `resumePersonQuestion` runs the bot of `questionConversationBot`, which is the source Bot, with "In response to your question: ...". Before D453 the message did not name the colleague; now it reads "In response to your question: (Kai asked) ...". Iris still has to hand the answer on.
 - Iris's prompt says to pass a colleague's question on word for word (`examples/freeduet/agents.yaml`). In a continuation (D234) she can instead answer with `message_bot`. She cannot after the person wrote again, after six continuations, or for a request that was not typed. Nothing checks that she did either.
-- **A relay that fails for good is dropped silently.** `handoff-runner.ts` calls `tell` only when `!work.answerIn`, and the work-status and stalled lists of `activity.ts` leave out rows with `answerIn`. Five attempts (`DEFAULT_MAX_ATTEMPTS`) pass in about four minutes of a busy conversation, and as fast when an engine limit outlasts them. The colleague's words still show under the hand-off line if that row was written (D330), but Iris never reads or passes on the question. Read, not reproduced.
+- **A relay that fails for good was dropped silently (fixed by D453).** `handoff-runner.ts` called `tell` only when `!work.answerIn`, and the work-status and stalled lists of `activity.ts` leave out rows with `answerIn`. Five attempts (`DEFAULT_MAX_ATTEMPTS`) pass in about four minutes of a busy conversation, and as fast when an engine limit outlasts them. The colleague's words still show under the hand-off line if that row was written (D330), but Iris never reads or passes on the question. Reproduced in a test for D453; the person now gets one fixed line.
 - The person is also asked by approval cards, share questions (another person would read the content) and the ask-first engine question.
 - A question answered this way resumes a run whose initiator is the person, and `full-access.ts` `effective` counts that as the person's own turn. So Full access, if on, applies in it, although it is not a live turn. This holds only for a question asked in the person's own turn: one asked in a hand-off or a routine keeps that origin (`question-resume.ts`, `resumePersonQuestion`) and gets no Full access as the person's turn. Read, not tested; `questions.ts` handles only the remote case.
 
@@ -133,7 +133,7 @@ Size in changed lines: S under 300, M 300 to 1000. No slice costs money. Slices 
 | Slice | What | Files likely touched | Risk, size | Independent review |
 |---|---|---|---|---|
 | Q1 | A relay that fails for good tells the person: one fixed line in the conversation with the colleague's name, no model call | `handoff-runner.ts` | Low to medium, S | Yes: stored data |
-| Q2 | A question's answer names the colleague, and the resumed turn is not the person's own | `coordination-wiring.ts`, `approvals/questions.ts`, `question-resume.ts` | Medium, S | Yes: approvals |
+| Q2 | A question's answer names the colleague. The resumed turn's origin and its approvals do not change (open decision Q5 recommends no change) | `coordination-wiring.ts`, `approvals/questions.ts` | Low, S | Yes: approvals |
 | C1 | Error codes for a time limit and a transient failure | `segment.py`, `claude_cli.py`, `engine_router.py`, goldens | Low, S | No |
 | C2 | Button, warning, message, draft rule | `channel-chat.tsx`, `chat-transcript.tsx`, `run-error-memory.ts`, i18n catalogs | Medium (double actions), M | Yes |
 | Q3 | `ask_iris` and passing the question on | `handoff-tool.ts`, `handoff-runner.ts`, `coordination-wiring.ts`, `agent-freeduet` tool list, `agents.yaml`, evals | Medium (privacy, prompts), M | Yes |
@@ -159,4 +159,8 @@ Ideas only: no code or text is copied, and the other projects' files were not re
 
 ## Built so far
 
-Nothing.
+**D453, slices Q1 and Q2** ([M1_PLAN.md](../M1_PLAN.md) section 384). Not run live.
+
+- **Q1.** `server/src/freeduet/relay-lost-notice.ts`. A relay or a failure notice that fails for good (last attempt, a refusal by the controls, the time cap) leaves one fixed line, in English or Italian, in the conversation that asked. It names the colleague and the asker and nothing else, and says to check before asking to repeat it. A colleague that stopped on a card has its own words, so the person is not told to ask again.
+- **Q2.** A question saved from a hand-off keeps the colleague's name; the answer's message says "In response to your question: (Kai asked) ...": its first words are unchanged, because agent-freeduet knows an answer by them. The initiator of the resumed turn is as before.
+- **Not covered.** A relay whose process dies during its fifth attempt is never claimed again and gets no line. A group that other people are in gets no line. With Intelligence on, a conversation outside a group gets none. A relay to a member the person paused is dropped as before. A line that cannot be written is not retried. An open conversation shows the line only after a reload. These lines are not listed in "Needs you". The line was not seen in the app.

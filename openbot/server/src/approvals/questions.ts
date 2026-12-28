@@ -16,6 +16,11 @@ const questionSchema = z.object({
   sourceBotId: z.string().min(1).optional(),
   channelId: z.string().min(1).optional(),
   /**
+   * D453: the name of the colleague that asked from a hand-off, when its answer goes to another Bot
+   * (`sourceBotId`). Written by the server when the question is saved. Words only: it decides nothing.
+   */
+  askedBy: z.string().optional(),
+  /**
    * What started the run that asked. Kept so the answer resumes that run's work as the same kind of
    * turn: a responsibility's question comes back to the responsibility, with its tools.
    */
@@ -42,8 +47,32 @@ export const questionResponseMessage = (
 ) => ({
   id,
   role: "user" as const,
-  content: `In response to your question: ${question.question}\n\n${response}`,
+  // The first words stay exactly these: agent-freeduet knows an answer by them (freeduet/origin.py,
+  // QUESTION_RESPONSE), so the colleague's question after them is never read as the person's words.
+  content: `In response to your question: ${asker(question.askedBy)}${question.question}\n\n${response}`,
 });
+/**
+ * A member's name as it may stand in a sentence. It is chosen by whoever owns the Bot, so only letters,
+ * digits, spaces and a little punctuation of it go, 60 at most: no line break, hidden or direction
+ * character, markdown link, address or @.
+ */
+export function plainName(name: string): string {
+  return Array.from(
+    name
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+      .replace(/[^\p{L}\p{M}\p{N} '_.()-]/gu, " ")
+      .replace(/www\./gi, "www ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  )
+    .slice(0, 60)
+    .join("");
+}
+/** "(Kai asked) " before a colleague's question, or nothing before the member's own. */
+function asker(askedBy: string | undefined): string {
+  const name = plainName(askedBy ?? "");
+  return name ? `(${name} asked) ` : "";
+}
 /**
  * A waiting question as the person's inbox lists it, or null for a row that is not one.
  *
