@@ -202,7 +202,7 @@ def test_a_hostile_text_stays_one_line_under_its_own_heading_below_the_rules(dat
     seen("tone")
     approved, _ = propose("tone", lesson="Be brief.", messages=[{"id": "handoff-1", "role": "user", "content": "x"}])
     lessons.activate_from_transcript(origin.IRIS_ID, [{"id": "u", "role": "user", "content": f"approve {approved['code']}"}],
-                                     "", thread="t", run="r", now=NOW)
+                                     LIVE, thread="t", run="r", now=NOW)
     propose("vat", lesson=HOSTILE)
     before = sorted(p.name for p in data.iterdir())
     run_server()
@@ -347,6 +347,7 @@ def assertion(**claims):
 
 
 PERSON, ROUTINE = {"kind": "person"}, {"kind": "routine", "id": "r1"}
+LIVE = assertion(watched=1798370000000, initiator=PERSON)  # the person's own chat request (D450)
 
 
 @pytest.mark.parametrize("statement, sees", [
@@ -371,7 +372,7 @@ def test_a_lesson_applied_alone_reaches_only_a_run_somebody_watches(statement, s
     run_server()
     approved = lessons.propose(MEMBER, "Approved by the person.", "e", thread="t", run="r", now=NOW)
     lessons.activate_from_transcript(origin.IRIS_ID, [{"id": "u", "role": "user", "content": f"approve {approved['code']}"}],
-                                     "", thread="t", run="r", now=NOW)
+                                     LIVE, thread="t", run="r", now=NOW)
     run = RunInput(thread_id="T", run_id="R", messages=[], tools=[], assertion=statement)
     found = asyncio.run(segment._lessons_for(run, Member(MEMBER, "rules")))
     assert [isinstance(item, lessons.AloneLesson) for item in found] == ([False, True] if sees else [False])
