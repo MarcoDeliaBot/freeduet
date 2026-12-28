@@ -298,6 +298,52 @@ Describe 'a child of the launcher' -Skip:(-not $script:OnWindows) {
     }
 }
 
+Describe 'which processes count as ours when a program is stopped' {
+    BeforeEach {
+        $script:RootTime = [datetime]::SpecifyKind([datetime]'2026-12-28T10:00:00', [System.DateTimeKind]::Local)
+        $script:RootStamp = $script:RootTime.ToFileTimeUtc()
+        $script:Table = @()
+        Mock Get-CimInstance { return $script:Table }
+        function New-Row {
+            param([int]$Id, [int]$Parent, [double]$Seconds)
+            return [pscustomobject]@{ ProcessId = $Id; ParentProcessId = $Parent; CreationDate = $script:RootTime.AddSeconds($Seconds) }
+        }
+    }
+    It 'follows the children and their children while the root runs' {
+        $script:Table = @((New-Row 500 4 0), (New-Row 600 500 1), (New-Row 601 600 2), (New-Row 900 4 3))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp | Sort-Object) | Should -Be @(600, 601)
+    }
+    It 'leaves alone an older program whose own dead parent once had the id of a root that is gone' {
+        $script:Table = @((New-Row 700 500 -7200), (New-Row 701 700 -3600))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+        @(Get-DescendantIds -RootId 500).Count | Should -Be 0
+        @(Get-DescendantRecords -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+    }
+    It 'still finds a child of ours that outlived the root' {
+        $script:Table = @((New-Row 700 500 -7200), (New-Row 600 500 1))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp) | Should -Be @(600)
+    }
+    It 'follows nothing when the id of the root now belongs to another program' {
+        $script:Table = @((New-Row 500 4 60), (New-Row 800 500 61))
+        @(Get-DescendantIds -RootId 500 -RootStarted $script:RootStamp).Count | Should -Be 0
+    }
+    It 'ends no older program when the root exits between two reads of the process table' {
+        $script:Reads = 0
+        Mock Get-CimInstance {
+            $script:Reads++
+            if ($script:Reads -eq 1) { return @((New-Row 500 4 0), (New-Row 600 500 1), (New-Row 700 500 -7200)) }
+            return @((New-Row 700 500 -7200), (New-Row 701 700 -3600))
+        }
+        $script:Ended = @()
+        Mock Test-OurProcess { return $true }
+        Mock Start-Sleep { }
+        Mock Stop-Verified { $script:Ended += $ProcessId; return $true }
+        Stop-OurTree -Entry ([pscustomobject]@{ pid = 500; started = $script:RootStamp })
+        $script:Reads | Should -Be 2
+        $script:Ended | Should -Be @(600, 500)
+    }
+}
+
 Describe 'the access list of the data folder (decision 10)' -Skip:(-not ($script:OnWindows -and $script:BunPath)) {
     BeforeEach {
         $script:Folder = Join-Path $env:LOCALAPPDATA ('FreeDuet-test-' + [guid]::NewGuid().ToString('N').Substring(0, 12))

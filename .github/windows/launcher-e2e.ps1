@@ -67,15 +67,23 @@ function Invoke-Launcher {
 }
 
 function Get-Tree {
-  # Every process below the given ids, from one read of the process table.
+  # Every process below the given ids, from one read of the process table. A child counts only when it started after
+  # its parent: Windows keeps the parent id of a process whose parent is gone and gives the id to a new process, and
+  # without the check one such id made the whole of Windows count as FreeDuet (28 December 2026).
   param([int[]]$Roots)
   $all = @(Get-CimInstance Win32_Process)
+  $started = @{}
+  foreach ($p in $all) { if ($null -ne $p.CreationDate) { $started[[int]$p.ProcessId] = $p.CreationDate.ToFileTimeUtc() } }
   $found = New-Object System.Collections.Generic.HashSet[int]
   $queue = New-Object System.Collections.Queue
   foreach ($r in $Roots) { if ($r -gt 0) { [void]$found.Add($r); $queue.Enqueue($r) } }
   while ($queue.Count -gt 0) {
     $id = $queue.Dequeue()
-    foreach ($child in ($all | Where-Object { $_.ParentProcessId -eq $id })) { if ($found.Add([int]$child.ProcessId)) { $queue.Enqueue([int]$child.ProcessId) } }
+    if (-not $started.ContainsKey([int]$id)) { continue }
+    foreach ($child in ($all | Where-Object { $_.ParentProcessId -eq $id })) {
+      $childId = [int]$child.ProcessId
+      if ($started.ContainsKey($childId) -and $started[$childId] -ge $started[[int]$id] -and $found.Add($childId)) { $queue.Enqueue($childId) }
+    }
   }
   return @($found)
 }
