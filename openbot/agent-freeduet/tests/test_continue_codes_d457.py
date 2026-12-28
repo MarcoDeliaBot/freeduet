@@ -61,7 +61,7 @@ def ended(client) -> dict:
          "unknown-model", "forbidden", "unknown", "silent-exit", "credits"],
 )
 def test_one_engines_failure_carries_its_code(client, fake_cli, plan, code):
-    fake_cli.plan([plan])
+    fake_cli.plan(plan if isinstance(plan, list) else [plan])
     assert ended(client).get("code") == code
 
 
