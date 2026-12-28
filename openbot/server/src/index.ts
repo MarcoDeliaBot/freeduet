@@ -89,6 +89,8 @@ import { enginesOverviewTools } from "./freeduet/engines-overview-tool";
 import { boundedFetcher, publicMarketSource } from "./freeduet/dax-market";
 import { memberFileTools } from "./freeduet/member-files";
 import { pageCheckTools } from "./freeduet/page-check";
+import { createSkillCheckCompleter } from "./freeduet/learned-skills/check";
+import { createLearnedSkills } from "./freeduet/learned-skills/store";
 import { createNoteIndex } from "./freeduet/notebook";
 import { createSavedMessageStore } from "./freeduet/saved-messages";
 import { relayComputerTools } from "./freeduet/relay-computer";
@@ -3269,6 +3271,14 @@ const app = createApp(
     handoffAnswers: handoffAnswerStore,
     savedMessages: createSavedMessageStore(database),
     noteIndex: createNoteIndex(database),
+    // D451: the person's learned skills. The completer is asked only when they press "check again".
+    learnedSkills: {
+      database,
+      store: createLearnedSkills(
+        database,
+        createSkillCheckCompleter({ managedAgent: config.managedAgent }),
+      ),
+    },
     teamDashboard: createTeamDashboardSources(database),
     takeBackControl: {
       lifecycle: takeBackLifecycle,

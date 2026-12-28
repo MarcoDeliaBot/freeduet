@@ -4902,4 +4902,96 @@ export const ko: Catalog<typeof EN> = {
   "learningSwitch.unreachable":
     "FreeDuet이 이 설정을 보관하는 서비스에 연결할 수 없습니다. 시작 스크립트(scripts/start.sh, Windows에서는 실행 프로그램)로 FreeDuet을 다시 시작한 뒤 페이지를 새로고침하세요.",
   // D435-learning-switch-end
+  // D451-learned-skills
+  "learnedSkills.title": "익힌 스킬",
+  "learnedSkills.description":
+    "내 노트에서 만든 스킬입니다. 승인하기 전에는 아무것도 쓰이지 않습니다.",
+  "learnedSkills.empty":
+    "아직 익힌 스킬이 없습니다. 이 버전의 FreeDuet은 스킬을 제안하지 않습니다.",
+  "learnedSkills.loadError":
+    "FreeDuet이 익힌 스킬을 불러오지 못했습니다. 페이지를 새로 고치세요.",
+  "learnedSkills.setting": "통과하지 못한 스킬도 승인할 수 있게 하기",
+  "learnedSkills.warningLead":
+    "검사에서 안 된다고 해도 내가 승인할 수 있습니다.",
+  "learnedSkills.warningAria": "주의",
+  "learnedSkills.warningWrong":
+    "통과하지 못한 스킬에는 노트가 뒷받침하지 않거나 노트와 어긋나는 단계가 있을 수 있습니다.",
+  "learnedSkills.warningRead": "승인하기 전에 모든 단계와 인용문을 읽으세요.",
+  "learnedSkills.warningAccess":
+    "새 도구나 권한은 생기지 않습니다. 지금 물어보는 일은 앞으로도 물어봅니다.",
+  "learnedSkills.understood": "알겠습니다",
+  "learnedSkills.turnOn": "켜기",
+  "learnedSkills.atTheComputer":
+    "FreeDuet이 실행되는 컴퓨터에서만 바꿀 수 있습니다.",
+  "learnedSkills.cannotActivate":
+    "이 설치에서는 나와 멤버의 컴퓨터를 구별할 수 없어 여기서는 아무것도 활성화할 수 없습니다.",
+  "learnedSkills.needsSetting":
+    "이 스킬은 검사를 통과하지 못했습니다. 승인하려면 먼저 “통과하지 못한 스킬도 승인할 수 있게 하기”를 켜세요.",
+  "learnedSkills.forMember": "대상: {name}",
+  "learnedSkills.forTeam": "팀 전체",
+  "learnedSkills.statusWaiting": "답변을 기다리는 중",
+  "learnedSkills.statusWaitingRevision": "켜짐, 새 버전이 답변을 기다리는 중",
+  "learnedSkills.statusOn": "켜짐",
+  "learnedSkills.statusOff": "꺼짐",
+  "learnedSkills.statusClosed": "승인되지 않음",
+  "learnedSkills.oldText": "승인된 글",
+  "learnedSkills.newText": "새 글",
+  "learnedSkills.whenToUse": "언제 쓰나:",
+  "learnedSkills.ifFails": "단계가 실패하면:",
+  "learnedSkills.noQuote":
+    "이 단계를 뒷받침하는 노트의 정확한 인용문이 없습니다.",
+  "learnedSkills.evidenceGone": "근거였던 노트는 더 이상 없습니다.",
+  "learnedSkills.labelGrounded": "인용문이 단계를 뒷받침함",
+  "learnedSkills.labelHallucinated": "인용문이 단계를 뒷받침하지 않음",
+  "learnedSkills.labelContradicted": "노트는 반대로 말함",
+  "learnedSkills.checkedBy": "검사한 곳: {engine}",
+  "learnedSkills.share":
+    "뒷받침된 단계: {total}개 중 {grounded}개 ({percent}%)",
+  "learnedSkills.score": "점수: {score}",
+  "learnedSkills.scores": "점수: {score}. 이전: {previous}",
+  "learnedSkills.reasonContradicted":
+    "불합격: 노트와 어긋나는 단계가 있습니다.",
+  "learnedSkills.reasonNotGrounded": "불합격: 뒷받침된 단계가 80% 미만입니다.",
+  "learnedSkills.reasonNoHigherScore":
+    "불합격: 새 글의 점수가 이전 글보다 높지 않습니다.",
+  "learnedSkills.reasonNoAnswer": "검사 안 됨: 응답한 모델이 없습니다.",
+  "learnedSkills.reasonBadAnswer":
+    "검사 안 됨: 모델의 응답을 읽을 수 없습니다.",
+  "learnedSkills.reasonBaseChanged":
+    "검사 안 됨: 승인된 글이 바뀌어 다시 검사해야 합니다.",
+  "learnedSkills.use":
+    "승인하면 이 멤버들은 맞는 작업에서 스스로 이 스킬을 씁니다. 새 도구나 권한은 주지 않습니다.",
+  "learnedSkills.notUsedYet":
+    "이 버전의 FreeDuet은 아직 승인된 스킬을 멤버에게 전달하지 않습니다.",
+  "learnedSkills.checking": "검사 중입니다. 몇 분 걸릴 수 있습니다.",
+  "learnedSkills.approve": "승인",
+  "learnedSkills.approveAnyway": "그래도 승인",
+  "learnedSkills.refuse": "아니요",
+  "learnedSkills.recheck": "다시 검사",
+  "learnedSkills.switchOff": "끄기",
+  "learnedSkills.switchOn": "켜기",
+  "learnedSkills.rollback": "이 버전으로 돌아가기",
+  "learnedSkills.delete": "삭제",
+  "learnedSkills.deleteTitle": "이 스킬을 삭제할까요?",
+  "learnedSkills.deleteBody":
+    "“{title}” 스킬이 모든 버전, 인용문과 함께 삭제됩니다. 되돌릴 수 없습니다.",
+  "learnedSkills.history": "다른 버전 ({count})",
+  "learnedSkills.version": "버전 {number}",
+  "learnedSkills.stateProposed": "대기 중",
+  "learnedSkills.stateActive": "승인됨",
+  "learnedSkills.stateSuperseded": "교체됨",
+  "learnedSkills.stateRefused": "내가 거절함",
+  "learnedSkills.stateNotChecked": "검사 안 됨",
+  "learnedSkills.stateDidNotPass": "불합격",
+  "learnedSkills.stateWithdrawn": "철회됨: 사용한 노트가 삭제되거나 바뀜",
+  "learnedSkills.errorGone": "이 스킬은 더 이상 없습니다.",
+  "learnedSkills.errorChanged": "스킬이 바뀌었습니다. 다시 읽어 주세요.",
+  "learnedSkills.errorStale":
+    "이 버전을 검사한 뒤 승인된 글이 바뀌었습니다. 아무것도 활성화하지 않았습니다. 다시 검사해야 합니다.",
+  "learnedSkills.errorVerdict":
+    "읽은 뒤에 이 버전의 검사 결과가 바뀌었습니다. 아무것도 활성화하지 않았습니다. 다시 읽어 주세요.",
+  "learnedSkills.errorTrail":
+    "작업을 기록할 수 없어 아무것도 바꾸지 않았습니다. 다시 시도하세요.",
+  "learnedSkills.errorSave": "실패했습니다. 다시 시도하세요.",
+  // D451-learned-skills-end
 };

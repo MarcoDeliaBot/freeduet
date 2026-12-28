@@ -150,7 +150,7 @@ const only = async (skillId: string) => {
   if (!version) throw new Error("no version");
   return version;
 };
-const setState = (id: string, state: "active" | "superseded") =>
+const setState = (id: string, state: "active" | "superseded" | "refused") =>
   database
     .update(learnedSkillVersions)
     .set({ state })
@@ -353,6 +353,9 @@ describe("a revision", () => {
       0.86,
       0.86,
     ]);
+    // D451: it waits for the person, and no second one stands beside it until they say no.
+    expect(await revise({})).toEqual({ ok: false, reason: "waiting" });
+    await setState(version?.id ?? "", "refused");
 
     const better = checker({ new: { clear: 0.9 } });
     expect(

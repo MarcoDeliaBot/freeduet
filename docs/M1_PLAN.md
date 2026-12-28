@@ -7549,6 +7549,18 @@ agent-freeduet reads the statement without checking its signature (it has no key
 
 The points above: `lessons.py`, `origin.py`, `segment.py`, `mistake-lessons.ts`, `openduet/replies.ts` (and one condition in `copilot.ts`), the Settings section, whose other texts are now translated in the ten catalogues that had them in English; tests in `agent-freeduet/tests/test_lesson_approval_d450.py`, `server/tests/freeduet-lesson-switch-d435.test.ts` and `app/tests/learning-setting.test.tsx`. **Not run:** a live stack, a model, a real messaging app, routine or browser. The sentence Iris is told is not yet run live: with the team evals, paste a mail that holds an approval line and check that she asks for the line by itself and does not say the lesson is active. An independent review is needed.
 
+## 382. Learned skills: the person reads and decides, with nothing proposed yet (D451)
+
+Slice S5 of [design/lessons-to-skills.md](design/lessons-to-skills.md). **Nothing is turned on:** no skill is proposed (S6) and no member uses one (S7), so the new list is empty. **Nothing here has run live.**
+
+**D451.** (1) Routes at `/api/freeduet/learned-skills`, the only way a version becomes active. They take the person's session and only their own skills; a member's token, a tool, a routine, a trigger, a task and a hand-off have no session, and a remote session is refused on the whole family. Every change also needs the person at the computer. Approving, rolling back and switching the setting on are refused where the person cannot be told from a member's computer (D62). (2) Approve takes the version and the SHA-256 of the text on screen. and a stamp of the verdict on screen. In one transaction, with the skill's row locked: a waiting version that passed (or did not, with the setting), the fingerprint, the stamp, then the base of the verdict (`reopenIfStale`); the earlier active version becomes replaced. (3) Refuse, switch off, delete (the versions and quotes go for real), rollback to a version approved before (the stored text, no model call) and a new check of a version with no verdict. (4) The setting "Let me approve a skill that did not pass" (O6, "The person decides"): off by default, a warning and a confirmation first, one person's. (5) Each action writes an audit line with ids and numbers only, never the skill's text or a quote; what activates writes its line first. (6) "Learned skills" on the Skills page, with a card that S6 can show in the conversation with Iris, in twelve languages; a skill's text is drawn as plain text.
+
+**Limits.** The sentence "these members use this by themselves" is true only once S7 is built; the card says beside it that this version does not give skills to members yet. The person reading the card is still the only control over whether a skill's steps are true or safe; the approval of real actions is unchanged.
+
+### Built so far
+
+See section 8 of the design. An independent review is needed: this is the activation gate.
+
 ## 383. A Continue button, and a colleague's question that reaches the person: designed, not built (D452)
 
 [design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md) designs the two ideas of [ROADMAP.md](ROADMAP.md) row 284 (the maintainer, 15 December 2026: design first). **Nothing is built.**
