@@ -7453,3 +7453,5 @@ The limit on a refused body counts bytes, not the memory of the parsed text: a c
 ### Built so far
 
 Built and tested in `agent-freeduet`: the five points (`lessons.py`, `mistakes.py`, `iris_tools.py`, one check in `apply_alone.py`; tests in `tests/test_lesson_evidence_d447.py`). The goldens changed only in the hash of Iris's tool list. No change in the server or the app. **Not run:** a live stack or a model. To run live with the team evals: Iris proposes a lesson; a mistake comes back and she proposes a changed rule with `replaces`, shows both rules and the approval sentence, and does not say that it is active.
+
+Iris's instructions said to propose a new lesson and then remove the old one. They now say to give the old lesson's code in `replaces` (one sentence in `openbot/examples/freeduet/agents.yaml`; not run live).
