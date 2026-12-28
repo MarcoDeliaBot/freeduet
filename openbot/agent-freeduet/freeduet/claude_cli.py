@@ -30,7 +30,7 @@ from .bridge import ipc
 from .claude_status import MISSING_SENTENCE, NOT_SIGNED_IN_SENTENCE
 from .engine_adapter import COULD_NOT_RUN, NOT_INSTALLED, TIMED_OUT, UNREADABLE, ProbeResult
 from .engine_errors import classify, describe, is_sign_in_failure
-from .failure_classifier import AUTH, LIMIT_KINDS, Failure, classify_failure
+from .failure_classifier import AUTH, CREDITS, LIMIT_KINDS, TRANSIENT, Failure, classify_failure, refuses_the_request
 from .outside_text import clean, prepare
 from .stream_json import StreamParser, TextDelta
 
@@ -38,6 +38,10 @@ log = logging.getLogger("freeduet.claude_cli")
 SERVER_NAME = "freeduet"
 AUTH_REQUIRED = "OPENBOT_MODEL_AUTH_REQUIRED"
 ENGINE_LIMITED = "FREEDUET_ENGINE_LIMITED"
+# D457. The two other codes the app may offer to carry a stopped turn on for. Both are constants this service sets from its own
+# verdict; neither is ever read out of what a model or a provider said. A failure with no code gets no button.
+TURN_TIMEOUT = "FREEDUET_TURN_TIMEOUT"  # the turn's own time limit (segment.py)
+ENGINE_UNAVAILABLE = "FREEDUET_ENGINE_UNAVAILABLE"  # no answer: a failure that usually passes
 LABEL = "Claude Code"
 # What a person reads when Claude Code holds no sign-in: plain words, and until S5 the one command (claude_status.py).
 SIGN_IN_MESSAGE = NOT_SIGNED_IN_SENTENCE
@@ -338,12 +342,28 @@ def failure_event(parser: StreamParser, stderr: str = "", exit_code: int | None 
         # The CLI said the account's limit refused the call, in words that do not say so.
         limit = classify(f"Usage limit reached. {said}", resets_at=parser.limit_resets_at)
     if limit is not None:
-        return agui.run_error(describe(LABEL, limit), ENGINE_LIMITED)
+        return agui.run_error(describe(LABEL, limit), limit_code(limit.kind))
     reported = " ".join(part for part in (clean(final.text) if final else None, clean(parser.api_error)) if part)
+    code = unavailable_code(reported or clean(stderr), parser.api_error_status)
     if reported:
-        return agui.run_error(f"{LABEL} could not finish this turn: {_clip(reported)}")
-    code = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
-    return agui.run_error(f"{LABEL} ended without an answer{code}.")
+        return agui.run_error(f"{LABEL} could not finish this turn: {_clip(reported)}", code)
+    exit_said = f" (exit code {exit_code})" if exit_code not in (None, 0) else ""
+    return agui.run_error(f"{LABEL} ended without an answer{exit_said}.", code)
+
+
+def limit_code(kind: str) -> str | None:
+    """D457. The code of a limit: none for a paid balance or quota that is used up, which waiting does not bring back."""
+    return None if kind == CREDITS else ENGINE_LIMITED
+
+
+def unavailable_code(said: str | None, status: int | None) -> str | None:
+    """D457. `ENGINE_UNAVAILABLE` for a transient failure, else None. Every doubt is None: a status that refuses the request
+    (4xx, save 408), words that refuse it, or nothing recognisable."""
+    if status is not None and 400 <= status < 500 and status != 408:
+        return None
+    if refuses_the_request(said):
+        return None
+    return ENGINE_UNAVAILABLE if classify_failure(said, status=status).kind == TRANSIENT else None
 
 
 def turn_failure(parser: StreamParser, stderr: str = "", exit_code: int | None = None) -> Failure | None:

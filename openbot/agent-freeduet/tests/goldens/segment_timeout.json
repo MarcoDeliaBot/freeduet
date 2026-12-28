@@ -9,11 +9,12 @@
     },
     {
      "type": "RUN_ERROR",
-     "message": "Claude Code took too long on this turn and was stopped."
+     "message": "Claude Code took too long on this turn and was stopped.",
+     "code": "FREEDUET_TURN_TIMEOUT"
     }
    ],
    "keepalives": 0,
-   "sha256": "729001b0038d331948d4a4318dda45f05a1a0ff38ff2a7607be1d83c21bc4b9a"
+   "sha256": "4c693f9268b0e841cd3ae42ab761e73554e2686a121241a9bcd61bfa55e2c034"
   }
  ],
  "launches": [

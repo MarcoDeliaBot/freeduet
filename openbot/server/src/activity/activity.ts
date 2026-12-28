@@ -9,7 +9,7 @@
  * EVERY QUERY IS NARROWED TO THE PERSON FIRST. A public Bot works for many people; this screen shows
  * the work done in the caller's name and nothing of anybody else's.
  */
-import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { HANDOFF_KIND } from "../agents/handoff";
 import { WAKE_UP_KIND, type WakeUpPayload } from "../agents/wake-up";
 import { pendingPersonQuestion } from "../approvals/questions";
@@ -671,6 +671,29 @@ export function createActivityStore(database: Database) {
         )
         .orderBy(desc(workItems.createdAt))
         .limit(50);
+    },
+
+    /**
+     * D457: the conversations where a relay of the person's hand-off (`answerIn`) is queued or running. The hop
+     * itself already reads as done then, and the Continue button must still see the conversation as open. A
+     * relay out of attempts runs no more, so it is left out.
+     */
+    async relayThreads(ownerUserId: string): Promise<string[]> {
+      const rows = await database
+        .select({
+          threadId: sql<string>`${workItems.payload}->>'answerIn'`,
+        })
+        .from(workItems)
+        .where(
+          and(
+            eq(workItems.kind, HANDOFF_KIND),
+            sql`${workItems.payload}->>'actorId' = ${ownerUserId}`,
+            sql`${workItems.payload}->>'answerIn' is not null`,
+            isNull(workItems.finishedAt),
+            lt(workItems.attempts, DEFAULT_MAX_ATTEMPTS),
+          ),
+        );
+      return [...new Set(rows.map((row) => row.threadId))];
     },
 
     /**

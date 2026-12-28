@@ -264,7 +264,6 @@ def test_a_member_pinned_to_a_paid_gateway_stops_and_says_why_and_a_pin_never_li
     assert events[-1] == {
         "type": "RUN_ERROR",
         "message": f"{PAID_SENTENCE} This assistant is pinned to it, so I stopped here and did not switch to another engine.",
-        "code": "FREEDUET_ENGINE_LIMITED",
     }
     assert not (fake_cli.dir / "count").exists() and team.gw.starts() == []
 
@@ -392,7 +391,7 @@ def test_when_every_engine_is_out_a_refused_key_is_said_because_the_person_can_m
     fake_cli.plan([LIMIT])
     team.gw.plan(refused_key())
     events = posted(client, team)
-    assert events[-1]["code"] == "FREEDUET_ENGINE_LIMITED"
+    assert "code" not in events[-1]  # D457: a key has to be mended first
     assert events[-1]["message"] == (
         f"Every engine is unavailable right now. The earliest is back on {UNTIL}. "
         "gw has no key its gateway accepts. Your message is kept: send it again later."

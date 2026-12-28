@@ -359,6 +359,19 @@ export const tr: Catalog<typeof EN> = {
   "wide.stateWaiting": "Seni bekliyor",
   "wide.stateWorking": "Üzerinde çalışıyor",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Devam et",
+  "chat.continue.buttonChecked": "Kontrol et, sonra devam et",
+  "chat.continue.warning":
+    "Bazı işlemler zaten yapılmış olabilir. Devam etmeden önce kontrol edin.",
+  "chat.continue.noResult": "sonuç yok",
+  "chat.continue.handoff": "Bir iş arkadaşına sormak",
+  "chat.continue.otherAction": "Başka bir işlem",
+  "chat.continue.message":
+    "Kaldığın yerden devam et. Daha önce yazdıklarını tekrarlama.",
+  "chat.continue.messageChecked":
+    "Kaldığın yerden devam et. Önce nelerin yapıldığını kontrol et. Yapılmış olabilecek bir işlemi tekrarlama; emin olamıyorsan bana sor.",
+  "chat.continue.notSent":
+    "Hiçbir şey gönderilmedi. Sayfayı yenileyip konuşmayı kontrol edin.",
   "chat.loadingConversation": "Bu konuşma yükleniyor",
   "chat.readAloud": "Sesli oku",
   "chat.stopReading": "Okumayı durdur",

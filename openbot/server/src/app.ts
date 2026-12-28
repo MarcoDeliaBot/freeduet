@@ -1980,6 +1980,7 @@ export function createApp(
           hops: coworker.lifecycle.activity.workStatusRows,
           attention: coworker.lifecycle.activity.attention,
           turns: coworker.lifecycle.activity.ownTurns,
+          relays: coworker.lifecycle.activity.relayThreads,
         },
         undefined,
         undefined,

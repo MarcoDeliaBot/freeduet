@@ -536,22 +536,22 @@ def test_a_key_the_cli_prints_on_its_error_stream_is_scrubbed_from_the_log_and_n
 
 # ── How a failure is read ────────────────────────────────────────────────────────────────────────
 
-#                     fixture,               breaker state, last failure, said to the person, flagged as an engine limit
+#                     fixture,               breaker state, last failure, said to the person, the code of the RUN_ERROR (D457)
 FAILURES = [
-    ("gateway_401", "signed_out", "auth", "gw did not accept its key. Check the key that `credential_secret_ref` names in engines.yaml, then send your message again.", False),
-    ("gateway_402", "open", "credits", "gw is out of credits", True),
-    ("gateway_429", "open", "rate_limit", "gw", True),
-    ("gateway_502", "degraded", "transient", "gw could not finish this turn: API Error: 502 Your chosen model is down", False),
-    ("gateway_503", "degraded", "transient", "gw could not finish this turn: API Error: 503 There is no available model provider", False),
-    ("gateway_unreachable", "degraded", "transient", "gw could not finish this turn: API Error: Connection refused", False),
-    ("gateway_400", "ready", None, "gw could not finish this turn: API Error: 400 thinking is not supported by this model", False),
-    ("gateway_404", "ready", None, "gw could not finish this turn: There's an issue with the selected model", False),
-    ("gateway_403", "ready", None, "gw could not finish this turn: Failed to authenticate. API Error: 403 Forbidden", False),
+    ("gateway_401", "signed_out", "auth", "gw did not accept its key. Check the key that `credential_secret_ref` names in engines.yaml, then send your message again.", None),
+    ("gateway_402", "open", "credits", "gw is out of credits", None),
+    ("gateway_429", "open", "rate_limit", "gw", claude_cli.ENGINE_LIMITED),
+    ("gateway_502", "degraded", "transient", "gw could not finish this turn: API Error: 502 Your chosen model is down", claude_cli.ENGINE_UNAVAILABLE),
+    ("gateway_503", "degraded", "transient", "gw could not finish this turn: API Error: 503 There is no available model provider", claude_cli.ENGINE_UNAVAILABLE),
+    ("gateway_unreachable", "degraded", "transient", "gw could not finish this turn: API Error: Connection refused", claude_cli.ENGINE_UNAVAILABLE),
+    ("gateway_400", "ready", None, "gw could not finish this turn: API Error: 400 thinking is not supported by this model", None),
+    ("gateway_404", "ready", None, "gw could not finish this turn: There's an issue with the selected model", None),
+    ("gateway_403", "ready", None, "gw could not finish this turn: Failed to authenticate. API Error: 403 Forbidden", None),
 ]
 
 
-@pytest.mark.parametrize("fixture, state_after, kind, said_text, limited", FAILURES, ids=[row[0] for row in FAILURES])
-def test_what_the_cli_printed_for_each_kind_of_gateway_failure(fake_cli, tmp_path, monkeypatch, fixture, state_after, kind, said_text, limited):
+@pytest.mark.parametrize("fixture, state_after, kind, said_text, code", FAILURES, ids=[row[0] for row in FAILURES])
+def test_what_the_cli_printed_for_each_kind_of_gateway_failure(fake_cli, tmp_path, monkeypatch, fixture, state_after, kind, said_text, code):
     gw = rig(tmp_path, monkeypatch)
     gw.plan(failure_run(f"{fixture}.jsonl"))
     state = EngineState(None, now=NOW)
@@ -559,7 +559,7 @@ def test_what_the_cli_printed_for_each_kind_of_gateway_failure(fake_cli, tmp_pat
     assert types(events)[-1] == "RUN_ERROR"
     error = events[-1]
     assert error["message"].startswith(said_text), error["message"]
-    assert (error.get("code") == claude_cli.ENGINE_LIMITED) is limited
+    assert error.get("code") == code
     assert "OPENBOT_MODEL_AUTH_REQUIRED" not in json.dumps(error)  # a refused key is not a Claude sign-in
     row = state.row("gw")
     assert (row.state, row.last_failure_kind) == (state_after, kind)
@@ -612,7 +612,9 @@ def test_a_stream_that_ends_with_no_result_is_classified_by_what_the_cli_said_an
     gw.plan([{"stderr": "connect ECONNREFUSED 127.0.0.1:18080"}, {"exit": 1}])
     state = EngineState(None, now=NOW)
     events = play(state.recorded(gw.engine))
-    assert events[-1] == {"type": "RUN_ERROR", "message": "gw ended without an answer (exit code 1)."}
+    assert events[-1] == {
+        "type": "RUN_ERROR", "message": "gw ended without an answer (exit code 1).", "code": claude_cli.ENGINE_UNAVAILABLE,
+    }
     assert (state.row("gw").state, state.row("gw").last_failure_kind) == ("degraded", "transient")
 
 

@@ -133,6 +133,7 @@ import {
 } from "./chat-messages";
 import { splitChatOrigin } from "./chat-origin";
 import type { QueuedMessage } from "./composer";
+import { StoppedContinue, useNoteQueued } from "./continue-turn";
 import {
   FIRST_DAY_PLAN,
   firstDayPlan,
@@ -2370,6 +2371,7 @@ export function ChatTranscript({
   contentClassName,
   folded = false,
 }: ChatTranscriptProps) {
+  useNoteQueued(queued.length);
   const isDrawn = useDrawnTool();
   const activeMember = useActiveBotId();
   /*
@@ -2640,6 +2642,7 @@ export function ChatTranscript({
               ) : waitingOnFirstToken ? (
                 <Thinking />
               ) : null}
+              <StoppedContinue folded={folded} queued={queued.length} />
               {(folded ? EMPTY_QUEUE : queued).map((message) => (
                 <Queued
                   attachments={message.attachments}

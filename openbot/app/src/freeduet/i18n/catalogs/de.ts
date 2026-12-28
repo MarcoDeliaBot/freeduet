@@ -385,6 +385,19 @@ export const de: Catalog<typeof EN> = {
   "wide.stateWaiting": "Wartet auf dich",
   "wide.stateWorking": "Arbeitet daran",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Weitermachen",
+  "chat.continue.buttonChecked": "Prüfen, dann weitermachen",
+  "chat.continue.warning":
+    "Manche Aktionen sind vielleicht schon ausgeführt. Prüfe das, bevor du weitermachst.",
+  "chat.continue.noResult": "ohne Ergebnis",
+  "chat.continue.handoff": "Einen Kollegen fragen",
+  "chat.continue.otherAction": "Eine andere Aktion",
+  "chat.continue.message":
+    "Mach dort weiter, wo du aufgehört hast. Wiederhole nicht, was du schon geschrieben hast.",
+  "chat.continue.messageChecked":
+    "Mach dort weiter, wo du aufgehört hast. Prüfe zuerst, was schon erledigt ist. Wiederhole keine Aktion, die vielleicht schon ausgeführt wurde; wenn du es nicht feststellen kannst, frag mich.",
+  "chat.continue.notSent":
+    "Es wurde nichts gesendet. Lade die Seite neu und prüfe die Unterhaltung.",
   "chat.loadingConversation": "Diese Unterhaltung wird geladen",
   "chat.readAloud": "Vorlesen",
   "chat.stopReading": "Vorlesen beenden",
