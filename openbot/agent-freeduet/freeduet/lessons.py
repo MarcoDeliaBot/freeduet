@@ -10,6 +10,15 @@ in `<FREEDUET_DATA_DIR>/lessons/team.json`, like a member's file, and `active_fo
 to EVERY member's system text, before that member's own. Proposal, approval (the rule below, unchanged:
 only the person's own reply), listing and removal work for them exactly as for a member's.
 
+EVIDENCE, COUNT AND REVISION (D447). A lesson with a mistake `pattern` also keeps `evidence_notes` (mistake
+id, day and the stored, redacted sentence of the correction; at most 10, the newest), `count` (distinct days)
+and, once active, the days the mistake came back on (`came_back_days`, days after the day it became active).
+This code fills them from the mistake rows that mistakes.py passes in; no model writes a quote. A member's
+lesson takes that member's notes, a team lesson takes everyone's. None of it enters a member's system text,
+and none of it changes a rule. A REVISION is a new pending lesson with `replaces`: the old rule stays until
+the person approves the new code, then it is kept as removed, with `replaced_by`. A revision is never applied
+without approval.
+
 Files: `<FREEDUET_DATA_DIR>/lessons/<member>.json`, written whole (temporary file, then rename) under
 one lock for the folder. Lesson text and evidence are redacted with the checkpoint writer's rules.
 
@@ -40,6 +49,7 @@ import logging
 import re
 import secrets
 import unicodedata
+from collections.abc import Callable
 from pathlib import Path
 
 from . import checkpoints, origin
@@ -56,6 +66,7 @@ MAX_EVIDENCE = 1000
 MAX_PENDING = 20
 MAX_ACTIVE_IN_PROMPT = 20
 MAX_REMOVED_KEPT = 100
+MAX_EVIDENCE_NOTES = 10
 TEAM = "team"  # the reserved member id of a lesson for the whole team (D225)
 STATUSES = ("pending", "active", "removed")
 MAX_ALONE_ACTIVE = 10  # D435: per member; kept apart from the person's approved lessons, which they never push out
@@ -156,12 +167,38 @@ def _new_code(taken: set[str]) -> str:
 def _public(member: str, row: dict) -> dict:
     keys = ("code", "status", "lesson", "evidence", "proposed_at", "approved_at")
     alone = {"applied_without_approval": True} if row.get("applied_alone_at") else {}
-    return {"member": member, **{key: row.get(key) for key in keys}, **alone}
+    more = {key: row[key] for key in ("evidence_notes", "count", "replaces", "replaced_by") if row.get(key)}
+    if row.get("came_back_days"):
+        more["came_back"] = len(row["came_back_days"])
+    return {"member": member, **{key: row.get(key) for key in keys}, **alone, **more}
 
 
-def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, now: str, root=None) -> dict:
+def _same_words(one, other) -> bool:
+    """Whether two rules say the same words: case, spacing and the closing stop do not make a new rule."""
+    plain = [" ".join(unicodedata.normalize("NFKC", str(text)).casefold().split()).rstrip(" .!;") for text in (one, other)]
+    return plain[0] == plain[1]
+
+
+def _add_notes(row: dict, notes: list[dict]) -> None:
+    """Add these stored mistake rows to a lesson's evidence. What was kept stays, also when its mistake row has
+    since been dropped from the store."""
+    notes = sorted(notes, key=lambda note: (str(note.get("day")), str(note.get("time"))))
+    found = [{"id": n.get("id"), "day": str(n.get("day")), "sentence": str(n.get("correction"))} for n in notes]
+    ids = {note["id"] for note in found}
+    kept = [note for note in row.get("evidence_notes") or [] if note.get("id") not in ids]
+    days = set(row.get("seen_days") or []) | {note["day"] for note in found}
+    if not days:
+        return
+    row["evidence_notes"] = sorted([*kept, *found], key=lambda note: str(note.get("day")))[-MAX_EVIDENCE_NOTES:]
+    row["seen_days"] = sorted(days)
+    row["count"] = len(days)
+
+
+def propose(member, lesson, evidence, *, thread: str, run: str, known=None, pattern=None, replaces=None,
+            notes: Callable[[str, str], list[dict]] | None = None, now: str, root=None) -> dict:
     """Store a pending lesson. Returns its public record, with `existing` true when the same text
-    was already pending or active for that member (no second copy is made)."""
+    was already pending or active for that member (no second copy is made). `replaces` makes it a revision of
+    that member's active lesson (D447). `notes(pattern, member)` gives the stored mistake rows behind it."""
     member = _member(member)
     if known is not None and member != TEAM and member not in known:
         raise LessonError(f"There is no team member with the id {member}.")
@@ -169,21 +206,44 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
     if has_hidden(lesson):  # the person must see exactly what the member will read
         raise LessonError("lesson must not contain hidden or control characters; write it in plain text")
     evidence = _text(evidence, "evidence", MAX_EVIDENCE)
+    if replaces is not None:
+        if not isinstance(replaces, str) or not _CODE_RE.fullmatch(replaces.strip()):
+            raise LessonError("replaces must be a lesson code, such as L-7K3Q")
+        replaces = replaces.strip().upper()
     folder = _folder(root)
     with locked(folder / LOCK_NAME):
         everything = _all(folder)
         rows = everything.get(member, [])
+        old = None
+        if replaces is not None:
+            old = next((r for r in rows if r.get("code") == replaces and r.get("status") == "active"), None)
+            if old is None:
+                raise LessonError(f"replaces must be the code of an active lesson of {member}; {replaces} is not one.")
+            if _same_words(old.get("lesson"), lesson):
+                raise LessonError(f"These are the same words as {replaces}. Write a changed rule, not the same words again.")
+            waiting = next((r for r in rows if r.get("status") == "pending" and r.get("replaces") == replaces), None)
+            if waiting is not None:
+                if not _same_words(waiting.get("lesson"), lesson):
+                    raise LessonError(
+                        f"{waiting.get('code')} already waits to replace {replaces}; ask the person about it, or remove it first."
+                    )
+                return {**_public(member, waiting), "existing": True, "replaces_lesson": old.get("lesson")}
+            pattern = old.get("pattern") or pattern
         for row in rows:
             if row.get("status") in ("pending", "active") and row.get("lesson") == lesson:
-                return {**_public(member, row), "existing": True}
+                if replaces is not None:
+                    raise LessonError(f"Lesson {row.get('code')} already says this; it cannot also replace {replaces}.")
+                replaced = next((r.get("lesson") for r in rows if r.get("code") == row.get("replaces")), None)
+                return {**_public(member, row), "existing": True, **({"replaces_lesson": replaced} if replaced else {})}
         if sum(row.get("status") == "pending" for row in rows) >= MAX_PENDING:
             raise LessonError(
                 f"{MAX_PENDING} lessons for {member} already wait for the person; ask about those first."
             )
         taken = {row.get("code") for rows_ in everything.values() for row in rows_}
-        # D435: a pattern belongs to its first lesson; a later one is stored without it, so it is never applied alone.
-        if pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_):
-            pattern = None
+        # D435: only the first lesson of a pattern can be applied alone. A revision (D447) never can.
+        never_alone = replaces is not None or bool(
+            pattern and any(row.get("pattern") == pattern for rows_ in everything.values() for row in rows_)
+        )
         row = {
             "code": _new_code(taken),
             "status": "pending",
@@ -194,9 +254,52 @@ def propose(member, lesson, evidence, *, thread: str, run: str, known=None, patt
             "approved_at": None,
             "approved_in": None,
             **({"pattern": pattern} if pattern else {}),
+            **({"never_alone": True} if never_alone else {}),
+            **({"replaces": replaces} if replaces else {}),
         }
+        if old is not None:
+            row.update({key: old[key] for key in ("evidence_notes", "seen_days", "count") if key in old})
+        if pattern and notes is not None:
+            _add_notes(row, notes(pattern, member))
         _save(_file(folder, member), member, [*rows, row])
-    return {**_public(member, row), "existing": False}
+    return {**_public(member, row), "existing": False, **({"replaces_lesson": old.get("lesson")} if old else {})}
+
+
+def record_mistakes(tagged: list[dict], notes: Callable[[str, str], list[dict]], *, alone_in_use: bool,
+                    root=None) -> list[dict]:
+    """D447: after a review, add the newly tagged mistakes to the active lessons of their pattern, and count the
+    days a mistake came back after its rule. The rule's words and status do not change. Returns the lessons that
+    did not hold in this review and have no revision waiting. A lesson applied alone and now paused
+    (`alone_in_use` false) is not in effect, so a mistake then is no return."""
+    folder = _folder(root)
+    failed = []
+    with locked(folder / LOCK_NAME):
+        for member in _members(folder):
+            try:
+                rows = _load(_file(folder, member))
+            except LessonError:
+                log.warning("lessons for %s not read", member, exc_info=True)
+                continue
+            changed = False
+            for row in rows:
+                pattern = row.get("pattern")
+                if row.get("status") != "active" or not isinstance(pattern, str):
+                    continue
+                hits = [t for t in tagged if t.get("pattern") == pattern and member in (TEAM, t.get("member"))]
+                if not hits:
+                    continue
+                changed = True
+                _add_notes(row, notes(pattern, member))
+                since = str(row.get("approved_at") or "")[:10]
+                back = {str(t.get("day")) for t in hits if since and str(t.get("day")) > since}
+                if not back or (row.get("applied_alone_at") and not alone_in_use):
+                    continue
+                row["came_back_days"] = sorted(back | set(row.get("came_back_days") or []))
+                if not any(r.get("status") == "pending" and r.get("replaces") == row.get("code") for r in rows):
+                    failed.append({"code": row.get("code"), "member": member, "days": len(row["came_back_days"])})
+            if changed:
+                _save(_file(folder, member), member, rows)
+    return failed
 
 
 def patterns(root=None) -> set[str]:
@@ -290,6 +393,12 @@ def activate_from_transcript(bot_id: str, messages: list[dict], assertion: str, 
                     )
                     activated.append(code)
                     changed = True
+                    # D447: the person approved a revision, so the rule it replaces goes, and stays on record.
+                    for old in rows:
+                        if old.get("code") == row.get("replaces") and old.get("status") == "active":
+                            old.pop("apply_alone", None)
+                            old.update(status="removed", removed_at=now, removed_in={"thread": thread, "run": run},
+                                       replaced_by=code)
             if changed:
                 _save(_file(folder, member), member, rows)
     for code in activated:
