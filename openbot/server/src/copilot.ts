@@ -61,6 +61,10 @@ import {
   cleanedConfiguration,
   cleanedRun,
 } from "./freeduet/outside-text-model";
+import {
+  type LoadSkillDay,
+  SkillDayMiddleware,
+} from "./freeduet/learned-skills/day";
 import { servedByFreeDuet } from "./freeduet/outside-text-served";
 import { withPersonLanguage } from "./freeduet/person-language";
 import {
@@ -607,6 +611,7 @@ export async function buildAgents(
   loadPersonLanguage?: LoadPersonLanguage,
   /** The hand-offs this conversation has open, told to Iris with her run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
 ): Promise<Record<string, AbstractAgent>> {
   let vendors: readonly string[] = [];
   try {
@@ -673,6 +678,15 @@ export async function buildAgents(
           built.use(new PersonLanguageMiddleware(loadPersonLanguage));
         // Always: with no loader it only drops a forged key (D185).
         built.use(new OpenHandoffsMiddleware(agent.id, loadOpenHandoffs));
+        // D454: after every other, so that its tools are the innermost. Only where agent-freeduet writes the note.
+        built.use(
+          new SkillDayMiddleware(
+            agent.id,
+            "endpoint" in agent && servedByFreeDuet(agent.endpoint)
+              ? loadSkillDay
+              : undefined,
+          ),
+        );
         return [agent.id, built];
       }),
     ),
@@ -1698,6 +1712,7 @@ export async function resolveRuntimeAgents(
   loadPersonTone?: LoadPersonTone,
   loadPersonLanguage?: LoadPersonLanguage,
   loadOpenHandoffs?: LoadOpenHandoffs,
+  loadSkillDay?: LoadSkillDay,
 ): Promise<Record<string, AbstractAgent>> {
   const all = await loadAgents();
   if (all.length === 0) {
@@ -1737,6 +1752,7 @@ export async function resolveRuntimeAgents(
     loadPersonTone,
     loadPersonLanguage,
     loadOpenHandoffs,
+    loadSkillDay,
   );
 }
 

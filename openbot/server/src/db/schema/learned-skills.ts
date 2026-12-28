@@ -6,6 +6,7 @@ import {
   foreignKey,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -134,4 +135,52 @@ export const learnedSkillVersions = pgTable(
       ),
     ),
   ],
+);
+
+/**
+ * D454: what S6 keeps about one person's day (design 4.2): when the note was added, to which run, which notes it
+ * showed and which kind the server named. No text of a note. `candidateDay` is the day's one draft, `retryDay` the
+ * day's one new try of a draft that got no answer.
+ */
+export const learnedSkillDays = pgTable("learned_skill_days", {
+  ownerUserId: text("owner_user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** UTC day (YYYY-MM-DD) of the last note, and the run it went to. */
+  day: text("day"),
+  runId: text("run_id"),
+  shown: jsonb("shown").$type<NoteRef[]>().notNull().default([]),
+  named: jsonb("named").$type<NamedKind>(),
+  candidateDay: text("candidate_day"),
+  /** Drafts the code refused today. */
+  refusals: integer("refusals").notNull().default(0),
+  retryDay: text("retry_day"),
+  retryVersionId: text("retry_version_id"),
+});
+
+/** The kind the server named in a turn, with the notes it gave for it. */
+export type NamedKind = {
+  kind: string;
+  skillId: string | null;
+  scope: "member" | "team";
+  member: string | null;
+  refs: NoteRef[];
+};
+
+/**
+ * D454: a mark about one kind of work of one person. The kind's name is kept only as its SHA-256: no words of a note
+ * or of a skill. `heldSince`: the kind is named again only after three notes written since (a deleted skill, or a
+ * revision that changed nothing). `namedAt`: so that one kind does not stand in the way of the others.
+ */
+export const learnedSkillKinds = pgTable(
+  "learned_skill_kinds",
+  {
+    ownerUserId: text("owner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kindHash: text("kind_hash").notNull(),
+    heldSince: timestamp("held_since", { withTimezone: true }),
+    namedAt: timestamp("named_at", { withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.ownerUserId, table.kindHash] })],
 );

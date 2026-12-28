@@ -631,6 +631,13 @@
       "when": 1798457963495,
       "tag": "0089_learned_skills",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798466465295,
+      "tag": "0090_learned_skill_days",
+      "breakpoints": true
     }
   ]
 }

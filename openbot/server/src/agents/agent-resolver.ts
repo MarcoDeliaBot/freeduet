@@ -15,6 +15,7 @@ import {
 } from "../copilot";
 import type { AcquireLearnedSkills } from "../learning/runtime";
 import type { LoadPersonLanguage } from "../freeduet/person-language-choice";
+import type { LoadSkillDay } from "../freeduet/learned-skills/day";
 import type { LoadOpenHandoffs } from "../freeduet/open-handoffs";
 import type { LoadPersonTone } from "../freeduet/person-tone";
 import type { LoadPersonalMemory } from "../memory/tools";
@@ -82,6 +83,8 @@ export type ActorAgentResolverDependencies = {
   loadPersonLanguageForActor?: (actorId: string) => LoadPersonLanguage;
   /** The hand-offs a conversation has open, for Iris's run (freeduet/open-handoffs.ts, D185). */
   loadOpenHandoffsForActor?: (actorId: string) => LoadOpenHandoffs;
+  /** Iris's day note about learned skills (freeduet/learned-skills/day.ts, D454). */
+  loadSkillDayForActor?: (actorId: string) => LoadSkillDay;
 };
 
 /**
@@ -133,6 +136,7 @@ export function createActorAgentResolver(
       deps.loadPersonToneForActor?.(actor.id),
       deps.loadPersonLanguageForActor?.(actor.id),
       deps.loadOpenHandoffsForActor?.(actor.id),
+      deps.loadSkillDayForActor?.(actor.id),
     );
 
   const resolveAgentsForActor = async (

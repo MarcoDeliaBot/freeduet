@@ -206,6 +206,17 @@ export function cleanKind(kind: unknown): string | null {
   return cleanNoteText(kind, KIND_MAX) || null;
 }
 
+/** A kind of work as S6 keeps and compares it: cleaned, one space between words, lower case. Null when empty. */
+export function normalKind(kind: unknown): string | null {
+  const clean = cleanKind(kind);
+  return clean ? clean.toLowerCase().replace(/\s+/g, " ").trim() || null : null;
+}
+
+/** The only form in which a kind is kept after its skill is gone (D454): no words. */
+export function kindHash(kind: string): string {
+  return createHash("sha256").update(kind, "utf8").digest("hex");
+}
+
 /** SHA-256 of the exact text the person would read and approve. */
 export function fingerprint(text: {
   title: string;

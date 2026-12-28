@@ -84,6 +84,7 @@ from . import (
     mistakes,
     origin,
     open_handoffs,
+    skill_day,
     person_language,
     person_tone,
     cannot_guard,
@@ -306,7 +307,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                       engine: EngineAdapter | None = None, *, announce: bool = True,
                       extra_notes: tuple[str, ...] = (), light: bool = False,
                       context_tokens: int | None = None, claude_choice=None,
-                      history_tokens: int | None = None) -> AsyncIterator[dict]:
+                      history_tokens: int | None = None, metered: bool = False) -> AsyncIterator[dict]:
     """`announce=False` and `extra_notes` are for the engine chain (engine_router.py), which runs this once per
     engine it tries inside one turn: it has already sent RUN_STARTED, and tells the next engine what happened.
     `light` is the light turn of a local model (D108; transcript.py, LIGHT_*): a smaller system text and only the tools of
@@ -321,10 +322,18 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # The tool notes, then the person's language when the deployment set one (person_language.py).
     if light:
         run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") in transcript.LIGHT_TOOLS])
+    # D454: the day note about skills and its two tools, together or not at all.
+    try:
+        run, skill_notes = await asyncio.to_thread(skill_day.apply, run, member.id, light=light, metered=metered)
+    except Exception:  # noqa: BLE001 - a failure costs the note and its tools, never the turn
+        log.warning("skill note not made", exc_info=True)
+        run = dataclasses.replace(run, tools=[tool for tool in run.tools if tool.get("name") not in skill_day.TOOLS])
+        skill_notes = []
     # Written after the light filter, so no note describes a tool this turn does not offer.
     run_notes = [*tool_notes.notes_for(run, member), *person_language.notes_for(run), *person_tone.notes_for(run), *open_handoffs.notes_for(run, member), *team_list.notes_for(member), *extra_notes]
     if member.id == origin.IRIS_ID and not light:
         run_notes.extend(await _review_notes(run))
+    run_notes.extend(skill_notes)  # D454
     run_notes.extend(await _approval_notes(run, member))  # D450
     if light:
         run_notes.append(transcript.LIGHT_NOTE)
@@ -387,7 +396,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         """The report lines to add to a turn that ends without a complete one, with the separator to
         put before them, or None (report_guard.py)."""
         if not report_guard.applies(
-            run.messages, story.reply(), story.called, member.id, report_guard.colleague_names()
+            skill_day.without_calls(run.messages), story.reply(), story.called, member.id, report_guard.colleague_names()
         ):
             return None
         present = report.labelled_fields(story.reply())  # D331: report lines the reply already has, wherever they stand
@@ -411,7 +420,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
         return added
 
     try:
-        holding = iron_rule.could_apply(member.id, run.messages, run.assertion, offered)  # D265: hold the first reply back
+        holding = iron_rule.could_apply(member.id, skill_day.without_calls(run.messages), run.assertion, offered)  # D265: hold the first reply back
     except Exception:  # noqa: BLE001 - the rule never fails a turn
         log.warning("iron rule failed", exc_info=True)
         holding = False
@@ -489,7 +498,7 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                 try:
                     kind, closing, who = "cannot", None, None
                     named = (  # D265: Iris answered a colleague's work herself
-                        iron_rule.applies(member.id, run.messages, story.messages, story.reply(), run.assertion, offered, called=story.called)
+                        iron_rule.applies(member.id, skill_day.without_calls(run.messages), story.messages, story.reply(), run.assertion, offered, called=story.called)
                         if iron_rule.enabled() else None
                     )
                     lacking = undelivered_kind(story) if named is None else None
