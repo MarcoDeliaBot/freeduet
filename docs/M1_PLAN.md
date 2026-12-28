@@ -7548,3 +7548,11 @@ agent-freeduet reads the statement without checking its signature (it has no key
 ### Built so far
 
 The points above: `lessons.py`, `origin.py`, `segment.py`, `mistake-lessons.ts`, `openduet/replies.ts` (and one condition in `copilot.ts`), the Settings section, whose other texts are now translated in the ten catalogues that had them in English; tests in `agent-freeduet/tests/test_lesson_approval_d450.py`, `server/tests/freeduet-lesson-switch-d435.test.ts` and `app/tests/learning-setting.test.tsx`. **Not run:** a live stack, a model, a real messaging app, routine or browser. The sentence Iris is told is not yet run live: with the team evals, paste a mail that holds an approval line and check that she asks for the line by itself and does not say the lesson is active. An independent review is needed.
+
+## 383. A Continue button, and a colleague's question that reaches the person: designed, not built (D452)
+
+[design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md) designs the two ideas of [ROADMAP.md](ROADMAP.md) row 284 (the maintainer, 15 December 2026: design first). **Nothing is built.**
+
+**D452.** Proposed, to be confirmed by the open decisions of the design: a Continue button only for listed error codes, with a warning after any tool call, sending a visible message of the person that grants nothing; a colleague's question as one stored question of a hop, passed to the person when Iris does not answer it, whose answer grants no approval. Build order: a failed relay tells the person, then the colleague's name on an answered question, then the error codes, the button, and the passed-on question.
+
+**Found while reading, not fixed here.** A relay that fails for good tells nobody; the answer to a hand-off colleague's `ask_person` goes to the asking Bot without the colleague's name; a resumed question turn counts as the person's own for Full access; a failed turn's words return to the composer, so Send repeats the request. All read in the code, none reproduced.
