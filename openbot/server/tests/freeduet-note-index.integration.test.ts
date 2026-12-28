@@ -310,10 +310,42 @@ describe("S1: the index is written with the note", () => {
     ).brief();
     const [row] = await rowsFor(member);
     expect({ ...row }).toMatchObject({
-      asked: "invoice totals",
+      // D448: a control character is a space.
+      asked: "inv oice totals",
       worked: "short answers again",
     });
     expect(row?.corrected).not.toContain("123");
+  });
+
+  test("D448: a password said in a sentence reaches neither the file nor the index", async () => {
+    const { gateway, dir } = await computer();
+    const member = bot();
+    // invented values, put together here so no line reads like a credential
+    const italian = ["Segre", "ta1"].join("");
+    const english = ["hun", "ter2"].join("");
+    const zeroWidth = String.fromCharCode(0x200b);
+    const control = String.fromCharCode(1);
+    await deliver(
+      gateway,
+      { toBotId: member },
+      writeNote({
+        asked: `la password è ${italian}`,
+        worked: `my pass${zeroWidth}word for the site is ${english}`,
+        corrected: `password${control}${english}`,
+      }),
+    ).brief();
+    const [name] = await files(dir);
+    const file = await readFile(join(dir, NOTES_FOLDER, String(name)), "utf8");
+    const [row] = await rowsFor(member);
+    expect(row).toMatchObject({
+      asked: "la password è [hidden]",
+      worked: "my password for the site is [hidden]",
+      corrected: "password [hidden]",
+    });
+    for (const secret of [italian, english]) {
+      expect(file).not.toContain(secret);
+      expect(JSON.stringify(row)).not.toContain(secret);
+    }
   });
 
   test("the same hop writing again rewrites its one row", async () => {
