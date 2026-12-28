@@ -55,7 +55,7 @@ def ended(client) -> dict:
         (api_error("Something odd happened.", None, "unknown"), None),
         ({"exit": 1}, None),
         # A used-up paid balance is not a wait.
-        (api_error("API Error: 402 Your credit balance is too low. insufficient_quota", 402, "billing_error"), None),
+        (api_error("insufficient_quota", 402, "billing_error"), None),
     ],
     ids=["limit", "overloaded", "connection", "stderr-reset", "sign-in", "refusal", "bad-request", "rejected-words",
          "unknown-model", "forbidden", "unknown", "silent-exit", "credits"],
