@@ -200,6 +200,9 @@ export function createLearnedSkillRoutes(options: {
     // Read once before the trail, to say there whether this is a use of the setting. The store reads it all again.
     const before = await store.version(actorId, skillId, input.versionId);
     if (!before) return refuse("no_version");
+    // Nothing to ask for: no request line. The store decides again, with the row locked.
+    if (before.state !== "proposed" && before.state !== "did_not_pass")
+      return refuse("state");
     const override = before.state === "did_not_pass";
     const more = {
       versionId: before.id,
@@ -231,6 +234,7 @@ export function createLearnedSkillRoutes(options: {
     };
     const before = await store.version(actorId, skillId, input.versionId);
     if (!before) return refuse("no_version");
+    if (before.state !== "superseded") return refuse("state");
     const more = {
       versionId: before.id,
       version: before.number,
