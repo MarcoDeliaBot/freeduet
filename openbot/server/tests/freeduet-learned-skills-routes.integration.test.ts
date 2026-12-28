@@ -1082,7 +1082,12 @@ test("the server's composition gives the app the learned skills", async () => {
   const composition = await Bun.file(
     new URL("../src/index.ts", import.meta.url).pathname,
   ).text();
+  // D454: one store, for the person's routes and for Iris's two tools.
+  expect(composition).toMatch(/learnedSkillStore = createLearnedSkills\(/);
   expect(composition).toMatch(
-    /learnedSkills: \{\s*database,\s*store: createLearnedSkills\(/,
+    /learnedSkills: \{\s*database,\s*store: learnedSkillStore,/,
+  );
+  expect(composition).toMatch(
+    /createSkillDays\(\{\s*database,\s*store: learnedSkillStore,/,
   );
 });

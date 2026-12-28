@@ -750,7 +750,13 @@ describe("D435: a lesson applied alone", () => {
     );
     expect(
       readers.map((file) => file.slice(file.indexOf("src/") + 4)).sort(),
-    ).toEqual(["app.ts", "freeduet/mistake-lessons.ts", "index.ts"]);
+    ).toEqual([
+      "app.ts",
+      // D454: reads the learning SETTING (its type) for the note about skills, never a lesson.
+      "freeduet/learned-skills/day.ts",
+      "freeduet/mistake-lessons.ts",
+      "index.ts",
+    ]);
   });
 });
 
