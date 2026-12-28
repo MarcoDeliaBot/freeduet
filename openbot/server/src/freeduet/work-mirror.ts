@@ -20,10 +20,14 @@
  *    domains, addresses, file paths and anything that looks like a key or a token are replaced by a short
  *    placeholder, then clipped. The D168 card never shows these either, and the page is a window for watching
  *    progress, not for reading a file name, a command or a secret off the screen.
+ * D448: the value that goes with a password word is hidden in the app's twelve languages, and characters that show
+ * nothing are taken out first (`secret-phrases.ts`).
  * `plainClip` is a filter that TRIES to hide these, not a proof: a secret written as ordinary words passes, and a bare host
  * with a rare ending (`bank.example`) is left as it is, because hiding every dotted word would hide ordinary sentences. That is why the route only
  * answers the person who owns the conversation, and why the steps are clipped and capped.
  */
+
+import { hideSecrets, visibleText } from "./secret-phrases";
 
 /** Steps kept per running hop in memory; the oldest drop first. */
 export const STEPS_KEPT = 100;
@@ -58,35 +62,32 @@ export function plainToolName(raw: unknown): string {
 const COMMAND_WORDS =
   /^\s*(?:[$#>]\s|(?:sudo|npm|npx|bun|bunx|yarn|pnpm|git|curl|wget|pip3?|python3?|node|docker|rm|cd|ls|cat|chmod|chown|apt(?:-get)?|brew|bash|sh|make|cargo|go|ssh|scp|mv|cp|mkdir|echo|export)\s)/i;
 
-/**
- * A short, plain version of a text: see the file comment for what is replaced. Pure. The result is at most `max`
- * characters (counting code points), whitespace collapsed.
- */
-export function plainClip(text: unknown, max: number): string {
-  if (typeof text !== "string") return "";
+/** The rules that hide what must not be read off a screen. Each one's time grows with the length (D448). */
+function hideAll(text: string): string {
   let out = text
     .replace(/```[\s\S]*?(?:```|$)/g, " [code] ")
     .replace(/`[^`\n]*`/g, " [code] ")
     .split("\n")
     .map((line) => (COMMAND_WORDS.test(line) ? "[command]" : line))
     .join("\n");
-  out = out
-    .replace(
-      /\b(?:password|passcode|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)\b(?:\s+(?:is|was|are)\b)?\s*[:=]?\s*(?:bearer\s+)?\S+/gi,
-      "[hidden]",
-    )
+  // The lookbehinds let a match start only where a run starts: without them a long run of dots is read once per dot.
+  // One space between words first: a password rule looks only so far after its word.
+  out = hideSecrets(out.replace(/\s+/g, " "))
     .replace(/\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/gi, "[link]")
     .replace(/\bwww\.\S+/gi, "[link]")
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[address]")
+    .replace(/(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[address]")
     .replace(
-      /\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|it|eu|app|ai|co|me|ru|de|fr|uk|us|info|biz|xyz)\b(?:[/:?#]\S*)?/gi,
+      /(?<![\w-])(?<![\w-]\.)\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|it|eu|app|ai|co|me|ru|de|fr|uk|us|info|biz|xyz)\b(?:[/:?#]\S*)?/gi,
       "[link]",
     );
-  out = out
+  return out
     .split(/(\s+)/)
     .map((token) => {
       if (/^\s*$/.test(token)) return token;
-      const bare = token.replace(/^[("'[]+|[)"'\],.;:!?]+$/g, "");
+      const bare = token.replace(
+        /^[("'[]+|(?<![)"'\],.;:!?])[)"'\],.;:!?]+$/g,
+        "",
+      );
       if (/^(?:sk-|ghp_|gho_|xox[abp]-|AKIA|eyJ)/.test(bare)) return "[secret]";
       if (
         bare.length >= 20 &&
@@ -106,7 +107,22 @@ export function plainClip(text: unknown, max: number): string {
       return token;
     })
     .join("");
-  out = out.replace(/\s+/g, " ").trim();
+}
+
+/** A number run that could be a phone, a card or an account: asked about a piece that a control character cut. */
+const DIGITS = /\d(?:[ ().-]*\d){7}/;
+
+/**
+ * A short, plain version of a text: see the file comment for what is replaced. Pure. The result is at most `max`
+ * characters (counting code points), whitespace collapsed.
+ */
+export function plainClip(text: unknown, max: number): string {
+  if (typeof text !== "string") return "";
+  const seen = visibleText(
+    text,
+    (joined) => DIGITS.test(joined) || hideAll(joined) !== joined,
+  );
+  const out = hideAll(seen).replace(/\s+/g, " ").trim();
   const chars = Array.from(out);
   return chars.length <= max ? out : `${chars.slice(0, max - 1).join("")}…`;
 }

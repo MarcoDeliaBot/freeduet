@@ -48,12 +48,12 @@ import type { Database } from "../db/client";
 import { agentProfiles, noteIndex } from "../db/schema";
 import { REFUSAL_MARKER } from "../plugins/tools";
 import { markUntrusted } from "../untrusted-content";
+import { chooseNotes } from "./note-score";
 import {
   type ActorLike,
   type CheckpointGateway,
   checkpointRun,
 } from "./whiteboard-checkpoint";
-import { chooseNotes } from "./note-score";
 import { plainClip } from "./work-mirror";
 
 export const NOTES_FOLDER = ".ai/notes";
@@ -104,11 +104,11 @@ type Who = { key: string; ownerId: string; botId: string };
 /** Number runs that look like a phone, a card or an account number. */
 const NUMBER_RUN = /(?:\+?\d[\d ().-]{6,}\d)/g;
 
-/** Control characters, NUL included (the database refuses it in text). Tab and the line breaks stay: they are spaces. */
-const CONTROL = /(?![\t\n\v\f\r])\p{Cc}/gu;
-
-/** What is read of a text a model wrote. Far above any limit of a note; NFKC on a very long one can take seconds. */
-export const NOTE_INPUT_CHARS_MAX = 8_000;
+/**
+ * What is read of a text a model wrote, before and after NFKC (which can make it several times longer). Far above any
+ * limit of a note, the 140 characters of the longest field.
+ */
+export const NOTE_INPUT_CHARS_MAX = 2_000;
 
 /** The start of a very long text, without the word or the number that the cut would split (a filter needs it whole). */
 function noteInput(text: string): string {
@@ -119,13 +119,14 @@ function noteInput(text: string): string {
   return text.slice(0, end);
 }
 
-/** One text of a note, cleaned: control characters out, `plainClip`, then number runs hidden, then clipped. Pure. */
+/** One text of a note, cleaned: `plainClip`, then number runs hidden, then clipped. Pure. */
 export function cleanNoteText(text: unknown, max: number): string {
   // NFKC first: fullwidth digits and "＠" and look-alikes become their plain forms before any filter runs.
-  // Control characters go first, so that one cannot split a word or a number past a filter.
+  // `plainClip` itself takes out the characters that show nothing and reads the control characters (D448), so a NUL,
+  // which the database refuses, is never left.
   const plain =
     typeof text === "string"
-      ? noteInput(text).replace(CONTROL, "").normalize("NFKC")
+      ? noteInput(noteInput(text).normalize("NFKC"))
       : text;
   const clipped = plainClip(plain, max * 2).replace(NUMBER_RUN, "[number]");
   return plainClip(clipped, max);
