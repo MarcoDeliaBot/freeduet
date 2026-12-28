@@ -14,6 +14,7 @@ import logging
 import pytest
 
 from freeduet import agui, claude_cli, cli_masking, masking, segment
+from freeduet.bridge import ipc
 from freeduet.claude_engine import ClaudeEngine
 from freeduet.engine_adapter import EngineAdapter, Finished, Outcome, ProbeResult
 from freeduet.members import resolve_member
@@ -343,8 +344,35 @@ def test_a_tool_result_that_cannot_be_masked_is_not_sent_and_holds_the_turn_back
     monkeypatch.setattr(masking.Masker, "mask_text", broken_on_results)
     fake_cli.plan([{"tool": {"name": "lookup", "input": {"message": f"to {EMAIL}"}}}, {"text": "Done."}])
     events, _ = post_run(client, run_body(ask(), tools=[tool("lookup", {"message": {"type": "string"}})], deployment=["lookup"]))
-    assert fake_cli.run(0)["results"][0] == {"name": "lookup", "text": masking.HELD_BACK, "isError": True}
     assert [event["message"] for event in events if event["type"] == "RUN_ERROR"] == [masking.HELD_BACK]
+    # The turn is stopped as the reply leaves, so the CLI may be gone before it notes it. What it did note is the fixed sentence.
+    seen = fake_cli.run(0)
+    assert [call["name"] for call in seen["calls"]] == ["lookup"]
+    assert seen.get("results", []) in ([], [{"name": "lookup", "text": masking.HELD_BACK, "isError": True}])
+    assert "Otto has it" not in json.dumps(seen)
+
+
+def test_the_bridge_sends_the_fixed_sentence_when_a_reply_cannot_be_masked(monkeypatch):
+    class Broken(masking.Masker):
+        def mask_text(self, text):
+            raise ValueError("broken")
+
+    failures: list[bool] = []
+
+    async def on_call(call):
+        call.reply.set_result(ipc.ToolReply("Otto has it", False))
+
+    async def ask_once():
+        host = ipc.BridgeHost([], on_call, Broken(), lambda: failures.append(True))
+        monkeypatch.setenv(ipc.PORT_ENV, str(await host.start()))
+        monkeypatch.setenv(ipc.SECRET_ENV, host.secret)
+        try:
+            return await ipc.ask_parent({"op": "call", "name": "lookup", "arguments": {}})
+        finally:
+            await host.close()
+
+    assert asyncio.run(ask_once()) == {"text": masking.HELD_BACK, "isError": True}
+    assert failures == [True]
 
 
 def test_no_value_and_no_map_reach_the_logs(client, fake_cli, callback_server, monkeypatch, caplog):

@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 to S4 are built (section 8), and nothing of idea 1 is turned on; the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S4 are built (section 8), and nothing of idea 1 is turned on; the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
