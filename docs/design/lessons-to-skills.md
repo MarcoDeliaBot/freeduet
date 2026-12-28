@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 to S5 are built (section 8), and nothing of idea 1 is turned on: nothing proposes a skill and no member uses one. The rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1 to S6 are built (section 8). Since S6 FreeDuet proposes skills; no member uses one yet (S7). Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The plan was to build after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) had run live; on 28 December 2026 the maintainer asked for the work to go on without waiting. Nothing of it has run live. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -146,7 +146,7 @@ No money in any default. No paid engine can run for this.
 | Choosing notes (3.2) | 0 | at the start of a handed-over task | none: still three notes, about 430 with the fixed text, as D267 states |
 | Evidence and count (3.3) | 0 | inside the D407 review | a few lines in the list of lessons |
 | Sorting and drafting (4.2) | 0 extra runs. The tool calls are more model requests **inside** Iris's turn | the first own Iris conversation of the day, only when unsorted notes exist | about 1,500 to 3,000 more input tokens and 600 output in that turn |
-| Second model check (4.3) | **at most 1 a day**; 0 on a day with no candidate | right after the draft | about 4,000 input, 500 output |
+| Second model check (4.3) | **at most 1 new draft a day**, and 1 retry of an unchecked one; 0 with neither | right after the draft | about 4,000 input, 500 output |
 | An approved skill on a task (4.6) | 0 | only on a matching task | up to about 600 |
 
 All of it uses the person's plan or a local model.
@@ -250,6 +250,21 @@ Where it differs from 4.3 to 4.7, or adds to them:
 - The `/` menu of 4.6 is S7. The member names on the card are the names stored for the members.
 
 **Verified** by tests of the real routes over PostgreSQL and by component tests of the card and the list. **Not run:** a live stack, a phone, a screen reader or a model.
+
+**S6 (D454, [M1_PLAN.md](../M1_PLAN.md) section 385).** Built: the day note, `sort_notes`, `propose_skill`, the card in the Iris conversation and the eval cases `iris-66` and `iris-67`. How the server offers the tools (4.2, "not verified") is now verified by tests, not live: a middleware on Iris's run, `server/src/freeduet/learned-skills/day.ts`.
+
+Where it differs from 4.2 to 4.5, or adds to them:
+
+- "The person's first own conversation" is the rule of D450, not the one D407 uses, which also lets a routine of Iris through.
+- A metered or light engine drops the note, and that day's note is used up.
+- One retry a day of an unchecked draft comes on top of the one new draft.
+- A kind that was deleted is kept as a hash and a time, and needs three new notes.
+- "Apply alone" never activates a skill.
+- A revision with nothing to change is `propose_skill` with `unchanged`.
+- A new version can be drafted for a skill that was never approved, once nothing of it waits.
+- The lock order of the 0089 trigger is unchanged: locking the skill's row from a note's delete would take the two locks in the opposite order to a proposal.
+
+**Verified** by tests over PostgreSQL, `agent-freeduet` tests with a stand-in engine and component tests. **Not run:** a live stack, a model, a browser.
 
 ## 9. Sources of ideas
 
