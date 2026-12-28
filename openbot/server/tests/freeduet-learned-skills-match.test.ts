@@ -1,6 +1,7 @@
 /** D455: which learned skill fits a handed-over task. Pure. Every case names the skill's own language. */
 import { describe, expect, test } from "bun:test";
 import { matchingSkill } from "../src/freeduet/learned-skills/use";
+import { meaningfulWords } from "../src/freeduet/words";
 
 const skill = (title: string, summary: string) => ({
   id: "s",
@@ -149,5 +150,88 @@ describe("the weights", () => {
       (_, at) => `customer order number ${at}`,
     );
     expect(matchingSkill(task, skills, notes)).toBeNull();
+  });
+});
+
+describe("D456: a word that means something in the text's own language is kept", () => {
+  const kept: Array<[string, string]> = [
+    ["Resumen del mes", "mes"],
+    ["Uber expense report", "uber"],
+    ["Stato degli ordini", "stato"],
+    ["War report", "war"],
+    ["The report on the war", "war"],
+  ];
+  test("a function word of another language stays", () => {
+    for (const [text, word] of kept)
+      expect([text, meaningfulWords(text).includes(word)]).toEqual([
+        text,
+        true,
+      ]);
+  });
+
+  test("it goes where the sentence is of the language that lists it", () => {
+    expect(meaningfulWords("Ein Bericht über den Umsatz")).toEqual([
+      "bericht",
+      "umsatz",
+    ]);
+  });
+
+  test("the words of 'when to use' and of a brief say nothing", () => {
+    for (const text of [
+      "The person asks, wants and needs",
+      "La persona chiede e vuole",
+      "La persona pide y quiere",
+      "La personne demande",
+      "Die Person fragt",
+      "Человек просит",
+      "ユーザーの依頼",
+      "用户要求需要",
+    ])
+      expect([text, meaningfulWords(text)]).toEqual([text, []]);
+  });
+});
+
+describe("D456: what is not two words", () => {
+  const fits = (title: string, task: string) =>
+    matchingSkill(task, [skill(title, "")]) !== null;
+
+  test("another word that only starts alike", () => {
+    expect(fits("Contract review", "Review the contrast of the logo")).toBe(
+      false,
+    );
+    expect(fits("Contract review", "Review these contracts")).toBe(true);
+    expect(fits("Riepilogo prezzi", "Il riepilogo del prezzo")).toBe(true);
+  });
+
+  test("two pairs of one Japanese or Chinese word", () => {
+    expect(fits("請求書の作成", "請求書を削除")).toBe(false);
+    expect(fits("請求書の作成", "請求書を作成して")).toBe(true);
+    expect(fits("会议室预订", "打扫会议室")).toBe(false);
+    expect(fits("会议室预订", "预订一个会议室")).toBe(true);
+    // One run of characters is one word: all of it has to be there.
+    expect(fits("請求書", "請求を確認")).toBe(false);
+    expect(fits("每周价格表", "请做每周价格表")).toBe(true);
+  });
+});
+
+describe("the rules one by one", () => {
+  test("a title of one word needs a word of 'when to use' too", () => {
+    const skills = [skill("Rechnungen", "Wenn Rechnungen an Kunden gehen")];
+    expect(matchingSkill("Prüfe die Rechnungen", skills)).toBeNull();
+    expect(matchingSkill("Rechnungen für die Kunden", skills)?.id).toBe("s");
+  });
+
+  test("one title word is not enough, however much it weighs", () => {
+    const notes = Array.from(
+      { length: 30 },
+      (_, at) => `customer order number ${at}`,
+    );
+    expect(
+      matchingSkill(
+        "A refund, please",
+        [skill("Customer order refund", "")],
+        notes,
+      ),
+    ).toBeNull();
   });
 });

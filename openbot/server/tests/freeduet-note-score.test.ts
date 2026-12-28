@@ -134,3 +134,57 @@ describe("choice", () => {
     );
   });
 });
+
+/** D456: function words choose no note. The note that shares only those is the oldest, so no free place takes it. */
+describe("a note that shares only function words is not chosen", () => {
+  const newest = ["aaaa bbbb", "cccc dddd", "eeee ffff"];
+  const cases: Array<[string, string, string, string]> = [
+    [
+      "English",
+      "Find the best hotel in Rome for the weekend",
+      "Make the weekly price table for the shop",
+      "Rome hotel with parking",
+    ],
+    [
+      "Romance",
+      "Trova un hotel per la persona che viene",
+      "Prepara la tabella per la persona che sai",
+      "Trova un hotel vicino",
+    ],
+    [
+      "Germanic",
+      "Finde ein Hotel und sag mir die Preise",
+      "Schreib mir und der Bank eine Mail",
+      "Die Preise vom Hotel",
+    ],
+    [
+      "Slavic",
+      "Найди отель для нас, когда будет время",
+      "Напиши письмо для банка, когда будет ответ",
+      "Отель и время заезда",
+    ],
+    [
+      "Turkic",
+      "Bizim için daha ucuz bir otel bul",
+      "Bizim için daha kısa bir mektup yaz",
+      "Ucuz otel listesi",
+    ],
+    [
+      "Japanese",
+      "ホテルを探してください",
+      "手紙を書いてください",
+      "ホテルの料金",
+    ],
+    ["Chinese", "请帮我订酒店", "请帮我写邮件", "订酒店的价格"],
+  ];
+  for (const [family, task, unrelated, related] of cases)
+    test(family, () => {
+      const same = (note: string) => note;
+      expect(chooseNotes(task, [...newest, unrelated], same, 3)).toEqual(
+        newest,
+      );
+      expect(chooseNotes(task, [...newest, related], same, 3)).toContain(
+        related,
+      );
+    });
+});

@@ -120,8 +120,10 @@ function RouteComponent() {
   }));
   const group = startsGroup(recipients);
   // A group's first message goes to all of its Bots, so no one Bot's commands are offered.
+  // D456: the person's learned skills too, as in the chat that sends the message.
   const skillCommands = useSkillCommands(
     group ? "" : (recipients[0]?.id ?? ""),
+    { learned: true },
   );
 
   /*

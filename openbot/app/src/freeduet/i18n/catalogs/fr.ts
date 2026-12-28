@@ -5221,12 +5221,12 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.switchOff": "Désactiver",
   "learnedSkills.switchOn": "Réactiver",
   "learnedSkills.switchOffNote":
-    "La désactiver empêche toute nouvelle utilisation. Dans une conversation où vous l'avez choisie avec /, le membre peut encore la lire et la suivre.",
+    "La désactiver empêche toute nouvelle utilisation. Dans une conversation où tu l'as choisie avec /, le membre peut encore la lire et la suivre.",
   "learnedSkills.rollback": "Revenir à cette version",
   "learnedSkills.delete": "Supprimer",
   "learnedSkills.deleteTitle": "Supprimer cette skill ?",
   "learnedSkills.deleteBody":
-    "« {title} » est supprimée avec toutes ses versions et leurs citations. C'est définitif. Restent : le nom du type de travail sur les notes classées ainsi, le brouillon qu'Iris a écrit dans ta conversation avec elle, avec ses citations, et une empreinte du type de travail avec la date, pour ne pas la reproposer tout de suite. Les membres cessent de l'utiliser. Une discussion où elle a servi peut encore contenir son texte. Dans une conversation où vous l'avez choisie avec /, le membre peut encore la lire et la suivre.",
+    "« {title} » est supprimée avec toutes ses versions et leurs citations. C'est définitif. Restent : le nom du type de travail sur les notes classées ainsi, le brouillon qu'Iris a écrit dans ta conversation avec elle, avec ses citations, et une empreinte du type de travail avec la date, pour ne pas la reproposer tout de suite. Les membres cessent de l'utiliser. Une discussion où elle a servi peut encore contenir son texte. Dans une conversation où tu l'as choisie avec /, le membre peut encore la lire et la suivre.",
   "learnedSkills.history": "Autres versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "En attente",

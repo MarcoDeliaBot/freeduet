@@ -27,6 +27,7 @@ import {
   intelligenceChannelMappings,
   learnedSkills,
   learnedSkillVersions,
+  noteIndex,
   users,
   workItems,
 } from "../src/db/schema";
@@ -245,6 +246,37 @@ describe("what the member reads", () => {
     ).toBeNull();
     expect(await titleOf({ task: "weekly" })).toBeNull();
     expect((await deliver({ task: "weekly" })).message).toBe("the brief");
+  });
+
+  test("the person's own notes weigh the words, and nobody else's", async () => {
+    await clear();
+    await skill({ title: "Customer order refund", summary: "A refund" });
+    const task = "Call the customer about the order";
+    const notes = (owner: string) =>
+      database.insert(noteIndex).values(
+        Array.from({ length: 30 }, (_, at) => ({
+          ownerUserId: owner,
+          memberBotId: LEO,
+          noteId: `${prefix}-${at}`,
+          asked: "customer order",
+          worked: "done",
+          corrected: "",
+          notedAt: new Date(),
+        })),
+      );
+    const drop = () =>
+      database
+        .delete(noteIndex)
+        .where(inArray(noteIndex.ownerUserId, [ALICE, BOB]));
+    try {
+      await notes(BOB);
+      expect(await titleOf({ task })).toBe("Customer order refund");
+      await drop();
+      await notes(ALICE);
+      expect(await titleOf({ task })).toBeNull();
+    } finally {
+      await drop();
+    }
   });
 
   test("the block has a bound, and a longer one is not cut but left out", async () => {

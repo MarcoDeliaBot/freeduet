@@ -59,6 +59,8 @@ pgvector could store vectors, but nothing makes them today. An embedding model w
 3. Score of a note: the weights of the words it shares with the task, divided by the weights of all the task's words. A note needs two shared words or more.
 4. The member reads **the newest note, then the two best scores**. Free places are filled with the next newest.
 
+Since D456 both scores count only words that carry meaning ([M1_PLAN.md](../M1_PLAN.md) section 387).
+
 With no match the result is the last three, as today. Still three notes at most, the same size, the same outside-data wrap. Limit: a task in Italian and a note in English share few words.
 
 ### 3.3 A rule keeps its evidence and its count
@@ -278,7 +280,7 @@ Where it differs from 4.6, or adds to it:
 - The block is at most 2,600 characters (about 650 tokens of English; more in Chinese or Japanese). It does not count when granted tools are chosen for the turn (D389).
 - "Switch off" of the learning setting (D435) does not stop an approved skill, as it does not stop an approved lesson.
 - Each use writes an audit line with ids only (`learned_skill_used`); with no line, no skill. That line is the only sign the person has today.
-- `/` offers them in a direct chat only, not in a task conversation or on the new-conversation screen, which does not send skills today.
+- `/` offers them in a direct chat and on the new-conversation screen (D456), not in a task conversation.
 
 **Verified** by tests over PostgreSQL, through the hand-off delivery and its wiring, the real send gate, and component tests of the menu. **Not run:** a live stack, a model, a browser.
 

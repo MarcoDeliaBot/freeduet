@@ -10,8 +10,8 @@ import { agentPluginsQueryOptions } from "@/lib/plugins/queries";
  *
  * D455: with `learned`, this person's approved learned skills for this member come after them, marked as learned.
  * Their ids are their slugs (`learned-...`); a granted skill with the same id keeps it, and the learned one gets a
- * prefix, so both stay usable. Only a direct chat asks for them: a task's reply and the new-conversation screen do
- * not take them.
+ * prefix, so both stay usable. A direct chat and the new-conversation screen ask for them; a task's reply does not
+ * take them.
  */
 export function useSkillCommands(
   agentId: string,
