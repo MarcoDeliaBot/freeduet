@@ -407,7 +407,8 @@ describe("approve", () => {
       },
       ifFails: "Say which step failed and ask.",
     });
-    expect((skill.versions[0]?.steps as unknown[])[0]).toEqual({
+    const [front] = skill.versions as unknown as { steps: unknown[] }[];
+    expect(front?.steps[0]).toEqual({
       text: `Do part 0 of ${TITLE} with care.`,
       member: { id: MEMBER, name: "Penny" },
       date: "2026-12-01T10:00:00.000Z",
@@ -677,6 +678,49 @@ describe("a skill that did not pass", () => {
 });
 
 describe("switch off, roll back, delete, check again", () => {
+  test("the store itself activates only a waiting version and goes back only to an approved one", async () => {
+    const skill = await twoVersions();
+    const three = await propose(
+      ADMIN,
+      { clear: 0.95 },
+      skill.skillId,
+      `${prefix} three`,
+    );
+    const { fingerprint } = await shown(skill.skillId, three.versionId);
+    const back = () =>
+      store.rollback(ADMIN, skill.skillId, {
+        versionId: three.versionId,
+        fingerprint,
+      });
+    expect(await back()).toEqual({ ok: false, reason: "state" });
+    await store.refuse(ADMIN, skill.skillId, three.versionId);
+    expect(await back()).toEqual({ ok: false, reason: "state" });
+    for (const versionId of [three.versionId, skill.one, skill.two])
+      expect(
+        await store.approve(ADMIN, skill.skillId, {
+          versionId,
+          fingerprint: (await shown(skill.skillId, versionId)).fingerprint,
+          override: false,
+        }),
+      ).toEqual({ ok: false, reason: "state" });
+    // Another person's call reaches nothing.
+    for (const done of [
+      await store.rollback(USER, skill.skillId, {
+        versionId: skill.one,
+        fingerprint,
+      }),
+      await store.switchOff(USER, skill.skillId),
+      await store.refuse(USER, skill.skillId, three.versionId),
+    ])
+      expect(done).toEqual({ ok: false, reason: "no_skill" });
+    expect(await store.remove(USER, skill.skillId)).toBe(false);
+    expect(await states(skill.skillId)).toEqual([
+      "superseded",
+      "active",
+      "refused",
+    ]);
+  });
+
   test("rollback gives the exact earlier text, asks no model, and only takes an approved version", async () => {
     const skill = await twoVersions();
     const [one] = await rows(skill.skillId);
