@@ -1,6 +1,6 @@
 # Lessons become skills, and the notebook reads the right notes: design (D417)
 
-Status: S1 and S2 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live; S1 and S2 were started early, on his request of 28 December 2026. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
+Status: S1, S2 and S3 are built (section 8); the rest is a plan. Written on 23 December 2026. The maintainer approved two ideas that day, numbered 1 and 2 in [ROADMAP.md](../ROADMAP.md), "Proposed, not yet decided", item "Five ideas from public projects on memory and assistants (23 December 2026)". The build starts after members learn from their own mistakes ([learning-from-mistakes.md](learning-from-mistakes.md), D407) has run live; S1 and S2 were started early, on his request of 28 December 2026. Decision record: [M1_PLAN.md](../M1_PLAN.md), section 352, "Lessons become skills and the notebook reads the right notes: the plan (D417)".
 
 Read on `origin/main` at `5641b578f`. Code paths start at `openbot/`. "Not verified" means that nobody ran it. Nothing in this plan was run.
 
@@ -65,7 +65,7 @@ With no match the result is the last three, as today. Still three notes at most,
 
 This part is in `agent-freeduet`, with the lessons and the mistakes.
 
-- A lesson row gets `pattern`, `evidence_notes` (mistake id, day, and the exact stored sentence of the correction, at most 10, newest kept) and `count` (distinct days). The **server** fills them from the mistake rows of that pattern. No model writes a quote.
+- A lesson row gets `pattern`, `evidence_notes` (mistake id, day, and the exact stored sentence of the correction, at most 10, newest kept) and `count` (distinct days). The **server** copies them from the mistake rows of that pattern; the words of each sentence are those the member's model wrote in `note_mistake`.
 - When `review_mistakes` tags a new mistake with the pattern of an active lesson, the server adds the sentence and raises the count. No model call. The rule's words do not change.
 - To change the words, Iris proposes a **revision**: a new pending lesson with `replaces: L-xxxx` and its own code. The old rule stays active until the person writes "approve" with the new code. Then the old one is kept as removed, "replaced by". The approval rule of `lessons.py` is not changed.
 - The count is shown in the list of lessons. It never activates, changes or removes a rule.
@@ -193,7 +193,20 @@ Where it differs from 3.1 and 3.2, or adds to them:
 - Nothing removes old rows. The score looks at the last 50.
 - The first line of the notes in the brief still says "Your last notes", also when an older one was chosen.
 
-**Verified** by tests over PostgreSQL and the real gateway. **Not run:** a live stack or a model. S3 to S7 are not built.
+**Verified** by tests over PostgreSQL and the real gateway. **Not run:** a live stack or a model.
+
+**S3 (D447, [M1_PLAN.md](../M1_PLAN.md) section 378).** Built in `agent-freeduet`: a lesson keeps `evidence_notes` and `count`, a review adds new mistakes to an active lesson, and `propose_lesson` takes `replaces`. The maintainer approved it on 23 December 2026, and the condition "after D407 has run live" is lifted for the building. It stays for S4 to S7.
+
+Where it differs from 3.3, or adds to it:
+
+- A member's lesson takes only that member's notes; a team lesson takes everyone's.
+- A mistake on a day after the lesson became active is counted apart, and the review result asks Iris for a changed rule. A revision with the same words is refused.
+- A revision is never applied alone. One revision of a rule waits at a time, and it is withdrawn when the rule is removed.
+- A removed or replaced lesson loses its sentences and keeps its count and days.
+- A mistake reviewed while its lesson is pending joins the evidence at the next one after approval.
+- D407's open point was already answered by D435.
+
+**Verified** by the `agent-freeduet` tests. **Not run:** a live stack or a model. S4 to S7 are not built.
 
 ## 9. Sources of ideas
 
