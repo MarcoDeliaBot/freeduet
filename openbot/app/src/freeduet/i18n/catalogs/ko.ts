@@ -373,6 +373,19 @@ export const ko: Catalog<typeof EN> = {
   "wide.stateWaiting": "나를 기다리는 중",
   "wide.stateWorking": "작업 중",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "계속하기",
+  "chat.continue.buttonChecked": "확인한 뒤 계속하기",
+  "chat.continue.warning":
+    "일부 작업은 이미 실행되었을 수 있습니다. 계속하기 전에 확인하세요.",
+  "chat.continue.noResult": "결과 없음",
+  "chat.continue.handoff": "동료에게 요청",
+  "chat.continue.otherAction": "다른 작업",
+  "chat.continue.message":
+    "멈춘 지점부터 계속해 주세요. 이미 쓴 내용은 반복하지 마세요.",
+  "chat.continue.messageChecked":
+    "멈춘 지점부터 계속해 주세요. 먼저 이미 처리된 일이 무엇인지 확인하세요. 실행되었을 수 있는 작업은 반복하지 말고, 알 수 없으면 저에게 물어보세요.",
+  "chat.continue.notSent":
+    "아무것도 전송되지 않았습니다. 페이지를 새로고침하고 대화를 확인하세요.",
   "chat.loadingConversation": "이 대화를 불러오는 중",
   "chat.readAloud": "소리 내어 읽기",
   "chat.stopReading": "읽기 멈추기",

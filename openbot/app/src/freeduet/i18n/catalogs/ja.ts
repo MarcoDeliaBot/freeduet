@@ -388,6 +388,19 @@ export const ja: Catalog<typeof EN> = {
   "wide.stateWaiting": "あなたの対応待ち",
   "wide.stateWorking": "作業中",
   "wide.memberLabel": "{name}、{line}",
+  "chat.continue.button": "続ける",
+  "chat.continue.buttonChecked": "確認してから続ける",
+  "chat.continue.warning":
+    "一部の操作はすでに実行されている可能性があります。続ける前に確認してください。",
+  "chat.continue.noResult": "結果なし",
+  "chat.continue.handoff": "同僚に依頼",
+  "chat.continue.otherAction": "その他の操作",
+  "chat.continue.message":
+    "止まったところから続けてください。すでに書いた内容は繰り返さないでください。",
+  "chat.continue.messageChecked":
+    "止まったところから続けてください。まず、すでに何が行われたかを確認してください。実行された可能性がある操作は繰り返さないでください。分からない場合は私に聞いてください。",
+  "chat.continue.notSent":
+    "何も送信されていません。ページを再読み込みして会話を確認してください。",
   "chat.loadingConversation": "この会話を読み込んでいます",
   "chat.readAloud": "読み上げる",
   "chat.stopReading": "読み上げを止める",

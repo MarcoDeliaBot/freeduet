@@ -366,6 +366,19 @@ export const EN = {
   "wide.stateWaiting": "Waiting for you",
   "wide.stateWorking": "Working on it",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Continue",
+  "chat.continue.buttonChecked": "Check, then continue",
+  "chat.continue.warning":
+    "Some actions may already have happened. Check before you continue.",
+  "chat.continue.noResult": "no result",
+  "chat.continue.handoff": "Ask a colleague",
+  "chat.continue.otherAction": "Another action",
+  "chat.continue.message":
+    "Continue from where you stopped. Do not repeat what you already wrote.",
+  "chat.continue.messageChecked":
+    "Continue from where you stopped. First check what was already done. Do not repeat an action that may have happened; if you cannot tell, ask me.",
+  "chat.continue.notSent":
+    "Nothing was sent. Reload the page and check the conversation.",
   "chat.loadingConversation": "Loading this conversation",
   "chat.readAloud": "Read aloud",
   "chat.stopReading": "Stop reading",

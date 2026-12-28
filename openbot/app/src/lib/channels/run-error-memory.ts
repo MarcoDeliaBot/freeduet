@@ -18,18 +18,29 @@
 
 const KEY_PREFIX = "openduet.run-error.";
 
-type Kept = { said: string; after: string | null };
+/** D457: what the Continue button under this failed turn needs; see `continue-turn.ts`. */
+export type ContinueOffer = {
+  /** The conversation's last message when the turn failed: the button is for that moment only. */
+  after: string;
+  /** The stopped turn's tool calls, by name and whether a result came. No argument, no result. */
+  calls: { id: string; name: string; done: boolean }[];
+  /** The stopped turn's message came from the microphone, so the next one is marked the same way. */
+  voice: boolean;
+};
+
+type Kept = { said: string; after: string | null; offer?: ContinueOffer };
 
 /** Keep the sentence for this conversation, with the last message it was about. */
 export function rememberRunError(
   channelId: string,
   said: string,
   after: string | null,
+  offer?: ContinueOffer,
 ): void {
   try {
     window.sessionStorage.setItem(
       KEY_PREFIX + channelId,
-      JSON.stringify({ said, after } satisfies Kept),
+      JSON.stringify({ said, after, offer } satisfies Kept),
     );
   } catch {
     // Refused storage: the note still shows until a reload, it just isn't kept past one.
@@ -45,11 +56,11 @@ export function forgetRunError(channelId: string): void {
   }
 }
 
-/** The kept sentence, if the conversation's last message is still the one it was about. */
-export function recalledRunError(
+/** What was kept, if the conversation's last message is still the one it was about. */
+function recalled(
   channelId: string,
   lastMessageId: string | null,
-): string | null {
+): Kept | null {
   let kept: unknown;
   try {
     const raw = window.sessionStorage.getItem(KEY_PREFIX + channelId);
@@ -62,10 +73,36 @@ export function recalledRunError(
     !kept ||
     typeof kept !== "object" ||
     typeof (kept as Kept).said !== "string" ||
-    (kept as Kept).said === ""
+    (kept as Kept).said === "" ||
+    (kept as Kept).after !== lastMessageId
   ) {
     return null;
   }
-  const { said, after } = kept as Kept;
-  return after === lastMessageId ? said : null;
+  return kept as Kept;
+}
+
+/** The kept sentence, if the conversation's last message is still the one it was about. */
+export function recalledRunError(
+  channelId: string,
+  lastMessageId: string | null,
+): string | null {
+  return recalled(channelId, lastMessageId)?.said ?? null;
+}
+
+/** D457: the kept Continue offer of that sentence; anything not shaped like one is none. */
+export function recalledContinueOffer(
+  channelId: string,
+  lastMessageId: string | null,
+): ContinueOffer | null {
+  const offer = recalled(channelId, lastMessageId)?.offer;
+  return offer &&
+    offer.after === lastMessageId &&
+    typeof offer.voice === "boolean" &&
+    Array.isArray(offer.calls) &&
+    offer.calls.every(
+      (call) =>
+        typeof call?.name === "string" && typeof call?.done === "boolean",
+    )
+    ? offer
+    : null;
 }

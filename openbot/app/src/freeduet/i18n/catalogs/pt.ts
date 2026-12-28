@@ -392,6 +392,19 @@ export const pt: Catalog<typeof EN> = {
   "wide.stateWaiting": "Aguardando você",
   "wide.stateWorking": "Trabalhando nisso",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Continuar",
+  "chat.continue.buttonChecked": "Verificar e continuar",
+  "chat.continue.warning":
+    "Algumas ações podem já ter acontecido. Verifique antes de continuar.",
+  "chat.continue.noResult": "sem resultado",
+  "chat.continue.handoff": "Perguntar a um colega",
+  "chat.continue.otherAction": "Outra ação",
+  "chat.continue.message":
+    "Continue de onde parou. Não repita o que já escreveu.",
+  "chat.continue.messageChecked":
+    "Continue de onde parou. Primeiro verifique o que já foi feito. Não repita uma ação que pode ter acontecido; se não der para saber, pergunte-me.",
+  "chat.continue.notSent":
+    "Nada foi enviado. Recarregue a página e confira a conversa.",
   "chat.loadingConversation": "Carregando esta conversa",
   "chat.readAloud": "Ler em voz alta",
   "chat.stopReading": "Parar a leitura",

@@ -394,6 +394,19 @@ export const ru: Catalog<typeof EN> = {
   "wide.stateWaiting": "Ждёт тебя",
   "wide.stateWorking": "Работает над этим",
   "wide.memberLabel": "{name}, {line}",
+  "chat.continue.button": "Продолжить",
+  "chat.continue.buttonChecked": "Проверить и продолжить",
+  "chat.continue.warning":
+    "Часть действий, возможно, уже выполнена. Проверьте это, прежде чем продолжать.",
+  "chat.continue.noResult": "нет результата",
+  "chat.continue.handoff": "Вопрос коллеге",
+  "chat.continue.otherAction": "Другое действие",
+  "chat.continue.message":
+    "Продолжай с того места, где остановился. Не повторяй то, что уже написал.",
+  "chat.continue.messageChecked":
+    "Продолжай с того места, где остановился. Сначала проверь, что уже сделано. Не повторяй действие, которое могло уже выполниться; если это нельзя узнать, спроси меня.",
+  "chat.continue.notSent":
+    "Ничего не отправлено. Обновите страницу и проверьте разговор.",
   "chat.loadingConversation": "Загружаем этот разговор",
   "chat.readAloud": "Прочитать вслух",
   "chat.stopReading": "Остановить чтение",
