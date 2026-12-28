@@ -1161,6 +1161,10 @@ describe("the other guards", () => {
       }
       await sleep(300);
     });
+    // The turn is over for this screen; then the time a button would take to be asked for.
+    await act(async () => {
+      await sleep(400);
+    });
     expect(button(view)).toBeNull();
   });
 
@@ -1184,6 +1188,11 @@ describe("the other guards", () => {
     );
     keptInStore();
     await endFollow(channel, joined);
+    // The conversation is back, and the button has had time to be asked for.
+    await view.findByText("Half an answer 1.");
+    await act(async () => {
+      await sleep(400);
+    });
     expect(button(view)).toBeNull();
     expect(
       window.sessionStorage.getItem(`openduet.run-error.${channel.id}`),
