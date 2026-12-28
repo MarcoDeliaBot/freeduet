@@ -24,7 +24,10 @@ import {
 } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
 import { createContinuation } from "./handoff-continue";
-import { createHandoffDelivery } from "./handoff-delivery";
+import {
+  createHandoffDelivery,
+  type NotebookParts,
+} from "./handoff-delivery";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";
 import type { AgentActor } from "./profile-types";
@@ -77,6 +80,11 @@ export async function startHandoffDelivery(deps: {
     notebookFiles,
     whiteboardPrune,
   } = deps;
+  // D446: the notebook is the computer's file calls and the server's own copy of the notes, in this database. Typed,
+  // so that one cannot be passed without the other.
+  const notebook: NotebookParts = notebookFiles
+    ? { notebookFiles, noteIndex: createNoteIndex(database) }
+    : {};
   const runner = createHandoffRunner({
     queue: createWorkQueue(database),
     owner: workOwner("handoff"),
@@ -97,10 +105,7 @@ export async function startHandoffDelivery(deps: {
       // D190: a forward hop gets the whiteboard tool; the route reads the same process-wide store.
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
-      // D446: and the server's own copy of those notes, in this database.
-      ...(notebookFiles
-        ? { notebookFiles, noteIndex: createNoteIndex(database) }
-        : {}),
+      ...notebook,
       ...(whiteboardPrune
         ? {
             whiteboardPruner: createBoardPruner({

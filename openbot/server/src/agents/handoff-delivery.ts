@@ -98,7 +98,15 @@ export type ThreadRunner = {
   stop?: (input: { threadId: string; runId: string }) => Promise<unknown>;
 };
 
-export function createHandoffDelivery(options: {
+/**
+ * D267 and D446: a notebook is the computer's file calls AND the server's copy of the notes. A caller that gives the
+ * first says what the second is (`null`: none), so the composition cannot lose it without the type checker.
+ */
+export type NotebookParts =
+  | { notebookFiles: NotebookGateway; noteIndex: NoteIndex | null }
+  | { notebookFiles?: undefined; noteIndex?: undefined };
+
+type HandoffDeliveryOptions = {
   /**
    * The addressed Bot, built for the person whose conversation this is.
    *
@@ -251,19 +259,21 @@ export function createHandoffDelivery(options: {
    * again when a task is tried again. Absent, the board is in memory only, as before.
    */
   whiteboardFiles?: CheckpointGateway;
-  /**
-   * D267: the computer's file calls, for the member's notebook: the last three notes are put in the brief of a task the
-   * person started, and the tool `write_note` keeps this task's note. Absent, no hop has a notebook.
+  /*
+   * D267: `notebookFiles` and `noteIndex` are in `NotebookParts`, above. With the files, three notes of the member are
+   * put in the brief of a task the person started, and the tool `write_note` keeps this task's note. Without them, no
+   * hop has a notebook.
    */
-  notebookFiles?: NotebookGateway;
-  /** D446: the server's copy of the notes, which the three notes are chosen from. Absent: the files only. */
-  noteIndex?: NoteIndex;
   /**
    * D269: clears finished whiteboard files of this member's computer once a day, in the background, when a hop starts on it
    * (`freeduet/whiteboard-prune.ts`). Absent, nothing is cleared.
    */
   whiteboardPruner?: BoardPruner;
-}): HandoffDelivery {
+};
+
+export function createHandoffDelivery(
+  options: HandoffDeliveryOptions & NotebookParts,
+): HandoffDelivery {
   const {
     admission,
     agentFor,
@@ -284,7 +294,7 @@ export function createHandoffDelivery(options: {
   } = options;
   const boards = options.whiteboards;
   const notebook = options.notebookFiles
-    ? createNotebook(options.notebookFiles, options.noteIndex)
+    ? createNotebook(options.notebookFiles, options.noteIndex ?? undefined)
     : undefined;
   const boardFiles = options.whiteboardFiles
     ? createBoardFiles(options.whiteboardFiles)

@@ -4284,7 +4284,7 @@ export const pt: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Caderno de notas",
   "notebook.lead":
-    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê as últimas três. Aqui você pode ler e excluir qualquer uma delas. Uma nota nunca é uma regra.",
+    "Ao terminar cada tarefa, {name} guarda uma nota curta. Antes da próxima tarefa, {name} lê a nota mais recente e as duas que mais combinam com a tarefa. O FreeDuet mantém uma cópia das notas no seu servidor. Aqui você pode ler as notas e excluir qualquer uma delas. Excluir uma nota remove a nota e a cópia. Uma nota nunca é uma regra.",
   "notebook.empty":
     "Ainda não há notas. {name} escreve uma depois de cada tarefa concluída.",
   "notebook.loading": "Carregando as notas…",

@@ -14,7 +14,8 @@ import { users } from "./core";
  *
  * One row per person, member and note. The three texts are the cleaned ones, never the raw ones; `dropped`
  * and the weekly look-backs are not here. `kind` is empty until a later slice sorts notes. A row is really
- * deleted when the person deletes the note, and by a trigger when the member is deleted (migration 0088).
+ * deleted when the person deletes the note, and by a trigger when the person deletes the member or its row is
+ * really deleted (migration 0088). A member the tenant package retires keeps its rows, unread while retired.
  */
 export const noteIndex = pgTable(
   "note_index",

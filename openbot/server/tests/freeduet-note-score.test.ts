@@ -1,8 +1,13 @@
 /**
  * D446 (docs/design/lessons-to-skills.md 3.2): the keyword score that picks a member's notes. Pure.
  */
-import { describe, expect, test } from "bun:test";
-import { chooseNotes, noteWords, scoreNotes } from "../src/freeduet/note-score";
+import { describe, expect, spyOn, test } from "bun:test";
+import {
+  chooseNotes,
+  noteWords,
+  scoreNotes,
+  TASK_CHARS_MAX,
+} from "../src/freeduet/note-score";
 
 const same = (text: string) => text;
 
@@ -58,6 +63,34 @@ describe("score", () => {
     expect(other).toBe(0);
     const [ja] = scoreNotes("請求書を作る", ["請求書は短く"]);
     expect(ja as number).toBeGreaterThan(0);
+  });
+
+  test("a very long task is cut before anything normalises it, never through a character", () => {
+    // Alternating combining marks: normalising 100,000 of them stops the server for seconds.
+    const hostile = `a${"\u0316\u0301".repeat(50_000)}`;
+    // a character of two code units straddles the limit counted in code units
+    const astral = `a${"\u{1f600}".repeat(TASK_CHARS_MAX)}`;
+    const original = String.prototype.normalize;
+    const seen: string[] = [];
+    const spy = spyOn(String.prototype, "normalize").mockImplementation(
+      function (this: string, form?: string) {
+        const value = String(this);
+        seen.push(value);
+        // never do the slow work, so a missing cut fails on the length and not on the clock
+        return value.length > TASK_CHARS_MAX * 2
+          ? value
+          : original.call(value, form);
+      },
+    );
+    try {
+      scoreNotes(hostile, ["a note"]);
+      scoreNotes(astral, ["a note"]);
+    } finally {
+      spy.mockRestore();
+    }
+    const longest = Math.max(...seen.map((each) => Array.from(each).length));
+    expect(longest).toBe(TASK_CHARS_MAX);
+    expect(seen.every((each) => each.isWellFormed())).toBe(true);
   });
 
   test("an empty task scores nothing", () => {

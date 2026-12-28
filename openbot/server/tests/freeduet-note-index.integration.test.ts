@@ -16,15 +16,19 @@ import { eq, inArray } from "drizzle-orm";
 import { Hono, type MiddlewareHandler } from "hono";
 import { Observable } from "rxjs";
 import { createWorkspace } from "../../agent-computer/src/workspace";
+import { HANDOFF_KIND } from "../src/agents/handoff";
 import { createHandoffDelivery } from "../src/agents/handoff-delivery";
 import type { HandoffWork } from "../src/agents/handoff-runner";
+import { startHandoffDelivery } from "../src/agents/handoff-wiring";
 import { createAgentProfileStore } from "../src/agents/profile-store";
 import type { AgentActor } from "../src/agents/profile-types";
 import { serverTurnAdmission } from "../src/agents/turn-admission";
+import { createApp } from "../src/app";
 import type { AuditEventInput, AuditStore } from "../src/audit";
 import type { AppVariables } from "../src/auth/guards";
 import { createComputerGateway } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
+import { loadConfig } from "../src/config";
 import { createDatabase } from "../src/db/client";
 import { agentProfiles, agents, noteIndex, users } from "../src/db/schema";
 import {
@@ -37,8 +41,16 @@ import {
 } from "../src/freeduet/notebook";
 import { createNotebookRoutes } from "../src/freeduet/notebook-routes";
 import { createWhiteboards } from "../src/freeduet/whiteboard";
+import {
+  type LoadedTenantPackage,
+  synchronizeTenantPackage,
+} from "../src/tenant-package";
 import { UNTRUSTED_TAG } from "../src/untrusted-content";
+import * as loopModule from "../src/work/loop";
+import { createWorkQueue } from "../src/work/queue";
 import { TEST_POOL, testDatabaseUrl } from "./support/database";
+import { testEnvironment } from "./support/environment";
+import { createScratchDatabase } from "./support/scratch-database";
 
 const database = createDatabase(testDatabaseUrl(), TEST_POOL);
 const index = createNoteIndex(database);
@@ -283,6 +295,27 @@ describe("S1: the index is written with the note", () => {
     expect(await rowsFor(member)).toHaveLength(1);
   });
 
+  test("a note holding NUL and other control characters is cleaned and indexed", async () => {
+    const { gateway } = await computer();
+    const member = bot();
+    const control = (code: number) => String.fromCharCode(code);
+    await deliver(
+      gateway,
+      { toBotId: member },
+      writeNote({
+        asked: `inv${control(0)}oice\ttotals${control(7)}`,
+        worked: `short${control(0x85)} answers\nagain`,
+        corrected: `call +39 333${control(0)} 123 4567`,
+      }),
+    ).brief();
+    const [row] = await rowsFor(member);
+    expect({ ...row }).toMatchObject({
+      asked: "invoice totals",
+      worked: "short answers again",
+    });
+    expect(row?.corrected).not.toContain("123");
+  });
+
   test("the same hop writing again rewrites its one row", async () => {
     const { gateway } = await computer();
     const member = bot();
@@ -477,14 +510,219 @@ describe("S1: a deleted member leaves no row", () => {
     // a task still running when the member was deleted
     await notebook.save(whoFor(member, 2), PERSON, texts("late"), at(2));
     expect(await rowsFor(member)).toEqual([]);
-    // any other path that marks the profile deleted, and a real delete of it
-    await database
-      .update(agentProfiles)
-      .set({ deletedAt: new Date() })
-      .where(eq(agentProfiles.agentId, stays));
-    expect(await rowsFor(stays)).toEqual([]);
     await database.delete(agents).where(inArray(agents.id, [member, stays]));
   });
+
+  test("a real delete of the member's row removes its rows", async () => {
+    const { gateway } = await computer();
+    const member = (
+      await profileStore.create(alice, {
+        name: "Real delete",
+        title: "Writer",
+        roleDescription: "Write.",
+        visibility: "private",
+      })
+    ).id;
+    await createNotebook(gateway, index).save(
+      whoFor(member, 1),
+      PERSON,
+      texts("gone"),
+      at(1),
+    );
+    expect(await rowsFor(member)).toHaveLength(1);
+    await database.delete(agents).where(eq(agents.id, member));
+    expect(await rowsFor(member)).toEqual([]);
+  });
+
+  test("a delete through the composed app removes the row", async () => {
+    const { gateway } = await computer();
+    const member = (
+      await profileStore.create(alice, {
+        name: "App delete",
+        title: "Writer",
+        roleDescription: "Write.",
+        visibility: "private",
+      })
+    ).id;
+    await createNotebook(gateway, index).save(
+      whoFor(member, 1),
+      PERSON,
+      texts("through the app"),
+      at(1),
+    );
+    const args: Parameters<typeof createApp> = [
+      loadConfig(testEnvironment({ DATABASE_URL: testDatabaseUrl() })),
+    ];
+    args[1] = {
+      handler: () => new Response(null, { status: 204 }),
+      api: {
+        getSession: async () => ({
+          user: { id: ALICE, email: `${ALICE}@example.test`, name: "Alice" },
+        }),
+      },
+    } as never;
+    args[2] = { rolesForUser: async () => ["user"] } as never;
+    args[7] = gateway;
+    args[9] = profileStore;
+    args[34] = { noteIndex: index };
+    const [note] = await index.recent(ALICE, member);
+    const response = await createApp(...args).request(
+      `http://openbot.test/api/freeduet/notebook/${member}/${note?.id}`,
+      { method: "DELETE" },
+    );
+    expect(response.status).toBe(200);
+    expect(await rowsFor(member)).toEqual([]);
+    await database.delete(agents).where(eq(agents.id, member));
+  });
+});
+
+/** A database of its own: the package synchronisation and the hand-off runner act on everything in it. */
+describe("the composition and the tenant package, on a database of their own", () => {
+  let scratch: Awaited<ReturnType<typeof createScratchDatabase>>;
+  beforeAll(async () => {
+    scratch = await createScratchDatabase({ max: 4 });
+    await scratch.database
+      .insert(users)
+      .values({ id: ALICE, email: `${ALICE}@example.test` });
+  }, 60_000);
+  afterAll(async () => {
+    await scratch.drop();
+  }, 60_000);
+
+  test("a member the package retires keeps its rows, and has them when it comes back", async () => {
+    const agent = {
+      id: bot(),
+      name: "Package member",
+      title: "Writer",
+      roleDescription: "Write.",
+      type: "built_in" as const,
+      configuration: { systemPrompt: "Write." },
+      skills: [],
+    };
+    const tenantPackage: LoadedTenantPackage = {
+      tenantId: randomUUID(),
+      productName: "Package Test",
+      stylesheet: null,
+      agents: [agent],
+      omittedAgentIds: [],
+      channels: [],
+      model: {
+        provider: "openai",
+        credentialSecretRef: "openai-key",
+        defaultModel: "a-model",
+      },
+      knowledgeSources: [],
+      skills: [],
+      themeCss: "",
+      sourcePath: `/test/${randomUUID()}`,
+      checksum: randomUUID(),
+    };
+    await synchronizeTenantPackage(scratch.database, tenantPackage);
+    const { gateway } = await computer();
+    const store = createNoteIndex(scratch.database);
+    const notebook = createNotebook(gateway, store);
+    await notebook.save(whoFor(agent.id, 1), PERSON, texts("kept"), at(1));
+    const deleted = async () =>
+      (
+        await scratch.database
+          .select()
+          .from(agentProfiles)
+          .where(eq(agentProfiles.agentId, agent.id))
+      )[0]?.deletedAt ?? null;
+
+    await synchronizeTenantPackage(scratch.database, {
+      ...tenantPackage,
+      agents: [],
+      omittedAgentIds: [agent.id],
+    });
+    expect(await deleted()).not.toBeNull();
+    expect((await store.recent(ALICE, agent.id)).map((n) => n.asked)).toEqual([
+      "kept",
+    ]);
+
+    await synchronizeTenantPackage(scratch.database, tenantPackage);
+    expect(await deleted()).toBeNull();
+    expect((await store.recent(ALICE, agent.id)).map((n) => n.asked)).toEqual([
+      "kept",
+    ]);
+  });
+
+  test("the started hand-off delivery gives a member's notebook the index", async () => {
+    const member = bot();
+    const { gateway } = await computer();
+    const store = createNoteIndex(scratch.database);
+    // a row with no file: only a delivery that has the index can put it in a brief
+    await store.keep(
+      { ownerId: ALICE, botId: member },
+      `20261201100000-hop-${"a".repeat(24)}`,
+      { ...texts("only in the index"), dropped: "" },
+    );
+    let ran: (brief: string) => void = () => {};
+    const brief = new Promise<string>((resolve) => {
+      ran = resolve;
+    });
+    const messages: Array<{ content?: string }> = [];
+    const agent = {
+      threadId: "",
+      setMessages: (m: Array<{ content?: string }>) => {
+        messages.splice(0, messages.length, ...m);
+      },
+      use: () => {},
+    };
+    // No timer: the queue's own notification is what wakes the one sweep this test needs.
+    const loop = spyOn(loopModule, "repeatAfterEach").mockImplementation(
+      () => ({ stop: () => {} }),
+    );
+    const listener = await startHandoffDelivery({
+      config: loadConfig(testEnvironment({ DATABASE_URL: scratch.url })),
+      database: scratch.database,
+      bootAuditStore: { insert: async () => {} },
+      actorFor: async (id) => ({ id, role: "user" }),
+      copilotRuntime: {
+        history: async () => [],
+        agentFor: async () => agent as unknown as AbstractAgent,
+        threadLock: {
+          acquire: async () => ({ runId: "platform-run" }),
+          renew: async () => undefined,
+          release: async () => undefined,
+        },
+        handoffRunner: () => ({
+          run: () =>
+            new Observable<BaseEvent>((subscriber) => {
+              ran(messages.map((each) => each.content ?? "").join("\n"));
+              subscriber.next({ type: "RUN_FINISHED" } as unknown as BaseEvent);
+              subscriber.complete();
+            }),
+        }),
+      } as never,
+      threadIdentity: { mint: () => "scratch" } as never,
+      groupConversations: { announceHandoff: async () => {} } as never,
+      channelStore: {
+        recordActivity: async () => {},
+        signalBusy: async () => {},
+      } as never,
+      notebookFiles: gateway,
+    });
+    try {
+      await createWorkQueue(scratch.database).offer({
+        kind: HANDOFF_KIND,
+        key: `run-1:${member}`,
+        payload: {
+          fromBotId: "iris",
+          toBotId: member,
+          actorId: ALICE,
+          threadId: "thread-1",
+          runId: "run-1",
+          depth: 1,
+          task: "build a page",
+        },
+      });
+      expect(await brief).toContain("only in the index");
+    } finally {
+      await listener.stop();
+      loop.mockRestore();
+    }
+  }, 30_000);
 });
 
 describe("S2: the notes that match the task are read", () => {

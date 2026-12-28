@@ -4272,7 +4272,7 @@ export const de: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notizbuch",
   "notebook.lead":
-    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die letzten drei. Hier kannst du sie lesen und jede davon löschen. Eine Notiz ist nie eine Regel.",
+    "Nach jeder fertigen Aufgabe schreibt {name} eine kurze Notiz. Vor der nächsten Aufgabe liest {name} die neueste Notiz und die zwei, die am besten zur Aufgabe passen. FreeDuet bewahrt eine Kopie der Notizen auf deinem Server auf. Hier kannst du die Notizen lesen und jede davon löschen. Beim Löschen verschwinden die Notiz und ihre Kopie. Eine Notiz ist nie eine Regel.",
   "notebook.empty":
     "Noch keine Notizen. {name} schreibt nach jeder fertigen Aufgabe eine.",
   "notebook.loading": "Notizen werden geladen…",

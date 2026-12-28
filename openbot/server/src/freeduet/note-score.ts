@@ -14,6 +14,11 @@
 
 /** The words two texts must share before a note counts as matching. */
 export const SHARED_WORDS_MIN = 2;
+/**
+ * The task is cut to this many characters before anything normalises it: a task has no length limit of its own,
+ * and normalising a long run of combining marks takes time that grows with the square of its length.
+ */
+export const TASK_CHARS_MAX = 4_000;
 /** Notes chosen by score, beside the newest one. */
 export const BEST_SCORED = 2;
 
@@ -52,9 +57,17 @@ export function noteWords(text: string): Set<string> {
   return words;
 }
 
+/** The first `TASK_CHARS_MAX` characters, never half of one. */
+function clipTask(task: string): string {
+  // A character is at most two code units, so the first slice holds every one that can stay.
+  return Array.from(task.slice(0, TASK_CHARS_MAX * 2))
+    .slice(0, TASK_CHARS_MAX)
+    .join("");
+}
+
 /** The score of each note against the task, in the order given. 0 is "no match". */
 export function scoreNotes(task: string, notes: readonly string[]): number[] {
-  const asked = noteWords(task);
+  const asked = noteWords(clipTask(task));
   const held = notes.map(noteWords);
   const weights = new Map<string, number>();
   for (const word of asked) {

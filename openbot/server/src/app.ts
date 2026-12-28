@@ -515,8 +515,11 @@ export function createApp(
     handoffAnswers?: Pick<HandoffAnswerStore, "list">;
     /** D262: the person's starred messages, "Salvati". Absent: no route. */
     savedMessages?: Pick<SavedMessageStore, "save" | "list" | "remove">;
-    /** D446: the server's copy of the notebook notes, for the list and the deletes. Absent: the files only. */
-    noteIndex?: NoteIndex;
+    /**
+     * D446: the server's copy of the notebook notes, for the list and the deletes. Required (`null`: the files only),
+     * so the composition cannot lose it without the type checker.
+     */
+    noteIndex: NoteIndex | null;
     /** D191: the Team dashboard's reads of this person's own rows (hand-offs, approvals). Absent: no route. */
     teamDashboard?: TeamSources;
     /** D227: "Take back control", the signed-in person's own stop of every member's work. Absent: no route. */
@@ -1723,7 +1726,7 @@ export function createApp(
     app.route(
       "/api/freeduet/notebook",
       createNotebookRoutes(
-        createNotebook(computerGateway, coworker?.noteIndex),
+        createNotebook(computerGateway, coworker?.noteIndex ?? undefined),
         requireUser,
         agentProfileStore ? computerAccessCheck(agentProfileStore) : canUseBot,
       ),

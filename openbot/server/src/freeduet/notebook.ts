@@ -1,6 +1,6 @@
 /**
  * A notebook per member (D267): after a finished task a member keeps ONE short note, and before the next task he reads
- * the last three. The person sees the notes of each member, read only, and deletes any one or all of them.
+ * three (D446: the newest and the two that best match the task, else the last three). The person sees the notes of each member, read only, and deletes any one or all of them.
  *
  * WHERE. In the member's own workspace, in the same `.ai/` folder as the whiteboard checkpoints (D248), at
  * `.ai/notes/<yyyymmddhhmmss>-hop-<24 hex>.json`: one file per task, the hop's run name (a hash, `checkpointRun`) in the
@@ -28,7 +28,8 @@
  * notes from before the index are still read. For an indexed note the person is shown the index's texts, which are the ones
  * the member reads, and sees it even when its file is gone. A delete removes the row first and for real, whether or not the
  * computer answers. If the index write fails, the note is still kept in its file and listed to the person; its row, if
- * an older one was there, is removed; the member may not read it while three other rows exist.
+ * an older one was there, is removed; the member may not read it while three other rows exist. If that removal fails
+ * too (the database is down), the older row stays, and it is what the member reads.
  *
  * A NOTE GRANTS NOTHING. It is read as outside data (`markUntrusted`, D205), is never added to a system prompt, and the
  * code here calls no approval, setting or lesson function. A correction becomes a standing rule only through the lessons'
@@ -67,7 +68,7 @@ export const NOTE_MAX_CHARS =
   NOTE_FIELD_MAX.asked + NOTE_FIELD_MAX.worked + NOTE_FIELD_MAX.corrected;
 /** A note is far under this; a file over it is not ours and is never read. */
 export const NOTE_MAX_BYTES = 4_000;
-/** A member reads the last three notes, no more. */
+/** A member reads three notes, no more. */
 export const NOTES_READ = 3;
 /** Files looked at, newest first, to find three notes to read (deleted markers are skipped). */
 export const NOTES_SCAN = 30;
@@ -103,10 +104,17 @@ type Who = { key: string; ownerId: string; botId: string };
 /** Number runs that look like a phone, a card or an account number. */
 const NUMBER_RUN = /(?:\+?\d[\d ().-]{6,}\d)/g;
 
-/** One text of a note, cleaned: `plainClip`, then number runs hidden, then clipped. Pure. */
+/** Control characters, NUL included (the database refuses it in text). Tab and the line breaks stay: they are spaces. */
+const CONTROL = /(?![\t\n\v\f\r])\p{Cc}/gu;
+
+/** One text of a note, cleaned: control characters out, `plainClip`, then number runs hidden, then clipped. Pure. */
 export function cleanNoteText(text: unknown, max: number): string {
   // NFKC first: fullwidth digits and "＠" and look-alikes become their plain forms before any filter runs.
-  const plain = typeof text === "string" ? text.normalize("NFKC") : text;
+  // Control characters go first, so that one cannot split a word or a number past a filter.
+  const plain =
+    typeof text === "string"
+      ? text.replace(CONTROL, "").normalize("NFKC")
+      : text;
   const clipped = plainClip(plain, max * 2).replace(NUMBER_RUN, "[number]");
   return plainClip(clipped, max);
 }

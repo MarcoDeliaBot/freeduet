@@ -4365,7 +4365,7 @@ export const pl: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "Notatnik",
   "notebook.lead":
-    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta trzy ostatnie. Tutaj możesz je przeczytać i usunąć dowolną z nich. Notatka nigdy nie jest zasadą.",
+    "Po zakończeniu każdego zadania {name} zapisuje jedną krótką notatkę. Przed następnym zadaniem {name} czyta najnowszą notatkę i dwie najlepiej pasujące do zadania. FreeDuet przechowuje kopię notatek na twoim serwerze. Tutaj możesz przeczytać notatki i usunąć dowolną z nich. Usunięcie notatki kasuje zarówno ją, jak i jej kopię. Notatka nigdy nie jest zasadą.",
   "notebook.empty":
     "Na razie brak notatek. {name} pisze jedną po każdym zakończonym zadaniu.",
   "notebook.loading": "Wczytywanie notatek…",
