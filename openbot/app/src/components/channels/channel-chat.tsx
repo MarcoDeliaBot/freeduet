@@ -91,6 +91,7 @@ import {
   type StoredThread,
 } from "@/lib/copilot/thread-messages";
 import { appConfig } from "@/lib/generated/application-config";
+import { learnedSkillCommandsQueryOptions } from "@/lib/plugins/learned-skills";
 import { agentPluginsQueryOptions } from "@/lib/plugins/queries";
 import { useSkillCommands } from "@/lib/plugins/skill-commands";
 import {
@@ -1048,15 +1049,24 @@ export function ChannelChat({
     learned: !task?.send,
   });
   /*
-   * The first message's skills are read from this Bot's list, so its send waits for the list to settle
-   * (loaded or failed). The same query as `useSkillCommands` above: one read, shared.
+   * The first message's skills are read from this Bot's lists, so its send waits for both to settle
+   * (loaded or failed): the granted skills, and in a direct chat the learned ones (D456). The same
+   * queries as `useSkillCommands` above: one read each, shared.
    */
   const granted = useQuery(agentPluginsQueryOptions(runtimeAgentId));
-  const skillsSettled = !runtimeAgentId || granted.isSuccess || granted.isError;
+  const learned = useQuery({
+    ...learnedSkillCommandsQueryOptions(runtimeAgentId),
+    enabled: !task?.send && runtimeAgentId.length > 0,
+  });
+  const skillsSettled =
+    !runtimeAgentId ||
+    ((granted.isSuccess || granted.isError) &&
+      (!!task?.send || learned.isSuccess || learned.isError));
   const skillsRef = useRef({ commands: skillCommands, failed: false });
   skillsRef.current = {
     commands: skillCommands,
-    failed: granted.isError && !granted.data,
+    failed:
+      (granted.isError && !granted.data) || (learned.isError && !learned.data),
   };
   const historyNotice = channelHistoryNotice({
     restoring,

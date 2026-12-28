@@ -54,6 +54,10 @@ let storedMessages: Message[] = [];
 /** The skills the plugins endpoint grants this Bot, and whether that read fails. */
 let grantedSkills: Record<string, unknown>[] = [];
 let pluginsFail = false;
+/** D456: the learned skills of the Bot, how late that list answers, and whether it cannot be reached. */
+let learnedSkills: Record<string, unknown>[] = [];
+let learnedDelayMs = 0;
+let learnedFail = false;
 let inbox: ApprovalInboxData;
 const busyRequestSchema = z.object({ busy: z.boolean(), runId: z.string() });
 type BusyRequest = z.infer<typeof busyRequestSchema>;
@@ -131,6 +135,11 @@ beforeAll(() => {
       );
       if (url.pathname === "/api/agents")
         return NativeResponse.json({ agents: [] });
+      if (url.pathname.startsWith("/api/freeduet/learned-skills/for/")) {
+        await new Promise((resolve) => setTimeout(resolve, learnedDelayMs));
+        if (learnedFail) throw new TypeError("unreachable");
+        return NativeResponse.json({ skills: learnedSkills });
+      }
       if (url.pathname.startsWith("/api/plugins/for/")) {
         if (pluginsFail) return new NativeResponse(null, { status: 500 });
         return NativeResponse.json({ skills: grantedSkills, tools: [] });
@@ -227,6 +236,9 @@ function reset({
   connectCalls = 0;
   grantedSkills = [];
   pluginsFail = false;
+  learnedSkills = [];
+  learnedDelayMs = 0;
+  learnedFail = false;
   storedMessages = stored;
   inbox = emptyInbox;
   busyRequests = [];
@@ -1011,6 +1023,43 @@ test("when the skills cannot be loaded, the first message still goes and the per
   expect(
     instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
   ).toEqual({ instructions: [], wordsAfter: true });
+  expect(
+    await view.findByText("Couldn't load your skills. Reload the page."),
+  ).toBeTruthy();
+}, 15_000);
+
+const LEARNED = {
+  slug: "learned-kiln-1a2b3c4d",
+  title: "Kiln",
+  summary: "When the kiln is booked",
+  instructions: "1. Ask for the day.",
+};
+
+test("a learned skill chosen for a first message reaches it, though its list answers last", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  learnedSkills = [LEARNED];
+  learnedDelayMs = 300;
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    LEARNED.slug,
+  ]);
+  render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(
+    instructionsBeforeWords(runRequests[0]!, "Book the kiln for Friday."),
+  ).toEqual({ instructions: ["1. Ask for the day."], wordsAfter: true });
+}, 15_000);
+
+test("when the learned skills cannot be reached, the first message still goes and the person is told", async () => {
+  const channel = freshChannel();
+  reset();
+  learnedFail = true;
+  stashFirstMessage(channel.id, "Book the kiln for Friday.", false, [
+    LEARNED.slug,
+  ]);
+  const view = render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
   expect(
     await view.findByText("Couldn't load your skills. Reload the page."),
   ).toBeTruthy();

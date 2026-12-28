@@ -5190,7 +5190,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.switchOff": "Desligar",
   "learnedSkills.switchOn": "Ligar",
   "learnedSkills.switchOffNote":
-    "Desativá-la impede novos usos. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
+    "Desligá-la impede novos usos. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
   "learnedSkills.rollback": "Voltar a esta versão",
   "learnedSkills.delete": "Apagar",
   "learnedSkills.deleteTitle": "Apagar esta skill?",

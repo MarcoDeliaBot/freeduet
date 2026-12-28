@@ -4987,12 +4987,12 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.switchOff": "Kapat",
   "learnedSkills.switchOn": "Aç",
   "learnedSkills.switchOffNote":
-    "Kapatmak yeni kullanımı durdurur. / ile seçtiğiniz bir sohbette üye onu hâlâ okuyup izleyebilir.",
+    "Kapatmak yeni kullanımı durdurur. / ile seçtiğin bir sohbette üye onu hâlâ okuyup izleyebilir.",
   "learnedSkills.rollback": "Bu sürüme dön",
   "learnedSkills.delete": "Sil",
   "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
   "learnedSkills.deleteBody":
-    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. Geriye kalanlar: bu türe ayrılan notlardaki iş türünün adı, Iris'in seninle konuşmasında yazdığı taslak ve alıntıları ile hemen yeniden önermemek için iş türünün bir parmak izi ve tarih. Üyeler onu kullanmayı bırakır. Kullanıldığı bir konuşmada metni yine de bulunabilir. / ile seçtiğiniz bir sohbette üye onu hâlâ okuyup izleyebilir.",
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. Geriye kalanlar: bu türe ayrılan notlardaki iş türünün adı, Iris'in seninle konuşmasında yazdığı taslak ve alıntıları ile hemen yeniden önermemek için iş türünün bir parmak izi ve tarih. Üyeler onu kullanmayı bırakır. Kullanıldığı bir konuşmada metni yine de bulunabilir. / ile seçtiğin bir sohbette üye onu hâlâ okuyup izleyebilir.",
   "learnedSkills.history": "Diğer sürümler ({count})",
   "learnedSkills.version": "Sürüm {number}",
   "learnedSkills.stateProposed": "Bekliyor",
