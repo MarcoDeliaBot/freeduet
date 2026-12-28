@@ -7511,3 +7511,11 @@ Slice S4 of [design/lessons-to-skills.md](design/lessons-to-skills.md). The main
 ### Built so far
 
 See section 8 of the design. An independent review is needed: stored data, and what may leave the computer.
+
+## 383. A Continue button, and a colleague's question that reaches the person: designed, not built (D452)
+
+[design/continue-and-ask-the-person.md](design/continue-and-ask-the-person.md) designs the two ideas of [ROADMAP.md](ROADMAP.md) row 284 (the maintainer, 15 December 2026: design first). **Nothing is built.**
+
+**D452.** Proposed, to be confirmed by the open decisions of the design: a Continue button only for listed error codes, with a warning after any tool call, sending a visible message of the person that grants nothing; a colleague's question as one stored question of a hop, passed to the person when Iris does not answer it, whose answer grants no approval. Build order: a failed relay tells the person, then the colleague's name on an answered question, then the error codes, the button, and the passed-on question.
+
+**Found while reading, not fixed here.** A relay that fails for good tells nobody; the answer to a hand-off colleague's `ask_person` goes to the asking Bot without the colleague's name; a resumed question turn counts as the person's own for Full access; a failed turn's words return to the composer, so Send repeats the request. All read in the code, none reproduced.
