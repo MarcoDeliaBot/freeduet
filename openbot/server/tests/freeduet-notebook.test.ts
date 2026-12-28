@@ -23,7 +23,9 @@ import { createComputerGateway } from "../src/computer/gateway";
 import type { ComputerProvider } from "../src/computer/provider";
 import {
   cleanNote,
+  cleanNoteText,
   createNotebook,
+  NOTE_INPUT_CHARS_MAX,
   NOTE_MAX_CHARS,
   NOTE_TOOL,
   NOTEBOOK_NOTE,
@@ -932,6 +934,44 @@ describe("D405: the weekly look-back is offered once in 7 days, in a task the pe
       .filter((line) => /^import |^} from /.test(line));
     expect(imports.join("\n")).not.toMatch(
       /approvals|lesson|full-access|settings/,
+    );
+  });
+});
+
+describe("a very long text a model wrote (D446)", () => {
+  const { normalize } = String.prototype;
+  const longestNormalized = (run: () => void) => {
+    let longest = 0;
+    String.prototype.normalize = function (this: string, form?: string) {
+      longest = Math.max(longest, this.length);
+      return normalize.call(this, form);
+    } as typeof normalize;
+    try {
+      run();
+    } finally {
+      String.prototype.normalize = normalize;
+    }
+    return longest;
+  };
+
+  test("only its start reaches the normaliser", () => {
+    const text = `a${"\u0315\u0300".repeat(50_000)}`;
+    expect(
+      longestNormalized(() => cleanNoteText(text, 140)),
+    ).toBeLessThanOrEqual(NOTE_INPUT_CHARS_MAX);
+  });
+
+  test("a number that the cut would split is left out whole", () => {
+    // The code block collapses to one word, so the end of what is read would be shown.
+    const code = "x".repeat(NOTE_INPUT_CHARS_MAX - 6 - 4 - 9);
+    const text = `\`\`\`${code}\`\`\` end 4111 1111 1111 1111 more`;
+    expect(text.length).toBeGreaterThan(NOTE_INPUT_CHARS_MAX);
+    expect(cleanNoteText(text, 140)).not.toMatch(/\d/);
+  });
+
+  test("a text within the limit is cleaned as before", () => {
+    expect(cleanNoteText("Call 4111 1111 1111 1111 now", 140)).toBe(
+      "Call [number] now",
     );
   });
 });

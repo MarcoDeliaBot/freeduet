@@ -107,13 +107,25 @@ const NUMBER_RUN = /(?:\+?\d[\d ().-]{6,}\d)/g;
 /** Control characters, NUL included (the database refuses it in text). Tab and the line breaks stay: they are spaces. */
 const CONTROL = /(?![\t\n\v\f\r])\p{Cc}/gu;
 
+/** What is read of a text a model wrote. Far above any limit of a note; NFKC on a very long one can take seconds. */
+export const NOTE_INPUT_CHARS_MAX = 8_000;
+
+/** The start of a very long text, without the word or the number that the cut would split (a filter needs it whole). */
+function noteInput(text: string): string {
+  if (text.length <= NOTE_INPUT_CHARS_MAX) return text;
+  let end = NOTE_INPUT_CHARS_MAX;
+  while (end > 0 && !/\s/.test(text[end - 1] ?? "")) end -= 1;
+  while (end > 0 && /[\s\p{N}().+/-]/u.test(text[end - 1] ?? "")) end -= 1;
+  return text.slice(0, end);
+}
+
 /** One text of a note, cleaned: control characters out, `plainClip`, then number runs hidden, then clipped. Pure. */
 export function cleanNoteText(text: unknown, max: number): string {
   // NFKC first: fullwidth digits and "＠" and look-alikes become their plain forms before any filter runs.
   // Control characters go first, so that one cannot split a word or a number past a filter.
   const plain =
     typeof text === "string"
-      ? text.replace(CONTROL, "").normalize("NFKC")
+      ? noteInput(text).replace(CONTROL, "").normalize("NFKC")
       : text;
   const clipped = plainClip(plain, max * 2).replace(NUMBER_RUN, "[number]");
   return plainClip(clipped, max);
