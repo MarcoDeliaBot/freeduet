@@ -1,3 +1,4 @@
+import { PASSED_ANSWER_ID_PREFIX } from "./questions";
 import type { Message } from "@ag-ui/client";
 import { approvalText } from "@openbot/shared/approval-text";
 import { isPageMarkPart } from "@openbot/shared/page-mark";
@@ -563,7 +564,9 @@ export function requestOf(messages: readonly Message[] | undefined): string {
         message.role === "user" &&
         !(
           typeof message.id === "string" &&
-          message.id.startsWith(HANDOFF_MESSAGE_ID)
+          // D458: the answer to a passed-on question holds the colleague's words, so it is not read either.
+          (message.id.startsWith(HANDOFF_MESSAGE_ID) ||
+            message.id.startsWith(PASSED_ANSWER_ID_PREFIX))
         ),
     )
     .map((message) =>

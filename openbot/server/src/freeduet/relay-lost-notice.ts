@@ -21,11 +21,14 @@
 import { createHash } from "node:crypto";
 import type { BaseEvent } from "@ag-ui/client";
 import { EventType } from "@ag-ui/client";
-import { sql } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { HANDOFF_KIND } from "../agents/handoff";
 import type { HandoffWork } from "../agents/handoff-runner";
 import { plainName } from "../approvals/questions";
 import { createGroupStore } from "../channels/group";
 import type { Database } from "../db/client";
+import { workItems } from "../db/schema";
+import { DEFAULT_MAX_ATTEMPTS } from "../work/queue";
 import {
   englishName,
   type PersonLanguage,
@@ -42,7 +45,11 @@ export const RELAY_LOST_PREFIX = "relay-lost:";
 
 const RUNNER = "relay-lost";
 
-export function createRelayLostNotice(
+/**
+ * The server's own lines into a conversation: the relay that was lost (D453) and the question that was closed
+ * (D458). Written only into the person's own conversation, once for an id.
+ */
+export function createConversationLines(
   database: Database,
   options: {
     /** Tells the roster the conversation has something new. Its failure costs the unread dot, never the line. */
@@ -78,43 +85,28 @@ export function createRelayLostNotice(
     return plainName(row?.name ?? "") || plainName(id);
   }
 
-  async function textFor(
-    work: HandoffWork,
-    key: string,
-    inGroup: boolean,
-  ): Promise<string> {
-    // A relay runs from the colleague to the member that asked, and so does a notice.
-    const values = {
-      colleague: await nameOf(work.fromBotId),
-      asker: await nameOf(work.toBotId),
-    };
-    const textKey: PersonTextKey = key.startsWith("notice:")
-      ? "relay.noNotice"
-      : work.cardOpen
-        ? "relay.lostCard"
-        : work.wordsShown && !inGroup
-          ? "relay.lostShown"
-          : "relay.lost";
-    const language = await languageOf(work.actorId);
-    // The turn that failed had its tools, so it may have acted before it failed: said on every line.
-    return `${personText(textKey, language, values)} ${personText("relay.lostMayHaveActed", language, values)}`;
-  }
-
-  return async (work: HandoffWork, key: string): Promise<void> => {
-    const threadId = work.answerIn;
-    if (!threadId) return;
-    const id = `${RELAY_LOST_PREFIX}${key}`;
+  async function write(input: {
+    /** `<prefix><key>`: the same id writes the line once. */
+    prefix: string;
+    key: string;
+    actorId: string;
+    threadId: string;
+    agentId: string;
+    text: (inGroup: boolean) => Promise<string>;
+  }): Promise<void> {
+    const { prefix, key, actorId, threadId } = input;
+    const id = `${prefix}${key}`;
     let channelId: string | undefined;
     let text: string;
 
     const group = await groups.threadRow(threadId);
     if (group) {
-      if (group.ownerUserId !== work.actorId) return;
+      if (group.ownerUserId !== actorId) return;
       const members = await groups.members(group.channelId);
-      if (members.some((userId) => userId !== work.actorId)) return;
-      text = await textFor(work, key, true);
+      if (members.some((userId) => userId !== actorId)) return;
+      text = await input.text(true);
       const added = await groups.append({
-        id: `${RELAY_LOST_PREFIX}${createHash("sha256").update(key).digest("hex").slice(0, 32)}`,
+        id: `${prefix}${createHash("sha256").update(key).digest("hex").slice(0, 32)}`,
         ownerUserId: group.ownerUserId,
         channelId: group.channelId,
         agentId: group.agentId,
@@ -128,10 +120,10 @@ export function createRelayLostNotice(
       const [thread] = await rowsOf<{ thread_id: string }>(
         database,
         sql`select thread_id from freeduet_threads
-            where thread_id = ${threadId} and user_id = ${work.actorId}`,
+            where thread_id = ${threadId} and user_id = ${actorId}`,
       );
       if (!thread) return;
-      text = await textFor(work, key, false);
+      text = await input.text(false);
       const messageId = `${id}:message`;
       const events = storedEvents([
         { type: EventType.RUN_STARTED, threadId, runId: id },
@@ -156,7 +148,7 @@ export function createRelayLostNotice(
       const [mapped] = await rowsOf<{ channel_id: string }>(
         database,
         sql`select channel_id from intelligence_channel_mappings
-            where thread_id = ${threadId} and user_id = ${work.actorId} limit 1`,
+            where thread_id = ${threadId} and user_id = ${actorId} limit 1`,
       );
       channelId = mapped?.channel_id;
     }
@@ -164,11 +156,97 @@ export function createRelayLostNotice(
     if (channelId)
       await options
         .announce?.({
-          actorId: work.actorId,
+          actorId,
           channelId,
-          agentId: work.toBotId,
+          agentId: input.agentId,
           text,
         })
         .catch(() => undefined);
+  }
+
+  return { languageOf, nameOf, write };
+}
+
+export function createRelayLostNotice(
+  database: Database,
+  options: Parameters<typeof createConversationLines>[1] = {},
+) {
+  const lines = createConversationLines(database, options);
+
+  async function textFor(
+    work: HandoffWork,
+    key: string,
+    inGroup: boolean,
+  ): Promise<string> {
+    // A relay runs from the colleague to the member that asked, and so does a notice.
+    const values = {
+      colleague: await lines.nameOf(work.fromBotId),
+      asker: await lines.nameOf(work.toBotId),
+    };
+    const textKey: PersonTextKey = key.startsWith("notice:")
+      ? "relay.noNotice"
+      : work.cardOpen
+        ? "relay.lostCard"
+        : work.wordsShown && !inGroup
+          ? "relay.lostShown"
+          : "relay.lost";
+    const language = await lines.languageOf(work.actorId);
+    // The turn that failed had its tools, so it may have acted before it failed: said on every line.
+    return `${personText(textKey, language, values)} ${personText("relay.lostMayHaveActed", language, values)}`;
+  }
+
+  return async (work: HandoffWork, key: string): Promise<void> => {
+    const threadId = work.answerIn;
+    if (!threadId) return;
+    await lines.write({
+      prefix: RELAY_LOST_PREFIX,
+      key,
+      actorId: work.actorId,
+      threadId,
+      agentId: work.toBotId,
+      text: (inGroup) => textFor(work, key, inGroup),
+    });
   };
+}
+
+/**
+ * D459: a relay or a notice whose process died during its last attempt. Nothing claims it again (the queue
+ * stops at the attempt cap), so nobody was told. It gets the line above and is closed. The line is written
+ * first and its id comes from the row, so two servers, or a death between the two steps, leave one line.
+ */
+export async function closeDeadRelays(
+  database: Database,
+  relayLost: ReturnType<typeof createRelayLostNotice>,
+  maxAttempts = DEFAULT_MAX_ATTEMPTS,
+): Promise<number> {
+  const dead = () =>
+    and(
+      eq(workItems.kind, HANDOFF_KIND),
+      sql`${workItems.payload}->>'answerIn' is not null`,
+      isNull(workItems.finishedAt),
+      gte(workItems.attempts, maxAttempts),
+      // A row released after its last attempt has no lease, and the runner wrote its line before releasing it.
+      sql`${workItems.leaseUntil} <= now()`,
+    );
+  const rows = await database
+    .select({ key: workItems.key, payload: workItems.payload })
+    .from(workItems)
+    .where(dead())
+    .limit(20);
+  let closed = 0;
+  for (const row of rows) {
+    try {
+      await relayLost(row.payload as unknown as HandoffWork, row.key);
+      const done = await database
+        .update(workItems)
+        .set({ finishedAt: sql`now()`, updatedAt: sql`now()` })
+        .where(and(dead(), eq(workItems.key, row.key)))
+        .returning({ key: workItems.key });
+      closed += done.length;
+    } catch (error) {
+      // Left as it is, so the next pass tries again.
+      console.warn("Could not write the line for a relay that died.", error);
+    }
+  }
+  return closed;
 }

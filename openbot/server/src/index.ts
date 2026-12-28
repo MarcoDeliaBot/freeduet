@@ -67,6 +67,11 @@ import { createContinuation } from "./agents/handoff-continue";
 import { createForwardHopCheck, createHopRelay } from "./agents/handoff-resume";
 import { createHandoffRunner, type HandoffWork } from "./agents/handoff-runner";
 import { startHandoffDelivery } from "./agents/handoff-wiring";
+import { createPassedQuestions } from "./freeduet/passed-question";
+import {
+  closeDeadRelays,
+  createRelayLostNotice,
+} from "./freeduet/relay-lost-notice";
 import { createStuckNotices } from "./freeduet/stuck-notice";
 import {
   createEngineChoices,
@@ -2835,8 +2840,44 @@ const personResponseSweep = repeatAfterEach(
  */
 let workOfferedListener: WorkOfferedListener | undefined;
 
+// D458: a colleague's `ask_iris` question, read by Iris's relay and passed to the person when she does not answer.
+const passedQuestions = createPassedQuestions({
+  database,
+  auditStore: bootAuditStore,
+  source: sourceForCoordinationRun,
+  ownsBot: async (actorId, botId) => {
+    const profile = await agentProfileStore.get(await actorFor(actorId), botId);
+    return (
+      profile !== null &&
+      (!profile.ownerUserId || profile.ownerUserId === actorId)
+    );
+  },
+  announce: async ({ actorId, channelId, agentId, threadId, key, text }) => {
+    await channelStore.recordActivity(
+      await actorFor(actorId),
+      channelId,
+      { text, agentId, at: new Date() },
+      { id: `question:${key}` },
+    );
+    await deliveryNotifications(
+      { ownerUserId: actorId, channelId, agentId, threadId },
+      { id: key, text, kind: "question", requestId: key },
+    );
+  },
+  announceLine: {
+    announce: async (input) => {
+      await channelStore.recordActivity(
+        await actorFor(input.actorId),
+        input.channelId,
+        { text: input.text, agentId: input.agentId, at: new Date() },
+      );
+    },
+  },
+});
+
 if (config.handoff.maxDepth > 0 && config.handoff.maxPerRun > 0) {
   workOfferedListener = await startHandoffDelivery({
+    questions: passedQuestions,
     config,
     database,
     bootAuditStore,
@@ -2910,6 +2951,31 @@ const stuckNotices = createStuckNotices({
     attention: runActivity.attention,
   },
 });
+/*
+ * D459: a relay whose process died during its last attempt is closed with D453's line. D458: a colleague's
+ * question that no relay will carry is passed to the person, and one left for seven days is closed.
+ */
+const deadRelayLost = createRelayLostNotice(database, {
+  announce: async (input) => {
+    await channelStore.recordActivity(
+      await actorFor(input.actorId),
+      input.channelId,
+      { text: input.text, agentId: input.agentId, at: new Date() },
+    );
+  },
+});
+repeatAfterEach(async () => {
+  try {
+    await closeDeadRelays(database, deadRelayLost);
+    await passedQuestions.tick();
+  } catch (error) {
+    console.warn(
+      "[handoff] dead relays or questions could not be dealt with:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+}, 30_000);
+
 repeatAfterEach(async () => {
   try {
     const report = await stuckNotices.check();
