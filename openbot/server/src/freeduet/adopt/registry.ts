@@ -127,6 +127,8 @@ export const MOVE: readonly MoveEntry[] = [
 
   move("Memories", "memories", "personal_memories", "owner_user_id"),
   move("Memories", "memory sources", "memory_sources", "owner_user_id"),
+  // D446: the server's copy of the members' notebook notes is the person's.
+  move("Memories", "notebook notes", "note_index", "owner_user_id"),
 
   move("Routines and standing work", "routines", "routines", "owner_user_id"),
   move(
@@ -515,6 +517,7 @@ export const REVIEWED: readonly NoteEntry[] = [
   note("handoff_answers", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
   note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
+  note("note_index", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),
   note("scim_users", "user_name", "a directory name"),
   note("scim_users", "user_name_key", "a directory name"),

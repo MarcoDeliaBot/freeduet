@@ -3799,7 +3799,7 @@ export const zh: Catalog<typeof EN> = {
   // d267-start
   "notebook.title": "笔记本",
   "notebook.lead":
-    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最近的三条。你可以在这里查看，也可以删除其中任何一条。笔记从来不是规则。",
+    "每完成一项任务，{name} 就记下一条简短的笔记。下一项任务开始前，{name} 会读取最新的一条笔记，以及与这项任务最相关的两条。FreeDuet 会在你的服务器上保存一份笔记副本。你可以在这里查看笔记，也可以删除其中任何一条。删除笔记时，笔记和副本会一起删除。笔记从来不是规则。",
   "notebook.empty": "还没有笔记。{name} 会在每项任务完成后记下一条。",
   "notebook.loading": "正在加载笔记…",
   "notebook.loadError": "无法加载笔记本。",

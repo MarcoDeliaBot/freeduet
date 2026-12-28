@@ -4038,7 +4038,7 @@ export const EN = {
   // d267-start
   "notebook.title": "Notebook",
   "notebook.lead":
-    "After each finished task {name} keeps one short note. Before the next task {name} reads the last three. You can read them here and delete any of them. A note is never a rule.",
+    "After each finished task {name} keeps one short note. Before the next task {name} reads the newest note and the two that fit the task best. FreeDuet keeps a copy of the notes on your server. You can read the notes here and delete any of them. Deleting a note removes both the note and its copy. A note is never a rule.",
   "notebook.empty": "No notes yet. {name} writes one after each finished task.",
   "notebook.loading": "Loading the notes…",
   "notebook.loadError": "Couldn't load the notebook.",
