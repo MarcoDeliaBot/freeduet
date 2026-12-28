@@ -288,7 +288,8 @@ function RouteComponent() {
         try {
           // Recorded, then started: a coworker picked here is as much a choice as an `@` on the
           // home screen, and the trail has to say so for both.
-          await startChosen(recipient.id, draft.text, voice);
+          // The `/` skills chosen with the message travel as ids; the chat resolves them on send.
+          await startChosen(recipient.id, draft.text, voice, draft.commandIds);
         } catch (caught) {
           // Preserve the unsent draft when channel creation fails.
           setSent(null);

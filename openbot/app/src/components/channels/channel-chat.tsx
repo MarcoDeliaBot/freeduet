@@ -91,6 +91,7 @@ import {
   type StoredThread,
 } from "@/lib/copilot/thread-messages";
 import { appConfig } from "@/lib/generated/application-config";
+import { agentPluginsQueryOptions } from "@/lib/plugins/queries";
 import { useSkillCommands } from "@/lib/plugins/skill-commands";
 import {
   askChannelAgent,
@@ -524,19 +525,29 @@ export function ChannelChat({
   }, []);
 
   /**
-   * First-message seed from the compose screen. It is taken once per mount and retained until the
-   * agent has its own messages because joining a fresh thread can temporarily empty the agent.
+   * First-message seed from the compose screen, and the `/` skills chosen with it as ids (never their
+   * text). It is taken once per mount and retained until the agent has its own messages because joining
+   * a fresh thread can temporarily empty the agent.
    */
-  const [seed] = useState<Message | null>(() => {
+  const [firstDraft] = useState<{
+    message: Message;
+    commandIds: string[];
+  } | null>(() => {
     const pending = takeFirstDraft(channel.id);
     if (!pending) return null;
     // The mark rides on the seed's own id, so it survives the wait for the thread and reaches `say`
     // below without a second piece of state (docs/design/voice.md, D7 and D8).
-    return seedMessage(
-      pending.text,
-      pending.voice ? markVoiceMessageId(newId()) : newId(),
-    );
+    return {
+      message: seedMessage(
+        pending.text,
+        pending.voice ? markVoiceMessageId(newId()) : newId(),
+      ),
+      commandIds: pending.commandIds,
+    };
   });
+  const seed = firstDraft?.message ?? null;
+  /** The first message's skills could not be loaded, so it went without them. Said in the thread. */
+  const [seedSkillsMissing, setSeedSkillsMissing] = useState(false);
 
   /** Cleared by the send-on-mount effect without restarting it. */
   const seedRef = useRef(seed);
@@ -1033,6 +1044,17 @@ export function ChannelChat({
   useActiveBot(runtimeAgentId);
 
   const skillCommands = useSkillCommands(runtimeAgentId);
+  /*
+   * The first message's skills are read from this Bot's list, so its send waits for the list to settle
+   * (loaded or failed). The same query as `useSkillCommands` above: one read, shared.
+   */
+  const granted = useQuery(agentPluginsQueryOptions(runtimeAgentId));
+  const skillsSettled = !runtimeAgentId || granted.isSuccess || granted.isError;
+  const skillsRef = useRef({ commands: skillCommands, failed: false });
+  skillsRef.current = {
+    commands: skillCommands,
+    failed: granted.isError && !granted.data,
+  };
   const historyNotice = channelHistoryNotice({
     restoring,
     messageCount: agent.messages.length,
@@ -1828,9 +1850,24 @@ export function ChannelChat({
   useEffect(() => {
     const pending = seedRef.current;
     if (!pending) return;
+    // Waits for the Bot's skill list when the person chose any; nothing is claimed or cleared until then.
+    const skillIds = firstDraft?.commandIds ?? [];
+    if (skillIds.length > 0 && !skillsSettled) return;
     seedRef.current = null;
     if (!claimSeed(channel.id)) return;
     const text = typeof pending.content === "string" ? pending.content : "";
+    // Resolved against the same list the menu was built from, as a later message is (see `onSubmit`
+    // below): an id that no longer resolves is dropped, and the order is the order chosen.
+    const instructions = skillIds.flatMap((id) => {
+      const prompt = skillsRef.current.commands.find(
+        (command) => command.id === id,
+      )?.prompt;
+      return prompt ? [prompt] : [];
+    });
+    if (skillIds.length > 0 && skillsRef.current.failed) {
+      // The message still goes, without the skills, and the thread says so.
+      setSeedSkillsMissing(true);
+    }
 
     // Swallowed for the reason `askFromComponent` above records: `say` throws on a failed turn, and
     // the seed has no box to go back into — it was typed on a screen that has already navigated
@@ -1846,7 +1883,7 @@ export function ChannelChat({
       // A busy thread is waited out, a few times at most: each wait is a whole turn.
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          await sayRef.current(text, [], [], { skipIf, voice });
+          await sayRef.current(text, instructions, [], { skipIf, voice });
           return;
         } catch (error) {
           if (!isThreadBusyError(error)) return;
@@ -1857,7 +1894,7 @@ export function ChannelChat({
     })();
 
     // Keep `seed` in state; transcriptMessages gives it up once the agent holds a user turn.
-  }, [channel.id]);
+  }, [channel.id, firstDraft, skillsSettled]);
 
   /**
    * A fix message written on a member's preview page (D415), sent once as the person's own turn: the
@@ -2020,6 +2057,14 @@ export function ChannelChat({
                  * it — and they are independent, so neither is an `else` for the other.
                  */
                 <>
+                  {seedSkillsMissing ? (
+                    <p
+                      className="type-sub px-1 pb-2 text-duet-red"
+                      role="alert"
+                    >
+                      {t("bot.access.skillsError")}
+                    </p>
+                  ) : null}
                   <RemoteSessionNotice remote={remoteSession} />
                   <HandoffResumeNotice
                     botId={runtimeAgentId}
