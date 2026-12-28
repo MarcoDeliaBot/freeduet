@@ -1065,6 +1065,23 @@ test("when the learned skills cannot be reached, the first message still goes an
   ).toBeTruthy();
 }, 15_000);
 
+test("no warning when the chosen skill arrived and only the learned list cannot be reached", async () => {
+  const channel = freshChannel();
+  reset();
+  grantedSkills = [skill("alpha", "Use the alpha method.")];
+  learnedFail = true;
+  stashFirstMessage(channel.id, "Plan the week.", false, ["alpha"]);
+  const view = render(tree(channel));
+  await waitFor(() => expect(runRequests).toHaveLength(1), { timeout: 5000 });
+  expect(instructionsBeforeWords(runRequests[0]!, "Plan the week.")).toEqual({
+    instructions: ["Use the alpha method."],
+    wordsAfter: true,
+  });
+  expect(
+    view.queryByText("Couldn't load your skills. Reload the page."),
+  ).toBeNull();
+}, 15_000);
+
 test("a first message with a chosen skill is sent once, across StrictMode and a remount", async () => {
   const channel = freshChannel();
   reset();

@@ -1877,8 +1877,8 @@ export function ChannelChat({
       )?.prompt;
       return prompt ? [prompt] : [];
     });
-    if (skillIds.length > 0 && skillsRef.current.failed) {
-      // The message still goes, without the skills, and the thread says so.
+    if (instructions.length < skillIds.length && skillsRef.current.failed) {
+      // A chosen skill is missing because a list could not be read: the message still goes, and the thread says so.
       setSeedSkillsMissing(true);
     }
 
