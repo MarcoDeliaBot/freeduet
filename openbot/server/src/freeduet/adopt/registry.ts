@@ -517,6 +517,7 @@ export const REVIEWED: readonly NoteEntry[] = [
   note("handoff_answers", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_messages", "member_id", "the id of a team member, a Bot"),
   note("paper_ledger", "member_bot_id", "the id of a team member, a Bot"),
+  note("note_index", "member_bot_id", "the id of a team member, a Bot"),
   note("saved_logins", "username", "the person's name at a website"),
   note("scim_users", "user_name", "a directory name"),
   note("scim_users", "user_name_key", "a directory name"),
