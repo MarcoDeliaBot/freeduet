@@ -117,12 +117,7 @@ export function LearnedSkillCard({
       <Verdict version={main} />
 
       {waiting || skill.activeId === main.id ? (
-        <div className="mt-3 text-sm">
-          <p>{t("learnedSkills.use")}</p>
-          <p className="text-muted-foreground">
-            {t("learnedSkills.notUsedYet")}
-          </p>
-        </div>
+        <p className="mt-3 text-sm">{t("learnedSkills.use")}</p>
       ) : null}
       {main.evidenceUnavailable ? (
         <p className="mt-2 text-muted-foreground text-sm">

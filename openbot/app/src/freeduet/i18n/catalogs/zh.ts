@@ -4526,7 +4526,7 @@ export const zh: Catalog<typeof EN> = {
   "learningSwitch.propose": "仅提议",
   "learningSwitch.apply": "自动应用",
   "learningSwitch.offHelp":
-    "助理不记录任何内容，也不会提议经验。你批准过的经验继续使用；自动应用的经验暂停。不会提议或检查任何技能。",
+    "助理不记录任何内容，也不会提议经验。你批准过的经验和技能继续使用；自动应用的经验暂停。不会提议或检查新的技能。",
   "learningSwitch.proposeHelp":
     "同一类错误在 3 个不同的日子再次出现时，Iris 会提议一条经验。只有你批准后才生效。Iris 还会根据您的笔记提议技能；每一项都等待您批准。",
   "learningSwitch.applyHelp":
@@ -4612,9 +4612,8 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.reasonBadAnswer": "未检查：无法读取模型的回答。",
   "learnedSkills.reasonBaseChanged": "未检查：已批准的文字变了，需要重新检查。",
   "learnedSkills.use":
-    "批准后，这些成员会在合适的任务里自己使用它。它不会给他们新工具或新权限。",
-  "learnedSkills.notUsedYet":
-    "这个版本的 FreeDuet 还不会把批准的技能交给成员。",
+    "批准后，这些成员会在 Iris 代你交给他们的合适任务里自己使用它。你也可以在与他们的聊天中用 / 选择它。它不会给他们新工具或新权限。",
+  "learnedSkills.commandNote": "学会的技能：{title}",
   "learnedSkills.checking": "正在检查，可能需要几分钟。",
   "learnedSkills.approve": "批准",
   "learnedSkills.approveAnyway": "仍然批准",
@@ -4626,7 +4625,7 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.delete": "删除",
   "learnedSkills.deleteTitle": "删除这个技能？",
   "learnedSkills.deleteBody":
-    "“{title}”会连同所有版本和引文一起删除，无法撤销。FreeDuet 只保留这类工作的指纹和日期，以免马上再次提议。",
+    "“{title}”会连同所有版本和引文一起删除，无法撤销。FreeDuet 只保留这类工作的指纹和日期，以免马上再次提议。成员将不再使用它。用过它的对话里仍可能保留它的内容。",
   "learnedSkills.history": "其他版本（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "等待中",

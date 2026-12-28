@@ -5072,7 +5072,7 @@ export const es: Catalog<typeof EN> = {
   "learningSwitch.propose": "Solo propuestas",
   "learningSwitch.apply": "Aplicar sola",
   "learningSwitch.offHelp":
-    "Los miembros no anotan nada y no se propone ninguna lección. Las lecciones que aprobaste siguen en uso; las aplicadas solas quedan en pausa. No se propone ni se comprueba ninguna habilidad.",
+    "Los miembros no anotan nada y no se propone ninguna lección. Las lecciones y habilidades que aprobaste siguen en uso; las aplicadas solas quedan en pausa. No se propone ni se comprueba ninguna habilidad nueva.",
   "learningSwitch.proposeHelp":
     "Cuando el mismo tipo de error vuelve en 3 días distintos, Iris propone una lección. Solo tiene efecto cuando la apruebas. Iris también propone habilidades a partir de tus notas; cada una espera tu aprobación.",
   "learningSwitch.applyHelp":
@@ -5173,9 +5173,8 @@ export const es: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Sin revisar: el texto aprobado cambió, así que hay que revisarla otra vez.",
   "learnedSkills.use":
-    "Una vez aprobada, estos miembros la usan solos en las tareas que encajan. No les da ninguna herramienta ni permiso nuevo.",
-  "learnedSkills.notUsedYet":
-    "Esta versión de FreeDuet todavía no entrega las skills aprobadas a los miembros.",
+    "Una vez aprobada, estos miembros la usan solos en las tareas que encajan y que Iris les pasa por ti. También puedes elegirla con / en un chat con ellos. No les da ninguna herramienta ni permiso nuevo.",
+  "learnedSkills.commandNote": "Habilidad aprendida: {title}",
   "learnedSkills.checking": "Revisando. Puede tardar unos minutos.",
   "learnedSkills.approve": "Aprobar",
   "learnedSkills.approveAnyway": "Aprobar igual",
@@ -5187,7 +5186,7 @@ export const es: Catalog<typeof EN> = {
   "learnedSkills.delete": "Borrar",
   "learnedSkills.deleteTitle": "¿Borrar esta skill?",
   "learnedSkills.deleteBody":
-    "«{title}» se borra con todas sus versiones y citas. No se puede deshacer. FreeDuet solo guarda una huella del tipo de trabajo y la fecha, para no volver a proponerla enseguida.",
+    "«{title}» se borra con todas sus versiones y citas. No se puede deshacer. FreeDuet solo guarda una huella del tipo de trabajo y la fecha, para no volver a proponerla enseguida. Los miembros dejan de usarla. Una conversación en la que se usó puede conservar su texto.",
   "learnedSkills.history": "Otras versiones ({count})",
   "learnedSkills.version": "Versión {number}",
   "learnedSkills.stateProposed": "En espera",

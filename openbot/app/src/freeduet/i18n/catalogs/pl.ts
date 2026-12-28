@@ -5155,7 +5155,7 @@ export const pl: Catalog<typeof EN> = {
   "learningSwitch.propose": "Tylko propozycje",
   "learningSwitch.apply": "Stosuj samo",
   "learningSwitch.offHelp":
-    "Asystenci niczego nie notują i żadna lekcja nie jest proponowana. Zatwierdzone lekcje nadal działają; te zastosowane samoczynnie są wstrzymane. Żadna umiejętność nie jest proponowana ani sprawdzana.",
+    "Asystenci niczego nie notują i żadna lekcja nie jest proponowana. Zatwierdzone lekcje i umiejętności nadal działają; te zastosowane samoczynnie są wstrzymane. Żadna nowa umiejętność nie jest proponowana ani sprawdzana.",
   "learningSwitch.proposeHelp":
     "Gdy ten sam rodzaj błędu wraca w 3 różne dni, Iris proponuje lekcję. Działa dopiero po Twoim zatwierdzeniu. Iris proponuje też umiejętności na podstawie Twoich notatek; każda czeka na Twoją zgodę.",
   "learningSwitch.applyHelp":
@@ -5259,9 +5259,8 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Niesprawdzony: zatwierdzony tekst się zmienił, więc trzeba sprawdzić jeszcze raz.",
   "learnedSkills.use":
-    "Po zatwierdzeniu ci członkowie sami używają go przy pasujących zadaniach. Nie daje im nowych narzędzi ani uprawnień.",
-  "learnedSkills.notUsedYet":
-    "Ta wersja FreeDuet nie przekazuje jeszcze zatwierdzonych skilli członkom zespołu.",
+    "Po zatwierdzeniu ci członkowie sami używają go przy pasujących zadaniach, które Iris przekazuje im w Twoim imieniu. Możesz też wybrać go przez / na czacie z nimi. Nie daje im nowych narzędzi ani uprawnień.",
+  "learnedSkills.commandNote": "Wyuczona umiejętność: {title}",
   "learnedSkills.checking": "Trwa sprawdzanie. Może to potrwać kilka minut.",
   "learnedSkills.approve": "Zatwierdź",
   "learnedSkills.approveAnyway": "Zatwierdź mimo to",
@@ -5273,7 +5272,7 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.delete": "Usuń",
   "learnedSkills.deleteTitle": "Usunąć ten skill?",
   "learnedSkills.deleteBody":
-    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i cytatami. Tego nie da się cofnąć. FreeDuet zachowuje tylko skrót rodzaju pracy i datę, aby nie proponować jej od razu ponownie.",
+    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i cytatami. Tego nie da się cofnąć. FreeDuet zachowuje tylko skrót rodzaju pracy i datę, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść.",
   "learnedSkills.history": "Inne wersje ({count})",
   "learnedSkills.version": "Wersja {number}",
   "learnedSkills.stateProposed": "Czeka",

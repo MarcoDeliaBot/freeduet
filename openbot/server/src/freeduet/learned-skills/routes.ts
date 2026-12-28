@@ -3,6 +3,7 @@
  * (docs/design/lessons-to-skills.md 4.3 to 4.7). This is the only way a version becomes active.
  *
  *   GET    /                 the person's skills, the setting, and whether this request may change anything
+ *   GET    /for/:agentId      this person's active skills for that member or the team, for its `/` menu (D455)
  *   PUT    /setting          { enabled, confirm? }: "Let me approve a skill that did not pass"; on needs confirm
  *   POST   /:id/approve      { versionId, fingerprint, stamp }: the text and the verdict that were on screen
  *   POST   /:id/refuse       { versionId }
@@ -30,6 +31,7 @@ import type { PairingGate } from "../../auth/install-secret";
 import type { Database } from "../../db/client";
 import { atTheComputer } from "../at-the-computer";
 import { type ActionRefusal, type LearnedSkills, verdictStamp } from "./store";
+import { activeSkills } from "./use";
 import { skillsFor } from "./view";
 
 const ID = z.string().min(1).max(100);
@@ -160,6 +162,27 @@ export function createLearnedSkillRoutes(options: {
         approveFailed: await store.approveFailed(actorId),
         canChange,
         canActivate,
+      },
+      200,
+      noStore,
+    );
+  });
+
+  // D455: the `/` menu of a direct chat. Own skills only, so nothing about the member or another person is told.
+  routes.get("/for/:agentId", async (context) => {
+    const skills = await activeSkills(
+      database,
+      context.var.actor.id,
+      context.req.param("agentId"),
+    );
+    return context.json(
+      {
+        skills: skills.map(({ slug, title, summary, instructions }) => ({
+          slug,
+          title,
+          summary,
+          instructions,
+        })),
       },
       200,
       noStore,

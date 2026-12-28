@@ -5108,7 +5108,7 @@ export const fr: Catalog<typeof EN> = {
   "learningSwitch.propose": "Propositions seules",
   "learningSwitch.apply": "Appliquer seul",
   "learningSwitch.offHelp":
-    "Les membres ne notent rien et aucune leçon n'est proposée. Les leçons que tu as approuvées restent en usage ; celles appliquées seules sont en pause. Aucune compétence n'est proposée ni vérifiée.",
+    "Les membres ne notent rien et aucune leçon n'est proposée. Les leçons et les compétences que tu as approuvées restent en usage ; celles appliquées seules sont en pause. Aucune nouvelle compétence n'est proposée ni vérifiée.",
   "learningSwitch.proposeHelp":
     "Quand le même type d'erreur revient 3 jours différents, Iris propose une leçon. Elle ne prend effet que si tu l'approuves. Iris propose aussi des compétences à partir de vos notes ; chacune attend votre approbation.",
   "learningSwitch.applyHelp":
@@ -5210,9 +5210,8 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Pas contrôlée : le texte approuvé a changé, il faut la contrôler de nouveau.",
   "learnedSkills.use":
-    "Une fois approuvée, ces membres l'utilisent d'eux-mêmes pour les tâches qui s'y prêtent. Elle ne leur donne aucun outil ni droit en plus.",
-  "learnedSkills.notUsedYet":
-    "Cette version de FreeDuet ne transmet pas encore les skills approuvées aux membres.",
+    "Une fois approuvée, ces membres l'utilisent d'eux-mêmes pour les tâches qui s'y prêtent et qu'Iris leur confie pour toi. Tu peux aussi la choisir avec / dans une discussion avec eux. Elle ne leur donne aucun outil ni droit en plus.",
+  "learnedSkills.commandNote": "Compétence apprise : {title}",
   "learnedSkills.checking":
     "Contrôle en cours. Cela peut prendre quelques minutes.",
   "learnedSkills.approve": "Approuver",
@@ -5225,7 +5224,7 @@ export const fr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Supprimer",
   "learnedSkills.deleteTitle": "Supprimer cette skill ?",
   "learnedSkills.deleteBody":
-    "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif. FreeDuet ne garde qu'une empreinte du type de travail et la date, pour ne pas la reproposer tout de suite.",
+    "« {title} » est supprimée avec toutes ses versions et citations. C'est définitif. FreeDuet ne garde qu'une empreinte du type de travail et la date, pour ne pas la reproposer tout de suite. Les membres cessent de l'utiliser. Une discussion où elle a servi peut encore contenir son texte.",
   "learnedSkills.history": "Autres versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "En attente",

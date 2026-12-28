@@ -269,6 +269,11 @@ type HandoffDeliveryOptions = {
    * (`freeduet/whiteboard-prune.ts`). Absent, nothing is cleared.
    */
   whiteboardPruner?: BoardPruner;
+  /**
+   * D455: the block of an approved learned skill that fits this hop, or null (`freeduet/learned-skills/use.ts`, which
+   * holds the rules of when). Asked with the conversation's lock held, just before the run. Absent, no hop gets one.
+   */
+  learnedSkillFor?: (work: HandoffWork) => Promise<string | null>;
 };
 
 export function createHandoffDelivery(
@@ -634,6 +639,10 @@ export function createHandoffDelivery(
         }
 
         const runId = held.runId;
+
+        // D455: picked now and not earlier, so a skill switched off while the task waited is not used.
+        const skill = await options.learnedSkillFor?.(work);
+        if (skill) runMessage = `${runMessage}\n\n${skill}`;
 
         /*
          * THE CONVERSATION GOES ON THE AGENT, NOT IN THE RUN.

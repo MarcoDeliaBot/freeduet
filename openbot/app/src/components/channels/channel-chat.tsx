@@ -1032,7 +1032,10 @@ export function ChannelChat({
   // Tool calls from this conversation act on this coworker's own computer.
   useActiveBot(runtimeAgentId);
 
-  const skillCommands = useSkillCommands(runtimeAgentId);
+  // D455: a direct chat also offers this person's learned skills; a task's reply cannot take them.
+  const skillCommands = useSkillCommands(runtimeAgentId, {
+    learned: !task?.send,
+  });
   const historyNotice = channelHistoryNotice({
     restoring,
     messageCount: agent.messages.length,

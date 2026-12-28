@@ -4803,7 +4803,7 @@ export const EN = {
   "learningSwitch.propose": "Proposals only",
   "learningSwitch.apply": "Apply alone",
   "learningSwitch.offHelp":
-    "Members note nothing and no lesson is proposed. Lessons you approved stay in use; those applied on their own are paused. No skill is proposed or checked.",
+    "Members note nothing and no lesson is proposed. Lessons and skills you approved stay in use; those applied on their own are paused. No new skill is proposed or checked.",
   "learningSwitch.proposeHelp":
     "When the same kind of mistake comes back on 3 different days, Iris proposes a lesson. It takes effect only when you approve it. Iris also proposes skills from your notes; each one waits for your approval.",
   "learningSwitch.applyHelp":
@@ -4901,9 +4901,8 @@ export const EN = {
   "learnedSkills.reasonBaseChanged":
     "Not checked: the approved text changed, so it has to be checked again.",
   "learnedSkills.use":
-    "Once approved, these members use this by themselves on matching tasks. It gives them no new tool and no new permission.",
-  "learnedSkills.notUsedYet":
-    "This version of FreeDuet does not give approved skills to members yet.",
+    "Once approved, these members use this by themselves on matching tasks that Iris hands to them for you. You can also pick it with / in a chat with them. It gives them no new tool and no new permission.",
+  "learnedSkills.commandNote": "Learned skill: {title}",
   "learnedSkills.checking": "Being checked. This can take a few minutes.",
   "learnedSkills.approve": "Approve",
   "learnedSkills.approveAnyway": "Approve anyway",
@@ -4915,7 +4914,7 @@ export const EN = {
   "learnedSkills.delete": "Delete",
   "learnedSkills.deleteTitle": "Delete this skill?",
   "learnedSkills.deleteBody":
-    "“{title}” is deleted with all its versions and quotes. This cannot be undone. FreeDuet keeps only a fingerprint of the kind of work and the date, so that it does not propose it again right away.",
+    "“{title}” is deleted with all its versions and quotes. This cannot be undone. FreeDuet keeps only a fingerprint of the kind of work and the date, so that it does not propose it again right away. Members stop using it. A conversation where it was used can still hold its text.",
   "learnedSkills.history": "Other versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "Waiting",

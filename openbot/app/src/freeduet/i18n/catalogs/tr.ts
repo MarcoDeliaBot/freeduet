@@ -4876,7 +4876,7 @@ export const tr: Catalog<typeof EN> = {
   "learningSwitch.propose": "Yalnızca öneri",
   "learningSwitch.apply": "Kendiliğinden uygula",
   "learningSwitch.offHelp":
-    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır. Hiçbir beceri önerilmez veya denetlenmez.",
+    "Üyeler hiçbir şey not etmez ve ders önerilmez. Onayladığın dersler ve beceriler kullanılmaya devam eder; kendiliğinden uygulananlar duraklatılır. Hiçbir yeni beceri önerilmez veya denetlenmez.",
   "learningSwitch.proposeHelp":
     "Aynı tür hata 3 farklı günde yinelenince Iris bir ders önerir. Ders yalnızca sen onaylayınca geçerli olur. Iris notlarınızdan beceriler de önerir; her biri onayınızı bekler.",
   "learningSwitch.applyHelp":
@@ -4977,9 +4977,8 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Kontrol edilmedi: onaylı metin değişti, yeniden kontrol edilmesi gerekiyor.",
   "learnedSkills.use":
-    "Onaylanınca bu üyeler uygun işlerde onu kendileri kullanır. Onlara yeni araç ya da izin vermez.",
-  "learnedSkills.notUsedYet":
-    "FreeDuet'in bu sürümü onaylanan becerileri henüz üyelere vermiyor.",
+    "Onaylanınca bu üyeler, Iris'in senin için onlara verdiği uygun işlerde onu kendileri kullanır. Onlarla bir sohbette / ile de seçebilirsin. Onlara yeni araç ya da izin vermez.",
+  "learnedSkills.commandNote": "Öğrenilen beceri: {title}",
   "learnedSkills.checking": "Kontrol ediliyor. Birkaç dakika sürebilir.",
   "learnedSkills.approve": "Onayla",
   "learnedSkills.approveAnyway": "Yine de onayla",
@@ -4991,7 +4990,7 @@ export const tr: Catalog<typeof EN> = {
   "learnedSkills.delete": "Sil",
   "learnedSkills.deleteTitle": "Bu beceri silinsin mi?",
   "learnedSkills.deleteBody":
-    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. FreeDuet, hemen yeniden önermemek için yalnızca iş türünün bir parmak izini ve tarihi saklar.",
+    "“{title}” tüm sürümleri ve alıntılarıyla silinir. Geri alınamaz. FreeDuet, hemen yeniden önermemek için yalnızca iş türünün bir parmak izini ve tarihi saklar. Üyeler onu kullanmayı bırakır. Kullanıldığı bir konuşmada metni yine de bulunabilir.",
   "learnedSkills.history": "Diğer sürümler ({count})",
   "learnedSkills.version": "Sürüm {number}",
   "learnedSkills.stateProposed": "Bekliyor",

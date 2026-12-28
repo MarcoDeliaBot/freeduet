@@ -26,6 +26,7 @@ import {
 import { HANDOFF_KIND } from "./handoff";
 import { createContinuation } from "./handoff-continue";
 import { createHandoffDelivery, type NotebookParts } from "./handoff-delivery";
+import { createSkillUse } from "../freeduet/learned-skills/use";
 import { createHandoffRunner } from "./handoff-runner";
 import { signHandoffDeliveryRun } from "./handoff-signing";
 import type { AgentActor } from "./profile-types";
@@ -114,6 +115,8 @@ export async function startHandoffDelivery(deps: {
       whiteboards,
       ...(whiteboardFiles ? { whiteboardFiles } : {}),
       ...notebook,
+      // D455: built here from this database and this trail, so no caller can leave it out.
+      learnedSkillFor: createSkillUse(database, bootAuditStore),
       ...(whiteboardPrune
         ? {
             whiteboardPruner: createBoardPruner({

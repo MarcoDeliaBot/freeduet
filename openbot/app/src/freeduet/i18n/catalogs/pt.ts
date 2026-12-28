@@ -5077,7 +5077,7 @@ export const pt: Catalog<typeof EN> = {
   "learningSwitch.propose": "Só propostas",
   "learningSwitch.apply": "Aplicar sozinho",
   "learningSwitch.offHelp":
-    "Os membros não anotam nada e nenhuma lição é proposta. As lições que você aprovou continuam em uso; as aplicadas sozinhas ficam em pausa. Nenhuma competência é proposta nem verificada.",
+    "Os membros não anotam nada e nenhuma lição é proposta. As lições e competências que você aprovou continuam em uso; as aplicadas sozinhas ficam em pausa. Nenhuma competência nova é proposta nem verificada.",
   "learningSwitch.proposeHelp":
     "Quando o mesmo tipo de erro volta em 3 dias diferentes, Iris propõe uma lição. Ela só passa a valer quando você aprova. A Iris também propõe competências a partir das suas notas; cada uma espera a sua aprovação.",
   "learningSwitch.applyHelp":
@@ -5180,9 +5180,8 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Não verificada: o texto aprovado mudou, então precisa ser verificada de novo.",
   "learnedSkills.use":
-    "Depois de aprovada, esses membros usam sozinhos nas tarefas que combinam. Ela não dá a eles nenhuma ferramenta nem permissão nova.",
-  "learnedSkills.notUsedYet":
-    "Esta versão do FreeDuet ainda não entrega skills aprovadas aos membros.",
+    "Depois de aprovada, esses membros usam sozinhos nas tarefas que combinam e que a Iris passa a eles por você. Você também pode escolhê-la com / numa conversa com eles. Ela não dá a eles nenhuma ferramenta nem permissão nova.",
+  "learnedSkills.commandNote": "Competência aprendida: {title}",
   "learnedSkills.checking": "Verificando. Pode levar alguns minutos.",
   "learnedSkills.approve": "Aprovar",
   "learnedSkills.approveAnyway": "Aprovar mesmo assim",
@@ -5194,7 +5193,7 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.delete": "Apagar",
   "learnedSkills.deleteTitle": "Apagar esta skill?",
   "learnedSkills.deleteBody":
-    "“{title}” é apagada com todas as versões e citações. Não dá para desfazer. O FreeDuet guarda apenas uma impressão digital do tipo de trabalho e a data, para não a propor de novo logo a seguir.",
+    "“{title}” é apagada com todas as versões e citações. Não dá para desfazer. O FreeDuet guarda apenas uma impressão digital do tipo de trabalho e a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto.",
   "learnedSkills.history": "Outras versões ({count})",
   "learnedSkills.version": "Versão {number}",
   "learnedSkills.stateProposed": "Em espera",

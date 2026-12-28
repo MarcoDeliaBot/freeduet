@@ -5085,7 +5085,7 @@ export const de: Catalog<typeof EN> = {
   "learningSwitch.propose": "Nur Vorschläge",
   "learningSwitch.apply": "Von allein anwenden",
   "learningSwitch.offHelp":
-    "Die Mitglieder notieren nichts, und es wird keine Lektion vorgeschlagen. Genehmigte Lektionen gelten weiter; die von allein angewendeten pausieren. Es wird keine Fähigkeit vorgeschlagen oder geprüft.",
+    "Die Mitglieder notieren nichts, und es wird keine Lektion vorgeschlagen. Genehmigte Lektionen und Fähigkeiten gelten weiter; die von allein angewendeten pausieren. Es wird keine neue Fähigkeit vorgeschlagen oder geprüft.",
   "learningSwitch.proposeHelp":
     "Wenn dieselbe Art von Fehler an 3 verschiedenen Tagen wiederkommt, schlägt Iris eine Lektion vor. Sie gilt erst, wenn du sie genehmigst. Iris schlägt auch Fähigkeiten aus deinen Notizen vor; jede wartet auf deine Zustimmung.",
   "learningSwitch.applyHelp":
@@ -5187,9 +5187,8 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.reasonBaseChanged":
     "Nicht geprüft: Der freigegebene Text hat sich geändert, also muss neu geprüft werden.",
   "learnedSkills.use":
-    "Nach der Freigabe benutzen diese Mitglieder den Skill von selbst bei passenden Aufgaben. Er gibt ihnen kein neues Werkzeug und keine neue Erlaubnis.",
-  "learnedSkills.notUsedYet":
-    "Diese Version von FreeDuet gibt freigegebene Skills noch nicht an die Mitglieder weiter.",
+    "Nach der Freigabe benutzen diese Mitglieder den Skill von selbst bei passenden Aufgaben, die Iris ihnen für dich übergibt. Du kannst ihn auch mit / in einem Chat mit ihnen wählen. Er gibt ihnen kein neues Werkzeug und keine neue Erlaubnis.",
+  "learnedSkills.commandNote": "Gelernter Skill: {title}",
   "learnedSkills.checking": "Wird geprüft. Das kann ein paar Minuten dauern.",
   "learnedSkills.approve": "Freigeben",
   "learnedSkills.approveAnyway": "Trotzdem freigeben",
@@ -5201,7 +5200,7 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.delete": "Löschen",
   "learnedSkills.deleteTitle": "Diesen Skill löschen?",
   "learnedSkills.deleteBody":
-    "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen. FreeDuet behält nur einen Fingerabdruck der Art von Arbeit und das Datum, damit sie nicht gleich wieder vorgeschlagen wird.",
+    "„{title}“ wird mit allen Fassungen und Zitaten gelöscht. Das lässt sich nicht rückgängig machen. FreeDuet behält nur einen Fingerabdruck der Art von Arbeit und das Datum, damit sie nicht gleich wieder vorgeschlagen wird. Die Mitglieder benutzen ihn dann nicht mehr. Ein Gespräch, in dem er benutzt wurde, kann seinen Text noch enthalten.",
   "learnedSkills.history": "Andere Fassungen ({count})",
   "learnedSkills.version": "Fassung {number}",
   "learnedSkills.stateProposed": "Wartet",
