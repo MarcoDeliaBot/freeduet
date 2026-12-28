@@ -962,6 +962,33 @@ describe("one press, one message", () => {
     expect(runRequests).toHaveLength(1);
   });
 
+  test("a typed message sent during the press: the press says nothing was sent (D459)", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED", [
+      SEARCH,
+    ]);
+    await send();
+    const found = await view.findByRole("button", {
+      name: "Check, then continue",
+    });
+    inboxMs = 300;
+    const running = held();
+    onRun = () => running.response;
+    await act(async () => {
+      found.click();
+      await sleep(20);
+    });
+    await type(view, "Something else.");
+    await view.findByText(SOURCE["chat.continue.notSent"], undefined, {
+      timeout: 3000,
+    });
+    // The typed message went; the press added no run of its own.
+    expect(runRequests).toHaveLength(2);
+    expect(userMessages(runRequests[1]).at(-1)!.content).toBe(
+      "Something else.",
+    );
+    running.end();
+  });
+
   test("words put back in the box leave it when the press goes", async () => {
     const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED");
     await send();
