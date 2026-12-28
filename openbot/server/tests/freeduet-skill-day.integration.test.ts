@@ -837,8 +837,8 @@ describe("in the run of Iris's own chat", () => {
       "propose_skill",
     ]);
     expect(
-      (seen[0]?.forwardedProps as { openbotDeploymentTools: string[] })
-        .openbotDeploymentTools,
+      (seen[0]?.forwardedProps as { openbotDeploymentTools?: string[] })
+        ?.openbotDeploymentTools,
     ).toEqual([]);
     expect(results).toHaveLength(2);
     expect(results[1]).toContain('"state":"proposed"');

@@ -27,10 +27,22 @@ import {
   type HeadlessTool,
   HeadlessToolsMiddleware,
 } from "@openbot/toolkit/headless-tools";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import { defer, from, type Observable, switchMap } from "rxjs";
 import { z } from "zod";
-import { type RunAssertion, readRunAssertion } from "../../agents/callback-token";
+import {
+  type RunAssertion,
+  readRunAssertion,
+} from "../../agents/callback-token";
 import type { AuditSink } from "../../audit";
 import type { Database } from "../../db/client";
 import {
@@ -201,10 +213,7 @@ export function createSkillDays(deps: {
     const rows = await database
       .select({ note: noteIndex })
       .from(noteIndex)
-      .leftJoin(
-        agentProfiles,
-        eq(agentProfiles.agentId, noteIndex.memberBotId),
-      )
+      .leftJoin(agentProfiles, eq(agentProfiles.agentId, noteIndex.memberBotId))
       .where(
         and(
           eq(noteIndex.ownerUserId, ownerId),
@@ -265,9 +274,7 @@ export function createSkillDays(deps: {
     const kinds = await database
       .selectDistinct({ kind: noteIndex.kind })
       .from(noteIndex)
-      .where(
-        and(eq(noteIndex.ownerUserId, ownerId), isNotNull(noteIndex.kind)),
-      )
+      .where(and(eq(noteIndex.ownerUserId, ownerId), isNotNull(noteIndex.kind)))
       .orderBy(asc(noteIndex.kind))
       .limit(KINDS_SHOWN);
     let named: SkillDayValue["named"] = null;
@@ -395,7 +402,8 @@ export function createSkillDays(deps: {
     if (!read.success)
       return `Refused. Give 1 to ${NOTES_SHOWN} notes, each with member, noteId and kind.`;
     const row = await dayOf(ownerId);
-    if (!row || row.runId !== runId || row.day !== today()) return NOT_THIS_TURN;
+    if (!row || row.runId !== runId || row.day !== today())
+      return NOT_THIS_TURN;
     if (!(await on())) return OFF;
     const shown = new Set(row.shown.map(keyOf));
     let sorted = 0;
@@ -443,10 +451,7 @@ export function createSkillDays(deps: {
             namedAt,
           })
           .onConflictDoUpdate({
-            target: [
-              learnedSkillKinds.ownerUserId,
-              learnedSkillKinds.kindHash,
-            ],
+            target: [learnedSkillKinds.ownerUserId, learnedSkillKinds.kindHash],
             set: { namedAt },
           });
       }
@@ -482,7 +487,8 @@ export function createSkillDays(deps: {
     if (!read.success)
       return "Refused. Give kind, title, summary, ifFails and steps, each step with text, member, noteId and quote. A skill has no other field, and no tool.";
     const row = await dayOf(ownerId);
-    if (!row || row.runId !== runId || row.day !== today()) return NOT_THIS_TURN;
+    if (!row || row.runId !== runId || row.day !== today())
+      return NOT_THIS_TURN;
     if (!(await on())) return OFF;
     const day = today();
     if (row.candidateDay === day) return ONE_A_DAY;
@@ -681,10 +687,12 @@ export function createSkillDays(deps: {
     if (!(await on())) return null;
     if (!retried) await retry(ownerId);
     if (row?.day === day) return row.runId === input.runId ? turn() : null;
-    const shown = (await notesWhere(ownerId, true, NOTES_SHOWN)).map((note) => ({
-      member: note.memberBotId,
-      noteId: note.noteId,
-    }));
+    const shown = (await notesWhere(ownerId, true, NOTES_SHOWN)).map(
+      (note) => ({
+        member: note.memberBotId,
+        noteId: note.noteId,
+      }),
+    );
     if (shown.length === 0) return null;
     const start = {
       day,
