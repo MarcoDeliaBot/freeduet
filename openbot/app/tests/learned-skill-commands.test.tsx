@@ -95,3 +95,20 @@ test("where learned skills are not asked for, or refused, the menu is as before"
   await settleReactWork();
   await waitFor(() => expect(view.result.current).toHaveLength(1));
 });
+
+test("a list already read for a direct chat is not offered where learned skills are not asked for", async () => {
+  serve();
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <AppLanguageValue language="en">{children}</AppLanguageValue>
+    </QueryClientProvider>
+  );
+  const view = renderHook(
+    ({ learned }) => useSkillCommands("bookkeeper", { learned }),
+    { wrapper, initialProps: { learned: true } },
+  );
+  await waitFor(() => expect(view.result.current).toHaveLength(2));
+  view.rerender({ learned: false });
+  expect(view.result.current.map((each) => each.id)).toEqual(["own-skill"]);
+});

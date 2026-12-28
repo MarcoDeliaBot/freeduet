@@ -223,6 +223,12 @@ export function LearnedSkillCard({
         </div>
       ) : null}
 
+      {skill.activeId ? (
+        <p className="mt-2 text-muted-foreground text-xs">
+          {t("learnedSkills.switchOffNote")}
+        </p>
+      ) : null}
+
       {earlier.length > 0 ? (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm">

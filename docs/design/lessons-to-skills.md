@@ -274,7 +274,7 @@ Where it differs from 4.6, or adds to it:
 - Not in a conversation that other people are in, a group or a shared one. The notebook has no such rule.
 - On a member that belongs to another person, only that member's own skill: a team skill is made from other members' notes, and the owner of the member can read its work.
 - The skill is picked after the conversation's lock is taken, just before the member runs. A turn resumed after a card keeps the text it was given, also when the skill was switched off meanwhile.
-- The score of 3.2 is read against the title and "when to use"; under two shared words, none. A task and a skill in two languages share few words.
+- The notes' score of 3.2 let common words match a skill, so S7 has its own, stricter rule (`learned-skills/match.ts`; the rule and its known misses are in [M1_PLAN.md](../M1_PLAN.md) section 386). A task and a skill in two languages share few words.
 - The block is at most 2,600 characters (about 650 tokens of English; more in Chinese or Japanese). It does not count when granted tools are chosen for the turn (D389).
 - "Switch off" of the learning setting (D435) does not stop an approved skill, as it does not stop an approved lesson.
 - Each use writes an audit line with ids only (`learned_skill_used`); with no line, no skill. That line is the only sign the person has today.

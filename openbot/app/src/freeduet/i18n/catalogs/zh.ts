@@ -4621,11 +4621,13 @@ export const zh: Catalog<typeof EN> = {
   "learnedSkills.recheck": "重新检查",
   "learnedSkills.switchOff": "关闭",
   "learnedSkills.switchOn": "开启",
+  "learnedSkills.switchOffNote":
+    "关闭后不会再有新的使用。在你用 / 选过它的对话中，成员仍然可以阅读并照着它做。",
   "learnedSkills.rollback": "回到这个版本",
   "learnedSkills.delete": "删除",
   "learnedSkills.deleteTitle": "删除这个技能？",
   "learnedSkills.deleteBody":
-    "“{title}”会连同所有版本及其引文一起删除，无法撤销。保留的内容：归为该类的笔记上的工作类别名称、Iris 在与你的对话中写下的草稿及其引文，以及该工作类别的指纹和日期，以免马上再次提议。成员将不再使用它。用过它的对话里仍可能保留它的内容。",
+    "“{title}”会连同所有版本及其引文一起删除，无法撤销。保留的内容：归为该类的笔记上的工作类别名称、Iris 在与你的对话中写下的草稿及其引文，以及该工作类别的指纹和日期，以免马上再次提议。成员将不再使用它。用过它的对话里仍可能保留它的内容。在你用 / 选过它的对话中，成员仍然可以阅读并照着它做。",
   "learnedSkills.history": "其他版本（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "等待中",

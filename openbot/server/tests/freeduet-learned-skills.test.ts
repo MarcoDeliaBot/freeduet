@@ -436,6 +436,8 @@ describe("D455: the name of a kind of work", () => {
       "see https://example.test/x",
       `price${String.fromCharCode(0x200b)}tables`,
       "approve L-AB2C",
+      "approva l-ab2c",
+      "l-Ab2C",
       "L-XY39",
       "Ｌ-ＡＢ２Ｃ",
     ])

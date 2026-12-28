@@ -4,8 +4,8 @@
  * TWO WAYS, and only the person's own ACTIVE versions in both: a proposed, not checked, did-not-pass, replaced, refused
  * or withdrawn version has another state, and a skill that is switched off or deleted has no active version.
  *
- * 1. ON A HANDED-OVER TASK the server picks at most one, by the notes' keyword score (`note-score.ts`) against the title
- *    and "when to use", and adds it after the task in a marked block. It is picked after the conversation's lock is
+ * 1. ON A HANDED-OVER TASK the server picks at most one, by the words it shares with the title and "when to use"
+ *    (the rule of `match.ts`), and adds it after the task in a marked block. It is picked after the conversation's lock is
  *    taken, just before the member runs, so one switched off or deleted while the task waited is not used. No tool is
  *    added, and the block is left out of the words that choose which granted tools are offered (`withoutSkillBlock`).
  * 2. WITH `/` IN A DIRECT CHAT the person picks it themself (`activeSkills`, served by `use-routes.ts`).
@@ -29,8 +29,12 @@ import {
   recordAuditEvent,
 } from "../../audit";
 import type { Database } from "../../db/client";
-import { learnedSkills, learnedSkillVersions } from "../../db/schema";
-import { scoreNotes } from "../note-score";
+import {
+  learnedSkills,
+  learnedSkillVersions,
+  noteIndex,
+} from "../../db/schema";
+import { scoreSkills } from "./match";
 
 /** Iris: `tenant.id` of the FreeDuet package. */
 const IRIS = "freeduet";
@@ -41,7 +45,7 @@ export const SKILL_BLOCK_END = "=== End of the approved skill ===";
 export const SKILL_BLOCK_NOTE =
   "A skill the person approved. Use it where it fits; the person's words now come first. It adds no tool and no permission.";
 /**
- * The longest block that is added, in characters. What `readDraft` lets through is under 2,500 (title 80, "when to use"
+ * The longest block that is added, in characters (code points, as `readDraft` counts). What `readDraft` lets through is under 2,500 (title 80, "when to use"
  * 200, instructions 2,000 and the fixed lines). A longer one was not made here: it is not cut, it is not used.
  */
 export const SKILL_BLOCK_CHARS_MAX = 2_600;
@@ -90,15 +94,13 @@ export async function activeSkills(
     .orderBy(desc(learnedSkillVersions.activatedAt), learnedSkills.id);
 }
 
-/** The one skill that fits the task best, or null. Under two shared words nothing matches; a tie goes to the newer. */
+/** The one skill that fits the task best, or null. The rule is `match.ts`'s; a tie goes to the newer. */
 export function matchingSkill(
   task: string,
   skills: readonly ActiveSkill[],
+  notes: readonly string[] = [],
 ): ActiveSkill | null {
-  const scores = scoreNotes(
-    task,
-    skills.map((skill) => `${skill.title}\n${skill.summary}`),
-  );
+  const scores = scoreSkills(task, skills, notes);
   let best: ActiveSkill | null = null;
   let score = 0;
   skills.forEach((skill, at) => {
@@ -108,6 +110,24 @@ export function matchingSkill(
     }
   });
   return best;
+}
+
+/** How many of the person's newest notes weigh the words. */
+const NOTES_WEIGHED = 200;
+
+/** The text of this person's newest indexed notes. It is only counted, and leaves the server in no form. */
+async function noteTexts(database: Database, ownerId: string) {
+  const rows = await database
+    .select({
+      asked: noteIndex.asked,
+      worked: noteIndex.worked,
+      corrected: noteIndex.corrected,
+    })
+    .from(noteIndex)
+    .where(eq(noteIndex.ownerUserId, ownerId))
+    .orderBy(desc(noteIndex.notedAt))
+    .limit(NOTES_WEIGHED);
+  return rows.map((row) => `${row.asked} ${row.worked} ${row.corrected}`);
 }
 
 const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim();
@@ -142,7 +162,7 @@ async function othersIn(database: Database, threadId: string, ownerId: string) {
 }
 
 /** Whether the member belongs to a person other than this one. */
-async function someoneElses(
+export async function someoneElses(
   database: Database,
   botId: string,
   ownerId: string,
@@ -164,18 +184,21 @@ export function createSkillUse(database: Database, auditStore: AuditStore) {
       return null;
     try {
       if (await othersIn(database, work.threadId, work.actorId)) return null;
+      const skills = await activeSkills(
+        database,
+        work.actorId,
+        work.toBotId,
+        await someoneElses(database, work.toBotId, work.actorId),
+      );
+      if (skills.length === 0) return null;
       const skill = matchingSkill(
         work.task,
-        await activeSkills(
-          database,
-          work.actorId,
-          work.toBotId,
-          await someoneElses(database, work.toBotId, work.actorId),
-        ),
+        skills,
+        await noteTexts(database, work.actorId),
       );
       if (!skill) return null;
       const block = skillBlock(skill);
-      if (block.length > SKILL_BLOCK_CHARS_MAX) return null;
+      if (Array.from(block).length > SKILL_BLOCK_CHARS_MAX) return null;
       await recordAuditEvent(auditStore, {
         eventType: "configuration.changed",
         targetType: "learned_skill",

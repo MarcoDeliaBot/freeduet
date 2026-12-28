@@ -5196,11 +5196,13 @@ export const de: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Neu prüfen",
   "learnedSkills.switchOff": "Ausschalten",
   "learnedSkills.switchOn": "Anschalten",
+  "learnedSkills.switchOffNote":
+    "Ausschalten verhindert jede neue Verwendung. In einem Gespräch, in dem du ihn mit / gewählt hast, kann das Mitglied ihn weiterhin lesen und befolgen.",
   "learnedSkills.rollback": "Zu dieser Fassung zurück",
   "learnedSkills.delete": "Löschen",
   "learnedSkills.deleteTitle": "Diesen Skill löschen?",
   "learnedSkills.deleteBody":
-    "„{title}“ wird mit allen Fassungen und deren Zitaten gelöscht. Das lässt sich nicht rückgängig machen. Es bleiben: der Name der Art von Arbeit an den Notizen, die so einsortiert wurden, der Entwurf, den Iris in eurem Gespräch geschrieben hat, mit seinen Zitaten, und ein Fingerabdruck der Art mit dem Datum, damit sie nicht gleich wieder vorgeschlagen wird. Die Mitglieder benutzen ihn dann nicht mehr. Ein Gespräch, in dem er benutzt wurde, kann seinen Text noch enthalten.",
+    "„{title}“ wird mit allen Fassungen und deren Zitaten gelöscht. Das lässt sich nicht rückgängig machen. Es bleiben: der Name der Art von Arbeit an den Notizen, die so einsortiert wurden, der Entwurf, den Iris in eurem Gespräch geschrieben hat, mit seinen Zitaten, und ein Fingerabdruck der Art mit dem Datum, damit sie nicht gleich wieder vorgeschlagen wird. Die Mitglieder benutzen ihn dann nicht mehr. Ein Gespräch, in dem er benutzt wurde, kann seinen Text noch enthalten. In einem Gespräch, in dem du ihn mit / gewählt hast, kann das Mitglied ihn weiterhin lesen und befolgen.",
   "learnedSkills.history": "Andere Fassungen ({count})",
   "learnedSkills.version": "Fassung {number}",
   "learnedSkills.stateProposed": "Wartet",

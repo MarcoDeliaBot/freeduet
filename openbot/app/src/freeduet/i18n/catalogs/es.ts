@@ -5182,11 +5182,13 @@ export const es: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Revisar otra vez",
   "learnedSkills.switchOff": "Desactivar",
   "learnedSkills.switchOn": "Activar",
+  "learnedSkills.switchOffNote":
+    "Desactivarla detiene cualquier uso nuevo. En una conversación en la que la elegiste con /, el miembro aún puede leerla y seguirla.",
   "learnedSkills.rollback": "Volver a esta versión",
   "learnedSkills.delete": "Borrar",
   "learnedSkills.deleteTitle": "¿Borrar esta skill?",
   "learnedSkills.deleteBody":
-    "«{title}» se borra con todas sus versiones y sus citas. No se puede deshacer. Se conservan: el nombre del tipo de trabajo en las notas clasificadas así, el borrador que Iris escribió en tu conversación con ella, con sus citas, y una huella del tipo de trabajo con la fecha, para no volver a proponerla enseguida. Los miembros dejan de usarla. Una conversación en la que se usó puede conservar su texto.",
+    "«{title}» se borra con todas sus versiones y sus citas. No se puede deshacer. Se conservan: el nombre del tipo de trabajo en las notas clasificadas así, el borrador que Iris escribió en tu conversación con ella, con sus citas, y una huella del tipo de trabajo con la fecha, para no volver a proponerla enseguida. Los miembros dejan de usarla. Una conversación en la que se usó puede conservar su texto. En una conversación en la que la elegiste con /, el miembro aún puede leerla y seguirla.",
   "learnedSkills.history": "Otras versiones ({count})",
   "learnedSkills.version": "Versión {number}",
   "learnedSkills.stateProposed": "En espera",

@@ -4910,11 +4910,13 @@ export const EN = {
   "learnedSkills.recheck": "Check again",
   "learnedSkills.switchOff": "Switch off",
   "learnedSkills.switchOn": "Switch on",
+  "learnedSkills.switchOffNote":
+    "Switching it off stops new use. In a conversation where you picked it with /, the member can still read and follow it.",
   "learnedSkills.rollback": "Go back to this version",
   "learnedSkills.delete": "Delete",
   "learnedSkills.deleteTitle": "Delete this skill?",
   "learnedSkills.deleteBody":
-    "“{title}” is deleted with all its versions and their quotes. This cannot be undone. What stays: the name of its kind of work on the notes it was sorted from, the draft Iris wrote in your conversation with her, with its quotes, and a fingerprint of the kind with the date, so that it is not proposed again right away. Members stop using it. A conversation where it was used can still hold its text.",
+    "“{title}” is deleted with all its versions and their quotes. This cannot be undone. What stays: the name of its kind of work on the notes it was sorted from, the draft Iris wrote in your conversation with her, with its quotes, and a fingerprint of the kind with the date, so that it is not proposed again right away. Members stop using it. A conversation where it was used can still hold its text. In a conversation where you picked it with /, the member can still read and follow it.",
   "learnedSkills.history": "Other versions ({count})",
   "learnedSkills.version": "Version {number}",
   "learnedSkills.stateProposed": "Waiting",

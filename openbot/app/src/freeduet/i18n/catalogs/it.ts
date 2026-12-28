@@ -5137,11 +5137,13 @@ export const it: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Controlla di nuovo",
   "learnedSkills.switchOff": "Spegni",
   "learnedSkills.switchOn": "Accendi",
+  "learnedSkills.switchOffNote":
+    "Spegnerla ferma ogni nuovo uso. In una conversazione in cui l'hai scelta con /, il membro può ancora leggerla e seguirla.",
   "learnedSkills.rollback": "Torna a questa versione",
   "learnedSkills.delete": "Elimina",
   "learnedSkills.deleteTitle": "Eliminare questa skill?",
   "learnedSkills.deleteBody":
-    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito. I membri smettono di usarla. Una conversazione in cui è stata usata può ancora contenerne il testo.",
+    "«{title}» viene eliminata con tutte le sue versioni e le loro citazioni. Non si può annullare. Restano: il nome del tipo di lavoro sulle note che erano state ordinate così, la bozza che Iris ha scritto nella vostra conversazione, con le citazioni, e un'impronta del tipo di lavoro con la data, per non riproporla subito. I membri smettono di usarla. Una conversazione in cui è stata usata può ancora contenerne il testo. In una conversazione in cui l'hai scelta con /, il membro può ancora leggerla e seguirla.",
   "learnedSkills.history": "Altre versioni ({count})",
   "learnedSkills.version": "Versione {number}",
   "learnedSkills.stateProposed": "In attesa",

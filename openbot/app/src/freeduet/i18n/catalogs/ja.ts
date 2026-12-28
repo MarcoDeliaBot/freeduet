@@ -5103,11 +5103,13 @@ export const ja: Catalog<typeof EN> = {
   "learnedSkills.recheck": "再チェック",
   "learnedSkills.switchOff": "オフにする",
   "learnedSkills.switchOn": "オンにする",
+  "learnedSkills.switchOffNote":
+    "オフにすると、新たに使われることはなくなります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
   "learnedSkills.rollback": "この版に戻す",
   "learnedSkills.delete": "削除",
   "learnedSkills.deleteTitle": "このスキルを削除しますか？",
   "learnedSkills.deleteBody":
-    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。メンバーはこのスキルを使わなくなります。使われた会話には、本文が残ることがあります。",
+    "「{title}」はすべての版とその引用ごと削除されます。元に戻せません。残るもの：その種類に分類されたメモに付いた作業の種類の名前、Irisとの会話に書かれた下書きと引用、そしてすぐに再提案しないための作業の種類の指紋と日付です。メンバーはこのスキルを使わなくなります。使われた会話には、本文が残ることがあります。/ で選んだ会話では、メンバーは引き続きそのスキルを読んで従うことができます。",
   "learnedSkills.history": "ほかの版（{count}）",
   "learnedSkills.version": "第 {number} 版",
   "learnedSkills.stateProposed": "回答待ち",

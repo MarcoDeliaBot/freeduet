@@ -31,7 +31,7 @@ import type { PairingGate } from "../../auth/install-secret";
 import type { Database } from "../../db/client";
 import { atTheComputer } from "../at-the-computer";
 import { type ActionRefusal, type LearnedSkills, verdictStamp } from "./store";
-import { activeSkills } from "./use";
+import { activeSkills, someoneElses } from "./use";
 import { skillsFor } from "./view";
 
 const ID = z.string().min(1).max(100);
@@ -168,12 +168,16 @@ export function createLearnedSkillRoutes(options: {
     );
   });
 
-  // D455: the `/` menu of a direct chat. Own skills only, so nothing about the member or another person is told.
+  // D455: the `/` menu of a direct chat. Own skills only, so nothing about the member or another person is told. On
+  // another person's member no team skill, as on a handed-over task.
   routes.get("/for/:agentId", async (context) => {
+    const actorId = context.var.actor.id;
+    const agentId = context.req.param("agentId");
     const skills = await activeSkills(
       database,
-      context.var.actor.id,
-      context.req.param("agentId"),
+      actorId,
+      agentId,
+      await someoneElses(database, agentId, actorId),
     );
     return context.json(
       {

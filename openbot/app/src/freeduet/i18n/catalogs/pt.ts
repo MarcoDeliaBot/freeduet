@@ -5189,11 +5189,13 @@ export const pt: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Verificar de novo",
   "learnedSkills.switchOff": "Desligar",
   "learnedSkills.switchOn": "Ligar",
+  "learnedSkills.switchOffNote":
+    "Desativá-la impede novos usos. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
   "learnedSkills.rollback": "Voltar a esta versão",
   "learnedSkills.delete": "Apagar",
   "learnedSkills.deleteTitle": "Apagar esta skill?",
   "learnedSkills.deleteBody":
-    "“{title}” é apagada com todas as versões e as citações delas. Não dá para desfazer. Ficam: o nome do tipo de trabalho nas notas classificadas assim, o rascunho que a Iris escreveu na sua conversa com ela, com as citações, e uma impressão digital do tipo de trabalho com a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto.",
+    "“{title}” é apagada com todas as versões e as citações delas. Não dá para desfazer. Ficam: o nome do tipo de trabalho nas notas classificadas assim, o rascunho que a Iris escreveu na sua conversa com ela, com as citações, e uma impressão digital do tipo de trabalho com a data, para não a propor de novo logo a seguir. Os membros deixam de usá-la. Uma conversa em que ela foi usada ainda pode conter o texto. Em uma conversa em que você a escolheu com /, o membro ainda pode lê-la e segui-la.",
   "learnedSkills.history": "Outras versões ({count})",
   "learnedSkills.version": "Versão {number}",
   "learnedSkills.stateProposed": "Em espera",

@@ -263,6 +263,14 @@ describe("what the member reads", () => {
     expect(await pick(workFor())).toBeNull();
   });
 
+  test("the bound counts characters as a draft does: one full of emoji is used", async () => {
+    await clear();
+    await skill({ instructions: "\u{1F600}".repeat(LIMITS.instructions) });
+    const block = (await pick(workFor())) ?? "";
+    expect(block.length).toBeGreaterThan(SKILL_BLOCK_CHARS_MAX);
+    expect(Array.from(block).length).toBeLessThanOrEqual(SKILL_BLOCK_CHARS_MAX);
+  });
+
   test("a line of a skill cannot pass for a line of the task, or end the block early", () => {
     const block = skillBlock({
       id: "s",
@@ -550,5 +558,11 @@ describe("the wiring and the `/` menu", () => {
     expect(await titles(ALICE, LEO)).toEqual(["Mine", "Team"]);
     expect(await titles(ALICE, GUS)).toEqual(["Another member", "Team"]);
     expect(await titles(BOB, LEO)).toEqual(["Bob's"]);
+    // On another person's member: the person's own skill for it, never a team skill. Its owner gets both.
+    await skill({ member: SHARED, title: "Mine on Bob's" });
+    await skill({ owner: BOB, member: null, title: "Bob's team" });
+    await skill({ owner: BOB, member: SHARED, title: "Bob's own" });
+    expect(await titles(ALICE, SHARED)).toEqual(["Mine on Bob's"]);
+    expect(await titles(BOB, SHARED)).toEqual(["Bob's own", "Bob's team"]);
   });
 });

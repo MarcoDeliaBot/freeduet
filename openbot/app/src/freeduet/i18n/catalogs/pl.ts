@@ -5268,11 +5268,13 @@ export const pl: Catalog<typeof EN> = {
   "learnedSkills.recheck": "Sprawdź ponownie",
   "learnedSkills.switchOff": "Wyłącz",
   "learnedSkills.switchOn": "Włącz",
+  "learnedSkills.switchOffNote":
+    "Wyłączenie kończy nowe użycia. W rozmowie, w której wybrano ją przez /, członek zespołu nadal może ją przeczytać i stosować.",
   "learnedSkills.rollback": "Wróć do tej wersji",
   "learnedSkills.delete": "Usuń",
   "learnedSkills.deleteTitle": "Usunąć ten skill?",
   "learnedSkills.deleteBody":
-    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i ich cytatami. Tego nie da się cofnąć. Zostają: nazwa rodzaju pracy na notatkach tak posortowanych, szkic, który Iris napisała w rozmowie z tobą, z cytatami, oraz skrót rodzaju pracy z datą, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść.",
+    "„{title}” zostanie usunięty razem ze wszystkimi wersjami i ich cytatami. Tego nie da się cofnąć. Zostają: nazwa rodzaju pracy na notatkach tak posortowanych, szkic, który Iris napisała w rozmowie z tobą, z cytatami, oraz skrót rodzaju pracy z datą, aby nie proponować jej od razu ponownie. Członkowie przestają go używać. Rozmowa, w której był użyty, może nadal zawierać jego treść. W rozmowie, w której wybrano ją przez /, członek zespołu nadal może ją przeczytać i stosować.",
   "learnedSkills.history": "Inne wersje ({count})",
   "learnedSkills.version": "Wersja {number}",
   "learnedSkills.stateProposed": "Czeka",

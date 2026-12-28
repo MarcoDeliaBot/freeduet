@@ -229,11 +229,11 @@ export function normalKind(kind: unknown): string | null {
 }
 
 /**
- * A lesson's approval code as lessons.py makes it (`CODE_ALPHABET`: no 0, O, 1, I or L), in capitals: never part of a
- * kind's name. "L-Form" is no code.
+ * A lesson's approval code as lessons.py makes it (`CODE_ALPHABET`: no 0, O, 1, I or L), in capitals or small letters,
+ * as `approval_codes` takes it: never part of a kind's name. "L-Form" is no code.
  */
 const LESSON_CODE =
-  /(?<![A-Za-z0-9])L-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}(?![A-Za-z0-9])/;
+  /(?<![A-Za-z0-9])L-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}(?![A-Za-z0-9])/i;
 
 /**
  * D454: whether a model's name for a kind may be kept. It goes back into Iris's text every day, so it passes the code
