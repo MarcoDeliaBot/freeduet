@@ -4903,6 +4903,8 @@ export const tr: Catalog<typeof EN> = {
     "Mistake seen on {days} different days. Applied on {date}.",
   "learningSwitch.switchOff": "Switch off",
   "learningSwitch.switchOffAria": "Switch off lesson {code}",
+  "learningSwitch.withdrawn":
+    "{code} dersi kapatıldı. Onu bekleyen değişiklik ({change}) de geri çekildi: onaylanacak bir şey kalmadı.",
   "learningSwitch.loadError": "Could not read this setting.",
   "learningSwitch.saveError": "Could not save this change.",
   "learningSwitch.paused":

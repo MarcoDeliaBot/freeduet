@@ -5112,6 +5112,8 @@ export const de: Catalog<typeof EN> = {
     "Mistake seen on {days} different days. Applied on {date}.",
   "learningSwitch.switchOff": "Switch off",
   "learningSwitch.switchOffAria": "Switch off lesson {code}",
+  "learningSwitch.withdrawn":
+    "Die Lektion {code} ist ausgeschaltet. Auch die wartende Änderung dazu ({change}) ist zurückgezogen: Es gibt nichts mehr zu genehmigen.",
   "learningSwitch.loadError": "Could not read this setting.",
   "learningSwitch.saveError": "Could not save this change.",
   "learningSwitch.paused":

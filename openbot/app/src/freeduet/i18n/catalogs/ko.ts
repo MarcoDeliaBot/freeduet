@@ -4894,6 +4894,8 @@ export const ko: Catalog<typeof EN> = {
     "Mistake seen on {days} different days. Applied on {date}.",
   "learningSwitch.switchOff": "Switch off",
   "learningSwitch.switchOffAria": "Switch off lesson {code}",
+  "learningSwitch.withdrawn":
+    "교훈 {code}을(를) 껐습니다. 이 교훈의 대기 중이던 변경({change})도 철회되어 승인할 것이 없습니다.",
   "learningSwitch.loadError": "Could not read this setting.",
   "learningSwitch.saveError": "Could not save this change.",
   "learningSwitch.paused":
