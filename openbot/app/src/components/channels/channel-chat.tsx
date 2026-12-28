@@ -49,6 +49,7 @@ import { attachmentUrl } from "@/lib/channels/attachments";
 import {
   ContinueNotSentError,
   ContinueOfferedError,
+  carriedCalls,
   claimContinue,
   continueIsOpen,
   isContinueCode,
@@ -75,6 +76,7 @@ import {
 } from "@/lib/channels/queries";
 import {
   type ContinueOffer,
+  forgetContinueOffer,
   forgetRunError,
   recalledContinueOffer,
   recalledRunError,
@@ -170,6 +172,16 @@ const FOLLOW_QUIET_MS = 30_000;
 const STAND_IN_READ_MS = 6000;
 
 const NOTHING: readonly Message[] = [];
+
+/** D457: what a press of the Continue button hands its turn. */
+type PressedTurn = {
+  /** The conversation's last message when the button was offered. */
+  after: string;
+  /** The calls of the turns it carries on. */
+  carried: ContinueOffer["calls"];
+  /** The server took the turn. */
+  onStarted: () => void;
+};
 
 type ChannelActivitySignature = {
   agentId: string;
@@ -1099,6 +1111,9 @@ export function ChannelChat({
     after: string;
     notSent: boolean;
   } | null>(null);
+  /* The words a failed turn put back in the composer: a press that goes takes them out again. */
+  const restoredWords = useRef<string | null>(null);
+  const [dropDraft, setDropDraft] = useState<{ text: string } | null>(null);
   const queuedCount = useRef(0);
   const noteQueued = useCallback((count: number) => {
     queuedCount.current = count;
@@ -1222,12 +1237,17 @@ export function ChannelChat({
    * D457: offer to carry the failed turn on, when its code allows it. Answers whether the words must stay out
    * of the composer: the button stands, and sending them again would repeat actions with no warning.
    */
-  const offerContinue = async (said: string, userMessageId: string) => {
+  const offerContinue = async (
+    said: string,
+    userMessageId: string,
+    carried: ContinueOffer["calls"],
+  ) => {
     if (task?.send || !isContinueCode(turnCode.current)) return false;
     const messages = agentRef.current.messages;
-    const calls = stoppedCalls(messages, userMessageId);
+    const own = stoppedCalls(messages, userMessageId);
     const after = messages.at(-1)?.id;
-    if (!calls || !after) return false;
+    if (!own || !after) return false;
+    const calls = carriedCalls(carried, own, messages);
     const next = { after, calls, voice: isVoiceMessageId(userMessageId) };
     setOffer(next);
     rememberRunError(channel.id, said, after, next);
@@ -1292,9 +1312,10 @@ export function ChannelChat({
     attachments: Attachment[],
     skipIf?: () => boolean,
     voice = false,
-    /** D457: send only while this is still the conversation's last word. */
-    onlyAfter?: string,
+    /** D457: this turn is a press of the Continue button. */
+    pressed?: PressedTurn,
   ) => {
+    const onlyAfter = pressed?.after;
     // Wait briefly for the runtime agent instance before adding the message.
     if (!isReadyRef.current) {
       await Promise.race([
@@ -1362,6 +1383,8 @@ export function ChannelChat({
     );
 
     setRunError(null);
+    setPress(null);
+    restoredWords.current = null;
     turnFailure.current = null;
     turnLocked.current = false;
     turnCode.current = null;
@@ -1524,6 +1547,7 @@ export function ChannelChat({
       },
       onRunStartedEvent: () => {
         serverStarted = true;
+        pressed?.onStarted();
       },
     });
     setRunsInFlight((count) => count + 1);
@@ -1598,9 +1622,11 @@ export function ChannelChat({
       const said = turnFailure.current;
       if (
         epoch === stopEpoch.current &&
-        (await offerContinue(said, userMessageId))
+        (await offerContinue(said, userMessageId, pressed?.carried ?? []))
       )
         throw new ContinueOfferedError(said);
+      // The composer puts these back; a later press of the button takes them out again.
+      restoredWords.current = trimmed;
       throw new Error(said);
     }
     return target.messages
@@ -1628,11 +1654,11 @@ export function ChannelChat({
     {
       skipIf,
       voice,
-      onlyAfter,
+      pressed,
     }: {
       skipIf?: () => boolean;
       voice?: boolean;
-      onlyAfter?: string;
+      pressed?: PressedTurn;
     } = {},
   ) => {
     const trimmed = text.trim();
@@ -1665,7 +1691,7 @@ export function ChannelChat({
         attachments,
         skipIf,
         voice === true,
-        onlyAfter,
+        pressed,
       );
     } finally {
       turnsRef.current -= 1;
@@ -1766,6 +1792,8 @@ export function ChannelChat({
     awaitingReply.current = false;
     stopEpoch.current++;
     setOffer(null);
+    setPress(null);
+    forgetContinueOffer(channel.id);
     copilotkit.stopAgent({ agent });
     freshConnectionAfterStop(agent);
   };
@@ -1935,6 +1963,7 @@ export function ChannelChat({
     if (!claimContinue(channel.id, pressed.after)) return;
     // Also redraws the button, which the claim now hides: it is locked from the first press.
     setPress({ after: pressed.after, notSent: false });
+    const words = restoredWords.current;
     try {
       const open = await continueIsOpen(queryClient, pressed, {
         memberId: runtimeAgentId,
@@ -1949,7 +1978,14 @@ export function ChannelChat({
         ),
         [],
         [],
-        { voice: pressed.voice, onlyAfter: pressed.after },
+        {
+          voice: pressed.voice,
+          pressed: {
+            after: pressed.after,
+            carried: pressed.calls,
+            onStarted: () => words && setDropDraft({ text: words }),
+          },
+        },
       );
     } catch (error) {
       if (error instanceof ContinueNotSentError || isThreadBusyError(error)) {
@@ -2143,7 +2179,7 @@ export function ChannelChat({
     channelId: channel.id,
     threadId: channel.threadId,
     memberId: runtimeAgentId,
-    notSent: press?.notSent === true && press.after === lastId,
+    notSent: press?.notSent === true,
     onContinue,
     noteQueued,
   };
@@ -2358,6 +2394,7 @@ export function ChannelChat({
                  * unanswered tool call before the next turn.
                  */
                 onStop={stopTask}
+                dropDraft={dropDraft}
                 /*
                  * The turn, not the run. A browser action ends one run and starts another, and telling the
                  * conversation it is idle in between is what would drain a parked correction into the

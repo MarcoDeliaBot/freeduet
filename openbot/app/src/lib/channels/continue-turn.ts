@@ -5,6 +5,7 @@ import { workStatusQueryOptions } from "@/freeduet/work-status/status";
 import { approvalInboxOptions } from "@/lib/approvals";
 import type { ContinueOffer } from "@/lib/channels/run-error-memory";
 import { isApprovalWaitingResult } from "@/lib/channels/run-lifecycle";
+import { isUnansweredResult } from "@/lib/copilot/repair-history";
 
 /*
  * D457: when a stopped turn may be carried on with one press
@@ -23,6 +24,19 @@ export function isContinueCode(code: unknown): boolean {
   return typeof code === "string" && CONTINUE_CODES.has(code);
 }
 
+/** The calls among `messages` that have a result: not one that waits in a card, nor the repair's filler. */
+function answeredCalls(messages: readonly Message[]): Set<string> {
+  return new Set(
+    messages.flatMap((message) =>
+      message.role === "tool" &&
+      !isApprovalWaitingResult(message) &&
+      !isUnansweredResult(message)
+        ? [message.toolCallId]
+        : [],
+    ),
+  );
+}
+
 /**
  * The tool calls made since the person's message `userMessageId`, and whether each has a result. Null when
  * that message is not there any more: what the turn did cannot be known, so nothing is offered.
@@ -34,13 +48,7 @@ export function stoppedCalls(
   const from = messages.findIndex((message) => message.id === userMessageId);
   if (from < 0) return null;
   const turn = messages.slice(from + 1);
-  const answered = new Set(
-    turn.flatMap((message) =>
-      message.role === "tool" && !isApprovalWaitingResult(message)
-        ? [message.toolCallId]
-        : [],
-    ),
-  );
+  const answered = answeredCalls(turn);
   return turn.flatMap((message) =>
     message.role === "assistant"
       ? (message.toolCalls ?? []).map((call) => ({
@@ -50,6 +58,30 @@ export function stoppedCalls(
         }))
       : [],
   );
+}
+
+/**
+ * The calls of a turn the button started, together with those of the turns it carried on. Without them the
+ * next button would have no warning, ignore Full access and not say "check first" about a send made earlier.
+ * A result that reached the conversation since, such as an approved card's, marks its call done.
+ */
+export function carriedCalls(
+  earlier: ContinueOffer["calls"],
+  now: ContinueOffer["calls"],
+  messages: readonly Message[],
+): ContinueOffer["calls"] {
+  const answered = answeredCalls(messages);
+  const merged = new Map(
+    earlier.map((call) => [
+      call.id,
+      { ...call, done: call.done || answered.has(call.id) },
+    ]),
+  );
+  for (const call of now) {
+    const before = merged.get(call.id);
+    merged.set(call.id, { ...call, done: call.done || before?.done === true });
+  }
+  return [...merged.values()];
 }
 
 export function isHandOffTool(name: string): boolean {
@@ -101,6 +133,8 @@ export async function continueIsOpen(
     if (cardWaits) return false;
     if (inbox.questions.some((question) => question.threadId === threadId))
       return false;
+    // A colleague's answer that the asking member has not said yet. A server that does not say is a "no".
+    if (!work.relaying || work.relaying.includes(threadId)) return false;
     if (
       work.handoffs.some(
         (hop) => hop.threadId === threadId && hop.state !== "done",

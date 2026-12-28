@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useId } from "react";
+import { createContext, useContext, useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/freeduet/i18n/provider";
 import {
@@ -41,82 +41,120 @@ export function useNoteQueued(count: number): void {
   useEffect(() => note?.(count), [note, count]);
 }
 
-export function StoppedContinue({ queued }: { queued: number }) {
+export function StoppedContinue({
+  queued,
+  folded = false,
+}: {
+  queued: number;
+  folded?: boolean;
+}) {
   const value = useContext(ContinueTurnContext);
-  if (!value?.offer || queued > 0) return null;
-  return <Offer key={value.offer.after} offer={value.offer} value={value} />;
+  if (!value) return null;
+  return (
+    <Offer
+      notSent={!folded && value.notSent}
+      offer={folded || queued > 0 ? null : value.offer}
+      value={value}
+    />
+  );
 }
 
+/*
+ * Always drawn, hidden from sight while empty: focus has somewhere to stay when the pressed button goes, and
+ * the two live regions are there before their words, so a screen reader is told them once.
+ */
 function Offer({
+  notSent,
   offer,
   value,
 }: {
-  offer: ContinueOffer;
+  notSent: boolean;
+  offer: ContinueOffer | null;
   value: ContinueTurnValue;
 }) {
   const t = useT();
   const client = useQueryClient();
   const warningId = useId();
-  const { channelId, threadId, memberId, notSent } = value;
+  const anchor = useRef<HTMLDivElement>(null);
+  const { channelId, threadId, memberId } = value;
   const open = useQuery({
-    queryKey: ["freeduet", "continue-open", channelId, offer.after],
-    queryFn: () => continueIsOpen(client, offer, { memberId, threadId }),
+    queryKey: ["freeduet", "continue-open", channelId, offer?.after],
+    queryFn: () =>
+      offer ? continueIsOpen(client, offer, { memberId, threadId }) : false,
+    enabled: offer !== null,
     refetchInterval: REREAD_MS,
     refetchOnMount: "always",
     staleTime: 0,
     gcTime: 0,
     retry: false,
   });
-  const shown = open.data === true && !continueClaimed(channelId, offer.after);
+  const shown =
+    offer && open.data === true && !continueClaimed(channelId, offer.after)
+      ? offer
+      : null;
   const { refetch } = open;
   // A press that sent nothing is asked again at once: a card may be what stopped it.
   useEffect(() => {
     if (notSent) void refetch();
   }, [notSent, refetch]);
-  const acted = offer.calls.length > 0;
+  const acted = (shown?.calls.length ?? 0) > 0;
 
-  // The region is there before its words, so a screen reader is told them once.
   return (
-    <div role="status">
-      {shown ? (
-        <div className="flex flex-col items-start gap-2" data-continue-turn>
-          {acted ? (
-            <div
-              className="type-sub max-w-full rounded-xl border border-duet-amber/60 px-3 py-2 text-duet-ink"
-              id={warningId}
-            >
-              <p>{t("chat.continue.warning")}</p>
-              <ul className="mt-1 list-disc pl-5 text-duet-ink-2">
-                {offer.calls.map((call) => (
-                  <li className="break-words" key={call.id}>
-                    {titleOf(call.name, t)}
-                    {call.done ? null : (
-                      <strong className="text-duet-ink">
-                        {" "}
-                        ({t("chat.continue.noResult")})
-                      </strong>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <Button
-            aria-describedby={acted ? warningId : undefined}
-            onClick={() => value.onContinue(offer)}
-            size="sm"
-            type="button"
-            variant="outline"
+    <div
+      aria-label={t("chat.continue.button")}
+      className={
+        shown || notSent ? "flex flex-col items-start gap-2" : "sr-only"
+      }
+      data-continue-anchor
+      ref={anchor}
+      role="group"
+      tabIndex={-1}
+    >
+      <div className={acted ? "max-w-full" : "sr-only"} role="status">
+        {shown && acted ? (
+          <div
+            className="type-sub rounded-xl border border-duet-amber/60 px-3 py-2 text-duet-ink"
+            id={warningId}
           >
-            {t(acted ? "chat.continue.buttonChecked" : "chat.continue.button")}
-          </Button>
-          {notSent ? (
-            <p className="type-sub text-duet-ink-2">
-              {t("chat.continue.notSent")}
-            </p>
-          ) : null}
-        </div>
+            <p>{t("chat.continue.warning")}</p>
+            <ul className="mt-1 list-disc pl-5 text-duet-ink-2">
+              {shown.calls.map((call) => (
+                <li className="break-words" key={call.id}>
+                  {titleOf(call.name, t)}
+                  {call.done ? null : (
+                    <strong className="text-duet-ink">
+                      {" "}
+                      ({t("chat.continue.noResult")})
+                    </strong>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+      {shown ? (
+        <Button
+          aria-describedby={acted ? warningId : undefined}
+          data-continue-turn
+          onClick={() => {
+            anchor.current?.focus({ preventScroll: true });
+            value.onContinue(shown);
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          {t(acted ? "chat.continue.buttonChecked" : "chat.continue.button")}
+        </Button>
       ) : null}
+      <div className={notSent ? undefined : "sr-only"} role="status">
+        {notSent ? (
+          <p className="type-sub text-duet-ink-2">
+            {t("chat.continue.notSent")}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -63,6 +63,7 @@ export function ConversationView({
   stoppable,
   queueWhileBusy = false,
   restoring = false,
+  dropDraft,
   onSubmit,
   onStop,
   voiceCall,
@@ -130,6 +131,8 @@ export function ConversationView({
   queueWhileBusy?: boolean;
   /** History has been asked for and has not arrived. Drawn as placeholder rows; see `ChatTranscript`. */
   restoring?: boolean;
+  /** D457: forwarded to the composer; see its `dropDraft`. */
+  dropDraft?: { text: string } | null;
   onSubmit: (draft: ComposerDraft) => void | Promise<void>;
   /** Stop the Bot mid-answer; forwarded to turn the send button into a stop button. */
   onStop?: () => void;
@@ -708,6 +711,7 @@ export function ConversationView({
                 }
               : onStop
           }
+          dropDraft={dropDraft}
           onSubmit={(draft) => submit(draft, false)}
           {...(presence ? { onTextChange: presence.onTextChange } : {})}
           {...(placeholder ? { placeholder } : {})}

@@ -2638,13 +2638,11 @@ export function ChatTranscript({
              */}
             <div className="contents [&>*]:order-1">
               {folded ? null : stopped ? (
-                <>
-                  <Stopped reason={stopped} />
-                  <StoppedContinue queued={queued.length} />
-                </>
+                <Stopped reason={stopped} />
               ) : waitingOnFirstToken ? (
                 <Thinking />
               ) : null}
+              <StoppedContinue folded={folded} queued={queued.length} />
               {(folded ? EMPTY_QUEUE : queued).map((message) => (
                 <Queued
                   attachments={message.attachments}

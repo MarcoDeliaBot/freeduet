@@ -23,7 +23,10 @@ import { CATALOGS, SOURCE } from "@/freeduet/i18n/catalogs";
 import type { WorkStatus } from "@/freeduet/work-status/status";
 import type { ApprovalInboxData, ApprovalRequest } from "@/lib/approvals";
 import { type AgentChannel, channelKeys } from "@/lib/channels/queries";
-import { forgetSeedClaims } from "@/lib/channels/run-lifecycle";
+import {
+  APPROVAL_WAITING_RESULT,
+  forgetSeedClaims,
+} from "@/lib/channels/run-lifecycle";
 import { queryClient } from "@/query-client";
 
 /**
@@ -46,6 +49,8 @@ let onConnect: (call: number) => Response;
 let stored: Message[] | "unreadable" = [];
 /** How late the store answers: a real one takes long enough for the screen to be drawn in between. */
 let storeMs = 0;
+/** How late the cards answer, to do something while the button's read is going. */
+let inboxMs = 0;
 let inbox: ApprovalInboxData | "fails";
 let work: WorkStatus | "fails";
 let access: FullAccessData | "fails";
@@ -191,7 +196,10 @@ beforeAll(() => {
         return NativeResponse.json({ skills: [] });
       if (url.pathname.startsWith("/api/plugins/for/"))
         return NativeResponse.json({ skills: [], tools: [] });
-      if (url.pathname === "/api/approvals") return served(inbox);
+      if (url.pathname === "/api/approvals") {
+        await new Promise((resolve) => setTimeout(resolve, inboxMs));
+        return served(inbox);
+      }
       if (url.pathname === "/api/approvals/full-access") return served(access);
       if (url.pathname === "/api/freeduet/work-status")
         return served(work === "fails" ? work : { "work-status": work });
@@ -247,7 +255,12 @@ afterAll(() => {
   GlobalRegistrator.unregister();
 });
 
-const NOBODY_BUSY: WorkStatus = { handoffs: [], members: [], at: "" };
+const NOBODY_BUSY: WorkStatus = {
+  handoffs: [],
+  members: [],
+  at: "",
+  relaying: [],
+};
 const NO_CARDS: ApprovalInboxData = {
   enabled: true,
   requests: [],
@@ -266,6 +279,7 @@ function fresh(): AgentChannel {
   connects = 0;
   stored = [];
   storeMs = 0;
+  inboxMs = 0;
   inbox = NO_CARDS;
   work = NOBODY_BUSY;
   access = NO_ACCESS;
@@ -316,6 +330,44 @@ function tree(channel: AgentChannel, taskPage = false) {
 }
 
 type View = ReturnType<typeof render>;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The roster's busy flag: a turn this tab did not start is going. */
+function roster(channel: AgentChannel, busy: boolean) {
+  queryClient.setQueryData(channelKeys.list(), {
+    pages: [{ channels: [{ ...channel, busy }], nextCursor: null }],
+    pageParams: [""],
+  });
+}
+
+/** The store holds the stopped turn, as a real one does when a followed turn is read back. */
+function keptInStore() {
+  stored = [
+    ...(runRequests[0]!.messages as Message[]),
+    { id: "half-1", role: "assistant", content: "Half an answer 1." },
+  ];
+}
+
+/** The followed turn is over, and it said nothing new. */
+async function endFollow(
+  channel: AgentChannel,
+  joined: ReturnType<typeof held>,
+) {
+  await act(async () => {
+    roster(channel, false);
+    try {
+      joined.push([
+        { type: "RUN_STARTED", threadId: "t", runId: "followed" },
+        { type: "RUN_FINISHED", threadId: "t", runId: "followed" },
+      ]);
+      joined.end();
+    } catch {
+      // Stop already closed the stream.
+    }
+    await sleep(1500);
+  });
+}
 
 const user = (view: View) =>
   userEvent.setup({ document: view.container.ownerDocument });
@@ -368,7 +420,8 @@ describe("when it shows", () => {
     // Named by its visible words, not by a label of its own, and nothing moved the focus to it.
     expect(found.getAttribute("aria-label")).toBeNull();
     expect(view.container.ownerDocument.activeElement).not.toBe(found);
-    expect(found.closest('[role="status"]')).not.toBeNull();
+    // The live regions hold the warning and the notice, never the button.
+    expect(found.closest('[role="status"]')).toBeNull();
     expect(view.queryByText(SOURCE["chat.continue.warning"])).toBeNull();
     expect(runRequests).toHaveLength(1);
 
@@ -381,6 +434,12 @@ describe("when it shows", () => {
     expect(userMessages(runRequests[1])).toHaveLength(2);
     expect(view.getByText(PLAIN)).toBeTruthy();
     expect(button(view)).toBeNull();
+    // The pressed button is gone and the focus did not fall to the page.
+    expect(
+      view.container.ownerDocument.activeElement?.hasAttribute(
+        "data-continue-anchor",
+      ),
+    ).toBe(true);
   });
 
   test("after tool calls: the warning, the steps by name, the ones with no result, and an empty box", async () => {
@@ -393,7 +452,7 @@ describe("when it shows", () => {
     const found = await view.findByRole("button", {
       name: "Check, then continue",
     });
-    const offer = view.container.querySelector("[data-continue-turn]")!;
+    const offer = view.container.querySelector("[data-continue-anchor]")!;
     expect(offer.textContent).toContain(SOURCE["chat.continue.warning"]);
     expect(
       [...offer.querySelectorAll("li")].map((item) => item.textContent),
@@ -408,6 +467,11 @@ describe("when it shows", () => {
         found.getAttribute("aria-describedby")!,
       )?.textContent,
     ).toContain(SOURCE["chat.continue.warning"]);
+    expect(
+      [...offer.querySelectorAll('[role="status"]')].some((region) =>
+        region.textContent?.includes(SOURCE["chat.continue.warning"]),
+      ),
+    ).toBe(true);
     await waitFor(() => expect(box(view).textContent).toBe(""));
 
     await user(view).click(found);
@@ -813,6 +877,7 @@ describe("one press, one message", () => {
     });
     expect(runRequests).toHaveLength(1);
     expect(button(view)).toBeNull();
+    expect(view.getByText(SOURCE["chat.continue.notSent"])).toBeTruthy();
   });
 
   test("when the conversation cannot be read, nothing is sent and the button says so", async () => {
@@ -844,6 +909,388 @@ describe("one press, one message", () => {
       await new Promise((resolve) => setTimeout(resolve, 200));
     });
     expect(runRequests).toHaveLength(1);
+    expect(button(view)).toBeNull();
+    expect(view.getByText(SOURCE["chat.continue.notSent"])).toBeTruthy();
+  });
+
+  test("two presses at once, on a slow store, say nothing about a press not sent", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED");
+    await send();
+    const found = await view.findByRole("button", { name: "Continue" });
+    storeMs = 150;
+    await act(async () => {
+      found.click();
+      found.click();
+      await sleep(60);
+    });
+    expect(view.queryByText(SOURCE["chat.continue.notSent"])).toBeNull();
+    await view.findByText("Done now.");
+    expect(runRequests).toHaveLength(2);
+  });
+
+  test("a turn followed from elsewhere during the press: nothing is sent, and the button comes back", async () => {
+    const { channel, view, send } = await stoppedWith(
+      "FREEDUET_ENGINE_LIMITED",
+    );
+    await send();
+    const found = await view.findByRole("button", { name: "Continue" });
+    inboxMs = 200;
+    const joined = held();
+    onConnect = () => joined.response;
+    await act(async () => {
+      found.click();
+      roster(channel, true);
+      await sleep(400);
+    });
+    expect(runRequests).toHaveLength(1);
+    expect(button(view)).toBeNull();
+    inboxMs = 0;
+    keptInStore();
+    await endFollow(channel, joined);
+    expect(await view.findByRole("button", { name: "Continue" })).toBeTruthy();
+    expect(view.getByText(SOURCE["chat.continue.notSent"])).toBeTruthy();
+    expect(runRequests).toHaveLength(1);
+  });
+
+  test("words put back in the box leave it when the press goes", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED");
+    await send();
+    const found = await view.findByRole("button", { name: "Continue" });
+    await waitFor(() => expect(box(view).textContent).toBe("Do the report."));
+    await user(view).click(found);
+    await view.findByText("Done now.");
+    await waitFor(() => expect(box(view).textContent).toBe(""));
+  });
+
+  test("words the person edited stay in the box", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED");
+    await send();
+    const found = await view.findByRole("button", { name: "Continue" });
+    await waitFor(() => expect(box(view).textContent).toBe("Do the report."));
+    await user(view).type(box(view), " And one more thing.");
+    const edited = box(view).textContent;
+    await user(view).click(found);
+    await view.findByText("Done now.");
+    await act(async () => {
+      await sleep(100);
+    });
+    expect(box(view).textContent).toBe(edited);
+  });
+});
+
+describe("a press that stops again keeps what was done before", () => {
+  /** The first turn sends a mail and stops; every turn after it stops with no call of its own. */
+  async function chain(turns: number, second?: () => void) {
+    const channel = fresh();
+    onRun = (input) => {
+      if (runRequests.length === 2) second?.();
+      return runRequests.length <= turns
+        ? sse(
+            failed(
+              input,
+              "FREEDUET_ENGINE_LIMITED",
+              runRequests.length === 1 ? [MAIL] : [],
+            ),
+          )
+        : answered(input);
+    };
+    const view = await opened(channel);
+    await type(view, "Do the report.");
+    for (let press = 1; press < turns; press += 1) {
+      const found = await view.findByRole("button", {
+        name: "Check, then continue",
+      });
+      await user(view).click(found);
+      await waitFor(() => expect(runRequests).toHaveLength(press + 1));
+    }
+    return { channel, view };
+  }
+  const listed = (view: View) =>
+    [...view.container.querySelectorAll("[data-continue-anchor] li")].map(
+      (item) => item.textContent,
+    );
+  const SENT = ["Send your email (no result)"];
+
+  test.each([
+    ["one press", 2],
+    ["two presses in a row", 3],
+  ])(
+    "after %s: the warning, the step, and 'check first'",
+    async (_n, turns) => {
+      const { view } = await chain(turns);
+      const found = await view.findByRole("button", {
+        name: "Check, then continue",
+      });
+      expect(listed(view)).toEqual(SENT);
+      await user(view).click(found);
+      await view.findByText("Done now.");
+      expect(userMessages(runRequests[turns]).at(-1)!.content).toBe(CHECKED);
+    },
+  );
+
+  test("Full access on: no button under the second stop", async () => {
+    // Switched on once the second turn is on its way: the first button was drawn without it.
+    const { view } = await chain(2, () => {
+      access = { bots: { [BOT]: { since: "" } }, recent: [] };
+    });
+    await act(async () => {
+      await sleep(300);
+    });
+    expect(button(view)).toBeNull();
+  });
+
+  test("a reload after the second stop keeps the warning", async () => {
+    const { channel, view } = await chain(2);
+    await view.findByRole("button", { name: "Check, then continue" });
+    stored = [
+      ...(runRequests[1]!.messages as Message[]),
+      { id: "half-2", role: "assistant", content: "Half an answer 2." },
+    ];
+    cleanup();
+    queryClient.clear();
+    connects = 0;
+    const again = await opened(channel);
+    await again.findByRole("button", { name: "Check, then continue" });
+    expect(listed(again)).toEqual(SENT);
+  });
+
+  test("a reload between the stop and the press carries the steps too", async () => {
+    const channel = fresh();
+    onRun = (input) =>
+      runRequests.length <= 2
+        ? sse(
+            failed(
+              input,
+              "FREEDUET_ENGINE_LIMITED",
+              runRequests.length === 1 ? [MAIL] : [],
+            ),
+          )
+        : answered(input);
+    const view = await opened(channel);
+    await type(view, "Do the report.");
+    await view.findByRole("button", { name: "Check, then continue" });
+    stored = [
+      ...(runRequests[0]!.messages as Message[]),
+      { id: "half-1", role: "assistant", content: "Half an answer 1." },
+    ];
+    cleanup();
+    queryClient.clear();
+    connects = 0;
+    const again = await opened(channel);
+    await user(again).click(
+      await again.findByRole("button", { name: "Check, then continue" }),
+    );
+    await waitFor(() => expect(runRequests).toHaveLength(2));
+    await again.findByRole("button", { name: "Check, then continue" });
+    expect(listed(again)).toEqual(SENT);
+  });
+
+  test("a result that reached the conversation since marks the step done", async () => {
+    const channel = fresh();
+    onRun = (input) => {
+      const events = failed(
+        input,
+        "FREEDUET_ENGINE_LIMITED",
+        runRequests.length === 1 ? [{ ...MAIL, result: true }] : [],
+      );
+      for (const event of events)
+        if (event.type === "TOOL_CALL_RESULT")
+          Object.assign(event, { content: APPROVAL_WAITING_RESULT });
+      return sse(events);
+    };
+    const view = await opened(channel);
+    await type(view, "Do the report.");
+    const found = await view.findByRole("button", {
+      name: "Check, then continue",
+    });
+    expect(listed(view)).toEqual(SENT);
+    // The card was approved: the store holds the real result, and it takes the placeholder's place.
+    inbox = NO_CARDS;
+    stored = [
+      ...(runRequests[0]!.messages as Message[]),
+      {
+        id: "half-1",
+        role: "assistant",
+        content: "Half an answer 1.",
+        toolCalls: [
+          {
+            id: "mail-1",
+            type: "function",
+            function: { name: MAIL.name, arguments: "{}" },
+          },
+        ],
+      },
+      { id: "real", role: "tool", toolCallId: "mail-1", content: "sent" },
+    ];
+    await user(view).click(found);
+    await waitFor(() => expect(runRequests).toHaveLength(2));
+    await view.findByRole("button", { name: "Check, then continue" });
+    await waitFor(() => expect(listed(view)).toEqual(["Send your email"]));
+  });
+
+  test("a new message typed by the person starts afresh", async () => {
+    const { view } = await chain(1);
+    await view.findByRole("button", { name: "Check, then continue" });
+    onRun = (input) => sse(failed(input, "FREEDUET_ENGINE_LIMITED"));
+    await user(view).clear(box(view));
+    await type(view, "Something else.");
+    await view.findByRole("button", { name: "Continue" });
+    expect(listed(view)).toEqual([]);
+    expect(view.queryByText(SOURCE["chat.continue.warning"])).toBeNull();
+  });
+});
+
+describe("the other guards", () => {
+  test("Stop pressed after the error, before the stream ends: no button", async () => {
+    const channel = fresh();
+    const running = held();
+    onRun = () => running.response;
+    const view = await opened(channel);
+    await type(view, "Do the report.");
+    await waitFor(() => expect(runRequests).toHaveLength(1));
+    act(() => running.push(failed(runRequests[0]!, "FREEDUET_ENGINE_LIMITED")));
+    await view.findByText(STOPPED);
+    await user(view).click(
+      view.getByRole("button", { name: "Stop the member" }),
+    );
+    await act(async () => {
+      try {
+        running.end();
+      } catch {
+        // Stop already closed the stream.
+      }
+      await sleep(300);
+    });
+    expect(button(view)).toBeNull();
+  });
+
+  test("Stop on a followed turn takes the offer away, also past a reload", async () => {
+    const { channel, view, send } = await stoppedWith(
+      "FREEDUET_ENGINE_LIMITED",
+    );
+    await send();
+    await view.findByRole("button", { name: "Continue" });
+    const joined = held();
+    onConnect = () => joined.response;
+    await act(async () => {
+      roster(channel, true);
+      await sleep(100);
+    });
+    expect(button(view)).toBeNull();
+    // With words in the box the button there parks them; emptied, it stops.
+    await user(view).clear(box(view));
+    await user(view).click(
+      view.getByRole("button", { name: "Stop the member" }),
+    );
+    keptInStore();
+    await endFollow(channel, joined);
+    expect(button(view)).toBeNull();
+    expect(
+      window.sessionStorage.getItem(`openduet.run-error.${channel.id}`),
+    ).not.toContain('"offer"');
+  });
+
+  test("while the next message is still on its way, the old button is gone", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED");
+    await send();
+    await view.findByRole("button", { name: "Continue" });
+    storeMs = 400;
+    await user(view).clear(box(view));
+    await type(view, "Something else.");
+    expect(runRequests).toHaveLength(1);
+    expect(button(view)).toBeNull();
+    await view.findByText("Done now.");
+  });
+
+  test("in a conversation that is closed", async () => {
+    const channel = { ...fresh(), active: false };
+    window.sessionStorage.setItem(
+      `openduet.run-error.${channel.id}`,
+      JSON.stringify({
+        said: STOPPED,
+        after: "a1",
+        offer: { after: "a1", calls: [], voice: false },
+      }),
+    );
+    stored = [{ id: "a1", role: "assistant", content: "Half." }];
+    onConnect = () => idleJoin(stored as Message[]);
+    const view = render(tree(channel));
+    await settled(view);
+    expect(button(view)).toBeNull();
+  });
+
+  test("a message parked while the button was first being decided keeps the draft", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED", [
+      SEARCH,
+    ]);
+    inboxMs = 300;
+    onRun = (input) => sse(failed(input, "FREEDUET_ENGINE_LIMITED", [SEARCH]));
+    await send();
+    await view.findByText(STOPPED);
+    await type(view, "And the second page.");
+    await waitFor(() => expect(box(view).textContent).toBe("Do the report."), {
+      timeout: 3000,
+    });
+  });
+
+  test("a card for one of the turn's calls, raised elsewhere, hides it", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED", [
+      SEARCH,
+    ]);
+    inbox = {
+      ...NO_CARDS,
+      requests: [card({ threadId: "elsewhere", toolCallId: "search-1" })],
+    };
+    await send();
+    await settled(view);
+    expect(button(view)).toBeNull();
+  });
+
+  test("a card already decided does not hide it", async () => {
+    const { channel, view, send } = await stoppedWith(
+      "FREEDUET_ENGINE_LIMITED",
+    );
+    inbox = {
+      ...NO_CARDS,
+      requests: [
+        { ...card({ threadId: channel.threadId }), status: "approved" },
+      ],
+    };
+    await send();
+    expect(await view.findByRole("button", { name: "Continue" })).toBeTruthy();
+  });
+
+  test("a call that only waits in a card has no result", async () => {
+    const channel = fresh();
+    onRun = (input) => {
+      const events = failed(input, "FREEDUET_ENGINE_LIMITED", [
+        { ...MAIL, result: true },
+      ]);
+      for (const event of events)
+        if (event.type === "TOOL_CALL_RESULT")
+          Object.assign(event, { content: APPROVAL_WAITING_RESULT });
+      return sse(events);
+    };
+    const view = await opened(channel);
+    await type(view, "Do the report.");
+    await view.findByRole("button", { name: "Check, then continue" });
+    expect(view.getByText("(no result)", { exact: false })).toBeTruthy();
+  });
+
+  test.each([
+    ["its colleague's answer is still to be said", "this"],
+    ["the server cannot say which answers are still to be said", null],
+    ["the server says nothing about them", undefined],
+  ])("when %s", async (_name, relaying) => {
+    const { channel, view, send } = await stoppedWith(
+      "FREEDUET_ENGINE_LIMITED",
+    );
+    work = {
+      ...NOBODY_BUSY,
+      relaying: relaying === "this" ? [channel.threadId] : relaying,
+    };
+    await send();
+    await settled(view);
     expect(button(view)).toBeNull();
   });
 });

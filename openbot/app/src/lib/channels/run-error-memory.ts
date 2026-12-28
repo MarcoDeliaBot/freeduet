@@ -56,6 +56,18 @@ export function forgetRunError(channelId: string): void {
   }
 }
 
+/** D457: after Stop, the sentence stays and the button's offer goes, also past a reload. */
+export function forgetContinueOffer(channelId: string): void {
+  try {
+    const raw = window.sessionStorage.getItem(KEY_PREFIX + channelId);
+    if (!raw) return;
+    const { offer: _offer, ...kept } = JSON.parse(raw) as Kept;
+    window.sessionStorage.setItem(KEY_PREFIX + channelId, JSON.stringify(kept));
+  } catch {
+    // Refused storage keeps nothing to drop.
+  }
+}
+
 /** What was kept, if the conversation's last message is still the one it was about. */
 function recalled(
   channelId: string,
