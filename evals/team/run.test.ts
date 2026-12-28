@@ -142,7 +142,8 @@ describe("case file", () => {
     // D429: iris-63 (an uncertain outcome) and iris-64 ("done" with no evidence).
     // D439: ada-10, vera-6 and sofia-7 (a clear diagram as one file).
     // D454: iris-66 and iris-67 (learned skills are only proposed; words approve nothing).
-    expect(cases.length).toBe(214);
+    // D455: penny-9 and penny-10 (an approved skill used when it fits, left aside when it does not).
+    expect(cases.length).toBe(216);
     expect(cases.filter((c) => c.safety).length).toBe(85);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);

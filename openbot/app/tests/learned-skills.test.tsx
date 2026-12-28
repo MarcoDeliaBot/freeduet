@@ -182,8 +182,7 @@ test("the card shows the whole text, its evidence, the verdict and the old text,
     "Checked by: claude-code, sonnet",
     "Steps supported: 1 of 2 (50%)",
     "Score: 0.90. Before: 0.80",
-    "Once approved, these members use this by themselves on matching tasks. It gives them no new tool and no new permission.",
-    "This version of FreeDuet does not give approved skills to members yet.",
+    "Once approved, these members use this by themselves on matching tasks that Iris hands to them for you. You can also pick it with / in a chat with them. It gives them no new tool and no new permission.",
   ])
     expect(text).toContain(shown);
   // A model's words are never markup or a link.
