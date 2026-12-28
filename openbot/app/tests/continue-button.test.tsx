@@ -251,7 +251,9 @@ afterEach(() => {
   muted?.mockRestore();
   warned?.mockRestore();
 });
-afterAll(() => {
+afterAll(async () => {
+  // React may still have a task queued, which would find no window.
+  await new Promise((resolve) => setTimeout(resolve, 100));
   GlobalRegistrator.unregister();
 });
 
