@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { cleanNoteText, NOTE_INPUT_CHARS_MAX } from "../src/freeduet/notebook";
-import { hideSecrets } from "../src/freeduet/secret-phrases";
+import { FOLLOWERS, hideSecrets } from "../src/freeduet/secret-phrases";
 import { plainClip } from "../src/freeduet/work-mirror";
 
 /** Invented values, put together at run time so no line reads like a real credential. */
@@ -106,19 +106,16 @@ const KEPT: Record<string, string[]> = {
     "the password page is broken",
     "the password field was too small",
     "they forgot the password.",
-    "add a password to the file",
-    "pin the message at the top",
-    "the key points of the report",
+    "set up password rotation",
+    "the token budget was exceeded",
     "the code is broken",
     "the token usage was high",
     "all tests pass now",
     "the tests pass: 137 of 137",
     "error code 404 on the home page",
-    "the key change in 2026",
   ],
   it: [
     "chiedi il reset della password",
-    "la pagina della password non si apre",
     "il codice è pronto",
     "la chiave del successo è la costanza",
     "non dire una parola a nessuno",
@@ -163,6 +160,153 @@ describe("D448: the value that goes with a password word", () => {
   });
 });
 
+/**
+ * The rule that was on main before D448, kept here only as the yardstick: whatever it hid as a value is still hidden,
+ * a listed follower excepted. Group 1 is what stood between the word and the value, group 2 the value.
+ */
+const BEFORE_D448 =
+  /\b(?:password|passcode|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)\b((?:\s+(?:is|was|are)\b)?\s*[:=]?\s*(?:bearer\s+)?)(\S+)/gi;
+
+/** A value as it is looked for in the result: without the quotes around it and a sentence's last sign. */
+const core = (value: string) =>
+  value.replace(/^["'(-]+/, "").replace(/["')]?[.,;]?$/, "");
+
+/** The values main hid in `input` that are still to be read after today's rules. */
+function lost(input: string): string[] {
+  const out = plainClip(input, 4_000);
+  return [...input.matchAll(BEFORE_D448)]
+    .map((match) => ({
+      between: (match[1] ?? "").trim(),
+      value: core(match[2] ?? ""),
+    }))
+    .filter(
+      ({ between, value }) =>
+        value !== "" &&
+        !(
+          between === "" && FOLLOWERS.has(value.toLowerCase().replace(/:$/, ""))
+        ) &&
+        out.includes(value),
+    )
+    .map(({ value }) => value);
+}
+
+const KEYS = [
+  "password",
+  "passcode",
+  "passwd",
+  "pwd",
+  "pin",
+  "pw",
+  "token",
+  "key",
+  "secret",
+  "bearer",
+  "authorization",
+  "api_key",
+  "apikey",
+  "api-key",
+  "API key",
+  "PASSWORD",
+];
+const SHAPES: Array<(word: string, value: string) => string> = [
+  (w, v) => `${w} ${v}`,
+  (w, v) => `${w}: ${v}`,
+  (w, v) => `${w}:${v}`,
+  (w, v) => `${w}=${v}`,
+  (w, v) => `${w} = ${v}`,
+  (w, v) => `the ${w} is ${v}`,
+  (w, v) => `the ${w} was ${v}.`,
+  (w, v) => `our ${w} are ${v}, ok`,
+  (w, v) => `${w} "${v}"`,
+  (w, v) => `${w}: '${v}'`,
+  (w, v) => `${w} is "${v}"`,
+  (w, v) => `${w} bearer ${v}`,
+  (w, v) => `${w}: Bearer ${v}`,
+  (w, v) => `${w}-${v}`,
+  (w, v) => `${w} (${v})`,
+  (w, v) => `${w}\n${v}`,
+];
+
+describe("D448: nothing the old rule hid can be read now", () => {
+  const sunshine = ["sun", "shine"].join("");
+  const rows = [
+    `token ${["abc", "def"].join("")}`,
+    `key ${["hun", "ter"].join("")}`,
+    `password ${sunshine}`,
+    ...KEYS.flatMap((word, at) =>
+      SHAPES.slice(at % 3).map((shape) => shape(word, sunshine)),
+    ),
+  ];
+  test("the table", () => {
+    expect(rows.length).toBeGreaterThanOrEqual(40);
+    // the yardstick finds a value in every row, so the table proves something
+    for (const row of rows)
+      expect([...row.matchAll(BEFORE_D448)]).not.toHaveLength(0);
+    expect(rows.flatMap((row) => lost(row).map(() => row))).toEqual([]);
+    for (const row of rows) expect(plainClip(row, 400)).not.toContain(sunshine);
+  });
+
+  test("random lowercase and mixed values, in every shape", () => {
+    // a fixed seed, so a failure comes back
+    let seed = 448;
+    const next = (below: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % below;
+    };
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const mixed = `${lower}${lower.toUpperCase()}0123456789!@#$%^&*_+=~-.?`;
+    const word = (from: string, length: number) =>
+      Array.from({ length }, () => from[next(from.length)]).join("");
+    const failed: string[] = [];
+    for (let round = 0; round < 2_000; round += 1) {
+      // letters at both ends: a sign there is a sentence's, not the value's
+      const value =
+        round % 2 === 0
+          ? word(lower, 6 + next(8))
+          : `${word(lower, 2)}${word(mixed, 3 + next(8))}${word(lower, 2)}`;
+      const row = (SHAPES[next(SHAPES.length)] as (typeof SHAPES)[number])(
+        KEYS[next(KEYS.length)] as string,
+        value,
+      );
+      if (lost(row).length > 0) failed.push(row);
+    }
+    expect(failed).toEqual([]);
+  });
+
+  test("each follower alone is readable, and a value after it is hidden as before", () => {
+    const secret = ["abc", "def"].join("");
+    for (const follower of FOLLOWERS) {
+      expect(hideSecrets(`the password ${follower}`)).toBe(
+        `the password ${follower}`,
+      );
+      for (const input of [
+        `token ${follower} key ${secret}`,
+        `password ${follower}: ${secret}`,
+        `password ${follower}=${secret}`,
+        `password ${follower} token ${secret}`,
+        `password ${follower} code is 48213`,
+        `password is ${follower}`,
+      ]) {
+        const out = plainClip(input, 400);
+        expect(lost(input)).toEqual([]);
+        expect(out).not.toContain(secret);
+        expect(out).not.toContain("48213");
+      }
+      expect(hideSecrets(`password is ${follower}`)).toBe(
+        "password is [hidden]",
+      );
+    }
+  });
+
+  test("cleaning twice changes nothing", () => {
+    for (const shape of SHAPES)
+      for (const key of KEYS) {
+        const once = plainClip(shape(key, sunshine), 400);
+        expect(plainClip(once, 400)).toBe(once);
+      }
+  });
+});
+
 const chars = (...points: number[]) => String.fromCodePoint(...points);
 
 describe("D448: hidden and control characters", () => {
@@ -203,7 +347,7 @@ describe("D448: hidden and control characters", () => {
         [`pass${x}word ${LOWER}`, "ter2"],
         [`the password is hun${x}ter2`, "ter2"],
         [`p${x}wd ${LOWER}`, "ter2"],
-        ["call 4111 1111 11" + x + "11 1111", "1111"],
+        [`call 4111 1111 11${x}11 1111`, "1111"],
         [`mail ana${x}@example.com`, "example"],
       ] as const)
         expect(cleanNoteText(input, 140)).not.toContain(leak);
@@ -248,6 +392,9 @@ describe("D448: the time grows with the length", () => {
       (n) => `password: ${" ".repeat(n)}`,
       (n) => "password:".repeat(n / 9),
       (n) => "password ".repeat(n / 9),
+      (n) => `password ${"- ".repeat(n / 2)}`,
+      (n) => "key-".repeat(n / 4),
+      (n) => `password:${"(".repeat(n)}`,
       (n) => "密码".repeat(n / 2),
       (n) => `密码是${"a1".repeat(n / 2)}`,
       (n) => `password is "${"(".repeat(n)}`,

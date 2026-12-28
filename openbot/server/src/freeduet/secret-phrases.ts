@@ -76,6 +76,37 @@ const LINK =
 /** "to" is "is" in Polish only. In English it is a link only after a verb of changing ("set the password to x"). */
 const POLISH_LINK = /(?<![\p{L}\p{N}])to(?![\p{L}\p{N}])/iu;
 const CHANGE_TO = /(?<![\p{L}\p{N}])(?:set|changed?|reset|updated?)\b/iu;
+/**
+ * "password reset", "token budget": technical phrases, the whole list. The word only names a thing, so an "is" after it
+ * gives the password only when what follows looks like one.
+ */
+const THING = new Set(
+  (
+    "reset page field form manager policy screen change prompt dialog button link email input recovery protection " +
+    "strength rules requirements generator budget limit count rotation usage"
+  ).split(" "),
+);
+/**
+ * The only words that are NOT hidden right after an English password word. Any other word there is, as before D448.
+ * Never after "is", ":" or "=".
+ * ASCII edges before the word, as that rule had them: "èpin x" counts.
+ */
+export const FOLLOWERS: ReadonlySet<string> = new Set([
+  ...THING,
+  ..."protected for of del della".split(" "),
+]);
+
+/**
+ * The words of the rule that was there before D448, and what it took as their value: the next word, after an optional
+ * "is", sign and "bearer". Only one `\s*` can take a run of spaces, so the time grows with the length.
+ */
+const PLAIN_WORDS =
+  /(?<![A-Za-z0-9])(?:password|passcode|passphrase|passwd|pwd|pin|pw|token|key|secret|bearer|authorization|api[_-]?key)(?![A-Za-z0-9_])/giu;
+const PLAIN_VALUE =
+  /(\s+(?:is|was|are)(?![A-Za-z0-9_]))?\s*([:=]\s*)?(?:bearer\s+)?(?=\S)/iy;
+/** A sentence's own punctuation, and what may stand between the word and its value. */
+const PUNCTUATION = /^[.,;:!?)\]}…'"”»]+$/u;
+const DASH = /^[-—–("'“„«]{1,2}$/u;
 /** How many words may stand between the password word and "is": "the password for the guest wifi is x". */
 const WORDS_BEFORE_LINK = 7;
 
@@ -87,27 +118,8 @@ const FILLER = new Set(
     "artık şimdi"
   ).split(" "),
 );
-/** "password reset", "password page": the word only names a thing, so what follows "is" there is not the password. */
-const THING = new Set(
-  (
-    "reset resets page pages field fields manager form screen box prompt policy policies protection recovery rule " +
-    "rules strength link email button dialog input change requirement requirements generator usage findings points"
-  ).split(" "),
-);
-/** After "password" and no "is", these are not the password. Any other word after an English password word is. */
-const ORDINARY = new Set(
-  (
-    "a an the for of to on in at by with and or but if so from my your his her our their its this that these those " +
-    "please be been has have had will would can could should must may might not no yes it we you they i he she " +
-    "again later now then before after when where which who how what why here there needs need required " +
-    "del della dello di per da e ed o ma se che de du des pour et ou y para que für von zu und oder dla do od " +
-    "w na i için ve non si nuova nuovo sbagliata dimenticata errata nueva nouveau neue neuen nicht pas nie não"
-  ).split(" "),
-);
-
-/** Already hidden by a rule, with whatever sign or quote stands before it. */
 const PLACEHOLDER =
-  /^[:=：＝>"'“(<{-]*\[(?:hidden|code|command|link|address|path|secret|number)\]/;
+  /^[:=：＝>"'“(<{./_-]*\[(?:hidden|code|command|link|address|path|secret|number)\]/;
 const TRIM_START = /^[("'“„«‘「『《<{]+/u;
 const TRIM_END = /(?<![)"'”»’」』》>}\],.;:!?…])[)"'”»’」』》>}\],.;:!?…]+$/u;
 const QUOTES: Record<string, string> = {
@@ -186,6 +198,9 @@ function tokens(part: string, offset: number, most: number): Token[] {
 }
 
 const NON_SPACE = /\S+/y;
+/** A particle or "is" and then a value in ASCII: `afterCjkWord` takes that value. */
+const PARTICLE_THEN_ASCII =
+  /^\s?(?:码|碼|番号|번호)?(?:は|を|是|为|為|은|는|이|가|：)\s?["'「『]?[!-~]{3}/u;
 const CJK_NEXT = /^\s?[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u;
 /** In Chinese, Japanese and Korean text the value is the run of ASCII that follows. */
 const ASCII_RUN = /[!-~]+/y;
@@ -205,8 +220,8 @@ function afterWord(
   const head = first[0];
   if (!head) return;
   const named = THING.has(head.text.toLowerCase().replace(TRIM_END, ""));
-  let link = named ? null : LINK.exec(window);
-  if (!link && !named) {
+  let link = LINK.exec(window);
+  if (!link) {
     if (/^(?:has|hasł|klucz|kod)/iu.test(word)) link = POLISH_LINK.exec(window);
     else if (CHANGE_TO.test(text.slice(Math.max(0, after - 40), after)))
       link = POLISH_LINK.exec(window);
@@ -235,22 +250,15 @@ function afterWord(
   // "tests pass: 137": after "pass" only letters mixed with digits are a password.
   const pass = word.toLowerCase() === "pass";
   if (value && !PLACEHOLDER.test(value.text)) {
+    // "the password page is broken": after a thing, "is" alone does not say that a password follows.
+    const plainIs = named && link !== null && !/[:=：＝]/u.test(link[0]);
     if (
-      kind !== "weak" ||
-      (pass ? MIXED.test(value.text) : looksSecret(value.text, true))
+      pass
+        ? MIXED.test(value.text)
+        : (kind !== "weak" && !plainIs) || looksSecret(value.text, true)
     )
       chosen.push(value);
   }
-  if (
-    !link &&
-    kind === "strong" &&
-    !named &&
-    !PLACEHOLDER.test(head.text) &&
-    !ORDINARY.has(head.text.toLowerCase().replace(TRIM_END, "")) &&
-    // "password\nThen" and "password_reset" name no value.
-    !/^[_\-/,.;:)\]}]/.test(head.text)
-  )
-    chosen.push(head);
   // Anything near that reads like a password goes too: "password now hunter2", "senha nova Abc123".
   // After an ordinary word ("error code 404") only the next word counts, and only letters with digits, or four digits.
   const near =
@@ -259,7 +267,7 @@ function afterWord(
           .slice(0, pass ? 0 : 1)
           .filter((token) => MIXED.test(token.text) || /\d{4}/.test(token.text))
       : first
-          .slice(0, kind === "strong" ? 3 : 2)
+          .slice(0, kind === "foreign" ? 2 : 3)
           .filter((token) => looksSecret(token.text, false));
   for (const token of [
     ...near,
@@ -272,8 +280,77 @@ function afterWord(
   for (const token of chosen) hide(spans, text, token.at, NON_SPACE);
 }
 
+/**
+ * What the rule before D448 hid stays hidden: the word after an English password word. The exceptions are a word of
+ * `FOLLOWERS`, punctuation, and an "is" of another language with a word after it (`afterWord` reads past it).
+ * `endOf` gives the end of the run of non-space characters, measured once for each run.
+ */
+function nextWord(
+  spans: Span[],
+  text: string,
+  after: number,
+  endOf: (at: number) => number,
+) {
+  let at = after;
+  // "password - x" goes on to x: a few dashes or quotes at most.
+  for (let step = 0; step < 4; step += 1) {
+    PLAIN_VALUE.lastIndex = at;
+    const found = PLAIN_VALUE.exec(text);
+    if (!found) return;
+    const [whole, is, sign] = found;
+    let from = at + whole.length;
+    let to = endOf(from);
+    // Enough of the value to say what it is: a run can be very long.
+    const value = text.slice(from, Math.min(to, from + 40));
+    if (PLACEHOLDER.test(value) || /^(?:is|was|are|['’]s)$/iu.test(value))
+      return;
+    if (
+      PUNCTUATION.test(value) &&
+      (from === after || value.length === 1) &&
+      !DASH.test(value)
+    )
+      return;
+    if (DASH.test(value) && !is && !sign) {
+      at = to;
+      continue;
+    }
+    if (!is && !sign) {
+      const bare = value
+        .replace(/^[-_./("'“„«‘[{<]+/u, "")
+        .replace(TRIM_END, "")
+        .toLowerCase();
+      if (FOLLOWERS.has(bare)) return;
+      // "password è x": `afterWord` hides x.
+      if (
+        LINK.exec(bare)?.[0] === bare &&
+        /^\s+\S/u.test(text.slice(to, to + 8))
+      )
+        return;
+    }
+    const closing = QUOTES[value[0] ?? ""];
+    if (closing) {
+      const close = from + 1 + text.slice(from + 1, from + 80).indexOf(closing);
+      // A quoted phrase goes up to its closing quote; a quote with more glued behind it goes whole.
+      if (
+        close > from + 1 &&
+        (close >= to || /^[.,;:!?)]*$/u.test(text.slice(close + 1, to)))
+      ) {
+        spans.push([from + 1, close]);
+        return;
+      }
+    }
+    if (/[.,;]/.test(text[to - 1] ?? "") && to - 1 > from) to -= 1;
+    const bracket = { "(": ")", "[": "]", "{": "}", "<": ">" }[value[0] ?? ""];
+    if (bracket && text[to - 1] === bracket && to - 2 > from) to -= 1;
+    while (from < to - 1 && /[-("'“„«‘「『《<{[]/u.test(text[from] ?? ""))
+      from += 1;
+    spans.push([from, to]);
+    return;
+  }
+}
+
 /** The spans to hide after a Chinese, Japanese or Korean password word that ends at `after`. */
-function afterCjkWord(spans: Span[], text: string, after: number) {
+function afterCjkWord(spans: Span[], text: string, after: number): boolean {
   let window = text.slice(after, after + 40);
   const end = SENTENCE_END.exec(window);
   if (end) window = window.slice(0, end.index);
@@ -288,6 +365,7 @@ function afterCjkWord(spans: Span[], text: string, after: number) {
     found += 1;
     if (found >= 3) break;
   }
+  return found > 0;
 }
 
 /** `text` with the values that follow a password word replaced by `[hidden]`. Doing it twice changes nothing. */
@@ -306,6 +384,25 @@ export function hideSecrets(text: string): string {
         strong ? "strong" : old ? "old" : foreign ? "foreign" : "weak",
         word,
       );
+  }
+  let runFrom = 0;
+  let runTo = 0;
+  const endOf = (at: number) => {
+    if (at < runFrom || at >= runTo) {
+      runFrom = at;
+      runTo = runEnd(text, at, NON_SPACE);
+    }
+    return runTo;
+  };
+  for (const match of text.matchAll(PLAIN_WORDS)) {
+    const after = match.index + match[0].length;
+    // "passwordは x": the Chinese, Japanese or Korean rule hides x, so the particle stays.
+    if (
+      PARTICLE_THEN_ASCII.test(text.slice(after, after + 12)) &&
+      afterCjkWord(spans, text, after)
+    )
+      continue;
+    nextWord(spans, text, after, endOf);
   }
   for (const match of text.matchAll(CJK_WORDS))
     afterCjkWord(spans, text, match.index + match[0].length);
