@@ -107,7 +107,7 @@ The first version, in agent-freeduet only:
    never stops a turn.
 2. **Tool.** `search_earlier_messages(query)` or `search_earlier_messages(number)`. It searches the messages of
    this request only. It returns at most 5 messages, newest first, at most 9,000 characters in total. At most
-   5 calls in a turn. Tool results are included and marked as such.
+   5 calls in a run (first written as "a turn"; see "Built so far"). Tool results are included and marked as such.
 3. A short conversation is not changed: no block and no tool.
 4. No block and no tool on the light turn of a local model (D108).
 
@@ -308,6 +308,9 @@ question. Right note in the first five (in brackets: in first place):
 | BM25 over `meaningfulWords` | 15 (4) | 12 (5) |
 | `score_notes_bm25` of the studied project | 10 (5) | 12 (4) |
 
+Later (D463): on an independent set of longer conversation the gap between ranked and newest first was much smaller,
+13 against 12 of 20 in the first five (first place 12 against 8). See "Built so far".
+
 So `scoreNotes` must not be reused as the search: its two-word rule returned nothing for 13 and 12 of the 20
 questions. That rule was made to choose a note to read unasked, where a miss is cheap.
 
@@ -374,9 +377,18 @@ Where the code differs from sections 4 and 5, or says more:
 - `render` drops whole messages, never a part of one, so each message is either in the prompt or searched. A result
   shows a part of a long message, and says so. By number it shows the start: the rest of a message longer than
   about 8,000 characters is read only where a query points into it.
-- "5 calls in a turn" is 5 in a segment, one run of the engine: a run that resumes after a card, or goes on with
-  another engine, counts again.
-- A search does not count as work for the report guard and the other guards.
+- "5 calls in a turn" (section 4) is 5 in a segment, one run of the engine: a run that resumes after a card, or
+  goes on with another engine, counts again. A guard's second turn shares the count.
+- After 3 refused calls in a run, a further call is not run and the turn ends with one fixed line, as the loop guard
+  of D392 ends a turn. Worst case of one run: 5 results and 3 refusals, so up to 8 further requests to the engine;
+  at the history cap that is about 400,000 input tokens (section 10.4). Calls sent side by side in one request are
+  bounded by that request. A turn that ends this way can end with no answer.
+- A search does not count as work for the report guard and the other guards, with one exception: after a search, a
+  short "I can't find it" does not start the second turn of the cannot guard (D128), which would not see the results.
+  A refusal of another kind after a search is therefore not asked again either.
+- Item 1 of 10.5 asked for the Python ranking to give the same first five as a reference list made with `words.ts`.
+  There is no such list: what is compared is the word splitting (a shared fixture) and the word lists (a test reads
+  `words.ts`). The ranking exists only in Python.
 - Cc and Cf characters are removed from the result, the joiners of Persian and of some emoji among them.
 - Engines: claude-code and `anthropic-compatible` entries run a member's turn, both through the MCP bridge, and both
   are tested with the fake CLI. A light turn has no tool. An engine whose context cannot take the longer note goes
@@ -385,8 +397,18 @@ Where the code differs from sections 4 and 5, or says more:
 **Measured with no model** (`tests/fixtures/earlier-messages.json`, 222 invented messages, 20 questions): the right
 message in the first five for 18 of 20 (Italian 9 of 9, English 9 of 11), first for 15; newest first with the same
 words finds 3. The later messages were added so that topics come back, after a first set of 122 where newest first
-found 19. One author wrote the set and the code, so this is not the second, independent set that 10.5 asks for before
-the feature is switched on.
+found 19. One author wrote the set and the code.
+
+**Measured by the independent reviewer of the pull request**, on a set he wrote before reading this one (239
+messages, 20 questions, 7 of them asked with synonyms; the set is not in the repository): ranked, the right message
+in the first five for 13 of 20 (first for 12); newest first, 12 (first for 8). On the questions with synonyms, 2 of 7
+for both. So on his set the gain is mostly the first place, not the number found. 13 of 20 is over the floor of
+section 10.5 (half), and his set is the one to believe: the 18 against 3 above comes from a set built so that newest
+first fails.
+
+**For a later slice.** The gap is word forms ("fattura" / "fatture") and synonyms, which no ranking of shared words
+closes. The index block (10.5, item 2) may matter more than the ranking, because it shows the member what there is to
+ask for. The ranking was not tuned on either set.
 
 **Not verified.** No model, no live stack, no real engine. Whether local tools work with each gateway's real model.
 Whether a browser turn always carries the whole conversation (section 4). The Windows line that passes the setting

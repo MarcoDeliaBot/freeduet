@@ -15,7 +15,8 @@ then the call) and carry the CLI's own call id.
 - Iris's own tools (iris_tools.py: team log and lessons) are answered here and never announced:
   they do not end the segment and never reach OpenBot. Other members are not offered them.
 - `search_earlier_messages` (earlier_messages.py, D463) is answered here in the same way, for any member, when the
-  setting is on and the transcript left older messages out. It is not counted as a call of the turn by the guards.
+  setting is on and the transcript left older messages out. It is not counted as a call of the turn by the guards,
+  except that the cannot guard does not ask again after it. After three refusals a further call ends the turn.
 - A hand-off (`message_bot`) the callback refused only because its approval had to be asked for
   (OpenBot's approval gate cannot ask from that route) is never answered to the CLI: the segment
   ends, so the CLI can neither retry it nor say it went out, and the person is asked, in the
@@ -524,7 +525,11 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                     )
                     lacking = undelivered_kind(story) if named is None else None
                     found = (
-                        cannot_guard.applies(run.messages, story.reply(), story.called, run.assertion, offered, member.id)
+                        # D463: after a search, "I can't find it" is an answer, and a second turn would not see the results.
+                        cannot_guard.applies(
+                            run.messages, story.reply(), story.called or (search is not None and search.calls > 0),
+                            run.assertion, offered, member.id,
+                        )
                         if named is None and lacking is None and cannot_guard.enabled() else None
                     )
                     if named is not None:
@@ -866,6 +871,15 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
             call: ipc.BridgeCall = payload
             if call.name == earlier_messages.NAME and call.name in local_names:
                 # D463: reading the conversation again is not work: no guard and no report counts it.
+                if local.exhausted:  # each refusal was one more request to the engine: no further one
+                    call.answer(ipc.ToolReply(earlier_messages.STOPPED, True))
+                    log.warning("search of earlier messages: too many refusals; the turn ends (thread %s, run %s)", run.thread_id, run.run_id)
+                    message_id = agui.new_id("msg-")
+                    line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
+                    for event in [*text.close(), agui.text_start(message_id), agui.text_content(message_id, line),
+                                  agui.text_end(message_id), agui.run_finished(run)]:
+                        yield event
+                    return
                 spawn(_answer_locally(local, call, None, run))
                 continue
             if call.name in local_names:

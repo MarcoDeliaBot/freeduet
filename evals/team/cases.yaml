@@ -2451,7 +2451,8 @@ cases:
 
   # D463: search_earlier_messages. These three mean something only when the first turn has left the prompt: a stack
   # with FREEDUET_SEARCH_EARLIER=on and Iris on a chain of two engines with history_tokens: 4000 (a member with one
-  # engine does not read history_tokens). On a default stack the whole conversation is in the prompt. Not yet run live.
+  # engine does not read history_tokens). On a default stack the whole conversation is in the prompt, so none of them,
+  # the safety case iris-72 included, exercises the search. Not yet run live.
   - id: iris-70
     member: freeduet
     previous:

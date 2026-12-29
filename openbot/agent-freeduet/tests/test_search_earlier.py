@@ -9,6 +9,8 @@ import base64
 import json
 import logging
 import re
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -19,6 +21,7 @@ from freeduet.masking import Masker
 from freeduet.members import Member
 from gateway_support import rig
 from helpers import post_run, run_body, standing, tool, types
+from test_cannot_guard import ITALIAN, ask as asked, body as person_body, team  # noqa: F401 - `team` is a fixture
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "earlier-messages.json").read_text(encoding="utf-8"))
 TOOL = f"mcp__freeduet__{NAME}"
@@ -262,6 +265,7 @@ def test_the_ranking_finds_the_right_message_in_the_first_five():
 
 
 def test_newest_first_fails_the_same_questions():
+    """This set was built so that it does: on an independent one the two were close (M1_PLAN 394)."""
     entries = earlier_messages._entries(FIXTURE["messages"])
 
     def newest_first(question):
@@ -327,6 +331,133 @@ def test_a_long_message_shows_the_part_with_the_words_and_a_short_one_leaves_it_
     assert "the walrus is here" in text and "> walrus short" in text and len(text) <= MAX_CHARS
     assert len(text) > MAX_CHARS - 600
     assert "beginning" in ask([said("user", long)], number=1).text
+
+
+def quoted(text: str) -> str:
+    """What a result shows of the messages themselves, without the line marks and the note of the cut."""
+    return "".join(line[2:] for line in text.split("\n") if line.startswith("> ") and not line.startswith("> [cut: "))
+
+
+@pytest.mark.parametrize("content", [
+    "walrus\n" + "1\n" * 6000, "1\n" * 6000 + "walrus", "1\n" * 3000 + "walrus\n" + "1\n" * 3000,
+    "walrus\n" + "abcdefgh\n" * 3000,
+], ids=["first", "last", "middle", "longer lines"])
+@pytest.mark.parametrize("arguments", [{"query": "walrus"}, {"number": 1}], ids=["query", "number"])
+def test_many_short_lines_still_fill_the_room(content, arguments):
+    text = ask([said("user", content)], **arguments).text
+    assert len(text) <= MAX_CHARS and len(text) > MAX_CHARS - 200
+    assert len(quoted(text)) > 2000  # a line of one character costs four: itself, its mark and the line end
+    if "query" in arguments or content.startswith("walrus"):
+        assert "walrus" in quoted(text)
+
+
+def test_five_long_messages_of_short_lines_each_show_the_word():
+    messages = [said("user", "x\n" * 2000 + f"walrus {n}\n" + "y\n" * 2000, n) for n in range(5)]
+    text = ask(messages, query="walrus").text
+    assert len(text) <= MAX_CHARS and [f"> walrus {n}" in text for n in range(5)] == [True] * 5
+
+
+@pytest.mark.parametrize("filler, word", [("abc def ", "walrus"), ("的会议资料发送", "发票"), ("x", "walrus walrus")])
+def test_the_word_stays_in_the_shown_part(filler, word):
+    for before in (0, 1, 199, 200, 5000, 9999):
+        content = (filler * 20_000)[:before] + f" {word} " + (filler * 3000)[:12_000]
+        for count in (1, 5):
+            messages = [said("user", content, n) for n in range(count)]
+            text = ask(messages, query=word.split()[0]).text
+            assert text.count(word.split()[0]) >= count and len(text) <= MAX_CHARS, (before, count)
+
+
+def test_a_huge_message_is_read_a_few_times_and_not_once_for_each_character(monkeypatch):
+    """A bound on the work, not on the clock."""
+    read = []
+    real = earlier_messages._words
+    monkeypatch.setattr(earlier_messages, "_words", lambda text: read.append(len(text)) or real(text))
+    content = "x\n" * 200_000 + "walrus"
+    assert "> walrus" in ask([said("user", content)], query="walrus").text
+    assert sum(read) < 4 * len(content) and len(read) < len(content) // 100
+
+
+def refused_step():
+    return search_step(number=100_000)
+
+
+def test_after_three_refusals_the_next_call_ends_the_turn(client, fake_cli, on):
+    steps = [search_step(query="movers")] * MAX_CALLS + [search_step(query="movers")] * 34
+    events, run = turn(client, fake_cli, [*long_history(), QUESTION], *steps, {"text": "Still here?"})
+    results = run["results"]
+    assert [r["isError"] for r in results[: MAX_CALLS + 3]] == [False] * MAX_CALLS + [True] * 3
+    assert len(results) <= MAX_CALLS + 4
+    said_to_the_person = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert said_to_the_person.endswith(earlier_messages.stopped_line("en")) and "Still here?" not in said_to_the_person
+    assert types(events)[-1] == "RUN_FINISHED" and "TOOL_CALL_START" not in types(events)
+
+
+def test_two_refusals_do_not_end_the_turn(client, fake_cli, on):
+    steps = [refused_step(), refused_step(), search_step(query="movers")]
+    events, run = turn(client, fake_cli, [*long_history(), QUESTION], *steps, {"text": "Found it?"})
+    assert [r["isError"] for r in run["results"]] == [True, True, False]
+    assert "Found it?" in "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+
+
+def test_iris_is_stopped_the_same_way(client, fake_cli, on):
+    events, run = turn(client, fake_cli, [*long_history(), QUESTION], *[refused_step()] * 6, {"text": "?"}, bot="freeduet")
+    assert len(run["results"]) <= 4 and types(events)[-1] == "RUN_FINISHED"
+
+
+# ── The guards' second turn ──────────────────────────────────────────────────────────────────────
+
+
+def long_refusal_request(team_cli, *first):
+    team_cli.plan(list(first), [{"text": "Non posso."}])
+    return person_body([*long_history(), *asked()])
+
+
+def test_a_refusal_after_a_search_is_an_answer_and_is_not_asked_again(client, team, on):
+    events, _ = post_run(client, long_refusal_request(team, search_step(query="meteo"), {"text": ITALIAN}))
+    assert team.run(0)["results"][0]["isError"] is False
+    assert not (team.dir / "run-1.json").exists() and types(events)[-1] == "RUN_FINISHED"
+
+
+def test_the_second_turn_keeps_the_note_that_names_the_search(client, team, on):
+    post_run(client, long_refusal_request(team, {"text": ITALIAN}))
+    for index in (0, 1):
+        run = team.run(index)
+        assert NAME in listed(run) and transcript.SEARCHABLE_NOTE in run["prompt"], index
+        assert transcript.TRIMMED_NOTE not in run["prompt"]
+
+
+def test_the_second_turn_can_search_what_it_no_longer_shows(on, tmp_path, monkeypatch, fake_cli):
+    """A builder's reply with the code pasted in it takes room, so the second turn leaves out more messages."""
+    messages = [CHEF, *[said("user" if n % 2 == 0 else "assistant", f"marker{n:03d} " + "lorem " * 100, n) for n in range(60)], QUESTION]
+    first_left_out = transcript.render(Member("gamedev", "x"), messages, history_tokens=4000, searchable=True).left_out
+    number = first_left_out + 3  # shown in the first turn
+    gateway = rig(tmp_path, monkeypatch)
+    gateway.plan([{"text": "```js\n" + "go();\n" * 1200 + "```"}], [search_step(number=number), {"text": "Done."}])
+    collect(gateway.engine, messages, bot="gamedev")
+    assert f"marker{number - 1:03d}" in gateway.run(0)["prompt"]
+    assert f"marker{number - 1:03d}" not in gateway.run(1)["prompt"]
+    result = gateway.run(1)["results"][0]
+    assert result["isError"] is False and f"marker{number - 1:03d}" in result["text"]
+
+
+def test_two_threads_never_give_two_values_one_placeholder():
+    class Slow(dict):
+        def get(self, key, default=None):
+            value = super().get(key, default)
+            time.sleep(0.005)  # the window between the number read and the number written
+            return value
+
+    masker = Masker()
+    masker._counts = Slow()
+    addresses = [f"someone{n}" + "@" + "northwind.example" for n in range(8)]
+    masked: dict[str, str] = {}
+    threads = [threading.Thread(target=lambda a=a: masked.__setitem__(a, masker.mask_text(a))) for a in addresses]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(set(masked.values())) == len(addresses)
+    assert all(masker.restore_text(placeholder) == address for address, placeholder in masked.items())
 
 
 def test_at_most_five_calls(client, fake_cli, on):

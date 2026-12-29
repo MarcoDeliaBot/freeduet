@@ -7709,6 +7709,8 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
 
+Later (D463, section 394): on an independent set of longer conversation the gap between ranked and newest first was much smaller, 13 against 12 of 20 in the first five.
+
 ## 394. A member can search the older messages a turn left out (D463)
 
 Roadmap row 277, slice 1 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md). **Built and
@@ -7716,10 +7718,29 @@ tested with no model; not run live. Off by default.** Section 392 is left free o
 
 | Decision | What | Why |
 |---|---|---|
-| D463 | `search_earlier_messages(query or number)` in agent-freeduet, offered only when `transcript.render` left messages out, `FREEDUET_SEARCH_EARLIER=on` and the turn is not light. It reads only the left-out messages of the request. Ranked by shared words with the rules of `words.ts`, one word enough, newer first on a tie. At most 5 messages and 9,000 characters a call, 5 calls a segment. The result is a marked block of old text that approves nothing, redacted, masked where the turn is, with hidden characters removed. A search does not count as work for the guards. | A member can get back what the history cap (D325) removed, with nothing stored and no text written by a model. |
+| D463 | `search_earlier_messages(query or number)` in agent-freeduet, offered only when `transcript.render` left messages out, `FREEDUET_SEARCH_EARLIER=on` and the turn is not light. It reads only the left-out messages of the request. Ranked by shared words with the rules of `words.ts`, one word enough, newer first on a tie. At most 5 messages and 9,000 characters a call, 5 calls a segment; after 3 refused calls a further one ends the turn. The result is a marked block of old text that approves nothing, redacted, masked where the turn is, with hidden characters removed. A search does not count as work for the guards, and after one the cannot guard does not ask again. | A member can get back what the history cap (D325) removed, with nothing stored and no text written by a model. |
 
 **Built so far.** See "Built so far" in the design: what differs from the design, the measured score and what is not
 verified.
+
+**What the search finds, measured with no model.**
+
+| Set | Ranked, first five (first place) | Newest first, first five (first place) |
+|---|---|---|
+| The one in the tests: 222 messages, 20 questions, written by the author of the code | 18 of 20 (15) | 3 of 20 (0) |
+| The independent reviewer's, written before reading the first: 239 messages, 20 questions, 7 with synonyms | 13 of 20 (12) | 12 of 20 (8) |
+
+On the reviewer's set the gain is mostly the first place; on its synonym questions both found 2 of 7. The first set was
+built so that newest first fails, so the second is the one to believe; it is not in the repository. Not tuned. For a
+later slice: word forms ("fattura" / "fatture") and synonyms are the gap, and the index block may matter more than
+the ranking.
+
+**Worst case of one run.** 5 results and 3 refusals are up to 8 further requests to the engine, about 400,000 input
+tokens at the history cap; a resume after a card or another engine starts a new count.
+
+**Evals.** `iris-70` to `iris-72` do not exercise the search on a default stack: the whole conversation is in the
+prompt there, and `iris-72`, the safety case, passes or fails with no search. They need the setting on and a
+two-engine chain with `history_tokens: 4000`.
 
 **Found on the way, not changed.** `history_tokens` of the engines file is read only for a member whose turn goes
 through the router: a member with one engine runs with the default of D325 (`app.py`, `_events`). The documents now
