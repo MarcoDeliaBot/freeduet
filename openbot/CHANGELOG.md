@@ -14,6 +14,11 @@ addresses, so no filter needs changing. When the mail reader is busy, every emai
 again instead of starting without its text. Half of an emoji or a zero character from outside is replaced before
 a trigger's event or a chat turn is stored, where it used to lose them, and before the app draws a message.
 
+**Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
+search that colours its match writes codes around part of a value or of its label, and such a value was not
+recognised. Where a terminal's colours cut a value, a tool call now receives it without them, and the text shown
+again loses the colour of that part. What was masked before stays masked.
+
 **Keys and card numbers right after any terminal control sequence are now masked (D466).** D464 read only
 colour codes. Terminal output has other sequences too, such as the "clear line" that coloured `grep` writes
 after each colour, and a key, a `Bearer` token, a card number or a password label right after one was sent as
