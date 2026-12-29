@@ -7842,7 +7842,7 @@ say so.
 
 **What does not change.** A trigger's `text` filter and a search snippet get the reading without addresses, the same as before this section, so no filter needs another look. The list of addresses written only in the plain copy now holds those that no shown link has.
 
-**An address is data.** Nothing opens it. It does not count as typed by the person: the rule for a new email with no card (D27, D27a) reads only the person's own latest typed message of their live turn, and a mail's text reaches a member as a tool result or as a routine's payload, which is neither. No code that reads recipients or approves hosts reads a mail's body.
+**An address is data.** Nothing opens it. It does not count as typed by the person: the rule for a new email with no card (D27, D27a) reads only the person's own latest typed message of their live turn, and a mail's text reaches a member as a tool result or as a routine's payload, which is neither. This section adds no new reader of a mail's body.
 
 **A busy reader.** Section 396 said that a trigger with no filter on `text` still starts when the reader is not available. It does not any more: every live email trigger that the sender is allowed to start answers 503, nothing starts, and the next try starts them; one already started knows the mail by its message id. The other side: when the sender's service gives up (Amazon SNS by default after three retries, 20 seconds apart) that mail starts nothing, unless the subscription has a dead-letter queue.
 
