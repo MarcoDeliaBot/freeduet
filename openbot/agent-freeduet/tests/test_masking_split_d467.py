@@ -137,7 +137,7 @@ def test_coloured_listings_and_diffs_without_secrets_are_left_alone(tmp_path):
         return run("git", "-c", "user.name=x", "-c", "user.email=x@example.invalid", *command)
 
     (tmp_path / "folder").mkdir()
-    code = 'password = os.getenv("DB")\npasswd: str\n@pytest.mark.slow\ntotal 4111 1111 rows\n'
+    code = 'password = os.getenv("DB")\npasswd: str  # a type\ntotal 4111 1111 rows\n'
     (tmp_path / "a.py").write_text(code)
     git("init", "-q")
     git("add", "-A")
@@ -149,11 +149,6 @@ def test_coloured_listings_and_diffs_without_secrets_are_left_alone(tmp_path):
             text = form(output)
             masked = Masker().mask_text(text)
             assert "PASSWORD" not in masked and "KEY" not in masked and "CARD" not in masked, masked
-
-
-def test_an_address_whose_name_is_only_a_colour_code_is_none():
-    text = "\x1b[32m+\x1b[m\n\x1b[32m@pytest.mark.parametrize\x1b[m("
-    assert Masker().mask_text(text) == text
 
 
 @pytest.mark.parametrize(

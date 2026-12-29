@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 
 /** The lowest number chosen: above the ports this repository's services use. */
 const LOWEST = 20_000;
+/** The fewest numbers worth drawing from: a test run takes a number only once. */
+const NARROWEST = 1_000;
 const handedOut = new Set<number>();
 
 /** The range the kernel picks from. Where it cannot be read (not Linux) Linux's default is assumed, which also covers 49152 up. */
@@ -29,11 +31,11 @@ export function ephemeralRange(): [number, number] {
 
 /**
  * The numbers to draw from: below the kernel's range, or above it on a machine whose range starts too low to leave room. Where
- * it leaves nothing on either side, any port from the lowest up: the check that nothing listens there is then all there is.
+ * too little is left on either side, any port from the lowest up: the check that nothing listens there is then all there is.
  */
 export function portSpan([first, last]: [number, number]): [number, number] {
-  if (first - LOWEST >= 1000) return [LOWEST, first - 1];
-  if (last < 65_535) return [last + 1, 65_535];
+  if (first - LOWEST >= NARROWEST) return [LOWEST, first - 1];
+  if (65_535 - last >= NARROWEST) return [last + 1, 65_535];
   return [LOWEST, 65_535];
 }
 
