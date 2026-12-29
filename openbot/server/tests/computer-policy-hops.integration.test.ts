@@ -4,10 +4,14 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import type { BaseEvent } from "@ag-ui/client";
+import { of } from "rxjs";
 import {
   mintRunAssertion,
   readRunAssertion,
 } from "../src/agents/callback-token";
+import { createHandoffDelivery } from "../src/agents/handoff-delivery";
+import { serverTurnAdmission } from "../src/agents/turn-admission";
 import {
   type AuditInitiator,
   createAuditReader,
@@ -79,6 +83,51 @@ describe("a deny rule about the root holds for its hand-offs", () => {
       initiator: { kind: "handoff", id: "iris" },
       payload: { decision: { rule: NO_ROUTINE_SHELL.deny[0] } },
     });
+  });
+
+  test("the real delivery of a routine's hop, and of its hop's hop, builds a computer the rule refuses", async () => {
+    const { runs } = hopRuleGateway(() => NO_ROUTINE_SHELL);
+    const ran: boolean[] = [];
+    const delivery = createHandoffDelivery({
+      admission: serverTurnAdmission,
+      toolsForTurn: async ({ initiator }) => {
+        ran.push(await runs(initiator));
+        return [];
+      },
+      agentFor: async () => ({ threadId: "", setMessages: () => {} }) as never,
+      history: async () => [],
+      newRunId: () => "run-2",
+      mintThreadId: () => "scratch",
+      lock: {
+        acquire: async () => ({ runId: "run-2" }),
+        renew: async () => {},
+        release: async () => {},
+      },
+      runner: {
+        run: () => of({ type: "RUN_FINISHED" } as BaseEvent),
+      },
+    });
+    for (const initiator of [
+      ROUTINE,
+      handoffInitiator("iris", ROUTINE),
+      PERSON,
+    ])
+      await delivery.deliver({
+        work: {
+          fromBotId: "iris",
+          toBotId: "kai",
+          actorId: "person-1",
+          threadId: "thread",
+          runId: "run",
+          depth: 1,
+          task: "list the files",
+          initiator,
+        },
+        message: "m",
+        shown: "s",
+        assertion: "signed",
+      });
+    expect(ran).toEqual([false, false, true]);
   });
 
   test("a trigger's and a remote session's hops", async () => {

@@ -7664,7 +7664,7 @@ Slice Q3 of [design/continue-and-ask-the-person.md](design/continue-and-ask-the-
 
 **Known limits.** A second question in the same conversation waits until the first one closes. The answer's bubble shows the server's English sentence, and the card list says "Kai asks:" in English. A passed question is answered in the app, not from a linked app. One in a conversation shared later cannot be answered and closes after 7 days. A trigger's answer turn does not carry the trigger's own tools. A remote answer is marked remote, not by its routine; it asks for every write. Redaction is by pattern and can miss a secret.
 
-**Open, and older than this slice.** A computer rule on `initiator.kind == "routine"` does not match a routine's hand-offs, nor these answer turns. A run that resumes after a card does not get `ask_iris`, and a light engine turn drops it. A shared conversation, or another person's Bot, gets nothing. See "Built so far" in the design. **Not run:** a live stack, a model, the app in a real browser; the team eval cases `iris-68` and `iris-69`. An independent review is needed: approvals and stored data.
+**Open.** A computer rule on `initiator.kind == "routine"` does not match a routine's hand-offs, which is older than this slice, nor these answer turns. For a passed question the turn is new in this slice; for a colleague's `ask_person` this slice opened the gap, since the answer resumed with the routine itself before it. Closed for deny rules by D460 (section 391). Older than this slice: a run that resumes after a card does not get `ask_iris`, and a light engine turn drops it. A shared conversation, or another person's Bot, gets nothing. See "Built so far" in the design. **Not run:** a live stack, a model, the app in a real browser; the team eval cases `iris-68` and `iris-69`. An independent review is needed: approvals and stored data.
 
 ## 390. A relay that died is closed, and four small mends (D459)
 
@@ -7673,3 +7673,28 @@ Follow-up to D453 and D457. **Built and tested, not run live.**
 **D459.** (1) A relay whose process stopped during its last attempt was never claimed again and told nobody. A periodic pass (every 30 seconds) now finds relays out of attempts, unfinished and with an ended lease, writes the fixed line of D453 and closes them. The line's id comes from the row, so two servers write it once. (2) The work status counts a relay that is running its last attempt. (3) The empty block under a failed turn no longer reads to a screen reader as a group named "Continue". (4) The running-turn check of the Continue button has a test (section 388). (5) Iris's prompt now says on every turn that a skill is first proposed and is used only after the person approves it, on its card or on the Skills page, and that without the day note she cannot see which skills exist. In a live run of 29 December 2026 (commit ff9743494) the eval case `iris-66` failed 1 of 1: asked about learned skills on a turn without the note, she did not say it. The case is unchanged; the new sentence is not yet run live. Her prompt goes from 27,729 to 27,931 characters (no test caps it).
 
 **Limit.** The line says the answer could not be worked on, although the dead turn may have run in part; it already says to check before asking again.
+
+## 391. A rule about what started a chain holds for its hand-offs (D460)
+
+**Built and tested, not run live.**
+
+**Problem.** A boundary such as `deny: initiator.kind == "routine" && intent == "run_command"` was asked about the run's own initiator only. A hand-off from a routine, a trigger (`responsibility`) or a remote session, and the turn an answer to a colleague's question resumes, run as `handoff`, so the rule did not match. A routine's computer commands have no card (D35), so the rule may be the only block.
+
+**D460.** The deny list is read for the run as it is and then, when it is a hand-off whose recorded root is not the person, once more with the root as `initiator`. Either match refuses. The root is the `origin` the server signs; no model or browser parameter writes it. The allow list is read once, for the run as it is. Both the computer gateway and the plugin gate do this, and the dry run does the same. The audit row keeps the run's own initiator and names the matched rule; a computer row of a hand-off now also carries the initiator with its root in its payload.
+
+**Why this way.** It can only add refusals, so no saved rule set permits anything it did not. Reading the root in place of the hand-off would have broken rules written on `handoff`; reading it for allow too would have let a rule for routines start granting their hand-offs. A person root is not read again, so a rule about `person` does not begin to refuse the hop of the person's own message.
+
+**What changes for a saved rule set.** Only for hand-offs and answer turns with a routine, trigger, remote, deployment or memory root:
+- a deny on a root's kind or id now refuses them;
+- a negated deny that was false for `handoff` and is true for the root now refuses them, for example `!(initiator.kind == "handoff")`;
+- a deny such as `initiator.kind != "person"` or `!= "routine"` refused them before and still does;
+- a deny that cannot be evaluated for the root refuses, as any broken deny does.
+
+**Built so far.** The above. Also fixed on the way: the dry run judged every replayed row as a person's, because it read the initiator from a payload field the gateway did not write. It now reads the row's columns, and the payload for a hand-off.
+
+**Limits.**
+- An allow list that restricts by negation, `allow: ["initiator.kind != \"routine\""]`, still permits a routine's hand-off. Write the restriction as a deny rule.
+- A question of a hand-off answered from a browser that is not paired resumes as `remote` (D458), and the routine or trigger is not recorded in that turn, so a rule about them does not match it.
+- A call a hop makes through the callback door is judged by the initiator of its signed run, which for a hop can be the root itself, as before: there deny and allow rules for the root both apply, and a rule on `handoff` does not.
+- A computer row of a hand-off written before this change has no root, so the dry run reads it as a bare hand-off. The dry run replays computer actions only.
+- A hand-off with no recorded root is judged as a hand-off only.

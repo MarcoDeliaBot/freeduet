@@ -60,15 +60,23 @@ Policy rules can inspect:
 - `file.path`, `file.name`, `file.extension`
 - `mcp.server`, `mcp.tool`, `mcp.effect`
 - `initiator.kind`, `initiator.id` — what started the run, as distinct from whose
-  authority it carries. `person`, `deployment`, `routine` or `handoff`, with the
-  routine or Bot id where there is one. `actor.id` is the routine's owner on a
-  scheduled run, so this is the only field that can tell an unattended run from
-  somebody typing.
+  authority it carries. `person`, `remote`, `deployment`, `routine`,
+  `responsibility`, `memory` or `handoff`, with the routine or Bot id where there
+  is one. `actor.id` is the routine's owner on a scheduled run, so this is the
+  only field that can tell an unattended run from somebody typing.
 
 Rules use CEL expressions plus case-insensitive `contains()` and `matches()`.
 Deny rules are evaluated before allow rules. The policy engine fails closed: a
 missing or empty policy permits nothing, a broken deny rule denies, and a broken
-allow rule does not permit. OpenBot's shipped startup default is explicit:
+allow rule does not permit.
+
+A deny rule about what started a chain of work also applies to its hand-offs. A
+run handed to a colleague, or resumed by the answer to a colleague's question,
+has `initiator.kind == "handoff"`. When something other than the person started
+the chain (a routine, a trigger, a remote session), the deny rules are read a
+second time with that starter as `initiator`, and either reading refuses. Allow
+rules are read once, for the run as it is, so a restriction belongs in the deny
+list. OpenBot's shipped startup default is explicit:
 `deny: []` and `allow: ["true"]`, unless `AGENT_COMPUTER_POLICY` or a saved
 administrator policy replaces it. A malformed configured policy stops server
 startup.
