@@ -86,6 +86,14 @@ Object.assign(HIDDEN, {
     '<div style="content-visibility:auto"><video>{}</video></div>',
   "not slotted, in a lazy section":
     '<div style="content-visibility:auto"><div id="h">{}</div></div><script>document.getElementById("h").attachShadow({mode:"closed"})</script>',
+  "a fallback inside progress, in a lazy section":
+    '<div style="content-visibility:auto"><progress>{}</progress></div>',
+  "a fallback inside meter, in a lazy section":
+    '<div style="content-visibility:auto"><meter>{}</meter></div>',
+  "a fallback inside audio, in a lazy section":
+    '<div style="content-visibility:auto"><audio controls>{}</audio></div>',
+  // Marked even where the browser draws it, which is the safe side.
+  "what stands inside an object": "<object>{}</object>",
   "a drawer off the left that scrolls":
     '<nav style="position:fixed;top:0;left:-300px;width:250px;height:100%;overflow-y:auto">{}<div style="height:3000px"></div></nav>',
   "a drawer off the right that scrolls":
@@ -427,16 +435,14 @@ for (const engine of engines) {
       expect(notShown).toContain(SAY);
     });
 
-    test("empty cells keep their columns, as innerText does", async () => {
+    test("empty cells keep their columns", async () => {
       await open(
         '<table><tr><th></th><th>Jan</th><th></th><th>Mar</th></tr><tr><td>A</td><td></td><td>9</td><td></td></tr><tr><td></td><td></td><td>7</td><td>8</td></tr><tr><td colspan="2">Wide</td><td rowspan="2">Tall</td><td>1</td></tr><tr><td>x</td><td></td><td></td></tr></table><p>end</p>',
       );
-      const own = await tab.evaluate(() => document.body.innerText.trimEnd());
       const { text } = await readablePageText(tab, LIMIT);
-      expect(text).toContain("A\t\t9\t");
-      expect(text).toContain("\t\t7\t8");
+      // Written out: an engine's own `innerText` can drop the empty cells at the start of a row.
       expect(text.replace(/\n+/g, "\n")).toBe(
-        own.replace(/\n+/g, "\n").replace(/^\n/, ""),
+        "\tJan\t\tMar\nA\t\t9\t\n\t\t7\t8\nWide\tTall\t1\nx\t\t\nend",
       );
     });
 

@@ -13,8 +13,9 @@
  * `content-visibility:hidden`, a closed `details`, opacity (the property or the filter) under 0.05,
  * a font under 2px, transparent ink, a clipping box of one pixel or less (overflow or paint
  * containment), `clip` or `clip-path` that leaves nothing, a text with no rectangle or none larger
- * than half a pixel, a place no scrolling reaches, an option's text behind its `label`, and a text
- * area's first text once it was replaced. `aria-hidden` and the `hidden` attribute are not reasons
+ * than half a pixel, a place no scrolling reaches, an option's text behind its `label`, a text
+ * area's first text once it was replaced, and what stands inside a `canvas`, `video`, `audio`,
+ * `progress`, `meter`, `object` or `iframe` for a reader that cannot show it. `aria-hidden` and the `hidden` attribute are not reasons
  * by themselves: a page's own style can show both.
  *
  * What is NOT detected: text in the background's colour, text under another element or an image,
@@ -630,7 +631,13 @@ export function walkShownPage({
           above.gone = true;
         above.control = true;
       }
-      if (content === "hidden") above.off = true;
+      // What stands in for a player, a canvas or a meter is ruled out by the element: an engine can
+      // give such text a rectangle although nobody sees it.
+      if (
+        content === "hidden" ||
+        /^(canvas|video|audio|progress|meter|object|iframe)$/.test(tag)
+      )
+        above.off = true;
       // A text area shows its value, which may no longer be the text written in the page.
       if (tag === "textarea") {
         const proto = protoWith(element, "defaultValue");
