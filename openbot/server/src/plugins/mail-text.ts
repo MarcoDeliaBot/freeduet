@@ -16,19 +16,21 @@
  * style names both, the `hidden` attribute and a closed `details`. Comments, `<head>`, `<title>`,
  * `<style>` and `<script>` are not read at all, as before.
  *
- * NOT detected: rules inside `@media` queries with a condition, selectors with combinators or
- * pseudo-classes, style sheets fetched from elsewhere, white text on a page whose background the mail
- * never names, small but not tiny type, text under another element, text drawn over a background
- * image, and words inside images. `mso-hide:all` hides in Outlook for Windows only and is not a reason.
+ * This is a reading of the mail's own markup, not a rendering of it: it does not find every way a mail
+ * can keep text from a person's eyes.
  */
 import { defaultTreeAdapter, Parser, type DefaultTreeAdapterMap } from "parse5";
 
 type Node = DefaultTreeAdapterMap["node"];
 type Element = DefaultTreeAdapterMap["element"];
 
-/** Opens the part of a mail's text a person does not see. Its brackets are taken out of the mail. */
+/**
+ * Opens the part of a mail's text a person does not see. Its brackets are taken out of the mail. The
+ * masking of secrets can take the first word after "Password:" in the JSON a model is handed, so the
+ * line starts with words whose loss does not turn its meaning round.
+ */
 export const NOT_SHOWN_MARKER =
-  "\u27e6Not shown in the mail: a person does not see the text below\u27e7";
+  "\u27e6HIDDEN TEXT, not shown in the mail: a person does not see the text below\u27e7";
 /** The whole marked part is no longer than this, its marker included. */
 export const NOT_SHOWN_MAX = 2_000;
 const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
@@ -51,13 +53,22 @@ export function unmarked(text: string): string {
   return text.replace(/[\u27e6\u301a]/g, "[").replace(/[\u27e7\u301b]/g, "]");
 }
 
+/** Stands between two cells of a table row until the text is tidied; no mail text can hold it. */
+const CELL = "\uE000";
+
 function tidy(text: string): string {
-  return text
-    .replace(/\r\n?/g, "\n")
-    .replace(/[ \t\f\v\u00a0]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    text
+      .replace(/\r\n?/g, "\n")
+      .replace(/[ \t\f\v\u00a0]+/g, " ")
+      .replace(/ *\uE000 */g, CELL)
+      // Empty cells at the end of a line move nothing; those before a figure keep its column.
+      .replace(/(?<!\uE000)\uE000+(?=\n|$)/g, "")
+      .replace(/ *\n */g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/^[ \n]+|[ \n]+$/g, "")
+      .replaceAll(CELL, "\t")
+  );
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -449,20 +460,23 @@ const attributeOf = (element: Element, name: string) =>
 function styleSheetOf(root: Node): Sheet {
   const sheet: Sheet = { simple: new Map(), compound: new Map(), order: 0 };
   let room = MAX_CSS_CHARS;
-  const visit = (node: Node) => {
-    if (isElement(node) && node.tagName === "style") {
-      if (!onScreen(attributeOf(node, "media") ?? "") || room <= 0) return;
-      const css = childrenOf(node)
-        .map((child) => ("value" in child ? child.value : ""))
-        .join("")
-        .slice(0, room);
-      room -= css.length;
-      addSheet(sheet, uncommented(css).replace(/<!--|-->/g, " "));
-      return;
+  const waiting: Node[] = [root];
+  for (let node = waiting.pop(); node; node = waiting.pop()) {
+    if (!isElement(node) || node.tagName !== "style") {
+      // Last child first, so they are taken in the order of the document.
+      const children = childrenOf(node);
+      for (let at = children.length - 1; at >= 0; at--)
+        waiting.push(children[at] as Node);
+      continue;
     }
-    for (const child of childrenOf(node)) visit(child);
-  };
-  visit(root);
+    if (!onScreen(attributeOf(node, "media") ?? "") || room <= 0) continue;
+    const css = childrenOf(node)
+      .map((child) => ("value" in child ? child.value : ""))
+      .join("")
+      .slice(0, room);
+    room -= css.length;
+    addSheet(sheet, uncommented(css).replace(/<!--|-->/g, " "));
+  }
   return sheet;
 }
 
@@ -642,6 +656,18 @@ const NOT_READ = new Set([
 const BLOCK_END =
   /^(p|div|li|tr|h[1-6]|blockquote|table|ul|ol|section|article)$/;
 
+const ROWS = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
+
+/** Whether a cell has another before it in its row. */
+function afterCell(cell: Element): boolean {
+  const siblings = cell.parentNode ? childrenOf(cell.parentNode) : [];
+  for (const sibling of siblings) {
+    if (sibling === cell) return false;
+    if (isElement(sibling) && /^t[dh]$/.test(sibling.tagName)) return true;
+  }
+  return false;
+}
+
 export type ReadHtml = {
   /** The text a person would see. */
   shown: string;
@@ -665,16 +691,43 @@ export function readHtml(
   const shown: string[] = [];
   const hidden: string[] = [];
   let apart = false;
+  const top: Above = {
+    off: false,
+    invisible: false,
+    size: 16,
+    colour: null,
+    background: null,
+  };
+  // A list of what is left to do and no recursion: nesting is the sender's to choose.
+  type Step = { node: Node; above: Above } | { end: () => void };
+  const steps: Step[] = [];
+  const enter = (nodes: readonly Node[], above: (node: Node) => Above) => {
+    for (let at = nodes.length - 1; at >= 0; at--) {
+      const node = nodes[at] as Node;
+      steps.push({ node, above: above(node) });
+    }
+  };
+
   const visit = (node: Node, above: Above) => {
     if (!isElement(node)) {
       if (node.nodeName !== "#text" || !("value" in node)) return;
+      const value = node.value.replaceAll(CELL, "");
+      // The line breaks of the source between rows and cells are not text.
+      const parent = node.parentNode;
+      if (
+        parent &&
+        "tagName" in parent &&
+        ROWS.has(parent.tagName) &&
+        !/\S/.test(value)
+      )
+        return;
       if (unseen(above)) {
         if (apart) hidden.push("\n");
         apart = false;
-        hidden.push(node.value);
+        hidden.push(value);
       } else {
-        apart = apart || /\S/.test(node.value);
-        shown.push(node.value);
+        apart = apart || /\S/.test(value);
+        shown.push(value);
       }
       return;
     }
@@ -691,26 +744,25 @@ export function readHtml(
     if (layout === "spaces") gap(" ");
     else if (tag === "br") gap("\n");
     else if (tag === "li") gap("\n- ");
+    else if ((tag === "td" || tag === "th") && afterCell(node)) gap(CELL);
+    steps.push({
+      end: () => {
+        if (layout === "spaces") gap(" ");
+        else if (BLOCK_END.test(tag)) gap("\n");
+      },
+    });
     const closedDetails =
       tag === "details" && attributeOf(node, "open") === undefined;
-    for (const child of childrenOf(node))
-      visit(
-        child,
-        closedDetails && !(isElement(child) && child.tagName === "summary")
-          ? { ...here, off: true }
-          : here,
-      );
-    if (layout === "spaces") gap(" ");
-    else if (BLOCK_END.test(tag)) gap("\n");
+    enter(childrenOf(node), (child) =>
+      closedDetails && !(isElement(child) && child.tagName === "summary")
+        ? { ...here, off: true }
+        : here,
+    );
   };
-  const top: Above = {
-    off: false,
-    invisible: false,
-    size: 16,
-    colour: null,
-    background: null,
-  };
-  for (const child of childrenOf(parsed.document)) visit(child, top);
+  enter(childrenOf(parsed.document), () => top);
+  for (let step = steps.pop(); step; step = steps.pop())
+    if ("end" in step) step.end();
+    else visit(step.node, step.above);
 
   const flat = (parts: string[]) => {
     const text = parts.join("");
