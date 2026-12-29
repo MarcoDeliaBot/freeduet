@@ -121,6 +121,11 @@ _KEY_PATTERNS = (
     re.compile(_EDGE + r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
 )
 _BEARER = re.compile(r"(?i)(\bBearer[ \t]+)([A-Za-z0-9._~+/=-]{16,})")
+#: ``git diff --word-diff`` puts its marks between "Bearer" and a token that changed: ``Bearer [-old-]{+new+}`` (D469).
+_DIFF_BEARERS = (
+    re.compile(r"(?i)(\bBearer[ \t]+\[-[A-Za-z0-9._~+/=-]*-\]\{\+)([A-Za-z0-9._~+/=-]{16,}?)(?=\+\})"),
+    re.compile(r"(?i)(\bBearer[ \t]+(?:\[-|\{\+))([A-Za-z0-9._~+/=-]{16,}?)(?=-\]|\+\})"),
+)
 _PASSWORD = re.compile(
     r"(?i)(\b(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=][ \t]*[\"']?)([^\s\"',;<>]{3,})"
 )
@@ -387,6 +392,122 @@ def _still_secret(kind: str, value: str) -> bool:
     return bool(value) and not (kind == "EMAIL" and value.startswith("@"))
 
 
+# -- text that is a JSON string, once or more (D469) ----------------------------------------------
+
+#: A tool result often carries a whole file, log or answer as one string, so its quotes are written ``\\"``, and the label of a
+#: password no longer stands next to its value. A copy with one level of that escaping taken out is read, up to this many times.
+_NESTED_LEVELS = 3
+_ESCAPED_QUOTE = '\\"'
+_ONE_ESCAPE = re.compile(r'\\(?:u[0-9a-fA-F]{4}|["\\/bfnrt])')
+_ESCAPE_MEANS = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
+#: A password in double quotes that has an escape inside: it ends at its own quote, not at one that is part of it.
+_QUOTED_PASSWORD = re.compile(
+    r"(?i)\b(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=][ \t]*\"((?:\\\S|[^\s\"',;<>\\])+)(?=\")"
+)
+
+
+def _meant(escape: re.Match) -> str:
+    code = escape.group(0)[1:]
+    return chr(int(code[1:], 16)) if len(code) > 1 else _ESCAPE_MEANS[code]
+
+
+def _unescaped(text: str) -> tuple[str, list[int], list[tuple[int, int]]]:
+    """``text`` with one level of JSON escaping taken out, where in that copy each escape's character is, and where the escape
+    stood in ``text``."""
+    at: list[int] = []
+    stood: list[tuple[int, int]] = []
+    shorter = 0
+
+    def put(match: re.Match) -> str:
+        nonlocal shorter
+        at.append(match.start() - shorter)
+        stood.append(match.span())
+        shorter += len(match.group(0)) - 1
+        return _meant(match)
+
+    return _ONE_ESCAPE.sub(put, text), at, stood
+
+
+def _source_span(start: int, end: int, at: list[int], stood: list[tuple[int, int]]) -> tuple[int, int]:
+    """Where ``start:end`` of a copy stands in the text it was made from. No escape is cut."""
+    index = bisect_right(at, start) - 1
+    if index >= 0:
+        start = stood[index][0] if at[index] == start else stood[index][1] + start - at[index] - 1
+    last = end - 1
+    index = bisect_right(at, last) - 1
+    if index >= 0:
+        last = stood[index][1] - 1 if at[index] == last else stood[index][1] + last - at[index] - 1
+    return start, last + 1
+
+
+def _quote_escapes(value: str) -> int:
+    """How many of the backslashes that end ``value`` only write the double quote that follows it: 1 in JSON in a string, 3 one
+    level deeper. Backslashes of the value itself come in larger groups and are not counted."""
+    run = len(value) - len(value.rstrip("\\"))
+    return ((run + 1) & -(run + 1)) - 1
+
+
+def _passwords_in(copy: str) -> list[tuple[int, int, str]]:
+    """``(start, end, meant)`` of each password in a copy made by :func:`_unescaped`: ``meant`` is the password itself, which for
+    a quoted string is what its own escapes say."""
+    found: list[tuple[int, int]] = []
+    for match in _PASSWORD.finditer(copy):
+        value = _password_value(match.group(2), copy, match.end(2))
+        if value is not None:
+            if copy.startswith('"', match.start(2) + len(value)):
+                value = value[: len(value) - _quote_escapes(value)]
+            if value:
+                found.append((match.start(2), match.start(2) + len(value)))
+    found += _quoted_passwords(copy)
+    found += [(start, end) for start, end, kind in _found_after_escapes(copy) if kind == "PASSWORD"]
+    if sequences := _sequences(copy):
+        found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
+    out = []
+    for start, end in found:
+        quoted = start > 0 and copy[start - 1] == '"' and copy.startswith('"', end)
+        out.append((start, end, _what_it_means(copy[start:end], quoted)))
+    return out
+
+
+def _quoted_passwords(text: str) -> list[tuple[int, int]]:
+    """``(start, end)`` of each password in double quotes, read up to its own quote."""
+    found = []
+    for match in _QUOTED_PASSWORD.finditer(text):
+        value = _password_value(match.group(1), text, match.end(1))
+        if value is not None and len(value) >= 3:
+            found.append((match.start(1), match.start(1) + len(value)))
+    return found
+
+
+def _what_it_means(value: str, quoted: bool) -> str:
+    """``value`` as a password: a quoted string's own escapes are read, and two halves of one character are put together."""
+    meant = _ONE_ESCAPE.sub(_meant, value) if quoted else value
+    try:
+        return meant.encode("utf-16", "surrogatepass").decode("utf-16")
+    except UnicodeError:  # half a character alone: no tool could be given that
+        return value
+
+
+def _nested_passwords(text: str) -> dict[tuple[int, int], str]:
+    """``{(start, end): meant}`` in ``text`` of the passwords found with one, two or three levels of escaping taken out, and of
+    those in ``text`` itself that have a double quote inside their quotes."""
+    found = {
+        (start, end): _what_it_means(text[start:end], True)
+        for start, end in _quoted_passwords(text)
+        if _ESCAPED_QUOTE in text[start:end]
+    }
+    levels: list[tuple[list[int], list[tuple[int, int]]]] = []
+    copy = text
+    while len(levels) < _NESTED_LEVELS and _ESCAPED_QUOTE in copy:
+        copy, at, stood = _unescaped(copy)
+        levels.append((at, stood))
+        for start, end, meant in _passwords_in(copy):
+            for at_level, stood_level in reversed(levels):
+                start, end = _source_span(start, end, at_level, stood_level)
+            found.setdefault((start, end), meant)  # the fewest levels that find it say what it means
+    return found
+
+
 def luhn(digits: str) -> bool:
     """The Luhn check of a card number written as digits only."""
     total, flip = 0, False
@@ -414,56 +535,74 @@ class Masker:
         self._tag = secrets.token_hex(4)
         self._by_value: dict[str, str] = {}
         self._by_placeholder: dict[str, str] = {}
+        #: D469: for a value that stood escaped in the text, what it means. A tool that is given the placeholder alone gets this.
+        self._meant: dict[str, str] = {}
+        self._by_written: dict[tuple[str, str], str] = {}  # (as written, as meant) -> placeholder, where the two differ
         self._counts: dict[str, int] = {}
         self._lock = threading.Lock()  # D463: the search of earlier messages masks in a worker thread
 
     def __repr__(self) -> str:  # never the values
-        return f"<Masker {len(self._by_value)} value(s)>"
+        return f"<Masker {len(self._by_placeholder)} value(s)>"
 
     def clear(self) -> None:
         self._by_value.clear()
         self._by_placeholder.clear()
+        self._meant.clear()
+        self._by_written.clear()
         self._counts.clear()
 
     def count(self) -> int:
-        return len(self._by_value)
+        return len(self._by_placeholder)
 
     # -- masking ----------------------------------------------------------------------------------
 
-    def _placeholder(self, kind: str, value: str) -> str:
+    def _placeholder(self, kind: str, value: str, meant: str | None = None) -> str:
         with self._lock:
             value = self.restore_text(value)  # D440: a value that holds an earlier placeholder is stored whole, so one restore is enough
-            known = self._by_value.get(value)
+            table, key = (self._by_value, value) if meant is None or meant == value else (self._by_written, (value, meant))
+            known = table.get(key)
             if known is not None:
                 return known
             number = self._counts.get(kind, 0) + 1
             self._counts[kind] = number
             placeholder = f"[[FD_{kind}_{number}_{self._tag}]]"
-            self._by_value[value] = placeholder
+            table[key] = placeholder
             self._by_placeholder[placeholder] = value
+            if table is self._by_written:
+                self._meant[placeholder] = meant
             return placeholder
 
     def mask_text(self, text: str) -> str:
         """The text with every value of the five kinds replaced. A placeholder already in the text is left alone.
 
         A value that has colour codes inside it (D467) is stored without them, so that what is put back into a tool call is the
-        value alone; the codes follow its placeholder."""
+        value alone; the codes follow its placeholder.
+
+        A password in text that is a JSON string (D469) keeps its placeholder's value as it is written there, so that copied
+        text stays what it was; a tool argument that is the placeholder alone gets the password itself."""
         if not text:
             return text
         sequences = _sequences(text)
         escaped = _found_after_escapes(text)
-        if not escaped and not sequences:
+        nested = _ESCAPED_QUOTE in text
+        if not escaped and not sequences and not nested:
             return self._mask_words(text)
+        meant = _nested_passwords(text) if nested else {}
         colours = [(start, end) for start, end, colour, _ in sequences if colour]
         starts = [start for start, _ in colours]
         out, done = [], 0
-        for start, end, kind in self._merged_spans(text, escaped, sequences, colours, starts):
+        found = escaped + [(start, end, "PASSWORD") for start, end in meant]
+        for start, end, kind in self._merged_spans(text, found, sequences, colours, starts):
             before, value, after = _apart(text, start, end, colours, starts)
-            if after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape, not the value
+            codes = bool(before or after)
+            if codes and after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape
                 bare = value.rstrip("\\")
                 value, after = bare, after + value[len(bare) :]
-            if value and not (before or after) or _still_secret(kind, value):
-                out.append(text[done:start] + before + self._placeholder(kind, value) + after)
+            elif text.startswith('"', end) and (escapes := _quote_escapes(value)):  # D469: the string stays closed as it was
+                value, after = value[:-escapes], after + value[-escapes:]
+            if value:
+                means = None if before else meant.get((start, start + len(value)))
+                out.append(text[done:start] + before + self._placeholder(kind, value, means) + after)
                 done = end
         return "".join(out) + text[done:]
 
@@ -476,7 +615,7 @@ class Masker:
         starts: list[int],
     ) -> list[tuple[int, int, str]]:
         """What any way of looking finds in ``text``, in order, with values that overlap made one. No span ends inside a colour
-        code."""
+        code, and one with codes that holds nothing to hide without them is left out before the others are made one with it."""
         # D464: everything either way of looking finds is masked. A second Masker says where the usual way finds its values, so
         # that neither can get in the other's way.
         usual = Masker()
@@ -491,7 +630,10 @@ class Masker:
             index = bisect_left(starts, end) - 1
             if index >= 0 and end < colours[index][1]:
                 end = colours[index][1]
-            widened.append((start, end, kind))
+            before, value, after = _apart(text, start, end, colours, starts)
+            # Each span for itself: what is no secret never takes away a secret that overlaps it.
+            if not (before or after) or _still_secret(kind, value):
+                widened.append((start, end, kind))
         merged: list[tuple[int, int, str]] = []
         for start, end, kind in sorted(widened):
             if merged and start < merged[-1][1]:
@@ -518,6 +660,9 @@ class Masker:
         for pattern in _KEY_PATTERNS:
             text = pattern.sub(lambda match: self._placeholder("KEY", match.group(0)), text)
         text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
+
+        for pattern in _DIFF_BEARERS:
+            text = pattern.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)), text)
 
         def password(match: re.Match) -> str:
             value = _password_value(match.group(2), match.string, match.end(2))
@@ -643,7 +788,8 @@ class Masker:
     def restore_value(self, value: Any) -> Any:
         """Every string inside a JSON value, restored."""
         if isinstance(value, str):
-            return self.restore_text(value)
+            meant = self._meant.get(value)  # D469: the placeholder alone, as a tool is given a password to type
+            return self.restore_text(value) if meant is None else meant
         if isinstance(value, list):
             return [self.restore_value(item) for item in value]
         if isinstance(value, dict):
@@ -716,6 +862,7 @@ class SseRestorer:
         #: A character cut in two by the network is completed by the next piece, never turned into U+FFFD.
         self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         self._hold: dict[int, tuple[str, str, str]] = {}  # index -> (held text, delta type, field)
+        self._arguments: dict[int, str] = {}  # D469: a tool call's arguments, kept whole when a value needs it
 
     def feed(self, data: bytes) -> bytes:
         self._buffer += self._decoder.decode(data)
@@ -732,13 +879,24 @@ class SseRestorer:
         """What is left at the end of the stream: a half event and any held tail, restored as far as it can be."""
         rest, self._buffer = self._buffer + self._decoder.decode(b"", final=True), ""
         tails, self._hold = self._hold, {}
-        out = ""
+        out = "".join(self._whole_arguments(index) for index in list(self._arguments))
         for index, (held, kind, field) in tails.items():
             if held:
                 out += self._delta_event(index, kind, field, held)
         if rest.strip():
             out += self._masker.restore_text(rest, json_text=True)
         return out.encode("utf-8")
+
+    def _whole_arguments(self, index: int) -> str:
+        """The kept arguments of one tool call, restored as a whole (D469), as one delta; "" when none were kept."""
+        text = self._arguments.pop(index, "")
+        if not text:
+            return ""
+        try:
+            text = json.dumps(self._masker.restore_value(json.loads(text)), ensure_ascii=False)
+        except ValueError:
+            text = self._masker.restore_text(text, json_text=True)
+        return self._delta_event(index, "input_json_delta", "partial_json", text)
 
     @staticmethod
     def _delta_event(index: int, kind: str, field: str, text: str) -> str:
@@ -764,9 +922,13 @@ class SseRestorer:
             held, held_kind, held_field = self._hold.pop(index, ("", "", ""))
             if held:
                 prefix = self._delta_event(index, held_kind, held_field, held)  # sent as it is: it never became a placeholder
+            prefix = self._whole_arguments(index) or prefix
         elif kind == "content_block_delta" and isinstance(data.get("delta"), dict):
             delta = data["delta"]
             field = {"text_delta": "text", "input_json_delta": "partial_json"}.get(delta.get("type"))
+            if field == "partial_json" and self._masker._meant and isinstance(delta.get(field), str):
+                self._arguments[index] = self._arguments.get(index, "") + delta[field]
+                return ""
             if field is not None and isinstance(delta.get(field), str):
                 joined = self._hold.pop(index, ("", "", ""))[0] + delta[field]
                 cut = _held_tail(joined)
