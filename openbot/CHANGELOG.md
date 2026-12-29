@@ -8,6 +8,10 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**Masking no longer eats the line after a password label (D464).** In a tool result a new line is written with a
+backslash, and the password pattern took it, and what followed, for the password. It now stops there. A password
+that holds a backslash is masked whole, as before.
+
 **A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
 included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone
 could write instructions there that the person looking at the page never sees. That text now comes last,
