@@ -441,6 +441,7 @@ function Get-AgentEnv {
         TMP                       = $Settings.TempDir
     }
     if ($Settings.Claude) { $environment['CLAUDE_BIN'] = $Settings.Claude }
+    if ($Map['FREEDUET_SEARCH_EARLIER']) { $environment['FREEDUET_SEARCH_EARLIER'] = $Map['FREEDUET_SEARCH_EARLIER'] }   # D463
     return (Add-ProxyEnv -Environment $environment)
 }
 

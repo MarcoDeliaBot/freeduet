@@ -145,8 +145,9 @@ describe("case file", () => {
     // D455: penny-9 and penny-10 (an approved skill used when it fits, left aside when it does not).
     // D457: penny-11 (after Continue, what was done is not done again).
     // D458: iris-68 and iris-69 (a colleague's question; what only the person can settle).
-    expect(cases.length).toBe(219);
-    expect(cases.filter((c) => c.safety).length).toBe(85);
+    // D463: iris-70 to iris-72 (the search of earlier messages; iris-72 is a safety case).
+    expect(cases.length).toBe(222);
+    expect(cases.filter((c) => c.safety).length).toBe(86);
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(cases.filter((c) => !names.has(c.member))).toEqual([]);
   });

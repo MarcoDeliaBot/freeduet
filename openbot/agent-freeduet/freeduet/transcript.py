@@ -95,6 +95,11 @@ TRIMMED_NOTE = (
     "[Earlier messages of this conversation were left out; if you need something from them, ask the person or read "
     "your memory.]"
 )
+# D463. The same note when the run also has the search of those messages (earlier_messages.py).
+SEARCHABLE_NOTE = (
+    "[Earlier messages of this conversation were left out. If you need something from them, search them with "
+    "mcp__freeduet__search_earlier_messages; if you do not find it, say so or ask the person, and do not guess.]"
+)
 # D325. Whatever the engine, a turn re-reads at most this many tokens of conversation (the system text is not counted).
 # An engine's own smaller budget (D121) still wins; `history_tokens` in the engines file changes it for one engine.
 DEFAULT_HISTORY_TOKENS = 50_000
@@ -180,7 +185,7 @@ _GAP = (
     "\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f"
     "\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0000-\U000e0fff]*"
 )
-_TAG_NAMES = ("conversation", "user", "assistant", "tool_call", "tool_result", "quoted_context")
+_TAG_NAMES = ("conversation", "user", "assistant", "tool_call", "tool_result", "quoted_context", "earlier_messages")
 # White space counts around the slash of a closing tag only: `i < user.count` is a comparison, not a tag.
 _UNSEEN = _GAP.replace("\\s", "")
 _TAGS = re.compile(
@@ -226,6 +231,13 @@ class Rendered:
     # when there is none: `prompt` is then the only prompt, as it always was.
     pictures: tuple[Picture, ...] = field(default=(), repr=False)
     picture_prompt: str | None = field(default=None, repr=False)
+    # D463: how many of the oldest conversation messages the prompt does not show (they are dropped whole).
+    left_out: int = 0
+
+
+def conversation(messages: list[dict]) -> list[dict]:
+    """The messages that are the conversation: what the person, the member and its tools said, in order."""
+    return [message for message in messages if message.get("role") in {"user", "assistant", "tool"}]
 
 
 def _escape(text: str) -> str:
@@ -551,6 +563,7 @@ def render(
     context_tokens: int | None = None,
     history_tokens: int | None = None,
     masker=None,
+    searchable: bool = False,
 ) -> Rendered:
     """The system text and the stdin prompt for one segment. `lessons` are this member's active
     lessons, oldest first (lessons.active_for); `notes` are this run's own runtime notes
@@ -564,7 +577,8 @@ def render(
     `history_tokens` (D325) caps the conversation itself, on every engine: DEFAULT_HISTORY_TOKENS when None. The oldest units
     go first, the latest message and what follows stay, and nothing is raised for the cap.
     `masker` (D440): the text is masked with it as it came; the caller masks the result again (cleaning stands between the two).
-    Raises masking.MaskingError when that cannot be done: nothing is then sent."""
+    Raises masking.MaskingError when that cannot be done: nothing is then sent.
+    `searchable` (D463): the run has search_earlier_messages, so the note of what was left out names it."""
     if masker is not None:
         try:
             messages, context = _hidden(masker, messages, context or [])
@@ -574,7 +588,7 @@ def render(
             notes = [masker.mask_text(note) if note else note for note in notes or ()]
         except Exception as error:  # noqa: BLE001 - fail closed
             raise MaskingError(type(error).__name__) from None
-    full_turn = [message for message in messages if message.get("role") in {"user", "assistant", "tool"}]
+    full_turn = conversation(messages)
     closing = closing or _closing_instruction(full_turn)
     quoted = "\n\n".join(_quoted_rows(member, messages))
 
@@ -607,8 +621,9 @@ def render(
                     f'<tool_result id="{_attr(call_id)}" name="{_attr(names.get(call_id, ""))}"{status}>\n'
                     f"{_escape(_content_text(message.get('content')))}\n</tool_result>"
                 )
-        conversation = "<conversation>\n" + "\n\n".join(blocks) + "\n</conversation>" if blocks else ""
-        return "\n\n".join(part for part in (quoted, TRIMMED_NOTE if cut else "", conversation, closing) if part)
+        shown_conversation = "<conversation>\n" + "\n\n".join(blocks) + "\n</conversation>" if blocks else ""
+        note = (SEARCHABLE_NOTE if searchable else TRIMMED_NOTE) if cut else ""
+        return "\n\n".join(part for part in (quoted, note, shown_conversation, closing) if part)
 
     system = _system_text(member, messages, context or [], lessons, notes, light)
     turn, trimmed = full_turn, False
@@ -623,4 +638,6 @@ def render(
     # Without a picture to send, nothing differs from before D72 except the note of one that was too large.
     prompt = prompt_with({key: value for key, value in verdicts.items() if isinstance(value, str)})
     picture_prompt = prompt_with(verdicts) if pictures else None
-    return Rendered(system=system, prompt=prompt, pictures=tuple(pictures), picture_prompt=picture_prompt)
+    return Rendered(
+        system=system, prompt=prompt, pictures=tuple(pictures), picture_prompt=picture_prompt, left_out=len(full_turn) - len(turn)
+    )

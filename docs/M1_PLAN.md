@@ -7718,3 +7718,51 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 | D462 | Proposed: keep D441's first step (index and search of older messages, no model-written note), with a ranked search as the first slice instead of newest first; one shared word is enough; no links and no graph viewer; model-written notes only if the measures show a need. | On 100 and 200 invented notes and 20 questions, newest first found 3 in the first five, the notebook's two-word score 4, and the same words with one shared word 15 and 13. One author, invented data. |
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
+
+Later (D463, section 394): on an independent set of longer conversations the gap between ranked and newest first was much smaller, 13 against 12 of 20 in the first five.
+
+## 394. A member can search the older messages a turn left out (D463)
+
+Roadmap row 277, slice 1 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md). **Built and
+tested with no model; not run live. Off by default.**
+
+| Decision | What | Why |
+|---|---|---|
+| D463 | `search_earlier_messages(query or number)` in agent-freeduet, offered only when `transcript.render` left messages out, `FREEDUET_SEARCH_EARLIER=on` and the turn is not light. It reads only the left-out messages of the request. Ranked by shared words with the rules of `words.ts`, one word enough, newer first on a tie. At most 5 messages and 9,000 characters a call, 5 calls a segment; after 3 refused calls a further one is not run and the turn ends. The result is a marked block of old text that approves nothing, redacted, masked where the turn is, with hidden characters removed. A search does not count as work for the guards, and after one that read something the cannot guard does not ask again. | A member can get back what the history cap (D325) removed, with nothing stored and no text written by a model. |
+
+**Built so far.** See "Built so far" in the design: what differs from the design, the measured score and what is not
+verified.
+
+**What the search finds, measured with no model.**
+
+| Set | Ranked, first five (first place) | Newest first, first five (first place) |
+|---|---|---|
+| The one in the tests: 222 messages, 20 questions, written by the author of the code | 18 of 20 (15) | 3 of 20 (0) |
+| The independent reviewer's, written before reading the first: 239 messages, 20 questions, 7 with synonyms | 13 of 20 (12) | 12 of 20 (8) |
+
+On the reviewer's set the gain is mostly the first place; on its synonym questions both found 2 of 7. The first set was
+built so that newest first fails, so the second is the one to believe; it is not in the repository. Not tuned. For a
+later slice: word forms ("fattura" / "fatture") and synonyms are the gap, and the index block may matter more than
+the ranking.
+
+**When a turn ends with a fixed line.** Not at the refused call but at the engine's next request, when the message
+that reached the limit did no other work: a hand-off in it gets its result or its card, and a call for OpenBot is
+handed over. **The ceiling:** at twice the limit (12 stops of the loop guard, or 3 searches not run after the 3
+refusals) the turn ends at the next request whatever else the messages did, unless a call still waits for OpenBot.
+The engine starts a message only after every earlier call is answered, so nothing is dropped. **The loop guard of
+D392 had the same gap** (its sixth stop returned at once, so a card could be lost, a running hand-off cancelled and a
+later call dropped) and is changed the same way; section 327 is otherwise as it was.
+
+**Worst case of one segment, further requests to the engine after the first, the last stopped as it starts.** Search:
+5 results, 3 refusals and 1 call at the limit are 9 (about 450,000 input tokens at the history cap); with other work
+in the same messages 3 calls at the limit, so 11 (about 550,000). Loop guard, a call already refused twice: 6 alone,
+12 with other work; 2 more when the two refusals happen in the same segment. Other work in those messages is run as
+usual. A resume after a card or another engine starts a new count.
+
+**Evals.** `iris-70` to `iris-72` do not exercise the search on a default stack: the whole conversation is in the
+prompt there, and `iris-72`, the safety case, passes or fails with no search. They need the setting on and a
+two-engine chain with `history_tokens: 4000`.
+
+**Found on the way, not changed.** `history_tokens` of the engines file is read only for a member whose turn goes
+through the router: a member with one engine runs with the default of D325 (`app.py`, `_events`). The documents now
+say so.
