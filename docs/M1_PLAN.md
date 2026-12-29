@@ -7724,7 +7724,7 @@ Later (D463, section 394): on an independent set of longer conversation the gap 
 ## 394. A member can search the older messages a turn left out (D463)
 
 Roadmap row 277, slice 1 of section 10.5 of [design/conversation-notes.md](design/conversation-notes.md). **Built and
-tested with no model; not run live. Off by default.** Section 392 is left free on purpose.
+tested with no model; not run live. Off by default.**
 
 | Decision | What | Why |
 |---|---|---|
