@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
+`Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
+addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
+again instead of starting without its text.
+
 **Keys and card numbers right after an escape or a colour code are now masked (D464, fix).** In a tool result a
 new line is written as a backslash and a letter, and a terminal colour code ends in a letter. That letter hid the
 start of the next word from masking: a key, a `Bearer` token, a card number or a password label there was sent

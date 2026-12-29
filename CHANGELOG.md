@@ -6,7 +6,13 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ## [Unreleased]
 
+### Added
+
+- **A member gets where a mail's links go (D468).** The address follows the words of each link you see, and a sentence says so when the words name another site than the one the link opens. A text filter of a trigger sees no addresses, as before. Built and tested, not run live.
+
 ### Fixed
+
+- **A busy mail reader no longer starts an email routine without the mail's text (D468).** The mail is asked for again. The library that reads a mail's HTML is updated for a published flaw (GHSA-wp8c-jm64-5g84); the app's own copies of it are not updated.
 
 - **Keys and card numbers right after a line break or a terminal colour code are now masked (D464, fix).** The letter that writes the break or ends the code hid the start of the word from the masking before a text leaves the computer. A password label at the end of a line also no longer takes the first character of the next section's mark. Built and tested, not run live.
 - **Text a page does not show is now marked when a member reads it (D464).** It was mixed into the page's text, so instructions a person could not see read like the page. It now comes last, under its own line. Text in the background's colour or under another element is not detected. Needs the computer image rebuilt. Built and tested in CI, not run live.
