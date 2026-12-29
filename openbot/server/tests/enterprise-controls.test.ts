@@ -103,6 +103,7 @@ function context(overrides: Partial<PolicyContext> = {}): PolicyContext {
     command: "",
     mcp: { server: "", tool: "", effect: "" },
     initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
     ...overrides,
   };
 }

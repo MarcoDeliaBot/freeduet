@@ -14,7 +14,11 @@ import { MCPMock, type MCPToolDefinition } from "@copilotkit/aimock/mcp";
 import { readConnectPrompt } from "@openbot/shared/connect-prompt";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
-import { createAuditStore } from "../src/audit";
+import {
+  type AuditInitiator,
+  createAuditStore,
+  handoffInitiator,
+} from "../src/audit";
 import type { ActionPolicy } from "../src/computer/policy";
 import {
   type CredentialStoreValue,
@@ -699,6 +703,51 @@ describe("the policy is asked as well as the grant", () => {
           'mcp.server == "google-drive"',
     );
     expect(refusedByPolicy.length).toBe(1);
+  });
+
+  test("D460: a deny rule about the root refuses its hand-offs, and an allow rule grants them nothing", async () => {
+    await store.grant("mcp", ref, holderId, "admin@openbot.local");
+    const actorId = `audit-call-${randomUUID()}@openbot.local`;
+    /** The refusal, or null when nothing was refused. */
+    const refusal = (initiator: AuditInitiator) =>
+      store
+        .callTool({ ref, args: {}, botId: holderId, actorId, initiator })
+        .then(
+          () => null,
+          (error) => error as PluginRefusedError,
+        );
+    const roots = [
+      { kind: "routine", id: "r1" },
+      { kind: "responsibility", id: "g1" },
+      { kind: "remote" },
+    ] as const;
+    try {
+      for (const root of roots) {
+        const deny = `initiator.kind == "${root.kind}"`;
+        policy = { mode: "enforce", deny: [deny], allow: ["true"] };
+        const hop = handoffInitiator("iris", root);
+        expect((await refusal(hop))?.rule).toBe(deny);
+        expect((await refusal(handoffInitiator("kai", hop)))?.rule).toBe(deny);
+        // The person's own hop gets past the policy, and stops at the connector (nobody connected).
+        expect(
+          (await refusal(handoffInitiator("iris", { kind: "person" })))
+            ?.message,
+        ).toContain("connected");
+      }
+      policy = {
+        mode: "enforce",
+        deny: [],
+        allow: ['initiator.kind == "routine"'],
+      };
+      expect(
+        (await refusal(handoffInitiator("iris", roots[0])))?.message,
+      ).toContain("No rule in this deployment's policy");
+    } finally {
+      policy = { mode: "enforce", deny: [], allow: ["true"] };
+    }
+    // The row keeps the run's own initiator.
+    const rows = await auditRowsFor(ref, holderId, actorId);
+    expect(rows.some((row) => row.initiatorKind === "handoff")).toBe(true);
   });
 
   test("a rule can speak about effect rather than about tool names", async () => {

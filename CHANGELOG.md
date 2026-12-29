@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **A boundary rule about routines now also holds when a routine hands work on (D460).** A deny rule on what started a run, such as no commands for a routine, did not match the colleague the routine handed work to, or the turn an answer to a colleague's question resumed. It now does, also for triggers and remote sessions. A saved rule such as `!(initiator.kind == "handoff")` now refuses those hand-offs too. Allow rules are unchanged. The dry run now judges by what started each action. Built and tested, not run live.
 - **A colleague's answer lost by a stopped server is told (D459).** Built and tested, not run live.
 - **A member's note "the password is X" now hides the secret itself (D448).** The note cleaner could hide the word "is" and keep the password. It now hides the value, in the app's twelve languages. Notes written before are not changed. Built and tested in CI, not run live.
 - **A lesson is approved only by your own line (D450).** The line with the approval counts only when you write it in the Chat or in a linked messaging app: never from a routine, a hand-off, a pasted text or a button. Built and tested in CI, not run live.
