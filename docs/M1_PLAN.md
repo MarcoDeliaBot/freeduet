@@ -7708,3 +7708,28 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 | D462 | Proposed: keep D441's first step (index and search of older messages, no model-written note), with a ranked search as the first slice instead of newest first; one shared word is enough; no links and no graph viewer; model-written notes only if the measures show a need. | On 100 and 200 invented notes and 20 questions, newest first found 3 in the first five, the notebook's two-word score 4, and the same words with one shared word 15 and 13. One author, invented data. |
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
+
+## 395. A member reads what a page shows (D464)
+
+**Built and tested in Chromium, not run live.**
+
+**Problem.** The text of `computer_navigate`, `computer_read` and `computer_read_pages` came from `innerText` of a detached copy of the body. A detached element has no layout, so that is all of its text: `display:none`, closed `details`, off-screen text and the rest reached the member as page text. A person looking at the page does not see it, so it is a place to write instructions for an agent.
+
+**D464.** The page is walked in place, read only (`openbot/agent-computer/src/shown-text.ts`). What a person could see by scrolling is the page's text, with the line breaks and table columns of `innerText`. The rest comes last, after the links, under a line that says a person does not see it, within a fifth of the same limit (6,000 characters, so 1,200). The part runs to the end, and its brackets are taken out of everything the page wrote, so page text cannot write the line. Links follow the same rule: a link that is not shown is not listed, and a shown link whose only words are hidden is listed as `(not shown) ...`. Before reading, the reader waits at most 1.5 s for style sheets, fonts and short animations. The result is still wrapped as untrusted content; no prompt or tool text changed.
+
+**Not shown** means: `display:none`, `visibility` hidden or collapse, `content-visibility:hidden`, a closed `details`, opacity under 0.05, a font under 2px, a clipping box of one pixel or less, `clip` or `clip-path` that leaves nothing, no rectangle or only empty ones, and a place no scrolling reaches. `aria-hidden` and the `hidden` attribute are not reasons alone.
+
+**The share.** On the 19 pages of this repository's site at 1280 px, the marked text had a median of 1,118 characters and a maximum of 2,354 (the closed FAQ of the home page). Apart from that FAQ and the skip link, no word of the live page's `innerText` was missing from the shown text (Turkish capitals aside, which `innerText` transforms).
+
+**Built so far.** The above. 6,000 cards (54,000 elements), Chromium, 2 CPUs: the text and links step took about 520 to 580 ms against 320 to 360 ms before (1.5 to 1.7 times); with the title and challenge reads of the same call, about 1.3 to 1.4 times. Loading and settling a page are not in these figures.
+
+**Limits.**
+- Not detected: text in the background's colour (not added: a background image or gradient would make false hits), text under another element, small but not tiny type, text pushed out of a clipping box that still has a size, styles of a shadow root's own wrappers.
+- The options of a closed `select` count as shown, and `aria-label`, `title` and `alt` still name a link that has no shown words.
+- A page's script runs in the same place as the reader and could answer its style questions falsely.
+- Content revealed only on scroll (`opacity:0` or `visibility:hidden` until then) is marked as not shown, cut to the fifth, and its links are not listed.
+- The wait does not cover a page that reveals itself on a timer.
+- Iframes and shadow roots are not read, as before.
+
+**Other readers with the same fault, not changed.** `computer_snapshot` names controls that are transparent, off-screen or clipped to nothing (the browser's accessibility tree). Recording a demonstration takes a control's label from `textContent`. The page check of a member's own file (`render-page.ts`) does too. Mail bodies that are HTML only are turned to text with hidden parts included (`plugins/google-workspace-rest.ts`, `plugins/google-imap.ts`, `responsibilities/email.ts`).
+

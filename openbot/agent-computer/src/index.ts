@@ -1397,7 +1397,10 @@ serve<StreamData>({
               // A redirect can land on a page this backend may not read; the check made after the
               // load is made again on the page that is actually about to be read.
               assertPageAccess(RUNTIME.backend, target.url());
-              const extract = await readablePageText(target, TEXT_EXTRACT_LIMIT);
+              const extract = await readablePageText(
+                target,
+                TEXT_EXTRACT_LIMIT,
+              );
               return {
                 url: target.url(),
                 title: await target.title(),

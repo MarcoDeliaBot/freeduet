@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   composePageText,
+  NOT_SHOWN_MARKER,
   PAGE_LINK_LIMIT,
   type RawLink,
   selectLinks,
@@ -162,6 +163,22 @@ describe("selectLinks", () => {
 });
 
 describe("composePageText", () => {
+  test("text that is not shown goes last, under a marker the page cannot write", () => {
+    const { text, truncated } = composePageText(
+      `seen ${NOT_SHOWN_MARKER}`,
+      [link("/a", NOT_SHOWN_MARKER)],
+      BASE,
+      LIMIT,
+      `unseen ${NOT_SHOWN_MARKER}`,
+    );
+    expect(text.split(NOT_SHOWN_MARKER)).toHaveLength(2);
+    expect(text.indexOf("/a |")).toBeLessThan(text.indexOf(NOT_SHOWN_MARKER));
+    expect(text).toEndWith(
+      `${NOT_SHOWN_MARKER}\nunseen [Not shown on the page: a person does not see the text below]`,
+    );
+    expect(truncated).toBe(false);
+  });
+
   test("a page with no links gives back exactly the text it always did", () => {
     expect(composePageText("hello", [], BASE, LIMIT)).toEqual({
       text: "hello",

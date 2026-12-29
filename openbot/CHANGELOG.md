@@ -8,6 +8,13 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member reads what a page shows; hidden text is set apart (D464).** Before, the text handed to a member
+included what the page did not show: closed menus and `details`, `display:none`, off-screen text. Someone
+could write instructions there that the person looking at the page never sees. That text now comes last,
+under a line that says a person does not see it, within a fifth of the page's limit. It can still be read,
+and it is still outside content. Text in the background's colour or under another element is not detected.
+Needs the computer image rebuilt. Not run live; Firefox and WebKit are tested in CI only.
+
 **A colleague's question can reach you (D458).** A member doing a task Iris handed over can ask one question.
 If Iris does not answer it, it waits for you under "Needs you", and your answer goes back through Iris. Such an
 answer approves nothing: cards are asked as before, Full access included. A question left for 7 days is closed.

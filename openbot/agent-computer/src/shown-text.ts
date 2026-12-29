@@ -147,8 +147,12 @@ export function walkShownPage({
    * property on its form or on the document. So the tree is read through the prototypes, and a page
    * cannot use a name to have some of its text skipped or the read fail.
    */
+  const getter = <T>(proto: object, key: string) => {
+    const read = Object.getOwnPropertyDescriptor(proto, key)?.get;
+    return (node: object) => read?.call(node) as T;
+  };
   const get = <T>(proto: object, node: object, key: string) =>
-    Reflect.get(proto, key, node) as T;
+    getter<T>(proto, key)(node);
   const attribute = (node: Element, name: string) =>
     Element.prototype.getAttribute.call(node, name);
   const first = (node: Element, selector: string) =>
@@ -161,10 +165,14 @@ export function walkShownPage({
     Element.prototype.getBoundingClientRect.call(node);
   const closest = (node: Element, selector: string) =>
     Element.prototype.closest.call(node, selector);
-  const firstChild = (node: Node) =>
-    get<Node | null>(Node.prototype, node, "firstChild");
-  const nextSibling = (node: Node) =>
-    get<Node | null>(Node.prototype, node, "nextSibling");
+  const firstChild = getter<Node | null>(Node.prototype, "firstChild");
+  const nextSibling = getter<Node | null>(Node.prototype, "nextSibling");
+  const nodeType = getter<number>(Node.prototype, "nodeType");
+  const localName = getter<string>(Element.prototype, "localName");
+  const scrollLeft = getter<number>(Element.prototype, "scrollLeft");
+  const scrollTop = getter<number>(Element.prototype, "scrollTop");
+  const clientWidth = getter<number>(Element.prototype, "clientWidth");
+  const clientHeight = getter<number>(Element.prototype, "clientHeight");
 
   const root = get<Element>(Document.prototype, document, "documentElement");
   const body = get<HTMLElement | null>(Document.prototype, document, "body");
@@ -197,8 +205,7 @@ export function walkShownPage({
       if (right <= 0 || bottom <= 0) return true;
       // Past the far edges only outside a scrolling box, which could bring it back.
       return (
-        !above.boxed &&
-        (left >= window.innerWidth || top >= window.innerHeight)
+        !above.boxed && (left >= window.innerWidth || top >= window.innerHeight)
       );
     }
     if (bottom + scrollY <= 0) return true;
@@ -247,8 +254,7 @@ export function walkShownPage({
       return (
         (box.height > 0 &&
           size(t, box.height) + size(b, box.height) >= box.height) ||
-        (box.width > 0 &&
-          size(l, box.width) + size(r, box.width) >= box.width)
+        (box.width > 0 && size(l, box.width) + size(r, box.width) >= box.width)
       );
     }
     const polygon = /^polygon\((?:(?:nonzero|evenodd),)?(.*)\)/.exec(path)?.[1];
@@ -307,7 +313,7 @@ export function walkShownPage({
     "";
 
   const visit = (element: Element, parent: Above) => {
-    const tag = get<string>(Element.prototype, element, "localName");
+    const tag = localName(element);
     if (tag === "script" || tag === "style" || tag === "noscript") return;
     if (tag === "template") return;
     if (tag === "svg") {
@@ -338,9 +344,8 @@ export function walkShownPage({
         above.cut = parent.cutAbsolute;
       }
       above.opacity *= Number.parseFloat(style.opacity);
-      if (style.filter.includes("opacity(0)")) above.opacity = 0;
-      if (style.getPropertyValue("content-visibility") === "auto")
-        above.lazy = true;
+      const filter = style.filter;
+      if (filter !== "none" && filter.includes("opacity(0)")) above.opacity = 0;
       if (clipsAll(style, element)) {
         above.cut = true;
         above.cutFixed = true;
@@ -353,24 +358,24 @@ export function walkShownPage({
         (style.overflowX !== "visible" || style.overflowY !== "visible");
       if (overflows) {
         above.boxed = true;
-        above.x += get<number>(Element.prototype, element, "scrollLeft");
-        above.y += get<number>(Element.prototype, element, "scrollTop");
+        above.x += scrollLeft(element);
+        above.y += scrollTop(element);
         if (
-          (style.overflowX !== "visible" &&
-            get<number>(Element.prototype, element, "clientWidth") <= 1) ||
-          (style.overflowY !== "visible" &&
-            get<number>(Element.prototype, element, "clientHeight") <= 1)
+          (style.overflowX !== "visible" && clientWidth(element) <= 1) ||
+          (style.overflowY !== "visible" && clientHeight(element) <= 1)
         )
           above.cut = true;
       }
       // What an absolute or fixed box inside this one is clipped by.
-      const holds =
-        style.transform !== "none" ||
-        style.filter !== "none" ||
-        style.perspective !== "none" ||
-        /paint|layout|strict|content/.test(style.contain);
-      if (holds) above.cutFixed = above.cut;
-      if (holds || position !== "static") above.cutAbsolute = above.cut;
+      if (above.cut !== above.cutFixed || above.cut !== above.cutAbsolute) {
+        const holds =
+          style.transform !== "none" ||
+          style.filter !== "none" ||
+          style.perspective !== "none" ||
+          /paint|layout|strict|content/.test(style.contain);
+        if (holds) above.cutFixed = above.cut;
+        if (holds || position !== "static") above.cutAbsolute = above.cut;
+      }
     }
 
     const cell = display === "table-cell";
@@ -402,17 +407,20 @@ export function walkShownPage({
     const notShownFrom = notShown.parts.length;
 
     // `content-visibility:hidden` draws the box and skips what is in it.
-    const skips =
-      !boxless &&
-      display !== "inline" &&
-      style.getPropertyValue("content-visibility") === "hidden";
-    const inside: Above = { ...above, off: above.off || skips };
+    const visibilityOfContent =
+      boxless || display === "inline"
+        ? "visible"
+        : style.getPropertyValue("content-visibility");
+    // From here on `above` is what the element's own content takes from it.
+    const elementOff = above.off;
     if (tag === "select" || tag === "textarea") {
-      inside.control = true;
       const box = boxOf(element);
       if (box.width <= 1 || box.height <= 1 || unreachable(box, above))
-        inside.cut = true;
+        above.cut = true;
+      above.control = true;
     }
+    if (visibilityOfContent === "hidden") above.off = true;
+    if (visibilityOfContent === "auto") above.lazy = true;
     // `undefined` for anything but a closed `details`, and `null` for one with no summary.
     const summary =
       tag === "details" && attribute(element, "open") === null
@@ -426,14 +434,10 @@ export function walkShownPage({
       : style.whiteSpace.startsWith("pre") ||
         style.whiteSpace === "break-spaces";
 
-    for (
-      let child = firstChild(element);
-      child;
-      child = nextSibling(child)
-    ) {
+    for (let child = firstChild(element); child; child = nextSibling(child)) {
       const closed = summary !== undefined && child !== summary;
-      const here = closed ? { ...inside, off: true } : inside;
-      const kind = get<number>(Node.prototype, child, "nodeType");
+      const here = closed ? { ...above, off: true } : above;
+      const kind = nodeType(child);
       if (kind === Node.ELEMENT_NODE) {
         visit(child as Element, here);
         continue;
@@ -466,13 +470,11 @@ export function walkShownPage({
     if (wanted !== undefined) {
       const words = shown.parts.slice(shownFrom).join("").trim();
       const drawnBox =
-        !above.off &&
+        !elementOff &&
         !above.cut &&
         above.opacity >= 0.05 &&
         !unseen &&
-        rectsOf(element).some(
-          (rect) => !unreachable(rect, above),
-        );
+        rectsOf(element).some((rect) => !unreachable(rect, above));
       // A link that is not on the screen is not listed: nobody looking at the page could use it.
       if (words || drawnBox) {
         const unseenWords = notShown.parts.slice(notShownFrom).join("").trim();
@@ -485,7 +487,10 @@ export function walkShownPage({
         );
       }
     }
-    if (lines) breakBoth(above, lines);
+    if (lines) {
+      above.off = elementOff;
+      breakBoth(above, lines);
+    }
   };
 
   visit(body, {

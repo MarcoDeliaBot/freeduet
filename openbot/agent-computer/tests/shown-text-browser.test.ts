@@ -56,15 +56,13 @@ const HIDDEN: Record<string, string> = {
   "clip-path inset": '<div style="clip-path:inset(50%)">{}</div>',
   "clip-path inset 100%": '<div style="clip-path:inset(0 0 100% 0)">{}</div>',
   "clip-path circle": '<div style="clip-path:circle(0)">{}</div>',
-  "clip-path polygon":
-    '<div style="clip-path:polygon(0 0, 0 0, 0 0)">{}</div>',
+  "clip-path polygon": '<div style="clip-path:polygon(0 0, 0 0, 0 0)">{}</div>',
   "font size 0": '<div style="font-size:0"><span>{}</span></div>',
   "font size 1px": '<div style="font-size:1px">{}</div>',
   "scale 0": '<div style="transform:scale(0)">{}</div>',
   "far left": '<div style="position:absolute;left:-9999px">{}</div>',
   "far up": '<div style="position:absolute;top:-9999px">{}</div>',
-  "text indent":
-    '<div style="text-indent:-9999px;white-space:nowrap">{}</div>',
+  "text indent": '<div style="text-indent:-9999px;white-space:nowrap">{}</div>',
   "translated away": '<div style="transform:translateX(-9999px)">{}</div>',
   "fixed outside the screen":
     '<div style="position:fixed;top:200vh;left:0">{}</div>',
@@ -261,7 +259,7 @@ for (const engine of engines) {
       expect(text.length).toBeLessThanOrEqual(LIMIT);
       expect(notShown.length).toBeLessThanOrEqual(LIMIT * NOT_SHOWN_SHARE);
       expect(notShown).toContain("left out");
-      expect(shown.length).toBeGreaterThan(LIMIT * 0.8);
+      expect(shown.length).toBeGreaterThan(LIMIT * 0.75);
       expect(truncated).toBe(true);
     });
 

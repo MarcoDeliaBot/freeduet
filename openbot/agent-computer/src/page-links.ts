@@ -38,7 +38,7 @@ export const NOT_SHOWN_MARKER =
   "\u27e6Not shown on the page: a person does not see the text below\u27e7";
 
 /** How much of the text limit that part may take, its marker included. */
-export const NOT_SHOWN_SHARE = 0.15;
+export const NOT_SHOWN_SHARE = 0.2;
 
 const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
 
