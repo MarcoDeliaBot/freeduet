@@ -10,12 +10,13 @@
  * reading and stopped when idle, so that the memory one mail took is not held.
  */
 import { fileURLToPath } from "node:url";
+import { LINKS_CHARS } from "./mail-links";
 import {
   HTML_MAX_CHARS,
   type MailParts,
   type MailText,
-  mailText,
   type MessageParts,
+  mailText,
   NOT_SHOWN_MAX,
   unreadMail,
 } from "./mail-text";
@@ -395,7 +396,7 @@ export async function readMail(
   };
   if (![whole, ...(whole.attached ?? [])].some((message) => message.html))
     return mailText(whole, limit, cutMarker);
-  const most = limit * 2 + NOT_SHOWN_MAX;
+  const most = limit * 2 + NOT_SHOWN_MAX + LINKS_CHARS;
   const result = await reader.ask(
     { op: "mail", parts: whole, limit, cutMarker },
     (answer) => {

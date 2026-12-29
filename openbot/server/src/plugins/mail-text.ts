@@ -24,7 +24,8 @@
  * This is a reading of the mail's own markup, not a rendering of it: it does not find every way a mail
  * can keep text from a person's eyes.
  */
-import { defaultTreeAdapter, Parser, type DefaultTreeAdapterMap } from "parse5";
+import { type DefaultTreeAdapterMap, defaultTreeAdapter, Parser } from "parse5";
+import { afterLink, LINKS_CHARS, sameForm, targetOf } from "./mail-links";
 
 type Node = DefaultTreeAdapterMap["node"];
 type Element = DefaultTreeAdapterMap["element"];
@@ -118,6 +119,10 @@ export function unmarked(text: string): string {
 /** Stand where a quotation opens and closes until its lines are marked. */
 const QUOTE = "\uE002";
 const UNQUOTE = "\uE003";
+
+/** Stands where a link's address goes, until the text has been cut to its room. */
+const LINK = "\uE004";
+const WORDS_CHARS = 500;
 
 /** Stands between two cells of a table row until the text is tidied; no mail text can hold it. */
 const CELL = "\uE000";
@@ -1108,6 +1113,14 @@ export type ReadHtml = {
   hidden: string;
   /** Whether the HTML was too long or too involved to be read to its end. */
   cut: boolean;
+  /** The shown text again, with {@link LINK} where the address of a shown link goes. */
+  linked: string;
+  /** What goes at each such place, in order. */
+  links: string[];
+  /** The addresses of the shown links, as they are compared. */
+  addresses: Set<string>;
+  /** The words of linked pictures, which `shown` does not have. */
+  alts: string[];
 };
 
 /**
@@ -1200,10 +1213,57 @@ export function readHtml(
     }
   };
 
+  const links: string[] = [];
+  const addresses = new Set<string>();
+  const alts: string[] = [];
+  /** The link being read, when it may get an address. */
+  let link: { picture: boolean; alt: string } | null = null;
+  /** The places of {@link LINK} in the shown text. */
+  const places: number[] = [];
+
+  /** A picture a person gets to see: not the one-pixel kind that only counts openings. */
+  const picture = (element: Element, here: Above) =>
+    !here.off &&
+    !here.invisible &&
+    !["width", "height"].some((side) =>
+      /^\s*[01](px)?\s*$/.test(attributeOf(element, side) ?? ""),
+    );
+
+  /** Marks the end of a link a person sees, with what is written there. */
+  const close = (element: Element, from: number) => {
+    const held = link;
+    link = null;
+    let words = "";
+    for (let at = from; at < shown.length && words.length < WORDS_CHARS; at++)
+      words += (shown[at] as string).slice(0, WORDS_CHARS);
+    budget.spend(shown.length - from + words.length * 4);
+    words = words
+      .replace(/[\uE000\uE002\uE003]|\p{Default_Ignorable_Code_Point}/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!words && !held?.picture) return;
+    const target = targetOf(attributeOf(element, "href") ?? "");
+    if (!target) return;
+    budget.spend(2_000);
+    addresses.add(sameForm(target.full) ?? target.full);
+    let written: string;
+    if (words) written = afterLink(words, target);
+    else {
+      const alt = held?.alt ?? "";
+      const address = afterLink(alt, target) || `<${target.written}>`;
+      if (alt) alts.push(alt);
+      written = [alt, address].filter(Boolean).join(" ");
+    }
+    if (!written) return;
+    links.push(unmarked(written));
+    places.push(shown.length);
+    shown.push(LINK);
+  };
+
   const visit = (node: Node, above: Above) => {
     if (!isElement(node)) {
       if (node.nodeName !== "#text" || !("value" in node)) return;
-      const value = node.value.replace(/[\uE000\uE002\uE003]/g, "");
+      const value = node.value.replace(/[\uE000\uE002-\uE004]/g, "");
       // The line breaks of the source between rows and cells are not text.
       const parent = node.parentNode;
       if (
@@ -1229,6 +1289,23 @@ export function readHtml(
     if (tag === "desc" && node.namespaceURI.endsWith("svg")) return;
     budget.spend(400);
     const here = inherit(node, sheet, above, budget, clipped);
+    if (tag === "img" && link && picture(node, here)) {
+      link.picture = true;
+      link.alt ||= (attributeOf(node, "alt") ?? "")
+        .slice(0, WORDS_CHARS)
+        .replace(/[<>\uE000-\uF8FF]|\p{Default_Ignorable_Code_Point}/gu, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 100);
+    }
+    // A link inside a link is read as part of the outer one.
+    const opens =
+      tag === "a" &&
+      !link &&
+      !here.off &&
+      attributeOf(node, "href") !== undefined;
+    const from = shown.length;
+    if (opens) link = { picture: false, alt: "" };
     // A line break stands where the element does, even when its own text is invisible: a container
     // at font size 0 around readable cells is common.
     const gap = (text: string) => {
@@ -1250,6 +1327,7 @@ export function readHtml(
     }
     steps.push({
       end: () => {
+        if (opens) close(node, from);
         if (layout === "spaces") gap(" ");
         else if (BLOCK_END.test(tag) || quoting) gap("\n");
         if (quoting) shown.push(UNQUOTE);
@@ -1289,7 +1367,20 @@ export function readHtml(
       .replace(/\u2007/g, " "),
   ).replace(/\n{2,}/g, "\n");
   return {
-    shown: unmarked(quoted(flat(shown.join("")))),
+    // Without the places first, so that what a rule decides on is the same with links or without.
+    shown: unmarked(
+      quoted(
+        flat(
+          places.length === 0
+            ? shown.join("")
+            : shown.filter((piece) => piece !== LINK).join(""),
+        ),
+      ),
+    ),
+    linked: unmarked(quoted(flat(shown.join("")))),
+    links,
+    addresses,
+    alts,
     hidden: /[\p{L}\p{N}]/u.test(rest) ? unmarked(rest) : "",
     cut,
   };
@@ -1451,6 +1542,8 @@ type Section = {
   decides?: string;
   hidden: string;
   addresses: string[];
+  /** The shown text with its link addresses' places, when the body gives the shown text. */
+  linked?: { text: string; links: string[] };
 };
 
 const plainOf = (plain: string | null | undefined) =>
@@ -1510,17 +1603,22 @@ function readMessage(
   const read = readHtml(parts.html, plain ? "lines" : layout, budget);
   const partial = read.cut || (parts.htmlIncomplete ?? false);
   section.hidden = read.hidden;
+  const linked = { text: read.linked, links: read.links };
   if (!partial && /[\p{L}\p{N}]/u.test(read.shown)) {
     section.text = read.shown;
+    section.linked = linked;
     section.incomplete = false;
     if (plain) {
       const compared = comparePlain(
         cutAt(plain, PLAIN_MAX_CHARS),
-        read.shown,
+        [read.shown, ...read.alts].join("\n"),
         budget,
       );
       section.plainOnly = notHidden(compared.passages, read.hidden, budget);
-      section.addresses = compared.addresses;
+      // What a shown link has is already written after its words.
+      section.addresses = compared.addresses.filter(
+        (address) => !read.addresses.has(sameForm(address) ?? address),
+      );
     }
   } else if (plain && partial) {
     // The plain copy is unchecked: what was read of the HTML goes first, and alone decides.
@@ -1529,12 +1627,14 @@ function readMessage(
     if (/[\p{L}\p{N}]/u.test(read.shown)) {
       section.note = PARTLY_READ;
       section.text = read.shown;
+      section.linked = linked;
       section.incomplete = false;
       section.after = plain;
     } else section.note = PLAIN_KEPT;
   } else if (plain) section.note = PLAIN_KEPT;
   else {
     section.text = read.shown;
+    section.linked = linked;
     section.incomplete = partial;
     section.unread = partial;
     if (partial) section.note = PARTLY_READ;
@@ -1639,6 +1739,42 @@ export function unreadMail(
   };
 }
 
+/** The first `most` characters of a text, the places of its links not counted. */
+function cutLinked(text: string, most: number): string {
+  let end = Math.max(0, most);
+  for (let at = text.indexOf(LINK); at >= 0 && at <= end; ) {
+    end++;
+    at = text.indexOf(LINK, at + 1);
+  }
+  return cutAt(text, end);
+}
+
+/**
+ * Writes each link's address at its place, the first ones first while `left` lasts. The addresses
+ * have a room of their own, so that many long ones never push out the text.
+ */
+function addressed(
+  text: string,
+  links: readonly string[],
+  budget: { left: number; out: number },
+): string {
+  const pieces = text.split(LINK);
+  let out = pieces[0] as string;
+  for (let at = 1; at < pieces.length; at++) {
+    const written = links[at - 1] as string;
+    const next = pieces[at] as string;
+    if (budget.out > 0 || written.length > budget.left) {
+      budget.out++;
+      out += next;
+      continue;
+    }
+    budget.left -= written.length;
+    const gap = out && !/\s$/.test(out) ? " " : "";
+    out += `${gap}${written}${/^[\p{L}\p{N}<(]/u.test(next) ? " " : ""}${next}`;
+  }
+  return out;
+}
+
 function readParts(
   parts: MailParts,
   limit: number,
@@ -1654,6 +1790,7 @@ function readParts(
   let cut = marked.cut;
   let shown = "";
   const out: string[] = [];
+  const addresses = { left: LINKS_CHARS, out: 0 };
   sections.forEach((section, index) => {
     if (section.unread) cut = true;
     const heading = [index > 0 ? ATTACHED_HEADING : "", section.note]
@@ -1675,14 +1812,31 @@ function readParts(
     const rest = after ? fit(after, room - head.length - 2) : "";
     const piece = [head, rest].filter(Boolean).join("\n\n");
     if (piece.length > room) return;
-    if (piece) out.push(piece);
+    // The same text again, with the addresses: what is measured and decided on is without them.
+    let written = piece;
+    if (section.linked) {
+      const most = room - before - kept;
+      const whole = !section.incomplete && section.text.length <= most;
+      const body = addressed(
+        whole
+          ? section.linked.text
+          : `${cutLinked(section.linked.text, most - cutMarker.length)}${cutMarker}`,
+        section.linked.links,
+        addresses,
+      );
+      written = [heading, body, rest].filter(Boolean).join("\n\n");
+    }
+    if (written) out.push(written);
     if (index === 0)
       shown =
         section.decides === undefined ? text : cutAt(section.decides, limit);
     room -= piece.length + 2;
   });
+  const more = addresses.out
+    ? `(${addresses.out} more link address${addresses.out === 1 ? " was" : "es were"} left out)`
+    : "";
   return {
-    body: [...out, marked.part].filter(Boolean).join("\n\n"),
+    body: [...out, more, marked.part].filter(Boolean).join("\n\n"),
     shown,
     cut,
     ...(sections[0]?.unread ? { notRead: "unreadable" as const } : {}),

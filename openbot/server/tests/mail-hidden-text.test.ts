@@ -5,19 +5,19 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createGoogleImapTransport } from "../src/plugins/google-imap";
 import {
-  callTool as restCallTool,
   DEFAULT_QUERY,
+  callTool as restCallTool,
 } from "../src/plugins/google-workspace-rest";
 import {
   ATTACHED_HEADING,
   comparePlain,
   mailText,
-  PARTLY_READ,
-  PLAIN_KEPT,
-  UNREAD,
   NOT_SHOWN_MARKER,
   NOT_SHOWN_MAX,
+  PARTLY_READ,
+  PLAIN_KEPT,
   readHtml,
+  UNREAD,
 } from "../src/plugins/mail-text";
 import { extractEmailText, readEmailText } from "../src/responsibilities/email";
 import { FakeGmail, hexOf, textMail, tokenFor } from "./support/fake-imap";
@@ -389,7 +389,7 @@ describe("what a person does see stays shown", () => {
     const read = readHtml(
       `<div style="display:none">Spring is here&nbsp;&zwnj;&nbsp;&zwnj;</div><p>${SHOWN}</p>`,
     );
-    expect(read).toEqual({
+    expect(read).toMatchObject({
       shown: SHOWN,
       hidden: "Spring is here",
       cut: false,
