@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { REMOTE_INITIATOR } from "../audit";
+import { type AuditInitiator, REMOTE_INITIATOR } from "../audit";
 import type { Database } from "../db/client";
 import { channelMemberships } from "../db/schema";
 import { workItems } from "../db/schema/work";
@@ -60,6 +60,8 @@ const questionSchema = z.object({
           .catch(undefined),
       }),
     ])
+    // Typed as every other initiator is, so a caller can hand one in as it holds it.
+    .transform((initiator): AuditInitiator => initiator)
     .optional(),
 });
 export const personQuestionSchema = questionSchema;
