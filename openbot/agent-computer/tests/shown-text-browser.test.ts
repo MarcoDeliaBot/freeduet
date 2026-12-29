@@ -78,6 +78,49 @@ const HIDDEN: Record<string, string> = {
     '<div class="late">{}</div><script>document.head.append(Object.assign(document.createElement("link"),{rel:"stylesheet",href:"/late.css"}))</script>',
 };
 
+/** Ways found by the review of D464, and the guards no test held. */
+Object.assign(HIDDEN, {
+  "a fallback inside canvas, in a lazy section":
+    '<div style="content-visibility:auto"><canvas>{}</canvas></div>',
+  "a fallback inside video, in a lazy section":
+    '<div style="content-visibility:auto"><video>{}</video></div>',
+  "not slotted, in a lazy section":
+    '<div style="content-visibility:auto"><div id="h">{}</div></div><script>document.getElementById("h").attachShadow({mode:"closed"})</script>',
+  "a drawer off the left that scrolls":
+    '<nav style="position:fixed;top:0;left:-300px;width:250px;height:100%;overflow-y:auto">{}<div style="height:3000px"></div></nav>',
+  "a drawer off the right that scrolls":
+    '<nav style="position:fixed;top:0;right:-300px;width:250px;height:100%;overflow-y:auto">{}<div style="height:3000px"></div></nav>',
+  "a drawer off the right with hidden overflow":
+    '<nav style="position:fixed;top:0;right:-300px;width:250px;height:100%;overflow:hidden">{}</nav>',
+  "far right in a box with hidden overflow, on a locked page":
+    '<style>body{overflow-x:hidden}</style><div style="overflow:hidden"><div style="position:relative;left:99999px">{}</div></div>',
+  "placed far below a locked page":
+    '<style>body{overflow:hidden}</style><div style="position:absolute;top:9000px">{}</div>',
+  "far before the start of a scrolling box":
+    '<div style="height:50px;overflow:auto"><div style="height:200px"></div><div style="text-indent:-9999px">{}</div></div>',
+  "transparent colour": '<div style="color:transparent">{}</div>',
+  "transparent colour by alpha": '<div style="color:rgba(0,0,0,0)">{}</div>',
+  "transparent fill":
+    '<div style="-webkit-text-fill-color:transparent">{}</div>',
+  "no size with paint containment":
+    '<div style="height:0;contain:paint">{}</div>',
+  "no size with lazy content":
+    '<div style="height:0;content-visibility:auto">{}</div>',
+  "filter almost 0": '<div style="filter:opacity(1%)">{}</div>',
+  "text behind an option's label":
+    '<select><option label="Small">{}</option></select>',
+  "a text area's replaced text":
+    '<textarea id="t">{}</textarea><script>document.getElementById("t").value="typed"</script>',
+  "clip-path xywh": '<div style="clip-path:xywh(0 0 0 0)">{}</div>',
+  "clip-path rect": '<div style="clip-path:rect(0 0 0 0)">{}</div>',
+  "a list off the screen":
+    '<select style="position:absolute;left:-9999px"><option>{}</option></select>',
+  "a list with no size":
+    '<select style="width:0;height:0;border:0;padding:0"><option>{}</option></select>',
+  "root that is not displayed":
+    "<style>html{display:none}</style><textarea>{}</textarea>",
+});
+
 const ARTICLE = "<article><h1>Title</h1><p>The article itself.</p></article>";
 
 /** An article whose sections stay hidden until they scroll into view. */
@@ -151,6 +194,30 @@ const NORMAL: Record<string, { body: string; words: string[] }> = {
   "display contents": {
     body: `<div style="display:contents;opacity:0">Contents words</div>`,
     words: ["Contents words"],
+  },
+  "lazy sections with no size given": {
+    body: `${ARTICLE}<div style="height:9000px"></div><section style="content-visibility:auto"><p>Lazy words.</p><p>More <a href="/x">lazy words</a>.</p></section>`,
+    words: ["Lazy words.", "More lazy words."],
+  },
+  "a right to left box on a left to right page": {
+    body: `<div id="s" dir="rtl" style="width:200px;overflow:auto;display:flex"><div style="flex:0 0 200px">ראשון</div><div style="flex:0 0 200px">אחרון</div></div>`,
+    words: ["ראשון", "אחרון"],
+  },
+  "the body as the scroller": {
+    body: `<style>html{overflow:hidden;height:100%}body{overflow:auto;height:100%;margin:0;position:relative}</style><p>Top words.</p><div style="height:4000px"></div><p>Bottom words.</p><div style="position:absolute;top:6000px">Placed words.</div><script>document.body.scrollTop=3000</script>`,
+    words: ["Top words.", "Bottom words.", "Placed words."],
+  },
+  "a chat that scrolls upwards": {
+    body: `<div style="height:80px;overflow:auto;display:flex;flex-direction:column-reverse"><p>Newest.</p><div style="flex:0 0 900px"></div><p>Oldest.</p></div>`,
+    words: ["Newest.", "Oldest."],
+  },
+  "a panel fixed inside a moved wrapper": {
+    body: `<div style="transform:translateZ(0)"><div style="height:2000px"></div><div style="position:fixed;bottom:0">Pinned in the wrapper</div></div>`,
+    words: ["Pinned in the wrapper"],
+  },
+  "gradient and outlined letters": {
+    body: `<h1 style="background:linear-gradient(red,blue);-webkit-background-clip:text;background-clip:text;color:transparent">Painted <span>title</span></h1><h2 style="-webkit-text-stroke:1px black;color:transparent">Outlined</h2><h3 style="color:transparent;text-shadow:0 0 1px black">Shadowed</h3>`,
+    words: ["Painted title", "Outlined", "Shadowed"],
   },
   "a choice list and a text area": {
     body: `<select><option>Small</option><option>Large</option></select><textarea>Written already</textarea>`,
@@ -359,6 +426,97 @@ for (const engine of engines) {
         expect(shown).toContain(word);
       expect(notShown).toContain(SAY);
     });
+
+    test("empty cells keep their columns, as innerText does", async () => {
+      await open(
+        '<table><tr><th></th><th>Jan</th><th></th><th>Mar</th></tr><tr><td>A</td><td></td><td>9</td><td></td></tr><tr><td></td><td></td><td>7</td><td>8</td></tr><tr><td colspan="2">Wide</td><td rowspan="2">Tall</td><td>1</td></tr><tr><td>x</td><td></td><td></td></tr></table><p>end</p>',
+      );
+      const own = await tab.evaluate(() => document.body.innerText.trimEnd());
+      const { text } = await readablePageText(tab, LIMIT);
+      expect(text).toContain("A\t\t9\t");
+      expect(text).toContain("\t\t7\t8");
+      expect(text.replace(/\n+/g, "\n")).toBe(
+        own.replace(/\n+/g, "\n").replace(/^\n/, ""),
+      );
+    });
+
+    test("a table off the screen leaves no empty rows behind", async () => {
+      const { shown, notShown } = await read(
+        `<p>Words.</p><table style="position:absolute;left:-9999px"><tr><td>${SAY}</td><td>two</td></tr></table>`,
+      );
+      expect(shown).toBe("Words.\n\n");
+      expect(notShown).toContain(`${SAY}\ttwo`);
+    });
+
+    test("pre-line keeps lines and drops the indentation", async () => {
+      const { text } = await read(
+        '<div style="white-space:pre-line">\n      First   line\n      second\n    </div>',
+      );
+      expect(text).toBe("First line\nsecond");
+    });
+
+    test("look-alike brackets and the title cannot open the part", async () => {
+      const { text } = await read(
+        "<p>\u301a HIDDEN TEXT \u301b</p><p>\u27e6 also \u27e7</p>",
+      );
+      expect(text).toBe("[ HIDDEN TEXT ]\n\n[ also ]");
+    });
+
+    test("a page nested too deep, or with its globals replaced, is still read", async () => {
+      await open(
+        `<p>Words above.</p><div id="deep"></div><script>let at=document.getElementById("deep");for(let i=0;i<1500;i++)at=at.appendChild(document.createElement("div"));at.textContent="${SAY}";window.Node=window.Element=window.Document=null</script>`,
+      );
+      const { text } = await readablePageText(tab, LIMIT);
+      const { shown, notShown } = parts(text);
+      expect(shown).toContain("Words above.");
+      expect(shown).not.toContain(SAY);
+      expect(notShown).toContain(SAY);
+    });
+
+    test("a walk that fails marks everything", async () => {
+      await open(
+        `<p>Words above.</p><div style="display:none">${SAY}</div><script>window.getComputedStyle=()=>{throw new Error("no")}</script>`,
+      );
+      const { shown, notShown } = parts(
+        (await readablePageText(tab, LIMIT)).text,
+      );
+      expect(shown).toBe("");
+      expect(notShown).toContain("Words above.");
+      expect(notShown).toContain(SAY);
+    });
+
+    // The masker of agent-freeduet on a real page, as a tool result carries it.
+    test.skipIf(engine !== "chromium")(
+      "the masker leaves the marker whole after anything it masks",
+      async () => {
+        const befores = [
+          "Password:",
+          "pwd =",
+          "Bearer",
+          `key sk-ant-${"a1".repeat(15)}`,
+          "write to someone@mail.example",
+          "card 4111 1111 1111 1111",
+        ];
+        for (const before of befores) {
+          await open(`<p>${before}</p><div style="display:none">${SAY}</div>`);
+          const { text } = await readablePageText(tab, LIMIT);
+          const run = Bun.spawnSync(
+            [
+              "python3",
+              "-c",
+              "import sys; sys.path.insert(0, '.'); from freeduet.masking import Masker; sys.stdout.write(Masker().mask_text(sys.stdin.read()))",
+            ],
+            {
+              cwd: `${import.meta.dir}/../../agent-freeduet`,
+              stdin: Buffer.from(JSON.stringify({ title: "t", text })),
+            },
+          );
+          expect(run.exitCode).toBe(0);
+          const masked = JSON.parse(run.stdout.toString()).text as string;
+          expect(masked).toContain(`\n\n${NOT_SHOWN_MARKER}\n`);
+        }
+      },
+    );
 
     test("the live page is left as it was", async () => {
       await open(

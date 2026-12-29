@@ -120,11 +120,17 @@ _KEY_PATTERNS = (
 )
 _BEARER = re.compile(r"(?i)(\bBearer[ \t]+)([A-Za-z0-9._~+/=-]{16,})")
 _PASSWORD = re.compile(
-    r"(?i)(\b(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=][ \t]*[\"']?)([^\s\"',;<>]{3,})"
+    r"(?i)((?:\b|(?<=\\[nrt]))(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=][ \t]*[\"']?)([^\s\"',;<>]{3,})"
 )
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 _CARD = re.compile(r"(?<![\w.-])\d(?:[ -]?\d){12,18}(?![\w-]|\.\d)")
 
+#: D464: inside a JSON string a new line, a tab and a quote are written with a backslash, so the patterns above do not see where a
+#: line or a quoted word ends. A literal backslash is written twice there, so only an odd one out is such an escape.
+_LEADING_ESCAPES = re.compile(r"(?:\\[nrt\"])*")
+_ESCAPE = re.compile(r"(?<!\\)(?:\\\\)*(\\[nrt\"])")
+_QUOTE = re.compile(r"(?<!\\)(?:\\\\)*\"")
+_JSON_SHAPE = re.compile(r"""[{\[]\s*"|"\s*:\s*["{\[\d]""")
 _PLACEHOLDER = re.compile(r"\[\[FD_[A-Z]+_\d+_[0-9a-f]+\]\]")
 _PLACEHOLDERS = re.compile(f"({_PLACEHOLDER.pattern})")
 #: A password "value" that is code or a reference, not a secret: a call, a bare type name, a variable or environment reference.
@@ -175,6 +181,13 @@ def luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _in_json_string(text: str, at: int) -> bool:
+    """Whether ``at`` is inside a string of JSON, judged from its line: JSON opens before it and a quote is still open. In other
+    text a backslash is only itself, and a password that holds one is masked whole."""
+    before = text[text.rfind("\n", 0, at) + 1 : at]
+    return bool(_JSON_SHAPE.search(before)) and len(_QUOTE.findall(before)) % 2 == 1
+
+
 def _json_inner(text: str) -> str:
     """A value as it must be written inside a JSON string (no outer quotes)."""
     return json.dumps(text, ensure_ascii=False)[1:-1]
@@ -223,18 +236,17 @@ class Masker:
             text = pattern.sub(lambda match: self._placeholder("KEY", match.group(0)), text)
         text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
 
-        def password(match: re.Match) -> str:
-            value = match.group(2)
-            if value.startswith("[[FD_") or _CODE_VALUE.match(value) or value.lower() in _TYPE_NAMES:
-                return match.group(0)
-            return match.group(1) + self._placeholder("PASSWORD", value)
-
         def email(match: re.Match) -> str:
-            if match.group(0).rsplit(".", 1)[-1].lower() in _FILE_EXTENSIONS:
+            value, escape = match.group(0), ""
+            start = match.start()
+            # D464: the "n" of a JSON "\n" is not the first letter of the address after it.
+            if value[0] in "nrt" and _ESCAPE.match(match.string, max(start - 1, 0)) and _in_json_string(match.string, start):
+                escape, value = value[0], value[1:]
+            if value.startswith("@") or value.rsplit(".", 1)[-1].lower() in _FILE_EXTENSIONS:
                 return match.group(0)
-            return self._placeholder("EMAIL", match.group(0))
+            return escape + self._placeholder("EMAIL", value)
 
-        text = _PASSWORD.sub(password, text)
+        text = self._mask_passwords(text)
         text = _EMAIL.sub(email, text)
 
         def card(match: re.Match) -> str:
@@ -244,6 +256,26 @@ class Masker:
             return self._placeholder("CARD", match.group(0))
 
         return _CARD.sub(card, text)
+
+    def _mask_passwords(self, text: str) -> str:
+        """``password: x`` and its forms. Inside a JSON string (D464) the value begins after any escaped new line, tab or quote and
+        ends before the next one, so what follows a password, or a line that is not one, is left as it is."""
+        out: list[str] = []
+        done = at = 0
+        while match := _PASSWORD.search(text, at):
+            start, end = match.span(2)
+            if _in_json_string(text, match.start()):
+                start = _LEADING_ESCAPES.match(text, start, end).end()
+                escape = _ESCAPE.search(text, start, end)
+                if escape:
+                    end = escape.start(1)
+            value = text[start:end]
+            at = max(end, match.start(2))
+            if len(value) < 3 or value.startswith("[[FD_") or _CODE_VALUE.match(value) or value.lower() in _TYPE_NAMES:
+                continue
+            out.append(text[done:start] + self._placeholder("PASSWORD", value))
+            done = end
+        return "".join(out) + text[done:]
 
     def _mask_value(self, value: Any) -> Any:
         """Every string inside a JSON value (the arguments of a tool call)."""

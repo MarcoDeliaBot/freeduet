@@ -219,8 +219,7 @@ export function walkShownPage({
   const links: RawLink[] = [];
   const notShownLinks: RawLink[] = [];
   const base = getter<string>(nodeProto, "baseURI")(document);
-  if (!body)
-    return { shown: "", notShown: "", base, links, notShownLinks };
+  if (!body) return { shown: "", notShown: "", base, links, notShownLinks };
 
   /** Every text under a node, as not shown, without recursion and without asking about styles. */
   const rest = (from: Node) => {
@@ -235,7 +234,9 @@ export function walkShownPage({
         if (text) add(notShown, text);
       } else if (
         kind === 1 &&
-        !/^(script|style|noscript|template|svg)$/.test(localName(node as Element))
+        !/^(script|style|noscript|template|svg)$/.test(
+          localName(node as Element),
+        )
       ) {
         notShown.breaks = Math.max(notShown.breaks, 1);
         next.push(firstChild(node));
@@ -359,7 +360,8 @@ export function walkShownPage({
         return (
           (box.height > 0 &&
             size(t, box.height) + size(b, box.height) >= box.height) ||
-          (box.width > 0 && size(l, box.width) + size(r, box.width) >= box.width)
+          (box.width > 0 &&
+            size(l, box.width) + size(r, box.width) >= box.width)
         );
       }
       const polygon = /^polygon\((?:(?:nonzero|evenodd),)?(.*)\)/.exec(
@@ -372,7 +374,9 @@ export function walkShownPage({
       });
       // Nothing is left when every corner lies on one line.
       const [from] = points;
-      const to = points.find(([px, py]) => px !== from?.[0] || py !== from?.[1]);
+      const to = points.find(
+        ([px, py]) => px !== from?.[0] || py !== from?.[1],
+      );
       return (
         !from ||
         !to ||
@@ -447,8 +451,10 @@ export function walkShownPage({
           : box.top < window.innerHeight && box.bottom >= 0;
         if (none) return { ...frame, cut: true };
       }
-      const alongX = scrolls(style.overflowX) && scrollWidth(element) > wide + 1;
-      const alongY = scrolls(style.overflowY) && scrollHeight(element) > high + 1;
+      const alongX =
+        scrolls(style.overflowX) && scrollWidth(element) > wide + 1;
+      const alongY =
+        scrolls(style.overflowY) && scrollHeight(element) > high + 1;
       if (!alongX && !alongY) return frame;
       const box = boxOf(element);
       // A scroller nobody can get to brings nothing into view.
@@ -464,11 +470,17 @@ export function walkShownPage({
       const down = alongY ? scrollHeight(element) : high;
       const startX = alongX ? scrollLeft(element) : 0;
       const startY = alongY ? scrollTop(element) : 0;
-      const atX = leftwards && alongX ? left + wide - startX - across : left - startX;
+      const atX =
+        leftwards && alongX ? left + wide - startX - across : left - startX;
       const atY = upwards && alongY ? top + high - startY - down : top - startY;
       return {
         ...frame,
-        region: { left: atX, right: atX + across, top: atY, bottom: atY + down },
+        region: {
+          left: atX,
+          right: atX + across,
+          top: atY,
+          bottom: atY + down,
+        },
       };
     };
 
@@ -604,8 +616,9 @@ export function walkShownPage({
         getter<Element | null>(elementProto, "previousElementSibling")(element)
       ) {
         if (!above.off && style.visibility === "visible") tab(shown);
-        else notShown.tabs += 1;
+        notShown.tabs += 1;
       }
+      if (row) notShown.tabs = 0;
       const rowFrom = shown.parts.length;
       const rowBreaks = shown.breaks;
 
@@ -711,6 +724,8 @@ export function walkShownPage({
         if (!hidden) notShown.breaks = Math.max(notShown.breaks, 1);
       }
 
+      // Columns are counted within a row, so no gap is carried out of one.
+      if (row) notShown.tabs = 0;
       // A row of nothing but the gaps between its cells says nothing.
       if (row && !/[^\t\n ]/.test(shown.parts.slice(rowFrom).join(""))) {
         shown.parts.length = rowFrom;
