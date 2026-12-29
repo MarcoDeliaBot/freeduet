@@ -19,6 +19,7 @@ import type {
 import { createPageRenderer, type RenderLimits } from "../src/render-page";
 import { createWorkspace } from "../src/workspace";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
+import { freePort } from "./free-port";
 
 /**
  * The renderer (D416) with a real Chromium: a page that asks the network gets nothing, nothing of the
@@ -54,21 +55,6 @@ let tcpPort = 0;
 let udpPort = 0;
 let connections = 0;
 let datagrams = 0;
-
-async function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("The port probe did not return a TCP address."));
-        return;
-      }
-      probe.close(() => resolve(address.port));
-    });
-  });
-}
 
 const renderer = (limits?: Partial<RenderLimits>) =>
   createPageRenderer({
