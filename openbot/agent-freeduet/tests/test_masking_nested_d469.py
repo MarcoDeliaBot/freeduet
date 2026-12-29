@@ -157,3 +157,19 @@ def test_the_time_stays_in_proportion_to_hostile_text(unit):
         started = time.perf_counter()
         Masker().mask_text(text)
         assert time.perf_counter() - started < 3
+
+
+@pytest.mark.parametrize("separators", [None, (",", ":")])
+@pytest.mark.parametrize("code", ["\x1b[m", "\x1b[31m", "\x1b[K", "\x1b(B", "\\e[31m"])
+@pytest.mark.parametrize("value", ["%abc123%", "{{abc123}}", "$ABC123", "name(abc)", "Zq9Xk7Vw"])
+def test_a_value_beside_a_colour_code_leaves_the_json_around_it_valid(value, code, separators):
+    """A code between the label and the colon, or after the value: the string closes where it did."""
+    for body in (f"passwd{code}: {value}", f"passwd={value}{code}"):
+        for depth in (1, 2, 3):
+            text = wrapped(json.dumps({"log": body, "n": 1}, separators=separators), depth - 1)
+            masker = Masker()
+            masked = masker.mask_text(text)
+            assert json.loads(unwrapped(masked, depth - 1))["n"] == 1, masked
+            assert masker.restore_text(masked) == text
+            if value.startswith("Zq9"):  # the others read as code where nothing is glued to them, and are left as such
+                assert value not in masked, masked

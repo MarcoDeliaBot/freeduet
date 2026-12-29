@@ -726,17 +726,7 @@ class Masker:
         added += [(start, end, "PASSWORD", False) for start, end in nested if not covered(start, end) and not nothing(start, end, "PASSWORD")]
         if not added:
             return found
-        widened = []
-        for start, end, kind, cut in merge(found + added):
-            if cut:  # no code is cut in half before the codes are taken out
-                index = bisect_right(starts, start) - 1
-                if index >= 0 and start < colours[index][1]:
-                    start = colours[index][0]
-                index = bisect_left(starts, end) - 1
-                if index >= 0 and end < colours[index][1]:
-                    end = colours[index][1]
-            widened.append((start, end, kind, cut))
-        return merge(widened)
+        return merge(found + added)  # a span that ends inside a code is dealt with by :func:`_apart`
 
     def _spans_of(self, text: str, masked: str) -> list[tuple[int, int, str]]:
         """``(start, end, kind)`` in ``text`` of each value that this Masker replaced to make ``masked``."""
