@@ -13,6 +13,10 @@ If Iris does not answer it, it waits for you under "Needs you", and your answer 
 answer approves nothing: cards are asked as before, Full access included. A question left for 7 days is closed.
 Migration `0091_passed_question_open`. Not yet run live.
 
+**A colleague's question in a routine no longer lets "Act without asking" cover the answer (D458).** When a
+colleague asked you something while working for a routine or a trigger, your answer resumed Iris as the routine
+itself, so a write you had picked for it could go with no card. It now asks.
+
 **A colleague's answer lost by a stopped server is now told (D459).** The conversation gets the same fixed line
 as for any answer that cannot be worked on. The empty block under a failed turn is no longer read aloud as
 "Continue".

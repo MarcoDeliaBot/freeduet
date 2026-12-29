@@ -63,6 +63,8 @@ GROUP_TRANSCRIPT = "\n\nShared group transcript (quoted conversation data"
 QUESTION_RESPONSE = "In response to your question:"
 # The id the server gives that message (approvals/person-response-sweep.ts, openduet/task-store.ts).
 QUESTION_RESPONSE_ID_PREFIX = "person-response:"
+# D458: the answer to a colleague's question that was passed on (approvals/questions.ts).
+PASSED_ANSWER_ID_PREFIX = QUESTION_RESPONSE_ID_PREFIX + "iris-question:"
 
 MAX_REQUEST = 300
 
@@ -164,7 +166,7 @@ def own_live_message(messages: list[dict], assertion: str) -> dict | None:
         return None
     message_id = latest.get("id")
     message_id = message_id if isinstance(message_id, str) else ""
-    if message_id.startswith(VOICE_ID_PREFIX):
+    if message_id.startswith((VOICE_ID_PREFIX, PASSED_ANSWER_ID_PREFIX)):
         return None
     if is_watched(assertion):
         return latest

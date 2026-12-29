@@ -1201,10 +1201,55 @@ async function resumedSendAsks(initiator: AuditInitiator) {
 }
 
 const routine = { kind: "routine", id: "r1" } as const;
+/** As production has it: a routine's first hop carries the routine itself, not a wrapped initiator. */
 const fromRoutine = {
-  initiator: { kind: "handoff", id: iris, origin: routine } as AuditInitiator,
+  initiator: routine as AuditInitiator,
   request: undefined,
 };
+
+/** The signed run of Kai's hop, made by the real desk from a run of Iris's that `initiator` started. */
+async function hopOf(initiator: AuditInitiator) {
+  await coordination.call({
+    name: "message_bot",
+    args: { bot: kai, task: `Report ${randomUUID()}` },
+    run: {
+      botId: iris,
+      actorId: person,
+      runId: randomUUID(),
+      threadId: THREAD,
+      depth: 0,
+      initiator,
+    },
+  });
+  const [claimed] = await queue.claim({
+    kind: HANDOFF_KIND,
+    owner: `replica-${suite}`,
+    leaseMs: 60_000,
+    limit: 1,
+  });
+  const run = readRunAssertion(
+    signHandoffDeliveryRun(
+      claimed?.payload as unknown as HandoffWork,
+      KEY,
+      undefined,
+      { key: claimed?.key ?? "", owner: `replica-${suite}` },
+    ),
+    KEY,
+  );
+  if (!run) throw new Error("unsigned");
+  return run;
+}
+
+async function askPerson(run: Awaited<ReturnType<typeof hopOf>>) {
+  const saved = await coordination.call({
+    name: "ask_person",
+    args: { question: "Which month?" },
+    run,
+  });
+  expect(saved?.text).toContain("saved awaiting their reply");
+  const [row] = await open();
+  return (row!.payload as { initiator?: unknown }).initiator;
+}
 
 describe("a routine's rules hold in the turn an answer resumes (D35)", () => {
   test("a passed-on question: a write asks, with Act without asking on", async () => {
@@ -1221,37 +1266,45 @@ describe("a routine's rules hold in the turn an answer resumes (D35)", () => {
     });
   });
 
-  test("an ask_person question of a colleague keeps the routine as its root", async () => {
-    await offerHop(fromRoutine);
-    const [claimed] = await queue.claim({
-      kind: HANDOFF_KIND,
-      owner: `replica-${suite}`,
-      leaseMs: 60_000,
-      limit: 1,
-    });
-    const hop = mintRunAssertion(
-      handoffDeliveryRunAssertion(
-        claimed?.payload as unknown as HandoffWork,
-        "hop-run",
-        { key: claimed?.key ?? "", owner: `replica-${suite}` },
-      ),
-      KEY,
-    );
-    const run = readRunAssertion(hop, KEY);
-    if (!run) throw new Error("unsigned");
-    const saved = await coordination.call({
-      name: "ask_person",
-      args: { question: "Which month?" },
-      run,
-    });
-    expect(saved?.text).toContain("saved awaiting their reply");
+  test("an ask_person of a colleague in a routine's hop: the answer is not the routine's own run", async () => {
+    const run = await hopOf(routine);
+    expect(run.initiator).toEqual(routine);
+    await askPerson(run);
     const turn = await answer("June");
     expect(turn.initiator).toEqual({
       kind: "handoff",
-      id: iris,
+      id: kai,
       origin: routine,
     });
-    expect((await resumedSendAsks(turn.initiator)).asked).toBe(true);
+    expect(await resumedSendAsks(turn.initiator)).toEqual({
+      asked: true,
+      granted: 0,
+    });
+  });
+
+  test("the same in a trigger's hop", async () => {
+    const trigger = { kind: "responsibility", id: "g1" } as const;
+    expect(await askPerson(await hopOf(trigger))).toEqual({
+      kind: "handoff",
+      id: kai,
+      origin: trigger,
+    });
+  });
+
+  test("a person's hop and a routine's own question are stored as before", async () => {
+    expect(await askPerson(await hopOf({ kind: "person" }))).toEqual({
+      kind: "person",
+    });
+    await clean();
+    const own = {
+      botId: iris,
+      actorId: person,
+      runId: "own",
+      threadId: THREAD,
+      depth: 0,
+      initiator: routine,
+    };
+    expect(await askPerson(own)).toEqual(routine);
   });
 
   test("a stored row with no root, a person root or an unreadable one reads safely", () => {

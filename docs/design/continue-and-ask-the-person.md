@@ -101,7 +101,7 @@ One open passed-on question per hop and per conversation. If Iris already asked 
 - The text is shown as data. It is redacted by pattern (keys, passwords, card numbers); one that still looks like a key is not passed, and the card says so. No transcript, file or memory goes with it.
 - The answer goes to Iris, with words the server writes: "Kai asked this; the person answered; send it to Kai with message_bot." The earlier hop has ended, so this is a new hand-off.
 - **The answer grants no approval.** The resumed turn is marked as coming from a hand-off, not as the person's own, so D27 and Full access do not apply. Sends, payments and deletions ask as before.
-- **A routine** passes the question the same way and does not wait. The answer resumes as a hand-off whose origin is the routine, so the unattended rules hold (D35). Changed after the review of Q3: resuming as the routine itself would have let "Act without asking" (D408) cover a turn that is not the routine's own run.
+- **A routine** passes the question the same way and does not wait. The answer resumes as a hand-off whose origin is the routine, so the unattended rules hold (D35). Changed after the review of Q3: resuming as the routine itself would have let "Act without asking" (D408) cover a turn that is not the routine's own run. A colleague's `ask_person` in a routine's, a trigger's or a remote session's hop resumes the same way.
 - A question older than 7 days is closed with a line (open decision Q4).
 
 ## 6. Safety

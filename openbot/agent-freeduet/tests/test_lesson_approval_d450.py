@@ -213,3 +213,13 @@ def test_the_answer_to_a_passed_on_question_does_not_approve(tmp_path, assertion
             "(Kai asked this, the server passed it to the person, and the person answered above.)")
     assert activate(tmp_path, [user(text, id)], assertion) == []
     assert activate(tmp_path, [user(f"approve {code}")]) == [code]  # it was still pending
+
+
+def test_the_answer_to_a_passed_on_question_is_not_the_persons_own_message() -> None:
+    """D458: it quotes a colleague, so nothing that asks for the person's own message gets it."""
+    passed = [{"id": "person-response:iris-question:hop:1", "role": "user", "content": "June"}]
+    assert origin.own_live_message(passed, LIVE) is None
+    # Other messages are as before, the answer to the member's own question included.
+    for message_id in ("m1", "person-response:abc"):
+        own = [{"id": message_id, "role": "user", "content": "June"}]
+        assert origin.own_live_message(own, LIVE) == own[0]

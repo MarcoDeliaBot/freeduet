@@ -49,6 +49,11 @@ export type EscalationRoute = (input: {
   runId: string;
   /** Preserved for a durable question routed from an unattended routine or delegated run. */
   initiator?: AuditInitiator;
+  /**
+   * FreeDuet (D458): the run asking is a hop. Its signed initiator is the root that started the work, so this is
+   * what tells a colleague's question from the question of the routine or trigger itself.
+   */
+  handedOn?: true;
   question: string;
   why?: string;
 }) => Promise<{ reached: string } | { refusal: string }>;
@@ -158,6 +163,7 @@ export function escalationTool(options: {
           ...(from.threadId ? { threadId: from.threadId } : {}),
           runId: from.runId,
           ...(from.initiator ? { initiator: from.initiator } : {}),
+          ...(from.handoff ? { handedOn: true as const } : {}),
           question,
           ...(parsed.data.why ? { why: parsed.data.why } : {}),
         });

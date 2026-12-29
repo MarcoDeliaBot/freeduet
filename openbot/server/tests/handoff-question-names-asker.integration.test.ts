@@ -1,8 +1,9 @@
 /**
  * D453: a colleague in a hand-off asks the person with `ask_person`; the answer goes to the member that asked
- * for the work, and now names who asked. Everything else about the turn it resumes is as before: the same
- * initiator, the same conversation, no new field. Real coordination wiring, signed hand-off run, queue and
- * question store over PostgreSQL.
+ * for the work, and now names who asked. The turn it resumes is in the same conversation with no new field. Its
+ * initiator is the run's own, except that a root which is not the person resumes as a hand-off from that root
+ * (D458), never as the routine or remote session itself. Real coordination wiring, signed hand-off run, queue
+ * and question store over PostgreSQL.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -133,23 +134,29 @@ async function askAndAnswer(initiator: AuditInitiator | undefined) {
 }
 
 describe("D453: the answer to a colleague's question names who asked", () => {
-  for (const [label, initiator] of [
-    ["the person's own turn", undefined],
-    ["a routine", { kind: "routine", id: "r1" }],
-    ["a hand-off", { kind: "handoff", id: "iris" }],
-    ["a remote session", { kind: "remote" }],
+  const fromKai = (origin: AuditInitiator): AuditInitiator => ({
+    kind: "handoff",
+    id: "kai",
+    origin,
+  });
+  const routine: AuditInitiator = { kind: "routine", id: "r1" };
+  for (const [label, initiator, resumed] of [
+    ["the person's own turn", undefined, { kind: "person" }],
+    ["a routine", routine, fromKai(routine)],
+    ["a hand-off", { kind: "handoff", id: "iris" }, undefined],
+    ["a remote session", { kind: "remote" }, fromKai({ kind: "remote" })],
   ] as const) {
-    test(`from ${label}: the name is in the message, and the turn is otherwise unchanged`, async () => {
+    test(`from ${label}: the name is in the message, and the initiator is as D458 has it`, async () => {
       const { turn, question } = await askAndAnswer(
         initiator as AuditInitiator | undefined,
       );
-      // The whole input of the turn: what the approval rules read (the initiator) is the run's own.
+      // The whole input of the turn: the initiator is what the approval rules read.
       expect(turn).toEqual({
         ownerUserId: owner,
         routineId: "person-response",
         agentId: "iris",
         threadId: `${prefix}-thread`,
-        initiator: initiator ?? { kind: "person" },
+        initiator: resumed ?? initiator,
         instruction: "",
         userMessage: {
           id: "answer-1",

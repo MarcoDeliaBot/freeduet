@@ -19,7 +19,10 @@ import type { PeopleStore } from "../people/store";
 import type { PluginStore } from "../plugins/store";
 import { REFUSAL_MARKER } from "../plugins/tools";
 import { preApproveHubHandoffs } from "../freeduet/hub-handoffs";
-import { markQuestionAnswered } from "../freeduet/passed-question";
+import {
+  answerInitiator,
+  markQuestionAnswered,
+} from "../freeduet/passed-question";
 import { createPrivateShareCheck } from "../proactive/private-share";
 import { createWorkQueue } from "../work/queue";
 import { type RunAssertion, readRunAssertion } from "./callback-token";
@@ -175,7 +178,7 @@ export function wireCoordination(deps: {
         sourceThread: sourceForCoordinationRun,
         delegationFor: (claim) => readCoordinationHandoffClaim(database, claim),
       }),
-    route: async (question) => {
+    route: async ({ handedOn, ...question }) => {
       const source = await sourceForCoordinationRun(question);
       if (!source)
         return {
@@ -203,6 +206,20 @@ export function wireCoordination(deps: {
         key,
         payload: {
           ...question,
+          /*
+           * D458: a hop is signed with its root. Kept as it was, the answer to a colleague's question would resume
+           * the asker as the routine or trigger itself, where "Act without asking" (D408) lets a picked write go
+           * with no card, after a turn that carries the colleague's words. So it resumes as a hand-off from that
+           * root. The person's own turn, and a run that is no hop, are left as they are.
+           */
+          ...(handedOn &&
+          question.initiator &&
+          question.initiator.kind !== "person" &&
+          question.initiator.kind !== "handoff"
+            ? {
+                initiator: answerInitiator(question.initiator, question.botId),
+              }
+            : {}),
           sourceBotId: source.botId,
           channelId: source.channelId,
           // D453: asked by a colleague in a hand-off, so the answer, which goes to the asker, names it.
