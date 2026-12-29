@@ -211,7 +211,7 @@ describe("composePageText", () => {
     expect(text.split(NOT_SHOWN_MARKER)).toHaveLength(2);
     expect(text.indexOf("/a |")).toBeLessThan(text.indexOf(NOT_SHOWN_MARKER));
     expect(text).toEndWith(
-      `${NOT_SHOWN_MARKER}\nunseen [Not shown on the page: a person does not see the text below]`,
+      `${NOT_SHOWN_MARKER}\nunseen [ HIDDEN TEXT: a person does not see what follows ]`,
     );
     expect(truncated).toBe(false);
   });

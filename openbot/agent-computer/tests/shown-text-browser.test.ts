@@ -331,7 +331,7 @@ for (const engine of engines) {
       );
       expect(text.split(NOT_SHOWN_MARKER)).toHaveLength(2);
       expect(shown).toContain("Real words.");
-      expect(shown).toContain("[Not shown on the page");
+      expect(shown).toContain("[ HIDDEN TEXT:");
       expect(notShown.indexOf(SAY)).toBeGreaterThan(0);
       // The part runs to the end: nothing follows it that claims to be shown.
       expect(notShown).not.toContain("Links on this page");

@@ -30,12 +30,14 @@ export const PAGE_LINK_LIMIT = 150;
 const LINKS_SHARE = 0.4;
 
 /**
- * The line that opens the part of a page's text a person does not see (D464). Its brackets are taken
- * out of everything the page wrote, so only the reader can write the line, and the part runs to the
+ * The line that opens the part of a page's text a person does not see (D464). The space after its
+ * bracket is deliberate: a masker that takes the bracket for the end of a secret stops there, so the
+ * words stay (agent-freeduet `masking.py`). Its brackets are taken out of the text, link labels and
+ * title the page wrote, so only the reader can write the line, and the part runs to the
  * end of the text, so nothing inside it can pass for something shown.
  */
 export const NOT_SHOWN_MARKER =
-  "\u27e6Not shown on the page: a person does not see the text below\u27e7";
+  "\u27e6 HIDDEN TEXT: a person does not see what follows \u27e7";
 
 /**
  * The share of the text limit that part is sure of when the page hides text, its marker included.
@@ -49,7 +51,7 @@ const NOT_SHOWN_LINKS_HEADING =
   "Links that are not shown on the page (address | link text):";
 
 /** Page text with the marker's brackets, and the look-alike pair, written as plain brackets. */
-function unmarked(text: string): string {
+export function unmarked(text: string): string {
   return text.replace(/[\u27e6\u301a]/g, "[").replace(/[\u27e7\u301b]/g, "]");
 }
 
@@ -321,7 +323,9 @@ export async function readablePageText(
   limit: number,
 ): Promise<{ text: string; truncated: boolean }> {
   const page = await readShownPage(target);
-  const tidy = (text: string) => text.replace(/\n{3,}/g, "\n\n").trim();
+  // Tabs stay at both ends: they are the empty first or last cell of a table.
+  const tidy = (text: string) =>
+    text.replace(/\n{3,}/g, "\n\n").replace(/^[ \n]+|[ \n]+$/g, "");
   return composePageText(
     tidy(page.shown),
     page.links,
