@@ -31,6 +31,7 @@ import {
   shownMessage,
 } from "./mail-organise";
 import { MAIL_RULE_TOOL_DEFINITIONS } from "./mail-rules";
+import { mailText, unmarked } from "./mail-text";
 import type { McpCallResult, McpTool } from "./mcp";
 
 /**
@@ -100,7 +101,7 @@ export const DEFAULT_MAX_RESULTS = 25;
 export const MAX_RESULTS = 50;
 
 /** The longest body a result carries, marker included. */
-const BODY_MAX_CHARS = 20_000;
+export const BODY_MAX_CHARS = 20_000;
 
 /** What a new message may be. Over any of these it is refused, never cut: a cut message is a different one. */
 export const NEW_MESSAGE_MAX_RECIPIENTS = 5;
@@ -557,7 +558,7 @@ export function shownHeader(
   const value = headerOf(headers, name);
   return value === undefined
     ? undefined
-    : cutAtCodeUnits(decodeEncodedWords(value), HEADER_MAX_CHARS);
+    : cutAtCodeUnits(unmarked(decodeEncodedWords(value)), HEADER_MAX_CHARS);
 }
 
 /**
@@ -674,32 +675,6 @@ export function decodeEntities(text: string): string {
 }
 
 /**
- * An HTML body as the text a person would read in it.
- *
- * Not a renderer, and not trying to be: what a reader needs is the words in order with the
- * paragraph breaks, and none of the style sheets, scripts or tracking markup a marketing mail is
- * mostly made of. Entities are decoded last, after the tags are gone, so an escaped `&lt;b&gt;` in
- * the text stays text instead of being read as a tag.
- */
-export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<(script|style|head|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<li\b[^>]*>/gi, "\n- ")
-    .replace(
-      /<\/(p|div|li|tr|h[1-6]|blockquote|table|ul|ol|section|article)\s*>/gi,
-      "\n",
-    )
-    .replace(/<[^>]*>/g, "");
-  return decodeEntities(text)
-    .replace(/[ \t\f\v ]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/**
  * A part's bytes as text, in the charset the part declares.
  *
  * Gmail has already undone the transfer encoding (quoted-printable, base64) and hands back the raw
@@ -744,29 +719,25 @@ function firstPart(part: GmailPart, mimeType: string): GmailPart | null {
 }
 
 /**
- * The message's text: its plain-text part, or its HTML part read as text when it has none.
+ * The message's text: its plain-text part, with its HTML part to hold it against (D465).
  *
- * Plain first because when a sender wrote both, the plain one is what they meant a reader without
- * HTML to see, and it carries none of the layout that HTML-to-text has to guess its way through.
+ * Plain first because when a sender wrote both, the plain one carries none of the layout that
+ * HTML-to-text has to guess its way through. What the person reads is the HTML, though, so what the
+ * plain part says beyond it, and what the HTML hides, is set apart (mail-text.ts).
  */
-function bodyText(message: GmailMessage): string {
+function bodyText(message: GmailMessage): { body: string; cut: boolean } {
   const payload = message.payload;
-  if (!payload) return "";
+  if (!payload) return { body: "", cut: false };
   const plain = firstPart(payload, "text/plain");
-  if (plain) return partText(plain).replace(/\r\n/g, "\n").trim();
   const html = firstPart(payload, "text/html");
-  return html ? htmlToText(partText(html)) : "";
-}
-
-/** At most {@link BODY_MAX_CHARS}, with the marker inside that budget when anything was cut. */
-export function capBody(body: string): { body: string; cut: boolean } {
-  if (body.length <= BODY_MAX_CHARS) return { body, cut: false };
-  return {
-    body:
-      cutAtCodeUnits(body, BODY_MAX_CHARS - BODY_CUT_MARKER.length) +
-      BODY_CUT_MARKER,
-    cut: true,
-  };
+  return mailText(
+    {
+      plain: plain ? partText(plain) : null,
+      html: html ? partText(html) : null,
+    },
+    BODY_MAX_CHARS,
+    BODY_CUT_MARKER,
+  );
 }
 
 /**
@@ -1461,7 +1432,7 @@ export async function callTool(
         .filter((message): message is GmailMessage => message !== null)
         .map((message) => ({
           ...summary(message),
-          snippet: decodeEntities(message.snippet ?? ""),
+          snippet: unmarked(decodeEntities(message.snippet ?? "")),
           labels: message.labelIds ?? [],
           headers: passedHeaders(message),
         })),
@@ -1485,7 +1456,7 @@ export async function callTool(
     if (!read.ok) return failure(read.message);
 
     const message = read.value;
-    const { body, cut } = capBody(bodyText(message));
+    const { body, cut } = bodyText(message);
     return asJson(
       {
         ...summary(message),

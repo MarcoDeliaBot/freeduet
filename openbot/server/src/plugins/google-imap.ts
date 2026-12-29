@@ -11,7 +11,7 @@ import {
 import {
   asJson,
   BODY_CUT_MARKER,
-  capBody,
+  BODY_MAX_CHARS,
   countArg,
   DEFAULT_MAX_RESULTS,
   DEFAULT_QUERY,
@@ -21,7 +21,6 @@ import {
   type GmailMessage,
   HEADER_BREAK,
   type Header,
-  htmlToText,
   listTools as restListTools,
   MAX_RESULTS,
   METADATA_HEADERS,
@@ -31,6 +30,7 @@ import {
   shownHeader,
   summary,
 } from "./google-workspace-rest";
+import { mailText, readHtml, unmarked } from "./mail-text";
 import {
   binPath,
   type ImapOrganiserLike,
@@ -106,6 +106,9 @@ const SNIPPET_BYTES = 2_048;
 const SNIPPET_CHARS = 200;
 /** Four bytes a character is the most UTF-8 spends, so this always covers the body cap. */
 const BODY_DOWNLOAD_BYTES = 90_000;
+/** More for HTML: a style rule past the cut would leave hidden text read as shown. */
+const HTML_DOWNLOAD_BYTES = 500_000;
+const SNIPPET_HTML_BYTES = 32_768;
 /** A Gmail message or thread id, as the REST API and this module spell it: hex. */
 const GMAIL_ID = /^[0-9a-f]{1,16}$/i;
 /** Parallel to the REST adapter's own cap on how many results a calendar listing returns. */
@@ -567,28 +570,68 @@ async function readText(content: AsyncIterable<unknown>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8").replace(/�+$/, "");
 }
 
-/** The message's text, from its plain part or, with none, its HTML read as text; and the part's size. */
-async function bodyOf(
+async function downloadText(
   client: ImapClientLike,
   uid: number,
-  structure: StructureNode | undefined,
+  part: StructureNode,
   maxBytes: number,
-): Promise<{ text: string; size: number } | null> {
-  if (!structure) return null;
-  const plain = firstPart(structure, "text/plain");
-  const chosen = plain ?? firstPart(structure, "text/html");
-  if (!chosen) return null;
-  const download = await client.download(String(uid), chosen.part ?? "1", {
+): Promise<{ text: string; cut: boolean } | null> {
+  const download = await client.download(String(uid), part.part ?? "1", {
     uid: true,
     maxBytes,
   });
   if (!download.content) return null;
-  const raw = await readText(download.content);
   return {
-    text:
-      chosen === plain ? raw.replace(/\r\n/g, "\n").trim() : htmlToText(raw),
-    size: chosen.size ?? 0,
+    text: await readText(download.content),
+    cut: (part.size ?? 0) > maxBytes,
   };
+}
+
+/** The message's body from its plain part and its HTML part (mail-text.ts, D465). */
+async function bodyOf(
+  client: ImapClientLike,
+  uid: number,
+  structure: StructureNode | undefined,
+): Promise<{ body: string; cut: boolean }> {
+  const plainPart = structure ? firstPart(structure, "text/plain") : null;
+  const htmlPart = structure ? firstPart(structure, "text/html") : null;
+  const plain = plainPart
+    ? await downloadText(client, uid, plainPart, BODY_DOWNLOAD_BYTES)
+    : null;
+  const html = htmlPart
+    ? await downloadText(client, uid, htmlPart, HTML_DOWNLOAD_BYTES)
+    : null;
+  return mailText(
+    {
+      plain: plain?.text,
+      html: html?.text,
+      htmlIncomplete: html?.cut,
+      incomplete: plain?.cut,
+    },
+    BODY_MAX_CHARS,
+    BODY_CUT_MARKER,
+  );
+}
+
+/** The first words a person sees of a message. An HTML part needs more of it: its styles come first. */
+async function snippetOf(
+  client: ImapClientLike,
+  uid: number,
+  structure: StructureNode | undefined,
+): Promise<string> {
+  if (!structure) return "";
+  const plain = firstPart(structure, "text/plain");
+  const part = plain ?? firstPart(structure, "text/html");
+  if (!part) return "";
+  const read = await downloadText(
+    client,
+    uid,
+    part,
+    plain ? SNIPPET_BYTES : SNIPPET_HTML_BYTES,
+  );
+  if (!read) return "";
+  const text = plain ? unmarked(read.text) : readHtml(read.text).shown;
+  return cutAtCodeUnits(text.replace(/\s+/g, " ").trim(), SNIPPET_CHARS);
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -732,18 +775,11 @@ async function searchMessages(
   for (const message of fetched) {
     let snippet = "";
     if (now() < stop) {
-      const body = await bodyOf(
+      snippet = await snippetOf(
         client,
         message.uid,
         message.bodyStructure,
-        SNIPPET_BYTES,
-      ).catch(() => null);
-      if (body) {
-        snippet = cutAtCodeUnits(
-          body.text.replace(/\s+/g, " ").trim(),
-          SNIPPET_CHARS,
-        );
-      }
+      ).catch(() => "");
     }
     messages.push({
       at: message.internalDate ? new Date(message.internalDate).getTime() : 0,
@@ -792,19 +828,7 @@ async function readMessage(
   });
   if (!message) return failure(NOT_FOUND);
 
-  const body = await bodyOf(
-    client,
-    uid,
-    message.bodyStructure,
-    BODY_DOWNLOAD_BYTES,
-  );
-  const capped = capBody(body?.text ?? "");
-  let { body: text, cut } = capped;
-  // The download was cut at its byte cap, so what is here is not the whole message even if it is short.
-  if (!cut && body && body.size > BODY_DOWNLOAD_BYTES) {
-    text += BODY_CUT_MARKER;
-    cut = true;
-  }
+  const { body: text, cut } = await bodyOf(client, uid, message.bodyStructure);
   const gmail = gmailMessageOf(message, "");
   return asJson(
     {
