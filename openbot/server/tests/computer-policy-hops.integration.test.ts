@@ -157,10 +157,13 @@ describe("a deny rule about the root holds for its hand-offs", () => {
   });
 
   test("a rule cannot name the second reading itself", async () => {
-    // Unbound, so it fails closed like any unknown name.
-    expect(await runsUnder(rule("initiatorRoot == null"), hop(PERSON))).toBe(
-      false,
-    );
+    // Unbound, so an allow rule written on it permits nothing.
+    const policy: ActionPolicy = {
+      mode: "enforce",
+      deny: [],
+      allow: ["initiatorRoot == null"],
+    };
+    expect(await runsUnder(policy, hop(PERSON))).toBe(false);
   });
 });
 
