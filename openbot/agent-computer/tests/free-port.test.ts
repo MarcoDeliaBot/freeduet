@@ -20,6 +20,9 @@ describe("a port for a server a test starts later", () => {
     [32_768, 60_999, 20_000, 32_767],
     [1024, 50_000, 50_001, 65_535],
     [1024, 65_535, 20_000, 65_535],
+    [1024, 65_534, 20_000, 65_535],
+    [1024, 64_536, 20_000, 65_535],
+    [1024, 64_535, 64_536, 65_535],
   ])("with the range %i-%i it is drawn from %i-%i", (first, last, from, to) => {
     expect(portSpan([first, last])).toEqual([from, to]);
   });

@@ -10,8 +10,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A
 search that colours its match writes codes around part of a value or of its label, and such a value was not
-recognised. A tool call now receives the value without the codes. Where the codes were inside a value, the text
-shown again loses the colour of that part.
+recognised. Where a terminal's colours cut a value, a tool call now receives it without them, and the text shown
+again loses the colour of that part. What was masked before stays masked.
 
 **Keys and card numbers right after any terminal control sequence are now masked (D466).** D464 read only
 colour codes. Terminal output has other sequences too, such as the "clear line" that coloured `grep` writes

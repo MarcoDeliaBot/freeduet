@@ -281,7 +281,8 @@ def _found_after_escapes(text: str) -> list[tuple[int, int, str]]:
 #: D467: a control sequence can also stand INSIDE a secret, or between its label and its value: a search that colours its match
 #: writes codes around part of a word. What is read here, raw or written out: CSI, OSC up to its BEL or ``ESC \\``, and the
 #: choice of a character set (``ESC ( B``). ``colour`` names the few that only say how text looks (a colour, "clear to the end of
-#: the line", the plain character set): only those are ever taken out of a value or left outside a placeholder.
+#: the line", the plain character set). Only those, and only as a terminal writes them (the raw character, or ``u001b`` in
+#: JSON), are ever left outside a placeholder: ``\\e``, ``\\x1b`` and ``\\033`` are letters of a file somebody edits.
 _SEQUENCE = re.compile(
     rf"(?:\x1b|(?<!\\)\\+{_WRITTEN_ESC})"
     r"(?:(?P<colour>\[[0-9;:]{0,40}m|\[[012]?K|\(B)"
@@ -296,7 +297,7 @@ _LEAD_IN_WINDOW = 64
 
 
 def _sequences(text: str) -> list[tuple[int, int, bool, bool]]:
-    """``(start, end, colour, csi)`` of each terminal control sequence in ``text``, in order."""
+    """``(start, end, terminal colour, csi)`` of each terminal control sequence in ``text``, in order."""
     if "\x1b" not in text and "\\" not in text:
         return []
     found = []
@@ -305,7 +306,8 @@ def _sequences(text: str) -> list[tuple[int, int, bool, bool]]:
         run = len(code) - len(code.lstrip("\\"))  # of a longer run, what is over one escape is the text's own backslashes
         colour = match.group("colour")
         csi = match.group("csi") is not None or (colour or "").startswith("[")
-        found.append((match.start() + run - (run & -run), match.end(), colour is not None, csi))
+        terminal = code[run : run + 1] == "\x1b" or (run > 0 and code[run : run + 4].lower() == "u001")
+        found.append((match.start() + run - (run & -run), match.end(), terminal and colour is not None, csi))
     return found
 
 
@@ -359,32 +361,42 @@ def _found_without(text: str, sequences: list[tuple[int, int, bool, bool]]) -> l
     return [(place(start), place(end - 1) + 1, kind) for start, end, kind in found if is_cut(start, end)]
 
 
-def _apart(text: str, start: int, end: int, colours: list[tuple[int, int]], starts: list[int]) -> tuple[str, str, str]:
-    """The span ``start:end`` of ``text`` as (the colour codes it starts with, its value without any, the other codes in order)."""
+def _apart(
+    text: str, start: int, end: int, colours: list[tuple[int, int]], starts: list[int], *, cut: bool
+) -> tuple[str, str, str]:
+    """The span ``start:end`` of ``text`` as (codes before the value, the value, codes after it).
+
+    ``cut``: a code stands where the value could not be read, so every code is taken out of the value and those inside it follow
+    it. Otherwise only what the span starts and ends with of codes (whole, or a piece where the old patterns stopped in the
+    middle of one) is set aside, so before + value + after is the span as written."""
+    head = bisect_right(starts, start) - 1
     at = start
-    index = bisect_left(starts, start)
-    pieces: list[str] = []
-    before: list[str] = []
-    after: list[str] = []
-    in_value = False  # whether any of the value stands before this code
-    while index < len(colours) and colours[index][0] < end:
-        code_start, code_end = colours[index]
+    if head >= 0 and colours[head][1] > start:
+        at = colours[head][1]
+    head += 1
+    while head < len(colours) and colours[head][0] == at and at < end:
+        at = colours[head][1]
+        head += 1
+    tail = bisect_left(starts, end)
+    to = end
+    if tail > 0 and colours[tail - 1][1] > end:
+        tail -= 1
+        to = colours[tail][0]
+    while tail > head and colours[tail - 1][1] == to:
+        tail -= 1
+        to = colours[tail][0]
+    before, after = text[start:at], text[to:end]
+    if at >= to:  # codes and nothing else: the span stays as it is
+        return "", text[start:end], ""
+    if not cut:
+        return before, text[at:to], after
+    pieces, inside = [], []
+    for code_start, code_end in colours[head:tail]:
         pieces.append(text[at:code_start])
-        in_value = in_value or code_start > at
-        (after if in_value else before).append(text[code_start:code_end])
+        inside.append(text[code_start:code_end])
         at = code_end
-        index += 1
-    pieces.append(text[at:end])
-    return "".join(before), "".join(pieces), "".join(after)
-
-
-def _still_secret(kind: str, value: str) -> bool:
-    """Whether what is left of a span once its colour codes are out is still a value to hide. A span of codes alone is none;
-    nor is an "address" whose name was a code (``32m@pytest.mark.parametrize`` in a coloured diff), or a "password" that was
-    a type name and a code (``str`` at the end of a coloured line)."""
-    if kind == "PASSWORD":
-        return len(value) >= 3 and _password_value(value, value, len(value)) is not None
-    return bool(value) and not (kind == "EMAIL" and value.startswith("@"))
+    pieces.append(text[at:to])
+    return before, "".join(pieces), "".join(inside) + after
 
 
 def luhn(digits: str) -> bool:
@@ -446,8 +458,9 @@ class Masker:
     def mask_text(self, text: str) -> str:
         """The text with every value of the five kinds replaced. A placeholder already in the text is left alone.
 
-        A value that has colour codes inside it (D467) is stored without them, so that what is put back into a tool call is the
-        value alone; the codes follow its placeholder."""
+        A value that a control sequence cuts in two (D467) is found too. Where its codes are a terminal's colours, it is stored
+        without them, so that a tool is given the value alone, and they follow its placeholder; that is the one case in which
+        putting every placeholder back does not give the text byte for byte."""
         if not text:
             return text
         sequences = _sequences(text)
@@ -457,14 +470,14 @@ class Masker:
         colours = [(start, end) for start, end, colour, _ in sequences if colour]
         starts = [start for start, _ in colours]
         out, done = [], 0
-        for start, end, kind in self._merged_spans(text, escaped, sequences, colours, starts):
-            before, value, after = _apart(text, start, end, colours, starts)
-            if after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape, not the value
+        for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts):
+            before, value, after = _apart(text, start, end, colours, starts, cut=cut)
+            if cut and after and text.startswith(('"', "'"), end):  # in JSON the backslashes before a quote are its escape
                 bare = value.rstrip("\\")
-                value, after = bare, after + value[len(bare) :]
-            if value and not (before or after) or _still_secret(kind, value):
-                out.append(text[done:start] + before + self._placeholder(kind, value) + after)
-                done = end
+                if bare:
+                    value, after = bare, after + value[len(bare) :]
+            out.append(text[done:start] + before + self._placeholder(kind, value) + after)
+            done = end
         return "".join(out) + text[done:]
 
     @staticmethod
@@ -474,32 +487,62 @@ class Masker:
         sequences: list[tuple[int, int, bool, bool]],
         colours: list[tuple[int, int]],
         starts: list[int],
-    ) -> list[tuple[int, int, str]]:
-        """What any way of looking finds in ``text``, in order, with values that overlap made one. No span ends inside a colour
-        code."""
-        # D464: everything either way of looking finds is masked. A second Masker says where the usual way finds its values, so
-        # that neither can get in the other's way.
+    ) -> list[tuple[int, int, str, bool]]:
+        """``(start, end, kind, cut)`` of what to hide in ``text``, in order.
+
+        First what is found in the text as it is, and after escapes and sequences (D464, D466): all of it is hidden, and nothing
+        below takes any of it away. The look at the copy without sequences (D467) only adds: a span of it that the first ones do
+        not cover is a value they could not read (``cut``), and is made one with those it overlaps."""
+
+        def merge(spans: list[tuple[int, int, str, bool]]) -> list[tuple[int, int, str, bool]]:
+            merged: list[tuple[int, int, str, bool]] = []
+            for start, end, kind, cut in sorted(spans):
+                if merged and start < merged[-1][1]:
+                    first, last, known, was_cut = merged[-1]
+                    merged[-1] = (first, max(last, end), known, was_cut or cut)
+                else:
+                    merged.append((start, end, kind, cut))
+            return merged
+
+        # D464: a second Masker says where the usual way finds its values, so that neither can get in the other's way.
         usual = Masker()
         spans = usual._spans_of(text, usual._mask_words(text)) + escaped
-        if sequences:
-            spans += _found_without(text, sequences)
-        widened = []
-        for start, end, kind in spans:
+
+        def only_codes(start: int, end: int) -> bool:
+            """Whether every character of ``start:end`` belongs to a terminal's colour codes: there is nothing to hide."""
             index = bisect_right(starts, start) - 1
-            if index >= 0 and start < colours[index][1]:
-                start = colours[index][0]
-            index = bisect_left(starts, end) - 1
-            if index >= 0 and end < colours[index][1]:
-                end = colours[index][1]
-            widened.append((start, end, kind))
-        merged: list[tuple[int, int, str]] = []
-        for start, end, kind in sorted(widened):
-            if merged and start < merged[-1][1]:
-                first, last, known = merged[-1]
-                merged[-1] = (first, max(last, end), known)
-            else:
-                merged.append((start, end, kind))
-        return merged
+            if index < 0:
+                return False
+            at = colours[index][1]
+            while at < end and index + 1 < len(colours) and colours[index + 1][0] == at:
+                index += 1
+                at = colours[index][1]
+            return start < at and end <= at
+
+        # The one thing left out of what was found: a "password" that is nothing but (a piece of) colour codes, as when the old
+        # pattern stops at the ";" inside one. A key or a card number never is one.
+        found = merge([(start, end, kind, False) for start, end, kind in spans if kind != "PASSWORD" or not only_codes(start, end)])
+        if not sequences:
+            return found
+        firsts = [start for start, _, _, _ in found]
+        added = []
+        for start, end, kind in _found_without(text, sequences):
+            index = bisect_right(firsts, start) - 1
+            if index < 0 or found[index][1] < end:
+                added.append((start, end, kind, True))
+        if not added:
+            return found
+        widened = []
+        for start, end, kind, cut in merge(found + added):
+            if cut:  # no code is cut in half before the codes are taken out
+                index = bisect_right(starts, start) - 1
+                if index >= 0 and start < colours[index][1]:
+                    start = colours[index][0]
+                index = bisect_left(starts, end) - 1
+                if index >= 0 and end < colours[index][1]:
+                    end = colours[index][1]
+            widened.append((start, end, kind, cut))
+        return merge(widened)
 
     def _spans_of(self, text: str, masked: str) -> list[tuple[int, int, str]]:
         """``(start, end, kind)`` in ``text`` of each value that this Masker replaced to make ``masked``."""
