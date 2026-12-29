@@ -538,7 +538,9 @@ for (const engine of engines) {
     });
 
     test("a long shadow list inherited by many elements is read once", async () => {
-      await open(`<div id="d" style="color:transparent">${"<p>x</p>".repeat(3_000)}</div>`);
+      await open(
+        `<div id="d" style="color:transparent">${"<p>x</p>".repeat(3_000)}</div>`,
+      );
       await tab.evaluate(() => {
         const list = Array(3_000).fill("0 0 0 transparent").join(",");
         (document.getElementById("d") as HTMLElement).style.textShadow = list;
