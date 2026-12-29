@@ -7699,6 +7699,16 @@ Follow-up to D453 and D457. **Built and tested, not run live.**
 - A computer row of a hand-off written before this change has no root, so the dry run reads it as a bare hand-off. The dry run replays computer actions only.
 - A hand-off with no recorded root is judged as a hand-off only.
 
+## 392. A fast page reader as a read-only engine: tried, proposed to wait (D461, proposal)
+
+The one-day trial of D156 (roadmap row 266). **A proposal: nothing is built.** What was run, the measures and the conditions are in [design/fast-page-reader.md](design/fast-page-reader.md). It waits for the maintainer's yes.
+
+| Decision | What | Why |
+|---|---|---|
+| D461 | Proposed: do not add Obscura to `computer_read_pages` now. Look again when it says what it is, its tracker list is gone or cleared, and the D156 canary can prove it without being made weaker; drop row 266 if the Chrome identity is kept by design. | Built without `stealth`, it read most local pages like Chromium with less memory (37 MB against 174 MB cold), but it presents itself as Google Chrome with no flag, and the unchanged canary refuses it. |
+
+No code or text of the project is taken, so no `NOTICE.md` entry. No model was run.
+
 ## 393. Notes for long conversations: what a study of a note compiler changes (D462, proposal)
 
 A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (section 372), asked for before that design is approved. **A proposal: nothing is built.** It is in [design/conversation-notes.md](design/conversation-notes.md), section 10, and waits for the maintainer's yes.
