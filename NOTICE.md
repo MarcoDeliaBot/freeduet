@@ -77,6 +77,15 @@ Installed from npm and used as they are, not copied into this repository. The fi
 | `temporal-spec` | 1.0.1 | Apache-2.0 | Pulled in by `rrule-temporal` and `temporal-polyfill`: types |
 | `@types/nodemailer` | 8.0.2 | MIT | Development only: type declarations |
 
+## Libraries added to the server to read a mail's HTML (D465)
+
+Installed from npm and used as they are, not copied into this repository. Both were already in `openbot/bun.lock` through the app.
+
+| Library | Version | License | What it does here |
+|---|---|---|---|
+| [parse5](https://github.com/inikulin/parse5) | 7.3.0 | MIT, © 2013-2019 Ivan Nikulin | Parses a mail's HTML as a browser would |
+| [entities](https://github.com/fb55/entities) | 6.0.1 | BSD-2-Clause, © Felix Böhm | Pulled in by parse5: character references |
+
 ## Python libraries in the member's computer image, for office files (D58)
 
 Installed from PyPI when the `agent-computer` image is built and used as they are, not copied into this repository. `openbot/agent-computer/office-requirements.txt` pins every one to an exact version and to the hashes of its release files. The first seven are the libraries the members use; the rest come with them. Versions and licences are read from each installed package's own metadata (the licence of reportlab from its `license.txt`). As far as was checked, none of the installed libraries is used under a copyleft licence; the ones offered under more than one licence are used under the permissive one: cryptography (Apache-2.0 OR BSD-3-Clause), and, inside the compiled wheels, FreeType (FreeType License, the GPL-2 alternative is not used) and zstd (BSD). Where a licence is permissive but is not literally MIT, Apache-2.0 or BSD, the maintainer accepted it by name on 16 November 2026: Pillow, typing_extensions, defusedxml and cffi.
