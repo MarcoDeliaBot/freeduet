@@ -665,11 +665,6 @@ export function readHtml(
   const shown: string[] = [];
   const hidden: string[] = [];
   let apart = false;
-  const gap = (text: string, off: boolean) => {
-    if (!off) shown.push(text);
-    else hidden.push(text);
-  };
-
   const visit = (node: Node, above: Above) => {
     if (!isElement(node)) {
       if (node.nodeName !== "#text" || !("value" in node)) return;
@@ -687,10 +682,15 @@ export function readHtml(
     if (NOT_READ.has(tag)) return;
     if (tag === "desc" && node.namespaceURI.endsWith("svg")) return;
     const here = inherit(node, sheet, above);
-    const off = unseen(here);
-    if (layout === "spaces") gap(" ", off);
-    else if (tag === "br") gap("\n", off);
-    else if (tag === "li") gap("\n- ", off);
+    // A line break stands where the element does, even when its own text is invisible: a container
+    // at font size 0 around readable cells is common.
+    const gap = (text: string) => {
+      if (!here.off) shown.push(text);
+      if (unseen(here)) hidden.push(text);
+    };
+    if (layout === "spaces") gap(" ");
+    else if (tag === "br") gap("\n");
+    else if (tag === "li") gap("\n- ");
     const closedDetails =
       tag === "details" && attributeOf(node, "open") === undefined;
     for (const child of childrenOf(node))
@@ -700,8 +700,8 @@ export function readHtml(
           ? { ...here, off: true }
           : here,
       );
-    if (layout === "spaces") gap(" ", off);
-    else if (BLOCK_END.test(tag)) gap("\n", off);
+    if (layout === "spaces") gap(" ");
+    else if (BLOCK_END.test(tag)) gap("\n");
   };
   const top: Above = {
     off: false,

@@ -631,7 +631,7 @@ describe("inbound email via SES -> SNS", () => {
     "--b1",
     "Content-Type: text/html",
     "",
-    "<p>html</p>",
+    "<p>The <b>disk</b> on db-1 is at 99%.</p><p>html</p>",
     "--b1--",
   ].join("\r\n");
   function notification(dkim: string, from = "Ops <ops@example.com>") {
