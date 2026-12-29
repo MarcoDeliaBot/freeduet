@@ -424,11 +424,12 @@ SENT = {"text": "Penny has it.", "isError": False}
 def slow_callback(monkeypatch):
     """OpenBot's callback route: it answers `answer[0]` after a moment, so that the call is still running meanwhile."""
     answer: list[dict] = [SENT]
+    delay = [0.5]
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             self.rfile.read(int(self.headers["content-length"]))
-            time.sleep(0.5)
+            time.sleep(delay[0])
             body = json.dumps(answer[0]).encode()
             self.send_response(200)
             self.send_header("content-type", "application/json")
@@ -442,6 +443,7 @@ def slow_callback(monkeypatch):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("OPENBOT_TOOL_URL", f"http://127.0.0.1:{server.server_address[1]}/api/agent-tools/call")
+    answer.append(delay)  # answer[1][0] is the delay, for a test that has no need of one
     yield answer
     server.shutdown()
 
@@ -583,6 +585,42 @@ def test_a_call_already_waiting_for_openbot_gets_no_guards_line(client, fake_cli
     events, _ = post_run(client, run_body(messages, tools=MORE_TOOLS, deployment=["message_bot"]))
     assert "TOOL_CALL_START" in types(events)
     assert line not in "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+
+
+STUCK = {
+    "search": ({"name": NAME, "input": {"number": 100_000}}, 2 * earlier_messages.REFUSAL_LIMIT, earlier_messages.stopped_line("en")),
+    "loop": (
+        {"name": "make_page", "input": {"title": "March"}},
+        2 * loop_guard.STOP_LIMIT,  # the history holds the two refusals, so the first call of the plan is the first stop
+        loop_guard.STOPPED_LINE["en"].format(name="make_page"),
+    ),
+}
+
+
+@pytest.mark.parametrize("work", ["the same hand-off, sent", "a new hand-off each time, refused"])
+@pytest.mark.parametrize(
+    "guard,setting", [("search", "on"), ("loop", "on"), ("loop", "off")], ids=["search", "loop, search on", "loop, search off"],
+)
+def test_a_stuck_call_beside_other_work_still_ends_the_turn(client, fake_cli, monkeypatch, slow_callback, guard, setting, work):
+    monkeypatch.setenv(earlier_messages.ENV, setting)
+    slow_callback[1][0] = 0
+    refused_each_time = work.startswith("a new")
+    if refused_each_time:
+        slow_callback[0] = {"text": "Refused. No.", "isError": True}
+    stuck, messages_run, line = STUCK[guard]
+    steps = [
+        {"tools": [stuck, {"name": "message_bot", "input": {**HANDOFF_ARGS, "task": f"Task {n}" if refused_each_time else "Task"}}]}
+        for n in range(30)
+    ]
+    fake_cli.plan([*steps, {"text": "All told."}])
+    conversation = [standing(), *long_history(), QUESTION, *refused_attempt(1), *refused_attempt(2)]
+    events, _ = post_run(client, run_body(conversation, tools=MORE_TOOLS, deployment=["message_bot"]))
+    told = "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
+    assert told.endswith(line) and "All told." not in told and types(events)[-1] == "RUN_FINISHED"
+    # Every hand-off of the messages that ran was made and has its result: nothing was dropped.
+    assert types(events).count("TOOL_CALL_START") == types(events).count("TOOL_CALL_RESULT") == messages_run
+    calls = len(fake_cli.run(0)["calls"])
+    assert 2 * messages_run <= calls <= 2 * messages_run + 2  # the engine may send its next calls before it is stopped
 
 
 def test_a_part_never_starts_inside_a_masking_placeholder():

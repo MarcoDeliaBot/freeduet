@@ -380,11 +380,12 @@ Where the code differs from sections 4 and 5, or says more:
 - "5 calls in a turn" (section 4) is 5 in a segment, one run of the engine: a run that resumes after a card, or
   goes on with another engine, counts again. A guard's second turn shares the count.
 - After 3 refused calls in a run, a further call is not run and the turn ends with one fixed line at the engine's next
-  request, unless the same message did other work (a hand-off, a card, a call for OpenBot), which goes on. The loop
-  guard of D392 now ends a turn the same way. Worst case of one run: 5 results, 3 refusals and the call at the limit,
-  so up to 9 further requests to the engine, the last stopped as it starts; at the history cap that is about 450,000
-  input tokens (section 10.4). Calls sent side by side in one request are bounded by that request. A turn that ends
-  this way can end with no answer.
+  request, unless the same message did other work (a hand-off, a card, a call for OpenBot), which goes on. At twice
+  the limit (3 searches not run) it ends whatever the other work, unless a call still waits for OpenBot. The loop
+  guard of D392 now ends a turn the same way, with 12 stops as its ceiling. Worst case of one run: 9 further requests
+  to the engine, 11 when other work shares the messages, the last stopped as it starts; at the history cap that is
+  about 450,000 and 550,000 input tokens (section 10.4). Calls sent side by side in one request are bounded by that
+  request. A turn that ends this way can end with no answer.
 - A search does not count as work for the report guard and the other guards, with one exception: after a search that
   was not refused, a short "I can't find it" does not start the second turn of the cannot guard (D128), which would not
   see the results. The refusal patterns do not tell what was not found, so a refusal of another kind after such a

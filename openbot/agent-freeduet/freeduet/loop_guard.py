@@ -8,7 +8,8 @@ THE IDEA (from Paperclip's repeated-tool-failure guard, see NOTICE.md; the code 
 runtime). The call's identity is its tool name and its arguments, with keys sorted. Two refusals of the same
 call in the person's turn, and a third try is not run: the model gets a short refusal and the segment does not
 announce it, so no hand-off, card or deployment call is made. Six such stops in one segment end the turn with
-a line to the person, at the engine's next request: other work of the same message goes on (segment.py). A call with other arguments is a different call. A timeout, a server error or a lost
+a line to the person, at the engine's next request: other work of the same message goes on, and
+twice as many stops end the turn whatever else the messages do (segment.py). A call with other arguments is a different call. A timeout, a server error or a lost
 connection is not a refusal (it can pass on a second try) and is not counted. A success of the same call
 clears its count. A card the person answered "no" counts as the limit at once: the member was told not to try
 it again, and the server does not ask again until the person has spoken (`prior?.decision === "deny"` in

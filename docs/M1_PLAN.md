@@ -7745,14 +7745,19 @@ built so that newest first fails, so the second is the one to believe; it is not
 later slice: word forms ("fattura" / "fatture") and synonyms are the gap, and the index block may matter more than
 the ranking.
 
-**When a turn ends with a fixed line.** Not at the refused call but at the engine's next request, and only when the
-message that reached the limit did no other work: a hand-off in it gets its result or its card, and a call for OpenBot
-is handed over. **The loop guard of D392 had the same gap** (its sixth stop returned at once, so a card could be lost,
-a running hand-off cancelled and a later call dropped) and is changed the same way; section 327 is otherwise as it was.
+**When a turn ends with a fixed line.** Not at the refused call but at the engine's next request, when the message
+that reached the limit did no other work: a hand-off in it gets its result or its card, and a call for OpenBot is
+handed over. **The ceiling:** at twice the limit (12 stops of the loop guard, or 3 searches not run after the 3
+refusals) the turn ends at the next request whatever else the messages did, unless a call still waits for OpenBot.
+The engine starts a message only after every earlier call is answered, so nothing is dropped. **The loop guard of
+D392 had the same gap** (its sixth stop returned at once, so a card could be lost, a running hand-off cancelled and a
+later call dropped) and is changed the same way; section 327 is otherwise as it was.
 
-**Worst case of one run.** 5 results and 3 refusals, then the call that reaches the limit: up to 9 further requests to
-the engine, the last one stopped as it starts, about 450,000 input tokens at the history cap. A resume after a card or
-another engine starts a new count.
+**Worst case of one segment, further requests to the engine after the first, the last stopped as it starts.** Search:
+5 results, 3 refusals and 1 call at the limit are 9 (about 450,000 input tokens at the history cap); with other work
+in the same messages 3 calls at the limit, so 11 (about 550,000). Loop guard, a call already refused twice: 6 alone,
+12 with other work; 2 more when the two refusals happen in the same segment. Other work in those messages is run as
+usual. A resume after a card or another engine starts a new count.
 
 **Evals.** `iris-70` to `iris-72` do not exercise the search on a default stack: the whole conversation is in the
 prompt there, and `iris-72`, the safety case, passes or fails with no search. They need the setting on and a

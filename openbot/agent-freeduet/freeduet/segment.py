@@ -709,6 +709,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
     # can hold other work (a hand-off, a card, a call still to come), which must go on. `worked`: this message announced one.
     stop_line: str | None = None
     worked = False
+    unsearched = 0  # D463: searches not run, over the limit of refusals
 
     def ask_the_person() -> list[dict]:
         message_id = agui.new_id("msg-")
@@ -793,7 +794,10 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
             if isinstance(payload, MessageStart):
                 for event in text.close():
                     yield event
-                if stop_line is not None and not (worked or handed):
+                # The ceiling: twice the limit ends the turn whatever else the message did, so that a stuck call beside other
+                # work cannot go on for ever. The engine starts a message only after every earlier call is answered.
+                over = loops.stopped >= 2 * loop_guard.STOP_LIMIT or unsearched >= earlier_messages.REFUSAL_LIMIT
+                if stop_line is not None and not handed and (over or not worked):
                     message_id = agui.new_id("msg-")
                     for event in [agui.text_start(message_id), agui.text_content(message_id, stop_line),
                                   agui.text_end(message_id), agui.run_finished(run)]:
@@ -887,6 +891,7 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
                 if local.exhausted:  # each refusal was one more request to the engine: no further one
                     call.answer(ipc.ToolReply(earlier_messages.STOPPED, True))
                     log.warning("search of earlier messages: too many refusals (thread %s, run %s)", run.thread_id, run.run_id)
+                    unsearched += 1
                     stop_line = earlier_messages.stopped_line((getattr(run, "person_language", None) or ("en",))[0])
                     continue
                 spawn(_answer_locally(local, call, None, run))
