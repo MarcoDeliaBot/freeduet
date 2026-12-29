@@ -220,16 +220,25 @@ function sourcesOf(raw: string, depth: number): Sources {
       .slice(1)
       .filter((part) => !part.startsWith("--"));
     const out: Sources = {};
-    for (const part of parts.map((one) => one.replace(/^\r?\n/, ""))) {
-      if (out.plain !== undefined && out.html !== undefined) break;
-      const kind =
-        unfoldHeaders(part.split(/\r?\n\r?\n/)[0] ?? "").get("content-type") ??
-        "text/plain";
-      if (!/^(text\/(plain|html)|multipart\/)/i.test(kind)) continue;
+    const attached: string[] = [];
+    const take = (part: string) => {
       const found = sourcesOf(part, depth + 1);
       out.plain ??= found.plain;
       out.html ??= found.html;
+    };
+    for (const part of parts.map((one) => one.replace(/^\r?\n/, ""))) {
+      if (out.plain !== undefined && out.html !== undefined) break;
+      const own = unfoldHeaders(part.split(/\r?\n\r?\n/)[0] ?? "");
+      const kind = own.get("content-type") ?? "text/plain";
+      if (!/^(text\/(plain|html)|multipart\/)/i.test(kind)) continue;
+      // An attached file is not the other copy of the mail's text.
+      if (/^attachment/i.test(own.get("content-disposition") ?? ""))
+        attached.push(part);
+      else take(part);
     }
+    // With no text of its own, the mail is read from what is attached, as before.
+    if (out.plain === undefined && out.html === undefined)
+      for (const part of attached) take(part);
     return out;
   }
   const decoded = decodeBody(

@@ -7718,3 +7718,23 @@ A study of GoogleCloudPlatform/knowledge-compiler for the design of D441 (sectio
 | D462 | Proposed: keep D441's first step (index and search of older messages, no model-written note), with a ranked search as the first slice instead of newest first; one shared word is enough; no links and no graph viewer; model-written notes only if the measures show a need. | On 100 and 200 invented notes and 20 questions, newest first found 3 in the first five, the notebook's two-word score 4, and the same words with one shared word 15 and 13. One author, invented data. |
 
 Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
+
+## 396. A member reads what a mail shows (D465)
+
+**Built and tested, not run live.**
+
+**Problem.** A mail's HTML was turned into text by removing its tags, so text a person's mail program does not draw reached the member as ordinary text. And with a plain-text part and an HTML part, the member read the plain one and the person sees the other; the two can say different things. Anyone can send a mail.
+
+**D465.** One module, `openbot/server/src/plugins/mail-text.ts`, for the three places that hand a mail's body to a model: the Gmail connection over REST, the one over IMAP and the email trigger. The HTML is parsed with parse5 (7.3.0, MIT, about 0.9 MB, with entities, BSD-2-Clause, about 0.8 MB; both were already in the lockfile through the app) and judged from inline styles, a few attributes and simple `<style>` rules by tag, class or id. The shown text comes first. The rest comes last, under a line that starts "HIDDEN TEXT, not shown in the mail", at most 2,000 characters; the line's brackets are taken out of the body, the sender, the recipients, the subject and the snippet. The line starts that way because the masking of secrets can take the first word after "Password:" in the JSON a model is handed.
+
+**Not shown** means: `display:none`, `visibility` hidden or collapse, opacity of 0.05 or less, a font under 2px, a box of 1px or less that clips, `clip`, `clip-path` or `scale(0)` leaving nothing, a place 500px or more off the left or top, a transparent colour or one nearly equal to the background when the mail names both, the `hidden` attribute and a closed `details`. Comments, `<head>`, `<title>`, `<style>` and `<script>` are not read at all: the old reading dropped them, so putting them in the marked part would have added text to what a member reads. `mso-hide:all` alone is not hidden, since only Outlook for Windows obeys it and both connections are Gmail.
+
+**The plain part.** It stays the body when the HTML shows what it says. A passage of 8 words or more that the HTML does not show (no 3 of its words in a row are there) goes to the marked part. When that is more than half of the plain part, the body is the HTML's shown text. When the HTML shows fewer than 8 words, or could not be read to its end, the plain part is read with one line saying the two could not be compared. An empty plain part gives way to the HTML. The app-password connection downloads up to 500,000 bytes of the HTML part, so that the style rules are read with the text.
+
+**Deciding.** An email trigger's filter is given the shown text alone. Mail rules read headers only, as before. Recipients the person typed, allowed senders and approvals are not touched. Search snippets of the app-password connection leave hidden HTML out.
+
+**Also.** Cells of a table row are set apart by a tab, empty and unseen ones included, so a figure stays in its column (the email trigger's one-line layout has no columns). Attached files and attached messages are not taken for the other copy of the mail's text.
+
+**Built so far.** The above. Measured on 18 invented mails in Italian and English: the only text that left the shown part was the preheader of three. In 4 of the 16 with both parts a passage of the plain part was marked (a footer, a legal note, an address, a "read it on the website" line); each was in fact absent from the HTML. Reading a 5 MB body took up to about 2 seconds on 2 CPUs; reading stops at 5,000,000 characters, at 512 levels of nesting, at 100,000 elements or at 300 attributes on one tag, and says the text was cut.
+
+**Limits.** This reads the mail's own markup and is not a rendering: it does not find every way a mail can keep text from a person's eyes, and it can mark text that some mail program shows. A short passage that only the plain part has is not marked. Words that are in pictures are not read.

@@ -195,6 +195,8 @@ function declarations(text: string): Declaration[] {
         }
       }
     } else if (property === "background") {
+      // A real value is short; the search below would be slow on a very long one.
+      value = value.slice(0, 500);
       const image = /url\(|gradient\(/.test(value);
       add("background-image", image ? "image" : "none", important);
       const colour = value
@@ -658,16 +660,6 @@ const BLOCK_END =
 
 const ROWS = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
 
-/** Whether a cell has another before it in its row. */
-function afterCell(cell: Element): boolean {
-  const siblings = cell.parentNode ? childrenOf(cell.parentNode) : [];
-  for (const sibling of siblings) {
-    if (sibling === cell) return false;
-    if (isElement(sibling) && /^t[dh]$/.test(sibling.tagName)) return true;
-  }
-  return false;
-}
-
 export type ReadHtml = {
   /** The text a person would see. */
   shown: string;
@@ -691,6 +683,8 @@ export function readHtml(
   const shown: string[] = [];
   const hidden: string[] = [];
   let apart = false;
+  /** The rows that already have a cell in the shown text. */
+  const rows = new Set<Node>();
   const top: Above = {
     off: false,
     invisible: false,
@@ -744,7 +738,10 @@ export function readHtml(
     if (layout === "spaces") gap(" ");
     else if (tag === "br") gap("\n");
     else if (tag === "li") gap("\n- ");
-    else if ((tag === "td" || tag === "th") && afterCell(node)) gap(CELL);
+    else if ((tag === "td" || tag === "th") && node.parentNode) {
+      if (rows.has(node.parentNode)) gap(CELL);
+      if (!here.off) rows.add(node.parentNode);
+    }
     steps.push({
       end: () => {
         if (layout === "spaces") gap(" ");
@@ -764,18 +761,18 @@ export function readHtml(
     if ("end" in step) step.end();
     else visit(step.node, step.above);
 
-  const flat = (parts: string[]) => {
-    const text = parts.join("");
-    return layout === "spaces" ? text.replace(/\s+/g, " ").trim() : tidy(text);
-  };
+  const flat = (text: string) =>
+    layout === "spaces" ? text.replace(/\s+/g, " ").trim() : tidy(text);
   // Newsletters pad their first hidden line with characters nobody sees; they would fill the part.
-  const rest = flat(hidden)
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
-    .replace(/(?:\s*\n){2,}/g, "\n")
-    .replace(/[ \t\u00a0\u2007]+/g, " ")
-    .trim();
+  // Taken out before the spaces are collapsed, so none of them holds a long run of spaces apart.
+  const rest = flat(
+    hidden
+      .join("")
+      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+      .replace(/\u2007/g, " "),
+  ).replace(/\n{2,}/g, "\n");
   return {
-    shown: unmarked(flat(shown)),
+    shown: unmarked(flat(shown.join(""))),
     hidden: /[\p{L}\p{N}]/u.test(rest) ? unmarked(rest) : "",
     cut: long || parsed.cut,
   };

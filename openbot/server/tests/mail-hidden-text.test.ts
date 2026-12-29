@@ -408,6 +408,48 @@ describe("the marker is the reader's own", () => {
   });
 });
 
+describe("another file or message is not the mail's HTML", () => {
+  const other = "<p>A report about the garden with many other words in it.</p>";
+
+  test("an attached HTML file, on the email trigger", () => {
+    const raw = [
+      'Content-Type: multipart/mixed; boundary="m"',
+      "",
+      "--m\r\nContent-Type: text/plain\r\n",
+      PLAIN_ORDER,
+      "--m\r\nContent-Type: text/html\r\nContent-Disposition: attachment; filename=r.html\r\n",
+      other,
+      "--m--",
+    ].join("\r\n");
+    expect(extractEmailText(raw)).not.toContain(NOT_SHOWN_MARKER);
+    expect(flat(extractEmailText(raw))).toBe(flat(PLAIN_ORDER));
+  });
+
+  test("an attached message, on the Gmail REST read", async () => {
+    const leaf = (mimeType: string, text: string) => ({
+      mimeType,
+      body: { data: b64url(text) },
+    });
+    globalThis.fetch = (async () =>
+      Response.json({
+        id: "m1",
+        payload: {
+          mimeType: "multipart/mixed",
+          parts: [
+            leaf("text/plain", PLAIN_ORDER),
+            { mimeType: "message/rfc822", parts: [leaf("text/html", other)] },
+          ],
+        },
+      })) as unknown as typeof fetch;
+    const result = await restCallTool(
+      { url: "https://www.googleapis.com", token: "test-token" },
+      "gmail_read_message",
+      { id: "m1" },
+    );
+    expect(JSON.parse(result.text).body).toBe(PLAIN_ORDER);
+  });
+});
+
 describe("limits", () => {
   const LIMIT = 20_000;
 

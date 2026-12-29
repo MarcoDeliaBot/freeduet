@@ -707,12 +707,16 @@ function isAttachment(part: GmailPart): boolean {
   );
 }
 
-/** The first part of this type, depth first, that is not an attachment. */
-function firstPart(part: GmailPart, mimeType: string): GmailPart | null {
-  if (isAttachment(part)) return null;
+/** The first part of this type, depth first, that is not an attachment (nor in `but`). */
+function firstPart(
+  part: GmailPart,
+  mimeType: string,
+  but?: string,
+): GmailPart | null {
+  if (isAttachment(part) || part.mimeType?.toLowerCase() === but) return null;
   if (part.mimeType?.toLowerCase() === mimeType) return part;
   for (const child of part.parts ?? []) {
-    const found = firstPart(child, mimeType);
+    const found = firstPart(child, mimeType, but);
     if (found) return found;
   }
   return null;
@@ -729,7 +733,10 @@ function bodyText(message: GmailMessage): { body: string; cut: boolean } {
   const payload = message.payload;
   if (!payload) return { body: "", cut: false };
   const plain = firstPart(payload, "text/plain");
-  const html = firstPart(payload, "text/html");
+  // The HTML of an attached message is not this message's: it is read only when there is no plain part.
+  const html =
+    firstPart(payload, "text/html", "message/rfc822") ??
+    (plain ? null : firstPart(payload, "text/html"));
   return mailText(
     {
       plain: plain ? partText(plain) : null,

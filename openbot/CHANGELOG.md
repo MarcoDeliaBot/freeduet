@@ -8,6 +8,11 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A member reads what a mail shows; hidden text is set apart (D465).** Before, text a mail did not draw was
+handed to a member with the rest, and with a plain-text copy the member could read other words than the person
+sees. Hidden text, and passages only the plain copy has, now come last under a line that says a person does not
+see them. It does not find every way a mail can hide text. Table cells are now set apart by tabs. Not run live.
+
 **A colleague's question can reach you (D458).** A member doing a task Iris handed over can ask one question.
 If Iris does not answer it, it waits for you under "Needs you", and your answer goes back through Iris. Such an
 answer approves nothing: cards are asked as before, Full access included. A question left for 7 days is closed.
