@@ -7731,7 +7731,7 @@ Ideas only: no code or text taken, no `NOTICE.md` entry. No model was run.
 
 **The share.** On the 19 pages of this repository's site at 1280 px, the marked text had a median of 1,118 characters and a maximum of 2,354 (the closed FAQ of the home page). Apart from that FAQ and the skip link, no word of the live page's `innerText` was missing from the shown text (Turkish capitals aside, which `innerText` transforms).
 
-**Built so far.** The above. 6,000 cards (54,000 elements), Chromium, 2 CPUs: the text and links step took about 520 to 580 ms against 320 to 360 ms before (1.5 to 1.7 times); with the title and challenge reads of the same call, about 1.3 to 1.4 times. Loading and settling a page are not in these figures.
+**Built so far.** The above. 6,000 cards (54,000 elements), Chromium, 2 CPUs: the text and links step took 1.4 to 1.7 times as long as before (for example 529 ms against 324 ms, and as medians of 15 alternated runs with another job on the machine 653 ms against 413 ms); with the title and challenge reads of the same call, 1.24 to 1.4 times, so the aim of 1.3 is not reliably met. Loading and settling a page are not in these figures.
 
 **Limits.**
 - Not detected: text in the background's colour (not added: a background image or gradient would make false hits), text under another element, small but not tiny type, text pushed out of a clipping box that still has a size, styles of a shadow root's own wrappers.

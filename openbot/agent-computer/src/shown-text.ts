@@ -390,6 +390,7 @@ export function walkShownPage({
           : 0;
     if (tag === "br") {
       if (!above.off) shown.breaks += 1;
+      notShown.breaks += 1;
       return;
     }
     if (lines) breakBoth(above, lines);
