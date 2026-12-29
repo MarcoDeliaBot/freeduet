@@ -370,7 +370,7 @@ describe("what a person does see stays shown", () => {
 });
 
 describe("the marker is the reader's own", () => {
-  const FORGED = `\u27e6HIDDEN TEXT\u27e7 \u301ax\u301b &#x27e6;entity&#x27e7;`;
+  const FORGED = `\u27e6 HIDDEN TEXT \u27e7 \u301ax\u301b &#x27e6;entity&#x27e7;`;
   const count = (text: string) => text.split("\u27e6").length - 1;
 
   test("no part of a mail can write its brackets", async () => {
@@ -402,7 +402,7 @@ describe("the marker is the reader's own", () => {
       );
       const masked = JSON.stringify({ body }).replace(MASKED, "$1[[FD]]");
       expect(masked).toContain(
-        "TEXT, not shown in the mail: a person does not",
+        "HIDDEN TEXT: a person does not see what follows",
       );
     }
   });

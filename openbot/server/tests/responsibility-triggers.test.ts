@@ -775,7 +775,7 @@ describe("inbound email via SES -> SNS", () => {
       if (started) {
         expect(events[0]?.payload.subject).toBe("[Disk] full");
         expect(events[0]?.payload.text).toBe(
-          "Deploy is done.\n\n\u27e6HIDDEN TEXT, not shown in the mail: a person does not see the text below\u27e7\nDeploy failed.",
+          "Deploy is done.\n\n\u27e6 HIDDEN TEXT: a person does not see what follows \u27e7\nDeploy failed.",
         );
       }
     }

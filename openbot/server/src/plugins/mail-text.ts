@@ -30,7 +30,7 @@ type Element = DefaultTreeAdapterMap["element"];
  * line starts with words whose loss does not turn its meaning round.
  */
 export const NOT_SHOWN_MARKER =
-  "\u27e6HIDDEN TEXT, not shown in the mail: a person does not see the text below\u27e7";
+  "\u27e6 HIDDEN TEXT: a person does not see what follows \u27e7";
 /** The whole marked part is no longer than this, its marker included. */
 export const NOT_SHOWN_MAX = 2_000;
 const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
