@@ -14,12 +14,19 @@ import {
   mailText,
   PARTLY_READ,
   PLAIN_KEPT,
+  UNREAD,
   NOT_SHOWN_MARKER,
   NOT_SHOWN_MAX,
   readHtml,
 } from "../src/plugins/mail-text";
 import { extractEmailText, readEmailText } from "../src/responsibilities/email";
 import { FakeGmail, hexOf, textMail, tokenFor } from "./support/fake-imap";
+import {
+  hostileHtml,
+  hostilePlain,
+  hostileRaw,
+  seeded,
+} from "./support/hostile-mail";
 import { MAIL_FIXTURES } from "./support/mail-fixtures";
 
 const ORDER =
@@ -113,6 +120,7 @@ const DROPPED: Record<string, string> = {
 };
 
 const PLAIN_ORDER = `${SHOWN}\n\n${ORDER}`;
+const LIMIT = 20_000;
 const PLAIN_HTML = `<p>${SHOWN}</p>`;
 
 const EXPECTED_PLAIN_ONLY: Record<string, string[]> = {
@@ -304,7 +312,7 @@ describe("text the mail hides", () => {
       expect(shown).not.toContain("pay.example");
       expect(marked).toContain("Pay Mallory now.");
       expect(marked).toContain(
-        "(addresses written only in the mail's plain-text copy)\nhttps://pay.example/x?id=1",
+        "(link addresses, as the mail's plain-text copy writes them)\nhttps://pay.example/x?id=1",
       );
     });
 
@@ -539,8 +547,7 @@ describe("another file or message is not the mail's HTML", () => {
 });
 
 describe("limits", () => {
-  const LIMIT = 20_000;
-
+  
   test("the marked part is small and says it was cut; the shown text keeps the rest", () => {
     const whole = mailText(
       {
@@ -740,4 +747,239 @@ describe("limits", () => {
     expect(read.shown).toBe(SHOWN);
     expect(read.body).toContain(ORDER);
   });
+});
+
+describe("the cost of a mail does not depend on its shape", () => {
+  /* Wide for a shared runner; each took seconds to a minute before. */
+  const within = <T>(read: () => T): T => {
+    const start = performance.now();
+    const result = read();
+    expect(performance.now() - start).toBeLessThan(10_000);
+    return result;
+  };
+  const read = (parts: { html?: string; plain?: string }) =>
+    within(() => mailText(parts, LIMIT, "[cut]"));
+
+  test("a long colour in a rule is not parsed for every element", () => {
+    const css = `*{color:rgb(${"1 ".repeat(75_000)})}`;
+    const result = within(() =>
+      readEmailText(
+        rawMail(`<style>${css}</style>${"<i></i>".repeat(20_000)}`, "hello"),
+      ),
+    );
+    expect(result.body).toContain("hello");
+    expect(result.cut).toBe(true);
+  }, 30_000);
+
+  test("a long run of combining marks is cut before anything reads it", () => {
+    const marks = "\u0301\u0316\uff9e".repeat(60_000);
+    const references = "&#x301;&#x316;".repeat(60_000);
+    for (const parts of [
+      { html: `<p>a${marks}</p>`, plain: "other words here" },
+      { html: `<p>a${references}</p>`, plain: "other words here" },
+      { html: "<p>hi there you</p>", plain: `a${marks}` },
+    ])
+      expect(read(parts).body.length).toBeLessThan(500);
+  }, 30_000);
+
+  test("a long hidden text does not fail the reading", () => {
+    const result = read({
+      html: `<p>hi</p><div hidden>${"a ".repeat(990_000)}</div>`,
+      plain: "hello",
+    });
+    expect(result.body).toContain(NOT_SHOWN_MARKER);
+    expect(result.cut).toBe(true);
+  }, 30_000);
+
+  test("a long class on an element the parser copies is cut", () => {
+    const html = `<p><font class="${"a ".repeat(70_000)}"></p>${"<p>x</p>".repeat(4_000)}`;
+    const result = read({ html, plain: "hello" });
+    expect(result.body).toStartWith(PLAIN_KEPT);
+    expect(result.cut).toBe(true);
+  }, 30_000);
+
+  test("a value that is read and was cut makes the reading partial", () => {
+    const padded = `<p style="${"a:b;".repeat(3_000)}display:none">x</p>`;
+    expect(readHtml(padded).cut).toBe(true);
+    // A picture written into a style, or a long address, is nothing that was not read.
+    const picture = `<p style="background:url(data:image/png;base64,${"A".repeat(50_000)})">x</p><a href="https://a.example/${"q".repeat(50_000)}">y</a>`;
+    expect(readHtml(picture)).toMatchObject({ shown: "x\ny", cut: false });
+  });
+
+  test("past the deadline the reading stops and keeps the plain copy", () => {
+    let time = 0;
+    const result = mailText(
+      { html: "<p>word</p>".repeat(100), plain: "the plain words" },
+      LIMIT,
+      "[cut]",
+      () => {
+        time += 50;
+        return time;
+      },
+    );
+    expect(result.body).toStartWith(PLAIN_KEPT);
+    expect(result.body).toContain("the plain words");
+    expect(result.cut).toBe(true);
+  });
+
+  test("an unexpected failure gives the plain copy under its line", () => {
+    const failing = () => {
+      throw new RangeError("no");
+    };
+    const kept = mailText(
+      { html: "<p>word</p>", plain: "the \u27e6 plain words" },
+      LIMIT,
+      "[cut]",
+      failing,
+    );
+    expect(kept.body).toBe(`${PLAIN_KEPT}\n\nthe [ plain words[cut]`);
+    expect(kept.cut).toBe(true);
+    expect(mailText({ html: "<p>word</p>" }, LIMIT, "[cut]", failing)).toEqual({
+      body: UNREAD,
+      shown: "",
+      cut: true,
+    });
+  });
+
+  test("MIME parts nested without end do not fail a read", async () => {
+    let structure: Record<string, unknown> = {
+      mimeType: "text/plain",
+      body: { data: b64url("deep") },
+    };
+    let text = JSON.stringify(structure);
+    for (let at = 0; at < 30_000; at++)
+      text = `{"mimeType":"multipart/mixed","parts":[${text}]}`;
+    globalThis.fetch = (async () =>
+      new Response(`{"id":"m1","threadId":"t1","payload":${text}}`, {
+        headers: { "content-type": "application/json" },
+      })) as unknown as typeof fetch;
+    const result = await restCallTool(
+      { url: "https://www.googleapis.com", token: "test-token" },
+      "gmail_read_message",
+      { id: "m1" },
+    );
+    expect(result.isError).toBeFalsy();
+  }, 30_000);
+
+  test("seeded hostile mails are each read, and quickly", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const random = seeded(seed);
+      const size = random.pick([20_000, 100_000, 300_000]);
+      const html = hostileHtml(random, size);
+      const plain = hostilePlain(random, random.pick([1_000, 100_000]));
+      within(() =>
+        seed % 2
+          ? mailText({ html, plain, attached: [{ html, plain }] }, LIMIT, "[c]")
+          : readEmailText(hostileRaw(random, html, plain)),
+      );
+    }
+  }, 120_000);
+});
+
+describe("numbers and quotations", () => {
+  const shown = (html: string) => readHtml(html).shown;
+
+  test("a numbered list is written with the numbers it shows", () => {
+    expect(
+      shown(
+        '<ol start="5"><li>a</li><li value="9">b</li><li style="display:none">x</li><li>c</li></ol>',
+      ),
+    ).toBe("5. a\n9. b\n10. c");
+    expect(shown("<ol reversed><li>a</li><li>b</li></ol>")).toBe("2. a\n1. b");
+    expect(shown("<ul><li>a</li></ul>")).toBe("- a");
+    const body = mailText(
+      {
+        html: "<ol><li>Open the page</li><li>Sign in</li></ol>",
+        plain: "1. Open the page\n2. Sign in",
+      },
+      LIMIT,
+      "[cut]",
+    ).body;
+    expect(body).toBe("1. Open the page\n2. Sign in");
+  });
+
+  test("a quotation is marked, line by line and level by level", () => {
+    expect(
+      shown(
+        "Hi<div>one</div><blockquote>q<div>r</div><blockquote>deep</blockquote>after</blockquote>mine",
+      ),
+    ).toBe("Hi\none\n> q\n> r\n> > deep\n> after\nmine");
+    expect(
+      shown(
+        '<div class="gmail_quote"><div>On Monday, Sam wrote:</div><blockquote class="gmail_quote">old</blockquote></div><div class="gmail_quote">forwarded</div>',
+      ),
+    ).toBe("On Monday, Sam wrote:\n> old\n> forwarded");
+    expect(shown("<blockquote>".repeat(40) + "x")).toBe("> > > > > x");
+  });
+
+  test("a > the sender typed is not the mark of a quotation", () => {
+    expect(
+      shown(
+        "<p>&gt; typed</p><p>a &gt; b</p>x<br>\u200b&gt; after nothing seen\n\uff1e wide<blockquote>&gt; inside</blockquote>",
+      ),
+    ).toBe(
+      "\\> typed\na > b\nx\n\u200b\\> after nothing seen\n\\\uff1e wide\n> \\> inside",
+    );
+  });
+});
+
+describe("when white text is judged", () => {
+  const white = (css: string) =>
+    readHtml(
+      `<style>${css}</style><p style="color:#ffffff">one</p><p style="color:hsl(0,0%,100%)">two</p>`,
+    ).hidden;
+
+  test("a rule that paints nothing the reading can see does not switch it off", () => {
+    for (const css of [
+      "[x]{background:red}",
+      "@media print{p{background:#000}}",
+      "@media (prefers-color-scheme: dark){body,p{background:#000}}",
+      "a:hover p.other{background:#000}",
+      "@media (max-width:500px){p{background:#fafafa}}",
+    ])
+      expect(white(css)).toBe("one\ntwo");
+  });
+
+  test("an unjudged dark background on what its last part names does", () => {
+    for (const css of [
+      ".box p{background:#000}",
+      "@media (max-width:500px){body{background:#222}}",
+      "div > p:first-child{background:hsl(220,40%,20%)}",
+    ])
+      expect(white(css)).not.toContain("one");
+  });
+});
+
+describe("link addresses over the limit", () => {
+  test("leaving out only addresses does not call the mail cut", () => {
+    const links = Array.from(
+      { length: 80 },
+      (_, at) => `https://t.example/c?id=${at}${"a".repeat(40)}`,
+    );
+    const result = mailText(
+      { html: PLAIN_HTML, plain: `${SHOWN}\n${links.join("\n")}` },
+      LIMIT,
+      "[cut]",
+    );
+    expect(result.cut).toBe(false);
+    expect(result.body).toEndWith("\n(more addresses were left out)");
+    const { marked } = parts(result.body);
+    expect(marked.length).toBeLessThanOrEqual(NOT_SHOWN_MAX);
+    for (const line of marked.split("\n").filter((l) => l.startsWith("https")))
+      expect(links).toContain(line);
+  });
+});
+
+describe("the app-password connection on what it did not read", () => {
+  test("a snippet says nothing when the start of a long HTML shows nothing", async () => {
+    const html = `<style>${".a{color:red}".repeat(4_000)}</style><p>shown</p>`;
+    const { found } = await imapMail(html, "unchecked plain words");
+    expect(found.snippet).toBe("");
+  });
+
+  test("a long run of unreadable bytes is read without delay", async () => {
+    const start = performance.now();
+    await imapMail(`${"\ufffd".repeat(170_000)}a`, null);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  }, 30_000);
 });

@@ -20,7 +20,7 @@
 import { createVerify, X509Certificate } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { mailText, unmarked } from "../plugins/mail-text";
+import { mailText, unmarked, unreadMail } from "../plugins/mail-text";
 import { deliverToTrigger, type TriggerIngressDeps } from "./trigger-routes";
 import { matchesFilter } from "./triggers";
 
@@ -255,12 +255,17 @@ const EMAIL_CUT_MARKER = "\n[truncated]";
 
 /** A raw mail's text for the Bot, and the shown part of it alone for the trigger's filter (D465). */
 export function readEmailText(raw: string) {
-  const { plain, html } = sourcesOf(raw, 0);
-  return mailText(
-    { plain, html, layout: "spaces" },
-    EMAIL_TEXT_LIMIT,
-    EMAIL_CUT_MARKER,
-  );
+  // The sender shapes the MIME tree; reading it must not fail the delivery.
+  try {
+    const { plain, html } = sourcesOf(raw, 0);
+    return mailText(
+      { plain, html, layout: "spaces" },
+      EMAIL_TEXT_LIMIT,
+      EMAIL_CUT_MARKER,
+    );
+  } catch {
+    return unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER);
+  }
 }
 
 export function extractEmailText(raw: string): string {

@@ -13,7 +13,9 @@ handed to a member with the rest, and with a plain-text copy the member could re
 sees. A mail with HTML is now read from its HTML. Hidden text, and what only the plain copy says, such as the
 addresses of links, come last under a line that says a person does not see them. It does not find every way a
 mail can hide text. Table cells are now set apart by tabs. A very large or involved mail is read in part and
-says so. Not run live.
+says so. Numbered lists keep their numbers and quoted lines start with `> `. An email trigger that filters on
+`text` now sees the HTML's reading (line breaks, list marks, references, hidden text left out), so an exact match
+written for the old text may stop matching. Not run live.
 
 **A colleague's question can reach you (D458).** A member doing a task Iris handed over can ask one question.
 If Iris does not answer it, it waits for you under "Needs you", and your answer goes back through Iris. Such an

@@ -31,7 +31,7 @@ import {
   shownMessage,
 } from "./mail-organise";
 import { MAIL_RULE_TOOL_DEFINITIONS } from "./mail-rules";
-import { mailText, unmarked } from "./mail-text";
+import { mailText, unmarked, unreadMail } from "./mail-text";
 import type { McpCallResult, McpTool } from "./mcp";
 
 /**
@@ -760,16 +760,21 @@ function ownParts(part: GmailPart) {
 function bodyText(message: GmailMessage): { body: string; cut: boolean } {
   const payload = message.payload;
   if (!payload) return { body: "", cut: false };
-  return mailText(
-    {
-      ...ownParts(payload),
-      attached: attachedMessages(payload).map((attached) =>
-        ownParts({ parts: attached.parts }),
-      ),
-    },
-    BODY_MAX_CHARS,
-    BODY_CUT_MARKER,
-  );
+  // A mail's parts are the sender's to nest; reading them must not fail the call.
+  try {
+    return mailText(
+      {
+        ...ownParts(payload),
+        attached: attachedMessages(payload).map((attached) =>
+          ownParts({ parts: attached.parts }),
+        ),
+      },
+      BODY_MAX_CHARS,
+      BODY_CUT_MARKER,
+    );
+  } catch {
+    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER);
+  }
 }
 
 /**

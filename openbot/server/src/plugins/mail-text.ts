@@ -6,8 +6,9 @@
  * and its plain-text copy can say something else than the HTML the person reads. The text a person
  * sees comes first; the rest comes after it, under a line only this module can write.
  *
- * Reading is synchronous, so what one mail can cost is bounded: by the size read, by limits on the
- * shape of the document and its styles, and by one count of work ({@link Budget}).
+ * Reading is synchronous, so what one mail can cost is bounded: long values are cut where they come
+ * in, the size read and the shape of the document are limited, and one {@link Budget} counts the work
+ * done and watches the clock. {@link mailText} does not throw for anything a mail holds.
  *
  * There is no browser and no layout here. The HTML is parsed with parse5 (the HTML5 parser, so the tree
  * is the one a browser would build) and judged from inline styles, a few attributes and the simple rules
@@ -40,7 +41,9 @@ export const NOT_SHOWN_MAX = 2_000;
 const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
 const PLAIN_ONLY = "(only in the mail's plain-text copy)";
 const HTML_HIDDEN = "(in the mail's HTML, hidden)";
-const ADDRESSES = "(addresses written only in the mail's plain-text copy)";
+const ADDRESSES = "(link addresses, as the mail's plain-text copy writes them)";
+const MORE_ADDRESSES = "\n(more addresses were left out)";
+export const UNREAD = "\u27e6 This mail's text could not be read \u27e7";
 export const ATTACHED_HEADING = "\u27e6 Attached message \u27e7";
 /** The plain-text copy is the body because the HTML cannot be. */
 export const PLAIN_KEPT =
@@ -64,20 +67,46 @@ const MAX_CLASSES = 100;
 /** A desktop screen is at least this wide, so a `min-width` query up to here holds. */
 const DESKTOP_WIDTH = 800;
 
+/* Lengths a value is cut to where it comes in, so that no single step works on a long one. */
+const MAX_NAME_CHARS = 100;
+const MAX_ATTRIBUTE_CHARS = 2_000;
+const MAX_STYLE_CHARS = 8_000;
+const MAX_SHORT_CHARS = 200;
+const MAX_VALUE_CHARS = 300;
+const MAX_WORD_CHARS = 200;
+/** Quotation marks written in front of a line, however deep the quotations go. */
+const MAX_QUOTE = 5;
+
+/* More than 30 combining marks in a row is no text; reordering them is slow. */
+const MARKS = /([\p{M}\uff9e\uff9f]{30})[\p{M}\uff9e\uff9f]+/gu;
+const tame = (text: string) => text.replace(MARKS, "$1");
+
 /**
  * The work one mail may cost, in units of a few nanoseconds. Parsing may take the first part of it, so
  * that what was parsed can still be read.
  */
 const WORK = 80_000_000;
 const PARSE_WORK = 48_000_000;
+/** The time one mail may take, attached messages included; parsing has the first part of it. */
+export const DEADLINE_MS = 1_500;
+const PARSE_DEADLINE_MS = 1_000;
 
 class TooComplex extends Error {}
 
+export type Clock = () => number;
+
+/** The work done on one mail and the time it took. Every long loop charges it, by length. */
 export class Budget {
   private used = 0;
+  private readonly start: number;
+  constructor(private readonly now: Clock = () => performance.now()) {
+    this.start = now();
+  }
   spend(units: number, most = WORK): void {
     this.used += units;
-    if (this.used > most) throw new TooComplex();
+    const time = most === PARSE_WORK ? PARSE_DEADLINE_MS : DEADLINE_MS;
+    if (this.used > most || this.now() - this.start > time)
+      throw new TooComplex();
   }
 }
 
@@ -85,6 +114,10 @@ export class Budget {
 export function unmarked(text: string): string {
   return text.replace(/[\u27e6\u301a]/g, "[").replace(/[\u27e7\u301b]/g, "]");
 }
+
+/** Stand where a quotation opens and closes until its lines are marked. */
+const QUOTE = "\uE002";
+const UNQUOTE = "\uE003";
 
 /** Stands between two cells of a table row until the text is tidied; no mail text can hold it. */
 const CELL = "\uE000";
@@ -171,7 +204,18 @@ function accepted(property: string, value: string): boolean {
   }
 }
 
-type Declaration = { property: string; value: string; important: boolean };
+type Declaration = {
+  property: string;
+  value: string;
+  important: boolean;
+  /** A colour property's value, worked out once, when it is read. */
+  colour?: Colour | null;
+};
+const COLOUR_PROPERTIES = new Set([
+  "color",
+  "background-color",
+  "-webkit-text-fill-color",
+]);
 
 /** `a:b; c:d` split at the semicolons that are not inside quotes or brackets. */
 function splitDeclarations(text: string): string[] {
@@ -212,21 +256,43 @@ function unescapeCss(text: string): string {
   );
 }
 
-function declarations(text: string): Declaration[] {
+/** `cut` is called when a value that is read was too long to be read in full. */
+function declarations(text: string, cut: () => void): Declaration[] {
   const out: Declaration[] = [];
   const add = (property: string, value: string, important: boolean) => {
-    if (accepted(property, value)) out.push({ property, value, important });
+    if (!accepted(property, value)) return;
+    out.push({
+      property,
+      value,
+      important,
+      colour: COLOUR_PROPERTIES.has(property) ? parseColour(value) : undefined,
+    });
   };
   for (const piece of splitDeclarations(uncommented(text))) {
     const colon = piece.indexOf(":");
     if (colon <= 0) continue;
-    const property = unescapeCss(piece.slice(0, colon)).trim().toLowerCase();
+    const property = unescapeCss(
+      piece.slice(0, colon).slice(0, MAX_SHORT_CHARS),
+    )
+      .trim()
+      .toLowerCase();
     let value = unescapeCss(piece.slice(colon + 1))
       .trim()
       .toLowerCase();
     const bang = value.lastIndexOf("!");
     const important = bang >= 0 && value.slice(bang + 1).trim() === "important";
     if (important) value = value.slice(0, bang).trim();
+    if (value.length > MAX_VALUE_CHARS) {
+      // A long `background` is a picture or a list of them; its start says which.
+      if (
+        property !== "background" &&
+        (PROPERTIES.has(property) ||
+          property === "overflow" ||
+          property === "font")
+      )
+        cut();
+      value = value.slice(0, MAX_VALUE_CHARS);
+    }
     if (property === "overflow") {
       const [x = "", y = x] = value.split(/\s+/);
       add("overflow-x", x, important);
@@ -241,20 +307,17 @@ function declarations(text: string): Declaration[] {
         }
       }
     } else if (property === "background") {
-      // A real value is short; the search below would be slow on a very long one.
-      value = value.slice(0, 500);
       const image = /url\(|gradient\(/.test(value);
       add("background-image", image ? "image" : "none", important);
       const colour = value
         .match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b[a-z]+\b/g)
         ?.find((token) => parseColour(token) !== null);
       // A colour written in a way this reader does not work out is still a colour.
-      const other = /(hsla?|hwb|lab|lch|oklab|oklch|color|var|env)\(/.test(
-        value,
-      );
+      const hsl = /hsla?\([^()]*\)/.exec(value)?.[0];
+      const other = /(hwb|lab|lch|oklab|oklch|color|var|env)\(/.test(value);
       add(
         "background-color",
-        other ? "var()" : (colour ?? "transparent"),
+        other ? "var()" : (hsl ?? colour ?? "transparent"),
         important,
       );
     } else if (PROPERTIES.has(property)) add(property, value, important);
@@ -263,7 +326,12 @@ function declarations(text: string): Declaration[] {
 }
 
 /** A property's winning value: `!important`, then specificity, then what came last. */
-type Winner = { value: string; important: boolean; weight: number };
+type Winner = {
+  value: string;
+  important: boolean;
+  weight: number;
+  colour?: Colour | null;
+};
 type Style = Map<string, Winner>;
 
 function apply(style: Style, declaration: Declaration, weight: number): void {
@@ -279,6 +347,7 @@ function apply(style: Style, declaration: Declaration, weight: number): void {
     value: declaration.value,
     important: declaration.important,
     weight,
+    colour: declaration.colour,
   });
 }
 
@@ -296,10 +365,11 @@ type Rules = {
 };
 type Sheet = {
   judged: Rules;
-  /** The elements a rule this reader does not judge gives a background to. */
+  /**
+   * The elements a rule this reader does not judge could give a background that is not near white,
+   * by the tag, class or id its last part names.
+   */
   painted: Rules;
-  /** Such a rule could give one to any element. */
-  anyPainted: boolean;
   order: number;
   selectors: number;
   /** A limit was met: some rule of the mail is not in here. */
@@ -375,14 +445,28 @@ const PAINTS = new Map([
 /** A background rule this reader does not judge: the elements its last part names may be painted. */
 function paint(sheet: Sheet, selector: string): void {
   const last = selector
-    .slice(0, MAX_SELECTOR_CHARS * 2)
+    .slice(-MAX_SELECTOR_CHARS * 2)
     .replace(/\[[^\]]*\]?/g, "")
     .replace(/::?[-a-zA-Z]+(\([^()]*\))?/g, "")
     .trim()
     .split(/[\s>+~]+/)
     .at(-1);
-  if (!last || !addRule(sheet.painted, last, PAINTS, 0))
-    sheet.anyPainted = true;
+  // A part that names no tag, class or id (`*`, `[x]`) points at nothing.
+  if (last && last !== "*") addRule(sheet.painted, last, PAINTS, 0);
+}
+
+/** Whether a rule's background could be something white text is read on. */
+function darkens(body: Style): boolean {
+  const image = body.get("background-image")?.value;
+  if (image !== undefined && /image|url|gradient/.test(image)) return true;
+  const behind = body.get("background-color");
+  if (!behind) return false;
+  const colour = behind.colour;
+  if (!colour)
+    return !/^(transparent|inherit|initial|unset|none)$/.test(behind.value);
+  return (
+    colour[3] > 0.5 && !colour.slice(0, 3).every((channel) => channel >= 230)
+  );
 }
 
 /** Where the block opened at `open` closes, or the end of the text. */
@@ -401,28 +485,38 @@ function closing(css: string, open: number): number {
   return css.length;
 }
 
-/** Whether a media list holds on a desktop screen: no condition, or only a small `min-width`. */
-function onScreen(media: string): boolean {
-  if (media.trim() === "") return true;
-  return media
+/**
+ * What a media list's rules are to the reading: `judged` when it holds on a desktop screen (no
+ * condition, or only a small `min-width`), `ignored` when it is for print or the dark scheme alone,
+ * and `other` when this reader cannot say.
+ */
+type Media = "judged" | "other" | "ignored";
+
+function mediaOf(media: string): Media {
+  if (media.trim() === "") return "judged";
+  const list = media
     .slice(0, MAX_SELECTOR_CHARS)
+    .toLowerCase()
     .split(",")
-    .some((one) => {
-      const terms = one
-        .trim()
-        .toLowerCase()
-        .replace(/^only /, "")
-        .split(" and ");
-      return terms.every((term) => {
-        const text = term.trim();
-        if (text === "all" || text === "screen") return true;
-        const width = /^\(\s?min-width\s?:\s?(\d{1,4})(px|em)\s?\)$/.exec(text);
-        return (
-          width !== null &&
-          Number(width[1]) * (width[2] === "em" ? 16 : 1) <= DESKTOP_WIDTH
-        );
-      });
-    });
+    .map((one) => one.trim().replace(/^only /, ""));
+  const holds = list.some((one) =>
+    one.split(" and ").every((term) => {
+      const text = term.trim();
+      if (text === "all" || text === "screen") return true;
+      const width = /^\(\s?min-width\s?:\s?(\d{1,4})(px|em)\s?\)$/.exec(text);
+      return (
+        width !== null &&
+        Number(width[1]) * (width[2] === "em" ? 16 : 1) <= DESKTOP_WIDTH
+      );
+    }),
+  );
+  if (holds) return "judged";
+  return list.every(
+    (one) =>
+      /^print\b/.test(one) || /prefers-color-scheme\s?:\s?dark/.test(one),
+  )
+    ? "ignored"
+    : "other";
 }
 
 function addSheet(
@@ -440,27 +534,38 @@ function addSheet(
       const prelude = css.slice(start, index).trim();
       const end = closing(css, index);
       const block = css.slice(index + 1, end);
-      budget.spend(block.length * 8, PARSE_WORK);
+      budget.spend(block.length * 8 + prelude.length, PARSE_WORK);
       if (prelude.startsWith("@")) {
         const media = /^@media\b(.*)$/is.exec(prelude)?.[1];
-        if (media !== undefined && nested < 3)
-          addSheet(
-            sheet,
-            block,
-            budget,
-            judged && onScreen(media.replace(/\s+/g, " ")),
-            nested + 1,
-          );
+        if (media !== undefined && nested < 3) {
+          const kind = mediaOf(media.replace(/\s+/g, " "));
+          if (kind !== "ignored")
+            addSheet(
+              sheet,
+              block,
+              budget,
+              judged && kind === "judged",
+              nested + 1,
+            );
+        }
       } else {
-        const body = winners(declarations(block));
-        const paints =
-          body.has("background-color") || body.has("background-image");
+        const body = winners(
+          declarations(block, () => {
+            sheet.cut = true;
+          }),
+        );
+        const paints = darkens(body);
         if (body.size > 0)
           for (const selector of prelude.split(",")) {
             if (++sheet.selectors > MAX_SELECTORS) throw new TooComplex();
-            const name = unescapeCss(selector.trim());
+            const long = selector.trim();
+            budget.spend(long.length + 100, PARSE_WORK);
+            // One character past the limit, so that a longer selector is still not one this reads.
+            const name = unescapeCss(long.slice(-MAX_SELECTOR_CHARS * 2));
             const read =
-              judged && addRule(sheet.judged, name, body, sheet.order++);
+              judged &&
+              long.length <= MAX_SELECTOR_CHARS &&
+              addRule(sheet.judged, name, body, sheet.order++);
             if (!read && paints) paint(sheet, name);
           }
       }
@@ -499,6 +604,8 @@ function parseColour(value: string): Colour | null {
       Number.parseInt(full.slice(from, from + 2), 16);
     return [at(0), at(2), at(4), full.length === 8 ? at(6) / 255 : 1];
   }
+  const hsl = /^hsla?\(([^)]*)\)$/.exec(text)?.[1];
+  if (hsl !== undefined) return fromHsl(hsl);
   const rgb = /^rgba?\(([^)]*)\)$/.exec(text)?.[1];
   if (rgb === undefined) return null;
   const parts = rgb.split(/[\s,/]+/).filter(Boolean);
@@ -514,6 +621,27 @@ function parseColour(value: string): Colour | null {
     parts[3] === undefined ? 1 : channel(parts[3], 1),
   ];
   return colour.some(Number.isNaN) ? null : colour;
+}
+
+/** `hue saturation% lightness% [alpha]`, the hue in degrees. */
+function fromHsl(inside: string): Colour | null {
+  const parts = inside.split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3) return null;
+  const hue = Number.parseFloat(parts[0] as string);
+  const saturation = Number.parseFloat(parts[1] as string) / 100;
+  const light = Number.parseFloat(parts[2] as string) / 100;
+  const written = parts[3];
+  const alpha =
+    written === undefined
+      ? 1
+      : Number.parseFloat(written) / (written.endsWith("%") ? 100 : 1);
+  if ([hue, saturation, light, alpha].some(Number.isNaN)) return null;
+  const amount = saturation * Math.min(light, 1 - light);
+  const channel = (offset: number) => {
+    const k = (((offset + hue / 30) % 12) + 12) % 12;
+    return 255 * (light - amount * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  };
+  return [channel(0), channel(8), channel(4), alpha];
 }
 
 const nearly = (a: Colour, b: Colour) =>
@@ -553,6 +681,7 @@ function parseHtml(
   html: string,
   budget: Budget,
 ): { document: DefaultTreeAdapterMap["document"]; cut: boolean } {
+  let cut = false;
   let nodes = 0;
   let attributes = 0;
   const count = () => {
@@ -601,12 +730,39 @@ function parseHtml(
   // A tag can be looked for all the way up the stack of open elements.
   const scan = () => budget.spend(parser.openElements.stackTop + 1, PARSE_WORK);
   const start = parser.onStartTag;
+  // The one place a tag comes in: its names and values are cut before anything else sees them.
+  const clip = (token: { tagName: string }) => {
+    if (token.tagName.length > MAX_NAME_CHARS)
+      token.tagName = token.tagName.slice(0, MAX_NAME_CHARS);
+  };
   parser.onStartTag = (token) => {
+    clip(token);
+    for (const attr of token.attrs) {
+      if (attr.name.length > MAX_NAME_CHARS)
+        attr.name = attr.name.slice(0, MAX_NAME_CHARS);
+      let value = attr.value;
+      const style = attr.name === "style";
+      // A picture written into a style is long and says nothing about the text.
+      if (style && value.length > MAX_STYLE_CHARS)
+        value = value.replace(/url\([^()]{200,}\)/gi, "url()");
+      const most = style
+        ? MAX_STYLE_CHARS
+        : /^(id|color|bgcolor)$/.test(attr.name)
+          ? MAX_SHORT_CHARS
+          : MAX_ATTRIBUTE_CHARS;
+      if (value.length > most) {
+        // What is read from these four was not read in full.
+        if (/^(style|class|id|color|bgcolor)$/.test(attr.name)) cut = true;
+        value = value.slice(0, most);
+      }
+      attr.value = value;
+    }
     scan();
     start.call(parser, token);
   };
   const end = parser.onEndTag;
   parser.onEndTag = (token) => {
+    clip(token);
     scan();
     end.call(parser, token);
   };
@@ -623,7 +779,6 @@ function parseHtml(
     budget.spend(held, PARSE_WORK);
     leave.call(tokenizer);
   };
-  let cut = false;
   try {
     parser.tokenizer.write(html, true);
   } catch (error) {
@@ -643,7 +798,6 @@ function styleSheetOf(root: Node, budget: Budget): Sheet {
   const sheet: Sheet = {
     judged: rules(),
     painted: rules(),
-    anyPainted: false,
     order: 0,
     selectors: 0,
     cut: false,
@@ -659,6 +813,9 @@ function styleSheetOf(root: Node, budget: Budget): Sheet {
           waiting.push(children[at] as Node);
         continue;
       }
+      budget.spend(100, PARSE_WORK);
+      const media = mediaOf(attributeOf(node, "media") ?? "");
+      if (media === "ignored") continue;
       const css = childrenOf(node)
         .map((child) => ("value" in child ? child.value : ""))
         .join("");
@@ -670,7 +827,7 @@ function styleSheetOf(root: Node, budget: Budget): Sheet {
         sheet,
         uncommented(read).replaceAll("<!--", " ").replaceAll("-->", " "),
         budget,
-        onScreen(attributeOf(node, "media") ?? ""),
+        media === "judged",
       );
     }
   } catch (error) {
@@ -681,15 +838,19 @@ function styleSheetOf(root: Node, budget: Budget): Sheet {
 }
 
 /** The style the sheet's rules and the element's own give it. */
-function styleOf(element: Element, sheet: Sheet, budget: Budget): Style {
+function styleOf(
+  element: Element,
+  sheet: Sheet,
+  budget: Budget,
+  cut: () => void,
+): Style {
   const style: Style = new Map();
   const tag = element.tagName;
   const id = attributeOf(element, "id");
+  const written = attributeOf(element, "class") ?? "";
+  budget.spend(written.length * 8);
   const classes = new Set(
-    (attributeOf(element, "class") ?? "")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, MAX_CLASSES),
+    written.split(/\s+/).filter(Boolean).slice(0, MAX_CLASSES),
   );
   const keys = ["*", tag, ...[...classes].map((c) => `.${c}`)];
   if (id) keys.push(`#${id}`);
@@ -713,7 +874,7 @@ function styleOf(element: Element, sheet: Sheet, budget: Budget): Style {
   const inline = attributeOf(element, "style");
   if (inline) {
     budget.spend(inline.length * 8);
-    declarations(inline).forEach((declaration, index) => {
+    declarations(inline, cut).forEach((declaration, index) => {
       apply(style, declaration, 1e12 + index);
     });
   }
@@ -806,8 +967,9 @@ function inherit(
   sheet: Sheet,
   above: Above,
   budget: Budget,
+  cut: () => void,
 ): Above {
-  const style = styleOf(element, sheet, budget);
+  const style = styleOf(element, sheet, budget, cut);
   const tag = element.tagName;
   const value = (property: string) => style.get(property)?.value;
 
@@ -824,12 +986,15 @@ function inherit(
 
   /** A colour the element names; `null` when it names one this reader cannot work out. */
   const named = (property: string, attribute: string) => {
-    const written = value(property) ?? attributeOf(element, attribute);
+    const winner = style.get(property);
+    const written = winner?.value ?? attributeOf(element, attribute);
     if (
       written === undefined ||
       /^(inherit|unset|currentcolor)$/i.test(written)
     )
       return undefined;
+    if (winner) return winner.colour ?? null;
+    budget.spend(written.length * 8);
     return parseColour(written);
   };
   // A link takes its own colour from the program, not the one around it.
@@ -842,7 +1007,8 @@ function inherit(
         : above.colour;
   const fill = named("-webkit-text-fill-color", "");
 
-  const behind = value("background-color") ?? attributeOf(element, "bgcolor");
+  const backed = style.get("background-color");
+  const behind = backed?.value ?? attributeOf(element, "bgcolor");
   const image =
     value("background-image") === "image" ||
     /(url|gradient)\(/.test(value("background-image") ?? "") ||
@@ -853,7 +1019,7 @@ function inherit(
     behind !== undefined &&
     !/^(transparent|inherit|initial|unset|revert|none)?$/i.test(behind.trim())
   ) {
-    const parsed = parseColour(behind);
+    const parsed = backed ? backed.colour : parseColour(behind);
     if (!parsed) background = "unknown";
     else if (parsed[3] > 0.5) background = parsed;
   } else if (value("painted")) background = "unknown";
@@ -892,6 +1058,45 @@ const BLOCK_END =
 
 const ROWS = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
 
+/** Writes `> ` before each line of a quotation, once for each quotation it is in. */
+function quoted(text: string): string {
+  let depth = 0;
+  const out: string[] = [];
+  for (const line of text.split("\n")) {
+    let level = depth;
+    let written = "";
+    let from = 0;
+    for (const mark of line.matchAll(/[\uE002\uE003]/g)) {
+      written += line.slice(from, mark.index);
+      from = mark.index + 1;
+      depth += mark[0] === QUOTE ? 1 : -1;
+      if (!written.trim()) level = depth;
+    }
+    written += line.slice(from);
+    const marks = "> ".repeat(Math.max(0, Math.min(level, MAX_QUOTE)));
+    // A line that held only the marks of a quotation is no line.
+    if (written.trim()) out.push(`${marks}${written}`);
+    else if (from === 0) out.push("");
+  }
+  // Not `trim`: a tab at the start keeps a figure in its column.
+  return out
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^\n+|\n+$/g, "");
+}
+
+/* A `>` the sender typed at the start of a line is not the mark of a quotation. */
+const LINE_STARTS =
+  /(\n(?:[^\S\n]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/gu;
+const TEXT_STARTS =
+  /^((?:[^\S\n]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/u;
+const VISIBLE = /[^\s\p{Default_Ignorable_Code_Point}]/u;
+
+function escaped(text: string, fresh: boolean): string {
+  const inside = text.replace(LINE_STARTS, "$1\\");
+  return fresh ? inside.replace(TEXT_STARTS, "$1\\") : inside;
+}
+
 export type ReadHtml = {
   /** The text a person would see. */
   shown: string;
@@ -911,7 +1116,10 @@ export function readHtml(
   budget: Budget = new Budget(),
 ): ReadHtml {
   const long = html.length > HTML_MAX_CHARS;
-  const parsed = parseHtml(long ? html.slice(0, HTML_MAX_CHARS) : html, budget);
+  const parsed = parseHtml(
+    tame(long ? html.slice(0, HTML_MAX_CHARS) : html),
+    budget,
+  );
   const sheet = styleSheetOf(parsed.document, budget);
   let cut = long || parsed.cut || sheet.cut;
   const shown: string[] = [];
@@ -926,7 +1134,53 @@ export function readHtml(
     size: 16,
     colour: null,
     fill: null,
-    background: sheet.anyPainted ? "unknown" : WHITE,
+    background: WHITE,
+  };
+  const clipped = () => {
+    cut = true;
+  };
+  /** The number the next item of a numbered list gets. */
+  const numbers = new Map<Node, number>();
+  /** Whether the shown text stands at the start of a line. */
+  let fresh = true;
+  const show = (text: string) => {
+    if (/\n[^\S\n]*$/.test(text)) fresh = true;
+    else if (VISIBLE.test(text)) fresh = false;
+    shown.push(text);
+  };
+  const whole = (value: string | undefined) => {
+    const number = Number.parseInt(value ?? "", 10);
+    return Math.abs(number) <= 1e9 ? number : undefined;
+  };
+  /** `3. ` for an item of a numbered list, `- ` for any other. */
+  const itemMark = (item: Element, counts: boolean) => {
+    const list = item.parentNode;
+    if (!list || !("tagName" in list) || list.tagName !== "ol") return "- ";
+    const down = attributeOf(list, "reversed") !== undefined;
+    let next = numbers.get(list) ?? whole(attributeOf(list, "start"));
+    if (next === undefined) {
+      next = 1;
+      if (down) {
+        budget.spend(list.childNodes.length * 10);
+        next = list.childNodes.filter(
+          (node) => isElement(node) && node.tagName === "li",
+        ).length;
+      }
+    }
+    next = whole(attributeOf(item, "value")) ?? next;
+    if (counts) numbers.set(list, next + (down ? -1 : 1));
+    return `${next}. `;
+  };
+  /** A quotation as the mail's markup says it: `blockquote`, or Gmail's quote box without one. */
+  const quotes = (element: Element) => {
+    if (element.tagName === "blockquote") return true;
+    if (element.tagName !== "div") return false;
+    const classes = attributeOf(element, "class") ?? "";
+    if (!/(^|\s)gmail_quote(\s|$)/.test(classes)) return false;
+    budget.spend(element.childNodes.length * 10);
+    return !element.childNodes.some(
+      (node) => isElement(node) && node.tagName === "blockquote",
+    );
   };
   // A list of what is left to do and no recursion: nesting is the sender's to choose.
   type Step = { node: Node; above: Above } | { end: () => void };
@@ -941,7 +1195,7 @@ export function readHtml(
   const visit = (node: Node, above: Above) => {
     if (!isElement(node)) {
       if (node.nodeName !== "#text" || !("value" in node)) return;
-      const value = node.value.replaceAll(CELL, "");
+      const value = node.value.replace(/[\uE000\uE002\uE003]/g, "");
       // The line breaks of the source between rows and cells are not text.
       const parent = node.parentNode;
       if (
@@ -951,13 +1205,14 @@ export function readHtml(
         !/\S/.test(value)
       )
         return;
+      budget.spend(value.length);
       if (unseen(above)) {
         if (apart) hidden.push("\n");
         apart = false;
         hidden.push(value);
       } else {
         apart = apart || /\S/.test(value);
-        shown.push(value);
+        show(layout === "spaces" ? value : escaped(value, fresh));
       }
       return;
     }
@@ -965,16 +1220,22 @@ export function readHtml(
     if (NOT_READ.has(tag)) return;
     if (tag === "desc" && node.namespaceURI.endsWith("svg")) return;
     budget.spend(400);
-    const here = inherit(node, sheet, above, budget);
+    const here = inherit(node, sheet, above, budget, clipped);
     // A line break stands where the element does, even when its own text is invisible: a container
     // at font size 0 around readable cells is common.
     const gap = (text: string) => {
-      if (!here.off) shown.push(text);
+      if (!here.off) show(text);
       if (unseen(here)) hidden.push(text);
     };
+    const quoting = layout === "lines" && !here.off && quotes(node);
+    // A block starts its own line.
+    if (layout === "lines" && !fresh && !here.off && BLOCK_END.test(tag))
+      show("\n");
+    if (quoting) shown.push(QUOTE);
     if (layout === "spaces") gap(" ");
     else if (tag === "br") gap("\n");
-    else if (tag === "li") gap("\n- ");
+    else if (tag === "li")
+      gap(`${fresh ? "" : "\n"}${itemMark(node, !here.off)}`);
     else if ((tag === "td" || tag === "th") && node.parentNode) {
       if (rows.has(node.parentNode)) gap(CELL);
       if (!here.off) rows.add(node.parentNode);
@@ -982,7 +1243,8 @@ export function readHtml(
     steps.push({
       end: () => {
         if (layout === "spaces") gap(" ");
-        else if (BLOCK_END.test(tag)) gap("\n");
+        else if (BLOCK_END.test(tag) || quoting) gap("\n");
+        if (quoting) shown.push(UNQUOTE);
       },
     });
     const closedDetails =
@@ -1005,8 +1267,11 @@ export function readHtml(
     cut = true;
   }
 
+  // Again, for marks the HTML wrote as references.
   const flat = (text: string) =>
-    layout === "spaces" ? text.replace(/\s+/g, " ").trim() : tidy(text);
+    layout === "spaces"
+      ? tame(text).replace(/\s+/g, " ").trim()
+      : tidy(tame(text));
   // Newsletters pad their first hidden line with characters nobody sees; they would fill the part.
   // Taken out before the spaces are collapsed, so none of them holds a long run of spaces apart.
   const rest = flat(
@@ -1016,7 +1281,7 @@ export function readHtml(
       .replace(/\u2007/g, " "),
   ).replace(/\n{2,}/g, "\n");
   return {
-    shown: unmarked(flat(shown.join(""))),
+    shown: unmarked(quoted(flat(shown.join("")))),
     hidden: /[\p{L}\p{N}]/u.test(rest) ? unmarked(rest) : "",
     cut,
   };
@@ -1050,9 +1315,10 @@ function words(text: string, budget: Budget): Word[] {
   const blanked = text.replace(URLS, (url) => " ".repeat(url.length));
   const out: Word[] = [];
   const add = (word: string, start: number) => {
-    budget.spend(100);
+    const short = word.slice(0, MAX_WORD_CHARS);
+    budget.spend(100 + short.length * 10);
     out.push({
-      word: word.normalize("NFKC").toLowerCase(),
+      word: short.normalize("NFKC").toLowerCase(),
       start,
       end: start + word.length,
     });
@@ -1079,21 +1345,30 @@ export function comparePlain(
   shown: string,
   budget: Budget = new Budget(),
 ): { passages: string[]; addresses: string[] } {
-  const text = comparable(plain);
-  const visible = comparable(shown);
   const passages: string[] = [];
-  const addresses = [
-    ...new Set(Array.from(text.matchAll(URLS), (match) => match[0])),
-  ].filter((address) => !visible.includes(address));
+  const text = comparable(plain);
+  let addresses: string[] = [];
   try {
+    budget.spend((plain.length + shown.length) * 4);
+    const visible = comparable(shown);
+    const bare = (address: string) =>
+      address.replace(/(?<![.,;:!?])[.,;:!?]+$/, "");
+    const linked = new Set(
+      Array.from(visible.matchAll(URLS), (match) => bare(match[0])),
+    );
+    addresses = [
+      ...new Set(Array.from(text.matchAll(URLS), (match) => bare(match[0]))),
+    ].filter((address) => !linked.has(address));
     const all = words(text, budget);
     const seen = words(visible, budget).map((w) => w.word);
     const known = new Set(seen);
     const runs = new Set<string>();
+    budget.spend(seen.length * 40);
     for (let at = 0; at + RUN <= seen.length; at++)
       runs.add(seen.slice(at, at + RUN).join(" "));
     const covered = new Array<boolean>(all.length).fill(false);
     for (let at = 0; at + RUN <= all.length; at++) {
+      budget.spend(60);
       const run = all
         .slice(at, at + RUN)
         .map((w) => w.word)
@@ -1160,9 +1435,33 @@ type Section = {
   text: string;
   incomplete: boolean;
   plainOnly: string[];
+  /** The HTML was not read to its end, and the body is not from it. */
+  unread?: boolean;
   hidden: string;
   addresses: string[];
 };
+
+const plainOf = (plain: string | null | undefined) =>
+  unmarked(tame((plain ?? "").replace(/\r\n?/g, "\n")).trim());
+
+/** The passages the hidden HTML does not already say, so that nothing is listed twice. */
+function notHidden(passages: string[], hidden: string, budget: Budget) {
+  if (!hidden) return passages;
+  const spelled = (text: string) =>
+    ` ${words(comparable(text), budget)
+      .map((w) => w.word)
+      .join(" ")} `;
+  try {
+    const held = spelled(hidden);
+    return passages.filter((passage) => {
+      budget.spend(held.length >> 3);
+      return !held.includes(spelled(passage));
+    });
+  } catch (error) {
+    if (!(error instanceof TooComplex)) throw error;
+    return passages;
+  }
+}
 
 /**
  * One message. The body is what its HTML shows; the plain-text copy is the body only when there is no
@@ -1173,7 +1472,7 @@ function readMessage(
   layout: "lines" | "spaces",
   budget: Budget,
 ): Section {
-  const plain = unmarked((parts.plain ?? "").replace(/\r\n?/g, "\n").trim());
+  const plain = plainOf(parts.plain);
   const section: Section = {
     note: "",
     text: plain,
@@ -1190,29 +1489,18 @@ function readMessage(
     section.text = read.shown;
     section.incomplete = false;
     if (plain) {
-      const held = read.hidden
-        ? ` ${words(comparable(read.hidden), new Budget())
-            .map((w) => w.word)
-            .join(" ")} `
-        : "";
       const compared = comparePlain(
         cutAt(plain, PLAIN_MAX_CHARS),
         read.shown,
         budget,
       );
-      // What the hidden HTML already says is not listed twice.
-      section.plainOnly = compared.passages.filter(
-        (passage) =>
-          !held.includes(
-            ` ${words(passage, new Budget())
-              .map((w) => w.word)
-              .join(" ")} `,
-          ),
-      );
+      section.plainOnly = notHidden(compared.passages, read.hidden, budget);
       section.addresses = compared.addresses;
     }
-  } else if (plain) section.note = PLAIN_KEPT;
-  else {
+  } else if (plain) {
+    section.note = PLAIN_KEPT;
+    section.unread = partial;
+  } else {
     section.text = read.shown;
     section.incomplete = partial;
     if (partial) section.note = PARTLY_READ;
@@ -1220,29 +1508,42 @@ function readMessage(
   return section;
 }
 
-/** Everything that is not shown, in one part no longer than its limit. */
+/**
+ * Everything that is not shown, in one part no longer than its limit. Link addresses come last and
+ * are what is left out first; leaving out only those does not count as cutting the mail.
+ */
 function markedPart(sections: readonly Section[]): {
   part: string;
   cut: boolean;
 } {
+  const from = (index: number) =>
+    index > 0 ? "(from the attached message)\n" : "";
   const pieces: string[] = [];
+  const lists: string[] = [];
   sections.forEach((section, index) => {
-    const from = index > 0 ? "(from the attached message)\n" : "";
     const { plainOnly, hidden, addresses } = section;
     const own = [
       plainOnly.length ? `${PLAIN_ONLY}\n${plainOnly.join("\n")}` : "",
       hidden && plainOnly.length ? `${HTML_HIDDEN}\n${hidden}` : hidden,
-      // Last, so that a long list of addresses is what is cut first.
-      addresses.length ? `${ADDRESSES}\n${addresses.join("\n")}` : "",
     ].filter(Boolean);
-    if (own.length) pieces.push(`${from}${own.join("\n")}`);
+    if (own.length) pieces.push(`${from(index)}${own.join("\n")}`);
+    if (addresses.length)
+      lists.push(`${from(index)}${ADDRESSES}\n${addresses.join("\n")}`);
   });
-  if (pieces.length === 0) return { part: "", cut: false };
-  const part = `${NOT_SHOWN_MARKER}\n${pieces.join("\n")}`;
+  if (pieces.length + lists.length === 0) return { part: "", cut: false };
+  const text = [NOT_SHOWN_MARKER, ...pieces].join("\n");
+  if (text.length > NOT_SHOWN_MAX)
+    return {
+      part: `${cutAt(text, NOT_SHOWN_MAX - NOT_SHOWN_CUT.length)}${NOT_SHOWN_CUT}`,
+      cut: true,
+    };
+  const part = [text, ...lists].join("\n");
   if (part.length <= NOT_SHOWN_MAX) return { part, cut: false };
+  // Whole lines only: half an address is another address.
+  const kept = part.slice(0, NOT_SHOWN_MAX - MORE_ADDRESSES.length);
   return {
-    part: `${cutAt(part, NOT_SHOWN_MAX - NOT_SHOWN_CUT.length)}${NOT_SHOWN_CUT}`,
-    cut: true,
+    part: `${kept.slice(0, Math.max(text.length, kept.lastIndexOf("\n")))}${MORE_ADDRESSES}`,
+    cut: false,
   };
 }
 
@@ -1255,13 +1556,47 @@ export type MailText = {
   cut: boolean;
 };
 
-/** A mail's body from its plain part and its HTML part, no longer than `limit`. */
+/**
+ * A mail's body from its plain part and its HTML part, no longer than `limit`. It does not throw for
+ * anything the mail holds: a reading that fails gives the plain-text copy under its line.
+ */
 export function mailText(
   parts: MailParts,
   limit: number,
   cutMarker: string,
+  now?: Clock,
 ): MailText {
-  const budget = new Budget();
+  try {
+    return readParts(parts, limit, cutMarker, new Budget(now));
+  } catch {
+    return unreadMail(parts.plain, limit, cutMarker);
+  }
+}
+
+/** What stands for a mail that could not be read. */
+export function unreadMail(
+  plain: string | null | undefined,
+  limit: number,
+  cutMarker: string,
+): MailText {
+  let text = "";
+  try {
+    text = plainOf(cutAt(plain ?? "", limit));
+  } catch {
+    // Nothing of the mail is given.
+  }
+  const note = text ? PLAIN_KEPT : UNREAD;
+  const room = limit - note.length - cutMarker.length - 2;
+  const shown = text ? `${cutAt(text, room)}${cutMarker}` : "";
+  return { body: [note, shown].filter(Boolean).join("\n\n"), shown, cut: true };
+}
+
+function readParts(
+  parts: MailParts,
+  limit: number,
+  cutMarker: string,
+  budget: Budget,
+): MailText {
   const layout = parts.layout ?? "lines";
   const sections = [parts, ...(parts.attached ?? [])].map((message) =>
     readMessage(message, layout, budget),
@@ -1272,6 +1607,7 @@ export function mailText(
   let shown = "";
   const out: string[] = [];
   sections.forEach((section, index) => {
+    if (section.unread) cut = true;
     const heading = [index > 0 ? ATTACHED_HEADING : "", section.note]
       .filter(Boolean)
       .join("\n");

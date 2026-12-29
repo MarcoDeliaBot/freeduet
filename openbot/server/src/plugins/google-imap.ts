@@ -30,7 +30,7 @@ import {
   shownHeader,
   summary,
 } from "./google-workspace-rest";
-import { mailText, readHtml, unmarked } from "./mail-text";
+import { mailText, readHtml, unmarked, unreadMail } from "./mail-text";
 import {
   binPath,
   type ImapOrganiserLike,
@@ -567,7 +567,9 @@ async function readText(content: AsyncIterable<unknown>): Promise<string> {
     );
   }
   // A cut can land inside a character; the replacement it leaves is not part of the message.
-  return Buffer.concat(chunks).toString("utf8").replace(/�+$/, "");
+  return Buffer.concat(chunks)
+    .toString("utf8")
+    .replace(/(?<!�)�+$/, "");
 }
 
 async function downloadText(
@@ -593,8 +595,17 @@ async function bodyOf(
   uid: number,
   structure: StructureNode | undefined,
 ): Promise<{ body: string; cut: boolean }> {
-  const plainPart = structure ? firstPart(structure, "text/plain") : null;
-  const htmlPart = structure ? firstPart(structure, "text/html") : null;
+  let plainPart: StructureNode | null = null;
+  let htmlPart: StructureNode | null = null;
+  // The parts are the sender's to nest; looking through them must not fail the call.
+  try {
+    if (structure) {
+      plainPart = firstPart(structure, "text/plain");
+      htmlPart = firstPart(structure, "text/html");
+    }
+  } catch {
+    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER);
+  }
   const plain = plainPart
     ? await downloadText(client, uid, plainPart, BODY_DOWNLOAD_BYTES)
     : null;
@@ -628,7 +639,10 @@ async function snippetOf(
   const html = htmlPart
     ? await downloadText(client, uid, htmlPart, SNIPPET_HTML_BYTES)
     : null;
-  let text = html ? readHtml(html.text).shown : "";
+  const read = html ? readHtml(html.text) : null;
+  let text = read?.shown ?? "";
+  // Its start showed nothing and the rest was not read: nothing is said, not the unchecked plain part.
+  if (!text && (html?.cut || read?.cut)) return "";
   if (!text && plainPart) {
     const plain = await downloadText(client, uid, plainPart, SNIPPET_BYTES);
     text = unmarked(plain?.text ?? "");
