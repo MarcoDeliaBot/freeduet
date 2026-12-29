@@ -403,7 +403,8 @@ export function createEmailTriggerRoutes(
     const authenticated =
       receipt?.dmarcVerdict?.status === "PASS" ||
       receipt?.dkimVerdict?.status === "PASS";
-    const read = readEmailText(notification.content ?? "");
+    // Read only for a mail that may start something: nobody else's is worth the work.
+    let read: ReturnType<typeof readEmailText> | undefined;
     const payload = {
       from: unmarked(from),
       to: (mail.commonHeaders?.to ?? mail.destination ?? []).map(unmarked),
@@ -411,7 +412,7 @@ export function createEmailTriggerRoutes(
       date: unmarked(mail.commonHeaders?.date ?? mail.timestamp ?? ""),
       messageId: mail.messageId,
       senderAuthenticated: authenticated,
-      text: read.body,
+      text: "",
     };
     const results = [];
     for (const id of triggerIds) {
@@ -423,6 +424,10 @@ export function createEmailTriggerRoutes(
         config.allowedSenders.length > 0 &&
         authenticated &&
         senderAllowed(from, config.allowedSenders);
+      if (allowed) {
+        read ??= readEmailText(notification.content ?? "");
+        payload.text = read.body;
+      }
       results.push(
         await deliverToTrigger(
           deps,
@@ -432,7 +437,7 @@ export function createEmailTriggerRoutes(
           allowed &&
             matchesFilter(config.filter, "received", {
               ...payload,
-              text: read.shown,
+              text: read?.shown,
             }),
         ),
       );

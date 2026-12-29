@@ -674,6 +674,9 @@ export function decodeEntities(text: string): string {
   );
 }
 
+/** The most of one part that is read. */
+const PART_MAX_BYTES = 3_000_000;
+
 /**
  * A part's bytes as text, in the charset the part declares.
  *
@@ -684,7 +687,8 @@ export function decodeEntities(text: string): string {
  * better than an unreadable message.
  */
 function partText(part: GmailPart): string {
-  const data = part.body?.data;
+  // Cut before it is decoded: four characters of base64 are three bytes.
+  const data = part.body?.data?.slice(0, (PART_MAX_BYTES / 3) * 4);
   if (!data) return "";
   const bytes = Buffer.from(data, "base64url");
   const declared = /charset\s*=\s*"?([^";\s]+)"?/i.exec(
@@ -722,25 +726,42 @@ function firstPart(
   return null;
 }
 
+/** The attached messages that are part of what is read, at most three. */
+function attachedMessages(part: GmailPart, found: GmailPart[] = []) {
+  if (isAttachment(part)) return found;
+  for (const child of part.parts ?? []) {
+    if (found.length >= 3) break;
+    if (part.mimeType?.toLowerCase() === "message/rfc822") found.push(part);
+    attachedMessages(child, found);
+    if (found.at(-1) === part) break;
+  }
+  return found;
+}
+
+/** A message's own plain part and HTML part: none of those of a message attached to it. */
+function ownParts(part: GmailPart) {
+  const own = (type: string) => firstPart(part, type, "message/rfc822");
+  const plain = own("text/plain");
+  const html = own("text/html");
+  return {
+    plain: plain ? partText(plain) : null,
+    html: html ? partText(html) : null,
+  };
+}
+
 /**
- * The message's text: its plain-text part, with its HTML part to hold it against (D465).
- *
- * Plain first because when a sender wrote both, the plain one carries none of the layout that
- * HTML-to-text has to guess its way through. What the person reads is the HTML, though, so what the
- * plain part says beyond it, and what the HTML hides, is set apart (mail-text.ts).
+ * The message's text: what its HTML shows, with what only its plain part or its hidden HTML says set
+ * apart (mail-text.ts, D465). A message attached inline is read the same way, under its own heading.
  */
 function bodyText(message: GmailMessage): { body: string; cut: boolean } {
   const payload = message.payload;
   if (!payload) return { body: "", cut: false };
-  const plain = firstPart(payload, "text/plain");
-  // The HTML of an attached message is not this message's: it is read only when there is no plain part.
-  const html =
-    firstPart(payload, "text/html", "message/rfc822") ??
-    (plain ? null : firstPart(payload, "text/html"));
   return mailText(
     {
-      plain: plain ? partText(plain) : null,
-      html: html ? partText(html) : null,
+      ...ownParts(payload),
+      attached: attachedMessages(payload).map((attached) =>
+        ownParts({ parts: attached.parts }),
+      ),
     },
     BODY_MAX_CHARS,
     BODY_CUT_MARKER,

@@ -613,24 +613,26 @@ async function bodyOf(
   );
 }
 
-/** The first words a person sees of a message. An HTML part needs more of it: its styles come first. */
+/**
+ * The first words a person sees of a message: from its HTML, which needs more of it since its styles
+ * come first, and from its plain part when that shows nothing.
+ */
 async function snippetOf(
   client: ImapClientLike,
   uid: number,
   structure: StructureNode | undefined,
 ): Promise<string> {
   if (!structure) return "";
-  const plain = firstPart(structure, "text/plain");
-  const part = plain ?? firstPart(structure, "text/html");
-  if (!part) return "";
-  const read = await downloadText(
-    client,
-    uid,
-    part,
-    plain ? SNIPPET_BYTES : SNIPPET_HTML_BYTES,
-  );
-  if (!read) return "";
-  const text = plain ? unmarked(read.text) : readHtml(read.text).shown;
+  const htmlPart = firstPart(structure, "text/html");
+  const plainPart = firstPart(structure, "text/plain");
+  const html = htmlPart
+    ? await downloadText(client, uid, htmlPart, SNIPPET_HTML_BYTES)
+    : null;
+  let text = html ? readHtml(html.text).shown : "";
+  if (!text && plainPart) {
+    const plain = await downloadText(client, uid, plainPart, SNIPPET_BYTES);
+    text = unmarked(plain?.text ?? "");
+  }
   return cutAtCodeUnits(text.replace(/\s+/g, " ").trim(), SNIPPET_CHARS);
 }
 
