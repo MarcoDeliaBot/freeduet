@@ -10,6 +10,7 @@ import type { BaseEvent, RunAgentInput } from "@ag-ui/client";
 import { type SQL, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import type { StoredRunStatus } from "./contract";
+import { wellFormed } from "../../well-formed";
 import { endLastRun, storedEvents } from "./events";
 
 /** One run as the history reads it. */
@@ -41,6 +42,9 @@ export async function rowsOf<Row>(
 ): Promise<Row[]> {
   return [...(await executor.execute(statement))] as Row[];
 }
+
+/** A value as its `jsonb` column takes it: a tool's result must not fail the turn's row (D468). */
+const stored = (value: unknown) => JSON.stringify(wellFormed(value));
 
 /** `jsonb` as Bun returns it, which is parsed, or as text if something stored a string. */
 function parsedJson<T>(value: unknown, fallback: T): T {
@@ -197,7 +201,7 @@ export async function openRun(
     runnerId: string;
   },
 ): Promise<{ priorEvents: BaseEvent[] }> {
-  const input = JSON.stringify(run.input);
+  const input = stored(run.input);
   const [existing] = await rowsOf<{ thread_id: string; events: unknown }>(
     database,
     sql`select thread_id, events from freeduet_thread_runs where run_id = ${run.runId}`,
@@ -218,7 +222,7 @@ export async function openRun(
     );
     await database.execute(sql`
       update freeduet_thread_runs
-      set status = 'running', events = ${JSON.stringify(priorEvents)}::text::jsonb,
+      set status = 'running', events = ${stored(priorEvents)}::text::jsonb,
           input = ${input}::text::jsonb, runner_id = ${run.runnerId},
           agent_id = ${run.agentId}, finished_at = null, updated_at = now()
       where run_id = ${run.runId}
@@ -246,7 +250,7 @@ export async function writeRunEvents(
 ): Promise<void> {
   await database.execute(sql`
     update freeduet_thread_runs
-    set events = ${JSON.stringify(run.events)}::text::jsonb, updated_at = now()
+    set events = ${stored(run.events)}::text::jsonb, updated_at = now()
     where run_id = ${run.runId} and runner_id = ${run.runnerId} and status = 'running'
   `);
 }
@@ -264,7 +268,7 @@ export async function closeRun(
 ): Promise<void> {
   await database.execute(sql`
     update freeduet_thread_runs
-    set events = ${JSON.stringify(run.events)}::text::jsonb, status = ${run.status},
+    set events = ${stored(run.events)}::text::jsonb, status = ${run.status},
         finished_at = now(), updated_at = now()
     where run_id = ${run.runId} and runner_id = ${run.runnerId} and status = 'running'
   `);
@@ -319,7 +323,7 @@ export async function interruptRuns(
       );
       await tx.execute(sql`
         update freeduet_thread_runs
-        set status = 'interrupted', events = ${JSON.stringify(storedEvents(events))}::text::jsonb,
+        set status = 'interrupted', events = ${stored(storedEvents(events))}::text::jsonb,
             finished_at = now(), updated_at = now()
         where run_id = ${row.run_id}
       `);

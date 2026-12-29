@@ -11,7 +11,8 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 **A member gets where a mail's links go (D468).** After the words of each link a person sees comes its address,
 `Read the guide <https://…>`, with a note when the words name another site. A trigger's `text` filter sees no
 addresses, so no filter needs changing. When the mail reader is busy, every email trigger now asks for the mail
-again instead of starting without its text.
+again instead of starting without its text. Half of an emoji or a zero character from outside is replaced before
+a trigger's event or a chat turn is stored, where it used to lose them, and before the app draws a message.
 
 **Keys and card numbers right after any terminal control sequence are now masked (D466).** D464 read only
 colour codes. Terminal output has other sequences too, such as the "clear line" that coloured `grep` writes

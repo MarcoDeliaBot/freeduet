@@ -5,6 +5,7 @@
  * name or password in it and nothing that could pass for a line or a mark of the reader's, so that it
  * stays data: nothing here opens it.
  */
+import { cutAt } from "../well-formed";
 import { plainAddress } from "./mail-address";
 
 /** The longest address written; a longer one ends in `…`. */
@@ -99,25 +100,47 @@ const hostOf = (name: string): string | null => {
   }
 };
 
+/* Under a second level such as these, in a country's two letters, the name is one label further left. */
+const SECOND_LEVELS = new Set("co com org net gov ac edu".split(" "));
+
+/** The name a site is registered under, roughly: `example` in `www.example.co.uk`. */
+function nameOf(host: string): string {
+  const labels = host.split(".");
+  const second = labels.at(-2) ?? "";
+  const deeper =
+    labels.length > 2 &&
+    (labels.at(-1) as string).length === 2 &&
+    SECOND_LEVELS.has(second);
+  return (deeper ? labels.at(-3) : second) || host;
+}
+
+type Claim = {
+  shown: string;
+  site: string;
+  /** Written with neither a scheme nor `www`: a name such as this is often only a name. */
+  bare: boolean;
+};
+
 /** What in a link's words reads as an address: what a person would think the link is. */
-function* claims(words: string): Generator<{ shown: string; site: string }> {
-  for (const [run] of words.slice(0, 500).matchAll(CANDIDATE)) {
+function* claims(words: string): Generator<Claim> {
+  for (const [run] of cutAt(words, 500).matchAll(CANDIDATE)) {
     const token = run.replace(/[.:!?]+$/, "");
     const scheme = /^https?:\/\//i.test(token);
+    const bare = !scheme && !/^www\./i.test(token);
     const rest = token.replace(/^https?:\/\/|^mailto:/i, "");
     const name = rest.split(/[/?#:\\]/, 1)[0] ?? "";
     if (name.includes("@")) {
       const address = plainAddress(rest);
-      if (address) yield { shown: token, site: address };
+      if (address) yield { shown: token, site: address, bare };
       // A name before an `@` in a web address hides where it leads.
-      else if (scheme) yield { shown: token, site: "" };
+      else if (scheme) yield { shown: token, site: "", bare };
       continue;
     }
     const ending = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
     if (!DOMAIN.test(name)) continue;
-    if (!scheme && !/^www\./i.test(name) && !ENDINGS.has(ending)) continue;
+    if (bare && !ENDINGS.has(ending)) continue;
     const site = hostOf(name);
-    if (site) yield { shown: token, site };
+    if (site) yield { shown: token, site, bare };
   }
 }
 
@@ -125,7 +148,9 @@ function* claims(words: string): Generator<{ shown: string; site: string }> {
  * What is written after a link's words. Nothing when the words are the address itself; a warning in
  * plain words when they read as another address than the one behind them.
  */
-export function afterLink(words: string, target: Target): string {
+export function afterLink(text: string, target: Target): string {
+  // A browser takes these for the dot of an address too.
+  const words = text.replace(/[\u3002\uff0e\uff61]/g, ".");
   const written = `<${target.written}>`;
   const bare = words.trim().replace(/[.,;:!?]+$/, "");
   const scheme = /^https?:\/\/|^www\./i.test(bare);
@@ -137,13 +162,20 @@ export function afterLink(words: string, target: Target): string {
   if (bare && twice) return "";
   const site = target.site.replace(/^www\./, "");
   for (const claim of claims(words)) {
+    // A bare name counts only when it is all the words say, and the link is not the same name's.
+    if (
+      claim.bare &&
+      (claim.shown !== bare ||
+        (!target.mail && nameOf(site) === nameOf(claim.site)))
+    )
+      continue;
     // A part of the site the words name is that site.
     const same = target.mail
       ? claim.site === site
       : claim.site !== "" &&
         (site === claim.site || site.endsWith(`.${claim.site}`));
     if (!same)
-      return `${written} (this link goes to ${site.slice(-HOST_CHARS)}, not to ${claim.shown.slice(0, HOST_CHARS)})`;
+      return `${written} (this link goes to ${site.slice(-HOST_CHARS)}, not to ${cutAt(claim.shown, HOST_CHARS)})`;
   }
   return written;
 }

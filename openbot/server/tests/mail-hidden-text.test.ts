@@ -1005,7 +1005,12 @@ describe("halves of surrogate pairs", () => {
         "[cut]",
       );
       expect(result.body).toStartWith("seen \ufffd");
+      expect(result.body.isWellFormed()).toBe(true);
+      expect(result.shown.isWellFormed()).toBe(true);
       expect(result.notRead).toBeUndefined();
+      // The reading itself, which nothing makes well formed afterwards.
+      const read = readHtml(`<p>seen ${lone} words</p>`);
+      expect(read.shown.isWellFormed()).toBe(true);
     }
     // A whole pair is left as it is.
     expect(readHtml("<p>\ud83d\ude00</p>").shown).toBe("\ud83d\ude00");

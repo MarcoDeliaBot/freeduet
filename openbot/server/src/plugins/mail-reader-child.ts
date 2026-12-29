@@ -6,6 +6,7 @@
  * standard output, and it ends when its input closes. It holds the mail reader and nothing else, and
  * writes the mail nowhere but to its answer.
  */
+import { cutAt } from "../well-formed";
 import { mailText, readHtml } from "./mail-text";
 import type { ReaderRequest } from "./mail-read";
 
@@ -23,7 +24,10 @@ function answer(line: string): void {
   }
   // A snippet is short; what is hidden is not asked for.
   const { shown, cut } = readHtml(request.html);
-  say({ id: request.id, result: { shown: shown.slice(0, SHOWN_CHARS), cut } });
+  say({
+    id: request.id,
+    result: { shown: cutAt(shown, SHOWN_CHARS).toWellFormed(), cut },
+  });
 }
 
 say({ ready: true });

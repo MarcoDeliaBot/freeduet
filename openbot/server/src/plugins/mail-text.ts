@@ -25,6 +25,7 @@
  * can keep text from a person's eyes.
  */
 import { defaultTreeAdapter, Parser, type DefaultTreeAdapterMap } from "parse5";
+import { cutAt } from "../well-formed";
 import { afterLink, LINKS_CHARS, sameForm, targetOf } from "./mail-links";
 
 type Node = DefaultTreeAdapterMap["node"];
@@ -123,6 +124,8 @@ const UNQUOTE = "\uE003";
 /** Stands where a link's address goes, until the text has been cut to its room. */
 const LINK = "\uE004";
 const WORDS_CHARS = 500;
+/** The most of a picture's description that is written. */
+const ALT_CHARS = 60;
 
 /** Stands between two cells of a table row until the text is tidied; no mail text can hold it. */
 const CELL = "\uE000";
@@ -1222,12 +1225,17 @@ export function readHtml(
   const places: number[] = [];
 
   /** A picture a person gets to see: not the one-pixel kind that only counts openings. */
-  const picture = (element: Element, here: Above) =>
-    !here.off &&
-    !here.invisible &&
-    !["width", "height"].some((side) =>
-      /^\s*[01](px)?\s*$/.test(attributeOf(element, side) ?? ""),
-    );
+  const picture = (element: Element, here: Above) => {
+    if (here.off || here.invisible) return false;
+    const style = styleOf(element, sheet, budget, clipped);
+    return !["width", "height"].some((side) => {
+      // A style wins over the attribute of the same name.
+      const sized = style.get(side)?.value ?? attributeOf(element, side);
+      return [sized, style.get(`max-${side}`)?.value].some((written) =>
+        /^\s*(0*[01](\.0*)?(px)?|0*\.\d+px|0+%)\s*$/i.test(written ?? ""),
+      );
+    });
+  };
 
   /** Marks the end of a link a person sees, with what is written there. */
   const close = (element: Element, from: number) => {
@@ -1235,7 +1243,7 @@ export function readHtml(
     link = null;
     let words = "";
     for (let at = from; at < shown.length && words.length < WORDS_CHARS; at++)
-      words += (shown[at] as string).slice(0, WORDS_CHARS);
+      words += cutAt(shown[at] as string, WORDS_CHARS);
     budget.spend(shown.length - from + words.length * 4);
     words = words
       .replace(/[\uE000\uE002\uE003]|\p{Default_Ignorable_Code_Point}/gu, "")
@@ -1253,7 +1261,11 @@ export function readHtml(
       const alt = held?.alt ?? "";
       const address = afterLink(alt, target) || `<${target.written}>`;
       if (alt) alts.push(alt);
-      written = [alt, address].filter(Boolean).join(" ");
+      // Named for what it is: a person who sees the picture does not read these words.
+      const label =
+        alt &&
+        `[picture: ${alt.length > ALT_CHARS ? `${cutAt(alt, ALT_CHARS - 1)}…` : alt}]`;
+      written = [label, address].filter(Boolean).join(" ");
     }
     if (!written) return;
     links.push(unmarked(written));
@@ -1292,12 +1304,14 @@ export function readHtml(
     const here = inherit(node, sheet, above, budget, clipped);
     if (tag === "img" && link && picture(node, here)) {
       link.picture = true;
-      link.alt ||= (attributeOf(node, "alt") ?? "")
-        .slice(0, WORDS_CHARS)
-        .replace(/[<>\uE000-\uF8FF]|\p{Default_Ignorable_Code_Point}/gu, "")
+      // Without brackets, so that nothing in it ends the description it is written in.
+      link.alt ||= cutAt(attributeOf(node, "alt") ?? "", WORDS_CHARS)
+        .replace(
+          /[<>[\]\u27e6\u27e7\u301a\u301b\uff3b\uff3d\uE000-\uF8FF]|\p{Default_Ignorable_Code_Point}/gu,
+          "",
+        )
         .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 100);
+        .trim();
     }
     // A link inside a link is read as part of the outer one.
     const opens =
@@ -1505,15 +1519,6 @@ export function comparePlain(
  * A mail's body.
  * ------------------------------------------------------------------------------------------- */
 
-function cutAt(text: string, length: number): string {
-  if (text.length <= length) return text;
-  const last = text.charCodeAt(Math.max(0, length - 1));
-  return text.slice(
-    0,
-    Math.max(0, last >= 0xd800 && last <= 0xdbff ? length - 1 : length),
-  );
-}
-
 export type MessageParts = {
   plain?: string | null;
   html?: string | null;
@@ -1675,7 +1680,7 @@ function markedPart(sections: readonly Section[]): {
   const part = [text, ...lists].join("\n");
   if (part.length <= NOT_SHOWN_MAX) return { part, cut: false };
   // Whole lines only: half an address is another address.
-  const kept = part.slice(0, NOT_SHOWN_MAX - MORE_ADDRESSES.length);
+  const kept = cutAt(part, NOT_SHOWN_MAX - MORE_ADDRESSES.length);
   return {
     part: `${kept.slice(0, Math.max(text.length, kept.lastIndexOf("\n")))}${MORE_ADDRESSES}`,
     cut: false,
@@ -1734,8 +1739,8 @@ export function unreadMail(
   const room = limit - note.length - cutMarker.length - 2;
   const shown = text ? `${cutAt(text, room)}${cutMarker}` : "";
   return {
-    body: [note, shown].filter(Boolean).join("\n\n"),
-    shown: html ? "" : shown,
+    body: [note, shown].filter(Boolean).join("\n\n").toWellFormed(),
+    shown: html ? "" : shown.toWellFormed(),
     cut: true,
   };
 }
@@ -1837,8 +1842,11 @@ function readParts(
     ? `(${addresses.out} more link address${addresses.out === 1 ? " was" : "es were"} left out)`
     : "";
   return {
-    body: [...out, more, marked.part].filter(Boolean).join("\n\n"),
-    shown,
+    body: [...out, more, marked.part]
+      .filter(Boolean)
+      .join("\n\n")
+      .toWellFormed(),
+    shown: shown.toWellFormed(),
     cut,
     ...(sections[0]?.unread ? { notRead: "unreadable" as const } : {}),
   };

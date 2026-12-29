@@ -9,6 +9,7 @@ import {
 } from "../db/schema/responsibilities";
 import { workItems } from "../db/schema/work";
 import { RESPONSIBILITY_RUN_KIND } from "./engine";
+import { wellFormed } from "../well-formed";
 import {
   parseResponsibilityEvent,
   parseResponsibilityInput,
@@ -187,7 +188,14 @@ export function createResponsibilityStore(
         .limit(50);
     },
     async ingestEvent(input) {
-      const event = parseResponsibilityEvent(input);
+      const parsed = parseResponsibilityEvent(input);
+      // Every trigger's event is stored here: what a sender wrote must not fail its row (D468).
+      const event = {
+        ...parsed,
+        externalId: wellFormed(parsed.externalId),
+        type: wellFormed(parsed.type),
+        payload: wellFormed(parsed.payload),
+      };
       return database.transaction(async (transaction) => {
         if (event.responsibilityId)
           await owned(transaction, event.ownerUserId, event.responsibilityId);
