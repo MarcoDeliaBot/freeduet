@@ -13,7 +13,7 @@ and, where the turn is masked, the turn's Masker. Both are pattern based and can
 the run's messages, so no reader of the person's words sees it (origin.py, lessons.py; the server never receives it).
 
 RANKING. One shared word is enough. A word weighs ln(1 + N / df) over the N messages searched (words.py has which words
-count, the rules of the server's words.ts; numbers of three digits or more count too, which words.ts leaves out). The
+count, the rules of the server's words.ts; numbers of three digits or more and pairs of Korean syllables count too). The
 score of a message is the weight of the words it shares with the query over the weight of all of them; equal scores go to
 the newer message. It does not know synonyms, and a very long message holds more words than a short one.
 
@@ -121,9 +121,14 @@ def _tool_name(name: str) -> str:
     return re.sub(r"[^\w.-]", "", name)[:60] or "a tool"
 
 
+_HANGUL = re.compile("[\uac00-\ud7a3]{2,}")
+
+
 def _words(text: str) -> list[str]:
-    """What a text is searched by: its meaningful words, and its numbers (an amount, an order)."""
-    return meaningful_words(text) + [word for word in note_words(text) if word.isdecimal()]
+    """What a text is searched by: its meaningful words; its numbers (an amount, an order); and each pair of Korean
+    syllables, because many Korean words have two (words.ts takes three characters or more) and a particle joins the word."""
+    pairs = [run[at : at + 2] for run in _HANGUL.findall(unicodedata.normalize("NFC", text)) for at in range(len(run) - 1)]
+    return meaningful_words(text) + [word for word in note_words(text) if word.isdecimal()] + pairs
 
 
 def _entries(messages: list[dict]) -> list[dict]:
