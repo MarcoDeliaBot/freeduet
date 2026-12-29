@@ -351,7 +351,8 @@ export function walkShownPage({
         return (
           (box.height > 0 &&
             size(t, box.height) + size(b, box.height) >= box.height) ||
-          (box.width > 0 && size(l, box.width) + size(r, box.width) >= box.width)
+          (box.width > 0 &&
+            size(l, box.width) + size(r, box.width) >= box.width)
         );
       }
       const polygon = /^polygon\((?:(?:nonzero|evenodd),)?(.*)\)/.exec(
