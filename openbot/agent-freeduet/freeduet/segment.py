@@ -14,6 +14,8 @@ then the call) and carry the CLI's own call id.
   under its own approval gate and POSTs again with the result.
 - Iris's own tools (iris_tools.py: team log and lessons) are answered here and never announced:
   they do not end the segment and never reach OpenBot. Other members are not offered them.
+- `search_earlier_messages` (earlier_messages.py, D463) is answered here in the same way, for any member, when the
+  setting is on and the transcript left older messages out. It is not counted as a call of the turn by the guards.
 - A hand-off (`message_bot`) the callback refused only because its approval had to be asked for
   (OpenBot's approval gate cannot ask from that route) is never answered to the CLI: the segment
   ends, so the CLI can neither retry it nor say it went out, and the person is asked, in the
@@ -89,6 +91,7 @@ from . import (
     person_tone,
     cannot_guard,
     delivery_guard,
+    earlier_messages,
     handoff_claim_guard,
     iron_rule,
     loop_guard,
@@ -348,11 +351,28 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
     # event is built. D440: the same for an engine whose hop masks. None otherwise, and when the switch is off. The map is cleared
     # in the `finally` below.
     masker = cli_masking.for_engine(engine)
+    search: earlier_messages.EarlierMessages | None = None
     try:
         rendered = transcript.render(
             member, run.messages, run.context, active_lessons, run_notes, served=served, light=light, context_tokens=context_tokens,
             history_tokens=history_tokens, masker=masker,
         )
+        # D463: the search of what was left out, only when something was, the person switched it on and this is no light turn.
+        if rendered.left_out and not light and earlier_messages.NAME not in offered and earlier_messages.enabled():
+            found = earlier_messages.EarlierMessages(
+                run.messages, rendered.left_out, masker, thread=run.thread_id, run=run.run_id
+            )
+            try:
+                again = transcript.render(
+                    member, run.messages, run.context, active_lessons, run_notes, served=served | found.names, light=light,
+                    context_tokens=context_tokens, history_tokens=history_tokens, masker=masker, searchable=True,
+                )
+            except transcript.ContextTooSmall:
+                pass  # the longer note does not fit this engine: the turn goes on without the search
+            else:
+                rendered, search, served = again, found, served | found.names
+                search.set_left_out(rendered.left_out)
+                local = earlier_messages.Joined(local, search) if local else search
     except masking.MaskingError as error:
         log.warning("masking: a turn was held back (%s); nothing was sent (thread %s, run %s)", error, run.thread_id, run.run_id)
         yield agui.run_error(masking.HELD_BACK)
@@ -525,8 +545,10 @@ async def run_segment(run: RunInput, member: Member, notes: SegmentNotes | None 
                     again = transcript.render(
                         member, [*run.messages, *story.messages], run.context, active_lessons, run_notes,
                         closing=closing, served=served, light=light, context_tokens=context_tokens, history_tokens=history_tokens,
-                        masker=masker,
+                        masker=masker, searchable=search is not None,
                     )
+                    if search is not None:
+                        search.set_left_out(again.left_out)
                     previous = engine_task
                     if previous is not None:  # it has given its result: let it end, never hold the turn for it
                         await asyncio.wait({previous}, timeout=5)
@@ -842,6 +864,10 @@ async def _drive_events(run: RunInput, offered: set[str], inbox: asyncio.Queue, 
 
         elif kind == "call":
             call: ipc.BridgeCall = payload
+            if call.name == earlier_messages.NAME and call.name in local_names:
+                # D463: reading the conversation again is not work: no guard and no report counts it.
+                spawn(_answer_locally(local, call, None, run))
+                continue
             if call.name in local_names:
                 local_id = agui.new_id("local-")
                 story.call(local_id, call.name, call.arguments)
