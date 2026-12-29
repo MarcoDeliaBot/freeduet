@@ -7862,7 +7862,7 @@ say so.
 
 **Left visible on purpose.** Besides colour codes: the backslashes that escape a quote right after a value; and, where colour codes had made them look like a secret, a coloured decorator taken for an email address and a type name taken for a password.
 
-**Checked.** Output of GNU grep, git and ls on invented values, raw, as JSON and as JSON in JSON: in the 228 search and diff outputs, nothing shows that masking the same text without colour would hide (the masker before this change: 221 of them did). 200,000 coloured random texts: the same. 1,200,000 random strings with sequences in random places, against the masker on main and the one of D466: apart from what is listed above, nothing that was masked is shown. 400,000 hostile characters take under 1 s here; a coloured listing of that size takes about 0.2 s, against 0.15 s before; a text with no sequence takes the same time as before.
+**Checked.** Output of GNU grep, git and ls on invented values, raw, as JSON and as JSON in JSON: in the 228 search and diff outputs, nothing shows that masking the same text without colour would hide (the masker before this change: 221 of them did). 200,000 coloured random texts: the same. 1,200,000 random strings with sequences in random places, against the masker on main and the one of D466: apart from what is listed above, nothing that was masked is shown. 400,000 hostile characters take under 1 s here; a coloured listing of that size takes about 0.2 s, against 0.15 s before; a text with no sequence takes about the same time as before (a few per cent more when it is full of backslashes).
 
 **Also.** The test helper of D466 that picks a port now draws any port when the kernel's range leaves none outside it.
 
