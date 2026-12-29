@@ -214,8 +214,11 @@ export function createMailReader(options: ReaderOptions = {}) {
     const decoder = new TextDecoder();
     let pieces: string[] = [];
     let held = 0;
+    const reader = from.process.stdout.getReader();
     try {
-      for await (const chunk of from.process.stdout) {
+      for (;;) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
         const text = decoder.decode(chunk, { stream: true });
         let at = 0;
         for (
@@ -235,6 +238,8 @@ export function createMailReader(options: ReaderOptions = {}) {
       }
     } catch {
       // A broken pipe is an ended process.
+    } finally {
+      reader.releaseLock();
     }
     if (child !== from) return;
     if (!current) kill();
