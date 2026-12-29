@@ -547,7 +547,6 @@ describe("another file or message is not the mail's HTML", () => {
 });
 
 describe("limits", () => {
-  
   test("the marked part is small and says it was cut; the shown text keeps the rest", () => {
     const whole = mailText(
       {
@@ -804,6 +803,10 @@ describe("the cost of a mail does not depend on its shape", () => {
     // A picture written into a style, or a long address, is nothing that was not read.
     const picture = `<p style="background:url(data:image/png;base64,${"A".repeat(50_000)})">x</p><a href="https://a.example/${"q".repeat(50_000)}">y</a>`;
     expect(readHtml(picture)).toMatchObject({ shown: "x\ny", cut: false });
+    const families = `<p style="background-image:url(https://a.example/${"i".repeat(400)});font:14px ${"Some Sans, ".repeat(40)}serif">x</p>`;
+    expect(readHtml(families)).toMatchObject({ shown: "x", cut: false });
+    const late = `<p style="font:${"normal ".repeat(60)}0px serif">x</p>`;
+    expect(readHtml(late).cut).toBe(true);
   });
 
   test("past the deadline the reading stops and keeps the plain copy", () => {

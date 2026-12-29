@@ -282,13 +282,12 @@ function declarations(text: string, cut: () => void): Declaration[] {
     const bang = value.lastIndexOf("!");
     const important = bang >= 0 && value.slice(bang + 1).trim() === "important";
     if (important) value = value.slice(0, bang).trim();
-    if (value.length > MAX_VALUE_CHARS) {
-      // A long `background` is a picture or a list of them; its start says which.
+    const long = value.length > MAX_VALUE_CHARS;
+    if (long) {
+      // A long `background` is a picture or a list of them, and its start says which.
       if (
-        property !== "background" &&
-        (PROPERTIES.has(property) ||
-          property === "overflow" ||
-          property === "font")
+        (PROPERTIES.has(property) && property !== "background-image") ||
+        property === "overflow"
       )
         cut();
       value = value.slice(0, MAX_VALUE_CHARS);
@@ -299,13 +298,17 @@ function declarations(text: string, cut: () => void): Declaration[] {
       add("overflow-y", y, important);
     } else if (property === "font") {
       // The size is the first length that is not a weight; a weight carries no unit and is not 0.
+      let sized = false;
       for (const token of value.split(/\s+/)) {
         const size = token.split("/")[0] ?? "";
         if (/^0$|^(\d+|\d*\.\d+)(px|pt|em|rem|%)$/.test(size)) {
           add("font-size", size, important);
+          sized = true;
           break;
         }
       }
+      // The size comes before the family names: without one, it may be past the cut.
+      if (long && !sized) cut();
     } else if (property === "background") {
       const image = /url\(|gradient\(/.test(value);
       add("background-image", image ? "image" : "none", important);
