@@ -40,6 +40,7 @@ import os
 import codecs
 import re
 import secrets
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -202,6 +203,7 @@ class Masker:
         self._by_value: dict[str, str] = {}
         self._by_placeholder: dict[str, str] = {}
         self._counts: dict[str, int] = {}
+        self._lock = threading.Lock()  # D463: the search of earlier messages masks in a worker thread
 
     def __repr__(self) -> str:  # never the values
         return f"<Masker {len(self._by_value)} value(s)>"
@@ -217,16 +219,17 @@ class Masker:
     # -- masking ----------------------------------------------------------------------------------
 
     def _placeholder(self, kind: str, value: str) -> str:
-        value = self.restore_text(value)  # D440: a value that holds an earlier placeholder is stored whole, so one restore is enough
-        known = self._by_value.get(value)
-        if known is not None:
-            return known
-        number = self._counts.get(kind, 0) + 1
-        self._counts[kind] = number
-        placeholder = f"[[FD_{kind}_{number}_{self._tag}]]"
-        self._by_value[value] = placeholder
-        self._by_placeholder[placeholder] = value
-        return placeholder
+        with self._lock:
+            value = self.restore_text(value)  # D440: a value that holds an earlier placeholder is stored whole, so one restore is enough
+            known = self._by_value.get(value)
+            if known is not None:
+                return known
+            number = self._counts.get(kind, 0) + 1
+            self._counts[kind] = number
+            placeholder = f"[[FD_{kind}_{number}_{self._tag}]]"
+            self._by_value[value] = placeholder
+            self._by_placeholder[placeholder] = value
+            return placeholder
 
     def mask_text(self, text: str) -> str:
         """The text with every value of the five kinds replaced. A placeholder already in the text is left alone."""
