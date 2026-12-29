@@ -101,7 +101,8 @@ function Offer({
 
   return (
     <fieldset
-      aria-label={t("chat.continue.button")}
+      // Named only while it holds something: an empty group named "Continue" says there is a button.
+      aria-label={shown || notSent ? t("chat.continue.button") : undefined}
       className={
         shown || notSent ? "flex flex-col items-start gap-2" : "sr-only"
       }

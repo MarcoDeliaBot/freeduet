@@ -17,6 +17,7 @@ import {
   recordAuditEvent,
 } from "../audit";
 import { cutAtCodeUnits } from "../channels/text";
+import type { PassedQuestions } from "../freeduet/passed-question";
 import { markUntrusted } from "../untrusted-content";
 import { DEFAULT_MAX_ATTEMPTS, type WorkQueue } from "../work/queue";
 import { HANDOFF_KIND } from "./handoff";
@@ -83,6 +84,8 @@ export type HandoffWork = {
   wordsShown?: true;
   /** D453. On a relay: the colleague stopped on a card that was waiting for the person when this was written. */
   cardOpen?: true;
+  /** D458: on a relay: the forward hop's key, when that hop asked a question with `ask_iris`. */
+  questionHop?: string;
   /**
    * D172: how many times the person pressed "Try again" on this hop. Written only by the server's retry
    * route, never by a model; it makes the colleague's message say that this is another try. The person's
@@ -123,6 +126,8 @@ export type HandoffDelivery = {
     shown?: string;
     /** The signed statement of the run it is starting, carrying its depth. */
     assertion: string;
+    /** D458: the hop's queue key, which its question (`ask_iris`) is saved under. */
+    key?: string;
   }) => Promise<{
     answer: string | null;
     /** D336: the colleague's own words were really written to the person's display (the row exists). */
@@ -133,6 +138,12 @@ export type HandoffDelivery = {
     stoppedOnCard?: boolean;
   }>;
 };
+
+/** D458: what the runner does with a hop's question (`freeduet/passed-question.ts`). */
+export type RelayQuestions = Pick<
+  PassedQuestions,
+  "pending" | "relayQueued" | "noteFor" | "passOn"
+>;
 
 export type HandoffRunReport = {
   delivered: string[];
@@ -189,6 +200,8 @@ export function createHandoffRunner(options: {
    * notice) failed for good. See `freeduet/relay-lost-notice.ts`.
    */
   relayLost?: (work: HandoffWork, key: string) => Promise<void>;
+  /** D458: a colleague's `ask_iris` question, carried to the asking member's relay and then to the person. */
+  questions?: RelayQuestions;
 }) {
   const {
     queue,
@@ -242,7 +255,16 @@ export function createHandoffRunner(options: {
       answerShown,
       record,
       cardOpen,
+      options.questions,
     );
+
+  /** D458: a question that cannot be passed now is left for the periodic pass, never lost with an error here. */
+  const passOn = async (hopKey: string | undefined) => {
+    if (!hopKey) return;
+    await options.questions?.passOn(hopKey).catch((failure) => {
+      console.warn("Could not pass on a colleague's question.", failure);
+    });
+  };
 
   const tell = (work: HandoffWork, key: string, reason: string) =>
     queue.offer({
@@ -359,6 +381,7 @@ export function createHandoffRunner(options: {
           // A hop to a Bot its person paused is dropped, not delivered. See agents/lifecycle.ts.
           if (await isBotPaused(work.actorId, work.toBotId)) {
             await queue.finish({ kind: HANDOFF_KIND, key: item.key, owner });
+            if (work.answerIn) await passOn(work.questionHop);
             ours.delete(item.key);
             report.skipped.push({ key: item.key, reason: BOT_PAUSED_REASON });
             continue;
@@ -435,6 +458,10 @@ export function createHandoffRunner(options: {
               .catch(() => false);
             if (!open) {
               const plainHop = work.continues.hop ?? item.key;
+              await options.questions?.relayQueued(
+                plainHop,
+                `relay:${plainHop}`,
+              );
               await queue.offer({
                 kind: HANDOFF_KIND,
                 key: `relay:${plainHop}`,
@@ -445,6 +472,7 @@ export function createHandoffRunner(options: {
                 } as unknown as Record<string, unknown>,
               });
               await queue.finish({ kind: HANDOFF_KIND, key: item.key, owner });
+              await passOn(work.questionHop);
               ours.delete(item.key);
               report.skipped.push({
                 key: item.key,
@@ -458,12 +486,21 @@ export function createHandoffRunner(options: {
           let delivered = false;
           try {
             const shown = summarise(work);
+            const note = work.questionHop
+              ? ((await options.questions?.noteFor(
+                  work.questionHop,
+                  work.continues !== undefined,
+                )) ?? "")
+              : "";
             const { answer, answerShown, evidence, stoppedOnCard } =
               await delivery.deliver({
                 work,
-                message: attribute(work),
+                message: attribute(
+                  note ? { ...work, task: `${work.task}${note}` } : work,
+                ),
                 ...(shown ? { shown } : {}),
                 assertion: sign(work, { key: item.key, owner }),
+                key: item.key,
               });
             delivered = true;
             const kept = await queue.finish({
@@ -503,17 +540,24 @@ export function createHandoffRunner(options: {
               continue;
             }
             report.delivered.push(work.toBotId);
+            // D458: the asking member's turn is over: a question it did not answer goes to the person.
+            if (work.answerIn) await passOn(work.questionHop);
             /*
              * The answer goes home through the queue, like the turn that produced it: durable, so a
              * pod dying between the turn and the relay loses the relay to a retry rather than for
              * ever. Only for a forward hop with words to carry — a relay of a relay is the loop the
              * `answerIn` check exists to stop, and a wordless turn has nothing to say.
              */
-            if (!work.answerIn && answer) {
+            // D458: a colleague that only asked, and said nothing else, still reaches the asking member.
+            const asked =
+              !work.answerIn &&
+              ((await options.questions?.pending(item.key)) ?? false);
+            const carried = answer || (asked ? "(no other words)" : null);
+            if (!work.answerIn && carried) {
               const retried = item.attempts > 1 || (work.retries ?? 0) > 0;
               const record = hopRecord(
                 work,
-                answer,
+                carried,
                 evidence,
                 retried
                   ? "what an earlier attempt at this job did, so it cannot show that its actions were certain."
@@ -523,7 +567,7 @@ export function createHandoffRunner(options: {
               await relay(
                 work,
                 item.key,
-                answer,
+                carried,
                 answerShown,
                 record,
                 stoppedOnCard,
@@ -578,6 +622,8 @@ export function createHandoffRunner(options: {
                 : delivered
                   ? undefined
                   : options.relayLost?.(work, item.key);
+              // D458: nothing will run for this hop or this relay again, so its question goes to the person.
+              await passOn(work.answerIn ? work.questionHop : item.key);
               await notice?.catch((failure) => {
                 // A notice that cannot be written must not take the release with it: leaving the row
                 // claimed would be worse than a hop nobody was told about.
@@ -744,6 +790,8 @@ export function relayPayload(
     record?: string;
     /** D453: the colleague stopped on a card that waits for the person. */
     cardOpen?: boolean;
+    /** D458: the hop asked a question, saved under this key. */
+    questionHop?: string;
   } = {},
 ): HandoffWork {
   return {
@@ -763,6 +811,7 @@ export function relayPayload(
     ...(extra.continues ? { continues: extra.continues } : {}),
     ...(extra.shown ? { wordsShown: true as const } : {}),
     ...(extra.cardOpen ? { cardOpen: true as const } : {}),
+    ...(extra.questionHop ? { questionHop: extra.questionHop } : {}),
     answerIn: work.threadId,
     task: `You asked ${work.toName ?? work.toBotId} to help with this: ${work.task}\n\n${lineWritten(work)}It answered:\n\n${extra.continues ? markUntrusted(clip(leaveOutCode(answer)), "the colleague's report") : clip(leaveOutCode(answer))}\n\n${extra.record ? `${extra.record}\n\n` : ""}${extra.shown ? shownAsked(work) : `Give the person the outcome. Keep what matters, drop the pleasantries, and say it came from ${work.toName ?? work.toBotId}.`}${verdictAsked(work, extra.record)}${extra.capped ? CAP_REACHED : ""}`,
   };
@@ -797,13 +846,26 @@ export async function offerRelay(
   record?: string,
   /** D453: the colleague stopped on a card that waits for the person. */
   cardOpen = false,
+  /** D458: the hop's question, if it asked one, is read by this relay. */
+  questions?: RelayQuestions,
 ): Promise<"queued" | "already" | "refused"> {
+  // A failure here must not cost the relay: the periodic pass still finds the question.
+  const questionHop = (await questions?.pending(key).catch(() => false))
+    ? key
+    : undefined;
+  const linked = async (relayKey: string) => {
+    if (questionHop)
+      await questions
+        ?.relayQueued(questionHop, relayKey)
+        .catch(() => undefined);
+  };
   let capped = false;
   const mark = continuation
     ? await continuation.requestFor(work).catch(() => null)
     : null;
   if (mark) {
     const prefix = continuationPrefix(work.actorId, mark);
+    await linked(`${prefix}${key}`);
     const outcome = await queue.offer({
       kind: HANDOFF_KIND,
       key: `${prefix}${key}`,
@@ -811,6 +873,7 @@ export async function offerRelay(
         continues: { request: mark, hop: key },
         shown,
         cardOpen,
+        questionHop,
         ...(record ? { record } : {}),
       }) as unknown as Record<string, unknown>,
       atMost: { keyPrefix: prefix, max: MAX_CONTINUATIONS },
@@ -818,7 +881,8 @@ export async function offerRelay(
     if (outcome !== "refused") return outcome;
     capped = true;
   }
-  return queue.offer({
+  await linked(`relay:${key}`);
+  const plain = await queue.offer({
     kind: HANDOFF_KIND,
     // Outside the run's fan-out prefix and keyed on the hop, for the same two reasons as the notice: a relay is
     // not a Bot this run asked for, and one run may legally ask the same Bot two different things.
@@ -827,9 +891,16 @@ export async function offerRelay(
       capped,
       shown,
       cardOpen,
+      questionHop,
       ...(record ? { record } : {}),
     }) as unknown as Record<string, unknown>,
   });
+  // D458: a plain relay cannot hand work on, so its question goes to the person at once.
+  if (questionHop)
+    await questions?.passOn(questionHop).catch((failure) => {
+      console.warn("Could not pass on a colleague's question.", failure);
+    });
+  return plain;
 }
 
 /**

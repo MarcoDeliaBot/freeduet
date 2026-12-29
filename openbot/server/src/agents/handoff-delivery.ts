@@ -274,6 +274,11 @@ type HandoffDeliveryOptions = {
    * holds the rules of when). Asked with the conversation's lock held, just before the run. Absent, no hop gets one.
    */
   learnedSkillFor?: (work: HandoffWork) => Promise<string | null>;
+  /**
+   * D458: `ask_iris` for a FORWARD hop, or null when this hop may not ask (`freeduet/passed-question.ts`, which holds
+   * the rules of who). Absent, no hop gets it.
+   */
+  askIris?: (work: HandoffWork, hopKey: string) => Promise<HeadlessTool | null>;
 };
 
 export function createHandoffDelivery(
@@ -306,7 +311,7 @@ export function createHandoffDelivery(
     : undefined;
 
   return {
-    async deliver({ work, message, shown, assertion }) {
+    async deliver({ work, message, shown, assertion, key }) {
       /*
        * Admitted before anything else, as every headless turn is: refused if the person paused the
        * Bot while this hop waited, or if "Use Bots" or the model allowlist refuse it, before the Bot
@@ -535,6 +540,11 @@ export function createHandoffDelivery(
          * are the row's own and the model names none of them (`freeduet/whiteboard.ts`). It is closed in the
          * `finally` below, after which it refuses every write.
          */
+        // D458: the colleague's one question to Iris, for a forward hop that may have it.
+        if (lightsAskingChannel && key) {
+          const ask = await options.askIris?.(work, key);
+          if (ask) computer.push(ask);
+        }
         let runMessage = message;
         if (lightsAskingChannel && boards) {
           const who = {

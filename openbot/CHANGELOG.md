@@ -8,6 +8,19 @@ Newest first. `Unreleased` is what is on `main` and not yet tagged.
 
 ## Unreleased
 
+**A colleague's question can reach you (D458).** A member doing a task Iris handed over can ask one question.
+If Iris does not answer it, it waits for you under "Needs you", and your answer goes back through Iris. Such an
+answer approves nothing: cards are asked as before, Full access included. A question left for 7 days is closed.
+Migration `0091_passed_question_open`. Not yet run live.
+
+**A colleague's question in a routine no longer lets "Act without asking" cover the answer (D458).** When a
+colleague asked you something while working for a routine or a trigger, your answer resumed Iris as the routine
+itself, so a write you had picked for it could go with no card. It now asks.
+
+**A colleague's answer lost by a stopped server is now told (D459).** The conversation gets the same fixed line
+as for any answer that cannot be worked on. The empty block under a failed turn is no longer read aloud as
+"Continue".
+
 **Members read the notes that fit the task, and lessons keep their evidence (D446, D447).** Before a task
 a member reads its newest note and the two that fit the task best, not only the last three. FreeDuet keeps a
 copy of the notes in its database (migration `0088_note_index`); deleting a note removes both. A lesson keeps

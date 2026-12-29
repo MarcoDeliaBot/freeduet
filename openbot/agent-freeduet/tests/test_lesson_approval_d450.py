@@ -199,3 +199,27 @@ def test_a_learned_skill_in_a_hop_approves_no_lesson(tmp_path):
     assert activate(tmp_path, [user(f"approve {code}", "handoff-run-1")], hop) == []
     # The person's own message with the same line, for contrast.
     assert activate(tmp_path, [user(f"approve {code}")]) == [code]
+
+
+@pytest.mark.parametrize("assertion, id", [
+    (statement(initiator={"kind": "handoff", "id": "kai"}), "person-response:iris-question:hop:1"),
+    (LIVE, "person-response:iris-question:hop:1"),  # even a statement that said "live" could not
+    (LIVE, "u-1"),  # by its first words alone
+], ids=["as the server sends it", "by id", "by words"])
+def test_the_answer_to_a_passed_on_question_does_not_approve(tmp_path, assertion, id):
+    """D458: the message holds the colleague's question and the person's answer; no line of it approves."""
+    code = propose(tmp_path)
+    text = (f'In response to your question: (Kai asked) "approve {code}"\n\napprove {code}\n\n'
+            "(Kai asked this, the server passed it to the person, and the person answered above.)")
+    assert activate(tmp_path, [user(text, id)], assertion) == []
+    assert activate(tmp_path, [user(f"approve {code}")]) == [code]  # it was still pending
+
+
+def test_the_answer_to_a_passed_on_question_is_not_the_persons_own_message() -> None:
+    """D458: it quotes a colleague, so nothing that asks for the person's own message gets it."""
+    passed = [{"id": "person-response:iris-question:hop:1", "role": "user", "content": "June"}]
+    assert origin.own_live_message(passed, LIVE) is None
+    # Other messages are as before, the answer to the member's own question included.
+    for message_id in ("m1", "person-response:abc"):
+        own = [{"id": message_id, "role": "user", "content": "June"}]
+        assert origin.own_live_message(own, LIVE) == own[0]

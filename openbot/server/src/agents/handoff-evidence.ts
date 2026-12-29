@@ -55,6 +55,7 @@ const NOT_EVIDENCE = new Set([
   "computer_request_sign_in",
   "message_bot",
   "ask_person",
+  "ask_iris",
   "offer_task",
   "start_task",
   "add_tasks",

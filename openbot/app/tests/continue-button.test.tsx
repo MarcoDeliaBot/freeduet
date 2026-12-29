@@ -436,6 +436,10 @@ describe("when it shows", () => {
     expect(userMessages(runRequests[1])).toHaveLength(2);
     expect(view.getByText(PLAIN)).toBeTruthy();
     expect(button(view)).toBeNull();
+    // Nothing is shown, so no group named "Continue" is left to read out (D459).
+    expect(
+      view.queryByRole("group", { name: SOURCE["chat.continue.button"] }),
+    ).toBeNull();
     // The pressed button is gone and the focus did not fall to the page.
     expect(
       view.container.ownerDocument.activeElement?.hasAttribute(
@@ -455,6 +459,10 @@ describe("when it shows", () => {
       name: "Check, then continue",
     });
     const offer = view.container.querySelector("[data-continue-anchor]")!;
+    // The group is named while it holds the button.
+    expect(offer.getAttribute("aria-label")).toBe(
+      SOURCE["chat.continue.button"],
+    );
     expect(offer.textContent).toContain(SOURCE["chat.continue.warning"]);
     expect(
       [...offer.querySelectorAll("li")].map((item) => item.textContent),
@@ -952,6 +960,33 @@ describe("one press, one message", () => {
     expect(await view.findByRole("button", { name: "Continue" })).toBeTruthy();
     expect(view.getByText(SOURCE["chat.continue.notSent"])).toBeTruthy();
     expect(runRequests).toHaveLength(1);
+  });
+
+  test("a typed message sent during the press: the press says nothing was sent (D459)", async () => {
+    const { view, send } = await stoppedWith("FREEDUET_ENGINE_LIMITED", [
+      SEARCH,
+    ]);
+    await send();
+    const found = await view.findByRole("button", {
+      name: "Check, then continue",
+    });
+    inboxMs = 300;
+    const running = held();
+    onRun = () => running.response;
+    await act(async () => {
+      found.click();
+      await sleep(20);
+    });
+    await type(view, "Something else.");
+    await view.findByText(SOURCE["chat.continue.notSent"], undefined, {
+      timeout: 3000,
+    });
+    // The typed message went; the press added no run of its own.
+    expect(runRequests).toHaveLength(2);
+    expect(userMessages(runRequests[1]).at(-1)!.content).toBe(
+      "Something else.",
+    );
+    running.end();
   });
 
   test("words put back in the box leave it when the press goes", async () => {

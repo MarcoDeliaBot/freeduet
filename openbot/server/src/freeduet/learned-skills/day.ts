@@ -43,6 +43,7 @@ import {
   type RunAssertion,
   readRunAssertion,
 } from "../../agents/callback-token";
+import { isPassedAnswer } from "../../approvals/questions";
 import type { AuditSink } from "../../audit";
 import type { Database } from "../../db/client";
 import {
@@ -135,6 +136,8 @@ export function ownTurn(
   const id = latest.id ?? "";
   if (id.startsWith(VOICE_ID_PREFIX) || id.startsWith(HANDOFF_ID_PREFIX))
     return false;
+  // D458: nor is the answer to a colleague's question, which quotes the colleague.
+  if (isPassedAnswer(id)) return false;
   return (
     claims.watched !== undefined ||
     (kind === "person" && id === `${DELIVERY_ID_PREFIX}${claims.runId}`)

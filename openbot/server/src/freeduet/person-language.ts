@@ -202,6 +202,16 @@ const TEXT = {
     en: "{colleague} did not come back with an answer, and {asker} could not tell you more. Ask {asker} again.",
     it: "{colleague} non ha portato una risposta, e {asker} non è riuscito a dirti di più. Chiedi di nuovo a {asker}.",
   },
+  /** D458: a passed-on question nobody answered for 7 days (`passed-question.ts`). Names only. */
+  "question.closed": {
+    en: "{colleague}'s question to you was closed after 7 days with no answer. Ask {asker} again if you still want that work.",
+    it: "La domanda di {colleague} per te è stata chiusa dopo 7 giorni senza risposta. Chiedi di nuovo a {asker} se vuoi ancora quel lavoro.",
+  },
+  /** D458: added where a passed-on question reaches a linked app or a phone. */
+  "question.answerInApp": {
+    en: "Answer it in FreeDuet: a reply here is not taken as the answer.",
+    it: "Rispondi in FreeDuet: un messaggio scritto qui non vale come risposta.",
+  },
   /** D435: a lesson took effect without the person's approval (`mistake-lessons.ts`). Never the lesson's text. */
   "lesson.appliedAlone": {
     en: "FreeDuet applied a lesson for {name} on its own ({code}), because the same kind of mistake came back on {days} different days. Nobody read it first. Read it or switch it off in Settings, under Learning from mistakes.",

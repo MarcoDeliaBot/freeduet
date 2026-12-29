@@ -4587,6 +4587,10 @@ export const pl: Catalog<typeof EN> = {
   "duet.question.answered": "Na to pytanie już odpowiedziano.",
   "duet.question.yourAnswer": "Twoja odpowiedź",
   "duet.question.send": "Wyślij odpowiedź",
+  "duet.question.passedOn":
+    "Iris na to nie odpowiedziała, więc pytanie trafia do ciebie. Jeśli Iris już o to pytała, to to samo pytanie.",
+  "duet.question.withheld":
+    "Pytanie nie jest wyświetlane: wyglądało na to, że zawiera hasło, klucz lub numer karty.",
   "duet.when.today": "dzisiaj o {time}",
   "duet.when.yesterday": "wczoraj o {time}",
   "duet.when.on": "dnia {day}",
