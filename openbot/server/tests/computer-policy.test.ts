@@ -25,6 +25,7 @@ function context(overrides: Partial<PolicyContext> = {}): PolicyContext {
     element: { ref: "e13", role: "button", name: "Submit order" },
     // A person, which is what every context the gateway builds carries today.
     initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
     ...overrides,
   };
 }
@@ -264,6 +265,8 @@ describe("a rule written about what an action does", () => {
     actor: { id: "a" },
     page: { url: "https://example.com/", host: "example.com" },
     intent: "activate",
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
     ...extra,
   });
 
@@ -354,6 +357,8 @@ describe("a rule that names an identifier only some actions carry", () => {
     actor: { id: "a" },
     page: { url: "https://httpbin.org/forms/post", host: "httpbin.org" },
     intent: "navigate",
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   };
 
   test("unguarded, it refuses a navigation that has no key at all", () => {
@@ -415,6 +420,8 @@ describe("describing a refusal", () => {
     key: "",
     file: { path: "", name: "", extension: "" },
     mcp: { server: "notes", tool: "search_notes", effect: "read" },
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   };
 
   test("a refused tool call names the tool and the server it was aimed at", () => {
@@ -469,6 +476,8 @@ describe("commands", () => {
     page: { url: "", host: "" },
     intent: "run_command",
     command,
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   });
 
   test("a deployment can refuse the shell outright", () => {
@@ -547,6 +556,8 @@ describe("a rule about one surface does not refuse another", () => {
     file: { path: "", name: "", extension: "" },
     command: "",
     mcp: { server: "", tool: "", effect: "" },
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   };
   const mcpAction: PolicyContext = {
     tool: { name: "mcp__jira__getIssue" },
@@ -559,6 +570,8 @@ describe("a rule about one surface does not refuse another", () => {
     file: { path: "", name: "", extension: "" },
     command: "",
     mcp: { server: "jira", tool: "getIssue", effect: "read" },
+    initiator: { kind: "person", id: "" },
+    initiatorRoot: null,
   };
 
   test("an MCP deny rule leaves a browser action alone", () => {
@@ -648,6 +661,8 @@ describe("refusal wording under the context the gateway actually builds", () => 
         file: { path: "", name: "", extension: "" },
         command: "",
         mcp: { server: "", tool: "", effect: "" },
+        initiator: { kind: "person", id: "" },
+        initiatorRoot: null,
       },
     );
     expect(decision.allowed).toBe(false);
@@ -669,6 +684,8 @@ describe("refusal wording under the context the gateway actually builds", () => 
         file: { path: "", name: "", extension: "" },
         command: "",
         mcp: { server: "notes", tool: "search_notes", effect: "read" },
+        initiator: { kind: "person", id: "" },
+        initiatorRoot: null,
       },
     );
     expect(decision.allowed).toBe(false);
