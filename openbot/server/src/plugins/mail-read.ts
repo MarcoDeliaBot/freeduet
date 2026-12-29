@@ -6,7 +6,8 @@
  * takes too long: the server keeps working, and the mail is handed on from its plain-text copy, said
  * to be unread. A mail with no HTML needs none of that and is read here, in linear time.
  *
- * One child, started on first use, reads one mail at a time from a short queue.
+ * A child, started on first use, reads one mail at a time from a queue. It is replaced after a large
+ * reading and stopped when idle, so that the memory one mail took is not held.
  */
 import { fileURLToPath } from "node:url";
 import {
@@ -25,7 +26,14 @@ export const READ_LIMIT_MS = 3_000;
 const WAIT_LIMIT_MS = 6_000;
 /** The longest a new process may take to say it is ready. */
 const START_LIMIT_MS = 10_000;
-const MAX_WAITING = 16;
+/* A small mail takes about a millisecond, so a burst is held by its size more than by its count. */
+const MAX_WAITING = 1_000;
+const MAX_WAITING_CHARS = 32_000_000;
+/** After a reading of more than this, with none waiting, the child is replaced: it keeps what it grew to. */
+const LARGE_READING_CHARS = 200_000;
+const IDLE_MS = 60_000;
+/** One log line of a kind in this long; the next says how many were not written. */
+const LOG_EVERY_MS = 60_000;
 /** After this many failures in a row no process is started for {@link PAUSE_MS}. */
 const FAILURES_BEFORE_PAUSE = 3;
 const PAUSE_MS = 30_000;
@@ -43,7 +51,14 @@ export type ReaderOptions = {
   waitMs?: number;
   startMs?: number;
   pauseMs?: number;
+  waitingChars?: number;
+  idleMs?: number;
+  log?: (line: string) => void;
 };
+
+/** Why a mail was not read: the reader's state, or this mail's own reading. */
+export type NotRead = NonNullable<MailText["notRead"]>;
+type Answer = { result: unknown } | { notRead: NotRead };
 
 const CHILD = fileURLToPath(new URL("./mail-reader-child.ts", import.meta.url));
 
@@ -67,8 +82,9 @@ type Job = {
   id: number;
   request: ReaderRequest;
   limitMs: number;
+  chars: number;
   valid: (result: unknown) => boolean;
-  done: (result: unknown) => void;
+  done: (answer: Answer) => void;
   timer?: ReturnType<typeof setTimeout>;
 };
 
@@ -87,14 +103,42 @@ export function createMailReader(options: ReaderOptions = {}) {
   let pausedUntil = 0;
   let next = 0;
   let started = 0;
+  let waitingChars = 0;
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const logged = new Map<string, { at: number; held: number }>();
 
-  function finish(result: unknown): void {
+  /** The kind of thing that happened, and nothing of any mail. */
+  function log(event: string): void {
+    const last = logged.get(event);
+    const now = performance.now();
+    if (last && now - last.at < LOG_EVERY_MS) {
+      last.held++;
+      return;
+    }
+    logged.set(event, { at: now, held: 0 });
+    (options.log ?? console.warn)(
+      JSON.stringify({
+        type: "mail-reader",
+        event,
+        ...(last?.held ? { notLogged: last.held } : {}),
+      }),
+    );
+  }
+
+  const UNAVAILABLE: Answer = { notRead: "unavailable" };
+
+  function finish(answer: Answer): void {
     const job = current;
     if (!job) return;
     current = null;
     clearTimeout(job.timer);
-    job.done(result);
+    job.done(answer);
     pump();
+  }
+
+  function drop(job: Job): void {
+    clearTimeout(job.timer);
+    waitingChars -= job.chars;
   }
 
   function kill(): void {
@@ -103,28 +147,38 @@ export function createMailReader(options: ReaderOptions = {}) {
     held?.process.kill("SIGKILL");
   }
 
-  /** The reading in hand did not give an answer. */
-  function fail(counts = true): void {
+  /**
+   * The reading in hand did not give an answer. `notRead` is `unreadable` when the process had the
+   * mail, and `unavailable` when it never got to it.
+   */
+  function fail(event: string, notRead: NotRead, counts = true): void {
     kill();
+    log(event);
     if (counts && ++failures >= FAILURES_BEFORE_PAUSE) {
-      pausedUntil = performance.now() + (options.pauseMs ?? PAUSE_MS);
+      const pause = options.pauseMs ?? PAUSE_MS;
+      pausedUntil = performance.now() + pause;
+      log("pause-started");
+      setTimeout(() => log("pause-ended"), pause).unref();
       // One more failure after the pause starts the next one.
       failures = FAILURES_BEFORE_PAUSE - 1;
     }
-    finish(null);
+    finish({ notRead });
   }
 
   function send(to: Child, job: Job): void {
     clearTimeout(job.timer);
     // A reading that was given less than the full time says nothing about the process.
-    job.timer = setTimeout(() => fail(job.limitMs >= fullLimit), job.limitMs);
+    job.timer = setTimeout(
+      () => fail("killed", "unreadable", job.limitMs >= fullLimit),
+      job.limitMs,
+    );
     try {
       to.process.stdin.write(
         `${JSON.stringify({ id: job.id, ...job.request })}\n`,
       );
       Promise.resolve(to.process.stdin.flush()).catch(() => {});
     } catch {
-      if (child === to) fail();
+      if (child === to) fail("write-failed", "unavailable");
     }
   }
 
@@ -134,7 +188,7 @@ export function createMailReader(options: ReaderOptions = {}) {
     try {
       message = JSON.parse(line);
     } catch {
-      fail();
+      fail("bad-answer", "unreadable");
       return;
     }
     if (message?.ready === true && !from.ready) {
@@ -147,11 +201,13 @@ export function createMailReader(options: ReaderOptions = {}) {
       message?.id !== current.id ||
       !current.valid(message.result)
     ) {
-      fail();
+      fail("bad-answer", "unreadable");
       return;
     }
     failures = 0;
-    finish(message.result);
+    // Not in the middle of a burst: a start for every mail of it would keep the others waiting.
+    if (current.chars > LARGE_READING_CHARS && waiting.length === 0) kill();
+    finish({ result: message.result });
   }
 
   async function listen(from: Child): Promise<void> {
@@ -181,8 +237,9 @@ export function createMailReader(options: ReaderOptions = {}) {
       // A broken pipe is an ended process.
     }
     if (child !== from) return;
-    if (current) fail();
-    else kill();
+    if (!current) kill();
+    else if (from.ready) fail("crashed", "unreadable");
+    else fail("not-started", "unavailable");
   }
 
   function start(): Child | null {
@@ -208,31 +265,49 @@ export function createMailReader(options: ReaderOptions = {}) {
   }
 
   function pump(): void {
+    clearTimeout(idle);
     while (!current) {
       const job = waiting.shift();
-      if (!job) return;
-      clearTimeout(job.timer);
+      if (!job) {
+        if (child) {
+          idle = setTimeout(kill, options.idleMs ?? IDLE_MS);
+          idle.unref();
+        }
+        return;
+      }
+      drop(job);
       if (performance.now() < pausedUntil) {
-        job.done(null);
+        log("refused-paused");
+        job.done(UNAVAILABLE);
         continue;
       }
       current = job;
       child ??= start();
-      if (!child) fail();
+      if (!child) fail("cannot-start", "unavailable");
       else if (child.ready) send(child, job);
-      else job.timer = setTimeout(fail, options.startMs ?? START_LIMIT_MS);
+      else
+        job.timer = setTimeout(
+          () => fail("not-started", "unavailable"),
+          options.startMs ?? START_LIMIT_MS,
+        );
     }
   }
 
-  /** The child's answer, or `null` when the mail was not read. Never rejects. */
+  /** The child's answer, or why there is none. Never rejects. */
   function ask(
     request: ReaderRequest,
     valid: Job["valid"],
     limitMs = fullLimit,
-  ): Promise<unknown> {
+  ): Promise<Answer> {
     return new Promise((done) => {
-      if (performance.now() < pausedUntil || waiting.length >= MAX_WAITING) {
-        done(null);
+      const chars = sizeOf(request);
+      const full =
+        waiting.length >= MAX_WAITING ||
+        (waiting.length > 0 &&
+          waitingChars + chars > (options.waitingChars ?? MAX_WAITING_CHARS));
+      if (performance.now() < pausedUntil || full) {
+        log(full ? "refused-queue-full" : "refused-paused");
+        done(UNAVAILABLE);
         return;
       }
       const job: Job = {
@@ -240,14 +315,18 @@ export function createMailReader(options: ReaderOptions = {}) {
         request,
         valid,
         done,
+        chars,
         limitMs: Math.min(limitMs, fullLimit),
       };
       job.timer = setTimeout(() => {
         const at = waiting.indexOf(job);
         if (at < 0) return;
         waiting.splice(at, 1);
-        done(null);
+        drop(job);
+        log("refused-waited-too-long");
+        done(UNAVAILABLE);
       }, options.waitMs ?? WAIT_LIMIT_MS);
+      waitingChars += chars;
       waiting.push(job);
       pump();
     });
@@ -259,18 +338,32 @@ export function createMailReader(options: ReaderOptions = {}) {
     state: () => ({ pid: child?.process.pid ?? null, started }),
     close(): void {
       for (const job of waiting.splice(0)) {
-        clearTimeout(job.timer);
-        job.done(null);
+        drop(job);
+        job.done(UNAVAILABLE);
       }
+      clearTimeout(idle);
       kill();
-      finish(null);
+      finish(UNAVAILABLE);
+      clearTimeout(idle);
     },
   };
 }
 
 export type MailReader = ReturnType<typeof createMailReader>;
 
+/** The characters of mail a request carries. */
+function sizeOf(request: ReaderRequest): number {
+  if (request.op === "shown") return request.html.length;
+  let size = 0;
+  for (const message of [request.parts, ...(request.parts.attached ?? [])])
+    size += (message.html?.length ?? 0) + (message.plain?.length ?? 0);
+  return size;
+}
+
+/** For the mail a member reads. */
 export const mailReader = createMailReader();
+/** For the email trigger alone, so that nothing in the person's inbox can hold up a delivery. */
+export const triggerReader = createMailReader();
 
 /** A message's parts cut to what is read at all, so that nothing later works on more. */
 function capped<T extends MessageParts>(parts: T): T {
@@ -311,10 +404,11 @@ export async function readMail(
       );
     },
   );
-  return (
-    (result as MailText | null) ??
-    unreadMail(whole.plain, limit, cutMarker, true)
-  );
+  if ("result" in result) return result.result as MailText;
+  return {
+    ...unreadMail(whole.plain, limit, cutMarker, true),
+    notRead: result.notRead,
+  };
 }
 
 /** What an HTML body shows, or `null` when it was not read within `limitMs`. */
@@ -331,5 +425,7 @@ export async function readShown(
     },
     limitMs,
   );
-  return result as { shown: string; cut: boolean } | null;
+  return "result" in result
+    ? (result.result as { shown: string; cut: boolean })
+    : null;
 }

@@ -25,6 +25,7 @@ import {
   type SlackTriggerEvent,
   slackTriggerMatches,
 } from "../src/responsibilities/slack";
+import { createMailReader, type MailReader } from "../src/plugins/mail-read";
 import { createTriggerIngressRoutes } from "../src/responsibilities/trigger-routes";
 import {
   fitPayload,
@@ -659,6 +660,7 @@ describe("inbound email via SES -> SNS", () => {
   }
   function harness(
     config: Record<string, unknown> = { allowedSenders: ["example.com"] },
+    reader?: MailReader,
   ) {
     const events: ResponsibilityEvent[] = [];
     const confirmed: string[] = [];
@@ -683,6 +685,7 @@ describe("inbound email via SES -> SNS", () => {
         return cert;
       }),
       confirmSubscription: async (url) => void confirmed.push(url),
+      reader,
     });
     const post = (message: unknown) =>
       routes.fetch(
@@ -836,6 +839,69 @@ describe("inbound email via SES -> SNS", () => {
     await nobody.post(signed({ ...base, Message: notification("PASS") }));
     expect(nobody.events).toHaveLength(0);
   });
+  // D465: a busy reader is asked for again; a mail that cannot be read is not.
+  test("a text filter is never answered for a mail that was not read", async () => {
+    const content = [
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<p>BUILD FAILED</p>",
+    ].join("\r\n");
+    const message = () =>
+      signed({
+        ...base,
+        Message: notification("PASS", "Ops <ops@example.com>", content),
+      });
+    const onText = {
+      allowedSenders: ["example.com"],
+      filter: { field: { path: "text", equals: "BUILD FAILED" } },
+    };
+    const none = createMailReader({ command: ["/no/such/program"] });
+    const dies = createMailReader({
+      command: [
+        process.execPath,
+        "-e",
+        `console.log('{"ready":true}'); process.stdin.once("data", () => process.exit(1));`,
+      ],
+    });
+    const working = createMailReader();
+
+    const unavailable = harness(onText, none);
+    expect((await unavailable.post(message())).status).toBe(503);
+    expect(unavailable.events).toHaveLength(0);
+
+    const unreadable = harness(onText, dies);
+    expect((await unreadable.post(message())).status).toBe(200);
+    expect(unreadable.events).toHaveLength(0);
+
+    // With no filter on the text it starts, as before, with what there is.
+    const other = harness({ allowedSenders: ["example.com"] }, none);
+    expect((await other.post(message())).status).toBe(200);
+    expect(other.events).toHaveLength(1);
+
+    // A sender who is not allowed is not read, so nothing is asked for again.
+    const stranger = harness({ ...onText, allowedSenders: ["x.test"] }, none);
+    expect((await stranger.post(message())).status).toBe(200);
+    expect(stranger.events).toHaveLength(0);
+
+    const read = harness(onText, working);
+    expect((await read.post(message())).status).toBe(200);
+    expect(read.events).toHaveLength(1);
+    for (const reader of [none, dies, working]) reader.close();
+  }, 30_000);
+
+  // D465: the sender pattern takes time by the square of the length.
+  test("a From value over 1,000 characters is no sender", async () => {
+    for (const [length, started] of [
+      [900, 1],
+      [1_100, 0],
+    ] as const) {
+      const { events, post } = harness();
+      const from = `"${"a".repeat(length)}" <ops@example.com>`;
+      await post(signed({ ...base, Message: notification("PASS", from) }));
+      expect(events).toHaveLength(started);
+    }
+  });
+
   test("a signed SubscriptionConfirmation from the allowed topic is confirmed", async () => {
     const { confirmed, post } = harness();
     const url =

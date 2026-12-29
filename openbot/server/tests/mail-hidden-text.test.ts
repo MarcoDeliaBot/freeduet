@@ -848,6 +848,7 @@ describe("the cost of a mail does not depend on its shape", () => {
       body: UNREAD,
       shown: "",
       cut: true,
+      notRead: "unreadable",
     });
   });
 

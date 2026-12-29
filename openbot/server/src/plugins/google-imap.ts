@@ -30,7 +30,13 @@ import {
   shownHeader,
   summary,
 } from "./google-workspace-rest";
-import { readMail, readShown, READ_LIMIT_MS } from "./mail-read";
+import {
+  type MailReader,
+  mailReader,
+  readMail,
+  READ_LIMIT_MS,
+  readShown,
+} from "./mail-read";
 import { unmarked, unreadMail } from "./mail-text";
 import {
   binPath,
@@ -255,6 +261,8 @@ export type TransportDeps = {
   smtp: SmtpFactory;
   fetch: IcsFetcher;
   now: () => Date;
+  /** Reads a mail's HTML. */
+  reader?: MailReader;
 };
 
 const realImap: ImapFactory = (options) =>
@@ -595,6 +603,7 @@ async function bodyOf(
   client: ImapClientLike,
   uid: number,
   structure: StructureNode | undefined,
+  reader: MailReader,
 ): Promise<{ body: string; cut: boolean }> {
   let plainPart: StructureNode | null = null;
   let htmlPart: StructureNode | null = null;
@@ -622,6 +631,7 @@ async function bodyOf(
     },
     BODY_MAX_CHARS,
     BODY_CUT_MARKER,
+    reader,
   );
 }
 
@@ -634,7 +644,7 @@ async function snippetOf(
   client: ImapClientLike,
   uid: number,
   structure: StructureNode | undefined,
-  reading: { left: number },
+  reading: { left: number; reader: MailReader },
 ): Promise<string> {
   if (!structure) return "";
   const htmlPart = firstPart(structure, "text/html");
@@ -646,7 +656,7 @@ async function snippetOf(
   if (html) {
     if (reading.left <= 0) return "";
     const from = performance.now();
-    read = await readShown(html.text, reading.left);
+    read = await readShown(html.text, reading.left, reading.reader);
     reading.left -= performance.now() - from;
     // Not read: nothing is said, not the unchecked plain part.
     if (!read) return "";
@@ -753,6 +763,7 @@ async function searchMessages(
   client: ImapClientLike,
   search: { query: string; limit: number | null },
   now: () => number,
+  reader: MailReader,
 ): Promise<McpCallResult> {
   const { limit } = search;
   const hidden = hiddenFolderOf(search.query) !== null;
@@ -799,7 +810,7 @@ async function searchMessages(
 
   const stop = now() + SNIPPET_BUDGET_MS;
   const messages = [];
-  const reading = { left: READ_LIMIT_MS };
+  const reading = { left: READ_LIMIT_MS, reader };
   for (const message of fetched) {
     let snippet = "";
     if (now() < stop) {
@@ -847,6 +858,7 @@ async function uidOfId(
 async function readMessage(
   client: ImapClientLike,
   args: Record<string, unknown>,
+  reader: MailReader,
 ): Promise<McpCallResult> {
   const id = typeof args.id === "string" ? args.id.trim() : "";
   if (!id) return failure("A message id is needed to read a message.");
@@ -857,7 +869,12 @@ async function readMessage(
   });
   if (!message) return failure(NOT_FOUND);
 
-  const { body: text, cut } = await bodyOf(client, uid, message.bodyStructure);
+  const { body: text, cut } = await bodyOf(
+    client,
+    uid,
+    message.bodyStructure,
+    reader,
+  );
   const gmail = gmailMessageOf(message, "");
   return asJson(
     {
@@ -964,7 +981,7 @@ async function organise(
 }
 
 /** The address inside `Name <address>`, or a bare address, lower-cased. */
-function bareAddress(entry: string): string | null {
+export function bareAddress(entry: string): string | null {
   // The patterns below take time by the square of the length; no address entry is this long.
   if (entry.length > 1_000) return null;
   const angled = /<([^<>\s]+@[^<>\s]+)>/.exec(entry);
@@ -1442,7 +1459,12 @@ export function createGoogleImapTransport(
           async (client) => {
             const refused = await openForSearch(client, search.query);
             if (refused) return refused;
-            return searchMessages(client, search, () => deps.now().getTime());
+            return searchMessages(
+              client,
+              search,
+              () => deps.now().getTime(),
+              deps.reader ?? mailReader,
+            );
           },
           (error) => failure(sentenceFor(error, "this search")),
         );
@@ -1452,7 +1474,7 @@ export function createGoogleImapTransport(
           deps,
           preset,
           secret,
-          (client) => readMessage(client, args),
+          (client) => readMessage(client, args, deps.reader ?? mailReader),
           "this request",
         );
       }

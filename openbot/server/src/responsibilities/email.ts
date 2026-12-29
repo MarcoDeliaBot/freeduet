@@ -20,7 +20,7 @@
 import { createVerify, X509Certificate } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { readMail } from "../plugins/mail-read";
+import { type MailReader, readMail, triggerReader } from "../plugins/mail-read";
 import { unmarked, unreadMail } from "../plugins/mail-text";
 import { deliverToTrigger, type TriggerIngressDeps } from "./trigger-routes";
 import { matchesFilter } from "./triggers";
@@ -255,7 +255,10 @@ const EMAIL_TEXT_LIMIT = 16_000;
 const EMAIL_CUT_MARKER = "\n[truncated]";
 
 /** A raw mail's text for the Bot, and the shown part of it alone for the trigger's filter (D465). */
-export async function readEmailText(raw: string) {
+export async function readEmailText(
+  raw: string,
+  reader: MailReader = triggerReader,
+) {
   // The sender shapes the MIME tree; reading it must not fail the delivery.
   try {
     const { plain, html } = sourcesOf(raw, 0);
@@ -263,9 +266,13 @@ export async function readEmailText(raw: string) {
       { plain, html, layout: "spaces" },
       EMAIL_TEXT_LIMIT,
       EMAIL_CUT_MARKER,
+      reader,
     );
   } catch {
-    return unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER, true);
+    return {
+      ...unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER, true),
+      notRead: "unreadable" as const,
+    };
   }
 }
 
@@ -318,6 +325,7 @@ export function createEmailTriggerRoutes(
     config: InboundEmailConfig;
     verify: (message: SnsMessage) => Promise<boolean>;
     confirmSubscription: (url: string) => Promise<unknown>;
+    reader?: MailReader;
   },
 ) {
   const routes = new Hono();
@@ -423,6 +431,7 @@ export function createEmailTriggerRoutes(
       text: "",
     };
     const results = [];
+    let again = false;
     for (const id of triggerIds) {
       const trigger = await deps.directory.resolve(id);
       if (trigger?.config.kind !== "email") continue;
@@ -432,9 +441,40 @@ export function createEmailTriggerRoutes(
         config.allowedSenders.length > 0 &&
         authenticated &&
         senderAllowed(from, config.allowedSenders);
-      if (allowed) {
-        read ??= await readEmailText(notification.content ?? "");
+      const live =
+        allowed && trigger.enabled && trigger.responsibilityStatus === "active";
+      if (live) {
+        read ??= await readEmailText(notification.content ?? "", deps.reader);
         payload.text = read.body;
+      }
+      // A filter on the text cannot be asked of a mail that was not read.
+      const unread =
+        live &&
+        config.filter.field?.path === "text" &&
+        matchesFilter(
+          { eventTypes: config.filter.eventTypes },
+          "received",
+          payload,
+        )
+          ? read?.notRead
+          : undefined;
+      if (unread) {
+        console.warn(
+          JSON.stringify({
+            type: "email-trigger-not-read",
+            triggerId: trigger.id,
+            messageId: mail.messageId.slice(0, 256),
+            reason: unread,
+            outcome:
+              unread === "unavailable" ? "asked to send again" : "not started",
+          }),
+        );
+        // No reader was free: the sender's service repeats the delivery. A mail that is itself
+        // unreadable is not asked for again, or it would hold the reader up each time.
+        if (unread === "unavailable") {
+          again = true;
+          continue;
+        }
       }
       results.push(
         await deliverToTrigger(
@@ -443,6 +483,7 @@ export function createEmailTriggerRoutes(
           { deliveryId: mail.messageId, type: "received", payload },
           // A filter decides on what the mail shows, never on the marked part.
           allowed &&
+            !unread &&
             matchesFilter(config.filter, "received", {
               ...payload,
               text: read?.shown,
@@ -450,7 +491,13 @@ export function createEmailTriggerRoutes(
         ),
       );
     }
-    // SNS retries anything but 2xx, so an unrouted or filtered mail is still acknowledged.
+    // What was already queued is recognised by the message id when the mail comes again.
+    if (again)
+      return context.json(
+        { error: "The email could not be accepted. Try again." },
+        503,
+      );
+    // SNS retries a 5xx, so an unrouted or filtered mail is still acknowledged.
     return context.json({ accepted: true, deliveries: results.length });
   });
   return routes;

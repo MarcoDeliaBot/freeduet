@@ -17,6 +17,12 @@ import {
   UNREAD,
 } from "../src/plugins/mail-text";
 import { addressOf } from "../src/plugins/mail-rules";
+import {
+  bareAddress,
+  createGoogleImapTransport,
+} from "../src/plugins/google-imap";
+import { DEFAULT_QUERY } from "../src/plugins/google-workspace-rest";
+import { FakeGmail, textMail, tokenFor } from "./support/fake-imap";
 
 const folder = mkdtempSync(join(tmpdir(), "mail-read-"));
 const readers: MailReader[] = [];
@@ -80,11 +86,12 @@ const read = (by: MailReader, word: string) =>
     by,
   );
 
-const unread = {
+const unread = (notRead: "unavailable" | "unreadable") => ({
   body: `${PLAIN_KEPT}\n\nplain words[cut]`,
   shown: "",
   cut: true,
-};
+  notRead,
+});
 
 describe("the reading process", () => {
   test("reads a mail, and two at once", async () => {
@@ -122,7 +129,7 @@ describe("the reading process", () => {
     const result = await read(own, "SPIN");
     clearInterval(beat);
 
-    expect(result).toEqual(unread);
+    expect(result).toEqual(unread("unreadable"));
     expect(performance.now() - start).toBeGreaterThan(1_900);
     // The server's own loop went on while the other process spun.
     expect(gap).toBeLessThan(1_000);
@@ -132,29 +139,46 @@ describe("the reading process", () => {
   }, 30_000);
 
   test("that dies, answers rubbish or cannot start gives the labelled plain copy", async () => {
+    // It had the mail: the mail's own doing.
     for (const command of [
       standIn("process.exit(1);"),
       standIn(`process.stdout.write("rubbish\\n");`),
       standIn(`say({ id: request.id, result: { body: 3 } });`),
       standIn(`say({ id: -1, result: {} });`),
+    ])
+      expect(await read(reader({ command }), "x")).toEqual(
+        unread("unreadable"),
+      );
+    // It never got the mail: another try may read it.
+    for (const command of [
       standIn("", "process.exit(1);"),
       [join(folder, "no-such-program")],
     ])
-      expect(await read(reader({ command }), "x")).toEqual(unread);
+      expect(await read(reader({ command }), "x")).toEqual(
+        unread("unavailable"),
+      );
     const none = reader({ command: [join(folder, "no-such-program")] });
     expect(await readMail({ html: "<p>x</p>" }, 2_000, "[cut]", none)).toEqual({
       body: UNREAD,
       shown: "",
       cut: true,
+      notRead: "unavailable",
     });
   }, 30_000);
 
   test("is left alone for a while after several failures in a row", async () => {
+    const lines: string[] = [];
     const own = reader({
       command: standIn("process.exit(1);"),
       pauseMs: 60_000,
+      log: (line) => lines.push(JSON.parse(line).event),
     });
-    for (let at = 0; at < 8; at++) expect(await read(own, "x")).toEqual(unread);
+    for (let at = 0; at < 8; at++)
+      expect(await read(own, "secret words")).toEqual(
+        unread(at < 3 ? "unreadable" : "unavailable"),
+      );
+    // One line of each kind, and nothing of the mail.
+    expect(lines).toEqual(["crashed", "pause-started", "refused-paused"]);
     expect(own.state().started).toBe(3);
   }, 30_000);
 
@@ -167,8 +191,43 @@ describe("the reading process", () => {
     const all = await Promise.all(
       Array.from({ length: 40 }, () => read(own, "x")),
     );
-    for (const result of all) expect(result).toEqual(unread);
+    // The one the process had, and the others that only waited.
+    expect(all.filter((r) => r.notRead === "unreadable")).toHaveLength(1);
+    expect(all.filter((r) => r.notRead === "unavailable")).toHaveLength(39);
     expect(own.state().started).toBe(1);
+  }, 30_000);
+
+  test("holds a burst of small mails, and bounds the queue by size", async () => {
+    const own = reader();
+    const all = await Promise.all(
+      Array.from({ length: 200 }, () => read(own, "BUILD FAILED")),
+    );
+    expect(all.every((r) => r.shown === "BUILD FAILED")).toBe(true);
+    const narrow = reader({ waitingChars: 100 });
+    const some = await Promise.all(
+      Array.from({ length: 5 }, () => read(narrow, "x".repeat(60))),
+    );
+    // One being read and one waiting; the rest had no room.
+    expect(some.map((r) => r.notRead ?? "read")).toEqual([
+      "read",
+      "read",
+      "unavailable",
+      "unavailable",
+      "unavailable",
+    ]);
+  }, 30_000);
+
+  test("is replaced after a large reading, and stopped when idle", async () => {
+    const own = reader({ idleMs: 500 });
+    await read(own, "x");
+    const first = own.state().pid as number;
+    await read(own, "word ".repeat(50_000));
+    expect(await ends(first)).toBe(true);
+    await read(own, "x");
+    const second = own.state().pid as number;
+    expect(second).not.toBe(first);
+    expect(await ends(second)).toBe(true);
+    expect((await read(own, "again")).shown).toBe("again");
   }, 30_000);
 
   test("is given none of the server's environment", async () => {
@@ -265,4 +324,66 @@ describe("shapes that were slow", () => {
     expect(result.shown).toBe("seen words");
     expect(result.cut).toBe(true);
   }, 30_000);
+});
+
+describe("the app-password connection", () => {
+  test("a search spends about three seconds in all on reading HTML", async () => {
+    const gmail = new FakeGmail();
+    gmail.messages = Array.from({ length: 8 }, (_, at) => ({
+      ...textMail({
+        uid: at + 1,
+        emailId: String(1000 + at),
+        threadId: String(1000 + at),
+        headers: {},
+        body: "",
+      }),
+      structure: {
+        type: "multipart/alternative",
+        childNodes: [{ part: "2", type: "text/html", size: 10 }],
+      },
+      parts: { "2": "<p>x</p>" },
+    }));
+    gmail.searches.set(
+      DEFAULT_QUERY,
+      gmail.messages.map((message) => message.uid),
+    );
+    // Each reading takes a second.
+    const slow = reader({
+      command: standIn(
+        `await Bun.sleep(1000);
+  say({ id: request.id, result: { shown: "words", cut: false } });`,
+      ),
+    });
+    const transport = createGoogleImapTransport({
+      imap: gmail.imap,
+      smtp: gmail.smtp,
+      reader: slow,
+    });
+    const start = performance.now();
+    const found = await transport.callTool(
+      {
+        url: "https://imap.gmail.com/",
+        token: tokenFor(),
+        actorId: "user_maya",
+        botId: "bot_leo",
+      },
+      "gmail_search_messages",
+      {},
+    );
+    expect(performance.now() - start).toBeLessThan(6_000);
+    const snippets = (
+      JSON.parse(found.text).messages as { snippet: string }[]
+    ).map((message) => message.snippet);
+    expect(snippets).toHaveLength(8);
+    expect(snippets.filter((s) => s === "words").length).toBeGreaterThan(0);
+    expect(snippets.filter((s) => s === "words").length).toBeLessThan(4);
+    expect(snippets.filter((s) => s === "").length).toBeGreaterThan(4);
+  }, 30_000);
+
+  test("an address entry over 1,000 characters is not one to reply to", () => {
+    const entry = (length: number) =>
+      `"${"a".repeat(length)}" <sam@example.com>`;
+    expect(bareAddress(entry(900))).toBe("sam@example.com");
+    expect(bareAddress(entry(1_100))).toBeNull();
+  });
 });

@@ -1532,6 +1532,7 @@ function readMessage(
   else {
     section.text = read.shown;
     section.incomplete = partial;
+    section.unread = partial;
     if (partial) section.note = PARTLY_READ;
   }
   return section;
@@ -1583,6 +1584,11 @@ export type MailText = {
   shown: string;
   /** Whether text was left out. */
   cut: boolean;
+  /**
+   * Set when the HTML was not read to its end. `unreadable` is the mail's own doing; `unavailable`
+   * says that no reader could take it, and another try may read it.
+   */
+  notRead?: "unavailable" | "unreadable";
 };
 
 /**
@@ -1598,7 +1604,8 @@ export function mailText(
   try {
     return readParts(parts, limit, cutMarker, new Budget(now));
   } catch {
-    return unreadMail(parts.plain, limit, cutMarker, !!parts.html);
+    const stand = unreadMail(parts.plain, limit, cutMarker, !!parts.html);
+    return parts.html ? { ...stand, notRead: "unreadable" } : stand;
   }
 }
 
@@ -1674,5 +1681,6 @@ function readParts(
     body: [...out, marked.part].filter(Boolean).join("\n\n"),
     shown,
     cut,
+    ...(sections[0]?.unread ? { notRead: "unreadable" as const } : {}),
   };
 }
