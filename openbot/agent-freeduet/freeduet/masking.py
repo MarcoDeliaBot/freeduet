@@ -532,6 +532,27 @@ def _nested_passwords(text: str) -> dict[tuple[int, int], str | None]:
     return found
 
 
+#: A line break or a tab as JSON writes it.
+_WRITTEN_SPACE = re.compile(r"(?:\\+[nrt])+")
+
+
+def _meant_in(
+    text: str, start: int, value: str, inside: dict[tuple[int, int], str | None], begins: dict[int, int]
+) -> str | None:
+    """What the password at ``start`` of ``text`` means, from what the look at its copies found. The older ways may take a
+    written tab or line break with a value (and, after a line break, the next word): the password is then the part without."""
+    if not inside:
+        return None
+    lead = _WRITTEN_SPACE.match(value)
+    first = start + (lead.end() if lead else 0)
+    if (first, start + len(value)) in inside:
+        return inside[first, start + len(value)]
+    end = begins.get(first, len(text))
+    if end < start + len(value) and _WRITTEN_SPACE.match(text, end):
+        return inside[first, end]
+    return None
+
+
 def luhn(digits: str) -> bool:
     """The Luhn check of a card number written as digits only."""
     total, flip = 0, False
@@ -615,6 +636,7 @@ class Masker:
         inside = _nested_passwords(text) if nested else {}
         colours = [(start, end) for start, end, colour, _ in sequences if colour]
         starts = [start for start, _ in colours]
+        begins = dict(inside)  # where a password of the copies starts -> where it ends
         out, done = [], 0
         for start, end, kind, cut in self._merged_spans(text, escaped, sequences, colours, starts, list(inside)):
             before, value, after = _apart(text, start, end, colours, starts, cut=cut)
@@ -624,7 +646,7 @@ class Masker:
                     value, after = bare, after + value[len(bare) :]
             elif nested and not after and text.startswith('"', end) and (escapes := _quote_escapes(value)) < len(value) and escapes:
                 value, after = value[:-escapes], value[-escapes:]  # D469: the string stays closed as it was
-            meant = None if before or cut else inside.get((start, start + len(value)))
+            meant = None if before or cut else _meant_in(text, start, value, inside, begins)
             out.append(text[done:start] + before + self._placeholder(kind, value, meant) + after)
             done = end
         return "".join(out) + text[done:]
@@ -724,6 +746,9 @@ class Masker:
         for pattern in _KEY_PATTERNS:
             text = pattern.sub(lambda match: self._placeholder("KEY", match.group(0)), text)
         text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
+
+        for pattern in _DIFF_BEARERS:
+            text = pattern.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)), text)
 
         def password(match: re.Match) -> str:
             value = _password_value(match.group(2), match.string, match.end(2))

@@ -1,0 +1,159 @@
+"""A password in text that is a JSON string, once or more (D469).
+
+A tool result often carries a whole file, log or answer as one string, so its quotes are written ``\\"`` and a password's label
+no longer stands next to its value. A password in these tests is built as it runs.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+
+from freeduet.masking import Masker
+
+PASSWORD = "Zq9X" + "k7Vw"
+LABELS = ["password", "passwd", "pwd", "passphrase", "Password", "PASSWORD"]
+FORMS = [
+    '{{"{l}": "{p}"}}', '{{"{l}":"{p}"}}', "{{'{l}': '{p}'}}", "{l}: {p}", "{l}={p}", '{l}="{p}"', "{l}='{p}'", '{l} = "{p}"',
+    "host: a\n{l}: {p}\nuser: b", "{l}:\t{p}", '"{l}" : "{p}"',
+]
+#: What stands in the value, with the characters that JSON writes another way.
+SPECIAL = {
+    "quote": 'Zq9"Xk7Vw', "two quotes": 'a"b"Zq9Xk7Vw', "short before the quote": 'a"Zq9Xk7', "backslash": "Zq9\\Xk7Vw",
+    "ends in a backslash": "Zq9Xk7Vw\\", "both": 'Zq9\\"Xk7Vw', "new line": "Zq9\nXk7Vw", "tab": "Zq9\tXk7Vw",
+    "accent": "Zq9é€Xk7Vw", "two halves": "Zq9\U0001f511Xk7Vw", "slash": "Zq9/Xk7Vw",
+}
+
+
+def wrapped(text: str, depth: int, *, ascii_only: bool = True) -> str:
+    for _ in range(depth):
+        text = json.dumps({"o": text}, ensure_ascii=ascii_only)
+    return text
+
+
+def unwrapped(text: str, depth: int) -> str:
+    for _ in range(depth):
+        text = json.loads(text)["o"]
+    return text
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2, 3])
+@pytest.mark.parametrize("label", LABELS)
+@pytest.mark.parametrize("form", FORMS)
+def test_every_form_is_hidden_at_every_depth_and_the_text_around_it_stays(form, label, depth):
+    text = wrapped(form.format(l=label, p=PASSWORD), depth)
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert PASSWORD not in masked, masked
+    [placeholder] = masker._by_placeholder
+    expected = form.format(l=label, p=placeholder)
+    if depth and ":\t" in form:
+        expected = expected.replace("\t", "")  # the older ways take a written tab with the value, and what they hide stays hidden
+    assert unwrapped(masked, depth) == expected
+    assert masker.restore_text(masked) == text
+    if not (depth and ":\t" in form):  # there a tool is given what is written, the tab included, as before
+        assert masker.restore_value({"typed": placeholder}) == {"typed": PASSWORD}
+
+
+@pytest.mark.parametrize("ascii_only", [True, False])
+@pytest.mark.parametrize("depth", [1, 2, 3])
+@pytest.mark.parametrize("name", SPECIAL)
+def test_a_password_json_writes_another_way_ends_at_its_quote_and_a_tool_gets_it(name, depth, ascii_only):
+    password = SPECIAL[name]
+    document = json.dumps({"user": "bob", "password": password, "n": 1}, ensure_ascii=ascii_only)
+    text = wrapped(document, depth, ascii_only=ascii_only)
+    masker = Masker()
+    masked = masker.mask_text(text)
+    inner = json.loads(unwrapped(masked, depth))  # valid at every depth
+    assert (inner["user"], inner["n"]) == ("bob", 1)
+    assert inner["password"] in masker._by_placeholder, inner
+    assert masker.restore_value(inner["password"]) == password
+    assert masker.restore_text(masked) == text  # a copied text is what it was
+
+
+def test_one_password_at_several_depths_keeps_one_placeholder():
+    document = json.dumps({"password": PASSWORD})
+    masker = Masker()
+    seen = {json.loads(unwrapped(masker.mask_text(wrapped(document, depth)), depth))["password"] for depth in range(4)}
+    assert len(seen) == 1 and seen.pop() in masker._by_placeholder
+
+
+@pytest.mark.parametrize(
+    "value", ["str", "true", "null", "1", "", "${DB_PASSWORD}", "os.getenv(DB)", "get_password()", "process.env.DB", "{{ password }}"]
+)
+@pytest.mark.parametrize("depth", [1, 2, 3])
+def test_what_is_no_secret_in_plain_json_is_none_when_wrapped(value, depth):
+    document = json.dumps({"password": value})
+    assert Masker().mask_text(document) == document
+    text = wrapped(document, depth)
+    assert Masker().mask_text(text) == text
+
+
+def test_an_unquoted_backslash_is_an_escape_only_where_the_whole_text_is_json():
+    written = "Zq9X\\\\k7Vw"  # two backslashes
+    for text, meant in ((f'say \\"hi\\" password={written}', written), (json.dumps(f'"hi" password={written}'), written)):
+        masker = Masker()
+        masker.mask_text(text)
+        [placeholder] = masker._by_placeholder
+        assert masker.restore_value(placeholder) == meant
+
+
+@pytest.mark.parametrize("escape", ["password=\\\\\\", 'pwd: \\\\\\'])
+def test_backslashes_that_write_a_quote_are_not_taken_for_a_password(escape):
+    text = wrapped(wrapped(f'{escape.split(chr(92))[0]}"abc"', 1), 1)
+    masked = Masker().mask_text(text)
+    assert unwrapped(masked, 2).startswith(escape.split(chr(92))[0])
+
+
+@pytest.mark.parametrize("depth", [0, 2])
+def test_a_secret_the_older_ways_hide_stays_hidden_beside_what_reads_as_code(depth):
+    key = "sk-ant-" + "x" * 24
+    for text in (f"password=connect({key})", f'say \\"hi\\" password={{{{{key}}}}}', f"password=os.getenv({key})\x1b[0m"):
+        assert key not in Masker().mask_text(wrapped(text, depth))
+
+
+@pytest.mark.parametrize("depth", [0, 1, 2])
+def test_a_bearer_token_between_the_marks_of_a_word_diff_is_hidden(depth):
+    old, new = "abcDEF123456" + "ghiJKL789", "zyxWVU987654" + "tsrQPO321"
+    for line in (f"Authorization: Bearer [-{old}-]{{+{new}+}}", f"Authorization: Bearer {{+{new}+}}", f"Bearer [-{old}-]"):
+        text = wrapped(line, depth)
+        masker = Masker()
+        masked = masker.mask_text(text)
+        assert old not in masked and new not in masked, masked
+        assert masker.restore_text(masked) == text
+
+
+def events(masker: Masker, arguments: str, step: int) -> dict:
+    stream = masker.stream()
+    out = b""
+    for at in range(0, len(arguments), step):
+        delta = {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": arguments[at : at + step]}}
+        out += stream.feed(f"event: content_block_delta\ndata: {json.dumps(delta)}\n\n".encode())
+    out += stream.feed(b'event: content_block_stop\ndata: {"type": "content_block_stop", "index": 0}\n\n') + stream.finish()
+    data = [json.loads(line[6:]) for line in out.decode().splitlines() if line.startswith("data: ")]
+    assert data[-1]["type"] == "content_block_stop"
+    return json.loads("".join(item["delta"]["partial_json"] for item in data[:-1]))
+
+
+@pytest.mark.parametrize("step", [1, 7, 1000])
+def test_streamed_tool_arguments_give_the_password_and_keep_a_copied_body(step):
+    password = 'Zq9\\"Xk7Vw'
+    body = wrapped(json.dumps({"password": password}), 1)
+    masker = Masker()
+    masked = masker.mask_text(body)
+    [placeholder] = masker._by_placeholder
+    arguments = json.dumps({"typed": placeholder, "body": masked})
+    assert events(masker, arguments, step) == {"typed": password, "body": body}
+
+
+@pytest.mark.parametrize(
+    "unit",
+    ['\\"', "\\" * 100 + '"', "\\" * 100 + "n", 'password=\\"', 'password\\": \\"a', 'password=\\\\\\"', 'password: \\"\\\\', "\\u0022", "\\", 'pwd=\\"a\\"'],
+)
+def test_the_time_stays_in_proportion_to_hostile_text(unit):
+    for text in ((unit * (400_000 // len(unit) + 1))[:400_000], '\\"password=\\"' + "\\" * 399_000):
+        started = time.perf_counter()
+        Masker().mask_text(text)
+        assert time.perf_counter() - started < 3
