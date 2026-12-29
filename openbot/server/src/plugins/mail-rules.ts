@@ -381,7 +381,8 @@ export function addressOf(value: string): string | null {
   // itself looks like an address ("<a@github.com>" <x@evil.com>) must not decide.
   // More than one address, or any parenthesis (a comment that can hold another address), is not a
   // sender this rule can name: it does not match.
-  if (/[()]/.test(value)) return null;
+  // The same for one too long to be a sender; the pattern below slows down by the square of it.
+  if (value.length > 1_000 || /[()]/.test(value)) return null;
   const angled = [...value.matchAll(/<([^<>\s]+@[^<>\s]+)>/g)];
   if (angled.length > 1) return null;
   const text = (angled[0] ? angled[0][1] : value.trim()) ?? "";

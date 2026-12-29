@@ -1089,10 +1089,11 @@ function quoted(text: string): string {
 }
 
 /* A `>` the sender typed at the start of a line is not the mark of a quotation. */
+/* U+FEFF is both a space and ignorable: it is left to one side only, or the two would backtrack. */
 const LINE_STARTS =
-  /(\n(?:[^\S\n]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/gu;
+  /(\n(?:[^\S\n\ufeff]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/gu;
 const TEXT_STARTS =
-  /^((?:[^\S\n]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/u;
+  /^((?:[^\S\n\ufeff]|\p{Default_Ignorable_Code_Point})*)(?=[>\uff1e\ufe65])/u;
 const VISIBLE = /[^\s\p{Default_Ignorable_Code_Point}]/u;
 
 function escaped(text: string, fresh: boolean): string {
@@ -1438,8 +1439,12 @@ type Section = {
   text: string;
   incomplete: boolean;
   plainOnly: string[];
-  /** The HTML was not read to its end, and the body is not from it. */
+  /** The HTML was not read to its end. */
   unread?: boolean;
+  /** The plain-text copy, given after the part of the HTML that was read. */
+  after?: string;
+  /** What a rule that decides is given, when that is not the text. */
+  decides?: string;
   hidden: string;
   addresses: string[];
 };
@@ -1447,18 +1452,31 @@ type Section = {
 const plainOf = (plain: string | null | undefined) =>
   unmarked(tame((plain ?? "").replace(/\r\n?/g, "\n")).trim());
 
-/** The passages the hidden HTML does not already say, so that nothing is listed twice. */
+/**
+ * The passages the hidden HTML does not already say, so that nothing is listed twice. Said means that
+ * every run of three of its words is a run of the hidden text (of all its words, when it has fewer):
+ * one look-up for each word, however long either is.
+ */
 function notHidden(passages: string[], hidden: string, budget: Budget) {
   if (!hidden) return passages;
   const spelled = (text: string) =>
-    ` ${words(comparable(text), budget)
-      .map((w) => w.word)
-      .join(" ")} `;
+    words(comparable(text), budget).map((w) => w.word);
   try {
     const held = spelled(hidden);
+    const runs = new Set<string>();
+    budget.spend(held.length * 60);
+    for (let at = 0; at < held.length; at++)
+      for (let length = 1; length <= RUN; length++)
+        if (at + length <= held.length)
+          runs.add(held.slice(at, at + length).join(" "));
     return passages.filter((passage) => {
-      budget.spend(held.length >> 3);
-      return !held.includes(spelled(passage));
+      const own = spelled(passage);
+      const length = Math.min(RUN, own.length);
+      for (let at = 0; at + length <= own.length; at++) {
+        budget.spend(60);
+        if (!runs.has(own.slice(at, at + length).join(" "))) return true;
+      }
+      return false;
     });
   } catch (error) {
     if (!(error instanceof TooComplex)) throw error;
@@ -1500,10 +1518,18 @@ function readMessage(
       section.plainOnly = notHidden(compared.passages, read.hidden, budget);
       section.addresses = compared.addresses;
     }
-  } else if (plain) {
-    section.note = PLAIN_KEPT;
-    section.unread = partial;
-  } else {
+  } else if (plain && partial) {
+    // The plain copy is unchecked: what was read of the HTML goes first, and alone decides.
+    section.unread = true;
+    section.decides = read.shown;
+    if (/[\p{L}\p{N}]/u.test(read.shown)) {
+      section.note = PARTLY_READ;
+      section.text = read.shown;
+      section.incomplete = false;
+      section.after = plain;
+    } else section.note = PLAIN_KEPT;
+  } else if (plain) section.note = PLAIN_KEPT;
+  else {
     section.text = read.shown;
     section.incomplete = partial;
     if (partial) section.note = PARTLY_READ;
@@ -1572,15 +1598,19 @@ export function mailText(
   try {
     return readParts(parts, limit, cutMarker, new Budget(now));
   } catch {
-    return unreadMail(parts.plain, limit, cutMarker);
+    return unreadMail(parts.plain, limit, cutMarker, !!parts.html);
   }
 }
 
-/** What stands for a mail that could not be read. */
+/**
+ * What stands for a mail that could not be read. With an HTML part, nothing is left for a rule that
+ * decides: the plain-text copy was not held against it.
+ */
 export function unreadMail(
   plain: string | null | undefined,
   limit: number,
   cutMarker: string,
+  html: boolean,
 ): MailText {
   let text = "";
   try {
@@ -1591,7 +1621,11 @@ export function unreadMail(
   const note = text ? PLAIN_KEPT : UNREAD;
   const room = limit - note.length - cutMarker.length - 2;
   const shown = text ? `${cutAt(text, room)}${cutMarker}` : "";
-  return { body: [note, shown].filter(Boolean).join("\n\n"), shown, cut: true };
+  return {
+    body: [note, shown].filter(Boolean).join("\n\n"),
+    shown: html ? "" : shown,
+    cut: true,
+  };
 }
 
 function readParts(
@@ -1615,15 +1649,25 @@ function readParts(
       .filter(Boolean)
       .join("\n");
     const before = heading ? heading.length + 2 : 0;
-    let text = section.text;
-    if (section.incomplete || text.length > room - before) {
+    const after = section.after ? `${PLAIN_KEPT}\n\n${section.after}` : "";
+    // The plain copy has what the part read leaves, and half the room at least when it needs it.
+    const kept = after
+      ? Math.min(after.length + 2, Math.floor((room - before) / 2))
+      : 0;
+    const fit = (value: string, most: number, incomplete = false) => {
+      if (!incomplete && value.length <= most) return value;
       cut = true;
-      text = `${cutAt(text, room - before - cutMarker.length)}${cutMarker}`;
-    }
-    const piece = [heading, text].filter(Boolean).join("\n\n");
+      return `${cutAt(value, most - cutMarker.length)}${cutMarker}`;
+    };
+    const text = fit(section.text, room - before - kept, section.incomplete);
+    const head = [heading, text].filter(Boolean).join("\n\n");
+    const rest = after ? fit(after, room - head.length - 2) : "";
+    const piece = [head, rest].filter(Boolean).join("\n\n");
     if (piece.length > room) return;
     if (piece) out.push(piece);
-    if (index === 0) shown = text;
+    if (index === 0)
+      shown =
+        section.decides === undefined ? text : cutAt(section.decides, limit);
     room -= piece.length + 2;
   });
   return {

@@ -30,7 +30,8 @@ import {
   shownHeader,
   summary,
 } from "./google-workspace-rest";
-import { mailText, readHtml, unmarked, unreadMail } from "./mail-text";
+import { readMail, readShown, READ_LIMIT_MS } from "./mail-read";
+import { unmarked, unreadMail } from "./mail-text";
 import {
   binPath,
   type ImapOrganiserLike,
@@ -604,7 +605,7 @@ async function bodyOf(
       htmlPart = firstPart(structure, "text/html");
     }
   } catch {
-    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER);
+    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER, true);
   }
   const plain = plainPart
     ? await downloadText(client, uid, plainPart, BODY_DOWNLOAD_BYTES)
@@ -612,7 +613,7 @@ async function bodyOf(
   const html = htmlPart
     ? await downloadText(client, uid, htmlPart, HTML_DOWNLOAD_BYTES)
     : null;
-  return mailText(
+  return readMail(
     {
       plain: plain?.text,
       html: html?.text,
@@ -626,12 +627,14 @@ async function bodyOf(
 
 /**
  * The first words a person sees of a message: from its HTML, which needs more of it since its styles
- * come first, and from its plain part when that shows nothing.
+ * come first, and from its plain part when that shows nothing. `reading` is the time left for reading
+ * HTML in the whole search, and is charged here.
  */
 async function snippetOf(
   client: ImapClientLike,
   uid: number,
   structure: StructureNode | undefined,
+  reading: { left: number },
 ): Promise<string> {
   if (!structure) return "";
   const htmlPart = firstPart(structure, "text/html");
@@ -639,7 +642,15 @@ async function snippetOf(
   const html = htmlPart
     ? await downloadText(client, uid, htmlPart, SNIPPET_HTML_BYTES)
     : null;
-  const read = html ? readHtml(html.text) : null;
+  let read: Awaited<ReturnType<typeof readShown>> = null;
+  if (html) {
+    if (reading.left <= 0) return "";
+    const from = performance.now();
+    read = await readShown(html.text, reading.left);
+    reading.left -= performance.now() - from;
+    // Not read: nothing is said, not the unchecked plain part.
+    if (!read) return "";
+  }
   let text = read?.shown ?? "";
   // Its start showed nothing and the rest was not read: nothing is said, not the unchecked plain part.
   if (!text && (html?.cut || read?.cut)) return "";
@@ -788,6 +799,7 @@ async function searchMessages(
 
   const stop = now() + SNIPPET_BUDGET_MS;
   const messages = [];
+  const reading = { left: READ_LIMIT_MS };
   for (const message of fetched) {
     let snippet = "";
     if (now() < stop) {
@@ -795,6 +807,7 @@ async function searchMessages(
         client,
         message.uid,
         message.bodyStructure,
+        reading,
       ).catch(() => "");
     }
     messages.push({
@@ -952,6 +965,8 @@ async function organise(
 
 /** The address inside `Name <address>`, or a bare address, lower-cased. */
 function bareAddress(entry: string): string | null {
+  // The patterns below take time by the square of the length; no address entry is this long.
+  if (entry.length > 1_000) return null;
   const angled = /<([^<>\s]+@[^<>\s]+)>/.exec(entry);
   const bare = /([^\s<>,;"']+@[^\s<>,;"']+)/.exec(entry);
   return (angled?.[1] ?? bare?.[1])?.toLowerCase() ?? null;
@@ -972,6 +987,22 @@ const REPLY_FIELDS = {
   ],
 } as const satisfies FetchQuery;
 
+/** Split at the commas with an even number of quotes after them, in one pass. */
+function splitOutsideQuotes(value: string): string[] {
+  let after = value.split('"').length - 1;
+  const out: string[] = [];
+  let start = 0;
+  for (let index = 0; index < value.length; index++) {
+    if (value[index] === '"') after--;
+    else if (value[index] === "," && after % 2 === 0) {
+      out.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+  out.push(value.slice(start));
+  return out;
+}
+
 /**
  * Every address on the message being answered, plus the person's own.
  *
@@ -988,7 +1019,7 @@ function participantsOf(
       (header) => header.name?.toLowerCase() === name.toLowerCase(),
     )?.value;
     if (!value) continue;
-    for (const part of value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)) {
+    for (const part of splitOutsideQuotes(value)) {
       const address = bareAddress(part);
       if (address) out.add(address);
     }

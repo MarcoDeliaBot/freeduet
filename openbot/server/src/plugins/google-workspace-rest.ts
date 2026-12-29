@@ -31,7 +31,8 @@ import {
   shownMessage,
 } from "./mail-organise";
 import { MAIL_RULE_TOOL_DEFINITIONS } from "./mail-rules";
-import { mailText, unmarked, unreadMail } from "./mail-text";
+import { readMail } from "./mail-read";
+import { unmarked, unreadMail } from "./mail-text";
 import type { McpCallResult, McpTool } from "./mcp";
 
 /**
@@ -757,12 +758,14 @@ function ownParts(part: GmailPart) {
  * The message's text: what its HTML shows, with what only its plain part or its hidden HTML says set
  * apart (mail-text.ts, D465). A message attached inline is read the same way, under its own heading.
  */
-function bodyText(message: GmailMessage): { body: string; cut: boolean } {
+async function bodyText(
+  message: GmailMessage,
+): Promise<{ body: string; cut: boolean }> {
   const payload = message.payload;
   if (!payload) return { body: "", cut: false };
   // A mail's parts are the sender's to nest; reading them must not fail the call.
   try {
-    return mailText(
+    return await readMail(
       {
         ...ownParts(payload),
         attached: attachedMessages(payload).map((attached) =>
@@ -773,7 +776,7 @@ function bodyText(message: GmailMessage): { body: string; cut: boolean } {
       BODY_CUT_MARKER,
     );
   } catch {
-    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER);
+    return unreadMail(null, BODY_MAX_CHARS, BODY_CUT_MARKER, true);
   }
 }
 
@@ -1493,7 +1496,7 @@ export async function callTool(
     if (!read.ok) return failure(read.message);
 
     const message = read.value;
-    const { body, cut } = bodyText(message);
+    const { body, cut } = await bodyText(message);
     return asJson(
       {
         ...summary(message),

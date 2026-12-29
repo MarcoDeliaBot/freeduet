@@ -20,7 +20,8 @@
 import { createVerify, X509Certificate } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { mailText, unmarked, unreadMail } from "../plugins/mail-text";
+import { readMail } from "../plugins/mail-read";
+import { unmarked, unreadMail } from "../plugins/mail-text";
 import { deliverToTrigger, type TriggerIngressDeps } from "./trigger-routes";
 import { matchesFilter } from "./triggers";
 
@@ -254,25 +255,27 @@ const EMAIL_TEXT_LIMIT = 16_000;
 const EMAIL_CUT_MARKER = "\n[truncated]";
 
 /** A raw mail's text for the Bot, and the shown part of it alone for the trigger's filter (D465). */
-export function readEmailText(raw: string) {
+export async function readEmailText(raw: string) {
   // The sender shapes the MIME tree; reading it must not fail the delivery.
   try {
     const { plain, html } = sourcesOf(raw, 0);
-    return mailText(
+    return await readMail(
       { plain, html, layout: "spaces" },
       EMAIL_TEXT_LIMIT,
       EMAIL_CUT_MARKER,
     );
   } catch {
-    return unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER);
+    return unreadMail(null, EMAIL_TEXT_LIMIT, EMAIL_CUT_MARKER, true);
   }
 }
 
-export function extractEmailText(raw: string): string {
-  return readEmailText(raw).body;
+export async function extractEmailText(raw: string): Promise<string> {
+  return (await readEmailText(raw)).body;
 }
 
 function addressOf(value: string | undefined) {
+  // The pattern takes time by the square of the length. A longer From names no allowed sender.
+  if ((value?.length ?? 0) > 1_000) return "";
   const match = /<([^>]+)>/.exec(value ?? "");
   return (match?.[1] ?? value ?? "").trim().toLowerCase();
 }
@@ -409,7 +412,7 @@ export function createEmailTriggerRoutes(
       receipt?.dmarcVerdict?.status === "PASS" ||
       receipt?.dkimVerdict?.status === "PASS";
     // Read only for a mail that may start something: nobody else's is worth the work.
-    let read: ReturnType<typeof readEmailText> | undefined;
+    let read: Awaited<ReturnType<typeof readEmailText>> | undefined;
     const payload = {
       from: unmarked(from),
       to: (mail.commonHeaders?.to ?? mail.destination ?? []).map(unmarked),
@@ -430,7 +433,7 @@ export function createEmailTriggerRoutes(
         authenticated &&
         senderAllowed(from, config.allowedSenders);
       if (allowed) {
-        read ??= readEmailText(notification.content ?? "");
+        read ??= await readEmailText(notification.content ?? "");
         payload.text = read.body;
       }
       results.push(

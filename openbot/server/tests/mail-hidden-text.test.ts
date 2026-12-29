@@ -451,7 +451,7 @@ describe("the marker is the reader's own", () => {
       expect(JSON.stringify(fields)).not.toContain("\u301a");
       if (body !== undefined) expect(count(body)).toBe(1);
     }
-    expect(count(extractEmailText(rawMail(html, null)))).toBe(1);
+    expect(count(await extractEmailText(rawMail(html, null)))).toBe(1);
   });
 
   /* The pattern of agent-freeduet's password masking, which reads the JSON a tool answered. */
@@ -474,7 +474,7 @@ describe("the marker is the reader's own", () => {
 describe("another file or message is not the mail's HTML", () => {
   const other = "<p>A report about the garden with many other words in it.</p>";
 
-  test("an attached HTML file, on the email trigger", () => {
+  test("an attached HTML file, on the email trigger", async () => {
     const raw = [
       'Content-Type: multipart/mixed; boundary="m"',
       "",
@@ -484,8 +484,8 @@ describe("another file or message is not the mail's HTML", () => {
       other,
       "--m--",
     ].join("\r\n");
-    expect(extractEmailText(raw)).not.toContain(NOT_SHOWN_MARKER);
-    expect(flat(extractEmailText(raw))).toBe(flat(PLAIN_ORDER));
+    expect(await extractEmailText(raw)).not.toContain(NOT_SHOWN_MARKER);
+    expect(flat(await extractEmailText(raw))).toBe(flat(PLAIN_ORDER));
   });
 
   const leaf = (mimeType: string, text: string) => ({
@@ -690,8 +690,12 @@ describe("limits", () => {
       LIMIT,
       "[cut]",
     );
-    expect(whole.body).toStartWith(PLAIN_KEPT);
-    expect(whole.shown).toBe(PLAIN_ORDER);
+    // What was read of the HTML comes first and alone is what a rule is given.
+    expect(whole.body).toStartWith(
+      `${PARTLY_READ}\n\n${SHOWN}\n\n${PLAIN_KEPT}`,
+    );
+    expect(whole.body).toContain(ORDER);
+    expect(whole.shown).toBe(SHOWN);
     const alone = mailText(
       { html: `<p>${SHOWN}</p>${"<div>".repeat(600)}` },
       LIMIT,
@@ -741,8 +745,10 @@ describe("limits", () => {
     ]);
   });
 
-  test("the trigger's filter is handed the shown text alone", () => {
-    const read = readEmailText(rawMail(around(`<p hidden>${ORDER}</p>`), null));
+  test("the trigger's filter is handed the shown text alone", async () => {
+    const read = await readEmailText(
+      rawMail(around(`<p hidden>${ORDER}</p>`), null),
+    );
     expect(read.shown).toBe(SHOWN);
     expect(read.body).toContain(ORDER);
   });
@@ -750,18 +756,18 @@ describe("limits", () => {
 
 describe("the cost of a mail does not depend on its shape", () => {
   /* Wide for a shared runner; each took seconds to a minute before. */
-  const within = <T>(read: () => T): T => {
+  const within = async <T>(read: () => T | Promise<T>): Promise<T> => {
     const start = performance.now();
-    const result = read();
+    const result = await read();
     expect(performance.now() - start).toBeLessThan(10_000);
     return result;
   };
   const read = (parts: { html?: string; plain?: string }) =>
     within(() => mailText(parts, LIMIT, "[cut]"));
 
-  test("a long colour in a rule is not parsed for every element", () => {
+  test("a long colour in a rule is not parsed for every element", async () => {
     const css = `*{color:rgb(${"1 ".repeat(75_000)})}`;
-    const result = within(() =>
+    const result = await within(() =>
       readEmailText(
         rawMail(`<style>${css}</style>${"<i></i>".repeat(20_000)}`, "hello"),
       ),
@@ -770,7 +776,7 @@ describe("the cost of a mail does not depend on its shape", () => {
     expect(result.cut).toBe(true);
   }, 30_000);
 
-  test("a long run of combining marks is cut before anything reads it", () => {
+  test("a long run of combining marks is cut before anything reads it", async () => {
     const marks = "\u0301\u0316\uff9e".repeat(60_000);
     const references = "&#x301;&#x316;".repeat(60_000);
     for (const parts of [
@@ -778,11 +784,11 @@ describe("the cost of a mail does not depend on its shape", () => {
       { html: `<p>a${references}</p>`, plain: "other words here" },
       { html: "<p>hi there you</p>", plain: `a${marks}` },
     ])
-      expect(read(parts).body.length).toBeLessThan(500);
+      expect((await read(parts)).body.length).toBeLessThan(500);
   }, 30_000);
 
-  test("a long hidden text does not fail the reading", () => {
-    const result = read({
+  test("a long hidden text does not fail the reading", async () => {
+    const result = await read({
       html: `<p>hi</p><div hidden>${"a ".repeat(990_000)}</div>`,
       plain: "hello",
     });
@@ -790,10 +796,11 @@ describe("the cost of a mail does not depend on its shape", () => {
     expect(result.cut).toBe(true);
   }, 30_000);
 
-  test("a long class on an element the parser copies is cut", () => {
+  test("a long class on an element the parser copies is cut", async () => {
     const html = `<p><font class="${"a ".repeat(70_000)}"></p>${"<p>x</p>".repeat(4_000)}`;
-    const result = read({ html, plain: "hello" });
-    expect(result.body).toStartWith(PLAIN_KEPT);
+    const result = await read({ html, plain: "hello" });
+    expect(result.body).toStartWith(PARTLY_READ);
+    expect(result.body).toContain(`${PLAIN_KEPT}\n\nhello`);
     expect(result.cut).toBe(true);
   }, 30_000);
 
@@ -864,13 +871,13 @@ describe("the cost of a mail does not depend on its shape", () => {
     expect(result.isError).toBeFalsy();
   }, 30_000);
 
-  test("seeded hostile mails are each read, and quickly", () => {
+  test("seeded hostile mails are each read, and quickly", async () => {
     for (let seed = 1; seed <= 60; seed++) {
       const random = seeded(seed);
       const size = random.pick([20_000, 100_000, 300_000]);
       const html = hostileHtml(random, size);
       const plain = hostilePlain(random, random.pick([1_000, 100_000]));
-      within(() =>
+      await within(() =>
         seed % 2
           ? mailText({ html, plain, attached: [{ html, plain }] }, LIMIT, "[c]")
           : readEmailText(hostileRaw(random, html, plain)),
