@@ -230,6 +230,36 @@ describe("the reading process", () => {
     expect((await read(own, "again")).shown).toBe("again");
   }, 30_000);
 
+  test("ended from outside, is the mail's fault only the second time", async () => {
+    const own = reader({
+      command: standIn(
+        `if (line.includes("KILL")) process.kill(process.pid, "SIGKILL");
+  say({ id: request.id, result: { body: "read", shown: "read", cut: false } });`,
+      ),
+      pauseMs: 1,
+    });
+    const why = async (words: string, mail?: string) => {
+      await Bun.sleep(5);
+      return (
+        await readMail(
+          { html: `<p>${words}</p>` },
+          2_000,
+          "[cut]",
+          own,
+          mail,
+        )
+      ).notRead;
+    };
+    expect(await why("KILL", "a")).toBe("unavailable");
+    expect(await why("KILL", "a")).toBe("unreadable");
+    expect(await why("KILL", "b")).toBe("unavailable");
+    // One that is read is forgotten.
+    expect(await why("fine", "b")).toBeUndefined();
+    expect(await why("KILL", "b")).toBe("unavailable");
+    // Where nothing names the mail, nothing can ask for it again.
+    expect(await why("KILL")).toBe("unreadable");
+  }, 30_000);
+
   test("is given none of the server's environment", async () => {
     process.env.MAIL_READ_PROBE = "kept-from-the-child";
     try {

@@ -258,6 +258,7 @@ const EMAIL_CUT_MARKER = "\n[truncated]";
 export async function readEmailText(
   raw: string,
   reader: MailReader = triggerReader,
+  messageId?: string,
 ) {
   // The sender shapes the MIME tree; reading it must not fail the delivery.
   try {
@@ -267,6 +268,7 @@ export async function readEmailText(
       EMAIL_TEXT_LIMIT,
       EMAIL_CUT_MARKER,
       reader,
+      messageId,
     );
   } catch {
     return {
@@ -444,34 +446,39 @@ export function createEmailTriggerRoutes(
       const live =
         allowed && trigger.enabled && trigger.responsibilityStatus === "active";
       if (live) {
-        read ??= await readEmailText(notification.content ?? "", deps.reader);
+        read ??= await readEmailText(
+          notification.content ?? "",
+          deps.reader,
+          mail.messageId,
+        );
         payload.text = read.body;
       }
-      // A filter on the text cannot be asked of a mail that was not read.
+      // No reader was free: nothing is started, and the sender's service repeats the delivery.
+      // A trigger already started for this mail knows it by the message id.
+      const busy = live && read?.notRead === "unavailable";
+      // A filter on the text cannot be asked of a mail that was not read. A mail that is itself
+      // unreadable is not asked for again, or it would hold the reader up each time.
       const unread =
-        live &&
-        config.filter.field?.path === "text" &&
-        matchesFilter(
-          { eventTypes: config.filter.eventTypes },
-          "received",
-          payload,
-        )
-          ? read?.notRead
-          : undefined;
+        busy ||
+        (live &&
+          config.filter.field?.path === "text" &&
+          read?.notRead === "unreadable" &&
+          matchesFilter(
+            { eventTypes: config.filter.eventTypes },
+            "received",
+            payload,
+          ));
       if (unread) {
         console.warn(
           JSON.stringify({
             type: "email-trigger-not-read",
             triggerId: trigger.id,
             messageId: mail.messageId.slice(0, 256),
-            reason: unread,
-            outcome:
-              unread === "unavailable" ? "asked to send again" : "not started",
+            reason: read?.notRead,
+            outcome: busy ? "asked to send again" : "not started",
           }),
         );
-        // No reader was free: the sender's service repeats the delivery. A mail that is itself
-        // unreadable is not asked for again, or it would hold the reader up each time.
-        if (unread === "unavailable") {
+        if (busy) {
           again = true;
           continue;
         }
