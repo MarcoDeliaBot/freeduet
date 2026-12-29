@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser } from "playwright";
 import { parseAriaSnapshot } from "../src/aria-snapshot";
 import {
-  collectPageLinks,
-  composePageText,
+  NOT_SHOWN_MARKER,
   PAGE_LINK_LIMIT,
   pageBaseUrl,
+  readablePageText,
 } from "../src/page-links";
 import { SECRET_ATTRIBUTE } from "../src/secret-masking";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
@@ -95,11 +95,9 @@ async function open(path: string) {
   return tab;
 }
 
-/** The text the way `readablePageText` builds it, without the server around it. */
+/** The text as a Bot is handed it. */
 async function readText(tab: Awaited<ReturnType<typeof open>>) {
-  const body = await tab.evaluate(() => document.body.innerText);
-  const { base, links } = await collectPageLinks(tab);
-  return composePageText(body.trim(), links, base, LIMIT);
+  return readablePageText(tab, LIMIT);
 }
 
 describe.skipIf(!asked)("the page text ends with its links' addresses", () => {
@@ -113,15 +111,13 @@ describe.skipIf(!asked)("the page text ends with its links' addresses", () => {
     expect(text).toContain(`- ${origin}/shop/product/lamp | Brass lamp`);
     expect(text).toContain("- https://other.example/deal | External deal");
     // No scheme but http(s), no anchor on this page, no link nobody can see.
-    for (const gone of [
-      "javascript:",
-      "data:",
-      "mailto:",
-      "#reviews",
-      "/hidden",
-    ]) {
+    for (const gone of ["javascript:", "data:", "mailto:", "#reviews"]) {
       expect(text).not.toContain(gone);
     }
+    // A link nobody can see is listed only under the line that says so.
+    const [shown, notShown] = text.split(NOT_SHOWN_MARKER);
+    expect(shown).not.toContain("/hidden");
+    expect(notShown).toContain("/hidden | Hidden link");
     // Tracking left off, and the same product listed once.
     expect(text).not.toContain("utm_source");
     expect(text.match(/\/product\/vase/g)).toHaveLength(1);
