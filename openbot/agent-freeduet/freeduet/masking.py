@@ -260,23 +260,27 @@ def _escaped_password(text: str, start: int, level: int) -> tuple[int, int] | No
     return None if value is None or len(value) < 3 else (start, start + len(value))
 
 
-def _found_after_escapes(text: str) -> list[tuple[int, int, str]]:
+def _found_after_escapes(text: str, *, passwords_only: bool = False) -> list[tuple[int, int, str]]:
     """``(start, end, kind)`` of what stands right after an escape or a terminal control sequence in ``text`` (D464, D466)."""
     if "\\" not in text and "\x1b" not in text:
         return []
-    found = [(*match.span(), "KEY") for pattern in _ESCAPED_KEY_PATTERNS for match in pattern.finditer(text)]
-    found += [(*match.span(2), "KEY") for match in _ESCAPED_BEARER.finditer(text)]
-    found += [(*match.span(), "CARD") for match in _ESCAPED_CARD.finditer(text) if _is_card(match.group(0))]
+    found: list[tuple[int, int, str]] = []
+    if not passwords_only:
+        found = [(*match.span(), "KEY") for pattern in _ESCAPED_KEY_PATTERNS for match in pattern.finditer(text)]
+        found += [(*match.span(2), "KEY") for match in _ESCAPED_BEARER.finditer(text)]
+        found += [(*match.span(), "CARD") for match in _ESCAPED_CARD.finditer(text) if _is_card(match.group(0))]
     labels = [(match.end(), _level(match.group(1))) for match in _ESCAPED_LABEL.finditer(text)]
     for code in _CSI.finditer(text):
         at = code.end()
+        if match := _LABEL_HERE.match(text, at):
+            labels.append((match.end(), _level(code.group(1)) if code.group(1) else 1))
+        if passwords_only:
+            continue
         found += [(*match.span(), "KEY") for pattern in _BARE_KEY_PATTERNS if (match := pattern.match(text, at))]
         if match := _BARE_BEARER.match(text, at):
             found.append((*match.span(2), "KEY"))
         if (match := _BARE_CARD.match(text, at)) and _is_card(match.group(0)):
             found.append((*match.span(), "CARD"))
-        if match := _LABEL_HERE.match(text, at):
-            labels.append((match.end(), _level(code.group(1)) if code.group(1) else 1))
     for after, level in labels:
         if span := _escaped_password(text, after, level):
             found.append((*span, "PASSWORD"))
@@ -418,6 +422,9 @@ _QUOTED_PASSWORD = re.compile(
 )
 
 
+_PASSWORD_WORD = re.compile(r"(?i)password|passwd|pwd|passphrase")
+
+
 def _meant(escape: re.Match) -> str:
     code = escape.group(0)[1:]
     return chr(int(code[1:], 16)) if len(code) > 1 else _ESCAPE_MEANS[code]
@@ -471,7 +478,7 @@ def _passwords_in(copy: str) -> list[tuple[int, int, str, bool]]:
             if value:
                 found.append((match.start(2), match.start(2) + len(value)))
     found += _quoted_passwords(copy)
-    found += [(start, end) for start, end, kind in _found_after_escapes(copy) if kind == "PASSWORD"]
+    found += [(start, end) for start, end, _ in _found_after_escapes(copy, passwords_only=True)]
     if sequences := _sequences(copy):
         found += [(start, end) for start, end, kind in _found_without(copy, sequences) if kind == "PASSWORD"]
     out = []
@@ -524,6 +531,8 @@ def _nested_passwords(text: str) -> dict[tuple[int, int], str | None]:
     while len(levels) < _NESTED_LEVELS and _ESCAPED_QUOTE in copy:
         copy, at, stood = _unescaped(copy)
         levels.append((at, stood))
+        if not _PASSWORD_WORD.search(copy) and not _PASSWORD_WORD.search(_SEQUENCE.sub("", copy)):
+            continue  # no label here, whole or cut in two: nothing to look for
         for start, end, meant, quoted in _passwords_in(copy):
             for at_level, stood_level in reversed(levels):
                 start, end = _source_span(start, end, at_level, stood_level)
