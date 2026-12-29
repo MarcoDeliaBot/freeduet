@@ -21,12 +21,43 @@ import type { Page } from "playwright";
 import { cutAtCodeUnits } from "./aria-snapshot";
 import { linkAddress } from "./link-address";
 import { SENSITIVE_FIELD_SELECTOR } from "./secret-masking";
+import { type ShownPage, waitUntilDrawn, walkShownPage } from "./shown-text";
 
 /** How many links are listed. The first ones in the page, after the repeats are taken out. */
 export const PAGE_LINK_LIMIT = 150;
 
 /** How much of the text limit the list may take. The page text gets the rest. */
 const LINKS_SHARE = 0.4;
+
+/**
+ * The line that opens the part of a page's text a person does not see (D464). Its brackets are taken
+ * out of everything the page wrote, so only the reader can write the line, and the part runs to the
+ * end of the text, so nothing inside it can pass for something shown.
+ */
+export const NOT_SHOWN_MARKER =
+  "\u27e6Not shown on the page: a person does not see the text below\u27e7";
+
+/** How much of the text limit that part may take, its marker included. */
+export const NOT_SHOWN_SHARE = 0.15;
+
+const NOT_SHOWN_CUT = "\n(more text that is not shown was left out)";
+
+/** Page text with the marker's brackets, and the look-alike pair, written as plain brackets. */
+function unmarked(text: string): string {
+  return text.replace(/[\u27e6\u301a]/g, "[").replace(/[\u27e7\u301b]/g, "]");
+}
+
+/** The marked part, or nothing when the page hides no text or the limit leaves no room for any. */
+function notShownBlock(notShown: string, limit: number): string {
+  if (!notShown) return "";
+  const head = `${NOT_SHOWN_MARKER}\n`;
+  const room = Math.floor(limit * NOT_SHOWN_SHARE) - head.length;
+  const text = unmarked(notShown);
+  if (text.length <= room) return `${head}${text}`;
+  const kept = room - NOT_SHOWN_CUT.length;
+  if (kept <= 0) return "";
+  return `${head}${cutAtCodeUnits(text, kept)}${NOT_SHOWN_CUT}`;
+}
 
 /** What a link says, cut. It is there to tell links apart, not to repeat the page. */
 const LINK_LABEL_LIMIT = 80;
@@ -59,7 +90,9 @@ export type PageLink = { address: string; label: string };
 function tidyLabel(label: string): string {
   return cutAtCodeUnits(
     // Control characters and line breaks become spaces, so a label can never start a line of its own.
-    label.replace(/[\s\p{Cc}]+/gu, " ").trim(),
+    unmarked(label)
+      .replace(/[\s\p{Cc}]+/gu, " ")
+      .trim(),
     LINK_LABEL_LIMIT,
   );
 }
@@ -134,8 +167,32 @@ function listBlock(
  * Without a link to list this is the text cut at `limit`, as it always was. With links, the list
  * takes what it needs up to `LINKS_SHARE` of the limit and the text is cut to the rest. `truncated`
  * is true when either was cut: a Bot told the page is complete does not look for what is missing.
+ *
+ * `notShown` goes last, under its marker, within `NOT_SHOWN_SHARE` of the same limit. Cutting it does
+ * not set `truncated`: it says so itself.
  */
 export function composePageText(
+  pageText: string,
+  raw: readonly RawLink[],
+  base: string | undefined,
+  limit: number,
+  notShown = "",
+): { text: string; truncated: boolean } {
+  const block = notShownBlock(notShown, limit);
+  if (!block) return composeShown(unmarked(pageText), raw, base, limit);
+  const shown = composeShown(
+    unmarked(pageText),
+    raw,
+    base,
+    limit - block.length - 2,
+  );
+  return {
+    text: shown.text ? `${shown.text}\n\n${block}` : block,
+    truncated: shown.truncated,
+  };
+}
+
+function composeShown(
   pageText: string,
   raw: readonly RawLink[],
   base: string | undefined,
@@ -171,64 +228,57 @@ export function composePageText(
   };
 }
 
+/** The page's shown and not shown text, and its links (shown-text.ts). */
+export async function readShownPage(target: Page): Promise<ShownPage> {
+  await waitUntilDrawn(target);
+  return target.evaluate(walkShownPage, {
+    sensitive: SENSITIVE_FIELD_SELECTOR,
+    scan: ANCHOR_SCAN_LIMIT,
+    hrefLimit: RAW_HREF_LIMIT,
+  });
+}
+
 /**
  * Every link of the page the Bot is on, as the page has it, and the address they are relative to.
  *
  * The address is `document.baseURI` and not the page's address: a `<base href>` moves every relative
  * link, and the browser's own answer is the one a click would have followed.
  *
- * Links that are not drawn are left out, as the people looking at the page could not use them
- * either. Reads at most `ANCHOR_SCAN_LIMIT` anchors, and nothing whose `href` is longer than
- * `RAW_HREF_LIMIT`: a page can hold a `data:` link of several megabytes, and none of it should cross
- * to this process to be thrown away. The selector for sensitive fields is passed in, not closed
- * over, because the function is serialised into the page.
+ * Links that are not shown are left out, by the same rule as the page's text (shown-text.ts). Reads at
+ * most `ANCHOR_SCAN_LIMIT` anchors, and nothing whose `href` is longer than `RAW_HREF_LIMIT`: a page
+ * can hold a `data:` link of several megabytes, and none of it should cross to this process to be
+ * thrown away.
  *
- * A page that cannot be read gives no links. The text of the page is what was asked for, and a list
- * of addresses is not worth failing it.
+ * A page that cannot be read gives no links.
  */
 export async function collectPageLinks(
   target: Page,
 ): Promise<{ base: string; links: RawLink[] }> {
   try {
-    return await target.evaluate(
-      ({ sensitive, scan, hrefLimit }) => {
-        const chrome =
-          "header, nav, footer, aside, [role=banner], [role=navigation], [role=contentinfo], [role=complementary]";
-        const links: RawLink[] = [];
-        const anchors = Array.from(document.querySelectorAll("a[href]"));
-        for (const anchor of anchors.slice(0, scan)) {
-          const href = anchor.getAttribute("href") ?? "";
-          if (!href || href.length > hrefLimit) continue;
-          // Not drawn (a closed menu, a hidden panel): nobody could click it, and `innerText` of
-          // something not drawn is all of its text, hidden or not.
-          if (anchor.getClientRects().length === 0) continue;
-          // What a person would call the link: its visible words, else its accessible name.
-          const label =
-            (anchor as HTMLElement).innerText ||
-            anchor.getAttribute("aria-label") ||
-            anchor.getAttribute("title") ||
-            anchor.querySelector("img[alt]")?.getAttribute("alt") ||
-            "";
-          links.push({
-            href,
-            label: label.slice(0, 400),
-            chrome: anchor.closest(chrome) !== null,
-            sensitive:
-              anchor.closest(sensitive) !== null ||
-              anchor.querySelector(sensitive) !== null,
-          });
-        }
-        return { base: document.baseURI, links };
-      },
-      {
-        sensitive: SENSITIVE_FIELD_SELECTOR,
-        scan: ANCHOR_SCAN_LIMIT,
-        hrefLimit: RAW_HREF_LIMIT,
-      },
-    );
+    const { base, links } = await readShownPage(target);
+    return { base, links };
   } catch {
     return { base: target.url(), links: [] };
   }
+}
+
+/**
+ * The page as text, the way a reader sees it, then its links, then, marked, the text that is in the
+ * page and is not shown (D464). Together no longer than `limit`.
+ */
+export async function readablePageText(
+  target: Page,
+  limit: number,
+): Promise<{ text: string; truncated: boolean }> {
+  const page = await readShownPage(target);
+  const tidy = (text: string) => text.replace(/\n{3,}/g, "\n\n").trim();
+  return composePageText(
+    tidy(page.shown),
+    page.links,
+    page.base,
+    limit,
+    tidy(page.notShown),
+  );
 }
 
 /** What the page's relative links are relative to: `document.baseURI`, else the page's address. */

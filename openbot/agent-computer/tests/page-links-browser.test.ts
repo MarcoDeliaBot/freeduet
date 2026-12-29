@@ -2,10 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Browser } from "playwright";
 import { parseAriaSnapshot } from "../src/aria-snapshot";
 import {
-  collectPageLinks,
-  composePageText,
   PAGE_LINK_LIMIT,
   pageBaseUrl,
+  readablePageText,
 } from "../src/page-links";
 import { SECRET_ATTRIBUTE } from "../src/secret-masking";
 import { BROWSER_HOOK_TIMEOUT_MS } from "./browser-hook-timeout";
@@ -95,11 +94,9 @@ async function open(path: string) {
   return tab;
 }
 
-/** The text the way `readablePageText` builds it, without the server around it. */
+/** The text as a Bot is handed it. */
 async function readText(tab: Awaited<ReturnType<typeof open>>) {
-  const body = await tab.evaluate(() => document.body.innerText);
-  const { base, links } = await collectPageLinks(tab);
-  return composePageText(body.trim(), links, base, LIMIT);
+  return readablePageText(tab, LIMIT);
 }
 
 describe.skipIf(!asked)("the page text ends with its links' addresses", () => {
