@@ -143,10 +143,23 @@ _ESCAPED_KEY_PATTERNS = tuple(_also_after_escape(pattern, _EDGE) for pattern in 
 _ESCAPED_BEARER = _also_after_escape(_BEARER, r"\b")
 _ESCAPED_CARD = _also_after_escape(_CARD, r"(?<![\w.-])")
 _LABEL = r"(?:password|passwd|pwd|passphrase)[\"']?[ \t]*[:=]"
-#: A value found this way stops before the next escaped label, which has a match of its own (and so the search stays linear).
-_ESCAPED_PASSWORD = re.compile(
-    rf"(?i)({_AFTER_ESCAPE}{_LABEL}[ \t]*[\"']?)((?:(?!\\[nrtbf]{_LABEL})[^\s\"',;<>]){{3,}})"
+#: A password label that stands right after an escape. The group is the run of backslashes, read from its start so that a long run
+#: is looked at once.
+_ESCAPED_LABEL = re.compile(rf"(?i)(?<!\\)(\\+)(?:[nrtbf]|u[0-9a-f]{{4}}){_LABEL}")
+_LABEL_HERE = re.compile(rf"(?i){_LABEL}")
+#: A terminal colour code, raw or written out. Its last letter sits before the next word as an escape's does, and it has no fixed
+#: length, so what follows it is matched where it ends.
+_WRITTEN_ESC = r"(?:u001[bB]|x1[bB]|033|e)"
+_COLOUR = re.compile(rf"(?:\x1b|(?<!\\)(\\+){_WRITTEN_ESC})\[[0-9;:]*m")
+_BARE_KEY_PATTERNS = tuple(re.compile(pattern.pattern.replace(_EDGE, "", 1), pattern.flags) for pattern in _KEY_PATTERNS)
+_BARE_BEARER = re.compile(_BEARER.pattern.replace(r"\b", "", 1))
+_BARE_CARD = re.compile(_CARD.pattern.replace(r"(?<![\w.-])", "", 1))
+#: Where a password found after an escape or a colour code may end. An escape before the next label always ends it, so that each
+#: stretch of text is read for one label only.
+_VALUE_END = re.compile(
+    rf"[\s\"',;<>\x1b]|(?<!\\)(\\+)(?:((?:[nrtbf]|u[0-9a-fA-F]{{4}})(?=(?i:{_LABEL})))|([nrt])|(?={_WRITTEN_ESC}\[))"
 )
+_OPENING_QUOTE = re.compile(r"\\*[\"']")
 #: The line that the browser's reader writes before text a page does not show (``agent-computer/src/page-links.ts``), after its
 #: first character. A password value never takes that first character.
 _MARKER_REST = " HIDDEN TEXT: a person does not see what follows \u27e7"
@@ -192,29 +205,73 @@ def _is_card(value: str) -> bool:
     return 13 <= len(digits) <= 19 and luhn(digits) and len(set(digits)) > 1
 
 
-def _password_value(match: re.Match) -> str | None:
-    """The secret in a password match, or None when it holds none. It starts where group 2 does."""
-    value = match.group(2)
+def _password_value(value: str, text: str, end: int) -> str | None:
+    """The secret in ``value``, which stops at ``end`` of ``text``, or None when it holds none. It starts where ``value`` does."""
     if value.startswith("[[FD_") or _CODE_VALUE.match(value) or value.lower() in _TYPE_NAMES:
         return None
-    if value.endswith("\u27e6") and match.string.startswith(_MARKER_REST, match.end(2)):
+    if value.endswith("\u27e6") and text.startswith(_MARKER_REST, end):
         value = value[:-1]  # D464: the reader's marker stays whole
         if _ONLY_ESCAPES.fullmatch(value):
             return None
     return value
 
 
+def _level(backslashes: str) -> int:
+    """How many backslashes write one escape here: 1 in JSON, 2 in a string inside a string. A literal backslash takes twice that."""
+    return len(backslashes) & -len(backslashes)
+
+
+def _escaped_password(text: str, start: int, level: int) -> tuple[int, int] | None:
+    """Where the password of a label that ends at ``start`` stands, when the label follows an escape or a colour code (D464).
+    It ends with its line: before the next escaped line break or tab, colour code or quote."""
+    tab = "\\" * level + "t"
+    while text.startswith((" ", "\t", tab), start):
+        start += len(tab) if text.startswith(tab, start) else 1
+    quote = _OPENING_QUOTE.match(text, start)
+    if quote:
+        start = quote.end()
+    at, end = start, len(text)
+    while stop := _VALUE_END.search(text, at):
+        run = stop.group(1)
+        if run is None:
+            end = stop.start()
+        elif stop.group(3) is None:  # before a label, or a written colour code
+            end = max(stop.start(), stop.end(1) - level) if stop.group(2) else stop.start()
+        elif len(run) < level:
+            end = stop.start()
+        elif len(run) % (2 * level) == level:
+            end = stop.end(1) - level
+        else:  # a literal backslash in the password, before an "n", "r" or "t"
+            at = stop.end()
+            continue
+        break
+    if text.startswith(('"', "'"), end):
+        value = text[start:end]
+        end -= (len(value) - len(value.rstrip("\\"))) % (2 * level)
+    value = _password_value(text[start:end], text, end) if end - start >= 3 else None
+    return None if value is None or len(value) < 3 else (start, start + len(value))
+
+
 def _found_after_escapes(text: str) -> list[tuple[int, int, str]]:
-    """``(start, end, kind)`` of what stands right after an escape in ``text`` (D464)."""
-    if "\\" not in text:
+    """``(start, end, kind)`` of what stands right after an escape or a terminal colour code in ``text`` (D464)."""
+    if "\\" not in text and "\x1b" not in text:
         return []
     found = [(*match.span(), "KEY") for pattern in _ESCAPED_KEY_PATTERNS for match in pattern.finditer(text)]
     found += [(*match.span(2), "KEY") for match in _ESCAPED_BEARER.finditer(text)]
     found += [(*match.span(), "CARD") for match in _ESCAPED_CARD.finditer(text) if _is_card(match.group(0))]
-    for match in _ESCAPED_PASSWORD.finditer(text):
-        value = _password_value(match)
-        if value is not None:
-            found.append((match.start(2), match.start(2) + len(value), "PASSWORD"))
+    labels = [(match.end(), _level(match.group(1))) for match in _ESCAPED_LABEL.finditer(text)]
+    for code in _COLOUR.finditer(text):
+        at = code.end()
+        found += [(*match.span(), "KEY") for pattern in _BARE_KEY_PATTERNS if (match := pattern.match(text, at))]
+        if match := _BARE_BEARER.match(text, at):
+            found.append((*match.span(2), "KEY"))
+        if (match := _BARE_CARD.match(text, at)) and _is_card(match.group(0)):
+            found.append((*match.span(), "CARD"))
+        if match := _LABEL_HERE.match(text, at):
+            labels.append((match.end(), _level(code.group(1)) if code.group(1) else 1))
+    for after, level in labels:
+        if span := _escaped_password(text, after, level):
+            found.append((*span, "PASSWORD"))
     return found
 
 
@@ -316,7 +373,7 @@ class Masker:
         text = _BEARER.sub(lambda m: m.group(1) + self._placeholder("KEY", m.group(2)) if not m.group(2).startswith("[[FD_") else m.group(0), text)
 
         def password(match: re.Match) -> str:
-            value = _password_value(match)
+            value = _password_value(match.group(2), match.string, match.end(2))
             if value is None:
                 return match.group(0)
             return match.group(1) + self._placeholder("PASSWORD", value) + match.group(2)[len(value) :]

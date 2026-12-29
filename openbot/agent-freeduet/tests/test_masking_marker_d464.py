@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import time
 from pathlib import Path
 
@@ -158,3 +159,83 @@ def test_plain_text_is_read_as_before():
     masker = Masker()
     assert masker.mask_text(r'He typed "password: a\nb"').count("[[FD_PASSWORD") == 1
     assert r"x\nyz" not in masker.mask_text(r"pwd=x\nyz")
+
+
+def only_the_password_is_taken(text: str, secret: str) -> None:
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert re.sub(r"\[\[FD_PASSWORD_1_[0-9a-f]+\]\]", secret.replace("\\", "\\\\"), masked) == text, masked
+    assert list(masker._by_value) == [secret]
+    assert masker.restore_text(masked).encode() == text.encode()
+
+
+@pytest.mark.parametrize("wraps", [1, 2])
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "Account\nPassword: {}\nLogin: ann",
+        "HOST=x\npassword={}\nPORT=5432\n",
+        "x\npassword={}\r\nPORT=5432",
+        'x\npassword="{}"\n',
+        "x\npassword:\t{}\tnext",
+        "x\npassword={}",
+    ],
+)
+def test_a_password_after_a_line_break_ends_with_its_line(lines, wraps):
+    text = lines.format("Zq9Xk7Vw")
+    for _ in range(wraps):
+        text = json.dumps({"text": text})
+    only_the_password_is_taken(text, "Zq9Xk7Vw")
+
+
+@pytest.mark.parametrize("wraps", [1, 2])
+def test_a_backslash_inside_such_a_password_stays_part_of_it(wraps):
+    password = "C:\\new\\Zq9"
+    text = f"x\npassword={password}\nq"
+    for _ in range(wraps):
+        text, password = json.dumps(text)[1:-1], json.dumps(password)[1:-1]
+    only_the_password_is_taken(text, password)
+
+
+@pytest.mark.parametrize("wraps", [1, 2])
+@pytest.mark.parametrize(
+    "code",
+    [
+        'x\npassword = os.getenv("DB")\ny = 1',
+        "x\npassword: ${DB_PASSWORD}\n  host: x",
+        "x\nPassword:\nForgot it?",
+        "x\npassword: str\nname: str",
+        "x\npassword=\n",
+    ],
+)
+def test_what_is_no_password_after_a_line_break_is_left_alone(code, wraps):
+    text = code
+    for _ in range(wraps):
+        text = json.dumps({"text": text})
+    assert Masker().mask_text(text) == text
+
+
+COLOURS = ["\x1b[32m", "\x1b[1;38;5;208m", "\\u001b[32m", "\\u001B[m", "\\x1b[32m", "\\033[0;32m", "\\e[32m", "\\\\u001b[32m"]
+
+
+@pytest.mark.parametrize("colour", COLOURS)
+@pytest.mark.parametrize("name", SECRETS)
+def test_a_secret_right_after_a_colour_code_is_masked_and_put_back_exactly(name, colour):
+    text = f"ok {colour}{LEAD.get(name, '')}{SECRETS[name]}{colour} done"
+    masker = Masker()
+    masked = masker.mask_text(text)
+    assert SECRETS[name] not in masked, masked
+    assert f"ok {colour}" in masked and masked.endswith(f"{colour} done")
+    assert masker.restore_text(masked).encode() == text.encode()
+
+
+@pytest.mark.parametrize(
+    "unit",
+    ["\x1b[32m", "\x1b[32mpassword=", "\x1b[32mpassword=x", "\\u001b[32msk-", "\\u00e9password=x", "\\bpassword=", "\\\\npassword=x",
+     "\\npassword:\\t", "\\npassword=\\", "\\npassword=a\\\\n", "\x1b[" + "1;" * 50, "\\" * 100 + "n"],
+)
+def test_the_time_with_colour_codes_and_labels_grows_with_the_text_and_no_faster(unit):
+    text = (unit * (400_000 // len(unit) + 1))[:400_000]
+    started = time.perf_counter()
+    Masker().mask_text(text)
+    assert time.perf_counter() - started < 3
