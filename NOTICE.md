@@ -83,8 +83,8 @@ Installed from npm and used as they are, not copied into this repository. Both w
 
 | Library | Version | License | What it does here |
 |---|---|---|---|
-| [parse5](https://github.com/inikulin/parse5) | 7.3.0 | MIT, © 2013-2019 Ivan Nikulin | Parses a mail's HTML as a browser would |
-| [entities](https://github.com/fb55/entities) | 6.0.1 | BSD-2-Clause, © Felix Böhm | Pulled in by parse5: character references |
+| [parse5](https://github.com/inikulin/parse5) | 8.1.1 | MIT, © 2013-2019 Ivan Nikulin | Parses a mail's HTML as a browser would |
+| [entities](https://github.com/fb55/entities) | 9.0.0 | BSD-2-Clause, © Felix Böhm | Pulled in by parse5: character references |
 
 ## Python libraries in the member's computer image, for office files (D58)
 

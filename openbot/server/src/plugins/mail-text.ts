@@ -1121,7 +1121,11 @@ export function readHtml(
 ): ReadHtml {
   const long = html.length > HTML_MAX_CHARS;
   const parsed = parseHtml(
-    tame(long ? html.slice(0, HTML_MAX_CHARS) : html),
+    // A half of a surrogate pair is no character; the parser is not given any.
+    tame(long ? html.slice(0, HTML_MAX_CHARS) : html).replace(
+      /\p{Surrogate}/gu,
+      "\ufffd",
+    ),
     budget,
   );
   const sheet = styleSheetOf(parsed.document, budget);
