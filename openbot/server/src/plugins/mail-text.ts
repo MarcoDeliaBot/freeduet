@@ -1242,9 +1242,10 @@ export function readHtml(
       .replace(/\s+/g, " ")
       .trim();
     if (!words && !held?.picture) return;
-    const target = targetOf(attributeOf(element, "href") ?? "");
+    const href = attributeOf(element, "href") ?? "";
+    budget.spend(100 + href.length);
+    const target = targetOf(href);
     if (!target) return;
-    budget.spend(2_000);
     addresses.add(sameForm(target.full) ?? target.full);
     let written: string;
     if (words) written = afterLink(words, target);
@@ -1769,7 +1770,7 @@ function addressed(
       continue;
     }
     budget.left -= written.length;
-    const gap = out && !/\s$/.test(out) ? " " : "";
+    const gap = out && !/\s/.test(out.slice(-1)) ? " " : "";
     out += `${gap}${written}${/^[\p{L}\p{N}<(]/u.test(next) ? " " : ""}${next}`;
   }
   return out;

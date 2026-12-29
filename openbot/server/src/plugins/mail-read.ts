@@ -223,11 +223,11 @@ export function createMailReader(options: ReaderOptions = {}) {
    * time for the same mail is taken as its own.
    */
   function endedFromOutside(mail: string): void {
-    if (endedOnce.has(mail)) return fail("ended", "unreadable");
+    const again = endedOnce.has(mail);
     endedOnce.add(mail);
     if (endedOnce.size > MAX_ENDED)
       endedOnce.delete(endedOnce.values().next().value as string);
-    fail("ended", "unavailable");
+    fail("ended", again ? "unreadable" : "unavailable");
   }
 
   async function listen(from: Child): Promise<void> {

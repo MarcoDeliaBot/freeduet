@@ -241,13 +241,7 @@ describe("the reading process", () => {
     const why = async (words: string, mail?: string) => {
       await Bun.sleep(5);
       return (
-        await readMail(
-          { html: `<p>${words}</p>` },
-          2_000,
-          "[cut]",
-          own,
-          mail,
-        )
+        await readMail({ html: `<p>${words}</p>` }, 2_000, "[cut]", own, mail)
       ).notRead;
     };
     expect(await why("KILL", "a")).toBe("unavailable");
