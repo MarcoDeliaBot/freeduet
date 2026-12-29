@@ -7849,3 +7849,21 @@ say so.
 **Limits.** A process that asks for that very number by name can still take it; two test processes would have to draw the same one of about 12,000 at the same moment. The `freePort` copies in the tests of the server and the supervisor, and in `openbot/tests`, are unchanged.
 
 **Built so far.** The above.
+
+## 398. A secret is masked when terminal control sequences stand inside it (D467)
+
+**Built and tested, not run live.**
+
+**Problem.** D464 and D466 look for a secret right after a control sequence. A search that colours its match also writes sequences around the part it matched, so they can stand inside a secret, or between its label and its value. Tool results go to the model's provider, and such a value was not recognised.
+
+**D467.** A text that has control sequences (CSI, OSC, the choice of a character set; raw or written out in JSON) gets one more look, at a copy without them. That look only adds. What the other ways find in the text is hidden whatever the copy says; a value the copy finds and they do not cover is joined with what it overlaps. A value after a label is taken from the copy only when a sequence cuts it or separates it from its label. A text with no control sequence takes the same path as before and gives the same result.
+
+**What the member gets back.** Putting every placeholder back gives the text byte for byte, except where a sequence cuts a value in two. There, and only for the colours of a terminal (the raw character, or as JSON writes it), one placeholder stands for the value without its codes, so a tool call receives the value alone, and the codes follow the placeholder. Sequences written out as a file has them (`\e[`, `\x1b[`, `\033[`) are never moved. A value the earlier ways already covered is stored as they found it, codes included, as before this change.
+
+**Left visible**, and nothing else that was hidden before: the colour codes a value starts or ends with; a "password" that was nothing but a piece of a colour code; and, in a value that a code cuts, the backslashes that escape the quote after it.
+
+**Checked.** Output of GNU grep, git and ls on invented values, raw, as JSON and as JSON in JSON: in the 228 search and diff outputs, nothing shows that masking the same text without colour would hide (the masker before this change: 221 of them did). 200,000 coloured random texts: the same. 1,200,000 random strings built from labels, code-like wrappers, keys and sequences in every place, against the masker on main and the one of D466: apart from what is listed above, nothing either of them hid is shown, and wherever no value was cut the text came back byte for byte. 400,000 hostile characters take under 1 s here; a coloured listing of that size takes about 0.2 s, against 0.15 s before; a text with no sequence takes about the same time as before (a few per cent more when it is full of backslashes).
+
+**Also.** The test helper of D466 that picks a port now draws any port when the kernel's range leaves too few outside it.
+
+**Built so far.** The above.

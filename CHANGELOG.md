@@ -8,6 +8,7 @@ Each version says what was and was not run live. "Run live" means run on a real 
 
 ### Fixed
 
+- **Keys, passwords and card numbers are now masked when terminal colour codes stand inside them (D467).** A search that colours its match writes codes around part of a value or of its label, and such a value was not recognised. Where a terminal's colours cut a value, a tool now receives it without them. What was masked before stays masked. Built and tested, not run live.
 - **Keys and card numbers right after any terminal control sequence are now masked (D466).** Only colour codes were read before, so a match highlighted by coloured `grep` output could be sent as it was. Built and tested, not run live.
 - **Keys and card numbers right after a line break or a terminal colour code are now masked (D464, fix).** The letter that writes the break or ends the code hid the start of the word from the masking before a text leaves the computer. A password label at the end of a line also no longer takes the first character of the next section's mark. Built and tested, not run live.
 - **Text a page does not show is now marked when a member reads it (D464).** It was mixed into the page's text, so instructions a person could not see read like the page. It now comes last, under its own line. Text in the background's colour or under another element is not detected. Needs the computer image rebuilt. Built and tested in CI, not run live.
