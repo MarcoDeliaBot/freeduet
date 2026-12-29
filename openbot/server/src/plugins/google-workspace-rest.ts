@@ -674,8 +674,11 @@ export function decodeEntities(text: string): string {
   );
 }
 
-/** The most of one part that is read. */
+/** The most of one part that is read, and the base64 characters that spell it. */
 const PART_MAX_BYTES = 3_000_000;
+const PART_MAX_BASE64 = (PART_MAX_BYTES / 3) * 4;
+const isCut = (part: GmailPart) =>
+  (part.body?.data?.length ?? 0) > PART_MAX_BASE64;
 
 /**
  * A part's bytes as text, in the charset the part declares.
@@ -688,7 +691,7 @@ const PART_MAX_BYTES = 3_000_000;
  */
 function partText(part: GmailPart): string {
   // Cut before it is decoded: four characters of base64 are three bytes.
-  const data = part.body?.data?.slice(0, (PART_MAX_BYTES / 3) * 4);
+  const data = part.body?.data?.slice(0, PART_MAX_BASE64);
   if (!data) return "";
   const bytes = Buffer.from(data, "base64url");
   const declared = /charset\s*=\s*"?([^";\s]+)"?/i.exec(
@@ -746,6 +749,7 @@ function ownParts(part: GmailPart) {
   return {
     plain: plain ? partText(plain) : null,
     html: html ? partText(html) : null,
+    htmlIncomplete: html ? isCut(html) : false,
   };
 }
 
